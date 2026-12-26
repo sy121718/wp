@@ -2,8 +2,10 @@ package projectservice
 
 import (
 	"context"
-	"errors"
-	"fmt"
+	projectenums "go_wp/internal/module/project/enums"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/seo"
+	"go_wp/pkg/seo/scoreview"
 	"strings"
 
 	"golang.org/x/crypto/bcrypt"
@@ -15,20 +17,25 @@ import (
 )
 
 type workbenchSettingsReader interface {
+	GetTheme(context.Context, string) (*projectdto.ThemeResp, error)
 	StructureTemplateOptions(context.Context, string) ([]projectcontract.StructureTemplateOption, error)
 }
 
-// WorkbenchSettings 读取编辑器文档的设置与可用模板，并在需要时计算访问密码哈希。
-func WorkbenchSettings(ctx context.Context, projects workbenchSettingsReader, req projectdto.SettingsPanelReq) (projectdto.SettingsViewResp, map[string]any, error) {
-	view, overrides := WorkbenchSettingsOf(req.Document)
-	var passwordErr error
+// WorkbenchSettings 只把本次新设的密码哈希送回编辑器，不回显已保存的哈希。
+func WorkbenchSettings(ctx context.Context, projects workbenchSettingsReader, req projectdto.SettingsPanelReq) (*projectdto.SettingsPanelView, error) {
+	view := settingsOf(req.Document)
 	if req.AccessPassword != "" {
-		patched, hash, err := applyAccessPassword(req.Document, req.AccessPassword)
-		passwordErr = err
-		if err == nil {
-			view, overrides = WorkbenchSettingsOf(patched)
-			view.AccessHash = hash
+		if len(req.AccessPassword) > builder.MaxAccessPasswordBytes {
+			err := projectenums.Err(projectenums.ErrPanelPassword)
+			return nil, facing.WithFields(err, map[string]facing.Msg{"accessPassword": {Key: projectenums.ErrPanelPassword}})
 		}
+		hash, err := bcrypt.GenerateFromPassword([]byte(req.AccessPassword), bcrypt.DefaultCost)
+		if err != nil {
+			return nil, err
+		}
+		view.AccessPasswordSet = true
+		view.AccessType = builder.AccessPassword
+		view.AccessHash = string(hash)
 	}
 	view.ProjectID = strings.TrimSpace(req.ProjectID)
 	entityType := strings.TrimSpace(req.EntityType)
@@ -36,45 +43,53 @@ func WorkbenchSettings(ctx context.Context, projects workbenchSettingsReader, re
 	case entityType == "header":
 		view.IsHeaderTemplate = true
 	case view.ProjectID != "" && entityType == "" && projects != nil:
+		var bindings builder.StructureBindings
+		// 页面关联工程主题。站点外观是独立快照，不从默认站点或首项推测页面主题。
+		if id := strings.TrimSpace(req.ThemeID); id != "" {
+			theme, err := projects.GetTheme(ctx, id)
+			if err != nil {
+				return nil, err
+			}
+			if theme == nil || theme.ProjectID != view.ProjectID || theme.ID != id {
+				return nil, ErrThemeNotFound
+			}
+			if len(theme.Settings) > 0 && json.Unmarshal(theme.Settings, &bindings) != nil {
+				return nil, ErrInvalidThemeSettings
+			}
+		}
+		opts, err := projects.StructureTemplateOptions(ctx, view.ProjectID)
+		if err != nil {
+			return nil, err
+		}
 		view.ShowStructureOverrides = true
-		hydrateSettingsStructureOptions(ctx, projects, view.ProjectID, &view)
+		groups := structureChoices(opts, bindings)
+		view.HeaderOptions, view.ThemeHeaderName = groups["header"].options, groups["header"].name
+		view.FooterOptions, view.ThemeFooterName = groups["footer"].options, groups["footer"].name
+		view.AnnouncementOptions, view.ThemeAnnouncementName = groups["announcement"].options, groups["announcement"].name
+		view.PopupOptions, view.ThemePopupName = groups["popup"].options, groups["popup"].name
 	}
-	return view, overrides, passwordErr
+	return &projectdto.SettingsPanelView{Settings: view}, nil
 }
 
-func applyAccessPassword(doc json.RawMessage, password string) (json.RawMessage, string, error) {
-	if len(password) > builder.MaxAccessPasswordBytes {
-		return doc, "", fmt.Errorf("密码过长（上限 %d 字节）", builder.MaxAccessPasswordBytes)
+func WorkbenchScore(req projectdto.SeoScorePanelReq, lang string) *projectdto.SeoScorePanelView {
+	panel := &projectdto.SeoScorePanelView{}
+	if len(req.Document) == 0 {
+		return panel
 	}
-	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
-	if err != nil {
-		return doc, "", errors.New("密码处理失败，请重试")
+	res, err := seo.ScoreDocument(req.Document, req.URL, lang)
+	if err != nil || res == nil {
+		return panel
 	}
-	var parsed map[string]any
-	if len(doc) > 0 {
-
-		_ = json.Unmarshal(doc, &parsed)
-	}
-	if parsed == nil {
-		parsed = map[string]any{}
-	}
-	settings, _ := parsed["settings"].(map[string]any)
-	if settings == nil {
-		settings = map[string]any{}
-		parsed["settings"] = settings
-	}
-	access, _ := settings["access"].(map[string]any)
-	if access == nil {
-		access = map[string]any{}
-		settings["access"] = access
-	}
-	access["type"] = builder.AccessPassword
-	access["passwordHash"] = string(hash)
-	out, merr := json.Marshal(parsed)
-	if merr != nil {
-		return doc, "", errors.New("密码处理失败，请重试")
-	}
-	return json.RawMessage(out), string(hash), nil
+	sv := scoreview.Of(res)
+	settings := settingsOf(req.Document)
+	sv.SerpTitle = settings.SEOTitle
+	sv.HasSerpTitle = strings.TrimSpace(sv.SerpTitle) != ""
+	sv.SerpDesc = settings.SEODescription
+	sv.HasSerpDesc = strings.TrimSpace(sv.SerpDesc) != ""
+	sv.SerpURL = strings.TrimSpace(req.URL)
+	sv.HasSerpURL = sv.SerpURL != ""
+	panel.Score = sv
+	return panel
 }
 
 // settingsPanelDocument 只解码设置面板读取的文档字段。
@@ -106,8 +121,8 @@ type settingsPanelDocument struct {
 	} `json:"settings"`
 }
 
-// WorkbenchSettingsOf 提取设置面板和 SEO 面板共用的文档事实。
-func WorkbenchSettingsOf(doc json.RawMessage) (projectdto.SettingsViewResp, map[string]any) {
+// settingsOf 提取设置面板和 SEO 面板共用的文档事实。
+func settingsOf(doc json.RawMessage) projectdto.SettingsViewResp {
 	var parsed settingsPanelDocument
 	_ = json.Unmarshal(doc, &parsed)
 	mode := parsed.Settings.Layout.Mode
@@ -141,7 +156,8 @@ func WorkbenchSettingsOf(doc json.RawMessage) (projectdto.SettingsViewResp, map[
 		AccessPasswordSet: strings.TrimSpace(parsed.Settings.Access.PasswordHash) != "",
 	}
 	applySettingsStructure(&resp, parsed.Settings.StructureOverride, parsed.Settings.HeaderBehavior)
-	return resp, parsed.Settings.ThemeOverride
+	resp.ThemeOverrides = flattenThemeValues(parsed.Settings.ThemeOverride)
+	return resp
 }
 
 func applySettingsStructure(resp *projectdto.SettingsViewResp, ov *builder.StructureOverride, hb *builder.HeaderBehavior) {
@@ -167,41 +183,5 @@ func applySettingsStructure(resp *projectdto.SettingsViewResp, ov *builder.Struc
 	}
 	if resp.HeaderScrollThreshold <= 0 {
 		resp.HeaderScrollThreshold = 80
-	}
-}
-
-func hydrateSettingsStructureOptions(ctx context.Context, projects workbenchSettingsReader, projectID string, resp *projectdto.SettingsViewResp) {
-	if projects == nil || resp == nil || strings.TrimSpace(projectID) == "" {
-		return
-	}
-	themeSlotIDs := map[string]string{}
-	opts, err := projects.StructureTemplateOptions(ctx, projectID)
-	if err != nil {
-		return
-	}
-	for _, o := range opts {
-		item := projectdto.StructureTemplateOptionResp{ID: o.ID, Name: o.Name}
-		switch o.EntityType {
-		case "header":
-			if o.ID == themeSlotIDs["header"] {
-				resp.ThemeHeaderName = o.Name
-			}
-			resp.HeaderOptions = append(resp.HeaderOptions, item)
-		case "footer":
-			if o.ID == themeSlotIDs["footer"] {
-				resp.ThemeFooterName = o.Name
-			}
-			resp.FooterOptions = append(resp.FooterOptions, item)
-		case "announcement":
-			if o.ID == themeSlotIDs["announcement"] {
-				resp.ThemeAnnouncementName = o.Name
-			}
-			resp.AnnouncementOptions = append(resp.AnnouncementOptions, item)
-		case "popup":
-			if o.ID == themeSlotIDs["popup"] {
-				resp.ThemePopupName = o.Name
-			}
-			resp.PopupOptions = append(resp.PopupOptions, item)
-		}
 	}
 }

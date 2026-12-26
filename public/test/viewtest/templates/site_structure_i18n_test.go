@@ -104,7 +104,7 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 				"AnnouncementTemplateOptions": []map[string]any{{"ID": "st3", "Name": "公告条", "SuffixKey": "", "SuffixFallback": "", "Selected": true}},
 				"HeaderTemplateID":            "st1", "FooterTemplateID": "st2", "AnnouncementTemplateID": "st3",
 			},
-			wants: []string{"主题设置：", "返回列表", "结构模板（页眉 / 页脚 / 公告条）", "页眉模板", "页脚模板", "公告条模板", "保存并应用到该主题页面"},
+			wants: []string{"主题设置：", "返回列表", "结构模板（页眉 / 页脚 / 公告条 / 弹窗）", "页眉模板", "页脚模板", "公告条模板", "保存并应用到该主题页面"},
 		},
 		{
 			name: "admin/page/pages",

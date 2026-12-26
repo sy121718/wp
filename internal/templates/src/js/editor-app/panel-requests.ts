@@ -75,6 +75,7 @@ function recordOf(value: unknown): Record<string, unknown> | null {
             document: docOf(),
             accessPassword: typeof pwd === 'string' ? pwd : '',
             projectId: projectId,
+            themeId: projectId ? meta.themeId : undefined,
             entityType: meta.entityType || '',
         } satisfies SettingsPanelReq;
     });

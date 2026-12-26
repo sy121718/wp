@@ -1,0 +1,197 @@
+package projectservice
+
+import (
+	"context"
+	projectcontract "go_wp/internal/module/project/contract"
+	projectdto "go_wp/internal/module/project/dto"
+	"go_wp/pkg/builder"
+	json "go_wp/pkg/jsonx"
+	"strconv"
+	"strings"
+)
+
+type structureGroup struct {
+	name    string
+	options []projectdto.StructureTemplateOptionResp
+}
+
+// 同一候选列表按槽位分组。默认模板与当前主题绑定是两件事。
+func structureChoices(opts []projectcontract.StructureTemplateOption, bindings builder.StructureBindings) map[string]structureGroup {
+	ids := bindings.TemplateBindings()
+	groups := make(map[string]structureGroup, 4)
+	for _, o := range opts {
+		group := groups[o.EntityType]
+		if o.ID == ids[o.EntityType] {
+			group.name = o.Name
+		}
+		group.options = append(group.options, projectdto.StructureTemplateOptionResp{ID: o.ID, Name: o.Name, IsDefault: o.IsDefault})
+		groups[o.EntityType] = group
+	}
+	return groups
+}
+
+type themeReader interface {
+	workbenchSettingsReader
+	ListThemeCopySources(context.Context, string) ([]projectdto.ThemeCopySourceResp, error)
+}
+
+// ThemeSettings 必须在所有结构候选读取成功后才能交付可写表单。
+func ThemeSettings(ctx context.Context, projects themeReader, themeID string) (*projectdto.ThemeSettingsPageResp, error) {
+	theme, err := projects.GetTheme(ctx, themeID)
+	if err != nil {
+		return nil, err
+	}
+	if theme == nil {
+		return nil, ErrThemeNotFound
+	}
+	ts, raw, err := themeFacts(theme.Settings)
+	if err != nil {
+		return nil, err
+	}
+	var b builder.StructureBindings
+	if len(theme.Settings) > 0 && json.Unmarshal(theme.Settings, &b) != nil {
+		return nil, ErrInvalidThemeSettings
+	}
+	opts, err := projects.StructureTemplateOptions(ctx, theme.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	groups := structureChoices(opts, b)
+	sources, err := projects.ListThemeCopySources(ctx, theme.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	encoded, err := json.Marshal(ts)
+	if err != nil {
+		return nil, err
+	}
+	return &projectdto.ThemeSettingsPageResp{
+		ThemeID: theme.ID, ThemeName: theme.Name, ProjectID: theme.ProjectID, CopySources: sources,
+		PColor: ts.Colors.Primary, TColor: ts.Colors.Text, BgColor: ts.Colors.Background, SColor: ts.Colors.Surface, BdColor: ts.Colors.Border, FontFamily: ts.Typography.Body.FontFamily,
+		ContrastWarnings: themeContrastWarnings(ts), ThemeSettingsJSON: string(encoded), Values: raw,
+		HeaderTemplateID: b.HeaderTemplateID, FooterTemplateID: b.FooterTemplateID,
+		AnnouncementTemplateID: b.SlotTemplates["announcement"], PopupTemplateID: b.SlotTemplates["popup"],
+		HeaderTemplateOptions: groups["header"].options, FooterTemplateOptions: groups["footer"].options,
+		AnnouncementTemplateOptions: groups["announcement"].options, PopupTemplateOptions: groups["popup"].options,
+		MobileToolbarBuiltins:    mobileToolbarBuiltins(ts.MobileToolbar.Items),
+		MobileToolbarCustom:      buildMobileToolbarCustom(ts.MobileToolbar.Custom),
+		MobileToolbarIconOptions: builder.MobileToolbarCustomIcons(), CustomFonts: buildThemeCustomFonts(ts.Typography.CustomFonts),
+	}, nil
+}
+
+func themeFacts(raw json.RawMessage) (*builder.ThemeSettings, map[string]string, error) {
+	ts, err := ParseThemeSettings(raw)
+	if err != nil {
+		return nil, nil, err
+	}
+	var values map[string]any
+	if len(raw) > 0 && json.Unmarshal(raw, &values) != nil {
+		return nil, nil, ErrInvalidThemeSettings
+	}
+	return ts, flattenThemeValues(values), nil
+}
+
+func WorkbenchGlobal(req projectdto.GlobalPanelReq) (*projectdto.GlobalPanelView, error) {
+	v := &projectdto.GlobalPanelView{ThemeID: strings.TrimSpace(req.ThemeID), ProjectID: strings.TrimSpace(req.ProjectID), Workbench: true}
+	if v.ThemeID == "" {
+		return v, nil
+	}
+	ts, values, err := themeFacts(req.Settings)
+	if err != nil {
+		return nil, err
+	}
+	v.Values = values
+	v.ContrastWarnings = themeContrastWarnings(ts)
+	v.CustomFonts = buildThemeCustomFonts(ts.Typography.CustomFonts)
+	v.Presets = themePresetKeys()
+	v.PresetsJSON = ThemePresetsJSON()
+	return v, nil
+}
+
+func mobileToolbarBuiltins(itemsRaw string) []projectdto.MobileToolbarBuiltinOptionResp {
+	checkedSet := make(map[string]bool)
+	for _, k := range builder.MobileToolbarItemKeys(itemsRaw) {
+		checkedSet[k] = true
+	}
+	defs := builder.MobileToolbarBuiltins()
+	out := make([]projectdto.MobileToolbarBuiltinOptionResp, 0, len(defs))
+	for _, d := range defs {
+		out = append(out, projectdto.MobileToolbarBuiltinOptionResp{
+			Key:       d.Key,
+			Path:      d.Path,
+			DefaultOn: d.DefaultOn,
+			Checked:   checkedSet[d.Key],
+		})
+	}
+	return out
+}
+
+func buildMobileToolbarCustom(custom []builder.ThemeMobileToolbarItem) []projectdto.MobileToolbarCustomItemResp {
+	if len(custom) == 0 {
+		return nil
+	}
+	out := make([]projectdto.MobileToolbarCustomItemResp, 0, len(custom))
+	for _, it := range custom {
+		out = append(out, projectdto.MobileToolbarCustomItemResp{
+			Label: it.Label,
+			URL:   it.URL,
+			Icon:  it.Icon,
+		})
+	}
+	return out
+}
+
+func buildThemeCustomFonts(fonts []builder.ThemeCustomFont) []projectdto.ThemeCustomFontResp {
+	out := make([]projectdto.ThemeCustomFontResp, 0, len(fonts))
+	for _, f := range fonts {
+		out = append(out, projectdto.ThemeCustomFontResp{Family: f.Family, URL: f.URL, Weight: f.Weight, Style: f.Style})
+	}
+	return out
+}
+
+func flattenThemeValues(obj map[string]any) map[string]string {
+	out := map[string]string{}
+	var walk func(prefix string, cur any)
+	walk = func(prefix string, cur any) {
+		switch v := cur.(type) {
+		case map[string]any:
+			for k, child := range v {
+				key := k
+				if prefix != "" {
+					key = prefix + "." + k
+				}
+				walk(key, child)
+			}
+		case string:
+			if prefix != "" {
+				out[prefix] = v
+			}
+		case bool:
+			if prefix != "" {
+				if v {
+					out[prefix] = "true"
+				} else {
+					out[prefix] = "false"
+				}
+			}
+		case float64:
+			if prefix != "" {
+				out[prefix] = strconv.FormatFloat(v, 'f', -1, 64)
+			}
+		}
+	}
+	walk("", obj)
+	return out
+}
+
+func themeContrastWarnings(ts *builder.ThemeSettings) []projectdto.ThemeContrastWarningResp {
+	warnings := builder.ThemeContrastWarnings(ts)
+	if len(warnings) == 0 {
+		return nil
+	}
+	out := make([]projectdto.ThemeContrastWarningResp, 0, len(warnings))
+	for _, w := range warnings {
+		out = append(out, projectdto.ThemeContrastWarningResp{Pair: w.Pair, Ratio: w.Ratio, Target: w.Target})
+	}
+	return out
+}

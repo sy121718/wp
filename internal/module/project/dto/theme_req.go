@@ -63,21 +63,13 @@ type ThemeActivateReq struct {
 // 结构模板哨兵语义仍在控制器侧。字段语义由调用处逐字保持：空串 = 跟随主题内置默认，
 // 懒加载骨架屏只有字面量 "true" 为真。
 //
-// 额外槽位的模板绑定用两个**静态同名数组**提交：slotTemplateSlot（槽位名）与
-// slotTemplateID（模板 id），按出现顺序配对。槽位名是值而不是字段名，因此不需要
-// 编译期枚举库内槽位，字段门禁与契约也能对账。slots.* 仍只有公告条一个具名控件。
+// 结构模板字段缺失表示未编辑，明确提交空值表示解除绑定。其余槽位不交浏览器回传。
 type ThemeSettingsFormReq struct {
-	ID string `form:"id"`
-
-	// 额外槽位模板绑定的静态平行数组（按 DOM 顺序配对）。
-	SlotTemplateSlot []string `form:"slotTemplateSlot"`
-	SlotTemplateID   []string `form:"slotTemplateID"`
-
-	HeaderTemplateID        string `form:"headerTemplateId"`
-	FooterTemplateID        string `form:"footerTemplateId"`
-	AnnouncementTemplateID  string `form:"announcementTemplateId"`
-	PopupTemplateID         string `form:"popupTemplateId"`
-	StructureTemplateFields string `form:"structureTemplateFields"`
+	ID                     string  `form:"id"`
+	HeaderTemplateID       *string `form:"headerTemplateId"`
+	FooterTemplateID       *string `form:"footerTemplateId"`
+	AnnouncementTemplateID *string `form:"announcementTemplateId"`
+	PopupTemplateID        *string `form:"popupTemplateId"`
 
 	ImagesLazyLoad string `form:"images.lazyLoad"`
 	ImagesSkeleton string `form:"images.skeleton"`

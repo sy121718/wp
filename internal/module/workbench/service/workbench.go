@@ -35,22 +35,18 @@ func (s *Service) PageByID(ctx context.Context, pageID string) (*pagecontract.Pa
 	return s.pages.Detail(ctx, &pagecontract.DetailReq{ProjectID: projectID, ID: pageID})
 }
 
-func ThemeIDOf(page *pagecontract.PageResp) string {
+func (s *Service) ThemeSettingsOf(ctx context.Context, page *pagecontract.PageResp) (json.RawMessage, error) {
 	if page.ThemeID == "" {
-		return ""
-	}
-	return page.ThemeID
-}
-
-func (s *Service) ThemeSettingsOf(ctx context.Context, page *pagecontract.PageResp) json.RawMessage {
-	if page.ThemeID == "" {
-		return nil
+		return nil, nil
 	}
 	theme, err := s.projects.GetTheme(ctx, page.ThemeID)
-	if err != nil || theme == nil {
-		return nil
+	if err != nil {
+		return nil, err
 	}
-	return theme.Settings
+	if theme == nil || theme.ProjectID != page.ProjectID || theme.ID != page.ThemeID {
+		return nil, errors.New("页面关联主题不存在或不属于当前工程")
+	}
+	return theme.Settings, nil
 }
 
 // BlockSummaries 返回画布可引用的块事实，不带文档和其他明细。

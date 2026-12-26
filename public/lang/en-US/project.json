@@ -139,6 +139,14 @@
       "remark": "project/inbound/http: 自定义 404 页长度上限（模板 maxlength 是体验，这里是判据）"
     },
     {
+      "key": "ErrPanelPwdLong",
+      "value": "The access password is too long. Shorten it and try again.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "主题与页面设置"
+    },
+    {
       "key": "ErrProjInternal",
       "value": "Internal error in the project service.",
       "scope": "response",
@@ -1178,7 +1186,7 @@
     },
     {
       "key": "themeStruct",
-      "value": "Structure Templates (Header / Footer / Announcement)",
+      "value": "Structure templates (header, footer, announcement, popup)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
@@ -1186,7 +1194,7 @@
     },
     {
       "key": "themeStructHint",
-      "value": "Headers, footers, and announcements are all managed via Content Templates; click Customize to edit in the visual workbench.",
+      "value": "Manage headers, footers, announcements and popups in Content Templates. Select a template and click Customize to open the visual editor.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
@@ -1202,7 +1210,7 @@
     },
     {
       "key": "themeStructNote",
-      "value": "3 slots — inlined across all pages during build",
+      "value": "4 slots, inlined across all pages during build",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
@@ -2642,6 +2650,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.surface"
+    },
+    {
+      "key": "thmTplMissing",
+      "value": "The current template is unavailable. Select another template or unbind it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与页面设置"
     },
     {
       "key": "thmTransDur",

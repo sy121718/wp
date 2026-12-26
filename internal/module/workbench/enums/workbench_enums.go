@@ -109,7 +109,7 @@ func StatusOf(key string) int {
 		return http.StatusBadRequest
 	case ErrPageNotFound, ErrBlockNotFound, ErrTemplateNotFound, ErrInstanceNotFound:
 		return http.StatusNotFound
-	case ErrDetachConfirmRequired:
+	case ErrDraftVersionStale, ErrDetachConfirmRequired:
 		return http.StatusConflict
 	case ErrInstanceEditNotAssembled, ErrContentTemplateEditNotAssembled,
 		ErrContentTemplatePreviewNotAssembled, ErrStructureTemplatePreviewNotAssembled:

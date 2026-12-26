@@ -76,7 +76,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
             assert.match(saved.contentType, /^application\/x-www-form-urlencoded/);
             const values = new URLSearchParams(saved.body);
             assert.equal(values.get('id'), 'theme-flow-1');
-            assert.equal(values.get('headerTemplateId'), 'tpl-header', '面板不渲染的结构模板绑定事实必须随表单带回');
+            assert.equal(values.has('headerTemplateId'), false, '只编辑主题颜色时不能提交可能过期的页眉模板绑定');
             assert.equal(values.get('colors.primary'), '#222222');
 
             await page.waitForFunction(() => (window.__wb.meta.themeSettings?.colors?.primary || '') === '#222222', { timeout: 6000 })
@@ -121,6 +121,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
             assert.equal(initial.value, '600', JSON.stringify(initial));
 
             await page.select(selector, '700');
+            await page.select('#wb-global-save select[name="images.skeleton"]', 'true');
             await page.click('#wb-global-save-btn');
             await page.waitForFunction(
                 () => window.__wb.meta.themeSettings?.typography?.heading?.fontWeight === '700',
@@ -129,6 +130,7 @@ test('工作台面板：生产片段 + 生产模块的真实闭环', async (t) =
                 () => !document.querySelector('#wb-global-save-btn').disabled,
                 { timeout: 6000 });
 
+            assert.equal(await page.evaluate(() => window.__wb.meta.themeSettings.images.skeleton), true);
             // 保存后又改了一个未保存值，失焦后重开：面板应回到已保存的 700，
             // 不能把这次未提交的 500 当成服务端事实留在 DOM 里。
             await page.select(selector, '500');

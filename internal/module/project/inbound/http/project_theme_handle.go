@@ -10,7 +10,6 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/builder"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
@@ -108,7 +107,7 @@ func (h *themeAdminHandle) triggerPresentationThemeRebuild(projectID string) {
 	}()
 }
 
-func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string, _ json.RawMessage) int {
+func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string) int {
 	ctx := c.Request().Context()
 	pageIDs, err := h.pages.MarkStaleForTheme(ctx, themeID)
 	if err != nil {
@@ -135,40 +134,6 @@ func (h *themeAdminHandle) refreshThemePages(c *web.Ctx, themeID string, _ json.
 	return 0
 }
 
-func themeSnapshots(settings json.RawMessage) (themeJSON, structureJSON json.RawMessage, err error) {
-
-	ts, err := builder.ParseThemeSettings(settings)
-	if err != nil {
-		return nil, nil, err
-	}
-	themeJSON, err = json.Marshal(ts)
-	if err != nil {
-		return nil, nil, err
-	}
-
-	var s themeSettingsJSON
-	if len(settings) > 0 {
-		if err = json.Unmarshal(settings, &s); err != nil {
-			return nil, nil, err
-		}
-	}
-	fields := map[string]any{}
-	if s.HeaderTemplateID != "" {
-		fields["headerTemplateId"] = s.HeaderTemplateID
-	}
-	if s.FooterTemplateID != "" {
-		fields["footerTemplateId"] = s.FooterTemplateID
-	}
-	if len(s.SlotTemplates) > 0 {
-		fields["slotTemplates"] = s.SlotTemplates
-	}
-	structureJSON, err = json.Marshal(fields)
-	if err != nil {
-		return nil, nil, err
-	}
-	return themeJSON, structureJSON, nil
-}
-
 func (h *themeAdminHandle) DeleteTheme(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[projectdto.ThemeActivateReq](c)
 	if err != nil || form.ID == "" {
@@ -193,7 +158,7 @@ var (
 func (h *themeAdminHandle) ExportTheme(c *web.Ctx) (web.Result, error) {
 	id := strings.TrimSpace(c.QueryValue("id"))
 	if id == "" {
-		return nil, facing.WithStatus(facing.New(projectenums.ErrThemeIDRequired), http.StatusBadRequest)
+		return nil, projectenums.Err(projectenums.ErrThemeIDRequired)
 	}
 	name, settings, err := h.projects.ExportTheme(c.Request().Context(), id)
 	if err != nil {
@@ -216,12 +181,12 @@ func (h *themeAdminHandle) ImportTheme(c *web.Ctx) (web.Result, error) {
 	}
 	raw := json.RawMessage(strings.TrimSpace(form.Settings))
 	if strings.TrimSpace(form.ID) == "" || !json.Valid(raw) {
-		return nil, facing.WithStatus(facing.New(projectenums.MsgThemeSettingsInvalid), http.StatusBadRequest)
+		return nil, projectenums.Err(projectenums.MsgThemeSettingsInvalid)
 	}
 	if _, err := h.projects.ImportTheme(c.Request().Context(), form.ID, raw); err != nil {
 		return nil, err
 	}
-	h.refreshThemePages(c, form.ID, nil)
+	h.refreshThemePages(c, form.ID)
 	return web.SuccessMessage(themeSettingsSavedMsg.Key, themeSettingsSavedMsg.Fallback), nil
 }
 
@@ -246,7 +211,7 @@ func (h *themeAdminHandle) PresetTheme(c *web.Ctx) (web.Result, error) {
 		return nil, themeErr(err)
 	}
 	if theme != nil {
-		h.refreshThemePages(c, theme.ID, theme.Settings)
+		h.refreshThemePages(c, theme.ID)
 	}
 	return web.SuccessMessage(themeSettingsSavedMsg.Key, themeSettingsSavedMsg.Fallback), nil
 }

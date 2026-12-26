@@ -110,12 +110,10 @@ func TestSettingsPanelAccessNeverEchoesStoredHash(t *testing.T) {
 }
 
 func TestSettingsPanelAccessPasswordTooLongRejected(t *testing.T) {
-	body := postSettingsPanelDoc(t, `{"settings":{"access":{"type":"password"}},"root":[]}`, strings.Repeat("a", 80))
-	if strings.Contains(body, "data-wb-apply") {
-		t.Fatal("超长密码不应产生回填字段")
-	}
-	if !strings.Contains(body, "密码过长") {
-		t.Error("应给出可读的拒绝原因")
+	password := strings.Repeat("a", 80)
+	code, body := panelJSON(t, newSettingsRouter(t), "/workbench/settings", `{"document":{"settings":{"access":{"type":"password"}}},"accessPassword":"`+password+`"}`)
+	if code != http.StatusBadRequest || !strings.Contains(body, "data-ui-error") || strings.Contains(body, "data-wb-apply") || strings.Contains(body, password) {
+		t.Fatalf("超长密码必须返回安全的失败片段，得到 %d %s", code, body)
 	}
 }
 

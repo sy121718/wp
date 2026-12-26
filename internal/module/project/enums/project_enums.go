@@ -1,6 +1,10 @@
 package projectenums
 
-import "go_wp/pkg/facing"
+import (
+	"net/http"
+
+	"go_wp/pkg/facing"
+)
 
 const (
 	ErrSiteCodeUsed = "ErrSiteCodeUsed"
@@ -88,8 +92,8 @@ const (
 )
 
 const (
-	ThemeSettingsStructureCurrent = "thmCurStruct"
-	ThemeSettingsBlockUnset       = "themeBlockUnset"
+	ErrPanelPassword        = "ErrPanelPwdLong"
+	ThemeSettingsBlockUnset = "themeBlockUnset"
 
 	SEOScoreIssueFormat    = "seoIssueFmt"
 	SEOScoreSerpTitleEmpty = "seoSerpNoTitle"
@@ -101,4 +105,17 @@ const (
 	SiteLocalesSaved = "cfgLocalesSaved"
 )
 
-func Err(key string) error { return facing.New(key) }
+func Err(key string) error {
+	err := facing.New(key)
+	switch key {
+	case ErrProjectRequired, ErrInvalidParam, ErrThemeIDRequired, ErrThemeProjectIDEmpty, MsgThemeSettingsInvalid,
+		ErrDomainName, ErrDomainTXT, ErrInvalidSettings, ErrInvalidThemeSettings, ErrPanelPassword,
+		ErrSiteLang, ErrSitePrimary, SiteSettingsBodyScriptsInvalid, SiteSettingsHeadScriptsInvalid:
+		return facing.WithStatus(err, http.StatusBadRequest)
+	case ErrThemeNotFound, ErrProjectNotFound:
+		return facing.WithStatus(err, http.StatusNotFound)
+	case ErrDomainConflict, ErrDomainStale, ErrDomainTaken, ErrSiteCodeUsed, ErrSiteDefault, ErrSiteDraft, ErrSiteStale:
+		return facing.WithStatus(err, http.StatusConflict)
+	}
+	return err
+}

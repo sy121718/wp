@@ -19,7 +19,7 @@ import (
 func (h *Handle) Diagnostics(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[workbenchdto.DiagnosticsReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftDecodeFailed), http.StatusBadRequest)
+		return nil, workbenchenums.Err(workbenchenums.ErrDraftDecodeFailed)
 	}
 	page, err := diagnosticsPageOf(req.Document)
 	if err != nil {

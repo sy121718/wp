@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
-	"net/http"
 	"strings"
 	"sync"
 	"time"
@@ -19,7 +18,6 @@ import (
 	projectenums "go_wp/internal/module/project/enums"
 	projectmodel "go_wp/internal/module/project/model"
 	"go_wp/pkg/cache"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
@@ -364,7 +362,7 @@ func (s *Service) Exists(ctx context.Context, id string) (exists bool, err error
 // 未传入时仅当系统内恰好存在一个工程时自动选中，否则返回 400 ErrProjectRequired。
 func (s *Service) ResolveProjectID(ctx context.Context, explicit string) (string, error) {
 	if s == nil || s.model == nil {
-		return "", facing.WithStatus(ErrProjectRequired, http.StatusBadRequest)
+		return "", ErrProjectRequired
 	}
 	if id := strings.TrimSpace(explicit); id != "" {
 		ok, err := s.Exists(ctx, id)
@@ -372,7 +370,7 @@ func (s *Service) ResolveProjectID(ctx context.Context, explicit string) (string
 			return "", err
 		}
 		if !ok {
-			return "", facing.WithStatus(ErrProjectNotFound, http.StatusNotFound)
+			return "", ErrProjectNotFound
 		}
 		return id, nil
 	}
@@ -381,7 +379,7 @@ func (s *Service) ResolveProjectID(ctx context.Context, explicit string) (string
 		return "", err
 	}
 	if len(list) != 1 {
-		return "", facing.WithStatus(ErrProjectRequired, http.StatusBadRequest)
+		return "", ErrProjectRequired
 	}
 	return list[0].ID, nil
 }
@@ -503,8 +501,7 @@ func (s *Service) StructureTemplateOptions(ctx context.Context, projectID string
 		return nil, nil
 	}
 	if s.structureTemplateOpts == nil {
-		logger.Scene("theme").Warn("结构模板候选端口未装配：主题设置页的「选结构模板」下拉只有「不绑定」")
-		return nil, nil
+		return nil, errors.New("结构模板候选端口未装配")
 	}
 	return s.structureTemplateOpts.ListStructureTemplateOptions(ctx, projectID)
 }

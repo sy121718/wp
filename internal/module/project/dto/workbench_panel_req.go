@@ -9,6 +9,7 @@ import json "go_wp/pkg/jsonx"
 type SettingsPanelReq struct {
 	Document       json.RawMessage `json:"document"`
 	AccessPassword string          `json:"accessPassword"`
+	ThemeID        string          `json:"themeId,omitempty"`
 	ProjectID      string          `json:"projectId,omitempty"`
 	EntityType     string          `json:"entityType,omitempty"`
 }

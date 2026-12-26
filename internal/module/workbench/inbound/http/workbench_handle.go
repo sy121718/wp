@@ -26,7 +26,7 @@ func (h *Handle) InspectorNavigationCreate(c *web.Ctx) (any, error) {
 	// 检查器发起的是 urlencoded 表单（editor-app/host.js），只读 body、不合并 query。
 	createReq, ok := parseInspectorNavCreate(c)
 	if !ok {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Request().Context()
 

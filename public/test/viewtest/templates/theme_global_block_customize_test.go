@@ -17,27 +17,21 @@ func themeGlobalBlockPageData(t *testing.T) map[string]any {
 	data["ProjectID"] = "p1"
 	data["ThemeID"] = "t1"
 	data["ThemeSettings"] = "{}"
-	data["Groups"] = []map[string]any{{
-		"TitleKey": "", "TitleFallback": "颜色",
-		"Fields": []map[string]any{
-			{"Kind": "text", "LabelKey": "", "LabelFallback": "主色", "Name": "colors.primary", "Value": "", "Options": []map[string]any{}},
-		},
-	}}
 	data["HeaderTemplateID"] = ""
 	data["FooterTemplateID"] = ""
 	data["AnnouncementTemplateID"] = ""
 	data["PopupTemplateID"] = ""
 	data["HeaderTemplateOptions"] = []map[string]any{
-		{"ID": "tpl-h", "Name": "站点页眉", "SuffixKey": "", "SuffixFallback": "", "Selected": false},
+		{"ID": "tpl-h", "Name": "站点页眉"},
 	}
 	data["FooterTemplateOptions"] = []map[string]any{
-		{"ID": "tpl-f", "Name": "站点页脚", "SuffixKey": "", "SuffixFallback": "", "Selected": false},
+		{"ID": "tpl-f", "Name": "站点页脚"},
 	}
 	data["AnnouncementTemplateOptions"] = []map[string]any{
-		{"ID": "tpl-a", "Name": "公告条", "SuffixKey": "", "SuffixFallback": "", "Selected": false},
+		{"ID": "tpl-a", "Name": "公告条"},
 	}
 	data["PopupTemplateOptions"] = []map[string]any{
-		{"ID": "tpl-p", "Name": "全站弹窗", "SuffixKey": "", "SuffixFallback": "", "Selected": false},
+		{"ID": "tpl-p", "Name": "全站弹窗"},
 	}
 	return data
 }
@@ -80,7 +74,7 @@ func themeSelectedOption(t *testing.T, out, slot string) string {
 	if m == nil {
 		t.Fatalf("找不到槽位 %s 的 select（提交键改名？）", slot)
 	}
-	o := regexp.MustCompile(`<option value="([^"]*)"\s+selected`).FindStringSubmatch(m[1])
+	o := regexp.MustCompile(`<option value="([^"]*)"[^>]*\sselected`).FindStringSubmatch(m[1])
 	if o == nil {
 		return ""
 	}
@@ -89,18 +83,10 @@ func themeSelectedOption(t *testing.T, out, slot string) string {
 
 func TestThemeGlobalBlockCustomizeFollowsRealFields(t *testing.T) {
 	data := themeGlobalBlockPageData(t)
-	data["HeaderTemplateOptions"] = []map[string]any{
-		{"ID": "tpl-h", "Name": "站点页眉", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
-	}
-	data["FooterTemplateOptions"] = []map[string]any{
-		{"ID": "tpl-f", "Name": "站点页脚", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
-	}
-	data["AnnouncementTemplateOptions"] = []map[string]any{
-		{"ID": "tpl-a", "Name": "公告条", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
-	}
-	data["PopupTemplateOptions"] = []map[string]any{
-		{"ID": "tpl-p", "Name": "全站弹窗", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
-	}
+	data["HeaderTemplateID"] = "tpl-h"
+	data["FooterTemplateID"] = "tpl-f"
+	data["AnnouncementTemplateID"] = "tpl-a"
+	data["PopupTemplateID"] = "tpl-p"
 
 	out := renderThemeGlobalBlockPage(t, data)
 
@@ -153,9 +139,7 @@ func TestThemeGlobalBlockCustomizeDisabledWithoutCandidate(t *testing.T) {
 		{
 			name: "仅页脚选中",
 			patch: func(m map[string]any) {
-				m["FooterTemplateOptions"] = []map[string]any{
-					{"ID": "tpl-f", "Name": "站点页脚", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
-				}
+				m["FooterTemplateID"] = "tpl-f"
 			},
 			linked: map[string][2]string{"footerTemplateId": {"tpl-f", "footer"}},
 		},
@@ -206,9 +190,7 @@ func TestThemeGlobalBlockCustomizeScriptSyncsHref(t *testing.T) {
 	}
 
 	data := themeGlobalBlockPageData(t)
-	data["HeaderTemplateOptions"] = []map[string]any{
-		{"ID": "tpl-h", "Name": "站点页眉", "SuffixKey": "", "SuffixFallback": "", "Selected": true},
-	}
+	data["HeaderTemplateID"] = "tpl-h"
 
 	out := renderThemeGlobalBlockPage(t, data)
 	script := themePageScript(t, out)
@@ -426,3 +408,13 @@ annSelect.fire('change');
 assert.equal(entry('announcementTemplateId').hasAttribute('disabled'), true, '重复执行后同步逻辑异常');
 console.log('ok');
 `
+
+func TestThemeUnavailableTemplateKeepsBinding(t *testing.T) {
+	data := themeGlobalBlockPageData(t)
+	data["HeaderTemplateID"] = "missing"
+	out := renderThemeGlobalBlockPage(t, data)
+	host := themeCustomizeHosts(t, out)["headerTemplateId"]
+	if !strings.Contains(out, "data-unavailable") || themeSelectedOption(t, out, "headerTemplateId") != "missing" || strings.Contains(host, `href="/workbench?template=missing`) {
+		t.Fatalf("候选失效时应保留绑定并停用编辑入口：%s", host)
+	}
+}

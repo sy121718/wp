@@ -445,7 +445,7 @@ export const appPanelMethods = {
                 var script = body.querySelector('#wb-theme-presets');
                 var form = body.querySelector('form#wb-global-save');
                 if (!(script instanceof HTMLScriptElement) || !(form instanceof HTMLFormElement)) return;
-                var defs: Array<{ key: string; label?: string; values: Record<string, string> }> = [];
+                var defs: Array<{ key: string; values: Record<string, string> }> = [];
                 try {
                     var parsed = JSON.parse(script.textContent || '[]');
                     if (Array.isArray(parsed)) defs = parsed;
@@ -611,6 +611,19 @@ export const appPanelMethods = {
                     var colorValue = colorText instanceof HTMLInputElement ? colorText.value : undefined;
                     if ((colorText ? colorValue : current.get(name)) !== submitted.get(name)) pending = true;
                 });
+                if (submitted.has('customFontsFields')) {
+                    const columns = ['customFontFamily', 'customFontURL', 'customFontWeight', 'customFontStyle'].map((name) => {
+                        const values = submitted.getAll(name);
+                        const latest = current.getAll(name);
+                        if (values.length !== latest.length || values.some((v, i) => latest[i] !== v)) pending = true;
+                        return values;
+                    });
+                    const fonts = columns[0].map((family, i) => ({
+                        family: family.trim(), url: (columns[1][i] || '').trim(),
+                        weight: (columns[2][i] || '').trim(), style: (columns[3][i] || '').trim()
+                    })).filter((font) => font.family || font.url);
+                    self.setThemePath(t, 'typography.customFonts', fonts);
+                }
                 meta.themeSettings = t;
                 this.doc.settings = this.doc.settings || {};
                 this.doc.settings.theme = clone(t);
@@ -621,6 +634,10 @@ export const appPanelMethods = {
                 if (body) this.syncThemeSession(body, true);
             },
             setThemePath(obj: object, path: string, value: unknown) {
+                // 原生表单提交字符串，主题 JSON 中的骨架屏开关是布尔值。
+                if (path === 'images.skeleton' && typeof value === 'string') {
+                    value = value === 'true' ? true : value === 'false' ? false : undefined;
+                }
                 writeByPath(obj, path, value);
             },
 

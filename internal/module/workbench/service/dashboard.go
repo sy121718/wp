@@ -66,7 +66,7 @@ func (s *Dashboard) Overview(ctx context.Context, q *workbenchdto.DashboardQuery
 	project := strings.TrimSpace(q.Project)
 	if project != "" {
 		if !slices.Contains(ids, project) {
-			return nil, facing.WithStatus(projectenums.Err(projectenums.ErrProjectNotFound), http.StatusNotFound)
+			return nil, projectenums.Err(projectenums.ErrProjectNotFound)
 		}
 		ids = []string{project}
 	}

@@ -784,7 +784,6 @@ button.wb-palette-group:hover { color: var(--sky-c-primary, #3d444f); }
 .wb-body .wbs-trigger { padding: 6px 8px; }
 /* 字段联动提示（如切换「电话/邮件」后仍需补全号码） */
 .wb-field-hint,
-.wb-field-err { margin: 6px 0 0; font-size: 12px; line-height: 1.5; color: var(--sky-c-warn, #b45309); }
 /* ct tag 的 help=：常驻说明，不是警告 —— 用次级文字色，别借用警示橙。 */
 .wb-field-hint.is-help { color: var(--sky-c-text-secondary, #52525b); opacity: .85; }
 

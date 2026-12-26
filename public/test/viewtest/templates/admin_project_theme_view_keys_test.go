@@ -1,6 +1,7 @@
 package templates
 
 import (
+	projectdto "go_wp/internal/module/project/dto"
 	"reflect"
 	"sort"
 	"strings"
@@ -37,74 +38,6 @@ type facingMsgView struct {
 	Fallback string
 	Args     []string
 	Named    map[string]string
-}
-
-type themeSettingsViewData struct {
-	Title     string
-	ThemeID   string
-	ThemeName string
-	ProjectID string
-
-	PColor     string
-	TColor     string
-	BgColor    string
-	SColor     string
-	BdColor    string
-	FontFamily string
-
-	ThemeSettingsJSON string `view:"ThemeSettings"`
-
-	Groups    []themeFieldGroupView
-	Values    map[string]string
-	Workbench bool
-
-	HeaderTemplateID       string
-	FooterTemplateID       string
-	AnnouncementTemplateID string
-
-	SlotTemplates map[string]string
-
-	HeaderTemplateOptions       []structureTemplateOptionView
-	FooterTemplateOptions       []structureTemplateOptionView
-	AnnouncementTemplateOptions []structureTemplateOptionView
-}
-
-type themeFieldGroupView struct {
-	TitleKey      string
-	TitleFallback string
-	Fields        []themeFieldView
-}
-
-type themeFieldView struct {
-	LabelKey      string
-	LabelFallback string
-
-	Path    string
-	Name    string
-	Kind    string
-	Value   string
-	Options []panelOptionView
-
-	Invalid       bool
-	ErrorKey      string
-	ErrorFallback string
-}
-
-type panelOptionView struct {
-	Value         string
-	LabelKey      string
-	LabelFallback string
-	Selected      bool
-}
-
-type structureTemplateOptionView struct {
-	ID string
-
-	Name string
-
-	SuffixKey      string
-	SuffixFallback string
-	Selected       bool
 }
 
 // viewMapProbe 只复刻「字段名 / view tag 取哪个」这一条规则，与 adminui.ViewMap
@@ -180,28 +113,7 @@ func TestThemeManagePageRendersWithStructViewKeys(t *testing.T) {
 }
 
 func TestThemeSettingsPageRendersWithStructViewKeys(t *testing.T) {
-	view := &themeSettingsViewData{
-		Title: "主题设置", ThemeID: "t-1", ThemeName: "默认主题", ProjectID: "p1",
-		ThemeSettingsJSON: `{"colors":{"primary":"#123456"}}`,
-		// 给每个容器填入一个样例，防漂移检查才能递归收集字段。
-		Groups: []themeFieldGroupView{{
-			TitleKey: "admin.theme_settings.group.colors", TitleFallback: "颜色",
-			Fields: []themeFieldView{{
-				LabelKey: "admin.theme_settings.field.pcolor", LabelFallback: "主色",
-				Path: "colors.primary", Name: "colors.primary", Kind: "color", Value: "#123456",
-				Options: []panelOptionView{{
-					Value: "#123456", LabelKey: "admin.theme_settings.option.sample", LabelFallback: "示例",
-				}},
-				Invalid:       true,
-				ErrorKey:      "admin.theme_settings.field.pcolor.invalid",
-				ErrorFallback: "主色取值不合法",
-			}},
-		}},
-		HeaderTemplateOptions:       []structureTemplateOptionView{{ID: "st-1", Name: "结构模板", SuffixKey: "k", SuffixFallback: "（当前生效）", Selected: true}},
-		FooterTemplateOptions:       []structureTemplateOptionView{{ID: "st-2", Name: "结构模板二", SuffixKey: "k2", SuffixFallback: "（当前生效）", Selected: true}},
-		AnnouncementTemplateOptions: []structureTemplateOptionView{{ID: "st-3", Name: "结构模板三", SuffixKey: "k3", SuffixFallback: "（当前生效）", Selected: true}},
-		SlotTemplates:               map[string]string{"checkout": "st-1"},
-	}
+	view := &projectdto.ThemeSettingsPageResp{ThemeID: "t-1", ThemeName: "默认主题", ProjectID: "p1", ThemeSettingsJSON: `{"colors":{"primary":"#123456"}}`, Values: map[string]string{"colors.primary": "#123456"}, HeaderTemplateID: "st-1", HeaderTemplateOptions: []projectdto.StructureTemplateOptionResp{{ID: "st-1", Name: "结构模板", IsDefault: true}}}
 	data := themeRenderData(t, view)
 
 	if _, ok := data["ThemeSettings"]; !ok {

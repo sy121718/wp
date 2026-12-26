@@ -45,12 +45,12 @@ func (h *Handle) Workbench(c *web.Ctx) (any, error) {
 	}
 	pageID := strings.TrimSpace(req.ID)
 	if pageID == "" {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrMissingPageID), http.StatusBadRequest)
+		return nil, workbenchenums.Err(workbenchenums.ErrMissingPageID)
 	}
 
 	page, err := h.svc.PageByID(c.Request().Context(), pageID)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPageNotFound), http.StatusNotFound)
+		return nil, workbenchenums.Err(workbenchenums.ErrPageNotFound)
 	}
 	documentJSON, meta, fail := h.pageCanvasFacts(c, page)
 	if fail != nil {
@@ -99,12 +99,12 @@ func (h *Handle) workbenchBlock(c *web.Ctx, blockID string, req *workbenchdto.Ed
 		if err != nil {
 			logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).Error(err, "全局块读取失败")
 		}
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockNotFound), http.StatusNotFound)
+		return nil, workbenchenums.Err(workbenchenums.ErrBlockNotFound)
 	}
 	documentJSON, err := canvasDocument(block.Document)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).Error(err, "块文档序列化失败")
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockEncodeFailed), http.StatusInternalServerError)
+		return nil, workbenchenums.Err(workbenchenums.ErrBlockEncodeFailed)
 	}
 	entityType, entityID, projectID := blockEntityContext(req.EntityType, req.EntityID, req.ProjectID, block.ProjectID)
 	meta := h.canvasMeta(c, EditTargetBlock, block.ID, block.ProjectID)
@@ -155,7 +155,7 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbench
 
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).
 			Warn("内容模板编辑能力未装配")
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrContentTemplateEditNotAssembled), http.StatusServiceUnavailable)
+		return nil, workbenchenums.Err(workbenchenums.ErrContentTemplateEditNotAssembled)
 	}
 
 	rawPID := strings.TrimSpace(req.ProjectID)
@@ -163,11 +163,11 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbench
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("templateId", templateID).
 			Error(err, "内容模板读取失败")
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateNotFound), http.StatusNotFound)
+		return nil, workbenchenums.Err(workbenchenums.ErrTemplateNotFound)
 	}
 	tplPID := strings.TrimSpace(tpl.ProjectID)
 	if rawPID != "" && tplPID != "" && rawPID != tplPID {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateNotFound), http.StatusNotFound)
+		return nil, workbenchenums.Err(workbenchenums.ErrTemplateNotFound)
 	}
 
 	noEntity := contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole)
@@ -189,12 +189,12 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbench
 	if !noEntity && h.templatePreview == nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("mode", "template-preview").
 			Warn("模板预览能力未装配")
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrContentTemplateEditNotAssembled), http.StatusServiceUnavailable)
+		return nil, workbenchenums.Err(workbenchenums.ErrContentTemplateEditNotAssembled)
 	}
 	if noEntity && h.pages == nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("mode", "structure-preview").
 			Warn("无实体模板预览能力未装配")
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrStructureTemplatePreviewNotAssembled), http.StatusServiceUnavailable)
+		return nil, workbenchenums.Err(workbenchenums.ErrStructureTemplatePreviewNotAssembled)
 	}
 	projectID := rawPID
 	if projectID == "" {
@@ -204,7 +204,7 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbench
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("templateId", templateID).
 			Error(err, "模板文档序列化失败")
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrTemplateEncodeFailed), http.StatusInternalServerError)
+		return nil, workbenchenums.Err(workbenchenums.ErrTemplateEncodeFailed)
 	}
 	meta := h.canvasMeta(c, EditTargetTemplate, tpl.ID, projectID)
 	meta.SaveBase = EditTargetTemplate
@@ -239,12 +239,12 @@ var componentsForCanvas = sync.OnceValues(func() (string, error) {
 func encodeCanvasSchemas(schemas map[string]json.RawMessage, err error) (string, error) {
 	if err != nil {
 		logger.Scene(workbenchErrScene).Error(err, "组件 schema 生成失败")
-		return "", facing.WithStatus(facing.New(workbenchenums.ErrComponentSchemaBuildFailed), http.StatusInternalServerError)
+		return "", workbenchenums.Err(workbenchenums.ErrComponentSchemaBuildFailed)
 	}
 	raw, err := json.Marshal(schemas)
 	if err != nil {
 		logger.Scene(workbenchErrScene).Error(err, "组件 schema 序列化失败")
-		return "", facing.WithStatus(facing.New(workbenchenums.ErrComponentSchemaEncodeFailed), http.StatusInternalServerError)
+		return "", workbenchenums.Err(workbenchenums.ErrComponentSchemaEncodeFailed)
 	}
 	return utils.JsonSafe(string(raw)), nil
 }
@@ -259,7 +259,7 @@ func renderCanvas(c *web.Ctx, meta *workbenchdto.CanvasMeta, document json.RawMe
 	metaJSON, err := json.Marshal(meta)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("target", view.TitleKind).With("id", meta.PageID).Error(err, "工作台编辑器元数据序列化失败")
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrEditorMetaEncodeFailed), http.StatusInternalServerError)
+		return nil, workbenchenums.Err(workbenchenums.ErrEditorMetaEncodeFailed)
 	}
 	view.PageID = meta.PageID
 	view.Document = utils.JsonSafe(string(document))
@@ -316,7 +316,7 @@ func canvasDocument(raw json.RawMessage) (json.RawMessage, error) {
 
 // pageCanvasFacts 交页面画布要的草稿字节与元数据：序列化与主题事实归助手，
 // 控制器只负责取页面与出口。
-func (h *Handle) pageCanvasFacts(c *web.Ctx, page *pagecontract.PageResp) ([]byte, workbenchdto.CanvasMeta, *facing.Error) {
+func (h *Handle) pageCanvasFacts(c *web.Ctx, page *pagecontract.PageResp) ([]byte, workbenchdto.CanvasMeta, error) {
 	documentJSON, err := canvasDocument(page.DraftDocument)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).Error(err, "草稿文档序列化失败")
@@ -325,8 +325,12 @@ func (h *Handle) pageCanvasFacts(c *web.Ctx, page *pagecontract.PageResp) ([]byt
 	meta := h.canvasMeta(c, EditTargetPage, page.ID, page.ProjectID)
 	meta.DraftPath = page.DraftPath
 	meta.Version = new(page.DraftVersion)
-	meta.ThemeID = new(workbenchservice.ThemeIDOf(page))
-	meta.ThemeSettings = new(h.svc.ThemeSettingsOf(c.Request().Context(), page))
+	settings, err := h.svc.ThemeSettingsOf(c.Request().Context(), page)
+	if err != nil {
+		return nil, workbenchdto.CanvasMeta{}, err
+	}
+	meta.ThemeID = new(page.ThemeID)
+	meta.ThemeSettings = &settings
 	return documentJSON, meta, nil
 }
 

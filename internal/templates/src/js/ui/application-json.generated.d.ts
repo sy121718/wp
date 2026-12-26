@@ -157,6 +157,7 @@ export interface PublishReq {
 export interface SettingsPanelReq {
     document: unknown;
     accessPassword: string;
+    themeId?: string;
     projectId?: string;
     entityType?: string;
 }

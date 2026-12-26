@@ -139,6 +139,14 @@
       "remark": "project/inbound/http: 自定义 404 页长度上限（模板 maxlength 是体验，这里是判据）"
     },
     {
+      "key": "ErrPanelPwdLong",
+      "value": "访问密码过长，请缩短后重试。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "project",
+      "remark": "主题与页面设置"
+    },
+    {
       "key": "ErrProjInternal",
       "value": "工程服务内部错误",
       "scope": "response",
@@ -366,7 +374,7 @@
       "key": "MsgThemeCfgBad",
       "value": "主题设置不合法",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "ui",
       "remark": "internal/module/dashboard/enums/dashboard_enums.go"
     },
@@ -1178,7 +1186,7 @@
     },
     {
       "key": "themeStruct",
-      "value": "结构模板（页眉 / 页脚 / 公告条）",
+      "value": "结构模板（页眉 / 页脚 / 公告条 / 弹窗）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
@@ -1186,7 +1194,7 @@
     },
     {
       "key": "themeStructHint",
-      "value": "页眉、页脚与公告条统一使用「内容模板」管理与编辑；选中后可点「自定义」直接进入可视化工作台。",
+      "value": "页眉、页脚、公告条与弹窗统一使用「内容模板」管理与编辑；选中后可点「自定义」直接进入可视化工作台。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
@@ -1202,7 +1210,7 @@
     },
     {
       "key": "themeStructNote",
-      "value": "3 项 —— 全站页面编译期内联生效",
+      "value": "4 项，全站页面编译期内联生效",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "project",
@@ -2642,6 +2650,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.theme_settings.label.surface"
+    },
+    {
+      "key": "thmTplMissing",
+      "value": "原绑定不可用，请重新选择或明确解绑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "project",
+      "remark": "主题与页面设置"
     },
     {
       "key": "thmTransDur",

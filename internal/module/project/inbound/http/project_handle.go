@@ -12,7 +12,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -112,7 +111,7 @@ func themeErr(err error) error {
 func (h *ThemeHandle) List(c *web.Ctx) (any, error) {
 	query, err := binding.Query[projectdto.ThemeProjectQuery](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(projectenums.ErrThemeProjectIDEmpty), http.StatusBadRequest)
+		return nil, projectenums.Err(projectenums.ErrThemeProjectIDEmpty)
 	}
 
 	ctx := c.Request().Context()
@@ -265,12 +264,8 @@ func projectMsgOf(key, fallback string) facing.Msg {
 	return facing.Msg{Key: key, Fallback: fallback}
 }
 
-func projectTr(c *web.Ctx) func(key, fallback string) string {
-	return func(key, fallback string) string { return response.ArgsText(c, key, fallback, nil) }
-}
-
 func projectParamErr() error {
-	return facing.WithStatus(facing.New(projectenums.ErrInvalidParam), http.StatusBadRequest)
+	return projectenums.Err(projectenums.ErrInvalidParam)
 }
 
 func (h *ThemeHandle) Preset(c *web.Ctx) (any, error) {

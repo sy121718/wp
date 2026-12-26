@@ -47,7 +47,7 @@
         function optionExists(select: HTMLSelectElement, value: string): boolean {
             var opts = select.options || select.querySelectorAll('option');
             for (var i = 0; i < opts.length; i++) {
-                if (((opts[i] as HTMLOptionElement).value || '') === value) return true;
+                if (((opts[i] as HTMLOptionElement).value || '') === value) return !opts[i].hasAttribute('data-unavailable');
             }
             return false;
         }

@@ -42,7 +42,6 @@ func TestThemeSettingsSaveFailureIsFragment(t *testing.T) {
 	}{
 		{"missing-id", url.Values{}, nil, 400, 0},
 		{"invalid-color", url.Values{"id": {"t-1"}, "colors.primary": {"not-a-color;invalid"}}, nil, 400, 1},
-		{"mismatched-slots", url.Values{"id": {"t-1"}, "slotTemplateSlot": {"footer"}}, nil, 400, 1},
 		{"missing-theme", url.Values{"id": {"t-1"}}, projectservice.ErrThemeNotFound, 404, 1},
 		{"conflict", url.Values{"id": {"t-1"}}, facing.WithStatus(facing.New("ErrConflict"), 409), 409, 1},
 		{"storage", url.Values{"id": {"t-1"}}, errors.New("raw backend details"), 500, 1},

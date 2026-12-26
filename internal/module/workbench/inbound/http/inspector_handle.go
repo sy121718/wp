@@ -20,7 +20,7 @@ import (
 func (h *Handle) InspectorPanel(c *web.Ctx) (any, error) {
 	req, err := binding.Form[workbenchdto.InspectorPanelReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
+		return nil, workbenchenums.Err(workbenchenums.ErrPreviewParamsIncomplete)
 	}
 	nodeID := strings.TrimSpace(req.NodeID)
 	node, err := editor.FindDocNode(json.RawMessage(req.Document), nodeID)

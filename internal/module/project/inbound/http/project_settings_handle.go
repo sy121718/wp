@@ -88,7 +88,7 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if project == nil {
-		return nil, facing.WithStatus(projectenums.Err(projectenums.ErrProjectNotFound), http.StatusNotFound)
+		return nil, projectenums.Err(projectenums.ErrProjectNotFound)
 	}
 	data.Name = project.Name
 

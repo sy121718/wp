@@ -4,8 +4,7 @@
 {* Jet 方言：range 用 range 关键字；方法调用圆括号；extends 相对本目录 *}
 {* 提交键名严格对齐 backend SaveThemeSettings 的点分约定：
     colors.* / typography.{heading,body,link}.* / button.* / surface.* / motion.*
-    + 顶层 headerTemplateId / footerTemplateId / announcementTemplateId。全部值经 IsSafeCSSValue 白名单校验。 *}
-{* 文案走 t(key, 中文兜底)：字段标签与分组标题来自服务端字段表（数据驱动），模板只抽固定文案。 *}
+    + 顶层 headerTemplateId / footerTemplateId / announcementTemplateId / popupTemplateId。全部值经 IsSafeCSSValue 白名单校验。 *}
 {{extends "../layout.html"}}
 {{import "../../workbench/theme_fields.html"}}
 {{block pageStyles()}}
@@ -13,25 +12,79 @@
 {{end}}
 {{block pageTitle()}}{{ t("themeHead", "主题设置：") }}{{.ThemeName}}{{end}}
 {* 只有候选列表里确实选中的模板才提供自定义入口。 *}
-{{block structureTemplate(field, entity, label, options, project)}}
+{{block structureTemplate(field, entity, label, options, project, chosen)}}
 <div class="form-field">
     <label class="form-label" for="tsf-{{field}}">{{label}}</label>
-    {{chosen := ""}}
-    <select id="tsf-{{field}}" :name="field" class="form-select">
+    {{matched := false}}
+    <select id="tsf-{{field}}" :name="field" class="form-select" :value="chosen">
         <option value="" t="themeStructNone">（未绑定）</option>
         {{range _, o := options}}
-            {{if o.Selected}}{{chosen = o.ID}}{{end}}
-            <option :value="o.ID" :selected="o.Selected">{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>
+            {{if o.ID == chosen}}{{matched = true}}{{end}}
+            <option :value="o.ID">{{o.Name}}{{if o.IsDefault}}{{t("thmCurStruct", "（当前生效）")}}{{end}}</option>
         {{end}}
+        <option x-if="chosen && !matched" :value="chosen" data-unavailable t="thmTplMissing">原绑定不可用，请重新选择或明确解绑</option>
     </select>
     <div class="form-inline" :data-block-customize="field" :data-entity-type="entity" t:data-customize-empty-title="themeCustEmpty|先选一个模板再自定义">
-        {{if chosen}}
+        {{if chosen && matched}}
         <a class="btn btn-sm btn-secondary" :href='queryURL("/workbench", "template", chosen, "entityType", entity, "projectId", project)'
            data-block-customize-link t="themeCustomize">自定义</a>
         {{else}}
         <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true"
                 t:title="themeCustEmpty|先选一个模板再自定义" data-block-customize-empty t="themeCustomize">自定义</button>
         {{end}}
+    </div>
+</div>
+{{end}}
+{{block toolbarLabel(key)}}
+<template x-switch="key">
+    <template x-case="home" t="thmMbOptHome">首页</template>
+    <template x-case="shop" t="thmMbOptShop">商店</template>
+    <template x-case="cart" t="thmMbOptCart">购物车</template>
+    <template x-case="account" t="thmMbOptAcc">会员中心</template>
+    <template x-case="articles" t="thmMbOptBlog">文章</template>
+    <template x-case="orders" t="thmMbOptOrd">订单</template>
+    <template x-case="search" t="thmMbOptSrch">搜索</template>
+    <template x-default>{{key}}</template>
+</template>
+{{end}}
+{{block toolbarIcon(key)}}
+<template x-switch="key">
+    <template x-case="star" t="thmMbIcoStar">星标 (star)</template>
+    <template x-case="sparkles" t="thmMbIcoSpark">精选 (sparkles)</template>
+    <template x-case="tag" t="thmMbIcoTag">促销标签 (tag)</template>
+    <template x-case="gift" t="thmMbIcoGift">礼遇 (gift)</template>
+    <template x-case="message-circle" t="thmMbIcoChat">客服消息 (message-circle)</template>
+    <template x-case="phone" t="thmMbIcoPhone">电话 (phone)</template>
+    <template x-case="compass" t="thmMbIcoComp">探索 (compass)</template>
+    <template x-case="flame" t="thmMbIcoFlame">热门 (flame)</template>
+    <template x-case="heart" t="thmMbIcoHeart">收藏 (heart)</template>
+    <template x-case="bookmark" t="thmMbIcoMark">书签 (bookmark)</template>
+    <template x-case="link" t="thmMbIcoLink">链接 (link)</template>
+    <template x-case="globe" t="thmMbIcoGlobe">官网 (globe)</template>
+    <template x-case="shield-check" t="thmMbIcoShld">保障 (shield-check)</template>
+    <template x-case="truck" t="thmMbIcoTruck">物流 (truck)</template>
+    <template x-default>{{key}}</template>
+</template>
+{{end}}
+{{block customToolbarRow(icons, item=nil)}}
+<div class="form-row" data-mb-custom-row>
+    <label class="form-field">
+        <span class="form-label" t="thmMbColLabel">按钮名称</span>
+        <input type="text" name="mobileToolbarCustomLabel" class="form-input" maxlength="20" :value='item.Label ?? ""' t:placeholder="thmMbLabelHint|如：客服 / 活动">
+    </label>
+    <label class="form-field">
+        <span class="form-label" t="thmMbColURL">跳转链接</span>
+        <input type="text" name="mobileToolbarCustomURL" class="form-input" maxlength="256" :value='item.URL ?? ""' t:placeholder="thmMbUrlHint|如：/deals 或 https://..." spellcheck="false">
+    </label>
+    <label class="form-field">
+        <span class="form-label" t="thmMbColIcon">按钮图标</span>
+        <select name="mobileToolbarCustomIcon" class="form-select" :value='item.Icon ?? ""'>
+            <option x-for="iconName in icons" :value="iconName">{{yield toolbarIcon(key=iconName)}}</option>
+        </select>
+    </label>
+    <div class="form-field">
+        <span class="form-label" aria-hidden="true">&nbsp;</span>
+        <button type="button" class="btn btn-sm btn-ghost" data-mb-custom-del t="thmMbCustomDel">移除</button>
     </div>
 </div>
 {{end}}
@@ -61,7 +114,7 @@
     </header>
 
     <div x-if="len(.ContrastWarnings) > 0" class="stack" data-theme-contrast-warnings role="status" aria-live="polite">
-        <p x-for="w in .ContrastWarnings" class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{w.RatioText}}:1 &lt; {{w.TargetText}}:1</p>
+        <p x-for="w in .ContrastWarnings" class="badge badge-warning">{{t("themeAAWarn", "可读性告警：对比度低于 WCAG AA")}} · {{w.Pair}} {{fixed(w.Ratio, 2)}}:1 &lt; {{fixed(w.Target, 1)}}:1</p>
     </div>
     <section class="card card-body theme-preview-card" data-theme-preview-card t:aria-label="thmPrevAria|主题实时预览（仅作用于预览区）">
         <div class="theme-preview-head">
@@ -90,14 +143,7 @@
             <div data-write-status role="alert" hidden></div>
             <div data-write-result hidden></div>
 
-            {* 字段由服务端字段表驱动（与工作台全局设置面板同源）：颜色走文本框可留空，固定档位走下拉，
-               字体走可填可选的 datalist —— 用户不用猜格式。
-               分组标题 / 字段 label / 选项 label 收的是**事实**（TitleKey+TitleFallback 这类两字段），
-               取词在本模板做（tr）—— 控制器只交 key + 中文兜底，语言由当前请求决定。
-               颜色**不把 input type=color 当表单字段**：它没有「未设置」状态，空值会被补成 #000000，
-               保存一次就把「跟随内置默认」写成黑色；文本框留空才真的等于跟随默认。
-               取色入口由基座控件补上（js/ui/colorfield.js，data-color-field）：文本框旁一个色块，
-               点开系统取色器、结果写回文本框；留空时色块显示「未设置」。 *}
+            {* 与编辑器复用主题字段，颜色留空时沿用默认值。 *}
             {{values := .Values ?? map()}}
             {{yield themeFields(values=values, workbench=false)}}
 
@@ -107,18 +153,10 @@
                     <span class="fold-note" t="thmFontsHint">上传 .woff2 后可在此登记，只使用站内地址并强制 font-display: swap。</span>
                 </summary>
                 <div class="fold-body stack" data-font-list>
-                    <div x-for="cf in .CustomFonts" class="form-row" data-font-row>
-                        <div class="form-field"><label class="form-label" t="thmFontFam">字体名</label><input type="text" name="customFontFamily" class="form-input" :value="cf.Family" spellcheck="false"></div>
-                        <div class="form-field"><label class="form-label" t="thmFontUrl">字体 .woff2 地址</label><input type="text" name="customFontURL" class="form-input" :value="cf.URL" spellcheck="false"></div>
-                        <div class="form-field"><label class="form-label" t="thmFontWt">字重</label><input type="text" name="customFontWeight" class="form-input" :value="cf.Weight" placeholder="400"></div>
-                        <div class="form-field"><label class="form-label" t="thmFontSty">字形</label><input type="text" name="customFontStyle" class="form-input" :value="cf.Style" placeholder="normal"></div>
-                    </div>
-                    <div class="form-row" data-font-row>
-                        <div class="form-field"><label class="form-label" t="thmFontFam">字体名</label><input type="text" name="customFontFamily" class="form-input" value="" spellcheck="false"></div>
-                        <div class="form-field"><label class="form-label" t="thmFontUrl">字体 .woff2 地址</label><input type="text" name="customFontURL" class="form-input" value="" placeholder="/storage/xxx.woff2" spellcheck="false"></div>
-                        <div class="form-field"><label class="form-label" t="thmFontWt">字重</label><input type="text" name="customFontWeight" class="form-input" value="" placeholder="400"></div>
-                        <div class="form-field"><label class="form-label" t="thmFontSty">字形</label><input type="text" name="customFontStyle" class="form-input" value="" placeholder="normal"></div>
-                    </div>
+                    {{range i, font := .CustomFonts}}
+                        {{yield themeFontRow(font=font, index=i, workbench=false)}}
+                    {{end}}
+                    {{yield themeFontRow(index="new", workbench=false)}}
                 </div>
             </details>
             <input type="hidden" name="customFontsFields" value="1">
@@ -135,7 +173,7 @@
                             {{range _, it := .MobileToolbarBuiltins}}
                             <label class="checkbox">
                                 <input type="checkbox" name="mobileToolbarBuiltin" :value="it.Key" :checked="it.Checked">
-                                <span>{{t(it.LabelKey, it.LabelFallback)}}</span>
+                                <span>{{yield toolbarLabel(key=it.Key)}}</span>
                                 <span class="text-mute text-sm">({{it.Path}})</span>
                                 <span x-if='it.DefaultOn' x-badge tone="mute" t="thmMbDefBadge">默认</span>
                             </label>
@@ -149,48 +187,12 @@
                             <button type="button" class="btn btn-sm btn-secondary" data-mb-custom-add t="thmMbCustomAdd">+ 添加自定义菜单</button>
                         </div>
                         <div class="stack" data-mb-custom-list>
-                            <div x-for="ci in .MobileToolbarCustom" class="form-row" data-mb-custom-row>
-                                <div class="form-field">
-                                    <label class="form-label" t="thmMbColLabel">按钮名称</label>
-                                    <input type="text" name="mobileToolbarCustomLabel" class="form-input" maxlength="20" :value="ci.Label" t:placeholder="thmMbLabelHint|如：客服 / 活动">
-                                </div>
-                                <div class="form-field">
-                                    <label class="form-label" t="thmMbColURL">跳转链接</label>
-                                    <input type="text" name="mobileToolbarCustomURL" class="form-input" maxlength="256" :value="ci.URL" t:placeholder="thmMbUrlHint|如：/deals 或 https://..." spellcheck="false">
-                                </div>
-                                <div class="form-field">
-                                    <label class="form-label" t="thmMbColIcon">按钮图标</label>
-                                    <select name="mobileToolbarCustomIcon" class="form-select" :value="ci.Icon">
-                                        <option x-for="ico in .MobileToolbarIconOptions" :value="ico.Value">{{t(ico.LabelKey, ico.LabelFallback)}}</option>
-                                    </select>
-                                </div>
-                                <div class="form-field">
-                                    <span class="form-label" aria-hidden="true">&nbsp;</span>
-                                    <button type="button" class="btn btn-sm btn-ghost" data-mb-custom-del t="thmMbCustomDel">移除</button>
-                                </div>
-                            </div>
+                            {{range _, item := .MobileToolbarCustom}}
+                                {{yield customToolbarRow(item=item, icons=.MobileToolbarIconOptions)}}
+                            {{end}}
                         </div>
                         <template data-mb-custom-tpl>
-                            <div class="form-row" data-mb-custom-row>
-                                <div class="form-field">
-                                    <label class="form-label" t="thmMbColLabel">按钮名称</label>
-                                    <input type="text" name="mobileToolbarCustomLabel" class="form-input" maxlength="20" value="" t:placeholder="thmMbLabelHint|如：客服 / 活动">
-                                </div>
-                                <div class="form-field">
-                                    <label class="form-label" t="thmMbColURL">跳转链接</label>
-                                    <input type="text" name="mobileToolbarCustomURL" class="form-input" maxlength="256" value="" t:placeholder="thmMbUrlHint|如：/deals 或 https://..." spellcheck="false">
-                                </div>
-                                <div class="form-field">
-                                    <label class="form-label" t="thmMbColIcon">按钮图标</label>
-                                    <select name="mobileToolbarCustomIcon" class="form-select">
-                                        <option x-for="ico in .MobileToolbarIconOptions" :value="ico.Value">{{t(ico.LabelKey, ico.LabelFallback)}}</option>
-                                    </select>
-                                </div>
-                                <div class="form-field">
-                                    <span class="form-label" aria-hidden="true">&nbsp;</span>
-                                    <button type="button" class="btn btn-sm btn-ghost" data-mb-custom-del t="thmMbCustomDel">移除</button>
-                                </div>
-                            </div>
+                            {{yield customToolbarRow(icons=.MobileToolbarIconOptions)}}
                         </template>
                     </div>
                 </div>
@@ -198,35 +200,27 @@
             <input type="hidden" name="mobileToolbarFields" value="1">
             {{end}}
 
-            {* 结构模板（页眉 / 页脚 / 公告条）：全站外壳统一走结构模板，默认展开；
+            {* 结构模板（页眉 / 页脚 / 公告条 / 弹窗）：全站外壳统一走结构模板，默认展开；
                每个槽位下带「自定义」入口，选中后直达 /workbench?template=<id>&entityType=<type>&projectId=<pid>。 *}
             <details class="section-fold" open>
                 <summary>
-                    <span class="fold-title" t="themeStruct">结构模板（页眉 / 页脚 / 公告条）</span>
-                    <span class="fold-note" t="themeStructNote">3 项 —— 全站页面编译期内联生效</span>
+                    <span class="fold-title" t="themeStruct">结构模板（页眉 / 页脚 / 公告条 / 弹窗）</span>
+                    <span class="fold-note" t="themeStructNote">4 项，全站页面编译期内联生效</span>
                 </summary>
                 <div class="fold-body">
                 <div class="theme-color-grid">
                     {{yield structureTemplate(field="headerTemplateId", entity="header", label=t("themeHeaderTpl", "页眉模板"),
-                        options=(.HeaderTemplateOptions ?? nil), project=.ProjectID)}}
+                        options=(.HeaderTemplateOptions ?? nil), chosen=(.HeaderTemplateID ?? ""), project=.ProjectID)}}
                     {{yield structureTemplate(field="footerTemplateId", entity="footer", label=t("themeFooterTpl", "页脚模板"),
-                        options=(.FooterTemplateOptions ?? nil), project=.ProjectID)}}
+                        options=(.FooterTemplateOptions ?? nil), chosen=(.FooterTemplateID ?? ""), project=.ProjectID)}}
                     {{yield structureTemplate(field="announcementTemplateId", entity="announcement", label=t("themeAnnTpl", "公告条模板"),
-                        options=(.AnnouncementTemplateOptions ?? nil), project=.ProjectID)}}
+                        options=(.AnnouncementTemplateOptions ?? nil), chosen=(.AnnouncementTemplateID ?? ""), project=.ProjectID)}}
                     {{yield structureTemplate(field="popupTemplateId", entity="popup", label=t("themePopupTpl", "全站弹窗模板"),
-                        options=(.PopupTemplateOptions ?? nil), project=.ProjectID)}}
+                        options=(.PopupTemplateOptions ?? nil), chosen=(.PopupTemplateID ?? ""), project=.ProjectID)}}
                 </div>
-                <p class="text-mute text-sm" t="themeStructHint">页眉、页脚与公告条统一使用「内容模板」管理与编辑；选中后可点「自定义」直接进入可视化工作台。</p>
+                <p class="text-mute text-sm" t="themeStructHint">页眉、页脚、公告条与弹窗统一使用「内容模板」管理与编辑；选中后可点「自定义」直接进入可视化工作台。</p>
                 </div>
             </details>
-            {* 哨兵域与槽位回传域**留在 <details> 之外**：`<details>` 收起不影响表单提交（只有 disabled 才排除字段）。 *}
-            <input type="hidden" name="structureTemplateFields" value="1">
-            {* 其余槽位的模板绑定仍原样回传，跳过已由具名字段接管的 announcement 与 popup。 *}
-            {{range slot, id := .SlotTemplates}}{{if slot != "announcement" && slot != "popup"}}
-                <input type="hidden" name="slotTemplateSlot" :value="slot">
-                <input type="hidden" name="slotTemplateID" :value="id">
-            {{end}}{{end}}
-
             <div x-if="canUpdateTheme" class="form-inline theme-actions">
                 <button type="submit" class="btn btn-primary" t="themeSave">保存并应用到该主题页面</button>
             </div>

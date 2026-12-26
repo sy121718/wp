@@ -1,7 +1,6 @@
 package workbenchhttp
 
 import (
-	"net/http"
 	"strings"
 
 	presentationcontract "go_wp/internal/module/presentation/contract"
@@ -18,7 +17,7 @@ import (
 func (h *Handle) BlockPreviewDraft(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[workbenchdto.BlockPreviewDraftReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftDecodeFailed), http.StatusBadRequest)
+		return nil, workbenchenums.Err(workbenchenums.ErrDraftDecodeFailed)
 	}
 	block, err := h.svc.BlockDraftForPreview(c.Request().Context(), req)
 	if err != nil {

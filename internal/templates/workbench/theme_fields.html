@@ -363,3 +363,49 @@
     {{end}}
 </div>
 {{end}}
+
+
+{* 空白新增行与已有行使用相同字段顺序，保证同名数组按行配对。 *}
+{{block themeFontRow(index, workbench, font=nil)}}
+{{if workbench}}<div class="action-row" data-wb-font-row>{{else}}<div class="form-row" data-font-row>{{end}}
+    <div class="form-field">
+        <label class="form-label" for="font-Fam-{{index}}" t="thmFontFam">字体名</label>
+        <input class="form-input" type="text" id="font-Fam-{{index}}" name="customFontFamily" :value='font.Family ?? ""' spellcheck="false">
+    </div>
+    <div class="form-field">
+        <label class="form-label" for="font-Url-{{index}}" t="thmFontUrl">字体 .woff2 地址</label>
+        <input class="form-input" type="text" id="font-Url-{{index}}" name="customFontURL" :value='font.URL ?? ""' placeholder="/storage/xxx.woff2">
+    </div>
+    <div class="form-field">
+        <label class="form-label" for="font-Wt-{{index}}" t="thmFontWt">字重</label>
+        <input class="form-input" type="text" id="font-Wt-{{index}}" name="customFontWeight" :value='font.Weight ?? ""' placeholder="400">
+    </div>
+    <div class="form-field">
+        <label class="form-label" for="font-Sty-{{index}}" t="thmFontSty">字形</label>
+        <input class="form-input" type="text" id="font-Sty-{{index}}" name="customFontStyle" :value='font.Style ?? ""' placeholder="normal">
+    </div>
+</div>
+{{end}}
+
+{{block themeOverrideColor(path, label, values)}}
+<div class="wb-field">
+    <label for="wb-override-{{path}}">{{label}}</label>
+    <input type="text" id="wb-override-{{path}}" data-wb-setting="settings.themeOverride.{{path}}" :value='values[path] ?? ""' t:placeholder="wbThmOverridePh|留空跟随站点主题" spellcheck="false">
+</div>
+{{end}}
+
+{{block presetLabel(key)}}
+<template x-switch="key">
+    <template x-case="minimal" t="thmPrMinimal">极简</template>
+    <template x-case="vivid" t="thmPrVivid">活力</template>
+    <template x-case="tech" t="thmPrTech">科技蓝紫</template>
+    <template x-case="luxury" t="thmPrLuxury">奢品黑金</template>
+    <template x-case="organic" t="thmPrOrganic">自然有机绿</template>
+    <template x-case="ecommerce" t="thmPrEcommerce">活力电商橙</template>
+    <template x-case="beauty" t="thmPrBeauty">柔和美妆粉</template>
+    <template x-case="dark" t="thmPrDark">深邃暗夜</template>
+    <template x-case="a11y" t="thmPrA11y">高对比无障碍</template>
+    <template x-case="reset" t="thmPrReset">恢复默认</template>
+    <template x-default>{{key}}</template>
+</template>
+{{end}}

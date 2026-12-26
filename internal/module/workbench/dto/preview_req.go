@@ -3,7 +3,6 @@ package workbenchdto
 import (
 	"errors"
 	"go_wp/pkg/builder/source"
-	"net/url"
 	"strings"
 )
 
@@ -51,15 +50,15 @@ type DashboardQueryReq struct {
 	Granularity string `form:"granularity"`
 	From        string `form:"from"`
 	To          string `form:"to"`
-	Project     string `form:"project"`
+	Project     string `query:"project,single"`
 	Site        string `form:"site"`
 	Tab         string `form:"tab"`
 	Task        string `form:"task"`
 }
 
-// BindQuery 拒绝重复或纯空白工程参数，避免显式选择悄然退回跨工程查询。
-func (r *DashboardQueryReq) BindQuery(v url.Values) error {
-	if len(v["project"]) > 1 || (r.Project != "" && strings.TrimSpace(r.Project) == "") {
+// Validate 拒绝纯空白工程参数，避免显式选择悄然退回跨工程查询。
+func (r *DashboardQueryReq) Validate() error {
+	if r.Project != "" && strings.TrimSpace(r.Project) == "" {
 		return errors.New("工程参数无效")
 	}
 	return nil

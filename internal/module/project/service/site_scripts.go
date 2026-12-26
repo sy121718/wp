@@ -3,14 +3,12 @@ package projectservice
 import (
 	"context"
 	"errors"
-	"net/http"
 	"strings"
 	"time"
 
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"gorm.io/gorm"
 )
@@ -18,22 +16,22 @@ import (
 // UpdateScripts 是专用授权入口。锁内只变更脚本，不回写旧快照的站点名称或其他设置。
 func (s *Service) UpdateScripts(ctx context.Context, form *projectdto.SiteScriptsForm) (bool, error) {
 	if form == nil || strings.TrimSpace(form.ProjectID) == "" {
-		return false, facing.WithStatus(ErrProjectRequired, http.StatusBadRequest)
+		return false, ErrProjectRequired
 	}
 	head, ok := builder.NormalizeHeadScripts(strings.TrimSpace(form.HeadScripts))
 	if !ok && strings.TrimSpace(form.HeadScripts) != "" {
-		return false, facing.WithStatus(projectenums.Err(projectenums.SiteSettingsHeadScriptsInvalid), http.StatusBadRequest)
+		return false, projectenums.Err(projectenums.SiteSettingsHeadScriptsInvalid)
 	}
 	body, ok := builder.NormalizeBodyScripts(strings.TrimSpace(form.BodyScripts))
 	if !ok && strings.TrimSpace(form.BodyScripts) != "" {
-		return false, facing.WithStatus(projectenums.Err(projectenums.SiteSettingsBodyScriptsInvalid), http.StatusBadRequest)
+		return false, projectenums.Err(projectenums.SiteSettingsBodyScriptsInvalid)
 	}
 	id := strings.TrimSpace(form.ProjectID)
 	changed := false
 	err := s.model.Transaction(ctx, func(tx *gorm.DB) error {
 		project, err := s.model.GetByIDForUpdateTx(ctx, tx, id)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return facing.WithStatus(ErrProjectNotFound, http.StatusNotFound)
+			return ErrProjectNotFound
 		}
 		if err != nil {
 			return err

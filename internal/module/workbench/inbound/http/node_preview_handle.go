@@ -17,7 +17,7 @@ import (
 func (h *Handle) NodePreview(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[workbenchdto.NodePreviewReq](c)
 	if err != nil || len(req.Node) == 0 {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
+		return nil, workbenchenums.Err(workbenchenums.ErrPreviewParamsIncomplete)
 	}
 
 	ctx := c.Request().Context()

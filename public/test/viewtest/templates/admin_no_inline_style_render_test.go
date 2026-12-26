@@ -1,6 +1,7 @@
 package templates
 
 import (
+	projectdto "go_wp/internal/module/project/dto"
 	"regexp"
 	"strings"
 	"testing"
@@ -17,17 +18,7 @@ func TestControlPlanePagesRenderWithoutInlineStyle(t *testing.T) {
 		"Score": l10nTestScore{OK: false}, "Err": map[string]any{"Key": "", "Fallback": ""}, "ImportHint": map[string]any{"Key": "", "Fallback": ""},
 		"L10n": l10nEditorFacts(false),
 	})
-	themeData := themeRenderData(t, &themeSettingsViewData{
-		Title: "主题设置", ThemeID: "t-1", ThemeName: "默认主题", ProjectID: "p1",
-		ThemeSettingsJSON: `{"colors":{"primary":"#123456"}}`,
-		Groups: []themeFieldGroupView{{
-			TitleKey: "admin.theme_settings.group.colors", TitleFallback: "颜色",
-			Fields: []themeFieldView{{
-				LabelKey: "admin.theme_settings.field.pcolor", LabelFallback: "主色",
-				Path: "colors.primary", Name: "colors.primary", Kind: "color", Value: "#123456",
-			}},
-		}},
-	})
+	themeData := themeRenderData(t, &projectdto.ThemeSettingsPageResp{ThemeID: "t-1", ThemeName: "默认主题", ProjectID: "p1", ThemeSettingsJSON: `{"colors":{"primary":"#123456"}}`, Values: map[string]string{"colors.primary": "#123456"}})
 	cases := []struct {
 		name string
 		tpl  string

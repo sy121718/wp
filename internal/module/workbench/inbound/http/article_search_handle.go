@@ -30,7 +30,7 @@ func (h *Handle) ArticleSearch(c *web.Ctx) (any, error) {
 
 	projectID := strings.TrimSpace(req.ProjectID)
 	if projectID == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Request().Context()
 

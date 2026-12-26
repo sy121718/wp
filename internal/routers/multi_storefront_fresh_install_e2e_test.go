@@ -3,8 +3,9 @@ package routers
 import (
 	"bytes"
 	"context"
-	json "go_wp/pkg/jsonx"
+	"errors"
 	"fmt"
+	json "go_wp/pkg/jsonx"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +14,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -32,10 +34,9 @@ import (
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/captcha"
 	"go_wp/pkg/database"
-	pgdriver "go_wp/pkg/database/driver"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/test/testenv"
 	"go_wp/pkg/web"
-	"go_wp/public/schema"
 
 	"github.com/chromedp/cdproto/cdp"
 	"github.com/chromedp/cdproto/network"
@@ -43,15 +44,13 @@ import (
 	"github.com/chromedp/chromedp"
 	"github.com/google/uuid"
 	"golang.org/x/crypto/bcrypt"
-	"gorm.io/driver/postgres"
-	"gorm.io/gorm"
 )
 
 type freshE2ETelemetry struct {
-	mu           sync.Mutex
-	reqURLs      map[network.RequestID]string
-	reqTypes     map[network.RequestID]network.ResourceType
-	assets       []struct {
+	mu       sync.Mutex
+	reqURLs  map[network.RequestID]string
+	reqTypes map[network.RequestID]network.ResourceType
+	assets   []struct {
 		Type   string
 		URL    string
 		Status int64
@@ -90,82 +89,77 @@ func TestMultiStorefrontFreshInstallE2E(t *testing.T) {
 	if err != nil {
 		t.Skipf("读取根 config.yaml 失败: %v", err)
 	}
-	cfgText := string(rawCfg)
-	dbName := "wp_fresh_e2e_" + strings.ReplaceAll(uuid.NewString(), "-", "")[:12]
-
-	// 替换 database.dbname 为本次独立临时库（不触碰用户开发库 wp）。
-	reDB := regexp.MustCompile(`(?m)^(\s*dbname:\s*)(\S+)(\s*)$`)
-	newCfg := reDB.ReplaceAllStringFunc(cfgText, func(m string) string {
-		parts := reDB.FindStringSubmatch(m)
-		return parts[1] + dbName + parts[3]
-	})
-	if !strings.Contains(newCfg, "dbname: "+dbName) {
-		t.Fatalf("替换临时库名失败")
+	// 配置、数据库和路由依赖的组件都是进程级单例。隔离新装流程，
+	// 避免测试顺序、重复执行或上一个用例初始化过的连接改变实际写入目标。
+	const freshProcess = "GOWP_FRESH_INSTALL_PROCESS"
+	if os.Getenv(freshProcess) != "1" {
+		exe, err := os.Executable()
+		if err != nil {
+			t.Fatal(err)
+		}
+		cmd := exec.CommandContext(t.Context(), exe, "-test.v", "-test.run=^"+regexp.QuoteMeta(t.Name())+"$")
+		cmd.Env = append(os.Environ(), freshProcess+"=1")
+		out, err := cmd.CombinedOutput()
+		if err != nil {
+			t.Fatalf("新装子进程失败：%v\n%s", err, out)
+		}
+		if bytes.Contains(out, []byte("--- SKIP: "+t.Name()+" ")) {
+			t.Skip("新装子进程未能获取测试环境，跳过端到端验收")
+		}
+		if !bytes.Contains(out, []byte("--- PASS: "+t.Name()+" ")) {
+			t.Fatal("新装子进程未执行指定用例")
+		}
+		return
 	}
-	tmpDir := t.TempDir()
-	tmpCfgPath := filepath.Join(tmpDir, "config.yaml")
-	if err := os.WriteFile(tmpCfgPath, []byte(newCfg), 0o600); err != nil {
+
+	// 以应用读取的同一份配置解析管理端点，尤其是环境变量覆盖的主机和端口。
+	cfg, err := config.LoadBytes(rawCfg)
+	if err != nil {
 		t.Fatal(err)
 	}
-
-	// 读取连接参数（跳过注释行），确保 config.Init 只调用一次并直接指向临时空库。
-	extractDB := func(key string) string {
-		inDB := false
-		for _, line := range strings.Split(cfgText, "\n") {
-			trimmed := strings.TrimSpace(line)
-			if trimmed == "" || strings.HasPrefix(trimmed, "#") {
-				continue
-			}
-			if line[0] != ' ' && line[0] != '\t' {
-				inDB = strings.HasPrefix(line, "database:")
-				continue
-			}
-			if !inDB {
-				continue
-			}
-			if idx := strings.IndexByte(trimmed, '#'); idx >= 0 {
-				trimmed = strings.TrimSpace(trimmed[:idx])
-			}
-			if rest, ok := strings.CutPrefix(trimmed, key+":"); ok {
-				return strings.Trim(strings.TrimSpace(rest), `"'`)
-			}
-		}
-		return ""
+	endpoint := cfg.Database
+	if endpoint.Port == 0 {
+		endpoint.Port = 5432
 	}
-	pgPort := 5432
-	if p := extractDB("port"); p != "" {
-		_, _ = fmt.Sscanf(p, "%d", &pgPort)
+	empty, err := testenv.PostgresDatabase(t, testenv.PGEndpoint{
+		Host: endpoint.Host, Port: strconv.Itoa(endpoint.Port), User: endpoint.User, Password: endpoint.Password, Database: "postgres",
+	}, "", "public,ext_shared", true)
+	if errors.Is(err, testenv.ErrPGUnavailable) {
+		t.Skipf("测试 PostgreSQL 不可用：%v", err)
 	}
-	adminDSN := pgdriver.PostgresDSN(pgdriver.Config{
-		Host: extractDB("host"), Port: pgPort, User: extractDB("user"), Password: extractDB("password"), DBName: "postgres",
-	})
-	adminDB, err := gorm.Open(postgres.Open(adminDSN), &gorm.Config{})
 	if err != nil {
-		t.Skipf("本地 PostgreSQL 不可用: %v", err)
+		t.Fatal(err)
 	}
-	if err := adminDB.Exec(fmt.Sprintf("CREATE DATABASE %s", dbName)).Error; err != nil {
-		t.Fatalf("创建临时库失败: %v", err)
+	var dbName string
+	if err := empty.Raw("SELECT current_database()").Scan(&dbName).Error; err != nil || !strings.HasPrefix(dbName, "t_") {
+		t.Fatalf("获取独立空库失败：%v", err)
 	}
-	t.Cleanup(func() {
-		_ = adminDB.Exec(fmt.Sprintf("DROP DATABASE IF EXISTS %s WITH (FORCE)", dbName)).Error
-		if sqlAdmin, derr := adminDB.DB(); derr == nil {
-			_ = sqlAdmin.Close()
-		}
-	})
+	t.Setenv("GOWP_DATABASE_DBNAME", dbName)
 
-	// 1. 完整按应用启动链初始化全新空库（schema.Apply + seeds + Casbin + i18n + Redis/Session）。
-	if err := config.Init(tmpCfgPath); err != nil {
-		t.Fatalf("config.Init 失败: %v", err)
+	// 1. 通过正式启动链执行一次全新迁移，先核对配置，再核对实际连接。
+	if err := config.Init(srcCfg); err != nil {
+		t.Fatal(err)
 	}
+	current, err := config.Current()
+	if err != nil || current.Database.DBName != dbName || database.IsInited() {
+		t.Fatalf("新装进程没有独占临时库配置：%v", err)
+	}
+	config.ForceMigrations()
 	if err := config.InitComponents(); err != nil {
 		t.Fatalf("config.InitComponents 失败: %v", err)
 	}
+	t.Cleanup(func() {
+		if err := config.CloseComponents(); err != nil {
+			t.Errorf("关闭新装组件失败：%v", err)
+		}
+	})
 	db, err := database.GetDB()
 	if err != nil {
-		t.Fatalf("获取数据库连接失败: %v", err)
+		t.Fatal(err)
 	}
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("schema.Apply 失败: %v", err)
+	var actual string
+	if err := db.Raw("SELECT current_database()").Scan(&actual).Error; err != nil || actual != dbName {
+		t.Fatalf("启动连接与新建空库不一致：%v", err)
 	}
 
 	// 仅重置唯一内置超管 admin 的口令以便通过真实 /api/admin/login + 验证码登录（不改动任何业务表/权限/菜单种子）。

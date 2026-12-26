@@ -1,4 +1,5 @@
 {* @route POST /workbench/settings bare *}
+{{import "theme_fields.html"}}
 {* workbench/settings_panel.html — 页面设置片段
    约定：字段带 data-wb-setting（doc 内路径）与可选 data-wb-kind（list=空格分隔数组）；
    segment 按钮带 data-wb-setting + data-wb-value，客户端统一事件委托回写。
@@ -78,7 +79,6 @@
         <input type="password" name="wb-access-password" form="wb-settings-password-form" autocomplete="new-password" maxlength="72" placeholder="{{t("wbAccPasswordPh", "输入新密码后点「设置」")}}">
         <button type="button" class="wb-access-apply" data-wb-access-set>{{t("wbAccessApply", "设置")}}</button>
     </div>
-    {{if .Settings.AccessError}}<p class="wb-field-err">{{.Settings.AccessError}}</p>{{end}}
 </div>
 {{end}}
 {{if .Settings.AccessHash}}<input type="hidden" data-wb-setting="settings.access.passwordHash" data-wb-apply value="{{.Settings.AccessHash}}">{{end}}
@@ -171,11 +171,17 @@
 {{end}}
 {* 主题覆盖：本页只写与站点主题不同的项，留空即继承（主题 → 页面 → 组件 三层继承的中间层）。
    合并与快照在保存路径完成（page/service.mergeActiveTheme），产物里仍是完整主题变量。 *}
-{{if .Settings.ThemeOverrides}}
 <div class="wb-palette-group">{{t("wbThemeOverride", "主题覆盖（留空 = 跟随站点主题）")}}</div>
-{{range _, f := .Settings.ThemeOverrides}}
-<div class="wb-field"><label>{{t(f.LabelKey, f.Label)}}</label><input type="text" data-wb-setting="{{f.Path}}" value="{{f.Value}}" placeholder="{{t("wbThmOverridePh", "留空跟随站点主题")}}" spellcheck="false"></div>
-{{end}}
-{{end}}
+{{yield themeOverrideColor(path="colors.primary",label=t("thmPrimaryColor", "主色"),values=.Settings.ThemeOverrides)}}
+{{yield themeOverrideColor(path="colors.secondary",label=t("thmAltColor", "次色"),values=.Settings.ThemeOverrides)}}
+{{yield themeOverrideColor(path="colors.accent",label=t("thmAccentColor", "点缀色"),values=.Settings.ThemeOverrides)}}
+{{yield themeOverrideColor(path="colors.success",label=t("thmSuccessColor", "成功色"),values=.Settings.ThemeOverrides)}}
+{{yield themeOverrideColor(path="colors.warning",label=t("thmWarningColor", "警告色"),values=.Settings.ThemeOverrides)}}
+{{yield themeOverrideColor(path="colors.danger",label=t("thmDangerColor", "危险色"),values=.Settings.ThemeOverrides)}}
+{{yield themeOverrideColor(path="colors.text",label=t("thmBodyColor", "正文色"),values=.Settings.ThemeOverrides)}}
+{{yield themeOverrideColor(path="colors.heading",label=t("thmHeadingColor", "标题色"),values=.Settings.ThemeOverrides)}}
+{{yield themeOverrideColor(path="colors.background",label=t("thmPgBackground", "页面背景"),values=.Settings.ThemeOverrides)}}
+{{yield themeOverrideColor(path="colors.surface",label=t("thmCardSurface", "卡片底色"),values=.Settings.ThemeOverrides)}}
+{{yield themeOverrideColor(path="colors.border",label=t("thmBorderColor", "边框色"),values=.Settings.ThemeOverrides)}}
 {* 评分区占位：客户端随后请求 /workbench/seo-score-panel 填入 *}
 <div class="wb-seo-score" id="wb-seo-score"></div>

@@ -40,11 +40,11 @@ func (h *Handle) Preview(c *web.Ctx) (web.Result, error) {
 	}
 	pageID := strings.TrimSpace(req.ID)
 	if pageID == "" {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrMissingPageID), http.StatusBadRequest)
+		return nil, workbenchenums.Err(workbenchenums.ErrMissingPageID)
 	}
 	page, err := h.svc.PageByID(c.Request().Context(), pageID)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPageNotFound), http.StatusNotFound)
+		return nil, workbenchenums.Err(workbenchenums.ErrPageNotFound)
 	}
 	return nil, h.renderPreviewPage(c, page.ID, page.DraftDocument, page.ProjectID, page.DraftPath, req.Editor == "1", req.Lang, workbenchservice.PreviewDocPage)
 }
@@ -57,11 +57,11 @@ func (h *Handle) BlockPreview(c *web.Ctx) (web.Result, error) {
 	}
 	blockID := strings.TrimSpace(req.ID)
 	if blockID == "" {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrMissingBlockID), http.StatusBadRequest)
+		return nil, workbenchenums.Err(workbenchenums.ErrMissingBlockID)
 	}
 	block, err := h.svc.BlockByID(c.Request().Context(), blockID)
 	if err != nil || block == nil {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrBlockNotFound), http.StatusNotFound)
+		return nil, workbenchenums.Err(workbenchenums.ErrBlockNotFound)
 	}
 	return nil, h.renderBlockPreview(c, block.ID, block.ProjectID, block.Document,
 		req.EntityType, req.EntityID, req.ProjectID, req.Lang, req.Editor == "1")
@@ -77,14 +77,14 @@ func (h *Handle) PreviewDraft(c *web.Ctx) (web.Result, error) {
 	document := json.RawMessage(req.DraftDocument)
 	version, err := strconv.ParseInt(strings.TrimSpace(req.ExpectedVersion), 10, 64)
 	if pageID == "" || err != nil || len(document) == 0 {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftDecodeFailed), http.StatusBadRequest)
+		return nil, workbenchenums.Err(workbenchenums.ErrDraftDecodeFailed)
 	}
 	page, err := h.svc.PageByID(c.Request().Context(), pageID)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPageNotFound), http.StatusNotFound)
+		return nil, workbenchenums.Err(workbenchenums.ErrPageNotFound)
 	}
 	if version != page.DraftVersion {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftVersionStale), http.StatusConflict)
+		return nil, workbenchenums.Err(workbenchenums.ErrDraftVersionStale)
 	}
 	return nil, h.renderPreviewPage(c, page.ID, document, page.ProjectID, page.DraftPath, true, previewLang(c, req.Lang), workbenchservice.PreviewDocPage)
 }
@@ -96,7 +96,7 @@ func (h *Handle) PreviewCandidate(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if len(req.DraftDocument) == 0 || strings.TrimSpace(req.ProjectID) == "" {
-		return nil, facing.WithStatus(facing.New(workbenchenums.ErrDraftDecodeFailed), http.StatusBadRequest)
+		return nil, workbenchenums.Err(workbenchenums.ErrDraftDecodeFailed)
 	}
 	vp := strings.ToLower(strings.TrimSpace(req.Viewport))
 	if vp != "mobile" {
@@ -149,7 +149,7 @@ func (h *Handle) renderPreview(c *web.Ctx, document json.RawMessage, projectID, 
 	switch outcome {
 	case workbenchservice.PreviewOK:
 		if withEditorBridge {
-			markup, err := renderEditorBridge(string(html), canvasBridgeTr(c))
+			markup, err := renderEditorBridge(string(html), response.RequestText(c))
 			if err != nil {
 				return err
 			}
@@ -158,21 +158,11 @@ func (h *Handle) renderPreview(c *web.Ctx, document json.RawMessage, projectID, 
 		c.Bytes(http.StatusOK, "text/html; charset=utf-8", html)
 		return nil
 	case workbenchservice.PreviewInvalidDocument:
-		return facing.WithStatus(facing.New(workbenchenums.ErrDraftDecodeFailed), http.StatusBadRequest)
+		return workbenchenums.Err(workbenchenums.ErrDraftDecodeFailed)
 	case workbenchservice.PreviewCompileRejected:
 		return previewCompileRejectedErr(c, document, kind, err)
 	default:
 		return facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
-	}
-}
-
-// canvasBridgeTr 是注入给编辑器桥脚本的取词闭包。
-//
-// 桥脚本把菜单项文案嵌进 HTML 字符串（物理上不经过 Jet 模板），这是已登记的例外；
-// 但取词本身仍走 pkg/response 的正式口，不直连 i18n。
-func canvasBridgeTr(c *web.Ctx) func(key, fallback string) string {
-	return func(key, fallback string) string {
-		return response.MsgText(c, facing.Msg{Key: key, Fallback: fallback})
 	}
 }
 

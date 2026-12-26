@@ -3,7 +3,6 @@ package projectservice
 import (
 	"context"
 	"errors"
-	"net/http"
 	"strings"
 	"time"
 
@@ -14,7 +13,6 @@ import (
 	projectenums "go_wp/internal/module/project/enums"
 	projectmodel "go_wp/internal/module/project/model"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
@@ -270,7 +268,7 @@ var (
 	ErrThemeNotFound        = projectenums.Err(projectenums.ErrThemeNotFound)
 	ErrThemeDuplicateName   = projectenums.Err(projectenums.ErrThemeDuplicateName)
 	ErrThemeProjectIDEmpty  = projectenums.Err(projectenums.ErrThemeProjectIDEmpty)
-	ErrInvalidThemeSettings = facing.WithStatus(projectenums.Err(projectenums.ErrInvalidThemeSettings), http.StatusBadRequest)
+	ErrInvalidThemeSettings = projectenums.Err(projectenums.ErrInvalidThemeSettings)
 
 	ErrThemeProjectRequired = projectenums.Err(projectenums.ErrProjectRequired)
 )

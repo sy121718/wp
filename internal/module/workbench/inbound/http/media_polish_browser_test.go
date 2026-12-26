@@ -85,8 +85,11 @@ func TestEditorMediaPolishBrowser(t *testing.T) {
 		for i, name := range []string{"one.svg", "two.svg", "three.svg"} {
 			items = append(items, mediadto.AttachmentResp{ID: uint64(i + 1), URL: base + "/media/" + name, FileName: name, MimeType: "image/svg+xml", FileType: "image"})
 		}
-		limit := q.GetLimit()
-		pg := pagination.NewPage(int64(len(items)), q.GetPage(), limit)
+		limit := q.Limit
+		if limit <= 0 || limit > 100 {
+			limit = 20
+		}
+		pg := pagination.NewPage(int64(len(items)), q.Page, limit)
 		start := pagination.PageOffset(pg.Page, limit)
 		data := mediadto.ListResp{List: items[start:min(start+limit, len(items))], Total: pg.Total, Page: pg.Page, Limit: limit, Pagination: pg}
 		c.JSON(200, map[string]any{"code": 200, "message": "", "data": data})

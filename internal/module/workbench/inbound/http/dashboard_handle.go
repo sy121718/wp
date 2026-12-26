@@ -87,7 +87,7 @@ func (h *Handle) Dashboard(c *web.Ctx) (any, error) {
 	}
 	activeTab, forbidden := resolveHomeTab(q.Tab, q.Task, personalPref, systemDefault, lastTab, canUseAI)
 	if forbidden {
-		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return nil, enums.AuthError(enums.ErrPermissionDenied)
 	}
 
 	data, err := h.dashboard.Overview(ctx, q, workbenchservice.DashboardAccess{

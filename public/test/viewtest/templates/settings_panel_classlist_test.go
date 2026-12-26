@@ -1,81 +1,19 @@
 package templates
 
 import (
+	projectdto "go_wp/internal/module/project/dto"
 	jet "go_wp/pkg/view/engine"
 	"strings"
 	"testing"
 )
 
-type t61SegOption struct {
-	ID   string
-	Name string
-}
-
-type t61ThemeOverride struct {
-	Label    string
-	LabelKey string
-	Path     string
-	Value    string
-}
-
-// t61Settings 镜像 projectdto.SettingsViewResp 的字段与类型（测试夹具不复用业务包）。
-type t61Settings struct {
-	LayoutMode        string
-	MainLandmark      bool
-	SEOTitle          string
-	SEODescription    string
-	FocusKeyword      string
-	Canonical         string
-	OGImage           string
-	SchemaType        string
-	RobotsIndex       string
-	RobotsFollow      string
-	SecondaryKeywords string
-	Intent            string
-
-	AccessType        string
-	AccessPasswordSet bool
-	AccessHash        string
-	AccessError       string
-
-	ShowStructureOverrides bool
-	HeaderOverride         string
-	FooterOverride         string
-	AnnouncementOverride   string
-	PopupOverride          string
-	HeaderOverlapOverride  string
-	HeaderStickyOverride   string
-
-	ThemeHeaderName       string
-	ThemeFooterName       string
-	ThemeAnnouncementName string
-	ThemePopupName        string
-
-	HeaderOptions       []t61SegOption
-	FooterOptions       []t61SegOption
-	AnnouncementOptions []t61SegOption
-	PopupOptions        []t61SegOption
-
-	IsHeaderTemplate      bool
-	HeaderOverlap         bool
-	HeaderStickyMode      string
-	HeaderStickyBg        string
-	HeaderStickyTextColor string
-	HeaderStickyBlur      bool
-	HeaderStickyShadow    bool
-	HeaderScrollThreshold int
-
-	ThemeOverrides []t61ThemeOverride
-}
-
-// settingsPanelVariantOff 走每组第一项（默认值）分支。
-func settingsPanelVariantOff() t61Settings {
-	return t61Settings{ShowStructureOverrides: true, IsHeaderTemplate: true}
+func settingsPanelVariantOff() projectdto.SettingsViewResp {
+	return projectdto.SettingsViewResp{ShowStructureOverrides: true, IsHeaderTemplate: true}
 }
 
 // settingsPanelVariantOn 走每组非默认项分支，覆盖「is-active 出现」的那一侧。
-func settingsPanelVariantOn() t61Settings {
-	return t61Settings{
+func settingsPanelVariantOn() projectdto.SettingsViewResp {
+	return projectdto.SettingsViewResp{
 		LayoutMode:             "boxed",
 		MainLandmark:           true,
 		SEOTitle:               "标题",
@@ -101,10 +39,10 @@ func settingsPanelVariantOn() t61Settings {
 		ThemeFooterName:        "默认页脚",
 		ThemeAnnouncementName:  "默认公告",
 		ThemePopupName:         "默认弹窗",
-		HeaderOptions:          []t61SegOption{{ID: "h1", Name: "页眉一"}},
-		FooterOptions:          []t61SegOption{{ID: "f1", Name: "页脚一"}},
-		AnnouncementOptions:    []t61SegOption{{ID: "a1", Name: "公告一"}},
-		PopupOptions:           []t61SegOption{{ID: "p1", Name: "弹窗一"}},
+		HeaderOptions:          []projectdto.StructureTemplateOptionResp{{ID: "h1", Name: "页眉一"}},
+		FooterOptions:          []projectdto.StructureTemplateOptionResp{{ID: "f1", Name: "页脚一"}},
+		AnnouncementOptions:    []projectdto.StructureTemplateOptionResp{{ID: "a1", Name: "公告一"}},
+		PopupOptions:           []projectdto.StructureTemplateOptionResp{{ID: "p1", Name: "弹窗一"}},
 		IsHeaderTemplate:       true,
 		HeaderOverlap:          true,
 		HeaderStickyMode:       "stick",
@@ -113,11 +51,11 @@ func settingsPanelVariantOn() t61Settings {
 		HeaderStickyBlur:       true,
 		HeaderStickyShadow:     true,
 		HeaderScrollThreshold:  120,
-		ThemeOverrides:         []t61ThemeOverride{{Label: "主色", Path: "theme.color.primary", Value: "#000000"}},
+		ThemeOverrides:         map[string]string{"colors.primary": "#000000"},
 	}
 }
 
-func renderSettingsPanel(t *testing.T, s t61Settings) string {
+func renderSettingsPanel(t *testing.T, s projectdto.SettingsViewResp) string {
 	t.Helper()
 	out, err := render(t, newAdminTestSet(), "workbench/settings_panel", map[string]any{"Settings": s})
 	if err != nil {
@@ -197,7 +135,7 @@ var (
 func TestT61SettingsPanelSegBtnClassListEquivalent(t *testing.T) {
 	for _, c := range []struct {
 		name string
-		s    t61Settings
+		s    projectdto.SettingsViewResp
 		want []string
 	}{
 		{"默认值分支", settingsPanelVariantOff(), t61SegBtnGoldenOff},
@@ -222,7 +160,7 @@ func TestT61SettingsPanelSegBtnClassListEquivalent(t *testing.T) {
 func TestT61SettingsPanelSegBtnKeepsAttributes(t *testing.T) {
 	for _, c := range []struct {
 		name string
-		s    t61Settings
+		s    projectdto.SettingsViewResp
 		want []string
 	}{
 		{"默认值分支", settingsPanelVariantOff(), []string{
