@@ -6,13 +6,15 @@ import (
 )
 
 type CustomerResp struct {
-	ID          uint64 `json:"id"`
-	Username    string `json:"username"`
-	Email       string `json:"email"`
-	Nickname    string `json:"nickname"`
-	DisplayName string `json:"displayName"`
-	Avatar      string `json:"avatar"`
-	Status      int    `json:"status"`
+	Actionable, CanUnlock, CanClearFailures bool   `json:"-"`
+	NextStatus                              int    `json:"-"`
+	ID                                      uint64 `json:"id"`
+	Username                                string `json:"username"`
+	Email                                   string `json:"email"`
+	Nickname                                string `json:"nickname"`
+	DisplayName                             string `json:"displayName"`
+	Avatar                                  string `json:"avatar"`
+	Status                                  int    `json:"status"`
 
 	EmailVerified     bool            `json:"emailVerified"`
 	RegisteredAt      *utils.JSONTime `json:"registeredAt"`

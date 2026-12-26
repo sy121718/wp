@@ -394,11 +394,19 @@ func toCustomerResp(e *usermodel.UserEntity, now time.Time) *userdto.CustomerRes
 		LastLoginLocation: deref(e.LastLoginLocation),
 		LoginFailureCount: e.LoginFailureCount,
 	}
+	switch e.Status {
+	case userenums.StatusActive:
+		r.Actionable, r.NextStatus = true, userenums.StatusDisabled
+	case userenums.StatusDisabled:
+		r.Actionable, r.NextStatus = true, userenums.StatusActive
+	}
 	if e.LockedUntilTime != nil && e.LockedUntilTime.After(now) {
 		r.Locked = true
 		r.LockedUntilTime = utils.NewJSONTimePtr(e.LockedUntilTime)
 		r.LockedUntilText = formatTime(e.LockedUntilTime)
 	}
+	r.CanUnlock = r.Locked
+	r.CanClearFailures = r.Locked || e.LoginFailureCount > 0
 	return r
 }
 

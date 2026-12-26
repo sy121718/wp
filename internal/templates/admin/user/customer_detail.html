@@ -130,27 +130,19 @@
         {{end}}
         {{end}}
         {{if canUnlock}}
-        {{if .Locked}}
-        <form data-write method="post" action="/api/customer/unlock" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
- <div data-write-result></div>
- <p data-write-status role="status" aria-live="polite"></p>
-            {{csrfField()}}
-            <input type="hidden" name="customerId" :value=".ID">
-            <button class="btn" data-requires-js hidden type="submit" t="custDtlUnlock">解除锁定</button>
-        </form>
-        {{else}}
+        {{if !.Locked}}
         <p class="hint">
             {{ t("custAccNotLock", "该账号当前没有被锁定") }}
             {{if .LoginFailureCount}}{{ t("custFailLead", "（但还有 ") }}{{.LoginFailureCount}}{{ t("custFailTail", " 次未清零的失败计数：客户再错几次就会进入锁定，可以点「解除锁定」把它清零）") }}{{end}}{{ t("custDtlPeriod", "。") }}
         </p>
-        <form x-if=".LoginFailureCount" data-write method="post" action="/api/customer/unlock" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
+        {{end}}
+        <form x-if=".CanClearFailures" data-write method="post" action="/api/customer/unlock" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
  <div data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
             {{csrfField()}}
             <input type="hidden" name="customerId" :value=".ID">
             <button class="btn" data-requires-js hidden type="submit" t="custDtlUnlock">解除锁定</button>
         </form>
-        {{end}}
         {{end}}
     </section>
     {{end}}

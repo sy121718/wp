@@ -193,7 +193,7 @@ func customerSample() *userdto.CustomerResp {
 	return &userdto.CustomerResp{
 		ID: 42, Username: "alice", Email: "alice@example.com",
 		Nickname: "小艾", DisplayName: "艾丽丝",
-		Status: 1, EmailVerified: true,
+		Status: 1, Actionable: true, NextStatus: userenums.StatusDisabled, EmailVerified: true,
 		RegisteredAt: utils.NewJSONTimePtr(&registered),
 		RegisterIP:   "203.0.113.7", RegisterLocation: "中国 上海",
 		LastLoginTime: utils.NewJSONTimePtr(&lastLogin),
@@ -266,6 +266,7 @@ func TestCustomersListTemplateRenders(t *testing.T) {
 func TestCustomersListTemplateHidesStatusActionForPending(t *testing.T) {
 	item := customerSample()
 	item.Status = 2
+	item.Actionable = false
 	item.EmailVerified = false
 	list := &userdto.CustomerListResp{List: []*userdto.CustomerResp{item}, Total: 1,
 		Counters: userdto.CustomerCounters{Total: 1, Pending: 1, Unverified: 1}}
@@ -289,6 +290,7 @@ func TestCustomersListTemplateHidesStatusActionForPending(t *testing.T) {
 func TestCustomersListTemplateRendersUnlockForLocked(t *testing.T) {
 	item := customerSample()
 	item.Locked = true
+	item.CanUnlock, item.CanClearFailures = true, true
 	item.LoginFailureCount = 5
 	until := time.Date(2026, 9, 20, 9, 0, 0, 0, time.Local)
 	item.LockedUntilTime = utils.NewJSONTimePtr(&until)
@@ -696,5 +698,14 @@ func TestCustomerTemplatesRenderNoRawLabels(t *testing.T) {
 				t.Errorf("%s 仍直接渲染未取词的 %s（应改为 tr(key, 兜底)）", name, banned)
 			}
 		}
+	}
+}
+
+func TestCustomersUnlockOnlyBulkPermission(t *testing.T) {
+	data := customerTestLayoutData(customerListPageData(customerListSample(), userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false))
+	data["canAccess"] = func(path string, methods ...string) bool { return path == "/api/customer/bulk-unlock" }
+	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", data)
+	if strings.Contains(body, "/api/customer/bulk-status") || !strings.Contains(body, `method="post" action="/api/customer/bulk-unlock"`) {
+		t.Fatal("只允许批量解锁时表单目标错误")
 	}
 }

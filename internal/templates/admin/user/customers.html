@@ -162,7 +162,11 @@
 
         {* 勾选框属于批量表单，行内表单放在批量表单外，避免嵌套。 *}
         {{if canBulk}}
+        {{if canBulkStatus}}
         <form data-write method="post" action="/api/customer/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        {{else}}
+        <form data-write method="post" action="/api/customer/bulk-unlock" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        {{end}}
  <div id="customers-bulk-result" data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
  <noscript><p t="custWriteNoJs">修改客户状态和解除锁定需要 JavaScript。</p></noscript>
@@ -247,7 +251,7 @@
                     {{if canStatus && r.Actionable}}
                     <button data-requires-js hidden type="submit" form="customer-status-{{r.ID}}" class="btn btn-sm">{{if r.NextStatus == 0}}{{t("custActionOff", "停用")}}{{else}}{{t("custActionOn", "启用")}}{{end}}</button>
                     {{end}}
-                    {{if canUnlock && r.Locked}}
+                    {{if canUnlock && r.CanUnlock}}
                     <button data-requires-js hidden type="submit" form="customer-unlock-{{r.ID}}" class="btn btn-sm" t="custUnlock">解除锁定</button>
                     {{end}}
                 </td>
@@ -268,7 +272,7 @@
             <input type="hidden" name="customerId" :value="r.ID">
             <input type="hidden" name="status" :value="r.NextStatus">
         </form>
-        {{if canUnlock && r.Locked}}
+        {{if canUnlock && r.CanUnlock}}
         <form id="customer-unlock-{{r.ID}}" class="hidden-form" data-write method="post" action="/api/customer/unlock"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>

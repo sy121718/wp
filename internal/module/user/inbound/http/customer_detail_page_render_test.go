@@ -89,6 +89,7 @@ func TestCustomerDetailTemplateSummaryFailed(t *testing.T) {
 func TestCustomerDetailTemplatePendingHasNoStatusAction(t *testing.T) {
 	item := customerSample()
 	item.Status = 2
+	item.Actionable = false
 	data := customerDetailPageData(customerListPath, item, nil, "", nil, false, false, facing.Msg{})
 	body := renderCustomerAdminTemplate(t, "admin/user/customer_detail.html", customerTestLayoutData(data))
 

@@ -178,6 +178,7 @@ type CustomerListRowResp struct {
 	LockedUntil       any
 	LoginFailureCount int
 
+	CanUnlock  bool
 	Actionable bool
 	NextStatus int
 
@@ -266,6 +267,7 @@ type CustomerDetailPageResp struct {
 	Locked                bool
 	LockedUntil           any
 	LoginFailureCount     int
+	CanClearFailures      bool
 	Actionable            bool
 	NextStatus            int
 	PendingHintKey        string

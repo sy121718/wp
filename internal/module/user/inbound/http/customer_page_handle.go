@@ -262,6 +262,7 @@ func customerDetailPageData(listURL string, detail *userdto.CustomerResp, projec
 		view.Locked = detail.Locked
 		view.LockedUntil = row.LockedUntil
 		view.LoginFailureCount = detail.LoginFailureCount
+		view.CanClearFailures = detail.CanClearFailures
 		view.Actionable = row.Actionable
 		view.NextStatus = row.NextStatus
 
@@ -316,16 +317,11 @@ func customerRow(item *userdto.CustomerResp) userdto.CustomerListRowResp {
 		Locked:            item.Locked,
 		LockedUntil:       item.LockedUntilTime,
 		LoginFailureCount: item.LoginFailureCount,
+		CanUnlock:         item.CanUnlock,
+		Actionable:        item.Actionable,
+		NextStatus:        item.NextStatus,
 	}
-	switch item.Status {
-	case userenums.StatusActive:
-		row.Actionable = true
-		row.NextStatus = userenums.StatusDisabled
-	case userenums.StatusDisabled:
-		row.Actionable = true
-		row.NextStatus = userenums.StatusActive
-	case userenums.StatusPending:
-
+	if item.Status == userenums.StatusPending {
 		row.PendingHintKey = userenums.LabelKeyPendingHint
 		row.PendingHintFallback = userenums.LabelPendingHint
 	}
