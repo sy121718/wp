@@ -2,13 +2,15 @@ package mediahttp
 
 import (
 	"context"
-	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
+	json "go_wp/pkg/jsonx"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
@@ -60,4 +62,38 @@ func TestMediaOpenAPI_DryRunAndValidation(t *testing.T) {
 			t.Fatalf("want 400, got %d body=%s", rec.Code, rec.Body.String())
 		}
 	})
+}
+
+type mediaTokenStub struct {
+	identity mw.OpenAPIIdentity
+}
+
+func (m mediaTokenStub) VerifyToken(context.Context, string) (*mw.OpenAPIIdentity, error) {
+	return &m.identity, nil
+}
+func (mediaTokenStub) RoutePerms(string, string) []string { return []string{"media:delete"} }
+
+func TestMediaOpenAPIDeleteScope(t *testing.T) {
+	for _, tc := range []struct {
+		name, project, scope string
+		status               int
+	}{
+		{"只读令牌", "", "media:list", 403},
+		{"工程令牌不得删除共享附件", "project-a", "media:delete", 403},
+		{"全局删除权限", "", "media:delete", 200},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			stub := &mediaOpenAPIStub{}
+			r := web.New(nil)
+			auth := mw.OpenAPIAuthMiddleware(mediaTokenStub{identity: mw.OpenAPIIdentity{UserID: 42, ProjectID: tc.project, Scopes: []string{tc.scope}}})
+			setupMediaOpenAPI(r.Group("/api/v1", auth), stub)
+			req := httptest.NewRequest(http.MethodDelete, "/api/v1/media/9007199254740993", nil)
+			req.Header.Set("Authorization", "Bearer test")
+			rec := httptest.NewRecorder()
+			r.ServeHTTP(rec, req)
+			if rec.Code != tc.status || (tc.status == 200 && (stub.deleteCalls != 1 || !strings.Contains(rec.Body.String(), `"id":"9007199254740993"`))) || (tc.status != 200 && stub.deleteCalls != 0) {
+				t.Fatalf("状态码 %d，删除次数 %d，响应 %s", rec.Code, stub.deleteCalls, rec.Body.String())
+			}
+		})
+	}
 }

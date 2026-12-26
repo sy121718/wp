@@ -86,6 +86,7 @@ func applicationJSONDeclarations() ([]byte, error) {
 		typeSource{typ: reflect.TypeFor[maildto.SaveAutomationLayoutReq]()},
 		typeSource{typ: reflect.TypeFor[maildto.SaveTemplateReq]()},
 		typeSource{typ: reflect.TypeFor[blockdto.CloneReq]()},
+		typeSource{typ: reflect.TypeFor[mediadto.DeleteReq](), name: "MediaDeleteReq"},
 		typeSource{typ: reflect.TypeFor[pagedto.BuildReq]()},
 		typeSource{typ: reflect.TypeFor[pagedto.PublishReq]()},
 		typeSource{typ: reflect.TypeFor[projectdto.SettingsPanelReq]()},

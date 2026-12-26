@@ -7,12 +7,13 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	"go_wp/pkg/pagination"
 	"io"
 	"mime/multipart"
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -23,7 +24,9 @@ import (
 	mediaenums "go_wp/internal/module/media/enums"
 	mediamodel "go_wp/internal/module/media/model"
 	"go_wp/pkg/database"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/storage/upload"
 )
 
@@ -337,28 +340,49 @@ func (s *Service) ListByIDs(ctx context.Context, ids []uint64) ([]*mediadto.Atta
 }
 
 func (s *Service) Delete(ctx context.Context, req *mediadto.DeleteReq) error {
-
-	if req == nil || req.ID == 0 {
-		return mediaenums.Err(mediaenums.MsgBadRequest)
+	ids, err := req.AttachmentIDs()
+	if err != nil {
+		return err
 	}
-	unlock := s.lockAttachment(req.ID)
-	defer unlock()
-	// DB 事务内行锁附件并校验引用后软删，与并发 AddRefBatch（带 status = 1 过滤）互斥。
+	// 进程内换图、变体锁与数据库行锁都按 ID 升序获取。入锁前已拒绝重复 ID。
+	slices.Sort(ids)
+	for _, id := range ids {
+		defer s.lockAttachment(id)()
+	}
 	return s.am.Transaction(ctx, func(tx *gorm.DB) error {
-		if _, err := s.am.LockEnabledByIDTx(ctx, tx, req.ID); err != nil {
-			if errors.Is(err, gorm.ErrRecordNotFound) {
-				return mediaenums.Err(mediaenums.ErrAttachmentNotFound)
-			}
-			return err
-		}
-		refs, err := s.am.ListRefsTx(ctx, tx, req.ID)
+		rows, err := s.am.LockEnabledByIDsTx(ctx, tx, ids)
 		if err != nil {
 			return err
 		}
-		if len(refs) > 0 {
-			return mediaenums.ErrDetail(mediaenums.ErrAttachmentReferenced, "被 "+summarizeRefs(refs))
+		enabled := make(map[uint64]mediamodel.AttachmentDeleteRow, len(rows))
+		for _, row := range rows {
+			enabled[row.ID] = row
 		}
-		return s.am.DeleteTx(ctx, tx, req.ID)
+		var blocked []facing.BlockedItem
+		for _, id := range ids {
+			row, found := enabled[id]
+			if found && !row.Referenced {
+				continue
+			}
+			key := mediaenums.ErrAttachmentNotFound
+			if found {
+				key = mediaenums.ErrAttachmentReferenced
+			}
+			blocked = append(blocked, facing.BlockedItem{
+				ID: strconv.FormatUint(id, 10), Name: row.FileName, ReasonKey: key,
+			})
+		}
+		if len(blocked) != 0 {
+			return facing.WithBlockedItems(mediaenums.Err(blocked[0].ReasonKey), blocked)
+		}
+		n, err := s.am.DeleteBatchTx(ctx, tx, ids)
+		if err != nil {
+			return err
+		}
+		if n != int64(len(ids)) {
+			return mediaenums.Err(mediaenums.ErrAttachmentNotFound)
+		}
+		return nil
 	})
 }
 
@@ -1238,32 +1262,4 @@ func (s *Service) SyncReferencesFromHTML(ctx context.Context, refKind, refID, re
 		return n, err
 	}
 	return n, nil
-}
-
-const refKindPage = "page"
-
-func summarizeRefs(refs []mediamodel.AttachmentRef) string {
-	if len(refs) == 0 {
-		return ""
-	}
-	allPage := true
-	titles := make([]string, 0, len(refs))
-	for _, r := range refs {
-		if r.Kind != refKindPage {
-			allPage = false
-		}
-		if r.Title != "" {
-			titles = append(titles, r.Title)
-		} else {
-			titles = append(titles, r.Kind+":"+r.ID)
-		}
-	}
-	head := fmt.Sprintf("%d 处引用", len(refs))
-	if allPage {
-		head = fmt.Sprintf("%d 个页面引用", len(refs))
-	}
-	if len(titles) > 3 {
-		titles = append(titles[:3], "等")
-	}
-	return head + "（" + strings.Join(titles, "、") + "）"
 }

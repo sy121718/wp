@@ -136,6 +136,10 @@ export interface CloneReq {
     id: string;
 }
 
+export interface MediaDeleteReq {
+    ids: Array<string> | null;
+}
+
 export interface BuildReq {
     id: string;
     expectedVersion: number;

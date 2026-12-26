@@ -122,11 +122,11 @@ func TestRound2MediaLibraryCategoryPermissionsBrowser(t *testing.T) {
 	})
 	mux.HandleFunc("/api/media/category/tree", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"code":0,"data":[{"id":1,"parent_id":0,"category_name":"产品图","children":[{"id":2,"parent_id":1,"category_name":"主图","children":[]}]}]}`))
+		_, _ = w.Write([]byte(`{"code":200,"message":"ok","data":[{"id":1,"parent_id":0,"category_name":"产品图","children":[{"id":2,"parent_id":1,"category_name":"主图","children":[]}]}]}`))
 	})
 	mux.HandleFunc("/api/media/list", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
-		_, _ = w.Write([]byte(`{"code":0,"data":{"list":[{"id":11,"original_name":"hero.png","file_url":"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'/%3E","mime_type":"image/svg+xml","file_size":2048,"storage_type":"local","create_time":"2026-12-01"}],"total":1,"page":1,"page_size":24}}`))
+		_, _ = w.Write([]byte(`{"code":200,"message":"ok","data":{"list":[{"id":"9007199254740993","file_name":"hero.png","file_type":"image","url":"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'/%3E","mime_type":"image/svg+xml","file_size":2048,"storage_type":"local","create_time":"2026-12-01"}],"total":1,"page":1,"limit":24,"pagination":{"Page":1,"Pages":1,"Total":1,"Limit":24,"HasPagination":false,"HasPrev":false,"HasNext":false}}}`))
 	})
 	srv := httptest.NewServer(mux)
 	defer srv.Close()
@@ -140,7 +140,7 @@ func TestRound2MediaLibraryCategoryPermissionsBrowser(t *testing.T) {
 			if err := s.Navigate(srv.URL + "/admin/media"); err != nil {
 				t.Fatalf("打开媒体库失败: %v", err)
 			}
-			if err := s.WaitFor(`document.querySelectorAll('#ml-tree .media-tree-label').length >= 2`, 5*time.Second); err != nil {
+			if err := s.WaitFor(`document.querySelectorAll('#ml-tree .media-tree-label').length >= 2 && !!document.querySelector('#ml-grid .media-card')`, 5*time.Second); err != nil {
 				t.Fatalf("等待分类树渲染超时: %v", err)
 			}
 			if err := s.Sleep(150 * time.Millisecond); err != nil {

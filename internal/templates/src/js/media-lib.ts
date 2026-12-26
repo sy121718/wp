@@ -56,6 +56,14 @@
                     if (!r.ok || env.code !== 200) {
                         var err: MediaApiError = new Error(env.message || (uiWords?.uiRequestFail || '请求失败'));
                         err.code = env.code;
+                        const data = env.data;
+                        if (path === 'delete' && data && typeof data === 'object' && 'items' in data && Array.isArray(data.items)) {
+                            for (const item of data.items) {
+                                if (!item || typeof item.id !== 'string' || typeof item.message !== 'string') continue;
+                                const name = typeof item.name === 'string' && item.name ? item.name + ' ' : '';
+                                err.message += '\n' + name + '#' + item.id + ' · ' + item.message;
+                            }
+                        }
                         throw err;
                     }
                     return env.data as T;
@@ -163,7 +171,13 @@
         if (opts.type && opts.type !== 'all') qs.push('file_type=' + encodeURIComponent(opts.type));
         if (opts.categoryId && opts.categoryId > 0) qs.push('category_id=' + opts.categoryId);
         if (opts.search) qs.push('search=' + encodeURIComponent(opts.search));
-        return api<MediaListResult>('list?' + qs.join('&'));
+        return api<MediaListResult>('list?' + qs.join('&')).then(function (result) {
+            if (!result || (result.list !== null && (!Array.isArray(result.list) ||
+                result.list.some(item => !item || typeof item.id !== 'string' || !/^[1-9]\d*$/.test(item.id))))) {
+                throw new Error(uiWords?.uiRequestFail || '请求失败');
+            }
+            return result;
+        });
     };
 
     // typeLabel(fileType)：类型中文标签。

@@ -64,7 +64,7 @@
     }
 
     function validItem(v: unknown): v is Attachment {
-        return !!v && typeof v === 'object' && 'id' in v && Number.isSafeInteger(v.id) &&
+        return !!v && typeof v === 'object' && 'id' in v && typeof v.id === 'string' && /^[1-9]\d*$/.test(v.id) &&
             'url' in v && typeof v.url === 'string' && !!v.url && 'file_name' in v && typeof v.file_name === 'string' &&
             'file_size' in v && Number.isSafeInteger(v.file_size) && 'mime_type' in v && typeof v.mime_type === 'string' &&
             'extra_info' in v && typeof v.extra_info === 'string';

@@ -169,7 +169,7 @@ interface MediaAdminState {
             state.limit = res.pagination.Limit;
             state.paging = res.pagination;
             state.items = list;
-            var visibleIds = new Set(list.map(function (item) { return String(item.id); }));
+            var visibleIds = new Set(list.map(function (item) { return item.id; }));
             Object.keys(state.checked).forEach(function (id) {
                 if (!visibleIds.has(id)) delete state.checked[id];
             });
@@ -236,9 +236,9 @@ interface MediaAdminState {
                 check = document.createElement('input');
                 check.type = 'checkbox';
                 check.className = 'media-card-check';
-                check.dataset.mlCheckItem = String(item.id);
+                check.dataset.mlCheckItem = item.id;
                 check.setAttribute('aria-label', (uiWords?.medChoose || '选择 {name}').replace('{name}', () => String(item.file_name || (uiWords?.uiAttachment || '附件'))));
-                check.checked = !!state.checked[String(item.id)];
+                check.checked = !!state.checked[item.id];
                 card.appendChild(check);
             }
             var thumb = document.createElement('div');
@@ -295,9 +295,9 @@ interface MediaAdminState {
                 var tdCheck = document.createElement('td');
                 var check = document.createElement('input');
                 check.type = 'checkbox';
-                check.dataset.mlCheckItem = String(item.id);
+                check.dataset.mlCheckItem = item.id;
                 check.setAttribute('aria-label', (uiWords?.medChoose || '选择 {name}').replace('{name}', () => String(item.file_name || (uiWords?.uiAttachment || '附件'))));
-                check.checked = !!state.checked[String(item.id)];
+                check.checked = !!state.checked[item.id];
                 tdCheck.appendChild(check);
                 tr.appendChild(tdCheck);
             }
@@ -310,7 +310,7 @@ interface MediaAdminState {
             var tdTime = document.createElement('td'); tdTime.textContent = M.formatTime(item.create_time);
             var tdOps = document.createElement('td');
             var btn = document.createElement('a'); btn.className = 'btn btn-sm'; btn.textContent = (uiWords?.uiDetails || '详情');
-            btn.href = '/admin/media/edit?id=' + encodeURIComponent(String(item.id));
+            btn.href = '/admin/media/edit?id=' + encodeURIComponent(item.id);
             tdOps.className = 'col-actions';
             tdOps.appendChild(btn);
             if (canDelete) {
@@ -321,19 +321,30 @@ interface MediaAdminState {
                 delBtn.addEventListener('click', function () { deleteOne(item); });
                 tdOps.appendChild(delBtn);
             }
-            tr.classList.toggle('is-selected', canBulk && !!state.checked[String(item.id)]);
+            tr.classList.toggle('is-selected', canBulk && !!state.checked[item.id]);
             tr.appendChild(tdFile); tr.appendChild(tdCat); tr.appendChild(tdType); tr.appendChild(tdSize); tr.appendChild(tdTime); tr.appendChild(tdOps);
             body.appendChild(tr);
         });
     }
 
-    // deleteOne：单条删除走与批量同一个接口，成功后重载当前页。
     function deleteOne(item: MediaAttachment) {
-        if (!window.confirm((uiWords?.medDeleteAsk || '确定删除该文件？'))) return;
-        M.api('delete', { method: 'POST', body: { id: Number(item.id) } }).then(function () {
-            delete state.checked[String(item.id)];
+        if (!window.confirm(uiWords?.medDeleteAsk || '确定删除该文件？')) return;
+        void deleteAttachments([item.id]);
+    }
+
+    function deleteAttachments(ids: string[]) {
+        const requestId = state.requestId;
+        const body: import('./ui/application-json.generated.d.ts').MediaDeleteReq = { ids };
+        return M.api('delete', { method: 'POST', body }).then(function () {
+            if (requestId !== state.requestId) return;
+            ids.forEach(function (id) { delete state.checked[id]; });
+            if (state.selected && ids.includes(state.selected.id)) state.selected = null;
+            refreshSelection();
             loadList();
-        }).catch(function (err: Error) { notifyError(err.message); });
+            notify((uiWords?.medDelDone || '已删除 {n} 项').replace('{n}', () => String(ids.length)));
+        }).catch(function (err: Error) {
+            if (requestId === state.requestId) notifyError(err.message || uiWords?.wbStError || '操作失败');
+        });
     }
 
     function catName(id?: number): string {
@@ -369,7 +380,7 @@ interface MediaAdminState {
         return el;
     }
     function goDetail(item: MediaAttachment) {
-        window.location.assign('/admin/media/edit?id=' + encodeURIComponent(String(item.id)));
+        window.location.assign('/admin/media/edit?id=' + encodeURIComponent(item.id));
     }
 
     // ---------- 分类弹窗 ----------
@@ -469,8 +480,8 @@ interface MediaAdminState {
                 else delete state.checked[check.dataset.mlCheckItem];
             } else if (check.id === 'ml-check-all-grid' || check.id === 'ml-check-all-table') {
                 state.items.forEach(function (item) {
-                    if (check.checked) state.checked[String(item.id)] = true;
-                    else delete state.checked[String(item.id)];
+                    if (check.checked) state.checked[item.id] = true;
+                    else delete state.checked[item.id];
                 });
             } else return;
             refreshSelection();
@@ -481,7 +492,7 @@ interface MediaAdminState {
                 var ids = selectedIds();
                 if (!ids.length) return;
                 var unsupported = state.items.filter(function (item) {
-                    return state.checked[String(item.id)] && item.storage_type !== 'local';
+                    return state.checked[item.id] && item.storage_type !== 'local';
                 });
                 if (unsupported.length) {
                     notifyError((uiWords?.medLocalOnly || '选中项包含非本地存储附件，资源包下载只支持本地存储'));
@@ -528,7 +539,7 @@ interface MediaAdminState {
 
     // 两种视图各有一份勾选框，但选择集合只保存当前 AJAX 页。
     function refreshSelection() {
-        var ids = state.items.map(function (item) { return String(item.id); });
+        var ids = state.items.map(function (item) { return item.id; });
         var count = ids.filter(function (id) { return !!state.checked[id]; }).length;
         document.querySelectorAll<HTMLInputElement>('#media-lib [data-ml-check-item]').forEach(function (check) {
             check.checked = !!state.checked[check.dataset.mlCheckItem || ''];
@@ -554,7 +565,7 @@ interface MediaAdminState {
     }
 
     function selectedIds(): string[] {
-        return state.items.map(function (item) { return String(item.id); })
+        return state.items.map(function (item) { return item.id; })
             .filter(function (id) { return !!state.checked[id]; });
     }
 
@@ -565,36 +576,17 @@ interface MediaAdminState {
 
     function deleteSelected() {
         var button = document.getElementById('ml-batch-delete') as HTMLButtonElement | null;
-        if (!button) return;
+        if (!button || !hasDeleteCap()) return;
         var ids = selectedIds();
         if (!ids.length || buttonBusy()) return;
         var requestId = state.requestId;
-        ask((uiWords?.medDeleteMany || '删除选中的 {n} 个附件？被页面引用的附件会保留。').replace('{n}', () => String(ids.length)), function () {
+        ask((uiWords?.medDeleteMany || '删除选中的 {n} 个附件？任一附件仍被引用时，整批都不会删除。').replace('{n}', () => String(ids.length)), function () {
             if (requestId !== state.requestId || ids.join(',') !== selectedIds().join(',') || buttonBusy()) {
                 notifyError((uiWords?.medReselect || '列表或选择已变化，请重新选择后再删除'));
                 return;
             }
             var done = busy(button!, { label: (uiWords?.medDeleting || '删除中…') });
-            var success = 0;
-            var failed: string[] = [];
-            var failedIds: string[] = [];
-            // 沿用单条删除服务的引用保护与权限判断，失败项不阻断其余项。
-            ids.reduce(function (chain: Promise<void>, id) {
-                return chain.then(function () {
-                    return M.api('delete', { method: 'POST', body: { id: Number(id) } })
-                        .then(function () { success++; })
-                        .catch(function (err: Error) { failedIds.push(id); failed.push(id + '：' + err.message); });
-                });
-            }, Promise.resolve()).then(function () {
-                clearSelection();
-                if (state.selected && ids.indexOf(String(state.selected.id)) !== -1 &&
-                    failedIds.indexOf(String(state.selected.id)) === -1) {
-                    state.selected = null;
-                }
-                loadList();
-                if (failed.length) notifyError((uiWords?.medDelPartial || '已删除 {done} 项，跳过 {count} 项：{errors}').replace('{done}', () => String(success)).replace('{count}', () => String(failed.length)).replace('{errors}', () => String(failed.join(' · '))));
-                else notify((uiWords?.medDelDone || '已删除 {n} 项').replace('{n}', () => String(success)));
-            }).finally(done);
+            deleteAttachments(ids).finally(done);
         }, { title: (uiWords?.medDeleteBatch || '批量删除附件'), ok: (uiWords?.uiActDel || '删除'), danger: true });
     }
 

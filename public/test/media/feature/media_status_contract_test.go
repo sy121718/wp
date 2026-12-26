@@ -1,17 +1,20 @@
 package feature
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
+	mediadto "go_wp/internal/module/media/dto"
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	mediamodel "go_wp/internal/module/media/model"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/response"
 	"go_wp/pkg/view"
-
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
 )
@@ -68,7 +71,7 @@ func TestMediaNotFoundReturns404(t *testing.T) {
 		body   string
 	}{
 		{"detail", http.MethodGet, "/api/media/detail?projectId=p1&id=" + missing, ""},
-		{"delete", http.MethodPost, "/api/media/delete", `{"projectId":"p1","id":` + missing + `}`},
+		{"delete", http.MethodPost, "/api/media/delete", `{"ids":["` + missing + `"]}`},
 		{"references", http.MethodGet, "/api/media/references?id=" + missing, ""},
 		{"download", http.MethodGet, "/api/media/download?id=" + missing, ""},
 		{"variants", http.MethodPost, "/api/media/variants/generate", `{"id":` + missing + `}`},
@@ -127,7 +130,7 @@ func TestMediaDeleteReferencedReturns409(t *testing.T) {
 
 	w := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/api/media/delete",
-		strings.NewReader(`{"projectId":"p1","id":`+strconv.FormatUint(attID, 10)+`}`))
+		strings.NewReader(`{"ids":["`+strconv.FormatUint(attID, 10)+`"]}`))
 	req.Header.Set("Content-Type", "application/json")
 	router.ServeHTTP(w, req)
 
@@ -186,5 +189,132 @@ func TestMediaParamErrorsStay400(t *testing.T) {
 				t.Errorf("%s 响应体 code 应为 400，实际 %d", c.name, code)
 			}
 		})
+	}
+}
+
+func TestMediaDeleteBatchAtomic(t *testing.T) {
+	router, db := newMediaStatusRouter(t)
+	first := seedAttachment(t, db, nil, "free.png", "image", "image/png")
+	second := seedAttachment(t, db, nil, "used.png", "image", "image/png")
+	am := mediamodel.NewAttachmentModel(db)
+	ref := mediamodel.AttachmentRef{Kind: "presentation", ID: "other-site", Title: "private-reference-title"}
+	if ok, err := am.AddRef(t.Context(), second, ref); err != nil || !ok {
+		t.Fatalf("添加引用：%v", err)
+	}
+	ids := []uint64{first, second}
+	checkActive := func(want int) {
+		t.Helper()
+		active, err := am.ListByIDs(t.Context(), ids)
+		if err != nil || len(active) != want {
+			t.Fatalf("应有 %d 条有效附件，实际 %d，错误 %v", want, len(active), err)
+		}
+	}
+	post := func(want int) string {
+		t.Helper()
+		body := `{"ids":["` + strconv.FormatUint(first, 10) + `","` + strconv.FormatUint(second, 10) + `"]}`
+		req := httptest.NewRequest(http.MethodPost, "/api/media/delete", strings.NewReader(body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		if w.Code != want {
+			t.Fatalf("删除应返回 %d，实际 %d %s", want, w.Code, w.Body.String())
+		}
+		return w.Body.String()
+	}
+	body := post(http.StatusConflict)
+	var result struct {
+		Data struct {
+			Items []struct{ ID, Name, Message string }
+		}
+	}
+	if err := json.Unmarshal([]byte(body), &result); err != nil || len(result.Data.Items) != 1 || result.Data.Items[0].ID != strconv.FormatUint(second, 10) || result.Data.Items[0].Message == "" || strings.Contains(body, ref.Title) {
+		t.Fatalf("拒绝明细须定位到附件且不得泄漏引用：%s", body)
+	}
+	checkActive(2)
+	for _, raw := range []string{`{"refs":{}}`, `{"refs":null}`, `["unexpected"]`} {
+		if err := db.Exec("UPDATE sys_attachment SET extra_info = ?::jsonb WHERE id = ?", raw, second).Error; err != nil {
+			t.Fatal(err)
+		}
+		post(http.StatusConflict)
+		checkActive(2)
+	}
+	if err := db.Exec("UPDATE sys_attachment SET extra_info = '{}'::jsonb WHERE id = ?", second).Error; err != nil {
+		t.Fatal(err)
+	}
+	// 触发器仅跳过第二条更新，模拟被数据库过滤后的影响行数不符。
+	if err := db.Exec(`CREATE FUNCTION skip_used() RETURNS trigger LANGUAGE plpgsql AS $$
+		BEGIN IF OLD.file_name = 'used.png' THEN RETURN NULL; END IF; RETURN NEW; END $$`).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := db.Exec("CREATE TRIGGER skip_used BEFORE UPDATE OF status ON sys_attachment FOR EACH ROW EXECUTE FUNCTION skip_used()").Error; err != nil {
+		t.Fatal(err)
+	}
+	post(http.StatusNotFound)
+	checkActive(2)
+	if err := db.Exec("DROP TRIGGER skip_used ON sys_attachment").Error; err != nil {
+		t.Fatal(err)
+	}
+	post(http.StatusOK)
+	checkActive(0)
+	post(http.StatusNotFound)
+	if n, err := am.AddRefBatch(t.Context(), ids, ref); err != nil || n != 0 {
+		t.Fatalf("不得向已删除附件追加引用：%d %v", n, err)
+	}
+}
+
+func TestMediaDeleteConcurrentReferences(t *testing.T) {
+	db, svc := newMediaService(t)
+	am := mediamodel.NewAttachmentModel(db)
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	for i := 0; i < 8; i++ {
+		a := seedAttachment(t, db, nil, "a"+strconv.Itoa(i)+".png", "image", "image/png")
+		b := seedAttachment(t, db, nil, "b"+strconv.Itoa(i)+".png", "image", "image/png")
+		start := make(chan struct{})
+		deleted := make(chan error, 1)
+		go func() {
+			<-start
+			deleted <- svc.Delete(ctx, &mediadto.DeleteReq{IDs: []string{strconv.FormatUint(b, 10), strconv.FormatUint(a, 10)}})
+		}()
+		close(start)
+		n, addErr := am.AddRefBatch(ctx, []uint64{a, b}, mediamodel.AttachmentRef{Kind: "page", ID: "page-1"})
+		delErr := <-deleted
+		rows, readErr := am.ListByIDs(ctx, []uint64{a, b})
+		if addErr != nil || readErr != nil {
+			t.Fatalf("引用写入或回查失败：%v %v", addErr, readErr)
+		}
+		if delErr == nil && n == 0 && len(rows) == 0 {
+			continue
+		}
+		if response.ErrorStatus(delErr) == http.StatusConflict && n == 2 && len(rows) == 2 {
+			continue
+		}
+		t.Fatalf("并发删除和引用必须互斥：新增引用 %d，剩余附件 %d，删除错误 %v", n, len(rows), delErr)
+	}
+}
+
+func TestMediaDeleteMissingAndLargeID(t *testing.T) {
+	router, db := newMediaStatusRouter(t)
+	const largeID = "9007199254740993"
+	id := seedAttachment(t, db, nil, "large.png", "image", "image/png")
+	if err := db.Exec("UPDATE sys_attachment SET id = ? WHERE id = ?", largeID, id).Error; err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		body   string
+		status int
+		active int64
+	}{
+		{`{"ids":["9007199254740993","9007199254740994"]}`, 404, 1},
+		{`{"ids":["9007199254740993"]}`, 200, 0},
+	} {
+		req := httptest.NewRequest(http.MethodPost, "/api/media/delete", strings.NewReader(tc.body))
+		req.Header.Set("Content-Type", "application/json")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, req)
+		var active int64
+		if err := db.Model(&mediamodel.AttachmentEntity{}).Where("id = ? AND status = 1", largeID).Count(&active).Error; err != nil || active != tc.active || w.Code != tc.status {
+			t.Fatalf("删除大整数附件错误：%v 有效记录 %d 响应 %d %s", err, active, w.Code, w.Body.String())
+		}
 	}
 }

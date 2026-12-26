@@ -75,7 +75,7 @@ func TestEditorArticleListPolishBrowser(t *testing.T) {
 	router.GET("/api/media/list", func(c *web.Ctx) {
 		items := []any{}
 		for i, name := range []string{"one.svg", "two.svg", "three.svg"} {
-			items = append(items, map[string]any{"id": i + 1, "url": base + "/media/" + name, "file_name": name, "mime_type": "image/svg+xml", "file_type": "image"})
+			items = append(items, map[string]any{"id": fmt.Sprint(i + 1), "url": base + "/media/" + name, "file_name": name, "mime_type": "image/svg+xml", "file_type": "image"})
 		}
 		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": items, "total": len(items)}})
 	})

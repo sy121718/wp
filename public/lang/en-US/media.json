@@ -4,7 +4,7 @@
   "entries": [
     {
       "key": "ErrAttInUse",
-      "value": "This file is still referenced by a page and cannot be deleted. Remove those references first.",
+      "value": "This file is still in use. Remove all references before deleting it.",
       "scope": "response",
       "httpCode": 409,
       "category": "media",
@@ -395,14 +395,6 @@
       "remark": ""
     },
     {
-      "key": "medDelPartial",
-      "value": "Deleted: {done}. Skipped: {count}. {errors}",
-      "scope": "admin_ui",
-      "httpCode": 0,
-      "category": "",
-      "remark": ""
-    },
-    {
       "key": "medDelete",
       "value": "Delete {name}",
       "scope": "admin_ui",
@@ -436,7 +428,7 @@
     },
     {
       "key": "medDeleteHint",
-      "value": "Deleting removes the file for every page using it",
+      "value": "Files still in use cannot be deleted. Deletion cannot be undone.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -444,7 +436,7 @@
     },
     {
       "key": "medDeleteMany",
-      "value": "Delete selected files ({n})? Files used on pages will be kept.",
+      "value": "Delete the {n} selected files? If any file is still in use, none will be deleted.",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",

@@ -200,26 +200,30 @@ func (m *AttachmentModel) listPage(q *gorm.DB, offset, limit int, after *time.Ti
 	return list, total, nil
 }
 
-func (m *AttachmentModel) Delete(ctx context.Context, id uint64) error {
-	return m.attrDB(ctx).Where("id = ?", id).Update("status", AttachmentStatusDisabled).Error
+type AttachmentDeleteRow struct {
+	ID         uint64
+	FileName   string
+	Referenced bool
 }
 
-// DeleteTx 在事务内软删附件。
-func (m *AttachmentModel) DeleteTx(ctx context.Context, tx *gorm.DB, id uint64) error {
-	return tx.WithContext(ctx).Model(&AttachmentEntity{}).Where("id = ?", id).Update("status", AttachmentStatusDisabled).Error
-}
-
-// LockEnabledByIDTx 在事务内行锁启用附件，并返回解析后的引用列表，避免与并发 AddRef/SyncRefs 竞态。
-func (m *AttachmentModel) LockEnabledByIDTx(ctx context.Context, tx *gorm.DB, id uint64) (*AttachmentEntity, error) {
-	var e AttachmentEntity
+// LockEnabledByIDsTx 从锁定行直接读取引用状态。只有无引用字段或空数组才允许删除。
+func (m *AttachmentModel) LockEnabledByIDsTx(ctx context.Context, tx *gorm.DB, ids []uint64) ([]AttachmentDeleteRow, error) {
+	var rows []AttachmentDeleteRow
 	err := tx.WithContext(ctx).Model(&AttachmentEntity{}).
+		Select(`id, file_name, (extra_info IS NOT NULL AND
+			(jsonb_typeof(extra_info) <> 'object' OR
+			 COALESCE(extra_info -> 'refs', '[]'::jsonb) <> '[]'::jsonb)) AS referenced`).
 		Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where("id = ? AND status = ?", id, AttachmentStatusEnabled).
-		First(&e).Error
-	if err != nil {
-		return nil, err
-	}
-	return &e, nil
+		Where("id IN ? AND status = ?", ids, AttachmentStatusEnabled).
+		Order("id ASC").Find(&rows).Error
+	return rows, err
+}
+
+func (m *AttachmentModel) DeleteBatchTx(ctx context.Context, tx *gorm.DB, ids []uint64) (int64, error) {
+	res := tx.WithContext(ctx).Model(&AttachmentEntity{}).
+		Where("id IN ? AND status = ?", ids, AttachmentStatusEnabled).
+		Update("status", AttachmentStatusDisabled)
+	return res.RowsAffected, res.Error
 }
 
 // AttachmentUpload 是上传落盘后写回附件的固定列。

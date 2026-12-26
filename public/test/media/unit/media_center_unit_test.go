@@ -10,6 +10,7 @@ import (
 	"net/textproto"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -225,13 +226,13 @@ func TestMediaCenterDeleteBlockedByReferences(t *testing.T) {
 		t.Fatalf("引用记录不符: %+v", refs)
 	}
 
-	err = svc.Delete(ctx, &mediadto.DeleteReq{ID: id})
+	err = svc.Delete(ctx, &mediadto.DeleteReq{IDs: []string{strconv.FormatUint(id, 10)}})
 	if err == nil {
 		t.Fatalf("被引用的附件应拒绝删除")
 	}
 	if !strings.Contains(err.Error(), mediaenums.ErrAttachmentReferenced) ||
-		!strings.Contains(err.Error(), "被 1 个页面引用") {
-		t.Fatalf("删除拦截提示应含引用数量: %v", err)
+		strings.Contains(err.Error(), "首页") {
+		t.Fatalf("删除拦截应给出引用错误且不泄漏引用标题: %v", err)
 	}
 
 	if _, err := svc.SyncReferences(ctx, &mediacontract.SyncRefsInput{RefKind: "page", RefID: "p-1"}); err != nil {
@@ -244,7 +245,7 @@ func TestMediaCenterDeleteBlockedByReferences(t *testing.T) {
 	if len(refs) != 0 {
 		t.Fatalf("引用应已解除: %+v", refs)
 	}
-	if err := svc.Delete(ctx, &mediadto.DeleteReq{ID: id}); err != nil {
+	if err := svc.Delete(ctx, &mediadto.DeleteReq{IDs: []string{strconv.FormatUint(id, 10)}}); err != nil {
 		t.Fatalf("无引用附件应可删除: %v", err)
 	}
 }

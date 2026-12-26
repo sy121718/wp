@@ -427,7 +427,7 @@ export interface AvailableChannel {
 }
 
 export interface AttachmentResp {
-    id: number;
+    id: string;
     category_id: number | null;
     file_name: string;
     file_size: number;

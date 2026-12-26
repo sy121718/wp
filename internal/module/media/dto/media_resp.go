@@ -14,7 +14,7 @@ type AttachmentRefResp struct {
 }
 
 type AttachmentResp struct {
-	ID          uint64  `json:"id"`
+	ID          uint64  `json:"id,string"`
 	CategoryID  *uint64 `json:"category_id"`
 	FileName    string  `json:"file_name"`
 	FileSize    int64   `json:"file_size"`

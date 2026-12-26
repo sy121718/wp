@@ -146,19 +146,11 @@ func (h *Handle) MediaEditSave(c *web.Ctx) error {
 // MediaEditDelete 是编辑页的删除动作：页面写请求走表单绑定与 Action 出口，
 // 删除成功后由发起模板声明回到列表。
 func (h *Handle) MediaEditDelete(c *web.Ctx) error {
-	form, err := binding.Form[mediadto.DeleteReq](c)
+	form, err := binding.Form[mediadto.DeleteFormReq](c)
 	if err != nil {
-		return facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), http.StatusBadRequest)
+		return err
 	}
-
-	ctx := c.Request().Context()
-
-	derr := h.svc.Delete(ctx, &mediadto.DeleteReq{ID: form.ID})
-	if derr != nil {
-		return derr
-	}
-
-	return nil
+	return h.svc.Delete(c.Request().Context(), &mediadto.DeleteReq{IDs: []string{form.ID}})
 }
 
 // mediaLibJsVer 用媒体脚本的修改时间作为版本戳，提示浏览器刷新缓存。

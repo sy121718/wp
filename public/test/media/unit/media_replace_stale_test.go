@@ -23,14 +23,14 @@ import (
 	"gorm.io/gorm"
 )
 
-func seedPageRow(t *testing.T, db *gorm.DB, projectID, path string) string {
+func seedPageRow(t *testing.T, db *gorm.DB, projectID, siteID, path string) string {
 	t.Helper()
 	id := uuid.NewString()
 	err := rls.InProjectScope(context.Background(), db, projectID, func(tx *gorm.DB) error {
-		return tx.Exec(`INSERT INTO pages (id, project_id, kind, content_target_type, draft_path,
+		return tx.Exec(`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path,
 			draft_document, draft_version, stale, create_time, update_time)
-			VALUES (?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, NOW(), NOW())`,
-			id, projectID, path).Error
+			VALUES (?, ?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, NOW(), NOW())`,
+			id, projectID, siteID, path).Error
 	})
 	if err != nil {
 		t.Fatalf("写入页面失败: %v", err)
@@ -84,8 +84,14 @@ func TestReplaceMarksReferencingPageStale(t *testing.T) {
 
 	projectID := uuid.NewString()
 	support.SeedProjectRow(t, db, projectID, "换图失效测试站点")
-	referencingPage := seedPageRow(t, db, projectID, "/p/referencing")
-	otherPage := seedPageRow(t, db, projectID, "/p/other")
+	siteID := uuid.NewString()
+	if err := rls.InProjectScope(t.Context(), db, projectID, func(tx *gorm.DB) error {
+		return tx.Exec("INSERT INTO sites (id, project_id, code, name) VALUES (?, ?, 'main', '换图测试')", siteID, projectID).Error
+	}); err != nil {
+		t.Fatal(err)
+	}
+	referencingPage := seedPageRow(t, db, projectID, siteID, "/p/referencing")
+	otherPage := seedPageRow(t, db, projectID, siteID, "/p/other")
 
 	key := "replace_target.png"
 	makeTestPNG(t, storageDir, key, 40, 30)

@@ -33,7 +33,7 @@ func (s *uploadReceiptMedia) Upload(_ context.Context, _ *multipart.FileHeader, 
 type uploadReceipt struct {
 	Code int `json:"code"`
 	Data *struct {
-		ID uint64 `json:"id"`
+		ID string `json:"id"`
 	} `json:"data"`
 }
 
@@ -70,7 +70,7 @@ func postUploadReceipt(t *testing.T, svc mediacontract.MediaService, withFile bo
 // TestMediaUploadSuccessReceipt 钉住前端 media-admin.js 的成功契约：
 // HTTP 200 + JSON code=200 + data.id 非空，三者缺一都不算上传成功。
 func TestMediaUploadSuccessReceipt(t *testing.T) {
-	svc := &uploadReceiptMedia{resp: &mediadto.AttachmentResp{ID: 731, FileName: "receipt.png", URL: "/media/receipt.png"}}
+	svc := &uploadReceiptMedia{resp: &mediadto.AttachmentResp{ID: 9007199254740993, FileName: "receipt.png", URL: "/media/receipt.png"}}
 	rec, receipt := postUploadReceipt(t, svc, true)
 	if rec.Code != http.StatusOK {
 		t.Fatalf("成功上传必须返回 HTTP 200：status=%d body=%s", rec.Code, rec.Body.String())
@@ -78,11 +78,11 @@ func TestMediaUploadSuccessReceipt(t *testing.T) {
 	if receipt.Code != http.StatusOK {
 		t.Fatalf("成功上传必须返回 code=200：code=%d body=%s", receipt.Code, rec.Body.String())
 	}
-	if receipt.Data == nil || receipt.Data.ID == 0 {
+	if receipt.Data == nil || receipt.Data.ID == "" {
 		t.Fatalf("成功上传承载必须带非空 data.id：body=%s", rec.Body.String())
 	}
-	if receipt.Data.ID != 731 {
-		t.Fatalf("data.id 必须回传服务层附件 id：got=%d", receipt.Data.ID)
+	if receipt.Data.ID != "9007199254740993" {
+		t.Fatalf("data.id 必须回传服务层附件 id：got=%s", receipt.Data.ID)
 	}
 }
 
@@ -125,7 +125,7 @@ func TestMediaUploadFailureReceipt(t *testing.T) {
 			if receipt.Code != rec.Code {
 				t.Fatalf("JSON code 必须与真实状态码一致：status=%d code=%d", rec.Code, receipt.Code)
 			}
-			if receipt.Data != nil && receipt.Data.ID != 0 {
+			if receipt.Data != nil && receipt.Data.ID != "" {
 				t.Fatalf("失败响应不得带 data.id：body=%s", rec.Body.String())
 			}
 		})

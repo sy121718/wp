@@ -145,13 +145,13 @@ func (h *mediaOpenAPIHandle) execDeleteMedia(ctx context.Context, id uint64, dry
 			Summary:          fmt.Sprintf("Would delete media #%d (%s)", att.ID, att.FileName),
 			WouldAffectCount: 1,
 			Warnings:         warnings,
-			DiffPreview:      map[string]any{"id": att.ID, "fileName": att.FileName, "referenceCount": len(refs)},
+			DiffPreview:      map[string]any{"id": strconv.FormatUint(att.ID, 10), "fileName": att.FileName, "referenceCount": len(refs)},
 		}, nil
 	}
-	if err := h.svc.Delete(ctx, &mediadto.DeleteReq{ID: id}); err != nil {
+	if err := h.svc.Delete(ctx, &mediadto.DeleteReq{IDs: []string{strconv.FormatUint(id, 10)}}); err != nil {
 		return nil, err
 	}
-	return map[string]any{"id": id, "deleted": true}, nil
+	return map[string]any{"id": strconv.FormatUint(id, 10), "deleted": true}, nil
 }
 
 func (h *mediaOpenAPIHandle) DeleteMedia(c *web.Ctx) {

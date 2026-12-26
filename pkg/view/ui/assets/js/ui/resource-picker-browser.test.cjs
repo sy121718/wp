@@ -92,7 +92,7 @@ test('Group C: 搜索 select/multiselect IME 保护、媒体选择失败重试�
             if (search === 'slow') {
                 slowResolve = () => {
                     res.writeHead(200, { 'Content-Type': 'application/json' });
-                    res.end(listPayload([{ id: 9, url: '/slow.png', file_name: 'slow.png', file_size: 100, mime_type: 'image/png', extra_info: '' }]));
+                    res.end(listPayload([{ id: '9', url: '/slow.png', file_name: 'slow.png', file_size: 100, mime_type: 'image/png', extra_info: '' }]));
                 };
                 return;
             }
@@ -103,8 +103,8 @@ test('Group C: 搜索 select/multiselect IME 保护、媒体选择失败重试�
             }
             res.writeHead(200, { 'Content-Type': 'application/json' });
             res.end(listPayload([
-                { id: 1, url: '/cup.png', file_name: 'cup.png', file_size: 1200, mime_type: 'image/png', extra_info: '' },
-                { id: 2, url: '/tea.png', file_name: 'tea.png', file_size: 2400, mime_type: 'image/png', extra_info: '' },
+                { id: '1', url: '/cup.png', file_name: 'cup.png', file_size: 1200, mime_type: 'image/png', extra_info: '' },
+                { id: '2', url: '/tea.png', file_name: 'tea.png', file_size: 2400, mime_type: 'image/png', extra_info: '' },
             ]));
             return;
         }

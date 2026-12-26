@@ -60,7 +60,7 @@
     </form>
 
     <section x-if='canAccess("/api/media/delete", "POST")' class="card card-body">
-        <p class="text-mute text-sm" t="medDeleteHint">删除后引用该附件的页面会失去资源，操作不可撤销。</p>
+        <p class="text-mute text-sm" t="medDeleteHint">仍被引用的附件无法删除。删除操作不可撤销。</p>
         <form id="media-delete-form" data-write method="post" action="/admin/media/delete"
               data-write-target="result" data-write-swap="innerHTML" data-write-next="/admin/media" class="form-stack">
             {{csrfField()}}

@@ -27,7 +27,7 @@ test('媒体缩略图：非首屏原生懒加载、滚动后可见、无图不�
     const TOTAL = 200;
     const state = { imageRequests: [], broken: new Set(['9']) };
     const items = Array.from({ length: TOTAL }, (_, i) => ({
-        id: i + 1,
+        id: String(i + 1),
         file_name: `photo-${i + 1}.jpg`,
         file_type: 'image',
         mime_type: 'image/jpeg',
@@ -275,23 +275,28 @@ test('媒体库：网格与表格共享选择，确认删除前复核选择', { 
     }).join('');
     await page.setContent(`<div id="media-lib" data-can-bulk="1" data-can-delete="1"><div class="media-grid-select"></div>${html}</div>`);
     await page.setJavaScriptEnabled(true);
+    await page.addScriptTag({ path: path.join(APP_SRC, 'media-lib.js') });
     await page.evaluate(() => {
       window.calls = [];
-      window.MediaLib = {
-        list: () => Promise.resolve({ list: [
-          { id: 1, file_name: 'a.png', file_type: 'image', storage_type: 'local' },
-          { id: 2, file_name: 'b.png', file_type: 'image', storage_type: 'local' },
-        ], total: 2, pagination: { Page: 1, Limit: 2, Total: 2, Pages: 1, HasPagination: false, HasPrev: false, HasNext: false } }),
-        api: (route, opts) => {
-          if (route === 'category/tree') return Promise.resolve([]);
-          window.calls.push([route, opts && opts.body && opts.body.id]);
-          return Promise.resolve({});
-        },
-        renderTree: () => {}, filterTree: () => [], thumbUrl: () => '',
-        typeLabel: () => '图片', formatSize: () => '1 KB', formatTime: () => '',
+      window.listCount = 0;
+      window.fetch = async (url, opts) => {
+        const ok = data => Response.json({code: 200, message: 'ok', data});
+        if (url === '/api/media/category/tree') return ok([]);
+        if (url.startsWith('/api/media/list?')) {
+          window.listCount++;
+          return ok({list: [
+            { id: '1', file_name: 'a.png', file_type: 'image', storage_type: 'local' },
+            { id: '9007199254740993', file_name: 'b.png', file_type: 'image', storage_type: 'local' },
+          ], total: 2, pagination: { Page: 1, Limit: 2, Total: 2, Pages: 1, HasPagination: false, HasPrev: false, HasNext: false }});
+        }
+        window.calls.push([url, opts.method, JSON.parse(opts.body)]);
+        if (window.calls.length === 1) return Response.json({code: 409, message: '无法删除',
+          data: {items: [{id: '9007199254740993', name: 'b.png', message: '附件仍被引用'}]}}, {status: 409});
+        return ok(null);
       };
       window.WBUI = {
-        confirm: (_message, callback) => { window.confirmAction = callback; },
+        writeBase: { readJSON: r => r.json() },
+        confirm: (message, callback) => { window.promptText = message; window.confirmAction = callback; },
         toast: (message) => { window.notice = message; },
         // notifyError 走模态 alert；mock 必须接住它 —— 否则回落到原生 window.alert，
         // headless 里原生对话框会永久阻塞页面事件循环，后续 evaluate 全部超时。
@@ -309,20 +314,35 @@ test('媒体库：网格与表格共享选择，确认删除前复核选择', { 
     await page.click('#ml-view-list');
     await page.waitForFunction(() => document.querySelectorAll('#ml-table-body tr').length === 2);
     assert.equal(await page.$eval('#ml-check-all-table', (e) => e.checked), true);
-    await page.click('#ml-table-body input[data-ml-check-item="1"]');
-    assert.equal(await page.$eval('#ml-bulk-count', (e) => e.textContent), '已选 1 项');
-    assert.equal(await page.$eval('#ml-check-all-table', (e) => e.indeterminate), true);
+    const listCount = await page.evaluate(() => window.listCount);
+    await page.click('#ml-batch-delete');
+    assert.match(await page.evaluate(() => window.promptText), /整批都不会删除/);
+    await page.evaluate(() => window.confirmAction());
+    await page.waitForFunction(() => window.alertShown);
+    const batch = ['/api/media/delete', 'POST', {ids: ['1', '9007199254740993']}];
+    assert.deepEqual(await page.evaluate(() => window.calls), [batch]);
+    assert.match(await page.evaluate(() => window.alertShown), /b.png #9007199254740993 · 附件仍被引用/);
+    assert.equal(await page.evaluate(() => window.listCount), listCount);
+    assert.equal(await page.$eval('#ml-check-all-table', e => e.checked), true);
     await page.click('#ml-batch-delete');
     await page.evaluate(() => window.confirmAction());
-    await page.waitForFunction(() => window.calls.some(([route]) => route === 'delete'));
-    assert.deepEqual(await page.evaluate(() => window.calls.filter(([route]) => route === 'delete')), [['delete', 2]]);
+    await page.waitForFunction(n => window.listCount === n + 1, {}, listCount);
+    assert.deepEqual(await page.evaluate(() => window.calls), [batch, batch]);
     assert.equal(await page.$eval('#ml-bulk-bar', (e) => e.hidden), true);
     assert.equal(await page.evaluate(() => window.__mediaInitError || ''), '');
     await page.click('#ml-check-all-table');
     await page.click('#ml-batch-delete');
     await page.evaluate(() => document.getElementById('ml-check-all-table').click());
     await page.evaluate(() => window.confirmAction());
-    assert.equal(await page.evaluate(() => window.calls.filter(([route]) => route === 'delete').length), 1);
+    assert.deepEqual(await page.evaluate(() => window.calls), [batch, batch]);
+    await page.evaluate(() => { window.confirm = () => true; });
+    await page.click('#ml-table-body tr:last-child .btn-danger');
+    await page.waitForFunction(n => window.listCount === n + 2, {}, listCount);
+    assert.deepEqual(await page.evaluate(() => window.calls), [batch, batch,
+      ['/api/media/delete', 'POST', {ids: ['9007199254740993']}]]);
+    await page.click('#ml-table-body input[data-ml-check-item="1"]');
+    assert.equal(await page.$eval('#ml-bulk-count', e => e.textContent), '已选 1 项');
+    assert.equal(await page.$eval('#ml-check-all-table', e => e.indeterminate), true);
   } finally {
     await browser.close();
   }

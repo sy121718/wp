@@ -4,7 +4,7 @@
   "entries": [
     {
       "key": "ErrAttInUse",
-      "value": "该附件仍被页面引用，不能删除；请先解除引用",
+      "value": "该附件仍被引用，不能删除，请先解除引用。",
       "scope": "response",
       "httpCode": 409,
       "category": "media",
@@ -395,14 +395,6 @@
       "remark": ""
     },
     {
-      "key": "medDelPartial",
-      "value": "已删除 {done} 项，跳过 {count} 项：{errors}",
-      "scope": "admin_ui",
-      "httpCode": 0,
-      "category": "",
-      "remark": ""
-    },
-    {
       "key": "medDelete",
       "value": "删除 {name}",
       "scope": "admin_ui",
@@ -436,7 +428,7 @@
     },
     {
       "key": "medDeleteHint",
-      "value": "删除后引用该附件的页面会失去资源",
+      "value": "仍被引用的附件无法删除。删除操作不可撤销。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -444,7 +436,7 @@
     },
     {
       "key": "medDeleteMany",
-      "value": "删除选中的 {n} 个附件？被页面引用的附件会保留。",
+      "value": "删除选中的 {n} 个附件？任一附件仍被引用时，整批都不会删除。",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",

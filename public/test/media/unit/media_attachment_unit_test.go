@@ -10,6 +10,7 @@ import (
 	"net/textproto"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -203,7 +204,7 @@ func TestMediaUploadMimeFallbackClassify(t *testing.T) {
 }
 
 func TestMediaListDefaultsAndPaging(t *testing.T) {
-	_, svc := newMediaUnitService(t)
+	db, svc := newMediaUnitService(t)
 	ctx := context.Background()
 
 	t.Run("空库默认分页", func(t *testing.T) {
@@ -227,12 +228,21 @@ func TestMediaListDefaultsAndPaging(t *testing.T) {
 			t.Fatalf("Limit>100 应收敛为 20: got=%d", resp.Limit)
 		}
 	})
+	t.Run("空库越界回到首页", func(t *testing.T) {
+		resp, err := svc.List(ctx, &mediadto.ListReq{Page: 3, Limit: 10})
+		if err != nil || resp.Page != 1 || resp.Limit != 10 {
+			t.Fatalf("空库分页错误：%+v %v", resp, err)
+		}
+	})
 	t.Run("显式分页透传", func(t *testing.T) {
+		for i := 0; i < 21; i++ {
+			seedAttachment(t, db, nil, strconv.Itoa(i)+".png", "image", "")
+		}
 		resp, err := svc.List(ctx, &mediadto.ListReq{Page: 3, Limit: 10})
 		if err != nil {
 			t.Fatalf("列表查询失败: %v", err)
 		}
-		if resp.Page != 3 || resp.Limit != 10 {
+		if resp.Page != 3 || resp.Limit != 10 || len(resp.List) != 1 {
 			t.Fatalf("显式分页未透传: page=%d limit=%d", resp.Page, resp.Limit)
 		}
 	})
@@ -326,7 +336,7 @@ func TestMediaDeleteInvisibleInList(t *testing.T) {
 	ctx := context.Background()
 
 	id := seedAttachment(t, db, nil, "a.png", "image", "")
-	if err := svc.Delete(ctx, &mediadto.DeleteReq{ID: id}); err != nil {
+	if err := svc.Delete(ctx, &mediadto.DeleteReq{IDs: []string{strconv.FormatUint(id, 10)}}); err != nil {
 		t.Fatalf("删除附件失败: %v", err)
 	}
 	resp, err := svc.List(ctx, &mediadto.ListReq{})
@@ -346,7 +356,7 @@ func TestMediaDeleteNotExistRejected(t *testing.T) {
 	_, svc := newMediaUnitService(t)
 	ctx := context.Background()
 
-	err := svc.Delete(ctx, &mediadto.DeleteReq{ID: 99999})
+	err := svc.Delete(ctx, &mediadto.DeleteReq{IDs: []string{"99999"}})
 	if err == nil || !strings.Contains(err.Error(), mediaenums.ErrAttachmentNotFound) {
 		t.Fatalf("不存在的附件删除应被拒绝: %v", err)
 	}
@@ -357,7 +367,7 @@ func TestMediaDetailAfterDeleteVisible(t *testing.T) {
 	ctx := context.Background()
 
 	id := seedAttachment(t, db, nil, "a.png", "image", "")
-	if err := svc.Delete(ctx, &mediadto.DeleteReq{ID: id}); err != nil {
+	if err := svc.Delete(ctx, &mediadto.DeleteReq{IDs: []string{strconv.FormatUint(id, 10)}}); err != nil {
 		t.Fatalf("删除附件失败: %v", err)
 	}
 	_, err := svc.Detail(ctx, &mediadto.DetailReq{ID: id})

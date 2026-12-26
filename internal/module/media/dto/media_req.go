@@ -4,6 +4,8 @@ import (
 	"mime/multipart"
 	"strconv"
 	"strings"
+
+	mediaenums "go_wp/internal/module/media/enums"
 )
 
 type CategoryCreateReq struct {
@@ -58,16 +60,40 @@ func (r *ListReq) GetLimit() int {
 	return r.Limit
 }
 
-// DetailReq / DeleteReq 的 ProjectID 保留但不强制：sys_attachment 不是工程隔离表，
-// 前端删除请求本来就不带它，强制必填只会让批量删除整体 400。
 type DetailReq struct {
 	ProjectID string `form:"projectId" json:"projectId"`
 	ID        uint64 `form:"id" json:"id" binding:"required"`
 }
 
+type DeleteFormReq struct {
+	ID string `form:"id" binding:"required"`
+}
+
 type DeleteReq struct {
-	ProjectID string `form:"projectId" json:"projectId"`
-	ID        uint64 `json:"id" form:"id" binding:"required"`
+	IDs []string `json:"ids" binding:"required,min=1,max=100"`
+}
+
+func (r *DeleteReq) Validate() error {
+	_, err := r.AttachmentIDs()
+	return err
+}
+
+// AttachmentIDs 只接受 PostgreSQL bigint 范围内的正整数十进制原文。
+func (r *DeleteReq) AttachmentIDs() ([]uint64, error) {
+	if r == nil || len(r.IDs) == 0 || len(r.IDs) > 100 {
+		return nil, mediaenums.Err(mediaenums.MsgBadRequest)
+	}
+	ids := make([]uint64, 0, len(r.IDs))
+	seen := make(map[uint64]bool, len(r.IDs))
+	for _, raw := range r.IDs {
+		id, err := strconv.ParseUint(raw, 10, 63)
+		if err != nil || id == 0 || raw[0] == '0' || seen[id] {
+			return nil, mediaenums.Err(mediaenums.MsgBadRequest)
+		}
+		seen[id] = true
+		ids = append(ids, id)
+	}
+	return ids, nil
 }
 
 // ReferencesQuery 是附件引用查询的查询串。
