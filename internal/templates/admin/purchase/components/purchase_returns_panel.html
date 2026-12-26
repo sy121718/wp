@@ -2,7 +2,7 @@
 {* 采购单退货与附件面板片段：按需加载（pd-extra 页签激活时请求）。 *}
 <section class="card card-body">
     <h2 class="card-title" t="pdReturnsTitle">退货记录</h2>
-    {{if !isset(.Returns) || len(.Returns) == 0}}
+    {{if len(.Returns ?? slice()) == 0}}
     <div x-empty><p class="empty-title" t="pdReturnsEmpty">这张采购单还没有退货记录。</p></div>
     {{else}}
     <table x-table class="data-table">
@@ -15,9 +15,9 @@
         </template>
         <tr x-for="r in .Returns">
             <td t:data-label="retNo|退货单号"><code>{{r.ReturnNo}}</code></td>
-            <td t:data-label="retReason|原因">{{if r.Reason}}{{r.Reason}}{{else}}—{{end}}</td>
-            <td t:data-label="billAmount|金额">{{if r.BaseCurrency}}{{r.BaseCurrency}}{{else}}{{r.Currency}}{{end}} {{ fixed(r.BaseTotal, 2) }}</td>
-            <td t:data-label="purColOperator|操作人">{{if r.OperatorName}}{{r.OperatorName}}{{else}}—{{end}}</td>
+            <td t:data-label="retReason|原因">{{textOr(r.Reason, "—")}}</td>
+            <td t:data-label="billAmount|金额">{{textOr(r.BaseCurrency, r.Currency)}} {{ fixed(r.BaseTotal, 2) }}</td>
+            <td t:data-label="purColOperator|操作人">{{textOr(r.OperatorName, "—")}}</td>
             <td t:data-label="retCreatedAt|退货时间">{{r.CreateTime}}</td>
         </tr>
     </table>

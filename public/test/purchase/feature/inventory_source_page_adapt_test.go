@@ -2,6 +2,7 @@ package feature
 
 import (
 	"net/http"
+	"net/url"
 	"os"
 	"slices"
 	"strings"
@@ -64,11 +65,24 @@ func TestSourcePageMultiDeviceContract(t *testing.T) {
 	for _, want := range []string{
 		`/admin/inventory/sources/new?`,
 		`/admin/inventory/sources/edit?`,
-		`data-write-target="result" action='/admin/inventory/sources/delete?`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少入口 %s", want)
 		}
+	}
+	foundDelete := false
+	for node := range doc.Descendants() {
+		if node.Type != html.ElementNode || node.Data != "form" || attr(node, "id") != "src-del-"+source.ID {
+			continue
+		}
+		u, err := url.ParseRequestURI(attr(node, "action"))
+		if err != nil || u.IsAbs() || u.Path != "/admin/inventory/sources/delete" || u.Query().Get("project") != f.projectID || attr(node, "method") != "post" || attr(node, "data-write-target") != "result" {
+			t.Fatalf("货源删除表单的提交地址、工程或结果区域错误 %v", node.Attr)
+		}
+		foundDelete = true
+	}
+	if !foundDelete {
+		t.Fatal("货源页未渲染当前货源的删除表单")
 	}
 	// 抽屉化是任务书 1.1 的要求：列表页按钮以 data-drawer-open + data-drawer-src 拉片段，
 	// 页面本身不再有左侧常驻表单。

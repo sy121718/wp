@@ -17,9 +17,9 @@
         <select x-field t:label="invColType|类型" class="form-select" id="wh-edit-type" name="type" :value="w.Type">
             <option x-for="wtype in .WarehouseTypes" :value="wtype.Value">
                 <template x-switch="wtype.Value">
-                    <template x-case="self">{{t("whTypeSelf", "自营仓")}}</template>
-                    <template x-case="third_party">{{t("whThirdParty", "第三方仓")}}</template>
-                    <template x-case="virtual">{{t("whTypeVirtual", "虚拟仓")}}</template>
+                    <template x-case="self" t="whTypeSelf">自营仓</template>
+                    <template x-case="third_party" t="whThirdParty">第三方仓</template>
+                    <template x-case="virtual" t="whTypeVirtual">虚拟仓</template>
                     <template x-default>{{wtype.Value}}</template>
                 </template>
             </option>
@@ -37,13 +37,13 @@
             <label class="checkbox"><input type="checkbox" data-show-if-key="thirdPartyConfig" value="1" :checked="hasTP"> {{ t("whTpEnable", "配置第三方仓对接信息") }}</label>
         </div>
         <div class="form-grid form-field--wide" data-show-if-field="thirdPartyConfig" data-show-if-value="1" :hidden="!hasTP">
-            <input x-field t:label="whProvider|对接方" class="form-input" id="wh-edit-provider" type="text" name="provider" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Provider}}{{end}}" autocomplete="off">
-            <input x-field t:label="whExternalCode|外部仓代码" class="form-input" id="wh-edit-external" type="text" name="externalCode" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.ExternalCode}}{{end}}" autocomplete="off">
-            <input x-field t:label="whAddress|仓库地址" class="form-input" id="wh-edit-address" type="text" name="address" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Address}}{{end}}" autocomplete="off">
-            <input x-field t:label="whContact|联系人" class="form-input" id="wh-edit-contact" type="text" name="contact" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.Contact}}{{end}}" autocomplete="off">
+            <input x-field t:label="whProvider|对接方" class="form-input" id="wh-edit-provider" type="text" name="provider" :value='w.ThirdParty.Provider ?? ""' autocomplete="off">
+            <input x-field t:label="whExternalCode|外部仓代码" class="form-input" id="wh-edit-external" type="text" name="externalCode" :value='w.ThirdParty.ExternalCode ?? ""' autocomplete="off">
+            <input x-field t:label="whAddress|仓库地址" class="form-input" id="wh-edit-address" type="text" name="address" :value='w.ThirdParty.Address ?? ""' autocomplete="off">
+            <input x-field t:label="whContact|联系人" class="form-input" id="wh-edit-contact" type="text" name="contact" :value='w.ThirdParty.Contact ?? ""' autocomplete="off">
             <input x-field t:label="whCredential|API 凭据" class="form-input" id="wh-edit-credential" type="password" name="apiCredential" autocomplete="new-password"
                    placeholder="{{if isset(w.ThirdParty)}}{{if w.ThirdParty.HasCredential}}{{ t("whPhCredSet", "已配置（****）：留空表示不修改") }}{{else}}{{ t("whPhCredential", "留空表示不修改；填写后加密存储，页面只回显掩码") }}{{end}}{{end}}">
-            <input x-field t:label="whSecretRef|凭据引用名" class="form-input" id="wh-edit-secret" type="text" name="secretRef" value="{{if isset(w.ThirdParty)}}{{w.ThirdParty.SecretRef}}{{end}}" autocomplete="off">
+            <input x-field t:label="whSecretRef|凭据引用名" class="form-input" id="wh-edit-secret" type="text" name="secretRef" :value='w.ThirdParty.SecretRef ?? ""' autocomplete="off">
             <div class="form-field">
                 <label class="checkbox"><input type="checkbox" name="allowsShipping" value="1" :checked="isset(w.ThirdParty) && w.ThirdParty.AllowsShipping"> {{ t("whAllowsShip", "允许发货") }}</label>
             </div>

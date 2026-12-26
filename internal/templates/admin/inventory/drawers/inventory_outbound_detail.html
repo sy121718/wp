@@ -7,9 +7,9 @@
         <div x-data-item t:label="odColRef|订单引用" :value="o.SourceRef"></div>
         <div x-data-cell t:label="odColStatus|状态">
             <template x-switch="o.Status">
-                <template x-case="received">{{ t("odStReceived", "已验收") }}</template>
-                <template x-case="shipped">{{ t("odStatusShipped", "已发包") }}</template>
-                <template x-default>{{ t("odStatusPending", "待处理") }}</template>
+                <template x-case="received" t="odStReceived">已验收</template>
+                <template x-case="shipped" t="odStatusShipped">已发包</template>
+                <template x-default t="odStatusPending">待处理</template>
             </template>
         </div>
         <div x-data-item t:label="odColReceiver|收件人" :value='sprintf("%s %s", o.ReceiverName, o.ReceiverPhone)'></div>

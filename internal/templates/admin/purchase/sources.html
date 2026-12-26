@@ -2,7 +2,7 @@
 {* admin/purchase/sources.html — 货源列表：筛选、批量删除与统计；新建与编辑在独立路由。 *}
 {{extends "../layout.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/purchase.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/purchase.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("srcTitle", "货源管理") }}{{end}}
 {{block body()}}
@@ -22,8 +22,8 @@
                         <option value="" t="srcOptionAll">（全部）</option>
                         <option x-for="typeOpt in .TypeOptions" :value="typeOpt.Value">
                             <template x-switch="typeOpt.Value">
-                                <template x-case="internal">{{t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}</template>
-                                <template x-case="external">{{t("srcStatsExt", "外部供应商")}}</template>
+                                <template x-case="internal" t="srcTypeInternal">内部（集团内 / 自家工厂）</template>
+                                <template x-case="external" t="srcStatsExt">外部供应商</template>
                                 <template x-default>{{typeOpt.Value}}</template>
                             </template>
                         </option>
@@ -37,8 +37,8 @@
                         <option value="" t="srcOptionActive">（启用中）</option>
                         <option x-for="s in .StatusOptions" :value="s.Value">
                             <template x-switch="s.Value">
-                                <template x-case="active">{{t("srcStatusActive", "启用中")}}</template>
-                                <template x-case="disabled">{{t("srcStatusOff", "已停用")}}</template>
+                                <template x-case="active" t="srcStatusActive">启用中</template>
+                                <template x-case="disabled" t="srcStatusOff">已停用</template>
                                 <template x-default>{{s.Value}}</template>
                             </template>
                         </option>
@@ -73,7 +73,7 @@
     </template>
 
         {{if canBulk}}
-        <form data-write method="post" data-write-target="result" action='{{safeURL(sprintf("/admin/inventory/sources/bulk-delete?%s", (.ListQuery)))}}' data-write-swap="innerHTML" data-write-reload>
+        <form data-write method="post" data-write-target="result" :action='sprintf("/admin/inventory/sources/bulk-delete?%s", .ListQuery)' data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result></div>
@@ -120,8 +120,8 @@
                 <td t:data-label="srcStatsColType|类型">
                     <span x-badge tone="mute">
                         <template x-switch="s.Type">
-                            <template x-case="internal">{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}</template>
-                            <template x-case="external">{{ t("srcStatsExt", "外部供应商") }}</template>
+                            <template x-case="internal" t="srcTypeInternal">内部（集团内 / 自家工厂）</template>
+                            <template x-case="external" t="srcStatsExt">外部供应商</template>
                             <template x-default>{{s.Type}}</template>
                         </template>
                     </span>
@@ -154,7 +154,7 @@
         </form>
         {{end}}
         {{range _, s := .Sources}}
-        <form x-if="canDelete" data-write id="src-del-{{s.ID}}" method="post" class="hidden-form" data-write-target="result" action='{{safeURL(sprintf("/admin/inventory/sources/delete?%s", (.ListQuery)))}}' data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canDelete" data-write id="src-del-{{s.ID}}" method="post" class="hidden-form" data-write-target="result" :action='sprintf("/admin/inventory/sources/delete?%s", .ListQuery)' data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="s.ID">
@@ -187,8 +187,8 @@
             <tr x-for="g in summary.Groups">
                 <td t:data-label="srcStatsColType|类型">
                     <template x-switch="g.Type">
-                        <template x-case="internal">{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}</template>
-                        <template x-case="external">{{ t("srcStatsExt", "外部供应商") }}</template>
+                        <template x-case="internal" t="srcTypeInternal">内部（集团内 / 自家工厂）</template>
+                        <template x-case="external" t="srcStatsExt">外部供应商</template>
                         <template x-default>{{g.Type}}</template>
                     </template>
                     <span class="source-meta">{{g.Type}}</span>

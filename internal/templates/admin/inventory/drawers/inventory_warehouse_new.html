@@ -11,9 +11,9 @@
         <select x-field t:label="invColType|类型" class="form-select" id="wh-new-type" name="type" required>
             <option x-for="wtype in .WarehouseTypes" :value="wtype.Value">
                 <template x-switch="wtype.Value">
-                    <template x-case="self">{{t("whTypeSelf", "自营仓")}}</template>
-                    <template x-case="third_party">{{t("whThirdParty", "第三方仓")}}</template>
-                    <template x-case="virtual">{{t("whTypeVirtual", "虚拟仓")}}</template>
+                    <template x-case="self" t="whTypeSelf">自营仓</template>
+                    <template x-case="third_party" t="whThirdParty">第三方仓</template>
+                    <template x-case="virtual" t="whTypeVirtual">虚拟仓</template>
                     <template x-default>{{wtype.Value}}</template>
                 </template>
             </option>

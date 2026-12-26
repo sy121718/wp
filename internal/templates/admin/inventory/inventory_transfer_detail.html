@@ -10,12 +10,12 @@
     <header class="page-head">
         <div class="page-head-nav">
             <template x-switch="tr.Status">
-                <template x-case="completed"><span x-badge tone="success" t="invTrCompleted">已完成</span></template>
-                <template x-case="in_transit"><span x-badge tone="info" t="invTrInTransit">在途</span></template>
-                <template x-case="pending"><span x-badge tone="warning" t="invTrStatusPend">待出货</span></template>
-                <template x-case="requested"><span x-badge tone="warning" t="invTrRequested">待审批</span></template>
-                <template x-case="rejected"><span x-badge tone="danger" t="invTrRejected">已驳回</span></template>
-                <template x-default><span x-badge tone="mute" t="invTrCancelled">已取消</span></template>
+                <span x-case="completed" x-badge tone="success" t="invTrCompleted">已完成</span>
+                <span x-case="in_transit" x-badge tone="info" t="invTrInTransit">在途</span>
+                <span x-case="pending" x-badge tone="warning" t="invTrStatusPend">待出货</span>
+                <span x-case="requested" x-badge tone="warning" t="invTrRequested">待审批</span>
+                <span x-case="rejected" x-badge tone="danger" t="invTrRejected">已驳回</span>
+                <span x-default x-badge tone="mute" t="invTrCancelled">已取消</span>
             </template>
         </div>
         <div class="page-actions">

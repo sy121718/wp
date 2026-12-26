@@ -9,8 +9,8 @@
         <select x-field t:label="srcStatsColType|类型" class="form-select" id="src-new-type" name="type">
             <option x-for="typeOpt in .TypeOptions" :value="typeOpt.Value">
                 <template x-switch="typeOpt.Value">
-                    <template x-case="internal">{{t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}</template>
-                    <template x-case="external">{{t("srcStatsExt", "外部供应商")}}</template>
+                    <template x-case="internal" t="srcTypeInternal">内部（集团内 / 自家工厂）</template>
+                    <template x-case="external" t="srcStatsExt">外部供应商</template>
                     <template x-default>{{typeOpt.Value}}</template>
                 </template>
             </option>
@@ -21,8 +21,8 @@
                     {{t("srcRelatedDef", "按类型默认 / 不改")}}
                 {{else}}
                     <template x-switch="r.Value">
-                        <template x-case="true">{{t("srcHasRelation", "关联方")}}</template>
-                        <template x-case="false">{{t("srcNoRelation", "非关联方")}}</template>
+                        <template x-case="true" t="srcHasRelation">关联方</template>
+                        <template x-case="false" t="srcNoRelation">非关联方</template>
                         <template x-default>{{r.Value}}</template>
                     </template>
                 {{end}}

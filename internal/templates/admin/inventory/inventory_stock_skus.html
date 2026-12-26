@@ -73,7 +73,7 @@
                 </form>
             </template>
         {{if canBulk}}
-        <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/skus/bulk-alert-threshold?%s", (.ListQuery))) }}"
+        <form data-write method="post" :action='sprintf("/admin/inventory/skus/bulk-alert-threshold?%s", .ListQuery)'
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="selectedProject">
@@ -111,7 +111,7 @@
                 </td>
                 <td t:data-label="skuColWarehouse|仓库">
                     {{r.WarehouseName}} <code>{{r.WarehouseCode}}</code>
-                    {{if r.IsDefault}}<span x-badge tone="info" t="invDefWarehouse">默认仓</span>{{end}}
+                    <span x-if='r.IsDefault' x-badge tone="info" t="invDefWarehouse">默认仓</span>
                 </td>
                 <td t:data-label="skuColQty|在库·可售·预占">
                     {{if r.TrackQuantity}}{{r.QuantityText}}{{else}}∞ {{ t("stkUnlimited", "无限") }}{{end}}
@@ -122,7 +122,7 @@
                     {{r.CostText}}
                     {{if r.CurrencyText}}<span class="move-meta">{{r.CurrencyText}}</span>{{end}}
                     <span class="move-meta">{{ t("skuColFreight", "运费") }} {{r.FreightText}}</span>
-                    {{if r.FXMissing}}<span x-badge tone="warning" t="skuFxMissing">汇率未固化</span>{{end}}
+                    <span x-if='r.FXMissing' x-badge tone="warning" t="skuFxMissing">汇率未固化</span>
                 </td>
                 <td t:data-label="skuColVariants|被商品引用">
                     {{if r.VariantCount == 0}}
@@ -161,7 +161,7 @@
 
         {{if canStockChange}}
         {{range _, r := rows}}
-        <form x-if='r.NextStatus != ""' data-write id="sk-toggle-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/status?%s", (.ListQuery))) }}" class="hidden-form"
+        <form x-if='r.NextStatus != ""' data-write id="sk-toggle-{{r.ID}}" method="post" :action='sprintf("/admin/inventory/stock/status?%s", .ListQuery)' class="hidden-form"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">

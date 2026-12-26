@@ -19,9 +19,9 @@
         <select x-field t:label="invMoveColDir|方向" class="form-select" id="adj-direction" name="direction" required :value="selectedDirection">
             <option x-for="d in .AdjustDirections" :value="d.Value">
                 <template x-switch="d.Value">
-                    <template x-case="adjust">{{ t("adjDirectionAdj", "盘点（填目标绝对量）") }}</template>
-                    <template x-case="out">{{ t("adjDirectionOut", "报损（填本次减少量）") }}</template>
-                    <template x-case="in">{{ t("invDirIn", "入库（填本次增加量）") }}</template>
+                    <template x-case="adjust" t="adjDirectionAdj">盘点（填目标绝对量）</template>
+                    <template x-case="out" t="adjDirectionOut">报损（填本次减少量）</template>
+                    <template x-case="in" t="invDirIn">入库（填本次增加量）</template>
                     <template x-default>{{d.Value}}</template>
                 </template>
             </option>
@@ -31,9 +31,9 @@
             <option value="" t="invChangeOptWhy">（选择原因）</option>
             <option x-for="r in .AdjustReasons" :value="r.Code">
                 [<template x-switch="r.Direction">
-                    <template x-case="in">{{ t("invDirectionIn", "入库") }}</template>
-                    <template x-case="out">{{ t("invDirectionOut", "出库") }}</template>
-                    <template x-case="adjust">{{ t("invDirectionAdj", "调整") }}</template>
+                    <template x-case="in" t="invDirectionIn">入库</template>
+                    <template x-case="out" t="invDirectionOut">出库</template>
+                    <template x-case="adjust" t="invDirectionAdj">调整</template>
                     <template x-default>{{r.Direction}}</template>
                 </template>] {{ t(r.Name, r.Code) }}（{{r.Code}}）
             </option>

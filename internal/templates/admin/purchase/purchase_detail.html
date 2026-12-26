@@ -4,10 +4,10 @@
 {{import "../partials/correction_drawer.html"}}
 {{import "../partials/correction_history.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/purchase.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/purchase.css")'>
 {{end}}
 {{block pageTitle()}}{{ .Order.Code }}{{end}}
-{{block topbarTitle()}}{{if .Order.Code != ""}}{{.Order.Code}}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
+{{block topbarTitle()}}{{textOr(.Order.Code, t("purTitle", "采购入库"))}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{o := .Order}}
@@ -15,14 +15,14 @@
     <header class="page-head">
         <div class="page-head-nav">
             <template x-switch="o.Status">
-                <template x-case="draft"><span x-badge tone="mute" t="purStatDraft">草稿</span></template>
-                <template x-case="ordered"><span x-badge tone="mute" t="purStatOrdered">已下单</span></template>
-                <template x-case="partial"><span x-badge tone="warning" t="purStatPartial">部分到货</span></template>
-                <template x-case="received"><span x-badge tone="success" t="purStatReceived">已到货</span></template>
-                <template x-case="exception"><span x-badge tone="danger" t="purHasException">异常</span></template>
-                <template x-case="finished"><span x-badge tone="mute" t="purStatFinished">已完结</span></template>
-                <template x-case="cancelled"><span x-badge tone="mute" t="purStatCanceled">已取消</span></template>
-                <template x-default><span x-badge tone="mute">{{o.Status}}</span></template>
+                <span x-case="draft" x-badge tone="mute" t="purStatDraft">草稿</span>
+                <span x-case="ordered" x-badge tone="mute" t="purStatOrdered">已下单</span>
+                <span x-case="partial" x-badge tone="warning" t="purStatPartial">部分到货</span>
+                <span x-case="received" x-badge tone="success" t="purStatReceived">已到货</span>
+                <span x-case="exception" x-badge tone="danger" t="purHasException">异常</span>
+                <span x-case="finished" x-badge tone="mute" t="purStatFinished">已完结</span>
+                <span x-case="cancelled" x-badge tone="mute" t="purStatCanceled">已取消</span>
+                <span x-default x-badge tone="mute">{{o.Status}}</span>
             </template>
         </div>
         <div class="page-actions">

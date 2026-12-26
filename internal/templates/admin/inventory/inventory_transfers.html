@@ -15,12 +15,12 @@
                     {{if o.Value != ""}}
                     <option :value="o.Value">
                         <template x-switch="o.Value">
-                            <template x-case="requested">{{t("invTrRequested", "待审批")}}</template>
-                            <template x-case="pending">{{t("invTrStatusPend", "待出货")}}</template>
-                            <template x-case="in_transit">{{t("invTrInTransit", "在途")}}</template>
-                            <template x-case="completed">{{t("invTrCompleted", "已完成")}}</template>
-                            <template x-case="rejected">{{t("invTrRejected", "已驳回")}}</template>
-                            <template x-case="cancelled">{{t("invTrCancelled", "已取消")}}</template>
+                            <template x-case="requested" t="invTrRequested">待审批</template>
+                            <template x-case="pending" t="invTrStatusPend">待出货</template>
+                            <template x-case="in_transit" t="invTrInTransit">在途</template>
+                            <template x-case="completed" t="invTrCompleted">已完成</template>
+                            <template x-case="rejected" t="invTrRejected">已驳回</template>
+                            <template x-case="cancelled" t="invTrCancelled">已取消</template>
                             <template x-default>{{o.Value}}</template>
                         </template>
                     </option>
@@ -87,19 +87,19 @@
                 </td>
                 <td t:data-label="invTrColStatus|状态">
                     <template x-switch="r.Status">
-                        <template x-case="completed"><span x-badge tone="success" t="invTrCompleted">已完成</span></template>
-                        <template x-case="in_transit"><span x-badge tone="info" t="invTrInTransit">在途</span></template>
-                        <template x-case="pending"><span x-badge tone="warning" t="invTrStatusPend">待出货</span></template>
-                        <template x-case="requested"><span x-badge tone="warning" t="invTrRequested">待审批</span></template>
-                        <template x-case="rejected"><span x-badge tone="danger" t="invTrRejected">已驳回</span></template>
-                        <template x-default><span x-badge tone="mute" t="invTrCancelled">已取消</span></template>
+                        <span x-case="completed" x-badge tone="success" t="invTrCompleted">已完成</span>
+                        <span x-case="in_transit" x-badge tone="info" t="invTrInTransit">在途</span>
+                        <span x-case="pending" x-badge tone="warning" t="invTrStatusPend">待出货</span>
+                        <span x-case="requested" x-badge tone="warning" t="invTrRequested">待审批</span>
+                        <span x-case="rejected" x-badge tone="danger" t="invTrRejected">已驳回</span>
+                        <span x-default x-badge tone="mute" t="invTrCancelled">已取消</span>
                     </template>
                     <span x-if='r.ApprovedName != ""' class="move-meta">{{r.ApprovedName}}</span>
                 </td>
                 <td t:data-label="invTrColItems|品类数">{{r.ItemCount}}</td>
                 <td t:data-label="invTrColSumQty|总数量">{{r.TotalQuantity}}</td>
                 <td t:data-label="invTrCreatedAt|创建时间">{{r.CreateTime}}</td>
-                <td t:data-label="invTrColReject|驳回原因">{{if r.RejectedReason != ""}}{{r.RejectedReason}}{{else}}—{{end}}</td>
+                <td t:data-label="invTrColReject|驳回原因">{{textOr(r.RejectedReason, "—")}}</td>
                 <td x-row-actions>
                     <a class="btn btn-sm" href="{{ route("admin.inventory.transfersDetail", "projectId", selectedProject, "id", r.ID) }}" t="ordActionView">查看详情</a>
                     <button x-drawer-trigger x-if='r.Actions.CanReview' type="button" class="btn btn-sm btn-primary" size="wide"

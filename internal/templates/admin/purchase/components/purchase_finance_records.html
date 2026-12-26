@@ -33,8 +33,8 @@
             <td t:data-label="billNo|账单号"><code>{{ b.BillNo }}</code></td>
             <td t:data-label="billAmount|金额">{{ b.Currency }} {{ b.Amount }} ({{ b.BaseAmount }})</td>
             <td t:data-label="poBookedAt|记账日">{{ b.BookedAt }}</td>
-            <td t:data-label="poDueAt|到期日">{{if b.DueAt}}{{ b.DueAt }}{{else}}—{{end}}</td>
-            <td class="cell-wrap" t:data-label="purPhRemark|备注">{{if b.Remark}}{{ b.Remark }}{{else}}—{{end}}</td>
+            <td t:data-label="poDueAt|到期日">{{textOr(b.DueAt, "—")}}</td>
+            <td class="cell-wrap" t:data-label="purPhRemark|备注">{{textOr(b.Remark, "—")}}</td>
         </tr>
     </table>
     {{end}}
@@ -52,7 +52,7 @@
             <td t:data-label="payMethod|支付方式">{{ p.Method }}</td>
             <td t:data-label="billAmount|金额">{{ p.Currency }} {{ p.Amount }} ({{ p.BaseAmount }})</td>
             <td t:data-label="poPaidAt|付款日">{{ p.PaidAt }}</td>
-            <td class="cell-wrap" t:data-label="purPhRemark|备注">{{if p.Remark}}{{ p.Remark }}{{else}}—{{end}}</td>
+            <td class="cell-wrap" t:data-label="purPhRemark|备注">{{textOr(p.Remark, "—")}}</td>
         </tr>
     </table>
     {{end}}

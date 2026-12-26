@@ -47,9 +47,9 @@
                     {{range _, d := .Directions}}
                     <option :value="d.Value">
                         <template x-switch="d.Value">
-                            <template x-case="in">{{t("invDirectionIn", "入库")}}</template>
-                            <template x-case="out">{{t("invDirectionOut", "出库")}}</template>
-                            <template x-case="adjust">{{t("invDirectionAdj", "调整")}}</template>
+                            <template x-case="in" t="invDirectionIn">入库</template>
+                            <template x-case="out" t="invDirectionOut">出库</template>
+                            <template x-case="adjust" t="invDirectionAdj">调整</template>
                             <template x-default>{{d.Value}}</template>
                         </template>
                     </option>
@@ -114,9 +114,9 @@
                 <td t:data-label="invMoveColWh|仓库">{{m.WarehouseName}} <code>{{m.WarehouseCode}}</code></td>
                 <td t:data-label="invMoveColDir|方向">
                     <template x-switch="m.Direction">
-                        <template x-case="in">{{t("invDirectionIn", "入库")}}</template>
-                        <template x-case="out">{{t("invDirectionOut", "出库")}}</template>
-                        <template x-case="adjust">{{t("invDirectionAdj", "调整")}}</template>
+                        <template x-case="in" t="invDirectionIn">入库</template>
+                        <template x-case="out" t="invDirectionOut">出库</template>
+                        <template x-case="adjust" t="invDirectionAdj">调整</template>
                         <template x-default>{{m.Direction}}</template>
                     </template>
                 </td>
@@ -130,10 +130,10 @@
                 <td t:data-label="invMoveQtyDiff|数量变化">{{m.QuantityBefore}} → {{m.QuantityAfter}}</td>
                 <td t:data-label="invMoveColWhy|原因">{{t(m.ReasonName, m.ReasonCode)}} <span class="move-meta">{{m.ReasonCode}}</span></td>
                 <td t:data-label="moveColSource|来源 / 操作人">
-                    {{if m.SourceRef}}{{m.SourceRef}}{{else}}—{{end}}
+                    {{textOr(m.SourceRef, "—")}}
                     <span x-if="m.SourceType" class="move-meta">{{m.SourceType}}</span>
                     <span class="move-meta">{{if m.OperatorName}}{{m.OperatorName}}{{else if m.OperatorID}}{{m.OperatorID}}{{else}}—{{end}}</span>
-                    <span x-if="isset(m.AttachmentIDs) && len(m.AttachmentIDs) > 0" class="move-meta">{{ t("mvVoucher", "凭证") }} {{ len(m.AttachmentIDs) }}</span>
+                    <span x-if="len(m.AttachmentIDs ?? slice()) > 0" class="move-meta">{{ t("mvVoucher", "凭证") }} {{ len(m.AttachmentIDs) }}</span>
                     <span x-if="m.Remark" class="move-meta">{{m.Remark}}</span>
                 </td>
             </tr>

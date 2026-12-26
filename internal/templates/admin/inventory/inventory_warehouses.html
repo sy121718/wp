@@ -22,7 +22,7 @@
                 </form>
             </template>
         {{if canBulk}}
-        <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouses/bulk-delete?%s", (.ListQuery))) }}" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form data-write method="post" :action='sprintf("/admin/inventory/warehouses/bulk-delete?%s", .ListQuery)' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}
@@ -49,15 +49,15 @@
                         <span class="cell-title">{{w.Name}} <code>{{w.Code}}</code> <span x-if="w.IsDefault" x-badge tone="info" t="invDefWarehouse">默认仓</span></span>
                         <span class="move-meta">
                             <template x-switch="w.Type">
-                                <template x-case="self">{{ t("whTypeSelf", "自营仓") }}</template>
-                                <template x-case="third_party">{{ t("whThirdParty", "第三方仓") }}</template>
-                                <template x-case="virtual">{{ t("whTypeVirtual", "虚拟仓") }}</template>
+                                <template x-case="self" t="whTypeSelf">自营仓</template>
+                                <template x-case="third_party" t="whThirdParty">第三方仓</template>
+                                <template x-case="virtual" t="whTypeVirtual">虚拟仓</template>
                                 <template x-default>{{w.Type}}</template>
                             </template>
                             {{if isset(w.ThirdParty)}}{{if w.ThirdParty.Provider}} · {{w.ThirdParty.Provider}}{{end}}{{end}}
                             · <template x-switch="w.Status">
-                                <template x-case="active">{{ t("invStatusActive", "启用中") }}</template>
-                                <template x-case="disabled">{{ t("invStatusOff", "已停用") }}</template>
+                                <template x-case="active" t="invStatusActive">启用中</template>
+                                <template x-case="disabled" t="invStatusOff">已停用</template>
                                 <template x-default>{{w.Status}}</template>
                             </template>
                             · {{ t("whDeductOrder", "扣减优先级") }} {{w.DeductPriority}}
@@ -84,14 +84,14 @@
         {{end}}
         {{range _, w := .Warehouses}}
         {{if canUpdate}}
-        <form x-if="w.CanSetDefault" data-write id="wh-default-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/default?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="w.CanSetDefault" data-write id="wh-default-{{w.ID}}" method="post" :action='sprintf("/admin/inventory/warehouse/default?%s", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="w.ID">
             <div data-write-result></div>
         </form>
         {{end}}
-        <form x-if="canDelete" data-write id="wh-del-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/delete?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canDelete" data-write id="wh-del-{{w.ID}}" method="post" :action='sprintf("/admin/inventory/warehouse/delete?%s", .ListQuery)' class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="w.ID">

@@ -3,10 +3,10 @@
 {* admin/purchase/purchases.html — 采购单列表：只做筛选与浏览，详情与动作在独立路由。 *}
 {{extends "../layout.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/purchase.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/purchase.css")'>
 {{end}}
-{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
-{{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
+{{block pageTitle()}}{{if (.MineOnly ?? false)}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
+{{block topbarTitle()}}{{if (.MineOnly ?? false)}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{base := "/admin/inventory/purchases"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
@@ -21,13 +21,13 @@
                     {{range _, s := .StatusOptions}}
                     <option :value="s.Value">
                         <template x-switch="s.Value">
-                            <template x-case="draft">{{t("purStatDraft", "草稿")}}</template>
-                            <template x-case="ordered">{{t("purStatOrdered", "已下单")}}</template>
-                            <template x-case="partial">{{t("purStatPartial", "部分到货")}}</template>
-                            <template x-case="received">{{t("purStatReceived", "已到货")}}</template>
-                            <template x-case="exception">{{t("purHasException", "异常")}}</template>
-                            <template x-case="finished">{{t("purStatFinished", "已完结")}}</template>
-                            <template x-case="cancelled">{{t("purStatCanceled", "已取消")}}</template>
+                            <template x-case="draft" t="purStatDraft">草稿</template>
+                            <template x-case="ordered" t="purStatOrdered">已下单</template>
+                            <template x-case="partial" t="purStatPartial">部分到货</template>
+                            <template x-case="received" t="purStatReceived">已到货</template>
+                            <template x-case="exception" t="purHasException">异常</template>
+                            <template x-case="finished" t="purStatFinished">已完结</template>
+                            <template x-case="cancelled" t="purStatCanceled">已取消</template>
                             <template x-default>{{s.Value}}</template>
                         </template>
                     </option>
@@ -40,7 +40,7 @@
                     {{end}}
                 </select>
                 <input x-search type="search" class="form-input" id="po-keyword" name="keyword" :value="filterKeyword" t:placeholder="purFltPhKeyword|单号 / 备注" t:label="purFilterLblKw|关键词">
-                <a x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(isset(.FilterStatuses) && len(.FilterStatuses) > 0) || (isset(.FilterSources) && len(.FilterSources) > 0) || filterKeyword != ""'></a>
+                <a x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(len(.FilterStatuses ?? slice()) > 0) || (len(.FilterSources ?? slice()) > 0) || filterKeyword != ""'></a>
             </form>
     </section>
 
@@ -114,22 +114,22 @@
                 <td t:data-label="purColSource|货源">{{o.SourceName}}</td>
                 <td t:data-label="srcStatsColType|类型">
                     <template x-switch="o.SourceType">
-                        <template x-case="internal">{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}</template>
-                        <template x-case="external">{{ t("srcStatsExt", "外部供应商") }}</template>
+                        <template x-case="internal" t="srcTypeInternal">内部（集团内 / 自家工厂）</template>
+                        <template x-case="external" t="srcStatsExt">外部供应商</template>
                         <template x-default>{{o.SourceType}}</template>
                     </template>
                 </td>
                 <td t:data-label="purColWarehouse|收货仓">{{o.WarehouseName}}</td>
                 <td t:data-label="purColStatus|单据状态">
                     <template x-switch="o.Status">
-                        <template x-case="draft"><span x-badge tone="mute" t="purStatDraft">草稿</span></template>
-                        <template x-case="ordered"><span x-badge tone="mute" t="purStatOrdered">已下单</span></template>
-                        <template x-case="partial"><span x-badge tone="warning" t="purStatPartial">部分到货</span></template>
-                        <template x-case="received"><span x-badge tone="success" t="purStatReceived">已到货</span></template>
-                        <template x-case="exception"><span x-badge tone="danger" t="purHasException">异常</span></template>
-                        <template x-case="finished"><span x-badge tone="mute" t="purStatFinished">已完结</span></template>
-                        <template x-case="cancelled"><span x-badge tone="mute" t="purStatCanceled">已取消</span></template>
-                        <template x-default><span x-badge tone="mute">{{o.Status}}</span></template>
+                        <span x-case="draft" x-badge tone="mute" t="purStatDraft">草稿</span>
+                        <span x-case="ordered" x-badge tone="mute" t="purStatOrdered">已下单</span>
+                        <span x-case="partial" x-badge tone="warning" t="purStatPartial">部分到货</span>
+                        <span x-case="received" x-badge tone="success" t="purStatReceived">已到货</span>
+                        <span x-case="exception" x-badge tone="danger" t="purHasException">异常</span>
+                        <span x-case="finished" x-badge tone="mute" t="purStatFinished">已完结</span>
+                        <span x-case="cancelled" x-badge tone="mute" t="purStatCanceled">已取消</span>
+                        <span x-default x-badge tone="mute">{{o.Status}}</span>
                     </template>
                 </td>
                 <td t:data-label="purColProgress|收货进度">

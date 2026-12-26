@@ -12,8 +12,8 @@
         <select x-field t:label="srcStatsColType|类型" class="form-select" id="src-edit-type" name="type" :value="s.Type">
             <option x-for="typeOpt in .TypeOptions" :value="typeOpt.Value">
                 <template x-switch="typeOpt.Value">
-                    <template x-case="internal">{{ t("srcTypeInternal", "内部（集团内 / 自家工厂）") }}</template>
-                    <template x-case="external">{{ t("srcStatsExt", "外部供应商") }}</template>
+                    <template x-case="internal" t="srcTypeInternal">内部（集团内 / 自家工厂）</template>
+                    <template x-case="external" t="srcStatsExt">外部供应商</template>
                     <template x-default>{{typeOpt.Value}}</template>
                 </template>
             </option>
@@ -26,13 +26,13 @@
         <select x-field t:label="srcColStatus|状态" class="form-select" id="src-edit-status" name="status" :value="s.Status">
             <option x-for="st in .StatusOptions" :value="st.Value">
                 <template x-switch="st.Value">
-                    <template x-case="active">{{ t("srcStatusActive", "启用中") }}</template>
-                    <template x-case="disabled">{{ t("srcStatusOff", "已停用") }}</template>
+                    <template x-case="active" t="srcStatusActive">启用中</template>
+                    <template x-case="disabled" t="srcStatusOff">已停用</template>
                     <template x-default>{{st.Value}}</template>
                 </template>
             </option>
         </select>
-        <input x-field t:label="srcEditSettlePh|内部结算价（留空 = 无）" class="form-input" id="src-edit-price" type="number" name="settlePrice" value="{{if s.HasSettlePrice}}{{s.SettlePrice}}{{end}}" inputmode="decimal" step="0.01" min="0">
+        <input x-field t:label="srcEditSettlePh|内部结算价（留空 = 无）" class="form-input" id="src-edit-price" type="number" name="settlePrice" :value='s.HasSettlePrice ? s.SettlePrice : ""' inputmode="decimal" step="0.01" min="0">
         <input x-field t:label="srcTerm|默认账期（天）" class="form-input" id="src-edit-term" type="number" name="paymentTermDays" :value='s.PaymentTermDays' min="0">
         <input x-field t:label="srcCurrency|默认币种" class="form-input" id="src-edit-cur" type="text" name="defaultCurrency" :value='s.DefaultCurrency' maxlength="8" autocomplete="off">
         <input x-field t:label="srcContact|联系人" class="form-input" id="src-edit-contact" type="text" name="contactName" :value='s.ContactName' maxlength="64" autocomplete="off">

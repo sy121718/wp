@@ -9,6 +9,7 @@ import (
 	"go_wp/pkg/view"
 	jet "go_wp/pkg/view/engine"
 	viewjet "go_wp/pkg/view/jet"
+	"go_wp/public/test/support/htmltest"
 	"strings"
 	"testing"
 )
@@ -422,8 +423,10 @@ func TestGroupDSourcesPageRenders(t *testing.T) {
 
 	out := assertGroupDPage(t, "purchase/sources", data,
 		"货源管理", "货源总数", "新建货源", "重置", "编辑", "删除", "批量删除")
+	if !strings.Contains(htmltest.PostForm(t, out, "/admin/inventory/sources/bulk-delete?"), `data-write-target="result"`) {
+		t.Error("批量删除缺少结果区")
+	}
 	for _, want := range []string{
-		`data-write-target="result" action='/admin/inventory/sources/bulk-delete?`,
 		`name="ids"`, "data-check-all", "data-check-item", "data-bulk-bar",
 		`form="src-del-s1"`, `id="src-del-s1"`,
 		`data-drawer-src="/admin/inventory/sources/edit?`, "data-drawer-open",

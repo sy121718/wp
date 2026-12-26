@@ -8,7 +8,7 @@
     <input type="hidden" name="orderId" :value=".OrderID">
     <div class="form-grid">
         {{yield fieldOpen(id="pay-source", label=t("supplier", "供应商"))}}
-        <input class="form-input" id="pay-source" type="text" value="{{if .SourceName}}{{.SourceName}}{{else}}{{.SourceID}}{{end}}" readonly>
+        <input class="form-input" id="pay-source" type="text" :value="textOr(.SourceName, .SourceID)" readonly>
         <input type="hidden" name="sourceId" :value=".SourceID">
         {{yield fieldClose(id="pay-source")}}
         <select x-field t:label="payBill|关联账单（可空）" class="form-select" id="pay-bill" name="billId">
@@ -28,10 +28,10 @@
         <select x-field t:label="payMethod|支付方式" class="form-select" id="pay-method" name="method">
             <option x-for="m in .Methods" :value="m.Value">
                 <template x-switch="m.Value">
-                    <template x-case="bank_transfer">{{ t("payMethodBank", "银行转账") }}</template>
-                    <template x-case="cash">{{ t("payMethodCash", "现金") }}</template>
-                    <template x-case="cheque">{{ t("payMethodCheque", "支票") }}</template>
-                    <template x-default>{{ t("payMethodOther", "其他") }}</template>
+                    <template x-case="bank_transfer" t="payMethodBank">银行转账</template>
+                    <template x-case="cash" t="payMethodCash">现金</template>
+                    <template x-case="cheque" t="payMethodCheque">支票</template>
+                    <template x-default t="payMethodOther">其他</template>
                 </template>
             </option>
         </select>

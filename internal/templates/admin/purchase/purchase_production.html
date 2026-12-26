@@ -2,7 +2,7 @@
 {* 生产入库页（自家工厂）：无采购单，成本价手工填。 *}
 {{extends "../layout.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/purchase.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/purchase.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("purProdTitle", "生产入库（自家工厂）") }}{{end}}
 {{block body()}}
