@@ -66,7 +66,7 @@ func (s *Service) Summary(ctx context.Context, req *analyticsdto.SummaryReq) (re
 	if rerr != nil {
 		return nil, rerr
 	}
-	page, limit := normalizePathPaging(req.PathPage, req.PathLimit)
+	page, limit := pagination.NormalizePageParams(req.PathPage, req.PathLimit, defaultPathLimit, maxPathLimit)
 	rankLimit := normalizeRankLimit(req.RankLimit)
 
 	return rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (*analyticsdto.SummaryResp, error) {
@@ -410,19 +410,6 @@ func normalizeRankLimit(limit int) int {
 		return maxRankLimit
 	}
 	return limit
-}
-
-func normalizePathPaging(page, limit int) (int, int) {
-	if page < 1 {
-		page = 1
-	}
-	if limit < 1 {
-		limit = defaultPathLimit
-	}
-	if limit > maxPathLimit {
-		limit = maxPathLimit
-	}
-	return page, limit
 }
 
 const (

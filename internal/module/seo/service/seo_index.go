@@ -210,18 +210,11 @@ func (s *Service) IndexURLs(ctx context.Context, projectID, reason string, page 
 		return &seodto.IndexURLsResp{Reason: reason}, nil
 	}
 	paging := pagination.NormalizePaging(page, 0, indexURLPageSize, indexURLPageMax)
-	rows, total, err := s.m.IndexURLs(ctx, projectID, snapshot.ID, strings.TrimSpace(reason),
-		paging.Offset, paging.Size)
+	rows, total, err := s.m.IndexURLs(ctx, projectID, snapshot.ID, strings.TrimSpace(reason), pagination.ByPage(paging.Page, paging.Size))
 	if err != nil {
 		return nil, err
 	}
 	pg := pagination.NewPage(total, paging.Page, paging.Size)
-	if total > 0 && pg.Page != paging.Page {
-		rows, _, err = s.m.IndexURLs(ctx, projectID, snapshot.ID, strings.TrimSpace(reason), pg.Start-1, paging.Size)
-		if err != nil {
-			return nil, err
-		}
-	}
 	out := make([]seodto.IndexURLRow, 0, len(rows))
 	for _, row := range rows {
 		lastCrawled := ""

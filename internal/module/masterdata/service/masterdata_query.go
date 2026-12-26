@@ -2,6 +2,7 @@ package masterdataservice
 
 import (
 	"context"
+	"go_wp/pkg/utils"
 	"strings"
 	"time"
 
@@ -224,4 +225,32 @@ func toEntityHistoryResp(row *masterdatamodel.EntityHistoryRow) *masterdatadto.E
 		LastOperatorID: row.LastOperatorID,
 		LastAt:         row.LastAt.Format(time.RFC3339),
 	}
+}
+
+func ChangesFilter(query *masterdatadto.ChangesPageQuery) masterdatadto.ChangesFilter {
+	types := utils.MergeTrimmed(query.EntityType, query.EntityTypes)
+	actions := utils.MergeTrimmed(query.Action, query.Actions)
+	var singleType, singleAction string
+	if len(types) == 1 {
+		singleType = types[0]
+	}
+	if len(actions) == 1 {
+		singleAction = actions[0]
+	}
+	f := masterdatadto.ChangesFilter{
+		EntityType:  singleType,
+		EntityTypes: types,
+		EntityID:    strings.TrimSpace(query.EntityID),
+		Field:       strings.TrimSpace(query.Field),
+		Action:      singleAction,
+		Actions:     actions,
+		Keyword:     strings.TrimSpace(query.Keyword),
+		OperatorID:  strings.TrimSpace(query.OperatorID),
+		Since:       strings.TrimSpace(query.Since),
+		Until:       strings.TrimSpace(query.Until),
+	}
+
+	f.Specific = len(types) == 1 && f.EntityID != ""
+	f.HasFilter = f.Since != "" || f.Until != "" || len(types) > 0 || f.EntityID != "" || f.Field != "" || len(actions) > 0 || f.Keyword != "" || f.OperatorID != ""
+	return f
 }

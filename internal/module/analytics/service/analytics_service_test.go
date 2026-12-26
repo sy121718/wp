@@ -209,15 +209,6 @@ func TestNormalizeWindow(t *testing.T) {
 	}
 }
 
-func TestNormalizePathPaging(t *testing.T) {
-	if page, limit := normalizePathPaging(0, 0); page != 1 || limit != defaultPathLimit {
-		t.Errorf("默认分页应为 (1, %d)，实际 (%d, %d)", defaultPathLimit, page, limit)
-	}
-	if page, limit := normalizePathPaging(-5, 9999); page != 1 || limit != maxPathLimit {
-		t.Errorf("越界分页应收敛为 (1, %d)，实际 (%d, %d)", maxPathLimit, page, limit)
-	}
-}
-
 // Summary 的 project 形状校验：非法串必须在进 SQL 之前被拒成参数错误。
 // project_id 是 uuid 列，非法串下发给 PG 会在类型解析处报错，那会被出口当成
 // 内部错误（500）——调用方传错参数应该是 400。

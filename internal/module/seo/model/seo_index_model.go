@@ -3,6 +3,7 @@ package seomodel
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
@@ -123,7 +124,7 @@ func (m *Model) IndexURLCount(ctx context.Context, projectID string, snapshotID 
 
 // IndexURLs 分页读取某原因下的 URL 证据。
 func (m *Model) IndexURLs(ctx context.Context, projectID string, snapshotID int64,
-	reason string, offset, limit int) ([]IndexURL, int64, error) {
+	reason string, resolve pagination.Range) ([]IndexURL, int64, error) {
 	var rows []IndexURL
 	var total int64
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
@@ -141,6 +142,7 @@ func (m *Model) IndexURLs(ctx context.Context, projectID string, snapshotID int6
 		if reason != "" {
 			pageQuery = pageQuery.Where("reason = ?", reason)
 		}
+		offset, limit := resolve(total)
 		return pageQuery.Order("reason ASC, url ASC").Offset(offset).Limit(limit).Find(&rows).Error
 	})
 	return rows, total, err

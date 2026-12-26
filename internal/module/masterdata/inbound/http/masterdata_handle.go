@@ -8,10 +8,10 @@ import (
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
+	masterdataservice "go_wp/internal/module/masterdata/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/reqparams"
 )
@@ -88,41 +88,6 @@ func (h *Handle) EntityTimeline(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(masterdataenums.MsgListSuccess, res), nil
 }
 
-func masterDataFilterOf(query *masterdatadto.ChangesPageQuery) masterdatadto.ChangesFilter {
-	types := utils.MergeTrimmed(query.EntityType, query.EntityTypes)
-	actions := utils.MergeTrimmed(query.Action, query.Actions)
-	var singleType, singleAction string
-	if len(types) == 1 {
-		singleType = types[0]
-	}
-	if len(actions) == 1 {
-		singleAction = actions[0]
-	}
-	return masterdatadto.ChangesFilter{
-		EntityType:  singleType,
-		EntityTypes: types,
-		EntityID:    strings.TrimSpace(query.EntityID),
-		Field:       strings.TrimSpace(query.Field),
-		Action:      singleAction,
-		Actions:     actions,
-		Keyword:     strings.TrimSpace(query.Keyword),
-		OperatorID:  strings.TrimSpace(query.OperatorID),
-		Since:       strings.TrimSpace(query.Since),
-		Until:       strings.TrimSpace(query.Until),
-	}
-}
-
-// masterDataFilterSpecific 判断筛选是否已锁定到单个实体。
-func masterDataFilterSpecific(f masterdatadto.ChangesFilter) bool {
-	return len(f.EntityTypes) == 1 && f.EntityID != ""
-}
-
-func masterDataHasFilter(f masterdatadto.ChangesFilter) bool {
-	return f.Since != "" || f.Until != "" || len(f.EntityTypes) > 0 || f.EntityType != "" ||
-		f.EntityID != "" || f.Field != "" || len(f.Actions) > 0 || f.Action != "" ||
-		f.Keyword != "" || f.OperatorID != ""
-}
-
 // masterDataFilterValues 把筛选摊成页面链接的查询参数。
 func masterDataFilterValues(f masterdatadto.ChangesFilter, projectID string) url.Values {
 	q := url.Values{}
@@ -177,7 +142,7 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
-	filter := masterDataFilterOf(query)
+	filter := masterdataservice.ChangesFilter(query)
 
 	rows := []masterdatadto.ChangeRowResp{}
 	var pg pagination.Page
@@ -186,7 +151,7 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 	var entityTotal int64
 
 	viewMode := strings.TrimSpace(query.View)
-	if viewMode != masterDataViewEntities || masterDataFilterSpecific(filter) {
+	if viewMode != masterDataViewEntities || filter.Specific {
 		viewMode = masterDataViewRecords
 	}
 
@@ -205,7 +170,7 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 		for _, item := range entRes.List {
 			entityRows = append(entityRows, entityRow(item, filter, selected))
 		}
-	} else if masterDataFilterSpecific(filter) {
+	} else if filter.Specific {
 		timeline, terr := h.svc.EntityTimeline(ctx, &masterdatadto.EntityTimelineReq{
 			ProjectID: selected, EntityType: filter.EntityType, EntityID: filter.EntityID,
 			Field: filter.Field, Action: filter.Action, Actions: filter.Actions,
@@ -265,8 +230,8 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 		FilterOperatorID:  filter.OperatorID,
 		FilterSince:       filter.Since,
 		FilterUntil:       filter.Until,
-		FilterSpecific:    masterDataFilterSpecific(filter),
-		HasFilter:         masterDataHasFilter(filter),
+		FilterSpecific:    filter.Specific,
+		HasFilter:         filter.HasFilter,
 		ViewMode:          viewMode,
 		RecordsViewURL:    base,
 		EntitiesViewURL:   pagination.QueryURL(base, "view", masterDataViewEntities),

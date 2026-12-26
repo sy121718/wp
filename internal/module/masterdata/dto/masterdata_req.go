@@ -62,6 +62,8 @@ type EntityTimelineReq struct {
 
 // ChangesFilter 是变更记录页的筛选条件（已去空白，供筛选与链接构造复用）。
 type ChangesFilter struct {
+	Specific    bool
+	HasFilter   bool
 	EntityType  string
 	EntityTypes []string
 	EntityID    string
