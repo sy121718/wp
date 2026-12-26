@@ -4,6 +4,7 @@ import (
 	"testing"
 	"time"
 
+	productdto "go_wp/internal/module/product/dto"
 	productmodel "go_wp/internal/module/product/model"
 )
 
@@ -65,5 +66,24 @@ func TestBuildCategoryPageTreeKeepsOrphansAndCycles(t *testing.T) {
 	}
 	if roots[1].ID != "y" || len(roots[1].Children) != 0 {
 		t.Fatalf("自环节点应自成顶级且不挂到自己名下：%+v", roots[1])
+	}
+}
+
+func TestCategoryParentsCheckedAcrossProject(t *testing.T) {
+	roots := []*productdto.CategoryResp{
+		{ID: "top"},
+		{ID: "child", ParentID: "off-page"},
+		{ID: "orphan", ParentID: "missing"},
+		{ID: "foreign-child", ParentID: "foreign"},
+	}
+	parents := []*productmodel.ProductCategoryEntity{
+		{ID: "off-page", ProjectID: "p"},
+		{ID: "foreign", ProjectID: "other"},
+	}
+	markMissingCategoryParents(roots, parents, "p")
+	for i, want := range []bool{false, false, true, true} {
+		if roots[i].ParentMissing != want {
+			t.Errorf("分类 %s 父级缺失应为 %t", roots[i].ID, want)
+		}
 	}
 }

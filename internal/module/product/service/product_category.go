@@ -808,10 +808,36 @@ func (s *Service) QueryCategories(ctx context.Context, query *productdto.Catalog
 	if err != nil {
 		return nil, err
 	}
+	// 子节点已挂在同工程父级下。仅树根可能引用搜索路径以外或已缺失的父级。
+	var parentIDs []string
+	for _, root := range found.Items {
+		if root.ParentID != "" {
+			parentIDs = append(parentIDs, root.ParentID)
+		}
+	}
+	if len(parentIDs) > 0 {
+		parents, err := s.m.ListCategoriesByIDs(ctx, parentIDs, projectID)
+		if err != nil {
+			return nil, err
+		}
+		markMissingCategoryParents(found.Items, parents, projectID)
+	}
 	result.Pagination = pagination.NewPage(found.Total, q.Page, q.Size)
 	page := result.Pagination.Page
 	result.Items, result.Total, result.MatchTotal, result.Page = FlattenCategoryTree(found.Items), found.Total, found.MatchTotal, page
 	return result, nil
+}
+
+func markMissingCategoryParents(roots []*productdto.CategoryResp, parents []*productmodel.ProductCategoryEntity, projectID string) {
+	present := make(map[string]bool, len(parents))
+	for _, parent := range parents {
+		if parent.ProjectID == projectID {
+			present[parent.ID] = true
+		}
+	}
+	for _, root := range roots {
+		root.ParentMissing = root.ParentID != "" && !present[root.ParentID]
+	}
 }
 
 func (s *Service) SearchCategoryParents(ctx context.Context, query *productdto.CatalogTaxonomyReq) ([]*productdto.CategoryResp, error) {

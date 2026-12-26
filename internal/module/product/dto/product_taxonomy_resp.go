@@ -14,6 +14,7 @@ type CategoryResp struct {
 	SEODescription string          `json:"seoDescription"`
 	Sort           int             `json:"sort"`
 	Depth          int             `json:"depth"`
+	ParentMissing  bool            `json:"-"`
 	HasChildren    bool            `json:"hasChildren,omitempty"`
 	Matched        bool            `json:"matched,omitempty"`
 	Children       []*CategoryResp `json:"children,omitempty"`

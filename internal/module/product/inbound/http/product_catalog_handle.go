@@ -499,13 +499,9 @@ func (h *ProductHandle) ProductCategoriesPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	categories, err := h.svc.CategoryNodes(ctx, scope.ProjectID)
-	if err != nil {
-		return nil, err
-	}
 	return web.Data{
 		"Scope": scope, "Query": req,
-		"Result": result, "Categories": categories,
+		"Result":   result,
 		"EditItem": h.taxonomyEditCategory(ctx, scope.ProjectID, req.EditID)}, nil
 }
 
