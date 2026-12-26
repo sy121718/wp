@@ -245,9 +245,11 @@ func TestWave5C_InboundPanicRecovered(t *testing.T) {
 	svc := newServiceWithStores(newMemBotStore(), newMemReportStore(), &memLogStore{}, newMemBindingStore(), ServiceDeps{
 		CipherSecret: "test-secret-32-bytes-key-material",
 	})
-	svc.SetInboundHandler(func(context.Context, string, im.InboundEvent) error {
+	svc.rtMu.Lock()
+	svc.inFn = func(context.Context, string, im.InboundEvent) error {
 		panic("boom inbound")
-	})
+	}
+	svc.rtMu.Unlock()
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 	done := make(chan struct{})

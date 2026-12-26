@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"context"
 	"testing"
 	"time"
@@ -91,7 +92,7 @@ func TestQueueWorkerDeliversCampaignMail(t *testing.T) {
 	deadline = time.Now().Add(5 * time.Second)
 	sent := false
 	for time.Now().Before(deadline) {
-		logs, _, _ := f.m.ListLogs(ctx, "worker@example.com", mailmodel.LogStatusSent, 0, 5)
+		logs, _, _ := f.m.ListLogs(ctx, "worker@example.com", mailmodel.LogStatusSent, pagination.ByPage(1, 5))
 		if len(logs) > 0 {
 			sent = true
 			break

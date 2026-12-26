@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"context"
 	"strings"
 	"testing"
@@ -169,7 +170,7 @@ func TestDispatchCampaignEnqueueFailureMarksFailed(t *testing.T) {
 	if err := f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{CampaignID: item.ID}); err != nil {
 		t.Fatalf("展开不应把入队失败当致命错误返回: %v", err)
 	}
-	_, failed, err := f.m.ListLogs(ctx, "", mailmodel.LogStatusFailed, 0, 10)
+	_, failed, err := f.m.ListLogs(ctx, "", mailmodel.LogStatusFailed, pagination.ByPage(1, 10))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -219,7 +220,7 @@ func TestSendTemplateQueueErrorMarksFailed(t *testing.T) {
 	if err == nil {
 		t.Fatal("队列启用但入队失败时必须返回错误，而不是静默同步兜底")
 	}
-	_, failed, lerr := f.m.ListLogs(ctx, "qe@example.com", mailmodel.LogStatusFailed, 0, 5)
+	_, failed, lerr := f.m.ListLogs(ctx, "qe@example.com", mailmodel.LogStatusFailed, pagination.ByPage(1, 5))
 	if lerr != nil {
 		t.Fatal(lerr)
 	}

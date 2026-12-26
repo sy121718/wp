@@ -74,7 +74,7 @@ func TestPostFeeAdjustmentsRespectPostingDateAndFilters(t *testing.T) {
 	ctx := context.Background()
 	_, variant := f.addProduct(t, "通道费结算", 100, 5)
 	order := f.workbenchOrder(t, variant, true)
-	if err := f.orderModel.UpdateFields(ctx, f.projectID, order.ID, map[string]any{"fx_rate": "1.25", "attribution": `{"utm":{"source":"partner"}}`}); err != nil {
+	if err := f.patchOrder(ctx, order.ID, map[string]any{"fx_rate": "1.25", "attribution": `{"utm":{"source":"partner"}}`}); err != nil {
 		t.Fatal(err)
 	}
 	f.finishWorkbenchOrder(t, order.ID)

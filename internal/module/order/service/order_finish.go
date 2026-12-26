@@ -166,10 +166,56 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 	if err != nil {
 		return 0, 0, err
 	}
+	allCompleted, err := s.returns.ListCompletedByOrderTx(ctx, tx, order.ProjectID, order.ID)
+	if err != nil {
+		return 0, 0, err
+	}
+	outboundRefs := make([]string, 0, len(rows))
+	inboundRefs := make([]string, 0, len(rows)+len(allCompleted)+1)
+	seenRefs := make(map[string]bool, len(rows)+len(allCompleted)+1)
+	addInbound := func(ref string) {
+		if ref != "" && !seenRefs[ref] {
+			seenRefs[ref] = true
+			inboundRefs = append(inboundRefs, ref)
+		}
+	}
 	for _, row := range rows {
-		in, out, err := s.aftersaleWarehouseFactsTx(ctx, tx, &row)
-		if err != nil {
-			return 0, 0, err
+		if row.OutboundSourceRef != "" {
+			outboundRefs = append(outboundRefs, row.OutboundSourceRef)
+		}
+		addInbound(row.ReturnInboundRef)
+	}
+	extraInboundRefs := make([]string, 0, len(allCompleted))
+	for _, row := range allCompleted {
+		if row.ReturnInboundRef != "" {
+			continue
+		}
+		ref := visitorReturnInboundSourceRef(order.OrderNo, row.ReturnNo)
+		if !seenRefs[ref] {
+			extraInboundRefs = append(extraInboundRefs, ref)
+			addInbound(ref)
+		}
+	}
+	// 兼容历史单笔访客退货沿用的旧引用号（orderNo + "/R"）。
+	legacyRef := returnInboundSourceRef(order)
+	addInbound(legacyRef)
+
+	outByRef, err := s.inventory.OutboundFactsByRefsTx(ctx, tx, order.ProjectID, outboundRefs)
+	if err != nil {
+		return 0, 0, err
+	}
+	inByRef, err := s.inventory.ReturnInboundFactsByRefsTx(ctx, tx, order.ProjectID, inboundRefs)
+	if err != nil {
+		return 0, 0, err
+	}
+	for _, row := range rows {
+		var in *inventorycontract.ReturnInboundFacts
+		var out *inventorycontract.OutboundOrderFacts
+		if row.ReturnInboundRef != "" {
+			in = inByRef[row.ReturnInboundRef]
+		}
+		if row.OutboundSourceRef != "" {
+			out = outByRef[row.OutboundSourceRef]
 		}
 		if (row.ReturnInboundRef != "" && in == nil) || (row.OutboundSourceRef != "" && out == nil) {
 			return 0, 0, orderenums.Err(orderenums.ErrStatusTransition)
@@ -184,30 +230,8 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 			cost -= restocked
 		}
 	}
-	allCompleted, err := s.returns.ListCompletedByOrderTx(ctx, tx, order.ProjectID, order.ID)
-	if err != nil {
-		return 0, 0, err
-	}
-	seenRefs := make(map[string]bool, len(rows))
-	for _, row := range rows {
-		if row.ReturnInboundRef != "" {
-			seenRefs[row.ReturnInboundRef] = true
-		}
-	}
-	for _, row := range allCompleted {
-		if row.ReturnInboundRef != "" {
-			continue
-		}
-		ref := visitorReturnInboundSourceRef(order.OrderNo, row.ReturnNo)
-		if seenRefs[ref] {
-			continue
-		}
-		seenRefs[ref] = true
-		in, err := s.inventory.ReturnInboundFactsTx(ctx, tx, order.ProjectID, ref)
-		if err != nil {
-			return 0, 0, err
-		}
-		if in != nil {
+	for _, ref := range extraInboundRefs {
+		if in := inByRef[ref]; in != nil {
 			restocked, ok := money.YuanFloatToCentsChecked(in.RestockedCost)
 			if !ok {
 				return 0, 0, orderenums.Err(orderenums.ErrInvalidParam)
@@ -215,12 +239,7 @@ func (s *Service) orderFulfilmentCostTx(ctx context.Context, tx *gorm.DB, order 
 			cost -= restocked
 		}
 	}
-	// 兼容历史单笔访客退货沿用的旧引用号（orderNo + "/R"）。
-	legacy, err := s.inventory.ReturnInboundFactsTx(ctx, tx, order.ProjectID, returnInboundSourceRef(order))
-	if err != nil {
-		return 0, 0, err
-	}
-	if legacy != nil {
+	if legacy := inByRef[legacyRef]; legacy != nil {
 		restocked, ok := money.YuanFloatToCentsChecked(legacy.RestockedCost)
 		if !ok {
 			return 0, 0, orderenums.Err(orderenums.ErrInvalidParam)

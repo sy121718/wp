@@ -334,7 +334,7 @@ func (s *Service) RequestPasswordReset(ctx context.Context, req *userdto.Passwor
 		return kerr
 	}
 	expires := time.Now().Add(activationTTL)
-	if uerr := s.m.UpdateFields(ctx, e.ID, map[string]any{
+	if uerr := s.m.PatchTx(ctx, s.m.DB(ctx), e.ID, map[string]any{
 		"activation_key":        hashKey,
 		"activation_expires_at": expires,
 		"update_time":           time.Now(),
@@ -836,7 +836,7 @@ func (s *Service) ActivateEmail(ctx context.Context, req *userdto.ActivateEmailR
 		return nil, userenums.Err(userenums.ErrActivationInvalid)
 	}
 	now := time.Now()
-	if uerr := s.m.UpdateFields(ctx, e.ID, map[string]any{
+	if uerr := s.m.PatchTx(ctx, s.m.DB(ctx), e.ID, map[string]any{
 		"status":            usermodel.UserStatusActive,
 		"email_verified_at": now,
 
@@ -868,7 +868,7 @@ func (s *Service) ResendActivation(ctx context.Context, req *userdto.ResendActiv
 		return err
 	}
 	expires := time.Now().Add(activationTTL)
-	if uerr := s.m.UpdateFields(ctx, e.ID, map[string]any{
+	if uerr := s.m.PatchTx(ctx, s.m.DB(ctx), e.ID, map[string]any{
 		"activation_key":        hashKey,
 		"activation_expires_at": expires,
 		"update_time":           time.Now(),

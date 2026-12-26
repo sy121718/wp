@@ -79,7 +79,7 @@ func TestCustomerListFiltersEmailVerifiedAndRegisterRange(t *testing.T) {
 	ctx := context.Background()
 	verified := mkCustomer(t, m, "v1", "v1@example.com", "", usermodel.UserStatusActive, day(2026, 9, 10))
 	mkCustomer(t, m, "u1", "u1@example.com", "", usermodel.UserStatusPending, day(2026, 10, 5))
-	if err := m.UpdateFields(ctx, verified.ID, map[string]any{"email_verified_at": day(2026, 9, 11)}); err != nil {
+	if err := m.PatchTx(ctx, m.DB(ctx), verified.ID, map[string]any{"email_verified_at": day(2026, 9, 11)}); err != nil {
 		t.Fatalf("标记邮箱已验证失败: %v", err)
 	}
 
@@ -137,11 +137,11 @@ func TestCustomerCountersJudgeLockByTime(t *testing.T) {
 	future := mkCustomer(t, m, "locked", "locked@example.com", "", usermodel.UserStatusActive, day(2026, 9, 1))
 	expired := mkCustomer(t, m, "expired", "expired@example.com", "", usermodel.UserStatusActive, day(2026, 9, 2))
 	now := time.Now()
-	if err := m.UpdateFields(ctx, future.ID, map[string]any{
+	if err := m.PatchTx(ctx, m.DB(ctx), future.ID, map[string]any{
 		"locked_until_time": now.Add(30 * time.Minute), "login_failure_count": 5}); err != nil {
 		t.Fatalf("设置锁定失败: %v", err)
 	}
-	if err := m.UpdateFields(ctx, expired.ID, map[string]any{
+	if err := m.PatchTx(ctx, m.DB(ctx), expired.ID, map[string]any{
 		"locked_until_time": now.Add(-30 * time.Minute), "login_failure_count": 5}); err != nil {
 		t.Fatalf("设置过期锁定失败: %v", err)
 	}
@@ -248,7 +248,7 @@ func TestUnlockCustomerReportsOutcomes(t *testing.T) {
 		t.Errorf("本来就没事时两个标志都应为 false：%+v", res)
 	}
 
-	if err := m.UpdateFields(ctx, u.ID, map[string]any{"login_failure_count": 3}); err != nil {
+	if err := m.PatchTx(ctx, m.DB(ctx), u.ID, map[string]any{"login_failure_count": 3}); err != nil {
 		t.Fatalf("设置失败计数失败: %v", err)
 	}
 	res, err = svc.UnlockCustomer(ctx, &userdto.CustomerUnlockReq{CustomerID: u.ID})
@@ -266,7 +266,7 @@ func TestUnlockCustomerReportsOutcomes(t *testing.T) {
 		t.Errorf("失败计数没有清零：%d", after.LoginFailureCount)
 	}
 
-	if err := m.UpdateFields(ctx, u.ID, map[string]any{
+	if err := m.PatchTx(ctx, m.DB(ctx), u.ID, map[string]any{
 		"login_failure_count": 5, "locked_until_time": now.Add(30 * time.Minute)}); err != nil {
 		t.Fatalf("设置锁定失败: %v", err)
 	}

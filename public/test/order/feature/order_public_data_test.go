@@ -58,7 +58,7 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	_, variant := f.addProduct(t, "订单JSON商品", 23.45, 10)
 	orderID, _, itemID := f.paidOrder(t, "order-json-owner@example.com", variant, 3)
 	otherOrder, _, _ := f.paidOrder(t, "order-json-other@example.com", variant, 1)
-	if err := f.orderModel.UpdateFields(context.Background(), f.projectID, orderID, map[string]any{"admin_note": "后台私有备注", "ip_address": "192.0.2.45", "user_agent": "private-agent"}); err != nil {
+	if err := f.patchOrder(context.Background(), orderID, map[string]any{"admin_note": "后台私有备注", "ip_address": "192.0.2.45", "user_agent": "private-agent"}); err != nil {
 		t.Fatal(err)
 	}
 	cookies := map[string]*http.Cookie{}
@@ -237,7 +237,7 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 		t.Fatal("可退数量变化须等于唯一申请数量")
 	}
 
-	if err := f.orderModel.UpdateFields(context.Background(), f.projectID, orderID, map[string]any{"status": "pending"}); err != nil {
+	if err := f.patchOrder(context.Background(), orderID, map[string]any{"status": "pending"}); err != nil {
 		t.Fatal(err)
 	}
 	if readAvailable().CanRequest {

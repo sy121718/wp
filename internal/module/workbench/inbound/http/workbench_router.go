@@ -46,9 +46,14 @@ type Handle struct {
 // New 组装工作台句柄：业务服务由启动层构造后交出，页面级读口在这里只做持有。
 func New(svc *workbenchservice.Service, pages workbenchservice.PagePreviewPort,
 	projects projectcontract.ProjectReader, collection core.CollectionResolver,
-	templatePreview presentationcontract.InstancePreviewer, blueprints blueprintcontract.BlueprintService) *Handle {
-	return &Handle{pages: pages, projects: projects, collection: collection,
+	templatePreview presentationcontract.InstancePreviewer, blueprints blueprintcontract.BlueprintService,
+	instances ...presentationcontract.PresentationService) *Handle {
+	h := &Handle{pages: pages, projects: projects, collection: collection,
 		templatePreview: templatePreview, blueprints: blueprints, svc: svc}
+	if len(instances) > 0 {
+		h.instances = instances[0]
+	}
+	return h
 }
 
 // setupWorkbenchRoutes 只挂端点：工作台页组与成品句柄都由启动层交出。
@@ -142,8 +147,7 @@ func NewWorkbenchModule(d WorkbenchDeps) *WorkbenchModule {
 	projects := d.Projects
 	svc := workbenchservice.New(d.Pages, projects, d.Blocks, d.Templates, d.Products)
 	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: d.Articles})
-	h := New(svc, d.Pages, projects, d.Collections, d.Instances, d.Blueprints)
-	h.SetInstanceOverrideDeps(d.Instances)
+	h := New(svc, d.Pages, projects, d.Collections, d.Instances, d.Blueprints, d.Instances)
 	h.dashboard = workbenchservice.NewDashboard(projects, d.Orders, d.Analytics, d.PageKinds, d.Currencies)
 	h.homePrefs = d.HomePrefs
 	h.aiConfig = d.AIConfig

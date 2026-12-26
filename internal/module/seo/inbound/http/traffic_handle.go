@@ -17,16 +17,8 @@ type TrafficHandle struct {
 }
 
 // NewTrafficHandle 构造流量页句柄。
-func NewTrafficHandle(svc *seoservice.Service) *TrafficHandle {
-	return &TrafficHandle{svc: svc}
-}
-
-// SetSites 注入工程内站点读口，供流量总览页渲染站点筛选下拉（已在 seo_router.go:73 接线）。
-func (h *TrafficHandle) SetSites(sites projectcontract.SiteReader) {
-	if h == nil {
-		return
-	}
-	h.sites = sites
+func NewTrafficHandle(svc *seoservice.Service, sites projectcontract.SiteReader) *TrafficHandle {
+	return &TrafficHandle{svc: svc, sites: sites}
 }
 
 // Page 渲染流量总览页壳及本站细分维度面板；双源对比区块由局部接口加载。

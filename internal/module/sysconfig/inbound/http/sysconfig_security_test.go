@@ -229,11 +229,11 @@ func TestSysConfigSystemSaveSkipsUnchangedCDNAndRequiresVersions(t *testing.T) {
 
 func TestSysConfigDiagnosticsCaptureRequiresIsAdmin(t *testing.T) {
 	stub := &apiSecurityStub{groups: map[string]sysconfigdto.Group{}}
-	h := sysconfighttp.NewAdminHandle(stub)
-	h.SetTraceCapture(func(string) (string, error) { return "/tmp/trace-ok.trace", nil })
-	h.SetSuperAdminChecker(func(_ context.Context, uid uint64) (bool, error) {
-		return uid == 1, nil
-	})
+	h := sysconfighttp.NewAdminHandleWithTrace(stub, nil,
+		func(string) (string, error) { return "/tmp/trace-ok.trace", nil },
+		func(_ context.Context, uid uint64) (bool, error) {
+			return uid == 1, nil
+		})
 	engine := web.New(nil)
 	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))

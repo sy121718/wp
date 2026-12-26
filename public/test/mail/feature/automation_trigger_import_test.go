@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"context"
 	json "go_wp/pkg/jsonx"
 	"testing"
@@ -35,7 +36,7 @@ func seedAutomationWithParams(t *testing.T, f *fixture, name, trigger string, pa
 
 func runTotal(t *testing.T, f *fixture, automationID uint64) int64 {
 	t.Helper()
-	_, total, err := f.m.ListRuns(context.Background(), automationID, "", 0, 50)
+	_, total, err := f.m.ListRuns(context.Background(), automationID, "", pagination.ByPage(1, 50))
 	if err != nil {
 		t.Fatalf("读实例列表失败: %v", err)
 	}
@@ -44,7 +45,7 @@ func runTotal(t *testing.T, f *fixture, automationID uint64) int64 {
 
 func completeRuns(t *testing.T, f *fixture, automationID uint64) {
 	t.Helper()
-	list, _, err := f.m.ListRuns(context.Background(), automationID, "", 0, 50)
+	list, _, err := f.m.ListRuns(context.Background(), automationID, "", pagination.ByPage(1, 50))
 	if err != nil {
 		t.Fatalf("读实例列表失败: %v", err)
 	}

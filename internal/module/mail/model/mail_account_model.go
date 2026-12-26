@@ -8,6 +8,7 @@ import (
 	"errors"
 	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 
 	"strings"
 	"time"
@@ -647,7 +648,7 @@ func (m *MailModel) IncrLogRetryTx(ctx context.Context, tx *gorm.DB, id uint64) 
 		Update("retry_count", gorm.Expr("retry_count + 1")).Error
 }
 
-func (m *MailModel) ListLogs(ctx context.Context, toEmail, status string, offset, limit int) (list []*MailLogEntity, total int64, err error) {
+func (m *MailModel) ListLogs(ctx context.Context, toEmail, status string, resolve pagination.Range) (list []*MailLogEntity, total int64, err error) {
 	q := m.tx(ctx).Model(&MailLogEntity{})
 	if e := strings.TrimSpace(toEmail); e != "" {
 		q = q.Where("lower(to_email) = lower(?)", e)
@@ -658,9 +659,7 @@ func (m *MailModel) ListLogs(ctx context.Context, toEmail, status string, offset
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if limit <= 0 {
-		limit = 20
-	}
+	offset, limit := resolve(total)
 	err = q.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }

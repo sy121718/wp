@@ -74,7 +74,7 @@ func newAttrFixture(t *testing.T) *attrFixture {
 	}
 	svc := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), l10nservice.New(l10nservice.Deps{DB: db}))
 	inv := inventoryservice.NewService(db, projects, "", nil)
-	svc.SetInventoryService(inv)
+	svc.Link(productservice.ProductLinkDeps{Inventory: inv})
 	if _, werr := inv.CreateWarehouse(context.Background(), &inventorydto.CreateWarehouseReq{
 		ProjectID: project.ID, Code: "WH", Name: "测试仓", Sellable: support.BoolPtr(true),
 	}); werr != nil {

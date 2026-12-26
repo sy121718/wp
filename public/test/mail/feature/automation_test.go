@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"context"
 	json "go_wp/pkg/jsonx"
 	"strings"
@@ -348,7 +349,7 @@ func TestStartRunIsIdempotentWithinFlow(t *testing.T) {
 	if second {
 		t.Fatal("已在流程中不该重复启动（否则同一人会收到多轮邮件）")
 	}
-	_, total, err := f.m.ListRuns(ctx, id, "", 0, 10)
+	_, total, err := f.m.ListRuns(ctx, id, "", pagination.ByPage(1, 10))
 	if err != nil {
 		t.Fatal(err)
 	}

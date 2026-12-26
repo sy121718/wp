@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"context"
 	"testing"
 
@@ -50,7 +51,7 @@ func enableFeatureQueue(t *testing.T) {
 // pendingMailLogs 在队列开启时读取尚未投递的日志条数：活动展开只入队不发送。
 func pendingMailLogs(t *testing.T, f *fixture) int64 {
 	t.Helper()
-	_, total, err := f.m.ListLogs(t.Context(), "", "pending", 0, 1)
+	_, total, err := f.m.ListLogs(t.Context(), "", "pending", pagination.ByPage(1, 1))
 	if err != nil {
 		t.Fatalf("读取待投递日志失败: %v", err)
 	}

@@ -74,7 +74,7 @@ func newPurchaseFixture(t *testing.T) *purchaseFixture {
 	}
 	inv := inventoryservice.NewService(db, projects, "", nil)
 	products := productservice.NewService(db, projects, stubMasterDataChanges{}, nil)
-	products.SetInventoryService(inv)
+	products.Link(productservice.ProductLinkDeps{Inventory: inv})
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	purchase := purchaseservice.NewService(db, projects, inv, nil)

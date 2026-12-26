@@ -4,6 +4,7 @@ import (
 	"context"
 	aienums "go_wp/internal/module/ai/enums"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/utils"
 	"math"
 	"time"
 )
@@ -64,7 +65,7 @@ func (p *OpenAPIToolProvider) businessAnalysis(ctx context.Context, uid int64, a
 	end := today.AddDate(0, 0, -1)
 	if input.End != "" {
 		var err error
-		if end, err = time.Parse(time.DateOnly, input.End); err != nil || end.After(today) || end.Year() < 1970 {
+		if end, err = utils.ParseDateOnlyUTC(input.End); err != nil || end.After(today) || end.Year() < 1970 {
 			return bad, nil
 		}
 	}
@@ -148,7 +149,7 @@ func (out *businessReport) includeSales(s dailySales) bool {
 		return false
 	}
 	var previous, current saleMetrics
-	first, err := time.Parse(time.DateOnly, s.From)
+	first, err := utils.ParseDateOnlyUTC(s.From)
 	if err != nil {
 		return false
 	}

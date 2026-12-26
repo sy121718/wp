@@ -411,7 +411,6 @@ func toReturnResp(e *ordermodel.ReturnEntity, items []*ordermodel.ReturnItemEnti
 		Unified:       e.ReturnInboundRef != "" || e.OutboundSourceRef != "" || e.ServiceType == afterRefundOnly,
 		Reason:        e.Reason,
 		RefundAmount:  e.RefundAmount,
-		RefundLabel:   yuanText(e.RefundAmount),
 		UserID:        e.UserID,
 		CustomerEmail: e.CustomerEmail,
 		CustomerName:  e.CustomerName,
@@ -437,9 +436,9 @@ func toReturnResp(e *ordermodel.ReturnEntity, items []*ordermodel.ReturnItemEnti
 			ProductID:   it.ProductID,
 			VariantID:   it.VariantID,
 			ProductName: it.ProductName, VariantLabel: it.VariantLabel, SKU: it.SKU,
-			UnitPrice: it.UnitPrice, UnitPriceLabel: yuanText(it.UnitPrice),
+			UnitPrice: it.UnitPrice,
 			Quantity: it.Quantity, ReceivedQuantity: it.ReceivedQuantity,
-			RefundAmount: it.RefundAmount, RefundLabel: yuanText(it.RefundAmount),
+			RefundAmount: it.RefundAmount,
 		}
 		if returnable != nil {
 			line.Returnable = returnable[it.OrderItemID]
@@ -491,10 +490,6 @@ func (s *Service) attachReturnWarehouses(ctx context.Context, projectID string, 
 			break
 		}
 	}
-}
-
-func yuanText(cents int64) string {
-	return money.FormatCentsFixed(cents) + " 元"
 }
 
 func (s *Service) ReturnableOfOrder(ctx context.Context, req *orderdto.VisitorOrderDetailReq) (res *orderdto.ReturnableResp, err error) {
@@ -1172,7 +1167,7 @@ func (s *Service) refundReturnTx(ctx context.Context, tx *gorm.DB, order *orderm
 			OperatorType: defaultString(operatorType, ordermodel.OperatorTypeAdmin),
 			OperatorID:   operatorID,
 			OperatorName: strings.TrimSpace(operatorName),
-			Remark:       fmt.Sprintf("部分退货退款 %s（%s）", yuanText(rt.RefundAmount), rt.ReturnNo),
+			Remark:       fmt.Sprintf("部分退货退款 %s（%s）", money.FormatCentsFixed(rt.RefundAmount), rt.ReturnNo),
 			CreateTime:   time.Now(),
 		})
 	}

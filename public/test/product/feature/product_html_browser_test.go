@@ -61,7 +61,7 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	})
 	t.Cleanup(restoreDefaultProductAdminPort)
 	inventory := inventoryservice.NewService(f.db, f.projects, "", nil)
-	f.svc.SetInventoryService(inventory)
+	f.svc.Link(productservice.ProductLinkDeps{Inventory: inventory})
 	inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.svc})
 	for _, code := range []string{"SZ", "SH"} {
 		if _, err := inventory.CreateWarehouse(t.Context(), &inventorydto.CreateWarehouseReq{ProjectID: f.projectID, Name: code + " 测试仓", Code: code}); err != nil {

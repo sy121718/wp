@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"context"
 	"io"
 	"mime/quotedprintable"
@@ -74,7 +75,7 @@ func TestAutomationNodeEmailRealSend(t *testing.T) {
 
 	found := false
 	for _, status := range []string{mailmodel.LogStatusSent, mailmodel.LogStatusDelivered} {
-		logs, _, _ := f.m.ListLogs(ctx, "real@example.com", status, 0, 5)
+		logs, _, _ := f.m.ListLogs(ctx, "real@example.com", status, pagination.ByPage(1, 5))
 		for _, l := range logs {
 			if l.ContactID != nil && *l.ContactID == contact.ID {
 				found = true

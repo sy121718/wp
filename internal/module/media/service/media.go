@@ -24,6 +24,7 @@ import (
 	mediaenums "go_wp/internal/module/media/enums"
 	mediamodel "go_wp/internal/module/media/model"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/tree"
 	"go_wp/pkg/database"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -385,7 +386,7 @@ func (s *Service) CategoryTree(ctx context.Context) ([]mediadto.CategoryTreeNode
 	if err != nil {
 		return nil, err
 	}
-	return buildCategoryTree(categories, 0), nil
+	return buildCategoryTree(categories), nil
 }
 
 func entityToResp(e *mediamodel.AttachmentEntity) *mediadto.AttachmentResp {
@@ -454,25 +455,50 @@ func classifyType(ext string, mimeType string) string {
 	}
 }
 
-func buildCategoryTree(categories []mediamodel.FileCategoryEntity, parentID uint64) []mediadto.CategoryTreeNode {
-	var nodes []mediadto.CategoryTreeNode
+type mediaCategoryTreeItem struct {
+	node     mediadto.CategoryTreeNode
+	children []tree.Node[uint64]
+}
+
+func (n *mediaCategoryTreeItem) TreeID() uint64                     { return n.node.ID }
+func (n *mediaCategoryTreeItem) TreeParentID() uint64               { return n.node.ParentID }
+func (n *mediaCategoryTreeItem) SetTreeChildren(c []tree.Node[uint64]) { n.children = c }
+
+func buildCategoryTree(categories []mediamodel.FileCategoryEntity) []mediadto.CategoryTreeNode {
+	if len(categories) == 0 {
+		return []mediadto.CategoryTreeNode{}
+	}
+	items := make([]*mediaCategoryTreeItem, 0, len(categories))
 	for _, c := range categories {
-		if c.ParentID == parentID {
-			node := mediadto.CategoryTreeNode{
+		items = append(items, &mediaCategoryTreeItem{
+			node: mediadto.CategoryTreeNode{
 				ID:           c.ID,
 				CategoryName: c.CategoryName,
 				CategoryCode: c.CategoryCode,
 				ParentID:     c.ParentID,
 				SortOrder:    c.SortOrder,
-				Children:     buildCategoryTree(categories, c.ID),
-			}
-			nodes = append(nodes, node)
+			},
+		})
+	}
+	roots := tree.Build(items)
+	var convert func(item *mediaCategoryTreeItem) mediadto.CategoryTreeNode
+	convert = func(item *mediaCategoryTreeItem) mediadto.CategoryTreeNode {
+		node := item.node
+		if len(item.children) == 0 {
+			node.Children = []mediadto.CategoryTreeNode{}
+			return node
 		}
+		node.Children = make([]mediadto.CategoryTreeNode, 0, len(item.children))
+		for _, child := range item.children {
+			node.Children = append(node.Children, convert(child.(*mediaCategoryTreeItem)))
+		}
+		return node
 	}
-	if nodes == nil {
-		return []mediadto.CategoryTreeNode{}
+	out := make([]mediadto.CategoryTreeNode, 0, len(roots))
+	for _, root := range roots {
+		out = append(out, convert(root))
 	}
-	return nodes
+	return out
 }
 
 func (s *Service) CreateCategory(ctx context.Context, req *mediadto.CategoryCreateReq) (*mediadto.CategoryTreeNode, error) {

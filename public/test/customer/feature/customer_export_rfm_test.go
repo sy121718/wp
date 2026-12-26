@@ -26,7 +26,7 @@ func TestCustomerExportAndRFMBatch(t *testing.T) {
 		name := fmt.Sprintf("batch%03d", i)
 		row := e.mkE2ECustomer(t, name, name+"@example.org", "姓名"+name, i%2)
 		if i%2 == 0 {
-			if err := e.users.UpdateFields(context.Background(), row.ID, map[string]any{"status": 0}); err != nil {
+			if err := e.users.PatchTx(context.Background(), e.users.DB(context.Background()), row.ID, map[string]any{"status": 0}); err != nil {
 				t.Fatal(err)
 			}
 		}

@@ -88,7 +88,7 @@ func newInvFixture(t *testing.T) *invFixture {
 	media := mediaservice.NewService(db, mediarender.Renderer{})
 	inv := inventoryservice.NewService(db, projects, "", media)
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
-	products.SetInventoryService(inv)
+	products.Link(productservice.ProductLinkDeps{Inventory: inv})
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	purchase := purchaseservice.NewService(db, projects, inv, nil)

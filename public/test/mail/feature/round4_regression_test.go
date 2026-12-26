@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"context"
 	"errors"
 	"testing"
@@ -107,7 +108,7 @@ func TestCampaignDispatchCursorUsesSnapshotRowID(t *testing.T) {
 	if err := f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{CampaignID: item.ID}); err != nil {
 		t.Fatal(err)
 	}
-	logs, total, err := f.m.ListLogs(ctx, "", mailmodel.LogStatusPending, 0, 20)
+	logs, total, err := f.m.ListLogs(ctx, "", mailmodel.LogStatusPending, pagination.ByPage(1, 20))
 	if err != nil {
 		t.Fatal(err)
 	}

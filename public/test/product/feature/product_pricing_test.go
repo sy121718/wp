@@ -60,7 +60,7 @@ func newPricingFixture(t *testing.T) *pricingFixture {
 		t.Fatalf("注册商品域实体类型失败: %v", err)
 	}
 	inv := inventoryservice.NewService(db, projects, "", nil)
-	svc.SetInventoryService(inv)
+	svc.Link(productservice.ProductLinkDeps{Inventory: inv})
 	wh, err := inv.CreateWarehouse(context.Background(), &inventorydto.CreateWarehouseReq{
 		ProjectID: project.ID, Code: "SZ", Name: "苏州仓", Sellable: support.BoolPtr(true),
 	})

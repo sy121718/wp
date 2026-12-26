@@ -9,6 +9,8 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/pkg/utils"
+
 	seoenums "go_wp/internal/module/seo/enums"
 	seomodel "go_wp/internal/module/seo/model"
 	json "go_wp/pkg/jsonx"
@@ -333,7 +335,7 @@ func gscDaily(resp gscAPIResponse) ([]seomodel.DailyMetric, []seomodel.GSCRow) {
 		if len(row.Keys) == 0 {
 			continue
 		}
-		day, err := time.Parse("2006-01-02", row.Keys[0])
+		day, err := utils.ParseDateOnlyUTC(row.Keys[0])
 		if err != nil {
 			continue
 		}
@@ -450,7 +452,7 @@ func parseGA4Date(raw string) (time.Time, error) {
 	if day, err := time.Parse("20060102", v); err == nil {
 		return day, nil
 	}
-	return time.Parse("2006-01-02", v)
+	return utils.ParseDateOnlyUTC(v)
 }
 
 func (s *Service) markSync(ctx context.Context, projectID, provider, status, errMsg string) error {

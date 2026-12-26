@@ -150,7 +150,7 @@ func (s *Service) SwapMove(ctx context.Context, req *navigationdto.SwapMoveReq) 
 }
 
 func parseSnapshotToken(raw string) (time.Time, error) {
-	t, err := time.ParseInLocation(time.RFC3339Nano, strings.TrimSpace(raw), time.Local)
+	t, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(raw))
 	if err != nil {
 
 		return time.Time{}, fmt.Errorf("导航树快照 token 解析失败: %w", err)

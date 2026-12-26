@@ -296,8 +296,103 @@ func TestNoRawModelOrServiceTransaction(t *testing.T) {
 	}
 }
 
+func scanServiceUTCDateParse(fset *token.FileSet, file *ast.File) []primitiveGateHit {
+	timeAlias := ""
+	for _, imp := range file.Imports {
+		if strings.Trim(imp.Path.Value, "`\"") != "time" {
+			continue
+		}
+		if imp.Name != nil {
+			timeAlias = imp.Name.Name
+		} else {
+			timeAlias = "time"
+		}
+	}
+	if timeAlias == "" {
+		return nil
+	}
+	isDateOnlyLayout := func(e ast.Expr) bool {
+		if isStringLit(e, "2006-01-02") {
+			return true
+		}
+		sel, ok := e.(*ast.SelectorExpr)
+		if !ok || sel.Sel.Name != "DateOnly" {
+			return false
+		}
+		id, ok := sel.X.(*ast.Ident)
+		return ok && id.Name == timeAlias
+	}
+	isUTCLoc := func(e ast.Expr) bool {
+		sel, ok := e.(*ast.SelectorExpr)
+		if !ok || sel.Sel.Name != "UTC" {
+			return false
+		}
+		id, ok := sel.X.(*ast.Ident)
+		return ok && id.Name == timeAlias
+	}
+	var hits []primitiveGateHit
+	ast.Inspect(file, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		id, ok := sel.X.(*ast.Ident)
+		if !ok || id.Name != timeAlias || len(call.Args) == 0 {
+			return true
+		}
+		switch sel.Sel.Name {
+		case "Parse":
+			if len(call.Args) >= 2 && isDateOnlyLayout(call.Args[0]) {
+				hits = append(hits, primitiveGateHit{
+					line: fset.Position(call.Pos()).Line,
+					msg:  "禁止 service 手工 time.Parse(\"2006-01-02\"/time.DateOnly, ...)，请复用 utils.ParseDateOnlyUTC / utils.ParseDateRangeUTC",
+				})
+			}
+		case "ParseInLocation":
+			if len(call.Args) >= 3 && isDateOnlyLayout(call.Args[0]) && isUTCLoc(call.Args[2]) {
+				hits = append(hits, primitiveGateHit{
+					line: fset.Position(call.Pos()).Line,
+					msg:  "禁止 service 手工 time.ParseInLocation(\"2006-01-02\"/time.DateOnly, ..., time.UTC)，请复用 utils.ParseDateOnlyUTC / utils.ParseDateRangeUTC",
+				})
+			}
+		}
+		return true
+	})
+	return hits
+}
+
+func TestNoServiceManualUTCDateParse(t *testing.T) {
+	root := repoRoot(t)
+	walkNonTestGo(t, filepath.Join(root, "internal/module"), func(rel string, fset *token.FileSet, file *ast.File) {
+		if !strings.Contains(rel, "/service/") {
+			return
+		}
+		for _, h := range scanServiceUTCDateParse(fset, file) {
+			t.Errorf("%s:%d：%s", rel, h.line, h.msg)
+		}
+	})
+}
+
 func TestBackendPrimitivesGateProbes(t *testing.T) {
 	fset := token.NewFileSet()
+	srcDate := `package p; import ("time"; "go_wp/pkg/utils"); func f(s string) {
+		_, _ = time.Parse("2006-01-02", s)
+		_, _ = time.Parse(time.DateOnly, s)
+		_, _ = time.ParseInLocation(time.DateOnly, s, time.UTC)
+		_, _ = time.ParseInLocation(time.DateOnly, s, time.Local)
+		_, _ = utils.ParseDateOnlyUTC(s)
+	}`
+	f0, err := parser.ParseFile(fset, "d.go", srcDate, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := len(scanServiceUTCDateParse(fset, f0)); got != 3 {
+		t.Fatalf("scanServiceUTCDateParse 应命中 3 次，实际 %d", got)
+	}
 	srcBcrypt := `package p; import bc "golang.org/x/crypto/bcrypt"; func f() {
 		_, _ = bc.GenerateFromPassword([]byte("x"), bc.DefaultCost)
 		_ = bc.CompareHashAndPassword(nil, nil)

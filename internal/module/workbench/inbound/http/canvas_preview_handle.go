@@ -145,11 +145,6 @@ func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationcontract.Previ
 	return web.Bytes("text/html; charset=utf-8", []byte(html)), nil
 }
 
-// SetInstanceOverrideDeps 注入呈现实例服务；由模块构造期接齐。
-func (h *Handle) SetInstanceOverrideDeps(instances presentationcontract.PresentationService) {
-	h.instances = instances
-}
-
 func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {
 	if h.instances == nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).

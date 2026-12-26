@@ -93,7 +93,7 @@ func (e *customerE2EEnv) mkE2ECustomer(t *testing.T, username, email, display st
 	if err := e.users.Create(context.Background(), u); err != nil {
 		t.Fatalf("建客户 %s 失败: %v", username, err)
 	}
-	if err := e.users.UpdateFields(context.Background(), u.ID, map[string]any{"email_verified_at": registered}); err != nil {
+	if err := e.users.PatchTx(context.Background(), e.users.DB(context.Background()), u.ID, map[string]any{"email_verified_at": registered}); err != nil {
 		t.Fatalf("标记邮箱已验证失败: %v", err)
 	}
 	return u
@@ -204,7 +204,7 @@ func TestCustomerPageE2EListDetailAndWrites(t *testing.T) {
 
 	t.Run("解除锁定会清掉锁定时间与失败计数", func(t *testing.T) {
 		ctx := context.Background()
-		if err := env.users.UpdateFields(ctx, customer.ID, map[string]any{
+		if err := env.users.PatchTx(ctx, env.users.DB(ctx), customer.ID, map[string]any{
 			"locked_until_time":   time.Now().Add(30 * time.Minute),
 			"login_failure_count": 5,
 		}); err != nil {

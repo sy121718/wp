@@ -126,7 +126,7 @@ func parseTimeValue(raw string) (t *time.Time, dateOnly bool, err error) {
 		utc := parsed.UTC()
 		return &utc, false, nil
 	}
-	if parsed, perr := time.ParseInLocation("2006-01-02", raw, time.UTC); perr == nil {
+	if parsed, perr := utils.ParseDateOnlyUTC(raw); perr == nil {
 		utc := parsed.UTC()
 		return &utc, true, nil
 	}

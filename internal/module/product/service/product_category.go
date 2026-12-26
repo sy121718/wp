@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/tree"
 	"gorm.io/gorm"
 	"slices"
 	"strings"
@@ -450,6 +451,38 @@ func containsID(ids []string, id string) bool {
 	return false
 }
 
+type categoryTreeItem struct {
+	node     *productdto.CategoryResp
+	parentID string
+	children []tree.Node[string]
+}
+
+func (n *categoryTreeItem) TreeID() string                     { return n.node.ID }
+func (n *categoryTreeItem) TreeParentID() string               { return n.parentID }
+func (n *categoryTreeItem) SetTreeChildren(c []tree.Node[string]) { n.children = c }
+
+func assembleCategoryTree(items []*categoryTreeItem) []*productdto.CategoryResp {
+	roots := tree.Build(items)
+	var convert func(item *categoryTreeItem, depth int) *productdto.CategoryResp
+	convert = func(item *categoryTreeItem, depth int) *productdto.CategoryResp {
+		item.node.Depth = depth
+		if len(item.children) > 0 {
+			item.node.Children = make([]*productdto.CategoryResp, 0, len(item.children))
+			for _, child := range item.children {
+				item.node.Children = append(item.node.Children, convert(child.(*categoryTreeItem), depth+1))
+			}
+		} else {
+			item.node.Children = nil
+		}
+		return item.node
+	}
+	out := make([]*productdto.CategoryResp, 0, len(roots))
+	for _, root := range roots {
+		out = append(out, convert(root, 0))
+	}
+	return out
+}
+
 func buildCategoryPageTree(rows []*productmodel.CategoryPageRow) []*productdto.CategoryResp {
 	slices.SortStableFunc(rows, func(a, b *productmodel.CategoryPageRow) int {
 		return cmp.Or(
@@ -458,56 +491,29 @@ func buildCategoryPageTree(rows []*productmodel.CategoryPageRow) []*productdto.C
 			cmp.Compare(a.ID, b.ID),
 		)
 	})
-	byID := make(map[string]*productdto.CategoryResp, len(rows))
+	items := make([]*categoryTreeItem, 0, len(rows))
 	for _, row := range rows {
-		item := toCategoryResp(&row.ProductCategoryEntity)
-		item.HasChildren, item.Matched = row.HasChildren, row.Matched
-		byID[item.ID] = item
-	}
-	roots := make([]*productdto.CategoryResp, 0, len(rows))
-	for _, row := range rows {
-		node := byID[row.ID]
-		if row.ParentID != nil && *row.ParentID != "" {
-			if parent, ok := byID[*row.ParentID]; ok && parent != node {
-				parent.Children = append(parent.Children, node)
-				continue
-			}
+		node := toCategoryResp(&row.ProductCategoryEntity)
+		node.HasChildren, node.Matched = row.HasChildren, row.Matched
+		pid := ""
+		if row.ParentID != nil {
+			pid = *row.ParentID
 		}
-		roots = append(roots, node)
+		items = append(items, &categoryTreeItem{node: node, parentID: pid})
 	}
-	for _, root := range roots {
-		setCategoryDepth(root, 0)
-	}
-	return roots
+	return assembleCategoryTree(items)
 }
 
 func buildCategoryTree(rows []*productmodel.ProductCategoryEntity) []*productdto.CategoryResp {
-	byID := make(map[string]*productdto.CategoryResp, len(rows))
+	items := make([]*categoryTreeItem, 0, len(rows))
 	for _, r := range rows {
-		byID[r.ID] = toCategoryResp(r)
-	}
-	roots := make([]*productdto.CategoryResp, 0, len(rows))
-	for _, r := range rows {
-		node := byID[r.ID]
-		if r.ParentID != nil && *r.ParentID != "" {
-			if parent, ok := byID[*r.ParentID]; ok && parent != node {
-				parent.Children = append(parent.Children, node)
-				continue
-			}
+		pid := ""
+		if r.ParentID != nil {
+			pid = *r.ParentID
 		}
-		roots = append(roots, node)
+		items = append(items, &categoryTreeItem{node: toCategoryResp(r), parentID: pid})
 	}
-	for _, root := range roots {
-		setCategoryDepth(root, 0)
-	}
-	return roots
-}
-
-func setCategoryDepth(node *productdto.CategoryResp, depth int) {
-	node.Depth = depth
-	for _, child := range node.Children {
-		setCategoryDepth(child, depth+1)
-	}
+	return assembleCategoryTree(items)
 }
 
 func toCategoryResp(e *productmodel.ProductCategoryEntity) *productdto.CategoryResp {

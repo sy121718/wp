@@ -358,10 +358,6 @@ func (m *MailModel) ListContacts(ctx context.Context, f ContactFilter, resolve p
 	return list, total, err
 }
 
-func (m *MailModel) UpdateContactFields(ctx context.Context, id uint64, fields map[string]any) (err error) {
-	return m.UpdateContactFieldsTx(ctx, nil, id, fields)
-}
-
 func (m *MailModel) UpdateContactFieldsTx(ctx context.Context, tx *gorm.DB, id uint64, fields map[string]any) (err error) {
 	if len(fields) == 0 {
 		return nil

@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"go_wp/pkg/utils"
 	"unicode/utf8"
 
 	"github.com/google/uuid"
@@ -84,7 +86,7 @@ func correctionValue(field correctioncontract.Field, v string) (any, bool) {
 		}
 		t, err := time.Parse(time.RFC3339, v)
 		if err != nil {
-			t, err = time.Parse(time.DateOnly, v)
+			t, err = utils.ParseDateOnlyUTC(v)
 		}
 		return t, err == nil && t.Year() > 0
 	default:

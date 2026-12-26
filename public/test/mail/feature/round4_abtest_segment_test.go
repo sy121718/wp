@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"context"
 	"go_wp/pkg/queue"
 	"testing"
@@ -298,7 +299,7 @@ func TestABFullPhaseDoesNotResendSample(t *testing.T) {
 		t.Fatal(err)
 	}
 	// 阶段 1 已入队的样本不能多出第二条日志。
-	logs, _, err := f.m.ListLogs(ctx, "", "", 0, 200)
+	logs, _, err := f.m.ListLogs(ctx, "", "", pagination.ByPage(1, 200))
 	if err != nil {
 		t.Fatal(err)
 	}

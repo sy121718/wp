@@ -35,6 +35,7 @@ type NavigationDeps struct {
 
 	// ExtraSources 允许组合根注入跨域导航来源（例如商品），保持 navigation 不反向依赖业务模块。
 	ExtraSources map[string]navigationservice.SourceKindProvider
+	EditReader   l10ncontract.EditReader
 }
 
 // NavigationModule 是 navigation 模块的装配结果。
@@ -48,14 +49,6 @@ type NavigationModule struct {
 
 	// l10n 是编辑页的本地化读口（组合根注入）。
 	l10n l10ncontract.EditReader
-}
-
-// SetEditReader 接编辑页的本地化读口；由组合根在依赖就位后注入。
-func (m *NavigationModule) SetEditReader(r l10ncontract.EditReader) {
-	if m == nil {
-		return
-	}
-	m.l10n = r
 }
 
 // NewNavigationModule 构造 navigation 服务。
@@ -78,6 +71,9 @@ func (m *NavigationModule) Link(d NavigationDeps) error {
 	}
 	if d.Sites != nil {
 		m.sites = d.Sites
+	}
+	if d.EditReader != nil {
+		m.l10n = d.EditReader
 	}
 	reg := navigationservice.NewSourceResolver(d.Pages, d.Entities, d.Instances, d.Blocks)
 	for kind, provider := range d.ExtraSources {

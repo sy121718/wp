@@ -28,6 +28,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/richtext"
+	"go_wp/pkg/utils/tree"
 	"go_wp/pkg/storage/upload"
 	"go_wp/pkg/web/bulkids"
 )
@@ -582,19 +583,23 @@ func (s *Service) Delete(ctx context.Context, req *contentdto.DeleteReq) (err er
 //
 // 树序是「谁在谁下面」的事实，不该由页面自己按字符串排；深度由父链推出，
 // 存量数据若有断链（父已被删），断链节点按顶级输出而不是消失。
+type articleCategoryTreeItem struct {
+	id, parent, title, description string
+	order                          int
+	children                       []tree.Node[string]
+}
+
+func (n *articleCategoryTreeItem) TreeID() string                     { return n.id }
+func (n *articleCategoryTreeItem) TreeParentID() string               { return n.parent }
+func (n *articleCategoryTreeItem) SetTreeChildren(c []tree.Node[string]) { n.children = c }
+
 func (s *Service) ArticleCategoryTreeOrder(ctx context.Context, projectID, keyword string) ([]contentdto.ArticleCategoryNode, error) {
 	rows, err := s.m.ListAllByType(ctx, projectID, contentcontract.EntityTypeArticleCategory)
 	if err != nil {
 		return nil, err
 	}
-	type node struct {
-		id, parent, title, description string
-		order                          int
-	}
-	items := make([]node, 0, len(rows))
-	byParent := map[string][]int{}
+	items := make([]*articleCategoryTreeItem, 0, len(rows))
 	titles := map[string]string{}
-	exists := func(id string) bool { _, ok := titles[id]; return ok }
 	for _, r := range rows {
 		data := map[string]any{}
 		if err := json.Unmarshal(r.Data, &data); err != nil {
@@ -602,63 +607,38 @@ func (s *Service) ArticleCategoryTreeOrder(ctx context.Context, projectID, keywo
 		}
 		title, _ := data["title"].(string)
 		order, _ := data["sortOrder"].(float64)
-		items = append(items, node{id: r.ID, parent: categoryParentOfData(data), title: title, description: articleStr(data, "description"), order: int(order)})
+		items = append(items, &articleCategoryTreeItem{
+			id: r.ID, parent: categoryParentOfData(data), title: title,
+			description: articleStr(data, "description"), order: int(order),
+		})
 		titles[r.ID] = title
 	}
-	for i := range items {
-		if items[i].parent != "" && exists(items[i].parent) {
-			byParent[items[i].parent] = append(byParent[items[i].parent], i)
+	sort.SliceStable(items, func(a, b int) bool {
+		if items[a].order != items[b].order {
+			return items[a].order < items[b].order
 		}
-	}
+		return items[a].title < items[b].title
+	})
 	keyword = strings.TrimSpace(keyword)
-	matches := func(n node) bool {
+	matches := func(n *articleCategoryTreeItem) bool {
 		return keyword == "" || strings.Contains(strings.ToLower(n.title), strings.ToLower(keyword))
 	}
-	sortSiblings := func(idx []int) {
-		sort.SliceStable(idx, func(a, b int) bool {
-			ia, ib := items[idx[a]], items[idx[b]]
-			if ia.order != ib.order {
-				return ia.order < ib.order
-			}
-			return ia.title < ib.title
-		})
-	}
-	nodeAt := func(i, depth int) contentdto.ArticleCategoryNode {
-		n := items[i]
-		return contentdto.ArticleCategoryNode{ID: n.id, ParentID: n.parent, Depth: depth, Title: n.title, ParentTitle: titles[n.parent], Description: n.description}
-	}
+	roots := tree.Build(items)
 	out := make([]contentdto.ArticleCategoryNode, 0, len(items))
-	visited := make(map[int]bool, len(items))
-	var walk func(parent string, depth int)
-	walk = func(parent string, depth int) {
-		idx := byParent[parent]
-		if parent == "" {
-			// 顶级：没有父、或父已不存在的断链节点。
-			idx = idx[:0]
-			for i := range items {
-				if items[i].parent == "" || !exists(items[i].parent) {
-					idx = append(idx, i)
-				}
-			}
+	var walk func(n *articleCategoryTreeItem, depth int)
+	walk = func(n *articleCategoryTreeItem, depth int) {
+		if matches(n) {
+			out = append(out, contentdto.ArticleCategoryNode{
+				ID: n.id, ParentID: n.parent, Depth: depth,
+				Title: n.title, ParentTitle: titles[n.parent], Description: n.description,
+			})
 		}
-		sortSiblings(idx)
-		for _, i := range idx {
-			if visited[i] {
-				continue
-			}
-			visited[i] = true
-			if matches(items[i]) {
-				out = append(out, nodeAt(i, depth))
-			}
-			walk(items[i].id, depth+1)
+		for _, child := range n.children {
+			walk(child.(*articleCategoryTreeItem), depth+1)
 		}
 	}
-	walk("", 0)
-	// 环里的节点不会被 walk 走到：按顶级补出来，至少不丢数据。
-	for i := range items {
-		if !visited[i] && matches(items[i]) {
-			out = append(out, nodeAt(i, 0))
-		}
+	for _, root := range roots {
+		walk(root, 0)
 	}
 	return out, nil
 }

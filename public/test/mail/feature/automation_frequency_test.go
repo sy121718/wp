@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"context"
 	json "go_wp/pkg/jsonx"
 	"testing"
@@ -78,7 +79,7 @@ func TestOnceFrequencyOnlyCreatesOneRun(t *testing.T) {
 	if ok {
 		t.Fatal("frequency=once 时第二次触发不该建实例（跑完的实例就是不该再跑的理由）")
 	}
-	_, total, err := m.ListRuns(ctx, id, "", 0, 10)
+	_, total, err := m.ListRuns(ctx, id, "", pagination.ByPage(1, 10))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +118,7 @@ func TestEveryTimeFrequencyCreatesTwoRuns(t *testing.T) {
 	if ok, err := f.svc.StartRun(ctx, id, contact.ID, mailmodel.TriggerEmailOpened); err != nil || !ok {
 		t.Fatalf("every_time 应能建第二个实例: ok=%v err=%v", ok, err)
 	}
-	_, total, err := m.ListRuns(ctx, id, "", 0, 10)
+	_, total, err := m.ListRuns(ctx, id, "", pagination.ByPage(1, 10))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +163,7 @@ func findRunID(t *testing.T, m *mailmodel.MailModel, automationID, contactID uin
 	if run, err := m.ActiveRun(ctx, automationID, contactID); err == nil {
 		return run.ID
 	}
-	runs, _, err := m.ListRuns(ctx, automationID, "", 0, 10)
+	runs, _, err := m.ListRuns(ctx, automationID, "", pagination.ByPage(1, 10))
 	if err != nil || len(runs) == 0 {
 		t.Fatalf("找不到实例（automation=%d contact=%d）: %v", automationID, contactID, err)
 	}

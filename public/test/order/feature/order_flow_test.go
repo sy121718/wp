@@ -26,6 +26,7 @@ import (
 	userservice "go_wp/internal/module/user/service"
 
 	masterdataservice "go_wp/internal/module/masterdata/service"
+	"go_wp/pkg/rls"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
@@ -96,7 +97,7 @@ func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventorySer
 	}
 	inv := inventoryservice.NewService(db, projects, "", mediaservice.NewService(db, mediarender.Renderer{}))
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
-	products.SetInventoryService(inv)
+	products.Link(productservice.ProductLinkDeps{Inventory: inv})
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	wh, err := inv.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
@@ -149,6 +150,12 @@ func (f *orderFixture) serviceWithStock(stock inventorycontract.InventoryService
 	f.inventory.Link(inventoryservice.InventoryLinkDeps{ShippedListener: svc})
 
 	return svc
+}
+
+func (f *orderFixture) patchOrder(ctx context.Context, id uint64, fields map[string]any) error {
+	return rls.InProjectScope(ctx, f.db, f.projectID, func(tx *gorm.DB) error {
+		return f.orderModel.PatchTx(ctx, tx, f.projectID, id, fields)
+	})
 }
 
 func (f *orderFixture) addProduct(t *testing.T, name string, price float64, stock int) (productID, variantID string) {

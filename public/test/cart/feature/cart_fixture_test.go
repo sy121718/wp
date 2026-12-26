@@ -108,7 +108,7 @@ func cartFixtureOnDB(t *testing.T, db *gorm.DB, gateway paymentcontract.Checkout
 	}
 	inv := inventoryservice.NewService(db, projects, "", nil)
 	products := productservice.NewService(db, projects, masterdataservice.NewService(db, projects), nil)
-	products.SetInventoryService(inv)
+	products.Link(productservice.ProductLinkDeps{Inventory: inv})
 	inv.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 
 	products.Link(productservice.ProductLinkDeps{Availability: inv})

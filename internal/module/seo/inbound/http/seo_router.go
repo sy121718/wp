@@ -69,8 +69,7 @@ func setupSeoRoutes(pages *web.Router, svc *seoservice.Service, sites projectcon
 		return
 	}
 	h := NewSettingsHandle(svc)
-	traffic := NewTrafficHandle(svc)
-	traffic.SetSites(sites)
+	traffic := NewTrafficHandle(svc, sites)
 	pages = pages.Scene("seo")
 	writes := pages.Scene("seo.write")
 

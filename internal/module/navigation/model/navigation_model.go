@@ -110,16 +110,6 @@ func (m *Model) GetBySite(ctx context.Context, projectID, siteID, id string) (e 
 	return &row, nil
 }
 
-func (m *Model) Save(ctx context.Context, projectID, id string, updates map[string]any) error {
-	if strings.TrimSpace(projectID) == "" {
-		return m.DB(ctx).Where("id = ?", id).Updates(updates).Error
-	}
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&NavigationEntity{}).
-			Where("id = ? AND project_id = ?", id, projectID).Updates(updates).Error
-	})
-}
-
 type SwapRow struct {
 	ID        string
 	SortOrder int

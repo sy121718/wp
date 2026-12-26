@@ -119,7 +119,7 @@ func TestImportWriteStatementProfile(t *testing.T) {
 	t0 = time.Now()
 	for _, addr := range addrs {
 		fields := map[string]any{"source": mailmodel.ContactSourceImport, "update_time": time.Now()}
-		if uerr := m.UpdateContactFields(ctx, existing[strings.ToLower(addr)], fields); uerr != nil {
+		if uerr := m.UpdateContactFieldsTx(ctx, nil, existing[strings.ToLower(addr)], fields); uerr != nil {
 			t.Fatal(uerr)
 		}
 	}

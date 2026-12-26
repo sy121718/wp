@@ -202,16 +202,6 @@ func (s *Service) SetSecondaryInboundHandler(fn SecondaryInboundHandler) {
 	s.rtMu.Unlock()
 }
 
-// SetInboundHandler 登记入站消息处理器，供后续管理员指令与客服桥接消费。
-func (s *Service) SetInboundHandler(fn func(ctx context.Context, botID string, ev im.InboundEvent) error) {
-	if s == nil {
-		return
-	}
-	s.rtMu.Lock()
-	s.inFn = fn
-	s.rtMu.Unlock()
-}
-
 func (s *Service) ListBots(ctx context.Context) ([]imbotdto.BotResp, error) {
 	rows, err := s.bots.List(ctx)
 	if err != nil {

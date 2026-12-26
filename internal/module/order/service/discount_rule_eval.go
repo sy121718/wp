@@ -6,6 +6,8 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/pkg/utils"
+
 	ordermodel "go_wp/internal/module/order/model"
 	json "go_wp/pkg/jsonx"
 )
@@ -167,9 +169,8 @@ func matchDiscountCondition(c *DiscountContext, cond *ordermodel.DiscountConditi
 		if len(vals) < 2 {
 			return false
 		}
-		from, e1 := time.Parse("2006-01-02", strings.TrimSpace(vals[0]))
-		to, e2 := time.Parse("2006-01-02", strings.TrimSpace(vals[1]))
-		if e1 != nil || e2 != nil {
+		from, to, err := utils.ParseDateRangeUTC(vals[0], vals[1])
+		if err != nil {
 			return false
 		}
 		to = to.Add(24*time.Hour - time.Nanosecond)

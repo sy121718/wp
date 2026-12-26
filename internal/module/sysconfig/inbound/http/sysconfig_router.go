@@ -54,8 +54,7 @@ func (m *SysConfigModule) Setup() {
 	}
 	p := m.platform
 	RegisterI18nValueLoader(m.Service)
-	h := NewAdminHandle(m.Service, m.diagnostics)
-	h.SetTraceCapture(m.captureTrace)
+	h := NewAdminHandleWithTrace(m.Service, m.diagnostics, m.captureTrace)
 
 	if p.API != nil {
 		group := p.API.Group("/sysconfig")

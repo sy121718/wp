@@ -275,7 +275,7 @@ type workbenchModeDeps struct {
 func (d workbenchModeDeps) newHandle() *Handle {
 
 	h := New(workbenchservice.New(d.pages, nil, d.blocks, d.contentTemplates, nil), d.pages, nil, nil, d.templatePreview, nil)
-	h.SetInstanceOverrideDeps(d.instances)
+	h.instances = d.instances
 	return h
 }
 

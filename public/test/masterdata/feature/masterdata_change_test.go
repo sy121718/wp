@@ -60,7 +60,7 @@ func newMDFixture(t *testing.T) *mdFixture {
 	changes := masterdataservice.NewService(db, projects)
 	inventory := inventoryservice.NewService(db, projects, "", nil)
 	products := productservice.NewService(db, projects, changes, nil)
-	products.SetInventoryService(inventory)
+	products.Link(productservice.ProductLinkDeps{Inventory: inventory})
 	inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: products})
 	purchase := purchaseservice.NewService(db, projects, nil, changes)
 	// JSON 出口的 message 从词库取词：把本用例库里的词条灌进缓存，

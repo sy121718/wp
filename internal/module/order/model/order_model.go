@@ -378,15 +378,6 @@ func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, resolve pagination.R
 	return q.Omit("attribution").Order("id DESC").Offset(offset).Limit(limit).Find(list).Error
 }
 
-func (m *OrderModel) UpdateFields(ctx context.Context, projectID string, id uint64, fields map[string]any) (err error) {
-	if strings.TrimSpace(projectID) == "" {
-		return ErrProjectRequired
-	}
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&OrderEntity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(fields).Error
-	})
-}
-
 var ErrProjectRequired = errors.New("order: 需要显式工程作用域")
 
 func (m *OrderModel) ListPendingCreatedBefore(ctx context.Context, projectID string, cutoff time.Time, limit int) (list []*OrderEntity, err error) {

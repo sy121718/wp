@@ -30,6 +30,7 @@ import (
 	imbothttp "go_wp/internal/module/imbot/inbound/http"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
+	knowledgeservice "go_wp/internal/module/knowledge/service"
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
 	l10ntasks "go_wp/internal/module/l10n/inbound/tasks"
 	l10nservice "go_wp/internal/module/l10n/service"
@@ -333,15 +334,15 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 		Dict:               w.sysconfig.Service,
 	})
 	// 商品/文章/导航编辑页的语种栏与槽位区读口（非主语言时锁定非本地化字段）。
-	w.products.SetEditReader(w.l10n)
-	w.content.SetEditReader(w.l10n)
-	w.navigation.SetEditReader(w.l10n)
+	w.products.Link(producthttp.ProductDeps{EditReader: w.l10n})
+	w.content.Link(contenthttp.ContentDeps{EditReader: w.l10n})
 	w.workbench.Link(workbenchservice.WorkbenchLinkDeps{
 		Navigation: navigation,
 		L10n:       w.l10n,
 	})
 	if err := w.navigation.Link(navigationhttp.NavigationDeps{
-		Pages: pageSvc, Instances: instances,
+		EditReader: w.l10n,
+		Pages:      pageSvc, Instances: instances,
 		Blocks: blocks,
 		Entities: []navigationcontract.EntitySource{
 			{Type: "article", EntityType: contentcontract.EntityTypeArticle, Title: navigationenums.SourceArticle, Reader: w.content.Service},
@@ -361,7 +362,7 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 
 func (a *assembly) setupModules(w *moduleWiring) error {
 	// AI 工具先登记：其注册器按已有名称跳过，必须让自带工具先占住名字。
-	w.knowledge.SetAI(w.ai.Service)
+	w.knowledge.Service.Link(knowledgeservice.KnowledgeLinkDeps{AI: w.ai.Service})
 	w.seo.Service.Link(seoservice.SeoLinkDeps{SkillRunner: w.skill.Service})
 	w.ai.Setup()
 	w.imbot.Setup()

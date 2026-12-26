@@ -159,3 +159,33 @@ func (m *Model) FindReturnInboundBySourceRefTx(ctx context.Context, tx *gorm.DB,
 	}
 	return &row, err
 }
+
+// FindReturnInboundsBySourceRefsTx 按引用号批次一次回读退货入库单（按 create_time ASC, id ASC）。
+func (m *Model) FindReturnInboundsBySourceRefsTx(ctx context.Context, tx *gorm.DB, projectID string, sourceRefs []string) ([]*ReturnInboundEntity, error) {
+	if len(sourceRefs) == 0 {
+		return nil, nil
+	}
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	out := make([]*ReturnInboundEntity, 0, len(sourceRefs))
+	err := tx.WithContext(ctx).Model(&ReturnInboundEntity{}).
+		Where("project_id = ? AND source_ref IN ?", projectID, sourceRefs).
+		Order("create_time ASC, id ASC").Find(&out).Error
+	return out, err
+}
+
+// ListReturnInboundItemsByInboundIDsTx 按退货入库单 id 批次一次列出明细。
+func (m *Model) ListReturnInboundItemsByInboundIDsTx(ctx context.Context, tx *gorm.DB, projectID string, inboundIDs []string) ([]*ReturnInboundItemEntity, error) {
+	if len(inboundIDs) == 0 {
+		return nil, nil
+	}
+	if err := rls.ScopeTx(tx, projectID); err != nil {
+		return nil, err
+	}
+	out := make([]*ReturnInboundItemEntity, 0, len(inboundIDs)*2)
+	err := tx.WithContext(ctx).Model(&ReturnInboundItemEntity{}).
+		Where("project_id = ? AND return_inbound_id IN ?", projectID, inboundIDs).
+		Order("create_time ASC, id ASC").Find(&out).Error
+	return out, err
+}

@@ -179,11 +179,6 @@ func (s *Service) enqueueAutoCategory(ctx context.Context, projectID, entityID s
 	s.enqueuer.EnqueueAuto(ctx, projectID, l10n.EntityCategory, entityID)
 }
 
-// SetInventoryService 仅测试使用：允许显式清空库存端口；生产走 Link。
-func (s *Service) SetInventoryService(port inventorycontract.ProductStockPort) {
-	s.invSvc = port
-}
-
 var (
 	_ productcontract.ProductService = (*Service)(nil)
 

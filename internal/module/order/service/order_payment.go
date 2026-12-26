@@ -2,7 +2,6 @@ package orderservice
 
 import (
 	"context"
-	"errors"
 	"strings"
 	"time"
 
@@ -99,7 +98,7 @@ func (s *Service) payOrderTx(ctx context.Context, tx *gorm.DB, projectID string,
 		return nil
 	}
 	if !canTransition(e.Status, ordermodel.OrderStatusPaid) {
-		return errors.New(transitionError(e.Status, ordermodel.OrderStatusPaid))
+		return orderenums.Err(transitionError(e.Status, ordermodel.OrderStatusPaid))
 	}
 
 	fields := map[string]any{

@@ -1,6 +1,7 @@
 package feature
 
 import (
+	productservice "go_wp/internal/module/product/service"
 	"context"
 	"errors"
 	"testing"
@@ -55,7 +56,7 @@ func TestTransferApproveThenShip(t *testing.T) {
 	ctx := context.Background()
 	f.inventory = inventoryservice.NewService(f.db, f.projects, "", &stubAttachments{known: map[int64]bool{1: true}})
 	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
-	f.products.SetInventoryService(f.inventory)
+	f.products.Link(productservice.ProductLinkDeps{Inventory: f.inventory})
 	_, stockID := mustTransferStock(t, f, from.ID, "调拨审批同意", 5)
 
 	created, err := f.inventory.CreateTransfer(ctx, &inventorydto.CreateTransferReq{

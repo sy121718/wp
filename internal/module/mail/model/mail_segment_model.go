@@ -67,13 +67,6 @@ func (m *MailModel) CreateSegment(ctx context.Context, e *MailSegmentEntity) err
 	return m.tx(ctx).Create(e).Error
 }
 
-func (m *MailModel) UpdateSegmentFields(ctx context.Context, id uint64, fields map[string]any) error {
-	if len(fields) == 0 {
-		return nil
-	}
-	return m.tx(ctx).Model(&MailSegmentEntity{}).Where("id = ?", id).Updates(fields).Error
-}
-
 func (m *MailModel) GetSegment(ctx context.Context, id uint64) (*MailSegmentEntity, error) {
 	e := &MailSegmentEntity{}
 	if err := m.tx(ctx).Where("id = ?", id).First(e).Error; err != nil {
@@ -215,13 +208,6 @@ func (m *MailModel) ListLists(ctx context.Context, publicOnly bool) (list []*Mai
 	}
 	err = q.Order("id ASC").Find(&list).Error
 	return list, err
-}
-
-func (m *MailModel) UpdateListFields(ctx context.Context, id uint64, fields map[string]any) error {
-	if len(fields) == 0 {
-		return nil
-	}
-	return m.tx(ctx).Model(&MailListEntity{}).Where("id = ?", id).Updates(fields).Error
 }
 
 func (m *MailModel) DeleteList(ctx context.Context, id uint64) error {

@@ -28,13 +28,6 @@ func NewKnowledgeModule(d KnowledgeDeps) *KnowledgeModule {
 	}
 }
 
-// SetAI 注入 embedding 端口（开发阶段不保留 setter：直接走 Service.Link）。
-func (m *KnowledgeModule) SetAI(ai knowledgeservice.EmbeddingAI) {
-	if m != nil && m.Service != nil {
-		m.Service.Link(knowledgeservice.KnowledgeLinkDeps{AI: ai})
-	}
-}
-
 // RegisterTaskHandlers 注册知识库异步任务消费者（由组合根统一调用）。
 func (m *KnowledgeModule) RegisterTaskHandlers() {
 	if m != nil && m.Service != nil {

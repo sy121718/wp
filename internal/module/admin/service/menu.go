@@ -105,11 +105,15 @@ const menuParentMaxDepth = 8
 
 type menuPageNode struct {
 	row      adminmodel.MenuPageRow
-	children []*menuPageNode
+	children []tree.Node[uint64]
 
 	matched        bool
 	subtreeMatched bool
 }
+
+func (n *menuPageNode) TreeID() uint64                     { return n.row.ID }
+func (n *menuPageNode) TreeParentID() uint64               { return n.row.ParentID }
+func (n *menuPageNode) SetTreeChildren(c []tree.Node[uint64]) { n.children = c }
 
 func buildMenuPageForest(rows []adminmodel.MenuPageRow, matched map[uint64]bool) []*menuPageNode {
 	sorted := make([]adminmodel.MenuPageRow, len(rows))
@@ -117,27 +121,16 @@ func buildMenuPageForest(rows []adminmodel.MenuPageRow, matched map[uint64]bool)
 	slices.SortStableFunc(sorted, func(a, b adminmodel.MenuPageRow) int {
 		return cmp.Or(cmp.Compare(a.SortOrder, b.SortOrder), cmp.Compare(a.ID, b.ID))
 	})
-	nodes := make(map[uint64]*menuPageNode, len(sorted))
+	items := make([]*menuPageNode, 0, len(sorted))
 	for _, r := range sorted {
-		nodes[r.ID] = &menuPageNode{row: r, matched: matched != nil && matched[r.ID]}
+		items = append(items, &menuPageNode{row: r, matched: matched != nil && matched[r.ID]})
 	}
-	roots := make([]*menuPageNode, 0, len(sorted))
-	for _, r := range sorted {
-		node := nodes[r.ID]
-
-		if r.ParentID != 0 && !menuPageParentCyclic(nodes, r) {
-			if parent, ok := nodes[r.ParentID]; ok {
-				parent.children = append(parent.children, node)
-				continue
-			}
-		}
-		roots = append(roots, node)
-	}
+	roots := tree.Build(items)
 	var mark func(n *menuPageNode) bool
 	mark = func(n *menuPageNode) bool {
 		hit := n.matched
 		for _, c := range n.children {
-			if mark(c) {
+			if mark(c.(*menuPageNode)) {
 				hit = true
 			}
 		}
@@ -150,22 +143,6 @@ func buildMenuPageForest(rows []adminmodel.MenuPageRow, matched map[uint64]bool)
 	return roots
 }
 
-func menuPageParentCyclic(nodes map[uint64]*menuPageNode, r adminmodel.MenuPageRow) bool {
-	seen := map[uint64]bool{r.ID: true}
-	for id := r.ParentID; id != 0; {
-		if seen[id] {
-			return true
-		}
-		seen[id] = true
-		parent, ok := nodes[id]
-		if !ok {
-			return false
-		}
-		id = parent.row.ParentID
-	}
-	return false
-}
-
 func flattenMenuPageRows(roots []*menuPageNode) []admindto.MenuPageRow {
 	out := make([]admindto.MenuPageRow, 0, len(roots))
 	var walk func(nodes []*menuPageNode, depth int, hiddenByAncestor bool)
@@ -175,7 +152,11 @@ func flattenMenuPageRows(roots []*menuPageNode) []admindto.MenuPageRow {
 			expanded := hasChildren && n.subtreeMatched
 			out = append(out, menuPageRowDTO(n.row, depth, hasChildren, hiddenByAncestor, expanded, n.matched))
 			if hasChildren {
-				walk(n.children, depth+1, hiddenByAncestor || !expanded)
+				kids := make([]*menuPageNode, 0, len(n.children))
+				for _, c := range n.children {
+					kids = append(kids, c.(*menuPageNode))
+				}
+				walk(kids, depth+1, hiddenByAncestor || !expanded)
 			}
 		}
 	}

@@ -5,6 +5,8 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/pkg/utils"
+
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
 	seomodel "go_wp/internal/module/seo/model"
@@ -194,10 +196,10 @@ func writeReportOutput(run *seomodel.ReportRun, output seodto.ReportOutput, find
 	if raw, err := json.Marshal(map[string]any{"source": output.Provenance.Source}); err == nil {
 		run.Evidence = seomodel.RawJSON(raw)
 	}
-	if start, err := time.Parse("2006-01-02", output.Provenance.RangeStart); err == nil {
+	if start, err := utils.ParseDateOnlyUTC(output.Provenance.RangeStart); err == nil {
 		run.RangeStart = &start
 	}
-	if end, err := time.Parse("2006-01-02", output.Provenance.RangeEnd); err == nil {
+	if end, err := utils.ParseDateOnlyUTC(output.Provenance.RangeEnd); err == nil {
 		run.RangeEnd = &end
 	}
 }

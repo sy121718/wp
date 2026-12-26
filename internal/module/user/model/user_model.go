@@ -230,13 +230,6 @@ func (m *UserModel) List(ctx context.Context, f UserFilter, resolve pagination.R
 	return list, total, err
 }
 
-func (m *UserModel) UpdateFields(ctx context.Context, id uint64, fields map[string]any) (err error) {
-	if len(fields) == 0 {
-		return nil
-	}
-	return m.DB(ctx).Where("id = ?", id).Updates(fields).Error
-}
-
 // LockByIDsTx 在调用方事务内按 id 升序加行锁读这批账号。
 //
 // 锁序固定，避免两个批量以相反顺序取行锁形成死锁。

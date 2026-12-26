@@ -1,6 +1,7 @@
 package feature
 
 import (
+	productservice "go_wp/internal/module/product/service"
 	"context"
 	json "go_wp/pkg/jsonx"
 	"net/http"
@@ -25,7 +26,7 @@ func TestWarehouseTypeAndThirdPartyCredential(t *testing.T) {
 	ctx := context.Background()
 	f.inventory = inventoryservice.NewService(f.db, f.projects, testCipherSecret, nil)
 	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
-	f.products.SetInventoryService(f.inventory)
+	f.products.Link(productservice.ProductLinkDeps{Inventory: f.inventory})
 
 	sz := f.createWarehouse(t, "SZ", "苏州仓", true)
 	if sz.Type != inventoryenums.WarehouseTypeSelf {
@@ -138,7 +139,7 @@ func TestWarehouseTypeAndThirdPartyCredential(t *testing.T) {
 
 	f.inventory = inventoryservice.NewService(f.db, f.projects, "", nil)
 	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
-	f.products.SetInventoryService(f.inventory)
+	f.products.Link(productservice.ProductLinkDeps{Inventory: f.inventory})
 	_, err = f.inventory.UpdateWarehouse(ctx, &inventorydto.UpdateWarehouseReq{
 		ID: third.ID, Type: strPtr(inventoryenums.WarehouseTypeThirdParty),
 		ThirdParty: &inventorydto.WarehouseThirdPartyReq{APICredential: "sk-no-key"},
@@ -168,7 +169,7 @@ func TestWarehouseTypeAndThirdPartyCredential(t *testing.T) {
 	}
 	f.inventory = inventoryservice.NewService(f.db, f.projects, testCipherSecret, nil)
 	f.inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.products})
-	f.products.SetInventoryService(f.inventory)
+	f.products.Link(productservice.ProductLinkDeps{Inventory: f.inventory})
 
 	if _, err = f.inventory.CreateWarehouse(ctx, &inventorydto.CreateWarehouseReq{
 		ProjectID: f.projectID, Code: "BAD", Name: "非法类型", Type: "somewhere",

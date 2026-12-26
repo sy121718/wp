@@ -213,7 +213,7 @@ func (m *MailModel) UpdateRunFields(ctx context.Context, id uint64, fields map[s
 	return m.tx(ctx).Model(&MailAutomationRunEntity{}).Where("id = ?", id).Updates(fields).Error
 }
 
-func (m *MailModel) ListRuns(ctx context.Context, automationID uint64, status string, offset, limit int) (list []*MailAutomationRunEntity, total int64, err error) {
+func (m *MailModel) ListRuns(ctx context.Context, automationID uint64, status string, resolve pagination.Range) (list []*MailAutomationRunEntity, total int64, err error) {
 	q := m.tx(ctx).Model(&MailAutomationRunEntity{})
 	if automationID > 0 {
 		q = q.Where("automation_id = ?", automationID)
@@ -224,9 +224,7 @@ func (m *MailModel) ListRuns(ctx context.Context, automationID uint64, status st
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if limit <= 0 {
-		limit = 20
-	}
+	offset, limit := resolve(total)
 	err = q.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }

@@ -151,9 +151,7 @@ func TestDiagnosticsFlightRecorderSectionAndCapture(t *testing.T) {
 	}
 	defer fr.Stop()
 
-	handle := sysconfighttp.NewAdminHandle(svc, diag)
-	handle.SetTraceCapture(fr.Capture)
-	handle.SetSuperAdminChecker(func(_ context.Context, uid uint64) (bool, error) {
+	handle := sysconfighttp.NewAdminHandleWithTrace(svc, diag, fr.Capture, func(_ context.Context, uid uint64) (bool, error) {
 		return uid == 1, nil
 	})
 

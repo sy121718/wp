@@ -49,6 +49,8 @@ type OutboundOperator interface {
 	// OutboundFactsByRefsTx 在调用方事务内按引用号批次一次回读已发包的出库单事实。
 	OutboundFactsByRefsTx(ctx context.Context, tx *gorm.DB, projectID string, sourceRefs []string) (map[string]*OutboundOrderFacts, error)
 	ReturnInboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (*ReturnInboundFacts, error)
+	// ReturnInboundFactsByRefsTx 在调用方事务内按引用号批次一次回读已验货完成的退货入库事实。
+	ReturnInboundFactsByRefsTx(ctx context.Context, tx *gorm.DB, projectID string, sourceRefs []string) (map[string]*ReturnInboundFacts, error)
 	CancelAftersaleDraftsTx(ctx context.Context, tx *gorm.DB, projectID, outboundRef, inboundRef string) error
 	// CancelOutboundDraftsTx 在调用方事务内按确定锁序撤销多张待出库单；任一已发包则整体拒绝。
 	// 已撤销或不存在的引用按幂等跳过。

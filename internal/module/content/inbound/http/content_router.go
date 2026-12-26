@@ -51,6 +51,7 @@ type ContentDeps struct {
 	Sites            projectcontract.SiteReader
 	Targets          ArticlePublishTargetPort
 	TargetService    presentationcontract.PublishTargetService
+	EditReader       l10ncontract.EditReader
 	PublicMiddleware []web.Middleware
 }
 
@@ -76,14 +77,6 @@ type ContentModule struct {
 
 	// l10n 是编辑页的本地化读口（组合根注入，nil 时编辑页只显示主语言）。
 	l10n l10ncontract.EditReader
-}
-
-// SetEditReader 接编辑页的本地化读口；由组合根在依赖就位后注入。
-func (m *ContentModule) SetEditReader(r l10ncontract.EditReader) {
-	if m == nil {
-		return
-	}
-	m.l10n = r
 }
 
 // NewContentModule 构造 content 服务与两份构建期注册表。
@@ -134,6 +127,9 @@ func (m *ContentModule) Link(d ContentDeps) {
 	}
 	if d.SearchEntities != nil {
 		m.searchEntities = d.SearchEntities
+	}
+	if d.EditReader != nil {
+		m.l10n = d.EditReader
 	}
 	if d.PublishedLocator != nil {
 		m.publishedLocator = d.PublishedLocator

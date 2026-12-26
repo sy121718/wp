@@ -2,7 +2,6 @@ package orderservice
 
 import (
 	"context"
-	"errors"
 	json "go_wp/pkg/jsonx"
 	"sort"
 	"strings"
@@ -217,7 +216,7 @@ func (s *Service) cancelOrderTx(ctx context.Context, tx *gorm.DB, scopeProjectID
 			return orderenums.Err(orderenums.ErrOriginalRefundPending)
 		}
 		if !canTransition(e.Status, ordermodel.OrderStatusCancelled) {
-			return errors.New(transitionError(e.Status, ordermodel.OrderStatusCancelled))
+			return orderenums.Err(transitionError(e.Status, ordermodel.OrderStatusCancelled))
 		}
 		if uerr := s.orders.PatchTx(ctx, tx, e.ProjectID, e.ID, map[string]any{
 			"status":        ordermodel.OrderStatusCancelled,
@@ -353,7 +352,7 @@ func (s *Service) refundOrderTx(ctx context.Context, tx *gorm.DB, projectID stri
 		}
 	}
 	if !canTransition(e.Status, ordermodel.OrderStatusRefunded) {
-		return errors.New(transitionError(e.Status, ordermodel.OrderStatusRefunded))
+		return orderenums.Err(transitionError(e.Status, ordermodel.OrderStatusRefunded))
 	}
 
 	hasUnshipped := e.Status == ordermodel.OrderStatusPaid || e.Status == ordermodel.OrderStatusReadyToShip ||
@@ -538,9 +537,11 @@ func (s *Service) UpdateOrderNote(ctx context.Context, req *orderdto.UpdateOrder
 	if head == nil {
 		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
-	if err = s.orders.UpdateFields(ctx, head.ProjectID, head.ID, map[string]any{
-		"admin_note":  note,
-		"update_time": time.Now(),
+	if err = rls.InProjectScope(ctx, s.orders.DB(ctx), head.ProjectID, func(tx *gorm.DB) error {
+		return s.orders.PatchTx(ctx, tx, head.ProjectID, head.ID, map[string]any{
+			"admin_note":  note,
+			"update_time": time.Now(),
+		})
 	}); err != nil {
 		return nil, err
 	}

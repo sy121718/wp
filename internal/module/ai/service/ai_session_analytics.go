@@ -256,7 +256,7 @@ func parseDayStart(s string) *time.Time {
 	if s == "" {
 		return nil
 	}
-	t, err := time.ParseInLocation("2006-01-02", s, time.UTC)
+	t, err := utils.ParseDateOnlyUTC(s)
 	if err != nil {
 		return nil
 	}

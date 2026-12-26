@@ -7,6 +7,8 @@ import (
 	"strings"
 	"time"
 
+	"go_wp/pkg/utils"
+
 	seodto "go_wp/internal/module/seo/dto"
 	seoenums "go_wp/internal/module/seo/enums"
 	seomodel "go_wp/internal/module/seo/model"
@@ -65,7 +67,7 @@ func (s *Service) ImportIndexSnapshot(ctx context.Context, req *seodto.IndexSnap
 	if req == nil || !isValidUUID(req.Project) || req.Indexed == nil || req.NotIndexed == nil {
 		return seoenums.Err(seoenums.ErrIndexInvalid)
 	}
-	reportDate, err := time.Parse("2006-01-02", strings.TrimSpace(req.ReportDate))
+	reportDate, err := utils.ParseDateOnlyUTC(req.ReportDate)
 	if err != nil {
 		return seoenums.Err(seoenums.ErrIndexInvalid)
 	}
@@ -314,7 +316,7 @@ func decodeIndexURLs(raw string) ([]seomodel.IndexURL, error) {
 		}
 		var lastCrawled *time.Time
 		if strings.TrimSpace(item.LastCrawled) != "" {
-			parsed, err := time.Parse("2006-01-02", strings.TrimSpace(item.LastCrawled))
+			parsed, err := utils.ParseDateOnlyUTC(item.LastCrawled)
 			if err != nil {
 				return nil, seoenums.Err(seoenums.ErrIndexInvalid)
 			}

@@ -289,11 +289,11 @@ func TestWorkbenchBulkAndAutomaticFinish(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, id := range []uint64{due.ID, blocked.ID} {
-		if err := f.orderModel.UpdateFields(ctx, f.projectID, id, map[string]any{"shipped_at": now.AddDate(0, 0, -8)}); err != nil {
+		if err := f.patchOrder(ctx, id, map[string]any{"shipped_at": now.AddDate(0, 0, -8)}); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := f.orderModel.UpdateFields(ctx, f.projectID, recent.ID, map[string]any{"shipped_at": now.AddDate(0, 0, -3)}); err != nil {
+	if err := f.patchOrder(ctx, recent.ID, map[string]any{"shipped_at": now.AddDate(0, 0, -3)}); err != nil {
 		t.Fatal(err)
 	}
 	other := uuid.NewString()
@@ -521,7 +521,7 @@ func TestWorkbenchSettlementGrainsAndRanking(t *testing.T) {
 	}
 	for i, order := range []*orderdto.CreateOrderResp{first, second} {
 		at := month.AddDate(0, 0, i-1)
-		if err := f.orderModel.UpdateFields(context.Background(), f.projectID, order.ID, map[string]any{"status": "completed", "completed_at": at, "frozen_at": at, "profit_amount": order.Total - 2000, "cost_total": 2000}); err != nil {
+		if err := f.patchOrder(context.Background(), order.ID, map[string]any{"status": "completed", "completed_at": at, "frozen_at": at, "profit_amount": order.Total - 2000, "cost_total": 2000}); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -552,7 +552,7 @@ func TestSettlementRevenueUsesFrozenBaseAndShippingDelta(t *testing.T) {
 	now := time.Now().UTC()
 	for _, tc := range []struct{ base, shipping int64 }{{8123, 99}, {0, 100}} {
 		order := f.workbenchOrder(t, variant, true)
-		if err := f.orderModel.UpdateFields(t.Context(), f.projectID, order.ID, map[string]any{
+		if err := f.patchOrder(t.Context(), order.ID, map[string]any{
 			"status": "completed", "completed_at": now, "frozen_at": now, "total": 5001,
 			"base_total": tc.base, "shipping_total": 100, "customer_shipping_fee": tc.shipping, "fx_rate": "1.5", "refund_total": 10,
 		}); err != nil {

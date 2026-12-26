@@ -85,7 +85,7 @@ func newBulkFixture(t *testing.T) *bulkFixture {
 	counted := db.Session(&gorm.Session{Logger: counter})
 	projects := projectservice.NewService(counted)
 	svc := productservice.NewService(counted, projects, masterdataservice.NewService(counted, projects), nil)
-	svc.SetInventoryService(inventoryservice.NewService(counted, projects, "", nil))
+	svc.Link(productservice.ProductLinkDeps{Inventory: inventoryservice.NewService(counted, projects, "", nil)})
 	return &bulkFixture{db: db, svc: svc, projects: projects, counter: counter}
 }
 

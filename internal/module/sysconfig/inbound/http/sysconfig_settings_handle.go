@@ -39,20 +39,6 @@ type AdminHandle struct {
 	superAdminChecker func(ctx context.Context, uid uint64) (bool, error)
 }
 
-// SetSuperAdminChecker 注入超管判定函数（默认查 auth.GetUserSession 的 IsAdmin==1）。
-func (h *AdminHandle) SetSuperAdminChecker(fn func(ctx context.Context, uid uint64) (bool, error)) {
-	if h != nil {
-		h.superAdminChecker = fn
-	}
-}
-
-// SetTraceCapture 注入受冷却保护的黑匣子抓拍函数（仅由装配层对超管开放触发）。
-func (h *AdminHandle) SetTraceCapture(fn func(reason string) (string, error)) {
-	if h != nil {
-		h.captureTrace = fn
-	}
-}
-
 // NewAdminHandle 接配置服务；诊断读口由组合根接线，未接线时诊断页显示 not_enabled。
 func NewAdminHandle(svc sysconfigcontract.Service, diag ...sysconfigcontract.DiagnosticsReader) *AdminHandle {
 	dict, ok := svc.(sysconfigservice.SettingsDictionary)
@@ -62,6 +48,16 @@ func NewAdminHandle(svc sysconfigcontract.Service, diag ...sysconfigcontract.Dia
 	h := &AdminHandle{svc: svc, dict: dict}
 	if len(diag) > 0 {
 		h.diag = diag[0]
+	}
+	return h
+}
+
+// NewAdminHandleWithTrace 供组合根一次注入配置服务、诊断读口与抓拍函数（可选注入超管判定）。
+func NewAdminHandleWithTrace(svc sysconfigcontract.Service, diag sysconfigcontract.DiagnosticsReader, captureTrace func(reason string) (string, error), superAdminChecker ...func(ctx context.Context, uid uint64) (bool, error)) *AdminHandle {
+	h := NewAdminHandle(svc, diag)
+	h.captureTrace = captureTrace
+	if len(superAdminChecker) > 0 {
+		h.superAdminChecker = superAdminChecker[0]
 	}
 	return h
 }

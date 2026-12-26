@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"context"
 	"testing"
 
@@ -81,7 +82,7 @@ func TestCampaignOnlySendsToSubscribed(t *testing.T) {
 	if err = f.svc.DispatchCampaign(ctx, mailservice.CampaignDispatchPayload{CampaignID: item.ID}); err != nil {
 		t.Fatalf("展开失败: %v", err)
 	}
-	logs, total, err := f.m.ListLogs(ctx, "", mailmodel.LogStatusPending, 0, 50)
+	logs, total, err := f.m.ListLogs(ctx, "", mailmodel.LogStatusPending, pagination.ByPage(1, 50))
 	if err != nil {
 		t.Fatal(err)
 	}

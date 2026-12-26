@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"context"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/queue"
@@ -30,7 +31,7 @@ func TestOpenEventStartsAutomation(t *testing.T) {
 	}, mailmodel.TriggerEmailOpened)
 
 	f.svc.OnEmailOpened(ctx, contact.ID)
-	_, total, err := f.m.ListRuns(ctx, id, "", 0, 10)
+	_, total, err := f.m.ListRuns(ctx, id, "", pagination.ByPage(1, 10))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +40,7 @@ func TestOpenEventStartsAutomation(t *testing.T) {
 	}
 
 	f.svc.OnEmailOpened(ctx, contact.ID)
-	_, total, _ = f.m.ListRuns(ctx, id, "", 0, 10)
+	_, total, _ = f.m.ListRuns(ctx, id, "", pagination.ByPage(1, 10))
 	if total != 1 {
 		t.Fatalf("重复触发不该新建实例，实际 %d", total)
 	}
@@ -68,7 +69,7 @@ func TestSubscribedTriggerFiresOnTransition(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	_, total, _ := f.m.ListRuns(ctx, id, "", 0, 10)
+	_, total, _ := f.m.ListRuns(ctx, id, "", pagination.ByPage(1, 10))
 	if total != 1 {
 		t.Fatalf("订阅变更应触发，实际 %d 个实例", total)
 	}
@@ -78,7 +79,7 @@ func TestSubscribedTriggerFiresOnTransition(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	_, total, _ = f.m.ListRuns(ctx, id, "", 0, 10)
+	_, total, _ = f.m.ListRuns(ctx, id, "", pagination.ByPage(1, 10))
 	if total != 1 {
 		t.Fatalf("状态未变化时不该重复触发，实际 %d 个实例", total)
 	}

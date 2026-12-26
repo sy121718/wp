@@ -13,11 +13,9 @@ type ReturnItemResp struct {
 	VariantLabel     string `json:"variantLabel"`
 	SKU              string `json:"sku"`
 	UnitPrice        int64  `json:"unitPrice"`
-	UnitPriceLabel   string `json:"unitPriceLabel"`
 	Quantity         int    `json:"quantity"`
 	ReceivedQuantity int    `json:"receivedQuantity"`
 	RefundAmount     int64  `json:"refundAmount"`
-	RefundLabel      string `json:"refundLabel"`
 
 	Returnable int `json:"returnable"`
 }
@@ -42,7 +40,6 @@ type ReturnResp struct {
 	Reason         string `json:"reason"`
 
 	RefundAmount  int64           `json:"refundAmount"`
-	RefundLabel   string          `json:"refundLabel"`
 	UserID        *uint64         `json:"userId"`
 	CustomerEmail string          `json:"customerEmail"`
 	CustomerName  string          `json:"customerName"`

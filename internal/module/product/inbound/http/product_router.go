@@ -331,6 +331,7 @@ type ProductDeps struct {
 	Assignables           assignment.Directory
 	FX                    fxcontract.Service
 	PathViews             analyticscontract.PathViewReader
+	EditReader            l10ncontract.EditReader
 	PublicMiddleware      []web.Middleware
 }
 
@@ -358,14 +359,6 @@ type ProductModule struct {
 
 	// l10n 是编辑页的本地化读口（组合根注入）。
 	l10n l10ncontract.EditReader
-}
-
-// SetEditReader 接编辑页的本地化读口；由组合根在依赖就位后注入。
-func (m *ProductModule) SetEditReader(r l10ncontract.EditReader) {
-	if m == nil {
-		return
-	}
-	m.l10n = r
 }
 
 // NewProductModule 构造 product 服务；晚接端口由 Link 在依赖就位后接入。
@@ -421,6 +414,9 @@ func (m *ProductModule) Link(d ProductDeps) {
 	}
 	if d.Pages != nil {
 		m.pages = d.Pages
+	}
+	if d.EditReader != nil {
+		m.l10n = d.EditReader
 	}
 	if d.Content != nil {
 		m.content = d.Content

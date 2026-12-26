@@ -233,12 +233,12 @@ func parsePurchaseRange(from, to string) (time.Time, time.Time) {
 	fromAt := now.AddDate(0, 0, -30)
 	if t, err := time.Parse(time.RFC3339, from); err == nil {
 		fromAt = t.UTC()
-	} else if t, err := time.Parse("2006-01-02", from); err == nil {
+	} else if t, err := utils.ParseDateOnlyUTC(from); err == nil {
 		fromAt = t.UTC()
 	}
 	if t, err := time.Parse(time.RFC3339, to); err == nil {
 		toAt = t.UTC()
-	} else if t, err := time.Parse("2006-01-02", to); err == nil {
+	} else if t, err := utils.ParseDateOnlyUTC(to); err == nil {
 		toAt = t.UTC().Add(24 * time.Hour)
 	}
 	return fromAt, toAt

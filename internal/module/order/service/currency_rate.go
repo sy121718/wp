@@ -3,7 +3,6 @@ package orderservice
 import (
 	"context"
 	"errors"
-	"fmt"
 	"math"
 	"math/big"
 	"strings"
@@ -12,15 +11,16 @@ import (
 	fxcontract "go_wp/internal/module/fx/contract"
 	fxenums "go_wp/internal/module/fx/enums"
 	orderdto "go_wp/internal/module/order/dto"
+	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 )
 
 func (s *Service) GetRate(ctx context.Context, req *orderdto.GetRateReq) (res *orderdto.RateResp, err error) {
 	if req == nil {
-		return nil, errors.New("参数不合法")
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if s.fx == nil {
-		return nil, errors.New("汇率服务未装配")
+		return nil, fxenums.Err(fxenums.ErrRateNotFound)
 	}
 	rate, gerr := s.fx.RateAt(ctx, &fxcontract.RateAtReq{
 		ProjectID: req.ProjectID, Base: req.BaseCode, Quote: req.QuoteCode,
@@ -42,20 +42,20 @@ func (s *Service) GetRate(ctx context.Context, req *orderdto.GetRateReq) (res *o
 
 func (s *Service) SetRate(ctx context.Context, req *orderdto.SetRateReq) (res *orderdto.RateResp, err error) {
 	if req == nil {
-		return nil, errors.New("参数不合法")
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	base := strings.ToUpper(strings.TrimSpace(req.BaseCode))
 	quote := strings.ToUpper(strings.TrimSpace(req.QuoteCode))
 	if base == "" || quote == "" {
-		return nil, errors.New("币种代码必填")
+		return nil, fxenums.Err(fxenums.ErrCodeInvalid)
 	}
 
 	rate, ok := new(big.Rat).SetString(strings.TrimSpace(req.Rate))
 	if !ok || rate.Sign() <= 0 {
-		return nil, errors.New("汇率必须是正数")
+		return nil, fxenums.Err(fxenums.ErrRateInvalid)
 	}
 	if s.fx == nil {
-		return nil, errors.New("汇率服务未装配")
+		return nil, fxenums.Err(fxenums.ErrRateNotFound)
 	}
 	if _, err := s.fx.AddManualRate(ctx, &fxcontract.AddManualRateReq{
 		ProjectID: req.ProjectID, Base: base, Quote: quote, Rate: formatRate(rate),
@@ -129,7 +129,7 @@ func (s *Service) orderFXSnapshot(ctx context.Context, projectID, currency, base
 func (s *Service) ConvertedOverview(ctx context.Context, req *orderdto.SalesOverviewReq,
 	sales, grossProfit int64) (res *orderdto.ConvertedOverview, err error) {
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
-		return nil, fmt.Errorf("缺少站点工程")
+		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
 	from, to, err := normalizeRangeWindow(req.From, req.To, time.Now())
 	if err != nil {

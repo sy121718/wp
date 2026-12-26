@@ -693,23 +693,72 @@ func (s *Service) ReturnInboundFactsBySourceRef(ctx context.Context, projectID, 
 
 // ReturnInboundFactsTx 回读调用方事务中的仓库冻结事实。
 func (s *Service) ReturnInboundFactsTx(ctx context.Context, tx *gorm.DB, projectID, sourceRef string) (*inventorycontract.ReturnInboundFacts, error) {
-	e, err := s.m.FindReturnInboundBySourceRefTx(ctx, tx, projectID, sourceRef, false)
-	if err != nil || e == nil || e.Status != returnInboundStatusReceived {
-		return nil, err
-	}
-	items, err := s.m.ListReturnInboundItemsTx(ctx, tx, projectID, e.ID)
+	byRef, err := s.ReturnInboundFactsByRefsTx(ctx, tx, projectID, []string{sourceRef})
 	if err != nil {
 		return nil, err
 	}
-	facts := &inventorycontract.ReturnInboundFacts{Status: e.Status}
-	for _, it := range items {
-		// 只有良品回库计入净成本扣减；报废成本留在原订单。
-		if it.Disposition != "good" || it.UnitCostSnapshot == nil {
+	return byRef[strings.TrimSpace(sourceRef)], nil
+}
+
+// ReturnInboundFactsByRefsTx 在调用方事务内一次性批量回读多个引用号的已验货退货入库事实（O(1) 两次 SQL 查齐，消除订单循环 N+1）。
+func (s *Service) ReturnInboundFactsByRefsTx(ctx context.Context, tx *gorm.DB, projectID string, sourceRefs []string) (map[string]*inventorycontract.ReturnInboundFacts, error) {
+	out := make(map[string]*inventorycontract.ReturnInboundFacts, len(sourceRefs))
+	clean := make([]string, 0, len(sourceRefs))
+	seen := make(map[string]struct{}, len(sourceRefs))
+	for _, ref := range sourceRefs {
+		r := strings.TrimSpace(ref)
+		if r == "" {
 			continue
 		}
-		facts.RestockedCost += *it.UnitCostSnapshot * float64(it.Quantity)
+		if _, ok := seen[r]; ok {
+			continue
+		}
+		seen[r] = struct{}{}
+		clean = append(clean, r)
 	}
-	return facts, nil
+	if len(clean) == 0 {
+		return out, nil
+	}
+	headers, err := s.m.FindReturnInboundsBySourceRefsTx(ctx, tx, projectID, clean)
+	if err != nil {
+		return nil, err
+	}
+	received := make([]*inventorymodel.ReturnInboundEntity, 0, len(headers))
+	inboundIDs := make([]string, 0, len(headers))
+	for _, e := range headers {
+		if e == nil || e.Status != returnInboundStatusReceived {
+			continue
+		}
+		// 同 source_ref 保留首次扫描到的已验货行（与 FindReturnInboundBySourceRefTx 的 ASC 序一致）。
+		if _, dup := out[e.SourceRef]; dup {
+			continue
+		}
+		received = append(received, e)
+		inboundIDs = append(inboundIDs, e.ID)
+	}
+	if len(inboundIDs) == 0 {
+		return out, nil
+	}
+	allItems, err := s.m.ListReturnInboundItemsByInboundIDsTx(ctx, tx, projectID, inboundIDs)
+	if err != nil {
+		return nil, err
+	}
+	itemsByInbound := make(map[string][]*inventorymodel.ReturnInboundItemEntity, len(inboundIDs))
+	for _, it := range allItems {
+		itemsByInbound[it.ReturnInboundID] = append(itemsByInbound[it.ReturnInboundID], it)
+	}
+	for _, e := range received {
+		facts := &inventorycontract.ReturnInboundFacts{Status: e.Status}
+		for _, it := range itemsByInbound[e.ID] {
+			// 只有良品回库计入净成本扣减；报废成本留在原订单。
+			if it.Disposition != "good" || it.UnitCostSnapshot == nil {
+				continue
+			}
+			facts.RestockedCost += *it.UnitCostSnapshot * float64(it.Quantity)
+		}
+		out[e.SourceRef] = facts
+	}
+	return out, nil
 }
 
 // CreateReturnInbound 建退货入库单（待仓库验货）。
