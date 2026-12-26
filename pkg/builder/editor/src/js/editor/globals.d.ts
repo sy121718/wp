@@ -22,7 +22,7 @@ interface WBUIGlobal {
     /** 确认框。 */
     confirm(message: string, onOk: () => void, opts?: Record<string, unknown>): void;
     /** 提示框。 */
-    alert?: (message: string, opts?: Record<string, unknown>) => void;
+    alert(message: string, opts?: Record<string, unknown>): void;
     /** 控件表。 */
     controls: Array<unknown>;
     /** 确保图标库已加载（ui/icons-loader.js 提供）；已加载则立即兑现。 */

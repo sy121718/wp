@@ -68,7 +68,7 @@ function env({preview=false, state='default', base=true} = {}) {
     };
     const data = {session:{authenticated:false}, account:{username:'visitor',nickname:'初值', displayName:'账号姓名', profileLocale:'en', registeredAt:0}, sessions:[]};
     let token = 'fixture-initial', resolveWrite;
-    const reply = (value, status=200, csrf=token) => ({ok:status===200, status, headers:new Headers(csrf ? {'X-CSRF-Token':csrf} : {}), json:async()=>({code:status===200?0:status,data:value,message:'未完成'})});
+    const reply = (value, status=200, csrf=token) => ({ok:status===200, status, headers:new Headers(csrf ? {'X-CSRF-Token':csrf} : {}), json:async()=>({code:status,data:value,message:'未完成'})});
     window.fetch = (url, options) => {
         assert.equal(options.credentials,'same-origin'); assert.equal(options.method || 'GET','GET');
         assert.ok(url.startsWith('/api/site/user/')); const kind=url.slice('/api/site/user/'.length); gets.push(kind);

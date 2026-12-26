@@ -11,8 +11,6 @@
 
         var warehouses = Array.from(form.querySelectorAll<HTMLInputElement>('[data-warehouse-check]'));
         var candidates = form.querySelector<HTMLSelectElement>('[data-sku-candidates]');
-        var track = form.querySelector<HTMLInputElement>('[data-track-quantity]');
-        var quantity = form.querySelector<HTMLInputElement>('[data-quantity-input]');
         var priceSwitch = form.querySelector<HTMLInputElement>('[data-default-price-switch]');
         var price = form.querySelector<HTMLInputElement>('[data-default-price-input]');
 
@@ -25,12 +23,6 @@
             });
         }
 
-        function syncQuantity() {
-            if (!quantity) return;
-            quantity.disabled = !(track && track.checked);
-            if (quantity.disabled) quantity.value = '';
-        }
-
         function syncPrice() {
             if (!price) return;
             price.disabled = !(priceSwitch && priceSwitch.checked);
@@ -38,10 +30,8 @@
         }
 
         warehouses.forEach(function (box) { box.addEventListener('change', syncCandidates); });
-        if (track) track.addEventListener('change', syncQuantity);
         if (priceSwitch) priceSwitch.addEventListener('change', syncPrice);
         syncCandidates();
-        syncQuantity();
         syncPrice();
     }
 

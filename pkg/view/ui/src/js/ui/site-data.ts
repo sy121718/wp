@@ -58,7 +58,7 @@
                 }
                 if (!initial) acceptToken();
                 return res.json().catch(function () { throw readError((uiWords?.siteReadFailed || '数据读取失败'), res.status); }).then(function (body: JSONResponse | null) {
-                    if (!res.ok || !body || (body.code !== 0 && body.code !== 200)) throw readError(body && body.message || (uiWords?.siteReadFailed || '数据读取失败'), res.status);
+                    if (!res.ok || !body || body.code !== 200) throw readError(body && body.message || (uiWords?.siteReadFailed || '数据读取失败'), res.status);
                     if (initial) {
                         // 初始会话只在有效响应后就绪，失败响应即使带令牌也不能放行后续读取。
                         acceptToken();

@@ -106,14 +106,8 @@
     }
 
     function confirmLeave(message: string, onLeave: () => void): void {
-        // 显式标注：WBUI 在 IIFE 内是 WBUIRuntime，但 global.confirm 只有宿主持有，
-        // 两者不能混着访问。
         var ui: WBUIRuntime = WBUI;
-        if (ui.confirm) {
-            ui.confirm(message, onLeave, { danger: true });
-            return;
-        }
-        if (global.confirm && global.confirm(message)) { onLeave(); }
+        ui.confirm(message, onLeave, { danger: true });
     }
 
     function init(root: ParentNode): void {

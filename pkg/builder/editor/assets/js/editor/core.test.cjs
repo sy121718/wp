@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const core = require('./core.js');
 
 test.afterEach(() => {
+    delete globalThis.window;
     delete globalThis.document;
     delete globalThis.sessionStorage;
 });
@@ -12,11 +13,12 @@ test.afterEach(() => {
  * 按用例设置令牌环境，使用真实模块导出。
  *
  * @param {object} opts
+ * @param {string|null} opts.pageToken    window.WBUI.pageToken() 返回值（null = 无 WBUI）
  * @param {string|null} opts.metaContent  <meta name="csrf-token"> 的 content（null = 没有这个标签）
- * @param {string|null} opts.sessionToken sessionStorage 里的 csrf_token（null = 未设置）
+ * @param {string|null} opts.sessionToken sessionStorage 里的 csrf_token（已退役，不得被读取）
  */
 function load(opts = {}) {
-    const { metaContent = null, sessionToken = null } = opts;
+    const { pageToken = null, metaContent = null, sessionToken = null } = opts;
 
     // 最小 DOM：只需 querySelector('meta[name="csrf-token"]') 一条查询。
     const document = {
@@ -34,6 +36,7 @@ function load(opts = {}) {
         setItem: (k, v) => store.set(k, String(v)),
     };
 
+    globalThis.window = pageToken !== null ? { WBUI: { pageToken: () => pageToken } } : {};
     globalThis.document = document;
     globalThis.sessionStorage = sessionStorage;
     return core;
@@ -41,29 +44,24 @@ function load(opts = {}) {
 
 // ── CSRF ────────────────────────────────────────────────────────────────────
 
-test('CSRF：优先取 meta 里的 token（每次渲染新鲜）', () => {
+test('CSRF：优先取 WBUI.pageToken()（共享运行时）', () => {
+    const wb = load({ pageToken: 'runtime-token', metaContent: 'meta-token', sessionToken: 'session-token' });
+    assert.equal(wb.getCSRFToken(), 'runtime-token');
+});
+
+test('CSRF：无 WBUI 时回退 meta 里的 token，且不读取已退役的 sessionStorage', () => {
     const wb = load({ metaContent: 'meta-token', sessionToken: 'session-token' });
-    // meta 必须赢：它是服务端本次渲染注入的；sessionStorage 里那份可能来自上一次登录，
-    // 会话续期后可能已过期。取错的后果是 /api 组 403，而页面只显示一句通用失败。
     assert.equal(wb.getCSRFToken(), 'meta-token');
 });
 
-test('CSRF：meta 缺失时回退 sessionStorage', () => {
+test('CSRF：无 WBUI 且 meta 缺失时返回空串，绝不回退 sessionStorage', () => {
     const wb = load({ metaContent: null, sessionToken: 'session-token' });
-    assert.equal(wb.getCSRFToken(), 'session-token');
-});
-
-test('CSRF：两处都没有时返回空串，不返回 undefined / null', () => {
-    const wb = load({ metaContent: null, sessionToken: null });
-    // 返回 undefined 会让 csrfHeaders 里的 `if (t)` 也走同一分支，但调用方若直接
-    // 拼 header 就会得到 "undefined" 字符串。空串是这里唯一安全的零值。
     assert.equal(wb.getCSRFToken(), '');
 });
 
-test('CSRF：meta 存在但 content 为空串时继续回退', () => {
+test('CSRF：meta 存在但 content 为空串时返回空串', () => {
     const wb = load({ metaContent: '', sessionToken: 'session-token' });
-    // 空 content 是「模板渲染了标签但没取到 token」的形态，等同于没有。
-    assert.equal(wb.getCSRFToken(), 'session-token');
+    assert.equal(wb.getCSRFToken(), '');
 });
 
 test('csrfHeaders：有 token 时附加 X-CSRF-Token', () => {

@@ -358,7 +358,7 @@ export const mediaMethods = {
         var self = this;
         // 客户端只做格式/类型拦截：WebP 由媒体库解码转 JPEG 变体，
         // 其余非图片文件按媒体库白名单处理，错误信息不泄漏服务端内部原文。
-        if (!isUploadableImage(file)) { alert(wbText('wbImageTypes', '仅支持 JPG/PNG/GIF/WebP 图片')); return; }
+        if (!isUploadableImage(file)) { window.WBUI.alert(wbText('wbImageTypes', '仅支持 JPG/PNG/GIF/WebP 图片'), { title: wbText('wbUploadFail', '上传失败') }); return; }
         const path = '/api/media/upload';
         type UploadEndpoint = WPBrowserEndpoints[`POST ${typeof path}`];
         var payload = { file: file } satisfies UploadEndpoint['input'];
@@ -372,14 +372,14 @@ export const mediaMethods = {
             })
             .then(function (result) {
                 if (!result.ok || result.env.code !== 200) {
-                    alert(result.env.message || wbText('wbUploadFail', '上传失败'));
+                    window.WBUI.alert(result.env.message || wbText('wbUploadFail', '上传失败'), { title: wbText('wbUploadFail', '上传失败') });
                     return;
                 }
                 var item = result.env.data && typeof result.env.data === 'object' && !Array.isArray(result.env.data)
                     ? (result.env.data as MediaAsset)
                     : null;
                 var imageURL = normalizeMediaURL(item?.url, meta.mediaBaseUrl || '');
-                if (!item || !imageURL) { alert(wbText('wbUploadNoURL', '上传响应缺少有效的完整媒体地址')); return; }
+                if (!item || !imageURL) { window.WBUI.alert(wbText('wbUploadNoURL', '上传响应缺少有效的完整媒体地址'), { title: wbText('wbUploadFail', '上传失败') }); return; }
                 item.url = imageURL;
                 // 多选模式：上传完直接算作已选，弹窗留着继续挑（一次传一批是常态）。
                 if (self._mediaMulti) {
@@ -398,7 +398,7 @@ export const mediaMethods = {
                 }
                 self.loadMediaList();
             })
-            .catch(function () { alert(wbText('wbUploadNet', '上传失败，请检查网络后重试')); });
+            .catch(function () { window.WBUI.alert(wbText('wbUploadNet', '上传失败，请检查网络后重试'), { title: wbText('wbUploadFail', '上传失败') }); });
     },
 
 } satisfies Pick<MediaEditor,

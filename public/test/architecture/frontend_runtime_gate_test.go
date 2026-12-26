@@ -12,16 +12,11 @@ import (
 var (
 	reLegacySessionCSRF   = regexp.MustCompile(`sessionStorage\.getItem\(\s*['"]csrf_token['"]\s*\)`)
 	reLegacyXReqWith      = regexp.MustCompile(`['"]X-Requested-With['"]`)
-	reBareWindowDialog    = regexp.MustCompile(`\bwindow\.(confirm|alert)\(`)
+	reBareWindowDialog    = regexp.MustCompile(`(?:^|[^.\w$])(?:(?:window|global|globalThis)\.)?(?:confirm|alert)\(`)
+	reDialogDeclPrefix    = regexp.MustCompile(`\b(?:function|interface|type)\s+(?:confirm|alert)\b`)
+	reSiteDataCodeZero    = regexp.MustCompile(`body\.code\s*!==\s*0\b`)
 	reNewMutationObserver = regexp.MustCompile(`\bnew\s+MutationObserver\(`)
 )
-
-// frontendDialogFallbackAllowlist 仅允许在 WBUI.confirm 缺失时的显式兜底分支保留原生弹窗。
-var frontendDialogFallbackAllowlist = map[string]bool{
-	"pkg/builder/editor/src/js/editor/methods/state.ts":   true,
-	"internal/templates/src/js/media-admin.ts":            true,
-	"internal/templates/src/js/editor-app/instance-actions.ts": true,
-}
 
 type frontendGateHit struct {
 	line int
@@ -42,8 +37,11 @@ func scanFrontendRuntimeSource(rel, content string) []frontendGateHit {
 		if reLegacyXReqWith.MatchString(line) {
 			hits = append(hits, frontendGateHit{i + 1, "禁止发送已退役请求头 X-Requested-With"})
 		}
-		if reBareWindowDialog.MatchString(line) && !frontendDialogFallbackAllowlist[rel] {
-			hits = append(hits, frontendGateHit{i + 1, "禁止裸调 window.confirm/window.alert，请改用 WBUI.confirm / WBUI.alert / WBUI.toast"})
+		if reBareWindowDialog.MatchString(line) && !reDialogDeclPrefix.MatchString(line) {
+			hits = append(hits, frontendGateHit{i + 1, "禁止裸调 confirm/alert（含 window./global./globalThis.），请统一改用 WBUI.confirm / WBUI.alert / WBUI.toast"})
+		}
+		if rel == "pkg/view/ui/src/js/ui/site-data.ts" && reSiteDataCodeZero.MatchString(line) {
+			hits = append(hits, frontendGateHit{i + 1, "site-data.ts 禁止兼容已退役的 body.code === 0 信封，只接受 code === 200"})
 		}
 		if rel == "pkg/view/ui/src/js/ui/form-a11y.ts" && reNewMutationObserver.MatchString(line) {
 			hits = append(hits, frontendGateHit{i + 1, "form-a11y.ts 不得自建第二套全文档 MutationObserver，请复用 WBUI.register"})
@@ -94,7 +92,15 @@ func TestFrontendRuntimeGateProbes(t *testing.T) {
 		{"internal/templates/src/js/a.ts", `sessionStorage.getItem('csrf_token')`, 1},
 		{"internal/templates/src/js/a.ts", `headers: { 'X-Requested-With': 'fetch' }`, 1},
 		{"internal/templates/src/js/a.ts", `if (!window.confirm('ok?')) return;`, 1},
-		{"pkg/builder/editor/src/js/editor/methods/state.ts", `if (!window.confirm('ok?')) return;`, 0},
+		{"pkg/builder/editor/src/js/editor/methods/state.ts", `if (!window.confirm('ok?')) return;`, 1},
+		{"internal/templates/src/js/a.ts", `if (confirm('ok?')) run();`, 1},
+		{"internal/templates/src/js/a.ts", `alert('fail');`, 1},
+		{"pkg/view/ui/src/js/ui/dirty_guard.ts", `if (global.confirm('ok?')) run();`, 1},
+		{"pkg/view/ui/src/js/ui/site-data.ts", `if (body.code !== 0 && body.code !== 200) throw err;`, 1},
+		{"internal/templates/src/js/a.ts", `window.WBUI.confirm('ok?', run);`, 0},
+		{"internal/templates/src/js/a.ts", `ui.alert('fail');`, 0},
+		{"internal/templates/src/js/a.ts", `function confirm(msg: string) { return msg; }`, 0},
+		{"pkg/view/ui/src/js/ui/site-data.ts", `if (body.code !== 200) throw err;`, 0},
 		{"pkg/view/ui/src/js/ui/form-a11y.ts", `const mo = new MutationObserver(() => {});`, 1},
 		{"internal/templates/src/js/a.ts", `const tok = WBUI.pageToken();`, 0},
 	}

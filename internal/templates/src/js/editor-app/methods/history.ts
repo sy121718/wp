@@ -99,11 +99,7 @@ export const historyMethods = {
                     showFail(wbText('wbRestoreFail', '恢复失败'));
                 });
             };
-            if (window.WBUI && typeof window.WBUI.confirm === 'function') {
-                window.WBUI.confirm(msg, runRestore);
-                return;
-            }
-            if (confirm(msg)) runRestore();
+            window.WBUI.confirm(msg, runRestore);
         };
     },
 

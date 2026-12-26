@@ -57,30 +57,18 @@ interface MediaAdminState {
     }
 
     // ---------- 系统对话框收敛 ----------
-    // 页面上只剩 confirm()/alert() 还是「系统原生」的样子：样式不可控、会冻结整页、
-    // 在嵌入 / 自动化环境里直接被吞掉（用户点删除看到的就是它）。统一走基座控件
-    // （js/ui/confirm.js 的同一个 <dialog>）；基座缺席时退回原生，功能不丢。
-    // 两条反馈通道，强度不同：
-    //   notify  —— 非模态轻提示（WBUI.toast）：操作做完了、复制成功这类顺带反馈；
-    //   notifyError —— 模态（WBUI.alert）：失败必须被看到，不能几秒后自己溜走。
-    // 两者都退回原生 alert 兜底，基座缺席时反馈不丢。
+    // 统一走共享基座（ui/confirm.js 的同一个 <dialog>），不再保留原生弹窗与禁用态兜底。
     function notify(message: string, opts?: WBToastOptions): void {
-        if (window.WBUI && WBUI.toast) { WBUI.toast(message, opts); return; }
-        window.alert(message);
+        WBUI.toast!(message, opts);
     }
     function notifyError(message: string): void {
-        if (window.WBUI && WBUI.alert) { WBUI.alert(message, { title: (uiWords?.wbStError || '操作失败') }); return; }
-        window.alert(message);
+        WBUI.alert(message, { title: (uiWords?.wbStError || '操作失败') });
     }
-    // busy 薄封装：基座缺席时退回最朴素的「禁用 + 恢复」，至少挡住重复提交。
     function busy(btn: HTMLButtonElement, opts?: WBBusyOptions): () => void {
-        if (window.WBUI && WBUI.busy) { return WBUI.busy(btn, opts); }
-        btn.disabled = true;
-        return function () { btn.disabled = false; };
+        return WBUI.busy(btn, opts);
     }
     function ask(message: string, onOk: () => void, opts?: WBConfirmOptions): void {
-        if (window.WBUI && WBUI.confirm) { WBUI.confirm(message, onOk, opts); return; }
-        if (window.confirm(message)) { onOk(); }
+        WBUI.confirm(message, onOk, opts);
     }
 
     // ---------- 分类树 ----------

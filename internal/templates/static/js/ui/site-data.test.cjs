@@ -82,7 +82,7 @@ test('初始化结束后不为已移除的读区或已切入预览的页面启�
 
 test('价格一致、未知、下架和库存零值的展示各自正确', async()=>{
     let value;
-    const api=env(async()=>({ok:true,json:async()=>({code:0,data:[value]})}));
+    const api=env(async()=>({ok:true,json:async()=>({code:200,data:[value]})}));
     for (const [fact,priceText,stockText] of [
         [{known:true,enabled:true,price:9900,available:9},'','充足'],
         [{known:true,enabled:false,price:9900,available:9},'已下架','缺货'],
@@ -95,6 +95,15 @@ test('价格一致、未知、下架和库存零值的展示各自正确', async
         await api.refresh(price); await api.refresh(stock);
         assert.equal(price.textContent,priceText); assert.equal(stock.textContent,stockText);
     }
+});
+
+test('已退役的 code=0 响应信封被拒绝，保留原内容', async()=>{
+    const api=env(async()=>({ok:true,status:200,json:async()=>({code:0,data:[],message:'旧信封'})}));
+    const price=target('variantPrice');
+    await api.refresh(price);
+    assert.equal(price.textContent,'原内容');
+    assert.equal(price.attrs['data-site-error'],'true');
+    assert.equal(price.events.at(-1).detail.message,'旧信封');
 });
 
 test('拒绝外站或非公开数据地址；失败保留内容，迟到响应不能覆盖新数据', async()=>{

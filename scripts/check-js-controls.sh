@@ -41,7 +41,7 @@ if ! command -v node >/dev/null 2>&1; then
   exit 0
 fi
 
-ROOTS=("pkg/view/ui/assets/js" "internal/templates/static/js")
+ROOTS=("pkg/view/ui/assets/js" "internal/templates/static/js" "pkg/builder/editor/assets/js/editor")
 files=()
 for root in "${ROOTS[@]}"; do
   if [[ ! -d "$root" ]]; then

@@ -376,10 +376,8 @@ export const stateMethods: EditorMethods<
         };
         restore.addEventListener('click', function () {
             if (!stale) { applyBackup(); return; }
-            var ui = (window as unknown as { WBUI?: { confirm?: (msg: string, ok: () => void, opts?: Record<string, string>) => void } }).WBUI;
             var prompt = wbFormat(wbText('wbBackupConfirm', '服务端已有更新版本（版本 {version}），恢复备份版本 {backup} 会覆盖当前编辑内容，确定继续？'), { version: Number(self.draftVersion || 0), backup: backup!.version || 0 });
-            if (ui && typeof ui.confirm === 'function') ui.confirm(prompt, applyBackup, { title: wbText('wbBackupTitle', '恢复草稿备份') });
-            else if (typeof window.confirm === 'function' && window.confirm(prompt)) applyBackup();
+            window.WBUI.confirm(prompt, applyBackup, { title: wbText('wbBackupTitle', '恢复草稿备份') });
         });
         var discard = document.createElement('button');
         discard.type = 'button'; discard.className = 'wb-btn wb-btn-ghost wb-btn-sm';

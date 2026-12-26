@@ -43,11 +43,7 @@ export function initInstanceActions(meta: EditorMeta, request: RequestFn): void 
                     if (typeof wb.setNotice === 'function') wb.setNotice(err && err.message ? err.message : (freezeBtn!.dataset.failMsg || wbText('wbFreezeFail', '固化失败，请重试。')));
                 });
             };
-            if (window.WBUI && typeof window.WBUI.confirm === 'function') {
-                window.WBUI.confirm(ask, runFreeze);
-                return;
-            }
-            if (window.confirm(ask)) runFreeze();
+            window.WBUI.confirm(ask, runFreeze);
         });
     }
 
@@ -72,11 +68,7 @@ export function initInstanceActions(meta: EditorMeta, request: RequestFn): void 
                     if (typeof wb.setNotice === 'function') wb.setNotice(err && err.message ? err.message : (reapplyBtn!.dataset.failMsg || wbText('wbRelinkFail', '恢复失败，请重试。')));
                 });
             };
-            if (window.WBUI && typeof window.WBUI.confirm === 'function') {
-                window.WBUI.confirm(ask, runReapply);
-                return;
-            }
-            if (window.confirm(ask)) runReapply();
+            window.WBUI.confirm(ask, runReapply);
         });
     }
 }

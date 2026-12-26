@@ -56,9 +56,10 @@ function normalizeDoc(raw: BootstrapDocument | null | undefined): EditorDocument
      * <meta name="csrf-token">（由 editor/layout.html 输出）。
      */
 export function getCSRFToken(): string {
-        if (window.WBUI && typeof window.WBUI.pageToken === 'function') {
+        if (typeof window !== 'undefined' && window.WBUI && typeof window.WBUI.pageToken === 'function') {
             return window.WBUI.pageToken();
         }
+        if (typeof document === 'undefined') return '';
         var m = document.querySelector('meta[name="csrf-token"]');
         return (m && m.getAttribute('content')) || '';
     }
