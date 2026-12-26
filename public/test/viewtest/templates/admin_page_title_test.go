@@ -71,9 +71,7 @@ func newAdminTitleSet(t *testing.T) *jet.Set {
 // adminTitleData 给模板铺最小必需数据：标题收口后控制器只给业务事实，
 // 所以这里不给 title 键 —— 给了反而可能掩盖「模板没覆盖 block」的问题。
 func adminTitleData(translate func(key, fallback string) string, lang string) map[string]any {
-	// 键名与模板真实读取的一致（sidebar 读 .["NavGroups"]，按钮权限读 .Buttons[...]）；
-	// 可选键一律给空值而不是缺失 —— 模板对根 map 的缺键会走 isset 分支，
-	// 这里给齐是为了让「渲染中途中断」与「标题没取词」两种失败能区分开。
+	// 为标题测试补齐页面其余字段，避免渲染失败掩盖标题取词问题。
 	return map[string]any{
 		"lang":       lang,
 		"langs":      LanguageOptions(lang),

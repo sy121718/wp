@@ -143,7 +143,7 @@ func assertLayoutRenderedFully(t *testing.T, mode string, rec *httptest.Response
 
 	for _, needle := range []string{"</html>", "id=\"wb-canvas\"", "id=\"wb-save-draft\"", "id=\"wb-promote-template\"", "id=\"wb-promote-panel\"", "data-promote-endpoint=\"/api/contenttemplate/create\"", "id=\"wb-bootstrap\"", "id=\"wb-meta\"", "wb-canvas-toolbar", "id=\"wb-sidebar-restore\"", "data-tab=\"layout\"", "data-tab=\"motion\""} {
 		if !strings.Contains(body, needle) {
-			t.Fatalf("%s：页面未渲染完整（缺 %q，共 %d 字节）—— 典型的「200 + 静默截断」，多半是 layout.html 里某个可选键没走 isset：%s", mode, needle, len(body), firstN(body, 400))
+			t.Fatalf("%s：页面未渲染完整（缺 %q，共 %d 字节）：%s", mode, needle, len(body), firstN(body, 400))
 		}
 	}
 
