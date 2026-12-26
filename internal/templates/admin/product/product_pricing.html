@@ -2,7 +2,7 @@
 {{extends "../layout.html"}}
 {{import "components/pricing_rule_name.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/pricing.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/pricing.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("prTitle", "定价工具") }}{{end}}
 {{block body()}}
@@ -27,7 +27,7 @@
     {{canApply := canAccess("/api/product/pricing/apply", "POST")}}
     <section x-if="canPreview || canApply" class="card card-body">
         <h2 t="prApplyTitle">按规则改价</h2>
-        <form data-write data-dirty-guard method="post" action='{{safeURL(canPreview ? "/api/product/pricing/preview" : "/api/product/pricing/apply")}}' data-write-target="result" data-write-swap="innerHTML" data-pricing-form class="form-stack">
+        <form data-write data-dirty-guard method="post" :action='canPreview ? "/api/product/pricing/preview" : "/api/product/pricing/apply"' data-write-target="result" data-write-swap="innerHTML" data-pricing-form class="form-stack">
             <div id="pricing-apply-result" data-write-result></div>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">

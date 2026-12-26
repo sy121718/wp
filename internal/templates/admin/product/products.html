@@ -1,14 +1,15 @@
 {* @route GET /admin/products *}
 {* @route GET /admin/my/products *}
 {{extends "../layout.html"}}
+{{import "components/product_status.html"}}
 {{import "../partials/list_export.html"}}
-{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
+{{block pageTitle()}}{{if (.MineOnly ?? false)}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
 {{block body()}}
 
 {{selectedProject := .Scope.ProjectID}}
 {{base := route("admin.product.index")}}
 {{reset := route("admin.product.index", "project", selectedProject)}}
-{{if isset(.MineOnly) && .MineOnly}}
+{{if (.MineOnly ?? false)}}
     {{base = route("admin.product.mine")}}
     {{reset = route("admin.product.mine", "project", selectedProject)}}
 {{end}}
@@ -178,14 +179,10 @@
                         </div>
                     </td>
                     <td t:data-label="pStatus|状态">
-                        {{statusTone := "mute"}}{{statusLabel := p.Status}}
-                        {{if p.Status == "draft"}}{{statusTone = "warning"}}{{statusLabel = t("pStatusDraft", "草稿")}}
-                        {{else if p.Status == "published"}}{{statusTone = "success"}}{{statusLabel = t("pStatusLive", "已上架")}}
-                        {{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
-                        {{badge(statusTone, statusLabel)}}
+                        {{yield productStatus(status=p.Status)}}
                     </td>
                     <td t:data-label="pVars|变体数" class="peek-cell">
-                        {{if p.ProductType == "bundle"}}{{badge("info", t("pTypeBundle", "套装"))}}{{end}}
+                        <span x-if='p.ProductType == "bundle"' x-badge tone="info" t="pTypeBundle">套装</span>
                         {{if len(p.Variants) > 0}}
                         <span class="peek-host" data-wb-hover="pin">
                             <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" aria-label="{{ t("pVars", "变体数") }} {{p.VariantCount}}">{{if p.ProductType == "simple" && p.VariantCount == 1}}{{ t("pTypeSimple", "简单商品") }}{{else}}{{p.VariantCount}}{{end}}</button>
@@ -199,17 +196,17 @@
                                     <ul class="peek-list">
                                         {{range idx, v := p.Variants}}
                                         {{if idx < 12}}
-                                        <li class="peek-row{{if !v.Enabled}} is-muted{{end}}">
+                                        <li :class='classList("peek-row", "is-muted", !v.Enabled)'>
                                             <span class="peek-label">
                                                 <span class="peek-primary"
                                                       data-variant-opts='{{if len(v.OptionValues) > 0}}{{"" + v.OptionValues}}{{else}}{}{{end}}'>
-                                                    {{if v.SKUCode != ""}}{{v.SKUCode}}{{else}}—{{end}}
+                                                    {{textOr(v.SKUCode, "—")}}
                                                 </span>
                                                 {{if v.SKUCode != "" && len(v.OptionValues) > 2}}<span class="peek-sub text-mono">{{v.SKUCode}}</span>{{end}}
                                             </span>
                                             <span class="peek-metrics">
                                                 <span class="peek-price">{{amount(v.Price)}}</span>
-                                                <span class="peek-qty{{if v.Available == 0}} is-zero{{end}}">{{v.Available}}</span>
+                                                <span :class='classList("peek-qty", "is-zero", v.Available == 0)'>{{v.Available}}</span>
                                             </span>
                                         </li>
                                         {{end}}
@@ -224,13 +221,13 @@
                             </template>
                         </span>
                         {{else if p.ProductType == "simple"}}<span class="text-mute" t="pTypeSimple">简单商品</span>{{else}}<span class="text-num">{{p.VariantCount}}</span>{{end}}
-                        {{if p.SKUUnconfigured}} {{badge("warning", t("pNoSkuWarn", "未配置 SKU"))}}{{end}}
+                        {{if p.SKUUnconfigured}} <span x-badge tone="warning" t="pNoSkuWarn">未配置 SKU</span>{{end}}
                     </td>
                     <td t:data-label="pAvailCol|合计可售" class="text-num">{{p.AvailableTotal}}</td>
                     <td t:data-label="pPriceRange|价格区间" class="text-num">{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</td>
                     <td t:data-label="pStock|库存" class="peek-cell">
                         {{if p.StockUnknown}}
-                        {{badge("warning", t("pStockUnknown", "库存读取失败"))}}
+                        <span x-badge tone="warning" t="pStockUnknown">库存读取失败</span>
                         {{else}}
                         <span class="peek-host" data-wb-hover="pin">
                             <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false" t:aria-label="pStock|库存">
@@ -249,7 +246,7 @@
                                                 <span class="peek-primary">{{w.Name}}</span>
                                                 <span class="peek-sub text-mono">{{w.Code}}</span>
                                             </span>
-                                            <span class="peek-qty{{if w.State == "none"}} is-zero{{end}}">
+                                            <span :class='classList("peek-qty", "is-zero", w.State == "none")'>
                                                 {{if w.State == "infinite"}}{{t("pStockInfShort", "∞")}}{{else if w.State == "tracked"}}{{w.Quantity}}{{else}}{{t("pStockNone", "未入库")}}{{end}}
                                             </span>
                                         </li>
@@ -263,7 +260,7 @@
                     <td t:data-label="pCats|分类">
                         {{if p.CategoryName != ""}}
                             {{p.CategoryName}}
-                            {{if p.AdditionalCategories > 0}}{{badge("mute", sprintf("+%v", p.AdditionalCategories))}}{{end}}
+                            {{if p.AdditionalCategories > 0}}<span x-badge tone="mute">+{{p.AdditionalCategories}}</span>{{end}}
                         {{else}}
                             —
                         {{end}}
@@ -273,7 +270,7 @@
                         {{if len(p.TagIDs) > 3}}
                             {{t("pListTagCount", "{n} 个", map("n", len(p.TagIDs)))}}
                         {{else if len(p.TagNames) > 0}}
-                            {{range i, name := p.TagNames}}{{if i > 0}}、{{end}}{{name}}{{end}}
+                            {{join(p.TagNames, "、")}}
                         {{else}}
                             —
                         {{end}}

@@ -49,7 +49,7 @@
                 <label class="var-value">
                     <input type="checkbox" name="attributeIds" :value="a.ID">
                     {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
-                    {{if a.IsVariation}} {{badge("mute", t("attrIsVar", "参与变体"))}}{{end}}
+                    {{if a.IsVariation}} <span x-badge tone="mute" t="attrIsVar">参与变体</span>{{end}}
                 </label>
                 {{end}}
             </fieldset>
@@ -58,7 +58,7 @@
             {{end}}
             {{end}}
             
-            {{if isset(.Sites) && len(.Sites) > 0}}
+            {{if len(.Sites ?? slice()) > 0}}
             <input type="hidden" name="targetSitesPresent" value="1">
             {{include "../../partials/publish_targets.html" .}}
             {{end}}

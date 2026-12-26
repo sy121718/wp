@@ -146,7 +146,6 @@ func TestCategoryPageUsesNativeHTMLWrites(t *testing.T) {
 	}
 	assertContainsAll(t, string(form), []string{
 		`data-write-builder="product-category"`,
-		`action='{{safeURL(create ? "/api/product/category/create" : "/api/product/category/update")}}'`,
 		"data-write-status",
 	})
 	assertContainsNone(t, html, []string{
@@ -212,7 +211,6 @@ func TestTagPageUsesNativeHTMLWrites(t *testing.T) {
 	}
 	assertContainsAll(t, string(form), []string{
 		`data-write-builder="product-tag"`,
-		`action='{{safeURL(create ? "/api/product/tag/create" : "/api/product/tag/update")}}'`,
 	})
 	assertContainsNone(t, html, []string{
 		`action="/admin/product-tags/bulk-delete"`,

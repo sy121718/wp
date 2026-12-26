@@ -96,16 +96,10 @@ func TestProductAttributeWriteEndpointsLiveOnOwnPages(t *testing.T) {
 	if strings.Contains(rec.Body.String(), "/admin/product-attributes/value-rows") {
 		t.Fatal("行编辑仍回传服务端")
 	}
-	forms, err := os.ReadFile("../../../../templates/admin/product/drawers/product_attribute_form.html")
-	if err != nil {
-		t.Fatalf("读属性组表单失败: %v", err)
-	}
+	// 属性组新建与编辑端点由 TestTaxonomyFormPageAndDrawerPermissions 实际渲染验证。
 	values, err := os.ReadFile("../../../../templates/admin/product/components/product_attribute_values_form.html")
 	if err != nil {
 		t.Fatalf("读属性值表单失败: %v", err)
-	}
-	if !strings.Contains(string(forms), `action='{{safeURL(create ? "/api/product/attribute/create" : "/api/product/attribute/update")}}'`) {
-		t.Error("属性组表单缺少新建 / 更新端点")
 	}
 	if !strings.Contains(string(values), "/api/product/attribute/set-values") {
 		t.Error("属性值表单缺少 /api/product/attribute/set-values")

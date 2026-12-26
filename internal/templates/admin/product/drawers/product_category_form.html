@@ -5,7 +5,7 @@
 <div data-drawer-fragment data-write-host>
 {{block productCategoryForm(drawer=true, cancelHref="")}}
 {{create := !isset(.Category) || .Category == nil}}
-<form data-write data-dirty-guard id="category-form" method="post" action='{{safeURL(create ? "/api/product/category/create" : "/api/product/category/update")}}'
+<form data-write data-dirty-guard id="category-form" method="post" :action='create ? "/api/product/category/create" : "/api/product/category/update"'
       data-write-target="result" data-write-swap="innerHTML"{{if drawer}} data-write-close="[data-drawer]" data-write-reload {{end}}
       data-write-builder="product-category" class="form-stack">
     <div data-write-result></div>

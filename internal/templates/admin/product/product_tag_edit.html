@@ -15,8 +15,7 @@
         </div>
         <div class="page-actions">
             {{if tag.ID != ""}}
-            {{previewSite := ""}}{{if isset(.Landing)}}{{previewSite = .Landing.SelectedSiteID}}{{end}}
-            <a class="btn btn-ghost" href="{{if previewSite != ""}}{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "siteId", previewSite, "kind", "tag", "id", tag.ID)) }}{{else}}{{ safeURL(queryURL("/admin/product-taxonomy/preview", "project", selectedProject, "kind", "tag", "id", tag.ID)) }}{{end}}" target="_blank" rel="noopener">{{ t("taxPreview", "预览前台") }}</a>
+            {{yield taxonomyPreview(kind="tag", entityID=tag.ID, projectID=selectedProject, siteID=(.Landing.SelectedSiteID ?? ""))}}
             {{end}}
             <a class="btn btn-ghost" :href="cancel">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
@@ -27,7 +26,7 @@
     </section>
 
     {{if isset(.Landing)}}
-    {{yield taxonomyLandingCard(l=.Landing, pid=selectedProject, sid=.Landing.SelectedSiteID, sites=(isset(.Sites) ? .Sites : nil), editPath="/admin/product-tags/edit")}}
+    {{yield taxonomyLandingCard(l=.Landing, pid=selectedProject, sid=.Landing.SelectedSiteID, sites=(.Sites ?? nil), editPath="/admin/product-tags/edit")}}
     {{end}}
 </div>
 {{end}}

@@ -17,17 +17,17 @@
     <th t="prColNote">备注</th>
 </template>
 
-            {{if !isset(.PriceAdjustments) || len(.PriceAdjustments) == 0}}
+            {{if len(.PriceAdjustments ?? slice()) == 0}}
             <tr><td x-empty-cell>{{ t("pdPriceEmpty", "这个商品还没有调价记录。") }}</td></tr>
             {{else}}
             <tr x-for="a in .PriceAdjustments">
                 <td t:data-label="prColTime|时间">{{formatTime(a.CreatedAt)}}</td>
                 <td t:data-label="prColRule|规则">
                     <template x-switch="a.RuleType">
-                        <template x-case="cost_multiple">{{ t("prRuleMultiple", "成本倍数") }}</template>
-                        <template x-case="cost_markup">{{ t("prRuleMarkup", "成本加价") }}</template>
-                        <template x-case="target_margin">{{ t("prRuleMargin", "目标毛利") }}</template>
-                        <template x-case="fixed_price">{{ t("prRuleFixed", "统一售价") }}</template>
+                        <template x-case="cost_multiple" t="prRuleMultiple">成本倍数</template>
+                        <template x-case="cost_markup" t="prRuleMarkup">成本加价</template>
+                        <template x-case="target_margin" t="prRuleMargin">目标毛利</template>
+                        <template x-case="fixed_price" t="prRuleFixed">统一售价</template>
                         <template x-default>{{t("prRuleUnknown", "未知定价规则：{type}", map("type", a.RuleType))}}</template>
                     </template>
                 </td>

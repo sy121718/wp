@@ -27,7 +27,7 @@
                 <ul class="list-plain">
                     <li x-for="tpl in .TemplateCatalog.Items">
                         <strong>{{tpl.Name}}</strong>
-                        {{if tpl.ID == defaultTplID}}{{badge("info", t("uiDef", "默认"))}}{{end}}
+                        <span x-if='tpl.ID == defaultTplID' x-badge tone="info" t="uiDef">默认</span>
                     </li>
                 </ul>
                 {{else}}
@@ -40,5 +40,5 @@
         </section>
     </div>
 </div>
-<script src="{{ safeURL(sprintf("/static/js/product-create-form.js?v=%s", (.["jsVer"]))) }}" defer></script>
+<script :src='assetURL("/static/js/product-create-form.js")' defer></script>
 {{end}}

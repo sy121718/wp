@@ -1,21 +1,21 @@
 {* 品牌快速编辑/新增表单共用字段（不含 id，避免 create 端点触发多余字段门禁）。 *}
 {{import "../../partials/media_field.html"}}
-{{block productBrandQuickFields(isEdit=(isset(.IsEdit) && .IsEdit), item=(isset(.Item) ? .Item : nil), project=(isset(.Project) ? .Project : ""), allowed=(isset(.Allowed) && .Allowed))}}
+{{block productBrandQuickFields(isEdit=((.IsEdit ?? false)), item=(.Item ?? nil), project=(.Project ?? ""), allowed=((.Allowed ?? false)))}}
 <div data-write-result></div>
 <p class="form-hint" data-write-status role="status" hidden></p>
 {{csrfField()}}
 <input type="hidden" name="projectId" :value="project">
-<input x-field :label='t("brandNameLabel", "品牌名称")' class="form-input" id="brand-q-name" type="text" name="name" value="{{if isEdit}}{{item.Name}}{{end}}" placeholder="{{ t("brandNameEg", "品牌名称（如 山野）") }}" required>
-<input x-field :label='t("brandSlugLabel", "URL 段")' class="form-input" id="brand-q-slug" type="text" name="slug" value="{{if isEdit}}{{item.Slug}}{{end}}" placeholder="{{ t("brandSlugPh", "URL 段（留空自动生成）") }}" autocomplete="off">
+<input x-field :label='t("brandNameLabel", "品牌名称")' class="form-input" id="brand-q-name" type="text" name="name" :value='isEdit ? item.Name : ""' placeholder="{{ t("brandNameEg", "品牌名称（如 山野）") }}" required>
+<input x-field :label='t("brandSlugLabel", "URL 段")' class="form-input" id="brand-q-slug" type="text" name="slug" :value='isEdit ? item.Slug : ""' placeholder="{{ t("brandSlugPh", "URL 段（留空自动生成）") }}" autocomplete="off">
 <div class="form-field">
     <label class="form-label" t="prdBrandLblLogo">品牌 logo</label>
-    {{logoVal := ""}}{{if isEdit}}{{logoVal = item.Logo}}{{end}}
+    {{logoVal := isEdit ? item.Logo : ""}}
     {{yield mediaField(field="logo", key="brand-quick", value=logoVal,
         pickLabel=t("uiMediaPick", "媒体库"),
         clearLabel=t("uiMediaClear", "清除"))}}
 </div>
-<textarea x-field t:label="brandDescLabel|品牌描述" class="form-input" id="brand-q-desc" name="description" rows="2">{{if isEdit}}{{item.Description}}{{end}}</textarea>
-<input x-field :label='t("brandSortPh", "排序")' class="form-input" id="brand-q-sort" type="number" name="sort" value="{{if isEdit}}{{item.Sort}}{{else}}0{{end}}" inputmode="numeric" step="1">
+<textarea x-field t:label="brandDescLabel|品牌描述" class="form-input" id="brand-q-desc" name="description" rows="2">{{isEdit ? item.Description : ""}}</textarea>
+<input x-field :label='t("brandSortPh", "排序")' class="form-input" id="brand-q-sort" type="number" name="sort" :value='isEdit ? item.Sort : "0"' inputmode="numeric" step="1">
 <div class="form-actions">
     <button data-requires-js hidden type="submit" class="btn btn-primary" :disabled="!allowed" t="uiActionSave">保存</button>
 </div>

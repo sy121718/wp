@@ -3,7 +3,7 @@
    改价动作在 /admin/product-pricing；本页只展示每次应用的规则、范围、改动数量与逐变体明细。 *}
 {{extends "../layout.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/pricing.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/pricing.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("prHistTitle", "调价留痕") }}{{end}}
 {{block topbarTitle()}}{{ t("prTitle", "定价工具") }}{{end}}
@@ -13,7 +13,7 @@
 <div class="stack">
     <section x-list-card>
     <template x-slot="actions">
-        {{badge("mute", t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history))))}}
+        <span x-badge tone="mute">{{t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history)))}}</span>
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.pricing", "project", selectedProject) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/product-pricing/history">
             <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="history-project" name="project" data-auto-submit :value="selectedProject">
@@ -38,18 +38,18 @@
                 </strong>
                 {{scope := a.Scope}}<span x-badge tone="mute">
                     <template x-switch="scope">
-                        <template x-case="sku">{{t("prScopeSku", "单个 SKU")}}</template>
-                        <template x-case="product">{{t("prScopeProd", "单个商品的全部变体")}}</template>
-                        <template x-case="filter">{{t("prScopeFlt", "筛选出的商品集")}}</template>
-                        <template x-default>{{t("prScopeUnknown", "未知作用范围")}}</template>
+                        <template x-case="sku" t="prScopeSku">单个 SKU</template>
+                        <template x-case="product" t="prScopeProd">单个商品的全部变体</template>
+                        <template x-case="filter" t="prScopeFlt">筛选出的商品集</template>
+                        <template x-default t="prScopeUnknown">未知作用范围</template>
                     </template>
                 </span>
                 {{rounding := a.Rounding}}<span x-badge tone="mute">
                     <template x-switch="rounding">
-                        <template x-case="none">{{t("prRoundNone", "不舍入（四舍五入到分）")}}</template>
-                        <template x-case="integer">{{t("prRoundInt", "向上取整到元")}}</template>
-                        <template x-case="end_9">{{t("prRoundEnd9", "尾数 9（向上取到角位为 9）")}}</template>
-                        <template x-case="end_99">{{t("prRoundEnd99", "尾数 99（向上取到分为 99）")}}</template>
+                        <template x-case="none" t="prRoundNone">不舍入（四舍五入到分）</template>
+                        <template x-case="integer" t="prRoundInt">向上取整到元</template>
+                        <template x-case="end_9" t="prRoundEnd9">尾数 9（向上取到角位为 9）</template>
+                        <template x-case="end_99" t="prRoundEnd99">尾数 99（向上取到分为 99）</template>
                         <template x-default>{{t("prRoundUnknown", "未知尾数处理：{value}", map("value", rounding))}}</template>
                     </template>
                 </span>
@@ -58,11 +58,11 @@
             <p x-if="len(a.FilterParts) > 0" class="hint">{{t("prFilterLabel", "筛选条件：")}}
                 {{range i, f := a.FilterParts}}{{if i > 0}}；{{end}}
                     <template x-switch="f.Key">
-                        <template x-case="status">{{t("prFltStatus", "状态")}}</template>
-                        <template x-case="keyword">{{t("prFltKw", "关键词")}}</template>
-                        <template x-case="categoryId">{{t("prFltCatId", "分类")}}</template>
-                        <template x-case="brandId">{{t("prFltBrandId", "品牌")}}</template>
-                        <template x-case="tagId">{{t("prFltTagId", "标签")}}</template>
+                        <template x-case="status" t="prFltStatus">状态</template>
+                        <template x-case="keyword" t="prFltKw">关键词</template>
+                        <template x-case="categoryId" t="prFltCatId">分类</template>
+                        <template x-case="brandId" t="prFltBrandId">品牌</template>
+                        <template x-case="tagId" t="prFltTagId">标签</template>
                         <template x-default>{{f.Key}}</template>
                     </template>={{f.Value}}
                 {{end}}

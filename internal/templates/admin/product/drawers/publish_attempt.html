@@ -7,27 +7,27 @@
 <div x-for="a in .Attempts.Rows" class="ph-row" data-row>
     <span class="ph-time">{{formatTime(a.CreatedAt)}}</span>
     <span class="ph-outcome">
-        {{if a.Outcome == "success"}}{{badge("success", t("pPubHistOk", "成功"))}}{{else}}{{badge("danger", t("pPubHistFail", "失败"))}}{{end}}
+        {{if a.Outcome == "success"}}<span x-badge tone="success" t="pPubHistOk">成功</span>{{else}}<span x-badge tone="danger" t="pPubHistFail">失败</span>{{end}}
     </span>
     <span class="ph-trigger">
         {{t("pPubHistTrigger", "触发")}}
         <template x-switch="a.Trigger">
-            <template x-case="create">{{t("pPubHistTNew", "首次发布")}}</template>
-            <template x-case="manual">{{t("pPubHistTManual", "手动发布")}}</template>
-            <template x-case="template_switch">{{t("pPubHistTSwitch", "换模板")}}</template>
-            <template x-case="update_url">{{t("pPubHistTUrl", "改 URL")}}</template>
-            <template x-case="rollback">{{t("pPubHistTUndo", "回滚")}}</template>
-            <template x-case="override">{{t("pPubOverride", "改文档")}}</template>
-            <template x-case="auto_rebuild">{{t("pPubHistTAuto", "自动重建")}}</template>
+            <template x-case="create" t="pPubHistTNew">首次发布</template>
+            <template x-case="manual" t="pPubHistTManual">手动发布</template>
+            <template x-case="template_switch" t="pPubHistTSwitch">换模板</template>
+            <template x-case="update_url" t="pPubHistTUrl">改 URL</template>
+            <template x-case="rollback" t="pPubHistTUndo">回滚</template>
+            <template x-case="override" t="pPubOverride">改文档</template>
+            <template x-case="auto_rebuild" t="pPubHistTAuto">自动重建</template>
             <template x-default>{{a.Trigger}}</template>
         </template>
     </span>
     <span class="ph-who">{{a.OperatorName}}</span>
-    <span class="ph-langs">{{range i, l := a.Langs}}{{if i}}, {{end}}{{l}}{{end}}</span>
+    <span class="ph-langs">{{join(a.Langs, ", ")}}</span>
     <span class="ph-artifact">{{if a.ArtifactHash}}<code>{{truncateWidth(a.ArtifactHash, 10)}}</code>
         <button type="button" class="btn btn-sm btn-ghost" :data-copy='a.ArtifactHash' t:aria-label="pPubCopyHash|复制完整哈希" t="pPubCopy">复制</button>{{else}}—{{end}}</span>
     <span class="ph-cost">{{a.DurationMs}} ms{{if a.Attempts > 1}} · {{a.Attempts}}x{{end}}</span>
-    <span x-if='a.Outcome != "success"' class="ph-error">{{if a.ErrorText}}{{a.ErrorText}}{{else}}{{t("pPubHistFail", "失败")}}{{end}}</span>
+    <span x-if='a.Outcome != "success"' class="ph-error">{{textOr(a.ErrorText, t("pPubHistFail", "失败"))}}</span>
 </div>
 {{if .Attempts.HasMore}}
 <button type="button" class="btn btn-sm" :data-read-src='queryURL("/api/product/publish-attempts", "project", .ProjectID, "productId", .ProductID, "page", .Attempts.NextPage, "size", .Attempts.Size)'

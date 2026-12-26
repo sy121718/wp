@@ -12,8 +12,9 @@
    每个区块标题行的「查看全部」都是菜单里已有页面的正向入口，不做反向高亮或联动。
    整页只读：筛选、时间快捷、排行维度与维度切换都是普通 GET 表单/链接。 *}
 {{extends "../layout.html"}}
+{{import "../partials/stat_delta.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/charts.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("prdOvTitle", "商品概览") }}{{end}}
 {{block body()}}
@@ -65,11 +66,7 @@
             <div class="stat-main">
                 <div class="stat-value">
                     {{ .Units }}
-                    {{ if .UnitsChg.HasPrev }}
-                    <span class="{{ classList("stat-delta", "is-up", .UnitsChg.Pct >= 0, "is-down", .UnitsChg.Pct < 0) }}" t:title="poVsPrev|较上一周期">
-                        {{ if .UnitsChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.UnitsChg.Pct, 1) }}%
-                    </span>
-                    {{ end }}
+                    {{yield statDelta(change=.UnitsChg, title=t("poVsPrev", "较上一周期"))}}
                 </div>
                 {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "Units", "c1") }}{{end}}
             </div>
@@ -117,11 +114,7 @@
                     <div class="stat-label" t="poOvReturnRate">退货率</div>
                     <div class="stat-value-sm">
                         {{ fixed(.ReturnRatePct, 1) }}%
-                        {{ if .ReturnRateChg.HasPrev }}
-                        <span class="{{ classList("stat-delta", "is-up", .ReturnRateChg.Pct >= 0, "is-down", .ReturnRateChg.Pct < 0) }}" t:title="poVsPrev|较上一周期">
-                            {{ if .ReturnRateChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.ReturnRateChg.Pct, 1) }}pp
-                        </span>
-                        {{ end }}
+                        {{yield statDelta(change=.ReturnRateChg, title=t("poVsPrev", "较上一周期"), unit="pp")}}
                     </div>
                 </div>
             </div>
@@ -135,7 +128,7 @@
             <h2 class="card-title" t="poUnitTrend">销量趋势</h2>
             <span class="hint">{{ if trendGrain == "week" }}{{ t("poGrainWeek", "按周") }}{{ else if trendGrain == "month" }}{{ t("poGrainMonth", "按月") }}{{ else }}{{ t("poGrainDay", "按日") }}{{ end }}</span>
         </div>
-        {{if !isset(.TrendPoints) || len(.TrendPoints) == 0}}
+        {{if len(.TrendPoints ?? slice()) == 0}}
         <p class="hint" t="poNoData">这段时间还没有销量数据。</p>
         {{else}}
         <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"

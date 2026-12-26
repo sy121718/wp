@@ -1,23 +1,20 @@
 {* @route GET /admin/products/edit *}
 {{extends "../layout.html"}}
+{{import "components/product_status.html"}}
 {{import "components/tag_rule_text.html"}}
 {{import "../partials/media_gallery.html"}}
 {{import "../partials/media_field.html"}}
 {{import "../partials/rich_editor.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/product-edit.css?v=%s", (.["jsVer"]))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/taxonomy-media.css?v=%s", (.["jsVer"]))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/translations.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/product-edit.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/taxonomy-media.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/translations.css")'>
 {{end}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
 {{block topbarTitle()}}{{ t("pEditTitle", "编辑商品") }}{{if .Product && .Product.Name != ""}}：{{.Product.Name}}{{end}}{{end}}
 {{block body()}}
 {{include "../partials/rich_words.html"}}
 {{p := .Product}}
-{{statusTone := "mute"}}{{statusLabel := p.Status}}
-{{if p.Status == "draft"}}{{statusTone = "warning"}}{{statusLabel = t("pStatusDraft", "草稿")}}
-{{else if p.Status == "published"}}{{statusTone = "success"}}{{statusLabel = t("pStatusLive", "已上架")}}
-{{else if p.Status == "archived"}}{{statusTone = "danger"}}{{statusLabel = t("pStatusArchived", "已下架")}}{{end}}
 {{selectedProject := .Scope.ProjectID}}
 {{canUpdate := canAccess("/api/product/update", "POST")}}
 {{canVariantCreate := canAccess("/api/product/variant/create", "POST")}}
@@ -27,15 +24,15 @@
 {{canRating := canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST")}}
 {{hasVariantActions := canUpdate || canVariantSave}}
 {{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/vendor/trix/trix.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
 {{typeKey := p.ProductType}}
 <nav class="page-anchor-nav" t:aria-label="pEditNav|页面导航">
     <span x-badge tone="mute">
         <template x-switch="typeKey">
-            <template x-case="simple">{{ t("pTypeSimple", "简单商品") }}</template>
-            <template x-case="bundle">{{ t("pTypeBundle", "套装") }}</template>
-            <template x-default>{{ t("pTypeVariable", "可变商品") }}</template>
+            <template x-case="simple" t="pTypeSimple">简单商品</template>
+            <template x-case="bundle" t="pTypeBundle">套装</template>
+            <template x-default t="pTypeVariable">可变商品</template>
         </template>
     </span>
     <a class="btn btn-sm btn-ghost" href="#pd-basic" t="pdBasicTitle">基本信息</a>
@@ -49,7 +46,7 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-head-nav">
-            {{badge(statusTone, statusLabel)}}
+            {{yield productStatus(status=p.Status)}}
         </div>
         <div class="page-actions wb-pbar" data-wb-priority-bar>
             <a class="btn btn-ghost" data-priority="1" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
@@ -71,16 +68,16 @@
         </div>
     </header>
 
-{{imagesInput := ""}}{{range i, image := p.Images}}{{if i > 0}}{{imagesInput = imagesInput + "\n"}}{{end}}{{imagesInput = imagesInput + image}}{{end}}
-{{imageAltsInput := ""}}{{range i, alt := p.ImageAlts}}{{if i > 0}}{{imageAltsInput = imageAltsInput + "\n"}}{{end}}{{imageAltsInput = imageAltsInput + alt}}{{end}}
+{{imagesInput := join(p.Images, "\n")}}
+{{imageAltsInput := join(p.ImageAlts, "\n")}}
 
-{{if isset(.L10n) && .L10n.Langs}}
+{{if (.L10n.Langs ?? false)}}
 {{curLang := .L10n.Lang}}{{productID := .Product.ID}}
 {{if len(.L10n.Langs) > 1}}
 <div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
     <span class="form-hint" t="l10nEditingLang">编辑语种</span>
     {{range _, code := .L10n.Langs}}
-    <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ route("admin.product.edit", "project", selectedProject, "product", productID, "lang", code) }}">{{code}}</a>
+    <a :class='classList("btn btn-sm", "btn-primary", code == curLang)' href="{{ route("admin.product.edit", "project", selectedProject, "product", productID, "lang", code) }}">{{code}}</a>
     {{end}}
 </div>
 {{else}}
@@ -90,12 +87,12 @@
 </div>
 {{end}}
 {{end}}
-{{if isset(.L10n) && .L10n.Localized}}
+{{if (.L10n.Localized ?? false)}}
 <p class="form-hint" role="status" t="l10nEditLocked">当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。</p>
 <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
 {{end}}
 
-    <form data-write data-dirty-guard id="product-edit-main" class="card card-body form-stack"{{if isset(.L10n) && .L10n.Localized}} inert{{end}}
+    <form data-write data-dirty-guard id="product-edit-main" class="card card-body form-stack"{{if (.L10n.Localized ?? false)}} inert{{end}}
           method="post" action="/api/product/update" data-write-target="#product-edit-result" data-write-swap="innerHTML"
           data-write-builder="product-edit">
         <input type="hidden" name="projectId" :value="selectedProject">
@@ -118,7 +115,7 @@
                     <option value="published" t="pStatusLive">已上架</option>
                     <option value="archived" t="pStatusArchived">已下架</option>
                 </select>
-            <input x-field :label='t("pEditDefPrice", "默认价格")' type="number" step="any" class="form-input" id="product-edit-price" name="defaultPrice" value="{{if isset(p.DefaultPrice)}}{{p.DefaultPrice}}{{end}}"
+            <input x-field :label='t("pEditDefPrice", "默认价格")' type="number" step="any" class="form-input" id="product-edit-price" name="defaultPrice" :value='p.DefaultPrice ?? ""'
                        inputmode="decimal" placeholder="{{ t("pEditPrice", "留空即不设置") }}" autocomplete="off">
         </div>
 
@@ -145,7 +142,7 @@
                         <option value="" t="pOptNoPrimary">（不指定主分类）</option>
                         <option x-for="c in .Categories" :value="c.ID">{{repeat("　", c.Depth)}}{{c.Name}}</option>
                     </select>
-                <input type="hidden" name="extraBlockId" value="{{if isset(p.ExtraBlockID)}}{{p.ExtraBlockID}}{{end}}">
+                <input type="hidden" name="extraBlockId" :value='p.ExtraBlockID ?? ""'>
                 {{yield mediaGallery(field="images", altField="imageAlts", key="product", values=imagesInput, alts=imageAltsInput,
                     heading=t("pImages", "图集"),
                     addLabel=t("pMediaAdd", "添加图片"),
@@ -195,7 +192,7 @@
         <h2 class="card-title" id="pd-attrs" t="pSpecOnlyTitle">规格参数</h2>
         <div class="form-grid">
             <input x-field t:label="pUnit|单位" type="text" class="form-input" id="product-edit-unit" name="unit" :value="p.Unit" autocomplete="off">
-            <input x-field :label='t("pWeight", "重量")' type="number" step="any" class="form-input" id="product-edit-weight" name="weight" value="{{if isset(p.Weight)}}{{p.Weight}}{{end}}"
+            <input x-field :label='t("pWeight", "重量")' type="number" step="any" class="form-input" id="product-edit-weight" name="weight" :value='p.Weight ?? ""'
                        inputmode="decimal" placeholder="{{ t("pEditWeight", "留空即不设置") }}" autocomplete="off">
         </div>
         <div class="custom-specs" data-custom-specs>
@@ -234,7 +231,7 @@
             {{end}}{{end}}
         </fieldset>
 
-        {{if isset(.Sites) && len(.Sites) > 0}}
+        {{if len(.Sites ?? slice()) > 0}}
         <input type="hidden" name="targetSitesPresent" value="1">
         {{include "../partials/publish_targets.html" .}}
         {{end}}
@@ -281,7 +278,7 @@
                             <input type="checkbox" name="attributeIds" form="product-edit-main" :value="a.ID" :checked="has(p.AttributeIDs, a.ID)">
                             {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
                         </label>
-                        {{if a.IsVariation}}{{badge("mute", t("attrIsVar", "参与变体"))}}{{end}}
+                        <span x-if='a.IsVariation' x-badge tone="mute" t="attrIsVar">参与变体</span>
                         <a class="text-sm text-mute" href="{{ queryURL("/admin/product-attributes/edit", "project", selectedProject, "id", a.ID) }}" t="pAttrManageVals">选项值</a>
                     </summary>
                     {{if len(a.Values) > 0}}
@@ -342,10 +339,10 @@
                         <td data-label="SKU"><input type="text" class="form-input" data-variant-sku :value="v.SKUCode" t:aria-label="pVarSkuLabel|SKU 编码（可编辑）" :disabled="!canVariantSave"></td>
                         <td t:data-label="pPrice|折扣价">
                             <input type="number" class="form-input variant-num-input" data-variant-price step="0.01" min="0" :value="v.Price" t:aria-label="pPrice|折扣价" :disabled="!canVariantSave">
-                            {{if v.BelowCost}} {{badge("danger", t("pBelowCost", "低于成本"))}}{{end}}
+                            {{if v.BelowCost}} <span x-badge tone="danger" t="pBelowCost">低于成本</span>{{end}}
                         </td>
                         <td t:data-label="pComparePrice|售价">
-                            <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" value="{{if isset(v.ComparePrice)}}{{v.ComparePrice}}{{end}}" placeholder="—" aria-label="{{ t("pComparePrice", "售价") }}" :disabled="!canVariantSave">
+                            <input type="number" class="form-input variant-num-input" data-variant-compare step="0.01" min="0" :value='v.ComparePrice ?? ""' placeholder="—" aria-label="{{ t("pComparePrice", "售价") }}" :disabled="!canVariantSave">
                         </td>
                         <td t:data-label="pCostPrice|成本价">{{amountDash(v.CostPrice)}}</td>
                         <td t:data-label="ovColAvail|可用库存">
@@ -355,12 +352,12 @@
                         <td t:data-label="pOn|启用">
                             {{if canUpdate}}
                             <button type="submit" form="variant-toggle-{{v.ID}}"
-                                    class="btn btn-sm variant-status-btn {{if v.Enabled}}is-on{{else}}is-off{{end}}"
+                                    :class='classList("btn btn-sm variant-status-btn", v.Enabled ? "is-on" : "is-off")'
                                     title="{{if v.NextEnabled == "1"}}{{ t("pClickEnable", "点击启用") }}{{else}}{{ t("pClickDisable", "点击停用") }}{{end}}">
                                 {{if v.Enabled}}{{ t("pVarOn", "启用") }}{{else}}{{ t("pVarOff", "停用") }}{{end}}
                             </button>
                             {{else}}
-                            {{if v.Enabled}}{{badge("success", t("pVarOn", "启用"))}}{{else}}{{badge("mute", t("pVarOff", "停用"))}}{{end}}
+                            {{if v.Enabled}}<span x-badge tone="success" t="pVarOn">启用</span>{{else}}<span x-badge tone="mute" t="pVarOff">停用</span>{{end}}
                             {{end}}
                         </td>
                         <td x-if="hasVariantActions" class="col-actions">
@@ -384,7 +381,7 @@
                 <td>—</td>
                 <td>—</td>
                 <td>—</td>
-                <td>{{badge("mute", t("pVarPendingSave", "保存后生效"))}}</td>
+                <td><span x-badge tone="mute" t="pVarPendingSave">保存后生效</span></td>
                 <td x-if="hasVariantActions" class="col-actions">
                     <button x-if="canVariantSave" type="button" class="btn btn-sm btn-danger" data-variant-remove t="pVarRemove">移除</button>
                 </td>
@@ -438,7 +435,7 @@
                 <input x-field t:label="pBdlMaxTotal|整套最多件数" class="form-input" id="bdl-max" type="number" name="maxTotalQty" value="" min="0">
                 <div class="form-field">
                     <label class="form-label" for="bdl-layout" t="pSetBdlLayout">展示样式</label>
-                    {{defLayout := "list"}}{{if isset(.BundleLayout) && .BundleLayout != ""}}{{defLayout = .BundleLayout}}{{end}}
+                    {{defLayout := "list"}}{{if (.BundleLayout ?? "") != ""}}{{defLayout = .BundleLayout}}{{end}}
                     <select class="form-select" id="bdl-layout" name="layout" :value="defLayout">
                         <option value="list" t="pSetLayoutList">列表</option>
                         <option value="table" t="pSetLayoutTable">表格</option>
@@ -481,7 +478,7 @@
                         </td>
                         <td t:data-label="pBundleMin|最少"><input class="form-input" type="number" name="itemMinQty" :value="row.MinQty" min="0" step="1"></td>
                         <td t:data-label="pBundleDefault|默认"><input class="form-input" type="number" name="itemDefaultQty" :value="row.DefaultQty" min="0" step="1"></td>
-                        <td t:data-label="pBundleMax|最多"><input class="form-input" type="number" name="itemMaxQty" value="{{if row.HasMaxQty}}{{row.MaxQty}}{{end}}" min="0" step="1"></td>
+                        <td t:data-label="pBundleMax|最多"><input class="form-input" type="number" name="itemMaxQty" :value='row.HasMaxQty ? row.MaxQty : ""' min="0" step="1"></td>
                     </tr>
                     </tbody>
                 </table>
@@ -530,7 +527,7 @@
                     <option value="1" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
                 </select>
                 <input x-field :label='t("pStockLimit", "可售上限（留空按仓库库存）")' class="form-input" :id='sprintf("vb-stock-limit-%s", v.ID)' type="number" name="stockLimit" min="0" step="1"
-                       value="{{if isset(v.StockLimit)}}{{v.StockLimit}}{{end}}" placeholder="{{ t("pStockLimitPh", "不能超过所选仓库可用库存") }}">
+                       :value='v.StockLimit ?? ""' placeholder="{{ t("pStockLimitPh", "不能超过所选仓库可用库存") }}">
             </div>
             <div class="form-stack sku-picker" data-sku-picker data-filter-group data-show-if-field="manageStock" data-show-if-value="1" :hidden="!managesStock">
                 <div class="form-grid">
@@ -584,7 +581,7 @@
                     <option value="0" t="pVarOff">停用</option>
                 </select>
                 <input x-field t:label="pPrice|折扣价" class="form-input" :id='sprintf("ve-price-%s", v.ID)' type="number" name="price" step="0.01" min="0" :value="v.Price" required>
-                <input x-field :label='t("pComparePrice", "售价")' class="form-input" :id='sprintf("ve-compare-%s", v.ID)' type="number" name="comparePrice" step="0.01" min="0" value="{{if isset(v.ComparePrice)}}{{v.ComparePrice}}{{end}}" placeholder="{{ t("pCompareHint", "原售价，留空按折扣价展示") }}">
+                <input x-field :label='t("pComparePrice", "售价")' class="form-input" :id='sprintf("ve-compare-%s", v.ID)' type="number" name="comparePrice" step="0.01" min="0" :value='v.ComparePrice ?? ""' placeholder="{{ t("pCompareHint", "原售价，留空按折扣价展示") }}">
             </div>
             {{managesStock := len(v.SKULines) > 0}}
             {{curSKU := ""}}{{curQty := 1}}
@@ -680,7 +677,7 @@
                 <button type="button" class="variant-gen-option variant-gen-option--primary" data-gen-mode="sync">
                     <span class="variant-gen-option-title">
                         <span t="pComboModeSync">同步当前勾选（推荐）</span>
-                        {{badge("info", t("pComboModeRec", "推荐"))}}
+                        <span x-badge tone="info" t="pComboModeRec">推荐</span>
                     </span>
                     <span class="variant-gen-option-sub" t="pCmbSyncSub">保留已匹配的变体及价格、SKU、图片，移除不在勾选范围的旧行，并补全缺失组合。</span>
                 </button>
@@ -700,6 +697,6 @@
     </div>
 </dialog>{{end}}
 <script type="application/json" id="product-display-data">{{writeJson(p)}}</script>
-<script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.["jsVer"]))) }}" defer></script>
-<script src="{{ safeURL(sprintf("/static/js/rich-editor/index.js?v=%s", (.["jsVer"]))) }}" defer></script>
+<script :src='assetURL("/static/vendor/trix/trix.umd.min.js")' defer></script>
+<script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>
 {{end}}

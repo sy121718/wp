@@ -99,8 +99,8 @@
                                 <td t:data-label="tagKindCol|类型">
                                     <span x-badge :tone='(tag.Kind == "rule") ? "info" : "mute"'>
                                         <template x-switch="tag.Kind">
-                                            <template x-case="rule">{{t("tagRuleKind", "自动")}}</template>
-                                            <template x-case="manual">{{t("tagManualKind", "手工")}}</template>
+                                            <template x-case="rule" t="tagRuleKind">自动</template>
+                                            <template x-case="manual" t="tagManualKind">手工</template>
                                             <template x-default>{{tag.Kind}}</template>
                                         </template>
                                     </span>
@@ -147,16 +147,16 @@
                                 <td t:data-label="tagType|类型"><code>{{r.Type}}</code></td>
                                 <td t:data-label="tagDesc|说明">
                                     <template x-switch="r.Type">
-                                        <template x-case="new_arrival">{{t("tagNewName", "新品（上架 N 天内）")}}</template>
-                                        <template x-case="price_range">{{t("tagPriceName", "价格区间（存在启用变体落在区间内）")}}</template>
-                                        <template x-case="on_sale">{{t("tagSaleName", "促销（有划线价）")}}</template>
+                                        <template x-case="new_arrival" t="tagNewName">新品（上架 N 天内）</template>
+                                        <template x-case="price_range" t="tagPriceName">价格区间（存在启用变体落在区间内）</template>
+                                        <template x-case="on_sale" t="tagSaleName">促销（有划线价）</template>
                                         <template x-default>{{r.Type}}</template>
                                     </template>
                                 </td>
                                 <td t:data-label="tagArgs|参数">
                                     <template x-switch="r.Type">
-                                        <template x-case="new_arrival">{{t("tagNewArgs", "days：必填，1~365 的整数（上架时间以 products.published_at 为准）")}}</template>
-                                        <template x-case="price_range">{{t("tagPriceArgs", "minPrice / maxPrice：至少给一个，0~1000000000 的非负数，minPrice ≤ maxPrice")}}</template>
+                                        <template x-case="new_arrival" t="tagNewArgs">days：必填，1~365 的整数（上架时间以 products.published_at 为准）</template>
+                                        <template x-case="price_range" t="tagPriceArgs">minPrice / maxPrice：至少给一个，0~1000000000 的非负数，minPrice ≤ maxPrice</template>
                                         <template x-case="on_sale">{{t("tagSaleArgs", "无参数（留空即 {}）；命中条件为存在启用变体且对比价高于售价")}}</template>
                                     </template>
                                 </td>

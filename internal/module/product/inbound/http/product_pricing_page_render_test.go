@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	pageview "go_wp/pkg/view"
+	"go_wp/public/test/support/htmltest"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -88,7 +89,8 @@ func TestProductPricingPageUsesBusinessObjectsAndHTMLWrites(t *testing.T) {
 		t.Fatalf("页面应成功：%d %s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
-	for _, want := range []string{"</html>", "定价工具", "统一售价", "调价留痕", "data-write-status", "data-rule-param", `method="post" action='/api/product/pricing/preview'`, "formaction=\"/api/product/pricing/apply\""} {
+	htmltest.PostForm(t, body, "/api/product/pricing/preview")
+	for _, want := range []string{"</html>", "定价工具", "统一售价", "调价留痕", "data-write-status", "data-rule-param", "formaction=\"/api/product/pricing/apply\""} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少 %q：%s", want, body)
 		}

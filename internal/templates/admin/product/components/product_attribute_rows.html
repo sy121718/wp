@@ -1,7 +1,6 @@
-
+{{block productAttributeRows(values=(.Values ?? nil))}}
 <div data-attribute-values>
 <div data-attribute-value-list>
-{{block productAttributeRows(values=(isset(.Values) ? .Values : nil))}}
 {{if isset(values)}}<div x-for="value in values" class="attr-value-row" data-attribute-value-row>
 <input data-attribute-field="id" type="hidden" :value="value.ID">
 <input data-attribute-field="key" class="form-input" :value="value.Key" t:aria-label="attrKeyCol|标识">

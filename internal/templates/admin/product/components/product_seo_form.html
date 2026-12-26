@@ -4,7 +4,7 @@
    （隐藏域 + 按钮 + 结果区都在分支内）——静态门禁按 form 标签边界解析，
    字段与端点必须在同一段里才对得上账。 *}
 {{import "product_seo_form_fields.html"}}
-{{block productSeoForm(kind=(isset(.Kind) ? .Kind : ""), projectID=(isset(.ProjectID) ? .ProjectID : ""), id=(isset(.ID) ? .ID : ""))}}
+{{block productSeoForm(kind=(.Kind ?? ""), projectID=(.ProjectID ?? ""), id=(.ID ?? ""))}}
 {{if kind == "category"}}
 <form x-if='canAccess("/api/product/category/seo-score", "POST")' data-write data-dirty-guard method="post" action="/api/product/category/seo-score"
       data-write-target="result" data-write-swap="innerHTML">

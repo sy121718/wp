@@ -2,6 +2,7 @@ package producthttp
 
 import (
 	"context"
+	"go_wp/public/test/support/htmltest"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -286,11 +287,13 @@ func TestTaxonomyFormPageAndDrawerPermissions(t *testing.T) {
 					if action == "edit" {
 						endpoint = "/api/product/" + kind + "/update"
 					}
-					if rec.Code != http.StatusOK || strings.Count(body, "action='"+endpoint+"'") != 1 || strings.Contains(body, "data-drawer-fragment") != drawer {
+					if rec.Code != http.StatusOK || strings.Contains(body, "data-drawer-fragment") != drawer {
 						t.Fatalf("%s 应只含一个目标表单并匹配抽屉模式：状态码 %d，%s", target, rec.Code, headOf(body))
 					}
-					_, tail, _ := strings.Cut(body, "action='"+endpoint+"'")
-					form, _, _ := strings.Cut(tail, "</form>")
+					form := htmltest.PostForm(t, body, endpoint)
+					if !strings.Contains(form, "data-write") {
+						t.Fatalf("%s 缺少原生写入声明", endpoint)
+					}
 					if strings.Contains(form, `type="submit"`) != (action == "new") || strings.Contains(form, "data-write-close") != drawer || strings.Contains(form, "取消") == drawer {
 						t.Fatalf("%s 保存权限、关闭或取消链接不符合预期：%s", target, form)
 					}

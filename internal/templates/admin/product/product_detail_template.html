@@ -8,7 +8,7 @@
 {{selectedProject := .Scope.ProjectID}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{if selectedSiteID == ""}}{{selectedSiteID = .SiteID ?? ""}}{{end}}
-{{hasSites := isset(.Sites) && len(.Sites) > 0}}
+{{hasSites := len(.Sites ?? slice()) > 0}}
 {{canCreateTemplate := canAccess("/api/product/detail-template/create", "POST")}}
 {{canPublish := canAccess("/api/product/detail-template/publish", "POST")}}
 {{canApply := canAccess("/api/product/detail-template/apply", "POST")}}
@@ -30,12 +30,12 @@
         <div class="page-head-nav">
             {{if boundExists}}
                 {{if boundStatus == "active" || boundStatus == "published"}}
-                    {{badge("success", t("pPubActive", "已上线"))}}
+                    <span x-badge tone="success" t="pPubActive">已上线</span>
                 {{else}}
-                    {{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}
+                    <span x-badge tone="warning" t="pPubStatusDraft">有实例未上线</span>
                 {{end}}
             {{else}}
-                {{badge("mute", t("pPubStatusNone", "未建实例"))}}
+                <span x-badge tone="mute" t="pPubStatusNone">未建实例</span>
             {{end}}
         </div>
         <div class="page-actions">
@@ -63,12 +63,12 @@
                 <dd>
                     {{if boundExists}}
                         {{if boundStatus == "active" || boundStatus == "published"}}
-                            {{badge("success", t("pPubActive", "已上线"))}}
+                            <span x-badge tone="success" t="pPubActive">已上线</span>
                         {{else}}
-                            {{badge("warning", t("pPubStatusDraft", "有实例未上线"))}}
+                            <span x-badge tone="warning" t="pPubStatusDraft">有实例未上线</span>
                         {{end}}
                     {{else}}
-                        {{badge("mute", t("pPubStatusNone", "未建实例"))}}
+                        <span x-badge tone="mute" t="pPubStatusNone">未建实例</span>
                     {{end}}
                 </dd>
             </div>
@@ -95,8 +95,8 @@
                 <dt t="pdRenderMode">渲染方式</dt>
                 <dd>
                     {{if boundExists}}
-                        {{if boundMode == "document"}}{{badge("info", t("pdDocumentMode", "独立文档"))}}
-                        {{else}}{{badge("mute", t("pdTplModeTpl", "跟随模板"))}}{{end}}
+                        {{if boundMode == "document"}}<span x-badge tone="info" t="pdDocumentMode">独立文档</span>
+                        {{else}}<span x-badge tone="mute" t="pdTplModeTpl">跟随模板</span>{{end}}
                     {{else}}
                         <span class="text-mute">—</span>
                     {{end}}

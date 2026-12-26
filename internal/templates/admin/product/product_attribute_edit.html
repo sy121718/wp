@@ -13,7 +13,7 @@
     <header class="page-head">
         <div class="page-head-nav">
             <code x-if='a.Key != ""'>{{a.Key}}</code>
-            {{if a.IsVariation}}{{badge("info", t("attrIsVar", "参与变体"))}}{{else}}{{badge("mute", t("attrNoVar", "不参与变体"))}}{{end}}
+            {{if a.IsVariation}}<span x-badge tone="info" t="attrIsVar">参与变体</span>{{else}}<span x-badge tone="mute" t="attrNoVar">不参与变体</span>{{end}}
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" :href="cancel">← {{ t("tplBackToList", "返回列表") }}</a>

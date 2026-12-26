@@ -77,7 +77,6 @@ func TestPublishAttemptRowsFragmentOwnsRowShape(t *testing.T) {
 	text := string(body)
 	for _, want := range []string{
 		"formatTime(a.CreatedAt)", "a.OperatorName", "a.Langs", "a.ArtifactHash", "a.DurationMs",
-		`t("pPubHistTNew"`, `t("pPubHistFail"`,
 		`data-read-target="this"`, `data-read-swap="outerHTML"`,
 	} {
 		if !strings.Contains(text, want) {

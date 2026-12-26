@@ -1,4 +1,4 @@
-{{block productSeoFormFields(projectID=(isset(.ProjectID) ? .ProjectID : ""), id=(isset(.ID) ? .ID : ""))}}
+{{block productSeoFormFields(projectID=(.ProjectID ?? ""), id=(.ID ?? ""))}}
 {* SEO 评分表单的字段：三条端点分支共用同一份隐藏域与按钮。 *}
     {{csrfField()}}
     <input type="hidden" name="projectId" :value="projectID">

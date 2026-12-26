@@ -5,7 +5,7 @@
 {{extends "../layout.html"}}
 {{import "../partials/template_binding.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/template-binding.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/template-binding.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
 {{block body()}}

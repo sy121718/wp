@@ -8,15 +8,14 @@ import (
 )
 
 func TestProductStatusLabelsStayedInTemplate(t *testing.T) {
-	for _, name := range []string{"products.html", "product_edit.html"} {
-		src, err := os.ReadFile(filepath.Join("..", "..", "..", "templates", "admin", "product", name))
-		if err != nil {
-			t.Fatalf("读模板 %s 失败：%v", name, err)
-		}
-		for _, want := range []string{"pStatusDraft", "pStatusLive", "pStatusArchived"} {
-			if !strings.Contains(string(src), want) {
-				t.Errorf("模板 %s 缺少 %q —— 状态显示名必须由模板取词", name, want)
-			}
+	name := "components/product_status.html"
+	src, err := os.ReadFile(filepath.Join("..", "..", "..", "templates", "admin", "product", name))
+	if err != nil {
+		t.Fatalf("读模板 %s 失败：%v", name, err)
+	}
+	for _, want := range []string{"pStatusDraft", "pStatusLive", "pStatusArchived"} {
+		if !strings.Contains(string(src), want) {
+			t.Errorf("模板 %s 缺少 %q —— 状态显示名必须由模板取词", name, want)
 		}
 	}
 }
