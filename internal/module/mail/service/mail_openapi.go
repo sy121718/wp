@@ -6,6 +6,7 @@ import (
 	"fmt"
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
+	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/openapi"
 	"go_wp/pkg/pagination"
@@ -21,13 +22,33 @@ func (s *Service) CampaignCatalog(ctx context.Context, q *maildto.CampaignCatalo
 }
 
 func (s *Service) CampaignOptions(ctx context.Context, q *maildto.CampaignCatalogQuery) (*maildto.CampaignOptions, error) {
+	const size = 20
 	page := max(1, q.Page)
-	out, err := s.m.CampaignOptions(ctx, pagination.PageOffset(page, 20), 20)
+	offset := pagination.PageOffset(page, size)
+	accounts, na, err := s.m.CampaignAccounts(ctx, offset, size)
 	if err != nil {
 		return nil, err
 	}
-	out.Page, out.PageSize = page, 20
-	return out, nil
+	templates, nt, err := s.m.CampaignTemplates(ctx, offset, size)
+	if err != nil {
+		return nil, err
+	}
+	segments, ns, err := s.m.CampaignSegments(ctx, offset, size)
+	if err != nil {
+		return nil, err
+	}
+	choices := func(rows []mailmodel.CampaignChoiceRow) []maildto.CampaignChoice {
+		out := make([]maildto.CampaignChoice, len(rows))
+		for i, row := range rows {
+			out[i] = maildto.CampaignChoice(row)
+		}
+		return out
+	}
+	return &maildto.CampaignOptions{Page: page, PageSize: size,
+		Accounts: choices(accounts), AccountsTotal: na,
+		Templates: choices(templates), TemplatesTotal: nt,
+		Segments: choices(segments), SegmentsTotal: ns,
+	}, nil
 }
 
 func (s *Service) CampaignDraft(ctx context.Context, q *maildto.CampaignDraftReq, dryRun bool) (*openapi.Mutation, error) {

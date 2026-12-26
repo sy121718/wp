@@ -8,7 +8,6 @@ import (
 	"strings"
 	"time"
 
-	maildto "go_wp/internal/module/mail/dto"
 	"go_wp/pkg/database"
 	"go_wp/pkg/utils"
 	"gorm.io/gorm"
@@ -1513,25 +1512,30 @@ func (m *MailModel) ContactsByIDs(ctx context.Context, ids []uint64) (list []*Ma
 	return list, err
 }
 
-// CampaignOptions 只选候选对象的 ID 和名称，绝不读凭据、模板内容、联系人与圈选规则。
-func (m *MailModel) CampaignOptions(ctx context.Context, offset, limit int) (*maildto.CampaignOptions, error) {
-	out := maildto.CampaignOptions{Accounts: []maildto.CampaignChoice{}, Templates: []maildto.CampaignChoice{}, Segments: []maildto.CampaignChoice{}}
-	choices := func(q *gorm.DB, total *int64, values *[]maildto.CampaignChoice) error {
-		if err := q.Count(total).Error; err != nil || *total <= int64(offset) {
-			return err
-		}
-		return q.Select("id, name").Order("id").Offset(offset).Limit(limit).Scan(values).Error
+// CampaignChoiceRow 仅投影可用于草稿的资源标识与名称，不读取凭据、正文或圈选规则。
+type CampaignChoiceRow struct {
+	ID   uint64
+	Name string
+}
+
+func campaignChoices(q *gorm.DB, offset, limit int) (rows []CampaignChoiceRow, total int64, err error) {
+	if err = q.Count(&total).Error; err != nil || total <= int64(offset) {
+		return
 	}
-	if err := choices(m.tx(ctx).Model(&MailAccountEntity{}).Where("status = ? AND purpose = ?", AccountStatusEnabled, AccountPurposeMarketing), &out.AccountsTotal, &out.Accounts); err != nil {
-		return nil, err
-	}
-	if err := choices(m.tx(ctx).Model(&MailTemplateEntity{}).Where("status = ? AND NOT is_system", TemplateStatusEnabled), &out.TemplatesTotal, &out.Templates); err != nil {
-		return nil, err
-	}
-	if err := choices(m.tx(ctx).Model(&MailSegmentEntity{}).Where("status = ?", SegmentStatusActive), &out.SegmentsTotal, &out.Segments); err != nil {
-		return nil, err
-	}
-	return &out, nil
+	err = q.Select("id, name").Order("id").Offset(offset).Limit(limit).Scan(&rows).Error
+	return
+}
+
+func (m *MailModel) CampaignAccounts(ctx context.Context, offset, limit int) ([]CampaignChoiceRow, int64, error) {
+	return campaignChoices(m.tx(ctx).Model(&MailAccountEntity{}).Where("status = ? AND purpose = ?", AccountStatusEnabled, AccountPurposeMarketing), offset, limit)
+}
+
+func (m *MailModel) CampaignTemplates(ctx context.Context, offset, limit int) ([]CampaignChoiceRow, int64, error) {
+	return campaignChoices(m.tx(ctx).Model(&MailTemplateEntity{}).Where("status = ? AND NOT is_system", TemplateStatusEnabled), offset, limit)
+}
+
+func (m *MailModel) CampaignSegments(ctx context.Context, offset, limit int) ([]CampaignChoiceRow, int64, error) {
+	return campaignChoices(m.tx(ctx).Model(&MailSegmentEntity{}).Where("status = ?", SegmentStatusActive), offset, limit)
 }
 
 // LockCampaignChoicesTx 在草稿写入事务内重新核验可用资源，禁用、删除、非营销资源均不允许。
