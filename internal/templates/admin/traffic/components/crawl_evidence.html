@@ -6,10 +6,10 @@
     {{if .HasRun}}
     <p class="form-hint">
         <template x-switch=".SelectedRun.Status">
-            <template x-case="completed">{{t("trfDone", "已完成")}}</template>
-            <template x-case="partial">{{t("trfPartial", "部分完成")}}</template>
-            <template x-case="running">{{t("trfRunning", "运行中")}}</template>
-            <template x-default>{{t("trfFailed", "失败")}}</template>
+            <template x-case="completed" t="trfDone">已完成</template>
+            <template x-case="partial" t="trfPartial">部分完成</template>
+            <template x-case="running" t="trfRunning">运行中</template>
+            <template x-default t="trfFailed">失败</template>
         </template>
         · {{.SelectedRun.StartedAt}}
         · {{t("trfCrawlPages", "页面")}} {{.SelectedRun.PagesFetched}}

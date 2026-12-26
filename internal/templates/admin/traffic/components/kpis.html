@@ -1,4 +1,5 @@
 {* @route GET /admin/traffic/kpis *}
+{{import "../../partials/stat_delta.html"}}
 {{m := .Metrics}}
 {{h := .Health}}
 {{cmp := .Compare}}
@@ -10,10 +11,10 @@
         {{end}}
         {{if h.Known}}
             <template x-switch="h.Grade">
-                <template x-case="excellent"><span x-badge tone="ok">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthGreat", "优秀")}}</span></template>
-                <template x-case="good"><span x-badge tone="ok">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthGood", "良好")}}</span></template>
-                <template x-case="watch"><span x-badge tone="warn">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthWatch", "需关注")}}</span></template>
-                <template x-default><span x-badge tone="danger">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthRisk", "风险")}}</span></template>
+                <span x-case="excellent" x-badge tone="ok">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthGreat", "优秀")}}</span>
+                <span x-case="good" x-badge tone="ok">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthGood", "良好")}}</span>
+                <span x-case="watch" x-badge tone="warn">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthWatch", "需关注")}}</span>
+                <span x-default x-badge tone="danger">{{t("trfHealth", "健康分")}} {{h.Score}} · {{t("trfHlthRisk", "风险")}}</span>
             </template>
         {{else}}
             <span x-badge tone="mute" t="trfHlthLack">健康分待积累</span>
@@ -30,14 +31,14 @@
         {{range i, f := h.Factors}}
             {{if i > 0}} · {{end}}
             <template x-switch="f">
-                <template x-case="healthy">{{t("trfFacOk", "当前周期无明显异常掉量")}}</template>
-                <template x-case="gsc_clicks_drop">{{t("trfFacClk", "GSC 点击较上一周期下降超 20%")}}</template>
-                <template x-case="gsc_impr_drop">{{t("trfFacImp", "GSC 曝光较上一周期下降超 20%")}}</template>
-                <template x-case="gsc_ctr_drop">{{t("trfFacCtr", "GSC 点击率较上一周期下降超 20%")}}</template>
-                <template x-case="gsc_pos_worse">{{t("trfFacPos", "GSC 平均排名明显下滑")}}</template>
-                <template x-case="ga4_sess_drop">{{t("trfFacGa4", "GA4 会话较上一周期下降超 20%")}}</template>
-                <template x-case="site_views_drop">{{t("trfFacSite", "本站浏览较上一周期下降超 20%")}}</template>
-                <template x-case="sync_error">{{t("trfFacErr", "最近一次外部同步存在错误")}}</template>
+                <template x-case="healthy" t="trfFacOk">当前周期无明显异常掉量</template>
+                <template x-case="gsc_clicks_drop" t="trfFacClk">GSC 点击较上一周期下降超 20%</template>
+                <template x-case="gsc_impr_drop" t="trfFacImp">GSC 曝光较上一周期下降超 20%</template>
+                <template x-case="gsc_ctr_drop" t="trfFacCtr">GSC 点击率较上一周期下降超 20%</template>
+                <template x-case="gsc_pos_worse" t="trfFacPos">GSC 平均排名明显下滑</template>
+                <template x-case="ga4_sess_drop" t="trfFacGa4">GA4 会话较上一周期下降超 20%</template>
+                <template x-case="site_views_drop" t="trfFacSite">本站浏览较上一周期下降超 20%</template>
+                <template x-case="sync_error" t="trfFacErr">最近一次外部同步存在错误</template>
             </template>
         {{end}}
     </p>
@@ -47,14 +48,14 @@
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("eye") }}</span>{{t("trfSitePV", "总浏览数")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{m.SiteViews}}<span x-if="m.SiteViewsDelta.Valid" class="{{ classList("stat-delta", "is-up", m.SiteViewsDelta.Value >= 0, "is-down", m.SiteViewsDelta.Value < 0) }}">{{percentChange(m.SiteViewsDelta.Value, 1)}}</span></div>
+                <div class="stat-value">{{m.SiteViews}}{{yield metricDelta(change=m.SiteViewsDelta)}}</div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.SiteViews, "", "c1") }}{{end}}
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("users") }}</span>{{t("trfSiteUV", "独立访客")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{m.SiteVisitors}}<span x-if="m.SiteVisitorsDelta.Valid" class="{{ classList("stat-delta", "is-up", m.SiteVisitorsDelta.Value >= 0, "is-down", m.SiteVisitorsDelta.Value < 0) }}">{{percentChange(m.SiteVisitorsDelta.Value, 1)}}</span></div>
+                <div class="stat-value">{{m.SiteVisitors}}{{yield metricDelta(change=m.SiteVisitorsDelta)}}</div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.SiteVisitors, "", "c3") }}{{end}}
             </div>
         </div>
@@ -81,27 +82,27 @@
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("mouse-pointer-click") }}</span>GSC {{t("trfClicks", "点击")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GSCClicks, 0)}}<span x-if="m.GSCClicksDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GSCClicksDelta.Value >= 0, "is-down", m.GSCClicksDelta.Value < 0) }}">{{percentChange(m.GSCClicksDelta.Value, 1)}}</span></div>
+                <div class="stat-value">{{fixed(m.GSCClicks, 0)}}{{yield metricDelta(change=m.GSCClicksDelta)}}</div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.GSCClicks, "", "c1") }}{{end}}
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("search") }}</span>GSC {{t("trfImpr", "曝光")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GSCImpressions, 0)}}<span x-if="m.GSCImprDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GSCImprDelta.Value >= 0, "is-down", m.GSCImprDelta.Value < 0) }}">{{percentChange(m.GSCImprDelta.Value, 1)}}</span></div>
+                <div class="stat-value">{{fixed(m.GSCImpressions, 0)}}{{yield metricDelta(change=m.GSCImprDelta)}}</div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.GSCImpressions, "", "c5") }}{{end}}
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("trending-up") }}</span>GSC {{t("trfCtr", "点击率")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{percent(m.GSCCTR * 100, 1)}}<span x-if="m.GSCCTRDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GSCCTRDelta.Value >= 0, "is-down", m.GSCCTRDelta.Value < 0) }}">{{percentChange(m.GSCCTRDelta.Value, 1)}}</span></div>
+                <div class="stat-value">{{percent(m.GSCCTR * 100, 1)}}{{yield metricDelta(change=m.GSCCTRDelta)}}</div>
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("chart-column") }}</span>GSC {{t("trfPos", "平均排名")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GSCPosition, 1)}}<span x-if="m.GSCPositionDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GSCPositionDelta.Value >= 0, "is-down", m.GSCPositionDelta.Value < 0) }}">{{if m.GSCPositionDelta.Value > 0}}+{{end}}{{fixed(m.GSCPositionDelta.Value, 1)}}</span></div>
+                <div class="stat-value">{{fixed(m.GSCPosition, 1)}}{{yield metricDelta(change=m.GSCPositionDelta, rank=true)}}</div>
             </div>
         </div>
         {{end}}
@@ -110,14 +111,14 @@
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("globe") }}</span>GA4 {{t("trfSessions", "会话")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GA4Sessions, 0)}}<span x-if="m.GA4SessionsDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GA4SessionsDelta.Value >= 0, "is-down", m.GA4SessionsDelta.Value < 0) }}">{{percentChange(m.GA4SessionsDelta.Value, 1)}}</span></div>
+                <div class="stat-value">{{fixed(m.GA4Sessions, 0)}}{{yield metricDelta(change=m.GA4SessionsDelta)}}</div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.GA4Sessions, "", "c1") }}{{end}}
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("users") }}</span>GA4 {{t("trfUsers", "日均用户")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GA4Users, 0)}}<span x-if="m.GA4UsersDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GA4UsersDelta.Value >= 0, "is-down", m.GA4UsersDelta.Value < 0) }}">{{percentChange(m.GA4UsersDelta.Value, 1)}}</span></div>
+                <div class="stat-value">{{fixed(m.GA4Users, 0)}}{{yield metricDelta(change=m.GA4UsersDelta)}}</div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.GA4Users, "", "c3") }}{{end}}
             </div>
         </div>
@@ -151,11 +152,11 @@
         {{if i > 0}} · {{end}}
         {{if s.Provider == "gsc"}}GSC{{else}}GA4{{end}}:
         <template x-switch="s.Status">
-            <template x-case="complete">{{t("trfOk", "已完成")}}</template>
-            <template x-case="partial">{{t("trfPartial", "部分完成")}}</template>
-            <template x-case="running">{{t("trfRunning", "同步中")}}</template>
-            <template x-case="error">{{t("trfError", "失败")}}</template>
-            <template x-default>{{t("trfIdle", "未同步")}}</template>
+            <template x-case="complete" t="trfOk">已完成</template>
+            <template x-case="partial" t="trfPartial">部分完成</template>
+            <template x-case="running" t="trfRunning">同步中</template>
+            <template x-case="error" t="trfError">失败</template>
+            <template x-default t="trfIdle">未同步</template>
         </template>
         {{if s.LastSyncAt}} · {{t("trfLastSync", "最近同步")}} {{s.LastSyncAt}}{{end}}
         {{end}}

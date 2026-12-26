@@ -1,0 +1,5 @@
+{* 报表按钮和面板使用独立的 ID 前缀，入口脚本根据现有 ID 识别维度。 *}
+{{block reportTab(prefix, name, active, label)}}
+    <button type="button" class="tab" role="tab" id="{{prefix}}-tab-{{name}}" aria-controls="{{prefix}}-panel-{{name}}"
+            :aria-selected="active" :tabindex="active ? 0 : -1">{{label}}</button>
+{{end}}

@@ -1,7 +1,7 @@
 {* admin/partials/seo_issue_line.html — 一条未达标检查的整句（标签 + 实况 + 基准 + 建议）
    每个分支都是「字面 key + 兜底」的取词调用：key 要能被 check-i18n-keys-seeded.sh 看见，
    兜底要能在词条缺失时仍显示中文；句子本身走 seoIssueLine（词库已 seed 中英）。 *}
-{{block seoIssueLine(key=(isset(.key) ? .key : ""), actual=(isset(.actual) ? .actual : ""))}}
+{{block seoIssueLine(key=(.key ?? ""), actual=(.actual ?? ""))}}
 {{if key == "title_present"}}{{t("seoIssueLine", "{label}：{actual}（基准 {benchmark}）→ {hint}", map("label", t("seoTitleExists", "标题存在"), "actual", actual, "benchmark", t("seoTitleReqRule", "非空且长度 ≥ 20 字符"), "hint", t("seoTitleReqHint", "为页面填写 SEO 标题")))}}
 {{else if key == "title_length"}}{{t("seoIssueLine", "{label}：{actual}（基准 {benchmark}）→ {hint}", map("label", t("seoTitleLen", "标题长度"), "actual", actual, "benchmark", t("seoTitleLenRule", "40-60 宽度单位"), "hint", t("seoTitleLenHint", "删掉冗余词，品牌名放末尾，关键词前置（中文按约 30 字）")))}}
 {{else if key == "title_keyword_first_half"}}{{t("seoIssueLine", "{label}：{actual}（基准 {benchmark}）→ {hint}", map("label", t("seoTitleKwFirst", "关键词位置"), "actual", actual, "benchmark", t("seoTitleKwRule", "主关键词出现在标题前半段"), "hint", t("seoTitleKwHint", "把主关键词挪到标题前 30 个字符内")))}}

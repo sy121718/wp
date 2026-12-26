@@ -14,7 +14,7 @@
                 <td data-label="URL"><code>{{r.URL}}</code></td>
                 <td t:data-label="trfIdxState|状态">{{if r.State == "indexed"}}{{t("trfIdxIndexed", "已收录")}}{{else}}{{t("trfIdxExcluded", "未收录")}}{{end}}</td>
                 <td t:data-label="trfIdxReason|原因">{{r.Reason}}</td>
-                <td t:data-label="trfIdxLastCrawl|最近抓取">{{if r.LastCrawled}}{{r.LastCrawled}}{{else}}—{{end}}</td>
+                <td t:data-label="trfIdxLastCrawl|最近抓取">{{textOr(r.LastCrawled, "—")}}</td>
             </tr>
             {{else}}
             <tr><td x-empty-cell><div x-empty><p class="empty-title" t="trfIdxNoURLs">没有导入 URL 证据</p></div></td></tr>

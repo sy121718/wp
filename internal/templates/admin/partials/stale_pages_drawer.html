@@ -38,13 +38,13 @@
                 <td x-if="multi" class="text-mute" t:data-label="dashColProject|所属工程">{{p.ProjectName}}</td>
                 {* 「已发布但有更新」与「从未上线」是两件事：后者的处置不是重建，而是先发布 ——
                    合并成一句会让运营按「重建」处理一个根本还没上线的页面。 *}
-                <td t:data-label="pgListColStatus|状态">{{if p.Published}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{else}}{{badge("mute", t("pgImpactUnpub", "未上线"))}}{{end}}
+                <td t:data-label="pgListColStatus|状态">{{if p.Published}}<span x-badge tone="warning" t="pgListStale">有更新未发布</span>{{else}}<span x-badge tone="mute" t="pgImpactUnpub">未上线</span>{{end}}
                     {* 失败痕迹：有痕迹说明这页**不是还没轮到重建，而是重建失败过** ——
                        两者的处置相反（等 vs 查日志），只给 stale 徽标时读的人只能猜。
                        文字交的是**事实**（阶段 key + 已格式化时刻），整句在这里按
                        前缀 + 阶段 + 时刻的顺序拼回 —— 与改造前逐字一致。 *}
                     <div x-if="p.RebuildFailure.Has" class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.RebuildFailure.StageKey, p.RebuildFailure.StageFallback)}}{{if p.RebuildFailure.At}}（{{p.RebuildFailure.At}}）{{end}}</div></td>
-                <td x-row-actions><a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}" t="pgListActEdit">编辑</a></td>
+                <td x-row-actions><a class="btn btn-sm" :href='sprintf("/workbench?id=%s", p.ID)' t="pgListActEdit">编辑</a></td>
             </tr>
     </table>
     <p x-if=".Truncated" class="stat-note">{{t("artsStaleLead", "（清单只列了前 ")}}{{ .Limit }}{{t("artsStaleTail", " 条，其余只有计数；完整清单请按页面视图逐个查看。）")}}</p>

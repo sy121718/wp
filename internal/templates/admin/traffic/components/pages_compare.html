@@ -1,6 +1,6 @@
 {* @route GET /admin/traffic/pages-compare *}
-{{showGSC := isset(.GSCBound) && .GSCBound}}
-{{showGA4 := isset(.GA4Bound) && .GA4Bound}}
+{{showGSC := (.GSCBound ?? false)}}
+{{showGA4 := (.GA4Bound ?? false)}}
 <h2 t="trfPageCmp">页面流量对照</h2>
 <table x-table class="data-table" t:ariaLabel="trfPageCmp|页面流量对照">
     <template x-slot="head">

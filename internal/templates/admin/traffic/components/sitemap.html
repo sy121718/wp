@@ -1,6 +1,6 @@
 {* @route GET /admin/traffic/index/sitemap *}
 {{canSync := canAccess("/admin/traffic/index/sitemap/sync", "POST")}}
-{{hasSite := isset(.SiteID) && .SiteID != ""}}
+{{hasSite := (.SiteID ?? "") != ""}}
 <h2 t="trfIdxSitemap">Sitemap</h2>
 <form x-if="canSync" id="sitemap-sync-form" data-write method="post" action="/admin/traffic/index/sitemap/sync"
       data-write-target="result" data-write-swap="innerHTML"
@@ -20,9 +20,9 @@
 {{if .HasSync}}
 <p class="form-hint">
     <template x-switch=".Status">
-        <template x-case="complete"><span x-badge tone="success" t="trfDone">已完成</span></template>
-        <template x-case="partial"><span x-badge tone="warn" t="trfPartial">部分完成</span></template>
-        <template x-default><span x-badge tone="danger" t="trfFailed">失败</span></template>
+        <span x-case="complete" x-badge tone="success" t="trfDone">已完成</span>
+        <span x-case="partial" x-badge tone="warn" t="trfPartial">部分完成</span>
+        <span x-default x-badge tone="danger" t="trfFailed">失败</span>
     </template>
     · {{.ObservedAt}}
     · {{.URLCount}}
@@ -35,7 +35,7 @@
 </template>
 
             {{range _, r := .URLs}}
-            <tr><td data-label="URL"><code>{{r.URL}}</code></td><td t:data-label="trfSitemapDate|最后修改">{{if r.Lastmod}}{{r.Lastmod}}{{else}}—{{end}}</td></tr>
+            <tr><td data-label="URL"><code>{{r.URL}}</code></td><td t:data-label="trfSitemapDate|最后修改">{{textOr(r.Lastmod, "—")}}</td></tr>
             {{else}}
             <tr><td x-empty-cell><div x-empty><p class="empty-title" t="trfSitemapEmpty">Sitemap 为空</p></div></td></tr>
             {{end}}

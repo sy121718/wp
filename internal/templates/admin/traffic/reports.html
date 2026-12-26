@@ -5,7 +5,7 @@
 {{block body()}}
 {{sel := .Selected}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
-{{hasSites := isset(.Sites) && len(.Sites) > 0}}
+{{hasSites := len(.Sites ?? slice()) > 0}}
 {{canRun := canAccess("/admin/traffic/reports/run", "POST")}}
 {{canCancel := canAccess("/admin/traffic/report-runs/cancel", "POST")}}
 {{hasActions := canCancel}}
@@ -70,7 +70,7 @@
                                :data-drawer-title='t(r.TitleKey, r.TitleFallback)'>{{t(r.TitleKey, r.TitleFallback)}}</button></td>
                         <td t:data-label="trfCrawlStatus|状态">{{taskBadge(r.Status)}}</td>
                         <td t:data-label="trfCrawlStarted|开始">{{r.StartedAt}}</td>
-                        <td t:data-label="rptColFinished|完成">{{if r.FinishedAt}}{{r.FinishedAt}}{{else}}—{{end}}</td>
+                        <td t:data-label="rptColFinished|完成">{{textOr(r.FinishedAt, "—")}}</td>
                         <td x-row-actions>
                             <button type="button" class="btn btn-ghost"
                                data-drawer-open data-drawer-size="wide"

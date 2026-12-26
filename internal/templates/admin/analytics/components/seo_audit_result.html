@@ -22,23 +22,23 @@
             <tr x-for="issue in .Issues">
                 <td t:data-label="seoColLevel|级别">
                     <template x-switch="issue.Level">
-                        <template x-case="error"><span x-badge tone="danger" t="seoLevelErr">严重</span></template>
-                        <template x-case="warning"><span x-badge tone="warn" t="seoLevelWarn">警告</span></template>
-                        <template x-case="info"><span x-badge tone="info" t="seoLevelInfo">提示</span></template>
-                        <template x-default><span x-badge tone="mute" t="seoLevelNone">未标注级别</span></template>
+                        <span x-case="error" x-badge tone="danger" t="seoLevelErr">严重</span>
+                        <span x-case="warning" x-badge tone="warn" t="seoLevelWarn">警告</span>
+                        <span x-case="info" x-badge tone="info" t="seoLevelInfo">提示</span>
+                        <span x-default x-badge tone="mute" t="seoLevelNone">未标注级别</span>
                     </template>
                 </td>
                 <td t:data-label="seoColPath|路径"><code>{{issue.Path}}</code></td>
                 <td t:data-label="seoColIssue|问题">
                     <span>
                         <template x-switch="issue.Item">
-                            <template x-case="title_missing">{{t("seoMissTitle", "页面没有标题")}}</template>
-                            <template x-case="title_duplicate">{{t("seoDupTitle", "多个页面使用了同一个标题")}}</template>
-                            <template x-case="description_missing">{{t("seoMissDesc", "页面没有 meta description")}}</template>
-                            <template x-case="canonical_missing">{{t("seoMissCanon", "页面没有 canonical")}}</template>
-                            <template x-case="image_alt_missing">{{t("seoMissAlt", "图片缺少替代文本")}}</template>
-                            <template x-case="internal_link_broken">{{t("seoBadLink", "站内链接指向不存在的路径")}}</template>
-                            <template x-case="hreflang_incomplete">{{t("seoHreflang", "hreflang 只有一条，缺少互指")}}</template>
+                            <template x-case="title_missing" t="seoMissTitle">页面没有标题</template>
+                            <template x-case="title_duplicate" t="seoDupTitle">多个页面使用了同一个标题</template>
+                            <template x-case="description_missing" t="seoMissDesc">页面没有 meta description</template>
+                            <template x-case="canonical_missing" t="seoMissCanon">页面没有 canonical</template>
+                            <template x-case="image_alt_missing" t="seoMissAlt">图片缺少替代文本</template>
+                            <template x-case="internal_link_broken" t="seoBadLink">站内链接指向不存在的路径</template>
+                            <template x-case="hreflang_incomplete" t="seoHreflang">hreflang 只有一条，缺少互指</template>
                             <template x-default>{{t("seoIssueUnknown", "未识别的检查项：")}}<code>{{issue.Item}}</code></template>
                         </template>
                     </span>

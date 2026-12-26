@@ -1,8 +1,8 @@
 {* @route GET /admin/traffic/trend *}
-{{showGSC := isset(.GSCBound) && .GSCBound}}
-{{showGA4 := isset(.GA4Bound) && .GA4Bound}}
+{{showGSC := (.GSCBound ?? false)}}
+{{showGA4 := (.GA4Bound ?? false)}}
 <h2 t="trfTrend">每日趋势</h2>
-{{if isset(.TrendBars) && len(.TrendBars) > 0}}
+{{if len(.TrendBars ?? slice()) > 0}}
 <div class="trend-stage">
     <svg class="trend-chart trend-plot" viewBox="0 0 900 136" preserveAspectRatio="none" role="img"
          t:aria-label="trfTrend|每日趋势">

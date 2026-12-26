@@ -6,7 +6,7 @@
    由调用方传入 DocType、DocID、ProjectID、Fields（[]map key/label/value）。 *}
 {{import "drawer_shell.html"}}
 {{import "form_field.html"}}
-{{block correctionDrawer(docType=(isset(.DocType) ? .DocType : ""), docID=(isset(.DocID) ? .DocID : ""), projectID=(isset(.ProjectID) ? .ProjectID : ""), fields=(isset(.Fields) ? .Fields : nil))}}
+{{block correctionDrawer(docType=(.DocType ?? ""), docID=(.DocID ?? ""), projectID=(.ProjectID ?? ""), fields=(.Fields ?? nil))}}
 {{corrFormID := sprintf("corr-form-%s", docID)}}
 <template id="tpl-corr-{{ docID }}">
     <form x-drawer method="post" :id='corrFormID' action="/admin/corrections/apply" t:saveLabel="corrSubmit|提交更正" t:cancelLabel="commonCancel|取消">

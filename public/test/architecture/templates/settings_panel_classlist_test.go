@@ -25,7 +25,6 @@ func TestAdminFilterSelectionDeclaredOnce(t *testing.T) {
 			`class="gran-btn{{if`,
 			[]string{
 				`classList("gran-btn", "is-active",`,
-				`class="{{ classList("stat-delta", "is-up", .Overview.KPI.SalesChg.Pct >= 0, "is-down", .Overview.KPI.SalesChg.Pct < 0) }}"`,
 			},
 		},
 		{

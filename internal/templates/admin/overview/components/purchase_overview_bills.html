@@ -24,19 +24,19 @@
             {{else}}
             <tr x-for="b in .UnpaidBills">
                 <td t:data-label="poBillNo|账单号"><code>{{ b.BillNo }}</code></td>
-                <td t:data-label="supplier|供应商">{{ if b.SourceName }}{{ b.SourceName }}{{ else }}—{{ end }}</td>
-                <td t:data-label="purchaseOrderNo|采购单号">{{ if b.OrderID }}{{ b.OrderID }}{{ else }}—{{ end }}</td>
+                <td t:data-label="supplier|供应商">{{textOr(b.SourceName, "—")}}</td>
+                <td t:data-label="purchaseOrderNo|采购单号">{{textOr(b.OrderID, "—")}}</td>
                 <td t:data-label="billAmount|账单金额">{{ b.Currency }} {{ fixed(b.Amount, 2) }}</td>
                 <td t:data-label="poBillPaid|已付">{{ b.Currency }} {{ fixed(b.PaidAmount, 2) }}</td>
                 <td t:data-label="poBillUnpaid|未结">{{ b.Currency }} {{ fixed(b.UnpaidAmount, 2) }}</td>
                 <td t:data-label="poBillBooked|入账日">{{ b.BookedAt }}</td>
-                <td t:data-label="poBillDue|到期日">{{ if b.DueAt }}{{ b.DueAt }}{{ else }}—{{ end }}</td>
+                <td t:data-label="poBillDue|到期日">{{textOr(b.DueAt, "—")}}</td>
                 <td t:data-label="poBillOverdue|逾期天数">{{ if b.OverdueDays > 0 }}{{ b.OverdueDays }}{{ else }}—{{ end }}</td>
                 <td t:data-label="poBillState|状态">
                     <template x-switch="b.Status">
-                        <template x-case="overdue"><span x-badge tone="danger" t="poBillOdTag">逾期</span></template>
-                        <template x-case="partial"><span x-badge tone="warn" t="poBillPartial">部分已付</span></template>
-                        <template x-default><span x-badge tone="mute" t="poBillUnpaidTg">未付</span></template>
+                        <span x-case="overdue" x-badge tone="danger" t="poBillOdTag">逾期</span>
+                        <span x-case="partial" x-badge tone="warn" t="poBillPartial">部分已付</span>
+                        <span x-default x-badge tone="mute" t="poBillUnpaidTg">未付</span>
                     </template>
                 </td>
                 <td x-row-actions>

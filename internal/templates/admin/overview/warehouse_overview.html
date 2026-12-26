@@ -2,7 +2,7 @@
 {* admin/overview/warehouse_overview.html — 仓库概览：核心卡 + 各仓出库对比 + SKU 排行 + 实时预警。 *}
 {{extends "../layout.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/charts.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("ovWhTitle", "仓库概览") }}{{end}}
 {{block body()}}
@@ -67,14 +67,14 @@
     </section>
 
 
-    <section x-if="isset(st.Trend) && len(st.Trend) > 0" class="card card-body">
+    <section x-if="len(st.Trend ?? slice()) > 0" class="card card-body">
         <div class="page-actions">
             <h2 class="card-title" t="ovWhTrend">出入库趋势</h2>
             <span class="hint">
                 <template x-switch="st.TrendGrain">
-                    <template x-case="week">{{ t("ovGrainWeek", "按周") }}</template>
-                    <template x-case="month">{{ t("ovGrainMonth", "按月") }}</template>
-                    <template x-default>{{ t("ovGrainDay", "按日") }}</template>
+                    <template x-case="week" t="ovGrainWeek">按周</template>
+                    <template x-case="month" t="ovGrainMonth">按月</template>
+                    <template x-default t="ovGrainDay">按日</template>
                 </template>
             </span>
         </div>
@@ -107,9 +107,9 @@
 
     <section class="card card-body">
         <h2 class="card-title" t="ovAlerts">实时预警</h2>
-        <p class="page-sub">{{badge("danger", sprintf("%s %s", t("ovAlertOut", "缺货"), fixed(st.OutAlertCount, 0)))}}
-            {{badge("warning", sprintf("%s %s", t("ovAlertLow", "低库存"), fixed(st.LowAlertCount, 0)))}}
-            {{badge("mute", sprintf("%s %s", t("ovAlertOver", "积压"), fixed(st.OverAlertCount, 0)))}}</p>
+        <p class="page-sub"><span x-badge tone="danger">{{t("ovAlertOut", "缺货")}} {{fixed(st.OutAlertCount, 0)}}</span>
+            <span x-badge tone="warning">{{t("ovAlertLow", "低库存")}} {{fixed(st.LowAlertCount, 0)}}</span>
+            <span x-badge tone="mute">{{t("ovAlertOver", "积压")}} {{fixed(st.OverAlertCount, 0)}}</span></p>
         <svg x-if="isset(st.OutAlertWidth) && (st.OutAlertWidth + st.LowAlertWidth + st.OverAlertWidth > 0)" class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="ovAlerts|实时预警">
             {{if st.OutAlertWidth > 0}}<rect class="stacked-seg-4" x="0" y="0" width="{{ fixed(st.OutAlertWidth, 1) }}" height="14" rx="2"/>{{end}}
             {{if st.LowAlertWidth > 0}}<rect class="stacked-seg-3" x="{{ fixed(st.LowAlertX, 1) }}" y="0" width="{{ fixed(st.LowAlertWidth, 1) }}" height="14" rx="2"/>{{end}}

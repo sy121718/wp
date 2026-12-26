@@ -17,13 +17,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{ t("loginTitle", "登录") }} — go_wp {{ t("navBrand", "管理后台") }}</title>
     {* 防止主题闪烁：在 CSS 加载前就从 localStorage 读取主题（同步外链，源在 src/js/ui/theme-boot.ts） *}
-    <script src="{{ safeURL(sprintf("/static/js/ui/theme-boot.js?v=%s", (.["jsVer"]))) }}"></script>
-    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/theme.min.css?v=%s", (.["jsVer"]))) }}">
+    <script :src='assetURL("/static/js/ui/theme-boot.js")'></script>
+    <link rel="stylesheet" :href='assetURL("/static/css/theme.min.css")'>
     {* ui.css：输入框基座（.form-input）。登录页此前是唯一不引它、且把输入框视觉整份内联写死的页面
        —— 基座清洗后「输入框长什么样」只有一处真源，本页只保留自己的尺寸差异（见 login.css 的 .login-page .login-input）。 *}
-    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/login.css?v=%s", (.["jsVer"]))) }}">
-    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/login-visual.css?v=%s", (.["jsVer"]))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/ui.min.css?v=%s", (.["jsVer"]))) }}">
+    <link rel="stylesheet" :href='assetURL("/static/css/login.css")'>
+    <link rel="stylesheet" :href='assetURL("/static/css/login-visual.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/ui.min.css")'>
 </head>
 <body class="login-page">
     <button type="button" class="theme-toggle btn btn-ghost btn-icon login-theme-btn" data-theme-toggle
@@ -143,8 +143,8 @@
                     <ul class="wbs-menu" role="listbox">
                         {{range _, l := .["langs"]}}
                         <li>
-                            <a class="wbs-option{{if l.Active}} is-selected{{end}}"
-                               href="{{ safeURL(queryURL("/admin/login", "lang", l.Code)) }}"
+                            <a :class='classList("wbs-option", "is-selected", l.Active)'
+                               :href='queryURL("/admin/login", "lang", l.Code)'
                                {{if l.Active}}aria-selected="true"{{end}}>{{l.Label}}</a>
                         </li>
                         {{end}}
@@ -154,7 +154,7 @@
         </div>
     </div>
 
-    <script src="{{ safeURL(sprintf("/static/js/ui/login.js?v=%s", (.["jsVer"]))) }}" defer></script>
-    <script src="{{ safeURL(sprintf("/static/js/ui/login-dither.js?v=%s", (.["jsVer"]))) }}" defer></script>
+    <script :src='assetURL("/static/js/ui/login.js")' defer></script>
+    <script :src='assetURL("/static/js/ui/login-dither.js")' defer></script>
 </body>
 </html>

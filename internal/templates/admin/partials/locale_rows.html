@@ -19,7 +19,7 @@
     <input class="form-input locale-lang" type="text" name="langs" :value="l.Lang" maxlength="35" list="sky-locale-options" t:placeholder="uiLocalePhLang|语言码，如 zh-CN" required>
     <label class="locale-flag"><input type="radio" name="defaultIndex" :value="i" :checked="l.IsDefault"> {{ t("uiDefault", "默认") }}</label>
     <label class="locale-flag"><input type="checkbox" name="enabledIndex" :value="i" :checked="l.Enabled"> {{ t("uiLocaleEnabled", "启用") }}</label>
-    {{if isset(l.ActiveRoutes)}}{{if l.ActiveRoutes > 0}}{{badge("warning", sprintf(t("cfgActivePath", "已激活路径：%s 条"), l.ActiveRoutes))}}{{end}}{{end}}
+    {{if isset(l.ActiveRoutes)}}{{if l.ActiveRoutes > 0}}<span x-badge tone="warning">{{sprintf(t("cfgActivePath", "已激活路径：%s 条"), l.ActiveRoutes)}}</span>{{end}}{{end}}
     <button x-if='canAccess("/api/project/update", "POST")' type="submit" class="btn btn-sm" form="locale-remove" name="removeIndex" :value="i" t="uiActionDelete">删除</button>
 </div>
 {{else}}

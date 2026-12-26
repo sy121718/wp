@@ -1,0 +1,22 @@
+{* 概览按服务给出的上期有效性和变化量显示箭头，百分点单独标注。 *}
+{{block statDelta(change, title, unit="%")}}
+    {{if change.HasPrev}}
+    {{up := change.Pct >= 0}}
+    <span :class='classList("stat-delta", up ? "is-up" : "is-down")' :title="title">
+        {{up ? "↑" : "↓"}} {{fixed(change.Pct, 1)}}{{unit}}
+    </span>
+    {{end}}
+{{end}}
+
+{* 流量指标的变化值已由业务层给出，排名只显示位次差。 *}
+{{block metricDelta(change, rank=false)}}
+    {{if change.Valid}}
+    <span :class='classList("stat-delta", change.Value >= 0 ? "is-up" : "is-down")'>
+        {{if rank}}
+            {{if change.Value > 0}}+{{end}}{{fixed(change.Value, 1)}}
+        {{else}}
+            {{percentChange(change.Value, 1)}}
+        {{end}}
+    </span>
+    {{end}}
+{{end}}

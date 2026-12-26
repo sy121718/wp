@@ -1,24 +1,33 @@
 {* @route GET /admin *}
 {{extends "layout.html"}}
+{{import "partials/report_tab.html"}}
+{{import "partials/stat_delta.html"}}
 {{import "ai/components/skill_fields.html"}}
 {{block pageStyles()}}
-{{if isset(.CanUseAI) && .CanUseAI && isset(.ActiveHomeTab) && .ActiveHomeTab == "ai"}}
-<link data-home-ai-style rel="stylesheet" href="{{ safeURL(sprintf("/static/css/ai-workbench.css?v=%s", (.["jsVer"]))) }}">
+{{if (.CanUseAI ?? false) && (.ActiveHomeTab ?? "") == "ai"}}
+<link data-home-ai-style rel="stylesheet" :href='assetURL("/static/css/ai-workbench.css")'>
 {{else}}
-<link data-home-chart-style rel="stylesheet" href="{{ safeURL(sprintf("/static/css/charts.css?v=%s", (.["jsVer"]))) }}">
+<link data-home-chart-style rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/dashboard.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/dashboard.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("dashTitle", "仪表盘") }}{{end}}
+{{block homeTab(name, active, symbol, label)}}
+    <button type="button" class="dash-view-tab" role="tab"
+            id="home-{{name}}-tab" aria-controls="home-{{name}}" :data-home-tab="name"
+            :aria-selected="active" :tabindex="active ? 0 : -1">
+        <span class="dash-view-tab-ico" aria-hidden="true">{{icon(symbol)}}</span>
+        <span>{{label}}</span>
+    </button>
+{{end}}
+
 {{block body()}}
 {{canAI := false}}
-{{if isset(.CanUseAI) && .CanUseAI}}{{canAI = true}}{{end}}
+{{if (.CanUseAI ?? false)}}{{canAI = true}}{{end}}
 {{activeHome := "overview"}}
-{{if canAI && isset(.ActiveHomeTab) && .ActiveHomeTab == "ai"}}{{activeHome = "ai"}}{{end}}
-{{projID := ""}}
-{{if isset(.ActiveProjectID)}}{{projID = .ActiveProjectID}}{{end}}
-{{siteID := ""}}
-{{if isset(.ActiveSiteID)}}{{siteID = .ActiveSiteID}}{{end}}
+{{if canAI && (.ActiveHomeTab ?? "") == "ai"}}{{activeHome = "ai"}}{{end}}
+{{projID := .ActiveProjectID ?? ""}}
+{{siteID := .ActiveSiteID ?? ""}}
 {{historyOK := canAI && canAccess("/api/ai/session/events", "GET")}}
 {{skillOK := canAI && canAccess("/admin/ai/skills", "GET") && canAccess("/admin/ai/skills/run", "POST")}}
 {{railOK := historyOK && canAccess("/api/ai/session/list", "GET")}}
@@ -35,19 +44,9 @@
      t:data-empty-tasks="wbEmptySessions|暂无会话">
     <header class="dash-head">
         <div class="dash-view-switch" role="tablist" t:aria-label="dashHomeTabs|首页视图">
-            <button type="button" class="dash-view-tab"
-                    role="tab" id="home-overview-tab" aria-controls="home-overview" data-home-tab="overview" aria-selected="{{if activeHome == "overview"}}true{{else}}false{{end}}"
-                    tabindex="{{if activeHome == "overview"}}0{{else}}-1{{end}}">
-                <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("layout-dashboard") }}</span>
-                <span t="dashTabOverview">经营概览</span>
-            </button>
+            {{yield homeTab(name="overview", active=activeHome == "overview", symbol="layout-dashboard", label=t("dashTabOverview", "经营概览"))}}
             {{if canAI}}
-            <button type="button" class="dash-view-tab"
-                    role="tab" id="home-ai-tab" aria-controls="home-ai" data-home-tab="ai" aria-selected="{{if activeHome == "ai"}}true{{else}}false{{end}}"
-                    tabindex="{{if activeHome == "ai"}}0{{else}}-1{{end}}">
-                <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("sparkles") }}</span>
-                <span t="dashTabAiWb">AI 工作台</span>
-            </button>
+            {{yield homeTab(name="ai", active=activeHome == "ai", symbol="sparkles", label=t("dashTabAiWb", "AI 工作台"))}}
             {{end}}
         </div>
         {{if isset(.Overview)}}{{if .Overview.OrdersReady || .Overview.AnalyticsReady || .Overview.CustomersReady}}
@@ -667,7 +666,11 @@
     {{if isset(.Overview)}}
     <p x-if="len(.Overview.FailedBlocks) > 0" class="badge badge-warning" role="alert">
         {{range _, failure := .Overview.FailedBlocks}}
-        {{if failure == "order"}}{{t("dashTabSales","销售额与订单")}}{{else if failure == "customer"}}{{t("dashKpiCusts","下单客户")}}{{else}}{{t("dashKpiTraffic","流量与内容")}}{{end}}
+        <template x-switch="failure">
+            <template x-case="order" t="dashTabSales">销售额与订单</template>
+            <template x-case="customer" t="dashKpiCusts">下单客户</template>
+            <template x-default t="dashKpiTraffic">流量与内容</template>
+        </template>
         {{end}}
         {{t("uiInternalErr","系统内部错误，请稍后重试")}}
     </p>
@@ -689,11 +692,7 @@
             <div class="stat-main">
                 <div class="stat-value">
                     <span data-dash-count>{{ money(.Overview.KPI.RangeSalesCents, .Overview.CurrencySymbol) }}</span>
-                    {{if .Overview.KPI.SalesChg.HasPrev}}
-                    <span class="{{ classList("stat-delta", "is-up", .Overview.KPI.SalesChg.Pct >= 0, "is-down", .Overview.KPI.SalesChg.Pct < 0) }}" t:title="dashVsPrev|较上一周期">
-                        {{if .Overview.KPI.SalesChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.SalesChg.Pct, 1) }}%
-                    </span>
-                    {{end}}
+                    {{yield statDelta(change=.Overview.KPI.SalesChg, title=t("dashVsPrev", "较上一周期"))}}
                 </div>
                 {{ statSpark(.Overview.Trend, "NetSales", "c1") }}
             </div>
@@ -745,11 +744,7 @@
             <div class="stat-main">
                 <div class="stat-value">
                     <span data-dash-count>{{.Overview.KPI.OrderingCustomers}}</span>
-                    {{if .Overview.KPI.CustomersChg.HasPrev}}
-                    <span class="{{ classList("stat-delta", "is-up", .Overview.KPI.CustomersChg.Pct >= 0, "is-down", .Overview.KPI.CustomersChg.Pct < 0) }}" t:title="dashVsPrev|较上一周期">
-                        {{if .Overview.KPI.CustomersChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.CustomersChg.Pct, 1) }}%
-                    </span>
-                    {{end}}
+                    {{yield statDelta(change=.Overview.KPI.CustomersChg, title=t("dashVsPrev", "较上一周期"))}}
                 </div>
                 {{if isset(.Overview.CustomerTrend)}}{{ statSpark(.Overview.CustomerTrend, "", "c2") }}{{end}}
             </div>
@@ -776,11 +771,7 @@
             <div class="stat-main">
                 <div class="stat-value">
                     <span data-dash-count>{{.Overview.KPI.PageViews}}</span>
-                    {{if .Overview.KPI.ViewsChg.HasPrev}}
-                    <span class="{{ classList("stat-delta", "is-up", .Overview.KPI.ViewsChg.Pct >= 0, "is-down", .Overview.KPI.ViewsChg.Pct < 0) }}" t:title="dashVsPrev|较上一周期">
-                        {{if .Overview.KPI.ViewsChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.Overview.KPI.ViewsChg.Pct, 1) }}%
-                    </span>
-                    {{end}}
+                    {{yield statDelta(change=.Overview.KPI.ViewsChg, title=t("dashVsPrev", "较上一周期"))}}
                 </div>
                 {{ statSpark(.Overview.Trend, "Views", "c5") }}
             </div>
@@ -810,10 +801,12 @@
             <div class="card-header">
                 {{r := .Overview.Range}}
                 <span class="card-title">
-                    {{if r.Granularity == "hour"}}{{t("dashTrendTtlHr","趋势（按小时）")}}
-                    {{else if r.Granularity == "day"}}{{t("dashTrendTtlDay","趋势（按天）")}}
-                    {{else if r.Granularity == "week"}}{{t("dashTitleWeek","趋势（按周）")}}
-                    {{else}}{{t("dashTitleMonth","趋势（按月）")}}{{end}}
+                    <template x-switch="r.Granularity">
+                        <template x-case="hour" t="dashTrendTtlHr">趋势（按小时）</template>
+                        <template x-case="day" t="dashTrendTtlDay">趋势（按天）</template>
+                        <template x-case="week" t="dashTitleWeek">趋势（按周）</template>
+                        <template x-default t="dashTitleMonth">趋势（按月）</template>
+                    </template>
                 </span>
                 <div class="gran-bar" role="group" t:aria-label="dashTrendGran|聚合粒度">
                     {{range _, g := slice("hour","day","week","month")}}
@@ -822,10 +815,10 @@
                     <a :class='classList("gran-btn", "is-active", current)' :href="link"
                        {{if current}}aria-current="true"{{end}}>
                         <template x-switch="g">
-                            <template x-case="hour">{{t("dashTrendGranHr","小时")}}</template>
-                            <template x-case="day">{{t("dashGranDay","天")}}</template>
-                            <template x-case="week">{{t("dashGranWeek","周")}}</template>
-                            <template x-default>{{t("dashGranMonth","月")}}</template>
+                            <template x-case="hour" t="dashTrendGranHr">小时</template>
+                            <template x-case="day" t="dashGranDay">天</template>
+                            <template x-case="week" t="dashGranWeek">周</template>
+                            <template x-default t="dashGranMonth">月</template>
                         </template>
                     </a>
                     {{end}}
@@ -840,10 +833,13 @@
                    与上期对比虚线；面板均由服务端写好数据项，切 Tab 零请求并由 ResizeObserver 重绘。 *}
                 <div class="tabs" data-tabs>
                     <div class="tab-list" role="tablist" t:aria-label="dashChartTabs|图表维度">
-                        {{if .Overview.OrdersReady}}<button type="button" class="tab" role="tab" id="dash-tab-sales" aria-controls="dash-panel-sales" aria-selected="true" tabindex="0" t="dashTabSales">销售额与订单</button>
-                        {{end}}{{if .Overview.AnalyticsReady}}<button type="button" class="tab" role="tab" id="dash-tab-views" aria-controls="dash-panel-views"
-                                {{if .Overview.OrdersReady}}aria-selected="false" tabindex="-1"{{else}}aria-selected="true" tabindex="0"{{end}}>{{ t("dashTabViews", "页面浏览") }}</button>
-                    {{end}}</div>
+                        {{if .Overview.OrdersReady}}
+                            {{yield reportTab(prefix="dash", name="sales", active=true, label=t("dashTabSales", "销售额与订单"))}}
+                        {{end}}
+                        {{if .Overview.AnalyticsReady}}
+                            {{yield reportTab(prefix="dash", name="views", active=!.Overview.OrdersReady, label=t("dashTabViews", "页面浏览"))}}
+                        {{end}}
+                    </div>
                     <div x-if=".Overview.OrdersReady" class="tab-panel" id="dash-panel-sales" role="tabpanel" aria-labelledby="dash-tab-sales">
                         <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"
                              :data-currency=".Overview.CurrencySymbol"
@@ -915,10 +911,13 @@
                两张表是不同的事实（卖了多少件 / 哪些地址被看得最多），服务端两份都渲染好。 *}
             <div class="tabs" data-tabs data-table-labels-only>
                 <div class="tab-list" role="tablist" t:aria-label="dashRankTabs|排行维度">
-                    {{if .Overview.OrdersReady}}<button type="button" class="tab" role="tab" id="dash-tab-topprod" aria-controls="dash-panel-topprod" aria-selected="true" tabindex="0" t="dashRankProds">热销商品</button>
-                    {{end}}{{if .Overview.AnalyticsReady}}<button type="button" class="tab" role="tab" id="dash-tab-toppage" aria-controls="dash-panel-toppage"
-                            {{if .Overview.OrdersReady}}aria-selected="false" tabindex="-1"{{else}}aria-selected="true" tabindex="0"{{end}}>{{ t("dashRankTabPgs", "热门页面") }}</button>
-                {{end}}</div>
+                    {{if .Overview.OrdersReady}}
+                        {{yield reportTab(prefix="dash", name="topprod", active=true, label=t("dashRankProds", "热销商品"))}}
+                    {{end}}
+                    {{if .Overview.AnalyticsReady}}
+                        {{yield reportTab(prefix="dash", name="toppage", active=!.Overview.OrdersReady, label=t("dashRankTabPgs", "热门页面"))}}
+                    {{end}}
+                </div>
                 <div x-if=".Overview.OrdersReady" class="tab-panel" id="dash-panel-topprod" role="tabpanel" aria-labelledby="dash-tab-topprod">
                     <table x-table class="data-table dash-rank-table" t:ariaLabel="dashRankProds|热销商品">
 <template x-slot="head">
@@ -961,13 +960,13 @@
                                 <td class="text-mute" t:data-label="dashTopColRank|名次">{{it.Rank}}</td>
                                 <td class="cell-path" t:data-label="dashPgsColPath|路径">
                                     <div class="text-mono">{{it.Path}}</div>
-                                    {{if it.Kind == "home"}}{{badge("mute",t("dashKindHome","首页"))}}{{end}}
-                                    {{if it.Kind == "page"}}{{badge("mute",t("dashKindPage","单页"))}}{{end}}
-                                    {{if it.Kind == "article"}}{{badge("mute",t("dashKindArticle","文章"))}}{{end}}
-                                    {{if it.Kind == "tag"}}{{badge("mute",t("dashKindTag","标签页"))}}{{end}}
-                                    {{if it.Kind == "archive"}}{{badge("mute",t("dashKindArchive","归档页"))}}{{end}}
-                                    {{if it.Kind == "search"}}{{badge("mute",t("dashKindSearch","搜索结果"))}}{{end}}
-                                    {{if it.Kind == "notFound"}}{{badge("mute",t("dashKindNotSeen","未找到"))}}{{end}}
+                                    <span x-if='it.Kind == "home"' x-badge tone="mute" t="dashKindHome">首页</span>
+                                    <span x-if='it.Kind == "page"' x-badge tone="mute" t="dashKindPage">单页</span>
+                                    <span x-if='it.Kind == "article"' x-badge tone="mute" t="dashKindArticle">文章</span>
+                                    <span x-if='it.Kind == "tag"' x-badge tone="mute" t="dashKindTag">标签页</span>
+                                    <span x-if='it.Kind == "archive"' x-badge tone="mute" t="dashKindArchive">归档页</span>
+                                    <span x-if='it.Kind == "search"' x-badge tone="mute" t="dashKindSearch">搜索结果</span>
+                                    <span x-if='it.Kind == "notFound"' x-badge tone="mute" t="dashKindNotSeen">未找到</span>
                                 </td>
                                 <td class="col-num" t:data-label="dashPgsColViews|浏览量">{{it.Views}}</td>
                             </tr>

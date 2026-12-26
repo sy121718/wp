@@ -1,5 +1,5 @@
 {* admin/partials/seo_dup_kind.html — 重复标题所在的页型前缀（值带尾随空格，与拼接形态一致）；未知类型原样输出。 *}
-{{block seoDupKind(kind=(isset(.kind) ? .kind : ""))}}
+{{block seoDupKind(kind=(.kind ?? ""))}}
 {{if kind == "product"}}{{t("seoDupKindProd", "商品 ")}}
 {{else if kind == "category"}}{{t("seoDupKindCat", "分类 ")}}
 {{else if kind == "brand"}}{{t("seoDupKindBrand", "品牌 ")}}

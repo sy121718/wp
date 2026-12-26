@@ -1,21 +1,21 @@
 {* @route GET /admin/traffic *}
 {{extends "../layout.html"}}
+{{import "../partials/report_tab.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/charts.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
 {{block pageTitle()}}{{t("trfTitle", "流量总览")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}
-{{selectedSiteID := ""}}
-{{if isset(.SelectedSiteID)}}{{selectedSiteID = .SelectedSiteID}}{{end}}
+{{selectedSiteID := .SelectedSiteID ?? ""}}
 {{days := .Days}}
 {{if days <= 0}}{{days = 28}}{{end}}
-{{googleBound := isset(.GoogleBound) && .GoogleBound}}
-{{gscBound := isset(.GSCBound) && .GSCBound}}
+{{googleBound := (.GoogleBound ?? false)}}
+{{gscBound := (.GSCBound ?? false)}}
 {{topQueries := .TopQueries}}
 {{showQueriesTab := gscBound || len(topQueries) > 0}}
 {{viewMode := "paths"}}
-{{if isset(.ViewMode) && .ViewMode != ""}}{{viewMode = .ViewMode}}{{end}}
+{{if (.ViewMode ?? "") != ""}}{{viewMode = .ViewMode}}{{end}}
 {{if viewMode == "queries" && !showQueriesTab}}{{viewMode = "paths"}}{{end}}
 {{isTrails := viewMode == "trails"}}
 {{isPaths := viewMode == "paths"}}
@@ -39,7 +39,7 @@
                 {{else}}
                 <input type="hidden" name="project" :value="sel">
                 {{end}}
-                {{if isset(.Sites) && len(.Sites) > 0}}
+                {{if len(.Sites ?? slice()) > 0}}
                 <select x-filter-field sr-only t:label="siteFilterLabel|站点" class="form-select" id="traffic-site" name="siteId" :value="selectedSiteID">
                     <option value="" t="siteFilterAll">全部站点</option>
                     <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
@@ -82,7 +82,7 @@
     {{if googleBound}}{{if isset(.PagesCompare)}}{{if .PagesCompare}}<section class="card card-body">{{include "components/pages_compare.html" .PagesCompare}}</section>{{end}}{{end}}{{end}}
 
     {{rankEmptyTitle := t("trfEmpty", "暂无数据")}}
-    {{if isset(.BreakdownUnavailable) && .BreakdownUnavailable}}
+    {{if (.BreakdownUnavailable ?? false)}}
     {{rankEmptyTitle = t("trfRetainHint", "该时间段的访问明细已过保留期并被清理，维度分布暂不可用；按天与路径汇总仍然有效。")}}
     {{end}}
 
@@ -90,19 +90,13 @@
         <div class="card-header"><span class="card-title" t="trfDimTitle">搜索词与访问维度明细</span></div>
         <div class="tabs" data-tabs>
             <div class="tab-list" role="tablist" t:aria-label="trfDimTitle|搜索词与访问维度明细">
-                <button type="button" class="tab" role="tab" id="trf-tab-paths" aria-controls="trf-panel-paths"
-                        aria-selected="{{if isPaths}}true{{else}}false{{end}}" tabindex="{{if isPaths}}0{{else}}-1{{end}}" t="trfTabPaths">全部路径</button>
-                <button type="button" class="tab" role="tab" id="trf-tab-trails" aria-controls="trf-panel-trails"
-                        aria-selected="{{if isTrails}}true{{else}}false{{end}}" tabindex="{{if isTrails}}0{{else}}-1{{end}}" t="trfTabTrails">最近浏览轨迹</button>
-                <button type="button" class="tab" role="tab" id="trf-tab-referrers" aria-controls="trf-panel-referrers"
-                        aria-selected="{{if isReferrers}}true{{else}}false{{end}}" tabindex="{{if isReferrers}}0{{else}}-1{{end}}" t="trfTabRef">来源域</button>
-                <button type="button" class="tab" role="tab" id="trf-tab-ua" aria-controls="trf-panel-ua"
-                        aria-selected="{{if isUA}}true{{else}}false{{end}}" tabindex="{{if isUA}}0{{else}}-1{{end}}" t="trfTabUA">设备分类</button>
-                <button type="button" class="tab" role="tab" id="trf-tab-langs" aria-controls="trf-panel-langs"
-                        aria-selected="{{if isLangs}}true{{else}}false{{end}}" tabindex="{{if isLangs}}0{{else}}-1{{end}}" t="trfTabLang">语言</button>
+                {{yield reportTab(prefix="trf", name="paths", active=isPaths, label=t("trfTabPaths", "全部路径"))}}
+                {{yield reportTab(prefix="trf", name="trails", active=isTrails, label=t("trfTabTrails", "最近浏览轨迹"))}}
+                {{yield reportTab(prefix="trf", name="referrers", active=isReferrers, label=t("trfTabRef", "来源域"))}}
+                {{yield reportTab(prefix="trf", name="ua", active=isUA, label=t("trfTabUA", "设备分类"))}}
+                {{yield reportTab(prefix="trf", name="langs", active=isLangs, label=t("trfTabLang", "语言"))}}
                 {{if showQueriesTab}}
-                <button type="button" class="tab" role="tab" id="trf-tab-queries" aria-controls="trf-panel-queries"
-                        aria-selected="{{if isQueries}}true{{else}}false{{end}}" tabindex="{{if isQueries}}0{{else}}-1{{end}}" t="trfTopQ">热门查询</button>
+                {{yield reportTab(prefix="trf", name="queries", active=isQueries, label=t("trfTopQ", "热门查询"))}}
                 {{end}}
             </div>
 
@@ -136,7 +130,7 @@
     <th t="trfTrailPages">浏览顺序（最近 8 页）</th>
 </template>
 
-                        {{if !isset(.Trails) || len(.Trails) == 0}}
+                        {{if len(.Trails ?? slice()) == 0}}
                             <tr><td x-empty-cell><div x-empty><p class="empty-title">{{rankEmptyTitle}}</p></div></td></tr>
                         {{else}}
                             <tr x-for="trail in .Trails">

@@ -8,10 +8,10 @@
 {{if .Kind == "page"}}{{dimLabel = t("trfHdrPage", "页面")}}{{else if .Kind == "country"}}{{dimLabel = t("trfHdrCountry", "国家/地区")}}{{else if .Kind == "device"}}{{dimLabel = t("trfHdrDevice", "设备")}}{{end}}
 <h2>
     <template x-switch=".Kind">
-        <template x-case="query">{{t("trfTopQ", "热门查询")}}</template>
-        <template x-case="page">{{t("trfTopP", "热门页面")}}</template>
-        <template x-case="country">{{t("trfTopC", "热门国家")}}</template>
-        <template x-default>{{t("trfTopD", "热门设备")}}</template>
+        <template x-case="query" t="trfTopQ">热门查询</template>
+        <template x-case="page" t="trfTopP">热门页面</template>
+        <template x-case="country" t="trfTopC">热门国家</template>
+        <template x-default t="trfTopD">热门设备</template>
     </template>
 </h2>
 <table x-table class="data-table">

@@ -9,6 +9,7 @@ func renderLocaleRows(t *testing.T, locales any) string {
 	t.Helper()
 	set := memSet(t, map[string]string{
 		"admin/partials/locale_rows.html": adminTemplateSource(t, "locale_rows.html"),
+		"admin/partials/badge_shell.html": layeredTemplateSource(t, "admin/partials/badge_shell.html"),
 	})
 	out, err := render(t, set, "admin/partials/locale_rows.html", map[string]any{
 		"t":       func(key, fallback string) string { return fallback },

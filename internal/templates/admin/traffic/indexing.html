@@ -4,7 +4,7 @@
 {{block body()}}
 {{sel := .Selected}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
-{{hasSites := isset(.Sites) && len(.Sites) > 0}}
+{{hasSites := len(.Sites ?? slice()) > 0}}
 {{canSnapshotWrite := canAccess("/admin/traffic/index/snapshots", "POST")}}
 {{canCrawlWrite := canAccess("/admin/traffic/index/crawl", "POST")}}
 {{canCrawlRead := canAccess("/admin/traffic/index/crawl")}}

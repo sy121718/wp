@@ -1,5 +1,5 @@
 {* 库存预警表片段：由调用方按分组传入行、工程与空态文案。 *}
-{{block alertTable(rows=(isset(.Rows) ? .Rows : nil), selectedProject=(isset(.SelectedProject) ? .SelectedProject : ""), emptyText=(isset(.EmptyText) ? .EmptyText : ""))}}
+{{block alertTable(rows=(.Rows ?? nil), selectedProject=(.SelectedProject ?? ""), emptyText=(.EmptyText ?? ""))}}
 {{canPurchase := canAccess("/api/inventory/purchase/create", "POST")}}
 {{canTransfer := canAccess("/api/inventory/transfer/create", "POST")}}
 {{canAdjust := canAccess("/api/inventory/stock/change", "POST")}}
@@ -32,9 +32,9 @@
             <td t:data-label="alertColReorder|补货点">{{ fixed(a.ReorderPoint, 0) }}</td>
             <td t:data-label="alertColBasis|触发依据">
                 <template x-switch="a.TriggerBasis">
-                    <template x-case="fixed">{{ t("basisFixed", "固定阈值") }}</template>
-                    <template x-case="dynamic">{{ t("basisDyn", "动态补货点") }}</template>
-                    <template x-default>{{ t("basisOut", "缺货") }}</template>
+                    <template x-case="fixed" t="basisFixed">固定阈值</template>
+                    <template x-case="dynamic" t="basisDyn">动态补货点</template>
+                    <template x-default t="basisOut">缺货</template>
                 </template>
             </td>
             <td t:data-label="alertColSuggest|建议补货">{{ fixed(a.SuggestQty, 0) }}</td>
