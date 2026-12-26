@@ -10,6 +10,7 @@ import (
 	adminenums "go_wp/internal/module/admin/enums"
 
 	"go_wp/pkg/database"
+	"go_wp/pkg/pagination"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -249,16 +250,19 @@ func (m *AdminModel) filteredList(ctx context.Context, f AdminListFilter) *gorm.
 	return query
 }
 
-func (m *AdminModel) CountList(ctx context.Context, f AdminListFilter) (int64, error) {
+func (m *AdminModel) ListPage(ctx context.Context, f AdminListFilter, resolve pagination.Range) ([]AdminEntity, int64, error) {
+	q := m.filteredList(ctx, f)
 	var total int64
-	err := m.filteredList(ctx, f).Count(&total).Error
-	return total, err
-}
-
-func (m *AdminModel) ListPage(ctx context.Context, f AdminListFilter, offset, limit int) ([]AdminEntity, error) {
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return nil, 0, nil
+	}
+	offset, limit := resolve(total)
 	var rows []AdminEntity
-	err := m.filteredList(ctx, f).Order(f.orderClause()).Offset(offset).Limit(limit).Find(&rows).Error
-	return rows, err
+	err := q.Order(f.orderClause()).Offset(offset).Limit(limit).Find(&rows).Error
+	return rows, total, err
 }
 
 // DetailByID 读管理员详情列，返回该行（不存在时 ID 为 0）。

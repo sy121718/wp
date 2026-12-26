@@ -223,15 +223,17 @@ func (m *MailModel) filteredAccounts(ctx context.Context, purpose string, onlyEn
 
 	return q
 }
-func (m *MailModel) CountAccounts(ctx context.Context, purpose string, onlyEnabled bool) (total int64, err error) {
-	err = m.filteredAccounts(ctx, purpose, onlyEnabled).Count(&total).Error
-	return
-}
-func (m *MailModel) ListAccountsPage(ctx context.Context, purpose string, onlyEnabled bool, offset, limit int) (list []*MailAccountEntity, err error) {
+func (m *MailModel) ListAccountsPage(ctx context.Context, purpose string, onlyEnabled bool, resolve pagination.Range) (list []*MailAccountEntity, total int64, err error) {
 	q := m.filteredAccounts(ctx, purpose, onlyEnabled)
+	if err = q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return nil, 0, nil
+	}
+	offset, limit := resolve(total)
 	err = q.Order("is_default DESC, id ASC").Offset(offset).Limit(limit).Find(&list).Error
-
-	return
+	return list, total, err
 }
 
 func (m *MailModel) DefaultAccount(ctx context.Context, purpose string) (e *MailAccountEntity, err error) {
@@ -341,15 +343,17 @@ func (m *MailModel) filteredTemplates(ctx context.Context, filter TemplateListFi
 
 	return q
 }
-func (m *MailModel) CountTemplates(ctx context.Context, filter TemplateListFilter) (total int64, err error) {
-	err = m.filteredTemplates(ctx, filter).Count(&total).Error
-	return
-}
-func (m *MailModel) ListTemplatesPage(ctx context.Context, filter TemplateListFilter, offset, limit int) (list []*MailTemplateEntity, err error) {
+func (m *MailModel) ListTemplatesPage(ctx context.Context, filter TemplateListFilter, resolve pagination.Range) (list []*MailTemplateEntity, total int64, err error) {
 	q := m.filteredTemplates(ctx, filter)
+	if err = q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return nil, 0, nil
+	}
+	offset, limit := resolve(total)
 	err = q.Order("template_key ASC, locale ASC, id ASC").Offset(offset).Limit(limit).Find(&list).Error
-
-	return
+	return list, total, err
 }
 
 func (m *MailModel) UpsertTemplate(ctx context.Context, e *MailTemplateEntity) (err error) {

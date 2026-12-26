@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"go_wp/pkg/database"
+	"go_wp/pkg/pagination"
 	"time"
 
 	"gorm.io/gorm"
@@ -132,16 +133,19 @@ func (m *SysRuleModel) filteredList(ctx context.Context, f RuleListFilter) *gorm
 	return query
 }
 
-func (m *SysRuleModel) CountList(ctx context.Context, f RuleListFilter) (int64, error) {
+func (m *SysRuleModel) ListPage(ctx context.Context, f RuleListFilter, resolve pagination.Range) ([]SysRuleEntity, int64, error) {
+	q := m.filteredList(ctx, f)
 	var total int64
-	err := m.filteredList(ctx, f).Count(&total).Error
-	return total, err
-}
-
-func (m *SysRuleModel) ListPage(ctx context.Context, f RuleListFilter, offset, limit int) ([]SysRuleEntity, error) {
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return nil, 0, nil
+	}
+	offset, limit := resolve(total)
 	var rows []SysRuleEntity
-	err := m.filteredList(ctx, f).Order("id DESC").Offset(offset).Limit(limit).Find(&rows).Error
-	return rows, err
+	err := q.Order("id DESC").Offset(offset).Limit(limit).Find(&rows).Error
+	return rows, total, err
 }
 
 // RuleSnapshotRow 是「规则 + 可选分配」扁平行，供数据权限快照一次性读出来。

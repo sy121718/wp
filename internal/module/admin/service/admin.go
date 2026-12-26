@@ -102,18 +102,11 @@ func (s *Service) AdminList(ctx context.Context, req *admindto.AdminListReq) (re
 		SortField: sortField,
 		SortOrder: sortOrder,
 	}
-	total, err := s.am.CountList(ctx, filter)
+	list, total, err := s.am.ListPage(ctx, filter, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
 	paging := pagination.NewPage(total, page, limit)
-	var list []adminmodel.AdminEntity
-	if total > 0 {
-		list, err = s.am.ListPage(ctx, filter, paging.Start-1, paging.Limit)
-		if err != nil {
-			return nil, err
-		}
-	}
 
 	items := make([]admindto.AdminItem, len(list))
 	for i, entity := range list {

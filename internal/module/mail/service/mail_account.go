@@ -219,15 +219,11 @@ func (s *Service) ListAccounts(ctx context.Context, purpose string) (res []*mail
 }
 
 func (s *Service) ListAccountsPage(ctx context.Context, purpose string, page, limit int) (res []*maildto.AccountItem, pg pagination.Page, err error) {
-	total, err := s.m.CountAccounts(ctx, purpose, false)
+	list, total, err := s.m.ListAccountsPage(ctx, purpose, false, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, pg, err
 	}
 	pg = pagination.NewPage(total, page, limit)
-	list, err := s.m.ListAccountsPage(ctx, purpose, false, pagination.PageOffset(pg.Page, pg.Limit), pg.Limit)
-	if err != nil {
-		return nil, pg, err
-	}
 	res = make([]*maildto.AccountItem, 0, len(list))
 	for _, e := range list {
 		res = append(res, s.accountItemWithConfig(e))

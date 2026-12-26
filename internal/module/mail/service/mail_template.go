@@ -199,15 +199,11 @@ func TemplateListFilter(query *maildto.MailTemplateQuery) maildto.TemplateFilter
 
 func (s *Service) ListTemplatesPage(ctx context.Context, filter maildto.TemplateFilter, page, limit int) (res []*maildto.TemplateItem, pg pagination.Page, err error) {
 	criteria := mailmodel.TemplateListFilter{Keyword: filter.Keyword, Locale: filter.Locale, IncludeLocale: filter.HasLocale}
-	total, err := s.m.CountTemplates(ctx, criteria)
+	list, total, err := s.m.ListTemplatesPage(ctx, criteria, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, pg, err
 	}
 	pg = pagination.NewPage(total, page, limit)
-	list, err := s.m.ListTemplatesPage(ctx, criteria, pagination.PageOffset(pg.Page, pg.Limit), pg.Limit)
-	if err != nil {
-		return nil, pg, err
-	}
 	res = make([]*maildto.TemplateItem, 0, len(list))
 	for _, e := range list {
 		res = append(res, templateItemOf(e))

@@ -267,17 +267,13 @@ func (s *Service) AdminList(ctx context.Context, req *commentdto.AdminListReq) (
 	var paging pagination.Page
 	err = s.model.TransactionScoped(ctx, q.ProjectID, func(tx *gorm.DB) error {
 		var err error
-		total, err = s.model.CountForReviewTx(ctx, tx, q)
+		rows, total, err = s.model.ListForReviewTx(ctx, tx, q, pagination.ByPage(page, pageSize))
 		if err != nil {
 			return err
 		}
 		paging = pagination.NewPage(total, page, pageSize)
 		page = paging.Page
-		if total == 0 {
-			return nil
-		}
-		rows, err = s.model.ListForReviewTx(ctx, tx, q, pageSize, pagination.PageOffset(page, pageSize))
-		return err
+		return nil
 	})
 	if err != nil {
 		return nil, err

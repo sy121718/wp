@@ -82,30 +82,22 @@ func (s *Service) WorkbenchManager(ctx context.Context, uid int64, q *aidto.Mana
 			return nil, err
 		}
 		out.MemoryAction = nextPauseAction(!paused)
-		count, err := s.m.CountMemories(ctx, k, q.Category, out.Query.Search)
+		rows, count, err := s.m.SearchMemories(ctx, k, q.Category, out.Query.Search, pagination.ByPage(q.Page, pageSize))
 		if err != nil {
 			return nil, err
 		}
 		out.Paging = pagination.NewPage(count, q.Page, pageSize)
-		rows, err := s.m.SearchMemories(ctx, k, q.Category, out.Query.Search, pagination.PageOffset(out.Paging.Page, pageSize), pageSize)
-		if err != nil {
-			return nil, err
-		}
 		out.Memories = rows
 		for i := range out.Memories {
 			out.Memories[i].UpdateTime = out.Memories[i].UpdateTime.In(scheduleZone)
 		}
 	case "daily":
 		out.CanWatchPages = scope.site != "" && scope.ReadPages && s.pages.PageEvents != nil
-		count, err := s.m.CountSchedules(ctx, k)
+		rows, count, err := s.m.SchedulePage(ctx, k, pagination.ByPage(q.Page, pageSize))
 		if err != nil {
 			return nil, err
 		}
 		out.Paging = pagination.NewPage(count, q.Page, pageSize)
-		rows, err := s.m.SchedulePage(ctx, k, pagination.PageOffset(out.Paging.Page, pageSize), pageSize)
-		if err != nil {
-			return nil, err
-		}
 		for _, r := range rows {
 			r.NextRun = r.NextRun.In(scheduleZone)
 			if r.StartedAt != nil {

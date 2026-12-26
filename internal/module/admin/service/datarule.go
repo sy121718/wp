@@ -202,18 +202,11 @@ func (s *Service) RuleList(ctx context.Context, req *admindto.RuleListReq) (res 
 		Domain: req.Domain,
 		Status: req.Status,
 	}
-	total, err := s.drm.CountList(ctx, filter)
+	rows, total, err := s.drm.ListPage(ctx, filter, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
 	paging := pagination.NewPage(total, page, limit)
-	var rows []adminmodel.SysRuleEntity
-	if total > 0 {
-		rows, err = s.drm.ListPage(ctx, filter, paging.Start-1, paging.Limit)
-		if err != nil {
-			return nil, err
-		}
-	}
 
 	list := make([]admindto.RuleItem, 0, len(rows))
 	for _, r := range rows {

@@ -21,18 +21,11 @@ var pureNumericPattern = regexp.MustCompile(`^[0-9]+$`)
 
 func (s *Service) RoleList(ctx context.Context, req *admindto.RoleListReq) (res *admindto.RoleListResp, err error) {
 	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 10, 100)
-	total, err := s.rm.CountList(ctx, req.Keyword)
+	entities, total, err := s.rm.ListPage(ctx, req.Keyword, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
 	paging := pagination.NewPage(total, page, limit)
-	var entities []adminmodel.RoleEntity
-	if total > 0 {
-		entities, err = s.rm.ListPage(ctx, req.Keyword, paging.Start-1, paging.Limit)
-		if err != nil {
-			return nil, err
-		}
-	}
 
 	list := make([]admindto.RoleItem, 0, len(entities))
 	for _, e := range entities {

@@ -10,6 +10,7 @@ import (
 
 	commentenums "go_wp/internal/module/comment/enums"
 	"go_wp/pkg/database"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 )
 
@@ -230,18 +231,21 @@ func reviewFilter(ctx context.Context, tx *gorm.DB, q ReviewQuery) *gorm.DB {
 	return db
 }
 
-func (m *Model) CountForReviewTx(ctx context.Context, tx *gorm.DB, q ReviewQuery) (int64, error) {
+func (m *Model) ListForReviewTx(ctx context.Context, tx *gorm.DB, q ReviewQuery, resolve pagination.Range) ([]*Entity, int64, error) {
+	db := reviewFilter(ctx, tx, q)
 	var total int64
-	err := reviewFilter(ctx, tx, q).Count(&total).Error
-	return total, err
-}
-
-func (m *Model) ListForReviewTx(ctx context.Context, tx *gorm.DB, q ReviewQuery, limit, offset int) ([]*Entity, error) {
+	if err := db.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return nil, 0, nil
+	}
+	offset, limit := resolve(total)
 	var list []*Entity
-	err := reviewFilter(ctx, tx, q).
+	err := db.
 		Order("CASE WHEN status = '" + commentenums.StatusPending + "' THEN 0 ELSE 1 END ASC, create_time DESC, id DESC").
 		Limit(limit).Offset(offset).Find(&list).Error
-	return list, err
+	return list, total, err
 }
 
 // CountApprovedByEntity 一次聚合出「每实体已通过评论数」，供内容/商品列表的评论列使用。

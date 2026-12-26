@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"go_wp/pkg/pagination"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -65,16 +67,19 @@ func (m *Model) filteredMemories(ctx context.Context, k MemoryScope, category, s
 	return q
 }
 
-func (m *Model) CountMemories(ctx context.Context, k MemoryScope, category, search string) (int64, error) {
-	var n int64
-	err := m.filteredMemories(ctx, k, category, search).Count(&n).Error
-	return n, err
-}
-
-func (m *Model) SearchMemories(ctx context.Context, k MemoryScope, category, search string, offset, limit int) ([]Memory, error) {
+func (m *Model) SearchMemories(ctx context.Context, k MemoryScope, category, search string, resolve pagination.Range) ([]Memory, int64, error) {
+	q := m.filteredMemories(ctx, k, category, search)
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return nil, 0, nil
+	}
+	offset, limit := resolve(total)
 	var rows []Memory
-	err := m.filteredMemories(ctx, k, category, search).Order("update_time DESC,id").Offset(offset).Limit(limit).Find(&rows).Error
-	return rows, err
+	err := q.Order("update_time DESC,id").Offset(offset).Limit(limit).Find(&rows).Error
+	return rows, total, err
 }
 
 type MemorySetting struct {

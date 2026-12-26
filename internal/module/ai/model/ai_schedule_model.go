@@ -4,6 +4,8 @@ import (
 	"context"
 	"time"
 
+	"go_wp/pkg/pagination"
+
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -45,16 +47,19 @@ func (m *Model) ListSchedules(ctx context.Context, k MemoryScope) ([]Schedule, e
 	return rows, e
 }
 
-func (m *Model) CountSchedules(ctx context.Context, k MemoryScope) (int64, error) {
-	var count int64
-	err := schedules(m.db.WithContext(ctx), k).Count(&count).Error
-	return count, err
-}
-
-func (m *Model) SchedulePage(ctx context.Context, k MemoryScope, offset, limit int) ([]Schedule, error) {
+func (m *Model) SchedulePage(ctx context.Context, k MemoryScope, resolve pagination.Range) ([]Schedule, int64, error) {
+	q := schedules(m.db.WithContext(ctx), k)
+	var total int64
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return nil, 0, nil
+	}
+	offset, limit := resolve(total)
 	var rows []Schedule
-	err := schedules(m.db.WithContext(ctx), k).Order("enabled DESC,next_run,id").Offset(offset).Limit(limit).Find(&rows).Error
-	return rows, err
+	err := q.Order("enabled DESC,next_run,id").Offset(offset).Limit(limit).Find(&rows).Error
+	return rows, total, err
 }
 
 func (m *Model) StopSchedule(ctx context.Context, k MemoryScope, id string) (int64, error) {

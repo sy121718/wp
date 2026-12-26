@@ -9,6 +9,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 )
 
@@ -148,15 +149,17 @@ func outboundRowsQuery(tx *gorm.DB, f OutboundRowFilter) *gorm.DB {
 	}
 	return q
 }
-func (m *Model) CountOutboundRows(ctx context.Context, f OutboundRowFilter) (total int64, err error) {
-	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error { return outboundRowsQuery(tx.WithContext(ctx), f).Count(&total).Error })
-	return
-}
-func (m *Model) ListOutboundRows(ctx context.Context, f OutboundRowFilter, limit, offset int) (
-	list []*OutboundOrderEntity, err error) {
-
+func (m *Model) ListOutboundRows(ctx context.Context, f OutboundRowFilter, resolve pagination.Range) (
+	list []*OutboundOrderEntity, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
 		q := outboundRowsQuery(tx.WithContext(ctx), f)
+		if err := q.Count(&total).Error; err != nil {
+			return err
+		}
+		if total == 0 {
+			return nil
+		}
+		offset, limit := resolve(total)
 		return q.Order("create_time DESC, id DESC").Limit(limit).Offset(offset).Find(&list).Error
 	})
 	return

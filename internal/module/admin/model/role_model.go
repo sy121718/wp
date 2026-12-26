@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"go_wp/pkg/database"
+	"go_wp/pkg/pagination"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -94,16 +95,19 @@ func (m *RoleModel) filteredList(ctx context.Context, keyword string) *gorm.DB {
 	return query
 }
 
-func (m *RoleModel) CountList(ctx context.Context, keyword string) (int64, error) {
+func (m *RoleModel) ListPage(ctx context.Context, keyword string, resolve pagination.Range) ([]RoleEntity, int64, error) {
+	q := m.filteredList(ctx, keyword)
 	var total int64
-	err := m.filteredList(ctx, keyword).Count(&total).Error
-	return total, err
-}
-
-func (m *RoleModel) ListPage(ctx context.Context, keyword string, offset, limit int) ([]RoleEntity, error) {
+	if err := q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	if total == 0 {
+		return nil, 0, nil
+	}
+	offset, limit := resolve(total)
 	var rows []RoleEntity
-	err := m.filteredList(ctx, keyword).Order("sort_order ASC, id ASC").Offset(offset).Limit(limit).Find(&rows).Error
-	return rows, err
+	err := q.Order("sort_order ASC, id ASC").Offset(offset).Limit(limit).Find(&rows).Error
+	return rows, total, err
 }
 
 func (m *RoleModel) ListByIDs(ctx context.Context, ids []uint64) ([]RoleEntity, error) {

@@ -160,15 +160,11 @@ func (s *Service) ListOutboundOrders(ctx context.Context, req *inventorydto.Outb
 		ProjectID: pid, Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
 		WarehouseID: strings.TrimSpace(req.WarehouseID),
 	}
-	total, lerr := s.m.CountOutboundRows(ctx, filter)
+	rows, total, lerr := s.m.ListOutboundRows(ctx, filter, pagination.ByPage(page, limit))
 	if lerr != nil {
 		return nil, lerr
 	}
 	pg := pagination.NewPage(total, page, limit)
-	rows, lerr := s.m.ListOutboundRows(ctx, filter, limit, pagination.PageOffset(pg.Page, limit))
-	if lerr != nil {
-		return nil, lerr
-	}
 	out := &inventorydto.OutboundOrderPageResp{
 		ProjectID: pid, SelectedProject: pid, Total: total, Page: pg.Page, Size: limit, Pagination: pg,
 		Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
@@ -194,15 +190,11 @@ func (s *Service) ListReturnInboundOrders(ctx context.Context, req *inventorydto
 		ProjectID: pid, Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
 		WarehouseID: strings.TrimSpace(req.WarehouseID),
 	}
-	total, lerr := s.m.CountReturnInboundRows(ctx, filter)
+	rows, total, lerr := s.m.ListReturnInboundRows(ctx, filter, pagination.ByPage(page, limit))
 	if lerr != nil {
 		return nil, lerr
 	}
 	pg := pagination.NewPage(total, page, limit)
-	rows, lerr := s.m.ListReturnInboundRows(ctx, filter, limit, pagination.PageOffset(pg.Page, limit))
-	if lerr != nil {
-		return nil, lerr
-	}
 	out := &inventorydto.OutboundOrderPageResp{
 		ProjectID: pid, SelectedProject: pid, Total: total, Page: pg.Page, Size: limit, Pagination: pg,
 		Status: strings.TrimSpace(req.Status), Keyword: strings.TrimSpace(req.Keyword),
