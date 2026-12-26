@@ -3,7 +3,6 @@ package adminmodel
 import (
 	"context"
 	"database/sql"
-	"go_wp/pkg/pagination"
 	"time"
 
 	"gorm.io/gorm"
@@ -116,12 +115,9 @@ func (m *SysRuleModel) DeleteByIDsTx(ctx context.Context, tx *gorm.DB, ids []uin
 type RuleListFilter struct {
 	Domain string
 	Status *int
-	Page   int
-	Limit  int
 }
 
-// ListPage 分页查数据规则，返回总数与本页行。
-func (m *SysRuleModel) ListPage(ctx context.Context, f RuleListFilter) (int64, []SysRuleEntity, error) {
+func (m *SysRuleModel) filteredList(ctx context.Context, f RuleListFilter) *gorm.DB {
 	query := m.DB(ctx)
 	if f.Domain != "" {
 		query = query.Where("domain = ?", f.Domain)
@@ -129,20 +125,19 @@ func (m *SysRuleModel) ListPage(ctx context.Context, f RuleListFilter) (int64, [
 	if f.Status != nil {
 		query = query.Where("status = ?", *f.Status)
 	}
+	return query
+}
 
+func (m *SysRuleModel) CountList(ctx context.Context, f RuleListFilter) (int64, error) {
 	var total int64
-	if err := query.Count(&total).Error; err != nil {
-		return 0, nil, err
-	}
+	err := m.filteredList(ctx, f).Count(&total).Error
+	return total, err
+}
 
-	limit := f.Limit
-	if limit <= 0 {
-		limit = 1
-	}
-	page := pagination.ClampPage(f.Page, limit, total)
-	var list []SysRuleEntity
-	err := query.Order("id DESC").Offset((page - 1) * limit).Limit(limit).Find(&list).Error
-	return total, list, err
+func (m *SysRuleModel) ListPage(ctx context.Context, f RuleListFilter, offset, limit int) ([]SysRuleEntity, error) {
+	var rows []SysRuleEntity
+	err := m.filteredList(ctx, f).Order("id DESC").Offset(offset).Limit(limit).Find(&rows).Error
+	return rows, err
 }
 
 // RuleSnapshotRow 是「规则 + 可选分配」扁平行，供数据权限快照一次性读出来。

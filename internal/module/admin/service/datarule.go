@@ -197,14 +197,22 @@ func decodeRuleConfig(config string) (admindto.RuleConfigDTO, error) {
 }
 
 func (s *Service) RuleList(ctx context.Context, req *admindto.RuleListReq) (res *admindto.RuleListResp, err error) {
-	total, rows, err := s.drm.ListPage(ctx, adminmodel.RuleListFilter{
+	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 10, 100)
+	filter := adminmodel.RuleListFilter{
 		Domain: req.Domain,
 		Status: req.Status,
-		Page:   req.GetPage(),
-		Limit:  req.GetLimit(),
-	})
+	}
+	total, err := s.drm.CountList(ctx, filter)
 	if err != nil {
 		return nil, err
+	}
+	paging := pagination.NewPage(total, page, limit)
+	var rows []adminmodel.SysRuleEntity
+	if total > 0 {
+		rows, err = s.drm.ListPage(ctx, filter, paging.Start-1, paging.Limit)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	list := make([]admindto.RuleItem, 0, len(rows))
@@ -232,7 +240,7 @@ func (s *Service) RuleList(ctx context.Context, req *admindto.RuleListReq) (res 
 			}
 		}
 	}
-	return &admindto.RuleListResp{Pagination: pagination.NewPage(total, req.GetPage(), req.GetLimit()), Total: total, List: list}, nil
+	return &admindto.RuleListResp{Pagination: paging, Total: total, List: list}, nil
 }
 
 func (s *Service) RuleSchemaList(ctx context.Context) (res []admindto.RuleDomainItem, err error) {

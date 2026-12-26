@@ -355,6 +355,12 @@ func TestRoleUserSaveAndList(t *testing.T) {
 			t.Fatalf("角色用户应带出用户名")
 		}
 	}
+	last, err := e.svc.RoleUserList(ctx, &admindto.RoleUserListReq{RoleID: roleID, RolePageReq: admindto.RolePageReq{Page: int(^uint(0) >> 1), Limit: 2}})
+	wantErr(t, err, "")
+	if last.Total != 2 || len(last.List) != 2 {
+		t.Fatalf("最大整数页应回到有效末页：%+v", last)
+	}
+
 }
 
 func TestRoleUserSaveNotFound(t *testing.T) {

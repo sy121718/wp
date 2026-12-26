@@ -93,17 +93,25 @@ func (s *Service) AdminList(ctx context.Context, req *admindto.AdminListReq) (re
 		return nil, err
 	}
 
-	total, list, err := s.am.ListPage(ctx, adminmodel.AdminListFilter{
+	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 10, 100)
+	filter := adminmodel.AdminListFilter{
 		Email:     strings.TrimSpace(req.Email),
 		Name:      strings.TrimSpace(req.Name),
 		Status:    req.Status,
 		SortField: sortField,
 		SortOrder: sortOrder,
-		Page:      req.GetPage(),
-		Limit:     req.GetLimit(),
-	})
+	}
+	total, err := s.am.CountList(ctx, filter)
 	if err != nil {
 		return nil, err
+	}
+	paging := pagination.NewPage(total, page, limit)
+	var list []adminmodel.AdminEntity
+	if total > 0 {
+		list, err = s.am.ListPage(ctx, filter, paging.Start-1, paging.Limit)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	items := make([]admindto.AdminItem, len(list))
@@ -120,7 +128,7 @@ func (s *Service) AdminList(ctx context.Context, req *admindto.AdminListReq) (re
 		}
 	}
 
-	res = &admindto.AdminListResp{Pagination: pagination.NewPage(total, req.GetPage(), req.GetLimit()),
+	res = &admindto.AdminListResp{Pagination: paging,
 		Total: total,
 		List:  items,
 	}

@@ -5,23 +5,6 @@ type RolePageReq struct {
 	Limit int `form:"limit" json:"limit" binding:"omitempty,gte=1,lte=100" validate:"omitempty,gte=1,lte=100"`
 }
 
-func (r *RolePageReq) GetPage() int {
-	if r.Page < 1 {
-		return 1
-	}
-	return r.Page
-}
-
-func (r *RolePageReq) GetLimit() int {
-	if r.Limit < 1 {
-		return 10
-	}
-	if r.Limit > 100 {
-		return 100
-	}
-	return r.Limit
-}
-
 type RoleListReq struct {
 	RolePageReq
 	Keyword string `form:"keyword" json:"keyword" binding:"omitempty,max=50" validate:"omitempty,max=50"`

@@ -5,23 +5,6 @@ type AdminPageReq struct {
 	Limit int `form:"limit" json:"limit" binding:"omitempty,gte=1,lte=100" validate:"omitempty,gte=1,lte=100"`
 }
 
-func (r *AdminPageReq) GetPage() int {
-	if r.Page < 1 {
-		return 1
-	}
-	return r.Page
-}
-
-func (r *AdminPageReq) GetLimit() int {
-	if r.Limit < 1 {
-		return 10
-	}
-	if r.Limit > 100 {
-		return 100
-	}
-	return r.Limit
-}
-
 type AdminListReq struct {
 	AdminPageReq
 	Email     string `form:"email" json:"email" binding:"omitempty,email_strict,max=100" validate:"omitempty,email_strict,max=100"`

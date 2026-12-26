@@ -20,16 +20,25 @@ import (
 var pureNumericPattern = regexp.MustCompile(`^[0-9]+$`)
 
 func (s *Service) RoleList(ctx context.Context, req *admindto.RoleListReq) (res *admindto.RoleListResp, err error) {
-	total, entities, err := s.rm.ListAll(ctx, req.GetPage(), req.GetLimit(), req.Keyword)
+	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 10, 100)
+	total, err := s.rm.CountList(ctx, req.Keyword)
 	if err != nil {
 		return nil, err
+	}
+	paging := pagination.NewPage(total, page, limit)
+	var entities []adminmodel.RoleEntity
+	if total > 0 {
+		entities, err = s.rm.ListPage(ctx, req.Keyword, paging.Start-1, paging.Limit)
+		if err != nil {
+			return nil, err
+		}
 	}
 
 	list := make([]admindto.RoleItem, 0, len(entities))
 	for _, e := range entities {
 		list = append(list, roleEntityToItem(e))
 	}
-	return &admindto.RoleListResp{Pagination: pagination.NewPage(total, req.GetPage(), req.GetLimit()), Total: total, List: list}, nil
+	return &admindto.RoleListResp{Pagination: paging, Total: total, List: list}, nil
 }
 
 // RoleChoices 保留停用项和已不存在的绑定，以免编辑时静默丢失。
@@ -333,15 +342,8 @@ func (s *Service) RoleUserList(ctx context.Context, req *admindto.RoleUserListRe
 	}
 
 	total := int64(len(userIDs))
-	start := (req.GetPage() - 1) * req.GetLimit()
-	end := start + req.GetLimit()
-	if start > int(total) {
-		start = int(total)
-	}
-	if end > int(total) {
-		end = int(total)
-	}
-	pageIDs := userIDs[start:end]
+	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 10, 100)
+	pageIDs, _ := pagination.Slice(userIDs, page, limit)
 
 	rows, err := s.am.ListByIDs(ctx, pageIDs)
 	if err != nil {

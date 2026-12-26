@@ -5,7 +5,6 @@ import (
 	"database/sql/driver"
 	"errors"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/pagination"
 	"time"
 
 	adminenums "go_wp/internal/module/admin/enums"
@@ -224,8 +223,6 @@ type AdminListFilter struct {
 	Status    *int
 	SortField string
 	SortOrder string
-	Page      int
-	Limit     int
 }
 
 func (f AdminListFilter) orderClause() string {
@@ -235,8 +232,7 @@ func (f AdminListFilter) orderClause() string {
 	return f.SortField + " " + f.SortOrder
 }
 
-// ListPage 分页查管理员列表（排除超管），返回总数与本页行。
-func (m *AdminModel) ListPage(ctx context.Context, f AdminListFilter) (int64, []AdminEntity, error) {
+func (m *AdminModel) filteredList(ctx context.Context, f AdminListFilter) *gorm.DB {
 	query := m.DB(ctx).Where("is_admin != ?", 1)
 	if f.Email != "" {
 		query = query.Where("email LIKE ? ESCAPE '\\'", "%"+database.EscapeLikePattern(f.Email)+"%")
@@ -247,21 +243,19 @@ func (m *AdminModel) ListPage(ctx context.Context, f AdminListFilter) (int64, []
 	if f.Status != nil {
 		query = query.Where("status = ?", *f.Status)
 	}
+	return query
+}
 
+func (m *AdminModel) CountList(ctx context.Context, f AdminListFilter) (int64, error) {
 	var total int64
-	if err := query.Count(&total).Error; err != nil {
-		return 0, nil, err
-	}
+	err := m.filteredList(ctx, f).Count(&total).Error
+	return total, err
+}
 
-	limit := f.Limit
-	if limit <= 0 {
-		limit = 1
-	}
-	page := pagination.ClampPage(f.Page, limit, total)
-	list := make([]AdminEntity, 0, limit)
-	err := query.Order(f.orderClause()).
-		Offset((page - 1) * limit).Limit(limit).Find(&list).Error
-	return total, list, err
+func (m *AdminModel) ListPage(ctx context.Context, f AdminListFilter, offset, limit int) ([]AdminEntity, error) {
+	var rows []AdminEntity
+	err := m.filteredList(ctx, f).Order(f.orderClause()).Offset(offset).Limit(limit).Find(&rows).Error
+	return rows, err
 }
 
 // DetailByID 读管理员详情列，返回该行（不存在时 ID 为 0）。

@@ -9,25 +9,6 @@ type RuleListReq struct {
 	Status *int   `form:"status" json:"status"`
 }
 
-func (r *RuleListReq) GetPage() int {
-
-	if r.Page < 1 {
-		return 1
-	}
-	return r.Page
-}
-
-func (r *RuleListReq) GetLimit() int {
-
-	if r.Limit < 1 {
-		return 10
-	}
-	if r.Limit > 100 {
-		return 100
-	}
-	return r.Limit
-}
-
 type RuleDetailReq struct {
 	ID uint64 `form:"id" json:"id" binding:"required" validate:"required"`
 }

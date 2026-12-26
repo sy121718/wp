@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"go_wp/pkg/database"
-	"go_wp/pkg/pagination"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
@@ -86,22 +85,25 @@ func (m *RoleModel) GetByCode(ctx context.Context, code string) (*RoleEntity, er
 	return &entity, nil
 }
 
-func (m *RoleModel) ListAll(ctx context.Context, page, limit int, keyword string) (int64, []RoleEntity, error) {
+func (m *RoleModel) filteredList(ctx context.Context, keyword string) *gorm.DB {
 	query := m.DB(ctx)
 	if keyword != "" {
 		escaped := "%" + database.EscapeLikePattern(keyword) + "%"
 		query = query.Where("role_code LIKE ? ESCAPE '\\' OR role_name LIKE ? ESCAPE '\\'", escaped, escaped)
 	}
+	return query
+}
 
+func (m *RoleModel) CountList(ctx context.Context, keyword string) (int64, error) {
 	var total int64
-	if err := query.Count(&total).Error; err != nil {
-		return 0, nil, err
-	}
+	err := m.filteredList(ctx, keyword).Count(&total).Error
+	return total, err
+}
 
-	var list []RoleEntity
-	offset := pagination.PageOffset(pagination.ClampPage(page, limit, total), limit)
-	err := query.Order("sort_order ASC, id ASC").Offset(offset).Limit(limit).Find(&list).Error
-	return total, list, err
+func (m *RoleModel) ListPage(ctx context.Context, keyword string, offset, limit int) ([]RoleEntity, error) {
+	var rows []RoleEntity
+	err := m.filteredList(ctx, keyword).Order("sort_order ASC, id ASC").Offset(offset).Limit(limit).Find(&rows).Error
+	return rows, err
 }
 
 func (m *RoleModel) ListByIDs(ctx context.Context, ids []uint64) ([]RoleEntity, error) {
