@@ -21,9 +21,9 @@
         <div class="form-field">
             <label class="form-label" :for="tbGscID" t="seoGscProp">GSC 属性</label>
             {{if .GSCOptions}}
-            <select class="form-select" :id="tbGscID" name="gsc_property">
+            <select class="form-select" :id="tbGscID" name="gsc_property" :value="gscProp">
                 <option value="" t="seoUnboundOpt">（未绑定）</option>
-                <option x-for="o in .GSCOptions" :value="o.ID" :selected="o.ID == gscProp">{{o.Label}}</option>
+                <option x-for="o in .GSCOptions" :value="o.ID">{{o.Label}}</option>
             </select>
             {{else}}
             <input class="form-input" :id="tbGscID" name="gsc_property" :value=".GSCProperty" maxlength="300" autocomplete="off" placeholder="sc-domain:example.com / https://example.com/">
@@ -32,9 +32,9 @@
         <div class="form-field">
             <label class="form-label" :for="tbGa4ID" t="seoGa4Prop">GA4 属性</label>
             {{if .GA4Options}}
-            <select class="form-select" :id="tbGa4ID" name="ga4_property">
+            <select class="form-select" :id="tbGa4ID" name="ga4_property" :value="ga4Prop">
                 <option value="" t="seoUnboundOpt">（未绑定）</option>
-                <option x-for="o in .GA4Options" :value="o.ID" :selected="o.ID == ga4Prop">{{o.Label}}</option>
+                <option x-for="o in .GA4Options" :value="o.ID">{{o.Label}}</option>
             </select>
             {{else}}
             <input class="form-input" :id="tbGa4ID" name="ga4_property" :value=".GA4Property" maxlength="100" autocomplete="off" placeholder="123456789">

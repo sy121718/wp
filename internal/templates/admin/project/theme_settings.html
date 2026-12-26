@@ -139,9 +139,9 @@
                                 </div>
                                 <div class="form-field">
                                     <label class="form-label" t="thmMbColIcon">按钮图标</label>
-                                    <select name="mobileToolbarCustomIcon" class="form-select">
+                                    <select name="mobileToolbarCustomIcon" class="form-select" :value="ci.Icon">
                                         {{if iconOpts}}
-                                        <option x-for="ico in iconOpts" :value="ico.Value" :selected="ci.Icon == ico.Value">{{t(ico.LabelKey, ico.LabelFallback)}}</option>
+                                        <option x-for="ico in iconOpts" :value="ico.Value">{{t(ico.LabelKey, ico.LabelFallback)}}</option>
                                         {{end}}
                                     </select>
                                 </div>

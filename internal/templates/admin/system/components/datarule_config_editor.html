@@ -21,9 +21,9 @@
             <fieldset x-for="gi, g in .Detail.Config.ConditionGroups" class="datarule-group" data-datarule-group>
                 <div class="datarule-group-head">
                     <span class="datarule-group-title">{{t("ruleEdGroup", "条件组")}} <span data-group-index>{{gi}}</span></span>
-                    <select class="form-select datarule-logic" data-group-logic name="groupLogic">
-                        <option value="AND" :selected='g.Logic == "AND"' t="ruleEdLogicAnd">组内全部满足（AND）</option>
-                        <option value="OR" :selected='g.Logic == "OR"' t="ruleEdLogicOr">组内任一满足（OR）</option>
+                    <select class="form-select datarule-logic" data-group-logic name="groupLogic" :value="g.Logic">
+                        <option value="AND" t="ruleEdLogicAnd">组内全部满足（AND）</option>
+                        <option value="OR" t="ruleEdLogicOr">组内任一满足（OR）</option>
                     </select>
                     <button type="button" class="btn btn-sm" data-rule-action="del-group" t="ruleEdDelGroup">删除本组</button>
                 </div>

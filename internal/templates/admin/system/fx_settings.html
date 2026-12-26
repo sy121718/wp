@@ -17,8 +17,8 @@
     <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context form-inline" method="get" action="/admin/system/fx">
-                <select class="form-select" name="project" data-auto-submit>
-                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+                <select class="form-select" name="project" data-auto-submit :value="selectedProject">
+                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
         </div>
@@ -41,12 +41,12 @@
         {* 币对切换器：下拉里的候选来自系统字典，不在模板里硬编码币种清单。 *}
         <form class="form-inline pair-switch" method="get" action="/admin/system/fx">
             <input type="hidden" name="project" :value="selectedProject">
-            <select x-filter-field sr-only t:label="fxPairBase|基准币种" class="form-select" id="fx-pair-base" name="base">
-                <option x-for="c in .Currencies" :value="c" :selected="c == base">{{c}}</option>
+            <select x-filter-field sr-only t:label="fxPairBase|基准币种" class="form-select" id="fx-pair-base" name="base" :value="base">
+                <option x-for="c in .Currencies" :value="c">{{c}}</option>
             </select>
             <span aria-hidden="true">→</span>
-            <select x-filter-field sr-only t:label="fxPairQuote|对照币种" class="form-select" id="fx-pair-quote" name="quote">
-                <option x-for="c in .Currencies" :value="c" :selected="c == quote">{{c}}</option>
+            <select x-filter-field sr-only t:label="fxPairQuote|对照币种" class="form-select" id="fx-pair-quote" name="quote" :value="quote">
+                <option x-for="c in .Currencies" :value="c">{{c}}</option>
             </select>
             <button type="submit" class="btn btn-sm" t="fxPairApply">切换币对</button>
         </form>

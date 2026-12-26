@@ -1,4 +1,4 @@
-{* admin/system/components/audit_labels.html — 审计日志模块 / 状态 / 动作的本地化展示标签（归属模板层）。 *}
+{* admin/system/components/audit_labels.html — 审计日志模块的本地化展示标签（归属模板层）。 *}
 {{block auditModLabel(mod)}}
 {{- if mod == "sysconfig"}}{{ t("auditModCfg", "系统设置") }}
 {{- else if mod == "system"}}{{ t("auditModSys", "系统管理") }}
@@ -37,28 +37,4 @@
 {{- else}}{{mod}}{{end -}}
 {{end}}
 
-{{block auditModOption(mod, selected)}}
-<option :value="mod" :selected="mod == selected">{{yield auditModLabel(mod=mod)}} ({{mod}})</option>
-{{end}}
-
 {{block auditModBadge(mod)}}<span x-badge tone="mute">{{yield auditModLabel(mod=mod)}}</span>{{end}}
-
-{{block auditStatusOptions(selected)}}
-<option value="2xx" :selected='selected == "2xx"' t="auditSt2xx">2xx 成功</option>
-<option value="3xx" :selected='selected == "3xx"' t="auditSt3xx">3xx 重定向</option>
-<option value="400" :selected='selected == "400"' t="auditSt400">400 / 422 参数错误</option>
-<option value="401" :selected='selected == "401"' t="auditSt401">401 / 403 权限拒绝</option>
-<option value="404" :selected='selected == "404"' t="auditSt404">404 资源不存在</option>
-<option value="409" :selected='selected == "409"' t="auditSt409">409 状态或版本冲突</option>
-<option value="4xx" :selected='selected == "4xx"' t="auditSt4xx">4xx 其他客户端错误</option>
-<option value="5xx" :selected='selected == "5xx"' t="auditSt5xx">5xx 服务端错误</option>
-{{end}}
-
-{{block auditActionOptions(selected)}}
-<option value="login" :selected='selected == "login"' t="auditActLogin">登录</option>
-<option value="logout" :selected='selected == "logout"' t="auditActLogout">退出</option>
-<option value="export" :selected='selected == "export"' t="auditActExport">导出</option>
-<option value="create" :selected='selected == "create"' t="auditActCreateF">新增 / 创建</option>
-<option value="update" :selected='selected == "update"' t="auditActUpdateF">修改 / 保存</option>
-<option value="delete" :selected='selected == "delete"' t="auditActDeleteF">删除 / 解绑</option>
-{{end}}

@@ -25,8 +25,8 @@
     <header x-if="len(.Projects) > 1 || (len(.Projects) > 0 && canCreate)" class="page-head">
         <div class="page-actions">
             <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/themes">
-                <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="themes-project" name="project" data-auto-submit>
-                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+                <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="themes-project" name="project" data-auto-submit :value="selectedProject">
+                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
             {* 新建走右侧抽屉：表单本体在页面底部的 <template>（layout 提供抽屉外壳、drawer.js 克隆内容）。

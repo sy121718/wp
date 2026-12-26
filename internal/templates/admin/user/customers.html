@@ -52,15 +52,15 @@
                 <input type="hidden" name="status" value="{{if fStatus >= 0}}{{fStatus}}{{end}}">
                 <input type="hidden" name="emailVerified" value="{{if fVerified > 0}}{{fVerified}}{{end}}">
                 <input type="hidden" name="locked" value="{{if .FilterLocked}}1{{end}}">
-                <select x-segmented name="segment" t:label="custFieldSeg|消费分段">
-                    <option value="" t="custSegmentAll" :selected='(fSegment == "")'>全部客户</option>
-                    <option value="new" t="custSegmentNew" :selected='(fSegment == "new")'>新客</option>
-                    <option value="returning" t="custSegReturn" :selected='(fSegment == "returning")'>回头客</option>
-                    <option value="repurchasing" t="custSegRebuy" :selected='(fSegment == "repurchasing")'>复购客户</option>
+                <select x-segmented name="segment" :value="fSegment" t:label="custFieldSeg|消费分段">
+                    <option value="" t="custSegmentAll">全部客户</option>
+                    <option value="new" t="custSegmentNew">新客</option>
+                    <option value="returning" t="custSegReturn">回头客</option>
+                    <option value="repurchasing" t="custSegRebuy">复购客户</option>
                 </select>
-                <select x-multiselect multiple name="tier" id="customers-filter-tier" t:label="custFieldTier|会员等级" t:placeholder="custTierNone|不限等级">
+                <select x-multiselect multiple name="tier" :value="(isset(.FilterTiers) && len(.FilterTiers) > 0 ? .FilterTiers : fTier)" id="customers-filter-tier" t:label="custFieldTier|会员等级" t:placeholder="custTierNone|不限等级">
                     {{range _, tier := tiers}}
-                    <option :value="tier.ID" :selected="((isset(.FilterTiers) && has(.FilterTiers, tier.ID)) || fTier == tier.ID)">{{tier.Name}}</option>
+                    <option :value="tier.ID">{{tier.Name}}</option>
                     {{end}}
                 </select>
                 <a x-filter-reset href="/admin/customers" :active=".FilterActive"></a>
@@ -71,31 +71,31 @@
                 <details class="disclosure filter-disclosure" :open="advanced">
                     <summary class="card-header" t="custFilterMore">高级筛选</summary>
                     <div class="filter-fields">
-                        <select x-filter-field t:label="custMinOrders|复购次数" class="form-select" id="customers-filter-minOrders" name="minOrders">
-                                <option value="" :selected='fMinOrders == ""' t="custMinOrdAny">不限次数</option>
-                                <option value="2" :selected='fMinOrders == "2"' t="custMinOrders2">下过 ≥2 单</option>
-                                <option value="3" :selected='fMinOrders == "3"' t="custMinOrders3">下过 ≥3 单</option>
-                                <option value="5" :selected='fMinOrders == "5"' t="custMinOrders5">下过 ≥5 单</option>
-                                <option value="10" :selected='fMinOrders == "10"' t="custMinOrders10">下过 ≥10 单</option>
+                        <select x-filter-field t:label="custMinOrders|复购次数" class="form-select" id="customers-filter-minOrders" name="minOrders" :value="fMinOrders">
+                                <option value="" t="custMinOrdAny">不限次数</option>
+                                <option value="2" t="custMinOrders2">下过 ≥2 单</option>
+                                <option value="3" t="custMinOrders3">下过 ≥3 单</option>
+                                <option value="5" t="custMinOrders5">下过 ≥5 单</option>
+                                <option value="10" t="custMinOrders10">下过 ≥10 单</option>
                             </select>
-                        <select x-segmented name="rfm" t:label="custFieldRfm|RFM 分段">
-                            <option value="" t="custRfmAll" :selected='(fRfm == "")'>不限分段</option>
-                            <option value="vip" t="custRfmVip" :selected='(fRfm == "vip")'>高价值</option>
-                            <option value="potential" t="custRfmPromis" :selected='(fRfm == "potential")'>潜力</option>
-                            <option value="low_value" t="custRfmLow" :selected='(fRfm == "low_value")'>一般</option>
+                        <select x-segmented name="rfm" :value="fRfm" t:label="custFieldRfm|RFM 分段">
+                            <option value="" t="custRfmAll">不限分段</option>
+                            <option value="vip" t="custRfmVip">高价值</option>
+                            <option value="potential" t="custRfmPromis">潜力</option>
+                            <option value="low_value" t="custRfmLow">一般</option>
                         </select>
-                        <select x-segmented name="activity" t:label="custFieldAct|活跃度">
-                            <option value="" t="custActAll" :selected='(fActivity == "")'>不限</option>
-                            <option value="active" t="custActActive" :selected='(fActivity == "active")'>活跃客户</option>
-                            <option value="inactive" t="custActInactive" :selected='(fActivity == "inactive")'>非活跃客户</option>
-                            <option value="monthly" t="custActMonthly" :selected='(fActivity == "monthly")'>月度活跃</option>
+                        <select x-segmented name="activity" :value="fActivity" t:label="custFieldAct|活跃度">
+                            <option value="" t="custActAll">不限</option>
+                            <option value="active" t="custActActive">活跃客户</option>
+                            <option value="inactive" t="custActInactive">非活跃客户</option>
+                            <option value="monthly" t="custActMonthly">月度活跃</option>
                         </select>
-                        <select x-segmented name="churn" t:label="custFieldChurn|流失分层">
-                            <option value="" t="custActAll" :selected='(fChurn == "")'>不限</option>
-                            <option value="yellow" t="custChurnYellow" :selected='(fChurn == "yellow")'>60 天 ~ 3 个月</option>
-                            <option value="orange" t="custChurnOrange" :selected='(fChurn == "orange")'>3 ~ 6 个月</option>
-                            <option value="red" t="custChurnRed" :selected='(fChurn == "red")'>6 ~ 9 个月</option>
-                            <option value="black" t="custChurnBlack" :selected='(fChurn == "black")'>9 个月以上</option>
+                        <select x-segmented name="churn" :value="fChurn" t:label="custFieldChurn|流失分层">
+                            <option value="" t="custActAll">不限</option>
+                            <option value="yellow" t="custChurnYellow">60 天 ~ 3 个月</option>
+                            <option value="orange" t="custChurnOrange">3 ~ 6 个月</option>
+                            <option value="red" t="custChurnRed">6 ~ 9 个月</option>
+                            <option value="black" t="custChurnBlack">9 个月以上</option>
                         </select>
                         <div class="filter-field">
                             <span class="filter-axis-label" t="custOrderWindow">下单时间</span>

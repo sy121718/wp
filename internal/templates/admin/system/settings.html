@@ -97,11 +97,11 @@
                 <h2 t="sysLocaleSec">语言</h2>
                 <p class="page-sub" t="sysLocaleDesc">全站默认语言与多语言 URL 方案；工程设置可单独覆盖。</p>
                 <div class="form-grid">
-                    <select x-field t:label="sysFieldDefLang|默认语言" t:help="sysLocaleHint|访客未指定语言时使用的语言，也是词条缺译时的回退语言。" class="form-select" id="default-lang" name="defaultLang" required>
-                            <option x-for="o in .LangOptions" :value="o.Code" :selected='o.Code == .I18N.Data["default_lang"]'>{{o.Label}}</option>
+                    <select x-field t:label="sysFieldDefLang|默认语言" t:help="sysLocaleHint|访客未指定语言时使用的语言，也是词条缺译时的回退语言。" class="form-select" id="default-lang" name="defaultLang" required :value='(.I18N.Data["default_lang"] ?? nil)'>
+                            <option x-for="o in .LangOptions" :value="o.Code">{{o.Label}}</option>
                         </select>
-                    <select x-field t:label="sysLangURLMode|语言 URL 方案" t:help="sysUrlModeHint|default_plain 默认语言无前缀；all_prefix 所有语言带前缀；off 关闭多语言前缀。" class="form-select" id="lang-url-mode" name="siteLangURLMode" required>
-                            <option x-for="m in .ModeOptions" :value="m" :selected='m == .I18N.Data["site_lang_url_mode"]'>{{m}}</option>
+                    <select x-field t:label="sysLangURLMode|语言 URL 方案" t:help="sysUrlModeHint|default_plain 默认语言无前缀；all_prefix 所有语言带前缀；off 关闭多语言前缀。" class="form-select" id="lang-url-mode" name="siteLangURLMode" required :value='(.I18N.Data["site_lang_url_mode"] ?? nil)'>
+                            <option x-for="m in .ModeOptions" :value="m">{{m}}</option>
                         </select>
                 </div>
                 <div x-if="canSaveSys" class="form-actions">
@@ -132,11 +132,11 @@
                 <h2 t="sysSectionTrade">交易默认值</h2>
                 <p class="page-sub" t="sysTradeDesc">新工程未单独设置时使用的默认国家与默认货币。</p>
                 <div class="form-grid">
-                    <select x-field t:label="sysDefCountry|默认国家" t:help="sysCountryHint|访客地址未填写国家时使用，也是运费与税费判断的默认国家。" class="form-select" id="default-country" name="defaultCountry" required>
-                            <option x-for="o in .CountryOptions" :value="o.Code" :selected='o.Code == .Trade.Data["default_country"]'>{{o.Label}}</option>
+                    <select x-field t:label="sysDefCountry|默认国家" t:help="sysCountryHint|访客地址未填写国家时使用，也是运费与税费判断的默认国家。" class="form-select" id="default-country" name="defaultCountry" required :value='(.Trade.Data["default_country"] ?? nil)'>
+                            <option x-for="o in .CountryOptions" :value="o.Code">{{o.Label}}</option>
                         </select>
-                    <select x-field t:label="sysFieldDefCurr|默认货币" t:help="sysCurrencyHint|商品未指定币种时的展示与结算币种。" class="form-select" id="default-currency" name="defaultCurrency" required>
-                            <option x-for="o in .CurrencyOptions" :value="o.Code" :selected='o.Code == .Trade.Data["default_currency"]'>{{o.Label}}</option>
+                    <select x-field t:label="sysFieldDefCurr|默认货币" t:help="sysCurrencyHint|商品未指定币种时的展示与结算币种。" class="form-select" id="default-currency" name="defaultCurrency" required :value='(.Trade.Data["default_currency"] ?? nil)'>
+                            <option x-for="o in .CurrencyOptions" :value="o.Code">{{o.Label}}</option>
                         </select>
                 </div>
                 <div x-if="canSaveSys" class="form-actions">
@@ -208,25 +208,25 @@
                     </div>
 
                     <div class="form-grid">
-                        <select x-field t:label="sysThemeMode|默认明暗模式" class="form-select" id="appearance-mode" name="themeMode" data-appearance-mode>
-                                <option value="light" :selected='curMode == "light"' t="sysModeLight">浅色</option>
-                                <option value="dark" :selected='curMode == "dark"' t="sysModeDark">深色</option>
-                                <option value="system" :selected='curMode == "system"' t="sysModeSys">跟随系统</option>
+                        <select x-field t:label="sysThemeMode|默认明暗模式" class="form-select" id="appearance-mode" name="themeMode" data-appearance-mode :value="curMode">
+                                <option value="light" t="sysModeLight">浅色</option>
+                                <option value="dark" t="sysModeDark">深色</option>
+                                <option value="system" t="sysModeSys">跟随系统</option>
                             </select>
                         <input x-field t:label="sysBrandDom|登录页角标域名" class="form-input" id="appearance-domain" name="brandDomain" type="text" maxlength="60" :value="curDom" data-appearance-domain placeholder="kilnea.com">
                     </div>
 
                     <div class="form-grid">
-                        <select x-field t:label="sysLoginPre|登录页图案" class="form-select" id="appearance-preset" name="loginPreset" data-appearance-preset>
-                                <option value="orbit" :selected='curPre == "orbit"' t="loginFxOrbit">回旋轨道</option>
-                                <option value="prism" :selected='curPre == "prism"' t="loginFxPrism">切面棱柱</option>
-                                <option value="contour" :selected='curPre == "contour"' t="loginFxContour">等高线地形</option>
-                                <option value="blocks" :selected='curPre == "blocks"' t="loginFxBlocks">悬浮区块</option>
-                                <option value="wings" :selected='curPre == "wings"' t="loginFxWings">折纸飞翼</option>
+                        <select x-field t:label="sysLoginPre|登录页图案" class="form-select" id="appearance-preset" name="loginPreset" data-appearance-preset :value="curPre">
+                                <option value="orbit" t="loginFxOrbit">回旋轨道</option>
+                                <option value="prism" t="loginFxPrism">切面棱柱</option>
+                                <option value="contour" t="loginFxContour">等高线地形</option>
+                                <option value="blocks" t="loginFxBlocks">悬浮区块</option>
+                                <option value="wings" t="loginFxWings">折纸飞翼</option>
                             </select>
-                        <select x-field t:label="sysLoginSty|渲染风格" class="form-select" id="appearance-style" name="loginStyle" data-appearance-style>
-                                <option value="dither" :selected='curSty == "dither"'>Dither</option>
-                                <option value="ascii" :selected='curSty == "ascii"'>ASCII</option>
+                        <select x-field t:label="sysLoginSty|渲染风格" class="form-select" id="appearance-style" name="loginStyle" data-appearance-style :value="curSty">
+                                <option value="dither">Dither</option>
+                                <option value="ascii">ASCII</option>
                             </select>
                     </div>
                 </div>
@@ -290,10 +290,10 @@
                 </div>
                 <textarea x-field t:label="sysCdnCfZMap|多域名 Zone ID 映射（可选）" t:help="sysCdnCfZHint|每行一条「域名=ZoneID」，支持精确匹配与父域后缀匹配；未命中的域名自动回退上方默认 Zone ID。" class="form-textarea" id="cdn-cf-zmap" name="cdnCfZoneMap" rows="3" placeholder="shop.example.com=zone_id_a&#10;eu.example.org=zone_id_b">{{curCfZMap}}</textarea>
                 <div class="form-grid">
-                    <select x-field t:label="sysCdnCfScheme|刷新 URL 协议" class="form-select" id="cdn-cf-scheme" name="cdnCfScheme">
-                            <option value="" :selected='curCfScheme == ""' t="sysCdnCfAuto">自动推导（按站点 HTTPS 设置）</option>
-                            <option value="https" :selected='curCfScheme == "https"'>https</option>
-                            <option value="http" :selected='curCfScheme == "http"'>http</option>
+                    <select x-field t:label="sysCdnCfScheme|刷新 URL 协议" class="form-select" id="cdn-cf-scheme" name="cdnCfScheme" :value="curCfScheme">
+                            <option value="" t="sysCdnCfAuto">自动推导（按站点 HTTPS 设置）</option>
+                            <option value="https">https</option>
+                            <option value="http">http</option>
                         </select>
                     <input x-field t:label="sysCdnCfDeb|批量聚合防抖间隔" class="form-input" id="cdn-cf-debounce" name="cdnCfDebounce" type="text" maxlength="16" :value="curCfDeb" placeholder="1s">
                 </div>

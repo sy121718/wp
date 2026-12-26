@@ -10,13 +10,13 @@
                 <label class="form-label req" for="datarule-domain" t="ruleFieldDomain">数据域</label>
                 {* 换域时从 schema JSON 接口读取字段事实，本地模板更新选项。 *}
                 <select id="datarule-domain" name="domain" class="form-select"
-                        data-datarule-domain :data-current-domain=".Detail.Domain">
-                    <option x-for="dm in .Domains" :value="dm.Domain" :selected=".Detail.Domain == dm.Domain">{{dm.DomainLabel}}{{t("ruleParenOpen", "（")}}{{dm.Domain}}{{t("ruleParenClose", "）")}}</option>
+                        data-datarule-domain :data-current-domain=".Detail.Domain" :value=".Detail.Domain">
+                    <option x-for="dm in .Domains" :value="dm.Domain">{{dm.DomainLabel}}{{t("ruleParenOpen", "（")}}{{dm.Domain}}{{t("ruleParenClose", "）")}}</option>
                 </select>
             </div>
-            <select x-field t:label="ruleFieldStatus|状态" id="datarule-status" name="status" class="form-select">
-                    <option value="1" :selected=".Detail.Status == 1" t="ruleStatusOn">启用</option>
-                    <option value="0" :selected=".Detail.Status == 0" t="ruleStatusOff">禁用</option>
+            <select x-field t:label="ruleFieldStatus|状态" id="datarule-status" name="status" class="form-select" :value=".Detail.Status">
+                    <option value="1" t="ruleStatusOn">启用</option>
+                    <option value="0" t="ruleStatusOff">禁用</option>
                 </select>
             <input x-field t:label="ruleFieldRemark|备注" id="datarule-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Detail.Remark}}{{.Detail.Remark}}{{end}}">
         </div>

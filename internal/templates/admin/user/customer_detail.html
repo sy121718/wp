@@ -52,8 +52,8 @@
         {{if len(.Projects) > 1}}
         <form method="get" action="/admin/customers/detail" class="page-context">
             <input type="hidden" name="id" :value=".ID">
-            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="customer-detail-project" name="project" data-auto-submit>
-                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == .SelectedProject">{{p.Name}}</option>
+            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="customer-detail-project" name="project" data-auto-submit :value=".SelectedProject">
+                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>
         {{else}}

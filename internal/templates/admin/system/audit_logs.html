@@ -56,31 +56,41 @@
         <form class="filter-fields" method="get" action="/admin/system/audit-logs" data-auto-filter>
             <input type="hidden" name="tab" value="ops">
             <input x-search type="search" class="form-input" id="audit-ops-kw" name="keyword" :value="f.Keyword" t:placeholder="auditKwPh|路径 / 动作 / IP / 摘要" t:label="auditKwLabel|关键词">
-            <select x-filter-field t:label="auditColOp|操作人" class="form-select" id="audit-ops-operator" name="operator">
+            <select x-filter-field t:label="auditColOp|操作人" class="form-select" id="audit-ops-operator" name="operator" :value="f.Operator">
                     <option value="" t="auditAllOp">全部操作人</option>
-                    <option x-for="op in .Ops.Operators" :value="op" :selected="op == f.Operator">{{op}}</option>
+                    <option x-for="op in .Ops.Operators" :value="op">{{op}}</option>
                 </select>
-            <select x-filter-field t:label="auditColMod|模块" class="form-select" id="audit-ops-module" name="module">
+            <select x-filter-field t:label="auditColMod|模块" class="form-select" id="audit-ops-module" name="module" :value="f.Module">
                     <option value="" t="auditAllMod">全部模块</option>
-                    {{range _, m := .Ops.Modules}}
-                    {{yield auditModOption(mod=m, selected=f.Module)}}
-                    {{end}}
+                    <option x-for="m in .Ops.Modules" :value="m">{{yield auditModLabel(mod=m)}} ({{m}})</option>
                 </select>
-            <select x-filter-field t:label="auditColAct|动作类型" class="form-select" id="audit-ops-action" name="actionType">
+            <select x-filter-field t:label="auditColAct|动作类型" class="form-select" id="audit-ops-action" name="actionType" :value="f.ActionType">
                     <option value="" t="auditAllAct">全部动作</option>
-                    {{yield auditActionOptions(selected=f.ActionType)}}
+                    <option value="login" t="auditActLogin">登录</option>
+                    <option value="logout" t="auditActLogout">退出</option>
+                    <option value="export" t="auditActExport">导出</option>
+                    <option value="create" t="auditActCreateF">新增 / 创建</option>
+                    <option value="update" t="auditActUpdateF">修改 / 保存</option>
+                    <option value="delete" t="auditActDeleteF">删除 / 解绑</option>
                 </select>
-            <select x-filter-field t:label="auditColMeth|方法" class="form-select" id="audit-ops-method" name="method">
+            <select x-filter-field t:label="auditColMeth|方法" class="form-select" id="audit-ops-method" name="method" :value="f.Method">
                     <option value="" t="auditAllMeth">全部方法</option>
-                    <option value="POST" :selected='f.Method == "POST"'>POST</option>
-                    <option value="PUT" :selected='f.Method == "PUT"'>PUT</option>
-                    <option value="PATCH" :selected='f.Method == "PATCH"'>PATCH</option>
-                    <option value="DELETE" :selected='f.Method == "DELETE"'>DELETE</option>
-                    <option value="GET" :selected='f.Method == "GET"'>GET ({{ t("auditActExport", "导出") }})</option>
+                    <option value="POST">POST</option>
+                    <option value="PUT">PUT</option>
+                    <option value="PATCH">PATCH</option>
+                    <option value="DELETE">DELETE</option>
+                    <option value="GET">GET ({{ t("auditActExport", "导出") }})</option>
                 </select>
-            <select x-filter-field t:label="auditColRes|响应状态" class="form-select" id="audit-ops-status" name="status">
+            <select x-filter-field t:label="auditColRes|响应状态" class="form-select" id="audit-ops-status" name="status" :value="f.Status">
                     <option value="" t="auditAllStat">全部状态</option>
-                    {{yield auditStatusOptions(selected=f.Status)}}
+                    <option value="2xx" t="auditSt2xx">2xx 成功</option>
+                    <option value="3xx" t="auditSt3xx">3xx 重定向</option>
+                    <option value="400" t="auditSt400">400 / 422 参数错误</option>
+                    <option value="401" t="auditSt401">401 / 403 权限拒绝</option>
+                    <option value="404" t="auditSt404">404 资源不存在</option>
+                    <option value="409" t="auditSt409">409 状态或版本冲突</option>
+                    <option value="4xx" t="auditSt4xx">4xx 其他客户端错误</option>
+                    <option value="5xx" t="auditSt5xx">5xx 服务端错误</option>
                 </select>
             <div class="filter-field">
                 <span class="filter-axis-label" t="auditColTime">时间范围</span>
@@ -213,15 +223,13 @@
             <input type="hidden" name="tab" value="settings">
             {{if sf.ProjectID}}<input type="hidden" name="project" :value="sf.ProjectID">{{end}}
             <input x-search type="search" class="form-input" id="audit-set-kw" name="setKeyword" :value="sf.Keyword" t:placeholder="auditSetPh|设置键 / 旧值 / 新值" t:label="auditKwLabel|关键词">
-            <select x-filter-field t:label="auditColOp|操作人" class="form-select" id="audit-set-operator" name="setOperator">
+            <select x-filter-field t:label="auditColOp|操作人" class="form-select" id="audit-set-operator" name="setOperator" :value="sf.Operator">
                     <option value="" t="auditAllOp">全部操作人</option>
-                    <option x-for="op in .Sets.Operators" :value="op" :selected="op == sf.Operator">{{op}}</option>
+                    <option x-for="op in .Sets.Operators" :value="op">{{op}}</option>
                 </select>
-            <select x-filter-field t:label="auditColMod|模块" class="form-select" id="audit-set-module" name="setModule">
+            <select x-filter-field t:label="auditColMod|模块" class="form-select" id="audit-set-module" name="setModule" :value="sf.Module">
                     <option value="" t="auditAllMod">全部模块</option>
-                    {{range _, m := .Sets.Modules}}
-                    {{yield auditModOption(mod=m, selected=sf.Module)}}
-                    {{end}}
+                    <option x-for="m in .Sets.Modules" :value="m">{{yield auditModLabel(mod=m)}} ({{m}})</option>
                 </select>
             <div class="filter-field">
                 <span class="filter-axis-label" t="auditColTime">时间范围</span>
