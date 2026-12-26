@@ -54,9 +54,9 @@
                 <tr x-for="r in .BySource">
                     <td t:data-label="oeOvSource|来源">
                         <template x-switch="r.Key">
-                            <template x-case="checkout">{{ t("ordViaCheckout", "访客结算") }}</template>
-                            <template x-case="admin">{{ t("ordViaAdmin", "后台自建") }}</template>
-                            <template x-case="api">{{ t("ordViaApi", "接口") }}</template>
+                            <template x-case="checkout" t="ordViaCheckout">访客结算</template>
+                            <template x-case="admin" t="ordViaAdmin">后台自建</template>
+                            <template x-case="api" t="ordViaApi">接口</template>
                             <template x-default>{{r.Label}}</template>
                         </template>
                     </td>

@@ -35,8 +35,8 @@
         <input x-field t:label="payCurrencies|支持币种" wide t:help="payCurrHint|留空 = 不限币种；多个币种用空格或逗号分隔。" class="form-input" id="pay-ch-currencies" name="currencyList" value="{{range _, currency := ch.Currencies}}{{currency}} {{end}}" maxlength="400">
 
         {{range _, field := ch.Fields}}
-        <div class="form-field{{if field.Secret || field.Kind == "textarea"}} form-field--wide{{end}}">
-            <label class="form-label{{if field.Required}} req{{end}}" for="pay-ch-field-{{field.Key}}">{{t(field.LabelKey, field.Key)}}</label>
+        <div :class='classList("form-field", "form-field--wide", field.Secret || field.Kind == "textarea")'>
+            <label :class='classList("form-label", "req", field.Required)' for="pay-ch-field-{{field.Key}}">{{t(field.LabelKey, field.Key)}}</label>
             <input type="hidden" name="fieldKey" :value="field.Key">
             {{if field.Secret}}
             <input class="form-input" type="password" id="pay-ch-field-{{field.Key}}" name="fieldValue" value="" :placeholder="field.Value" autocomplete="new-password">

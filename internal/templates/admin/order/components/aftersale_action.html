@@ -1,4 +1,4 @@
-{{block aftersaleAction(project=(isset(.project) ? .project : ""), id=(isset(.id) ? .id : ""), refund=(isset(.refund) && .refund))}}
+{{block aftersaleAction(project=(.project ?? ""), id=(.id ?? ""), refund=((.refund ?? false)))}}
 {{if refund}}
 <form x-if='canAccess("/admin/returns/refund", "POST")' data-write data-dirty-guard method="post" action="/admin/returns/refund" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
     {{csrfField()}}

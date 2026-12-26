@@ -74,7 +74,7 @@
                                 <span class="hint" t="fmsginvalid">参数不合法</span>
                             {{end}}
                         {{else if len(cn.Values) > 0}}：
-                            {{range j, v := cn.Values}}{{if j > 0}}, {{end}}{{v}}{{end}}
+                            {{join(cn.Values, ", ")}}
                         {{end}}
                     {{end}}
                     {{end}}

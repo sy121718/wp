@@ -41,18 +41,18 @@
                 <td t:data-label="payChannel|通道">{{row.ChannelCode}} <span class="hint">{{row.Driver}}</span></td>
                 <td t:data-label="payKind|类型">
                     <template x-switch="row.Kind">
-                        <template x-case="charge">{{t("payKindCharge", "支付")}}</template>
-                        <template x-case="refund">{{t("payKindRefund", "退款")}}</template>
+                        <template x-case="charge" t="payKindCharge">支付</template>
+                        <template x-case="refund" t="payKindRefund">退款</template>
                         <template x-default>{{row.Kind}}</template>
                     </template>
                 </td>
                 <td t:data-label="payStatus|状态">
                     <template x-switch="row.Status">
-                        <template x-case="succeeded">{{badge("success", t("payStOk", "成功"))}}</template>
-                        <template x-case="pending">{{badge("info", t("payStPending", "处理中"))}}</template>
-                        <template x-case="requires_action">{{badge("warning", t("payStAction", "待操作"))}}</template>
-                        <template x-case="failed">{{badge("danger", t("payStFail", "失败"))}}</template>
-                        <template x-case="cancelled">{{badge("mute", t("payStCancel", "已取消"))}}</template>
+                        <span x-case="succeeded" x-badge tone="success" t="payStOk">成功</span>
+                        <span x-case="pending" x-badge tone="info" t="payStPending">处理中</span>
+                        <span x-case="requires_action" x-badge tone="warning" t="payStAction">待操作</span>
+                        <span x-case="failed" x-badge tone="danger" t="payStFail">失败</span>
+                        <span x-case="cancelled" x-badge tone="mute" t="payStCancel">已取消</span>
                         <template x-default>{{row.Status}}</template>
                     </template>
                     <span x-if="row.ErrorCode" class="hint">{{row.ErrorCode}}</span>

@@ -122,7 +122,7 @@
             <div class="kv-item">
                 <dt t="ordDtlPay">支付</dt>
                 <dd>
-                    {{if head.PaymentMethodTitle}}{{head.PaymentMethodTitle}}{{else}}{{head.PaymentMethod}}{{end}}
+                    {{textOr(head.PaymentMethodTitle, head.PaymentMethod)}}
                     {{t("ordDtlPayTxn", " · 通道流水号 ")}}{{head.TransactionID}}
                 </dd>
             </div>
@@ -140,8 +140,8 @@
             <div x-if="head.CancelReason" class="kv-item"><dt t="ordDtlCancelWhy">取消原因</dt><dd>{{head.CancelReason}}</dd></div>
             {{shipAddr := joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}
             {{billAddr := joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}
-            <div class="kv-item kv-item--wide"><dt t="ordShippingAddr">收货地址</dt><dd>{{if shipAddr}}{{shipAddr}}{{else}}{{t("ordDtlNotFilled", "（未填写）")}}{{end}}</dd></div>
-            <div class="kv-item kv-item--wide"><dt t="ordBillingAddr">账单地址</dt><dd>{{if billAddr}}{{billAddr}}{{else}}{{t("ordDtlNotFilled", "（未填写）")}}{{end}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt t="ordShippingAddr">收货地址</dt><dd>{{textOr(shipAddr, t("ordDtlNotFilled", "（未填写）"))}}</dd></div>
+            <div class="kv-item kv-item--wide"><dt t="ordBillingAddr">账单地址</dt><dd>{{textOr(billAddr, t("ordDtlNotFilled", "（未填写）"))}}</dd></div>
         </dl>
     </section>
 
@@ -222,8 +222,8 @@
         <h2 class="card-title" t="ordAttrTitle">访客轨迹</h2>
         <p class="page-sub" t="ordAttrSub">下单前在同一浏览器会话中经过的页面与来源。</p>
         <dl class="kv">
-            <div class="kv-item"><dt t="ordAttrRef">来源页</dt><dd>{{if a.Referrer}}{{a.Referrer}}{{else}}—{{end}}</dd></div>
-            <div class="kv-item"><dt t="ordAttrLand">落地页</dt><dd>{{if a.Landing}}{{a.Landing}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item"><dt t="ordAttrRef">来源页</dt><dd>{{textOr(a.Referrer, "—")}}</dd></div>
+            <div class="kv-item"><dt t="ordAttrLand">落地页</dt><dd>{{textOr(a.Landing, "—")}}</dd></div>
             <div class="kv-item">
                 <dt t="ordAttrSrc">UTM 来源</dt>
                 <dd>
@@ -243,7 +243,7 @@
             <div class="kv-item">
                 <dt t="ordAttrDev">设备</dt>
                 <dd>
-                    {{if a.Device.Type}}{{a.Device.Type}}{{else}}—{{end}}
+                    {{textOr(a.Device.Type, "—")}}
                     {{if a.Device.UserAgent}} · {{a.Device.UserAgent}}{{end}}
                 </dd>
             </div>
@@ -259,7 +259,7 @@
             <tbody>
             <tr x-for="p in a.Trail">
                 <td t:data-label="ordAttrTime|时间">{{p.At}}</td>
-                <td t:data-label="ordAttrPage|页面">{{if p.Title}}{{p.Title}}{{else}}—{{end}}</td>
+                <td t:data-label="ordAttrPage|页面">{{textOr(p.Title, "—")}}</td>
                 <td class="text-mono" t:data-label="ordAttrURL|地址">{{p.URL}}</td>
                 <td t:data-label="ordAttrSec|停留（秒）">{{p.Seconds}}</td>
             </tr>
@@ -327,10 +327,10 @@
                 </td>
                 <td t:data-label="ordLogsOperType|操作人类型">
                     <template x-switch="lg.OperatorType">
-                        <template x-case="admin">{{t("ordOperAdmin", "后台")}}</template>
-                        <template x-case="system">{{t("ordOperTypeSys", "系统")}}</template>
-                        <template x-case="customer">{{t("ordOperTypeCust", "客户")}}</template>
-                        <template x-case="user">{{t("ordOperTypeCust", "客户")}}</template>
+                        <template x-case="admin" t="ordOperAdmin">后台</template>
+                        <template x-case="system" t="ordOperTypeSys">系统</template>
+                        <template x-case="customer" t="ordOperTypeCust">客户</template>
+                        <template x-case="user" t="ordOperTypeCust">客户</template>
                         <template x-default>{{lg.OperatorType}}</template>
                     </template>
                 </td>
@@ -355,7 +355,7 @@
             <div class="kv-item"><dt t="oeAmountTax">税</dt><dd>{{ money(b.Amount.TaxTotal, cur) }}</dd></div>
             <div class="kv-item"><dt t="oeAmountTotal">订单合计</dt><dd><strong>{{ money(b.Amount.Total, cur) }}</strong></dd></div>
             <div class="kv-item"><dt t="oeAmountBase">主币种合计</dt><dd>{{ money(b.Amount.BaseTotal, currencyPrefix(b.Amount.FXBaseCode)) }} {{ if b.Amount.FXBaseCode }}({{ b.Amount.FXBaseCode }}){{ end }}</dd></div>
-            <div class="kv-item"><dt t="oeAmountFX">冻结汇率</dt><dd>{{ if b.Amount.FXRateText }}{{ b.Amount.FXRateText }}{{ else }}—{{ end }}</dd></div>
+            <div class="kv-item"><dt t="oeAmountFX">冻结汇率</dt><dd>{{textOr(b.Amount.FXRateText, "—")}}</dd></div>
         </dl>
         {{yield orderProfit(profit=b.Profit, currency=b.Amount.FXBaseCode)}}
     </section>
@@ -397,10 +397,10 @@
             <tr x-for="f in b.Fees">
                 <td t:data-label="oeFeeKind|类型">
                     <template x-switch="f.Kind">
-                        <template x-case="payment_fee">{{ t("oeFeePay", "支付手续费") }}</template>
-                        <template x-case="return_shipping">{{ t("oeFeeReturnShip", "退货运费") }}</template>
-                        <template x-case="refund">{{ t("oeFeeRefund", "退款") }}</template>
-                        <template x-default>{{ t("oeFeeOther", "其他费用") }}</template>
+                        <template x-case="payment_fee" t="oeFeePay">支付手续费</template>
+                        <template x-case="return_shipping" t="oeFeeReturnShip">退货运费</template>
+                        <template x-case="refund" t="oeFeeRefund">退款</template>
+                        <template x-default t="oeFeeOther">其他费用</template>
                     </template>
                 </td>
                 <td t:data-label="oeOvValue|金额">{{if f.Currency != ""}}{{ money(f.Amount, f.Currency) }}{{else}}{{ money(f.Amount, cur) }}{{end}}</td>
@@ -446,11 +446,11 @@
             <tr x-for="a in b.PostAdjustments">
                 <td t:data-label="oeFeeKind|类型">
                     <template x-switch="a.Kind">
-                        <template x-case="fee">{{ t("oeFeePay", "支付手续费") }}</template>
-                        <template x-case="return_shipping">{{ t("oeFeeReturnShip", "退货运费") }}</template>
-                        <template x-case="refund">{{ t("oeFeeRefund", "退款") }}</template>
-                        <template x-case="after_sale_cost">{{ t("oeFeeAfterSale", "售后成本") }}</template>
-                        <template x-default>{{ t("oeFeeOther", "其他费用") }}</template>
+                        <template x-case="fee" t="oeFeePay">支付手续费</template>
+                        <template x-case="return_shipping" t="oeFeeReturnShip">退货运费</template>
+                        <template x-case="refund" t="oeFeeRefund">退款</template>
+                        <template x-case="after_sale_cost" t="oeFeeAfterSale">售后成本</template>
+                        <template x-default t="oeFeeOther">其他费用</template>
                     </template>
                 </td>
                 <td t:data-label="oeOvValue|金额">{{if a.Currency != ""}}{{ money(a.Amount, a.Currency) }}{{else}}{{ money(a.Amount, cur) }}{{end}}</td>

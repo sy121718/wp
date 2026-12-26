@@ -136,10 +136,10 @@
                     <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                             :src='sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)'
                             :title='cp.Name ? cp.Name : cp.Code'>
-                        {{if cp.Name}}{{cp.Name}}{{else}}—{{end}}
+                        {{textOr(cp.Name, "—")}}
                     </button>
                     {{else}}
-                        {{if cp.Name}}{{cp.Name}}{{else}}—{{end}}
+                        {{textOr(cp.Name, "—")}}
                     {{end}}
                 </td>
                 {* 折扣口径：按比例显示「减 20%」，固定金额显示「减 20.00 元」——
@@ -160,8 +160,8 @@
                 </td>
                 {* 徽章颜色按**口径值**判（不是展示文案）：文案会随词条与语言变，拿它当键等于
                    「后台改一句词条 → 徽章静默变灰」。 *}
-                <td>{{if cp.State}}{{f := .StateLabels[cp.State]}}{{enumBadge("couponState", cp.State, t(f.Key, f.Fallback))}}{{else}}{{badge("mute", "—")}}{{end}}</td>
-                <td>{{if cp.Remark}}{{cp.Remark}}{{else}}—{{end}}</td>
+                <td>{{if cp.State}}{{f := .StateLabels[cp.State]}}{{enumBadge("couponState", cp.State, t(f.Key, f.Fallback))}}{{else}}<span x-badge tone="mute">—</span>{{end}}</td>
+                <td>{{textOr(cp.Remark, "—")}}</td>
                 <td x-row-actions>
                     {{if canUpdate}}
                     <button x-drawer-trigger type="button" class="btn btn-sm"

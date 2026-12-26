@@ -34,7 +34,7 @@
         </div>
     </header>
 
-    <section x-if="isset(.NoProject) && .NoProject" class="card card-body">
+    <section x-if="(.NoProject ?? false)" class="card card-body">
         <div x-empty>
             <p class="empty-title" t="ordNoPrjHeading">还没有站点工程</p>
             <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="ordNoProjLink">页面管理</a></div>

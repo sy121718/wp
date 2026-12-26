@@ -9,7 +9,7 @@
    成功后关闭抽屉并原位刷新列表（data-write-close + data-write-reload）：列表的筛选与
    分页上下文留在页面上，不需要服务端拼回跳地址。 *}
 {{selectedProject := .SelectedProject}}
-{{isEdit := isset(.HasCoupon) && .HasCoupon}}
+{{isEdit := (.HasCoupon ?? false)}}
 {{action := "/api/order/coupon/create"}}{{if isEdit}}{{action = "/api/order/coupon/update"}}{{end}}
 {{saveLabel := t("cpnCreateSubmit", "新建优惠码")}}{{if isEdit}}{{saveLabel = t("cpnDetailSubmit", "保存修改")}}{{end}}
 <form x-drawer method="post" id="coupon-drawer-form" :action='action' reload close="[data-drawer]" :saveLabel='saveLabel' t:cancelLabel="uiActionCancel|取消" :allowed="true">

@@ -43,7 +43,7 @@
             <div class="kv-item"><dt t="owAsStage">来源阶段</dt><dd>{{if r.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</dd></div>
             {{end}}
             <div class="kv-item"><dt t="retDtlCustomer">客户</dt><dd>{{r.CustomerName}} · {{r.CustomerEmail}}</dd></div>
-            <div class="kv-item"><dt t="retDtlWarehouse">原发货仓</dt><dd>{{if r.OriginalWarehouseName != ""}}{{r.OriginalWarehouseName}}{{else}}—{{end}}</dd></div>
+            <div class="kv-item"><dt t="retDtlWarehouse">原发货仓</dt><dd>{{textOr(r.OriginalWarehouseName, "—")}}</dd></div>
             <div class="kv-item"><dt t="retDtlPendLines">待入库行数</dt><dd>{{r.PendingInboundLines}}</dd></div>
             <div class="kv-item"><dt t="retDtlCreatedAt">申请时间</dt><dd>{{dateTime(r.CreateTime)}}</dd></div>
             <div class="kv-item"><dt t="retDtlReason">退货原因</dt><dd>{{r.Reason}}</dd></div>

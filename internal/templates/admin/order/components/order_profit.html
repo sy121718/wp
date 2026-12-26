@@ -1,5 +1,5 @@
 {* @route GET /admin/orders/profit *}
-{{block orderProfit(profit=(isset(.Profit) ? .Profit : nil), currency=(isset(.Currency) ? .Currency : ""))}}{{cur := currencyPrefix(currency)}}
+{{block orderProfit(profit=(.Profit ?? nil), currency=(.Currency ?? ""))}}{{cur := currencyPrefix(currency)}}
         <dl x-if="profit" class="kv">
             <div class="kv-item"><dt t="oeProfitMode">口径</dt><dd>{{ if profit.Estimate }}{{ t("oeProfitEst", "预估（未完结）") }}{{ else }}{{ t("oeProfitFrozen", "冻结（已完结）") }}{{ end }}</dd></div>
             <div class="kv-item"><dt t="oeProfitCost">净出库成本</dt><dd>{{ money(profit.CostTotal, cur) }}</dd></div>

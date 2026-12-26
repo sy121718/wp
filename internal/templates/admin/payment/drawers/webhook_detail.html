@@ -1,3 +1,4 @@
+{{import "../components/webhook_status.html"}}
 {* admin/payment/drawers/webhook_detail.html — 单条回调日志的只读详情抽屉。
    回调报文是**外部原文**，只在这一处落地展示；列表页不铺原文，避免整页被大段 JSON 撑开。 *}
 <div data-drawer-fragment data-drawer-readonly class="stack">
@@ -8,27 +9,13 @@
         <div class="kv-item">
             <dt t="payDirection">方向</dt>
             <dd>
-                <template x-switch="log.Direction">
-                    <template x-case="webhook">{{t("payDirWebhook", "回调")}}</template>
-                    <template x-case="external_report">{{t("payDirReport", "外部上报")}}</template>
-                    <template x-case="return">{{t("payDirReturn", "支付回跳")}}</template>
-                    <template x-case="outbound_api">{{t("payDirApi", "主动调用")}}</template>
-                    <template x-default>{{log.Direction}}</template>
-                </template>
+                {{yield paymentDirection(direction=log.Direction)}}
             </dd>
         </div>
         <div class="kv-item">
             <dt t="payStatus">状态</dt>
             <dd>
-                {{if log.Direction == "webhook" || log.Direction == "external_report"}}
-                    {{if log.Verified}}{{badge("success", t("payVerified", "验签通过"))}}{{else}}{{badge("danger", t("payBadSignature", "验签失败"))}}{{end}}
-                {{else if log.Direction == "outbound_api"}}
-                    {{if log.HTTPStatus >= 200 && log.HTTPStatus < 400}}{{badge("success", t("payApiOk", "调用成功"))}}{{else}}{{badge("danger", t("payApiFail", "调用失败"))}}{{end}}
-                {{else if log.HTTPStatus >= 200 && log.HTTPStatus < 400}}
-                    {{badge("info", t("payReturnOk", "回跳已处理"))}}
-                {{else}}
-                    {{badge("danger", t("payReturnFail", "回跳失败"))}}
-                {{end}}
+                {{yield paymentLogStatus(entry=log)}}
                 HTTP {{log.HTTPStatus}}
             </dd>
         </div>

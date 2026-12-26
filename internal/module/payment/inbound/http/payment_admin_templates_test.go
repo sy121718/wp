@@ -52,7 +52,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 		},
 		{
 			file:     "drawers/webhook_detail.html",
-			contains: []string{`data-drawer-fragment`, `data-drawer-readonly`, `{{log.PayloadText}}`, `log.Direction == "outbound_api"`},
+			contains: []string{`data-drawer-fragment`, `data-drawer-readonly`, `{{log.PayloadText}}`},
 			absent:   []string{`data-write`, `<form`},
 		},
 		{

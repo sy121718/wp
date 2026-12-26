@@ -68,12 +68,12 @@
             <td t:data-label="owAsStage|来源阶段">{{if row.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</td>
             <td t:data-label="owStatus|状态">
                 <template x-switch="row.Status">
-                    <template x-case="approved">{{t("owAwaitStock", "待仓库处理")}}</template>
-                    <template x-case="received">{{t("owAwaitRefund", "待退款")}}</template>
-                    <template x-case="completed">{{t("owDone", "已完成")}}</template>
-                    <template x-case="cancelled">{{t("owVoided", "已作废")}}</template>
-                    <template x-case="requested">{{t("owAwaitReview", "待确认")}}</template>
-                    <template x-default>{{t("owRejected", "已拒绝")}}</template>
+                    <template x-case="approved" t="owAwaitStock">待仓库处理</template>
+                    <template x-case="received" t="owAwaitRefund">待退款</template>
+                    <template x-case="completed" t="owDone">已完成</template>
+                    <template x-case="cancelled" t="owVoided">已作废</template>
+                    <template x-case="requested" t="owAwaitReview">待确认</template>
+                    <template x-default t="owRejected">已拒绝</template>
                 </template>
             </td>
             <td class="row-actions" t:data-label="owActions|当前操作">

@@ -1,0 +1,25 @@
+{{block paymentDirection(direction)}}
+    <template x-switch="direction">
+        <template x-case="webhook" t="payDirWebhook">回调</template>
+        <template x-case="external_report" t="payDirReport">外部上报</template>
+        <template x-case="return" t="payDirReturn">支付回跳</template>
+        <template x-case="outbound_api" t="payDirApi">主动调用</template>
+        <template x-default>{{direction}}</template>
+    </template>
+{{end}}
+
+{{block paymentLogStatus(entry)}}
+    {{if entry.Direction == "webhook" || entry.Direction == "external_report"}}
+        <span x-if="entry.Verified" x-badge tone="success" t="payVerified">验签通过</span>
+        <span x-if="!entry.Verified" x-badge tone="danger" t="payBadSignature">验签失败</span>
+    {{else}}
+        {{ok := entry.HTTPStatus >= 200 && entry.HTTPStatus < 400}}
+        {{if entry.Direction == "outbound_api"}}
+            <span x-if="ok" x-badge tone="success" t="payApiOk">调用成功</span>
+            <span x-if="!ok" x-badge tone="danger" t="payApiFail">调用失败</span>
+        {{else}}
+            <span x-if="ok" x-badge tone="info" t="payReturnOk">回跳已处理</span>
+            <span x-if="!ok" x-badge tone="danger" t="payReturnFail">回跳失败</span>
+        {{end}}
+    {{end}}
+{{end}}

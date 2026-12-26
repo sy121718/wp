@@ -8,7 +8,7 @@
      · 配置进右抽屉（GET /admin/payments/settings/form），测试连接是卡内的独立写表单。 *}
 {{extends "../layout.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/payment-channels.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/payment-channels.css")'>
 {{end}}
 {{block pageTitle()}}{{t("paySet", "支付设置")}}{{end}}
 {{block body()}}
@@ -44,19 +44,19 @@
         <article x-for="ch in .Channels" class="card stat-card payment-channel-card" :data-channel="ch.Code">
             <header class="payment-channel-head">
                 <span class="payment-channel-icon" aria-hidden="true">
-                    {{if ch.IconURL}}<img src="{{ safeURL(ch.IconURL) }}" alt="" width="28" height="28">{{else}}{{t("payIconFallback", "卡")}}{{end}}
+                    {{if ch.IconURL}}<img :src="ch.IconURL" alt="" width="28" height="28">{{else}}{{t("payIconFallback", "卡")}}{{end}}
                 </span>
-                <span class="payment-channel-name"><span class="diag-dot {{if ch.Enabled}}is-ok{{else}}is-off{{end}}" aria-hidden="true"></span>{{t(ch.LabelKey, ch.Title)}}</span>
-                {{if ch.Enabled}}{{badge("success", t("payEnabled", "已启用"))}}{{else}}{{badge("mute", t("payDisabled", "未启用"))}}{{end}}
+                <span class="payment-channel-name"><span :class='classList("diag-dot", ch.Enabled ? "is-ok" : "is-off")' aria-hidden="true"></span>{{t(ch.LabelKey, ch.Title)}}</span>
+                {{if ch.Enabled}}<span x-badge tone="success" t="payEnabled">已启用</span>{{else}}<span x-badge tone="mute" t="payDisabled">未启用</span>{{end}}
             </header>
             <p class="payment-channel-code"><code>{{ch.Code}}</code> · {{if ch.Mode == "live"}}{{t("payModeLive", "生产")}}{{else}}{{t("payModeSandbox", "沙箱")}}{{end}}</p>
-            <p x-if='ch.Driver == "mock" && ch.Enabled' class="hint">{{badge("warning", t("mockpay", "模拟支付"))}} {{t("payMockWarn", "模拟支付已开启，仅用于测试完整链路，正式上线前请关闭。")}}</p>
+            <p x-if='ch.Driver == "mock" && ch.Enabled' class="hint"><span x-badge tone="warning" t="mockpay">模拟支付</span> {{t("payMockWarn", "模拟支付已开启，仅用于测试完整链路，正式上线前请关闭。")}}</p>
             <dl class="payment-channel-facts">
                 <div>
                     <dt t="payCurrencies">支持币种</dt>
                     <dd>
                         {{if len(ch.Currencies) > 0}}
-                            {{range i, cur := ch.Currencies}}{{if i > 0}}, {{end}}{{cur}}{{end}}
+                            {{join(ch.Currencies, ", ")}}
                         {{else}}
                             {{t("payCurrAll", "全部（币种未限制）")}}
                         {{end}}

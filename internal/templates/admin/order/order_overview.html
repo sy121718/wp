@@ -7,9 +7,10 @@
      · 更正差额与完结后调整单单列，不回写原订单利润（见订单详情）。
    整页只读：筛选是普通 GET 表单，趋势是服务端 SVG。 *}
 {{extends "../layout.html"}}
+{{import "../partials/stat_delta.html"}}
 {{import "components/order_settlement_filter.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/charts.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("oeOvTitle", "订单概览") }}{{end}}
 {{block body()}}
@@ -50,11 +51,7 @@
             <div class="stat-main">
                 <div class="stat-value">
                     {{ money(.SettledRevenue, cur) }}
-                    {{ if .SettledRevenueChg.HasPrev }}
-                    <span class="{{ classList("stat-delta", "is-up", .SettledRevenueChg.Pct >= 0, "is-down", .SettledRevenueChg.Pct < 0) }}" t:title="poVsPrev|较上一周期">
-                        {{ if .SettledRevenueChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledRevenueChg.Pct, 1) }}%
-                    </span>
-                    {{ end }}
+                    {{yield statDelta(change=.SettledRevenueChg, title=t("poVsPrev", "较上一周期"))}}
                 </div>
                 {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "Sales", "c1") }}{{end}}
             </div>
@@ -63,22 +60,14 @@
                     <div class="stat-label" t="oeOvOrders">订单数</div>
                     <div class="stat-value-sm">
                         {{ .SettledOrderCount }}
-                        {{ if .SettledOrderCountChg.HasPrev }}
-                        <span class="{{ classList("stat-delta", "is-up", .SettledOrderCountChg.Pct >= 0, "is-down", .SettledOrderCountChg.Pct < 0) }}" t:title="poVsPrev|较上一周期">
-                            {{ if .SettledOrderCountChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledOrderCountChg.Pct, 1) }}%
-                        </span>
-                        {{ end }}
+                        {{yield statDelta(change=.SettledOrderCountChg, title=t("poVsPrev", "较上一周期"))}}
                     </div>
                 </div>
                 <div class="stat-card-inline">
                     <div class="stat-label" t="oeOvProfit">利润</div>
                     <div class="stat-value-sm">
                         {{ money(.SettledProfit, cur) }}
-                        {{ if .SettledProfitChg.HasPrev }}
-                        <span class="{{ classList("stat-delta", "is-up", .SettledProfitChg.Pct >= 0, "is-down", .SettledProfitChg.Pct < 0) }}" t:title="poVsPrev|较上一周期">
-                            {{ if .SettledProfitChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.SettledProfitChg.Pct, 1) }}%
-                        </span>
-                        {{ end }}
+                        {{yield statDelta(change=.SettledProfitChg, title=t("poVsPrev", "较上一周期"))}}
                     </div>
                 </div>
                 <div class="stat-card-inline"><div class="stat-label" t="oeOvMargin">毛利率</div><div class="stat-value-sm">{{ fixed(.MarginPct, 1) }}%</div></div>
@@ -90,11 +79,7 @@
             <div class="stat-main">
                 <div class="stat-value">
                     {{ money(.EstimatedRevenue, cur) }}
-                    {{ if .EstimatedRevenueChg.HasPrev }}
-                    <span class="{{ classList("stat-delta", "is-up", .EstimatedRevenueChg.Pct >= 0, "is-down", .EstimatedRevenueChg.Pct < 0) }}" t:title="poVsPrev|较上一周期">
-                        {{ if .EstimatedRevenueChg.Pct >= 0 }}↑{{ else }}↓{{ end }} {{ fixed(.EstimatedRevenueChg.Pct, 1) }}%
-                    </span>
-                    {{ end }}
+                    {{yield statDelta(change=.EstimatedRevenueChg, title=t("poVsPrev", "较上一周期"))}}
                 </div>
             </div>
             <div class="stat-inline-row">
@@ -105,7 +90,7 @@
         </div>
     </section>
 
-    <section x-if="isset(.TrendPoints) && len(.TrendPoints) > 0" class="card card-body">
+    <section x-if="len(.TrendPoints ?? slice()) > 0" class="card card-body">
         <div class="page-actions">
             <h2 class="card-title" t="poTrend">销售趋势</h2>
             <span class="hint">{{ if .TrendGrain == "week" }}{{ t("poGrainWeek", "按周") }}{{ else if .TrendGrain == "month" }}{{ t("poGrainMonth", "按月") }}{{ else }}{{ t("poGrainDay", "按日") }}{{ end }}</span>

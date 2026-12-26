@@ -25,7 +25,7 @@
   <p data-mock-notice>{{t("payMockNotice", "当前为测试模拟收银台，不会产生真实扣款。")}}</p>
   <dl>
     <dt>{{t("payChannel", "通道")}}</dt>
-    <dd>{{if .ChannelTitle}}{{.ChannelTitle}}{{else}}{{.ChannelCode}}{{end}}</dd>
+    <dd>{{textOr(.ChannelTitle, .ChannelCode)}}</dd>
     <dt>{{t("payOrder", "订单号")}}</dt>
     <dd>{{.OrderNo}}</dd>
     <dt>{{t("payAmount", "金额")}}</dt>

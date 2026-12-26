@@ -3,10 +3,10 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}
     <template x-switch=".Action">
-        <template x-case="approve">{{t("retActApprove", "同意退货")}}</template>
-        <template x-case="reject">{{t("retActionReject", "拒绝申请")}}</template>
-        <template x-case="receive">{{t("retActReceive", "确认收货并退货")}}</template>
-        <template x-default>{{t("retActRetryRfd", "补退款")}}</template>
+        <template x-case="approve" t="retActApprove">同意退货</template>
+        <template x-case="reject" t="retActionReject">拒绝申请</template>
+        <template x-case="receive" t="retActReceive">确认收货并退货</template>
+        <template x-default t="retActRetryRfd">补退款</template>
     </template>
     {{if .Detail}} · {{.Detail.Return.ReturnNo}}{{end}}
 {{end}}

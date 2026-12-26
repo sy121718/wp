@@ -55,7 +55,7 @@
             </td>
             <td t:data-label="shipColWh|发货仓">
                 <input type="hidden" name="lines[][warehouseId]" :value="l.WarehouseID">
-                {{if l.WarehouseName != ""}}{{l.WarehouseName}}{{else}}{{t("shipMissingWh", "（下单时没定仓，需指定）")}}{{end}}
+                {{textOr(l.WarehouseName, t("shipMissingWh", "（下单时没定仓，需指定）"))}}
             </td>
         </tr>
         </tbody>
