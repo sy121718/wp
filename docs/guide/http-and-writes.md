@@ -8,7 +8,23 @@
 
 文件上传另看 [严格 multipart 入口](../../pkg/web/form.go) 的 `c.FormMultipart(&req)`。核对路由请求体上限、解析错误和必需文件是否到达。普通文本字段与真实文件部分分别测试。
 
-`Form[T]`、`Query[T]`、`JSON[T]` 与对应的 `Parse*` 都返回 `(*T, error)`。主入口包装绑定错误，`Parse*` 返回原始错误。`Form` 在字段解析前检查 `ValidatePresence`，`ParseForm` 在字段和自定义绑定后检查。JSON 和查询不执行该检查。表单与 JSON 设置 `no-store`，查询绑定不主动设置。
+`Form[T]`、`Query[T]`、`JSON[T]` 与对应的 `Parse*` 都返回 `(*T, error)`。主入口包装绑定错误，`Parse*` 返回原始错误。`Form` 在字段解析前检查 `ValidatePresence`，`ParseForm` 在字段绑定后检查。JSON 和查询不执行该检查。表单与 JSON 设置 `no-store`，查询绑定不主动设置。
+
+### 字段声明示例
+
+| 声明 | 绑定行为 |
+|---|---|
+| `query:"project,single"` | 拒绝重复参数。查询只沿用同名 form 字段名，不继承表单选项。 |
+| `form:"ids"` 配合切片 | 保留同名字段的全部值和输入顺序。 |
+| `form:"items,json"` | 解析单个字段中的 JSON，非法内容定位到该字段。 |
+| `form:"enabled,checkbox"` | 忽略大小写和首尾空白，`1`、`true`、`yes`、`on` 为真。 |
+| `form:"enabled,checkbox=1"` | 只在提交值恰好为 `1` 时勾选。 |
+| `form:"days,digits=7"` | 仅接受无符号十进制数字，非法、溢出或未提交时采用指定默认值。 |
+| `form:"price,trim"` | 转换前去掉首尾空白。 |
+| `form:"pageSize,default=20"` | 缺失、空白或转换失败时回到声明的默认值。需要拒绝非法输入的字段用普通绑定。 |
+| `form:"price,omitblank"` 配合指针 | 空白值不赋值，`0` 仍为显式零值。 |
+| `form:"-" formBlank:"price"` 配合布尔字段 | 标记该输入是否已提交且为空白，用于区分缺失与清空。 |
+| `form:"-" formPrefix:"attr:"` 配合 `map[string][]string` | 只收集指定前缀且后缀非空的键，去掉前缀并保留重复值。 |
 
 ## 只需要操作消息
 

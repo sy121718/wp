@@ -233,7 +233,7 @@ bash scripts/check-all.sh    # 门禁全集（--with-db 含需要库的那组）
 - [原生表单](pkg/view/ui/src/js/ui/native-form.ts) 采集实际表单与提交按钮，复用[共享请求处理](pkg/view/ui/src/js/ui/request.ts) 的 CSRF、取消、响应校验、错误区和成功动作。普通提交防重复，允许替换的工作台面板按目标取消旧请求。多区域交换先验证全部片段，失败不部分替换。
 - 查询用 `binding.Query[T]`，只读查询串并按 `listquery` tag 回填 `ListQuery`。普通写用 `binding.Form[T]`，只读 body，同一端点接受 urlencoded 与 multipart，非表单编码报错。复杂输入用 `binding.JSON[T]`。三者返回 `(*T, error)`，控制器按「响应协议」处理结果。保留请求体上限与 `cmd/write-contracts` 静态对账。
 - 文件上传是唯一例外。用 `c.FormMultipart(&req)`（`pkg/web/form.go`）只接收 multipart，显式检查绑定错误和必需文件，失败按参数错处理。不可用同时接受 urlencoded 的普通表单入口代替。
-- 主入口包装绑定错误，普通参数错误为 400，超限保留 413。显式处理原始错误时用 `ParseForm` / `ParseJSON` / `ParseQuery`。表单与 JSON 设置 `Cache-Control: no-store`，查询绑定不主动设置。只有表单路径执行 `ValidatePresence`，`Form` 在字段解析前检查，`ParseForm` 在字段和自定义绑定完成后检查。具体顺序见 [绑定实现](pkg/binding/binding.go)。不新增猜测协议的万能 binder 或模块私有同义包装。
+- 主入口包装绑定错误，普通参数错误为 400，超限保留 413。显式处理原始错误时用 `ParseForm` / `ParseJSON` / `ParseQuery`。表单与 JSON 设置 `Cache-Control: no-store`，查询绑定不主动设置。只有表单路径执行 `ValidatePresence`，`Form` 在字段解析前检查，`ParseForm` 在字段绑定完成后检查。具体顺序见 [绑定实现](pkg/binding/binding.go)。不新增猜测协议的万能 binder 或模块私有同义包装。
 - DTO 不复用展示响应对象作为请求；操作人和授权范围等可信字段由服务端提供，不开放客户端绑定。归属、状态、事务与锁仍归 service。
 - 原生字段名与请求 tag 一致，ID 保持字符串；明确 checkbox、空数字、0、缺失/清空集合和完整替换/PATCH 语义。不得假设底座自动理解任意嵌套表单下标，不新增通用 presence/表单 Schema。
 - 普通表单不逐页拼 JSON。复杂编辑器的 `data-write-builder` 提供真实结构化对象，由共享请求处理发送，不把序列化后的 JSON 藏进普通字段。

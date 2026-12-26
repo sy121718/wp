@@ -64,6 +64,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<table x-table>` | 统一列表表头、可选勾选列和操作列、滚动容器 |
 | `<td x-row-actions>` | 行末操作格，由公共表格的 `:actions` 开关控制 |
 | `<div x-widget>` | 独立区域按需加载。示例为 `<div x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter"></div>`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
+| `<input x-checkbox-field type="checkbox">` | 单个复选字段的标签、提示与条件显示，保留原生勾选和提交行为 |
 | `<div x-filter-links>` | 同一路径按一个查询参数切换的原生链接组，示例见第 10 节 |
 | `<input x-search type="search">` / `<select x-segmented>` / `<select x-multiselect multiple>` / `<select x-select>` / `<a x-filter-reset>` | 搜索、分段单选、多选、下拉单选和筛选重置，示例见第 10 节 |
 | `:attr="expr"` | 动态属性绑定：`:href` / `:src` / `:action` / `:formaction` 自动包裹 `safeURL((expr))`；`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` 按布尔真假输出属性；其余输出 `attr="{{ expr }}"` |
@@ -451,6 +452,8 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 ```
 
 ### 2.2 字段 `form_field.html`
+
+单个复选字段用 `<input x-checkbox-field type="checkbox" name="enabled" value="1" :checked=".Enabled" t:label="discOn|启用">`。可加 `wide`、`t:help` 和与 `x-field` 相同的条件显示属性。多选项共用说明、权限矩阵或标签内含链接时保留原生分组。
 
 给 `input`、`select` 或 `textarea` 加上 `x-field`，在控件上写一次 `id` 和标签。固定文本用 `label="SKU"`，需要翻译时用 `:label='t(...)'`。Jet 自动引入 `form_field.html`，在控件前后分别调用 `fieldOpen` 和 `fieldClose`。
 
@@ -903,7 +906,7 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 </div>
 ```
 
-公共地址只带要保留的条件，上例保留工程。每个直接子级 `a` 用 `value` 或 `:value` 声明一个值。空值生成 `status=`，可回到全部待处理。Jet 输出带 `href` 的普通链接，对当前项同时设置 `btn-primary` 和 `aria-current="page"`。无需脚本。跨页面导航仍要分别声明路径和权限，可参考[审计页导航](../internal/templates/admin/system/components/audit_tabs.html)。
+公共地址只带要保留的条件，上例保留工程。筛选项 `a` 用 `value` 或 `:value` 声明一个值。空值生成 `status=`，可回到全部待处理。Jet 输出带 `href` 的普通链接，对当前项同时设置 `btn-primary` 和 `aria-current="page"`。无需脚本。分类导航组可用 `role="navigation"`，此时空值链接直接使用公共地址。并排的独立链接单独写 `href` 或 `:href`，不能再带 `value`。跨页面导航仍要分别声明路径和权限，可参考[审计页导航](../internal/templates/admin/system/components/audit_tabs.html)。
 
 **表单筛选。** 筛选表单使用 `method="get"` 和 `data-auto-filter`。分段单选用 `select x-segmented`，多选用 `select x-multiselect multiple`。在 `select` 上用 `:value` 指定当前值，多选传值列表。手写选项只需给出值和正文。按数据生成选项可用 `:options`。两种写法都要写完整的 `</select>`。
 
