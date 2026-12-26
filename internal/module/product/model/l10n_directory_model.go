@@ -2,35 +2,16 @@ package productmodel
 
 import (
 	"context"
-	"time"
+	l10ncontract "go_wp/internal/module/l10n/contract"
+	"go_wp/pkg/pagination"
 
 	"gorm.io/gorm"
 
 	"go_wp/pkg/rls"
 )
 
-// L10nEntityRow 是翻译中心列表的一行实体事实（本模块表的只读投影）。
-type L10nEntityRow struct {
-	ID        string    `gorm:"column:id"`
-	Title     string    `gorm:"column:title"`
-	Path      string    `gorm:"column:path"`
-	UpdatedAt time.Time `gorm:"column:update_time"`
-}
-
-// EntityID 实现 l10ncontract.EntityRow。
-func (r L10nEntityRow) EntityID() string { return r.ID }
-
-// EntityTitle 实现 l10ncontract.EntityRow。
-func (r L10nEntityRow) EntityTitle() string { return r.Title }
-
-// EntityPath 实现 l10ncontract.EntityRow。
-func (r L10nEntityRow) EntityPath() string { return r.Path }
-
-// EntityUpdatedAt 实现 l10ncontract.EntityRow。
-func (r L10nEntityRow) EntityUpdatedAt() time.Time { return r.UpdatedAt }
-
 // ListL10nEntities 分页列举本模块可翻译实体。
-func (m *Model) ListL10nEntities(ctx context.Context, projectID, keyword string, limit, offset int) (rows []L10nEntityRow, total int64, err error) {
+func (m *Model) ListL10nEntities(ctx context.Context, projectID, keyword string, resolve pagination.Range) (rows []l10ncontract.EntitySummary, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Table("products").Where("project_id = ?", projectID)
 		if keyword != "" {
@@ -39,7 +20,8 @@ func (m *Model) ListL10nEntities(ctx context.Context, projectID, keyword string,
 		if cerr := q.Count(&total).Error; cerr != nil {
 			return cerr
 		}
-		return q.Select("id, name AS title, slug AS path, update_time").
+		offset, limit := resolve(total)
+		return q.Select("id, name AS title, slug AS path, update_time AS updated_at").
 			Order("update_time DESC, id DESC").Limit(limit).Offset(offset).Scan(&rows).Error
 	})
 	return rows, total, err

@@ -152,10 +152,10 @@ func (p *CategoryL10nProvider) SlugSlotPath() string { return CategorySlugSlot }
 
 // L10nDirectory 暴露商品翻译目录实现；组合根注册给 l10n（AGENTS.md 不变量 9）。
 func (s *Service) L10nDirectory() l10ncontract.EntityLister {
-	return l10ncontract.NewEntityDirectory(s.m.ListL10nEntities)
+	return s.m.ListL10nEntities
 }
 
 // L10nCategoryDirectory 暴露商品分类翻译目录实现；组合根注册给 l10n。
 func (s *Service) L10nCategoryDirectory() l10ncontract.EntityLister {
-	return l10ncontract.NewEntityDirectory(s.m.ListL10nCategoryEntities)
+	return s.m.ListL10nCategoryEntities
 }

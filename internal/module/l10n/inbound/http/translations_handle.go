@@ -73,7 +73,7 @@ func (h *Handle) TranslationsEditorPage(c *web.Ctx) (any, error) {
 	}
 
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
-		return nil, facing.WithStatus(l10nenums.Err(l10nenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, l10nenums.Err(l10nenums.ErrInvalidParam)
 	}
 
 	data, err := h.editorData(c, *req)
@@ -92,7 +92,7 @@ func (h *Handle) TranslationsSlotList(c *web.Ctx) (any, error) {
 	}
 
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
-		return nil, facing.WithStatus(l10nenums.Err(l10nenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, l10nenums.Err(l10nenums.ErrInvalidParam)
 	}
 
 	data, err := h.editorData(c, *req)
@@ -214,7 +214,7 @@ func (h *Handle) TranslationsExport(c *web.Ctx) (web.Result, error) {
 
 func (h *Handle) writeExport(c *web.Ctx, req l10ndto.ListReq) error {
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
-		return facing.WithStatus(l10nenums.Err(l10nenums.ErrInvalidParam), http.StatusBadRequest)
+		return l10nenums.Err(l10nenums.ErrInvalidParam)
 	}
 	data, err := h.editorData(c, req)
 	if err != nil {

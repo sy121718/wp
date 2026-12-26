@@ -47,9 +47,7 @@ type PreTranslateEnqueuer interface {
 //
 // 翻译中心需要「完全没有译文」的实体也能出现在列表里，所以目录不能从
 // sys_localization 反查，必须由拥有实体的模块给事实。
-type EntityLister interface {
-	ListL10nEntities(ctx context.Context, projectID string, q EntityQuery) (pagination.Result[EntitySummary], error)
-}
+type EntityLister func(ctx context.Context, projectID, keyword string, resolve pagination.Range) ([]EntitySummary, int64, error)
 
 // RouteReader 由业务模块在构建/发布前读取实体的多语种规范路径。
 //

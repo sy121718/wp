@@ -84,5 +84,13 @@ func (d *Directory) List(ctx context.Context, projectID, entityType string, q l1
 	if !ok {
 		return pagination.Result[l10ncontract.EntitySummary]{}, l10nenums.Err(l10nenums.ErrBadEntity)
 	}
-	return lister.ListL10nEntities(ctx, projectID, q)
+	page, limit := pagination.NormalizePageParams(q.Page, q.Limit, 20, 100)
+	rows, total, err := lister(ctx, projectID, strings.TrimSpace(q.Keyword), pagination.ByPage(page, limit))
+	if err != nil {
+		return pagination.Result[l10ncontract.EntitySummary]{}, err
+	}
+	if rows == nil {
+		rows = []l10ncontract.EntitySummary{}
+	}
+	return pagination.NewResult(rows, total, page, limit), nil
 }

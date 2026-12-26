@@ -55,18 +55,18 @@ type staticDirectory struct {
 	items []l10ncontract.EntitySummary
 }
 
-func (d *staticDirectory) ListL10nEntities(_ context.Context, _ string, q l10ncontract.EntityQuery) (pagination.Result[l10ncontract.EntitySummary], error) {
+func (d *staticDirectory) ListL10nEntities(_ context.Context, _ string, keyword string, resolve pagination.Range) ([]l10ncontract.EntitySummary, int64, error) {
 	filtered := make([]l10ncontract.EntitySummary, 0, len(d.items))
-	kw := strings.ToLower(strings.TrimSpace(q.Keyword))
+	kw := strings.ToLower(keyword)
 	for _, it := range d.items {
 		if kw != "" && !strings.Contains(strings.ToLower(it.Title), kw) && !strings.Contains(strings.ToLower(it.Path), kw) {
 			continue
 		}
 		filtered = append(filtered, it)
 	}
-	page, limit := pagination.NormalizePageParams(q.Page, q.Limit, 20, 100)
-	sliced, _ := pagination.Slice(filtered, page, limit)
-	return pagination.NewResult(sliced, int64(len(filtered)), page, limit), nil
+	total := int64(len(filtered))
+	offset, limit := resolve(total)
+	return filtered[offset:min(offset+limit, len(filtered))], total, nil
 }
 
 // BUG-026: AllowOverwrite 允许导入覆盖已有槽位草稿，普通写仍保持乐观锁冲突。
@@ -312,7 +312,7 @@ func TestApproveBatchAtomicAndCrossPageKeyword(t *testing.T) {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	dir := l10nservice.NewDirectory()
-	if err := dir.Register("demo", &staticDirectory{items: items}); err != nil {
+	if err := dir.Register("demo", (&staticDirectory{items: items}).ListL10nEntities); err != nil {
 		t.Fatalf("注册 Directory 失败：%v", err)
 	}
 	svc := l10nservice.New(l10nservice.Deps{DB: db, Registry: reg, Directory: dir})
@@ -366,9 +366,9 @@ func TestEntityDetailOfResolvesNavigationKind(t *testing.T) {
 		t.Fatalf("注册 Provider 失败：%v", err)
 	}
 	dir := l10nservice.NewDirectory()
-	if err := dir.Register(l10n.EntityNavigation, &staticDirectory{
+	if err := dir.Register(l10n.EntityNavigation, (&staticDirectory{
 		items: []l10ncontract.EntitySummary{{ID: navID, Title: "About", Path: "footer"}},
-	}); err != nil {
+	}).ListL10nEntities); err != nil {
 		t.Fatalf("注册 Directory 失败：%v", err)
 	}
 	svc := l10nservice.New(l10nservice.Deps{DB: db, Registry: reg, Directory: dir})
