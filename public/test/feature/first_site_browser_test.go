@@ -32,8 +32,6 @@ func TestFirstSiteBrowser(t *testing.T) {
 	}
 	for _, width := range []int{1366, 360, 375} {
 		t.Run(strconv.Itoa(width), func(t *testing.T) {
-			t.Setenv("PGHOST", "127.0.0.1")
-			t.Setenv("PGDATABASE", "wp_test")
 			t.Setenv("WP_TEST_TPL_CLEANUP", "0")
 			t.Setenv("GOWP_REQUIRE_PG", "1")
 			t.Setenv("GOWP_REQUIRE_REDIS", "1")
@@ -110,8 +108,11 @@ func TestFirstSiteBrowser(t *testing.T) {
 			if err := db.First(&page, "id = ?", got.PageID).Error; err != nil {
 				t.Fatal(err)
 			}
-			if project.Name != got.ProjectName || page.ProjectID != project.ID || page.DraftPath != got.Path {
+			if project.Name != got.ProjectName || page.ProjectID != project.ID || page.SiteID == "" || page.DraftPath != got.Path {
 				t.Fatal("工作台打开的工程或页面与实际新建记录不符")
+			}
+			if page.PublishedAt != nil || page.ActiveArtifactID != nil || page.ActivePath != nil {
+				t.Fatal("只读预览不应发布页面或激活访问路径")
 			}
 			fresh, err := support.LoginAdminSession(t, r, support.TestAdminUsername, support.TestAdminPassword)
 			if err != nil {

@@ -69,9 +69,15 @@ with sync_playwright() as pw:
         expect(form.locator('[name=draftPath]')).to_have_value('   ')
         fill(form.locator('[name=draftPath]'), path)
         submit(form, '/admin/pages/create', 200)
-        expect(form.locator('[data-write-result]')).to_contain_text(path)
-        edit = form.get_by_role('link', name='编辑刚建的页面')
-        page_id = parse_qs(urlsplit(edit.get_attribute('href')).query)['id'][0]
+        # 页面创建成功用 HTML 片段替换表单本身，失败才保留原表单和错误区。
+        expect(form).to_have_count(0)
+        created = page.get_by_role('main').locator('section').filter(
+            has=page.get_by_role('status').filter(has_text=path))
+        expect(created.get_by_role('status')).to_be_visible()
+        edit = created.get_by_role('link', name='编辑刚建的页面', exact=True)
+        target = urlsplit(edit.get_attribute('href'))
+        assert target.path == '/workbench'
+        page_id = parse_qs(target.query)['id'][0]
         click(edit)
         expect(page.locator('.wb-document-name')).to_contain_text(path)
         meta = json.loads(page.locator('#wb-meta').text_content())

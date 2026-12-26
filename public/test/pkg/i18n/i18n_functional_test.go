@@ -5,73 +5,25 @@ import (
 	"testing"
 	"time"
 
-	"go_wp/pkg/database"
-	"go_wp/pkg/i18n"
 	"gorm.io/gorm"
+
+	"go_wp/pkg/i18n"
+	"go_wp/public/test/support"
 )
 
-type testI18nRecord struct {
-	ID        uint   `gorm:"primaryKey"`
-	ItemKey   string `gorm:"column:item_key"`
-	Lang      string `gorm:"column:lang"`
-	ItemValue string `gorm:"column:item_value"`
-	HttpCode  int    `gorm:"column:http_code"`
-	Status    int    `gorm:"column:status"`
-}
-
-func (testI18nRecord) TableName() string {
-	return "sys_i18n"
-}
-
-func cleanI18nData(t *testing.T, db *gorm.DB, keys ...string) {
+func newRefreshProbe(t *testing.T) *gorm.DB {
 	t.Helper()
-	for _, k := range keys {
-		if err := db.Where("item_key = ?", k).Delete(&testI18nRecord{}).Error; err != nil {
-			t.Fatalf("清理 i18n 测试数据失败 key=%s: %v", k, err)
-		}
+	db := support.NewI18nTestDB(t)
+	if err := db.Exec(`INSERT INTO sys_i18n(item_key,lang,item_value) VALUES
+ ('zzRefreshProbe','zh-CN','初始中文'),('zzRefreshProbe','en-US','Initial english')`).Error; err != nil {
+		t.Fatalf("写入 i18n 测试数据失败: %v", err)
 	}
+	return db
 }
 
 func TestI18nInitUsesConfigAndAutoRefresh(t *testing.T) {
-	t.Cleanup(func() {
-		if err := i18n.Close(); err != nil {
-			t.Fatalf("关闭 i18n 失败: %v", err)
-		}
-		if err := database.Close(); err != nil {
-			t.Fatalf("关闭数据库失败: %v", err)
-		}
-	})
-
-	syncOff := false
-	i18nCfg := i18n.Config{
-		AutoRefresh:     true,
-		RefreshInterval: "20ms",
-		// 本组用例只验证配置载入、默认语言与自动刷新；库是 AutoMigrate 出的精简 sys_i18n，
-		// 既无种子水位也无分类基线，词条种子同步归组合根（i18n.SetSeed + 完整 schema），此处关闭。
-		SyncDefaults: &syncOff,
-	}
-
-	if err := database.Init(newI18nTestDBConfig("wp_test")); err != nil {
-		t.Fatalf("初始化数据库失败: %v", err)
-	}
-
-	db, err := database.GetDB()
-	if err != nil {
-		t.Fatalf("获取数据库实例失败: %v", err)
-	}
-
-	if err := db.AutoMigrate(&testI18nRecord{}); err != nil {
-		t.Fatalf("迁移 sys_i18n 失败: %v", err)
-	}
-	cleanI18nData(t, db, "uiOpSuccess")
-
-	seed := []testI18nRecord{
-		{ItemKey: "uiOpSuccess", Lang: "zh-CN", ItemValue: "操作成功", HttpCode: 200, Status: 1},
-		{ItemKey: "uiOpSuccess", Lang: "en-US", ItemValue: "Operation successful", HttpCode: 200, Status: 1},
-	}
-	if err := db.Create(&seed).Error; err != nil {
-		t.Fatalf("写入 i18n 测试数据失败: %v", err)
-	}
+	db := newRefreshProbe(t)
+	i18nCfg := i18n.Config{AutoRefresh: true, RefreshInterval: "20ms"}
 
 	stubDefaultLang(t, "en-US")
 	if err := i18n.Init(i18nCfg); err != nil {
@@ -82,61 +34,24 @@ func TestI18nInitUsesConfigAndAutoRefresh(t *testing.T) {
 		t.Fatalf("默认语言不正确: got=%s want=%s", got, "en-US")
 	}
 
-	if got := i18n.GetText("uiOpSuccess", ""); got != "Operation successful" {
-		t.Fatalf("默认语言文案不正确: got=%s want=%s", got, "Operation successful")
+	if got := i18n.GetText("zzRefreshProbe", ""); got != "Initial english" {
+		t.Fatalf("默认语言文案不正确: got=%s want=%s", got, "Initial english")
 	}
 
-	if err := db.Model(&testI18nRecord{}).
-		Where("item_key = ? AND lang = ?", "uiOpSuccess", "en-US").
+	if err := db.Table("sys_i18n").
+		Where("item_key = ? AND lang = ?", "zzRefreshProbe", "en-US").
 		Update("item_value", "Operation refreshed").Error; err != nil {
 		t.Fatalf("更新 i18n 数据失败: %v", err)
 	}
 
 	waitForText(t, func() string {
-		return i18n.GetText("uiOpSuccess", "")
+		return i18n.GetText("zzRefreshProbe", "")
 	}, "Operation refreshed")
 }
 
 func TestI18nReinitAppliesLatestRuntimeConfig(t *testing.T) {
-	t.Cleanup(func() {
-		if err := i18n.Close(); err != nil {
-			t.Fatalf("关闭 i18n 失败: %v", err)
-		}
-		if err := database.Close(); err != nil {
-			t.Fatalf("关闭数据库失败: %v", err)
-		}
-	})
-
-	syncOff := false
-	i18nCfg := i18n.Config{
-		AutoRefresh:     true,
-		RefreshInterval: "20ms",
-		// 本组用例只验证配置载入、默认语言与自动刷新；库是 AutoMigrate 出的精简 sys_i18n，
-		// 既无种子水位也无分类基线，词条种子同步归组合根（i18n.SetSeed + 完整 schema），此处关闭。
-		SyncDefaults: &syncOff,
-	}
-
-	if err := database.Init(newI18nTestDBConfig("wp_test")); err != nil {
-		t.Fatalf("初始化数据库失败: %v", err)
-	}
-
-	db, err := database.GetDB()
-	if err != nil {
-		t.Fatalf("获取数据库实例失败: %v", err)
-	}
-
-	if err := db.AutoMigrate(&testI18nRecord{}); err != nil {
-		t.Fatalf("迁移 sys_i18n 失败: %v", err)
-	}
-	cleanI18nData(t, db, "msg_reinit")
-
-	seed := []testI18nRecord{
-		{ItemKey: "msg_reinit", Lang: "zh-CN", ItemValue: "初始中文", HttpCode: 200, Status: 1},
-		{ItemKey: "msg_reinit", Lang: "en-US", ItemValue: "Initial english", HttpCode: 200, Status: 1},
-	}
-	if err := db.Create(&seed).Error; err != nil {
-		t.Fatalf("写入 i18n 测试数据失败: %v", err)
-	}
+	db := newRefreshProbe(t)
+	i18nCfg := i18n.Config{AutoRefresh: true, RefreshInterval: "20ms"}
 
 	if err := i18n.Init(i18nCfg); err != nil {
 		t.Fatalf("首次初始化 i18n 失败: %v", err)
@@ -152,19 +67,19 @@ func TestI18nReinitAppliesLatestRuntimeConfig(t *testing.T) {
 		t.Fatalf("重初始化后默认语言不正确: got=%s want=%s", got, "en-US")
 	}
 
-	if got := i18n.GetText("msg_reinit", ""); got != "Initial english" {
+	if got := i18n.GetText("zzRefreshProbe", ""); got != "Initial english" {
 		t.Fatalf("重初始化后默认语言文案不正确: got=%s want=%s", got, "Initial english")
 	}
 
-	if err := db.Model(&testI18nRecord{}).
-		Where("item_key = ? AND lang = ?", "msg_reinit", "en-US").
+	if err := db.Table("sys_i18n").
+		Where("item_key = ? AND lang = ?", "zzRefreshProbe", "en-US").
 		Update("item_value", "Updated by auto refresh").Error; err != nil {
 		t.Fatalf("更新 i18n 数据失败: %v", err)
 	}
 
 	time.Sleep(200 * time.Millisecond)
 
-	if got := i18n.GetText("msg_reinit", ""); got != "Initial english" {
+	if got := i18n.GetText("zzRefreshProbe", ""); got != "Initial english" {
 		t.Fatalf("关闭自动刷新后不应更新缓存: got=%s want=%s", got, "Initial english")
 	}
 }
@@ -187,10 +102,5 @@ func stubDefaultLang(t *testing.T, lang string) {
 	t.Helper()
 	i18n.SetValueLoader(func(context.Context) (i18n.RuntimeValues, error) {
 		return i18n.RuntimeValues{DefaultLang: lang}, nil
-	})
-	t.Cleanup(func() {
-
-		i18n.SetValueLoader(func(context.Context) (i18n.RuntimeValues, error) { return i18n.RuntimeValues{}, nil })
-		i18n.SetValueLoader(nil)
 	})
 }

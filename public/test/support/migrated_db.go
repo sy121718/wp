@@ -410,3 +410,13 @@ func SeedProjectRow(t *testing.T, db *gorm.DB, id, name string) {
 		t.Fatalf("准备工程行失败：%v", err)
 	}
 }
+
+// SeedDefaultSiteRow 在已有工程下创建默认草稿站点，供页面和实例共用。
+func SeedDefaultSiteRow(t *testing.T, db *gorm.DB, projectID string) string {
+	t.Helper()
+	var siteID string
+	if err := db.Raw(`INSERT INTO sites (project_id,code,name,is_default) VALUES (?, 'main','测试站点',true) RETURNING id`, projectID).Scan(&siteID).Error; err != nil {
+		t.Fatalf("准备站点行失败：%v", err)
+	}
+	return siteID
+}

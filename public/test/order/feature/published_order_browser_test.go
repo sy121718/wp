@@ -38,7 +38,6 @@ func TestPublishedOrderReturnBrowser(t *testing.T) {
 	if os.Getenv("GOWP_ORDER_BROWSER") != "1" {
 		t.Skip("设置 GOWP_ORDER_BROWSER=1，使用本机 Chromium 与测试 Redis 运行")
 	}
-	t.Setenv("PGDATABASE", "wp_test")
 	t.Setenv("GOWP_REQUIRE_PG", "1")
 	t.Setenv("WP_TEST_TPL_CLEANUP", "0")
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())

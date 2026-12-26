@@ -1,19 +1,13 @@
 package unit
 
 import (
-	"crypto/rand"
-	"encoding/hex"
-	"fmt"
 	"strings"
 	"testing"
 
 	"go_wp/pkg/builder"
-	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
-	"go_wp/public/lang"
-	"go_wp/public/schema"
 	"go_wp/public/test/support"
-	"gorm.io/driver/postgres"
+
 	"gorm.io/gorm"
 )
 
@@ -30,60 +24,9 @@ const i18nComponentDoc = `{
   ]
 }`
 
-func i18nUnitTestDSN(dbname string) string {
-	return fmt.Sprintf("host=%s user=%s password=%s dbname=%s port=%s sslmode=disable TimeZone=Asia/Shanghai",
-		support.DefaultPGHost, support.DefaultPGUser, support.DefaultPGPassword, dbname, support.DefaultPGPort)
-}
-
 func setupI18nUnitEnv(t *testing.T) *gorm.DB {
 	t.Helper()
-
-	buf := make([]byte, 4)
-	_, _ = rand.Read(buf)
-	dbName := "go_test_i18n_comp_" + hex.EncodeToString(buf)
-
-	admin, err := gorm.Open(postgres.Open(i18nUnitTestDSN("postgres")), &gorm.Config{})
-	if err != nil {
-		support.FailIfRequiredPG(t, err)
-		t.Skipf("跳过：本地 PostgreSQL 不可用: %v", err)
-	}
-	if err := admin.Exec("CREATE DATABASE " + dbName).Error; err != nil {
-		t.Skipf("跳过：创建临时测试库失败: %v", err)
-	}
-	t.Cleanup(func() {
-		_ = admin.Exec("DROP DATABASE IF EXISTS " + dbName)
-		if sqlDB, err := admin.DB(); err == nil {
-			_ = sqlDB.Close()
-		}
-	})
-
-	if err := database.Init(database.Config{
-		Driver:       "postgres",
-		DBName:       dbName,
-		Host:         support.DefaultPGHost,
-		Port:         5432,
-		User:         support.DefaultPGUser,
-		Password:     support.DefaultPGPassword,
-		MaxIdleConns: 1,
-		MaxOpenConns: 2,
-		ServerMode:   "test",
-	}); err != nil {
-		t.Fatalf("初始化数据库失败: %v", err)
-	}
-	t.Cleanup(func() {
-		_ = i18n.Close()
-		_ = database.Close()
-	})
-
-	db, err := database.GetDB()
-	if err != nil {
-		t.Fatalf("获取数据库实例失败: %v", err)
-	}
-	if err := schema.Apply(db); err != nil {
-		t.Fatalf("载入 schema 失败: %v", err)
-	}
-	// 测试夹具也是组合根：出厂词条在 public/lang，Init 前先注入（样板见 public/test/support/pgtest.go）。
-	i18n.SetSeed(lang.MustLoad())
+	db := support.NewI18nTestDB(t)
 	if err := i18n.Init(i18n.Config{AutoRefresh: false}); err != nil {
 		t.Fatalf("初始化 i18n 缓存失败: %v", err)
 	}

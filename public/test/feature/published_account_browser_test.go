@@ -34,9 +34,7 @@ func TestPublishedAccountBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// 管理连接只克隆 wp_test 的测试模板；Redis 只监听本用例私有的 Unix 套接字。
-	t.Setenv("PGHOST", "127.0.0.1")
-	t.Setenv("PGDATABASE", "wp_test")
+	// 在指定的测试端点克隆独立数据库；Redis 只监听本用例私有的 Unix 套接字。
 	t.Setenv("WP_TEST_TPL_CLEANUP", "0")
 	t.Setenv("GOWP_REQUIRE_PG", "1")
 	t.Setenv("GOWP_REQUIRE_REDIS", "1")

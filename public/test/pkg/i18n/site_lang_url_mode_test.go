@@ -4,39 +4,14 @@ import (
 	"context"
 	"testing"
 
-	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
-
 	"go_wp/public/test/support"
 )
 
-func ensureI18nDB(t *testing.T) {
-	t.Helper()
-	if err := database.Init(newI18nTestDBConfig("wp_test")); err != nil {
-		if _, gerr := database.GetDB(); gerr != nil {
-			support.FailIfRequiredPG(t, err)
-			t.Skipf("本地 PostgreSQL 不可用，跳过：%v", err)
-		}
-	}
-	if _, err := database.GetDB(); err != nil {
-		t.Skipf("数据库实例不可用，跳过：%v", err)
-	}
-}
-
-func resetGlobalSiteLangURLMode(t *testing.T) {
-	t.Helper()
-	t.Cleanup(func() {
-
-		i18n.SetValueLoader(func(context.Context) (i18n.RuntimeValues, error) { return i18n.RuntimeValues{}, nil })
-		i18n.SetValueLoader(nil)
-	})
-}
-
 func TestSiteLangURLModeDefaults(t *testing.T) {
-	resetGlobalSiteLangURLMode(t)
-	ensureI18nDB(t)
+	support.NewI18nTestDB(t)
 	if err := i18n.Init(i18n.Config{}); err != nil {
-		t.Skipf("i18n 初始化依赖数据库，跳过：%v", err)
+		t.Fatalf("初始化词库失败：%v", err)
 	}
 	if got := i18n.DefaultSiteLangURLMode(); got != i18n.SiteLangURLModeDefaultPlain {
 		t.Fatalf("未配置时全局默认方案应为 default_plain，实际 %q", got)
@@ -50,8 +25,11 @@ func TestSiteLangURLModeDefaults(t *testing.T) {
 }
 
 func TestSiteLangURLModeFromValueLoader(t *testing.T) {
-	resetGlobalSiteLangURLMode(t)
-	ensureI18nDB(t)
+	t.Cleanup(func() {
+		if err := i18n.Close(); err != nil {
+			t.Errorf("关闭词库失败：%v", err)
+		}
+	})
 
 	cases := []struct {
 		raw           string
@@ -83,8 +61,11 @@ func TestSiteLangURLModeFromValueLoader(t *testing.T) {
 }
 
 func TestSiteLangURLModeInvalidFallsBack(t *testing.T) {
-	resetGlobalSiteLangURLMode(t)
-	ensureI18nDB(t)
+	t.Cleanup(func() {
+		if err := i18n.Close(); err != nil {
+			t.Errorf("关闭词库失败：%v", err)
+		}
+	})
 
 	i18n.SetValueLoader(func(context.Context) (i18n.RuntimeValues, error) {
 		return i18n.RuntimeValues{SiteLangURLMode: "prefix_everything"}, nil

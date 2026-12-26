@@ -2,46 +2,12 @@ package feature
 
 import (
 	"context"
-	"strconv"
 	"testing"
-	"gorm.io/gorm"
 
-	"go_wp/pkg/database"
 	"go_wp/pkg/i18n"
 	"go_wp/public/lang"
 	"go_wp/public/test/support"
 )
-
-// bindGlobalDB 把 pkg/i18n 的全局库句柄指向当前测试库（运营写入路径走全局句柄）。
-func bindGlobalDB(t *testing.T, db *gorm.DB) {
-	t.Helper()
-	var name string
-	if err := db.Raw("SELECT current_database()").Scan(&name).Error; err != nil {
-		t.Fatalf("读取测试库名失败：%v", err)
-	}
-	port, err := strconv.Atoi(support.DefaultPGPort)
-	if err != nil {
-		t.Fatalf("解析测试库端口失败：%v", err)
-	}
-	i18n.SetSeed(lang.MustLoad())
-	if err := database.Init(database.Config{
-		Driver:       "postgres",
-		DBName:       name,
-		Host:         support.DefaultPGHost,
-		Port:         port,
-		User:         support.DefaultPGUser,
-		Password:     support.DefaultPGPassword,
-		MaxIdleConns: 1,
-		MaxOpenConns: 2,
-	}); err != nil {
-		t.Fatalf("初始化全局数据库句柄失败：%v", err)
-	}
-	t.Cleanup(func() {
-		if err := database.Close(); err != nil {
-			t.Fatalf("关闭全局数据库句柄失败：%v", err)
-		}
-	})
-}
 
 func seedPairCount(t *testing.T) int {
 	t.Helper()
@@ -102,9 +68,8 @@ func TestSyncDefaultsFillsEmptyTableAndIsIdempotent(t *testing.T) {
 }
 
 func TestSyncDefaultsProtectsCustomizedValueButSyncsMetadata(t *testing.T) {
-	db := support.NewMigratedPGTestDB(t)
+	db := support.NewI18nTestDB(t)
 	ctx := context.Background()
-	bindGlobalDB(t, db)
 
 	seed, err := lang.Load()
 	if err != nil {

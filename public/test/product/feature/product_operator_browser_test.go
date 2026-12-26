@@ -30,8 +30,6 @@ func TestProductOperatorCreatesAndReopensDrafts(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PGDATABASE", "wp_test")
-	t.Setenv("PGHOST", "127.0.0.1")
 	t.Setenv("GOWP_REQUIRE_PG", "1")
 	t.Setenv("GOWP_REQUIRE_REDIS", "1")
 	t.Setenv("WP_TEST_TPL_CLEANUP", "0")

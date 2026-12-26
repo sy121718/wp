@@ -33,8 +33,6 @@ func TestPublishedFormInboxBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Setenv("PGHOST", "127.0.0.1")
-	t.Setenv("PGDATABASE", "wp_test")
 	t.Setenv("WP_TEST_TPL_CLEANUP", "0")
 	t.Setenv("GOWP_REQUIRE_PG", "1")
 	t.Setenv("GOWP_REQUIRE_REDIS", "1")

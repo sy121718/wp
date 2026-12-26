@@ -12,8 +12,7 @@ import (
 // TestListKeysPageAggregatesAndFilters 验证按 key 聚合的多语言对照视图：
 // 一行一个 item_key、各语言译文并排，缺译与「仅看已改」两个筛选命中真实行。
 func TestListKeysPageAggregatesAndFilters(t *testing.T) {
-	db := support.NewMigratedPGTestDB(t)
-	bindGlobalDB(t, db)
+	db := support.NewI18nTestDB(t)
 	ctx := context.Background()
 	langs := []string{lang.LangZhCN, lang.LangEnUS}
 
