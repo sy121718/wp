@@ -28,7 +28,7 @@ func DataRuleContextMiddleware() web.Middleware {
 			return
 		}
 
-		session, err := auth.GetUserSession(c.Request().Context(), userID)
+		session, err := auth.GetUserSession(c.Context(), userID)
 		if err != nil || session == nil {
 			logger.Scene("middleware").With("user_id", userID).With("err", err).Warn("会话读取失败，数据规则拒绝放行（fail-closed）")
 			view.FailStatus(c, http.StatusServiceUnavailable, "datarule", facing.New(enums.ErrAuthUnavailable))
@@ -50,7 +50,7 @@ func DataRuleContextMiddleware() web.Middleware {
 			Roles:   roleCodes,
 		}
 
-		ctx := context.WithValue(c.Request().Context(), datarule.UserContextKey{}, uc)
+		ctx := context.WithValue(c.Context(), datarule.UserContextKey{}, uc)
 		c.SetRequest(c.Request().WithContext(ctx))
 
 		c.Next()

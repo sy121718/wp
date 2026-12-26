@@ -2,7 +2,6 @@ package inventoryhttp
 
 import (
 	"context"
-	"strconv"
 
 	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -51,7 +50,7 @@ func (h *skuCatalogHandle) CostRevalSubmit(c *web.Ctx) error {
 	_, err = h.svc.RevalueCost(c.Context(), &inventorycontract.CostRevaluationReq{
 		ProjectID: form.ProjectID, WarehouseID: form.WarehouseID, SKUCode: form.SKUCode,
 		AfterCost: form.AfterCost, Reason: form.Reason, AttachmentIDs: form.AttachmentIDs,
-		OperatorID: operatorIDStr(c), OperatorName: builtin.OperatorName(c),
+		OperatorID: builtin.CurrentUserIDText(c), OperatorName: builtin.OperatorName(c),
 	})
 	return err
 }
@@ -115,11 +114,7 @@ func (h *skuCatalogHandle) InventorySettingsSave(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.SaveInventorySettings(c.Context(), form.ProjectID, &form.InventorySettingsReq, operatorIDStr(c), builtin.OperatorName(c))
-}
-
-func operatorIDStr(c *web.Ctx) string {
-	return strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
+	return h.svc.SaveInventorySettings(c.Context(), form.ProjectID, &form.InventorySettingsReq, builtin.CurrentUserIDText(c), builtin.OperatorName(c))
 }
 
 // inventoryContractSvc 是 SKU 目录 / 预警 / 设置页需要的能力。

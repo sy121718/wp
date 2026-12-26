@@ -7,6 +7,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/utils/money"
 	"go_wp/pkg/web"
 )
 
@@ -99,29 +100,5 @@ func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) 
 
 // formatCents 分转元两位文本（模板展示）。
 func formatCents(cents int64) string {
-	sign := ""
-	if cents < 0 {
-		sign = "-"
-		cents = -cents
-	}
-	return sign + itoa(cents/100) + "." + twoDigits(cents%100)
-}
-
-func itoa(v int64) string {
-	if v == 0 {
-		return "0"
-	}
-	buf := make([]byte, 0, 20)
-	for v > 0 {
-		buf = append([]byte{byte('0' + v%10)}, buf...)
-		v /= 10
-	}
-	return string(buf)
-}
-
-func twoDigits(v int64) string {
-	if v < 10 {
-		return "0" + itoa(v)
-	}
-	return itoa(v)
+	return money.FormatCentsFixed(cents)
 }

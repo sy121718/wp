@@ -122,7 +122,7 @@ func (h *ProductHandle) renderProductDetailTemplatePage(c *web.Ctx, sites projec
 		return nil, err
 	}
 	path := h.reader.ProductDetailPath(ctx, scope.ProjectID, product)
-	siteList, selectedSiteID := resolveTemplatePageSites(ctx, sites, scope.ProjectID, c.QueryValue("siteId"))
+	siteList, selectedSiteID := resolveTemplatePageSites(ctx, sites, scope.ProjectID, req.SiteID)
 	return web.Data{
 		"Scope": scope, "Product": product,
 		"Templates": candidates, "DefaultTemplateID": defaultID,

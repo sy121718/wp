@@ -16,7 +16,7 @@ func Navigation(authz admincontract.NavigationService) web.Middleware {
 	return func(c *web.Ctx) {
 		if uid := mw.GetUserID(c); uid > 0 && authz != nil {
 			load := sync.OnceValues(func() (map[admincontract.ResourceKey]admincontract.ResourceLabel, error) {
-				labels, err := authz.ResourceLabels(c.Request().Context())
+				labels, err := authz.ResourceLabels(c.Context())
 				if err != nil {
 					logger.Scene("dashboard").With("userId", uid).Error(err, "读取资源名称失败")
 				}
@@ -28,7 +28,7 @@ func Navigation(authz admincontract.NavigationService) web.Middleware {
 				return
 			}
 
-			tree, err := authz.BuildAuthorizedTree(c.Request().Context(), func(path, method string) bool { return view.CanAccess(c, path, method) })
+			tree, err := authz.BuildAuthorizedTree(c.Context(), func(path, method string) bool { return view.CanAccess(c, path, method) })
 			if err != nil {
 				logger.Scene("dashboard").With("userId", uid).Error(err, "导航树构建失败，本页侧栏为空")
 			} else {

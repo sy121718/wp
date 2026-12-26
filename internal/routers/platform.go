@@ -59,8 +59,6 @@ func (a *assembly) buildPlatform(ready func() error) bool {
 		text.AttachScope(c)
 		c.Next()
 	})
-	// 统一成功出口：默认“操作成功”，自定义消息只消费明确消息事实。
-	router.Use(view.UseSuccess(view.NewSuccessWriter()))
 	// Fetch Metadata 无状态跨站防线（Go 1.25+ 原生 net/http.CrossOriginProtection），
 	// 挂载在路由协议绑定之后、Token CSRF 之前，对外部机器回调端点明确豁免。
 	router.Use(buildCrossOriginProtectionMiddleware())
@@ -153,7 +151,7 @@ var fontAssetExts = map[string]bool{".woff": true, ".woff2": true, ".ttf": true,
 func fontCORSHeadersMiddleware() web.Middleware {
 	return func(c *web.Ctx) {
 		if fontAssetExts[strings.ToLower(path.Ext(c.Request().URL.Path))] {
-			c.Writer().Header().Del("Access-Control-Allow-Credentials")
+			c.Header().Del("Access-Control-Allow-Credentials")
 			c.SetHeader("Access-Control-Allow-Origin", "*")
 		}
 		c.Next()

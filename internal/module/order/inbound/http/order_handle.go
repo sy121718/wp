@@ -479,25 +479,15 @@ func orderBulkRejected(c *web.Ctx, err error, message, firstID string) error {
 	}})
 }
 
-// orderNormalizeBulkIDs 把归一交给 service（去重与上限属于业务规则），
-// 这里只负责把失败事实交给共享出口。
-func orderNormalizeBulkIDs(c *web.Ctx, ids []string) ([]string, error) {
-	normalized, err := orderservice.NormalizeBatchIDs(ids)
-	if err != nil {
-		return nil, err
-	}
-	return normalized, nil
-}
-
 // orderLogWriteError 记录写失败的内部原因，对外只给声明词条。
 func orderLogWriteError(c *web.Ctx, err error, message string) {
-	logger.Scene(orderErrScene).With("user_id", c.GetInt64("user_id")).Error(err, message)
+	logger.Scene(orderErrScene).With("user_id", builtin.CurrentUserID(c)).Error(err, message)
 }
 
 // ------------------------------------------------------------ 批量写
 
 func (h *Handle) changeStatusBatch(c *web.Ctx, form *orderdto.OrderStatusForm) error {
-	ids, err := orderNormalizeBulkIDs(c, form.OrderIDs)
+	ids, err := orderservice.NormalizeBatchIDs(form.OrderIDs)
 	if err != nil {
 		return err
 	}
@@ -540,7 +530,7 @@ func orderChangeStatusReqs(ids []string, to, remark string, operatorID uint64,
 }
 
 func (h *Handle) cancelOrderBatch(c *web.Ctx, form *orderdto.OrderCancelForm) error {
-	ids, err := orderNormalizeBulkIDs(c, form.OrderIDs)
+	ids, err := orderservice.NormalizeBatchIDs(form.OrderIDs)
 	if err != nil {
 		return err
 	}

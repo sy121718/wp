@@ -3,7 +3,6 @@ package adminhttp
 import (
 	adminenums "go_wp/internal/module/admin/enums"
 	"net/http"
-	"strconv"
 	"time"
 
 	"go_wp/internal/middleware/builtin"
@@ -14,7 +13,6 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/bulkids"
 )
 
 const (
@@ -306,17 +304,4 @@ func (m *AdminModule) Setup() {
 // Tasks 交出 admin 的后台循环，启动与停止仍由应用启动层负责。
 func (m *AdminModule) Tasks() []lifecycle.BackgroundTask {
 	return m.tasks
-}
-
-// checkBulkDeleteOverLimit 在绑定之后、调用业务之前拦下超限的批量删除。
-//
-// 上限是**请求形状**而不是业务规则：超限整批拒绝、只回一句受控提示，
-// 不返回逐条明细。service 侧的 checkBulkDeleteLimit 是同一判据的第二道。
-func checkBulkDeleteOverLimit(ids []uint64) error {
-	raw := make([]string, 0, len(ids))
-	for _, id := range ids {
-		raw = append(raw, strconv.FormatUint(id, 10))
-	}
-	_, err := bulkids.Normalize(raw)
-	return err
 }

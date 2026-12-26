@@ -50,7 +50,7 @@ func servePrecompressed(c *web.Ctx, prefix string) bool {
 		return false
 	}
 
-	h := c.Writer().Header()
+	h := c.Header()
 	h.Set("Content-Encoding", "gzip")
 
 	h.Set("Content-Type", publish.AssetContentType(file))

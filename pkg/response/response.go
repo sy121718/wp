@@ -243,7 +243,7 @@ func SetLangCookie(c *web.Ctx, lang string) {
 		return
 	}
 
-	http.SetCookie(c.Writer(), &http.Cookie{
+	c.WriteCookie(&http.Cookie{
 		Name:     LangCookieName,
 		Value:    lang,
 		Path:     "/",

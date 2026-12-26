@@ -29,7 +29,7 @@ func SiteRedirectMiddleware(prefix string) web.Middleware {
 	guards := newGuardMetaCache(guardMetaCacheCapacity, publish.ReadGuardMeta)
 	return func(c *web.Ctx) {
 		markNoStoreIfGuarded := func(dir string) {
-			if dir == "" || c.Writer().Header().Get("Cache-Control") != "" {
+			if dir == "" || c.Header().Get("Cache-Control") != "" {
 				return
 			}
 			if g, gerr := guards.read(dir); gerr != nil || g != nil {

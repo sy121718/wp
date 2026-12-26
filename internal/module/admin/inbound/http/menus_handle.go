@@ -51,44 +51,29 @@ func (h *Handle) MenuDelete(c *web.Ctx) (any, error) {
 	return nil, h.menu.MenuDelete(c.Context(), req)
 }
 
-func (h *Handle) MenusPage(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MenusPage(c *web.Ctx) (any, error) {
 
 	req, err := binding.Query[admindto.MenuPageListReq](c)
 	if err != nil {
 		return nil, err
 	}
 
-	data, err := h.menu.MenuPage(c.Context(), req.Page, req.Limit, req.Keyword)
-	if err != nil {
-		return nil, err
-	}
-
-	return c.Respond(data, nil)
+	return h.menu.MenuPage(c.Context(), req.Page, req.Limit, req.Keyword)
 }
 
-func (h *Handle) MenusNewDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MenusNewDrawer(c *web.Ctx) (any, error) {
 
-	data, err := h.menu.MenuFormData(c.Context(), 0)
-	if err != nil {
-		return nil, err
-	}
-
-	return c.Respond(data, nil)
+	return h.menu.MenuFormData(c.Context(), 0)
 }
 
-func (h *Handle) MenusEditDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) MenusEditDrawer(c *web.Ctx) (any, error) {
 
 	req, err := binding.Query[admindto.MenuDetailReq](c)
 	if err != nil {
 		return nil, err
 	}
 
-	data, err := h.menu.MenuFormData(c.Context(), req.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	return c.Respond(data, nil)
+	return h.menu.MenuFormData(c.Context(), req.ID)
 }
 
 func (h *Handle) MenusCreate(c *web.Ctx) error {
@@ -111,11 +96,6 @@ func (h *Handle) MenusUpdate(c *web.Ctx) error {
 
 func (h *Handle) MenusDelete(c *web.Ctx) error {
 	req, err := binding.Form[admindto.MenuDeleteReq](c)
-	if err != nil {
-		return err
-	}
-
-	err = checkBulkDeleteOverLimit(req.IDList())
 	if err != nil {
 		return err
 	}

@@ -46,11 +46,6 @@ func mailIDOfText(text string) uint64 {
 	return value
 }
 
-func parseID(raw string) uint64 {
-	v, _ := strconv.ParseUint(strings.TrimSpace(raw), 10, 64)
-	return v
-}
-
 func parseInt(raw string, def int) int {
 	v, err := strconv.Atoi(strings.TrimSpace(raw))
 	if err != nil || v <= 0 {
@@ -157,7 +152,7 @@ func (h *Handle) AutomationGet(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.GetAutomation(c.Context(), parseID(query.ID))
+	return h.svc.GetAutomation(c.Context(), mailIDOfText(query.ID))
 }
 
 // AutomationStatus 切换自动化流程状态。
@@ -176,7 +171,7 @@ func (h *Handle) AutomationDelete(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, h.svc.DeleteAutomation(c.Context(), parseID(query.ID))
+	return nil, h.svc.DeleteAutomation(c.Context(), mailIDOfText(query.ID))
 }
 
 // AutomationStartRun 手动触发一次自动化运行。
@@ -203,7 +198,7 @@ func (h *Handle) AutomationRunList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	res, err := h.svc.ListAutomationRuns(c.Context(), &maildto.AutomationRunListReq{
-		AutomationID: parseID(query.AutomationID),
+		AutomationID: mailIDOfText(query.AutomationID),
 		Status:       query.Status,
 		Page:         parseInt(query.Page, 1),
 		PageSize:     parseInt(query.PageSize, 20),
@@ -221,7 +216,7 @@ func (h *Handle) AutomationRunDetail(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.AutomationRunDetail(c.Context(), parseID(query.ID))
+	res, err := h.svc.AutomationRunDetail(c.Context(), mailIDOfText(query.ID))
 	if err != nil {
 		return nil, err
 	}
@@ -279,7 +274,7 @@ func (h *Handle) AccountDelete(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	id := parseID(query.ID)
+	id := mailIDOfText(query.ID)
 	if id == 0 {
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
@@ -292,7 +287,7 @@ func (h *Handle) AccountSetDefault(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	id := parseID(query.ID)
+	id := mailIDOfText(query.ID)
 	if id == 0 {
 		return nil, mailenums.Err(mailenums.ErrInvalidParam)
 	}
@@ -409,7 +404,7 @@ func (h *Handle) CampaignGet(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.GetCampaign(c.Context(), parseID(query.ID))
+	return h.svc.GetCampaign(c.Context(), mailIDOfText(query.ID))
 }
 
 // CampaignSave 保存群发活动。
@@ -428,7 +423,7 @@ func (h *Handle) CampaignDelete(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return nil, h.svc.DeleteCampaign(c.Context(), parseID(query.ID))
+	return nil, h.svc.DeleteCampaign(c.Context(), mailIDOfText(query.ID))
 }
 
 // CampaignStart 启动群发活动。

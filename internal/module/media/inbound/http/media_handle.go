@@ -407,13 +407,6 @@ func collapseFilename(name string) string {
 	if len(name) <= 120 {
 		return name
 	}
-	ext := name[len(name)-intMin(20, len(name)):]
+	ext := name[len(name)-min(20, len(name)):]
 	return name[:100] + "..." + ext
-}
-
-func intMin(a, b int) int {
-	if a < b {
-		return a
-	}
-	return b
 }

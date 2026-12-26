@@ -9,6 +9,7 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
+	"go_wp/pkg/binding"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
@@ -27,24 +28,27 @@ func (h *Handle) MyTokensPage(c *web.Ctx) (web.Result, error) {
 }
 
 func (h *Handle) renderTokens(c *web.Ctx, mineOnly bool) (web.Result, error) {
-	data, err := h.tokenPageData(c, mineOnly)
+	q, err := binding.Query[aidto.TokenPageQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	if c.QueryValue("panel") == "1" {
+	data, err := h.tokenPageData(c, mineOnly, q.HideRevoked)
+	if err != nil {
+		return nil, err
+	}
+	if q.Panel {
 		return c.Fragment(aiTokenPanelTemplate, map[string]any{
 			"Tokens":      data.Tokens,
 			"HasRevoked":  data.HasRevoked,
 			"HideRevoked": data.HideRevoked,
 			"MineOnly":    data.MineOnly,
 			"PanelURL":    data.PanelURL,
-			"csrf_token":  c.GetString("csrf_token"),
 		}), nil
 	}
 	return c.View(TokensPageTemplate, data), nil
 }
 
-func (h *Handle) tokenPageData(c *web.Ctx, mineOnly bool) (*aidto.McpPageResp, error) {
+func (h *Handle) tokenPageData(c *web.Ctx, mineOnly, hideRevoked bool) (*aidto.McpPageResp, error) {
 	ctx := c.Context()
 	if h.tokens == nil {
 		return nil, aienums.Err(aienums.ErrInternal)
@@ -57,7 +61,6 @@ func (h *Handle) tokenPageData(c *web.Ctx, mineOnly bool) (*aidto.McpPageResp, e
 		return nil, err
 	}
 	opts := h.scopeOptions(ctx)
-	hideRevoked := c.QueryValue("hideRevoked") == "1"
 	rows, hasRevoked := aiservice.TokenRows(tokens, hideRevoked)
 	return &aidto.McpPageResp{
 		Endpoint:     apiEndpointURL(c),

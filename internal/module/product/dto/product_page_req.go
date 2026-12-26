@@ -54,6 +54,8 @@ type ProductEditPageReq struct {
 type TaxonomyEntityPageReq struct {
 	ProjectID string `form:"project"`
 	ID        string `form:"id"`
+	SiteID    string `query:"siteId,trim"`
+	Drawer    bool   `query:"drawer,checkbox=1"`
 }
 
 // ProductDetailTemplateNewPageReq 是命名模板独立新建页的查询串：商品是可选上下文。
@@ -67,6 +69,7 @@ type ProductDetailTemplatePageReq struct {
 	ProjectID string `form:"project"`
 
 	ProductID string `form:"product" binding:"required"`
+	SiteID    string `query:"siteId,trim"`
 }
 
 type ProductPreviewFrameReq struct {

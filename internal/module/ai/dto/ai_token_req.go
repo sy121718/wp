@@ -29,3 +29,9 @@ type TokenListReq struct {
 	Limit  int   `json:"limit" form:"limit"`
 	UserID int64 `json:"-" form:"-"`
 }
+
+// TokenPageQuery 是令牌管理页与局部面板查询参数。
+type TokenPageQuery struct {
+	Panel       bool `query:"panel,checkbox=1"`
+	HideRevoked bool `query:"hideRevoked,checkbox=1"`
+}

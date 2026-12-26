@@ -2,7 +2,6 @@ package aihttp
 
 import (
 	"fmt"
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -131,7 +130,6 @@ func (h *aiTaskHandle) EventsStream(c *web.Ctx) (web.Result, error) {
 	web.SetNoCache(c.Header())
 	c.SetHeader("X-Accel-Buffering", "no")
 	w := c.Writer()
-	flusher, _ := w.(http.Flusher)
 
 	// 如果客户端游标过旧（如事件已被清理或大于当前最新 seq），下发 snapshot 重载当前真实状态。
 	if afterSeq > task.NextSeq || (len(events) > 0 && afterSeq > 0 && events[0].Seq > afterSeq+1) {
@@ -143,9 +141,7 @@ func (h *aiTaskHandle) EventsStream(c *web.Ctx) (web.Result, error) {
 			_, _ = fmt.Fprintf(w, "id: %d\nevent: %s\ndata: %s\n\n", ev.Seq, ev.Kind, string(raw))
 		}
 	}
-	if flusher != nil {
-		flusher.Flush()
-	}
+	_ = web.Flush(w)
 	// 短等待心跳保持连接整洁收口（非阻塞长连可由客户端按 Last-Event-ID 续传）。
 	if q.Stream == "1" {
 		select {

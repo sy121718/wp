@@ -152,11 +152,11 @@ func (h *themeAdminHandle) ThemeRedirect(c *web.Ctx) (web.Result, error) {
 }
 
 func (h *themeAdminHandle) ExportTheme(c *web.Ctx) (web.Result, error) {
-	id := strings.TrimSpace(c.QueryValue("id"))
-	if id == "" {
-		return nil, projectenums.Err(projectenums.ErrThemeIDRequired)
+	req, err := binding.Query[projectdto.DetailReq](c)
+	if err != nil {
+		return nil, err
 	}
-	name, settings, err := h.projects.ExportTheme(c.Context(), id)
+	name, settings, err := h.projects.ExportTheme(c.Context(), req.ID)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}

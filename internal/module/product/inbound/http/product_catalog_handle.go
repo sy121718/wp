@@ -405,7 +405,7 @@ func (h *ProductHandle) ProductCategoryNewPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	data := web.Data{"Scope": scope, "Categories": categories}
-	if c.QueryValue("drawer") == "1" {
+	if req.Drawer {
 		return c.Fragment(ProductCategoryFormDrawer, data), nil
 	}
 	return c.View(ProductCategoryNewPageTemplate, data), nil
@@ -431,10 +431,10 @@ func (h *ProductHandle) ProductCategoryEditPage(c *web.Ctx) (web.Result, error) 
 		return nil, err
 	}
 	data := web.Data{"Scope": scope, "Category": category, "Categories": categories}
-	if c.QueryValue("drawer") == "1" {
+	if req.Drawer {
 		return c.Fragment(ProductCategoryFormDrawer, data), nil
 	}
-	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, c.QueryValue("siteId"))
+	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, req.SiteID)
 	data["Sites"] = sites
 	data["Landing"] = h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "category", category.ID, category.Slug)
 	return c.View(ProductCategoryEditPageTemplate, data), nil
@@ -474,7 +474,7 @@ func (h *ProductHandle) ProductBrandNewPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if c.QueryValue("drawer") == "1" {
+	if req.Drawer {
 		return c.Fragment(ProductBrandFormDrawer, web.Data{
 			"Scope": scope, "ProjectID": scope.ProjectID, "FormAllowed": true}), nil
 	}
@@ -496,12 +496,12 @@ func (h *ProductHandle) ProductBrandEditPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if c.QueryValue("drawer") == "1" {
+	if req.Drawer {
 		return c.Fragment(ProductBrandFormDrawer, web.Data{
 			"Scope": scope, "ProjectID": scope.ProjectID,
 			"Brand": brand, "FormAllowed": true}), nil
 	}
-	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, c.QueryValue("siteId"))
+	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, req.SiteID)
 	landing := h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "brand", brand.ID, brand.Slug)
 	return c.View(ProductBrandEditPageTemplate, web.Data{
 		"Scope":   scope,
@@ -545,7 +545,7 @@ func (h *ProductHandle) ProductAttributeNewPage(c *web.Ctx) (web.Result, error) 
 		return nil, err
 	}
 	data := web.Data{"Scope": scope}
-	if c.QueryValue("drawer") == "1" {
+	if req.Drawer {
 		return c.Fragment(ProductAttributeFormDrawerTemplate, data), nil
 	}
 	return c.View(ProductAttributeNewPageTemplate, data), nil
@@ -567,7 +567,7 @@ func (h *ProductHandle) ProductAttributeEditPage(c *web.Ctx) (web.Result, error)
 		return nil, err
 	}
 	data := web.Data{"Scope": scope, "Attribute": attr}
-	if c.QueryValue("drawer") == "1" {
+	if req.Drawer {
 		return c.Fragment(ProductAttributeFormDrawerTemplate, data), nil
 	}
 	return c.View(ProductAttributeEditPageTemplate, data), nil
@@ -610,7 +610,7 @@ func (h *ProductHandle) ProductTagNewPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	data := web.Data{"Scope": scope, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}
-	if c.QueryValue("drawer") == "1" {
+	if req.Drawer {
 		return c.Fragment(ProductTagFormDrawer, data), nil
 	}
 	return c.View(ProductTagNewPageTemplate, data), nil
@@ -632,10 +632,10 @@ func (h *ProductHandle) ProductTagEditPage(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	data := web.Data{"Scope": scope, "Tag": tag, "RuleTypes": h.svc.ListTagRuleTypes(ctx)}
-	if c.QueryValue("drawer") == "1" {
+	if req.Drawer {
 		return c.Fragment(ProductTagFormDrawer, data), nil
 	}
-	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, c.QueryValue("siteId"))
+	sites, selectedSiteID := h.resolveTaxonomyLandingSite(ctx, scope.ProjectID, req.SiteID)
 	data["Sites"] = sites
 	data["Landing"] = h.taxonomyLandingViewForSite(ctx, scope.ProjectID, selectedSiteID, "tag", tag.ID, tag.Slug)
 	return c.View(ProductTagEditPageTemplate, data), nil

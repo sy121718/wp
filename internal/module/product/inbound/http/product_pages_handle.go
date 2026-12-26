@@ -428,7 +428,7 @@ func (h *ProductHandle) ProductPublishAttempts(c *web.Ctx) (web.Result, error) {
 	data := web.Data{
 		"Attempts": res, "ProjectID": req.ProjectID,
 		"ProductID": req.ProductID}
-	if c.QueryValue("drawer") == "1" {
+	if req.Drawer {
 		return c.Fragment(publishAttemptDrawerTemplate, data), nil
 	}
 	return c.Block(publishAttemptDrawerTemplate, "publishAttemptRows", data), nil

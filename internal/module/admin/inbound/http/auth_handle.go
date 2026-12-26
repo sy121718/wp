@@ -64,15 +64,11 @@ func (h *Handle) AdminLogoutFragment(c *web.Ctx) error {
 
 // performAdminLogout 清理服务端会话、句柄索引与 Cookie。
 func (h *Handle) performAdminLogout(c *web.Ctx) error {
-	userID, exists := c.Get("user_id")
-	if !exists {
+	uid := builtin.CurrentUserID(c)
+	if uid == 0 {
 		return adminenums.Err(adminenums.MsgUnauthorized)
 	}
-	uid, ok := userID.(int64)
-	if !ok {
-		return adminenums.Err(adminenums.MsgWrongUserType)
-	}
-	if err := h.admin.AdminLogout(c.Context(), uint64(uid)); err != nil {
+	if err := h.admin.AdminLogout(c.Context(), uid); err != nil {
 		return err
 	}
 
@@ -91,17 +87,12 @@ func (h *Handle) performAdminLogout(c *web.Ctx) error {
 }
 
 func (h *Handle) AdminProfile(c *web.Ctx) (any, error) {
-	userID, exists := c.Get("user_id")
-	if !exists {
+	uid := builtin.CurrentUserID(c)
+	if uid == 0 {
 		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 
-	uid, ok := userID.(int64)
-	if !ok {
-		return nil, adminenums.Err(adminenums.MsgWrongUserType)
-	}
-
-	return h.admin.AdminProfile(c.Context(), uint64(uid))
+	return h.admin.AdminProfile(c.Context(), uid)
 }
 
 // DevLogin 是本机一键登录入口：只接受回环直连地址。
@@ -133,35 +124,13 @@ func (h *Handle) DevLogin(c *web.Ctx) (web.Result, error) {
 		return web.Text(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginCSRFFailed, Fallback: "轮换 CSRF token 失败，详情见服务端日志"})), nil
 	}
 
-	to := safeRedirect(req.To)
+	to := safepath.LocalReturnPath(req.To)
+	if to == "" {
+		to = adminHomePath
+	}
 	logger.Scene("admin").With("username", res.Username).With("to", to).
 		Info("开发阶段一键登录（仅 debug 模式可用）")
 	return web.Redirect(http.StatusFound, to), nil
-}
-
-func isLoopbackRemote(remoteAddr string) bool {
-	host, _, err := net.SplitHostPort(strings.TrimSpace(remoteAddr))
-	if err != nil {
-		host = strings.TrimSpace(remoteAddr)
-	}
-	ip := net.ParseIP(strings.Trim(host, "[]"))
-	return ip != nil && ip.IsLoopback()
-}
-
-func safeRedirect(to string) string {
-	to = strings.TrimSpace(to)
-	if to == "" || !strings.HasPrefix(to, "/") {
-		return "/admin"
-	}
-
-	if strings.HasPrefix(to, "//") || strings.HasPrefix(to, "/\\") {
-		return "/admin"
-	}
-
-	if safepath.HasControlRune(to) {
-		return "/admin"
-	}
-	return to
 }
 
 // AdminLangSwitch 只改语言 cookie 并回到原页；它不读业务数据，但仍是后台入口。
@@ -176,6 +145,15 @@ func AdminLangSwitch(c *web.Ctx) (web.Result, error) {
 	return web.Redirect(http.StatusFound, adminSafeLangRedirect(req.Redirect)), nil
 }
 
+func isLoopbackRemote(remoteAddr string) bool {
+	host, _, err := net.SplitHostPort(strings.TrimSpace(remoteAddr))
+	if err != nil {
+		host = strings.TrimSpace(remoteAddr)
+	}
+	ip := net.ParseIP(strings.Trim(host, "[]"))
+	return ip != nil && ip.IsLoopback()
+}
+
 const adminHomePath = "/admin"
 
 func adminSafeLangRedirect(raw string) string {
@@ -188,10 +166,14 @@ func adminSafeLangRedirect(raw string) string {
 
 // AdminLoginPage 渲染后台登录页；模板由控制器选择，路由只声明 HTML 协议。
 func AdminLoginPage(c *web.Ctx) (web.Result, error) {
+	q, err := binding.Query[admindto.LoginPageQuery](c)
+	if err != nil {
+		return nil, err
+	}
 	// 登录前点击语言链接带 ?lang= 进来时先同步 Cookie 并重定向到无参路径，
 	// 避免已存在的 lang Cookie（优先级高于 query）把语言切回旧值。
-	if rawLang := strings.TrimSpace(c.QueryValue("lang")); rawLang != "" {
-		if lang, ok := response.NormalizeLang(rawLang); ok {
+	if q.Lang != "" {
+		if lang, ok := response.NormalizeLang(q.Lang); ok {
 			response.SetLangCookie(c, lang)
 			return web.Redirect(http.StatusFound, "/admin/login"), nil
 		}

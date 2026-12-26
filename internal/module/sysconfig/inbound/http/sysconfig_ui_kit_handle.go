@@ -2,13 +2,11 @@ package sysconfighttp
 
 import (
 	"fmt"
-	"net/http"
 	"time"
 
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	"go_wp/pkg/web"
 )
-
 
 // UIKitStreamPath 是陈列页的 SSE 演示端点（同页演示 sse-zone 控件）。
 const UIKitStreamPath = "/admin/dev/ui-kit/stream"
@@ -31,34 +29,21 @@ func (h *AdminHandle) UIKitPage(c *web.Ctx) (any, error) {
 //
 // 用固定帧序而不是真实任务，是因为陈列页要验证的是「帧格式 + 前端写入策略」，
 // 接真实队列会让页面在空队列时无帧可看。
-func (h *AdminHandle) UIKitStream(c *web.Ctx) {
-	streamDemoSSE(c.Writer(), c.Request())
-}
-
-// streamDemoSSE 按 SSE 协议推送演示帧。
-//
-// 入参用 http.ResponseWriter + *http.Request 而不是 *web.Ctx：这条流只写响应、
-// 不解析请求，把上下文收窄到真正用到的两个事实。
-func streamDemoSSE(w http.ResponseWriter, r *http.Request) {
-	header := w.Header()
-	header.Set("Content-Type", "text/event-stream; charset=utf-8")
-	web.SetNoCache(header)
-	header.Set("Connection", "keep-alive")
-	header.Set("X-Accel-Buffering", "no")
-	w.WriteHeader(http.StatusOK)
-	_ = web.Flush(w)
-
-	for frame := 1; frame <= demoFrameCount; frame++ {
-		select {
-		case <-r.Context().Done():
-			return
-		case <-time.After(demoFrameInterval):
+func (h *AdminHandle) UIKitStream(c *web.Ctx) (web.Result, error) {
+	ctx := c.Context()
+	return web.SSE(func(w web.SSEWriter) error {
+		for frame := 1; frame <= demoFrameCount; frame++ {
+			select {
+			case <-ctx.Done():
+				return nil
+			case <-time.After(demoFrameInterval):
+			}
+			// label 是技术性帧计数，不是界面文案，故不做取词：由 sse-zone 原样写入标签元素。
+			payload := fmt.Sprintf(`{"percent":%d,"label":"frame %d/%d"}`, frame*100/demoFrameCount, frame, demoFrameCount)
+			if err := w.Event("progress", []byte(payload)); err != nil {
+				return err
+			}
 		}
-		// label 是技术性帧计数，不是界面文案，故不做取词：由 sse-zone 原样写入标签元素。
-		payload := fmt.Sprintf(`{"percent":%d,"label":"frame %d/%d"}`, frame*100/demoFrameCount, frame, demoFrameCount)
-		if _, err := w.Write([]byte("event: progress\ndata: " + payload + "\n\n")); err != nil {
-			return
-		}
-		_ = web.Flush(w)
-	}
+		return nil
+	}), nil
 }

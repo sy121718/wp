@@ -255,9 +255,6 @@ func TestControllerRenderExit(t *testing.T) {
 		}
 		for _, pkg := range pkgs {
 			for path, file := range pkg.Files {
-				if controllerIsRouter(filepath.Base(path)) {
-					continue
-				}
 				rel, _ := filepath.Rel(root, path)
 				rel = filepath.ToSlash(rel)
 				ast.Inspect(file, func(n ast.Node) bool {
@@ -298,9 +295,6 @@ func TestControllerNoUILineImport(t *testing.T) {
 		}
 		for _, pkg := range pkgs {
 			for path, file := range pkg.Files {
-				if controllerIsRouter(filepath.Base(path)) {
-					continue
-				}
 				rel, _ := filepath.Rel(root, path)
 				rel = filepath.ToSlash(rel)
 				for _, imp := range file.Imports {
@@ -329,9 +323,6 @@ func TestControllerNoNormalization(t *testing.T) {
 		}
 		for _, pkg := range pkgs {
 			for path, file := range pkg.Files {
-				if controllerIsRouter(filepath.Base(path)) {
-					continue
-				}
 				rel, _ := filepath.Rel(root, path)
 				rel = filepath.ToSlash(rel)
 				ast.Inspect(file, func(n ast.Node) bool {
@@ -377,6 +368,153 @@ func TestControllerBindingBypasses(t *testing.T) {
 			t.Fatal(err)
 		}
 		if got := len(controllerBindingBypasses(f)); got != want {
+			t.Errorf("%s 应命中 %d 次，实际 %d", expr, want, got)
+		}
+	}
+}
+
+type retiredControllerHit struct {
+	line int
+	msg  string
+}
+
+func isStringLit(expr ast.Expr, want string) bool {
+	lit, ok := expr.(*ast.BasicLit)
+	return ok && lit.Kind == token.STRING && strings.Trim(lit.Value, "`\"") == want
+}
+
+func isCallToMethod(expr ast.Expr, method string) bool {
+	call, ok := expr.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	sel, ok := call.Fun.(*ast.SelectorExpr)
+	return ok && sel.Sel.Name == method
+}
+
+func controllerCtxParamNames(file *ast.File) map[string]bool {
+	names := map[string]bool{}
+	ast.Inspect(file, func(n ast.Node) bool {
+		var params *ast.FieldList
+		switch fn := n.(type) {
+		case *ast.FuncDecl:
+			params = fn.Type.Params
+		case *ast.FuncLit:
+			params = fn.Type.Params
+		}
+		if params == nil {
+			return true
+		}
+		for _, field := range params.List {
+			star, ok := field.Type.(*ast.StarExpr)
+			if !ok {
+				continue
+			}
+			sel, ok := star.X.(*ast.SelectorExpr)
+			if !ok || sel.Sel.Name != "Ctx" {
+				continue
+			}
+			for _, id := range field.Names {
+				if id.Name != "_" {
+					names[id.Name] = true
+				}
+			}
+		}
+		return true
+	})
+	return names
+}
+
+func controllerRetiredPrimitives(fset *token.FileSet, file *ast.File) []retiredControllerHit {
+	ctxNames := controllerCtxParamNames(file)
+	var hits []retiredControllerHit
+	ast.Inspect(file, func(n ast.Node) bool {
+		call, ok := n.(*ast.CallExpr)
+		if !ok {
+			return true
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		line := fset.Position(call.Pos()).Line
+		if sel.Sel.Name == "HandleWithProtocol" && len(call.Args) >= 3 {
+			if p, ok := call.Args[2].(*ast.SelectorExpr); ok && p.Sel.Name == "ProtocolStream" {
+				hits = append(hits, retiredControllerHit{line: line, msg: "HandleWithProtocol(..., ProtocolStream) 已退役，请改用 .Stream().GET/POST(...)"})
+			}
+		}
+		if sel.Sel.Name == "Header" && isCallToMethod(sel.X, "Writer") {
+			if inner, ok := sel.X.(*ast.CallExpr).Fun.(*ast.SelectorExpr); ok {
+				if id, ok := inner.X.(*ast.Ident); ok && ctxNames[id.Name] {
+					hits = append(hits, retiredControllerHit{line: line, msg: "Writer().Header() 已退役，请改用 Header()"})
+				}
+			}
+		}
+		if sel.Sel.Name == "Context" && isCallToMethod(sel.X, "Request") {
+			if inner, ok := sel.X.(*ast.CallExpr).Fun.(*ast.SelectorExpr); ok {
+				if id, ok := inner.X.(*ast.Ident); ok && ctxNames[id.Name] {
+					hits = append(hits, retiredControllerHit{line: line, msg: "Request().Context() 已退役，请改用 Context()"})
+				}
+			}
+		}
+		if id, ok := sel.X.(*ast.Ident); ok && ctxNames[id.Name] {
+			switch sel.Sel.Name {
+			case "Respond":
+				hits = append(hits, retiredControllerHit{line: line, msg: "c.Respond 已退役，请直接返回 (any, error) 或 error，或使用 c.View / c.Fragment / c.Block"})
+			case "Get", "GetInt64":
+				if len(call.Args) == 1 && isStringLit(call.Args[0], "user_id") {
+					hits = append(hits, retiredControllerHit{line: line, msg: "读取会话 user_id 请改用 builtin.CurrentUserID(c) / builtin.CurrentUserIDText(c)"})
+				}
+			}
+		}
+		return true
+	})
+	return hits
+}
+
+// TestControllerRetiredCallPrimitives 防止控制器与路由回退到已退役的旧底座调用。
+func TestControllerRetiredCallPrimitives(t *testing.T) {
+	root := repoRoot(t)
+	fset := token.NewFileSet()
+	for _, dir := range controllerDirs(t) {
+		pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
+			return !strings.HasSuffix(fi.Name(), "_test.go")
+		}, 0)
+		if err != nil {
+			t.Fatalf("解析 %s 失败: %v", dir, err)
+		}
+		for _, pkg := range pkgs {
+			for path, file := range pkg.Files {
+				rel, _ := filepath.Rel(root, path)
+				rel = filepath.ToSlash(rel)
+				for _, hit := range controllerRetiredPrimitives(fset, file) {
+					t.Errorf("%s:%d：%s", rel, hit.line, hit.msg)
+				}
+			}
+		}
+	}
+}
+
+func TestControllerRetiredPrimitivesProbe(t *testing.T) {
+	for expr, want := range map[string]int{
+		`req.Respond(data, nil)`:                                    1,
+		`req.Writer().Header().Set("X-A", "1")`:                     1,
+		`_ = req.Request().Context()`:                               1,
+		`_, _ = req.Get("user_id")`:                                 1,
+		`_ = req.GetInt64("user_id")`:                               1,
+		`r.HandleWithProtocol("GET", "/s", web.ProtocolStream, fn)`: 1,
+		`req.Header().Set("X-A", "1")`:                              0,
+		`_ = req.Context()`:                                         0,
+		`_, _ = req.Get("other")`:                                   0,
+		`r.Stream().GET("/s", fn)`:                                  0,
+	} {
+		fset := token.NewFileSet()
+		src := `package demo; func handle(req *web.Ctx, r *web.Router){` + expr + `}`
+		f, err := parser.ParseFile(fset, "probe.go", src, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := len(controllerRetiredPrimitives(fset, f)); got != want {
 			t.Errorf("%s 应命中 %d 次，实际 %d", expr, want, got)
 		}
 	}

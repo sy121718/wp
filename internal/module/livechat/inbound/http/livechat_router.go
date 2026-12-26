@@ -3,7 +3,6 @@ package livechathttp
 import (
 	"context"
 	livechatenums "go_wp/internal/module/livechat/enums"
-	"net/http"
 	"time"
 
 	admincontract "go_wp/internal/module/admin/contract"
@@ -122,7 +121,7 @@ func setupLivechatAdminAPI(p *platform.Platform, h *Handle) {
 	g.Fragment().POST("/presence", h.SetPresence)
 	g.JSON().GET("/settings", h.GetSettings)
 	g.SuccessFragment().POST("/settings", h.SaveSettings).OnSuccess(livechatenums.MsgLcSetSaved, "客服设置已保存")
-	g.HandleWithProtocol(http.MethodGet, "/stream", web.ProtocolStream, mw.NoWriteTimeout, h.AdminStream)
+	g.Stream().GET("/stream", mw.NoWriteTimeout, h.AdminStream)
 }
 
 func setupLivechatPages(pages *web.Router, h *Handle) {
@@ -144,5 +143,5 @@ func setupLivechatVisitorAPI(router *web.Router, h *Handle, publicMW []web.Middl
 	g.JSON().GET("/sessions/:id/messages", mw.RequestRateLimitMiddleware(90, time.Minute), h.VisitorMessages)
 	g.JSON().POST("/sessions/:id/messages", mw.RequestRateLimitMiddleware(30, time.Minute), h.VisitorSendMessage)
 	g.JSON().POST("/sessions/:id/handoff", mw.RequestRateLimitMiddleware(10, time.Minute), h.VisitorHandoff)
-	g.HandleWithProtocol(http.MethodGet, "/sessions/:id/stream", web.ProtocolStream, mw.RequestRateLimitMiddleware(30, time.Minute), mw.NoWriteTimeout, h.VisitorStream)
+	g.Stream().GET("/sessions/:id/stream", mw.RequestRateLimitMiddleware(30, time.Minute), mw.NoWriteTimeout, h.VisitorStream)
 }

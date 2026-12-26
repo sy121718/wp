@@ -33,4 +33,5 @@ type PublishAttemptListReq struct {
 	ProductID string `form:"productId"`
 	Page      int    `form:"page"`
 	Size      int    `form:"size"`
+	Drawer    bool   `query:"drawer,checkbox=1"`
 }

@@ -120,10 +120,8 @@ func buildAuditRecord(c *web.Ctx, method, path string, opIDBefore int64, opNameB
 		}
 	}
 	status := 200
-	if w := c.Writer(); w != nil {
-		if sw, ok := w.(interface{ Status() int }); ok && sw.Status() > 0 {
-			status = sw.Status()
-		}
+	if s := c.Status(); s > 0 {
+		status = s
 	}
 	mod, act := classifyAuditTarget(method, path)
 	q := req.URL.Query()

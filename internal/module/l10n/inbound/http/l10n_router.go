@@ -2,7 +2,6 @@ package l10nhttp
 
 import (
 	"context"
-	"net/http"
 
 	"go_wp/internal/middleware/builtin"
 	l10ncontract "go_wp/internal/module/l10n/contract"
@@ -72,8 +71,7 @@ func (m *Module) Setup() {
 	)
 	ph := newProgressHandle(m.deps.Service, m.deps.ResolveProject, m.deps.Hub)
 	progress.GET("/ai/progress", web.NoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), ph.AIProgressPanel).Fragment()
-	progress.HandleWithProtocol(http.MethodGet, "/ai/progress/stream", web.ProtocolStream,
-		web.PrivateNoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), mw.NoWriteTimeout, ph.AIProgressStream)
+	progress.Stream().GET("/ai/progress/stream", web.PrivateNoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), mw.NoWriteTimeout, ph.AIProgressStream)
 
 	if p.AdminPages == nil {
 		return

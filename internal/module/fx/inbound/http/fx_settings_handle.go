@@ -70,7 +70,7 @@ func (h *fxSettingsHandle) AddRate(c *web.Ctx) error {
 	req := &fxcontract.AddManualRateReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), Base: form.BaseCode, Quote: form.QuoteCode,
 		Rate: strings.TrimSpace(form.Rate), EffectiveAt: strings.TrimSpace(form.EffectiveAt),
-		OperatorID: operatorIDOf(c), OperatorName: builtin.OperatorName(c),
+		OperatorID: builtin.CurrentUserIDText(c), OperatorName: builtin.OperatorName(c),
 	}
 
 	_, err = h.svc.AddManualRate(c.Context(), req)
@@ -86,7 +86,7 @@ func (h *fxSettingsHandle) ResolvePending(c *web.Ctx) error {
 
 	req := &fxcontract.ResolvePendingReq{
 		ProjectID: strings.TrimSpace(form.ProjectID), LogID: strings.TrimSpace(form.LogID),
-		Approve: form.Approve == "1", OperatorID: operatorIDOf(c), OperatorName: builtin.OperatorName(c),
+		Approve: form.Approve == "1", OperatorID: builtin.CurrentUserIDText(c), OperatorName: builtin.OperatorName(c),
 	}
 
 	return h.svc.ResolvePending(c.Context(), req)
@@ -100,12 +100,8 @@ func saveSettingsReq(c *web.Ctx, form *fxdto.SaveSettingsForm) *fxcontract.SaveS
 		DeviationThresholdPct: atoiOr(form.DeviationThresholdPct, 20),
 		StaleAlertDays:        atoiOr(form.StaleAlertDays, 3),
 		BlockOnStale:          form.BlockOnStale == "1",
-		OperatorID:            operatorIDOf(c), OperatorName: builtin.OperatorName(c),
+		OperatorID:            builtin.CurrentUserIDText(c), OperatorName: builtin.OperatorName(c),
 	}
-}
-
-func operatorIDOf(c *web.Ctx) string {
-	return strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
 }
 
 func atoiOr(raw string, fallback int) int {

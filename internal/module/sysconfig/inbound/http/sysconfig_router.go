@@ -71,7 +71,7 @@ func (m *SysConfigModule) Setup() {
 		// 组件陈列页是开发工具：release 模式不注册，生产环境不存在该入口，保留显式模板绑定。
 		if mw.DevMode() {
 			adminPages.GET("/dev/ui-kit", mw.PageAuthz("/admin/dev/ui-kit"), h.UIKitPage).Page("admin/system/ui_kit.html").Name("admin.sysconfig.devUiKit")
-			adminPages.GET("/dev/ui-kit/stream", mw.PageAuthz("/admin/dev/ui-kit/stream"), h.UIKitStream).Name("admin.sysconfig.devUiKitStream")
+			adminPages.Stream().GET("/dev/ui-kit/stream", mw.PageAuthz("/admin/dev/ui-kit/stream"), h.UIKitStream).Name("admin.sysconfig.devUiKitStream")
 		}
 	}
 }

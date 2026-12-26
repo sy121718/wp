@@ -3,7 +3,6 @@ package projecthttp
 import (
 	"errors"
 	"net/http"
-	"strings"
 
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
@@ -207,12 +206,12 @@ func (h *ThemeHandle) Preset(c *web.Ctx) (any, error) {
 }
 
 func (h *ThemeHandle) Export(c *web.Ctx) (any, error) {
-	id := strings.TrimSpace(c.QueryValue("id"))
-	if id == "" {
-		return nil, projectParamErr()
+	req, err := binding.Query[projectdto.DetailReq](c)
+	if err != nil {
+		return nil, err
 	}
 
-	name, settings, err := h.svc.ExportTheme(c.Context(), id)
+	name, settings, err := h.svc.ExportTheme(c.Context(), req.ID)
 	if err != nil {
 		return nil, projectFailure(err, projectenums.ErrThemeInternal)
 	}

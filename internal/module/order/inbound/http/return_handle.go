@@ -9,6 +9,7 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	orderdto "go_wp/internal/module/order/dto"
 	orderenums "go_wp/internal/module/order/enums"
+	orderservice "go_wp/internal/module/order/service"
 	"go_wp/pkg/binding"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
@@ -177,7 +178,7 @@ func (h *Handle) GetReturn(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) approveReturnBatch(c *web.Ctx, form *orderdto.ReturnReviewForm) error {
-	ids, err := orderNormalizeBulkIDs(c, form.ReturnIDs)
+	ids, err := orderservice.NormalizeBatchIDs(form.ReturnIDs)
 	if err != nil {
 		return err
 	}
@@ -198,7 +199,7 @@ func returnApproveReqs(c *web.Ctx, form *orderdto.ReturnReviewForm,
 }
 
 func (h *Handle) rejectReturnBatch(c *web.Ctx, form *orderdto.ReturnReviewForm) error {
-	ids, err := orderNormalizeBulkIDs(c, form.ReturnIDs)
+	ids, err := orderservice.NormalizeBatchIDs(form.ReturnIDs)
 	if err != nil {
 		return err
 	}

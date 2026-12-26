@@ -105,7 +105,7 @@ func SiteCacheMiddlewareWithProvider(edgeMaxAge func() int) web.Middleware {
 			c.Next()
 			return
 		}
-		if c.Writer().Header().Get("Cache-Control") != "" {
+		if c.Header().Get("Cache-Control") != "" {
 			c.Next()
 			return
 		}
@@ -141,7 +141,7 @@ func SiteCacheMiddlewareWithProvider(edgeMaxAge func() int) web.Middleware {
 		}
 		c.SetHeader("ETag", `W/"`+etag+`"`)
 		c.SetHeader("Cache-Control", SiteCacheControlHeader(edgeSec))
-		addVaryAcceptEncoding(c.Writer().Header())
+		addVaryAcceptEncoding(c.Header())
 		c.Next()
 	}
 }
@@ -161,7 +161,7 @@ func serveSharedAssetCache(c *web.Ctx, target siteTarget) {
 		}
 	}
 	etag := `"` + hashHex + suffix + `"`
-	h := c.Writer().Header()
+	h := c.Header()
 	h.Set("ETag", etag)
 	h.Set("Cache-Control", "public, max-age=31536000, immutable")
 	addVaryAcceptEncoding(h)

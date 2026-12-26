@@ -1,7 +1,6 @@
 package carthttp
 
 import (
-	"strconv"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -29,17 +28,13 @@ func (h *CartAdminHandle) projectList(c *web.Ctx) []projectcontract.ProjectResp 
 	return list
 }
 
-func currentOperatorID(c *web.Ctx) string {
-	return strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
-}
-
 // AbandonedCartsPage 渲染后台「弃购购物车」列表页。
-func (h *CartAdminHandle) AbandonedCartsPage(c *web.Ctx) (web.Result, error) {
+func (h *CartAdminHandle) AbandonedCartsPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[cartdto.AbandonedCartsQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.AbandonedCartsPageData(c.Context(), h.projectList(c), q))
+	return h.svc.AbandonedCartsPageData(c.Context(), h.projectList(c), q)
 }
 
 // CartSettingsSave 保存购物车/弃购设置（追踪开关、判定分钟）。
@@ -48,7 +43,7 @@ func (h *CartAdminHandle) CartSettingsSave(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.SaveCartSettingsFromForm(c.Context(), form, currentOperatorID(c), builtin.OperatorName(c))
+	return h.svc.SaveCartSettingsFromForm(c.Context(), form, builtin.CurrentUserIDText(c), builtin.OperatorName(c))
 }
 
 // RecoveryCoupon 为一条弃购快照生成召回优惠券（已有券码时幂等返回）。

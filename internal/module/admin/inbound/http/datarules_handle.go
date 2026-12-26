@@ -253,21 +253,11 @@ func (h *Handle) DatarulesDelete(c *web.Ctx) error {
 		return err
 	}
 
-	err = checkBulkDeleteOverLimit(req.IDList())
-	if err != nil {
-		return err
-	}
-
 	return h.rule.RuleDelete(c.Context(), req)
 }
 
 func (h *Handle) DatarulesBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[admindto.RuleDeleteReq](c)
-	if err != nil {
-		return err
-	}
-
-	err = checkBulkDeleteOverLimit(req.IDList())
 	if err != nil {
 		return err
 	}

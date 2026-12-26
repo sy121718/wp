@@ -191,11 +191,6 @@ func (h *Handle) AdministratorsDelete(c *web.Ctx) error {
 		return err
 	}
 
-	err = checkBulkDeleteOverLimit(req.IDList())
-	if err != nil {
-		return err
-	}
-
 	req.OperatorID = builtin.CurrentUserID(c)
 	_, err = h.admin.AdminDelete(c.Context(), req)
 	return err
@@ -203,11 +198,6 @@ func (h *Handle) AdministratorsDelete(c *web.Ctx) error {
 
 func (h *Handle) AdministratorsBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[admindto.AdminDeleteReq](c)
-	if err != nil {
-		return err
-	}
-
-	err = checkBulkDeleteOverLimit(req.IDList())
 	if err != nil {
 		return err
 	}

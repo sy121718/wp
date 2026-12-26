@@ -64,7 +64,7 @@ func wireViewPorts(router *web.Router, debug bool) {
 			return adminNavNodes(tree)
 		},
 		CanAccess: func(c *web.Ctx, path, method string) bool {
-			ok, err := canAccess(c.Request().Context(), mw.GetUserID(c), path, method)
+			ok, err := canAccess(c.Context(), mw.GetUserID(c), path, method)
 			return err == nil && ok
 		},
 	})

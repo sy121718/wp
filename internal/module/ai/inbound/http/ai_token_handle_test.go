@@ -44,16 +44,18 @@ func TestAITemplateContractsWave5A(t *testing.T) {
 		return string(b)
 	}
 
-	// BUG-372/376: mcp.html 必须透传 HasRevoked/HideRevoked/PanelURL，且 mcp_tokens.html 带 panel=1。
+	// BUG-372/376: mcp.html 复用 mcpTokensPanel()（由上下文直读 HasRevoked/HideRevoked/PanelURL），且 mcp_tokens.html 带 panel=1。
 	mcp := read("../../../../templates/admin/ai/mcp.html")
-	for _, want := range []string{`hasRevoked=.HasRevoked`, `hideRevoked=.HideRevoked`, `panelURL=.PanelURL`, `maxlength="80"`} {
+	for _, want := range []string{`{{yield mcpTokensPanel()}}`, `maxlength="80"`} {
 		if !strings.Contains(mcp, want) {
 			t.Fatalf("mcp.html 缺少 %q", want)
 		}
 	}
 	tokens := read("../../../../templates/admin/ai/components/mcp_tokens.html")
-	if !strings.Contains(tokens, "?panel=1&hideRevoked=") {
-		t.Fatal("mcp_tokens.html 的隐藏/显示按钮必须带 panel=1&hideRevoked=")
+	for _, want := range []string{`.HasRevoked`, `.HideRevoked`, `.PanelURL`, `?panel=1&hideRevoked=`} {
+		if !strings.Contains(tokens, want) {
+			t.Fatalf("mcp_tokens.html 缺少 %q", want)
+		}
 	}
 	// BUG-377: 追加模型片段必须 OOB 刷新保存与启停表单的 version。
 	card := read("../../../../templates/admin/ai/components/provider_card.html")

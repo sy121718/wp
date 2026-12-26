@@ -221,7 +221,7 @@ func requireHostScope(resolver projectcontract.HostResolver, missing web.Middlew
 		c.Set(builtin.SiteIDKey, b.SiteID)
 		c.Set(builtin.SiteDomainKey, domain)
 		c.Set(builtin.SiteSalesModeKey, b.SalesMode)
-		ctx := context.WithValue(c.Request().Context(), hostBindingCtxKey{}, b)
+		ctx := context.WithValue(c.Context(), hostBindingCtxKey{}, b)
 		c.SetRequest(c.Request().WithContext(ctx))
 		c.Next()
 	}
@@ -244,7 +244,7 @@ func allowVisitorPaymentSDK(c *web.Ctx) {
 		shield  = "https://js.cartadicreditopay.com"
 		api     = "https://api.cartadicreditopay.com"
 	)
-	headers := c.Writer().Header()
+	headers := c.Header()
 	if policy := headers.Get("Content-Security-Policy"); policy != "" {
 		policy = mergeCSPDirectiveSources(policy, "script-src", "'self'", "'unsafe-inline'", widget1, widget2, shield)
 		policy = mergeCSPDirectiveSources(policy, "frame-src", "'self'", widget1, widget2)

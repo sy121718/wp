@@ -187,21 +187,11 @@ func (h *Handle) RolesDelete(c *web.Ctx) error {
 		return err
 	}
 
-	err = checkBulkDeleteOverLimit(req.IDList())
-	if err != nil {
-		return err
-	}
-
 	return h.role.RoleDelete(c.Context(), req)
 }
 
 func (h *Handle) RolesBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[admindto.RoleDeleteReq](c)
-	if err != nil {
-		return err
-	}
-
-	err = checkBulkDeleteOverLimit(req.IDList())
 	if err != nil {
 		return err
 	}

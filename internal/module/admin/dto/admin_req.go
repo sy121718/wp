@@ -113,6 +113,11 @@ type DevLoginReq struct {
 	To   string `form:"to"`
 }
 
+// LoginPageQuery 是登录页的查询串输入。
+type LoginPageQuery struct {
+	Lang string `query:"lang,trim"`
+}
+
 type AdminRoleListReq struct {
 	UserID uint64 `form:"user_id" json:"user_id" binding:"required" validate:"required"`
 }

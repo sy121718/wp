@@ -19,7 +19,7 @@ func HostBindingFromCtx(c *web.Ctx) (projectcontract.HostBinding, bool) {
 	if c == nil || c.Request() == nil {
 		return projectcontract.HostBinding{}, false
 	}
-	b, ok := c.Request().Context().Value(hostBindingCtxKey{}).(projectcontract.HostBinding)
+	b, ok := c.Context().Value(hostBindingCtxKey{}).(projectcontract.HostBinding)
 	return b, ok
 }
 
@@ -51,7 +51,7 @@ func HostContextMiddleware(resolver projectcontract.HostResolver) web.Middleware
 		c.Set(builtin.SiteIDKey, b.SiteID)
 		c.Set(builtin.SiteDomainKey, domain)
 		c.Set(builtin.SiteSalesModeKey, b.SalesMode)
-		ctx := context.WithValue(c.Request().Context(), hostBindingCtxKey{}, b)
+		ctx := context.WithValue(c.Context(), hostBindingCtxKey{}, b)
 		c.SetRequest(c.Request().WithContext(ctx))
 		c.Next()
 	}
