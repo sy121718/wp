@@ -36,14 +36,15 @@ type WarehouseThirdPartyResp struct {
 }
 
 type WarehouseResp struct {
-	ID        string `json:"id"`
-	ProjectID string `json:"projectId"`
-	Code      string `json:"code"`
-	Name      string `json:"name"`
-	Type      string `json:"type"`
-	Status    string `json:"status"`
-	IsDefault bool   `json:"isDefault"`
-	Sort      int    `json:"sort"`
+	CanSetDefault bool   `json:"-"`
+	ID            string `json:"id"`
+	ProjectID     string `json:"projectId"`
+	Code          string `json:"code"`
+	Name          string `json:"name"`
+	Type          string `json:"type"`
+	Status        string `json:"status"`
+	IsDefault     bool   `json:"isDefault"`
+	Sort          int    `json:"sort"`
 
 	DeductPriority int  `json:"deductPriority"`
 	Sellable       bool `json:"sellable"`
@@ -209,16 +210,18 @@ type StockChangeResp struct {
 }
 
 type ReasonResp struct {
-	ID        string `json:"id"`
-	ProjectID string `json:"projectId"`
-	Code      string `json:"code"`
-	Name      string `json:"name"`
-	Direction string `json:"direction"`
-	IsBuiltin bool   `json:"isBuiltin"`
-	Status    string `json:"status"`
-	Sort      int    `json:"sort"`
-	CreatedAt string `json:"createdAt"`
-	UpdatedAt string `json:"updatedAt"`
+	CanEdit    bool   `json:"-"`
+	NextStatus string `json:"-"`
+	ID         string `json:"id"`
+	ProjectID  string `json:"projectId"`
+	Code       string `json:"code"`
+	Name       string `json:"name"`
+	Direction  string `json:"direction"`
+	IsBuiltin  bool   `json:"isBuiltin"`
+	Status     string `json:"status"`
+	Sort       int    `json:"sort"`
+	CreatedAt  string `json:"createdAt"`
+	UpdatedAt  string `json:"updatedAt"`
 }
 
 type VariantWarehouseCostRef struct {

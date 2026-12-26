@@ -7,6 +7,7 @@ import (
 
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
+	inventoryservice "go_wp/internal/module/inventory/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
@@ -15,9 +16,6 @@ import (
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/safepath"
 )
-
-
-const ()
 
 // InventoryStockDetailPage 渲染某 SKU 的各仓库存页：外部编码与跟踪开关按仓维护。
 func (h *Handle) InventoryStockDetailPage(c *web.Ctx) (any, error) {
@@ -117,25 +115,7 @@ func (h *Handle) InventoryAdjustPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	directions := adjustDirectionOptions()
-	reasons = adjustReasonOptions(reasons)
-	if d := strings.TrimSpace(query.Direction); d != "" {
-		for _, o := range directions {
-			if o.Value == d {
-				directions = []inventorydto.OptionResp{o}
-				break
-			}
-		}
-		// 预填方向时只留同方向的原因：服务端要求原因方向与变动方向一致，
-		// 把异方向选项留着只会让提交后在错误区里报「方向不匹配」。
-		matched := make([]inventorydto.ReasonRowResp, 0, len(reasons))
-		for _, r := range reasons {
-			if r.Direction == d {
-				matched = append(matched, r)
-			}
-		}
-		reasons = matched
-	}
+	directions, reasons := inventoryservice.AdjustmentOptions(reasons, query.Direction)
 	return &inventorydto.InventoryAdjustPageResp{
 		Projects:          projectOptions(projects),
 		SelectedProject:   selected,

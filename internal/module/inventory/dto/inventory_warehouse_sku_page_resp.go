@@ -34,7 +34,8 @@ type StockSKURowResp struct {
 
 	FXMissing bool
 
-	Status string
+	Status     string
+	NextStatus string
 
 	// AlertThreshold 是低库存预警阈值：可售 <= 本值（且本值 > 0）时计入低库存预警。
 	AlertThreshold int

@@ -1261,7 +1261,6 @@ func (s *Service) UpdateReason(ctx context.Context, req *inventorydto.UpdateReas
 			return nil, inventoryenums.Err(inventoryenums.ErrReasonNameRequired)
 		}
 
-		writeReasonText(ctx, e.Name, name)
 	}
 	if req.Status != nil {
 		status := strings.ToLower(strings.TrimSpace(*req.Status))
@@ -1274,8 +1273,11 @@ func (s *Service) UpdateReason(ctx context.Context, req *inventorydto.UpdateReas
 		e.Sort = *req.Sort
 	}
 	e.UpdatedAt = time.Now().UTC()
-	if err = s.m.UpdateReason(ctx, e); err != nil {
-		return nil, err
+	if err = s.m.UpdateReason(ctx, e, req.Status != nil, req.Sort != nil); err != nil {
+		return nil, mapReasonNotFound(err)
+	}
+	if req.Name != nil {
+		writeReasonText(ctx, e.Name, strings.TrimSpace(*req.Name))
 	}
 	return toReasonResp(e), nil
 }
@@ -1357,6 +1359,18 @@ func mapReasonNotFound(err error) error {
 	return err
 }
 
+// nextInventoryStatus 仅对启用和停用两种已知状态提供切换操作。
+func nextInventoryStatus(status string) string {
+	switch status {
+	case inventoryenums.StatusActive:
+		return inventoryenums.StatusDisabled
+	case inventoryenums.StatusDisabled:
+		return inventoryenums.StatusActive
+	default:
+		return ""
+	}
+}
+
 func toReasonResp(e *inventorymodel.ReasonEntity) *inventorydto.ReasonResp {
 	if e == nil {
 		return nil
@@ -1368,6 +1382,10 @@ func toReasonResp(e *inventorymodel.ReasonEntity) *inventorydto.ReasonResp {
 	}
 	if e.ProjectID != nil {
 		resp.ProjectID = *e.ProjectID
+		resp.CanEdit = !e.IsBuiltin && resp.ProjectID != ""
+		if resp.CanEdit {
+			resp.NextStatus = nextInventoryStatus(e.Status)
+		}
 	}
 	return resp
 }
@@ -1389,24 +1407,52 @@ func (s *Service) BulkUpdateReasonStatus(ctx context.Context, req *inventorydto.
 		if serr := rls.ScopeTx(tx, projectID); serr != nil {
 			return serr
 		}
-		at := time.Now().UTC()
+		if len(req.IDs) > bulkids.MaxIDs {
+			return &bulkids.IDsError{Count: len(req.IDs), Max: bulkids.MaxIDs}
+		}
+		ids := make([]int64, 0, len(req.IDs))
+		seen := make(map[int64]bool, len(req.IDs))
 		for _, raw := range req.IDs {
-			rid, perr := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
-			if perr != nil {
-				return inventoryenums.Err(inventoryenums.ErrReasonNotFound)
+			id, err := strconv.ParseInt(strings.TrimSpace(raw), 10, 64)
+			if err != nil || id <= 0 || seen[id] {
+				return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 			}
-			e, gerr := s.m.GetReasonTx(ctx, tx, rid, projectID)
-			if gerr != nil {
-				return mapReasonNotFound(gerr)
+			seen[id] = true
+			ids = append(ids, id)
+		}
+		rows, err := s.m.LockReasonsTx(ctx, tx, projectID, ids)
+		if err != nil {
+			return err
+		}
+		byID := make(map[int64]inventorymodel.ReasonEntity, len(rows))
+		for _, row := range rows {
+			byID[row.ID] = row
+		}
+		var blocked []facing.BlockedItem
+		for _, id := range ids {
+			row, ok := byID[id]
+			item := facing.BlockedItem{ID: strconv.FormatInt(id, 10), Name: row.Code}
+			switch {
+			case !ok:
+				item.ReasonKey = inventoryenums.ErrReasonNotFound
+			case row.IsBuiltin || row.ProjectID == nil:
+				item.ReasonKey = inventoryenums.ErrReasonBuiltin
+			case nextInventoryStatus(row.Status) == "":
+				item.ReasonKey = inventoryenums.ErrReasonStatusInvalid
+			default:
+				continue
 			}
-			if e.IsBuiltin {
-				return inventoryenums.Err(inventoryenums.ErrReasonBuiltin)
-			}
-			e.Status = status
-			e.UpdatedAt = at
-			if uerr := s.m.PatchReasonTx(ctx, tx, e); uerr != nil {
-				return uerr
-			}
+			blocked = append(blocked, item)
+		}
+		if len(blocked) > 0 {
+			return facing.WithBlockedItems(inventoryenums.Err(blocked[0].ReasonKey), blocked)
+		}
+		n, err := s.m.UpdateReasonStatusesTx(ctx, tx, projectID, ids, status, time.Now().UTC())
+		if err != nil {
+			return err
+		}
+		if n != int64(len(ids)) {
+			return inventoryenums.Err(inventoryenums.ErrReasonNotFound)
 		}
 		return nil
 	})
@@ -1515,4 +1561,27 @@ func (s *Service) MovementTotals(ctx context.Context, req *inventorydto.ListMove
 	return &inventorydto.MovementTotalsResp{
 		InQty: row.InQty, OutQty: row.OutQty, AdjustQty: row.AdjustQty, Count: row.RowCount,
 	}, nil
+}
+
+// AdjustmentOptions 按预选方向过滤可用于当前库存变动的启用原因。
+func AdjustmentOptions(rows []inventorydto.ReasonRowResp, direction string) ([]inventorydto.OptionResp, []inventorydto.ReasonRowResp) {
+	direction = strings.TrimSpace(direction)
+	directions := []inventorydto.OptionResp{{Value: inventoryenums.DirectionIn}, {Value: inventoryenums.DirectionAdjust}, {Value: inventoryenums.DirectionOut}}
+	for _, opt := range directions {
+		if opt.Value == direction {
+			directions = []inventorydto.OptionResp{opt}
+			break
+		}
+	}
+	reasons := make([]inventorydto.ReasonRowResp, 0, len(rows))
+	for _, row := range rows {
+		if row.Status != inventoryenums.StatusActive || (direction != "" && direction != row.Direction) {
+			continue
+		}
+		switch row.Direction {
+		case inventoryenums.DirectionIn, inventoryenums.DirectionOut, inventoryenums.DirectionAdjust:
+			reasons = append(reasons, row)
+		}
+	}
+	return directions, reasons
 }

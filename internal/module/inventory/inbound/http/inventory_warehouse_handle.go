@@ -195,6 +195,7 @@ func warehouseRow(w *inventorydto.WarehouseResp) inventorydto.WarehouseRowResp {
 	return inventorydto.WarehouseRowResp{
 		ID: w.ID, Code: w.Code, Name: w.Name, Type: w.Type, Status: w.Status,
 		IsDefault:      w.IsDefault,
+		CanSetDefault:  w.CanSetDefault,
 		Sort:           w.Sort,
 		DeductPriority: w.DeductPriority, Sellable: w.Sellable,
 		ThirdParty: w.ThirdParty,

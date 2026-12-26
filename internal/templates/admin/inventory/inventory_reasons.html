@@ -38,13 +38,13 @@
                 </form>
             </template>
         {{if canBulk}}
-        <form id="reasons-bulk-form" data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/reasons/bulk-status?%s", (.ListQuery))) }}" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form id="reasons-bulk-form" data-list-bulk method="post">
         {{csrfField()}}<input type="hidden" name="projectId" :value="selectedProject">
         {{if len(.Reasons) > 0}}
         <div x-bulk-bar>
             {{if canUpdate}}
-            <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="active" t="invWhyEnable">启用</button>
-            <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="disabled" t="invWhyDisable">停用</button>
+            <button x-bulk-btn type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="active" t="invWhyEnable">启用</button>
+            <button x-bulk-btn type="submit" form="reasons-bulk-status" class="btn btn-sm" name="status" value="disabled" t="invWhyDisable">停用</button>
             {{end}}
             {{if canDelete}}
             <button x-bulk-btn type="submit" form="reasons-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDel">批量删除</button>
@@ -65,7 +65,7 @@
             <tr x-empty-row t:title="invWhyEmptyHead|还没有变动原因"></tr>
             {{else}}
             <tr x-for="r in .Reasons">
-                <td x-row-check :value="r.ID" :selectable="!r.IsBuiltin"></td>
+                <td x-row-check :value="r.ID" :selectable="r.CanEdit"></td>
                 <td>
                     <template x-switch="r.Direction">
                         <template x-case="in">{{ t("invDirectionIn", "入库") }}</template>
@@ -80,29 +80,30 @@
                 <td>{{if r.Status == "active"}}{{ t("invStatusActive", "启用中") }}{{else if r.Status == "disabled"}}{{ t("invStatusOff", "已停用") }}{{else}}{{r.Status}}{{end}}</td>
                 <td>{{r.Sort}}</td>
                 <td x-row-actions>
-                    {{if canUpdate && !r.IsBuiltin}}
+                    {{if canUpdate && r.CanEdit}}
                     <button x-drawer-trigger type="button" class="btn btn-sm"
                             :title='t(r.Name, r.Code)'
                             :src='route("admin.inventory.reasonsEdit", "project", selectedProject, "id", r.ID, "drawer", "1")'
                             t="uiActionEdit">编辑</button>
-                    {{if r.Status == "active"}}
-                    <button data-requires-js hidden type="submit" form="reason-status-{{r.ID}}" class="btn btn-sm" t="invWhyDisable">停用</button>
-                    {{else}}
-                    <button data-requires-js hidden type="submit" form="reason-status-{{r.ID}}" class="btn btn-sm" t="invWhyEnable">启用</button>
+                    <button x-if='r.NextStatus != ""' data-requires-js hidden type="submit" form="reason-status-{{r.ID}}" class="btn btn-sm">
+                        {{if r.NextStatus == "active"}}{{t("invWhyEnable", "启用")}}{{else}}{{t("invWhyDisable", "停用")}}{{end}}
+                    </button>
                     {{end}}
-                    {{end}}
-                    {{if canDelete}}{{if !r.IsBuiltin}}
+                    {{if canDelete && r.CanEdit}}
                     <button data-requires-js hidden type="submit" form="reason-del-{{r.ID}}" class="btn btn-sm btn-danger" t="invActionDelete">删除</button>
-                    {{end}}{{end}}
-                                </td>
+                    {{end}}
+                </td>
             </tr>
             {{end}}
         </table>
         {{if canBulk}}
-        <div data-write-result hidden></div>
-        <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
         {{end}}
+        <form x-if="canUpdate" id="reasons-bulk-status" class="hidden-form" data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/reasons/bulk-status?%s", (.ListQuery))) }}"
+              data-write-include="reasons-bulk-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
         <form x-if="canDelete" id="reasons-bulk-del" class="hidden-form" data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/reasons/bulk-delete?%s", (.ListQuery))) }}"
               data-write-include="reasons-bulk-form"
               data-write-target="result" data-write-swap="innerHTML"
@@ -113,7 +114,7 @@
         </form>
         {{if canDelete}}
         {{range _, r := .Reasons}}
-        <form x-if="!r.IsBuiltin" data-write id="reason-del-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/reason/delete?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload
+        <form x-if="r.CanEdit" data-write id="reason-del-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/reason/delete?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload
               t:data-confirm="invWhyDelAsk|删除该变动原因？已被库存流水引用的原因会被拒绝。" data-confirm-danger>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
@@ -124,9 +125,10 @@
         {{end}}
         <div x-if="canUpdate" data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        {{range _, r := .Reasons}}<form x-if="!r.IsBuiltin" data-write id="reason-status-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/reason/update?%s", (.ListQuery))) }}" hidden data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        {{range _, r := .Reasons}}
+        <form x-if='r.NextStatus != ""' data-write id="reason-status-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/reason/update?%s", (.ListQuery))) }}" hidden data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}<input type="hidden" name="projectId" :value="selectedProject">
-            <input type="hidden" name="id" :value="r.ID"><input type="hidden" name="status" value="{{if r.Status == "active"}}disabled{{else}}active{{end}}">
+            <input type="hidden" name="id" :value="r.ID"><input type="hidden" name="status" :value="r.NextStatus">
             <div data-write-result></div>
         </form>{{end}}
         </div>

@@ -344,13 +344,19 @@ func (m *Model) GetReasonTx(ctx context.Context, tx *gorm.DB, id int64, projectI
 	return e, err
 }
 
-// PatchReasonTx 只更新本工程的自定义原因，不允许改写共享行或插入新行。
-func (m *Model) PatchReasonTx(ctx context.Context, tx *gorm.DB, e *ReasonEntity) error {
-	res := tx.WithContext(ctx).Model(&ReasonEntity{}).Where("id = ? AND project_id = ? AND NOT is_builtin", e.ID, e.ProjectID).Select("status", "sort", "update_time").Updates(e)
-	if res.Error == nil && res.RowsAffected != 1 {
-		return gorm.ErrRecordNotFound
-	}
-	return res.Error
+// LockReasonsTx 同时读取共享行和工程行，按批量删除相同顺序加锁。
+func (m *Model) LockReasonsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []int64) ([]ReasonEntity, error) {
+	var rows []ReasonEntity
+	err := tx.WithContext(ctx).Model(&ReasonEntity{}).Select("id, project_id, code, is_builtin, status").
+		Where("(project_id = ? OR project_id IS NULL) AND id IN ?", projectID, ids).
+		Order("id::text").Clauses(clause.Locking{Strength: "UPDATE"}).Find(&rows).Error
+	return rows, err
+}
+
+func (m *Model) UpdateReasonStatusesTx(ctx context.Context, tx *gorm.DB, projectID string, ids []int64, status string, at time.Time) (int64, error) {
+	res := tx.WithContext(ctx).Model(&ReasonEntity{}).Where("project_id = ? AND NOT is_builtin AND id IN ?", projectID, ids).
+		Updates(map[string]any{"status": status, "update_time": at})
+	return res.RowsAffected, res.Error
 }
 
 func (m *Model) FindReasonByCode(ctx context.Context, projectID, code string) (e *ReasonEntity, err error) {
@@ -422,12 +428,25 @@ func (m *Model) DeleteReasonTx(ctx context.Context, tx *gorm.DB, id int64, proje
 	return res.Error
 }
 
-func (m *Model) UpdateReason(ctx context.Context, e *ReasonEntity) (err error) {
+func (m *Model) UpdateReason(ctx context.Context, e *ReasonEntity, updateStatus, updateSort bool) (err error) {
 	if e.ProjectID == nil || strings.TrimSpace(*e.ProjectID) == "" {
 		return gorm.ErrRecordNotFound
 	}
 	return rls.InProjectScope(ctx, m.db, *e.ProjectID, func(tx *gorm.DB) error {
-		return m.PatchReasonTx(ctx, tx, e)
+		fields := map[string]any{"update_time": e.UpdatedAt}
+		if updateStatus {
+			fields["status"] = e.Status
+		}
+		if updateSort {
+			fields["sort"] = e.Sort
+		}
+		res := tx.WithContext(ctx).Model(e).
+			Where("id = ? AND project_id = ? AND NOT is_builtin", e.ID, *e.ProjectID).
+			Clauses(clause.Returning{}).Updates(fields)
+		if res.Error == nil && res.RowsAffected != 1 {
+			return gorm.ErrRecordNotFound
+		}
+		return res.Error
 	})
 }
 

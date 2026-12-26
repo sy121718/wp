@@ -17,6 +17,8 @@ import (
 	inventoryenums "go_wp/internal/module/inventory/enums"
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/facing"
+	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -733,4 +735,75 @@ func trueSourceTotal(t *testing.T, f *invFixture, variantID string) int {
 		t.Fatalf("读真源汇总失败: %v", err)
 	}
 	return total
+}
+
+func TestInventoryReasonStatusBatchPreservesSortAndRejectsMixed(t *testing.T) {
+	f := newInvFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := t.Context()
+	rows, err := f.inventory.ListReasons(ctx, &inventorydto.ListReasonReq{ProjectID: f.projectID})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var builtin string
+	for _, r := range rows {
+		if r.IsBuiltin {
+			builtin = r.ID
+			if r.NextStatus != "" || r.CanEdit {
+				t.Fatalf("内置原因不能编辑：%+v", r)
+			}
+			break
+		}
+	}
+	if builtin == "" {
+		t.Fatal("缺少内置原因")
+	}
+	var ids []string
+	for i, code := range []string{"batch_one", "batch_two"} {
+		r, err := f.inventory.CreateReason(ctx, &inventorydto.CreateReasonReq{ProjectID: f.projectID, Code: code, Name: code, Direction: "out", Sort: 41 + i})
+		if err != nil || r.NextStatus != "disabled" || !r.CanEdit {
+			t.Fatalf("创建原因：%+v %v", r, err)
+		}
+		ids = append(ids, r.ID)
+	}
+	check := func(status, next string) {
+		t.Helper()
+		for i, id := range ids {
+			r, err := f.inventory.EditableReason(ctx, f.projectID, id)
+			if err != nil || r.Status != status || r.NextStatus != next || r.Sort != 41+i {
+				t.Fatalf("状态或排序错误：%+v %v", r, err)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		id     string
+		status int
+	}{
+		{builtin, 409}, {"9223372036854775807", 404}, {ids[0], 400}, {"0" + ids[0], 400},
+	} {
+		err := f.inventory.BulkUpdateReasonStatus(ctx, &inventorydto.BulkReasonStatusReq{ProjectID: f.projectID, IDs: []string{ids[0], tc.id}, Status: "disabled"})
+		if err == nil || response.ErrorStatus(err) != tc.status {
+			t.Fatalf("混选 %s 应返回 %d，实际 %v", tc.id, tc.status, err)
+		}
+		if tc.status != 400 {
+			var blocked facing.BlockedError
+			if !errors.As(err, &blocked) || len(blocked.BlockedItems()) != 1 || blocked.BlockedItems()[0].ID != tc.id {
+				t.Fatalf("明细不匹配：%v", err)
+			}
+		}
+		check("active", "disabled")
+	}
+	if err := f.inventory.BulkUpdateReasonStatus(ctx, &inventorydto.BulkReasonStatusReq{ProjectID: f.projectID, IDs: ids, Status: "disabled"}); err != nil {
+		t.Fatal(err)
+	}
+	check("disabled", "active")
+	status := "active"
+	for _, id := range ids {
+		if _, err := f.inventory.UpdateReason(ctx, &inventorydto.UpdateReasonReq{ProjectID: f.projectID, ID: id, Status: &status}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check("active", "disabled")
 }

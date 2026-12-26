@@ -55,7 +55,8 @@ func TestInventoryReasonsBulkStatus(t *testing.T) {
 		wantTitle string
 	}{
 		// 任一条失败整批拒绝：失败只给一句提示，不渲染逐条明细。
-		{"partial", url.Values{"projectId": {"p1"}, "status": {"disabled"}, "ids": {"1", "2", "1"}}, "1", 2, `"code":400`},
+		{"partial", url.Values{"projectId": {"p1"}, "status": {"disabled"}, "ids": {"1", "2"}}, "1", 2, `"code":400`},
+		{"duplicate", url.Values{"projectId": {"p1"}, "status": {"disabled"}, "ids": {"1", "2", "1"}}, "", 0, `"code":400`},
 
 		// 没注入词库：业务错误落到共享归口文案，不泄漏裸 key。
 		{"invalid status", url.Values{"projectId": {"p1"}, "status": {"unknown"}, "ids": {"1"}}, "", 0, "参数有误"},
@@ -122,14 +123,14 @@ func (s *editableReasonSpy) EditableReason(_ context.Context, project, id string
 }
 
 func TestInventoryReasonViews(t *testing.T) {
-	spy := &editableReasonSpy{inventoryPageRenderStub: inventoryPageRenderStub{reasons: []*inventorydto.ReasonResp{{ID: "7", Code: "sample_reason", Direction: "in", Name: "sampleReason", Status: "disabled"}}}}
+	spy := &editableReasonSpy{inventoryPageRenderStub: inventoryPageRenderStub{reasons: []*inventorydto.ReasonResp{{ID: "7", Code: "sample_reason", Direction: "in", Name: "sampleReason", Status: "disabled", CanEdit: true, NextStatus: "active"}}}}
 	router := newInventoryPageTestRouter(t, spy, &inventoryPageRenderProjects{})
 	for _, tc := range []struct {
 		path   string
 		status int
 		want   []string
 	}{
-		{"?project=project-1", 200, []string{"sample_reason", `data-drawer-src="/admin/inventory/reasons/new?`, `data-drawer-src="/admin/inventory/reasons/edit?`, `data-write-reload`}},
+		{"?project=project-1", 200, []string{"sample_reason", `form="reason-status-7"`, `name="status" value="active"`, `data-drawer-src="/admin/inventory/reasons/new?`, `data-drawer-src="/admin/inventory/reasons/edit?`, `data-write-reload`}},
 		{"/new?project=project-1", 200, []string{`id="reason-new-form"`, `data-drawer-fragment`, `action="/admin/inventory/reason/create?project=project-1"`, `name="projectId" value="project-1"`, `name="direction"`}},
 		{"/edit?project=project-1&id=7", 200, []string{`id="reason-edit-form"`, `data-drawer-fragment`, `action="/admin/inventory/reason/update?project=project-1"`, `name="id" value="7"`, "sample_reason"}},
 		{"/edit?project=project-1", 400, []string{"data-ui-error"}},

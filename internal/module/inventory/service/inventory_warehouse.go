@@ -404,6 +404,7 @@ func toWarehouseResp(e *inventorymodel.WarehouseEntity) *inventorydto.WarehouseR
 	resp := &inventorydto.WarehouseResp{
 		ID: e.ID, ProjectID: e.ProjectID, Code: e.Code, Name: e.Name,
 		Type: e.Type, Status: e.Status, IsDefault: e.IsDefault, Sort: e.Sort,
+		CanSetDefault:  !e.IsDefault && validateDefaultWarehouse(e) == nil,
 		DeductPriority: e.DeductPriority, Sellable: e.Sellable,
 		CreatedAt: e.CreatedAt.Format(time.RFC3339), UpdatedAt: e.UpdatedAt.Format(time.RFC3339),
 	}

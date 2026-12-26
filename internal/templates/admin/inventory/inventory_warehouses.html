@@ -75,7 +75,7 @@
                 <td x-row-actions>
                     <a x-can :href='route("admin.inventory.skus", "project", selectedProject, "warehouseId", w.ID)' class="btn btn-sm btn-ghost" t="invEnterSkus">进入该仓 SKU</a>
                     <button x-drawer-trigger type="button" x-if="canUpdate" :src='queryURL("/admin/inventory/warehouses/edit", "project", selectedProject, "id", w.ID)' class="btn btn-sm btn-ghost" size="wide" t:label="uiActionEdit|编辑"></button>
-                    {{if canUpdate && !w.IsDefault}}
+                    {{if canUpdate && w.CanSetDefault}}
                     <button data-requires-js hidden type="submit" form="wh-default-{{w.ID}}" class="btn btn-sm" t="invSetDefault">设为默认仓</button>
                     {{end}}
                     {{if canDelete}}
@@ -91,7 +91,7 @@
         {{end}}
         {{range _, w := .Warehouses}}
         {{if canUpdate}}
-        <form x-if="not w.IsDefault" data-write id="wh-default-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/default?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="w.CanSetDefault" data-write id="wh-default-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/default?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <input type="hidden" name="id" :value="w.ID">

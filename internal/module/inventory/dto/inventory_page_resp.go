@@ -94,14 +94,15 @@ type WarehouseTypeOptionResp struct {
 
 // WarehouseRowResp 是仓库行的渲染数据。
 type WarehouseRowResp struct {
-	ID        string
-	Code      string
-	Name      string
-	Type      string
-	Status    string
-	IsDefault bool
-	Sellable  bool
-	Sort      int
+	CanSetDefault bool
+	ID            string
+	Code          string
+	Name          string
+	Type          string
+	Status        string
+	IsDefault     bool
+	Sellable      bool
+	Sort          int
 
 	DeductPriority int
 

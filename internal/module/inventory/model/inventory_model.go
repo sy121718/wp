@@ -305,7 +305,7 @@ func (m *Model) UpdateStockFieldsTx(ctx context.Context, tx *gorm.DB, id, projec
 	if serr := rls.ScopeTx(tx, projectID); serr != nil {
 		return serr
 	}
-	res := tx.WithContext(ctx).Model(&StockEntity{}).Where("id = ?", id).Updates(fields)
+	res := tx.WithContext(ctx).Model(&StockEntity{}).Where("id = ? AND project_id = ?", id, projectID).Updates(fields)
 	if res.Error != nil {
 		return res.Error
 	}
@@ -388,7 +388,7 @@ func (m *Model) LockStockScopedTx(ctx context.Context, tx *gorm.DB, id, projectI
 	}
 	e = &StockEntity{}
 	if gerr := tx.WithContext(ctx).Model(&StockEntity{}).Clauses(clause.Locking{Strength: "UPDATE"}).
-		Where("id = ?", id).First(e).Error; gerr != nil {
+		Where("id = ? AND project_id = ?", id, projectID).First(e).Error; gerr != nil {
 		return nil, gerr
 	}
 	return e, nil

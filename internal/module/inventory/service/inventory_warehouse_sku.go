@@ -174,9 +174,20 @@ func (s *Service) UpdateStockStatus(ctx context.Context, req *inventorydto.Updat
 	}
 	var out *inventorymodel.StockEntity
 	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		current, lockErr := s.m.LockStockScopedTx(ctx, tx, req.ID, projectID)
+		if lockErr != nil {
+			return mapStockNotFound(lockErr)
+		}
+		if current.Status == status {
+			out = current
+			return nil
+		}
+		if nextInventoryStatus(current.Status) != status {
+			return inventoryenums.Err(inventoryenums.ErrStockStatusInvalid)
+		}
 		if uerr := s.m.UpdateStockFieldsTx(ctx, tx, req.ID, projectID,
 			inventorymodel.StockPatch{Status: &status}); uerr != nil {
-			return uerr
+			return mapStockNotFound(uerr)
 		}
 		row, gerr := s.m.GetStockScopedTx(ctx, tx, req.ID, projectID)
 		if gerr != nil {
@@ -313,6 +324,7 @@ func (s *Service) ListStockSKURows(ctx context.Context, req *inventorydto.ListWa
 			FXText:         fxTextOf(r.CostFXRate, r.CostCurrency, r.CostBaseCurrency),
 			FXMissing:      isFXMissing(r.CostFXRate, r.CostCurrency, r.CostBaseCurrency),
 			Status:         r.Status,
+			NextStatus:     nextInventoryStatus(r.Status),
 			Remark:         r.Remark,
 			AlertThreshold: r.AlertThreshold,
 			UpdatedAt:      r.UpdatedAt,

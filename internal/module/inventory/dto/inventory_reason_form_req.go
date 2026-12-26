@@ -96,6 +96,9 @@ func (r *ReasonBulkFormReq) BulkStatusRequest() (*BulkReasonStatusReq, error) {
 	if err != nil {
 		return nil, err
 	}
+	if len(ids) != len(r.IDs) {
+		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
 	return &BulkReasonStatusReq{IDs: ids, ProjectID: r.ProjectID, Status: status}, nil
 }
 
