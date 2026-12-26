@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	"go_wp/internal/middleware/builtin"
+	"errors"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	seoscore "go_wp/pkg/seo"
 	"go_wp/pkg/web"
@@ -32,10 +31,11 @@ func (h *Handle) InspectorNavigationCreate(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 
 	created, err := h.svc.NavigationPicker().Create(ctx, createReq)
-	if err != nil || created == nil {
-		logger.Scene("workbench").With("user_id", builtin.CurrentUserID(c)).
-			With("project_id", createReq.ProjectID).Error(err, "检查器新建菜单项失败")
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+	if err != nil {
+		return nil, err
+	}
+	if created == nil {
+		return nil, errors.New("检查器新建菜单项未返回结果")
 	}
 
 	return workbenchdto.NavigationCreateResp{
