@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"math"
-	"net/http"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -19,7 +18,6 @@ import (
 	skillenums "go_wp/internal/module/skill/enums"
 	skillmodel "go_wp/internal/module/skill/model"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 )
@@ -89,7 +87,7 @@ func validateProject(id string, projects []skilldto.ProjectOption) error {
 				return nil
 			}
 		}
-		return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return enums.AuthError(enums.ErrPermissionDenied)
 	}
 	return nil
 }

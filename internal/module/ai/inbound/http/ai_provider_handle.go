@@ -9,10 +9,8 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"net/http"
 )
 
 const (
@@ -60,7 +58,7 @@ func (h *Handle) ListProviders(c *web.Ctx) (any, error) {
 
 	rows, err := h.svc.ListProviders(ctx)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	return map[string]any{"list": rows}, nil
@@ -70,14 +68,14 @@ func (h *Handle) ListProviders(c *web.Ctx) (any, error) {
 func (h *Handle) GetProvider(c *web.Ctx) (any, error) {
 	query, err := binding.Query[aidto.IDQuery](c)
 	if err != nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
 
 	provider, err := h.svc.GetProvider(ctx, query.ID)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	return provider, nil
@@ -88,15 +86,15 @@ func (h *Handle) SaveProvider(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[aidto.SaveProviderReq](c)
 	if err != nil {
-		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	if req.ID != 0 && req.Status != nil && !pageview.CanAccess(c, "/api/ai/provider/status", "POST") {
-		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return nil, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	req.UpdateBy = userID(c)
 	provider, err := h.svc.SaveProvider(c.Request().Context(), req)
 	if err != nil {
-		return nil, aiWriteErr(err)
+		return nil, err
 	}
 	if req.ID == 0 {
 		return c.Fragment(aiWriteResultTemplate, map[string]any{"Key": aienums.MsgSaved}), nil
@@ -109,10 +107,10 @@ func (h *Handle) DeleteProvider(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[aidto.ProviderDeleteReq](c)
 	if err != nil {
-		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	if err := h.svc.DeleteProvider(c.Request().Context(), req.ID); err != nil {
-		return nil, aiWriteErr(err)
+		return nil, err
 	}
 	return c.Fragment(aiWriteResultTemplate, map[string]any{"Key": aienums.MsgDeleted}), nil
 }
@@ -122,12 +120,12 @@ func (h *Handle) SetProviderStatus(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[aidto.SetStatusReq](c)
 	if err != nil {
-		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	req.UpdateBy = userID(c)
 	provider, err := h.svc.SetProviderStatus(c.Request().Context(), req)
 	if err != nil {
-		return nil, aiWriteErr(err)
+		return nil, err
 	}
 	return c.Fragment(aiProviderCardTemplate, cardData(*provider)), nil
 }
@@ -136,14 +134,14 @@ func (h *Handle) SetProviderStatus(c *web.Ctx) (web.Result, error) {
 func (h *Handle) ListModels(c *web.Ctx) (any, error) {
 	id, err := bindID(c)
 	if err != nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
 
 	provider, err := h.svc.GetProvider(ctx, id)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	return map[string]any{"providerId": provider.ID, "list": provider.Models}, nil
@@ -154,12 +152,12 @@ func (h *Handle) SaveModels(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.JSON[aidto.SaveModelsReq](c)
 	if err != nil {
-		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	req.UpdateBy = userID(c)
 	provider, err := h.svc.SaveModels(c.Request().Context(), req)
 	if err != nil {
-		return nil, aiWriteErr(err)
+		return nil, err
 	}
 	return c.Fragment(aiProviderCardTemplate, cardData(*provider)), nil
 }
@@ -169,12 +167,12 @@ func (h *Handle) RestoreDefaultModels(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[aidto.ProviderActionReq](c)
 	if err != nil {
-		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	req.UpdateBy = userID(c)
 	provider, err := h.svc.RestoreDefaultModels(c.Request().Context(), req)
 	if err != nil {
-		return nil, aiWriteErr(err)
+		return nil, err
 	}
 	return c.Fragment(aiProviderCardTemplate, cardData(*provider)), nil
 }
@@ -188,7 +186,7 @@ func (h *Handle) FetchAvailableModels(c *web.Ctx) (web.Result, error) {
 	req.UpdateBy = userID(c)
 	result, err := h.svc.FetchAvailableModels(c.Request().Context(), req)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 	return web.OKMsg(aienums.MsgModelsFetched, result), nil
 }
@@ -198,13 +196,13 @@ func (h *Handle) ModelCandidates(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[aidto.ProviderActionReq](c)
 	if err != nil {
-		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	req.UpdateBy = userID(c)
 	ctx := c.Request().Context()
 	result, err := h.svc.FetchModelCandidates(ctx, req)
 	if err != nil {
-		return nil, aiWriteErr(err)
+		return nil, err
 	}
 	return map[string]any{
 		"Provider":       result.Provider,
@@ -218,7 +216,7 @@ func (h *Handle) ModelCandidates(c *web.Ctx) (any, error) {
 func (h *Handle) LookupModel(c *web.Ctx) (any, error) {
 	q, err := binding.Query[aidto.ModelLookupQuery](c)
 	if err != nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	spec, found := aiservice.LookupBuiltinModel(q.ProviderKey, q.ModelID)
 	if !found {
@@ -232,13 +230,13 @@ func (h *Handle) AppendModels(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[aidto.AppendModelsReq](c)
 	if err != nil {
-		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	ctx := c.Request().Context()
 	provider, _, err := h.svc.AppendModels(
 		ctx, req.ProviderID, req.Version, userID(c), req.ModelIDs)
 	if err != nil {
-		return nil, aiWriteErr(err)
+		return nil, err
 	}
 	return map[string]any{
 		"Models":   cardData(*provider),

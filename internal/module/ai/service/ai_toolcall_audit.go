@@ -28,7 +28,7 @@ var ErrToolCallUserRequired = aienums.Err(aienums.ErrUserRequired)
 //
 // 实现必须按 filter.UserID 强制过滤；本端口不提供「查全部」的形态。
 type ToolCallLogReader interface {
-	ListPage(ctx context.Context, f aimodel.ToolCallLogFilter, offset, limit int) ([]aimodel.AIToolCallLogEntity, int64, error)
+	ListPage(ctx context.Context, f aimodel.ToolCallLogFilter, resolve pagination.Range) ([]aimodel.AIToolCallLogEntity, int64, error)
 }
 
 // ToolCallsOf 返回当前用户的一页工具调用流水。
@@ -47,16 +47,9 @@ func (s *SessionService) ToolCallsOf(ctx context.Context, userID int64, q aidto.
 	if err != nil {
 		return pagination.Result[aidto.ToolCallRow]{}, err
 	}
-	rows, total, err := s.toolLog.ListPage(ctx, filter, paging.Offset, paging.Size)
+	rows, total, err := s.toolLog.ListPage(ctx, filter, pagination.ByPage(paging.Page, paging.Size))
 	if err != nil {
 		return pagination.Result[aidto.ToolCallRow]{}, err
-	}
-	if active := pagination.ClampPage(paging.Page, paging.Size, total); active != paging.Page && total > 0 {
-		paging.Page = active
-		rows, total, err = s.toolLog.ListPage(ctx, filter, pagination.PageOffset(active, paging.Size), paging.Size)
-		if err != nil {
-			return pagination.Result[aidto.ToolCallRow]{}, err
-		}
 	}
 	out := make([]aidto.ToolCallRow, 0, len(rows))
 	for i := range rows {
@@ -152,4 +145,23 @@ func toolCallRowOf(e *aimodel.AIToolCallLogEntity) aidto.ToolCallRow {
 		ResultSummary:    e.ResultSummary,
 		CreateTime:       utils.NewJSONTime(e.CreateTime),
 	}
+}
+
+// ToolCallFilter 把绑定结构转成服务层筛选事实；身份不在其中。
+func ToolCallFilter(req *aidto.ToolCallListReq) (aidto.ToolCallQuery, bool) {
+	statuses := utils.MergeTrimmed(req.Status, req.Statuses)
+	single := ""
+	if len(statuses) == 1 {
+		single = statuses[0]
+	}
+	q := aidto.ToolCallQuery{
+		Tool:     strings.TrimSpace(req.Tool),
+		Status:   single,
+		Statuses: statuses,
+		Session:  req.Session,
+		From:     strings.TrimSpace(req.From),
+		To:       strings.TrimSpace(req.To),
+	}
+
+	return q, q.From != "" || q.To != "" || q.Tool != "" || len(q.Statuses) > 0 || q.Session > 0
 }

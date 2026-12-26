@@ -30,16 +30,14 @@
     </section>
 </article>
 {{if !.Report && len(.Hits) > 0}}
-<div class="table-wrap table-scroll" tabindex="0" role="region" t:aria-label="skResult|运行结果">
-    <table class="data-table">
-        <thead><tr>
+<table x-table class="data-table" t:aria-label="skResult|运行结果">
+    <template x-slot="head">
             <th t="kbDocTitle">标题</th>
             <th t="kbVersion">版本</th>
             <th t="kbChunk">分块</th>
             <th t="kbOffsets">原文位置</th>
             <th t="kbSnippet">命中片段</th>
-        </tr></thead>
-        <tbody>
+        </template>
             <tr x-for="h in .Hits">
                 <td t:data-label="kbDocTitle|标题">{{h.Title}}<br><code>{{h.DocKey}}</code></td>
                 <td t:data-label="kbVersion|版本">{{h.VersionNo}}</td>
@@ -47,9 +45,7 @@
                 <td t:data-label="kbOffsets|原文位置">{{h.StartOffset}}–{{h.EndOffset}}</td>
                 <td t:data-label="kbSnippet|命中片段">{{h.Snippet}}</td>
             </tr>
-        </tbody>
-    </table>
-</div>
+</table>
 {{else if !.Report}}
 <div x-empty><p class="empty-title" t="skNoHits">没有引用片段</p></div>
 {{end}}

@@ -8,7 +8,6 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	mw "go_wp/pkg/middleware"
 )
@@ -49,7 +48,7 @@ func (s *Service) WorkbenchCapabilities(ctx context.Context, uid int64, q *aidto
 	domain := strings.TrimSpace(q.Domain)
 	out.Query.Domain = domain
 	if strings.Trim(domain, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_-") != "" {
-		return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return nil, ErrInvalidParam
 	}
 	args, err := json.Marshal(map[string]string{"domain": domain})
 	if err != nil {
@@ -68,14 +67,14 @@ func (s *Service) WorkbenchCapabilities(ctx context.Context, uid int64, q *aidto
 		Endpoints []mw.OpenAPIEndpoint `json:"endpoints"`
 	}
 	if result.Status == aienums.ToolCallStatusForbidden {
-		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return nil, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	if err = json.Unmarshal([]byte(result.Text), &data); err != nil {
 		return nil, ErrSessionChatUnavailable
 	}
 	if result.Status != aienums.ToolCallStatusOK {
 		if data.Code == http.StatusNotFound {
-			return nil, facing.WithStatus(facing.New(enums.ErrNotFound), http.StatusNotFound)
+			return nil, enums.Err(enums.ErrNotFound)
 		}
 		return nil, ErrSessionChatUnavailable
 	}

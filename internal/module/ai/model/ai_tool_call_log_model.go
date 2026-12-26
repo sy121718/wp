@@ -2,6 +2,7 @@ package aimodel
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"time"
 
 	"go_wp/pkg/utils"
@@ -96,7 +97,7 @@ func (f ToolCallLogFilter) apply(q *gorm.DB) *gorm.DB {
 //
 // count 与列表各建一条语句，条件都由 apply 生成：两个数字回答的是同一批行。
 // 排序稳定 id DESC，与 (user_id, id DESC) 索引方向一致。
-func (m *ToolCallLogModel) ListPage(ctx context.Context, f ToolCallLogFilter, offset, limit int) (rows []AIToolCallLogEntity, total int64, err error) {
+func (m *ToolCallLogModel) ListPage(ctx context.Context, f ToolCallLogFilter, resolve pagination.Range) (rows []AIToolCallLogEntity, total int64, err error) {
 	// 负数身份非法：返回空页而不是全表；0 仅用于超管全站审计（BUG-168）。
 	if f.UserID < 0 {
 		return nil, 0, nil
@@ -104,17 +105,10 @@ func (m *ToolCallLogModel) ListPage(ctx context.Context, f ToolCallLogFilter, of
 	if err = f.apply(m.logs(ctx)).Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if limit <= 0 {
-		limit = toolCallLogDefaultLimit
-	}
-	if offset < 0 {
-		offset = 0
-	}
+	offset, limit := resolve(total)
 	err = f.apply(m.logs(ctx)).Order("id DESC").Offset(offset).Limit(limit).Find(&rows).Error
 	return rows, total, err
 }
-
-const toolCallLogDefaultLimit = 20
 
 func (m *ToolCallLogModel) ListBySession(ctx context.Context, sessionID int64, limit int) (rows []AIToolCallLogEntity, err error) {
 	if limit <= 0 {

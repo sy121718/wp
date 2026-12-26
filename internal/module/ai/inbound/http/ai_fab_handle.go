@@ -40,7 +40,7 @@ func fabAskOf(c *web.Ctx) (*fabAsk, string) {
 	form, err := binding.ParseForm[aidto.FabAskFormReq](c)
 	if err != nil {
 		var maxBytesErr *http.MaxBytesError
-		if errors.As(err, &maxBytesErr) || strings.Contains(strings.ToLower(err.Error()), "request body too large") {
+		if errors.As(err, &maxBytesErr) {
 			return nil, aienums.MsgFabImageTooLarge
 		}
 		return nil, aienums.MsgFabEmptyInput

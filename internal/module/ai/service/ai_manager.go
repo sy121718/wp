@@ -18,7 +18,7 @@ import (
 	"go_wp/pkg/pagination"
 )
 
-var errManagerConflict = facing.WithStatus(aienums.Err(aienums.ErrManagerConflict), http.StatusConflict)
+var errManagerConflict = aienums.Err(aienums.ErrManagerConflict)
 
 type WorkbenchManager struct {
 	MemoryAction          string
@@ -120,7 +120,7 @@ func (s *Service) WorkbenchManager(ctx context.Context, uid int64, q *aidto.Mana
 			out.Schedules = append(out.Schedules, row)
 		}
 	default:
-		return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return nil, ErrInvalidParam
 	}
 	return out, nil
 }
@@ -132,7 +132,7 @@ func (s *Service) writableScope(ctx context.Context, uid int64, rec aidto.Manage
 	}
 	if !(allowCreate && rec.ID == "" && rec.Version == 0) {
 		if _, err := uuid.Parse(rec.ID); err != nil || rec.Version <= 0 {
-			return k, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+			return k, ErrInvalidParam
 		}
 	}
 	return k, s.ValidateWorkbenchScope(ctx, uid, k.ProjectID, k.SiteID)
@@ -153,7 +153,7 @@ func (s *Service) WriteMemory(ctx context.Context, uid int64, req *aidto.MemoryW
 	}
 	key, content := strings.TrimSpace(req.Key), strings.TrimSpace(req.Content)
 	if req.Category != normalizeMemoryCategory(req.Category, key) || validateMemoryContent(key, content) != nil {
-		return facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return ErrInvalidParam
 	}
 	row := &aimodel.Memory{ID: req.ID, MemoryScope: k, Category: req.Category, MemoryKey: key, Content: content, Version: req.Version, UpdateTime: time.Now().UTC()}
 	if req.ID == "" {
@@ -182,11 +182,11 @@ func (s *Service) WriteSchedule(ctx context.Context, uid int64, req *aidto.Sched
 			return err
 		}
 		if !access.ReadPages || s.pages.PageEvents == nil {
-			return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return enums.AuthError(enums.ErrPermissionDenied)
 		}
 	}
 	if strings.TrimSpace(req.ProviderKey) == "" || strings.TrimSpace(req.Model) == "" {
-		return facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return ErrInvalidParam
 	}
 	provider, model, err := s.ResolveWorkbenchModel(ctx, req.ProviderKey, req.Model)
 	if err != nil {
@@ -210,7 +210,7 @@ func (s *Service) saveSchedule(ctx context.Context, row *aimodel.Schedule, creat
 
 func (s *Service) SwitchMemory(ctx context.Context, uid int64, req *aidto.MemorySwitchReq) error {
 	if req.Action != "pause" && req.Action != "resume" {
-		return facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return ErrInvalidParam
 	}
 	scope, err := s.workbenchScope(ctx, uid, req.ProjectID, req.SiteID, false)
 	if err != nil {

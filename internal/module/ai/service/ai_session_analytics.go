@@ -24,17 +24,10 @@ const (
 )
 
 func (s *SessionService) ListSessionsFiltered(ctx context.Context, f aidto.SessionQuery, page, size int) (pagination.Result[aidto.Session], error) {
-	page, size = normalizeSessionPage(page, size)
-	rows, total, err := s.model.ListSessionsFiltered(ctx, sessionQueryOf(f), pagination.PageOffset(page, size), size)
+	page, size = pagination.NormalizePageOrDefault(page, size, 20, 100)
+	rows, total, err := s.model.ListSessionsFiltered(ctx, sessionQueryOf(f), pagination.ByPage(page, size))
 	if err != nil {
 		return pagination.Result[aidto.Session]{}, err
-	}
-	if active := pagination.ClampPage(page, size, total); active != page && total > 0 {
-		page = active
-		rows, total, err = s.model.ListSessionsFiltered(ctx, sessionQueryOf(f), pagination.PageOffset(page, size), size)
-		if err != nil {
-			return pagination.Result[aidto.Session]{}, err
-		}
 	}
 	out := make([]aidto.Session, 0, len(rows))
 	for i := range rows {
@@ -280,16 +273,6 @@ func dayStartUTC(t time.Time) time.Time {
 	return time.Date(u.Year(), u.Month(), u.Day(), 0, 0, 0, 0, time.UTC)
 }
 
-func normalizeSessionPage(page, size int) (int, int) {
-	if page < 1 {
-		page = 1
-	}
-	if size < 1 || size > 100 {
-		size = 20
-	}
-	return page, size
-}
-
 func (s *SessionService) SessionModelUsageOf(ctx context.Context, sessionIDs []int64) (out map[int64][]aidto.SessionModelUsage, err error) {
 	out = make(map[int64][]aidto.SessionModelUsage, len(sessionIDs))
 	rows, err := s.model.SessionModelUsageOf(ctx, sessionIDs)
@@ -474,4 +457,9 @@ func sessionStatusOf(v *int) int {
 		return -1
 	}
 	return *v
+}
+
+// HasSessionFilter 忽略“我的会话”中按身份固定的创建人。
+func HasSessionFilter(q aidto.SessionQuery, mineOnly bool) bool {
+	return q.From != "" || q.To != "" || q.Keyword != "" || q.Status != -1 || len(q.ProviderKeys) > 0 || len(q.ModelIDs) > 0 || (!mineOnly && len(q.CreateBys) > 0)
 }

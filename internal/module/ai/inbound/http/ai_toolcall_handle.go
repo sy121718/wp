@@ -1,13 +1,11 @@
 package aihttp
 
 import (
-	"strings"
-
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/utils"
+
 	"go_wp/pkg/web"
 )
 
@@ -26,38 +24,22 @@ func NewToolCallAuditHandle(svc *aiservice.SessionService) *ToolCallAuditHandle 
 func (h *ToolCallAuditHandle) List(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	req, err := binding.Query[aidto.ToolCallListReq](c)
 	if err != nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
 
-	result, err := h.svc.ToolCallsOf(ctx, ownerID, toolCallQueryOf(req), req.Page, req.Size)
+	filter, _ := aiservice.ToolCallFilter(req)
+	result, err := h.svc.ToolCallsOf(ctx, ownerID, filter, req.Page, req.Size)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	// 强类型响应：JSON 出口的键是协议，不进模板契约，也不走 map[string]any。
 	return aidto.ToolCallListResp{Items: result.Items, Total: result.Total, Page: result.Page, Size: result.Limit}, nil
-}
-
-// toolCallQueryOf 把绑定结构转成服务层筛选事实；身份不在其中。
-func toolCallQueryOf(req *aidto.ToolCallListReq) aidto.ToolCallQuery {
-	statuses := utils.MergeTrimmed(req.Status, req.Statuses)
-	single := ""
-	if len(statuses) == 1 {
-		single = statuses[0]
-	}
-	return aidto.ToolCallQuery{
-		Tool:     strings.TrimSpace(req.Tool),
-		Status:   single,
-		Statuses: statuses,
-		Session:  req.Session,
-		From:     strings.TrimSpace(req.From),
-		To:       strings.TrimSpace(req.To),
-	}
 }

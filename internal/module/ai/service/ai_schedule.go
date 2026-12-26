@@ -27,7 +27,7 @@ var scheduleZone = time.FixedZone("UTC+8", 8*3600)
 func nextSchedule(clock, frequency string, weekday int, now time.Time) (time.Time, error) {
 	t, err := time.Parse("15:04", clock)
 	if err != nil || t.Format("15:04") != clock || (frequency != "daily" && frequency != "workdays" && frequency != "weekly") || (frequency == "weekly" && (weekday < 1 || weekday > 7)) {
-		return time.Time{}, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return time.Time{}, ErrInvalidParam
 	}
 	local := now.In(scheduleZone)
 	next := time.Date(local.Year(), local.Month(), local.Day(), t.Hour(), t.Minute(), 0, 0, scheduleZone)
@@ -47,7 +47,7 @@ func scheduleFromInput(k aimodel.MemoryScope, req *aidto.ScheduleWriteReq, provi
 	goal := strings.TrimSpace(req.Goal)
 	if goal == "" || len([]rune(goal)) > 2000 || RedactSensitiveText(goal) != goal || provider == "" || model == "" ||
 		(req.Workflow != "" && (k.ProjectID == "" || (req.Workflow != "operations" && req.Workflow != "seo"))) {
-		return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return nil, ErrInvalidParam
 	}
 	day := req.Weekday
 	if req.Frequency != "weekly" {
@@ -57,7 +57,7 @@ func scheduleFromInput(k aimodel.MemoryScope, req *aidto.ScheduleWriteReq, provi
 	next := now.UTC()
 	if req.Frequency == "page_live" {
 		if k.ProjectID == "" || k.SiteID == "" {
-			return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+			return nil, ErrInvalidParam
 		}
 		workflow = "seo"
 	} else {
@@ -186,7 +186,7 @@ func (r DailyRunner) Control(ctx context.Context, uid int64, req *aidto.Schedule
 			}
 			return managerWriteResult(r.Tasks.model.SetScheduleEnabledTx(tx, item, req.Action == "resume", next))
 		default:
-			return facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+			return ErrInvalidParam
 		}
 	})
 	if err != nil || req.Action != "run" {
@@ -231,7 +231,7 @@ func (r DailyRunner) execute(ctx context.Context, item *aimodel.Schedule, manual
 		end, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
 		if manual && state == "denied" && runErr == nil {
-			runErr = facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			runErr = enums.AuthError(enums.ErrPermissionDenied)
 		}
 		runErr = errors.Join(runErr, r.Tasks.model.DB().WithContext(end).Transaction(func(tx *gorm.DB) error {
 			if idle {

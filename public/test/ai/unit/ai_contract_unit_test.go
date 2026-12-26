@@ -89,7 +89,7 @@ func TestAIStatusBucketsMatchDeclaredSemantics(t *testing.T) {
 }
 
 // 未声明的 key 在 StatusOf 里回 0（「没声明」与「声明成 400」是两件事）：
-// 出口 aiErrStatus 见 0 才按 400 兜底，未知 key 因此不会伪装成已声明。
+// 共享错误出口对未声明状态的业务错误按 400 兜底，未知 key 因此不会伪装成已声明。
 func TestAIUnknownErrorKeyHasNoStatus(t *testing.T) {
 	if got := aienums.StatusOf("ai.err.undeclared"); got != 0 {
 		t.Errorf("未声明 key 应回 0，实际 %d", got)

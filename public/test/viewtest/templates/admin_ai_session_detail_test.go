@@ -2,6 +2,7 @@ package templates
 
 import (
 	aidto "go_wp/internal/module/ai/dto"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/uispec"
 	"regexp"
 	"strings"
@@ -31,11 +32,8 @@ func sessionPageBase() map[string]any {
 	data := adminShellData()
 	data["Rows"] = []any{}
 	data["Total"] = int64(0)
-	data["Page"] = 1
-	data["PageSize"] = 20
-	data["TotalPages"] = 1
-	data["HasPrev"] = false
-	data["HasNext"] = false
+	data["Pagination"] = pagination.NewPage(0, 1, 20)
+	data["HasFilter"] = false
 	data["Tab"] = "sessions"
 	data["IsModels"] = false
 	data["CanViewModels"] = false
@@ -43,7 +41,7 @@ func sessionPageBase() map[string]any {
 	data["MineOnly"] = false
 
 	data["Buttons"] = map[string]bool{}
-	data["Filter"] = aidto.SessionQuery{}
+	data["Filter"] = aidto.SessionQuery{Status: -1}
 	data["Usage"] = aidto.SessionUsage{}
 	data["Trend"] = aidto.SessionTrend{}
 	data["FilterOptions"] = aidto.SessionFilterOptions{}

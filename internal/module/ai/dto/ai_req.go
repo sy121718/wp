@@ -3,9 +3,6 @@ package aidto
 import (
 	"fmt"
 	"net/url"
-	"strings"
-
-	jsonx "go_wp/pkg/jsonx"
 )
 
 // ProviderDeleteReq 是「删除供应商」这一个普通写 API 的请求体。
@@ -66,30 +63,9 @@ type SaveModelsReq struct {
 	ProviderID int64 `json:"providerId" form:"providerId"`
 	Version    int64 `json:"version" form:"version"`
 
-	// form:"-" 是故意的：表格里的模型行是**平铺草稿字段**（modelId / input_text_N …），
-	// 提交前由 ai-models.js 的 payload builder 组装成 models 这个 JSON 数组字符串。
-	// 让 gin 按 form 直接绑 []ModelEntry 会在 ShouldBind 阶段就失败 —— 而 pkg/binding
-	// 的顺序是 ShouldBind 先、FormBinder 后，所以 FormBinder 根本没机会跑。
+	// 模型行由编辑器作为 JSON 数组提交。
 	Models   []ModelEntry `json:"models" form:"-"`
 	UpdateBy int64        `json:"-"`
-}
-
-// BindForm 让 multipart / urlencoded 提交也能拿到 models。
-//
-// 形状与 PRODUCT 域既有约定一致（internal/module/product/dto/product_variant_req.go
-// 的 SaveVariantListReq.BindForm）：数组一律以 JSON 字符串放在单个 form 字段里，
-// 由 DTO 自己解析。这里不扩共享 binding 的语义，也不另造一套表单协议。
-func (r *SaveModelsReq) BindForm(vals url.Values) error {
-	raw := strings.TrimSpace(vals.Get("models"))
-	if raw == "" {
-		return nil
-	}
-	if err := jsonx.Unmarshal([]byte(raw), &r.Models); err != nil {
-		// 带上字段形状：裸 json 语法错误（SyntaxError）没有字段可指，写基座只会回一句
-		// 「请求参数错误」，排查时看不出是 models 这一段坏了。
-		return fmt.Errorf("models: %w", err)
-	}
-	return nil
 }
 
 // AppendModelsReq 是「把勾选的模型追加进目录」的请求。

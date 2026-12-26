@@ -3,7 +3,6 @@ package aiservice
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 
@@ -12,7 +11,6 @@ import (
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 )
 
 // WorkbenchAccess 来自本次请求的真实路由授权，不接受浏览器或模型传入。
@@ -31,10 +29,10 @@ type workbenchScope struct {
 func (s *Service) workbenchScope(ctx context.Context, uid int64, project, site string, listSites bool) (workbenchScope, error) {
 	scope := workbenchScope{project: strings.TrimSpace(project), site: strings.TrimSpace(site), projects: []aidto.WorkbenchProjectItem{}, sites: []aidto.WorkbenchSiteItem{}}
 	if uid <= 0 {
-		return scope, facing.WithStatus(ErrUserRequired, http.StatusUnauthorized)
+		return scope, ErrUserRequired
 	}
 	if scope.site != "" && scope.project == "" {
-		return scope, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return scope, ErrInvalidParam
 	}
 	if s.pages.Access == nil {
 		return scope, ErrSessionChatUnavailable
@@ -45,7 +43,7 @@ func (s *Service) workbenchScope(ctx context.Context, uid int64, project, site s
 	}
 	scope.WorkbenchAccess = access
 	if !access.Chat || scope.project != "" && !access.ListProjects || scope.site != "" && !access.ListSites {
-		return scope, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return scope, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	if !access.ListProjects {
 		return scope, nil
@@ -63,7 +61,7 @@ func (s *Service) workbenchScope(ctx context.Context, uid int64, project, site s
 	}
 	i := slices.IndexFunc(projects, func(p aidto.WorkbenchProjectItem) bool { return p.ID == scope.project })
 	if i < 0 {
-		return scope, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return scope, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	scope.name = projects[i].Name
 	if listSites && scope.ListSites {
@@ -74,13 +72,13 @@ func (s *Service) workbenchScope(ctx context.Context, uid int64, project, site s
 		found := scope.site == ""
 		for _, row := range rows {
 			if row.ProjectID != scope.project || row.ID == "" {
-				return scope, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+				return scope, enums.AuthError(enums.ErrPermissionDenied)
 			}
 			scope.sites = append(scope.sites, aidto.WorkbenchSiteItem{ID: row.ID, Name: row.Name})
 			found = found || row.ID == scope.site
 		}
 		if !found {
-			return scope, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return scope, enums.AuthError(enums.ErrPermissionDenied)
 		}
 	} else if scope.site != "" {
 		selected, err := s.pages.Context.GetSite(ctx, scope.project, scope.site)
@@ -88,7 +86,7 @@ func (s *Service) workbenchScope(ctx context.Context, uid int64, project, site s
 			return scope, err
 		}
 		if selected == nil || selected.ProjectID != scope.project || selected.ID != scope.site {
-			return scope, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return scope, enums.AuthError(enums.ErrPermissionDenied)
 		}
 	}
 	return scope, nil
@@ -151,7 +149,7 @@ func (s *Service) workbenchProviders(ctx context.Context, key string) ([]aidto.P
 func (s *Service) ResolveWorkbenchModel(ctx context.Context, provider, model string) (string, string, error) {
 	provider, model = strings.TrimSpace(provider), strings.TrimSpace(model)
 	if (provider == "") != (model == "") {
-		return "", "", facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return "", "", ErrInvalidParam
 	}
 	rows, err := s.workbenchProviders(ctx, provider)
 	if err != nil {
@@ -159,7 +157,7 @@ func (s *Service) ResolveWorkbenchModel(ctx context.Context, provider, model str
 	}
 	key, id, ok := aicontract.PickDefaultChatModel(rows, provider, model)
 	if !ok {
-		return "", "", facing.WithStatus(aienums.Err(aienums.MsgFabNoModel), http.StatusServiceUnavailable)
+		return "", "", aienums.Err(aienums.MsgFabNoModel)
 	}
 	return key, id, nil
 }
@@ -219,7 +217,7 @@ func (s *TaskService) WorkbenchBootstrap(ctx context.Context, uid int64, q *aidt
 // CreateWorkbenchTask 只允许从界面新建独立任务。复制任务时由 Control 从原任务取得绑定。
 func (s *TaskService) CreateWorkbenchTask(ctx context.Context, uid int64, req *aidto.TaskCreateReq) (*aidto.TaskResp, error) {
 	if req == nil || req.SessionID != 0 {
-		return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return nil, ErrInvalidParam
 	}
 	if err := s.assistant.ValidateWorkbenchScope(ctx, uid, req.ProjectID, req.SiteID); err != nil {
 		return nil, err
@@ -232,7 +230,7 @@ func (s *TaskService) WorkbenchSession(ctx context.Context, uid int64, req *aidt
 	id := strings.TrimSpace(req.TaskID)
 	if id == "" {
 		if req.SessionID != 0 {
-			return 0, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+			return 0, ErrInvalidParam
 		}
 		return 0, nil
 	}
@@ -242,7 +240,7 @@ func (s *TaskService) WorkbenchSession(ctx context.Context, uid int64, req *aidt
 	}
 	if task.ProjectID != strings.TrimSpace(req.ProjectID) || task.SiteID != strings.TrimSpace(req.SiteID) ||
 		(req.SessionID != 0 && task.SessionID != req.SessionID) {
-		return 0, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return 0, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	return task.SessionID, nil
 }
@@ -284,7 +282,7 @@ func (s *Service) workbenchInput(ctx context.Context, uid int64, req *aidto.Work
 	if automatic && skill == "" && req.Workflow == "" && req.SkillInput == "" && req.FileText == "" && len(req.Images) == 0 && req.AssistMode != "canvas" {
 		if cmd := parseMemoryDirective(req.Input); cmd.action != "" {
 			if NormalizeExecutionMode(req.ExecutionMode) == ExecModeReadOnly {
-				return turn, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+				return turn, enums.AuthError(enums.ErrPermissionDenied)
 			}
 			if cmd.action == "save" && validateMemoryContent(cmd.key, cmd.value) != nil {
 				return turn, ErrInvalidParam
@@ -345,7 +343,7 @@ func (s *Service) workbenchInput(ctx context.Context, uid int64, req *aidto.Work
 			return WorkbenchTurnInput{}, err
 		}
 		if !slices.ContainsFunc(rows, func(item aidto.WorkbenchSkillItem) bool { return item.Key == skill }) {
-			return WorkbenchTurnInput{}, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return WorkbenchTurnInput{}, enums.AuthError(enums.ErrPermissionDenied)
 		}
 		if skill == "knowledge_search" && req.Workflow != "seo" && req.Workflow != "reference" {
 			evidence, _, err := s.searchKnowledge(ctx, scope, input)

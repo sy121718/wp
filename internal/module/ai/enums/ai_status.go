@@ -19,7 +19,7 @@ import (
 //	409 对象在但状态/版本不允许，重新读一遍再决定
 //	500 我们这边出错，用户改什么都没用
 //
-// 未登记的 key 由调用方（controller 的 aiErrExit）按 400 兜底：能走到业务出口的错误
+// 未登记的业务 key 由共享出口按 400 兜底：能走到业务出口的错误
 // 至少说明请求有问题。缺词的情况另有归口文案，不受这里影响。
 func StatusOf(key string) int {
 	switch key {
@@ -42,7 +42,7 @@ func StatusOf(key string) int {
 	case ErrEmbeddingFailed:
 		return http.StatusBadGateway
 
-	case ErrSearchDown, ErrPDFParser:
+	case ErrSearchDown, ErrPDFParser, MsgFabNoModel:
 		return http.StatusServiceUnavailable
 	case ErrOutputLimit, ErrContextLimit, ErrPDFText:
 		return http.StatusUnprocessableEntity

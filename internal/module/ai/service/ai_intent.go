@@ -3,8 +3,6 @@ package aiservice
 import (
 	"context"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
-	"net/http"
 	"regexp"
 	"slices"
 	"strings"
@@ -68,7 +66,7 @@ func (s *Service) routeSkills(ctx context.Context, scope workbenchScope, req *ai
 	}
 	if scope.project == "" || !scope.RunSkills || !scope.ListSkills {
 		if slices.Contains(keys, auditSkill) {
-			return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return nil, enums.AuthError(enums.ErrPermissionDenied)
 		}
 		return nil, nil
 	}
@@ -84,7 +82,7 @@ func (s *Service) routeSkills(ctx context.Context, scope workbenchScope, req *ai
 	}
 	// 要求审稿的写作不能悄悄降为作者自审，也不能把写作要求当作待审正文。
 	if slices.Contains(keys, auditSkill) && (!slices.Contains(allowed, auditSkill) || slices.Contains(keys, writerSkill) && !slices.Contains(allowed, writerSkill)) {
-		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return nil, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	return allowed, nil
 }

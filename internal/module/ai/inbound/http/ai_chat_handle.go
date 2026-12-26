@@ -21,7 +21,7 @@ func (h *Handle) Chat(c *web.Ctx) (any, error) {
 
 	result, err := h.svc.Chat(ctx, req)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	return result, nil

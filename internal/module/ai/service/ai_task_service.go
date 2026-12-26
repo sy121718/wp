@@ -101,7 +101,7 @@ func (s *TaskService) Create(ctx context.Context, ownerID int64, req *aidto.Task
 
 func (s *TaskService) createTaskTx(tx *gorm.DB, ownerID int64, req *aidto.TaskCreateReq) (*aidto.TaskResp, error) {
 	if ownerID <= 0 || req == nil || strings.TrimSpace(req.Goal) == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	id := uuid.NewString()
 	runID := "run-" + uuid.NewString()[:8]
@@ -172,13 +172,13 @@ func (s *TaskService) Get(ctx context.Context, ownerID int64, taskID string) (*a
 	}
 	ent, err := s.model.GetByID(ctx, strings.TrimSpace(taskID))
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, facing.WithStatus(facing.New(enums.ErrNotFound), http.StatusNotFound)
+		return nil, enums.Err(enums.ErrNotFound)
 	}
 	if err != nil {
 		return nil, err
 	}
 	if ent.OwnerID != ownerID {
-		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return nil, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	return taskEntityToDTO(ent), nil
 }
@@ -186,14 +186,14 @@ func (s *TaskService) Get(ctx context.Context, ownerID int64, taskID string) (*a
 // TaskTurns 在同一只读快照核验任务、会话归属，读取事件和可执行预演。历史工具文本不具有授权效力。
 func (s *TaskService) TaskTurns(ctx context.Context, ownerID int64, id string, sessions *SessionService) (*aidto.WorkbenchTurnsResp, error) {
 	if ownerID <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	if s == nil || s.model == nil || sessions == nil || sessions.model == nil {
 		return nil, ErrSessionChatUnavailable
 	}
 	id = strings.TrimSpace(id)
 	if _, err := uuid.Parse(id); err != nil {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	out := &aidto.WorkbenchTurnsResp{Items: []aidto.SessionEventItem{}}
 	var sess *aimodel.AISessionEntity
@@ -202,13 +202,13 @@ func (s *TaskService) TaskTurns(ctx context.Context, ownerID int64, id string, s
 	err := sessions.model.TransactionWithOptions(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true}, func(tx *gorm.DB) error {
 		task, err := s.model.GetByIDTx(tx, id)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return facing.WithStatus(facing.New(enums.ErrNotFound), http.StatusNotFound)
+			return enums.Err(enums.ErrNotFound)
 		}
 		if err != nil {
 			return err
 		}
 		if task.OwnerID != ownerID {
-			return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return enums.AuthError(enums.ErrPermissionDenied)
 		}
 		out.Task = taskEntityToDTO(task)
 		out.SessionID = task.SessionID
@@ -312,13 +312,13 @@ func (s *TaskService) SetArchived(ctx context.Context, ownerID int64, taskID str
 	err := s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		ent, err := s.model.GetForUpdateTx(tx, strings.TrimSpace(taskID))
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return facing.WithStatus(facing.New(enums.ErrNotFound), http.StatusNotFound)
+			return enums.Err(enums.ErrNotFound)
 		}
 		if err != nil {
 			return err
 		}
 		if ent.OwnerID != ownerID {
-			return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return enums.AuthError(enums.ErrPermissionDenied)
 		}
 		sid, err := s.model.SetSessionArchivedTx(tx, ent, ownerID, archived)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -360,7 +360,7 @@ func (s *TaskService) EventsAfter(ctx context.Context, ownerID int64, taskID str
 // RevisePlan 升级计划版本、处理缺口等待（T02）或用户纠偏废弃受影响步骤与旧确认（T04）。
 func (s *TaskService) RevisePlan(ctx context.Context, ownerID int64, taskID string, req *aidto.TaskReviseReq) (*aidto.TaskResp, error) {
 	if req == nil {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	if _, err := s.Get(ctx, ownerID, taskID); err != nil {
 		return nil, err
@@ -372,7 +372,7 @@ func (s *TaskService) RevisePlan(ctx context.Context, ownerID int64, taskID stri
 			return err
 		}
 		if ent.OwnerID != ownerID {
-			return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return enums.AuthError(enums.ErrPermissionDenied)
 		}
 		newVer := ent.PlanVersion + 1
 		plan := aidto.TaskPlan{
@@ -428,7 +428,7 @@ func (s *TaskService) RevisePlan(ctx context.Context, ownerID int64, taskID stri
 // Control 执行暂停 / 恢复 / 取消 / 重试失败项 / 复制为新任务（T05）。
 func (s *TaskService) Control(ctx context.Context, ownerID int64, taskID string, req *aidto.TaskControlReq) (*aidto.TaskResp, error) {
 	if req == nil {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	action := strings.ToLower(strings.TrimSpace(req.Action))
 	cur, err := s.Get(ctx, ownerID, taskID)
@@ -463,7 +463,7 @@ func (s *TaskService) Control(ctx context.Context, ownerID int64, taskID string,
 		}
 		nextStatus = TaskStatusQueued
 	default:
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	var updated *aimodel.AITaskEntity
 	err = s.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
@@ -472,7 +472,7 @@ func (s *TaskService) Control(ctx context.Context, ownerID int64, taskID string,
 			return err
 		}
 		if ent.OwnerID != ownerID {
-			return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return enums.AuthError(enums.ErrPermissionDenied)
 		}
 		fields := map[string]any{
 			"status":      nextStatus,
@@ -514,7 +514,7 @@ func (s *TaskService) Control(ctx context.Context, ownerID int64, taskID string,
 // SideQuestion 处理 /btw 旁问：严格只读快照，不改主任务状态与候选版本（T03）。
 func (s *TaskService) SideQuestion(ctx context.Context, ownerID int64, taskID string, req *aidto.TaskSideQuestionReq) (*aidto.TaskSideQuestionResp, error) {
 	if req == nil || strings.TrimSpace(req.Question) == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	task, err := s.Get(ctx, ownerID, taskID)
 	if err != nil {
@@ -562,7 +562,7 @@ func (s *TaskService) SideQuestion(ctx context.Context, ownerID int64, taskID st
 // CreateCandidate 保存新候选版本，并自动使旧候选版本关联的待确认动作失效（P03 / S06）。
 func (s *TaskService) CreateCandidate(ctx context.Context, ownerID int64, taskID string, req *aidto.TaskCandidateCreateReq) (*aimodel.AITaskCandidateEntity, error) {
 	if req == nil {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	if _, err := s.Get(ctx, ownerID, taskID); err != nil {
 		return nil, err
@@ -574,7 +574,7 @@ func (s *TaskService) CreateCandidate(ctx context.Context, ownerID int64, taskID
 			return err
 		}
 		if ent.OwnerID != ownerID {
-			return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return enums.AuthError(enums.ErrPermissionDenied)
 		}
 		nextVer := 1
 		if latest, lerr := s.model.GetLatestCandidateTx(tx, taskID); lerr == nil && latest != nil {
@@ -768,7 +768,7 @@ func (s *TaskService) beginTurnTx(tx *gorm.DB, owner int64, id string, session i
 		return taskTurn{}, e
 	}
 	if t.OwnerID != owner || session != t.SessionID {
-		return taskTurn{}, facing.WithStatus(facing.New(enums.ErrPermissionDenied), 403)
+		return taskTurn{}, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	if err := json.Unmarshal([]byte(t.BudgetConfig), &turn.Budget); err != nil {
 		return taskTurn{}, err
@@ -781,7 +781,7 @@ func (s *TaskService) beginTurnTx(tx *gorm.DB, owner int64, id string, session i
 		return taskTurn{}, e
 	}
 	if !canBeginTurn(t.Status, open) {
-		return taskTurn{}, facing.WithStatus(ErrSessionConflict, http.StatusConflict)
+		return taskTurn{}, ErrSessionConflict
 	}
 	c, e := s.model.GetLatestCandidateTx(tx, id)
 	if e == nil {
@@ -847,7 +847,7 @@ func (s *TaskService) markTurnOutcomeTx(ctx context.Context, tx *gorm.DB, ent *a
 	id := ent.ID
 	var err error
 	if ent.OwnerID != ownerID {
-		return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return enums.AuthError(enums.ErrPermissionDenied)
 	}
 	if ent.Status != TaskStatusQueued && ent.Status != TaskStatusRunning {
 		return facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusConflict)

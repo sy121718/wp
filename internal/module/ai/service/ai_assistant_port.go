@@ -2,13 +2,11 @@ package aiservice
 
 import (
 	"context"
-	"net/http"
 	"strings"
 
 	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
-	"go_wp/pkg/facing"
 )
 
 type assistantPort struct {
@@ -32,7 +30,7 @@ func (p *assistantPort) Ask(ctx context.Context, userID int64, sessionKey, input
 	}
 	providerKey, model, ok := aicontract.PickDefaultChatModel(providers, "", "")
 	if !ok {
-		return nil, facing.WithStatus(aienums.Err(aienums.MsgFabNoModel), http.StatusServiceUnavailable)
+		return nil, aienums.Err(aienums.MsgFabNoModel)
 	}
 
 	var pending []aidto.ActionConfirmCardResp

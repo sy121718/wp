@@ -5,8 +5,6 @@ import (
 	"fmt"
 	aidto "go_wp/internal/module/ai/dto"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
-	"net/http"
 	"slices"
 	"strings"
 
@@ -79,7 +77,7 @@ func (s *Service) pageAdvice(ctx context.Context, uid int64, project, input stri
 		if !required {
 			return "", nil
 		}
-		return "", facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return "", enums.AuthError(enums.ErrPermissionDenied)
 	}
 	port := s.pages.Context
 	project = scope.project
@@ -104,7 +102,7 @@ func (s *Service) pageAdvice(ctx context.Context, uid int64, project, input stri
 	for _, name := range []string{"page_design", "on_page_seo_checker"} {
 		if !slices.ContainsFunc(available, func(item aidto.WorkbenchSkillItem) bool { return item.Key == name }) {
 			if required {
-				return "", facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+				return "", enums.AuthError(enums.ErrPermissionDenied)
 			}
 			continue
 		}

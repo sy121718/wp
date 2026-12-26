@@ -15,12 +15,13 @@ type PresetOption struct {
 // 没有 Title：页面标题是界面文案，归模板的 pageTitle/topbarTitle block 用全局 t 取词。
 // 布局的 <title> 兜底会直接渲染 .title，把 key 塞进来就是裸 key 上屏。
 type SessionListPageResp struct {
-	Page     int
-	PageSize int
-	Filter   SessionQuery
-	Keyword  string
-	Status   int
-	Tab      string
+	HasFilter bool
+	Page      int
+	PageSize  int
+	Filter    SessionQuery
+	Keyword   string
+	Status    int
+	Tab       string
 
 	IsModels bool
 
@@ -35,8 +36,6 @@ type SessionListPageResp struct {
 	Rows  []SessionRowResp
 	Total int64
 
-	// Pagination 是分页事实（pkg/pagination.Page）：按钮窗口与每页链接由模板调用
-	// 共享分页能力算出，后端只交总数、当前页与每页条数。
 	Pagination pagination.Page
 
 	Usage         SessionUsage

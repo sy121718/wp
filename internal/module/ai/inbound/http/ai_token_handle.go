@@ -39,12 +39,12 @@ func isTokenSuperAdmin(c *web.Ctx) bool {
 // List 返回当前登录人可读的令牌列表。
 func (h *TokenHandle) List(c *web.Ctx) (any, error) {
 	if h.svc == nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInternal))
+		return nil, aienums.Err(aienums.ErrInternal)
 	}
 
 	req, err := binding.Query[aidto.TokenListReq](c)
 	if err != nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 
 	req.UserID = userID(c)
@@ -55,7 +55,7 @@ func (h *TokenHandle) List(c *web.Ctx) (any, error) {
 
 	rows, err := h.svc.List(ctx, req)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	return map[string]any{"list": rows}, nil
@@ -64,17 +64,17 @@ func (h *TokenHandle) List(c *web.Ctx) (any, error) {
 // Create 签发一把令牌，并把一次性明文连同最新令牌列表回成片段。
 func (h *TokenHandle) Create(c *web.Ctx) (any, error) {
 	if h.svc == nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInternal))
+		return nil, aienums.Err(aienums.ErrInternal)
 	}
 	c.SetHeader("Cache-Control", "no-store")
 	body, err := binding.Form[aidto.TokenCreateReq](c)
 	if err != nil {
-		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	body.UserID = userID(c)
 	data, err := h.createFragmentData(c, body)
 	if err != nil {
-		return nil, aiWriteErr(err)
+		return nil, err
 	}
 	return data, nil
 }
@@ -122,7 +122,7 @@ func (h *TokenHandle) createWithRows(c *web.Ctx, body *aidto.TokenCreateReq, min
 func (h *TokenHandle) Revoke(c *web.Ctx) (any, error) {
 	ownerID := userID(c)
 	if ownerID <= 0 {
-		return nil, aiWriteErr(aienums.Err(aienums.ErrUserRequired))
+		return nil, aienums.Err(aienums.ErrUserRequired)
 	}
 	if isTokenSuperAdmin(c) {
 		ownerID = 0
@@ -132,17 +132,17 @@ func (h *TokenHandle) Revoke(c *web.Ctx) (any, error) {
 
 func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) (any, error) {
 	if h.svc == nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInternal))
+		return nil, aienums.Err(aienums.ErrInternal)
 	}
 	c.SetHeader("Cache-Control", "no-store")
 	body, err := binding.Form[aidto.TokenRevokeReq](c)
 	if err != nil {
-		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	ctx := c.Request().Context()
 	item, err := h.svc.RevokeWithFact(ctx, body.ID, ownerID)
 	if err != nil {
-		return nil, aiWriteErr(err)
+		return nil, err
 	}
 	return map[string]any{
 		"Token": aiservice.TokenRow(item),
@@ -153,16 +153,16 @@ func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) (any, error) {
 // 权限复用 revoke 策略：能撤销就能清理自己撤销出来的垃圾行，不需要新权限码。
 func (h *TokenHandle) PurgeRevoked(c *web.Ctx) (web.Result, error) {
 	if h.svc == nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInternal))
+		return nil, aienums.Err(aienums.ErrInternal)
 	}
 	c.SetHeader("Cache-Control", "no-store")
 	body, err := binding.Form[aidto.TokenPurgeReq](c)
 	if err != nil {
-		return nil, aiWriteErr(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	data, err := h.purgeFragmentData(c, body)
 	if err != nil {
-		return nil, aiWriteErr(err)
+		return nil, err
 	}
 	return c.Fragment(aiTokenPanelTemplate, data), nil
 }

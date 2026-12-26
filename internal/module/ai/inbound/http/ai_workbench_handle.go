@@ -40,7 +40,7 @@ func (h *aiWorkbenchHandle) Bootstrap(c *web.Ctx) (any, error) {
 func (h *aiWorkbenchHandle) Context(c *web.Ctx) (any, error) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	q, err := binding.Query[aidto.WorkbenchContextQueryReq](c)
 	if err != nil {
@@ -59,7 +59,7 @@ func (h *aiWorkbenchHandle) Context(c *web.Ctx) (any, error) {
 func (h *aiWorkbenchHandle) Compact(c *web.Ctx) (any, error) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	req, err := binding.JSON[aidto.WorkbenchCompactReq](c)
 	if err != nil {
@@ -78,7 +78,7 @@ func (h *aiWorkbenchHandle) Compact(c *web.Ctx) (any, error) {
 func (h *aiWorkbenchHandle) TaskTurns(c *web.Ctx) (any, error) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	return h.tasks.TaskTurns(c.Request().Context(), uid, c.Param("id"), h.sessions)
 }
@@ -87,7 +87,7 @@ func (h *aiWorkbenchHandle) TaskTurns(c *web.Ctx) (any, error) {
 func (h *aiWorkbenchHandle) Rewind(c *web.Ctx) (any, error) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	req, err := binding.JSON[aidto.WorkbenchRewindReq](c)
 	if err != nil {

@@ -65,7 +65,7 @@ type sessionServicePort interface {
 func (h *Handle) SessionsPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	view, err := h.loadSessionsPage(c, "", ownerID, "/admin/ai/sessions", false)
@@ -80,12 +80,12 @@ func (h *Handle) SessionsPage(c *web.Ctx) (any, error) {
 func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	req, err := binding.Query[aidto.SessionListReq](c)
 	if err != nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -94,7 +94,7 @@ func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 
 	err = h.attachSessionUsage(ctx, view, filter, ownerID)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	return view, nil
@@ -109,7 +109,7 @@ func (h *Handle) ProvidersPage(c *web.Ctx) (any, error) {
 
 	err := h.attachProviderCards(ctx, view)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	return view, nil
@@ -119,7 +119,7 @@ func (h *Handle) ProvidersPage(c *web.Ctx) (any, error) {
 func (h *Handle) MySessionsPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, true)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	view, err := h.loadSessionsPage(c, "", ownerID, "/admin/my/ai-sessions", true)
@@ -134,7 +134,7 @@ func (h *Handle) MySessionsPage(c *web.Ctx) (any, error) {
 func (h *Handle) SessionDetailPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	view, err := h.loadSessionDetailPage(c, ownerID, false)
@@ -149,7 +149,7 @@ func (h *Handle) SessionDetailPage(c *web.Ctx) (any, error) {
 func (h *Handle) MySessionDetailPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, true)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	view, err := h.loadSessionDetailPage(c, ownerID, true)
@@ -164,17 +164,17 @@ func (h *Handle) MySessionDetailPage(c *web.Ctx) (any, error) {
 func (h *Handle) loadSessionDetailPage(c *web.Ctx, ownerID int64, mineOnly bool) (*aidto.SessionDetailPageResp, error) {
 	req, err := binding.Query[aidto.SessionListReq](c)
 	if err != nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	id, idErr := sessionDetailIDOf(req.ID)
 	if idErr != nil || id == nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	ctx := c.Request().Context()
 	filter := aiservice.SessionFilter(req, ownerID)
 	detailView := &aidto.SessionListPageResp{}
 	if err := h.attachSessionDetail(c, ctx, detailView, id, ownerID); err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 	return &aidto.SessionDetailPageResp{
 		Detail:   detailView.Detail,
@@ -189,17 +189,17 @@ func (h *Handle) loadSessionsPage(c *web.Ctx, forcedTab string,
 	ownerID int64, basePath string, mineOnly bool) (*aidto.SessionListPageResp, error) {
 	req, err := binding.Query[aidto.SessionListReq](c)
 	if err != nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	ctx := c.Request().Context()
 	filter := aiservice.SessionFilter(req, ownerID)
 	result, err := h.sessionPort.ListSessionsFiltered(ctx, filter, req.Page, sessionPageSize)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 	view, err := h.sessionsPageView(c, req, forcedTab, filter, result, ownerID, basePath, mineOnly)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 	return view, nil
 }
@@ -219,7 +219,7 @@ func (h *Handle) sessionsPageView(c *web.Ctx, req *aidto.SessionListReq,
 
 	view := &aidto.SessionListPageResp{
 		Page: result.Page, PageSize: result.Limit, Pagination: result.Paging(),
-		Filter:  filter,
+		Filter: filter, HasFilter: aiservice.HasSessionFilter(filter, mineOnly),
 		Keyword: filter.Keyword,
 		Status:  filter.Status,
 		Tab:     tab,
@@ -445,19 +445,19 @@ func NewSessionHandle(svc *aiservice.SessionService) *SessionHandle { return &Se
 func (h *SessionHandle) List(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	req, err := binding.Query[aidto.SessionListReq](c)
 	if err != nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
 
 	result, err := h.svc.ListSessionsFiltered(ctx, aiservice.SessionFilter(req, ownerID), req.Page, req.Size)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	return map[string]any{"items": result.Items, "total": result.Total, "page": result.Page, "size": result.Limit}, nil
@@ -481,19 +481,19 @@ func sessionOwnerID(c *web.Ctx, mineOnly bool) (int64, error) {
 func (h *SessionHandle) Get(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	id, err := bindID(c)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
 
 	detail, err := h.svc.GetSession(ctx, id, ownerID)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	return detail, nil
@@ -503,19 +503,19 @@ func (h *SessionHandle) Get(c *web.Ctx) (any, error) {
 func (h *SessionHandle) Events(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	req, err := binding.Query[aidto.SessionEventsReq](c)
 	if err != nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
 
 	rows, total, err := h.svc.ListEvents(ctx, req.ID, req.Page, req.Size, ownerID)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	return map[string]any{"items": rows, "total": total}, nil
@@ -530,7 +530,7 @@ func (h *SessionHandle) Append(c *web.Ctx) (web.Result, error) {
 	body.UserID = userID(c)
 	res, err := h.svc.AppendEvent(c.Request().Context(), *body)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 	return web.OKMsg(aienums.MsgSessionAppended, res), nil
 }
@@ -544,7 +544,7 @@ func (h *SessionHandle) Send(c *web.Ctx) (web.Result, error) {
 	req.UserID = userID(c)
 	result, err := h.svc.SendMessage(c.Request().Context(), *req)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 	return web.OKMsg(aienums.MsgSessionSent, result), nil
 }
@@ -553,7 +553,7 @@ func (h *SessionHandle) Send(c *web.Ctx) (web.Result, error) {
 func (h *SessionHandle) Rename(c *web.Ctx) (web.Result, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	body, err := binding.JSON[aidto.RenameSessionReq](c)
@@ -563,7 +563,7 @@ func (h *SessionHandle) Rename(c *web.Ctx) (web.Result, error) {
 	body.UserID = userID(c)
 	res, err := h.svc.RenameSession(c.Request().Context(), *body, ownerID)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 	return web.OKMsg(aienums.MsgSessionRenamed, res), nil
 }
@@ -572,7 +572,7 @@ func (h *SessionHandle) Rename(c *web.Ctx) (web.Result, error) {
 func (h *SessionHandle) Archive(c *web.Ctx) (web.Result, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	body, err := binding.JSON[aidto.RenameSessionReq](c)
@@ -581,7 +581,7 @@ func (h *SessionHandle) Archive(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.ArchiveSession(c.Request().Context(), body.ID, body.Version, userID(c), ownerID)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 	return web.OKMsg(aienums.MsgSessionRenamed, res), nil
 }
@@ -590,7 +590,7 @@ func (h *SessionHandle) Archive(c *web.Ctx) (web.Result, error) {
 func (h *SessionHandle) FoldPlan(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	body, err := binding.JSON[aidto.FoldPlanReq](c)
@@ -602,7 +602,7 @@ func (h *SessionHandle) FoldPlan(c *web.Ctx) (any, error) {
 
 	plan, err := h.svc.FoldPlan(ctx, *body, ownerID)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	return plan, nil
@@ -612,7 +612,7 @@ func (h *SessionHandle) FoldPlan(c *web.Ctx) (any, error) {
 func (h *SessionHandle) Fold(c *web.Ctx) (web.Result, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	body, err := binding.JSON[aidto.FoldReq](c)
@@ -622,7 +622,7 @@ func (h *SessionHandle) Fold(c *web.Ctx) (web.Result, error) {
 	body.UserID = userID(c)
 	res, err := h.svc.Fold(c.Request().Context(), *body, ownerID)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 	return web.OKMsg(aienums.MsgSessionFolded, res), nil
 }

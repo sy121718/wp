@@ -32,10 +32,7 @@
         <form method="get" action="/admin/ai/workbench/manage" data-read-target="#ai-manager" data-read-swap="outerHTML" class="aim-search">
             {{yield managerScope(q=q)}}
             <input type="hidden" name="panel" value="memory">
-            <select class="form-select" data-wb-native name="category" t:aria-label="aiMemCategory|类别">
-                <option value="" t="aiMemAll">所有类别</option>
-                {{yield memoryOptions(category=q.Category)}}
-            </select>
+            {{yield memoryCategory(category=q.Category)}}
             <input class="form-input" type="search" name="search" maxlength="80" :value="q.Search" t:aria-label="aiMemSearch|搜索名称或内容" t:placeholder="aiMemSearch|搜索名称或内容">
             <button type="submit" class="btn btn-sm" t="aiManageFind">搜索</button>
         </form>

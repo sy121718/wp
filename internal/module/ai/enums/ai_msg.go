@@ -117,4 +117,4 @@ func ProtocolLabel(p string) string {
 	return p
 }
 
-func Err(key string) error { return facing.New(key) }
+func Err(key string) error { return facing.WithStatus(facing.New(key), StatusOf(key)) }

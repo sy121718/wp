@@ -467,7 +467,7 @@ func (s *SessionService) markRoundFailed(ctx context.Context, sessionID int64, r
 	// 直接写进去就是把内部细节当接口返回。原文只进日志。
 	if err := s.model.MarkEventMeta(ctx, sessionID, res.Seq, map[string]any{
 		eventMetaReplyState: replyStateFailed,
-		eventMetaReplyError: replyErrorKeyOf(cause),
+		eventMetaReplyError: callErrorKey(cause),
 	}); err != nil {
 		logger.SceneCtx("ai", ctx).
 			With("session_id", sessionID).
@@ -561,24 +561,9 @@ const replyStateFailed = "failed"
 // 所以这里只留稳定的 key：能据此判断「哪一类失败」，也说不出更多内部细节。
 const eventMetaReplyError = "replyError"
 
-// replyErrorKeyOf 把本轮失败归成稳定的错误 key。
-//
-// 已声明的业务错误给它的 key（facing.FactOf 认得出 ai.err.* 家族）；其它一律归 ErrInternal，
-// 不把原文带出去。原文在 markRoundFailed 里另记一条日志。
-func replyErrorKeyOf(cause error) string {
-	if cause == nil {
-		return aienums.ErrInternal
-	}
-	// FactOf 的签名是 (Fact, bool)：第二个返回值才是「这是不是一个可识别的错误事实」。
-	// Fact.Key 在业务 key 形态下可能是整串（含 `|tail`），写入侧也只落 key 段：
-	// 读侧按 `|` 切的那条规则与这里保持一致，两边不会对不上。
-	if fact, ok := facing.FactOf(cause); ok && fact.Key != "" {
-		key, _, _ := strings.Cut(fact.Key, "|")
-		if key = strings.TrimSpace(key); key != "" {
-			return key
-		}
-	}
-	return aienums.ErrInternal
+// callErrorKey 保证会话事件、模型调用和向量调用只写入同一组已声明的键。
+func callErrorKey(cause error) string {
+	return stableReplyErrorKey(facing.KeyOf(cause))
 }
 
 const eventMetaReasoning = "reasoning"

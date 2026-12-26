@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"errors"
 	json "go_wp/pkg/jsonx"
 	"io"
 	"strings"
@@ -32,7 +31,7 @@ func chatOutputBudget(provider *aimodel.AIProviderEntity, model string, requeste
 }
 
 // ErrContextLengthExceeded 表示上游明确拒绝请求：上下文超出模型窗口上限。
-var ErrContextLengthExceeded = errors.New("ai: context length exceeded")
+var ErrContextLengthExceeded = aienums.Err(aienums.ErrContextLimit)
 
 const (
 	ReasoningEffortAuto   = "auto"
@@ -581,31 +580,6 @@ func (s *Service) recordCall(ctx context.Context, e *aimodel.AICallLogEntity) {
 		defer func() { <-callLogSem }()
 		write()
 	}()
-}
-
-var callErrorSentinels = []error{
-	ErrOutputLimit,
-	ErrProviderNotFound,
-	ErrInvalidParam,
-	ErrProtocolUnsupported,
-	ErrBaseURLRequired,
-	ErrCipherUnavailable,
-	ErrModelsFetchFailed,
-	ErrURLMalformed,
-	ErrURLSchemeUnsupported,
-	ErrURLHostMissing,
-	ErrURLUnresolvable,
-	ErrURLDenied,
-	ErrInternal,
-}
-
-func callErrorKey(err error) string {
-	for _, sentinel := range callErrorSentinels {
-		if errors.Is(err, sentinel) {
-			return sentinel.Error()
-		}
-	}
-	return aienums.ErrInternal
 }
 
 func chatMessageContent(m aidto.ChatMessage) any {

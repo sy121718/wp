@@ -167,7 +167,7 @@ func (s *PendingActionService) CreatePending(ctx context.Context, in PendingCrea
 		return nil, facing.WithStatus(errors.New("pending action store unavailable"), http.StatusServiceUnavailable)
 	}
 	if in.UserID <= 0 || strings.TrimSpace(in.Method) == "" || !strings.HasPrefix(in.Path, "/api/v1/") {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ttl := in.TTL
 	if ttl <= 0 {
@@ -243,7 +243,7 @@ func (s *PendingActionService) checkPendingTask(tx *gorm.DB, row *aimodel.AIPend
 		return e
 	}
 	if t.OwnerID != row.UserID || (t.SessionID > 0 && row.SessionID > 0 && row.SessionID != t.SessionID) || (t.ProjectID != "" && row.ProjectID != "" && row.ProjectID != t.ProjectID) || (t.SiteID != "" && row.SiteID != "" && row.SiteID != t.SiteID) {
-		return facing.WithStatus(facing.New(enums.ErrPermissionDenied), 403)
+		return enums.AuthError(enums.ErrPermissionDenied)
 	}
 	if row.SessionID == 0 {
 		row.SessionID = t.SessionID
@@ -293,17 +293,17 @@ func (s *PendingActionService) Confirm(ctx context.Context, userID int64, action
 	}
 	actionUID = strings.TrimSpace(actionUID)
 	if actionUID == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	row, err := s.model.GetByUID(ctx, actionUID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, facing.WithStatus(facing.New(enums.ErrNotFound), http.StatusNotFound)
+		return nil, enums.Err(enums.ErrNotFound)
 	}
 	if err != nil {
 		return nil, err
 	}
 	if row.UserID != userID {
-		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return nil, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	// R05：确认执行前复核账号实时启用状态，已被禁用或撤权则零写入拒绝。
 	s.mu.RLock()
@@ -312,7 +312,7 @@ func (s *PendingActionService) Confirm(ctx context.Context, userID int64, action
 	if stateReader != nil && userID > 0 {
 		active, serr := stateReader.AdminActive(ctx, uint64(userID))
 		if serr != nil || !active {
-			return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return nil, enums.AuthError(enums.ErrPermissionDenied)
 		}
 	}
 	now := time.Now().UTC()
@@ -407,17 +407,17 @@ func (s *PendingActionService) Cancel(ctx context.Context, userID int64, actionU
 	}
 	actionUID = strings.TrimSpace(actionUID)
 	if actionUID == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	row, err := s.model.GetByUID(ctx, actionUID)
 	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, facing.WithStatus(facing.New(enums.ErrNotFound), http.StatusNotFound)
+		return nil, enums.Err(enums.ErrNotFound)
 	}
 	if err != nil {
 		return nil, err
 	}
 	if row.UserID != userID {
-		return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return nil, enums.AuthError(enums.ErrPermissionDenied)
 	}
 	// R05：确认执行前复核账号实时启用状态，已被禁用或撤权则零写入拒绝。
 	s.mu.RLock()
@@ -426,7 +426,7 @@ func (s *PendingActionService) Cancel(ctx context.Context, userID int64, actionU
 	if stateReader != nil && userID > 0 {
 		active, serr := stateReader.AdminActive(ctx, uint64(userID))
 		if serr != nil || !active {
-			return nil, facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+			return nil, enums.AuthError(enums.ErrPermissionDenied)
 		}
 	}
 	if row.Status != "pending" {
@@ -524,7 +524,7 @@ func (s *PendingActionService) finishAction(ctx context.Context, row *aimodel.AI
 				return err
 			}
 			if task.OwnerID != row.UserID {
-				return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+				return enums.AuthError(enums.ErrPermissionDenied)
 			}
 		}
 		var affected int64

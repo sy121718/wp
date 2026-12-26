@@ -1,6 +1,7 @@
 package aihttp
 
 import (
+	aiservice "go_wp/internal/module/ai/service"
 	"strconv"
 
 	aidto "go_wp/internal/module/ai/dto"
@@ -14,7 +15,7 @@ import (
 func (h *Handle) AuditPage(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 
 	view, err := h.loadAudit(c, ownerID, "/admin/ai/audit", false)
@@ -29,7 +30,7 @@ func (h *Handle) AuditPage(c *web.Ctx) (any, error) {
 func (h *Handle) MyAuditPage(c *web.Ctx) (any, error) {
 	uid := userID(c)
 	if uid <= 0 {
-		return nil, aiErrFact(aienums.Err(aienums.ErrUserRequired))
+		return nil, aienums.Err(aienums.ErrUserRequired)
 	}
 
 	view, err := h.loadAudit(c, uid, "/admin/my/ai-audit", true)
@@ -43,11 +44,11 @@ func (h *Handle) MyAuditPage(c *web.Ctx) (any, error) {
 func (h *Handle) loadAudit(c *web.Ctx, ownerID int64, basePath string, mineOnly bool) (*aidto.ToolCallAuditView, error) {
 	req, err := binding.Query[aidto.ToolCallListReq](c)
 	if err != nil {
-		return nil, aiErrFact(aienums.Err(aienums.ErrInvalidParam))
+		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
 	view, err := h.auditViewOf(c, req, ownerID, basePath, mineOnly)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 	return view, nil
 }
@@ -56,7 +57,7 @@ func (h *Handle) loadAudit(c *web.Ctx, ownerID int64, basePath string, mineOnly 
 func (h *Handle) auditViewOf(c *web.Ctx, req *aidto.ToolCallListReq,
 	ownerID int64, basePath string, mineOnly bool) (*aidto.ToolCallAuditView, error) {
 	// 页面与 JSON 出口共用同一份筛选转换。
-	filter := toolCallQueryOf(req)
+	filter, hasFilter := aiservice.ToolCallFilter(req)
 	result, err := h.sessions.ToolCallsOf(c.Request().Context(), ownerID, filter, req.Page, req.Size)
 	if err != nil {
 		return nil, err
@@ -65,7 +66,7 @@ func (h *Handle) auditViewOf(c *web.Ctx, req *aidto.ToolCallListReq,
 		MineOnly:  mineOnly,
 		BasePath:  basePath,
 		Filter:    filter,
-		HasFilter: filter.HasFilter(),
+		HasFilter: hasFilter,
 		Rows:      result.Items, Pagination: result.Paging(),
 		Total:     result.Total,
 		TotalText: strconv.FormatInt(result.Total, 10),

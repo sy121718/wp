@@ -8,7 +8,6 @@ import (
 	aimodel "go_wp/internal/module/ai/model"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/database"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	"gorm.io/gorm"
@@ -264,12 +263,7 @@ func (s *SessionService) ListEvents(ctx context.Context, sessionID int64, page, 
 			return nil, 0, ErrSessionNotFound
 		}
 	}
-	if page < 1 {
-		page = 1
-	}
-	if size < 1 || size > 200 {
-		size = 50
-	}
+	page, size = pagination.NormalizePageOrDefault(page, size, 50, 200)
 	rows, total, err := s.model.ListEventsDesc(ctx, sessionID, pagination.PageOffset(page, size), size)
 	if err != nil {
 		return nil, 0, err
@@ -313,23 +307,12 @@ func eventMetaForReader(meta aimodel.JSONMap) map[string]any {
 	return out
 }
 
-// stableReplyErrorKey 把 meta 里的 replyError 归一成对外可用的错误 key。
-//
-// 存量行里可能是任意原文，也可能是 `ai.err.xxx|<tail>` 这种「key + 参数原文」的形态
-// （facing 的业务 key 正则允许 `(\|.*)?`，整串会被判成合法业务 key）。所以这里**先按
-// 第一个 `|` 切**，只取 key 段再校验 —— 否则历史行里的 tail 会跟着整段透传出去，
-// 那正是要被堵的口。切出来的 key 不是我们声明的形状就归 ErrInternal，不去猜原文。
+// 历史记录和新写入共用已声明的 AI 错误集合。取词参数可能含上游原文，不对外返回。
 func stableReplyErrorKey(v any) string {
 	raw, _ := v.(string)
-	if raw == "" {
-		return aienums.ErrInternal
-	}
 	key, _, _ := strings.Cut(raw, "|")
 	key = strings.TrimSpace(key)
-	if key == "" {
-		return aienums.ErrInternal
-	}
-	if facing.IsBusinessKey(key) {
+	if aienums.StatusOf(key) != 0 {
 		return key
 	}
 	return aienums.ErrInternal

@@ -2,13 +2,11 @@ package aiservice
 
 import (
 	"context"
-	"net/http"
 	"regexp"
 	"strings"
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/httpclient/reference"
 	json "go_wp/pkg/jsonx"
 )
@@ -71,7 +69,7 @@ func (s *Service) PublicSources(ctx context.Context, query string) (*reference.R
 	}
 	refs, err := reference.Search(ctx, q)
 	if err != nil {
-		return nil, facing.WithStatus(aienums.Err(aienums.ErrSearchDown), http.StatusServiceUnavailable)
+		return nil, aienums.Err(aienums.ErrSearchDown)
 	}
 	return refs, nil
 }

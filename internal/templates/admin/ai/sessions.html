@@ -42,7 +42,7 @@
                                t:label="aiSessColModel|模型" t:placeholder="aiSessAllModel|全部模型"></select>
                 <select x-multiselect multiple x-if="!mineOnly" name="user" :options=".FilterOptions.Creators" :value="f.CreateBys"
                                t:label="aiSessUser|创建人" t:placeholder="aiSessAllUser|全部创建人"></select>
-                <a x-filter-reset :href='sessionsAction' :active="f.IsFiltered(mineOnly)"></a>
+                <a x-filter-reset :href='sessionsAction' :active=".HasFilter"></a>
         </form>
         </section>
 
@@ -86,23 +86,19 @@
                                 <button type="button" class="wb-hover-trigger">{{r.ContextTokens}}</button>
                                 <template class="wb-hover-panel">
                                     <div class="card-title" t="aiUsageParts">Token 消耗（按供应商 / 模型）</div>
-                                    <table class="data-table">
-                                        <thead>
-                                            <tr>
+                                    <table x-table class="data-table">
+                                        <template x-slot="head">
                                                 <th t="aiSessColProv">供应商</th>
                                                 <th t="aiSessColModel">模型</th>
                                                 <th t="aiSessColEvents">事件数</th>
                                                 <th t="aiSessColTokens">上下文 token</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
+                                            </template>
                                             <tr x-for="u in row.Usage">
                                                 <td t:data-label="aiSessColProv|供应商">{{if u.Unrecorded}}<span x-badge tone="mute" t="aiUsageNotSaved">未记录</span>{{else}}{{u.ProviderKey}}{{end}}</td>
                                                 <td t:data-label="aiSessColModel|模型">{{if u.Unrecorded}}—{{else if u.ModelID}}{{u.ModelID}}{{else}}—{{end}}</td>
                                                 <td t:data-label="aiSessColEvents|事件数">{{u.Events}}</td>
                                                 <td t:data-label="aiSessColTokens|上下文 token">{{tokens(u.Tokens)}}</td>
                                             </tr>
-                                        </tbody>
                                     </table>
                                     {* 聚合回答「钱花在哪家」，流水回答「哪一次特别慢 / 哪一次失败了」——
                                        两段都要：用户问的是「每个会话的每个请求的数据」，聚合给不出这个。
@@ -112,17 +108,14 @@
                                     <div class="card-title">{{t("aiCallsTitle", "最近调用")}}
                                         <span x-badge tone="mute">{{sprintf("%v %v %v", t("aiCallsTotal", "共"), row.Calls.Total, t("aiCallsUnit", "次调用"))}}</span>
                                     </div>
-                                    <table class="data-table">
-                                        <thead>
-                                            <tr>
+                                    <table x-table class="data-table">
+                                        <template x-slot="head">
                                                 <th t="aiCallsColTime">时间</th>
                                                 <th t="aiSessColModel">模型</th>
                                                 <th t="aiCallsColLat">耗时</th>
                                                 <th t="aiCallsTokens">Token</th>
                                                 <th t="aiCallsColSt">状态</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody>
+                                            </template>
                                             <tr x-for="c in row.Calls.Rows">
                                                 <td t:data-label="aiCallsColTime|时间">{{dateTime(c.At)}}</td>
                                                 <td t:data-label="aiSessColModel|模型">{{textOr(c.ModelID, "—")}}</td>
@@ -133,7 +126,6 @@
                                                    service 只交 key，文案在这里取。 *}
                                                 <td t:data-label="aiCallsColSt|状态">{{if c.OK}}<span x-badge tone="success" t="aiCallsOk">成功</span>{{else}}<span x-badge tone="warning">{{t(c.ErrorKey, t("wbStError", "操作失败"))}}</span>{{end}}</td>
                                             </tr>
-                                        </tbody>
                                     </table>
                                     {{end}}
                                 </template>

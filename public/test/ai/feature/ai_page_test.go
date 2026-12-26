@@ -18,6 +18,7 @@ import (
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -173,11 +174,9 @@ func sessionPageData() map[string]any {
 	data["Total"] = 0
 	data["Page"] = 1
 	data["PageSize"] = 20
-	data["TotalPages"] = 1
-	data["HasPrev"] = false
-	data["HasNext"] = false
-	data["PrevURL"] = ""
-	data["NextURL"] = ""
+	data["HasFilter"] = false
+	data["Pagination"] = pagination.NewPage(0, 1, 20)
+	data["req_path"] = "/admin/ai/sessions"
 	data["Keyword"] = ""
 	data["Status"] = -1
 	data["Tab"] = "sessions"

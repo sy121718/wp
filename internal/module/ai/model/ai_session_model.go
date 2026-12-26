@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"errors"
+	"go_wp/pkg/pagination"
 	"time"
 
 	"gorm.io/gorm"
@@ -348,11 +349,12 @@ func applySessionQuery(q *gorm.DB, f SessionQuery) *gorm.DB {
 	return q
 }
 
-func (m *SessionModel) ListSessionsFiltered(ctx context.Context, f SessionQuery, offset, limit int) (rows []AISessionEntity, total int64, err error) {
+func (m *SessionModel) ListSessionsFiltered(ctx context.Context, f SessionQuery, resolve pagination.Range) (rows []AISessionEntity, total int64, err error) {
 	q := applySessionQuery(m.sessions(ctx), f)
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
+	offset, limit := resolve(total)
 	err = q.Order("update_time DESC, id DESC").Offset(offset).Limit(limit).Find(&rows).Error
 	return rows, total, err
 }

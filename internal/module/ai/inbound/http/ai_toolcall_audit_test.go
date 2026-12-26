@@ -3,6 +3,7 @@ package aihttp
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -43,10 +44,10 @@ type aiToolCallAuditStub struct {
 	gotLimit  int
 }
 
-func (s *aiToolCallAuditStub) ListPage(_ context.Context, f aimodel.ToolCallLogFilter, offset, limit int) ([]aimodel.AIToolCallLogEntity, int64, error) {
+func (s *aiToolCallAuditStub) ListPage(_ context.Context, f aimodel.ToolCallLogFilter, resolve pagination.Range) ([]aimodel.AIToolCallLogEntity, int64, error) {
 	s.calls++
 	s.gotFilter = f
-	s.gotOffset, s.gotLimit = offset, limit
+	s.gotOffset, s.gotLimit = resolve(s.total)
 	if s.err != nil {
 		return nil, 0, s.err
 	}
@@ -297,13 +298,13 @@ func TestAIToolCallAuditListRejectsInvalidParamAsJSON(t *testing.T) {
 }
 
 func TestAIToolCallAuditHugePageDoesNotOverflow(t *testing.T) {
-	stub := &aiToolCallAuditStub{}
+	stub := &aiToolCallAuditStub{total: 201}
 	rec := aiToolCallAuditGet(t, stub, aiToolCallAuditUser, "/api/ai/toolcall/list?page=9223372036854775807&size=100")
 	if rec.Code != http.StatusOK {
 		t.Fatalf("极大页码不应失败，实际 %d body=%s", rec.Code, rec.Body.String())
 	}
-	if stub.gotOffset <= 0 {
-		t.Fatalf("溢出页码的偏移必须夹到 MaxInt，实际 %d", stub.gotOffset)
+	if stub.calls != 1 || stub.gotOffset != 200 {
+		t.Fatalf("越界时应只查一次末页，实际 %d 次，偏移 %d", stub.calls, stub.gotOffset)
 	}
 	if stub.gotLimit != 100 {
 		t.Fatalf("size 应被夹到上限 100，实际 %d", stub.gotLimit)

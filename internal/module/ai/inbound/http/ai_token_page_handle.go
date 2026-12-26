@@ -29,7 +29,7 @@ func (h *Handle) MyTokensPage(c *web.Ctx) (web.Result, error) {
 func (h *Handle) renderTokens(c *web.Ctx, mineOnly bool) (web.Result, error) {
 	data, err := h.tokenPageData(c, mineOnly)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
 	if c.QueryValue("panel") == "1" {
 		return c.Fragment(aiTokenPanelTemplate, map[string]any{

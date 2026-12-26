@@ -8,7 +8,6 @@ import (
 	"encoding/xml"
 	"errors"
 	"io"
-	"net/http"
 	"os/exec"
 	"path"
 	"strconv"
@@ -20,7 +19,6 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 )
 
 const (
@@ -33,7 +31,7 @@ const (
 var documentSlots = make(chan struct{}, 4)
 
 func documentTooLarge() error {
-	return facing.WithStatus(facing.New(enums.ErrRequestEntityTooLarge), http.StatusRequestEntityTooLarge)
+	return enums.Err(enums.ErrRequestEntityTooLarge)
 }
 
 // ImportFile 只接受单个上传，不保留文件，不执行任何文档中的脚本、链接或公式。
@@ -102,11 +100,11 @@ func extractPDF(ctx context.Context, data []byte) (string, error) {
 	// 不传入服务器环境，不读用户路径。系统无受限解析能力时明确拒绝，不改用无界进程。
 	binary, err := exec.LookPath("pdftotext")
 	if err != nil {
-		return "", facing.WithStatus(aienums.Err(aienums.ErrPDFParser), http.StatusServiceUnavailable)
+		return "", aienums.Err(aienums.ErrPDFParser)
 	}
 	limit, err := exec.LookPath("prlimit")
 	if err != nil {
-		return "", facing.WithStatus(aienums.Err(aienums.ErrPDFParser), http.StatusServiceUnavailable)
+		return "", aienums.Err(aienums.ErrPDFParser)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
@@ -119,7 +117,7 @@ func extractPDF(ctx context.Context, data []byte) (string, error) {
 		return "", err
 	}
 	if err = cmd.Start(); err != nil {
-		return "", facing.WithStatus(aienums.Err(aienums.ErrPDFParser), http.StatusServiceUnavailable)
+		return "", aienums.Err(aienums.ErrPDFParser)
 	}
 	contents, readErr := io.ReadAll(io.LimitReader(output, maxExtract+1))
 	if len(contents) > maxExtract || readErr != nil {
@@ -130,7 +128,7 @@ func extractPDF(ctx context.Context, data []byte) (string, error) {
 		return "", documentTooLarge()
 	}
 	if errors.Join(readErr, waitErr) != nil || len(bytes.TrimSpace(contents)) == 0 {
-		return "", facing.WithStatus(aienums.Err(aienums.ErrPDFText), http.StatusUnprocessableEntity)
+		return "", aienums.Err(aienums.ErrPDFText)
 	}
 	return string(contents), nil
 }

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -12,7 +11,6 @@ import (
 
 	aidto "go_wp/internal/module/ai/dto"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web/safepath"
 )
@@ -234,7 +232,7 @@ func (r *workflowRun) runAnalysis(ctx context.Context) (string, error) {
 		return "", err
 	}
 	if len(r.sources) > 0 && !scope.ReadKnowledge {
-		return "", facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return "", enums.AuthError(enums.ErrPermissionDenied)
 	}
 	available, err := assistant.workbenchSkills(ctx, scope)
 	if err != nil {
@@ -254,7 +252,7 @@ func (r *workflowRun) runAnalysis(ctx context.Context) (string, error) {
 				return "", err
 			}
 			if manual {
-				return "", facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+				return "", enums.AuthError(enums.ErrPermissionDenied)
 			}
 			continue
 		}

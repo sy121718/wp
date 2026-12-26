@@ -2,8 +2,6 @@ package feature
 
 import (
 	"context"
-	"net/http"
-	"os"
 	"strings"
 	"testing"
 
@@ -11,6 +9,7 @@ import (
 	adminservice "go_wp/internal/module/admin/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
+	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/public/test/support"
 )
 
@@ -64,19 +63,25 @@ func TestM1_HomeTabsAndPreferences(t *testing.T) {
 		t.Fatalf("unexpected p2 (cross-site or cross-account leak?): %+v err=%v", p2, err)
 	}
 
-	// H05: 首页模板已移除旧 .dash-ai 大问答卡，并含双标签与 /btw 旁问入口。
-	raw, err := os.ReadFile("../../../../internal/templates/admin/dashboard.html")
-	if err != nil {
-		t.Fatalf("read dashboard.html: %v", err)
-	}
-	html := string(raw)
-	if strings.Contains(html, `class="dash-ai"`) {
-		t.Fatalf("dashboard.html must not keep legacy .dash-ai big QA card")
-	}
-	for _, needle := range []string{`data-home-tabs`, `data-home-tab="overview"`, `data-home-tab="ai"`, `data-wb-btw-input`} {
-		if !strings.Contains(html, needle) {
-			t.Fatalf("dashboard.html missing %s", needle)
+	// H05 检查实际输出，首页标签由具名块根据权限和当前页生成。
+	for _, tc := range []struct {
+		allowed bool
+		active  string
+		want    string
+	}{{true, "ai", "ai"}, {true, "overview", "overview"}, {false, "ai", "overview"}} {
+		data := pageBaseData("首页")
+		data["CanUseAI"] = tc.allowed
+		data["ActiveHomeTab"] = tc.active
+		data["Overview"] = workbenchdto.OverviewSnapshot{}
+		data["canAccess"] = func(string, ...string) bool { return tc.allowed }
+		body := renderAITemplate(t, "admin/dashboard", data)
+		if strings.Contains(body, `class="dash-ai"`) || !strings.Contains(body, `data-home-tabs`) || !strings.Contains(body, `data-home-tab="overview"`) || !strings.Contains(body, `data-active-tab="`+tc.want+`"`) {
+			t.Fatalf("首页标签或默认展示异常 %+v", tc)
+		}
+		for _, marker := range []string{`data-home-tab="ai"`, `data-home-panel="ai"`, `data-wb-btw-input`} {
+			if strings.Contains(body, marker) != tc.allowed {
+				t.Errorf("首页权限与实际可见入口不符 %+v %s", tc, marker)
+			}
 		}
 	}
-	_ = http.StatusOK
 }

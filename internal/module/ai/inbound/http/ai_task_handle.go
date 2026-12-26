@@ -12,7 +12,6 @@ import (
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 )
@@ -24,7 +23,7 @@ type aiTaskHandle struct {
 func (h *aiTaskHandle) Create(c *web.Ctx) (any, error) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	req, err := binding.JSON[aidto.TaskCreateReq](c)
 	if err != nil {
@@ -36,7 +35,7 @@ func (h *aiTaskHandle) Create(c *web.Ctx) (any, error) {
 func (h *aiTaskHandle) List(c *web.Ctx) (any, error) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	q, err := binding.Query[aidto.TaskListQueryReq](c)
 	if err != nil {
@@ -48,7 +47,7 @@ func (h *aiTaskHandle) List(c *web.Ctx) (any, error) {
 func (h *aiTaskHandle) Archive(c *web.Ctx) (any, error) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	req, err := binding.JSON[aidto.TaskArchiveReq](c)
 	if err != nil {
@@ -64,7 +63,7 @@ func (h *aiTaskHandle) Archive(c *web.Ctx) (any, error) {
 func (h *aiTaskHandle) Get(c *web.Ctx) (any, error) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	return h.tasks.Get(c.Request().Context(), uid, c.Param("id"))
 }
@@ -72,7 +71,7 @@ func (h *aiTaskHandle) Get(c *web.Ctx) (any, error) {
 func (h *aiTaskHandle) Control(c *web.Ctx) (any, error) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	req, err := binding.JSON[aidto.TaskControlReq](c)
 	if err != nil {
@@ -84,7 +83,7 @@ func (h *aiTaskHandle) Control(c *web.Ctx) (any, error) {
 func (h *aiTaskHandle) SideQuestion(c *web.Ctx) (any, error) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	req, err := binding.JSON[aidto.TaskSideQuestionReq](c)
 	if err != nil {
@@ -105,7 +104,7 @@ func (h *aiTaskHandle) Metrics(c *web.Ctx) (any, error) {
 func (h *aiTaskHandle) EventsStream(c *web.Ctx) (web.Result, error) {
 	uid := int64(builtin.CurrentUserID(c))
 	if uid <= 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
+		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
 	q, err := binding.Query[aidto.TaskEventsQueryReq](c)
 	if err != nil {

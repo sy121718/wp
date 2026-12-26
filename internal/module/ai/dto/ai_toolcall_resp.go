@@ -17,11 +17,6 @@ type ToolCallQuery struct {
 	To       string
 }
 
-// HasFilter 判断工具调用审计当前是否启用了任意筛选条件。
-func (q ToolCallQuery) HasFilter() bool {
-	return q.From != "" || q.To != "" || q.Tool != "" || len(q.Statuses) > 0 || q.Status != "" || q.Session > 0
-}
-
 // ToolCallListReq 是列表接口与审计页共用的查询串绑定结构。
 type ToolCallListReq struct {
 	Page     int      `form:"page"`
