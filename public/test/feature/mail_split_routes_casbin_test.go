@@ -3,9 +3,18 @@ package feature
 import (
 	"context"
 	"fmt"
+	"go_wp/internal/middleware/adminctx"
+	builtin "go_wp/internal/middleware/builtin"
+	adminhttp "go_wp/internal/module/admin/inbound/http"
 	adminservice "go_wp/internal/module/admin/service"
+	maildto "go_wp/internal/module/mail/dto"
+	mailhttp "go_wp/internal/module/mail/inbound/http"
+	mailmodel "go_wp/internal/module/mail/model"
 	mailservice "go_wp/internal/module/mail/service"
+	"go_wp/pkg/captcha"
+	pkgcasbin "go_wp/pkg/casbin"
 	json "go_wp/pkg/jsonx"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"net/http"
 	"net/http/httptest"
@@ -14,27 +23,16 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
-	"go_wp/internal/middleware/adminctx"
-	builtin "go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
-	adminhttp "go_wp/internal/module/admin/inbound/http"
-	maildto "go_wp/internal/module/mail/dto"
-	mailhttp "go_wp/internal/module/mail/inbound/http"
-	mailmodel "go_wp/internal/module/mail/model"
-	"go_wp/internal/templates"
-	"go_wp/pkg/captcha"
-	pkgcasbin "go_wp/pkg/casbin"
-	view "go_wp/pkg/view"
-	text "go_wp/pkg/view/jet"
 
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 
+	mailrender "go_wp/internal/module/mail/render"
+	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 	"golang.org/x/crypto/bcrypt"
-	"golang.org/x/net/html"
 	"gorm.io/gorm"
-	mailrender "go_wp/internal/module/mail/render"
+	"net"
 )
 
 const (
@@ -120,27 +118,35 @@ func newMailSplitRoutesEnv(t *testing.T) *mailSplitRoutesEnv {
 
 		InitComponents: false,
 		RouteRegistrar: func(engine *web.Router) {
-			engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
-			// 生产装配在基础层挂请求取词作用域；缺了它 c.HTML 的片段会在 t 处渲染失败。
-			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-			// 成功/失败出口也是生产基础层的一部分：缺了它们写端点一律 500。
-			engine.Use(view.UseSuccess(view.NewSuccessWriter()))
-			engine.Use(view.FailureMiddleware(view.RenderFailure))
-
+			installAdminTestViews(t, engine)
 			api := engine.Group("/api")
 			api.GET("/captcha", captcha.HTTPServe)
 			adminAuthz := adminservice.NewService(db)
 
 			adminPages := engine.Group("/admin",
 				mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(),
-				adminctx.Navigation(adminAuthz))
+				adminctx.Navigation(adminAuthz)).Page()
 
 			authorizedAPI := api.Group("", mw.SessionAuthMiddleware(), builtin.CSRFMiddleware(), mw.CasbinMiddleware())
 
 			p := &platform.Platform{DB: db, Router: engine, BaseAPI: api, API: authorizedAPI,
 				AdminPages: adminPages}
 			adminhttp.SetupRoutes(p, adminAuthz, false)
-			mailhttp.NewMailModule(mailhttp.MailDeps{Platform: p, Secret: "qa-mail-split-routes-secret"}).Setup()
+			module := mailhttp.NewMailModule(mailhttp.MailDeps{Platform: p, Secret: "qa-mail-split-routes-secret"})
+			// 账号保存会校验 SMTP 目标。固定测试域名的解析结果，避免依赖外部 DNS。
+			module.Service.Link(mailservice.MailLinkDeps{
+				SMTPAllowedHosts: []string{"smtp.example.invalid"},
+				SMTPLookupIP: func(_ context.Context, host string) ([]net.IPAddr, error) {
+					if host != "smtp.example.invalid" {
+						return nil, fmt.Errorf("未声明的测试域名 %s", host)
+					}
+					return []net.IPAddr{{IP: net.ParseIP("192.0.2.10")}}, nil
+				},
+			})
+			module.Setup()
+			if err := adminPages.BindViews(); err != nil {
+				t.Fatal(err)
+			}
 		},
 	})
 	if err != nil {
@@ -216,86 +222,6 @@ func mailSplitRoutesPOST(t *testing.T, env *mailSplitRoutesEnv, sess *support.Ad
 		t.Fatalf("发送 POST %s 失败: %v", path, err)
 	}
 	return recorder
-}
-
-type mailSplitRoutesJump struct {
-	State string
-
-	Back string
-
-	BackPath string
-
-	FromMeta bool
-}
-
-func mailSplitRoutesJumpPage(t *testing.T, recorder *httptest.ResponseRecorder) mailSplitRoutesJump {
-	t.Helper()
-	body := recorder.Body.String()
-	doc, err := html.Parse(strings.NewReader(body))
-	if err != nil {
-		t.Fatalf("提示页不是可解析的 HTML: %v（正文前 400 字：%s）", err, mailSplitRoutesHead(body, 400))
-	}
-
-	var state, fromMeta, fromLink string
-	var walk func(node *html.Node, inJump bool)
-	walk = func(node *html.Node, inJump bool) {
-		if node.Type == html.ElementNode {
-			switch node.Data {
-			case "div":
-				if value := mailSplitRoutesHTMLAttr(node, "data-jump-state"); value != "" {
-					if state == "" {
-						state = value
-					}
-					inJump = true
-				}
-			case "meta":
-				if fromMeta == "" && strings.EqualFold(mailSplitRoutesHTMLAttr(node, "http-equiv"), "refresh") {
-					if content := mailSplitRoutesHTMLAttr(node, "content"); content != "" {
-						if idx := strings.Index(content, "url="); idx >= 0 {
-							fromMeta = strings.TrimSpace(content[idx+len("url="):])
-						}
-					}
-				}
-			case "a":
-				if inJump && fromLink == "" {
-					if href := mailSplitRoutesHTMLAttr(node, "href"); strings.HasPrefix(href, "/admin/") {
-						fromLink = href
-					}
-				}
-			}
-		}
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			walk(child, inJump)
-		}
-	}
-	walk(doc, false)
-
-	if state == "" {
-		t.Fatalf("响应不是整页提示页（缺 data-jump-state；这条通道的出口是 shell 层的 RenderJump）；正文前 400 字：%s",
-			mailSplitRoutesHead(body, 400))
-	}
-	back, fromMetaRefresh := fromMeta, true
-	if back == "" {
-		back, fromMetaRefresh = fromLink, false
-	}
-	if back == "" {
-		t.Fatalf("提示页里找不到回跳地址（meta refresh 与 jump 卡片内的 /admin 链接都没有）；正文前 400 字：%s",
-			mailSplitRoutesHead(body, 400))
-	}
-	parsed, err := url.Parse(back)
-	if err != nil {
-		t.Fatalf("回跳地址 %q 解析失败: %v", back, err)
-	}
-	return mailSplitRoutesJump{State: state, Back: back, BackPath: parsed.Path, FromMeta: fromMetaRefresh}
-}
-
-func mailSplitRoutesHTMLAttr(node *html.Node, key string) string {
-	for _, attr := range node.Attr {
-		if attr.Key == key {
-			return attr.Val
-		}
-	}
-	return ""
 }
 
 func mailSplitRoutesHead(s string, n int) string {
@@ -489,9 +415,18 @@ func TestMailSplitPageGETRequiresCasbinPolicy(t *testing.T) {
 	}
 }
 
-// TestMailSplitPageWritePostsReturnHTMLFragments 取代旧的「整页提示页」断言：
-// 邮件页面写端点已统一成 HTMX + Jet 片段，成功换结果区、失败换错误区，都不再整页跳转。
-func TestMailSplitPageWritePostsReturnHTMLFragments(t *testing.T) {
+func requireMailAction(t *testing.T, recorder *httptest.ResponseRecorder) {
+	t.Helper()
+	if recorder.Header().Get("X-UI-Action") != "1" || !strings.HasPrefix(recorder.Header().Get("Content-Type"), "application/json") {
+		t.Fatalf("缺少 Action 协议标记，状态码 %d", recorder.Code)
+	}
+	var result response.ActionResponse
+	if err := json.Unmarshal(recorder.Body.Bytes(), &result); err != nil || result.Code != recorder.Code || strings.TrimSpace(result.Message) == "" {
+		t.Fatalf("无效操作回执 HTTP %d: %s", recorder.Code, mailSplitRoutesHead(recorder.Body.String(), 300))
+	}
+}
+
+func TestMailSplitPageWritesReturnActionReceipts(t *testing.T) {
 	env := newMailSplitRoutesEnv(t)
 
 	contactID := mailSplitContactSeed(t, env,
@@ -502,7 +437,6 @@ func TestMailSplitPageWritePostsReturnHTMLFragments(t *testing.T) {
 		path   string
 		form   url.Values
 		status int
-		marker []string
 	}{
 		{
 			name: "账号保存",
@@ -514,7 +448,6 @@ func TestMailSplitPageWritePostsReturnHTMLFragments(t *testing.T) {
 				"username": {"qa"}, "password": {"qa-secret"},
 			},
 			status: http.StatusOK,
-			marker: []string{`role="status"`},
 		},
 		{
 			name: "模板保存",
@@ -525,7 +458,6 @@ func TestMailSplitPageWritePostsReturnHTMLFragments(t *testing.T) {
 				"body_html": {"<p>hi</p>"},
 			},
 			status: http.StatusOK,
-			marker: []string{`role="status"`},
 		},
 		{
 			name: "联系人导入",
@@ -536,61 +468,48 @@ func TestMailSplitPageWritePostsReturnHTMLFragments(t *testing.T) {
 				"consent_source":   {"qa 路由验收"},
 			},
 			status: http.StatusOK,
-			marker: []string{`role="status"`},
 		},
 		{
 			name:   "联系人状态变更",
 			path:   "/admin/mail/contact/status",
 			form:   url.Values{"id": {strconv.FormatUint(contactID, 10)}, "status": {"subscribed"}},
 			status: http.StatusOK,
-			marker: []string{`role="status"`},
 		},
 		{
 			name:   "活动保存缺必填",
 			path:   "/admin/mail/campaign/save",
 			form:   url.Values{"name": {"路由验收活动"}},
 			status: http.StatusBadRequest,
-			marker: []string{`data-ui-error`},
 		},
 		{
-			name: "活动启动不存在",
-			path: "/admin/mail/campaign/start",
-			form: url.Values{"id": {"999999901"}},
-			// 词条表把「不存在」声明为 404（mail.err.campaignNotFound）；
-			// 这里原先期望 400，与声明冲突。
+			name:   "活动启动不存在",
+			path:   "/admin/mail/campaign/start",
+			form:   url.Values{"id": {"999999901"}},
 			status: http.StatusNotFound,
-			marker: []string{`data-ui-error`},
 		},
 		{
-			name: "活动删除不存在",
-			path: "/admin/mail/campaign/delete",
-			form: url.Values{"id": {"999999902"}},
-			// 词条表把「不存在」声明为 404（mail.err.campaignNotFound）；
-			// 这里原先期望 400，与声明冲突。
+			name:   "活动删除不存在",
+			path:   "/admin/mail/campaign/delete",
+			form:   url.Values{"id": {"999999902"}},
 			status: http.StatusNotFound,
-			marker: []string{`data-ui-error`},
 		},
 		{
 			name:   "流程状态非法",
 			path:   "/admin/mail/automation/status",
 			form:   url.Values{"id": {"999999903"}, "status": {"bogus"}},
 			status: http.StatusBadRequest,
-			marker: []string{`data-ui-error`},
 		},
 		{
-			name: "流程删除不存在",
-			path: "/admin/mail/automation/delete",
-			form: url.Values{"id": {"999999904"}},
-			// 同上：mail.err.automationNotFound 声明为 404。
+			name:   "流程删除不存在",
+			path:   "/admin/mail/automation/delete",
+			form:   url.Values{"id": {"999999904"}},
 			status: http.StatusNotFound,
-			marker: []string{`data-ui-error`},
 		},
 		{
 			name:   "自动化 tick",
 			path:   "/admin/mail/automation/tick",
 			form:   url.Values{},
 			status: http.StatusOK,
-			marker: []string{`role="status"`},
 		},
 	}
 
@@ -607,27 +526,11 @@ func TestMailSplitPageWritePostsReturnHTMLFragments(t *testing.T) {
 			if loc := recorder.Header().Get("Location"); loc != "" {
 				t.Errorf("写响应不该带 Location（那是旧 302 通道），得到 %q", loc)
 			}
-			if ct := recorder.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-				t.Errorf("写响应必须是 HTML 片段，实际 %q", ct)
-			}
-			body := recorder.Body.String()
-			for _, marker := range tc.marker {
-				if !strings.Contains(body, marker) {
-					t.Errorf("POST %s 的响应缺少 %q；正文前 400 字：%s",
-						tc.path, marker, mailSplitRoutesHead(body, 400))
-				}
-			}
-			for _, forbidden := range []string{"<!DOCTYPE", "<html", "<body"} {
-				if strings.Contains(body, forbidden) {
-					t.Errorf("局部响应不得携带整页壳 %q：%s", forbidden, mailSplitRoutesHead(body, 400))
-				}
-			}
+			requireMailAction(t, recorder)
 		})
 	}
 }
 
-// 联系人写端点已统一为「标准表单 + Jet 片段」，权限点与 METHOD+PATH 不变，
-// 本用例仍验证「没有策略就 403、补上策略才落库」，但请求与断言都落在真实协议上。
 type mailSplitContactWrite struct {
 	name string
 	path string
@@ -774,6 +677,7 @@ func TestMailSplitContactWritesRequireCasbinPolicy(t *testing.T) {
 				t.Fatalf("无策略的普通管理员 POST %s 应 403: got=%d body=%s",
 					tc.path, denied.Code, mailSplitRoutesHead(denied.Body.String(), 300))
 			}
+			requireMailAction(t, denied)
 			tc.checkDenied(t, env, deniedForm)
 
 			asAdmin := mailSplitRoutesPOST(t, env, env.SuperAdmin, tc.path, tc.build(t, env))
@@ -781,9 +685,7 @@ func TestMailSplitContactWritesRequireCasbinPolicy(t *testing.T) {
 				t.Fatalf("超管 POST %s 应 200: got=%d body=%s",
 					tc.path, asAdmin.Code, mailSplitRoutesHead(asAdmin.Body.String(), 300))
 			}
-			if ct := asAdmin.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-				t.Fatalf("超管 POST %s 应返回 HTML 片段，实际 %q", tc.path, ct)
-			}
+			requireMailAction(t, asAdmin)
 
 			if err := env.DB.Exec(`INSERT INTO sys_casbin_rule (ptype, v0, v1, v2, v3)
 				VALUES ('p', ?, ?, 'POST', ?)
@@ -800,6 +702,7 @@ func TestMailSplitContactWritesRequireCasbinPolicy(t *testing.T) {
 				t.Fatalf("补上策略后 %s 应 200（说明 403 由该条 Casbin 路径决定）: got=%d body=%s",
 					tc.path, allowed.Code, mailSplitRoutesHead(allowed.Body.String(), 300))
 			}
+			requireMailAction(t, allowed)
 			tc.check(t, env, form)
 		})
 	}
@@ -819,40 +722,6 @@ func TestMailSplitContactPageWritePostsAreRetired(t *testing.T) {
 				path, recorder.Code, mailSplitRoutesHead(recorder.Body.String(), 200))
 		}
 	}
-}
-
-func mailSplitRoutesJSONPost(t *testing.T, env *mailSplitRoutesEnv, sess *support.AdminSession, path string, payload map[string]interface{}) *httptest.ResponseRecorder {
-	t.Helper()
-	raw, err := json.Marshal(payload)
-	if err != nil {
-		t.Fatalf("序列化 %s 的请求体失败: %v", path, err)
-	}
-	recorder, err := support.SendRequest(env.Engine, support.RequestOptions{
-		Method: http.MethodPost,
-		Path:   path,
-		Headers: map[string]string{
-			"Cookie":       sess.Cookie,
-			"X-CSRF-Token": sess.CSRFToken,
-			"Content-Type": "application/json",
-		},
-		RawBody: raw,
-	})
-	if err != nil {
-		t.Fatalf("发送 POST %s 失败: %v", path, err)
-	}
-	return recorder
-}
-
-func mailSplitRoutesJSONBody(t *testing.T, recorder *httptest.ResponseRecorder) map[string]interface{} {
-	t.Helper()
-	body := map[string]interface{}{}
-	if recorder.Body.Len() == 0 {
-		return body
-	}
-	if err := json.Unmarshal(recorder.Body.Bytes(), &body); err != nil {
-		t.Fatalf("回执不是 JSON: %s", mailSplitRoutesHead(recorder.Body.String(), 300))
-	}
-	return body
 }
 
 func mailSplitContactSeed(t *testing.T, env *mailSplitRoutesEnv, email string) uint64 {

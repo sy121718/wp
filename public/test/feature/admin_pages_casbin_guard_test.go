@@ -9,13 +9,14 @@ import (
 
 	"go_wp/internal/middleware/adminctx"
 	builtin "go_wp/internal/middleware/builtin"
-	mw "go_wp/pkg/middleware"
 	adminhttp "go_wp/internal/module/admin/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/captcha"
 	pkgcasbin "go_wp/pkg/casbin"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	pkgvalidate "go_wp/pkg/validate"
+	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
@@ -41,6 +42,17 @@ type adminPagesTestEnv struct {
 	SuperAdmin   *support.AdminSession
 	PlainAdmin   *support.AdminSession
 	PlainAdminID int64
+}
+
+func installAdminTestViews(t *testing.T, engine *web.Router) {
+	t.Helper()
+	prior, strict := text.RoutePort()
+	t.Cleanup(func() { text.SetRoutePort(prior, strict) })
+	text.InstallRenderScope()
+	text.SetRoutePort(engine.URL, false)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	view.InstallOnRouter(engine)
 }
 
 func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
@@ -125,10 +137,7 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 		InitComponents: false,
 		RouteRegistrar: func(engine *web.Router) {
 
-			engine.SetRenderer(templates.NewJetHTMLRender("../../../internal/templates", true))
-			// 生产在平台基础层挂请求取词作用域（internal/routers/platform.go）：
-			// 管理页的 t 来自执行期 VarMap，缺了它整页模板只会渲染出空响应。
-			engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+			installAdminTestViews(t, engine)
 			if err := pkgvalidate.RegisterCustomRules(); err != nil {
 				t.Fatalf("注册自定义校验规则失败: %v", err)
 			}
@@ -145,6 +154,9 @@ func newAdminPagesTestEnv(t *testing.T) *adminPagesTestEnv {
 				Router: engine, BaseAPI: api, AdminPages: adminPages,
 			}
 			adminhttp.SetupRoutes(p, adminAuthzSvc, false)
+			if err := adminPages.BindViews(); err != nil {
+				t.Fatal(err)
+			}
 		},
 	})
 	if err != nil {

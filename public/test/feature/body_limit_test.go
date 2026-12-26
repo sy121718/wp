@@ -1,15 +1,15 @@
 package feature
 
 import (
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/response"
+	"go_wp/public/test/support"
 	"io"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
-	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/response"
-	"go_wp/public/test/support"
 
 	"go_wp/pkg/web"
 )
@@ -55,35 +55,26 @@ func TestRequestBodyLimitRejectsLargeJSONBody(t *testing.T) {
 }
 
 func TestRequestBodyLimitUsesUploadLimitForUploadRoute(t *testing.T) {
-	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
-		UseDefaultRoute: false,
-		InitComponents:  false,
-		RouteRegistrar: func(engine *web.Router) {
-			engine.POST("/upload/file", mw.RequestBodyLimitMiddleware(10, 100), func(c *web.Ctx) {
-				response.Success(c, map[string]any{"reached": true})
-			})
-		},
-	})
-	if err != nil {
-		t.Fatalf("初始化测试引擎失败: %v", err)
-	}
-	t.Cleanup(func() {
-		if closeErr := cleanup(); closeErr != nil {
-			t.Errorf("清理测试资源失败: %v", closeErr)
+	engine := web.New(nil)
+	engine.Use(mw.RequestBodyLimitMiddleware(10, 100))
+	handle := func(c *web.Ctx) { response.Success(c, map[string]any{"reached": true}) }
+	engine.POST("/media", mw.AllowUploadBody, handle)
+	engine.POST("/upload/file", handle)
+	for _, tc := range []struct {
+		path       string
+		size, want int
+	}{
+		{"/media", 100, http.StatusOK},
+		{"/media", 101, http.StatusRequestEntityTooLarge},
+		{"/upload/file", 11, http.StatusRequestEntityTooLarge},
+	} {
+		recorder, err := support.SendRequest(engine, support.RequestOptions{Method: http.MethodPost, Path: tc.path, RawBody: []byte(strings.Repeat("a", tc.size))})
+		if err != nil {
+			t.Fatal(err)
 		}
-	})
-
-	recorder, err := support.SendRequest(engine, support.RequestOptions{
-		Method:  http.MethodPost,
-		Path:    "/upload/file",
-		RawBody: []byte(strings.Repeat("a", 20)),
-	})
-	if err != nil {
-		t.Fatalf("发送请求失败: %v", err)
-	}
-
-	if recorder.Code != http.StatusOK {
-		t.Fatalf("状态码不正确: got=%d want=%d", recorder.Code, http.StatusOK)
+		if recorder.Code != tc.want {
+			t.Errorf("%s 请求 %d 字节，状态码 got=%d want=%d", tc.path, tc.size, recorder.Code, tc.want)
+		}
 	}
 }
 
