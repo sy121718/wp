@@ -36,7 +36,7 @@
 先读 [AGENTS.md](../../AGENTS.md) 的「流程」「测试」，再按改动寻找真实入口和对应的用例。首次准备前端资产见 [快速开始](../../README.md)。比如核对表单输入来源时，可单独运行以下已登记的用例。
 
 ```bash
-go test ./pkg/binding -run '^TestParseFormDoesNotMergeQueryString$' -count=1 -v
+go test ./pkg/binding -run '^TestFormDoesNotMergeQueryString$' -count=1 -v
 ```
 
 检查目标是否实际执行。涉及数据库时，另选对应模块的真实 PG 业务用例。

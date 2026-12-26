@@ -8,7 +8,7 @@
 
 文件上传另看 [严格 multipart 入口](../../pkg/web/form.go) 的 `c.FormMultipart(&req)`。核对路由请求体上限、解析错误和必需文件是否到达。普通文本字段与真实文件部分分别测试。
 
-`Form[T]`、`Query[T]`、`JSON[T]` 与对应的 `Parse*` 都返回 `(*T, error)`。主入口包装绑定错误，`Parse*` 返回原始错误。`Form` 在字段解析前检查 `ValidatePresence`，`ParseForm` 在字段绑定后检查。JSON 和查询不执行该检查。表单与 JSON 设置 `no-store`，查询绑定不主动设置。
+`Form[T]`、`Query[T]`、`JSON[T]` 都返回 `(*T, error)`，可用 `errors.Is` 或 `errors.As` 从错误链识别原始原因。`Form` 在字段解析前检查 `ValidatePresence`。JSON 和查询不执行该检查。表单与 JSON 设置 `no-store`，查询绑定不主动设置。
 
 ### 字段声明示例
 

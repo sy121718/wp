@@ -597,7 +597,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 ```
 
 - 示例路径替换为已注册的 POST 操作。`x-write` 与 `x-drawer` 都可使用 `data-write-feedback`。`toast` 用提示消息，`inline` 在保留的宿主中显示，`silent` 只隐藏成功提示。刷新、关闭、跳转仍由模板声明。
-- 返回新列表行、实体链接、预览或多个更新区域时继续使用 HTML 片段。已有片段路由返回 `web.Success()` 或 `web.SuccessMessage(key, fallback)` 时仍走 HTML 成功组件。
+- 返回新列表行、实体链接、预览或多个更新区域时继续使用 HTML 片段。需要公共 HTML 成功提示的操作用 `g.SuccessFragment().POST(path, h.Save)` 和返回 `error` 的处理器。固定提示在路由后追加 `.OnSuccess(key, fallback, args...)`，普通 Action 也可按此声明。数据接口在 JSON 路由后用 `.OnSuccess(key)` 指定成功词条。
 - 失败直接 `return nil, err`，共享出口给出真实状态。局部错误进入声明的错误区并保留输入。
 
 ---
