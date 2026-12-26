@@ -25,11 +25,6 @@
         {{ t("mdCurTotalPre", "共 ") }}{{.Current.Total}}{{ t("mdCurTotalPost", " 条变更记录") }}
     </p>{{end}}{{end}}{{end}}
 
-    {{if isset(.Err)}}{{if .Err != ""}}
-    {* 前缀按来源分：装载失败时是「整页数据没取到」，说成「部分」会让人以为还有一部分可看。 *}
-    <div x-alert tone="warning" live="assertive">{{if isset(.LoadFailed) && .LoadFailed}}{{ t("mdLoadFailLead", "页面数据未取到：") }}{{else}}{{ t("mdPartialError", "部分数据未取到：") }}{{end}}{{.Err}}</div>
-    {{end}}{{end}}
-
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/masterdata/changes" data-auto-filter>
             <input type="hidden" name="project" :value="selectedProject">
@@ -98,13 +93,7 @@
                            时间 / 实体 / 动作 / 字段 / 旧值 / 新值 / 来源 / 操作人）。 *}
                         {{if len(.Rows) == 0}}
                         <tr><td x-empty-cell>
-                {{if isset(.LoadFailed) && .LoadFailed}}
-                {* 装载失败与「没有记录」是两回事：前者是这一次没读出来，后者是历史真的为空。
-                   用空态标题「没有符合条件的变更记录」去描述装载失败，用户会以为数据丢了。 *}
-                {{emptyState(t("mdLoadFailTitle", "列表没读出来"))}}
-                {{else}}
                 {{emptyState(t("mdNoChanges", "没有符合条件的变更记录"), resetHref, t("mdActionReset", "重置"))}}
-                {{end}}
                         </td></tr>
                         {{else}}
                         <tr x-for="r in .Rows">
@@ -156,11 +145,7 @@
                            实体 / 变更条数 / 最后一次动作 / 最后变更字段 / 最后变更时间 / 最后操作人）。 *}
                         {{if len(.Entities) == 0}}
                         <tr><td x-empty-cell>
-                {{if isset(.LoadFailed) && .LoadFailed}}
-                {{emptyState(t("mdLoadFailTitle", "列表没读出来"))}}
-                {{else}}
                 {{emptyState(t("mdNoEntities", "没有任何变更记录"))}}
-                {{end}}
                         </td></tr>
                         {{else}}
                         <tr x-for="e in .Entities">

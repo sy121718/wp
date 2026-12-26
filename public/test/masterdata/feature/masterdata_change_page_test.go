@@ -93,15 +93,15 @@ func TestMasterDataChangePageByEntity(t *testing.T) {
 	}
 
 	rec = httptestGet(engine, "/admin/masterdata/changes?project="+f.projectID+"&entityId=not-a-uuid")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("非法实体 id 不应把页面打挂（仍 200），实际 %d", rec.Code)
+	if rec.Code != http.StatusBadRequest {
+		t.Fatalf("非法实体 id 应返回 400，实际 %d", rec.Code)
 	}
 	pageBody := rec.Body.String()
 	if !strings.Contains(pageBody, "参数不合法") {
 		t.Fatalf("非法实体 id 是客户端输入问题，应回显可行动的「参数不合法」，实际未出现")
 	}
 	if strings.Contains(pageBody, masterdataenums.ErrInvalidParam) {
-		t.Fatalf("页面不应出现 enums 裸 key %q —— 应经 masterDataErrText 取当前语言译文", masterdataenums.ErrInvalidParam)
+		t.Fatalf("页面不应出现 enums 裸 key %q —— 应由共享失败出口 取当前语言译文", masterdataenums.ErrInvalidParam)
 	}
 }
 

@@ -100,10 +100,6 @@ type MasterDataChangesPageResp struct {
 
 	EntityTruncated bool
 
-	Err string
-
-	LoadFailed bool
-
 	Pagination pagination.Page
 }
 

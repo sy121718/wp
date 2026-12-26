@@ -68,7 +68,7 @@ func (m *mdCountingChanges) EntityTimeline(context.Context, *masterdatadto.Entit
 	return nil, errors.New("装载失败时不应取数")
 }
 
-func TestMasterDataChangesPageDegradesWhenProjectListFails(t *testing.T) {
+func TestMasterDataChangesPageReturns500WhenProjectListFails(t *testing.T) {
 	changes := &mdCountingChanges{}
 	handle := NewHandle(changes, mdFailingProjects{})
 	engine := web.New(nil)
@@ -83,8 +83,8 @@ func TestMasterDataChangesPageDegradesWhenProjectListFails(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/masterdata/changes", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("装载失败应降级渲染页面（200），实际 %d：%s", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("项目读取失败应返回公共错误页（500），实际 %d：%s", rec.Code, rec.Body.String())
 	}
 	body := rec.Body.String()
 
@@ -92,19 +92,13 @@ func TestMasterDataChangesPageDegradesWhenProjectListFails(t *testing.T) {
 		t.Fatalf("装载失败后页面必须渲染完整（缺 </html>）：%s", body)
 	}
 
-	for _, want := range []string{`name="entityType"`, `name="entityId"`, `role="alert"`, "按实体汇总"} {
+	for _, want := range []string{"data-ui-error", "系统内部错误，请稍后重试"} {
 		if !strings.Contains(body, want) {
-			t.Errorf("装载失败后页面骨架必须还在（缺 %q）—— 不能退回一块裸文本", want)
-		}
-	}
-
-	for _, want := range []string{"系统内部错误，请稍后重试", "页面数据未取到：", "列表没读出来"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("装载失败页面缺少受控提示 %q", want)
+			t.Errorf("错误页缺少 %q", want)
 		}
 	}
 	for _, forbidden := range []string{
-		"uiInternalErr",
+		"uiInternalErr", "按实体汇总", `name="entityType"`,
 		"SQLSTATE", "projects\"", "42P01",
 		"没有符合条件的变更记录", "没有任何变更记录",
 	} {

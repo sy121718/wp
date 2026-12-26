@@ -6,7 +6,7 @@
       "key": "ErrMDActionBad",
       "value": "Invalid change action",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },
@@ -14,7 +14,7 @@
       "key": "ErrMDBadEntType",
       "value": "Entity type is not in the master data change whitelist",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },
@@ -22,7 +22,7 @@
       "key": "ErrMDBadParam",
       "value": "Invalid parameter",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },
@@ -30,7 +30,7 @@
       "key": "ErrMDBadTimeRng",
       "value": "Invalid time range",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },
@@ -38,7 +38,7 @@
       "key": "ErrMDNeedEntID",
       "value": "Entity id is required",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },
@@ -46,7 +46,7 @@
       "key": "ErrMDNeedProj",
       "value": "No project specified",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },

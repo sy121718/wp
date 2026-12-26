@@ -5,16 +5,12 @@ import (
 	"strings"
 	"time"
 
-	"go_wp/internal/middleware/builtin"
 	masterdatacontract "go_wp/internal/module/masterdata/contract"
 	masterdatadto "go_wp/internal/module/masterdata/dto"
 	masterdataenums "go_wp/internal/module/masterdata/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/reqparams"
@@ -177,11 +173,8 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
-
-	loadFailed := err != nil
-	pageErr := ""
-	if loadFailed {
-		pageErr = masterDataErrText(c, err)
+	if err != nil {
+		return nil, err
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
 	filter := masterDataFilterOf(query)
@@ -197,64 +190,59 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 		viewMode = masterDataViewRecords
 	}
 
-	if !loadFailed {
-		if viewMode == masterDataViewEntities {
-			entityReq := &masterdatadto.ListEntityReq{
-				ProjectID: selected, EntityType: filter.EntityType, EntityTypes: filter.EntityTypes, EntityID: filter.EntityID,
-				Field: filter.Field, Action: filter.Action, Actions: filter.Actions, Keyword: filter.Keyword,
-				OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
-				Page: 1, Size: masterDataEntityPageSize,
-			}
-			entRes, eerr := h.svc.ListEntitiesPage(ctx, entityReq)
-			if eerr != nil {
-				pageErr = firstNonEmpty(pageErr, masterDataErrText(c, eerr))
-			} else {
-				entityTotal = entRes.Total
-				for _, item := range entRes.List {
-					entityRows = append(entityRows, entityRow(item, filter, selected))
-				}
-			}
-		} else if masterDataFilterSpecific(filter) {
-			timeline, terr := h.svc.EntityTimeline(ctx, &masterdatadto.EntityTimelineReq{
-				ProjectID: selected, EntityType: filter.EntityType, EntityID: filter.EntityID,
-				Field: filter.Field, Action: filter.Action, Actions: filter.Actions,
-				Keyword: filter.Keyword, OperatorID: filter.OperatorID,
-				Since: filter.Since, Until: filter.Until,
-				Page: query.Page, Size: query.Limit,
-			})
-			if terr != nil {
-				pageErr = firstNonEmpty(pageErr, masterDataErrText(c, terr))
-			} else {
-				pg = timeline.Pagination
-				timelinePair := masterdataenums.EntityTypeLabel(timeline.EntityType)
-				current = &masterdatadto.EntityTimelineHeadResp{
-					EntityType:         timeline.EntityType,
-					EntityTypeKey:      timelinePair.Key,
-					EntityTypeFallback: timelinePair.Fallback,
-					EntityID:           timeline.EntityID,
-					EntityLabel:        timeline.EntityLabel,
-					Total:              timeline.Total,
-				}
-				for _, row := range timeline.Changes {
-					rows = append(rows, changeRow(row))
-				}
-			}
-		} else {
-			listReq := &masterdatadto.ListChangeReq{
-				ProjectID: selected, EntityType: filter.EntityType, EntityTypes: filter.EntityTypes, EntityID: filter.EntityID,
-				Field: filter.Field, Action: filter.Action, Actions: filter.Actions, Keyword: filter.Keyword,
-				OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
-				Page: query.Page, Size: query.Limit,
-			}
-			res, lerr := h.svc.ListChangesPage(ctx, listReq)
-			if lerr != nil {
-				pageErr = firstNonEmpty(pageErr, masterDataErrText(c, lerr))
-			} else {
-				pg = res.Pagination
-				for _, row := range res.List {
-					rows = append(rows, changeRow(row))
-				}
-			}
+	if viewMode == masterDataViewEntities {
+		entityReq := &masterdatadto.ListEntityReq{
+			ProjectID: selected, EntityType: filter.EntityType, EntityTypes: filter.EntityTypes, EntityID: filter.EntityID,
+			Field: filter.Field, Action: filter.Action, Actions: filter.Actions, Keyword: filter.Keyword,
+			OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
+			Page: 1, Size: masterDataEntityPageSize,
+		}
+		entRes, eerr := h.svc.ListEntitiesPage(ctx, entityReq)
+		if eerr != nil {
+			return nil, eerr
+		}
+		entityTotal = entRes.Total
+		for _, item := range entRes.List {
+			entityRows = append(entityRows, entityRow(item, filter, selected))
+		}
+	} else if masterDataFilterSpecific(filter) {
+		timeline, terr := h.svc.EntityTimeline(ctx, &masterdatadto.EntityTimelineReq{
+			ProjectID: selected, EntityType: filter.EntityType, EntityID: filter.EntityID,
+			Field: filter.Field, Action: filter.Action, Actions: filter.Actions,
+			Keyword: filter.Keyword, OperatorID: filter.OperatorID,
+			Since: filter.Since, Until: filter.Until,
+			Page: query.Page, Size: query.Limit,
+		})
+		if terr != nil {
+			return nil, terr
+		}
+		pg = timeline.Pagination
+		timelinePair := masterdataenums.EntityTypeLabel(timeline.EntityType)
+		current = &masterdatadto.EntityTimelineHeadResp{
+			EntityType:         timeline.EntityType,
+			EntityTypeKey:      timelinePair.Key,
+			EntityTypeFallback: timelinePair.Fallback,
+			EntityID:           timeline.EntityID,
+			EntityLabel:        timeline.EntityLabel,
+			Total:              timeline.Total,
+		}
+		for _, row := range timeline.Changes {
+			rows = append(rows, changeRow(row))
+		}
+	} else {
+		listReq := &masterdatadto.ListChangeReq{
+			ProjectID: selected, EntityType: filter.EntityType, EntityTypes: filter.EntityTypes, EntityID: filter.EntityID,
+			Field: filter.Field, Action: filter.Action, Actions: filter.Actions, Keyword: filter.Keyword,
+			OperatorID: filter.OperatorID, Since: filter.Since, Until: filter.Until,
+			Page: query.Page, Size: query.Limit,
+		}
+		res, lerr := h.svc.ListChangesPage(ctx, listReq)
+		if lerr != nil {
+			return nil, lerr
+		}
+		pg = res.Pagination
+		for _, row := range res.List {
+			rows = append(rows, changeRow(row))
 		}
 	}
 
@@ -291,35 +279,9 @@ func (h *Handle) MasterDataChangesPage(c *web.Ctx) (any, error) {
 		EntityPageSize: masterDataEntityPageSize,
 
 		EntityTruncated: entityTotal > int64(len(entityRows)),
-		Err:             pageErr,
-
-		LoadFailed: loadFailed,
 	}
 
 	return view, nil
-}
-
-var masterDataFacingTexts = map[string]string{
-	masterdataenums.ErrInvalidParam:      "参数不合法，请检查筛选条件。",
-	masterdataenums.ErrEntityTypeInvalid: "实体类型不在变更记录的白名单内。",
-	masterdataenums.ErrActionInvalid:     "变更动作不合法。",
-	masterdataenums.ErrEntityIDRequired:  "实体 id 必填。",
-	masterdataenums.ErrProjectRequired:   "未指定工程，也无法从数据里解析出唯一工程。",
-	masterdataenums.ErrTimeRangeInvalid:  "时间范围不合法：起始时间不能晚于结束时间。",
-}
-
-func masterDataErrText(c *web.Ctx, err error) string {
-	if err == nil {
-		return ""
-	}
-	// 业务错误按错误事实取词：key 由声明给出，兜底只在缺词时使用。
-	if fact, ok := facing.FactOf(err); ok && fact.Business {
-		return response.ArgsText(c, fact.Key, firstNonEmpty(fact.Fallback, masterDataFacingTexts[fact.Key]), nil)
-	}
-	logger.Scene(masterDataErrScene).
-		With("user_id", builtin.CurrentUserID(c)).
-		Error(err, "主数据变更记录页取数失败（非业务错误，只对外给归口文案）")
-	return response.InternalText(c)
 }
 
 func changeRow(row *masterdatadto.ChangeResp) masterdatadto.ChangeRowResp {
@@ -413,13 +375,4 @@ func masterDataActionOptions() []masterdatadto.LabelOptionResp {
 		})
 	}
 	return options
-}
-
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return v
-		}
-	}
-	return ""
 }

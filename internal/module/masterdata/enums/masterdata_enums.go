@@ -1,6 +1,10 @@
 package masterdataenums
 
-import "go_wp/pkg/facing"
+import (
+	"net/http"
+
+	"go_wp/pkg/facing"
+)
 
 const (
 	EntityProduct = "product"
@@ -165,4 +169,4 @@ func FieldLabel(entityType, field string) LabelPair {
 	return LabelPair{"", field}
 }
 
-func Err(key string) error { return facing.New(key) }
+func Err(key string) error { return facing.WithStatus(facing.New(key), http.StatusBadRequest) }

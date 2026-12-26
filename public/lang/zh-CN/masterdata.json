@@ -6,7 +6,7 @@
       "key": "ErrMDActionBad",
       "value": "变更动作不合法",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },
@@ -14,7 +14,7 @@
       "key": "ErrMDBadEntType",
       "value": "实体类型不在变更记录的白名单内",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },
@@ -22,7 +22,7 @@
       "key": "ErrMDBadParam",
       "value": "参数不合法",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },
@@ -30,7 +30,7 @@
       "key": "ErrMDBadTimeRng",
       "value": "时间范围不合法",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },
@@ -38,7 +38,7 @@
       "key": "ErrMDNeedEntID",
       "value": "实体 id 必填",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },
@@ -46,7 +46,7 @@
       "key": "ErrMDNeedProj",
       "value": "未指定工程",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "masterdata",
       "remark": ""
     },
