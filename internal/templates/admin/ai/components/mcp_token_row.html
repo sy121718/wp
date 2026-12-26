@@ -4,13 +4,13 @@
    点上下文是 map：Token（行事实：ID / Name / Prefix / Scopes / Status / CanRevoke /
    LastUsed / ExpiresAt）与 csrf_token。状态词、分隔符与时刻格式都在这里按请求语言取词，
    Go 不产出展示句。 *}
-{{block mcpTokenRow(token=(isset(.Token) ? .Token : nil))}}
+{{block mcpTokenRow(token=(.Token ?? nil))}}
 {{r := token}}
 
 <tr id="mcp-token-row-{{r.ID}}" data-row>
     <td>{{r.Name}}</td>
     <td><code>{{r.Prefix}}…</code></td>
-    <td>{{range i, sc := r.Scopes}}{{if i > 0}}、{{end}}{{sc}}{{end}}</td>
+    <td>{{join(r.Scopes, "、")}}</td>
     <td>{{if r.Status == 1}}{{t("aiTokStatusLive", "启用")}}{{else}}{{t("aiTokStRevoked", "已撤销")}}{{end}}</td>
     <td>{{if r.LastUsed}}{{dateTime(r.LastUsed)}}{{else}}{{t("aiTokNever", "从未使用")}}{{end}}</td>
     <td>{{if r.ExpiresAt}}{{dateTime(r.ExpiresAt)}}{{else}}{{t("aiTokNoExpiry", "不过期")}}{{end}}</td>

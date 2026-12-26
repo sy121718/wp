@@ -80,13 +80,13 @@
                         <td t:data-label="aiReviewJob|任务"><a href="{{ route("admin.seo.aiTasksDetail", "project", sel, "job_id", verdict.JobID) }}"><code>{{verdict.JobID}}</code></a></td>
                         <td t:data-label="aiReviewVerdict|结论">
                             <template x-switch="verdict.Decision">
-                                <template x-case="pass">{{badge("success", t("aiVerdictPass", "通过"))}}</template>
-                                <template x-case="revise">{{badge("warning", t("aiVerdictRevise", "返工"))}}</template>
-                                <template x-default>{{badge("danger", t("aiVerdictReject", "拒绝"))}}</template>
+                                <span x-case="pass" x-badge tone="success" t="aiVerdictPass">通过</span>
+                                <span x-case="revise" x-badge tone="warning" t="aiVerdictRevise">返工</span>
+                                <span x-default x-badge tone="danger" t="aiVerdictReject">拒绝</span>
                             </template>
                         </td>
                         <td t:data-label="aiReviewActors|writer / reviewer">{{verdict.Writer}} / {{verdict.Reviewer}}</td>
-                        <td t:data-label="aiReviewNote|审批说明">{{if verdict.Note}}{{verdict.Note}}{{else}}—{{end}}</td>
+                        <td t:data-label="aiReviewNote|审批说明">{{textOr(verdict.Note, "—")}}</td>
                         <td t:data-label="aiTaskCreatedAt|创建">{{verdict.CreatedAt}}</td>
                     </tr>
                     {{else}}

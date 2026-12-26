@@ -5,6 +5,7 @@
 {* @route POST /api/livechat/close *}
 {* @route POST /api/livechat/dissolve-room *}
 {* admin/livechat/components/conversation_detail.html — 在线客服会话详情与回复面板片段。 *}
+{{import "conversation_status.html"}}
 {{if .Conversation}}
 {{conv := .Conversation}}
 <section class="card card-body stack" :data-livechat-conv-id="conv.ID"
@@ -15,14 +16,11 @@
             <div class="form-hint">
                 {{if conv.SourceURL != ""}}{{ t("lcSourceUrl", "来源页面") }}：{{conv.SourceURL}} · {{end}}
                 {{ t("lcAssignTo", "负责客服") }}：
-                {{if conv.AssignedAdminName != ""}}{{conv.AssignedAdminName}}{{else}}{{ t("lcUnassigned", "未分配") }}{{end}}
+                {{textOr(conv.AssignedAdminName, t("lcUnassigned", "未分配"))}}
             </div>
         </div>
         <div class="action-row">
-            {{if conv.Status == "human_handoff"}}{{badge("success", t("lcHuman", "人工接待中"))}}
-            {{else if conv.Status == "pending_agent"}}{{badge("warn", t("lcPending", "待客服接单"))}}
-            {{else if conv.Status == "closed"}}{{badge("mute", t("lcCloseBtn", "结束会话"))}}
-            {{else}}{{badge("info", t("lcBotAuto", "AI 托管中"))}}{{end}}
+            {{yield conversationStatus(status=conv.Status)}}
 
             <form x-if=".CanTakeover" data-write method="post" action="/api/livechat/takeover" class="form-inline"
                   data-write-target="#livechat-detail" data-write-swap="innerHTML">

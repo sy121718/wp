@@ -1,5 +1,16 @@
 {* admin/livechat/conversations.html — 营销→在线客服工作台（后台回复与 IM 销售池双端实时同步）。 *}
 {{extends "../layout.html"}}
+{{import "components/conversation_status.html"}}
+{{block presenceAction(value, label, selectedClass="btn-primary")}}
+    <form data-write method="post" action="/api/livechat/presence" class="form-inline"
+          data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <input x-csrf type="hidden">
+        <input type="hidden" name="presence" :value="value">
+        <button type="submit" :class='classList("btn btn-sm", selectedClass, .AgentPresence == value)'>{{label}}</button>
+        <div data-write-result hidden></div>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+    </form>
+{{end}}
 {{block pageTitle()}}{{ t("lcTitle", "在线客服工作台") }}{{end}}
 {{block body()}}
 {{pid := .ProjectID}}
@@ -13,30 +24,9 @@
             <div class="action-row">
                 {{if .CanPresence}}
                 <span class="form-hint">{{ t("lcMyStatus", "我的客服状态") }}：</span>
-                <form data-write method="post" action="/api/livechat/presence" class="form-inline"
-                      data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                    <input x-csrf type="hidden">
-                    <input type="hidden" name="presence" value="online">
-                    <button type="submit" class="btn btn-sm {{if .AgentPresence == "online"}}btn-primary{{end}}" t="lcAgentOn">在线</button>
-                    <div data-write-result hidden></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
-                </form>
-                <form data-write method="post" action="/api/livechat/presence" class="form-inline"
-                      data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                    <input x-csrf type="hidden">
-                    <input type="hidden" name="presence" value="busy">
-                    <button type="submit" class="btn btn-sm {{if .AgentPresence == "busy"}}btn-primary{{end}}" t="lcAgentBusy">忙碌</button>
-                    <div data-write-result hidden></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
-                </form>
-                <form data-write method="post" action="/api/livechat/presence" class="form-inline"
-                      data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                    <input x-csrf type="hidden">
-                    <input type="hidden" name="presence" value="offline">
-                    <button type="submit" class="btn btn-sm {{if .AgentPresence == "offline"}}btn-danger{{end}}" t="lcAgentOff">下线</button>
-                    <div data-write-result hidden></div>
-                    <p class="form-hint" data-write-status role="status" hidden></p>
-                </form>
+                {{yield presenceAction(value="online", label=t("lcAgentOn", "在线"))}}
+                {{yield presenceAction(value="busy", label=t("lcAgentBusy", "忙碌"))}}
+                {{yield presenceAction(value="offline", label=t("lcAgentOff", "下线"), selectedClass="btn-danger")}}
                 {{end}}
                 <form x-if="len(.Projects) > 1" class="form-inline" method="get" action="/admin/livechat/conversations">
                     <select class="form-select" name="projectId" data-auto-submit :value="pid">
@@ -45,12 +35,13 @@
                 </form>
             </div>
         </header>
-        <div class="action-row">
-            <a class="btn btn-sm {{if .StatusFilter == "" || .StatusFilter == "all"}}btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=all", pid)) }}" t="lcAll">全部</a>
-            <a class="btn btn-sm {{if .StatusFilter == "human_handoff"}}btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=human_handoff", pid)) }}" t="lcHuman">人工接待中</a>
-            <a class="btn btn-sm {{if .StatusFilter == "pending_agent"}}btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=pending_agent", pid)) }}" t="lcPending">待客服接单</a>
-            <a class="btn btn-sm {{if .StatusFilter == "bot_auto"}}btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=bot_auto", pid)) }}" t="lcBotAuto">AI 托管中</a>
-            <a class="btn btn-sm {{if .StatusFilter == "closed"}}btn-primary{{end}}" href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=closed", pid)) }}" t="lcCloseBtn">结束会话</a>
+        <div x-filter-links name="status" :value='.StatusFilter == "" ? "all" : .StatusFilter'
+             :url='queryURL("/admin/livechat/conversations", "projectId", pid)' t:aria-label="colStatus|状态">
+            <a value="all" t="lcAll">全部</a>
+            <a value="human_handoff" t="lcHuman">人工接待中</a>
+            <a value="pending_agent" t="lcPending">待客服接单</a>
+            <a value="bot_auto" t="lcBotAuto">AI 托管中</a>
+            <a value="closed" t="lcCloseBtn">结束会话</a>
         </div>
     </section>
 
@@ -64,7 +55,7 @@
                 {{else}}
                 <tr x-for="c in .Conversations.Items">
                     <td t:data-label="lcVisitor|访客">
-                        <a href="{{ safeURL(sprintf("/admin/livechat/conversations?projectId=%s&status=%s&id=%s", pid, .StatusFilter, c.ID)) }}"
+                        <a :href='queryURL("/admin/livechat/conversations", "projectId", pid, "status", .StatusFilter, "id", c.ID)'
                            :data-read-src='queryURL("/api/livechat/conversations/detail", "projectId", pid, "id", c.ID)'
                            data-read-target="#livechat-detail" data-read-swap="innerHTML">
                             <strong>#{{c.ShortCode}} {{c.VisitorName}}</strong>
@@ -72,10 +63,7 @@
                         <div class="form-hint">{{c.LastMessagePreview}}</div>
                     </td>
                     <td t:data-label="lcAssignTo|负责客服">
-                        {{if c.Status == "human_handoff"}}{{badge("success", t("lcHuman", "人工接待中"))}}
-                        {{else if c.Status == "pending_agent"}}{{badge("warn", t("lcPending", "待客服接单"))}}
-                        {{else if c.Status == "closed"}}{{badge("mute", t("lcCloseBtn", "结束会话"))}}
-                        {{else}}{{badge("info", t("lcBotAuto", "AI 托管中"))}}{{end}}
+                        {{yield conversationStatus(status=c.Status)}}
                         <div x-if='c.AssignedAdminName != ""' class="form-hint">{{c.AssignedAdminName}}</div>
                     </td>
                 </tr>
@@ -92,5 +80,5 @@
         </div>
     </div>
 </div>
-<script src="{{ safeURL(sprintf("/static/js/ui/livechat_inbox.js?v=%s", (.["jsVer"]))) }}" defer></script>
+<script :src='assetURL("/static/js/ui/livechat_inbox.js")' defer></script>
 {{end}}

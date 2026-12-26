@@ -5,6 +5,7 @@
      · 页头一行：标题 + 一句话解释 + 返回入口；
      · 空数据用 .empty-state；状态用徽章并保留文字。 *}
 {{extends "../layout.html"}}
+{{import "components/run_status.html"}}
 {{block pageTitle()}}{{ t("mlRunUIHeading", "实例排障") }}{{end}}
 {{block body()}}
 {{d := .D}}
@@ -29,9 +30,7 @@
       <div x-data-cell t:label="mlRunUIRowCt|联系人">{{d.Email}}{{if d.Name != ""}}（{{d.Name}}）{{end}}</div>
       <div x-data-item t:label="mlRunUIRowAuto|流程" :value='d.AutomationName'></div>
       <div x-data-cell t:label="mlRunUIRowSt|状态">
-        {{if d.Run.Status == "failed"}}{{badge("warning", d.Run.Status)}}
-        {{else if d.Run.Status == "completed"}}{{badge("success", d.Run.Status)}}
-        {{else}}{{badge("mute", d.Run.Status)}}{{end}}
+        {{yield runStatus(status=d.Run.Status)}}
       </div>
       <div x-data-cell t:label="mlRunUIRowNode|当前 / 下一节点">{{if d.Run.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.CurrentNode}}{{end}}</div>
       <div x-data-cell t:label="mlRunNextAt|下次继续">{{if d.Run.NextRunAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.NextRunAt}}{{end}}</div>
@@ -81,9 +80,7 @@
         <td t:data-label="mlRunUIColNode|节点">{{l.NodeKey}}</td>
         <td class="text-sm" t:data-label="mlRunUIColType|类型">{{l.NodeType}}</td>
         <td t:data-label="mlRunUIResult|结果">
-          {{if l.Status == "failed"}}{{badge("warning", l.Status)}}
-          {{else if l.Status == "ok"}}{{badge("success", l.Status)}}
-          {{else}}{{badge("mute", l.Status)}}{{end}}
+          {{yield runStatus(status=l.Status, success="ok")}}
         </td>
         <td class="text-sm" t:data-label="mlRunUIDetail|详情">
           {{if l.Status == "waiting"}}

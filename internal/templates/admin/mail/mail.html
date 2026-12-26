@@ -69,14 +69,14 @@
         <td x-row-check :value='a.ID'></td>
         <td t:data-label="mlAccColName|名称">
           {{if canSaveAccount}}<a class="row-title-link" href="{{ route("admin.mail.accountsEdit", "id", a.ID) }}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}
-          {{if a.IsDefault}} {{badge("mute", t("mlAccDefBadge", "默认"))}}{{end}}
+          {{if a.IsDefault}} <span x-badge tone="mute" t="mlAccDefBadge">默认</span>{{end}}
         </td>
         <td t:data-label="mlAccColPurpose|用途">{{a.Purpose}}</td>
         <td t:data-label="mlAccColFrom|发件人">{{a.FromEmail}}</td>
         <td class="text-mute text-sm" t:data-label="mlAccColHost|服务器">{{a.Host}}:{{a.Port}} ({{a.Encryption}})</td>
-        <td t:data-label="mlAccColPwd|密码">{{if a.HasPassword}}{{t("mlAccPwdSet", "已配置")}}{{else}}{{badge("warning", t("mlAccPwdUnset", "未配置"))}}{{end}}</td>
+        <td t:data-label="mlAccColPwd|密码">{{if a.HasPassword}}{{t("mlAccPwdSet", "已配置")}}{{else}}<span x-badge tone="warning" t="mlAccPwdUnset">未配置</span>{{end}}</td>
         <td t:data-label="mlAccLastCheck|上次检测">
-          {{if a.LastCheckError != ""}}{{badge("warning", a.LastCheckError)}}
+          {{if a.LastCheckError != ""}}<span x-badge tone="warning">{{a.LastCheckError}}</span>
           {{else if a.LastCheckAt != ""}}<span class="text-mute text-sm">{{a.LastCheckAt}}</span>{{else}}<span class="text-mute">—</span>{{end}}
         </td>
         <td x-row-actions>

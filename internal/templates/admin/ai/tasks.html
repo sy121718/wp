@@ -68,7 +68,7 @@
                                 {{if job.Failed}} · {{t("aiJobFailCnt", "失败")}} {{job.Failed}}{{end}}
                             </td>
                             <td t:data-label="aiJobCost|费用">{{job.CostAmount}} {{job.Currency}}</td>
-                            <td t:data-label="aiJobWaiting|等待原因">{{if job.WaitingReason}}{{job.WaitingReason}}{{else}}—{{end}}</td>
+                            <td t:data-label="aiJobWaiting|等待原因">{{textOr(job.WaitingReason, "—")}}</td>
                             <td t:data-label="aiTaskCreatedAt|创建">{{job.CreatedAt}}</td>
                             <td x-row-actions>
                                 <form x-if="job.CanStart || job.CanPause || job.CanResume" data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
@@ -124,14 +124,14 @@
                         <td t:data-label="aiTaskSeverity|严重度">{{severityBadge(task.Severity)}}</td>
                         <td t:data-label="aiTaskStatus|状态">
                             <template x-switch="task.Status">
-                                <template x-case="pending_approval">{{badge("warning", t("aiTaskPending", "待审核"))}}</template>
-                                <template x-case="approved">{{badge("success", t("aiTaskApproved", "已通过"))}}</template>
-                                <template x-case="rejected">{{badge("danger", t("aiTaskRejected", "已打回"))}}</template>
-                                <template x-case="done">{{badge("mute", t("aiTaskDone", "已完成"))}}</template>
-                                <template x-default>{{badge("mute", t("aiTaskCancelled", "已取消"))}}</template>
+                                <span x-case="pending_approval" x-badge tone="warning" t="aiTaskPending">待审核</span>
+                                <span x-case="approved" x-badge tone="success" t="aiTaskApproved">已通过</span>
+                                <span x-case="rejected" x-badge tone="danger" t="aiTaskRejected">已打回</span>
+                                <span x-case="done" x-badge tone="mute" t="aiTaskDone">已完成</span>
+                                <span x-default x-badge tone="mute" t="aiTaskCancelled">已取消</span>
                             </template>
                         </td>
-                        <td t:data-label="aiTaskNote|审批说明">{{if task.ApprovalNote}}{{task.ApprovalNote}}{{else}}—{{end}}</td>
+                        <td t:data-label="aiTaskNote|审批说明">{{textOr(task.ApprovalNote, "—")}}</td>
                         <td t:data-label="aiTasksColURL|URL">{{if task.URL}}<code>{{task.URL}}</code>{{else}}—{{end}}</td>
                         <td t:data-label="aiTaskCreatedAt|创建">{{task.CreatedAt}}</td>
                         <td x-row-actions>

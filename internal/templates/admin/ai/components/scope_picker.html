@@ -4,7 +4,7 @@
    差别只有两处：提交字段名固定 scopes，分组来自工具注册表算出的 scope 候选。
    字段名必须写字面量：写端点契约按真实 name 对账，动态 name 会被判「未检查」。 *}
 
-{{block scopePicker(pickerLabel=(isset(.PickerLabel) ? .PickerLabel : ""), searchPh=(isset(.SearchPh) ? .SearchPh : ""), groups=(isset(.Groups) ? .Groups : nil))}}
+{{block scopePicker(pickerLabel=(.PickerLabel ?? ""), searchPh=(.SearchPh ?? ""), groups=(.Groups ?? nil))}}
 <div class="form-group">
     <label class="form-label">{{pickerLabel}}</label>
     <div class="perm-picker" data-perm-picker>

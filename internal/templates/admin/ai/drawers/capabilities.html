@@ -26,7 +26,7 @@
     <div x-if="!.Pages" x-empty>{{t("aiCanNoPages","没有匹配的可见页面。")}}</div>
     <div class="aim-tiles">
         {{range _, entry := .Pages}}
-        <a class="aim-tile" href="{{safeURL(entry.Path)}}" target="_blank" rel="noopener noreferrer">
+        <a class="aim-tile" :href="entry.Path" target="_blank" rel="noopener noreferrer">
             <strong>{{entry.Title}}</strong>
             <small>{{entry.Path}}</small>
         </a>
@@ -52,7 +52,7 @@
     <article x-for="entry in .Actions" class="aim-action">
         <strong>{{entry.Summary}}</strong>
         <span class="aim-top">
-            {{if !entry.ScopeAllowed}}<span x-badge tone="muted" t="aiCanNoScope">当前范围不可用</span>
+            {{if !entry.ScopeAllowed}}<span x-badge tone="mute" t="aiCanNoScope">当前范围不可用</span>
             {{else if entry.ReadOnly}}<span x-badge tone="success" t="aiCanRead">查询</span>
             {{else if entry.SupportsDryRun}}<span x-badge tone="info" t="aiCanPreview">可预演的修改</span>
             {{else}}<span x-badge tone="warning" t="aiCanWrite">修改</span>{{end}}

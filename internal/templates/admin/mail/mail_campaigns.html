@@ -1,7 +1,7 @@
 {* @route GET /admin/mail/campaigns *}
 {* @route GET /admin/my/mail-campaigns *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("mlCampsHeading", "群发活动") }}{{end}}{{end}}
+{{block pageTitle()}}{{if (.MineOnly ?? false)}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("mlCampsHeading", "群发活动") }}{{end}}{{end}}
 {{block body()}}
 
 
@@ -14,7 +14,7 @@
 {{hasActions := canStartCampaign || canDeleteCampaign}}
 <div class="stack">
   <section x-list-filter>
-    <form method="get" action="{{ safeURL(campaignPath) }}" class="filter-fields" data-auto-filter>
+    <form method="get" :action="campaignPath" class="filter-fields" data-auto-filter>
       {{kw := .Keyword ?? ""}}
       <input x-search type="search" class="form-input" id="camp-kw" name="keyword" :value="kw" t:label="mlCampsKw|关键词" t:placeholder="mlCampsKwPh|活动名称 / 邮件主题" t:aria-label="mlCampsKw|关键词">
       <select x-multiselect multiple name="status" :value="(.Statuses ?? nil)" id="camp-status" t:label="mlCampsColSt|状态" t:placeholder="mlFilterAll|全部">
@@ -69,13 +69,13 @@
         <td t:data-label="mlCampsColName|名称"><a class="row-title-link" href="{{ route("admin.mail.campaign", "id", cp.ID) }}">{{cp.Name}}</a></td>
         <td t:data-label="mlCampsColSt|状态">
           <template x-switch="cp.Status">
-            <template x-case="draft">{{badge("mute", t("mlCampStDraft", "草稿"))}}</template>
-            <template x-case="scheduled">{{badge("mute", t("mailCampSch", "已定时"))}}</template>
-            <template x-case="sending">{{badge("mute", t("mlCampStSending", "发送中"))}}</template>
-            <template x-case="sent">{{badge("success", t("mlCampStSent", "已完成"))}}</template>
-            <template x-case="failed">{{badge("warning", t("mlCampStFailed", "失败"))}}</template>
-            <template x-case="canceled">{{badge("mute", t("mlCampStCancel", "已取消"))}}</template>
-            <template x-default>{{badge("mute", cp.Status)}}</template>
+            <span x-case="draft" x-badge tone="mute" t="mlCampStDraft">草稿</span>
+            <span x-case="scheduled" x-badge tone="mute" t="mailCampSch">已定时</span>
+            <span x-case="sending" x-badge tone="mute" t="mlCampStSending">发送中</span>
+            <span x-case="sent" x-badge tone="success" t="mlCampStSent">已完成</span>
+            <span x-case="failed" x-badge tone="warning" t="mlCampStFailed">失败</span>
+            <span x-case="canceled" x-badge tone="mute" t="mlCampStCancel">已取消</span>
+            <span x-default x-badge tone="mute">{{cp.Status}}</span>
           </template>
         </td>
         <td t:data-label="mailCampSegCol|目标分群">

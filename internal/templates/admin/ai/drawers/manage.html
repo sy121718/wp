@@ -66,7 +66,18 @@
             <div class="aim-top">
                 <span class="aim-tag">{{yield planKind(workflow=item.Workflow)}}</span>
                 {{if item.Enabled}}
-                <strong>{{if item.Frequency == "page_live"}}{{t("aiPageLive","页面发布后")}}{{else}}{{if item.Frequency == "workdays"}}{{t("aiPlanWork","周一至周五")}}{{else if item.Frequency == "weekly"}}{{yield weekName(day=item.Weekday)}}{{else}}{{t("aiPlanDaily","每天")}}{{end}} {{item.NextRun.Format("15:04")}}{{end}}</strong>
+                <strong>
+                    {{if item.Frequency == "page_live"}}
+                        {{t("aiPageLive", "页面发布后")}}
+                    {{else}}
+                        <template x-switch="item.Frequency">
+                            <template x-case="workdays" t="aiPlanWork">周一至周五</template>
+                            <template x-case="weekly">{{yield weekName(day=item.Weekday)}}</template>
+                            <template x-default t="aiPlanDaily">每天</template>
+                        </template>
+                        {{item.NextRun.Format("15:04")}}
+                    {{end}}
+                </strong>
                 {{else}}<strong t="aiPlanPaused">已暂停</strong>{{end}}
                 {{yield planState(state=item.LastState)}}
             </div>
@@ -90,7 +101,7 @@
                 {{yield planAction(q=q,item=item,action="delete",label=t("aiManageRemove","删除"))}}
                 {{end}}
                 {{if item.TaskID != "" && canAccess("/api/ai/session/events","GET")}}
-                <a class="btn btn-sm" href="{{safeURL(queryURL("/admin","tab","ai","task",item.TaskID,"projectId",q.ProjectID,"siteId",q.SiteID))}}" t="aiPlanResult">查看结果</a>
+                <a class="btn btn-sm" :href='queryURL("/admin","tab","ai","task",item.TaskID,"projectId",q.ProjectID,"siteId",q.SiteID)' t="aiPlanResult">查看结果</a>
                 {{end}}
             </div>
         </article>

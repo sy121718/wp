@@ -3,8 +3,8 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlTplEdTitle", "模板编辑器") }}{{end}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/mail-canvas.css?v=%s", (.["jsVer"] ?? "0"))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/template_editor.css?v=%s", (.["jsVer"] ?? "0"))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/mail-canvas.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/template_editor.css")'>
 {{end}}
 {{block body()}}
 <template id="mail-canvas-texts">
@@ -141,5 +141,5 @@
 </div>
 
 <script type="application/json" id="tplEditorMeta">{{.MetaJSON | jsonScript}}</script>
-<script type="module" src="{{ safeURL(sprintf("/static/js/template/index.js?v=%s", (.["jsVer"] ?? "0"))) }}"></script>
+<script type="module" :src='assetURL("/static/js/template/index.js")'></script>
 {{end}}

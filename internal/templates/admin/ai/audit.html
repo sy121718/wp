@@ -5,12 +5,12 @@
    参数/结果两列是摘要（非原文）：长文本在写入时已被截断；truncated 表示
    「交给模型的结果被剪枝」，与摘要是否截断无关，所以两件事分开标注。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiAudit", "我的工具调用") }}{{else}}{{ t("auditTitle", "工具调用审计") }}{{end}}{{end}}
+{{block pageTitle()}}{{if (.MineOnly ?? false)}}{{ t("myAiAudit", "我的工具调用") }}{{else}}{{ t("auditTitle", "工具调用审计") }}{{end}}{{end}}
 {{block body()}}
 
 {{f := .Filter}}
 {{baseHref := isset(.BasePath) ? (.BasePath) : "/admin/ai/audit"}}
-{{listTitle := t("auditTitle", "工具调用审计")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myAiAudit", "我的工具调用")}}{{end}}
+{{listTitle := t("auditTitle", "工具调用审计")}}{{if (.MineOnly ?? false)}}{{listTitle = t("myAiAudit", "我的工具调用")}}{{end}}
 <div class="stack">
     <section x-list-filter>
             <form class="filter-fields" method="get" :action="baseHref" data-auto-filter>
@@ -32,7 +32,7 @@
                 </select>
                 <div class="filter-field">
                     <input type="number" class="form-input" name="session" min="1" step="1"
-                           value="{{if f.Session > 0}}{{f.Session}}{{end}}"
+                           :value='f.Session > 0 ? f.Session : ""'
                            t:placeholder="auditSession|会话 ID" t:aria-label="auditSession|会话 ID">
                 </div>
                 <a x-filter-reset :href="baseHref" :active="(.HasFilter ?? false)"></a>
@@ -41,7 +41,7 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        {{badge("mute", t("auditTotal", "共") + " " + .TotalText)}}
+        <span x-badge tone="mute">{{t("auditTotal", "共") + " " + .TotalText}}</span>
     </template>
 
         <table x-table class="data-table" :ariaLabel='listTitle'>
@@ -69,14 +69,16 @@
                     <td t:data-label="auditColTool|工具"><code>{{row.ToolName}}</code></td>
                     <td class="text-mute" t:data-label="auditColSession|会话">{{row.SessionID}}</td>
                     <td t:data-label="auditColStatus|状态">
-                        {{if row.Status == "ok"}}{{badge("success", t("statusOk", "成功"))}}
-                        {{else if row.Status == "args_error"}}{{badge("warning", t("statusArgsErr", "参数错误"))}}
-                        {{else if row.Status == "forbidden"}}{{badge("danger", t("statusForbidden", "无权限"))}}
-                        {{else}}{{badge("mute", t("statusFailed", "失败"))}}{{end}}
+                        <template x-switch="row.Status">
+                            <span x-case="ok" x-badge tone="success" t="statusOk">成功</span>
+                            <span x-case="args_error" x-badge tone="warning" t="statusArgsErr">参数错误</span>
+                            <span x-case="forbidden" x-badge tone="danger" t="statusForbidden">无权限</span>
+                            <span x-default x-badge tone="mute" t="statusFailed">失败</span>
+                        </template>
                     </td>
                     <td class="text-mute" t:data-label="auditColLatency|耗时">{{row.LatencyMs}} ms</td>
                     <td class="text-mute" t:data-label="auditColLen|结果字符数">{{row.ResultLen}}</td>
-                    <td t:data-label="auditColPruned|模型结果已剪枝">{{if row.Truncated}}{{badge("warning", t("auditYes", "已剪枝"))}}{{else}}{{badge("mute", t("auditNo", "未剪枝"))}}{{end}}</td>
+                    <td t:data-label="auditColPruned|模型结果已剪枝">{{if row.Truncated}}<span x-badge tone="warning" t="auditYes">已剪枝</span>{{else}}<span x-badge tone="mute" t="auditNo">未剪枝</span>{{end}}</td>
                     <td class="cell-wrap text-sm" t:data-label="auditColArgs|参数摘要"><code>{{row.ArgumentsSummary}}</code></td>
                     <td class="cell-wrap text-sm" t:data-label="auditColResult|结果摘要"><code>{{row.ResultSummary}}</code></td>
                 </tr>

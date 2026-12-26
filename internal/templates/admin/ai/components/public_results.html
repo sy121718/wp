@@ -3,7 +3,7 @@
     <article x-for="article in .Articles">
         <label><input class="form-check-input" type="checkbox" data-wb-source> <strong>{{article.Title}}</strong></label>
         <p>{{article.Snippet}}</p>
-        <a href="{{safeURL(article.Source)}}" target="_blank" rel="noopener noreferrer">{{article.Source}}</a>
+        <a :href="article.Source" target="_blank" rel="noopener noreferrer">{{article.Source}}</a>
     </article>
     <button type="button" class="btn btn-primary" data-wb-cite disabled t="wbCite">附加所选摘要</button>
     <p class="form-error" data-wb-cite-error role="alert" hidden t="wbCiteBusy">请先移除当前文件，再附加搜索结果。</p>

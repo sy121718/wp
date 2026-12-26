@@ -3,6 +3,7 @@ package templates
 import (
 	aidto "go_wp/internal/module/ai/dto"
 	"go_wp/pkg/uispec"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -138,5 +139,31 @@ func TestSessionListNoLongerEmbedsDetail(t *testing.T) {
 	body := renderSessionPage(t, sessionPageBase())
 	if strings.Contains(body, `id="ai-session-detail"`) || strings.Contains(body, "事件时间线") {
 		t.Error("会话列表不应再内嵌详情区")
+	}
+}
+
+func TestSessionListPermissionBranchesBalanceContainers(t *testing.T) {
+	div := regexp.MustCompile(`</?div(?:\s|>)`)
+	for _, allowed := range []bool{true, false} {
+		data := sessionPageBase()
+		data["CanViewSessions"] = allowed
+		body := renderSessionPage(t, data)
+		if strings.Contains(body, `id="ai-sess-from"`) != allowed || strings.Contains(body, "你没有任何 AI 功能的访问权限") == allowed {
+			t.Fatalf("会话页权限分支错误，CanViewSessions=%t", allowed)
+		}
+		depth := 0
+		for _, tag := range div.FindAllString(body, -1) {
+			if strings.HasPrefix(tag, "</") {
+				depth--
+			} else {
+				depth++
+			}
+			if depth < 0 {
+				t.Fatalf("会话页存在多余的 </div>，CanViewSessions=%t", allowed)
+			}
+		}
+		if depth != 0 {
+			t.Errorf("会话页 div 未配平，CanViewSessions=%t，剩余 %d", allowed, depth)
+		}
 	}
 }

@@ -74,7 +74,7 @@
       {{else}}
       <tr x-for="tp in .Templates">
         <td x-row-check :selectable="tp.CanDelete" :value='tp.ID'></td>
-        <td t:data-label="mlTplColKey|标识"><code>{{tp.TemplateKey}}</code>{{if tp.IsSystem}} {{badge("info", t("mlTplSysBadge", "系统内置"))}}{{end}}</td>
+        <td t:data-label="mlTplColKey|标识"><code>{{tp.TemplateKey}}</code>{{if tp.IsSystem}} <span x-badge tone="info" t="mlTplSysBadge">系统内置</span>{{end}}</td>
         <td t:data-label="mlTplColLocale|语言">{{if tp.Locale == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
         <td t:data-label="mlTplColName|名称">{{if canSaveTemplate}}<a class="row-title-link" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}">{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
         <td t:data-label="mlTplColSubject|主题">{{tp.Subject}}</td>

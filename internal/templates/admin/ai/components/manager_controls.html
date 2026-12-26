@@ -8,7 +8,11 @@
 {{end}}
 
 {{block memoryGroup(category)}}
-{{if category == "fact"}}{{t("aiMemFact", "事实")}}{{else if category == "experience"}}{{t("aiMemExperience", "经验")}}{{else}}{{t("aiMemPreference", "偏好")}}{{end}}
+<template x-switch="category">
+    <template x-case="fact" t="aiMemFact">事实</template>
+    <template x-case="experience" t="aiMemExperience">经验</template>
+    <template x-default t="aiMemPreference">偏好</template>
+</template>
 {{end}}
 
 {{block memoryOptions(category)}}
@@ -31,16 +35,27 @@
     </div>
     <textarea x-field class="form-textarea" rows="3" name="content" maxlength="800" required
               :id='sprintf("aim-content-%s",key)' t:label="aiMemContent|记忆内容"
-              t:placeholder="aiMemHint|记录习惯、经验或事实，请勿填写密码及密钥。">{{if item}}{{item.Content}}{{end}}</textarea>
+              t:placeholder="aiMemHint|记录习惯、经验或事实，请勿填写密码及密钥。">{{item.Content ?? ""}}</textarea>
 </form>
 {{end}}
 
 {{block weekName(day)}}
-{{if day == 1}}{{t("aiPlanMon", "周一")}}{{else if day == 2}}{{t("aiPlanTue", "周二")}}{{else if day == 3}}{{t("aiPlanWed", "周三")}}{{else if day == 4}}{{t("aiPlanThu", "周四")}}{{else if day == 5}}{{t("aiPlanFri", "周五")}}{{else if day == 6}}{{t("aiPlanSat", "周六")}}{{else}}{{t("aiPlanSun", "周日")}}{{end}}
+{{if day == 1}}{{t("aiPlanMon", "周一")}}
+{{else if day == 2}}{{t("aiPlanTue", "周二")}}
+{{else if day == 3}}{{t("aiPlanWed", "周三")}}
+{{else if day == 4}}{{t("aiPlanThu", "周四")}}
+{{else if day == 5}}{{t("aiPlanFri", "周五")}}
+{{else if day == 6}}{{t("aiPlanSat", "周六")}}
+{{else}}{{t("aiPlanSun", "周日")}}
+{{end}}
 {{end}}
 
 {{block planKind(workflow)}}
-{{if workflow == "operations"}}{{t("aiPlanOps", "运营巡检")}}{{else if workflow == "seo"}}{{t("aiPlanSeo", "SEO 巡检")}}{{else}}{{t("aiPlanRead", "只读问答")}}{{end}}
+<template x-switch="workflow">
+    <template x-case="operations" t="aiPlanOps">运营巡检</template>
+    <template x-case="seo" t="aiPlanSeo">SEO 巡检</template>
+    <template x-default t="aiPlanRead">只读问答</template>
+</template>
 {{end}}
 
 {{block planEditor(q,item=nil,watch=false)}}
@@ -51,8 +66,8 @@
 <form x-write method="post" bare :id='sprintf("ai-schedule-%s", key)' action="/admin/ai/workbench/manage/schedule"
       t:saveLabel="aiPlanSave|保存巡检" :allowed='canAccess("/api/ai/chat", "POST")' data-write-feedback="toast">
     {{yield managerScope(q=q,item=item)}}
-    <input type="hidden" name="providerKey" value="{{if item}}{{item.ProviderKey}}{{end}}">
-    <input type="hidden" name="model" value="{{if item}}{{item.ModelID}}{{end}}">
+    <input type="hidden" name="providerKey" :value='item.ProviderKey ?? ""'>
+    <input type="hidden" name="model" :value='item.ModelID ?? ""'>
     <fieldset class="aim-fields" :disabled="!item">
         <div class="aim-grid">
             <select x-field data-wb-native class="form-select" name="workflow" :id='sprintf("aim-kind-%s",key)' t:label="aiPlanKind|巡检内容" :value="workflow">
@@ -69,7 +84,7 @@
         </div>
         <textarea x-field class="form-textarea" name="goal" maxlength="2000" required rows="3"
                   :id='sprintf("aim-goal-%s",key)' t:label="aiPlanGoal|要解决的问题"
-                  t:placeholder="aiPlanGoalHint|例如，汇总昨天的订单，列出需要跟进的异常。">{{if item}}{{item.Goal}}{{end}}</textarea>
+                  t:placeholder="aiPlanGoalHint|例如，汇总昨天的订单，列出需要跟进的异常。">{{item.Goal ?? ""}}</textarea>
         <div class="aim-time">
             <select x-field data-wb-native class="form-select" name="frequency" :id='sprintf("aim-freq-%s",key)' t:label="aiPlanFrequency|重复" :value="frequency">
                 <option value="daily" t="aiPlanDaily">每天</option>
@@ -79,13 +94,7 @@
             </select>
             <select x-field data-wb-native class="form-select" name="weekday" data-show-if-field="frequency" data-show-if-value="weekly"
                     :id='sprintf("aim-day-%s",key)' t:label="aiPlanDay|星期" :value="day">
-                <option value="1">{{yield weekName(day=1)}}</option>
-                <option value="2">{{yield weekName(day=2)}}</option>
-                <option value="3">{{yield weekName(day=3)}}</option>
-                <option value="4">{{yield weekName(day=4)}}</option>
-                <option value="5">{{yield weekName(day=5)}}</option>
-                <option value="6">{{yield weekName(day=6)}}</option>
-                <option value="7">{{yield weekName(day=7)}}</option>
+                <option x-for="d in slice(1, 2, 3, 4, 5, 6, 7)" :value="d">{{yield weekName(day=d)}}</option>
             </select>
             <input x-field class="form-input" name="clock" type="time" required :id='sprintf("aim-clock-%s",key)' t:label="aiPlanClock|北京时间" :value='(item ? item.NextRun.Format("15:04") : "09:00")'>
         </div>
@@ -95,16 +104,18 @@
 {{end}}
 
 {{block planState(state)}}
-{{if state == "completed"}}<span x-badge tone="success" t="aiPlanDone">已完成</span>
-{{else if state == "partial_completed"}}<span x-badge tone="warning" t="aiPlanPartial">部分完成</span>
-{{else if state == "cancelled"}}<span x-badge tone="muted" t="aiPlanCancel">已取消</span>
-{{else if state == "paused"}}<span x-badge tone="muted" t="aiPlanHold">任务已暂停</span>
-{{else if state == "timed_out"}}<span x-badge tone="warning" t="aiPlanTimeout">执行超时</span>
-{{else if state == "running"}}<span x-badge tone="info" t="aiPlanRunning">执行中</span>
-{{else if state == "failed"}}<span x-badge tone="danger" t="aiPlanFail">执行失败</span>
-{{else if state == "denied"}}<span x-badge tone="danger" t="aiPlanDenied">权限不足</span>
-{{else if state == "interrupted"}}<span x-badge tone="warning" t="aiPlanHalted">执行中断</span>
-{{else}}<span x-badge tone="muted" t="aiPlanNotYet">尚未运行</span>{{end}}
+<template x-switch="state">
+    <span x-case="completed" x-badge tone="success" t="aiPlanDone">已完成</span>
+    <span x-case="partial_completed" x-badge tone="warning" t="aiPlanPartial">部分完成</span>
+    <span x-case="cancelled" x-badge tone="mute" t="aiPlanCancel">已取消</span>
+    <span x-case="paused" x-badge tone="mute" t="aiPlanHold">任务已暂停</span>
+    <span x-case="timed_out" x-badge tone="warning" t="aiPlanTimeout">执行超时</span>
+    <span x-case="running" x-badge tone="info" t="aiPlanRunning">执行中</span>
+    <span x-case="failed" x-badge tone="danger" t="aiPlanFail">执行失败</span>
+    <span x-case="denied" x-badge tone="danger" t="aiPlanDenied">权限不足</span>
+    <span x-case="interrupted" x-badge tone="warning" t="aiPlanHalted">执行中断</span>
+    <span x-default x-badge tone="mute" t="aiPlanNotYet">尚未运行</span>
+</template>
 {{end}}
 
 {{block forgetMemory(q,item)}}

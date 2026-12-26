@@ -14,9 +14,9 @@
 {{import "components/scope_picker.html"}}
 
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/permissions.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/permissions.css")'>
 {{end}}
-{{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "开放 API 令牌") }}{{end}}{{end}}
+{{block pageTitle()}}{{if (.MineOnly ?? false)}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "开放 API 令牌") }}{{end}}{{end}}
 {{block body()}}
 
 <div class="stack">
@@ -63,7 +63,7 @@
     <form data-write method="post" action="/api/ai/token/create"
           data-write-target="#mcp-token-create-result" data-write-swap="innerHTML" data-write-regions="mcp-token-panel">
         <input x-csrf type="hidden">
-        <input type="hidden" name="mine" value="{{if .MineOnly}}1{{else}}0{{end}}">
+        <input type="hidden" name="mine" :value='.MineOnly ? "1" : "0"'>
         <input x-field t:label="aiTokNewName|用途备注" class="form-input" id="mcp-token-name" type="text" name="name" required maxlength="80" autocomplete="off" t:placeholder="aiTokNewNamePh|例如：dsh 本地客户端">
         <div class="form-group">
             {{if .ScopeOptions}}

@@ -16,12 +16,12 @@
       <span class="page-sub">
         {{ t("mlCampStLabel", "状态：") }}
         <template x-switch="c.Status">
-          <template x-case="draft">{{t("mlCampStDraft", "草稿")}}</template>
-          <template x-case="scheduled">{{t("mailCampSch", "已定时")}}</template>
-          <template x-case="sending">{{t("mlCampStSending", "发送中")}}</template>
-          <template x-case="sent">{{t("mlCampStSent", "已完成")}}</template>
-          <template x-case="failed">{{t("mlCampStFailed", "失败")}}</template>
-          <template x-case="canceled">{{t("mlCampStCancel", "已取消")}}</template>
+          <template x-case="draft" t="mlCampStDraft">草稿</template>
+          <template x-case="scheduled" t="mailCampSch">已定时</template>
+          <template x-case="sending" t="mlCampStSending">发送中</template>
+          <template x-case="sent" t="mlCampStSent">已完成</template>
+          <template x-case="failed" t="mlCampStFailed">失败</template>
+          <template x-case="canceled" t="mlCampStCancel">已取消</template>
           <template x-default>{{c.Status}}</template>
         </template>
         · {{ t("mlCampSubjLabel", "主题：") }}{{c.Subject}}
@@ -120,7 +120,7 @@
       <tr x-for="p in r.Recipients">
         <td t:data-label="mlCampColEmail|邮箱">{{p.Email}}</td>
         <td t:data-label="mlCampColName|姓名">{{if p.Name == ""}}<span class="text-mute">—</span>{{else}}{{p.Name}}{{end}}</td>
-        <td t:data-label="mlCampColStatus|状态">{{if p.ErrorKind != ""}}{{badge("warn", p.Status)}}{{else}}{{badge("mute", p.Status)}}{{end}}</td>
+        <td t:data-label="mlCampColStatus|状态">{{if p.ErrorKind != ""}}<span x-badge tone="warn">{{p.Status}}</span>{{else}}<span x-badge tone="mute">{{p.Status}}</span>{{end}}</td>
         <td class="text-mute text-sm" t:data-label="mlCampColSentAt|发送时间">{{if p.SentAt == ""}}—{{else}}{{p.SentAt}}{{end}}</td>
         <td t:data-label="mlCampColOpened|打开">{{p.Opened}}</td>
         <td t:data-label="mlCampColClick|点击">{{p.Clicked}}</td>

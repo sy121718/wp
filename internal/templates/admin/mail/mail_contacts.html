@@ -98,7 +98,7 @@
         <a class="btn btn-primary" href="{{ route("admin.mail.contactsNew") }}" t="mlCtFormNew">新建联系人</a>
         {{end}}
         {{if canImportContact}}
-        <a class="btn{{if canSaveContact}} btn-ghost{{else}} btn-primary{{end}}" href="{{ route("admin.mail.contactsImport") }}" t="mlImportHeading">导入联系人</a>
+        <a :class='classList("btn", canSaveContact ? "btn-ghost" : "btn-primary")' href="{{ route("admin.mail.contactsImport") }}" t="mlImportHeading">导入联系人</a>
         {{end}}
       </div>
       {{end}}
@@ -110,12 +110,12 @@
         <td t:data-label="mlMktCtColEmail|邮箱">{{c.Email}}</td>
         <td t:data-label="mlMktCtColName|姓名">{{if c.Name == ""}}<span class="text-mute">—</span>{{else}}{{c.Name}}{{end}}</td>
         <td t:data-label="mlMktCtColSt|状态">
-          {{if c.Status == "subscribed"}}{{badge("success", t("mlMktStatusSub", "已订阅"))}}
-          {{else if c.Status == "pending"}}{{badge("mute", t("mlMktStatusPend", "待确认"))}}
-          {{else if c.Status == "unsubscribed"}}{{badge("mute", t("mlMktStUnsub", "已退订"))}}
-          {{else}}{{badge("warning", c.Status)}}{{end}}
+          {{if c.Status == "subscribed"}}<span x-badge tone="success" t="mlMktStatusSub">已订阅</span>
+          {{else if c.Status == "pending"}}<span x-badge tone="mute" t="mlMktStatusPend">待确认</span>
+          {{else if c.Status == "unsubscribed"}}<span x-badge tone="mute" t="mlMktStUnsub">已退订</span>
+          {{else}}<span x-badge tone="warning">{{c.Status}}</span>{{end}}
         </td>
-        <td t:data-label="mlMktCtColTags|标签">{{if len(c.Tags) == 0}}<span class="text-mute">—</span>{{else}}{{range _, tg := c.Tags}}{{badge("mute", tg)}} {{end}}{{end}}</td>
+        <td t:data-label="mlMktCtColTags|标签">{{if len(c.Tags) == 0}}<span class="text-mute">—</span>{{else}}{{range _, tg := c.Tags}}<span x-badge tone="mute">{{tg}}</span> {{end}}{{end}}</td>
         <td class="text-mute text-sm" t:data-label="mlMktCtColSrc|来源">{{if c.Source == ""}}—{{else}}{{c.Source}}{{end}}</td>
         <td class="text-sm" t:data-label="mlMktCtConsSrc|同意来源">{{if c.ConsentSource == ""}}<span class="text-mute">—</span>{{else}}{{c.ConsentSource}}{{end}}</td>
         <td x-row-actions>

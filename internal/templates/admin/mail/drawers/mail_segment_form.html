@@ -7,13 +7,12 @@
    点得出、看得懂的结构；高阶用法照旧可以在「原始 JSON」里直接写。
    抽屉根用 drawer_shell：错误区、底栏与关闭动作只有一份实现。 *}
 {{seg := .Segment}}
-{{isEdit := isset(.Segment) && .Segment != nil}}
-{{conditionText := ""}}
-{{if isset(.ConditionText)}}{{conditionText = .ConditionText}}{{end}}
+{{isEdit := isset(.Segment)}}
+{{conditionText := .ConditionText ?? ""}}
 <form x-drawer method="post" id="mail-seg-form" action="/admin/mail/segment/save" reload close="[data-drawer]" t:saveLabel="mailSegSave|保存分群" t:cancelLabel="uiActionCancel|取消">
-    <input type="hidden" name="id" value="{{if isEdit}}{{seg.ID}}{{else}}0{{end}}">
+    <input type="hidden" name="id" :value='seg.ID ?? "0"'>
     <input x-field t:label="mailSegName|名称" t:help="mailSegNameHint|分群名只用于本页与群发活动里挑选，不发给收件人。" class="form-input" id="seg-name" type="text" name="name" required autocomplete="off"
-           value="{{if isEdit}}{{seg.Name}}{{end}}">
+           :value='seg.Name ?? ""'>
 
     <div class="form-field">
         <span class="form-label" t="mailSegCond">分群条件</span>

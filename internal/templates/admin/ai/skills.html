@@ -2,7 +2,7 @@
 {{extends "../layout.html"}}
 {{import "components/skill_fields.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{safeURL(sprintf("/static/css/ai-skill.css?v=%s", (.["jsVer"])))}}">
+<link rel="stylesheet" :href='assetURL("/static/css/ai-skill.css")'>
 {{end}}
 {{block pageTitle()}}{{t("skTitle", "技能管理")}}{{end}}
 {{block body()}}
@@ -74,7 +74,7 @@
                         <td t:data-label="skColName|技能">{{s.Name}}</td>
                         <td t:data-label="skColDesc|说明">{{s.Description}}</td>
                         <td t:data-label="skColVersion|版本">{{s.Version}}</td>
-                        <td t:data-label="skColStatus|启用">{{if s.Enabled}}{{badge("success", t("skEnabled", "已启用"))}}{{else}}{{badge("mute", t("skDisabled", "未启用"))}}{{end}}</td>
+                        <td t:data-label="skColStatus|启用">{{if s.Enabled}}<span x-badge tone="success" t="skEnabled">已启用</span>{{else}}<span x-badge tone="mute" t="skDisabled">未启用</span>{{end}}</td>
                         <td x-row-actions>
                             {{if canRun && s.Enabled}}
                             <button type="button" class="btn btn-sm" :data-skill-pick="s.Key" t="skChoose">试用</button>
@@ -112,9 +112,11 @@
                     <tr>
                         <td t:data-label="skColName|技能">{{run.SkillKey}}</td>
                         <td t:data-label="skColStatus|状态">
-                            {{if run.Status == "completed"}}{{badge("success", t("trfDone", "已完成"))}}
-                            {{else if run.Status == "running"}}{{badge("info", t("trfRunning", "运行中"))}}
-                            {{else}}{{badge("danger", t("trfFailed", "失败"))}}{{end}}
+                            <template x-switch="run.Status">
+                                <span x-case="completed" x-badge tone="success" t="trfDone">已完成</span>
+                                <span x-case="running" x-badge tone="info" t="trfRunning">运行中</span>
+                                <span x-default x-badge tone="danger" t="trfFailed">失败</span>
+                            </template>
                         </td>
                         <td t:data-label="skColStarted|开始">{{run.StartedAt}}</td>
                         <td t:data-label="skColError|错误">{{if run.Error}}{{t("skRunFailed", "运行失败，请核对资料与权限后重试。")}}{{end}}</td>
