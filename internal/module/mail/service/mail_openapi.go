@@ -7,12 +7,10 @@ import (
 	maildto "go_wp/internal/module/mail/dto"
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/openapi"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/web/actor"
 	"gorm.io/gorm"
-	"net/http"
 	"strconv"
 	"strings"
 )
@@ -89,7 +87,7 @@ func (s *Service) ReviseCampaignDraft(ctx context.Context, q *maildto.CampaignSu
 			return err
 		}
 		if !found {
-			return facing.WithStatus(mailenums.Err(mailenums.ErrCampaignNotDraft), http.StatusConflict)
+			return mailenums.Err(mailenums.ErrCampaignNotDraft)
 		}
 		return nil
 	})

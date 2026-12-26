@@ -575,7 +575,7 @@ func (h *CustomerHandle) BulkCustomerStatus(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerBulkForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	ids, err := form.CustomerBulkIDs()
 	if err != nil {
@@ -597,7 +597,7 @@ func (h *CustomerHandle) BulkCustomerUnlock(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerBulkForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	ids, err := form.CustomerBulkIDs()
 	if err != nil {

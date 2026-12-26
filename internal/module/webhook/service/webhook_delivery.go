@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"io"
 	"net/http"
@@ -351,13 +352,13 @@ func (s *Service) DeliverDelivery(ctx context.Context, deliveryID uint64) (err e
 }
 
 func deliveryURLErrKey(err error) string {
-	switch err.Error() {
+	switch key := facing.KeyOf(err); key {
 	case webhookenums.ErrURLMalformed,
 		webhookenums.ErrURLSchemeUnsupported,
 		webhookenums.ErrURLHostMissing,
 		webhookenums.ErrURLUnresolvable,
 		webhookenums.ErrURLDenied:
-		return err.Error()
+		return key
 	default:
 		return ""
 	}

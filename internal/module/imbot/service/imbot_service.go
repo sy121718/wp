@@ -73,7 +73,7 @@ type reportStore interface {
 
 type logStore interface {
 	Create(ctx context.Context, e *imbotmodel.DeliveryLogEntity) error
-	ListPage(ctx context.Context, projectID string, offset, limit int) ([]*imbotmodel.DeliveryLogEntity, int64, error)
+	ListPage(ctx context.Context, projectID string, resolve pagination.Range) ([]*imbotmodel.DeliveryLogEntity, int64, error)
 }
 
 type bindingStore interface {
@@ -441,19 +441,12 @@ func (s *Service) ListDeliveryLogs(ctx context.Context, projectID string, page, 
 		}
 	}
 	page, limit = pagination.NormalizePageParams(page, limit, 20, 100)
-	offset := pagination.PageOffset(page, limit)
-	rows, total, err := s.logs.ListPage(ctx, projectID, offset, limit)
+	rows, total, err := s.logs.ListPage(ctx, projectID, pagination.ByPage(page, limit))
 	if err != nil {
 		return pagination.Result[*imbotdto.DeliveryLogResp]{}, mapRLSErr(err)
 	}
 
 	pg := pagination.NewPage(total, page, limit)
-	if total > 0 && pg.Page != page {
-		rows, _, err = s.logs.ListPage(ctx, projectID, pg.Start-1, limit)
-		if err != nil {
-			return pagination.Result[*imbotdto.DeliveryLogResp]{}, mapRLSErr(err)
-		}
-	}
 	bots, err := s.bots.List(ctx)
 	if err != nil {
 		return pagination.Result[*imbotdto.DeliveryLogResp]{}, mapRLSErr(err)

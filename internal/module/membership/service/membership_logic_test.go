@@ -174,24 +174,6 @@ func TestParameterValidation(t *testing.T) {
 	}
 }
 
-func TestNormalizePage(t *testing.T) {
-	cases := []struct {
-		page, size, wantPage, wantSize int
-	}{
-		{0, 0, 1, defaultPageSize},
-		{-3, -1, 1, defaultPageSize},
-		{2, 50, 2, 50},
-		{1, maxPageSize + 500, 1, maxPageSize},
-	}
-	for _, tc := range cases {
-		page, size := normalizePage(tc.page, tc.size)
-		if page != tc.wantPage || size != tc.wantSize {
-			t.Errorf("normalizePage(%d,%d) = %d,%d，期望 %d,%d",
-				tc.page, tc.size, page, size, tc.wantPage, tc.wantSize)
-		}
-	}
-}
-
 func TestUniqueViolationOnDistinguishesIndexes(t *testing.T) {
 	nameErr := errors.New(`ERROR: duplicate key value violates unique constraint "uq_membership_tiers_name" (SQLSTATE 23505)`)
 	thresholdErr := errors.New(`ERROR: duplicate key value violates unique constraint "uq_membership_tiers_threshold" (SQLSTATE 23505)`)

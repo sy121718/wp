@@ -18,7 +18,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/database"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/pagination"
+
 	"go_wp/pkg/utils"
 )
 
@@ -182,10 +182,6 @@ func validateThreshold(amount int64) error {
 		return membershipenums.Err(membershipenums.ErrThresholdInvalid)
 	}
 	return nil
-}
-
-func normalizePage(page, size int) (int, int) {
-	return pagination.NormalizePageParams(page, size, defaultPageSize, maxPageSize)
 }
 
 func normalizeEntitlements(items []membershipdto.EntitlementReq) (rows []*membershipmodel.EntitlementEntity, err error) {

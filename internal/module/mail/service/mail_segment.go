@@ -67,7 +67,7 @@ func (s *Service) SaveSegment(ctx context.Context, req *maildto.SaveSegmentReq) 
 
 // ListSegments 列分群。
 func (s *Service) ListSegments(ctx context.Context, status string) ([]*maildto.SegmentItem, error) {
-	list, _, err := s.m.ListSegments(ctx, status, 0, 200)
+	list, _, err := s.m.ListSegments(ctx, status, pagination.ByOffset(0, 200))
 	if err != nil {
 		return nil, err
 	}
@@ -80,23 +80,12 @@ func (s *Service) ListSegments(ctx context.Context, status string) ([]*maildto.S
 
 // ListSegmentsPage 分页列分群。
 func (s *Service) ListSegmentsPage(ctx context.Context, status string, page, size int) (*maildto.SegmentListResp, error) {
-	if page <= 0 {
-		page = 1
-	}
-	if size <= 0 || size > 200 {
-		size = 20
-	}
-	list, total, err := s.m.ListSegments(ctx, status, pagination.PageOffset(page, size), size)
+	page, size = pagination.NormalizePageOrDefault(page, size, 20, 200)
+	list, total, err := s.m.ListSegments(ctx, status, pagination.ByPage(page, size))
 	if err != nil {
 		return nil, err
 	}
 	pg := pagination.NewPage(total, page, size)
-	if pg.Page != page && total > 0 {
-		list, _, err = s.m.ListSegments(ctx, status, pagination.PageOffset(pg.Page, size), size)
-		if err != nil {
-			return nil, err
-		}
-	}
 	res := &maildto.SegmentListResp{Pagination: pg, Items: make([]maildto.SegmentItem, 0, len(list)), Total: total, Page: pg.Page, PageSize: size}
 	for _, e := range list {
 		res.Items = append(res.Items, *segmentItemOf(e))

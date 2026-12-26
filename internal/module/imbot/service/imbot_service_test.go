@@ -3,6 +3,7 @@ package imbotservice
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"strings"
 	"sync"
 	"testing"
@@ -242,7 +243,7 @@ func (m *memLogStore) Create(_ context.Context, e *imbotmodel.DeliveryLogEntity)
 	return nil
 }
 
-func (m *memLogStore) ListPage(_ context.Context, projectID string, offset, limit int) ([]*imbotmodel.DeliveryLogEntity, int64, error) {
+func (m *memLogStore) ListPage(_ context.Context, projectID string, resolve pagination.Range) ([]*imbotmodel.DeliveryLogEntity, int64, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	var filtered []*imbotmodel.DeliveryLogEntity
@@ -257,6 +258,7 @@ func (m *memLogStore) ListPage(_ context.Context, projectID string, offset, limi
 		}
 	}
 	total := int64(len(filtered))
+	offset, limit := resolve(total)
 	if offset >= len(filtered) {
 		return nil, total, nil
 	}

@@ -56,11 +56,11 @@ func (h *CustomerHandle) ListCustomers(c *web.Ctx) (any, error) {
 	}
 	from, ferr := customerDayStart(query.RegisteredFrom)
 	if ferr != nil {
-		return nil, facing.WithStatus(facing.New(userenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	to, terr := customerDayEnd(query.RegisteredTo)
 	if terr != nil {
-		return nil, facing.WithStatus(facing.New(userenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	req.RegisteredFrom = utils.NewJSONTimePtr(from)
 	req.RegisteredTo = utils.NewJSONTimePtr(to)
@@ -82,7 +82,7 @@ func (h *CustomerHandle) GetCustomer(c *web.Ctx) (any, error) {
 
 	id, err := strconv.ParseUint(strings.TrimSpace(query.CustomerID), 10, 64)
 	if err != nil || id == 0 {
-		return nil, facing.WithStatus(facing.New(userenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	ctx := c.Request().Context()
 
@@ -104,7 +104,7 @@ func (h *CustomerHandle) CreateCustomer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerCreateForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	form.Normalize()
 	ctx := c.Request().Context()
@@ -136,7 +136,7 @@ func (h *CustomerHandle) SetCustomerStatus(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerStatusForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	id, status, err := form.CustomerStatusValues()
 	if err != nil {
@@ -153,7 +153,7 @@ func (h *CustomerHandle) UnlockCustomer(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerUnlockForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	id, err := form.CustomerUnlockValue()
 	if err != nil {

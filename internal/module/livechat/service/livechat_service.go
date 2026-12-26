@@ -3,6 +3,7 @@ package livechatservice
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"strings"
 	"sync"
 	"time"
@@ -59,7 +60,7 @@ type convStore interface {
 	FindOpenByVisitor(ctx context.Context, projectID, visitorKey string) (*livechatmodel.ConversationEntity, error)
 	FindOpenByVisitorTx(ctx context.Context, tx *gorm.DB, projectID, visitorKey string) (*livechatmodel.ConversationEntity, error)
 	FindLatestRoomByVisitor(ctx context.Context, projectID, visitorKey string) (*livechatmodel.ConversationEntity, error)
-	ListPage(ctx context.Context, projectID string, f livechatmodel.ConversationListFilter) (int64, []*livechatmodel.ConversationEntity, error)
+	ListPage(ctx context.Context, projectID string, f livechatmodel.ConversationListFilter, resolve pagination.Range) (int64, []*livechatmodel.ConversationEntity, error)
 	ListActiveByAdmin(ctx context.Context, projectID string, adminID uint64) ([]*livechatmodel.ConversationEntity, error)
 	CountActiveByAdmins(ctx context.Context, projectID string) (map[uint64]int, error)
 	ListExpiredPending(ctx context.Context, projectID string, before time.Time) ([]*livechatmodel.ConversationEntity, error)

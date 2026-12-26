@@ -14,7 +14,6 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
 	"go_wp/pkg/captcha"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/seo"
 )
@@ -403,7 +402,7 @@ func hashEmail(email string) string {
 func (s *Service) sendOptInConfirmation(ctx context.Context, contact *mailmodel.MailContactEntity, list *mailmodel.MailListEntity) error {
 	base := strings.TrimRight(strings.TrimSpace(seo.SiteBaseURL()), "/")
 	if base == "" {
-		return facing.WithStatus(facing.New(mailenums.ErrNoSiteBaseURL), 409)
+		return mailenums.Err(mailenums.ErrNoSiteBaseURL)
 	}
 	// double opt-in 用 24h 独立 purpose token（不与追踪/退订 token 混用）。
 	token, err := s.SignTrackTokenWithTTL(maildto.TrackPayload{

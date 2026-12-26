@@ -3,6 +3,7 @@ package livechatmodel
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
@@ -41,8 +42,6 @@ func (ConversationEntity) TableName() string { return "livechat_conversations" }
 type ConversationListFilter struct {
 	Status  string
 	Keyword string
-	Page    int
-	Limit   int
 }
 
 // ConversationModel 封装 livechat_conversations 表的 RLS 作用域读写原语。
@@ -147,17 +146,11 @@ func (m *ConversationModel) FindOpenByVisitorTx(ctx context.Context, tx *gorm.DB
 	return &e, nil
 }
 
-func (m *ConversationModel) ListPage(ctx context.Context, projectID string, f ConversationListFilter) (int64, []*ConversationEntity, error) {
+func (m *ConversationModel) ListPage(ctx context.Context, projectID string, f ConversationListFilter, resolve pagination.Range) (int64, []*ConversationEntity, error) {
 	if m == nil || m.db == nil {
 		return 0, nil, errors.New("livechat: db unavailable")
 	}
 	pid := strings.TrimSpace(projectID)
-	if f.Page <= 0 {
-		f.Page = 1
-	}
-	if f.Limit <= 0 || f.Limit > 100 {
-		f.Limit = 20
-	}
 	var total int64
 	var list []*ConversationEntity
 	err := rls.InProjectScope(ctx, m.db, pid, func(tx *gorm.DB) error {
@@ -172,9 +165,10 @@ func (m *ConversationModel) ListPage(ctx context.Context, projectID string, f Co
 		if err := q.Count(&total).Error; err != nil {
 			return err
 		}
-		return q.Order("last_message_at DESC, create_time DESC").
-			Offset((f.Page - 1) * f.Limit).
-			Limit(f.Limit).
+		offset, limit := resolve(total)
+		return q.Order("last_message_at DESC, create_time DESC,id DESC").
+			Offset(offset).
+			Limit(limit).
 			Find(&list).Error
 	})
 	return total, list, err

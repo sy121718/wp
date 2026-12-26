@@ -2,6 +2,7 @@ package livechatservice
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"strings"
 	"sync"
 	"testing"
@@ -208,7 +209,7 @@ func (s *memConvStore) FindLatestRoomByVisitor(_ context.Context, projectID, vis
 	return &cp, nil
 }
 
-func (s *memConvStore) ListPage(_ context.Context, projectID string, f livechatmodel.ConversationListFilter) (int64, []*livechatmodel.ConversationEntity, error) {
+func (s *memConvStore) ListPage(_ context.Context, projectID string, f livechatmodel.ConversationListFilter, resolve pagination.Range) (int64, []*livechatmodel.ConversationEntity, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var list []*livechatmodel.ConversationEntity
@@ -222,7 +223,9 @@ func (s *memConvStore) ListPage(_ context.Context, projectID string, f livechatm
 		cp := *r
 		list = append(list, &cp)
 	}
-	return int64(len(list)), list, nil
+	total := int64(len(list))
+	offset, limit := resolve(total)
+	return total, list[offset:min(offset+limit, len(list))], nil
 }
 
 func (s *memConvStore) ListActiveByAdmin(_ context.Context, projectID string, adminID uint64) ([]*livechatmodel.ConversationEntity, error) {

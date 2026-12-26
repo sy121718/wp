@@ -22,11 +22,8 @@
       <div class="form-grid">
         <input x-field t:label="mlCtFormEmail|邮箱" class="form-input" id="cn-email" type="email" name="email" required t:placeholder="mlCtFormEmailPh|name@example.com">
         <input x-field t:label="mlCtFormName|姓名" class="form-input" id="cn-name" type="text" name="name">
-        <div class="form-field">
-          <label class="form-label" for="cn-tags" t="mlCtFormTags">标签（逗号分隔）</label>
-          <input class="form-input" id="cn-tags" type="text" name="tags" {{if tagOptions}}list="cn-tag-options"{{end}} t:placeholder="mlImportTagsPh|vip,华南">
-          <datalist x-if="tagOptions" id="cn-tag-options"><option x-for="tg in tagOptions" :value="tg"></option></datalist>
-        </div>
+        <input x-field t:label="mlCtFormTags|标签（逗号分隔）" class="form-input" id="cn-tags" type="text" name="tags" :list='tagOptions ? "cn-tag-options" : nil' t:placeholder="mlImportTagsPh|vip,华南">
+        <datalist x-if="tagOptions" id="cn-tag-options"><option x-for="tg in tagOptions" :value="tg"></option></datalist>
         <select x-field t:label="mlCtFormStatus|同意状态" t:help="mlCtFormStHint|待确认不会被群发；置为「已订阅」必须同时填写同意来源（谁在什么时候声明过同意）。" class="form-select" id="cn-status" name="status">
           <option value="pending" selected t="mlMktStatusPend">待确认</option>
           <option value="subscribed" t="mlMktStatusSub">已订阅</option>

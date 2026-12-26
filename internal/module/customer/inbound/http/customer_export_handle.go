@@ -7,7 +7,6 @@ import (
 	usercontract "go_wp/internal/module/user/contract"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils/export"
 	"go_wp/pkg/web"
@@ -37,11 +36,11 @@ func (h *CustomerHandle) CustomersExport(c *web.Ctx) (web.Result, error) {
 	}
 	format, err := export.ParseFormat(query.Format)
 	if err != nil {
-		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	cols, err := export.ResolveColumns(customerExportColumns(), query.Fields)
 	if err != nil {
-		return nil, facing.WithStatus(userenums.Err(userenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	rows, err := h.search.Export(c.Request().Context(), query)
 	if err != nil {

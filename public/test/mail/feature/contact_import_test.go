@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/pagination"
 	"strings"
 	"testing"
 
@@ -63,7 +64,7 @@ func TestContactTagsArrayRoundTrip(t *testing.T) {
 		t.Fatalf("标签往返不一致: %#v", got.Tags)
 	}
 
-	list, _, err := f.m.ListContacts(ctx, mailmodel.ContactFilter{Tags: []string{"vip", "华南"}})
+	list, _, err := f.m.ListContacts(ctx, mailmodel.ContactFilter{Tags: []string{"vip", "华南"}}, pagination.ByPage(1, 20))
 	if err != nil {
 		t.Fatalf("按标签筛选失败: %v", err)
 	}
@@ -71,7 +72,7 @@ func TestContactTagsArrayRoundTrip(t *testing.T) {
 		t.Fatalf("@> 双标签应命中 1 条，实际 %d", len(list))
 	}
 
-	list, _, err = f.m.ListContacts(ctx, mailmodel.ContactFilter{Tags: []string{"vip", "华北"}})
+	list, _, err = f.m.ListContacts(ctx, mailmodel.ContactFilter{Tags: []string{"vip", "华北"}}, pagination.ByPage(1, 20))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,7 +235,7 @@ func TestImportLargeListScaled(t *testing.T) {
 		t.Fatalf("未声明同意时不该有人可发营销，实际 %d", total)
 	}
 
-	list, _, err := f.m.ListContacts(ctx, mailmodel.ContactFilter{Tags: []string{"规模测试"}, Limit: 5})
+	list, _, err := f.m.ListContacts(ctx, mailmodel.ContactFilter{Tags: []string{"规模测试"}}, pagination.ByPage(1, 5))
 	if err != nil {
 		t.Fatal(err)
 	}

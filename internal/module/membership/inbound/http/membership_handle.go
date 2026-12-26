@@ -2,9 +2,9 @@ package membershiphttp
 
 import (
 	"context"
+	membershipservice "go_wp/internal/module/membership/service"
 	"net/http"
 
-	"strconv"
 	"strings"
 
 	membershipcontract "go_wp/internal/module/membership/contract"
@@ -42,18 +42,6 @@ func (h *Handle) recalcAvailable() bool {
 
 type recalcProbe interface {
 	RecalcReady() bool
-}
-
-func formInt64(raw string, fallback int64) int64 {
-	value := strings.TrimSpace(raw)
-	if value == "" {
-		return fallback
-	}
-	parsed, err := strconv.ParseInt(value, 10, 64)
-	if err != nil {
-		return fallback
-	}
-	return parsed
 }
 
 // MembershipPage 渲染会员等级与权益页。
@@ -114,7 +102,7 @@ func (h *Handle) tierDrawerData(ctx context.Context, project string, tierID int6
 	}
 	selected := h.pickProject(project, projects)
 	if selected == "" {
-		return nil, facing.WithStatus(membershipenums.Err(membershipenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, membershipenums.Err(membershipenums.ErrInvalidParam)
 	}
 	data := &membershipdto.MembershipTierFormDrawerResp{SelectedProject: selected}
 	if tierID > 0 {
@@ -135,13 +123,13 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) (any, error) {
 	}
 
 	ctx := c.Request().Context()
-	filterTiers, filterTier, filterSource, filterUser, page, limit := parseAssignmentPageQuery(query)
 	projects, err := h.listProjects(ctx)
 	if err != nil {
 		return nil, err
 	}
 	selected := h.pickProject(query.Project, projects)
 
+	filter, hasFilter := membershipservice.AssignmentFilter(selected, query)
 	rows := []membershipdto.MembershipAssignRow{}
 	tierOptions := []membershipdto.TierOption{}
 	var total int64
@@ -153,10 +141,7 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) (any, error) {
 			return nil, membershipStatusErr(err)
 		}
 		tierOptions = membershipTierOptions(tiers)
-		res, err := h.svc.ListAssignmentsPage(ctx, &membershipdto.ListAssignmentsReq{
-			ProjectID: selected, TierID: filterTier, TierIDs: filterTiers, Source: filterSource, UserID: filterUser,
-			Page: page, Size: limit,
-		})
+		res, err := h.svc.ListAssignmentsPage(ctx, filter)
 		if err != nil {
 			return nil, membershipStatusErr(err)
 		}
@@ -172,32 +157,19 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) (any, error) {
 		Projects:        projects,
 		SelectedProject: selected,
 		TierOptions:     tierOptions,
-		FilterTier:      filterTier,
-		FilterTiers:     filterTiers,
-		FilterSource:    filterSource,
+		FilterTier:      filter.TierID,
+		FilterTiers:     filter.TierIDs,
+		FilterSource:    filter.Source,
 		SourceAuto:      membershipenums.SourceAuto,
 		SourceManual:    membershipenums.SourceManual,
-		FilterUser:      filterUser,
+		FilterUser:      filter.UserID,
 		Rows:            rows,
 		Total:           total,
 		RecalcAvailable: h.recalcAvailable(),
 		Pagination:      pg,
 	}
-	resp.HasFilter = resp.ComputeHasFilter()
+	resp.HasFilter = hasFilter
 	return resp, nil
-}
-
-func parseAssignmentPageQuery(query *membershipdto.AssignmentsPageQuery) ([]int64, int64, string, uint64, int, int) {
-	filterTiers := parseFilterTierIDs(query.TierID, query.TierIDs)
-	var filterTier int64
-	if len(filterTiers) == 1 {
-		filterTier = filterTiers[0]
-	}
-	var filterUser uint64
-	if rawUser := formInt64(query.UserID, 0); rawUser > 0 {
-		filterUser = uint64(rawUser)
-	}
-	return filterTiers, filterTier, strings.TrimSpace(query.Source), filterUser, query.Page, query.Limit
 }
 
 // CustomerLabel 是会员归属页展示客户所需的最小姓名与邮箱信息。
@@ -225,27 +197,6 @@ func (h *Handle) assignRows(ctx context.Context, items []*membershipdto.Assignme
 		rows[i].CustomerEmail = label.Email
 	}
 	return rows, nil
-}
-
-func parseFilterTierIDs(single string, list []string) []int64 {
-	var out []int64
-	seen := make(map[int64]struct{}, len(list)+1)
-	add := func(raw string) {
-		v := formInt64(raw, 0)
-		if v <= 0 {
-			return
-		}
-		if _, ok := seen[v]; ok {
-			return
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	add(single)
-	for _, raw := range list {
-		add(raw)
-	}
-	return out
 }
 
 func membershipAssignRowOf(item *membershipdto.AssignmentResp) membershipdto.MembershipAssignRow {

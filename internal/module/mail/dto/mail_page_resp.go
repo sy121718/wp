@@ -37,8 +37,6 @@ type AutomationCanvasPageResp struct {
 	IsNew, HasMarketingAccount bool
 	Triggers                   []mailenums.AutomationTriggerOption
 	NodeTypes                  []mailenums.AutomationNodeTypeOption
-	FrequencyEveryTime         bool
-	FrequencyOnce              bool
 }
 
 // CampaignsPageResp 是群发活动与我的邮件活动共用的分页结果。

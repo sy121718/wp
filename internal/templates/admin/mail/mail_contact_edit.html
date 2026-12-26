@@ -25,11 +25,8 @@
       <div class="form-grid">
         <input x-field t:label="mlCtFormEmail|邮箱" class="form-input" id="ce-email" type="email" name="email" :value='c.Email' required>
         <input x-field t:label="mlCtFormName|姓名" class="form-input" id="ce-name" type="text" name="name" :value='c.Name'>
-        <div class="form-field">
-          <label class="form-label" for="ce-tags" t="mlCtFormTags">标签（逗号分隔）</label>
-          <input class="form-input" id="ce-tags" type="text" name="tags" :value='join(c.Tags, ", ")' {{if tagOptions}}list="ce-tag-options"{{end}}>
-          <datalist x-if="tagOptions" id="ce-tag-options"><option x-for="tg in tagOptions" :value="tg"></option></datalist>
-        </div>
+        <input x-field t:label="mlCtFormTags|标签（逗号分隔）" class="form-input" id="ce-tags" type="text" name="tags" :value='join(c.Tags, ", ")' :list='tagOptions ? "ce-tag-options" : nil'>
+        <datalist x-if="tagOptions" id="ce-tag-options"><option x-for="tg in tagOptions" :value="tg"></option></datalist>
         <select x-field t:label="mlCtFormStatus|同意状态" class="form-select" id="ce-status" name="status" :value="c.Status">
             <option value="pending" t="mlMktStatusPend">待确认</option>
             <option value="subscribed" t="mlMktStatusSub">已订阅</option>

@@ -116,7 +116,6 @@ type MailService interface {
 	ParseTrackToken(token string) (maildto.TrackPayload, error)
 	InjectTracking(html string, p maildto.TrackPayload) (string, error)
 	NewAutomationDraft() *maildto.AutomationItem
-	AutomationFrequencyFacts(freq string) (everyTime, once bool)
 	AutomationCanvasMeta(ctx context.Context, item *maildto.AutomationItem) (maildto.AutomationCanvasMeta, error)
 	RecordOpenEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string)
 	RecordClickEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string)
@@ -158,7 +157,6 @@ type TrackingService interface {
 	ParseTrackToken(token string) (maildto.TrackPayload, error)
 	InjectTracking(html string, p maildto.TrackPayload) (string, error)
 	NewAutomationDraft() *maildto.AutomationItem
-	AutomationFrequencyFacts(freq string) (everyTime, once bool)
 	AutomationStructureEditable(status string) bool
 	RecordOpenEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string)
 	RecordClickEvent(ctx context.Context, p maildto.TrackPayload, ip, ua string)

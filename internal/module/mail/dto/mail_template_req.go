@@ -1,9 +1,6 @@
 package maildto
 
 import (
-	"net/url"
-	"strings"
-
 	json "go_wp/pkg/jsonx"
 )
 
@@ -23,15 +20,6 @@ type SaveTemplateReq struct {
 
 	// BaseVersion 是编辑时的基线版本；>0 时做乐观锁，不一致返回 409。
 	BaseVersion int64 `json:"baseVersion"`
-}
-
-func (r *SaveTemplateReq) BindForm(v url.Values) error {
-	raw := strings.TrimSpace(v.Get("body_json"))
-	if raw == "" {
-		return nil
-	}
-	r.BodyJSON = json.RawMessage(raw)
-	return nil
 }
 
 type SendTemplateReq struct {

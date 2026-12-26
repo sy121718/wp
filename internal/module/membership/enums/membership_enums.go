@@ -2,6 +2,7 @@ package membershipenums
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 
 	"go_wp/pkg/facing"
@@ -67,7 +68,14 @@ const (
 
 var EntitlementKinds = []string{KindFreeShipping, KindDiscount}
 
-func Err(key string) error { return facing.New(key) }
+func Err(key string) error {
+	err := facing.New(key)
+	switch key {
+	case ErrInvalidParam:
+		return facing.WithStatus(err, http.StatusBadRequest)
+	}
+	return err
+}
 
 func ErrDetail(key, detail string) error {
 	detail = strings.TrimSpace(detail)

@@ -3,6 +3,7 @@ package model
 import (
 	"context"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"sort"
 	"strconv"
 	"strings"
@@ -120,9 +121,7 @@ type ContactFilter struct {
 	Status   string
 	Statuses []string
 
-	Tags   []string
-	Offset int
-	Limit  int
+	Tags []string
 }
 
 func (m *MailModel) CreateContact(ctx context.Context, e *MailContactEntity) (err error) {
@@ -337,7 +336,7 @@ RETURNING lower(c.email)`
 	return emails, nil
 }
 
-func (m *MailModel) ListContacts(ctx context.Context, f ContactFilter) (list []*MailContactEntity, total int64, err error) {
+func (m *MailModel) ListContacts(ctx context.Context, f ContactFilter, resolve pagination.Range) (list []*MailContactEntity, total int64, err error) {
 	q := m.tx(ctx).Model(&MailContactEntity{})
 	if kw := strings.TrimSpace(f.Keyword); kw != "" {
 		like := "%" + kw + "%"
@@ -354,11 +353,8 @@ func (m *MailModel) ListContacts(ctx context.Context, f ContactFilter) (list []*
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	limit := f.Limit
-	if limit <= 0 {
-		limit = 20
-	}
-	err = q.Order("id DESC").Offset(f.Offset).Limit(limit).Find(&list).Error
+	offset, limit := resolve(total)
+	err = q.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }
 
@@ -483,7 +479,7 @@ type CampaignListFilter struct {
 	IDs      []uint64
 }
 
-func (m *MailModel) ListCampaigns(ctx context.Context, filter CampaignListFilter, offset, limit int) (list []*MailCampaignEntity, total int64, err error) {
+func (m *MailModel) ListCampaigns(ctx context.Context, filter CampaignListFilter, resolve pagination.Range) (list []*MailCampaignEntity, total int64, err error) {
 	ids := filter.IDs
 	q := m.tx(ctx).Model(&MailCampaignEntity{})
 	if ids != nil {
@@ -504,9 +500,7 @@ func (m *MailModel) ListCampaigns(ctx context.Context, filter CampaignListFilter
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if limit <= 0 {
-		limit = 20
-	}
+	offset, limit := resolve(total)
 	err = q.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }
@@ -715,14 +709,12 @@ type RecipientRow struct {
 	Clicked   int64
 }
 
-func (m *MailModel) ListRecipients(ctx context.Context, campaignID uint64, offset, limit int) (list []RecipientRow, total int64, err error) {
+func (m *MailModel) ListRecipients(ctx context.Context, campaignID uint64, resolve pagination.Range) (list []RecipientRow, total int64, err error) {
 	base := m.tx(ctx).Table("mail_logs AS l").Where("l.campaign_id = ?", campaignID)
 	if err = base.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if limit <= 0 {
-		limit = 20
-	}
+	offset, limit := resolve(total)
 	err = m.tx(ctx).Table("mail_logs AS l").
 		Select("l.contact_id AS contact_id, l.to_email AS email, c.name AS name, l.status AS status, "+
 			"l.sent_at AS sent_at, l.error_kind AS error_kind, "+

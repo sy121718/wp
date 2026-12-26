@@ -26,23 +26,6 @@ type ConvListQuery struct {
 	ConversationID string `query:"id" form:"id" json:"id"`
 }
 
-func (q *ConvListQuery) GetPage() int {
-	if q == nil || q.Page <= 0 {
-		return 1
-	}
-	return q.Page
-}
-
-func (q *ConvListQuery) GetLimit() int {
-	if q == nil || q.Limit <= 0 {
-		return 20
-	}
-	if q.Limit > 100 {
-		return 100
-	}
-	return q.Limit
-}
-
 // ProjectQuery 是通用工程查询入参。
 type ProjectQuery struct {
 	ProjectID string `query:"projectId" form:"projectId" json:"projectId"`

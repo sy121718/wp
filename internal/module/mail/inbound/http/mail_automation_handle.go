@@ -170,11 +170,9 @@ func (h *Handle) MailAutomationCanvas(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	everyTime, once := h.svc.AutomationFrequencyFacts(item.TriggerFrequency)
 	return &maildto.AutomationCanvasPageResp{
 		A: item, NodesJSON: string(nodesJSON), MetaJSON: string(metaJSON),
 		IsNew: meta.IsNew, HasMarketingAccount: meta.HasMarketingAccount,
 		Triggers: mailenums.AutomationTriggers, NodeTypes: mailenums.AutomationNodeTypes,
-		FrequencyEveryTime: everyTime, FrequencyOnce: once,
 	}, nil
 }

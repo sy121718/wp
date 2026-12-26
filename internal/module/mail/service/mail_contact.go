@@ -17,8 +17,8 @@ import (
 	"go_wp/internal/module/mail/dto"
 	"go_wp/internal/module/mail/enums"
 	mailmodel "go_wp/internal/module/mail/model"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/database"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
@@ -40,34 +40,19 @@ func (s *Service) ListContacts(ctx context.Context, req *maildto.ContactFilterRe
 	if req == nil {
 		req = &maildto.ContactFilterReq{}
 	}
-	page, size := req.Page, req.PageSize
-	if page <= 0 {
-		page = 1
-	}
-	if size <= 0 || size > 200 {
-		size = 20
-	}
+	page, size := pagination.NormalizePageOrDefault(req.Page, req.PageSize, 20, 200)
 	filter := mailmodel.ContactFilter{
 		Keyword:  req.Keyword,
 		Status:   req.Status,
 		Statuses: utils.MergeTrimmed(req.Status, req.Statuses),
 		Tags:     req.Tags,
-		Offset:   pagination.PageOffset(page, size),
-		Limit:    size,
 	}
-	list, total, err := s.m.ListContacts(ctx, filter)
+	list, total, err := s.m.ListContacts(ctx, filter, pagination.ByPage(page, size))
 	if err != nil {
 		return nil, err
 	}
-	// 越界页码收敛到末页再取一次：页码与本页行出自同一份筛选口径。
-	if clamped := pagination.ClampPage(page, size, total); clamped != page {
-		page = clamped
-		filter.Offset = pagination.PageOffset(page, size)
-		if list, total, err = s.m.ListContacts(ctx, filter); err != nil {
-			return nil, err
-		}
-	}
-	res = &maildto.ContactListResp{Pagination: pagination.NewPage(total, page, size), Items: make([]maildto.ContactItem, 0, len(list)), Total: total, Page: page, PageSize: size}
+	pg := pagination.NewPage(total, page, size)
+	res = &maildto.ContactListResp{Pagination: pg, Items: make([]maildto.ContactItem, 0, len(list)), Total: total, Page: pg.Page, PageSize: size}
 	for _, e := range list {
 		res.Items = append(res.Items, contactItemOf(e))
 	}

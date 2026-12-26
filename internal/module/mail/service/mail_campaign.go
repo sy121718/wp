@@ -134,30 +134,19 @@ func (s *Service) ListCampaigns(ctx context.Context, req *maildto.CampaignListRe
 	if req == nil {
 		req = &maildto.CampaignListReq{}
 	}
-	page, size := req.Page, req.PageSize
-	if page <= 0 {
-		page = 1
-	}
-	if size <= 0 || size > 200 {
-		size = 20
-	}
+	page, size := pagination.NormalizePageOrDefault(req.Page, req.PageSize, 20, 200)
 	filter := mailmodel.CampaignListFilter{
 		Status:   req.Status,
 		Statuses: utils.MergeTrimmed(req.Status, req.Statuses),
 		Keyword:  req.Keyword,
 		IDs:      req.IDs,
 	}
-	list, total, err := s.m.ListCampaigns(ctx, filter, pagination.PageOffset(page, size), size)
+	list, total, err := s.m.ListCampaigns(ctx, filter, pagination.ByPage(page, size))
 	if err != nil {
 		return nil, err
 	}
-	if clamped := pagination.ClampPage(page, size, total); clamped != page {
-		page = clamped
-		if list, total, err = s.m.ListCampaigns(ctx, filter, pagination.PageOffset(page, size), size); err != nil {
-			return nil, err
-		}
-	}
-	res = &maildto.CampaignListResp{Statuses: filter.Statuses, Pagination: pagination.NewPage(total, page, size), Items: make([]maildto.CampaignItem, 0, len(list)), Total: total, Page: page, PageSize: size}
+	pg := pagination.NewPage(total, page, size)
+	res = &maildto.CampaignListResp{Statuses: filter.Statuses, Pagination: pg, Items: make([]maildto.CampaignItem, 0, len(list)), Total: total, Page: pg.Page, PageSize: size}
 	if len(list) == 0 {
 		return res, nil
 	}
@@ -1539,12 +1528,7 @@ func (s *Service) CampaignReport(ctx context.Context, campaignID uint64, page, p
 	if err != nil {
 		return nil, err
 	}
-	if page <= 0 {
-		page = 1
-	}
-	if pageSize <= 0 || pageSize > 200 {
-		pageSize = 20
-	}
+	page, pageSize = pagination.NormalizePageOrDefault(page, pageSize, 20, 200)
 
 	res = &maildto.CampaignReport{
 		Campaign: *campaignItemOf(c),
@@ -1595,20 +1579,14 @@ func (s *Service) CampaignReport(ctx context.Context, campaignID uint64, page, p
 	}
 
 	res.Page, res.PageSize = page, pageSize
-	rows, total, err := s.m.ListRecipients(ctx, campaignID, pagination.PageOffset(page, pageSize), pageSize)
+	rows, total, err := s.m.ListRecipients(ctx, campaignID, pagination.ByPage(page, pageSize))
 	if err != nil {
 		return nil, err
 	}
-	// 只重取收件人这一段：事件统计与点击排行与页码无关，不重复查询。
-	if clamped := pagination.ClampPage(page, pageSize, total); clamped != page {
-		res.Page = clamped
-		rows, total, err = s.m.ListRecipients(ctx, campaignID, pagination.PageOffset(clamped, pageSize), pageSize)
-		if err != nil {
-			return nil, err
-		}
-	}
+
 	res.Total = total
-	res.Pagination = pagination.NewPage(total, res.Page, pageSize)
+	res.Pagination = pagination.NewPage(total, page, pageSize)
+	res.Page = res.Pagination.Page
 	res.Recipients = make([]maildto.RecipientItem, 0, len(rows))
 	for _, r := range rows {
 		item := maildto.RecipientItem{

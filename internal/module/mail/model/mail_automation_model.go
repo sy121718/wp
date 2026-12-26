@@ -2,6 +2,7 @@ package model
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
@@ -114,7 +115,7 @@ func (m *MailModel) GetAutomation(ctx context.Context, id uint64) (e *MailAutoma
 	return e, err
 }
 
-func (m *MailModel) ListAutomations(ctx context.Context, status string, offset, limit int) (list []*MailAutomationEntity, total int64, err error) {
+func (m *MailModel) ListAutomations(ctx context.Context, status string, resolve pagination.Range) (list []*MailAutomationEntity, total int64, err error) {
 	q := m.tx(ctx).Model(&MailAutomationEntity{})
 	if s := strings.TrimSpace(status); s != "" {
 		q = q.Where("status = ?", s)
@@ -122,9 +123,7 @@ func (m *MailModel) ListAutomations(ctx context.Context, status string, offset, 
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if limit <= 0 {
-		limit = 20
-	}
+	offset, limit := resolve(total)
 	err = q.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }
@@ -275,11 +274,7 @@ type RunRow struct {
 	AutomationName string  `gorm:"column:automation_name"`
 }
 
-func (m *MailModel) ListRunRows(ctx context.Context, automationID uint64, status string, offset, limit int) (list []RunRow, total int64, err error) {
-	return m.ListRunRowsMulti(ctx, automationID, utils.MergeTrimmed(status, nil), offset, limit)
-}
-
-func (m *MailModel) ListRunRowsMulti(ctx context.Context, automationID uint64, statuses []string, offset, limit int) (list []RunRow, total int64, err error) {
+func (m *MailModel) ListRunRowsMulti(ctx context.Context, automationID uint64, statuses []string, resolve pagination.Range) (list []RunRow, total int64, err error) {
 	clean := utils.MergeTrimmed("", statuses)
 	applyFilter := func(q *gorm.DB) *gorm.DB {
 		if automationID > 0 {
@@ -295,13 +290,11 @@ func (m *MailModel) ListRunRowsMulti(ctx context.Context, automationID uint64, s
 	if err = applyFilter(m.tx(ctx).Table("mail_automation_runs AS r")).Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if limit <= 0 {
-		limit = 20
-	}
 	q := m.tx(ctx).Table("mail_automation_runs AS r").
 		Select("r.*, c.email AS email, c.name AS contact_name, a.name AS automation_name").
 		Joins("LEFT JOIN mail_contacts c ON c.id = r.contact_id").
 		Joins("LEFT JOIN mail_automations a ON a.id = r.automation_id")
+	offset, limit := resolve(total)
 	err = applyFilter(q).Order("r.id DESC").Offset(offset).Limit(limit).Scan(&list).Error
 	return list, total, err
 }

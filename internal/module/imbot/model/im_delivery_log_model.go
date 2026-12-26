@@ -3,6 +3,7 @@ package imbotmodel
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
@@ -50,7 +51,7 @@ func (m *DeliveryLogModel) Create(ctx context.Context, e *DeliveryLogEntity) err
 	return m.db.WithContext(ctx).Create(e).Error
 }
 
-func (m *DeliveryLogModel) ListPage(ctx context.Context, projectID string, offset, limit int) ([]*DeliveryLogEntity, int64, error) {
+func (m *DeliveryLogModel) ListPage(ctx context.Context, projectID string, resolve pagination.Range) ([]*DeliveryLogEntity, int64, error) {
 	if m == nil || m.db == nil {
 		return nil, 0, errors.New("imbot: db unavailable")
 	}
@@ -66,6 +67,7 @@ func (m *DeliveryLogModel) ListPage(ctx context.Context, projectID string, offse
 		if total == 0 {
 			return list, 0, nil
 		}
+		offset, limit := resolve(total)
 		err := q.Order("create_time DESC, id DESC").Offset(offset).Limit(limit).Find(&list).Error
 		return list, total, err
 	}
@@ -78,6 +80,7 @@ func (m *DeliveryLogModel) ListPage(ctx context.Context, projectID string, offse
 		if total == 0 {
 			return nil
 		}
+		offset, limit := resolve(total)
 		return q.Order("create_time DESC, id DESC").Offset(offset).Limit(limit).Find(&list).Error
 	})
 	return list, total, err

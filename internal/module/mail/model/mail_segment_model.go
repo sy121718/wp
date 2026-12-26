@@ -2,6 +2,7 @@ package model
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"time"
 
 	"gorm.io/gorm"
@@ -81,7 +82,7 @@ func (m *MailModel) GetSegment(ctx context.Context, id uint64) (*MailSegmentEnti
 	return e, nil
 }
 
-func (m *MailModel) ListSegments(ctx context.Context, status string, offset, limit int) (list []*MailSegmentEntity, total int64, err error) {
+func (m *MailModel) ListSegments(ctx context.Context, status string, resolve pagination.Range) (list []*MailSegmentEntity, total int64, err error) {
 	q := m.tx(ctx).Model(&MailSegmentEntity{})
 	if s := status; s != "" {
 		q = q.Where("status = ?", s)
@@ -89,9 +90,7 @@ func (m *MailModel) ListSegments(ctx context.Context, status string, offset, lim
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	if limit <= 0 {
-		limit = 20
-	}
+	offset, limit := resolve(total)
 	err = q.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }

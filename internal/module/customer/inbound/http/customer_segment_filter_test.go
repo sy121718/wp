@@ -483,10 +483,6 @@ func (f *fakeAssignments) ListAssignments(_ context.Context, req *membershipdto.
 	return f.rows, nil
 }
 
-func (f *fakeAssignments) CountAssignments(_ context.Context, _ *membershipdto.CountAssignmentsReq) (int64, error) {
-	return int64(len(f.rows)), nil
-}
-
 func (f *fakeAssignments) ListAssignmentsPage(ctx context.Context, req *membershipdto.ListAssignmentsReq) (*membershipdto.AssignmentPageResp, error) {
 	rows, err := f.ListAssignments(ctx, req)
 	if err != nil {

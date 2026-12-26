@@ -81,21 +81,13 @@ func (s *Service) ListConversations(ctx context.Context, q *livechatdto.ConvList
 	filter := livechatmodel.ConversationListFilter{
 		Status:  q.Status,
 		Keyword: q.Keyword,
-		Page:    q.GetPage(),
-		Limit:   q.GetLimit(),
 	}
-	total, rows, err := s.convs.ListPage(ctx, pid, filter)
+	page, limit := pagination.NormalizePageParams(q.Page, q.Limit, 20, 100)
+	total, rows, err := s.convs.ListPage(ctx, pid, filter, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, "", err
 	}
-	pg := pagination.NewPage(total, filter.Page, filter.Limit)
-	if total > 0 && pg.Page != filter.Page {
-		filter.Page = pg.Page
-		_, rows, err = s.convs.ListPage(ctx, pid, filter)
-		if err != nil {
-			return nil, "", err
-		}
-	}
+	pg := pagination.NewPage(total, page, limit)
 	adminIDs := make([]uint64, 0, len(rows))
 	for _, r := range rows {
 		if r.AssignedAdminID > 0 {

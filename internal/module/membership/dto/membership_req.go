@@ -2,7 +2,6 @@ package membershipdto
 
 import (
 	"math"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -105,14 +104,6 @@ type ListAssignmentsReq struct {
 	Size   int    `json:"size" form:"size"`
 }
 
-type CountAssignmentsReq struct {
-	ProjectID string  `json:"projectId" form:"projectId"`
-	TierID    int64   `json:"tierId" form:"-"`
-	TierIDs   []int64 `json:"tierIds" form:"tierId"`
-	Source    string  `json:"source" form:"source"`
-	UserID    uint64  `json:"userId" form:"userId"`
-}
-
 type AssignManualReq struct {
 	ProjectID string `json:"projectId" form:"projectId"`
 	UserID    uint64 `json:"userId" form:"userId"`
@@ -132,22 +123,16 @@ type RecalcProjectReq struct {
 // 复杂结构（EntitlementReq 清单）不从这里走 —— 表单只有真实控件能表达的字段。
 
 type TierFormReq struct {
-	ProjectID       string `form:"projectId"`
-	TierID          string `form:"tierId"`
-	Name            string `form:"name"`
-	ThresholdYuan   string `form:"thresholdYuan"`
-	SortOrder       string `form:"sortOrder"`
-	IsDefault       string `form:"isDefault"`
-	Remark          string `form:"remark"`
-	RemarkSet       bool   `form:"-"`
+	ProjectID     string  `form:"projectId"`
+	TierID        string  `form:"tierId"`
+	Name          string  `form:"name"`
+	ThresholdYuan string  `form:"thresholdYuan"`
+	SortOrder     string  `form:"sortOrder"`
+	IsDefault     string  `form:"isDefault"`
+	Remark        *string `form:"remark"`
+
 	FreeShipping    string `form:"freeShipping"`
 	DiscountPercent string `form:"discountPercent"`
-}
-
-// BindForm 记录表单中是否显式提交了 remark 键，以区分「清空备注」与「未提交该字段」。
-func (f *TierFormReq) BindForm(v url.Values) error {
-	f.RemarkSet = v.Has("remark")
-	return nil
 }
 
 type EntitlementFormReq struct {
@@ -225,10 +210,7 @@ func (f *TierFormReq) UpdateReq() (*UpdateTierReq, error) {
 		name := f.Name
 		req.Name = &name
 	}
-	if f.RemarkSet || strings.TrimSpace(f.Remark) != "" {
-		remark := f.Remark
-		req.Remark = &remark
-	}
+	req.Remark = f.Remark
 	if strings.TrimSpace(f.SortOrder) != "" {
 		sortOrder, perr := ParseIntField(f.SortOrder)
 		if perr != nil || sortOrder < math.MinInt32 || sortOrder > math.MaxInt32 {
@@ -285,14 +267,19 @@ func (f *TierFormReq) CreateReq() (*CreateTierReq, error) {
 			return nil, membershipenums.Err(membershipenums.ErrInvalidParam)
 		}
 	}
+	var remark string
+	if f.Remark != nil {
+		remark = *f.Remark
+	}
 	return &CreateTierReq{
+		Remark:          remark,
 		ProjectID:       f.ProjectID,
 		Name:            f.Name,
 		SortOrder:       int(sortOrder),
 		ThresholdAmount: threshold,
 		IsDefault:       strings.TrimSpace(f.IsDefault) != "",
-		Remark:          f.Remark,
-		Entitlements:    f.Entitlements(),
+
+		Entitlements: f.Entitlements(),
 	}, nil
 }
 

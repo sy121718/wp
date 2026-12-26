@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 
 	imbotmodel "go_wp/internal/module/imbot/model"
+	"go_wp/pkg/pagination"
 	"go_wp/public/test/support"
 )
 
@@ -39,11 +40,11 @@ func TestWave5C_DeliveryLogsRLSIsolationPG(t *testing.T) {
 		t.Fatalf("create NULL: %v", err)
 	}
 
-	rowsA, totalA, err := m.ListPage(ctx, projA, 0, 20)
+	rowsA, totalA, err := m.ListPage(ctx, projA, pagination.ByPage(999, 20))
 	if err != nil || totalA != 1 || len(rowsA) != 1 || rowsA[0].TargetID != "a" {
 		t.Fatalf("BUG-495 工程 A 应仅看到自身日志，实际 total=%d rows=%+v err=%v", totalA, rowsA, err)
 	}
-	rowsNull, totalNull, err := m.ListPage(ctx, "", 0, 20)
+	rowsNull, totalNull, err := m.ListPage(ctx, "", pagination.ByPage(999, 20))
 	if err != nil || totalNull != 1 || len(rowsNull) != 1 || rowsNull[0].TargetID != "null" {
 		t.Fatalf("BUG-495 空工程应仅看到 NULL 平台日志，实际 total=%d rows=%+v err=%v", totalNull, rowsNull, err)
 	}

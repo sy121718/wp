@@ -101,19 +101,15 @@ func unlockManualStmt(ctx context.Context, tx *gorm.DB, projectID string, userID
 		Updates(map[string]any{"source": SourceAuto, "update_time": time.Now()})
 }
 
-func (m *Model) ListAssignmentsTx(ctx context.Context, tx *gorm.DB, projectID string, tierIDs []int64, source string, userID uint64, page, size int) (list []*AssignmentEntity, err error) {
-	err = listAssignmentsStmt(ctx, tx, projectID, tierIDs, source, userID, page, size).Find(&list).Error
+func (m *Model) ListAssignmentsTx(ctx context.Context, tx *gorm.DB, projectID string, tierIDs []int64, source string, userID uint64, offset, size int) (list []*AssignmentEntity, err error) {
+	err = listAssignmentsStmt(ctx, tx, projectID, tierIDs, source, userID, offset, size).Find(&list).Error
 	return list, err
 }
 
-func listAssignmentsStmt(ctx context.Context, tx *gorm.DB, projectID string, tierIDs []int64, source string, userID uint64, page, size int) *gorm.DB {
+func listAssignmentsStmt(ctx context.Context, tx *gorm.DB, projectID string, tierIDs []int64, source string, userID uint64, offset, size int) *gorm.DB {
 	q := tx.WithContext(ctx).Model(&AssignmentEntity{}).Where("project_id = ?", projectID)
 	q = applyAssignmentFilters(q, tierIDs, source, userID)
 	if size > 0 {
-		offset := (page - 1) * size
-		if offset < 0 {
-			offset = 0
-		}
 		q = q.Offset(offset).Limit(size)
 	}
 	return q.Order("tier_id DESC, user_id ASC")
@@ -142,24 +138,6 @@ func applyAssignmentFilters(q *gorm.DB, tierIDs []int64, source string, userID u
 		q = q.Where("user_id = ?", userID)
 	}
 	return q
-}
-
-func (m *Model) ListAssignments(ctx context.Context, projectID string, tierIDs []int64, source string, userID uint64, page, size int) (list []*AssignmentEntity, err error) {
-	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		var ierr error
-		list, ierr = m.ListAssignmentsTx(ctx, tx, projectID, tierIDs, source, userID, page, size)
-		return ierr
-	})
-	return list, err
-}
-
-func (m *Model) CountAssignments(ctx context.Context, projectID string, tierIDs []int64, source string, userID uint64) (total int64, err error) {
-	err = m.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		var ierr error
-		total, ierr = m.CountAssignmentsTx(ctx, tx, projectID, tierIDs, source, userID)
-		return ierr
-	})
-	return total, err
 }
 
 func (m *Model) CountByTierTx(ctx context.Context, tx *gorm.DB, projectID string, tierID int64) (int64, error) {

@@ -485,9 +485,3 @@ func (s *Service) NewAutomationDraft() *maildto.AutomationItem {
 func (s *Service) AutomationStructureEditable(status string) bool {
 	return status != mailmodel.AutomationStatusActive
 }
-
-// AutomationFrequencyFacts 判定触发频率落在「每次」还是「仅一次」。
-func (s *Service) AutomationFrequencyFacts(freq string) (everyTime, once bool) {
-	once = freq == mailmodel.TriggerFrequencyOnce
-	return !once, once
-}

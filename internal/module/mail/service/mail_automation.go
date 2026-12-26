@@ -151,24 +151,12 @@ func (s *Service) ListAutomations(ctx context.Context, req *maildto.AutomationLi
 	if req == nil {
 		req = &maildto.AutomationListReq{}
 	}
-	page, size := req.Page, req.PageSize
-	if page <= 0 {
-		page = 1
-	}
-	if size <= 0 || size > 200 {
-		size = 20
-	}
-	list, total, err := s.m.ListAutomations(ctx, req.Status, pagination.PageOffset(page, size), size)
+	page, size := pagination.NormalizePageOrDefault(req.Page, req.PageSize, 20, 200)
+	list, total, err := s.m.ListAutomations(ctx, req.Status, pagination.ByPage(page, size))
 	if err != nil {
 		return nil, err
 	}
 	pg := pagination.NewPage(total, page, size)
-	if pg.Page != page && total > 0 {
-		list, _, err = s.m.ListAutomations(ctx, req.Status, pagination.PageOffset(pg.Page, size), size)
-		if err != nil {
-			return nil, err
-		}
-	}
 	res = &maildto.AutomationListResp{Pagination: pg, Items: make([]maildto.AutomationItem, 0, len(list)), Total: total}
 	for _, e := range list {
 		res.Items = append(res.Items, *automationItemOf(e))
@@ -322,25 +310,13 @@ func (s *Service) ListAutomationRuns(ctx context.Context, req *maildto.Automatio
 	if req == nil {
 		req = &maildto.AutomationRunListReq{}
 	}
-	page, size := req.Page, req.PageSize
-	if page <= 0 {
-		page = 1
-	}
-	if size <= 0 || size > 200 {
-		size = 20
-	}
+	page, size := pagination.NormalizePageOrDefault(req.Page, req.PageSize, 20, 200)
 	statuses := utils.MergeTrimmed(req.Status, req.Statuses)
-	rows, total, err := s.m.ListRunRowsMulti(ctx, req.AutomationID, statuses, pagination.PageOffset(page, size), size)
+	rows, total, err := s.m.ListRunRowsMulti(ctx, req.AutomationID, statuses, pagination.ByPage(page, size))
 	if err != nil {
 		return nil, err
 	}
 	pg := pagination.NewPage(total, page, size)
-	if pg.Page != page && total > 0 {
-		rows, _, err = s.m.ListRunRowsMulti(ctx, req.AutomationID, statuses, pagination.PageOffset(pg.Page, size), size)
-		if err != nil {
-			return nil, err
-		}
-	}
 	res = &maildto.AutomationRunListResp{FilterRuns: statuses, Pagination: pg, Items: make([]maildto.AutomationRunItem, 0, len(rows)), Total: total}
 	for _, row := range rows {
 		res.Items = append(res.Items, runItemOf(row))

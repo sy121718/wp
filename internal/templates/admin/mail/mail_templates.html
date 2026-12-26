@@ -14,13 +14,14 @@
   <section x-list-filter>
     <form method="get" action="{{ route("admin.mail.templates") }}" class="filter-fields" data-auto-filter>
       <input x-search type="search" class="form-input" id="tpl-kw" name="keyword" :value=".Keyword" t:label="mlTplFilterKw|关键词" t:placeholder="mlTplKwPh|标识 / 名称 / 主题" t:aria-label="mlTplFilterKw|关键词">
-      <select x-filter-field t:label="mlTplColLocale|语言" class="form-select" id="tpl-locale" name="locale">
-          <option value="" :selected="!.HasLocale" t="mlFilterAll">全部</option>
+      <select x-filter-field t:label="mlTplColLocale|语言" class="form-select" id="tpl-locale" name="locale"
+              :value='!.HasLocale ? "" : textOr(.Locale, "__common__")'>
+          <option value="" t="mlFilterAll">全部</option>
           {{range _, lo := .LocaleOptions}}
           {{if lo == ""}}
-          <option value="__common__" :selected='.HasLocale && .Locale == ""' t="mlTplLocaleCom">通用</option>
+          <option value="__common__" t="mlTplLocaleCom">通用</option>
           {{else}}
-          <option :value="lo" :selected=".HasLocale && lo == .Locale">{{lo}}</option>
+          <option :value="lo">{{lo}}</option>
           {{end}}
           {{end}}
         </select>

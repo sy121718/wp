@@ -1,14 +1,12 @@
 package webhookhttp
 
 import (
-	"net/http"
 	"strconv"
 
 	webhookcontract "go_wp/internal/module/webhook/contract"
 	webhookdto "go_wp/internal/module/webhook/dto"
 	webhookenums "go_wp/internal/module/webhook/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
@@ -59,7 +57,7 @@ func (h *Handle) EndpointDelete(c *web.Ctx) (web.Result, error) {
 	}
 	id := parseID(query.ID)
 	if id == 0 {
-		return nil, facing.WithStatus(facing.New(webhookenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
 	}
 	if err := h.svc.DeleteEndpoint(c.Request().Context(), id); err != nil {
 		return nil, err
@@ -73,7 +71,7 @@ func (h *Handle) EndpointStatus(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if req.ID == 0 {
-		return nil, facing.WithStatus(facing.New(webhookenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
 	}
 	if err := h.svc.SetEndpointStatus(c.Request().Context(), req.ID, req.Status); err != nil {
 		return nil, err
@@ -105,7 +103,7 @@ func (h *Handle) DeliveryRetry(c *web.Ctx) (web.Result, error) {
 	}
 	id := parseID(query.ID)
 	if id == 0 {
-		return nil, facing.WithStatus(facing.New(webhookenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, webhookenums.Err(webhookenums.ErrInvalidParam)
 	}
 	if err := h.svc.RetryDelivery(c.Request().Context(), id); err != nil {
 		return nil, err
@@ -126,9 +124,7 @@ func parseID(raw string) uint64 {
 // 这是 JSON 出口（response.Success 直接把 DeliveryItem 交给调用方），
 // 因此取词走 pkg/response 的正式口，不在这里拿 i18n 包自建闭包。
 func webhookDeliveryTexts(c *web.Ctx, items []*webhookdto.DeliveryItem) {
-	tr := func(key, fallback string) string {
-		return response.MsgText(c, facing.Msg{Key: key, Fallback: fallback})
-	}
+	tr := response.RequestText(c)
 	for _, it := range items {
 		if it == nil {
 			continue

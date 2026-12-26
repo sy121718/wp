@@ -162,7 +162,7 @@ func mailBatchIDs(raw []string) ([]uint64, error) {
 }
 
 func mailInvalidParamErr() error {
-	return facing.WithStatus(mailenums.Err(mailenums.ErrInvalidParam), http.StatusBadRequest)
+	return mailenums.Err(mailenums.ErrInvalidParam)
 }
 
 // ---------------------------------------------------------------- API 出口
@@ -268,14 +268,6 @@ func (h *Handle) AutomationStartRun(c *web.Ctx) (web.Result, error) {
 	return web.OKMsg(mailenums.MsgAutomationStarted, nil), nil
 }
 
-// jsonOutletTr 是 JSON 出口的取词口：投递/运行记录里的错误说明是数据接口字段，
-// 取词走 pkg/response，不在 handler 里自建 i18n 闭包。
-func jsonOutletTr(c *web.Ctx) func(string, string) string {
-	return func(key, fallback string) string {
-		return response.MsgText(c, facing.Msg{Key: key, Fallback: fallback})
-	}
-}
-
 // AutomationRunList 列出自动化运行记录。
 func (h *Handle) AutomationRunList(c *web.Ctx) (any, error) {
 	query, err := binding.Query[maildto.MailAutomationRunListQuery](c)
@@ -292,7 +284,7 @@ func (h *Handle) AutomationRunList(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	jsonRunTexts(jsonOutletTr(c), res.Items)
+	jsonRunTexts(response.RequestText(c), res.Items)
 	return res, nil
 }
 
@@ -307,7 +299,7 @@ func (h *Handle) AutomationRunDetail(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	jsonRunDetailTexts(jsonOutletTr(c), res)
+	jsonRunDetailTexts(response.RequestText(c), res)
 	return res, nil
 }
 

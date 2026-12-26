@@ -67,9 +67,9 @@
       </label>
       <label class="mail-canvas-field">
         <span t="mlCanvasFreq">频率</span>
-        <select id="autoFrequency" class="form-select">
-          <option value="every_time" :selected=".FrequencyEveryTime" t="mlFreqEachTime">每次触发都跑</option>
-          <option value="once" :selected=".FrequencyOnce" t="mlFreqOnce">每人只跑一次</option>
+        <select id="autoFrequency" class="form-select" :value=".A.TriggerFrequency">
+          <option value="every_time" t="mlFreqEachTime">每次触发都跑</option>
+          <option value="once" t="mlFreqOnce">每人只跑一次</option>
         </select>
       </label>
       <span class="auto-badge" id="autoVersionBadge">
