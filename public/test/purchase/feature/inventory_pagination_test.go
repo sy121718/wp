@@ -116,16 +116,11 @@ func TestInventoryPaginationHiddenWhenLoadFailed(t *testing.T) {
 	breakProjectsTable(t, f)
 
 	rec := httptestGet(engine, "/admin/inventory/sources?page=3&limit=1")
-	if rec.Code != http.StatusOK {
-		t.Fatalf("装载失败应降级渲染（200），实际 %d", rec.Code)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("工程列表故障应返回 500，实际 %d", rec.Code)
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "</html>") {
-		t.Fatalf("降级渲染没有渲染完整页（缺 </html>）：模板中途中断了")
-	}
-	if !strings.Contains(body, "这一页的数据没能读出来") {
-		t.Fatalf("空态没走装载失败档（判据 LoadFailed 没传给模板）")
-	}
+	assertLoadFailedPage(t, "货源分页", body)
 	if strings.Contains(body, paginationBar) {
 		t.Fatalf("装载失败时不应渲染分页条")
 	}

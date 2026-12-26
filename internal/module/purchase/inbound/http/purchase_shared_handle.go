@@ -4,12 +4,10 @@ import (
 	"errors"
 	"net/http"
 
-	purchaseenums "go_wp/internal/module/purchase/enums"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
-	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/bulkids"
 	"strconv"
@@ -18,59 +16,10 @@ import (
 
 const purchaseErrScene = "purchase"
 
-func purchaseErrMsg(c *web.Ctx, err error) facing.Msg {
-	return purchaseErrMsgOf(c, text.FactOf(c, purchaseErrScene, err))
-}
-
-func purchaseErrMsgOf(c *web.Ctx, f facing.Fact) facing.Msg {
-	if f.Key == "" {
-		return facing.Msg{}
-	}
-	if !f.Business {
-		return response.InternalMsg()
-	}
-	if f.Tail != "" {
-		// 逐段明细属于错误事实本身：取词发生在出口（这里是 response.ArgsText 的正式口），
-		// 不在控制器里再造一个翻译闭包。
-		if detail := purchaseErrDetailText(c, f.Tail); detail != "" {
-			return facing.Msg{Fallback: response.ArgsText(c, f.Key, purchaseErrFallback(f.Key), nil) + "：" + detail}
-		}
-	}
-	return facing.Msg{Key: f.Key, Fallback: purchaseErrFallback(f.Key)}
-}
-
-func purchaseErrText(c *web.Ctx, err error) string {
-	return purchaseMsgText(c, purchaseErrMsg(c, err))
-}
-
-func purchaseErrDetailText(c *web.Ctx, tail string) string {
-	return response.RenderDetailText(c, purchaseErrScene, tail, purchaseenums.ErrDetailFallbacks)
-}
-
-func purchaseErrFallback(key string) string { return key }
-
-func purchaseMsgText(c *web.Ctx, m facing.Msg) string { return response.MsgText(c, m) }
-
 var (
 	purchaseSourceBackKeys = []string{"project", "type", "relatedParty", "status", "keyword", "page", "limit"}
 	purchaseOrderBackKeys  = []string{"project", "status", "sourceId", "keyword", "page", "limit"}
 )
-
-// purchaseErr 把业务错误映射成带状态码与明细 key 的错误事实交给共享失败出口。
-func purchaseErr(c *web.Ctx, err error) error {
-	if err == nil {
-		return nil
-	}
-	msg := purchaseErrMsg(c, err)
-	if msg.Key == "" && msg.Fallback == "" {
-		return err
-	}
-	key := msg.Key
-	if len(msg.Args) > 0 {
-		key += "|" + strings.Join(msg.Args, "|")
-	}
-	return facing.WithStatus(facing.New(key), response.ErrorStatus(err))
-}
 
 // purchaseMsgErr 把已声明的消息事实转成 400 错误交给共享失败出口。
 func purchaseMsgErr(msg facing.Msg) error {

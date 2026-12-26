@@ -18,7 +18,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 )
 
@@ -61,6 +60,9 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) (*purchasedto.Purchase
 		return nil, err
 	}
 	projects, selected, err := h.selectProject(c, q.ProjectID)
+	if err != nil {
+		return nil, err
+	}
 	statuses := utils.MergeTrimmed(q.Status, q.Statuses)
 	sources := utils.MergeTrimmed(q.SourceID, q.SourceIDs)
 	d := &purchasedto.PurchasesPageResp{
@@ -77,28 +79,28 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) (*purchasedto.Purchase
 		StatusOptions:   purchaseStatusOptions(),
 		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
 	}
-	if err != nil {
-		// 装载失败降级成整页提示：页面结构完整，空态走 LoadFailed 档。
-		d.Projects, d.LoadFailed = nil, true
-		d.Err = purchaseErrText(c, err)
-		return d, nil
-	}
-	d.Sources = h.sourceOptions(c.Request().Context(), selected, "")
 	if selected == "" {
 		return d, nil
 	}
+	ctx := c.Request().Context()
+	d.Sources, err = h.sourceOptions(ctx, selected, "")
+	if err != nil {
+		return nil, err
+	}
 	var ids []string
 	if mineOnly {
-		var idsErr error
-		ids, idsErr = h.myPurchaseIDs(c)
-		if idsErr != nil {
-			if d.Err == "" {
-				d.Err = purchaseErrText(c, idsErr)
-			}
-			ids = []string{}
+		ids, err = h.myPurchaseIDs(c)
+		if err != nil {
+			return nil, err
 		}
 	}
-	d.Orders, d.Pagination = h.purchaseOrderRows(c, selected, d.FilterStatuses, d.FilterSources, d.FilterKeyword, q.Page, q.Limit, ids, &d.Err)
+	res, err := h.svc.ListPurchaseOrdersPage(ctx, &purchasedto.ListPurchaseOrderReq{
+		ProjectID: selected, Statuses: d.FilterStatuses, SourceIDs: d.FilterSources, Keyword: d.FilterKeyword, IDs: ids, Page: q.Page, Size: q.Limit,
+	})
+	if err != nil {
+		return nil, err
+	}
+	d.Orders, d.Pagination = res.List, res.Pagination
 	d.MineOnly = mineOnly
 	d.BasePath = purchaseListPath(mineOnly)
 	return d, nil
@@ -112,16 +114,29 @@ func (h *Handle) PurchaseNewPage(c *web.Ctx) (any, error) {
 
 	projects, selected, err := h.selectProject(c, q.ProjectID)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
+	sources, err := h.sourceOptions(ctx, selected, "")
+	if err != nil {
+		return nil, err
+	}
+	warehouses, err := h.warehouseOptions(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
+	variants, err := h.variantOptions(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
+
 	d := &purchasedto.PurchaseCreatePageResp{
 		Projects:        projects,
 		SelectedProject: selected,
-		Sources:         h.sourceOptions(ctx, selected, ""),
-		Warehouses:      h.warehouseOptions(ctx, selected),
-		VariantOptions:  h.variantOptions(ctx, selected),
+		Sources:         sources,
+		Warehouses:      warehouses,
+		VariantOptions:  variants,
 		DraftLines:      purchasedto.PrefillDraftLines(strings.TrimSpace(q.SKUCode), strings.TrimSpace(q.Qty)),
 		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
 	}
@@ -137,7 +152,7 @@ func (h *Handle) PurchaseDetailPage(c *web.Ctx) (any, error) {
 
 	projects, selected, err := h.selectProject(c, q.ProjectID)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
@@ -145,7 +160,7 @@ func (h *Handle) PurchaseDetailPage(c *web.Ctx) (any, error) {
 	d, err := h.svc.PurchaseDetailPage(ctx, q.ID, selected, projects,
 		binding.ListQuery(c, purchaseOrderBackKeys...))
 	if err != nil {
-		return nil, purchaseErr(c, err)
+		return nil, err
 	}
 
 	return d, nil
@@ -161,14 +176,14 @@ func (h *Handle) PurchaseFinanceFragment(c *web.Ctx) (any, error) {
 
 	_, selected, err := h.selectProject(c, q.ProjectID)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
 
 	panel, err := h.svc.OrderFinancePanel(ctx, selected, q.ID)
 	if err != nil {
-		return nil, purchaseErr(c, err)
+		return nil, err
 	}
 
 	return panel, nil
@@ -183,7 +198,7 @@ func (h *Handle) PurchaseReturnsFragment(c *web.Ctx) (any, error) {
 
 	_, selected, err := h.selectProject(c, q.ProjectID)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
@@ -204,7 +219,7 @@ func (h *Handle) PurchaseReceiptPage(c *web.Ctx) (any, error) {
 
 	projects, selected, err := h.selectProject(c, q.ProjectID)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
@@ -212,7 +227,7 @@ func (h *Handle) PurchaseReceiptPage(c *web.Ctx) (any, error) {
 	d, err := h.svc.PurchaseReceiptPage(ctx, q.ID, selected, projects,
 		binding.ListQuery(c, purchaseOrderBackKeys...))
 	if err != nil {
-		return nil, purchaseErr(c, err)
+		return nil, err
 	}
 
 	// 收货抽屉：宽抽屉装下逐行数量 / 到货价 + 落仓与凭证。
@@ -227,17 +242,29 @@ func (h *Handle) PurchaseProductionPage(c *web.Ctx) (any, error) {
 
 	projects, selected, err := h.selectProject(c, q.ProjectID)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
+	sources, err := h.sourceOptions(ctx, selected, purchaseenums.SourceTypeInternal)
+	if err != nil {
+		return nil, err
+	}
+	warehouses, err := h.warehouseOptions(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
+	variants, err := h.variantOptions(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
 
 	return &purchasedto.PurchaseProductionPageResp{
 		Projects:        projects,
 		SelectedProject: selected,
-		InternalSources: h.sourceOptions(ctx, selected, purchaseenums.SourceTypeInternal),
-		Warehouses:      h.warehouseOptions(ctx, selected),
-		VariantOptions:  h.variantOptions(ctx, selected),
+		InternalSources: sources,
+		Warehouses:      warehouses,
+		VariantOptions:  variants,
 		RequestID:       uuid.NewString(),
 		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
 	}, nil
@@ -254,7 +281,7 @@ func (h *Handle) PurchaseCreate(c *web.Ctx) error {
 
 	_, err = h.svc.CreatePurchaseOrder(ctx, req)
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
@@ -283,7 +310,7 @@ func (h *Handle) PurchaseUpdate(c *web.Ctx) error {
 		Lines:        req.Lines,
 	})
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
@@ -315,7 +342,7 @@ func (h *Handle) PurchaseProduction(c *web.Ctx) error {
 
 	_, err = h.svc.RegisterProductionInbound(ctx, form.ProductionReq(mw.GetUsername(c)))
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
@@ -331,7 +358,7 @@ func (h *Handle) PurchaseFinish(c *web.Ctx) error {
 
 	_, err = h.svc.FinishPurchaseOrder(ctx, form.StatusReq())
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
@@ -347,7 +374,7 @@ func (h *Handle) PurchaseCancel(c *web.Ctx) error {
 
 	_, err = h.svc.CancelPurchaseOrder(ctx, form.StatusReq())
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
@@ -364,7 +391,7 @@ func (h *Handle) PurchaseBulkCancel(c *web.Ctx) error {
 
 	err = h.svc.BulkCancelPurchaseOrders(ctx, form)
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
@@ -380,7 +407,7 @@ func (h *Handle) PurchasePlace(c *web.Ctx) error {
 
 	_, err = h.svc.PlacePurchaseOrder(ctx, form.StatusReq())
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
@@ -396,7 +423,7 @@ func (h *Handle) PurchaseException(c *web.Ctx) error {
 
 	_, err = h.svc.MarkPurchaseOrderException(ctx, form.StatusReq())
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
@@ -412,60 +439,39 @@ func (h *Handle) PurchaseResume(c *web.Ctx) error {
 
 	_, err = h.svc.ResumePurchaseOrder(ctx, form.StatusReq())
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
 }
 
-func (h *Handle) purchaseOrderRows(c *web.Ctx, projectID string, statuses, sourceIDs []string, keyword string,
-	page, limit int, ids []string, pageErr *string) (out []*purchasedto.PurchaseOrderResp, pg pagination.Page) {
-	ctx := c.Request().Context()
-	out = []*purchasedto.PurchaseOrderResp{}
-	if projectID == "" {
-		return out, pg
-	}
-
-	res, err := h.svc.ListPurchaseOrdersPage(ctx, &purchasedto.ListPurchaseOrderReq{
-		ProjectID: projectID, Statuses: statuses, SourceIDs: sourceIDs, Keyword: keyword, IDs: ids,
-		Page: page, Size: limit,
-	})
-	if err != nil {
-		if *pageErr == "" {
-			*pageErr = purchaseErrText(c, err)
-		}
-		return out, pg
-	}
-	return res.List, res.Pagination
-}
-
-func (h *Handle) sourceOptions(ctx context.Context, projectID, sourceType string) (out []purchasedto.SourceOptionViewResp) {
+func (h *Handle) sourceOptions(ctx context.Context, projectID, sourceType string) (out []purchasedto.SourceOptionViewResp, err error) {
 	out = []purchasedto.SourceOptionViewResp{}
 	if projectID == "" {
-		return out
+		return out, nil
 	}
 	rows, err := h.svc.ListSources(ctx, &purchasedto.ListSourceReq{
 		ProjectID: projectID, Type: sourceType,
 	})
 	if err != nil {
-		return out
+		return nil, err
 	}
 	for _, s := range rows {
 		out = append(out, purchasedto.SourceOptionViewResp{
 			ID: s.ID, Code: s.Code, Name: s.Name, Type: s.Type,
 		})
 	}
-	return out
+	return out, nil
 }
 
-func (h *Handle) warehouseOptions(ctx context.Context, projectID string) (out []purchasedto.WarehouseOptionViewResp) {
+func (h *Handle) warehouseOptions(ctx context.Context, projectID string) (out []purchasedto.WarehouseOptionViewResp, err error) {
 	out = []purchasedto.WarehouseOptionViewResp{}
 	if projectID == "" || h.inventory == nil {
-		return out
+		return out, nil
 	}
 	rows, err := h.inventory.ListWarehouses(ctx, &inventorydto.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
-		return out
+		return nil, err
 	}
 	for _, w := range rows {
 		if w == nil {
@@ -475,24 +481,25 @@ func (h *Handle) warehouseOptions(ctx context.Context, projectID string) (out []
 			ID: w.ID, Name: w.Name, Code: w.Code, IsDefault: w.IsDefault,
 		})
 	}
-	return out
+	return out, nil
 }
 
-func (h *Handle) variantOptions(ctx context.Context, projectID string) (out []purchasedto.VariantOptionViewResp) {
+func (h *Handle) variantOptions(ctx context.Context, projectID string) (out []purchasedto.VariantOptionViewResp, err error) {
 	out = []purchasedto.VariantOptionViewResp{}
 
 	if projectID == "" || h.products == nil {
-		return out
+		return out, nil
 	}
 	options, err := h.products.ListAllVariantOptions(ctx, projectID)
 	if err != nil {
-		return out
+		return nil, err
 	}
 
 	bare := map[string]string{}
 	if h.inventory != nil {
-		if got, berr := h.inventory.BareSKUsByVariant(ctx, projectID); berr == nil {
-			bare = got
+		bare, err = h.inventory.BareSKUsByVariant(ctx, projectID)
+		if err != nil {
+			return nil, err
 		}
 	}
 
@@ -511,7 +518,7 @@ func (h *Handle) variantOptions(ctx context.Context, projectID string) (out []pu
 			Cost:  cost,
 		})
 	}
-	return out
+	return out, nil
 }
 
 // purchaseStatusOptions 只交值与顺序；标签由模板按请求语言取词。

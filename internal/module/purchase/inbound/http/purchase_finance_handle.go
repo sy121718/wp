@@ -18,8 +18,7 @@ import (
 )
 
 // 采购财务页模板。
-const (
-)
+const ()
 
 type purchaseFinanceHandle struct {
 	svc      purchaseFinanceService
@@ -46,7 +45,6 @@ func (h *purchaseFinanceHandle) projectsOf(c *web.Ctx, projectID string) (
 	return list, projectcontract.PickSelected(projectID, list), nil
 }
 
-
 // PurchaseBillForm 渲染记账单抽屉。
 func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[purchasedto.FinanceDrawerQuery](c)
@@ -56,7 +54,7 @@ func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) (any, error) {
 
 	data, err := h.financeDrawerData(c, q)
 	if err != nil {
-		return nil, purchaseErr(c, err)
+		return nil, err
 	}
 
 	return data, nil
@@ -71,7 +69,7 @@ func (h *purchaseFinanceHandle) PurchasePaymentForm(c *web.Ctx) (any, error) {
 
 	data, err := h.financeDrawerData(c, q)
 	if err != nil {
-		return nil, purchaseErr(c, err)
+		return nil, err
 	}
 
 	return data, nil
@@ -132,14 +130,14 @@ func (h *purchaseFinanceHandle) PurchaseSettingsPage(c *web.Ctx) (any, error) {
 
 	list, selected, err := h.projectsOf(c, q.ProjectID)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
 
 	settings, err := h.svc.GetPurchaseSettings(ctx, selected)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 
 	return &purchasedto.PurchaseSettingsPageResp{

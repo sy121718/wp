@@ -545,8 +545,8 @@ func TestSourceAdminPage(t *testing.T) {
 	}
 
 	rec = httptestGet(engine, "/admin/inventory/sources?project="+f.projectID+"&relatedParty=yes")
-	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "上一次操作未完成") {
-		t.Fatalf("非法筛选值应回显错误而不是白屏，实际 %d", rec.Code)
+	if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "data-ui-error") || !strings.Contains(rec.Body.String(), "货源筛选条件无效") || strings.Contains(rec.Body.String(), purchaseenums.ErrSourceFilterInvalid) {
+		t.Fatalf("非法筛选应由公共错误页返回 400 及货源筛选提示，实际 %d：%s", rec.Code, rec.Body.String())
 	}
 
 	rec = postForm(engine, "/admin/inventory/sources/update", url.Values{

@@ -14,7 +14,6 @@
 {{filterStatus := .FilterStatus}}
 {{filterKeyword := .FilterKeyword}}
 <div class="stack source-page">
-    <p x-if='isset(.Err) && .Err != ""' class="badge badge-warning" role="alert">{{ t("srcLastError", "上一次操作未完成：") }}{{.Err}}</p>
 
     <section x-list-filter>
             <form method="get" action="/admin/inventory/sources" class="filter-fields form-inline" data-auto-filter>
@@ -98,9 +97,7 @@
             {{if len(.Sources) == 0}}
             <tr><td x-empty-cell>
                 <div x-empty>
-                    {{if isset(.LoadFailed) && .LoadFailed}}
-                    <p class="empty-title" t="uiLoadFailTitle">这一页的数据没能读出来</p>
-                    {{else if filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != ""}}
+                    {{if filterType != "" || filterRelated != "" || filterStatus != "" || filterKeyword != ""}}
                     <p class="empty-title" t="srcEmptyHeading">没有符合条件的货源</p>
                     <div class="empty-actions">
                         <a class="btn" href="{{ route("admin.purchase.sources", "project", selectedProject) }}" t="srcFilterReset">重置</a>

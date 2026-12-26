@@ -22,10 +22,6 @@ type PurchasesPageResp struct {
 	FilterSources   []string
 	FilterKeyword   string
 
-	Err string
-
-	LoadFailed bool
-
 	Pagination pagination.Page
 
 	DraftLines []DraftLineViewResp
@@ -226,10 +222,6 @@ type SourcesPageResp struct {
 	FilterRelated   string
 	FilterStatus    string
 	FilterKeyword   string
-
-	Err string
-
-	LoadFailed bool
 
 	Pagination pagination.Page
 

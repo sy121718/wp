@@ -16,13 +16,13 @@ import (
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/logger"
 	"go_wp/pkg/web"
 	bulkids "go_wp/pkg/web/bulkids"
 )
 
 const (
 	sourceStatusFilterAll = "all"
-
 )
 
 func fillSourceOptions(d *purchasedto.SourcesPageResp, c *web.Ctx) *purchasedto.SourcesPageResp {
@@ -39,7 +39,10 @@ func (h *Handle) SourcesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	d := h.sourcesPageFacts(c, q)
+	d, err := h.sourcesPageFacts(c, q)
+	if err != nil {
+		return nil, err
+	}
 	fillSourceOptions(d, c)
 
 	return d, nil
@@ -53,7 +56,7 @@ func (h *Handle) sourceFormPage(c *web.Ctx, edit bool) (*purchasedto.SourceFormP
 	}
 	projects, loadErr := h.projects.List(c.Request().Context())
 	if loadErr != nil {
-		return nil, facing.WithStatus(loadErr, http.StatusInternalServerError)
+		return nil, loadErr
 	}
 	selected := projectcontract.PickSelected(q.ProjectID, projects)
 	d := &purchasedto.SourceFormPageResp{
@@ -97,7 +100,7 @@ func (h *Handle) SourceEditPage(c *web.Ctx) (any, error) {
 		ID: id, ProjectID: d.SelectedProject,
 	})
 	if err != nil {
-		return nil, purchaseErr(c, err)
+		return nil, err
 	}
 
 	d.Row = sourceRow(src)
@@ -107,27 +110,13 @@ func (h *Handle) SourceEditPage(c *web.Ctx) (any, error) {
 	return d, nil
 }
 
-func (h *Handle) sourcesPageFacts(c *web.Ctx, q *purchasedto.SourceListQueryReq) *purchasedto.SourcesPageResp {
-	d, selected, ok := h.sourcePageBasics(c, q)
-	if !ok {
-		return d
+func (h *Handle) sourcesPageFacts(c *web.Ctx, q *purchasedto.SourceListQueryReq) (*purchasedto.SourcesPageResp, error) {
+	ctx := c.Request().Context()
+	projects, selected, err := h.selectProject(c, q.ProjectID)
+	if err != nil {
+		return nil, err
 	}
-	filter := sourcePageFilter{d: d, projectID: selected, page: q.Page, limit: q.Limit}
-	filter.type_, filter.status = strings.TrimSpace(q.Type), strings.TrimSpace(q.Status)
-	filter.relatedParty, filter.keyword = strings.TrimSpace(q.RelatedParty), strings.TrimSpace(q.Keyword)
-
-	filter.includeDisabled = filter.status == sourceStatusFilterAll
-	if filter.includeDisabled {
-		filter.status = ""
-	}
-	h.fillSourceRows(c, &filter)
-	return d
-}
-
-func (h *Handle) sourcePageBasics(c *web.Ctx, q *purchasedto.SourceListQueryReq) (
-	d *purchasedto.SourcesPageResp, selected string, ok bool) {
-	projects, loadErr := h.projects.List(c.Request().Context())
-	d = &purchasedto.SourcesPageResp{
+	d := &purchasedto.SourcesPageResp{
 		Projects:        projects,
 		Sources:         []purchasedto.SourceRowResp{},
 		FilterType:      strings.TrimSpace(q.Type),
@@ -138,50 +127,30 @@ func (h *Handle) sourcePageBasics(c *web.Ctx, q *purchasedto.SourceListQueryReq)
 
 		Summary: purchasedto.SourceSummaryView{Groups: []purchasedto.SourceSummaryGroupView{}},
 	}
-	if loadErr != nil {
 
-		d.Projects, d.LoadFailed = nil, true
-		d.Err = purchaseErrText(c, loadErr)
-		return d, "", false
-	}
-	selected = projectcontract.PickSelected(q.ProjectID, projects)
 	d.SelectedProject = selected
-	return d, selected, true
-}
-
-type sourcePageFilter struct {
-	d               *purchasedto.SourcesPageResp
-	projectID       string
-	type_           string
-	relatedParty    string
-	status          string
-	keyword         string
-	includeDisabled bool
-	page            int
-	limit           int
-}
-
-func (h *Handle) fillSourceRows(c *web.Ctx, f *sourcePageFilter) {
-	ctx := c.Request().Context()
-
-	res, err := h.svc.ListSourcesPage(ctx, &purchasedto.ListSourceReq{
-		ProjectID: f.projectID, Type: f.type_, RelatedParty: f.relatedParty,
-		Status: f.status, Keyword: f.keyword, IncludeDisabled: f.includeDisabled,
-		Page: f.page, Size: f.limit,
-	})
-
-	if err != nil {
-		if f.d.Err == "" {
-			f.d.Err = purchaseErrText(c, err)
-		}
-	} else {
-		f.d.Pagination = res.Pagination
-		for _, item := range res.List {
-			f.d.Sources = append(f.d.Sources, sourceRow(item))
-		}
+	if selected == "" {
+		return d, nil
 	}
-	f.d.Summary, f.d.HasSummary = h.sourceSummary(c, ctx, f.projectID, &f.d.Err)
-
+	status := d.FilterStatus
+	includeDisabled := status == sourceStatusFilterAll
+	if includeDisabled {
+		status = ""
+	}
+	res, err := h.svc.ListSourcesPage(ctx, &purchasedto.ListSourceReq{
+		ProjectID: selected, Type: d.FilterType, RelatedParty: d.FilterRelated, Status: status, Keyword: d.FilterKeyword, IncludeDisabled: includeDisabled,
+		Page: q.Page, Size: q.Limit,
+	})
+	if err != nil {
+		return nil, err
+	}
+	d.Pagination = res.Pagination
+	for _, item := range res.List {
+		d.Sources = append(d.Sources, sourceRow(item))
+	}
+	// 关联方报表是独立抽屉，暂不可用时列表仍能操作。
+	d.Summary, d.HasSummary = h.sourceSummary(ctx, selected)
+	return d, nil
 }
 
 func (h *Handle) SourceCreate(c *web.Ctx) error {
@@ -192,7 +161,7 @@ func (h *Handle) SourceCreate(c *web.Ctx) error {
 
 	req, err := form.CreateReq()
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	req.OperatorID = operatorFromContext(c)
@@ -200,7 +169,7 @@ func (h *Handle) SourceCreate(c *web.Ctx) error {
 
 	_, err = h.svc.CreateSource(ctx, req)
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
@@ -214,7 +183,7 @@ func (h *Handle) SourceUpdate(c *web.Ctx) error {
 
 	req, err := form.UpdateReq()
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	req.OperatorID = operatorFromContext(c)
@@ -222,7 +191,7 @@ func (h *Handle) SourceUpdate(c *web.Ctx) error {
 
 	_, err = h.svc.UpdateSource(ctx, req)
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
@@ -240,7 +209,7 @@ func (h *Handle) SourceDelete(c *web.Ctx) error {
 		ID: form.ID, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
 	})
 	if err != nil {
-		return purchaseErr(c, err)
+		return err
 	}
 
 	return nil
@@ -272,17 +241,14 @@ func (h *Handle) SourcesBulkDelete(c *web.Ctx) error {
 	return nil
 }
 
-func (h *Handle) sourceSummary(c *web.Ctx, ctx context.Context, projectID string, pageErr *string) (out purchasedto.SourceSummaryView, ok bool) {
+func (h *Handle) sourceSummary(ctx context.Context, projectID string) (out purchasedto.SourceSummaryView, ok bool) {
 	out = purchasedto.SourceSummaryView{Groups: []purchasedto.SourceSummaryGroupView{}}
 	if projectID == "" {
 		return out, false
 	}
 	res, err := h.svc.SourceSummary(ctx, &purchasedto.SourceSummaryReq{ProjectID: projectID})
 	if err != nil {
-
-		if *pageErr == "" {
-			*pageErr = purchaseErrText(c, err)
-		}
+		logger.Scene(purchaseErrScene).Error(err, "货源关联方报表读取失败")
 		return out, false
 	}
 	groups := make([]purchasedto.SourceSummaryGroupView, 0, len(res.Groups))

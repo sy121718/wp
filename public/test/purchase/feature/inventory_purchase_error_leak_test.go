@@ -95,12 +95,12 @@ func TestPurchaseInternalErrorNotLeaked(t *testing.T) {
 	}
 
 	rec := httptestGet(engine, "/admin/inventory/purchases?project="+f.projectID)
-	if rec.Code != http.StatusOK {
-		t.Fatalf("列表取数失败时页面仍应 200（失败经提示条表达），实际 %d", rec.Code)
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("采购单列表读取失败应返回 500，实际 %d", rec.Code)
 	}
 	body := rec.Body.String()
-	assertNoInternalTokens(t, "内部故障时的采购入库页", body)
+	assertLoadFailedPage(t, "内部故障时的采购入库页", body)
 	if !strings.Contains(body, "系统内部错误，请稍后重试") {
-		t.Fatalf("非业务错误应给归口文案（提示条里没有）")
+		t.Fatalf("非业务错误应由公共错误页提供归口文案")
 	}
 }

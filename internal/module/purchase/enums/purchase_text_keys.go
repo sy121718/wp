@@ -29,5 +29,3 @@ const (
 	KeyBulkSourcePartial = "invBulkSrcPart"
 	KeyBulkSourceDone    = "invBulkSrcDone"
 )
-
-var ErrDetailFallbacks = map[string]string{}
