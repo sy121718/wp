@@ -167,7 +167,10 @@ func (s *Service) buildThemePresetSettings(ctx context.Context, themeID, presetK
 		return nil, nil, facing.WithStatus(facing.New(projectenums.MsgThemeSettingsInvalid), http.StatusBadRequest)
 	}
 	theme, err := s.GetTheme(ctx, id)
-	if err != nil || theme == nil {
+	if err != nil {
+		return nil, nil, err
+	}
+	if theme == nil {
 		return nil, nil, ErrThemeNotFound
 	}
 	settings := map[string]any{}

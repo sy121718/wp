@@ -45,15 +45,6 @@
         </div>
     </header>
 
-    {* 页面级**装载失败**提示：本页取数失败时由 handler 给**事实**（key + 中文兜底 + `%s` 参数），
-       取词在本模板做（tf）—— 控制器不提前翻，语言由当前请求决定。
-       写动作的结论不再回带本页（走 shell.RenderJump 渲染提示页，见 project_jump.go），
-       所以这条只由 buildSiteSettingsData 的取数失败填充。
-       与下面语言清单的 LocaleError 分工不同 —— 那是就地回渲（回显用户输入的那几行）。 *}
-    {{if isset(.Err)}}{{if .Err.Key != "" || .Err.Fallback != ""}}
-    <div x-alert tone="warning" live="assertive"><p>{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p></div>
-    {{end}}{{end}}
-
     {{if .Selected != ""}}
     {* 基础站点信息编辑（走 project Update，保存 SiteSettings）。 *}
     <form data-write method="post" action='{{safeURL(sprintf("/admin/settings/save?project=%s", (.Selected)))}}' data-write-target="result" data-write-swap="innerHTML" class="card card-body">

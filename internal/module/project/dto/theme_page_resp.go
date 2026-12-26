@@ -1,9 +1,5 @@
 package projectdto
 
-import (
-	"go_wp/pkg/facing"
-)
-
 // PanelOptionResp 是主题设置里一个下拉选项的视图事实：值 + 词条 key + 兜底。
 type PanelOptionResp struct {
 	Value         string
@@ -141,8 +137,4 @@ type ThemeManagePageResp struct {
 	Projects          []ProjectResp
 	SelectedProjectID string `view:"SelectedProject"`
 	Themes            []ThemeRowResp
-
-	Err facing.Msg
-
-	NoProjectEmpty bool
 }

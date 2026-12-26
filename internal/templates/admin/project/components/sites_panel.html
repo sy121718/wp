@@ -15,9 +15,6 @@
 {{canDeleteSite := canAccess("/api/sites/{id}", "DELETE")}}
 {{hasActions := canGetSite || canActivateSite || canDisableSite || canDefaultSite || canDeleteSite}}
 <div class="stack" id="sites-page" data-write-host>
-    {{if !.Err.Empty()}}
-        <div x-alert tone="danger" live="assertive"><p>{{.Err.Fallback}}</p></div>
-    {{end}}
     <div data-write-status role="alert" hidden></div>
 
     {{if .NoProjectEmpty}}

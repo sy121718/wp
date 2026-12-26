@@ -2,7 +2,6 @@ package projectdto
 
 import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	"go_wp/pkg/facing"
 )
 
 // URLPatternRowResp 是站点设置页里一条 URL 规则的回显行。
@@ -66,8 +65,6 @@ type SiteSettingsPageResp struct {
 	LangURLOffWarning bool
 
 	LangURLMode string
-
-	Err facing.Msg
 
 	LangOptions []sysconfigcontract.DictOption
 }

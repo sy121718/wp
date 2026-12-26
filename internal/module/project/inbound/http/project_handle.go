@@ -5,7 +5,6 @@ import (
 	"net/http"
 	"strings"
 
-	"go_wp/internal/middleware/builtin"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectenums "go_wp/internal/module/project/enums"
@@ -77,6 +76,9 @@ func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
 }
 
 func projectErr(err error) error {
+	if _, ok := facing.StatusOf(err); ok {
+		return err
+	}
 	status := http.StatusInternalServerError
 	switch {
 	case errors.Is(err, projectservice.ErrProjectNotFound):
@@ -97,6 +99,9 @@ type ThemeHandle struct {
 }
 
 func themeErr(err error) error {
+	if _, ok := facing.StatusOf(err); ok {
+		return err
+	}
 	status, key := projectErrStatusText(err, projectenums.ErrThemeInternal)
 	if status == http.StatusInternalServerError {
 		logger.Scene("theme").Error(err, "主题操作失败")
@@ -210,15 +215,6 @@ func projectErrStatusText(err error, fallbackKey string) (status int, key string
 
 		return http.StatusInternalServerError, fallbackKey
 	}
-}
-
-func projectErrMsg(c *web.Ctx, scene, fallbackKey string, err error) facing.Msg {
-	status, key := projectErrStatusText(err, fallbackKey)
-	if err != nil && status == http.StatusInternalServerError {
-		logger.Scene(scene).With("user_id", builtin.CurrentUserID(c)).
-			With("path", c.Request().URL.Path).Error(err, "项目域页面操作失败")
-	}
-	return facing.Msg{Key: key, Fallback: key}
 }
 
 var projectWriteTextKeys = []string{

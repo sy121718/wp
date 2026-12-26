@@ -40,28 +40,22 @@ func NewThemeAdminHandle(projects projectcontract.ProjectService, pages PageThem
 }
 
 func (h *themeAdminHandle) ThemeManage(c *web.Ctx) (any, error) {
-	data := &projectdto.ThemeManagePageResp{}
+	query, err := binding.Query[projectdto.ThemeManageQuery](c)
+	if err != nil {
+		return nil, err
+	}
 	ctx := c.Request().Context()
-
 	projects, err := h.projects.List(ctx)
 	if err != nil {
-		data.Err = projectErrMsg(c, "theme", projectenums.ErrThemeInternal, err)
-		return data, nil
+		return nil, err
 	}
-
-	query, qerr := binding.Query[projectdto.ThemeManageQuery](c)
-	if qerr != nil {
-		data.Err = projectErrMsg(c, "theme", projectenums.ErrThemeInternal, qerr)
-		return data, nil
-	}
-
+	data := &projectdto.ThemeManagePageResp{}
 	data.Projects = projects
 	data.SelectedProjectID = projectcontract.PickSelected(query.Project, projects)
 	if data.SelectedProjectID != "" {
 		themes, terr := h.projects.ListThemes(ctx, data.SelectedProjectID)
 		if terr != nil {
-			data.Err = projectErrMsg(c, "theme", projectenums.ErrThemeInternal, terr)
-			return data, nil
+			return nil, terr
 		}
 		data.Themes = make([]projectdto.ThemeRowResp, 0, len(themes))
 		for _, t := range themes {
@@ -203,7 +197,7 @@ func (h *themeAdminHandle) ExportTheme(c *web.Ctx) (web.Result, error) {
 	}
 	name, settings, err := h.projects.ExportTheme(c.Request().Context(), id)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, themeErr(err)
 	}
 	filename := strings.TrimSpace(name)
 	if filename == "" {
@@ -249,7 +243,7 @@ func (h *themeAdminHandle) PresetTheme(c *web.Ctx) (web.Result, error) {
 	}
 	theme, err := h.projects.ApplyThemePreset(c.Request().Context(), form.ID, form.Preset)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, themeErr(err)
 	}
 	if theme != nil {
 		h.refreshThemePages(c, theme.ID, theme.Settings)

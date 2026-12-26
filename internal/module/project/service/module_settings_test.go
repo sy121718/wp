@@ -2,6 +2,7 @@ package projectservice_test
 
 import (
 	"context"
+	"errors"
 	"testing"
 
 	projectdto "go_wp/internal/module/project/dto"
@@ -74,6 +75,11 @@ func TestApplyThemePresetMergesAndResets(t *testing.T) {
 		t.Fatalf("读取默认主题失败: %v", err)
 	}
 	theme := &themes[0]
+	cancelled, cancel := context.WithCancel(ctx)
+	cancel()
+	if _, err := svc.ApplyThemePreset(cancelled, theme.ID, "minimal"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("读取主题时取消请求不应被改报主题不存在，实际 %v", err)
+	}
 
 	updated, err := svc.ApplyThemePreset(ctx, theme.ID, "minimal")
 	if err != nil {

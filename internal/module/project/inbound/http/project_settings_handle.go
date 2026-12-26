@@ -65,39 +65,30 @@ func (h *siteSettingsAdminHandle) SiteSettings(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	data := h.buildSiteSettingsData(c, strings.TrimSpace(query.Project))
-
-	return data, nil
-}
-
-func (h *siteSettingsAdminHandle) buildSiteSettingsData(c *web.Ctx, selected string) *projectdto.SiteSettingsPageResp {
 	data := &projectdto.SiteSettingsPageResp{}
 	data.CanEditScripts = pageview.CanAccess(c, "/admin/settings/scripts/save", "POST")
 	projects, err := h.projects.List(c.Request().Context())
 	if err != nil {
-
-		data.Err = projectErrMsg(c, "settings", projectenums.ErrProjectInternal, err)
-		return data
+		return nil, err
 	}
 	data.Projects = projects
-	data.Selected = projectcontract.PickSelected(selected, projects)
+	data.Selected = projectcontract.PickSelected(strings.TrimSpace(query.Project), projects)
 
 	if h.dict != nil {
-		if opts, derr := h.dict.ListDictOptions(c.Request().Context(), "language"); derr == nil {
-			data.LangOptions = opts
+		data.LangOptions, err = h.dict.ListDictOptions(c.Request().Context(), "language")
+		if err != nil {
+			return nil, err
 		}
 	}
-	if data.Selected != "" {
-		h.fillProjectSettings(c, data)
+	if data.Selected == "" {
+		return data, nil
 	}
-	return data
-}
-
-func (h *siteSettingsAdminHandle) fillProjectSettings(c *web.Ctx, data *projectdto.SiteSettingsPageResp) {
 	project, err := h.projects.Detail(c.Request().Context(), &projectcontract.DetailReq{ID: data.Selected})
-	if err != nil || project == nil {
-		logger.Scene("settings").With("project", data.Selected).Error(err, "读取站点工程失败")
-		return
+	if err != nil {
+		return nil, err
+	}
+	if project == nil {
+		return nil, facing.WithStatus(projectenums.Err(projectenums.ErrProjectNotFound), http.StatusNotFound)
 	}
 	data.Name = project.Name
 
@@ -124,7 +115,10 @@ func (h *siteSettingsAdminHandle) fillProjectSettings(c *web.Ctx, data *projectd
 
 	data.URLPatterns = buildURLPatternRows(fields.URLPatterns)
 
-	data.Locales = h.localeRowsOf(c, data.Selected)
+	data.Locales, err = h.localeRowsOf(c, data.Selected)
+	if err != nil {
+		return nil, err
+	}
 	for _, row := range data.Locales {
 		// 已禁用但因撤回失败仍残留激活路径的语言也必须计入，确保页面渲染确认下线复选框供重试收敛。
 		if row.ActiveRoutes > 0 {
@@ -138,6 +132,7 @@ func (h *siteSettingsAdminHandle) fillProjectSettings(c *web.Ctx, data *projectd
 		data.LangURLMode = string(i18n.DefaultSiteLangURLMode())
 	}
 	data.LangURLOffWarning = langURLOffWarning(data.LangURLMode, data.Locales)
+	return data, nil
 }
 
 func langURLOffWarning(mode string, rows []projectdto.LocaleRowResp) bool {
@@ -198,14 +193,10 @@ func (h *siteSettingsAdminHandle) markI18nStaleForProject(ctx context.Context, p
 	return h.pages.MarkStaleForI18n(ctx)
 }
 
-func (h *siteSettingsAdminHandle) localeRowsOf(c *web.Ctx, projectID string) []projectdto.LocaleRowResp {
-	if h.projects == nil || strings.TrimSpace(projectID) == "" {
-		return nil
-	}
+func (h *siteSettingsAdminHandle) localeRowsOf(c *web.Ctx, projectID string) ([]projectdto.LocaleRowResp, error) {
 	rows, err := h.projects.ListLocales(c.Request().Context(), projectID)
 	if err != nil {
-		logger.Scene("settings").With("project", projectID).Error(err, "读取语言清单失败")
-		return nil
+		return nil, err
 	}
 	langs := make([]string, 0, len(rows))
 	for _, r := range rows {
@@ -213,7 +204,10 @@ func (h *siteSettingsAdminHandle) localeRowsOf(c *web.Ctx, projectID string) []p
 			langs = append(langs, r.Lang)
 		}
 	}
-	impacts := h.localeImpactsOf(c.Request().Context(), projectID, langs)
+	impacts, err := h.localeImpactsOf(c.Request().Context(), projectID, langs)
+	if err != nil {
+		return nil, err
+	}
 	out := make([]projectdto.LocaleRowResp, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, projectdto.LocaleRowResp{
@@ -223,19 +217,14 @@ func (h *siteSettingsAdminHandle) localeRowsOf(c *web.Ctx, projectID string) []p
 			ActiveRoutes: impacts[r.Lang],
 		})
 	}
-	return out
+	return out, nil
 }
 
-func (h *siteSettingsAdminHandle) localeImpactsOf(ctx context.Context, projectID string, langs []string) map[string]int {
+func (h *siteSettingsAdminHandle) localeImpactsOf(ctx context.Context, projectID string, langs []string) (map[string]int, error) {
 	if h.projects == nil || strings.TrimSpace(projectID) == "" || len(langs) == 0 {
-		return nil
+		return nil, nil
 	}
-	impacts, err := h.projects.LocaleRetireImpacts(ctx, projectID, langs)
-	if err != nil {
-		logger.Scene("settings").With("project", projectID).Error(err, "读取语言激活路径影响失败")
-		return nil
-	}
-	return impacts
+	return h.projects.LocaleRetireImpacts(ctx, projectID, langs)
 }
 
 func parseLocaleRows(form *projectdto.LocalesForm) []projectdto.LocaleRowResp {
@@ -300,7 +289,10 @@ func (h *siteSettingsAdminHandle) LocaleRowsFragment(c *web.Ctx) (any, error) {
 			}
 		}
 		ctx := c.Request().Context()
-		impacts := h.localeImpactsOf(ctx, projectID, langs)
+		impacts, err := h.localeImpactsOf(ctx, projectID, langs)
+		if err != nil {
+			return nil, err
+		}
 		for i := range rows {
 			rows[i].ActiveRoutes = impacts[rows[i].Lang]
 		}
