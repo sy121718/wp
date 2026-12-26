@@ -35,10 +35,11 @@
         {{end}}
     </template>
 
+        {{if canBulk}}
         <form data-write method="post" action="/admin/administrators/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <div data-write-result hidden></div>
-        {{if canBulk}}{{if len(.Rows) > 0}}
+        {{if len(.Rows) > 0}}
         <div x-bulk-bar>
             <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="admConfirmDel|确认删除？" danger></button>
         </div>
@@ -111,8 +112,8 @@
                 </td>
                 </tr>
                 {{end}}
-                </table>
-        </form>
+        </table>
+        {{if canBulk}}</form>{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 

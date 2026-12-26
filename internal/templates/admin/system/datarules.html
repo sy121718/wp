@@ -42,11 +42,12 @@
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan 随 canBulk/hasActions 动态计算），
            <form> 依旧包住 <table>（批量动作与勾选框必须同属一个 form：提交时浏览器直接带上
            所有勾中的 ids，不需要在提交前注入隐藏域；admin.js 与 theme.css 也依赖这个结构）。 *}
+        {{if canBulk}}
         <form data-write method="post" action="/admin/datarules/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <div data-write-result hidden></div>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
-        {{if canBulk}}{{if len(.Rows) > 0}}
+        {{if len(.Rows) > 0}}
         <div x-bulk-bar>
             <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="ruleConfirmDel|确认删除？" danger></button>
         </div>
@@ -104,8 +105,8 @@
                 </td>
                 </tr>
                 {{end}}
-                </table>
-        </form>
+        </table>
+        {{if canBulk}}</form>{{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
     </section>
 
