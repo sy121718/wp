@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/view/jet"
 	"go_wp/public/lang"
 )
 
@@ -62,6 +63,18 @@ func mailI18nGuardSeededKeys(src string) []string {
 	return out
 }
 
+// 两项门禁都按生产规则展开正文、属性和组件取词。指令有误时直接报错。
+func mailI18nGuardSource(path string) (string, error) {
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		return "", err
+	}
+	if filepath.Ext(path) == ".html" {
+		return jet.ExpandAdminSugar(filepath.ToSlash(path), string(raw))
+	}
+	return string(raw), nil
+}
+
 func mailI18nGuardCollect(t *testing.T, dir string, wantExt map[string]bool, extract func(string) []string) []string {
 	t.Helper()
 
@@ -80,12 +93,12 @@ func mailI18nGuardCollect(t *testing.T, dir string, wantExt map[string]bool, ext
 		if entry.IsDir() || !wantExt[filepath.Ext(path)] {
 			return nil
 		}
-		src, err := os.ReadFile(path)
+		src, err := mailI18nGuardSource(path)
 		if err != nil {
 			return err
 		}
 		files++
-		for _, key := range extract(string(src)) {
+		for _, key := range extract(src) {
 			if !seen[key] {
 				seen[key] = true
 				out = append(out, key)
@@ -137,7 +150,7 @@ func TestMailI18nUsedKeysAreSeeded(t *testing.T) {
 	}
 	if len(missing) > 0 {
 		sort.Strings(missing)
-		t.Errorf("以下 %d 个邮件词条键在模板/模块代码里用了，但 public/schema 里没有种值：\n  %s",
+		t.Errorf("以下 %d 个邮件词条键在模板/模块代码里用了，但 public/lang 里没有种值：\n  %s",
 			len(missing), strings.Join(missing, "\n  "))
 	}
 	t.Logf("扫描完成：取词侧 %d 个键，种值侧 %d 个键", len(used), len(seeded))
@@ -181,7 +194,7 @@ var mailI18nMigratedFallbacks = map[string]string{
 	"mlCampEmptyAct": "回群发活动页启动",
 }
 
-var mailI18nGuardFallbackRe = regexp.MustCompile(`"(ml[A-Z][A-Za-z0-9]*)"\s*,\s*"([^"]*)"`)
+var mailI18nGuardFallbackRe = regexp.MustCompile(`\bt\s*\(\s*"(ml[A-Z][A-Za-z0-9]*)"\s*,\s*"([^"]*)"`)
 
 func mailI18nGuardFallbackPairs(src string) map[string][]string {
 	out := map[string][]string{}
@@ -212,12 +225,12 @@ func TestMailI18nTemplateFallbackMatchesMigratedValue(t *testing.T) {
 			if entry.IsDir() || filepath.Ext(path) != ".html" {
 				return nil
 			}
-			src, err := os.ReadFile(path)
+			src, err := mailI18nGuardSource(path)
 			if err != nil {
 				return err
 			}
 			files++
-			for key, fallbacks := range mailI18nGuardFallbackPairs(string(src)) {
+			for key, fallbacks := range mailI18nGuardFallbackPairs(src) {
 				for _, fallback := range fallbacks {
 					seen := false
 					for _, existed := range pairs[key] {
@@ -275,5 +288,26 @@ func TestMailI18nFallbackGuardIsNotVacuous(t *testing.T) {
 	}
 	if pairs["mlCampBack"][0] == mailI18nMigratedFallbacks["mlCampBack"] {
 		t.Error("旧文案被人造样本判成合法值：比对判据失效")
+	}
+}
+
+func TestMailI18nFallbackGuardExpandsNativeDirectives(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "sample.html")
+	const source = `<p t="mlCtsNoneYet">还没有联系人</p>
+ <button x-bulk-btn type="submit" t:confirm="mlAutoBulkDelQ|错误确认文案">删除</button>
+ <span>{{ t("mlCtsNoneYet", "另一条兜底") }}</span>`
+	if err := os.WriteFile(path, []byte(source), 0600); err != nil {
+		t.Fatal(err)
+	}
+	expanded, err := mailI18nGuardSource(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pairs := mailI18nGuardFallbackPairs(expanded)
+	if got := pairs["mlCtsNoneYet"]; len(got) != 2 || got[0] != "还没有联系人" || got[1] != "另一条兜底" {
+		t.Fatalf("指令与直接调用的兜底冲突未识别 %v", got)
+	}
+	if got := pairs["mlAutoBulkDelQ"]; len(got) != 1 || got[0] != "错误确认文案" {
+		t.Fatalf("确认属性的错误兜底未识别 %v", got)
 	}
 }

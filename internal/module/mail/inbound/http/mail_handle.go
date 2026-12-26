@@ -161,10 +161,6 @@ func mailBatchIDs(raw []string) ([]uint64, error) {
 	return ids, nil
 }
 
-func mailBadReq(err error) error {
-	return facing.WithStatus(err, http.StatusBadRequest)
-}
-
 func mailInvalidParamErr() error {
 	return facing.WithStatus(mailenums.Err(mailenums.ErrInvalidParam), http.StatusBadRequest)
 }
@@ -181,7 +177,7 @@ func (h *Handle) AutomationSave(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	item, err := h.svc.SaveAutomation(ctx, req)
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return item, nil
 }
@@ -193,7 +189,7 @@ func (h *Handle) AutomationLayout(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.SaveAutomationLayout(c.Request().Context(), req); err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgSaveSuccess, nil), nil
 }
@@ -211,7 +207,7 @@ func (h *Handle) AutomationList(c *web.Ctx) (any, error) {
 		PageSize: parseInt(query.PageSize, 20),
 	})
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return res, nil
 }
@@ -225,7 +221,7 @@ func (h *Handle) AutomationGet(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	item, err := h.svc.GetAutomation(ctx, parseID(query.ID))
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return item, nil
 }
@@ -238,7 +234,7 @@ func (h *Handle) AutomationStatus(c *web.Ctx) (web.Result, error) {
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if err := h.svc.SetAutomationStatus(c.Request().Context(), req); err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgSaveSuccess, nil), nil
 }
@@ -250,7 +246,7 @@ func (h *Handle) AutomationDelete(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.DeleteAutomation(c.Request().Context(), parseID(query.ID)); err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgDeleteSuccess, nil), nil
 }
@@ -264,10 +260,10 @@ func (h *Handle) AutomationStartRun(c *web.Ctx) (web.Result, error) {
 	req.OperatorID = builtin.CurrentUserID(c)
 	started, err := h.svc.StartRun(c.Request().Context(), req.AutomationID, req.ContactID, "manual")
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	if !started {
-		return nil, mailBadReq(facing.New(mailenums.ErrAutomationRunExists))
+		return nil, mailenums.Err(mailenums.ErrAutomationRunExists)
 	}
 	return web.OKMsg(mailenums.MsgAutomationStarted, nil), nil
 }
@@ -294,7 +290,7 @@ func (h *Handle) AutomationRunList(c *web.Ctx) (any, error) {
 		PageSize:     parseInt(query.PageSize, 20),
 	})
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	jsonRunTexts(jsonOutletTr(c), res.Items)
 	return res, nil
@@ -309,7 +305,7 @@ func (h *Handle) AutomationRunDetail(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	res, err := h.svc.AutomationRunDetail(ctx, parseID(query.ID))
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	jsonRunDetailTexts(jsonOutletTr(c), res)
 	return res, nil
@@ -328,7 +324,7 @@ func (h *Handle) AutomationTick(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	n, err := h.svc.EnqueueDueRuns(ctx, limit)
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return map[string]any{"queued": n}, nil
 }
@@ -342,7 +338,7 @@ func (h *Handle) AccountList(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	list, err := h.svc.ListAccounts(ctx, query.Purpose)
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return list, nil
 }
@@ -360,7 +356,7 @@ func (h *Handle) AccountSave(c *web.Ctx) (web.Result, error) {
 		item, err = h.svc.CreateAccount(c.Request().Context(), req)
 	}
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgSaveSuccess, item), nil
 }
@@ -373,10 +369,10 @@ func (h *Handle) AccountDelete(c *web.Ctx) (web.Result, error) {
 	}
 	id := parseID(query.ID)
 	if id == 0 {
-		return nil, mailBadReq(facing.New(mailenums.ErrInvalidParam))
+		return nil, mailInvalidParamErr()
 	}
 	if err := h.svc.DeleteAccount(c.Request().Context(), id); err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgDeleteSuccess, nil), nil
 }
@@ -389,10 +385,10 @@ func (h *Handle) AccountSetDefault(c *web.Ctx) (web.Result, error) {
 	}
 	id := parseID(query.ID)
 	if id == 0 {
-		return nil, mailBadReq(facing.New(mailenums.ErrInvalidParam))
+		return nil, mailInvalidParamErr()
 	}
 	if err := h.svc.SetDefaultAccount(c.Request().Context(), id); err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgSaveSuccess, nil), nil
 }
@@ -406,7 +402,7 @@ func (h *Handle) AccountTestSend(c *web.Ctx) (web.Result, error) {
 	req.Lang = response.RequestLanguage(c)
 	res, err := h.svc.TestSend(c.Request().Context(), req)
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgTestSent, res), nil
 }
@@ -420,7 +416,7 @@ func (h *Handle) TemplateList(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	list, err := h.svc.ListTemplates(ctx, query.TemplateKey)
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return list, nil
 }
@@ -448,7 +444,7 @@ func (h *Handle) TemplateDelete(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.DeleteTemplate(c.Request().Context(), query.TemplateKey, query.Locale); err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgDeleteSuccess, nil), nil
 }
@@ -471,7 +467,7 @@ func (h *Handle) ContactList(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	res, err := h.svc.ListContacts(ctx, req)
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return res, nil
 }
@@ -499,7 +495,7 @@ func (h *Handle) ContactImport(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.ImportContacts(c.Request().Context(), req)
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgImportSuccess, res), nil
 }
@@ -511,7 +507,7 @@ func (h *Handle) ContactStatus(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.UpdateContactStatus(c.Request().Context(), req); err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgSaveSuccess, nil), nil
 }
@@ -529,7 +525,7 @@ func (h *Handle) CampaignList(c *web.Ctx) (any, error) {
 		PageSize: parseInt(query.PageSize, 20),
 	})
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return res, nil
 }
@@ -543,7 +539,7 @@ func (h *Handle) CampaignGet(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	res, err := h.svc.GetCampaign(ctx, parseID(query.ID))
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return res, nil
 }
@@ -557,7 +553,7 @@ func (h *Handle) CampaignSave(c *web.Ctx) (web.Result, error) {
 	req.OperatorID = builtin.CurrentUserID(c)
 	res, err := h.svc.SaveCampaign(c.Request().Context(), req)
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgSaveSuccess, res), nil
 }
@@ -569,7 +565,7 @@ func (h *Handle) CampaignDelete(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if err := h.svc.DeleteCampaign(c.Request().Context(), parseID(query.ID)); err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgDeleteSuccess, nil), nil
 }
@@ -582,7 +578,7 @@ func (h *Handle) CampaignStart(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.StartCampaign(c.Request().Context(), req)
 	if err != nil {
-		return nil, mailBadReq(err)
+		return nil, err
 	}
 	return web.OKMsg(mailenums.MsgCampaignStarted, res), nil
 }

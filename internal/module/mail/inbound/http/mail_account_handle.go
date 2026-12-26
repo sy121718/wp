@@ -13,7 +13,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-
 // MailPage 渲染发信账号页。
 func (h *Handle) MailPage(c *web.Ctx) (any, error) {
 	aq, err := binding.Query[maildto.MailAccountQuery](c)
@@ -156,7 +155,7 @@ func (h *Handle) MailAccountTest(c *web.Ctx) error {
 		if msg := mailTestSendFailedMsg(c, res.ErrorKind, res.Error); !msg.Empty() {
 			return facing.WithStatus(facing.NewMessage(msg.Key, msg.Fallback), http.StatusBadRequest)
 		}
-		return mailBadReq(mailenums.Err(mailenums.ErrInternal))
+		return mailenums.Err(mailenums.ErrInternal)
 	}
 
 	return nil

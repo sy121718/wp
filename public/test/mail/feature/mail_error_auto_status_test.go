@@ -42,10 +42,20 @@ func TestMailErrorAutoStatusCode(t *testing.T) {
 		wantText []string
 	}{
 		{
-			name:     "业务错误回 400 且文案可展示",
+			name:     "未声明状态的业务错误按 400 处理",
 			err:      errors.New(mailenums.ErrAutomationNotFound),
 			wantCode: http.StatusBadRequest,
-			wantText: []string{mailenums.ErrAutomationNotFound, "自动化流程不存在"},
+			wantText: []string{"自动化流程不存在"},
+		}, {
+			name:     "保留业务错误声明的 404",
+			err:      mailenums.Err(mailenums.ErrAutomationNotFound),
+			wantCode: http.StatusNotFound,
+			wantText: []string{"自动化流程不存在"},
+		}, {
+			name:     "保留业务冲突的 409",
+			err:      mailenums.Err(mailenums.ErrAutomationRunExists),
+			wantCode: http.StatusConflict,
+			wantText: []string{"任务已存在"},
 		},
 		{
 			name:     "基础设施错误回 500 且不泄漏原文",
@@ -57,9 +67,10 @@ func TestMailErrorAutoStatusCode(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			if tc.name == "业务错误回 400 且文案可展示" {
+			if tc.wantCode != http.StatusInternalServerError {
 				i18n.InjectForTest(map[string]map[string]string{
-					mailenums.ErrAutomationNotFound: {"zh-CN": "自动化流程不存在"},
+					mailenums.ErrAutomationNotFound:  {"zh-CN": "自动化流程不存在"},
+					mailenums.ErrAutomationRunExists: {"zh-CN": "任务已存在"},
 				}, nil)
 				t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 			}

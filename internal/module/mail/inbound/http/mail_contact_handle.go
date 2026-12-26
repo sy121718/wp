@@ -6,7 +6,6 @@ import (
 	mailenums "go_wp/internal/module/mail/enums"
 	mailservice "go_wp/internal/module/mail/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 
@@ -141,7 +140,7 @@ func (h *Handle) MailContactsBulkStatus(c *web.Ctx) error {
 	switch target {
 	case "subscribed", "pending", "unsubscribed":
 	default:
-		return mailBadReq(facing.New(mailenums.NoticeContactStatusBad))
+		return mailenums.Err(mailenums.NoticeContactStatusBad)
 	}
 
 	ids, err := mailBatchIDs(form.IDs)
@@ -275,7 +274,7 @@ func (h *Handle) ContactDelete(c *web.Ctx) error {
 			return err
 		}
 		if deleted == 0 {
-			return mailBadReq(mailenums.Err(mailenums.ErrContactNotFound))
+			return mailenums.Err(mailenums.ErrContactNotFound)
 		}
 		return nil
 	}
@@ -306,7 +305,7 @@ func (h *Handle) ContactTag(c *web.Ctx) error {
 
 	addTags, removeTags := splitTagInput(form.Add), splitTagInput(form.Remove)
 	if len(addTags) == 0 && len(removeTags) == 0 {
-		return mailBadReq(mailenums.Err(mailenums.ErrContactTagEmpty))
+		return mailenums.Err(mailenums.ErrContactTagEmpty)
 	}
 
 	ids, err := mailBatchIDs(form.IDs)
