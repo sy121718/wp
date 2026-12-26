@@ -493,9 +493,9 @@
   pointer-events: none;
   z-index: 4;
   background: radial-gradient(280px circle at var(--sky-spot-x, -999px) var(--sky-spot-y, -999px), color-mix(in srgb, var(--sky-c-primary, #2563eb) 55%, transparent), transparent 55%);
-  mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  mask: linear-gradient(var(--sky-mask-opaque, #fff) 0 0) content-box, linear-gradient(var(--sky-mask-opaque, #fff) 0 0);
   mask-composite: exclude;
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask: linear-gradient(var(--sky-mask-opaque, #fff) 0 0) content-box, linear-gradient(var(--sky-mask-opaque, #fff) 0 0);
   -webkit-mask-composite: xor;
   opacity: var(--sky-spot-on, 0);
   transition: opacity 220ms ease-out;

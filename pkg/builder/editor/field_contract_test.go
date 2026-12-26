@@ -131,21 +131,24 @@ func TestWebPUploadAccepted(t *testing.T) {
 	if !ok {
 		t.Fatal("无法定位用例文件路径")
 	}
-	// 从 pkg/builder/editor 上溯到仓库根，再定位到应用宿主的 media.ts。
-	srcPath := filepath.Join(filepath.Dir(file), "..", "..", "..",
-		"internal", "templates", "src", "js", "editor-app", "methods", "media.ts")
-	src, err := os.ReadFile(srcPath)
-	if err != nil {
-		t.Fatalf("读取 media.ts 失败: %v", err)
-	}
-	out := api.Transform(string(src), api.TransformOptions{
-		Loader: api.LoaderTS, Format: api.FormatCommonJS, Target: api.ES2017,
-	})
-	if len(out.Errors) > 0 {
-		t.Fatalf("media.ts 转译失败: %+v", out.Errors)
-	}
+	// 按 assetbuild 的组合目录打包真实入口和依赖，不在 Node 中伪造模块。
 	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "media.cjs"), out.Code, 0o600); err != nil {
+	for name, src := range map[string]string{
+		"editor-app": filepath.Join(filepath.Dir(file), "..", "..", "..", "internal", "templates", "src", "js", "editor-app"),
+		"editor":     filepath.Join(filepath.Dir(file), "src", "js", "editor"),
+	} {
+		if err := os.CopyFS(filepath.Join(dir, name), os.DirFS(src)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	out := api.Build(api.BuildOptions{EntryPoints: []string{filepath.Join(dir, "editor-app", "methods", "media.ts")},
+		Bundle: true, Platform: api.PlatformNode, Format: api.FormatCommonJS, Target: api.ES2020,
+	})
+	if len(out.Errors) > 0 || len(out.OutputFiles) != 1 {
+		t.Fatalf("media.ts 打包失败: %+v", out.Errors)
+	}
+
+	if err := os.WriteFile(filepath.Join(dir, "media.cjs"), out.OutputFiles[0].Contents, 0o600); err != nil {
 		t.Fatalf("写转译产物失败: %v", err)
 	}
 	driver := filepath.Join(dir, "driver.cjs")
@@ -172,18 +175,6 @@ func TestWebPUploadAccepted(t *testing.T) {
 }
 
 const webpUploadDriver = `
-const Module = require('module');
-const path = require('path');
-const origResolve = Module._resolveFilename;
-Module._resolveFilename = function(request) {
-  if (request === '../../editor/core.js') return path.join(__dirname, 'core.cjs');
-  if (request === '../../editor/media-url.js') return path.join(__dirname, 'media-url.cjs');
-  return origResolve.apply(this, arguments);
-};
-require('fs').writeFileSync(path.join(__dirname, 'core.cjs'),
-  'module.exports={meta:{mediaBaseUrl:""},csrfHeaders:()=>({})};');
-require('fs').writeFileSync(path.join(__dirname, 'media-url.cjs'),
-  'module.exports={normalizeMediaURL:(v)=>String(v||"")};');
 const m = require('./media.cjs');
 const cases = [];
 function check(name, got, want) {
