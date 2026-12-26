@@ -22,8 +22,8 @@
     <section x-list-filter>
     <div class="filter-fields">
         <form x-if="len(projects) > 1" method="get" action="/admin/article-categories" data-auto-filter>
-            <select x-filter-field t:label="artsProject|工程" class="form-select" id="artcat-filter-project" name="projectId">
-                <option x-for="p in projects" :value="p.ID" :selected="p.ID == projectID">{{p.Name}}</option>
+            <select x-filter-field t:label="artsProject|工程" class="form-select" id="artcat-filter-project" name="projectId" :value="projectID">
+                <option x-for="p in projects" :value="p.ID">{{p.Name}}</option>
             </select>
             <input type="hidden" name="keyword" :value="keyword">
         </form>

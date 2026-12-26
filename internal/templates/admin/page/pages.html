@@ -43,24 +43,24 @@
         <section x-list-filter>
             <form class="filter-fields" method="get" action="/admin/pages" data-auto-filter>
                 {{if len(.Projects) > 1}}
-                <select x-filter-field t:label="pgListFilterPrj|站点工程" class="form-select" id="project-filter" name="project">
-                        <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+                <select x-filter-field t:label="pgListFilterPrj|站点工程" class="form-select" id="project-filter" name="project" :value="selectedProject">
+                        <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 {{else}}
                 <input type="hidden" name="project" :value="selectedProject">
                 {{end}}
                 {{if isset(.Sites) && len(.Sites) > 0}}
-                <select x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="site-filter" name="siteId">
+                <select x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="site-filter" name="siteId" :value="selectedSiteID">
                         <option value="" t="siteFilterAll">全部站点</option>
-                        <option x-for="s in .Sites" :value="s.ID" :selected="s.ID == selectedSiteID">{{s.Name}} ({{s.Code}})</option>
+                        <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
                     </select>
                 {{end}}
                 <input x-search type="search" class="form-input" id="page-keyword-filter" name="keyword" :value="filterKeyword" t:label="pgFilterKwLbl|路径关键字" t:placeholder="pgFilterKwPh|路径 / 类型" t:aria-label="pgFilterKwLbl|路径关键字">
-                <select x-multiselect multiple name="status" id="page-status-filter" t:label="pgListColStatus|状态" t:placeholder="pgFilterStAll|全部状态">
-                    <option value="published" t="pgListStatusPub" :selected='(isset(.FilterStatuses) && has(.FilterStatuses, "published"))'>已发布</option>
-                    <option value="stale" t="pgListStale" :selected='(isset(.FilterStatuses) && has(.FilterStatuses, "stale"))'>有更新未发布</option>
-                    <option value="staged" t="pgListStaged" :selected='(isset(.FilterStatuses) && has(.FilterStatuses, "staged"))'>已暂存待发布</option>
-                    <option value="draft" t="pgListDraft" :selected='(isset(.FilterStatuses) && has(.FilterStatuses, "draft"))'>草稿</option>
+                <select x-multiselect multiple name="status" :value="(.FilterStatuses ?? nil)" id="page-status-filter" t:label="pgListColStatus|状态" t:placeholder="pgFilterStAll|全部状态">
+                    <option value="published" t="pgListStatusPub">已发布</option>
+                    <option value="stale" t="pgListStale">有更新未发布</option>
+                    <option value="staged" t="pgListStaged">已暂存待发布</option>
+                    <option value="draft" t="pgListDraft">草稿</option>
                 </select>
                 {{if langFilter}}
                 <select x-filter-field t:label="pgListFltLang|语言" class="form-select" id="lang-filter" name="lang">

@@ -49,8 +49,8 @@
         <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{.StaleImpact.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
         {{end}}{{end}}{{end}}
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/blocks">
-            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="blocks-project" name="project" data-auto-submit>
-                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="blocks-project" name="project" data-auto-submit :value="selectedProject">
+                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>
         {{if canCreate}}

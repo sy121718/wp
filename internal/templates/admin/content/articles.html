@@ -57,25 +57,24 @@
     <form class="filter-fields" method="get" action="/admin/articles" data-auto-filter>
         <input type="hidden" name="limit" :value="limit">
         {{if len(projects) > 1}}
-        <select x-filter-field t:label="artsProject|工程" class="form-select" id="article-filter-project" name="projectId">
-                <option x-for="p in projects" :value="p.ID" :selected="p.ID == projectID">{{p.Name}}</option>
+        <select x-filter-field t:label="artsProject|工程" class="form-select" id="article-filter-project" name="projectId" :value="projectID">
+                <option x-for="p in projects" :value="p.ID">{{p.Name}}</option>
             </select>
         {{else}}
         <input type="hidden" name="projectId" :value="projectID">
         {{end}}
         <input x-search type="search" class="form-input" id="article-filter-keyword" name="keyword" :value="keyword" t:placeholder="artsFilterHint|文章标题 / 路径" t:label="artsFilterLabel|关键词">
-        <select x-multiselect multiple name="categoryId" id="article-filter-category" t:label="artsColCategory|分类" t:placeholder="artsCatAll|全部分类">
+        <select x-multiselect multiple name="categoryId" :value="(isset(.CategoryIDs) && len(catIDs) > 0 ? catIDs : catID)" id="article-filter-category" t:label="artsColCategory|分类" t:placeholder="artsCatAll|全部分类">
             {{if isset(.CategoryOptions)}}
             {{range _, c := catOptions}}
-            {{isCatSel := has(catIDs, c.ID) || (catID != "" && c.ID == catID)}}
-            <option :value="c.ID" :selected="isCatSel">{{c.Title}}</option>
+            <option :value="c.ID">{{c.Title}}</option>
             {{end}}
             {{end}}
         </select>
-        <select x-segmented name="status" t:label="artsColState|状态" t:ariaLabel="artsColState|状态">
-            <option value="" t="artTabAll" :selected='(status == "")'>全部</option>
-            <option value="published" t="artTabPub" :selected='(status == "published")'>已发布</option>
-            <option value="unpublished" t="artTabUnpub" :selected='(status == "unpublished")'>未发布</option>
+        <select x-segmented name="status" :value="status" t:label="artsColState|状态">
+            <option value="" t="artTabAll">全部</option>
+            <option value="published" t="artTabPub">已发布</option>
+            <option value="unpublished" t="artTabUnpub">未发布</option>
         </select>
         <div class="filter-field">
             <span class="filter-axis-label" t="artsUpdatedAt">更新时间</span>

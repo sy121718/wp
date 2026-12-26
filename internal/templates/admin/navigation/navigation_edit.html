@@ -84,13 +84,13 @@
             <input type="hidden" name="path" :value="f.Path">
             <input type="hidden" name="target" :value="f.Target">
             <div class="form-grid">
-                <select x-field t:label="navPanelLabel|悬浮面板（超级菜单）" class="form-select" id="nav-edit-panel-block" name="panelBlockId">
+                <select x-field t:label="navPanelLabel|悬浮面板（超级菜单）" class="form-select" id="nav-edit-panel-block" name="panelBlockId" :value="f.PanelBlockID">
                         <option value="" t="navPanelNone">（无面板）</option>
-                        <option x-for="b in .PanelBlocks" :value="b.ID" :selected="b.ID == f.PanelBlockID">{{b.Name}}</option>
+                        <option x-for="b in .PanelBlocks" :value="b.ID">{{b.Name}}</option>
                     </select>
-                <select x-field t:label="navPanelWidth|面板宽度" class="form-select" id="nav-edit-panel-width" name="panelWidth">
-                        <option value="auto" :selected='f.PanelWidth != "full"' t="navWidthAuto">宽度：跟随内容</option>
-                        <option value="full" :selected='f.PanelWidth == "full"' t="navWidthFull">宽度：通栏</option>
+                <select x-field t:label="navPanelWidth|面板宽度" class="form-select" id="nav-edit-panel-width" name="panelWidth" :value='f.PanelWidth == "full" ? "full" : "auto"'>
+                        <option value="auto" t="navWidthAuto">宽度：跟随内容</option>
+                        <option value="full" t="navWidthFull">宽度：通栏</option>
                     </select>
             </div>
             </form>

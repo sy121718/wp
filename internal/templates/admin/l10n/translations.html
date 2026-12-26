@@ -17,11 +17,11 @@
 <div class="stack">
     <section x-list-filter>
     <form method="get" action="/admin/translations" class="filter-fields" data-auto-filter>
-        <select name="projectId" class="form-select" t:aria-label="l10nLblProject|工程">
-            <option x-for="p in projects" :value="p.ID" :selected="p.ID == pid">{{p.Name}}</option>
+        <select name="projectId" class="form-select" t:aria-label="l10nLblProject|工程" :value="pid">
+            <option x-for="p in projects" :value="p.ID">{{p.Name}}</option>
         </select>
-        <select name="type" class="form-select" t:aria-label="l10nLblType|内容类型">
-            <option x-for="t2 in types" :value="t2" :selected="t2 == etype">
+        <select name="type" class="form-select" t:aria-label="l10nLblType|内容类型" :value="etype">
+            <option x-for="t2 in types" :value="t2">
                 <template x-switch="t2">
                     <template x-case="page">{{t("l10nTypePage", "页面")}}</template>
                     <template x-case="block">{{t("l10nTypeBlock", "全局区块")}}</template>
@@ -33,19 +33,19 @@
                 </template>
             </option>
         </select>
-        <select name="lang" class="form-select" t:aria-label="l10nLblLang|目标语种">
-            <option x-for="l in langs" :value="l" :selected="l == lang">{{l}}</option>
+        <select name="lang" class="form-select" t:aria-label="l10nLblLang|目标语种" :value="lang">
+            <option x-for="l in langs" :value="l">{{l}}</option>
         </select>
         <input x-search type="search" class="form-input" id="l10n-q" name="q" :value=".Keyword" t:placeholder="l10nPhSearch|按名称或路径搜索" t:aria-label="l10nPhSearch|按名称或路径搜索">
-        <select x-multiselect multiple name="sync" id="l10n-sync" t:label="l10nLblSync|同步度" t:placeholder="l10nOptAll|全部">
-            <option value="missing" t="l10nOptMissing" :selected='((isset(.Syncs) && has(.Syncs, "missing")) || .Sync == "missing")'>缺译</option>
-            <option value="stale" t="l10nOptStale" :selected='((isset(.Syncs) && has(.Syncs, "stale")) || .Sync == "stale")'>原文已改</option>
-            <option value="synced" t="l10nOptSynced" :selected='((isset(.Syncs) && has(.Syncs, "synced")) || .Sync == "synced")'>已同步</option>
+        <select x-multiselect multiple name="sync" :value="(isset(.Syncs) && len(.Syncs) > 0 ? .Syncs : .Sync)" id="l10n-sync" t:label="l10nLblSync|同步度" t:placeholder="l10nOptAll|全部">
+            <option value="missing" t="l10nOptMissing">缺译</option>
+            <option value="stale" t="l10nOptStale">原文已改</option>
+            <option value="synced" t="l10nOptSynced">已同步</option>
         </select>
-        <select x-segmented name="draft" t:label="l10nLblDraft|草稿">
-            <option value="" t="l10nOptAll" :selected='(.Draft == "")'>全部</option>
-            <option value="draft_ready" t="l10nOptDraftRd" :selected='(.Draft == "draft_ready")'>待审草稿</option>
-            <option value="draft_stale" t="l10nOptDraftSt" :selected='(.Draft == "draft_stale")'>草稿过期</option>
+        <select x-segmented name="draft" :value=".Draft" t:label="l10nLblDraft|草稿">
+            <option value="" t="l10nOptAll">全部</option>
+            <option value="draft_ready" t="l10nOptDraftRd">待审草稿</option>
+            <option value="draft_stale" t="l10nOptDraftSt">草稿过期</option>
         </select>
         <a x-filter-reset :href='route("admin.l10n.translations", "projectId", pid, "type", etype, "lang", lang)' :active='(.Keyword != "" || hasSync || .Draft != "")'></a>
     </form>

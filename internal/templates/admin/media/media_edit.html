@@ -49,9 +49,9 @@
         <input type="hidden" name="id" :value=".ID">
         <div class="form-grid">
             <input x-field t:label="medColFile|文件" class="form-input" id="media-edit-name" name="fileName" :value=".FileName" maxlength="255">
-            <select x-field t:label="medColCategory|分类" class="form-select" id="media-edit-category" name="categoryId">
+            <select x-field t:label="medColCategory|分类" class="form-select" id="media-edit-category" name="categoryId" :value="selectedCategory">
                 <option value="0" t="medUncat">未分类</option>
-                <option x-for="c in .Categories" :value="c.ID" :selected="c.ID == selectedCategory">{{if c.Depth > 0}}　{{end}}{{if c.Depth > 1}}　{{end}}{{if c.Depth > 0}}└ {{end}}{{c.Name}}</option>
+                <option x-for="c in .Categories" :value="c.ID">{{if c.Depth > 0}}　{{end}}{{if c.Depth > 1}}　{{end}}{{if c.Depth > 0}}└ {{end}}{{c.Name}}</option>
             </select>
             <input x-field t:label="medAltLabel|替代文字 (Alt)" wide class="form-input" id="media-edit-alt" name="alt" :value=".Alt" maxlength="500">
             <input x-field t:label="artsColTitle|标题" class="form-input" id="media-edit-title" name="title" :value=".Caption" maxlength="500">

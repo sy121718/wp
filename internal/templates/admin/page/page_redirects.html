@@ -29,26 +29,26 @@
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/page-redirects" data-auto-filter>
             {{if len(projects) > 1}}
-            <select x-filter-field t:label="redirLblProject|站点" class="form-select" id="project-select" name="project">
-                    <option x-for="p in projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+            <select x-filter-field t:label="redirLblProject|站点" class="form-select" id="project-select" name="project" :value="selectedProject">
+                    <option x-for="p in projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             {{else}}
             <input type="hidden" name="project" :value="selectedProject">
             {{end}}
-            <select x-if="isset(.Sites) && len(.Sites) > 1" x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="redirect-site" name="siteId">
+            <select x-if="isset(.Sites) && len(.Sites) > 1" x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="redirect-site" name="siteId" :value="selectedSiteID">
                 <option value="" t="siteFilterAll">全部站点</option>
-                <option x-for="site in .Sites" :value="site.ID" :selected="site.ID == selectedSiteID">{{site.Name}} ({{site.Code}})</option>
+                <option x-for="site in .Sites" :value="site.ID">{{site.Name}} ({{site.Code}})</option>
             </select>
             <input x-search type="search" class="form-input" id="redir-keyword" name="keyword" :value="filterKW" t:label="redirFltKw|关键词" t:placeholder="redirFltKwPh|源路径 / 目标路径" t:aria-label="redirFltKw|关键词">
-            <select x-segmented name="status" t:label="redirCodeLbl|状态码" t:ariaLabel="redirCodeLbl|状态码">
-                <option value="" t="redirFltAll" :selected='filterStatus == ""'>全部</option>
-                <option value="301" :selected='filterStatus == "301"'>301</option>
-                <option value="302" :selected='filterStatus == "302"'>302</option>
+            <select x-segmented name="status" :value="filterStatus" t:label="redirCodeLbl|状态码">
+                <option value="" t="redirFltAll">全部</option>
+                <option value="301">301</option>
+                <option value="302">302</option>
             </select>
-            <select x-segmented name="enabled" t:label="redirEnabledLbl|状态" t:ariaLabel="redirEnabledLbl|状态">
-                <option value="" t="redirFltAll" :selected='filterEnabled == ""'>全部</option>
-                <option value="enabled" t="redirStateOn" :selected='filterEnabled == "enabled"'>启用</option>
-                <option value="disabled" t="redirStateOff" :selected='filterEnabled == "disabled"'>停用</option>
+            <select x-segmented name="enabled" :value="filterEnabled" t:label="redirEnabledLbl|状态">
+                <option value="" t="redirFltAll">全部</option>
+                <option value="enabled" t="redirStateOn">启用</option>
+                <option value="disabled" t="redirStateOff">停用</option>
             </select>
             <a x-filter-reset :href='route("admin.page.redirects", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
         </form>

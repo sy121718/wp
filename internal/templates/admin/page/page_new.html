@@ -25,15 +25,15 @@
     <form x-write method="post" id="page-new-form" action="/admin/pages/create" target="this" swap="outerHTML" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="pgCreateSubmit|创建页面" :allowed="true">
         <div class="form-grid">
             {{if len(.Projects) > 1}}
-            <select x-field t:label="pgListColProj|所属工程" class="form-select" id="page-new-project" name="projectId" required>
-                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+            <select x-field t:label="pgListColProj|所属工程" class="form-select" id="page-new-project" name="projectId" required :value="selectedProject">
+                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
             {{else}}
             <input type="hidden" name="projectId" :value="selectedProject">
             {{end}}
             {{if isset(.Sites) && len(.Sites) > 1}}
-            <select x-field t:label="siteFilterLabel|站点" class="form-select" id="page-new-site" name="siteId" required>
-                <option x-for="s in .Sites" :value="s.ID" :selected="s.ID == selectedSiteID">{{s.Name}} ({{s.Code}})</option>
+            <select x-field t:label="siteFilterLabel|站点" class="form-select" id="page-new-site" name="siteId" required :value="selectedSiteID">
+                <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
             </select>
             {{else if selectedSiteID != ""}}
             <input type="hidden" name="siteId" :value="selectedSiteID">

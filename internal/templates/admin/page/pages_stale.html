@@ -17,9 +17,9 @@
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/pages/stale" data-auto-filter>
             {{if len(.Projects) > 1}}
-            <select x-filter-field t:label="pgListFilterPrj|站点工程" class="form-select" id="stale-project-filter" name="project">
+            <select x-filter-field t:label="pgListFilterPrj|站点工程" class="form-select" id="stale-project-filter" name="project" :value="selectedProj">
                     <option value="" t="pgStaleAllPrj">全部工程</option>
-                    <option x-for="prj in .Projects" :value="prj.ID" :selected="prj.ID == selectedProj">{{prj.Name}}</option>
+                    <option x-for="prj in .Projects" :value="prj.ID">{{prj.Name}}</option>
                 </select>
             {{else}}
             <input type="hidden" name="project" :value="selectedProj">

@@ -11,8 +11,8 @@
     <header x-if="len(.Projects) > 1 || (sel && canSaveDoc)" class="page-head">
         <div class="page-actions">
             <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/knowledge">
-                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="kb-project" name="project" data-auto-submit>
-                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == sel">{{p.Name}}</option>
+                <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="kb-project" name="project" data-auto-submit :value="sel">
+                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
             {{if sel && canSaveDoc}}
