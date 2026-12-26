@@ -91,7 +91,6 @@ type SiteDomainCheckResp struct {
 	MatchedServer bool       `json:"matchedServer"`
 	IsLoopback    bool       `json:"isLoopback"`
 	TXTHost       string     `json:"txtHost"`
-	ExpectedToken string     `json:"expectedToken"`
 	TXTRecords    []string   `json:"txtRecords,omitempty"`
 	TXTMatched    bool       `json:"txtMatched"`
 	VerifyStatus  string     `json:"verifyStatus"`

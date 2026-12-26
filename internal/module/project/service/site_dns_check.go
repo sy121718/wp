@@ -98,6 +98,7 @@ func (s *SiteService) CheckDomainDNS(
 	if err != nil {
 		return nil, facing.WithStatus(err, 400)
 	}
+	var expectedToken string
 	var res projectdto.SiteDomainCheckResp
 	res.Domain = domain
 	res.TXTHost = "_gowp-challenge." + domain
@@ -114,7 +115,7 @@ func (s *SiteService) CheckDomainDNS(
 			if d.Domain == domain {
 				found = true
 				res.VerifyStatus = d.VerifyStatus
-				res.ExpectedToken = d.VerifyToken
+				expectedToken = d.VerifyToken
 				res.CertStatus = d.CertStatus
 				res.CertExpiresAt = d.CertExpiresAt
 				break
@@ -178,7 +179,7 @@ func (s *SiteService) CheckDomainDNS(
 	} else {
 		res.TXTRecords = txts
 		for _, rec := range txts {
-			if res.ExpectedToken != "" && strings.TrimSpace(rec) == res.ExpectedToken {
+			if expectedToken != "" && strings.TrimSpace(rec) == expectedToken {
 				res.TXTMatched = true
 				break
 			}

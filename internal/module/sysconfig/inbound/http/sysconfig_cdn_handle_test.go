@@ -14,6 +14,7 @@ import (
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/internal/templates"
+	"go_wp/pkg/publish"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -120,9 +121,9 @@ func TestSystemPageRendersCDNTabAndSavesWithoutLeakingToken(t *testing.T) {
 	if changedCount == 0 {
 		t.Fatal("保存 CDN 配置后未触发 onChanged 回调")
 	}
-	got := svc.GetCDN(ctx)
-	if got.EdgeMaxAge != 3600 || !got.CFEnabled || got.CFAPIToken != "super-secret-cf-token-xyz" || got.CFZoneID != "zone-abc-123" {
-		t.Fatalf("GetCDN 状态不符: %+v", got)
+	age, got := svc.ResolveEffectiveCDN(ctx, 0, publish.CloudflareConfig{})
+	if age != 3600 || !got.Enabled || got.APIToken != "super-secret-cf-token-xyz" || got.ZoneID != "zone-abc-123" {
+		t.Fatalf("GetCDN 状态不符")
 	}
 
 	// 5. 留空 Token 再次保存：应保留原有加密 Token。
@@ -151,9 +152,9 @@ func TestSystemPageRendersCDNTabAndSavesWithoutLeakingToken(t *testing.T) {
 	if saveRec2.Code != http.StatusOK {
 		t.Fatalf("二次保存 CDN 设置失败 status=%d body=%s", saveRec2.Code, saveRec2.Body.String())
 	}
-	got2 := svc.GetCDN(ctx)
-	if got2.EdgeMaxAge != 1800 || got2.CFAPIToken != "super-secret-cf-token-xyz" {
-		t.Fatalf("留空 Token 二次保存后应保留原 Token: %+v", got2)
+	age2, got2 := svc.ResolveEffectiveCDN(ctx, 0, publish.CloudflareConfig{})
+	if age2 != 1800 || got2.APIToken != "super-secret-cf-token-xyz" {
+		t.Fatalf("留空 Token 二次保存后应保留原 Token")
 	}
 
 	// 6. 勾选清空 Token 再次保存：应清除已存 Token。
@@ -179,8 +180,8 @@ func TestSystemPageRendersCDNTabAndSavesWithoutLeakingToken(t *testing.T) {
 	if saveRec3.Code != http.StatusOK {
 		t.Fatalf("清空 Token 保存失败 status=%d body=%s", saveRec3.Code, saveRec3.Body.String())
 	}
-	got3 := svc.GetCDN(ctx)
-	if got3.EdgeMaxAge != 0 || got3.CFEnabled || got3.CFAPIToken != "" {
-		t.Fatalf("清空 Token 后应为空: %+v", got3)
+	age3, got3 := svc.ResolveEffectiveCDN(ctx, 0, publish.CloudflareConfig{})
+	if age3 != 0 || got3.Enabled || got3.APIToken != "" {
+		t.Fatalf("清空 Token 后应为空")
 	}
 }

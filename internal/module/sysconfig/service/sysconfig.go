@@ -24,7 +24,7 @@ type Service struct {
 	secret    string
 
 	appearanceCache versionedCache[sysconfigdto.Appearance]
-	cdnCache        versionedCache[sysconfigdto.CDNSettings]
+	cdnCache        versionedCache[cdnSettings]
 
 	countryLabels     sync.Map
 	checkoutCountries sync.Map

@@ -10,7 +10,7 @@ import (
 	"time"
 
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
-	sysconfigdto "go_wp/internal/module/sysconfig/dto"
+
 	sysconfigmodel "go_wp/internal/module/sysconfig/model"
 	"go_wp/pkg/crypto"
 	"go_wp/pkg/publish"
@@ -21,14 +21,25 @@ const (
 	defaultCDNDebounce  = time.Second
 )
 
-// DefaultCDN 返回边缘缓存与 Cloudflare 刷新的默认兜底值（安全关闭）。
-func DefaultCDN() sysconfigdto.CDNSettings {
-	return sysconfigdto.CDNSettings{
-		EdgeMaxAge:     0,
-		CFEnabled:      false,
-		CFZoneMap:      map[string]string{},
-		CFDebounce:     defaultCDNDebounce,
-		CFDebounceText: "1s",
+// cdnSettings 仅用于服务端缓存。凭据不进入 DTO 或视图映射。
+type cdnSettings struct {
+	Configured bool
+	EdgeMaxAge int
+	CFEnabled  bool
+	cfAPIToken string
+	CFZoneID   string
+	CFZoneMap  map[string]string
+	CFScheme   string
+	CFDebounce time.Duration
+}
+
+// defaultCDN 返回边缘缓存与 Cloudflare 刷新的默认兜底值（安全关闭）。
+func defaultCDN() cdnSettings {
+	return cdnSettings{
+		EdgeMaxAge: 0,
+		CFEnabled:  false,
+		CFZoneMap:  map[string]string{},
+		CFDebounce: defaultCDNDebounce,
 	}
 }
 
@@ -98,7 +109,7 @@ func (s *Service) InvalidateCDN() {
 	s.cdnCache.invalidate()
 }
 
-func cloneCDNSettings(in sysconfigdto.CDNSettings) sysconfigdto.CDNSettings {
+func cloneCDNSettings(in cdnSettings) cdnSettings {
 	out := in
 	if in.CFZoneMap != nil {
 		out.CFZoneMap = maps.Clone(in.CFZoneMap)
@@ -123,10 +134,10 @@ func (s *Service) EnsureCDNGroup(ctx context.Context) error {
 		})
 }
 
-// GetCDN 读取数据库中的 CDN 配置（带 TTL 与代际控制缓存；未配置时返回安全关闭默认值）。
-func (s *Service) GetCDN(ctx context.Context) sysconfigdto.CDNSettings {
+// getCDN 读取数据库中的 CDN 配置（带 TTL 与代际控制缓存；未配置时返回安全关闭默认值）。
+func (s *Service) getCDN(ctx context.Context) cdnSettings {
 	if s == nil || s.m == nil {
-		return DefaultCDN()
+		return defaultCDN()
 	}
 	now := time.Now()
 	cached, startGen, hit := s.cdnCache.load(now)
@@ -135,15 +146,15 @@ func (s *Service) GetCDN(ctx context.Context) sysconfigdto.CDNSettings {
 	}
 	e, err := s.m.FindByKey(ctx, sysconfigcontract.GroupCDN)
 	if err != nil || e == nil {
-		return DefaultCDN()
+		return defaultCDN()
 	}
 	norm := s.normalizeCDN(e.ConfigData, e.Version > 1)
 	s.cdnCache.storeIfGen(startGen, cloneCDNSettings(norm), configCacheTTL, time.Now())
 	return cloneCDNSettings(norm)
 }
 
-func (s *Service) normalizeCDN(data map[string]any, versionBumped bool) sysconfigdto.CDNSettings {
-	out := DefaultCDN()
+func (s *Service) normalizeCDN(data map[string]any, versionBumped bool) cdnSettings {
+	out := defaultCDN()
 	if rawAge := mapString(data, sysconfigcontract.KeyCDNEdgeMaxAge); rawAge != "" {
 		if n, err := strconv.Atoi(rawAge); err == nil && n >= 0 && n <= MaxCDNEdgeMaxAgeSec {
 			out.EdgeMaxAge = n
@@ -151,12 +162,10 @@ func (s *Service) normalizeCDN(data map[string]any, versionBumped bool) sysconfi
 	}
 	out.CFEnabled = strings.EqualFold(mapString(data, sysconfigcontract.KeyCDNCFEnabled), "true")
 	enc := mapString(data, sysconfigcontract.KeyCDNCFAPITokenEnc)
-	out.CFHasToken = enc != ""
-	out.CFAPIToken = s.decryptCDNToken(enc)
+	out.cfAPIToken = s.decryptCDNToken(enc)
 	out.CFZoneID = mapString(data, sysconfigcontract.KeyCDNCFZoneID)
-	if zm, normText, err := ParseCDNZoneMap(mapString(data, sysconfigcontract.KeyCDNCFZoneMap)); err == nil {
+	if zm, _, err := ParseCDNZoneMap(mapString(data, sysconfigcontract.KeyCDNCFZoneMap)); err == nil {
 		out.CFZoneMap = zm
-		out.CFZoneMapText = normText
 	}
 	if sch := strings.ToLower(mapString(data, sysconfigcontract.KeyCDNCFScheme)); sch == "http" || sch == "https" {
 		out.CFScheme = sch
@@ -164,21 +173,20 @@ func (s *Service) normalizeCDN(data map[string]any, versionBumped bool) sysconfi
 	if rawDeb := mapString(data, sysconfigcontract.KeyCDNCFDebounce); rawDeb != "" {
 		if d, err := time.ParseDuration(rawDeb); err == nil && d > 0 {
 			out.CFDebounce = d
-			out.CFDebounceText = rawDeb
 		}
 	}
-	out.Configured = versionBumped || out.EdgeMaxAge > 0 || out.CFEnabled || out.CFHasToken || out.CFZoneID != "" || len(out.CFZoneMap) > 0
+	out.Configured = versionBumped || out.EdgeMaxAge > 0 || out.CFEnabled || enc != "" || out.CFZoneID != "" || len(out.CFZoneMap) > 0
 	return out
 }
 
 // ResolveEffectiveCDN 合并后台系统设置与启动期 config.yaml/环境变量配置：
 // 后台保存过 CDN 配置时以数据库为准（Token 留空时允许回退环境变量 Token）；否则沿用启动期配置。
 func (s *Service) ResolveEffectiveCDN(ctx context.Context, fallbackEdgeMaxAge int, fallbackCF publish.CloudflareConfig) (int, publish.CloudflareConfig) {
-	dbCfg := s.GetCDN(ctx)
+	dbCfg := s.getCDN(ctx)
 	if !dbCfg.Configured {
 		return fallbackEdgeMaxAge, fallbackCF
 	}
-	token := dbCfg.CFAPIToken
+	token := dbCfg.cfAPIToken
 	if token == "" {
 		token = strings.TrimSpace(fallbackCF.APIToken)
 	}
