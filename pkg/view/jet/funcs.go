@@ -94,12 +94,12 @@ func injectGlobals(set *jet.Set) {
 func paginationPropsGlobal() jet.Func {
 	return func(a jet.Arguments) reflect.Value {
 		var page any
-		if a.IsSet(0) {
-			page = a.Get(0).Interface()
+		if v := a.GetOptional(0); v.IsValid() {
+			page = v.Interface()
 		}
 		var path string
-		if a.IsSet(1) {
-			path = safeURL(a.Get(1).Interface())
+		if v := a.GetOptional(1); v.IsValid() {
+			path = safeURL(v.Interface())
 		}
 		var keys []string
 		for i := 2; i < a.NumOfArguments(); i++ {
@@ -580,7 +580,7 @@ func joinValues(items any, sep string) string {
 // textOr 只替换缺失或长度为零的文本，保留 0、false 和空格。按需计算兜底词条。
 func textOr(a jet.Arguments) reflect.Value {
 	a.RequireNumOfArguments("textOr", 2, 2)
-	v := a.Get(0)
+	v := a.GetOptional(0)
 	if v.IsValid() && v.CanInterface() && stringify(v.Interface()) != "" {
 		return v
 	}

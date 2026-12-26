@@ -87,7 +87,7 @@ func TestAssetURLAndScriptSource(t *testing.T) {
 func TestDisplayTextAndList(t *testing.T) {
 	set := engine.NewSet(engine.NewInMemLoader())
 	InjectGlobalsForTest(set)
-	tpl, err := set.Parse("display.html", `{{textOr(.Missing ?? nil, "—")}}/{{textOr("", "—")}}/{{textOr(0, "—")}}/{{textOr(false, "—")}}/{{textOr(" ", "—")}}/{{join(.Tags, ", ")}}`)
+	tpl, err := set.Parse("display.html", `{{textOr(.Missing.Deep, "—")}}/{{textOr("", "—")}}/{{textOr(0, "—")}}/{{textOr(false, "—")}}/{{textOr(" ", "—")}}/{{join(.Tags, ", ")}}`)
 	if err != nil {
 		t.Fatal(err)
 	}

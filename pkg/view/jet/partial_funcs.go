@@ -74,15 +74,15 @@ func renderPartial(set *jet.Set, tplPath string, data any) jet.Renderer {
 func emptyStateGlobal(set *jet.Set) jet.Func {
 	return func(a jet.Arguments) reflect.Value {
 		data := map[string]any{}
-		if a.IsSet(0) {
-			data["title"] = a.Get(0).Interface()
+		if v := a.GetOptional(0); v.IsValid() {
+			data["title"] = v.Interface()
 		}
-		if a.IsSet(1) {
+		if v := a.GetOptional(1); v.IsValid() {
 			// 与 createdLink 同一注入面：这个串会进 <a href>，同样过白名单。
-			data["actionHref"] = safeURL(a.Get(1).Interface())
+			data["actionHref"] = safeURL(v.Interface())
 		}
-		if a.IsSet(2) {
-			data["actionLabel"] = a.Get(2).Interface()
+		if v := a.GetOptional(2); v.IsValid() {
+			data["actionLabel"] = v.Interface()
 		}
 		return reflect.ValueOf(renderPartial(set, emptyStatePartialPath, data))
 	}
@@ -91,19 +91,19 @@ func emptyStateGlobal(set *jet.Set) jet.Func {
 // pagerBarGlobal 是 {{ pagerBar(page, reqPath) }} 的入口：把分页事实交给
 // ui.NewPagination 后委托 admin/partials/pagination.html 渲染。
 //
-// 参数可能来自缺键的页面数据（.["Pagination"]），所以按 jet.Func 用 IsSet 取值；
+// 参数可能来自缺键的页面数据（.["Pagination"]），按可选参数取值；
 // 缺省时构造器给零值（片段 Present=false，不输出任何字节）。
 func pagerBarGlobal(set *jet.Set) jet.Func {
 	return func(a jet.Arguments) reflect.Value {
 		var page any
-		if a.IsSet(0) {
-			page = a.Get(0).Interface()
+		if v := a.GetOptional(0); v.IsValid() {
+			page = v.Interface()
 		}
 		var reqPath string
-		if a.IsSet(1) {
+		if v := a.GetOptional(1); v.IsValid() {
 			// reqPath 会被拼进分页链接的 href，页面数据可能来自不可信来源，
 			// 统一过 safeURL 白名单后再交 NewPagination。
-			reqPath = safeURL(a.Get(1).Interface())
+			reqPath = safeURL(v.Interface())
 		}
 		return reflect.ValueOf(renderPartial(set, paginationPartialPath, ui.NewPagination(page, reqPath)))
 	}
@@ -117,18 +117,18 @@ func pagerBarGlobal(set *jet.Set) jet.Func {
 func createdLinkGlobal(set *jet.Set) jet.Func {
 	return func(a jet.Arguments) reflect.Value {
 		data := map[string]any{}
-		if a.IsSet(0) {
-			data["message"] = a.Get(0).Interface()
+		if v := a.GetOptional(0); v.IsValid() {
+			data["message"] = v.Interface()
 		}
-		if a.IsSet(1) {
+		if v := a.GetOptional(1); v.IsValid() {
 			// href 直接落进 a 标签，走与 queryURL / pageBase 同一套白名单。
-			data["href"] = safeURL(a.Get(1).Interface())
+			data["href"] = safeURL(v.Interface())
 		}
-		if a.IsSet(2) {
-			data["label"] = a.Get(2).Interface()
+		if v := a.GetOptional(2); v.IsValid() {
+			data["label"] = v.Interface()
 		}
-		if a.IsSet(3) {
-			if link := stringify(a.Get(3).Interface()); createdLinkAttrPattern.MatchString(link) {
+		if v := a.GetOptional(3); v.IsValid() {
+			if link := stringify(v.Interface()); createdLinkAttrPattern.MatchString(link) {
 				data["link"] = link
 			}
 		}
@@ -179,21 +179,24 @@ func severityBadgeGlobal(set *jet.Set) func(severity any) jet.Renderer {
 func statSparkGlobal(set *jet.Set) jet.Func {
 	return func(a jet.Arguments) reflect.Value {
 		var series any
-		if a.IsSet(0) {
-			series = a.Get(0).Interface()
+		if v := a.GetOptional(0); v.IsValid() && v.CanInterface() {
+			series = v.Interface()
 		}
 		var field string
-		if a.IsSet(1) {
-			field = strings.TrimSpace(stringify(a.Get(1).Interface()))
+		if v := a.GetOptional(1); v.IsValid() && v.CanInterface() {
+			field = strings.TrimSpace(stringify(v.Interface()))
 		}
 		tone := "c1"
-		if a.IsSet(2) {
-			switch strings.TrimSpace(stringify(a.Get(2).Interface())) {
+		if v := a.GetOptional(2); v.IsValid() && v.CanInterface() {
+			switch value := strings.TrimSpace(stringify(v.Interface())); value {
 			case "c1", "c2", "c3", "c4", "c5":
-				tone = strings.TrimSpace(stringify(a.Get(2).Interface()))
+				tone = value
 			}
 		}
 		pts := extractSparkPoints(series, field)
+		if pts == "" {
+			return reflect.ValueOf("")
+		}
 		return reflect.ValueOf(renderPartial(set, statSparkPartialPath, map[string]string{
 			"Points": pts,
 			"Tone":   tone,

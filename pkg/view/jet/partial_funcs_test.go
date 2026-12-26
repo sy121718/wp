@@ -258,3 +258,21 @@ func TestCSRFFieldNestedContext(t *testing.T) {
 		}
 	}
 }
+
+func TestStatSparkOptionalSeries(t *testing.T) {
+	set := shortTagSet(t, `{{statSpark(.Series.Rows, "", "c1")}}`)
+	type series struct{ Rows []int }
+	for _, data := range []any{map[string]any{}, map[string]any{"Series": (*series)(nil)}} {
+		if out := executeShortTag(t, set, data); out != "" {
+			t.Errorf("缺少序列时得到 %q", out)
+		}
+	}
+	tpl, err := set.GetTemplate("probe/page.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err = tpl.Execute(&out, nil, map[string]any{"Series": struct{}{}}); err == nil || !strings.Contains(err.Error(), "Rows") {
+		t.Errorf("应报告结构体字段错误，得到 %v", err)
+	}
+}

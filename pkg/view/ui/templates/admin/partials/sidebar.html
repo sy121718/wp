@@ -2,7 +2,7 @@
 {* 当前路径决定 aria-current，归属菜单决定分组和链接高亮。整棵菜单树只匹配一次。 *}
 {{items := .["NavItems"]}}
 {{currentPath := .["NavCurrentPath"] ?? ""}}
-{{hasItems := items && len(items) > 0}}
+{{hasItems := len(items) > 0}}
 {{owner := hasItems ? navOwner(items, currentPath) : ""}}
 {{pinned := .["SidebarPinned"] ?? false}}
 <nav class="rail" id="adminRail" t:aria-label="navMain|主导航">
