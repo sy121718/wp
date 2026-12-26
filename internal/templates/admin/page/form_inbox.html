@@ -9,8 +9,8 @@
 {{canBulk := canUpdate || canDelete}}
 {{hasActions := canUpdate}}
 {{box := .Inbox}}
-{{hasProjects := len(box.Projects ?? slice()) > 0}}
-{{hasForms := len(box.Forms ?? slice()) > 0}}
+{{hasProjects := len(box.Projects) > 0}}
+{{hasForms := len(box.Forms) > 0}}
 {{curStatus := box.Status ?? ""}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>

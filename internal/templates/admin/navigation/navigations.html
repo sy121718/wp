@@ -49,7 +49,7 @@
             {{else}}
             <input type="hidden" name="project" :value="selectedProject">
             {{end}}
-            {{if len(.Sites ?? slice()) > 0}}
+            {{if len(.Sites) > 0}}
             <select x-filter-field sr-only t:label="siteFilterLabel|站点" class="form-select" id="nav-site" name="siteId" data-auto-submit :value="selectedSiteID">
                 <option value="" t="siteFilterAll">全部站点</option>
                 <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>

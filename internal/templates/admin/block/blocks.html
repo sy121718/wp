@@ -26,15 +26,13 @@
         </div>
     </section>
     {{else}}
-    {{if isset(.StaleImpact)}}
-    {{if .StaleImpact.Available}}
-    {{if .StaleImpact.Total}}
-    {{else}}
-    <p class="stat-note" t="blkImpactNone">当前没有待重建的页面：所有页面的产物都与最新内容一致。</p>
-    {{end}}
-    {{else}}
-    <p class="stat-note">{{t(.StaleImpact.Hint.Key, .StaleImpact.Hint.Fallback)}}</p>
-    {{end}}
+    {{stale := .StaleImpact ?? nil}}
+    {{if stale}}
+        {{if !stale.Available}}
+        <p class="stat-note">{{t(stale.Hint.Key, stale.Hint.Fallback)}}</p>
+        {{else if !stale.Total}}
+        <p class="stat-note" t="blkImpactNone">当前没有待重建的页面：所有页面的产物都与最新内容一致。</p>
+        {{end}}
     {{end}}
 
     <section x-list-filter>
@@ -45,9 +43,9 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
-        <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{.StaleImpact.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
-        {{end}}{{end}}{{end}}
+        {{if stale.Available && stale.Total}}
+        <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{stale.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
+        {{end}}
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/blocks">
             <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="blocks-project" name="project" data-auto-submit :value="selectedProject">
                 <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>

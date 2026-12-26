@@ -4,7 +4,7 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{.Form.Title}}{{end}}
 {{block body()}}
-{{siteID := (.SelectedSiteID ?? "") != "" ? .SelectedSiteID : (.SiteID ?? "")}}
+{{siteID := textOr(.SelectedSiteID, .SiteID ?? "")}}
 {{form := .Form}}
 {{listURL := route("admin.content.index")}}
 {{canPublish := canAccess("/api/presentation/create", "POST")}}

@@ -25,9 +25,7 @@
         {{end}}
         <select x-field t:label="artCatParentLbl|上级分类" class="form-select" id="artcat-parent" name="parentId" :value="form.ParentID">
                 <option value="" t="artCatTop">顶级分类</option>
-                {{if isset(.ParentOptions)}}
                 <option x-for="p in .ParentOptions" :value="p.ID">{{repeat("　", p.Depth)}}{{if p.Depth > 0}}└ {{end}}{{p.Title}}</option>
-                {{end}}
             </select>
         <input x-field t:label="artCatSortLbl|排序" class="form-input" id="artcat-sort" type="number" name="sortOrder" :value='form.SortOrder'>
         <textarea x-field t:label="artCatDescLbl|分类简介" wide class="form-input" id="artcat-desc" name="description" rows="2" maxlength="500">{{form.Description}}</textarea>

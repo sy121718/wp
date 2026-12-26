@@ -20,24 +20,24 @@
 {{selectedSiteID := .SelectedSiteID ?? ""}}
 {{selectedLang := .SelectedLang ?? ""}}
 {{filterKeyword := .FilterKeyword ?? ""}}
-{{langFilter := len(.LangOptions ?? slice()) > 1}}
+{{langFilter := len(.LangOptions) > 1}}
 {{stale := .["StaleOverview"]}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
 
     {* 只在有待收敛回执时提示；正常状态不再占一行。 *}
-    {{if (.ReceiptKnown ?? false)}}{{if .ReceiptAlert}}
+    {{if .ReceiptKnown && .ReceiptAlert}}
     <div x-alert tone="warning" live="polite"><p>
         {{t("pgRcptPending", "待收敛发布回执")}}：{{.ReceiptPending ?? ""}}
-        {{if isset(.ReceiptOldest)}}{{if .ReceiptOldest != ""}}· {{t("pgRcptOldest", "最老一条已等待")}} {{.ReceiptOldest}}{{end}}{{end}}
-        {{if isset(.ReceiptLastConverge)}}{{if .ReceiptLastConverge}}· {{t("pgRcptLastSync", "最近一次收敛")}} {{dateTimeSecond(.ReceiptLastConverge)}}{{end}}{{end}}
+        {{if .ReceiptOldest}}· {{t("pgRcptOldest", "最老一条已等待")}} {{.ReceiptOldest}}{{end}}
+        {{if .ReceiptLastConverge}}· {{t("pgRcptLastSync", "最近一次收敛")}} {{dateTimeSecond(.ReceiptLastConverge)}}{{end}}
         · {{t("pgRcptAction", "收敛例程每分钟兜底一次；持续积压请查服务日志（scene=publication）与线上路径一致性，必要时人工核对后再处理。")}}
     </p></div>
-    {{end}}{{end}}
+    {{end}}
 
-    {{if isset(stale)}}{{if stale.Available}}<p x-if="stale.Total" class="page-sub">
+    <p x-if="stale.Available && stale.Total" class="page-sub">
         <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{t("pgImpactHeading", "全站待重建")}}：{{stale.Total}}{{t("pgImpactNumTail", " 个页面有更新未发布")}}</a>
-    </p>{{end}}{{end}}
+    </p>
 
         {{if len(.Projects) > 0}}
         <section x-list-filter>
@@ -49,7 +49,7 @@
                 {{else}}
                 <input type="hidden" name="project" :value="selectedProject">
                 {{end}}
-                {{if len(.Sites ?? slice()) > 0}}
+                {{if len(.Sites) > 0}}
                 <select x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="site-filter" name="siteId" :value="selectedSiteID">
                         <option value="" t="siteFilterAll">全部站点</option>
                         <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
@@ -117,9 +117,9 @@
                 {{if len(.Pages) == 0}}
                 <tr><td x-empty-cell>
                     <div x-empty>
-                        {{if (.FilteredLang ?? false)}}
+                        {{if .FilteredLang}}
                         <p class="empty-title" t="pgNoLangTitle">这个语言下没有符合状态的页面</p>
-                        {{else if (.FilteredProject ?? false)}}
+                        {{else if .FilteredProject}}
                         <p class="empty-title" t="pgListNilPrjTtl">这个站点工程还没有页面</p>
                         <div class="empty-actions">
                             <a x-if="canCreatePage" class="btn btn-primary" href="{{ route("admin.page.new", "project", selectedProject) }}">＋ {{t("pgCreateHeading", "新建页面")}}</a>
@@ -168,10 +168,8 @@
                         {{if p.Active && p.ActivePath != ""}}{{openPath = p.ActivePath}}{{end}}
                         {{if selectedLang != ""}}
                             {{openPath = ""}}
-                            {{if isset(p.Publications)}}
-                                {{range _, pub := p.Publications}}
-                                    {{if pub.Lang == selectedLang && pub.ActivePath != ""}}{{openPath = pub.ActivePath}}{{end}}
-                                {{end}}
+                            {{range _, pub := p.Publications}}
+                                {{if pub.Lang == selectedLang && pub.ActivePath != ""}}{{openPath = pub.ActivePath}}{{end}}
                             {{end}}
                         {{end}}
                         {{if openPath != "" || canEdit}}
@@ -191,9 +189,7 @@
                 {{end}}
                 </table>
         {{if canBulk}}</form>{{end}}
-        {{if isset(.Pagination)}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
-        {{end}}
     </section>
 
     {{range _, p := .Pages}}

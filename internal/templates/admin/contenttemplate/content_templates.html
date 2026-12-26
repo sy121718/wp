@@ -4,7 +4,7 @@
    工程 / 实体类型筛选、设为生效、批量删除、引用影响面都在本页；列表里不再混排创建抽屉。
    商品模板的创建入口只保留链接与权限说明，不跨模块调用商品接口。 *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{if (.MineOnly ?? false)}}{{ t("myTplsTitle", "我的内容模板") }}{{else}}{{ t("tplHeading", "内容模板") }}{{end}}{{end}}
+{{block pageTitle()}}{{if .MineOnly}}{{ t("myTplsTitle", "我的内容模板") }}{{else}}{{ t("tplHeading", "内容模板") }}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("tplHeading", "内容模板") }}{{end}}
 {{block referenceSlots(slots)}}
     <span x-if="len(slots) > 0" x-badge tone="mute">
@@ -19,7 +19,7 @@
 {{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{base := textOr(.BasePath ?? "", "/admin/content-templates")}}
+{{base := textOr(.BasePath, "/admin/content-templates")}}
 {{canCreate := canAccess("/api/contenttemplate/create", "POST")}}
 {{canUpdate := canAccess("/api/contenttemplate/update", "POST")}}
 {{canActivate := canAccess("/api/contenttemplate/activate", "POST")}}
@@ -28,9 +28,9 @@
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canAssign}}
 <div class="stack">
-    {{if isset(.ImpactNote)}}{{if !.ImpactNote.Empty()}}
+    {{if .ImpactNote && !.ImpactNote.Empty()}}
     <div x-alert tone="warning" live="assertive">{{if len(.ImpactNote.Args) > 0}}{{t(.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{t(.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</div>
-    {{end}}{{end}}
+    {{end}}
     <p x-if="selectedProject" class="stat-note">{{t("tplFooterLead", "商品详情模板的新建 / 发布仍在")}} <a href="{{ route("admin.product.index", "project", selectedProject) }}" t="tplProductsLink">商品列表 → 详情页模板</a>{{t("tplFooterMiddle", "；文章发布在")}} <a href="{{ route("admin.content.index", "project", selectedProject) }}" t="tplArticlesLink">文章编辑页</a>{{t("tplFooterTail", "。")}}</p>
     {{cat := .Category ?? ""}}
     <div class="tab-bar" role="navigation" t:aria-label="tplHeading|内容模板">
@@ -41,7 +41,7 @@
         {{yield categoryLink(url=categoryURL, current=category, value="product", label=t("tplCatProd", "商品模板"))}}
         {{yield categoryLink(url=categoryURL, current=category, value="article", label=t("tplCatArt", "文章模板"))}}
         {{yield categoryLink(url=categoryURL, current=category, value="commerce", label=t("tplCatCom", "电商与系统页"))}}
-        {{if !isset(.MineOnly) || !.MineOnly}}
+        {{if !.MineOnly}}
         <a class="btn btn-sm btn-ghost" :href='sprintf("/admin/mail/templates%s", (selectedProject ? sprintf("?project=%s", selectedProject) : ""))' t="tplMailTab">邮件模板 ↗</a>
         {{end}}
     </div>
@@ -127,7 +127,7 @@
                     <td t:data-label="tplColType|类型">
                         {{if tpl.IsStructure}}<span x-badge tone="info">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{else}}<code>{{tpl.EntityType}}</code> <span class="text-mute text-sm">{{t(tpl.Type.Key, tpl.Type.Fallback)}}</span>{{end}}
                         <span class="text-mute text-sm">{{t("tplRoleLabel", "角色")}}：{{t(tpl.Role.Key, tpl.Role.Fallback)}}</span>
-                        {{if (tpl.HasConditions ?? false)}}
+                        {{if tpl.HasConditions}}
                         {{condText := joinNonEmpty(" · ", tpl.CondCategoryCount > 0 ? sprintf("%v(%v)", t("tplCondCat", "分类"), tpl.CondCategoryCount) : "", tpl.CondBrandCount > 0 ? sprintf("%v(%v)", t("tplCondBrand", "品牌"), tpl.CondBrandCount) : "", tpl.CondTagCount > 0 ? sprintf("%v(%v)", t("tplCondTags", "标签"), tpl.CondTagCount) : "")}}
                         <div class="text-sm"><span x-badge tone="mute">{{sprintf("%v %v · P%v", t("tplCondBadge", "条件"), condText, tpl.Priority)}}</span></div>
                         {{end}}

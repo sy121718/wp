@@ -13,7 +13,7 @@
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
 
-    {{if len(.Projects ?? slice()) > 0}}
+    {{if len(.Projects) > 0}}
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/pages/stale" data-auto-filter>
             {{if len(.Projects) > 1}}
@@ -64,7 +64,7 @@
                     <td t:data-label="pgListColStatus|状态">
                         <span x-if="p.Published" x-badge tone="warn" t="pgListStale">有更新未发布</span>
                         <span x-if="!p.Published" x-badge tone="mute" t="pgImpactUnpub">未上线</span>
-                        <div x-if='p.FailedStageKey != "" || p.FailedStageFallback != ""' class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.FailedStageKey, p.FailedStageFallback)}}{{if isset(p.FailedAt)}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>
+                        <div x-if='p.FailedStageKey != "" || p.FailedStageFallback != ""' class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.FailedStageKey, p.FailedStageFallback)}}{{if p.FailedAt}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>
                     </td>
                     <td x-row-actions>
                         {{if canPublish}}
@@ -78,9 +78,7 @@
                 {{end}}
                 </table>
         </form>
-        {{if isset(.Pagination)}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
-        {{end}}
         <p x-if=".Truncated" class="stat-note">{{t("pgImpactLead", "（清单只列了前 ")}}{{.Limit}}{{t("pgImpactTail", " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）")}}</p>
     </section>
 

@@ -10,13 +10,13 @@
             <input type="search" class="form-input wbs-search" data-wbms-search t:placeholder="artCatColName|分类名称" autocomplete="off">
         </div>
         <div class="wbms-list" role="listbox" aria-multiselectable="true">
-            {{if isset(categoryOptions)}}{{range _, cat := categoryOptions}}
+            {{range _, cat := categoryOptions}}
             {{isSel := (selectedID != "" && cat.ID == selectedID) || has(selectedIDs, cat.ID)}}
             <label class="wbms-option" data-wbms-option>
                 <input type="checkbox" name="categoryIds" :value="cat.ID" :checked="isSel">
                 <span class="wbms-option-label">{{cat.Title}} (/blog/{{cat.Slug}})</span>
             </label>
-            {{end}}{{end}}
+            {{end}}
             <div class="wbs-empty" data-wbms-empty hidden t="artCatEmpty">还没有文章分类，点击右上角新建一个。</div>
         </div>
     </div>

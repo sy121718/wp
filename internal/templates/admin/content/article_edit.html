@@ -43,7 +43,7 @@
     <div x-alert tone="warning" live="assertive">{{t("artUnavailable", "文章信息暂时不可用；以下是本次提交内容，请保留后返回列表重新打开文章。")}}</div>
     {{end}}
 
-{{if (.L10n.Langs ?? false)}}
+{{if .L10n.Langs}}
 {{curLang := .L10n.Lang}}
 {{if len(.L10n.Langs) > 1}}
 <div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
@@ -59,12 +59,12 @@
 </div>
 {{end}}
 {{end}}
-{{if (.L10n.Localized ?? false)}}
+{{if .L10n.Localized}}
 <p class="form-hint" role="status" t="l10nEditLocked">当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。</p>
 <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
 {{end}}
 
-    <form class="article-edit-main" id="article-form"{{if (.L10n.Localized ?? false)}} inert{{end}}
+    <form class="article-edit-main" id="article-form"{{if .L10n.Localized}} inert{{end}}
           method="post" :action='.IsNew ? "/admin/articles/create" : "/admin/articles/update"'
           data-write data-write-target="result" data-write-swap="innerHTML"
           {{if .IsNew}}data-write-nav="[data-article-created-link]"{{end}}>
@@ -130,7 +130,7 @@
             </div>
         </details>
         {{bodyBlockID := form.BodyBlockID ?? ""}}
-        {{canBodyMode := (.VisualBodyAvailable ?? false) && canAccess("/api/content/update", "POST")}}
+        {{canBodyMode := .VisualBodyAvailable && canAccess("/api/content/update", "POST")}}
         {{canVisualBody := canBodyMode && bodyMode != "visual" && canAccess("/api/block/create", "POST")}}
         <section class="card card-body">
             <div class="article-body-head">
@@ -155,7 +155,7 @@
             {{end}}
         </section>
 
-        {{if len(.Sites ?? slice()) > 0}}
+        {{if len(.Sites) > 0}}
         <input type="hidden" name="targetSitesPresent" value="1">
         {{include "../partials/publish_targets.html" .}}
         {{end}}
@@ -223,7 +223,7 @@
             <p class="text-mute text-sm" t="artImpNoPreview">还没有预览。点「预览转换结果」看看正文会变成多少个组件、有没有损失。</p>
         </div>
         {{else if !.EditUnavailable}}
-        <div x-alert tone="warning" live="assertive">{{if form.ID == ""}}{{t("artImpSaveFirst", "先保存这篇文章，再回来把它导入画布。")}}{{else if len(.Sites ?? slice()) == 0}}{{t("sitesEmpty", "还没有站点")}}{{else}}{{t("ErrDepsMissing", "页面能力未装配（装配缺陷），本页只显示文章内容。")}}{{end}}</div>
+        <div x-alert tone="warning" live="assertive">{{if form.ID == ""}}{{t("artImpSaveFirst", "先保存这篇文章，再回来把它导入画布。")}}{{else if len(.Sites) == 0}}{{t("sitesEmpty", "还没有站点")}}{{else}}{{t("ErrDepsMissing", "页面能力未装配（装配缺陷），本页只显示文章内容。")}}{{end}}</div>
         {{end}}
         {{if .["Visible"]}}
         <p class="form-label" data-article-copies t="artCopies">由本文创建的独立页面</p>

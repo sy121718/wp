@@ -23,9 +23,9 @@
         <h2 t="navAddHeading">添加菜单项</h2>
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="kind" :value="kind">
-        <input x-if='(len(.Sites ?? slice()) == 0) && selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
+        <input x-if='(len(.Sites) == 0) && selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
         <div class="form-grid">
-            {{if len(.Sites ?? slice()) > 0}}
+            {{if len(.Sites) > 0}}
             <select x-field t:label="siteFilterLabel|站点" id="nav-new-site" name="siteId" class="form-select">
                 <option x-for="s in .Sites" :value="s.ID" :selected='selectedSiteID != "" ? (s.ID == selectedSiteID) : s.IsDefault'>{{s.Name}} ({{s.Code}})</option>
             </select>
@@ -44,7 +44,7 @@
         <noscript><p class="form-hint" t="navWriteNoJs">本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。</p></noscript>
     </form>
 
-    {{if isset(.SourceGroups)}}<section x-if="len(.SourceGroups) > 0" class="card card-body">
+    <section x-if="len(.SourceGroups) > 0" class="card card-body">
         <h2 t="navSourceHead">从已有内容添加</h2>
         {{range _, g := .SourceGroups}}
         {{sourceLabel := g.Type}}
@@ -78,6 +78,6 @@
             </form>
         </details>
         {{end}}
-    </section>{{end}}
+    </section>
 </div>
 {{end}}

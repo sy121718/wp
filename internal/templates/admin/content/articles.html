@@ -16,9 +16,8 @@
 {{projects := .Projects}}
 {{limit := .Limit ?? 20}}
 {{catID := .CategoryID ?? ""}}
-{{catIDs := .["CategoryIDs"]}}
-{{hasCats := (catID != "")}}
-{{if isset(.CategoryIDs)}}{{if len(.CategoryIDs) > 0}}{{hasCats = true}}{{end}}{{end}}
+{{catIDs := .CategoryIDs ?? nil}}
+{{hasCats := catID != "" || len(catIDs) > 0}}
 {{dateFrom := .DateFrom ?? ""}}
 {{dateTo := .DateTo ?? ""}}
 {{status := .Status ?? ""}}
@@ -39,17 +38,13 @@
     {* 有 stale 时**什么都不渲染**：清单在抽屉里，列表卡头部徽章就是入口 ——
        再放一行占位会把刚让出来的首屏又占回去。这里只保留另外两档结论：
        「没有待重建」与「读不到」是两件事，都不能靠抽屉的空态表达。 *}
-    {{if isset(.StaleImpact)}}
-    {{if .StaleImpact.Available}}
-    {{if .StaleImpact.Total}}
-    {{else}}
-    <p class="stat-note" t="artsStaleNone">当前没有待重建的页面：所有页面的产物都与最新内容一致。</p>
-    {{end}}
-    {{else}}
-    {* Hint 是**事实**（key + 中文兜底），取词在这里发生 —— 控制器不取词，英文后台下
-       这句才会跟着语言走。 *}
-    <p class="stat-note">{{ t(.StaleImpact.Hint.Key, .StaleImpact.Hint.Fallback) }}</p>
-    {{end}}
+    {{stale := .StaleImpact ?? nil}}
+    {{if stale}}
+        {{if !stale.Available}}
+        <p class="stat-note">{{t(stale.Hint.Key, stale.Hint.Fallback)}}</p>
+        {{else if !stale.Total}}
+        <p class="stat-note" t="artsStaleNone">当前没有待重建的页面：所有页面的产物都与最新内容一致。</p>
+        {{end}}
     {{end}}
 
     {* 关键词由服务端先筛选再分页；清除只移除筛选，保留每页条数与工程上下文。 *}
@@ -64,12 +59,8 @@
         <input type="hidden" name="projectId" :value="projectID">
         {{end}}
         <input x-search type="search" class="form-input" id="article-filter-keyword" name="keyword" :value="keyword" t:placeholder="artsFilterHint|文章标题 / 路径" t:label="artsFilterLabel|关键词">
-        <select x-multiselect multiple name="categoryId" :value="(isset(.CategoryIDs) && len(catIDs) > 0 ? catIDs : catID)" id="article-filter-category" t:label="artsColCategory|分类" t:placeholder="artsCatAll|全部分类">
-            {{if isset(.CategoryOptions)}}
-            {{range _, c := catOptions}}
-            <option :value="c.ID">{{c.Title}}</option>
-            {{end}}
-            {{end}}
+        <select x-multiselect multiple name="categoryId" :value="(len(catIDs) > 0 ? catIDs : catID)" id="article-filter-category" t:label="artsColCategory|分类" t:placeholder="artsCatAll|全部分类">
+            <option x-for="c in catOptions" :value="c.ID">{{c.Title}}</option>
         </select>
         <select x-segmented name="status" :value="status" t:label="artsColState|状态">
             <option value="" t="artTabAll">全部</option>
@@ -93,11 +84,11 @@
     <section x-list-card>
     <template x-slot="actions">
         {* 待重建影响面（02-L P1-10）：有 stale 时只留可点的徽章，清单在抽屉里。 *}
-        {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
+        {{if stale.Available && stale.Total}}
         <button x-drawer-trigger type="button" class="badge badge-warning badge-btn"
                 src="/admin/articles/stale/drawer"
-                t:title="artsStaleHead|待重建影响面">{{ .StaleImpact.Total }}{{ t("blkImpactTail", " 个页面有更新未发布") }}</button>
-        {{end}}{{end}}{{end}}
+                t:title="artsStaleHead|待重建影响面">{{ stale.Total }}{{ t("blkImpactTail", " 个页面有更新未发布") }}</button>
+        {{end}}
         <a class="btn btn-sm" href="{{ route("admin.content.settings") }}" t="aSetTitle">文章设置</a>
         {{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ queryURL(route("admin.content.new"), "projectId", projectID) }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
@@ -130,9 +121,7 @@
             {{if canUpdate}}
             <select class="form-select" name="categoryId" form="articles-bulk-cat" t:aria-label="pBulkCatTarget|目标分类">
                 <option value="" t="pBulkCatClear">清空分类</option>
-                {{if isset(.CategoryOptions)}}
                 <option x-for="c in catOptions" :value="c.ID">{{c.Title}}</option>
-                {{end}}
             </select>
             <button x-bulk-btn type="submit" form="articles-bulk-cat" class="btn btn-sm" t="pBulkCat">批量改分类</button>
             {{end}}

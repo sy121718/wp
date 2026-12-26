@@ -10,12 +10,10 @@
 {{block topbarTitle()}}{{textOr(.Echo.Title, t("navHeading", "导航菜单"))}}{{end}}
 {{block body()}}
 {{f := .Echo}}
-{{siteID := f.SiteID}}{{if siteID == "" && isset(.SelectedSiteID)}}{{siteID = .SelectedSiteID}}{{end}}
+{{siteID := textOr(f.SiteID, .SelectedSiteID ?? "")}}
 {{siteLabel := siteID}}
-{{if isset(.Sites)}}
-    {{range _, s := .Sites}}
-        {{if s.ID == siteID}}{{siteLabel = s.Name + " (" + s.Code + ")"}}{{end}}
-    {{end}}
+{{range _, s := .Sites}}
+    {{if s.ID == siteID}}{{siteLabel = s.Name + " (" + s.Code + ")"}}{{end}}
 {{end}}
 {{backURL := "/admin/navigations?project=" + f.ProjectID + "&kind=" + f.Kind}}
 {{if siteID != ""}}{{backURL = backURL + "&siteId=" + siteID}}{{end}}
@@ -28,7 +26,7 @@
         </div>
     </header>
 
-{{if (.L10n.Langs ?? false)}}
+{{if .L10n.Langs}}
 {{curLang := .L10n.Lang}}
 {{if len(.L10n.Langs) > 1}}
 <div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
@@ -44,7 +42,7 @@
 </div>
 {{end}}
 {{end}}
-{{if (.L10n.Localized ?? false)}}
+{{if .L10n.Localized}}
 <p class="form-hint" role="status" t="l10nEditLocked">当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。</p>
 <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
 {{end}}
