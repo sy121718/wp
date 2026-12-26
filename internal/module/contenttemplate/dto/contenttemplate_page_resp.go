@@ -73,11 +73,6 @@ type ContentTemplatesPageResp struct {
 	EntityType string
 	Category   string
 
-	// Err 是列表取数失败的错误事实（key + 兜底），由模板取词。
-	Err facing.Msg
-
-	Ready bool
-
 	Templates     []TemplateListRowResp
 	TemplateCount int
 

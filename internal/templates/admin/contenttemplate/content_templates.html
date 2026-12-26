@@ -17,14 +17,6 @@
 {{canBulk := canDelete}}
 {{hasActions := canUpdate || canAssign}}
 <div class="stack">
-    {{if isset(.Err)}}{{if !.Err.Empty()}}
-    <div x-alert tone="warning" live="assertive">{{t("tplErrorLead", "提示：")}}{{if len(.Err.Args) > 0}}{{t(.Err.Key, .Err.Fallback, .Err.Args)}}{{else}}{{t(.Err.Key, .Err.Fallback)}}{{end}}</div>
-    {{end}}{{end}}
-    {{if !.Ready}}
-    <div x-alert tone="warning" live="assertive">{{t("tplNotReady", "内容模板能力未装配，本页暂不可用。")}}</div>
-    {{end}}
-
-    {{if .Ready}}
     {{if isset(.ImpactNote)}}{{if !.ImpactNote.Empty()}}
     <div x-alert tone="warning" live="assertive">{{if len(.ImpactNote.Args) > 0}}{{t(.ImpactNote.Key, .ImpactNote.Fallback, .ImpactNote.Args)}}{{else}}{{t(.ImpactNote.Key, .ImpactNote.Fallback)}}{{end}}</div>
     {{end}}{{end}}
@@ -75,9 +67,9 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        {{if .Ready}}{{if selectedProject}}{{if canCreate}}
+        {{if selectedProject && canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.contenttemplate.contentTemplatesNew", "project", selectedProject) }}">＋ {{t("tplNewBtn", "新建模板")}}</a>
-        {{end}}{{end}}{{end}}
+        {{end}}
     </template>
         <form x-if="canBulk" id="ct-bulk-form" data-write method="post" action="/api/contenttemplate/delete"
               data-write-target="result" data-write-swap="innerHTML" data-list-bulk data-write-reload>
@@ -104,11 +96,7 @@
                 {{if .TemplateCount == 0}}
                 <tr><td x-empty-cell>
                     <div x-empty>
-                        {{if isset(.Err) && !.Err.Empty()}}
-                        <p class="empty-title" t="tplLoadFailTtl">列表没读出来</p>
-                        {{else}}
                         <p class="empty-title" t="tplEmptyTitle">还没有内容模板</p>
-                        {{end}}
                     </div>
                 </td></tr>
                 {{else}}
@@ -205,7 +193,5 @@
                 </table>
         <p class="form-hint" data-filter-empty hidden t="tplFilterEmpty">没有匹配的内容模板。</p>
     </section>
-    {{end}}
-
 </div>
 {{end}}

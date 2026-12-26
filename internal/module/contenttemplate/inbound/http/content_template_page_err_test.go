@@ -5,6 +5,7 @@ import (
 	"errors"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
@@ -435,5 +436,50 @@ func TestContentTemplatesActivateButtonIsNotInsideDeleteForm(t *testing.T) {
 	}
 	if !strings.Contains(body, `form="ct-bulk-form"`) {
 		t.Error("行勾选框应用 form 属性关联批量删除表单")
+	}
+}
+
+type editLoadSource struct {
+	contenttemplatecontract.ContentTemplateService
+	err error
+}
+
+func (s editLoadSource) Get(context.Context, *contenttemplatedto.GetReq) (*contenttemplatedto.TemplateResp, error) {
+	if s.err != nil {
+		return nil, s.err
+	}
+	return &contenttemplatedto.TemplateResp{ID: "t1", EntityType: "product", ProjectID: "p1"}, nil
+}
+
+func TestContentTemplateEditPreservesHTTPFailure(t *testing.T) {
+	internal := errors.New("private SQLSTATE 42P01")
+	for _, tc := range []struct {
+		name              string
+		getErr, sampleErr error
+		status            int
+	}{
+		{"模板不存在", contenttemplateenums.Err(contenttemplateenums.ErrNotFound), nil, http.StatusNotFound},
+		{"模板查询失败", internal, nil, http.StatusInternalServerError},
+		{"样例查询失败", nil, internal, http.StatusInternalServerError},
+		{"工程缺少样例", nil, nil, http.StatusBadRequest},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			called := false
+			h := NewHandle(editLoadSource{err: tc.getErr}, ContentTemplatePagePorts{SampleProductID: func(context.Context, string) (string, error) {
+				called = true
+				return "", tc.sampleErr
+			}})
+			router := web.New(nil)
+			pageview.InstallOnRouter(router)
+			router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+			router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+			router.Page().GET("/admin/content-templates/edit", h.ContentTemplateEditPage)
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/content-templates/edit?id=t1&project=p1", nil))
+			body := rec.Body.String()
+			if rec.Code != tc.status || called != (tc.getErr == nil) || strings.Contains(body, "SQLSTATE") || rec.Header().Get("Location") != "" || !strings.Contains(body, "</html>") {
+				t.Fatalf("模板编辑状态 %d，查询样例 %v，响应 %s", rec.Code, called, body)
+			}
+		})
 	}
 }

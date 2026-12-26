@@ -21,12 +21,10 @@ import (
 
 const contentTemplatesListPath = "/admin/content-templates"
 
-
 const (
 	contentTemplateErrScene = "content_template"
 
 	contentTemplateMissingIDText     = "缺少模板 id"
-	contentTemplateNotFoundText      = "模板不存在"
 	contentTemplateSampleMissingText = "缺少预览样例实体"
 )
 
@@ -77,7 +75,6 @@ var contentTemplateImpactUnavailableMsg = facing.Msg{
 
 var (
 	contentTemplateMissingIDMsg     = contentTemplateMsg{Fallback: contentTemplateMissingIDText}
-	contentTemplateNotFoundMsg      = contentTemplateMsg{Fallback: contentTemplateNotFoundText}
 	contentTemplateSampleMissingMsg = contentTemplateMsg{Fallback: contentTemplateSampleMissingText}
 )
 
@@ -138,8 +135,7 @@ func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (*contenttempla
 	}
 	view := newContentTemplatesView(req, projects, mineOnly)
 	if h.svc == nil {
-		view.Ready = false
-		return view, nil
+		return nil, fmt.Errorf("内容模板服务未装配")
 	}
 
 	var ids []string
@@ -147,8 +143,7 @@ func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (*contenttempla
 		var idsErr error
 		ids, idsErr = h.myContentTemplateIDs(c)
 		if idsErr != nil {
-			view.Err = sampleErrMsg(c, facing.Msg{}, idsErr)
-			ids = []string{}
+			return nil, idsErr
 		}
 	}
 	list, err := contenttemplateservice.ListWithImpact(ctx, h.svc, &contenttemplatedto.ListReq{
@@ -159,7 +154,6 @@ func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (*contenttempla
 	}
 	view.Templates = h.templateRows(c, list.Templates, contentTemplateRefsByTemplate(list.References), view.SelectedProject)
 	view.TemplateCount = len(view.Templates)
-	view.Ready = true
 
 	view.ImpactAvailable = list.Impact.Available
 	view.ImpactNote = contentTemplateImpactNote(list.Impact, list.ImpactErr)
@@ -177,8 +171,6 @@ func newContentTemplatesView(req *contenttemplatedto.ContentTemplatesPageQueryRe
 		EntityType: entityType,
 		Category:   category,
 
-		Err:      facing.Msg{},
-		Ready:    true,
 		MineOnly: mineOnly,
 		BasePath: contentTemplateListPath(mineOnly),
 	}
@@ -255,15 +247,21 @@ func (h *Handle) ContentTemplateEditPage(c *web.Ctx) (web.Result, error) {
 	}
 	tpl, err := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: templateID, ProjectID: projectID})
 	if err != nil {
-		return nil, contentTemplateMsgErr(contentTemplateNotFoundMsg)
+		return nil, err
+	}
+	if tpl == nil {
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
 	}
 	entityID := strings.TrimSpace(req.EntityID)
 	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
 		entityID = ""
 	} else if entityID == "" {
 		sampleID, hint, serr := h.sampleEntityID(c.Request().Context(), tpl.ProjectID, tpl.EntityType)
-		if serr != nil || hint.Key != "" {
-			return nil, contentTemplateMsgErr(sampleErrMsg(c, hint, serr))
+		if serr != nil {
+			return nil, serr
+		}
+		if hint.Key != "" {
+			return nil, contentTemplateMsgErr(hint)
 		}
 		if sampleID == "" {
 			return nil, contentTemplateMsgErr(contentTemplateSampleMissingMsg)

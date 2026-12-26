@@ -88,7 +88,7 @@ func setupContentTemplatePages(adminPages *web.Router,
 		mw.CasbinMiddlewareForPath("/api/contenttemplate/update"),
 		writeHandle.UpdateConditionsForm).Name("admin.contenttemplate.contentTemplatesConditions")
 
-	adminPages.GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), pageHandle.ContentTemplateEditPage).Name("admin.contenttemplate.contentTemplatesEdit")
+	adminPages.Page().GET("/content-templates/edit", mw.PageAuthz("/api/contenttemplate/list"), pageHandle.ContentTemplateEditPage).Name("admin.contenttemplate.contentTemplatesEdit")
 
 	// 统一模板中心的后台创建入口与既有文章详情模板创建入口，均复用 API 创建权限点。
 	adminPages.POST("/content-templates/create",
