@@ -62,7 +62,11 @@ func TestNativeKnowledgeSkill(t *testing.T) {
 	if err != nil || len(page.Runs) != 1 || page.Runs[0].Status != "completed" {
 		t.Fatalf("运行快照不符: %+v %v", page, err)
 	}
-	if len(page.Skills) != 1 || !page.Skills[0].Enabled {
+	enabled := map[string]bool{}
+	for _, row := range page.Skills {
+		enabled[row.Key] = row.Enabled
+	}
+	if len(enabled) != 8 || !enabled["knowledge_search"] || !enabled["page_design"] || !enabled["on_page_seo_checker"] {
 		t.Fatalf("技能启用状态不符: %+v", page.Skills)
 	}
 }

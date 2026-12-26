@@ -186,7 +186,7 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 			}
 		}
 	}
-	countsAll, counts, err := s.orders.CountStatusBuckets(ctx, req.ProjectID, req.IDs)
+	countsAll, counts, err := s.orders.CountStatusBuckets(ctx, req.ProjectID, req.IDs, filter.SourceSiteID)
 	if err != nil {
 		return nil, err
 	}

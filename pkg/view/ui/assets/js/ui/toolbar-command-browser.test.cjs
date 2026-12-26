@@ -47,6 +47,11 @@ function pageHtml() {
 
 test('Group D: 溢出工具栏窄屏收敛/激活点/键盘/禁项跳过、隐藏/inert防护、多实例分流与销毁清理', async () => {
     const server = http.createServer((req, res) => {
+        if (req.url.startsWith('/static/js/ui/priority_toolbar.js')) {
+            res.writeHead(200, { 'Content-Type': 'application/javascript' });
+            res.end(fs.readFileSync(path.join(__dirname, 'priority_toolbar.js')));
+            return;
+        }
         res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
         res.end(pageHtml());
     });

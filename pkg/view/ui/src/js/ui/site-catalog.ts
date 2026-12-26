@@ -36,6 +36,7 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
 
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-site-catalog')?.dataset;
     var filters = ['categoryId','categoryIds','categoryMode','brandId','brandIds','brandMode','tagId','tagIds','tagMode','onSale','minPrice','maxPrice','minRating'];
     function filterKey(key: string) { return filters.indexOf(key) >= 0 || /^option\.[A-Za-z0-9_-]{1,64}$/.test(key); }
     function safeURL(value: unknown, media?: boolean) {
@@ -218,7 +219,7 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
         var host=root.querySelector('[data-catalog-results]'), template=root.querySelector<HTMLTemplateElement>('template[data-catalog-card]');
         if(!host || !template) return;
         var payload=data as CatalogData | null | undefined;
-        if(!payload || !Array.isArray(payload.items)) throw new Error('无效的商品目录数据');
+        if(!payload || !Array.isArray(payload.items)) throw new Error((uiWords?.catalogInvalid || '无效的商品目录数据'));
         var list=global.document.createElement('ul'); list.className='sky-product-list-items';
         if(!root._catalogPublished) {
             root._catalogPublished=new Map();
@@ -285,7 +286,7 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
         var host=root.querySelector('[data-search-results]'), template=root.querySelector<HTMLTemplateElement>('template[data-search-hit]');
         if(!host || !template) return;
         var payload=data as SearchData | null | undefined;
-        if(!payload || !Array.isArray(payload.articles) || !Array.isArray(payload.products)) throw new Error('无效的搜索数据');
+        if(!payload || !Array.isArray(payload.articles) || !Array.isArray(payload.products)) throw new Error((uiWords?.searchInvalid || '无效的搜索数据'));
         var list=global.document.createElement('ul');list.className='sky-search-list';
         [...payload.articles, ...payload.products].forEach(function(hit){
             var href=safeURL(hit.url,false);if(!href) return;
@@ -311,15 +312,15 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
         if(state!=='loading' && state!=='service-error') return false;
         root.querySelector(selector)!.replaceChildren();
         var pager=root.querySelector<HTMLElement>('[data-catalog-pager]');if(pager) pager.hidden=true;
-        previewStatus(root,state,state==='loading'?'模拟预览：正在读取…':'模拟预览：读取失败');return true;
+        previewStatus(root,state,state==='loading'?(uiWords?.demoReading || '模拟预览：正在读取…'):(uiWords?.demoReadError || '模拟预览：读取失败'));return true;
     }
     global.WPSiteData!.registerPreview('catalog',function(rootEl,state){
         var root=rootEl as CatalogRoot;
         prepareCatalog(root);if(previewBlocked(root,state,'[data-catalog-results]')) return;
         var q=current(root), min=Number(q.get('minPrice')||0), max=q.get('maxPrice');
         var leaves=Array.from(root.querySelectorAll('[data-catalog-category]'),node=>node.getAttribute('data-catalog-category') as string).filter(ids=>!ids.includes(','));
-        var items: PreviewItem[]=[{id:'preview-book',name:'模拟商品：笔记本',subtitle:'模拟文具',slug:'preview-book',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:1900,maxPrice:1900,tags:['模拟样品'],category:leaves[0],onSale:true,isNew:false},
-            {id:'preview-lamp',name:'模拟商品：台灯',subtitle:'模拟照明',slug:'preview-lamp',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:12900,maxPrice:12900,tags:['模拟样品'],category:leaves[1],isNew:false}];
+        var items: PreviewItem[]=[{id:'preview-book',name:(uiWords?.demoBook || '模拟商品：笔记本'),subtitle:(uiWords?.demoStationery || '模拟文具'),slug:'preview-book',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:1900,maxPrice:1900,tags:[(uiWords?.demoSample || '模拟样品')],category:leaves[0],onSale:true,isNew:false},
+            {id:'preview-lamp',name:(uiWords?.demoLamp || '模拟商品：台灯'),subtitle:(uiWords?.demoLighting || '模拟照明'),slug:'preview-lamp',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:12900,maxPrice:12900,tags:[(uiWords?.demoSample || '模拟样品')],category:leaves[1],isNew:false}];
         items=state==='empty'?[]:items.filter(item=>{
             if(item.price/100<min || (max && item.price/100>Number(max)) || (q.get('onSale')==='true' && !item.onSale)) return false;
             if(q.get('q') && !item.name.includes(q.get('q') as string)) return false;
@@ -330,16 +331,16 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
         if(['priceDesc','newest'].includes(q.get('orderBy') as string)) items.reverse();
         // 预览只展示本地样本，实际分页来自站点目录接口。
         catalog(root,{items:items,total:items.length});
-        previewStatus(root,state,items.length?'模拟预览：示例商品':'模拟预览：没有匹配的商品');
+        previewStatus(root,state,items.length?(uiWords?.demoProducts || '模拟预览：示例商品'):(uiWords?.demoNoProducts || '模拟预览：没有匹配的商品'));
     },readStates);
     global.WPSiteData!.registerPreview('search',function(rootEl,state){
         var root=rootEl as CatalogRoot;
         prepareSearch(root);if(previewBlocked(root,state,'[data-search-results]')) return;
         var query=root.querySelector<HTMLInputElement>('[name="q"]')!.value.trim();
-        var sample: NonNullable<SearchData['articles']>=[{id:'preview-book',title:'模拟搜索：笔记本',excerpt:'模拟文具示例',url:'#'},{id:'preview-lamp',title:'模拟搜索：台灯',excerpt:'模拟照明示例',url:'#'}];
+        var sample: NonNullable<SearchData['articles']>=[{id:'preview-book',title:(uiWords?.demoFindBook || '模拟搜索：笔记本'),excerpt:(uiWords?.demoBookInfo || '模拟文具示例'),url:'#'},{id:'preview-lamp',title:(uiWords?.demoFindLamp || '模拟搜索：台灯'),excerpt:(uiWords?.demoLampInfo || '模拟照明示例'),url:'#'}];
         var hits=state==='empty'||!query ? [] : sample.filter(hit=>(hit.title+hit.excerpt).includes(query));
         search(root,{articles:hits,products:[]});
-        var status=root.querySelector('[data-site-status]')!;previewStatus(root,state,'模拟预览：'+(status.textContent || '示例搜索结果'));
+        var status=root.querySelector('[data-site-status]')!;previewStatus(root,state,(uiWords?.demoSearchMsg || '模拟预览：{result}').replace('{result}', () => String(status.textContent || (uiWords?.demoResults || '示例搜索结果'))));
     },readStates);
     global.document.addEventListener('click',function(event){
         var mouse=event as MouseEvent;

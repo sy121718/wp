@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	maildto "go_wp/internal/module/mail/dto"
 	"go_wp/pkg/database"
 	"go_wp/pkg/utils"
 	"gorm.io/gorm"
@@ -1510,4 +1511,55 @@ func (m *MailModel) ContactsByIDs(ctx context.Context, ids []uint64) (list []*Ma
 	}
 	err = m.tx(ctx).Where("id IN ?", ids).Find(&list).Error
 	return list, err
+}
+
+// CampaignOptions 只选候选对象的 ID 和名称，绝不读凭据、模板内容、联系人与圈选规则。
+func (m *MailModel) CampaignOptions(ctx context.Context, offset, limit int) (*maildto.CampaignOptions, error) {
+	out := maildto.CampaignOptions{Accounts: []maildto.CampaignChoice{}, Templates: []maildto.CampaignChoice{}, Segments: []maildto.CampaignChoice{}}
+	choices := func(q *gorm.DB, total *int64, values *[]maildto.CampaignChoice) error {
+		if err := q.Count(total).Error; err != nil || *total <= int64(offset) {
+			return err
+		}
+		return q.Select("id, name").Order("id").Offset(offset).Limit(limit).Scan(values).Error
+	}
+	if err := choices(m.tx(ctx).Model(&MailAccountEntity{}).Where("status = ? AND purpose = ?", AccountStatusEnabled, AccountPurposeMarketing), &out.AccountsTotal, &out.Accounts); err != nil {
+		return nil, err
+	}
+	if err := choices(m.tx(ctx).Model(&MailTemplateEntity{}).Where("status = ? AND NOT is_system", TemplateStatusEnabled), &out.TemplatesTotal, &out.Templates); err != nil {
+		return nil, err
+	}
+	if err := choices(m.tx(ctx).Model(&MailSegmentEntity{}).Where("status = ?", SegmentStatusActive), &out.SegmentsTotal, &out.Segments); err != nil {
+		return nil, err
+	}
+	return &out, nil
+}
+
+// LockCampaignChoicesTx 在草稿写入事务内重新核验可用资源，禁用、删除、非营销资源均不允许。
+func (m *MailModel) LockCampaignChoicesTx(ctx context.Context, tx *gorm.DB, account, template, segment uint64) error {
+	lock := clause.Locking{Strength: "SHARE"}
+	var a MailAccountEntity
+	var t MailTemplateEntity
+	var s MailSegmentEntity
+	if err := tx.WithContext(ctx).Clauses(lock).Select("id").Where("id = ? AND status = ? AND purpose = ?", account, AccountStatusEnabled, AccountPurposeMarketing).Take(&a).Error; err != nil {
+		return err
+	}
+	if err := tx.WithContext(ctx).Clauses(lock).Select("id").Where("id = ? AND status = ? AND NOT is_system", template, TemplateStatusEnabled).Take(&t).Error; err != nil {
+		return err
+	}
+	return tx.WithContext(ctx).Clauses(lock).Select("id").Where("id = ? AND status = ?", segment, SegmentStatusActive).Take(&s).Error
+}
+
+func (m *MailModel) CreateCampaignTx(ctx context.Context, tx *gorm.DB, e *MailCampaignEntity) error {
+	return tx.WithContext(ctx).Create(e).Error
+}
+
+func (m *MailModel) ReviseDraftSubjectTx(ctx context.Context, tx *gorm.DB, id uint64, expected, subject string, dryRun bool) (bool, error) {
+	q := tx.WithContext(ctx).Model(&MailCampaignEntity{}).Where("id = ? AND status = ? AND subject = ? AND scheduled_at IS NULL AND NOT ab_enabled", id, CampaignStatusDraft, expected)
+	if dryRun {
+		var n int64
+		err := q.Count(&n).Error
+		return n == 1, err
+	}
+	result := q.Updates(map[string]any{"subject": subject, "update_time": time.Now().UTC()})
+	return result.RowsAffected == 1, result.Error
 }

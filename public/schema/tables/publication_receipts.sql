@@ -33,5 +33,9 @@ ALTER TABLE ONLY public.publication_receipts
 -- @phase idx
 CREATE INDEX idx_publication_receipts_pending ON public.publication_receipts USING btree (create_time) WHERE (receipt_state = 'pending'::text);
 
+CREATE INDEX idx_publication_page_commits ON public.publication_receipts
+    ((receipt_data->>'projectId'), (receipt_data->>'siteId'), completed_at, id)
+    WHERE source_type = 'page' AND action = 'switch_active' AND receipt_state = 'committed';
+
 -- @phase comment
 COMMENT ON COLUMN public.publication_receipts.source_type IS '回执归属类型：page / presentation 为实体级，project 为工程级（仅 action=deactivate，source_id 是真实工程 UUID）';

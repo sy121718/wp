@@ -16,7 +16,7 @@
    原生弹层在 Linux + Wayland 的 Chrome 上行为异常（点中部瞬开瞬关），
    这里用 DOM 自绘菜单替代：行为跨平台一致，也能在无头环境验证。
    原生 select 仍在 DOM 里（视觉隐藏），表单提交、name/value、label[for] 全部照旧。 */
-.wbs { position: relative; display: block; width: 100%; min-width: 0; }
+.wbs, .wbms { position: relative; display: block; width: 100%; min-width: 0; }
 .wbs-native,
 select.wbs-native.wbs-native {
     position: absolute; width: 1px; height: 1px; min-width: 0; min-height: 0;
@@ -32,21 +32,24 @@ select.wbs-native.wbs-native {
    与共享外观组的属性**不重叠**（共享组管 width / padding / border / background /
    color / font / transition / outline，本块管 display / gap / cursor / text-align），
    所以本块写在共享组之前也不会被覆盖 —— 不依赖书写顺序。 */
+.wbms-trigger,
 .wbs-trigger {
     display: flex; align-items: center; justify-content: space-between; gap: 8px;
     cursor: pointer; text-align: start;
 }
-.wbs-menu[hidden] { display: none; }
-.wbs-option[hidden] { display: none; }
-/* 自绘触发器族的悬停反馈：两个触发器（下拉 / 日期区间）一份规则。
+.wbs-menu[hidden], .wbs-option[hidden],
+.wbms-panel[hidden], .wbms-option[hidden] { display: none; }
+/* 自绘触发器族的悬停反馈：触发器（单选 / 多选 / 日期区间）一份规则。
    刻意**不进**基座共享组 —— 原生 input / select 没有 hover 边框反馈，
    并进去等于改基座行为（超出「触发器族归一」的范围）。 */
 @media (hover: hover) {
+.wbms-trigger:hover,
 .wbs-trigger:hover,
 .wbd-trigger:hover { border-color: var(--sky-c-border-strong, #d1d5db); }
 }
+.wbms.is-open .wbms-trigger,
 .wbs.is-open .wbs-trigger { border-color: var(--sky-c-primary, #3d444f); }
-.wbs-value { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wbs-value, .wbms-chip-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* 下拉箭头与原生 select / 折叠共用同一枚图标（见文件顶部 --ui-icon-chevron）：
    原来是 border 拼出的 7px L 形 —— 线宽 1.5 与图标库的 2 对不上，opacity .55 还把对比
    压到 2:1 上下（低于「有意义的图形」要求的 3:1）。mask 取 alpha、颜色由 background-color
@@ -61,9 +64,15 @@ select.wbs-native.wbs-native {
     opacity: .75;
     transition: transform var(--ui-motion-fast);
 }
+.wbms.is-open .wbs-caret,
 .wbs.is-open .wbs-caret { transform: rotate(180deg); }
-.wbs-menu {
+.wbs-menu, .wbms-panel {
     position: absolute; z-index: 60; inset-inline: 0; margin: 4px 0 0; padding: 4px;
+    background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-menu-radius, 10px); box-shadow: var(--ui-shadow-pop, 0 8px 24px rgba(16, 20, 26, .12));
+}
+.wbs-menu {
     list-style: none; max-height: 260px; overflow: auto;
     /* 菜单宽度不能等于触发器宽度。inset-inline: 0 会把菜单拉到与触发器同宽，
        而触发器为了不占满整行只给 min-width: 8rem（128px）—— 选项放不下就**换行**，
@@ -72,10 +81,43 @@ select.wbs-native.wbs-native {
        免得靠近右边缘时整块被推出屏幕。 */
     min-width: max-content;
     max-width: calc(100vw - 2rem);
-    background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
-    border: 1px solid var(--sky-c-border, #e5e7eb);
-    border-radius: var(--ui-menu-radius, 10px); box-shadow: var(--ui-shadow-pop, 0 8px 24px rgba(16, 20, 26, .12));
 }
+
+/* 多选搜索下拉（[data-ui-multiselect]）：文章多分类选择等场景。 */
+.wbms-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; flex: 1 1 auto; min-width: 0; }
+.wbms-placeholder { color: var(--sky-c-text-faint, #9ca3af); }
+.wbms-chip {
+    display: inline-flex; align-items: center; gap: 4px; max-width: 100%;
+    padding: 2px 7px; border-radius: 5px; font-size: 12px;
+    background: var(--sky-c-primary-bg, #eceef1); color: var(--sky-c-text, #1a1d21);
+}
+.wbms-chip-remove {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 14px; height: 14px; border-radius: 50%; cursor: pointer;
+    color: var(--sky-c-text-mute, #5f6670); line-height: 1;
+}
+.wbms-chip-remove:hover { background: var(--sky-c-border, #e5e7eb); color: var(--sky-c-text, #1a1d21); }
+.wbms-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 2px; }
+.wbms-option {
+    display: flex; align-items: center; gap: 8px;
+    padding: 7px 10px; border-radius: 6px; font-size: 13px; cursor: pointer;
+}
+@media (hover: hover) {
+    .wbms-option:hover { background: var(--sky-c-primary-bg, #eceef1); }
+}
+.wbms-option-label { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
+
+/* 筛选栏多选下拉紧凑修饰：仅显示首项 chip + 其余计数，避免把筛选行撑高。 */
+.filter-bar .wbms--filter { width: min(100%, 200px); }
+.wbms--filter .wbms-trigger { min-height: 36px; padding: 4px 10px; }
+.wbms--filter .wbms-chips { flex-wrap: nowrap; overflow: hidden; }
+.wbms--filter .wbms-chip { min-width: 0; }
+.wbms-count {
+    flex: none; padding: 1px 6px; border-radius: 999px;
+    font-size: 11px; font-weight: 600;
+    background: var(--sky-c-primary-bg, #eceef1); color: var(--sky-c-primary, #3d444f);
+}
+
 /* white-space: nowrap 与上面菜单的 min-width: max-content 是一对：光让菜单够宽还不够，
    选项自身仍会在窄容器里折行（「最近 30 天」掉一个「天」到第二行）。两者缺任何一个，
    症状都是「某一项被挤成两行」，而页面上不会有任何报错。 */
@@ -303,11 +345,10 @@ select.wbs-native.wbs-native {
 /* ===== 确认框（js/ui/confirm.js）=====
    替代原生 confirm 与内联 onclick/onsubmit：模板里只留 data-confirm 一个属性。
    用 <dialog> 承载 —— showModal() 自带焦点陷阱与 Esc 关闭，背景自动 inert。 */
-.wb-confirm {
+:is(.wb-confirm, .wb-modal) {
     position: fixed; inset: 0; margin: auto;
     padding: 0; border: 1px solid var(--sky-c-border, #e5e7eb);
-    border-radius: 12px; background: var(--sky-c-surface, #fff);
-    color: inherit; max-width: min(92vw, 420px); box-shadow: 0 16px 48px rgba(16, 20, 26, .18);
+    color: inherit;
     opacity: 0;
     transition: opacity var(--ui-duration-exit) var(--ui-ease-out),
         transform var(--ui-duration-exit) var(--ui-ease-out),
@@ -315,7 +356,7 @@ select.wbs-native.wbs-native {
         overlay var(--ui-duration-exit);
     transition-behavior: allow-discrete;
 }
-.wb-confirm::backdrop {
+:is(.wb-confirm, .wb-modal)::backdrop {
     background-color: rgba(16, 20, 26, 0);
     -webkit-backdrop-filter: blur(0px);
     backdrop-filter: blur(0px);
@@ -327,9 +368,9 @@ select.wbs-native.wbs-native {
     transition-behavior: allow-discrete;
 }
 @media (prefers-reduced-motion: no-preference) {
-    .wb-confirm { transform: translateY(8px) scale(0.96); }
+    :is(.wb-confirm, .wb-modal) { transform: translateY(8px) scale(0.96); }
 }
-.wb-confirm[open]:where(:not([data-closing])) {
+:is(.wb-confirm, .wb-modal)[open]:where(:not([data-closing])) {
     opacity: 1;
     transform: translateY(0) scale(1);
     transition: opacity var(--ui-duration-exit) var(--ui-ease-out),
@@ -338,8 +379,8 @@ select.wbs-native.wbs-native {
         overlay var(--ui-duration-enter);
     transition-behavior: allow-discrete;
 }
-.wb-confirm[open]:where(:not([data-closing]))::backdrop {
-    background-color: rgba(16, 20, 26, .35);
+:is(.wb-confirm, .wb-modal)[open]:where(:not([data-closing]))::backdrop {
+    background-color: rgba(16, 20, 26, var(--wb-backdrop-opacity, .35));
     -webkit-backdrop-filter: blur(2px);
     backdrop-filter: blur(2px);
     transition: background-color var(--ui-duration-enter) var(--ui-ease-out),
@@ -350,8 +391,8 @@ select.wbs-native.wbs-native {
     transition-behavior: allow-discrete;
 }
 @starting-style {
-    .wb-confirm[open]:where(:not([data-closing])) { opacity: 0; }
-    .wb-confirm[open]:where(:not([data-closing]))::backdrop {
+    :is(.wb-confirm, .wb-modal)[open]:where(:not([data-closing])) { opacity: 0; }
+    :is(.wb-confirm, .wb-modal)[open]:where(:not([data-closing]))::backdrop {
         background-color: rgba(16, 20, 26, 0);
         -webkit-backdrop-filter: blur(0px);
         backdrop-filter: blur(0px);
@@ -359,8 +400,12 @@ select.wbs-native.wbs-native {
 }
 @media (prefers-reduced-motion: no-preference) {
     @starting-style {
-        .wb-confirm[open]:where(:not([data-closing])) { transform: translateY(10px) scale(0.95); }
+        :is(.wb-confirm, .wb-modal)[open]:where(:not([data-closing])) { transform: translateY(10px) scale(0.95); }
     }
+}
+.wb-confirm {
+    border-radius: 12px; background: var(--sky-c-surface, #fff);
+    max-width: min(92vw, 420px); box-shadow: 0 16px 48px rgba(16, 20, 26, .18);
 }
 .wb-confirm-inner { padding: 20px; display: flex; flex-direction: column; gap: 10px; }
 .wb-confirm-title { margin: 0; font-size: 15px; font-weight: 600; }
@@ -375,65 +420,11 @@ select.wbs-native.wbs-native {
    弹窗本体**不设内边距**，内容包在 .wb-modal-inner 里 —— 这样「点框内留白区」的
    事件 target 是 inner 而不是 dialog，不会误判成点遮罩。 */
 .wb-modal {
-    position: fixed; inset: 0; margin: auto;
-    padding: 0; border: 1px solid var(--sky-c-border, #e5e7eb);
     border-radius: var(--ui-sheet-radius, 14px); background: var(--ui-elevated-surface, var(--sky-c-surface, #fff));
-    color: inherit; width: min(92vw, 520px); max-height: min(88vh, 720px);
+    width: min(92vw, 520px); max-height: min(88vh, 720px);
     box-shadow: var(--ui-shadow-pop, 0 20px 60px rgba(16, 20, 26, .18));
-    opacity: 0;
-    transition: opacity var(--ui-duration-exit) var(--ui-ease-out),
-        transform var(--ui-duration-exit) var(--ui-ease-out),
-        display var(--ui-duration-exit),
-        overlay var(--ui-duration-exit);
-    transition-behavior: allow-discrete;
 }
-.wb-modal::backdrop {
-    background-color: rgba(16, 20, 26, 0);
-    -webkit-backdrop-filter: blur(0px);
-    backdrop-filter: blur(0px);
-    transition: background-color var(--ui-duration-exit) var(--ui-ease-out),
-        -webkit-backdrop-filter var(--ui-duration-exit) var(--ui-ease-out),
-        backdrop-filter var(--ui-duration-exit) var(--ui-ease-out),
-        display var(--ui-duration-exit),
-        overlay var(--ui-duration-exit);
-    transition-behavior: allow-discrete;
-}
-@media (prefers-reduced-motion: no-preference) {
-    .wb-modal { transform: translateY(8px) scale(0.96); }
-}
-.wb-modal[open]:where(:not([data-closing])) {
-    opacity: 1;
-    transform: translateY(0) scale(1);
-    transition: opacity var(--ui-duration-exit) var(--ui-ease-out),
-        transform var(--ui-duration-enter) var(--ui-spring-snappy),
-        display var(--ui-duration-enter),
-        overlay var(--ui-duration-enter);
-    transition-behavior: allow-discrete;
-}
-.wb-modal[open]:where(:not([data-closing]))::backdrop {
-    background-color: rgba(16, 20, 26, .38);
-    -webkit-backdrop-filter: blur(2px);
-    backdrop-filter: blur(2px);
-    transition: background-color var(--ui-duration-enter) var(--ui-ease-out),
-        -webkit-backdrop-filter var(--ui-duration-enter) var(--ui-ease-out),
-        backdrop-filter var(--ui-duration-enter) var(--ui-ease-out),
-        display var(--ui-duration-enter),
-        overlay var(--ui-duration-enter);
-    transition-behavior: allow-discrete;
-}
-@starting-style {
-    .wb-modal[open]:where(:not([data-closing])) { opacity: 0; }
-    .wb-modal[open]:where(:not([data-closing]))::backdrop {
-        background-color: rgba(16, 20, 26, 0);
-        -webkit-backdrop-filter: blur(0px);
-        backdrop-filter: blur(0px);
-    }
-}
-@media (prefers-reduced-motion: no-preference) {
-    @starting-style {
-        .wb-modal[open]:where(:not([data-closing])) { transform: translateY(10px) scale(0.95); }
-    }
-}
+.wb-modal::backdrop { --wb-backdrop-opacity: .38; }
 .wb-modal-inner { display: flex; flex-direction: column; max-height: inherit; }
 .wb-modal-head {
     display: flex; align-items: center; justify-content: space-between; gap: var(--ui-sp-sm);
@@ -1365,7 +1356,35 @@ button.row-title-link {
     opacity: 1;
 }
 
+/* 定宽长文本表允许断行。窄屏堆叠和列名回显由表格按需启用。 */
+.data-table.is-fixed { table-layout: fixed; }
+.data-table.is-fixed :is(tbody td, thead th) {
+    white-space: normal;
+    word-break: break-word;
+    overflow-wrap: anywhere;
+}
 @media (max-width: 720px) {
+    .data-table.is-stacked thead { display: none; }
+    .data-table.is-stacked,
+    .data-table.is-stacked :is(tbody, tr, td) { display: block; width: auto; }
+    .data-table.is-stacked tbody tr {
+        border: 1px solid var(--sky-c-border, #e5e7eb);
+        border-radius: 10px;
+        padding: 8px 10px;
+        margin-bottom: 8px;
+    }
+    .data-table.is-stacked tbody td {
+        min-width: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+        border: 0;
+        padding: 2px 0;
+    }
+    .data-table.is-stacked.with-labels td[data-label]:not([data-label=""])::before {
+        content: attr(data-label) " ";
+        color: var(--sky-c-text-mute, #6b7280);
+        font-size: var(--ui-fs-xs, 12px);
+    }
     .data-table:not(.is-unpin-actions) td.col-actions,
     .data-table:not(.is-unpin-actions) thead th.col-actions,
     .data-table.is-pin-check td.col-check,
@@ -1443,6 +1462,7 @@ button.row-title-link {
 .form-input,
 .form-select,
 .form-textarea,
+.wbms-trigger,
 .wbs-trigger,
 .wbd-trigger {
     width: 100%; min-width: 0; box-sizing: border-box;
@@ -1459,12 +1479,14 @@ button.row-title-link {
 /* 同行默认高度独立成块，保持上方共享外观组仅承载纯外观真源。 */
 .form-input,
 .form-select,
+.wbms-trigger,
 .wbs-trigger,
 .wbd-trigger { min-height: var(--ui-control-h-md); }
 @media (hover: hover) {
     .form-input:hover,
     .form-select:hover,
     .form-textarea:hover,
+    .wbms-trigger:hover,
     .wbs-trigger:hover,
     .wbd-trigger:hover {
         box-shadow: var(--ui-field-hover, var(--ui-shadow-md));
@@ -1477,6 +1499,7 @@ button.row-title-link {
     .form-input:focus:not(:focus-visible),
     .form-select:focus:not(:focus-visible),
     .form-textarea:focus:not(:focus-visible),
+    .wbms-trigger:focus:not(:focus-visible),
     .wbs-trigger:focus:not(:focus-visible),
     .wbd-trigger:focus:not(:focus-visible) {
         outline: none;
@@ -1490,6 +1513,7 @@ button.row-title-link {
 .form-input:focus-visible,
 .form-select:focus-visible,
 .form-textarea:focus-visible,
+.wbms-trigger:focus-visible,
 .wbs-trigger:focus-visible,
 .wbd-trigger:focus-visible {
     outline: 2px solid var(--sky-c-primary, #3d444f);
@@ -1507,6 +1531,7 @@ button.row-title-link {
 .form-input:disabled,
 .form-select:disabled,
 .form-textarea:disabled,
+.wbms-trigger:disabled,
 .wbs-trigger:disabled,
 .wbd-trigger:disabled {
     opacity: .6;
@@ -1533,12 +1558,14 @@ button.row-title-link {
     box-shadow: none;
 }
 /* 校验失败（服务端回填 aria-invalid 时）：边框与提示同一套语义色。 */
+.wbms-trigger[aria-invalid="true"],
 .wbs-trigger[aria-invalid="true"],
 .form-input[aria-invalid="true"],
 .form-select[aria-invalid="true"],
 .form-textarea[aria-invalid="true"] {
     border-color: var(--sky-c-danger, #b42328);
 }
+.wbms-trigger[aria-invalid="true"]:focus,
 .wbs-trigger[aria-invalid="true"]:focus,
 .form-input[aria-invalid="true"]:focus,
 .form-select[aria-invalid="true"]:focus,
@@ -1840,13 +1867,26 @@ input[data-wb-scrub]:focus { cursor: text; }
     -webkit-user-select: none;
     user-select: none;
 }
-.wb-seg[data-wb-seg="1"] .wb-seg-item:has(input:checked) {
+@media (hover: hover) {
+    .wb-seg[data-wb-seg="1"] .wb-seg-item:hover { color: var(--sky-c-text, #1a1d21); }
+}
+.wb-seg[data-wb-seg="1"] .wb-seg-item:is(:focus-visible, :has(input:focus-visible)) {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: 1px;
+}
+.wb-seg[data-wb-seg="1"] button.wb-seg-item {
+    background: transparent;
+    border: 0;
+    flex: 1;
+    min-width: 0;
+}
+.wb-seg[data-wb-seg="1"] .wb-seg-item:is(:has(input:checked), [aria-pressed="true"]) {
     background: var(--sky-c-surface, #ffffff);
     color: var(--sky-c-text, #1a1d21);
     font-weight: 500;
     box-shadow: 0 1px 2px rgba(16, 20, 26, .08);
 }
-.wb-seg[data-wb-seg="1"][data-seg-ready="1"] .wb-seg-item:has(input:checked) {
+.wb-seg[data-wb-seg="1"][data-seg-ready="1"] .wb-seg-item:is(:has(input:checked), [aria-pressed="true"]) {
     background: transparent;
     box-shadow: none;
 }
@@ -3440,10 +3480,17 @@ details[open] > summary::after { transform: rotate(0deg); }
 @media (hover: hover) {
     .wb-menu-item.is-danger:hover:not(:disabled):not([aria-disabled="true"]) { background: var(--sky-c-danger-bg, #f7eded); }
 }
+.wb-menu-key { margin-inline-start: auto; font-size: 11px; color: var(--sky-c-text-mute, #6b7280); }
 .wb-menu-sep {
     height: 1px;
     margin: 4px 2px;
     background: var(--sky-c-border, #e5e7eb);
+}
+
+[aria-expanded] .wb-expand-icon { transition: transform var(--ui-motion-fast, 150ms ease); }
+[aria-expanded="true"] .wb-expand-icon { transform: rotate(180deg); }
+@media (prefers-reduced-motion: reduce) {
+    [aria-expanded] .wb-expand-icon { transition: none; }
 }
 
 .wb-popover-panel {

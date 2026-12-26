@@ -1,3 +1,4 @@
+import { wbText, wbFormat } from '../editor/i18n.js';
 import type { BlockSummary, BusinessPreset, EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
 import type { EditorInstance, DropPlacement } from '../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 
@@ -47,9 +48,9 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
     if (!preset || !preset.presetKey || !Number.isInteger(preset.presetVersion) || (preset.presetVersion ?? 0) < 1) return;
     // 内容模板类预设是整页文档（entityType + templateRole），插入到画布里没有意义；
     // 它的使用入口是设置页的「前端模板绑定」。
-    if (preset.kind === 'template') { self.setNotice('该预设是内容模板，请在商品或文章设置页勾选。'); return; }
-    if (!meta.projectId) { self.setNotice('请先选择站点工程，再创建业务区块。'); return; }
-    if (!window.WBUI || !window.WBUI.writeBase) { self.setNotice('写入基座未就绪，请刷新编辑器后重试。'); return; }
+    if (preset.kind === 'template') { self.setNotice(wbText('wbContentPreset', '该预设是内容模板，请在商品或文章设置页勾选。')); return; }
+    if (!meta.projectId) { self.setNotice(wbText('wbChooseProject', '请先选择站点工程，再创建业务区块。')); return; }
+    if (!window.WBUI || !window.WBUI.writeBase) { self.setNotice(wbText('wbWriterMissing', '写入基座未就绪，请刷新编辑器后重试。')); return; }
     const previous = document.getElementById('wb-business-preset-dialog');
     if (previous) { (previous.querySelector('[name="name"]') as HTMLInputElement | null)?.focus(); return; }
     const opener = document.activeElement;
@@ -66,21 +67,21 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
     form.setAttribute('data-write', '');
     form.setAttribute('data-write-target', 'result');
     form.setAttribute('data-write-swap', 'innerHTML');
-    form.setAttribute('data-msg-failed', '创建失败，请稍后重试。');
-    const title = element('h3', 'wb-confirm-title', preset.label || '业务预设');
+    form.setAttribute('data-msg-failed', wbText('wbCreateFailed', '创建失败，请稍后重试。'));
+    const title = element('h3', 'wb-confirm-title', preset.label || wbText('wbBizPreset', '业务预设'));
     title.id = 'wb-business-preset-title';
-    const description = element('p', 'wb-confirm-msg', preset.description || '命名后创建可复用区块，再插入当前页面。以后可在全局块中直接引用。');
+    const description = element('p', 'wb-confirm-msg', preset.description || wbText('wbPresetIntro', '命名后创建可复用区块，再插入当前页面。以后可在全局块中直接引用。'));
     const result = element('div') as HTMLDivElement;
     result.setAttribute('data-write-result', '');
     form.append(title, description, result);
     const existing = (meta.blocks || []).filter((block: BlockSummary) => block.projectId === meta.projectId && block.reuseMode === 'global' && block.presetKey === preset.presetKey && block.presetVersion === preset.presetVersion);
     if (existing.length) {
         const choices = element('div', 'wb-business-preset-existing');
-        choices.append(element('p', 'wb-confirm-msg', '引用已有区块：'));
+        choices.append(element('p', 'wb-confirm-msg', wbText('wbReuseBlock', '引用已有区块：')));
         existing.forEach((block: BlockSummary) => {
             const choose = element('button', 'btn', block.name) as HTMLButtonElement;
             choose.type = 'button';
-            choose.setAttribute('aria-label', '引用已有区块：' + block.name);
+            choose.setAttribute('aria-label', wbFormat(wbText('wbReuseLabel', '引用已有区块：{name}'), { name: block.name }));
             choose.addEventListener('click', () => {
                 if (form.getAttribute('aria-busy') === 'true') return;
                 insertReference(self, block, target);
@@ -91,7 +92,7 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
         form.append(choices);
     }
     const field = element('div', 'wb-field');
-    const label = element('label', '', existing.length ? '或创建另一份，填写新名称' : '区块名称') as HTMLLabelElement;
+    const label = element('label', '', existing.length ? wbText('wbNewBlockName', '或创建另一份，填写新名称') : wbText('wbBlockName', '区块名称')) as HTMLLabelElement;
     label.htmlFor = 'wb-business-preset-name';
     const name = element('input') as HTMLInputElement;
     name.id = 'wb-business-preset-name';
@@ -99,7 +100,7 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
     name.value = preset.label || '';
     name.setAttribute('autocomplete', 'off');
     name.setAttribute('aria-describedby', 'wb-business-preset-name-hint');
-    const hint = element('p', 'wb-confirm-msg', '同工程内名称必须唯一。创建后可修改内容，影响范围由引用关系决定。');
+    const hint = element('p', 'wb-confirm-msg', wbText('wbBlockUnique', '同工程内名称必须唯一。创建后可修改内容，影响范围由引用关系决定。'));
     hint.id = 'wb-business-preset-name-hint';
     field.append(label, name, hint);
     form.append(field);
@@ -121,7 +122,7 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
         if (completed || !dialog.open) return;
         const id = createdBlockID(result);
         if (!id) {
-            status.textContent = '区块已创建，但回执缺少实体链接。请刷新全局块后检查。';
+            status.textContent = wbText('wbBlockNoLink', '区块已创建，但回执缺少实体链接。请刷新全局块后检查。');
             status.setAttribute('data-tone', 'error');
             status.hidden = false;
             return;
@@ -141,8 +142,8 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
         dialog.close();
     });
     const actions = element('div', 'wb-confirm-actions');
-    const cancel = element('button', 'btn', '取消') as HTMLButtonElement; cancel.type = 'button';
-    const submit = element('button', 'btn btn-primary', '创建并引用') as HTMLButtonElement; submit.type = 'submit';
+    const cancel = element('button', 'btn', wbText('uiActCancel', '取消')) as HTMLButtonElement; cancel.type = 'button';
+    const submit = element('button', 'btn btn-primary', wbText('wbCreateAndUse', '创建并引用')) as HTMLButtonElement; submit.type = 'submit';
     cancel.addEventListener('click', () => { if (form.getAttribute('aria-busy') !== 'true') dialog.close(); });
     dialog.addEventListener('cancel', (event: Event) => { if (form.getAttribute('aria-busy') === 'true') event.preventDefault(); });
     dialog.addEventListener('close', () => {

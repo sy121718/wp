@@ -28,6 +28,13 @@ function createEnv(importImpl, opts) {
     }
     const document = {
         readyState: 'complete',
+        styles: [],
+        createElement: () => ({remove() {}}),
+        head: {appendChild(link) {
+            document.styles.push(link.href);
+            if (opts.failStyle && document.styles.length === 1) link.onerror();
+            else link.onload();
+        }},
         addEventListener(type, fn, capture) {
             const key = `${type}:${!!capture}`;
             if (!docListeners.has(key)) docListeners.set(key, []);
@@ -80,6 +87,7 @@ function createEnv(importImpl, opts) {
     });
     vm.runInContext(fs.readFileSync(path.join(UI_DIR, '_util.js'), 'utf8'), context);
     vm.runInContext(fs.readFileSync(path.join(UI_DIR, 'lazy-controls.js'), 'utf8'), context);
+    vm.runInContext(fs.readFileSync(path.join(UI_DIR, '../../../../../../internal/templates/static/js/ui/admin-lazy.js'), 'utf8'), context);
     return { window, document, FakeElement, elements, WBUI: window.WBUI };
 }
 
@@ -282,6 +290,7 @@ test('交互模块完成时已移除的触发器不再重放点击', async () =>
     toggle.isConnected = true;
     env.document.dispatchEvent({ type:'click', target:toggle });
     toggle.isConnected = false;
+    await new Promise(setImmediate);
     release();
     await new Promise(setImmediate);
     assert.equal(toggle.clicked, 0);
@@ -297,4 +306,27 @@ test('首屏主动加载失败后允许再次点击加载并只重放一次', as
     env.document.dispatchEvent({type:'click',target});
     await new Promise(setImmediate);
     assert.deepEqual([attempts,opened],[2,1]);
+});
+
+test('面板样式按交互加载，失败不挂载，重试时沿用资产版本', async () => {
+    const loaded = [];
+    const env = createEnv(url => loaded.push(url), {meta:'ui-v9', failStyle:true});
+    const target = new env.FakeElement(['[data-ai-fab-toggle]']);
+    assert.deepEqual(env.document.styles, []);
+    env.document.dispatchEvent({ type:'click', target });
+    await new Promise(setImmediate);
+    assert.deepEqual(loaded, []);
+    assert.equal(target.clicked, 0);
+    env.document.dispatchEvent({ type:'click', target });
+    await new Promise(setImmediate);
+    assert.deepEqual(env.document.styles, Array(2).fill('/static/css/ai-fab.css?v=ui-v9'));
+    assert.deepEqual(loaded, ['/static/js/ui/ai-fab.js?v=ui-v9']);
+    assert.equal(target.clicked, 1);
+});
+
+test('滑杆与拖动输入使用相同的步长精度', () => {
+    const { WBUI } = createEnv(async () => ({}));
+    for (const [step, digits] of [[1, 0], [0.25, 2], [1e-7, 7], [1.25e-7, 9]]) {
+        assert.equal(WBUI.stepDecimals(step), digits);
+    }
 });

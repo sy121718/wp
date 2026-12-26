@@ -70,39 +70,40 @@ func normalizeCompactThresholdPct(v int) int {
 
 // ContextStatus 计算指定会话在当前模型下的上下文窗口明细与可压缩预估。
 func (s *SessionService) ContextStatus(ctx context.Context, sessionID, ownerID int64, providerKey, model string, contextWindow int64) (*aidto.SessionContextStatusResp, error) {
-	if contextWindow <= 0 {
-		contextWindow = s.contextWindowOf(ctx, providerKey, model)
-	}
-	sysTools := s.systemToolsTokens()
-	out := &aidto.SessionContextStatusResp{
-		SessionID:         sessionID,
-		ProviderKey:       strings.TrimSpace(providerKey),
-		Model:             strings.TrimSpace(model),
-		ContextWindow:     contextWindow,
-		SystemToolsTokens: sysTools,
-	}
-
+	var sess *aimodel.AISessionEntity
+	var items []aidto.SessionItem
 	if sessionID > 0 && s != nil && s.model != nil {
-		sess, err := s.model.FindSessionByID(ctx, sessionID)
+		var err error
+		sess, err = s.model.FindSessionByID(ctx, sessionID)
 		if err != nil {
 			return nil, err
 		}
 		if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
 			return nil, ErrSessionNotFound
 		}
+		items, err = s.project(ctx, sessionID)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return s.contextStatus(ctx, sess, items, providerKey, model, contextWindow), nil
+}
+
+func (s *SessionService) contextStatus(ctx context.Context, sess *aimodel.AISessionEntity, items []aidto.SessionItem, providerKey, model string, contextWindow int64) *aidto.SessionContextStatusResp {
+	out := &aidto.SessionContextStatusResp{
+		ProviderKey:       strings.TrimSpace(providerKey),
+		Model:             strings.TrimSpace(model),
+		ContextWindow:     contextWindow,
+		SystemToolsTokens: s.systemToolsTokens(),
+	}
+	if sess != nil {
+		out.SessionID = sess.ID
 		out.CompactCount = sess.CompactCount
 		if out.ProviderKey == "" {
 			out.ProviderKey = sess.ProviderKey
 		}
 		if out.Model == "" {
 			out.Model = sess.ModelID
-		}
-		if contextWindow <= 0 || (providerKey == "" && model == "") {
-			out.ContextWindow = s.contextWindowOf(ctx, out.ProviderKey, out.Model)
-		}
-		items, err := s.project(ctx, sessionID)
-		if err != nil {
-			return nil, err
 		}
 		var conv int64
 		for i := range items {
@@ -114,12 +115,13 @@ func (s *SessionService) ContextStatus(ctx context.Context, sessionID, ownerID i
 		}
 		out.ConversationTokens = conv
 
-		plan, perr := s.FoldPlan(ctx, aidto.FoldPlanReq{SessionID: sessionID, KeepRecent: DefaultKeepRecent}, ownerID)
-		if perr == nil && plan != nil {
-			out.CanCompact = plan.Worthwhile
-			out.EstimatedSave = plan.EstimatedSave
-			out.Reason = plan.Reason
-		}
+		plan := foldPlanFor(sess.ID, items, DefaultKeepRecent)
+		out.CanCompact = plan.Worthwhile
+		out.EstimatedSave = plan.EstimatedSave
+		out.Reason = plan.Reason
+	}
+	if contextWindow <= 0 || (sess != nil && providerKey == "" && model == "") {
+		out.ContextWindow = s.contextWindowOf(ctx, out.ProviderKey, out.Model)
 	}
 
 	out.UsedTokens = out.SystemToolsTokens + out.ConversationTokens
@@ -135,7 +137,7 @@ func (s *SessionService) ContextStatus(ctx context.Context, sessionID, ownerID i
 		}
 		out.UsedPct = math.Round(pct*10) / 10
 	}
-	return out, nil
+	return out
 }
 
 // AutoCompactSession 执行主动 / 自动 / 被动三种触发来源的上下文摘要折叠。
@@ -266,7 +268,10 @@ func (s *SessionService) VisibleEvents(ctx context.Context, sessionID, ownerID i
 	if err != nil {
 		return nil, err
 	}
-	projected := projectEvents(raw)
+	return visibleEvents(raw, projectEvents(raw)), nil
+}
+
+func visibleEvents(raw []aimodel.AIEventEntity, projected []aidto.SessionItem) []aidto.SessionEventItem {
 	bySeq := make(map[int64]aimodel.AIEventEntity, len(raw))
 	for i := range raw {
 		bySeq[raw[i].Seq] = raw[i]
@@ -280,9 +285,10 @@ func (s *SessionService) VisibleEvents(ctx context.Context, sessionID, ownerID i
 		if ev.Kind == string(aienums.EventKindNote) && strings.TrimSpace(ev.Content) == "" {
 			continue
 		}
+		ev.Content = dialogueContent(ev)
 		out = append(out, sessionEventItemOf(ev))
 	}
-	return out, nil
+	return out
 }
 
 // SessionTelemetry 聚合当前会话的轮次、工具步数、累计 token、缓存命中率与输出速率。
@@ -298,13 +304,15 @@ func (s *SessionService) SessionTelemetry(ctx context.Context, sessionID, ownerI
 	if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
 		return nil, ErrSessionNotFound
 	}
-	out.CompactCount = sess.CompactCount
-
 	raw, err := s.model.ListEventsFrom(ctx, sessionID, 1, 0)
 	if err != nil {
 		return nil, err
 	}
-	projected := projectEvents(raw)
+	return s.sessionTelemetry(ctx, sess, raw, projectEvents(raw))
+}
+
+func (s *SessionService) sessionTelemetry(ctx context.Context, sess *aimodel.AISessionEntity, raw []aimodel.AIEventEntity, projected []aidto.SessionItem) (*aidto.SessionTelemetryResp, error) {
+	out := &aidto.SessionTelemetryResp{CompactCount: sess.CompactCount}
 	bySeq := make(map[int64]aimodel.AIEventEntity, len(raw))
 	for i := range raw {
 		bySeq[raw[i].Seq] = raw[i]
@@ -346,37 +354,39 @@ func (s *SessionService) SessionTelemetry(ctx context.Context, sessionID, ownerI
 	}
 
 	if lister, ok := s.callLog.(sessionCallLogLister); ok && lister != nil {
-		if calls, cerr := lister.ListBySession(ctx, sessionID, 500); cerr == nil {
-			var cachedIn int64
-			for _, c := range calls {
-				skip := false
-				for _, w := range rewoundWindows {
-					if !c.CreateTime.Before(w.from) && !c.CreateTime.After(w.to) {
-						skip = true
-						break
-					}
-				}
-				if skip {
-					continue
-				}
-				out.CallCount++
-				out.TotalInputTokens += c.InputTokens
-				out.TotalOutputTokens += c.OutputTokens
-				out.TotalTokens += c.TotalTokens
-				out.TotalLatencyMs += c.LatencyMs
-				if c.CachedReported {
-					out.HasCacheStats = true
-					out.CachedTokens += c.CachedTokens
-					cachedIn += c.InputTokens
+		calls, err := lister.ListBySession(ctx, sess.ID, 500)
+		if err != nil {
+			return nil, err
+		}
+		var cachedIn int64
+		for _, c := range calls {
+			skip := false
+			for _, w := range rewoundWindows {
+				if !c.CreateTime.Before(w.from) && !c.CreateTime.After(w.to) {
+					skip = true
+					break
 				}
 			}
-			if out.HasCacheStats && cachedIn > 0 {
-				out.UncachedTokens = max(0, cachedIn-out.CachedTokens)
-				out.CacheHitPct = math.Round(float64(out.CachedTokens)*1000/float64(cachedIn)) / 10
+			if skip {
+				continue
 			}
-			if out.TotalLatencyMs > 0 && out.TotalOutputTokens > 0 {
-				out.TokensPerSec = math.Round(float64(out.TotalOutputTokens)*10000/float64(out.TotalLatencyMs)) / 10
+			out.CallCount++
+			out.TotalInputTokens += c.InputTokens
+			out.TotalOutputTokens += c.OutputTokens
+			out.TotalTokens += c.TotalTokens
+			out.TotalLatencyMs += c.LatencyMs
+			if c.CachedReported {
+				out.HasCacheStats = true
+				out.CachedTokens += c.CachedTokens
+				cachedIn += c.InputTokens
 			}
+		}
+		if out.HasCacheStats && cachedIn > 0 {
+			out.UncachedTokens = max(0, cachedIn-out.CachedTokens)
+			out.CacheHitPct = math.Round(float64(out.CachedTokens)*1000/float64(cachedIn)) / 10
+		}
+		if out.TotalLatencyMs > 0 && out.TotalOutputTokens > 0 {
+			out.TokensPerSec = math.Round(float64(out.TotalOutputTokens)*10000/float64(out.TotalLatencyMs)) / 10
 		}
 	}
 	return out, nil
@@ -420,11 +430,7 @@ func (s *SessionService) RewindLastTurn(ctx context.Context, sessionID, ownerID 
 		}
 		for i := range raw {
 			if raw[i].Seq == lastUserSeq {
-				if v, ok := raw[i].Meta[eventMetaUserText].(string); ok && strings.TrimSpace(v) != "" {
-					restored = strings.TrimSpace(v)
-				} else {
-					restored = strings.TrimSpace(raw[i].Content)
-				}
+				restored = strings.TrimSpace(dialogueContent(raw[i]))
 				break
 			}
 		}

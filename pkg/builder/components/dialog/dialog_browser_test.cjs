@@ -9,7 +9,8 @@ const path = require('node:path');
 const test = require('node:test');
 const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
 
-const asset = fs.readFileSync(path.join(__dirname, 'assets/enhance.js'), 'utf8');
+const base = fs.readFileSync(path.join(__dirname, '../../../../internal/templates/static/js/enhance.js'), 'utf8');
+const asset = base + '\n;\n' + fs.readFileSync(path.join(__dirname, 'assets/enhance.js'), 'utf8');
 
 const HTML = `<!doctype html><meta charset="utf-8">
 <div class="sky-dlg-wrap">

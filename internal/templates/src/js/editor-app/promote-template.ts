@@ -1,3 +1,4 @@
+import { wbText, wbFormat } from '../editor/i18n.js';
 // promote-template.ts — 「另存为云模板」：把当前画布文档沉淀成一套 ContentTemplate。
 //
 // 只做交互与提交：结构、文案、端点都由 workbench/layout.html 下发（data-promote-*），
@@ -68,7 +69,7 @@ export function initPromoteTemplate(meta: EditorMeta, request: RequestFn): void 
         }
         if (!nameInput!.value) {
             var base = String(meta.templateName || document.title || '').trim() || defaultEntity;
-            nameInput!.value = base + ' 云模板';
+            nameInput!.value = wbFormat(wbText('wbCloudName', '{name} 云模板'), { name: base });
         }
         nameInput!.focus();
         nameInput!.select();

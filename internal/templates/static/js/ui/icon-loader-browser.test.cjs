@@ -105,7 +105,7 @@ test('图标按需加载的真实浏览器 Network 契约', { skip: skipReason }
     try {
         await t.test('无图标消费者的页面只加载 loader，不请求 icons.js', async () => {
             const { server, page, network, errors } = await openPage(browser, {
-                head: '<script src="/static/js/ui/icons-loader.js"></script>',
+                head: '<script src="/static/js/ui/_util.js"></script><script src="/static/js/ui/icons-loader.js"></script>',
             });
             try {
                 // networkidle0 之后再等一个短窗口，任何首屏急切请求都会落在这个区间。
@@ -127,7 +127,7 @@ test('图标按需加载的真实浏览器 Network 契约', { skip: skipReason }
 
         await t.test('并发调用只发出 1 次请求，共享同一 Promise，真实图标库就绪', async () => {
             const { server, page, network, errors } = await openPage(browser, {
-                head: '<script src="/static/js/ui/icons-loader.js"></script>',
+                head: '<script src="/static/js/ui/_util.js"></script><script src="/static/js/ui/icons-loader.js"></script>',
             });
             try {
                 const result = await page.evaluate(async () => {
@@ -167,7 +167,7 @@ test('图标按需加载的真实浏览器 Network 契约', { skip: skipReason }
 
         await t.test('就绪后再次调用不重复请求', async () => {
             const { server, page, network, errors } = await openPage(browser, {
-                head: '<script src="/static/js/ui/icons-loader.js"></script>',
+                head: '<script src="/static/js/ui/_util.js"></script><script src="/static/js/ui/icons-loader.js"></script>',
             });
             try {
                 const result = await page.evaluate(async () => {
@@ -190,7 +190,7 @@ test('图标按需加载的真实浏览器 Network 契约', { skip: skipReason }
 
         await t.test('首次 404：失败可见；再次调用重新请求且并发仍只发 1 次', async () => {
             const { server, page, network, errors } = await openPage(browser, {
-                head: '<script src="/static/js/ui/icons-loader.js"></script>',
+                head: '<script src="/static/js/ui/_util.js"></script><script src="/static/js/ui/icons-loader.js"></script>',
                 failIcons: 1,
             });
             try {
@@ -292,7 +292,7 @@ test('图标按需加载的真实浏览器 Network 契约', { skip: skipReason }
 
         await t.test('加载 URL 带当前资产版本：meta 注入优先', async () => {
             const { server, page, errors } = await openPage(browser, {
-                head: '<meta name="asset-version" content="ver-meta-7">'
+                head: '<meta name="asset-version" content="ver-meta-7"><script src="/static/js/ui/_util.js"></script>'
                     + '<script src="/static/js/ui/icons-loader.js"></script>',
             });
             try {

@@ -237,6 +237,10 @@ func TestRewindTelemetryAndExportSession(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
+	visible, err := sessSvc.VisibleEvents(ctx, sess.ID, 7)
+	if err != nil || len(visible) != 5 || visible[2].Content != "第二轮提问" {
+		t.Fatalf("会话回放应返回原始提问，事件数 %d，错误 %v", len(visible), err)
+	}
 	if err := callPort.Insert(ctx, &aimodel.AICallLogEntity{
 		SessionID: sess.ID, UserID: 7, ProviderKey: "deepseek", ModelID: "deepseek-flash",
 		Protocol: "openai_chat_completions", InputTokens: 1000, OutputTokens: 200, TotalTokens: 1200,

@@ -52,6 +52,7 @@ interface WPIconsApi {
 
 (function () {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     const api: WPIconsApi = {
         names: Object.keys(ICONS),
@@ -111,7 +112,7 @@ interface WPIconsApi {
             var search = document.createElement('input');
             search.type = 'text';
             search.className = 'sky-ip-search';
-            search.placeholder = '搜索图标（名称或中文）';
+            search.placeholder = (uiWords?.uiFindIcon || '搜索图标（名称或中文）');
 
             var cats = document.createElement('div');
             cats.className = 'sky-ip-cats';
@@ -124,7 +125,7 @@ interface WPIconsApi {
             var clearBtn = document.createElement('button');
             clearBtn.type = 'button';
             clearBtn.className = 'sky-ip-clear';
-            clearBtn.textContent = '清除图标';
+            clearBtn.textContent = (uiWords?.uiClearIcon || '清除图标');
             foot.appendChild(clearBtn);
 
             var state = { category: '', keyword: '' };
@@ -142,13 +143,13 @@ interface WPIconsApi {
                         nm.textContent = self.label(current);
                     } else {
                         // 库外图标名（如历史数据 i-ep:set-up）：保留原值，仅无法预览。
-                        nm.textContent = current + '（当前图标库无此项，可重新选择）';
+                        nm.textContent = (uiWords?.uiReplaceIcon || '{name}（当前图标库无此项，可重新选择）').replace('{name}', () => String(current));
                     }
                     btn.appendChild(nm);
                 } else {
                     var ph = document.createElement('span');
                     ph.className = 'sky-ip-name is-empty';
-                    ph.textContent = o.placeholder || '选择图标（可不选）';
+                    ph.textContent = o.placeholder || (uiWords?.uiPickIcon || '选择图标（可不选）');
                     btn.appendChild(ph);
                 }
             }
@@ -176,13 +177,13 @@ interface WPIconsApi {
                 if (names.length > limit) {
                     var more = document.createElement('div');
                     more.className = 'sky-ip-more';
-                    more.textContent = '仅显示前 ' + limit + ' 个，请用搜索缩小范围（共 ' + names.length + ' 个）';
+                    more.textContent = (uiWords?.uiIconLimit || '仅显示前 {limit} 个，请用搜索缩小范围（共 {total} 个）').replace('{limit}', () => String(limit)).replace('{total}', () => String(names.length));
                     grid.appendChild(more);
                 }
                 if (!names.length) {
                     var empty = document.createElement('div');
                     empty.className = 'sky-ip-more';
-                    empty.textContent = '没有匹配的图标';
+                    empty.textContent = (uiWords?.wbCtl110 || '没有匹配的图标');
                     grid.appendChild(empty);
                 }
             }
@@ -192,7 +193,7 @@ interface WPIconsApi {
                 var all = document.createElement('button');
                 all.type = 'button';
                 all.className = 'sky-ip-cat' + (state.category === '' ? ' is-active' : '');
-                all.textContent = '全部';
+                all.textContent = (uiWords?.medTreeAll || '全部');
                 all.addEventListener('click', function () { state.category = ''; renderCats(); renderGrid(); });
                 cats.appendChild(all);
                 (self.categories || []).forEach(function (c: string) {

@@ -392,3 +392,11 @@ func (s *Service) FinishReceiptBatchTx(ctx context.Context, tx *gorm.DB, batchID
 	}
 	return s.model.FinishReceiptBatchTx(ctx, tx, batchID, size, replaced, time.Now().UTC())
 }
+
+// PageCommits 从当前工程和站点的成功发布记录中读取一批变更，时间相同以回执序号续取。
+func (s *Service) PageCommits(ctx context.Context, project, site string, at time.Time, id int64) ([]pubmodel.PageCommit, error) {
+	if strings.TrimSpace(project) == "" || strings.TrimSpace(site) == "" || at.IsZero() || id < 0 {
+		return nil, pubenums.Err(pubenums.ErrInvalidParam)
+	}
+	return s.model.PageCommits(ctx, project, site, at, id, 32)
+}

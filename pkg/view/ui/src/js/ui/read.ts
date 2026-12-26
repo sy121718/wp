@@ -1,5 +1,6 @@
 // 后台局部读取。请求按目标取消，轮询按宿主生命周期调度，错误在当前区域重试。
 (function (host: WBUIGlobalHost) {
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
     const ui = host.WBUI as WBUIRuntime;
     const pending = new Map<HTMLElement, {source: HTMLElement; action: string; controller: AbortController}>();
     const timers = new Map<HTMLElement, number>();
@@ -91,7 +92,7 @@
         btn.className = 'btn btn-sm';
         btn.setAttribute('data-read-retry', '');
         if (target.hasAttribute('data-widget')) btn.setAttribute('data-widget-retry', '');
-        btn.textContent = document.querySelector('[data-request-progress]')?.getAttribute('data-retry') || '重试';
+        btn.textContent = document.querySelector('[data-request-progress]')?.getAttribute('data-retry') || (uiWords?.ufRetry || '重试');
         retry.set(btn, again);
         if (status) status.append(btn);
         else {
@@ -172,7 +173,7 @@
             HTMLFormElement.prototype.requestSubmit.call(source, submitter || undefined);
         };
         if (!action || (swap !== 'innerHTML' && swap !== 'outerHTML')) {
-            showError(target, null, '读取配置无效，请刷新页面', again);
+            showError(target, null, (uiWords?.uiReadConfig || '读取配置无效，请刷新页面'), again);
             return;
         }
         const controller = new AbortController();

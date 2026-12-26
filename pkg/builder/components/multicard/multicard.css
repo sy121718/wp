@@ -60,6 +60,6 @@
 & .sky-mc-check:checked ~ .sky-mc-label { color: {{accent}}; }
 & .sky-mc-card:has(.sky-mc-check:checked) { border-color: {{accent}}; background: var(--sky-c-primary-weak, rgba(37,99,235,0.08)); }
 & .sky-mc-card:has(.sky-mc-check:checked) .sky-mc-tick { opacity: 1; transform: scale(1); }
-& .sky-mc-card:has(.sky-mc-check:focus-visible) { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+& .sky-mc-card:has(.sky-mc-check:focus-visible) { @focus-outline; }
 @hover & .sky-mc-card:hover { transform: translateY(-2px); }
 @active & .sky-mc-card:active { transform: translateY(-2px); }

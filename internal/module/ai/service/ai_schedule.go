@@ -4,7 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"slices"
+	"net/http"
 	"strings"
 	"time"
 
@@ -12,50 +12,84 @@ import (
 	"gorm.io/gorm"
 
 	admincontract "go_wp/internal/module/admin/contract"
+	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aimodel "go_wp/internal/module/ai/model"
+	"go_wp/pkg/database"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web/safepath"
 )
 
 var scheduleZone = time.FixedZone("UTC+8", 8*3600)
 
-func nextDaily(clock string, now time.Time) (time.Time, error) {
-	t, e := time.Parse("15:04", clock)
-	if e != nil {
-		return time.Time{}, ErrInvalidParam
+func nextSchedule(clock, frequency string, weekday int, now time.Time) (time.Time, error) {
+	t, err := time.Parse("15:04", clock)
+	if err != nil || t.Format("15:04") != clock || (frequency != "daily" && frequency != "workdays" && frequency != "weekly") || (frequency == "weekly" && (weekday < 1 || weekday > 7)) {
+		return time.Time{}, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
 	}
 	local := now.In(scheduleZone)
 	next := time.Date(local.Year(), local.Month(), local.Day(), t.Hour(), t.Minute(), 0, 0, scheduleZone)
 	if !next.After(now) {
 		next = next.AddDate(0, 0, 1)
 	}
-	return next.UTC(), nil
+	for {
+		day := (int(next.Weekday())+6)%7 + 1
+		if frequency == "daily" || frequency == "workdays" && day <= 5 || frequency == "weekly" && day == weekday {
+			return next.UTC(), nil
+		}
+		next = next.AddDate(0, 0, 1)
+	}
 }
 
-// CreateDailySchedule 在当前用户+工程+站点作用域下创建一条每日只读计划（UTC+8 HH:MM）。
+func scheduleFromInput(k aimodel.MemoryScope, req *aidto.ScheduleWriteReq, provider, model string, now time.Time) (*aimodel.Schedule, error) {
+	goal := strings.TrimSpace(req.Goal)
+	if goal == "" || len([]rune(goal)) > 2000 || RedactSensitiveText(goal) != goal || provider == "" || model == "" ||
+		(req.Workflow != "" && (k.ProjectID == "" || (req.Workflow != "operations" && req.Workflow != "seo"))) {
+		return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+	}
+	day := req.Weekday
+	if req.Frequency != "weekly" {
+		day = 1
+	}
+	workflow := req.Workflow
+	next := now.UTC()
+	if req.Frequency == "page_live" {
+		if k.ProjectID == "" || k.SiteID == "" {
+			return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		}
+		workflow = "seo"
+	} else {
+		var err error
+		next, err = nextSchedule(strings.TrimSpace(req.Clock), req.Frequency, day, now)
+		if err != nil {
+			return nil, err
+		}
+	}
+	r := &aimodel.Schedule{ID: req.ID, MemoryScope: k, Goal: goal, ProviderKey: provider, ModelID: model,
+		Frequency: req.Frequency, Weekday: day, Workflow: workflow, Enabled: true, NextRun: next, EventAfter: now.UTC(), LastState: "scheduled", Version: req.Version}
+	if req.ID == "" {
+		r.ID = uuid.NewString()
+		r.Version = 1
+	}
+	return r, nil
+}
+
+// CreateDailySchedule 从已核验当前会话范围和模型的工具创建只读计划。
 func (s *Service) CreateDailySchedule(ctx context.Context, uid int64, projectID, siteID, clock, goal, provider, model string) (string, error) {
 	k, err := normalizeMemoryScope(uid, projectID, siteID)
 	if err != nil {
 		return "", err
 	}
-	goal = strings.TrimSpace(goal)
-	next, e := nextDaily(strings.TrimSpace(clock), time.Now())
-	if e != nil || goal == "" || len([]rune(goal)) > 2000 || RedactSensitiveText(goal) != goal {
-		return "", ErrInvalidParam
+	row, err := scheduleFromInput(k, &aidto.ScheduleWriteReq{Frequency: "daily", Goal: goal, Clock: clock}, strings.TrimSpace(provider), strings.TrimSpace(model), time.Now())
+	if err != nil {
+		return "", err
 	}
-	r := &aimodel.Schedule{
-		ID:          uuid.NewString(),
-		MemoryScope: k,
-		Goal:        goal,
-		ProviderKey: strings.TrimSpace(provider),
-		ModelID:     strings.TrimSpace(model),
-		Enabled:     true,
-		NextRun:     next,
-		LastState:   "scheduled",
-	}
-	return r.ID, s.m.CreateSchedule(ctx, r)
+	return row.ID, s.saveSchedule(ctx, row, true)
 }
 
-// ListDailySchedules 列出同作用域下的每日只读计划。
+// ListDailySchedules 列出同作用域下所有已启用的只读巡检。
 func (s *Service) ListDailySchedules(ctx context.Context, uid int64, projectID, siteID string) ([]aimodel.Schedule, error) {
 	k, err := normalizeMemoryScope(uid, projectID, siteID)
 	if err != nil {
@@ -64,117 +98,270 @@ func (s *Service) ListDailySchedules(ctx context.Context, uid int64, projectID, 
 	return s.m.ListSchedules(ctx, k)
 }
 
-// StopDailySchedule 按 ID 停用同作用域下的每日只读计划。
+// StopDailySchedule 按 ID 停用同作用域下的只读巡检。
 func (s *Service) StopDailySchedule(ctx context.Context, uid int64, projectID, siteID, id string) error {
 	k, err := normalizeMemoryScope(uid, projectID, siteID)
 	if err != nil {
 		return err
 	}
-	return s.stopDaily(ctx, k, strings.TrimSpace(id))
+	id = strings.TrimSpace(id)
+	if _, err := uuid.Parse(id); err != nil {
+		return ErrInvalidParam
+	}
+	n, err := s.m.StopSchedule(ctx, k, id)
+	if err == nil && n == 0 {
+		return ErrInvalidParam
+	}
+	return err
 }
 
 // DailyRunner 每次执行重新检查账号和 AI 权限，业务读取继续走本人代调及路由守卫。
 type DailyRunner struct {
-	Tasks     *TaskService
-	Sessions  *SessionService
-	Directory admincontract.AuthzContextService
-	States    admincontract.AdminStatusReader
+	Tasks    *TaskService
+	Sessions *SessionService
+	States   admincontract.AdminStatusReader
 }
 
-func (r DailyRunner) allowed(ctx context.Context, uid uint64) bool {
-	if r.Directory == nil || r.States == nil {
-		return false
+const scheduleTimeout = 4 * time.Minute
+
+// 领取先推进已到期的时点。手动执行保留未来的排期；运行标识隔离中断后的迟到回执。
+func (s *TaskService) claimScheduleTx(tx *gorm.DB, item *aimodel.Schedule, now time.Time) error {
+	if !item.Enabled {
+		return errManagerConflict
 	}
-	active, e := r.States.AdminActive(ctx, uid)
-	if e != nil || !active {
-		return false
+	if item.Frequency == "page_live" {
+		item.NextRun = now.Add(time.Minute)
+		run := uuid.NewString()
+		item.RunID = &run
+		return managerWriteResult(s.model.ReservePageCheckTx(tx, item, now))
 	}
-	super, e := r.Directory.IsSuperAdmin(ctx, uid)
-	if e != nil {
-		return false
+	if !item.NextRun.After(now) {
+		next, err := nextSchedule(item.NextRun.In(scheduleZone).Format("15:04"), item.Frequency, item.Weekday, now)
+		if err != nil {
+			return err
+		}
+		item.NextRun = next
 	}
-	if super {
-		return true
-	}
-	roles, e := r.Directory.GetRoleCodesByUserID(ctx, uid)
-	if e != nil || len(roles) == 0 {
-		return false
-	}
-	codes, e := r.Directory.EffectivePermissionCodes(ctx, uid)
-	return e == nil && slices.Contains(codes, "ai:chat")
+	run := uuid.NewString()
+	item.RunID = &run
+	item.LastState = TaskStatusRunning
+	return managerWriteResult(s.model.AdvanceScheduleTx(tx, item, now))
 }
 
-// claim 先推进到下一自然日再调用模型，进程退出后不重复扣费或补跑多天。
-func (s *TaskService) claimDailyTx(tx *gorm.DB, now time.Time) (*aimodel.Schedule, error) {
-	item, err := s.model.DueScheduleTx(tx, now)
-	if errors.Is(err, gorm.ErrRecordNotFound) {
-		return nil, nil
+func (r DailyRunner) Control(ctx context.Context, uid int64, req *aidto.ScheduleActionReq) error {
+	if r.Tasks == nil || r.Tasks.assistant == nil {
+		return ErrSessionChatUnavailable
 	}
+	k, err := r.Tasks.assistant.writableScope(ctx, uid, req.ManagerRecord, false)
 	if err != nil {
-		return nil, err
-	}
-	item.NextRun, err = nextDaily(item.NextRun.In(scheduleZone).Format("15:04"), now)
-	if err != nil {
-		return nil, err
-	}
-	return item, s.model.AdvanceScheduleTx(tx, item.ID, item.NextRun, TaskStatusRunning)
-}
-func (r DailyRunner) Run(ctx context.Context) error {
-	var item *aimodel.Schedule
-	e := r.Tasks.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		var err error
-		item, err = r.Tasks.claimDailyTx(tx, time.Now())
 		return err
-	})
-	if e != nil || item == nil {
-		return e
 	}
+	if req.Action == "delete" {
+		return managerWriteResult(r.Tasks.assistant.m.DeleteSchedule(ctx, k, req.ID, req.Version))
+	}
+	var item *aimodel.Schedule
+	err = r.Tasks.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var err error
+		item, err = r.Tasks.model.LockScheduleTx(tx, k, req.ID, req.Version)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return errManagerConflict
+		}
+		if err != nil {
+			return err
+		}
+		now := time.Now().UTC()
+		switch req.Action {
+		case "run":
+			return r.Tasks.claimScheduleTx(tx, item, now)
+		case "pause", "resume":
+			next := item.NextRun
+			if req.Action == "resume" && item.Frequency == "page_live" {
+				item.EventAfter, item.EventCursor, item.LastState = now, 0, "scheduled"
+				next = now
+			} else if req.Action == "resume" {
+				next, err = nextSchedule(item.NextRun.In(scheduleZone).Format("15:04"), item.Frequency, item.Weekday, now)
+				if err != nil {
+					return err
+				}
+			}
+			return managerWriteResult(r.Tasks.model.SetScheduleEnabledTx(tx, item, req.Action == "resume", next))
+		default:
+			return facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		}
+	})
+	if err != nil || req.Action != "run" {
+		return err
+	}
+	return r.execute(ctx, item, true)
+}
+
+func (r DailyRunner) Run(ctx context.Context) error {
+	now := time.Now().UTC()
+	if err := r.Tasks.model.RecoverStaleSchedules(ctx, now.Add(-2*scheduleTimeout), now, "interrupted"); err != nil {
+		return err
+	}
+	var item *aimodel.Schedule
+	err := r.Tasks.model.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		var err error
+		item, err = r.Tasks.model.DueScheduleTx(tx, now)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			item = nil
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		return r.Tasks.claimScheduleTx(tx, item, now)
+	})
+	if err != nil || item == nil {
+		return err
+	}
+	return r.execute(ctx, item, false)
+}
+
+func (r DailyRunner) execute(ctx context.Context, item *aimodel.Schedule, manual bool) (runErr error) {
+	ctx, cancelRun := context.WithTimeout(ctx, scheduleTimeout)
+	defer cancelRun()
 	state := TaskStatusFailed
-	var id *string
+	var turn taskTurn
+	summary := "daily_failed"
+	var commits []aicontract.PageCommit
+	idle := false
 	defer func() {
 		end, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
 		defer cancel()
-		_ = r.Tasks.model.FinishSchedule(end, item, state, id)
+		if manual && state == "denied" && runErr == nil {
+			runErr = facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		}
+		runErr = errors.Join(runErr, r.Tasks.model.DB().WithContext(end).Transaction(func(tx *gorm.DB) error {
+			if idle {
+				return managerWriteResult(r.Tasks.model.FinishIdleCheckTx(tx, item))
+			}
+			var taskID *string
+			if turn.ID != "" {
+				taskID = &turn.ID
+				ent, err := r.Tasks.model.GetForUpdateTx(tx, turn.ID)
+				if err != nil {
+					return err
+				}
+				switch {
+				case ent.ActiveRunID != turn.Run:
+					state = "interrupted"
+				case ent.Status != TaskStatusRunning:
+					state = ent.Status
+				default:
+					if err := r.Tasks.markTurnOutcomeTx(context.WithValue(end, turnKey{}, turn), tx, ent, item.OwnerID, state, summary); err != nil {
+						return err
+					}
+					state = ent.Status
+				}
+			}
+			// 处理结果和事件游标一起提交。失败、中断和失权不推进，也不自动重复扣费。
+			if state == TaskStatusCompleted && len(commits) > 0 {
+				last := commits[len(commits)-1]
+				item.EventAfter, item.EventCursor = last.CompletedAt, last.ID
+			}
+			return managerWriteResult(r.Tasks.model.FinishScheduleTx(tx, item, state, taskID, time.Now().UTC()))
+		}))
 	}()
 	uid := item.OwnerID
-	if !r.allowed(ctx, uint64(uid)) {
+	if uid <= 0 || r.States == nil || r.Tasks.assistant == nil {
 		state = "denied"
 		return nil
 	}
-	task, e := r.Tasks.Create(ctx, uid, &aidto.TaskCreateReq{Goal: item.Goal, ProjectID: item.ProjectID, SiteID: item.SiteID, SourceEntry: "daily"})
-	if e != nil {
-		return e
-	}
-	id = &task.ID
-	turn, e := r.Tasks.BeginTurn(ctx, uid, task.ID, 0)
-	if e != nil {
-		return e
-	}
-	turn = WithOverview(turn, uid, item.ProjectID, item.SiteID)
-	input := fmt.Sprintf("只读日报。当前 UTC 日期 %s。限定 projectId=%q siteId=%q。查不到请说明缺失，不做写入。\n%s", time.Now().UTC().Format("2006-01-02"), item.ProjectID, item.SiteID, item.Goal)
-	res, err := r.Sessions.SendMessage(turn, aidto.SendMessageReq{SessionKey: "wb-task:" + task.ID, UserID: uid, ProviderKey: item.ProviderKey, Model: item.ModelID, Input: input, UserText: item.Goal, ExecutionMode: ExecModeReadOnly})
-	end, cancel := context.WithTimeout(context.WithoutCancel(turn), 5*time.Second)
-	defer cancel()
+	active, err := r.States.AdminActive(ctx, uint64(uid))
 	if err != nil {
-		_ = r.Tasks.MarkTurnOutcome(end, uid, task.ID, state, "daily_failed")
 		return err
 	}
-	if err = r.Tasks.MarkTurnOutcome(end, uid, task.ID, TaskStatusCompleted, res.AssistantEvent.Content); err != nil {
+	if !active {
+		state = "denied"
+		return nil
+	}
+	scope, err := r.Tasks.assistant.workbenchScope(ctx, uid, item.ProjectID, item.SiteID, false)
+	if err != nil {
+		if code, ok := facing.StatusOf(err); ok && (code == http.StatusForbidden || code == http.StatusNotFound) {
+			state = "denied"
+			return nil
+		}
 		return err
 	}
+	var evidence string
+	var trigger []byte
+	if item.Frequency == "page_live" {
+		if !scope.ReadPages || scope.site == "" || scope.project == "" {
+			state = "denied"
+			return nil
+		}
+		source := r.Tasks.assistant.pages.PageEvents
+		if source == nil {
+			return ErrSessionChatUnavailable
+		}
+		commits, err = source.PageCommits(ctx, scope.project, scope.site, item.EventAfter, item.EventCursor)
+		if err != nil {
+			return err
+		}
+		if len(commits) == 0 {
+			idle = true
+			return nil
+		}
+		ids := make([]int64, 0, len(commits))
+		var paths []string
+		for _, c := range commits {
+			ids = append(ids, c.ID)
+			if safepath.IsSameOriginPath(c.Path) && !strings.ContainsAny(c.Path, "?#") {
+				paths = append(paths, fmt.Sprintf("%.240s", c.Path))
+			}
+		}
+		trigger, err = json.Marshal(struct {
+			ReceiptIDs []int64 `json:"receiptIds"`
+			ScheduleID string  `json:"scheduleId"`
+		}{ids, item.ID})
+		if err != nil {
+			return err
+		}
+		evidence = fmt.Sprintf("本轮由本站 %d 条已提交的页面发布回执触发。以下是回执中的曾发布路径，不代表仍在线。只给出 SEO 回查建议与验证方法，不声称已抓取页面。\n", len(ids)) + WrapUntrustedData("publication_paths", strings.Join(paths, "\n"))
+		item.LastState = TaskStatusRunning
+	}
+	if item.ProviderKey == "" || item.ModelID == "" || r.Sessions == nil {
+		return ErrSessionChatUnavailable
+	}
+	if _, _, err = r.Tasks.assistant.ResolveWorkbenchModel(ctx, item.ProviderKey, item.ModelID); err != nil {
+		return err
+	}
+	ctx = WithWorkbenchAccess(ctx, scope.WorkbenchAccess)
+	// 任务创建、激活和巡检关联共同提交。供应商请求在两个短事务之间执行。
+	turn, err = database.WithTx(ctx, r.Tasks.model.DB(), func(tx *gorm.DB) (taskTurn, error) {
+		task, err := r.Tasks.createTaskTx(tx, uid, &aidto.TaskCreateReq{Goal: item.Goal, ProjectID: item.ProjectID, SiteID: item.SiteID, SourceEntry: "daily"})
+		if err != nil {
+			return taskTurn{}, err
+		}
+		if len(trigger) > 0 {
+			if _, err = r.Tasks.model.AppendEventTx(tx, task.ID, "page_publication_trigger", "", task.PlanVersion, string(trigger), ""); err != nil {
+				return taskTurn{}, err
+			}
+		}
+		claimed, err := r.Tasks.beginTurnTx(tx, uid, task.ID, 0)
+		if err != nil {
+			return taskTurn{}, err
+		}
+		if err = managerWriteResult(r.Tasks.model.AttachScheduleTaskTx(tx, item, task.ID)); err != nil {
+			return taskTurn{}, err
+		}
+		return claimed, nil
+	})
+	if err != nil {
+		return err
+	}
+	// 复用任务停止入口，用户在报告页取消时也及时中止模型调用。
+	r.Tasks.active.Store(turn.Run, cancelRun)
+	defer r.Tasks.active.Delete(turn.Run)
+	runCtx := WithOverview(context.WithValue(ctx, turnKey{}, turn), uid, item.ProjectID, item.SiteID)
+	input := fmt.Sprintf("只读巡检。北京时间 %s。限定 projectId=%q siteId=%q。查不到请说明缺失，不做写入。\n%s", time.Now().In(scheduleZone).Format("2006-01-02 15:04"), item.ProjectID, item.SiteID, item.Goal)
+	res, err := r.Sessions.SendMessage(runCtx, aidto.SendMessageReq{SessionKey: "wb-task:" + turn.ID, UserID: uid, ProviderKey: item.ProviderKey, Model: item.ModelID, Input: input, UserText: item.Goal, TurnAdvice: evidence, Workflow: item.Workflow, ExecutionMode: ExecModeReadOnly})
+	if err != nil {
+		return err
+	}
+	summary = res.AssistantEvent.Content
 	state = TaskStatusCompleted
 	return nil
-}
-
-func (s *Service) stopDaily(ctx context.Context, k aimodel.MemoryScope, goal string) error {
-
-	if _, e := uuid.Parse(goal); e != nil {
-		return ErrInvalidParam
-	}
-	n, e := s.m.StopSchedule(ctx, k, goal)
-	if e == nil && n == 0 {
-		return ErrInvalidParam
-	}
-	return e
-
 }

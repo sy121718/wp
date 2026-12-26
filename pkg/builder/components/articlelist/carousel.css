@@ -1,0 +1,42 @@
+/* 文章卡片自身撑高，叠层效果由第一屏提供高度。 */
+&.sky-article-list--carousel {
+  position: relative;
+  /* 根盒留在画布内，卡片间距由每屏内边距保留。 */
+  margin: 0;
+
+  --sky-ifc-pv: {{pvDesktop}};
+  --sky-slider-arrow-size: {{arrowSize}};
+  --sky-slider-arrow-bg: {{arrowBg}};
+  --sky-slider-dot-size: {{dotSize}};
+  --sky-slider-dot-gap: {{dotGap}};
+  --sky-slider-dot-bg: {{dotColor}};
+  --sky-slider-dot-active: {{dotActiveColor}};
+}
+
+/* 三端每屏篇数：0 表示该端沿用上一档，整段不产出（与 imagecarousel 同口径）。 */
+@if hasTablet
+@media (max-width: 1024px) {
+  &.sky-article-list--carousel { --sky-ifc-pv: {{pvTablet}}; }
+}
+@endif
+
+@if hasMobile
+@media (max-width: 767px) {
+  &.sky-article-list--carousel { --sky-ifc-pv: {{pvMobile}}; }
+}
+@endif
+
+/* 一屏一篇：slide 是 flex 容器，卡片撑满整屏高度 —— 摘要条数不同的卡片不会参差。 */
+& .sky-ifc-slide { display: flex; }
+& .sky-ifc-slide > .sky-article-list-card { flex: 1 1 auto; height: 100%; }
+
+/* 叠层效果定高：轨道回到普通流，第一屏撑出高度，其余屏绝对定位叠在同一区域。 */
+&:not([data-effect="slide"]) .sky-ifc-track { position: relative; inset: auto; }
+&:not([data-effect="slide"]) .sky-ifc-slide:first-child { position: relative; }
+
+/* 箭头与圆点要压在卡片之上：卡片内的链接是有层叠上下文风险的兄弟层。 */
+& .sky-imgcarousel-arrow, & .sky-ifc-dots { z-index: 3; }
+& .sky-ifc-viewport {
+  position: relative;
+  overflow: hidden;
+}

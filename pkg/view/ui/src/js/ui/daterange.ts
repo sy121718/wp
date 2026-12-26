@@ -20,6 +20,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
@@ -281,7 +282,7 @@
 
         var placeholder = root.getAttribute('data-wb-placeholder') || '';
         var separator = root.getAttribute('data-wb-sep') || '\u81f3';
-        var invalidMsg = root.getAttribute('data-wb-invalid-msg') || (locale().toLowerCase().indexOf('en') === 0 ? 'Start date must not be after end date' : '开始日期不能晚于结束日期');
+        var invalidMsg = root.getAttribute('data-wb-invalid-msg') || uiWords?.uiRangeInvalid || (locale().toLowerCase().indexOf('en') === 0 ? 'Start date must not be after end date' : '开始日期不能晚于结束日期');
         var presetInput = root.querySelector<HTMLInputElement>('[data-wb-preset-value]');
         var errEl = root.querySelector<HTMLElement>('[data-wbd-error]');
         var ownedErr = false;

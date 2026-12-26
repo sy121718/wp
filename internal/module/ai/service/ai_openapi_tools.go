@@ -8,6 +8,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"path"
+	"reflect"
 	"strconv"
 	"strings"
 	"sync"
@@ -16,6 +17,7 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiprompt "go_wp/internal/module/ai/prompt"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 )
@@ -87,7 +89,8 @@ func isRestrictedInDraftOnly(method, cleanPath string) bool {
 	if method != http.MethodPost {
 		return true
 	}
-	if cleanPath == "/api/v1/pages" {
+	switch cleanPath {
+	case "/api/v1/pages", "/api/v1/discounts/drafts", "/api/v1/discounts/drafts/rename", "/api/v1/purchase/drafts", "/api/v1/purchase/drafts/remark", "/api/v1/mail/drafts", "/api/v1/mail/drafts/subject":
 		return false
 	}
 	parts := strings.Split(strings.TrimPrefix(cleanPath, "/"), "/")
@@ -238,13 +241,13 @@ func (p *OpenAPIToolProvider) Specs() []aidto.ToolSpec {
 			Parameters: mustRawJSON(map[string]any{
 				"type": "object",
 				"properties": map[string]any{
-					"domain": map[string]any{"type": "string", "description": "Optional domain name, e.g. projects, pages, products, orders, content, media, blocks, navigation, analytics, seo"},
+					"domain": map[string]any{"type": "string", "description": "Optional domain name, e.g. projects, pages, products, orders, content, media, blocks, navigation, analytics, seo, inventory, purchase, discounts, mail"},
 				},
 			}),
 		},
 		{
 			Name:        "call_api",
-			Description: "Call a platform /api/v1/* endpoint on behalf of the current admin user. GET executes immediately. POST/PATCH/PUT/DELETE follow the active execution mode: confirm runs ?dryRun=true and creates a human-confirmation card; full executes the write immediately without approval; readonly blocks writes; draft_only blocks publish/destructive actions.",
+			Description: "Call a platform /api/v1/* endpoint on behalf of the current admin user. GET executes immediately. POST/PATCH/PUT/DELETE follow the active execution mode: confirm runs ?dryRun=true and creates a human-confirmation card; full still requires confirmation for inventory, purchase, discounts and mail, otherwise executes immediately; readonly blocks writes; draft_only blocks publish/destructive actions.",
 			Parameters: mustRawJSON(map[string]any{
 				"type":     "object",
 				"required": []string{"method", "path"},
@@ -259,7 +262,7 @@ func (p *OpenAPIToolProvider) Specs() []aidto.ToolSpec {
 		},
 		{
 			Name:        "get_domain_guide",
-			Description: "Read concise operational guide for complex domains such as builder_nodes, theme_tokens, sales, customers, traffic.",
+			Description: "Read concise operational guide for complex domains such as business, builder_nodes, theme_tokens, sales, customers, traffic.",
 			Parameters: mustRawJSON(map[string]any{
 				"type":     "object",
 				"required": []string{"topic"},
@@ -278,11 +281,23 @@ func (p *OpenAPIToolProvider) Specs() []aidto.ToolSpec {
 	if _, ok := p.lookupRoute(http.MethodPost, priceRoute); ok {
 		specs = append(specs, priceTool())
 	}
+	if _, ok := p.lookupRoute(http.MethodGet, "/api/v1/orders/metrics/daily"); ok {
+		specs = append(specs, aidto.ToolSpec{Name: "business_analysis", Description: "按当前工程或站点比较订单、成交数、净销售额与流量。days 为 1–31 个 UTC 自然日（默认近 7 个完整日），endDate 可指定末日。只解释返回指标，访客人日不能当作独立访客。趋势请用 Markdown 表格，首列日期，后续列数字，金额按分转元并在表头标币种。", Parameters: json.RawMessage(`{"type":"object","additionalProperties":false,"properties":{"days":{"type":"integer","minimum":1,"maximum":31},"endDate":{"type":"string","format":"date"}}}`)})
+	}
 	if _, ok := p.lookupRoute(http.MethodGet, "/api/v1/overview"); ok {
 		specs = append(specs, aidto.ToolSpec{Name: "business_overview", Description: "First choice for sales, orders, fulfillment, traffic and customer KPIs. One call returns all permitted metrics in the current project scope. Use only fields whose corresponding Ready flag is true. Money in cents. Dates UTC.", Parameters: mustRawJSON(map[string]any{"type": "object", "properties": map[string]any{"period": map[string]any{"type": "string", "enum": []string{"today", "yesterday", "week", "month", "year"}}}})})
 	}
 	if p.getAssistant() != nil {
 		specs = append(specs,
+			referencePageSpec(),
+			aidto.ToolSpec{
+				Name: "knowledge_search", Description: "按关键词只读检索当前工程共享及本站知识库，引用资料标题、版本和片段编号。未选工程且目标不唯一时请用户先选择工程。",
+				Parameters: json.RawMessage(`{"type":"object","required":["query"],"additionalProperties":false,"properties":{"query":{"type":"string","maxLength":160}}}`),
+			},
+			aidto.ToolSpec{
+				Name: "find_admin_pages", Description: "查找当前账号可用的后台页面。可传菜单关键词或路径，不传列出入口。只提供操作指引，不执行任何业务操作。",
+				Parameters: json.RawMessage(`{"type":"object","additionalProperties":false,"properties":{"query":{"type":"string","maxLength":80}}}`),
+			},
 			aidto.ToolSpec{
 				Name:        "personal_memory",
 				Description: "管理当前用户在当前作用域下的个人记忆（仅自己可见，不可用于授权）。当用户提到个人偏好/习惯、要求记住/更新、查看或删除记忆时自动调用。readonly 模式下禁止 save/delete。",
@@ -300,7 +315,7 @@ func (p *OpenAPIToolProvider) Specs() []aidto.ToolSpec {
 			},
 			aidto.ToolSpec{
 				Name:        "daily_schedule",
-				Description: "管理当前用户在当前作用域下的每日只读定时计划（UTC+8 HH:MM）。当用户要求每天定时汇报、查看或停止计划时自动调用。readonly 模式下禁止 create/stop。",
+				Description: "列出或停止本人当前范围内启用的只读巡检，或创建每日定时汇报（UTC+8 HH:MM）。每周及周一至周五的计划请在工作台自动化巡检中创建。readonly 模式下禁止 create/stop。",
 				Parameters: mustRawJSON(map[string]any{
 					"type":                 "object",
 					"additionalProperties": false,
@@ -315,7 +330,7 @@ func (p *OpenAPIToolProvider) Specs() []aidto.ToolSpec {
 			},
 			aidto.ToolSpec{
 				Name:        "reference_search",
-				Description: "只读检索中文维基百科公开摘要（不附带业务数据或会话上下文）。仅在用户询问平台外部公开百科知识时调用。",
+				Description: "用户明确要求联网检索时，搜索用户本轮提供的公开关键词（须为原文连续片段）；只能引用实际返回的来源，区分结果、降级与失败。",
 				Parameters: mustRawJSON(map[string]any{
 					"type":                 "object",
 					"additionalProperties": false,
@@ -337,7 +352,7 @@ type overviewScope struct {
 }
 
 func WithOverview(ctx context.Context, owner int64, project, site string) context.Context {
-	return context.WithValue(ctx, overviewKey{}, overviewScope{owner, project, site})
+	return context.WithValue(ctx, overviewKey{}, overviewScope{owner, strings.TrimSpace(project), strings.TrimSpace(site)})
 }
 
 func (p *OpenAPIToolProvider) overview(ctx context.Context, uid int64, args string) (ToolRunResult, error) {
@@ -386,6 +401,8 @@ func (p *OpenAPIToolProvider) Run(ctx context.Context, userID int64, name, argum
 		return p.runDraftTool(ctx, userID, arguments)
 	case "batch_product_prices":
 		return p.runPriceTool(ctx, userID, arguments)
+	case "business_analysis":
+		return p.businessAnalysis(ctx, userID, arguments)
 	case "business_overview":
 		return p.overview(ctx, userID, arguments)
 	case "discover_capabilities":
@@ -398,6 +415,12 @@ func (p *OpenAPIToolProvider) Run(ctx context.Context, userID int64, name, argum
 		return p.runPersonalMemoryTool(ctx, userID, arguments)
 	case "daily_schedule":
 		return p.runDailyScheduleTool(ctx, userID, arguments)
+	case "reference_page":
+		return runReferencePage(ctx, arguments)
+	case "knowledge_search":
+		return p.runKnowledgeSearch(ctx, userID, arguments)
+	case "find_admin_pages":
+		return p.runAdminPages(ctx, userID, arguments)
 	case "reference_search":
 		return p.runReferenceSearchTool(ctx, arguments)
 	default:
@@ -416,6 +439,15 @@ func (p *OpenAPIToolProvider) runPersonalMemoryTool(ctx context.Context, uid int
 	scope, ok := ctx.Value(overviewKey{}).(overviewScope)
 	if !ok || uid <= 0 || scope.Owner != uid {
 		return ToolRunResult{Text: "No personal memory access", Status: aienums.ToolCallStatusForbidden}, nil
+	}
+	k, err := normalizeMemoryScope(uid, scope.Project, scope.Site)
+	if err != nil {
+		return ToolRunResult{}, err
+	}
+	if paused, err := svc.m.MemoryPaused(ctx, k); err != nil {
+		return ToolRunResult{}, err
+	} else if paused {
+		return ToolRunResult{Text: "当前范围已暂停自动记忆。", Status: aienums.ToolCallStatusForbidden}, nil
 	}
 	var args struct {
 		Action   string `json:"action"`
@@ -491,16 +523,16 @@ func (p *OpenAPIToolProvider) runDailyScheduleTool(ctx context.Context, uid int6
 	case "list":
 		rows, err := svc.ListDailySchedules(ctx, uid, scope.Project, scope.Site)
 		if err != nil {
-			return ToolRunResult{Text: "读取每日计划失败", Status: aienums.ToolCallStatusArgsError}, nil
+			return ToolRunResult{Text: "读取巡检计划失败", Status: aienums.ToolCallStatusArgsError}, nil
 		}
 		if len(rows) == 0 {
-			return ToolRunResult{Text: "当前范围还没有每日计划。", Status: aienums.ToolCallStatusOK}, nil
+			return ToolRunResult{Text: "当前范围还没有启用的巡检计划。", Status: aienums.ToolCallStatusOK}, nil
 		}
 		lines := make([]string, 0, len(rows))
 		for _, r := range rows {
-			lines = append(lines, fmt.Sprintf("%s UTC+8 · %s · %s (id=%s)", r.NextRun.In(scheduleZone).Format("01-02 15:04"), r.LastState, r.Goal, r.ID))
+			lines = append(lines, fmt.Sprintf("%s UTC+8 · %s · %s · %s (id=%s)", r.NextRun.In(scheduleZone).Format("01-02 15:04"), r.Frequency, r.LastState, r.Goal, r.ID))
 		}
-		return ToolRunResult{Text: strings.Join(lines, "\n"), Status: aienums.ToolCallStatusOK}, nil
+		return ToolRunResult{Text: WrapUntrustedData("daily_schedule", strings.Join(lines, "\n")), Status: aienums.ToolCallStatusOK}, nil
 	case "create":
 		return p.createScheduleTool(ctx, svc, uid, scope, args.Time, args.Goal), nil
 	case "stop":
@@ -545,10 +577,10 @@ func (p *OpenAPIToolProvider) runReferenceSearchTool(ctx context.Context, argume
 	}
 	out, err := svc.SearchPublicReference(ctx, args.Query)
 	if err == ErrInvalidParam {
-		return ToolRunResult{Text: "检索词不合法（最多 128 字，不可包含敏感信息）。", Status: aienums.ToolCallStatusArgsError}, nil
+		return ToolRunResult{Text: "检索词需来自本轮原文，最多 128 字，不可包含敏感信息。", Status: aienums.ToolCallStatusArgsError}, nil
 	}
 	if err != nil {
-		return ToolRunResult{Text: "资料检索服务当前不可用，可提醒用户直接访问中文维基百科检索：" + strings.TrimSpace(args.Query), Status: aienums.ToolCallStatusFailed}, nil
+		return ToolRunResult{Text: "公开检索不可用或没有有效结果，请说明未成功检索并请用户提供资料。", Status: aienums.ToolCallStatusFailed}, nil
 	}
 	return ToolRunResult{Text: out, Status: aienums.ToolCallStatusOK}, nil
 }
@@ -615,6 +647,141 @@ type callAPIArgs struct {
 	Body           map[string]any `json:"body"`
 }
 
+// bindWorkspaceScope 仅承认已注册且实际接收工程范围的路由。站点级读写还需逐条核实
+// 业务语义，包括聚合和预演。订单以来源站点过滤，其余站点路由按站点归属过滤。
+func (p *OpenAPIToolProvider) bindWorkspaceScope(scope overviewScope, method, route string, args *callAPIArgs, query map[string]any) bool {
+	rt, ok := p.lookupRoute(method, route)
+	if ok && rt.Meta.ActingAsOnly {
+		if rt.Pattern == "/api/v1/orders/metrics/daily" {
+			if site, exists := query["sourceSiteId"]; exists && site != scope.Site {
+				return false
+			}
+		}
+		if rt.Meta.Domain == "mail" {
+			return scope.Project == "" && scope.Site == "" && args.ProjectID == ""
+		}
+		if scope.Project == "" {
+			return false
+		}
+	}
+	if scope.Project == "" {
+		return scope.Site == ""
+	}
+	if args.ProjectID != "" && args.ProjectID != scope.Project {
+		return false
+	}
+	for _, params := range []map[string]any{query, args.Body} {
+		for key, val := range params {
+			// 与 jsonx 的大小写不敏感绑定保持一致，防止同一字段的其他拼法覆盖已核验的范围。
+			key = strings.ReplaceAll(strings.ReplaceAll(key, "_", ""), "-", "")
+			if strings.EqualFold(key, "projectId") && val != scope.Project {
+				return false
+			}
+			if scope.Site != "" {
+				switch {
+				case strings.EqualFold(key, "siteId"), strings.EqualFold(key, "sourceSiteId"):
+					if val != scope.Site {
+						return false
+					}
+				case strings.EqualFold(key, "siteIds"), strings.EqualFold(key, "targetSiteIds"), strings.EqualFold(key, "targetSitesPresent"):
+					return false
+				}
+			}
+		}
+	}
+	if !ok {
+		return false
+	}
+	// 详情的工程 ID 来自路径，不能注入 query 代替。主题按 ID 查找并由路由核验工程令牌。
+	switch {
+	case rt.Pattern == "/api/v1/projects/{id}":
+		if route != "/api/v1/projects/"+scope.Project {
+			return false
+		}
+	case rt.Meta.Domain == "projects" && strings.HasPrefix(route, "/api/v1/themes/"):
+	case !hasScopeField(rt.Meta.Query, "ProjectID", "form", "projectId") && !hasScopeField(rt.Meta.Req, "ProjectID", "json", "projectId"):
+		return false
+	}
+	args.ProjectID = scope.Project
+	query["projectId"] = scope.Project
+	if scope.Site == "" {
+		return true
+	}
+	switch method + " " + route {
+	case "GET /api/v1/orders", "GET /api/v1/orders/metrics/daily":
+		if !hasScopeField(rt.Meta.Query, "SourceSiteID", "form", "sourceSiteId") {
+			return false
+		}
+		query["sourceSiteId"] = scope.Site
+	case "GET /api/v1/pages", "GET /api/v1/analytics/summary", "GET /api/v1/navigations":
+		if !hasScopeField(rt.Meta.Query, "SiteID", "form", "siteId") {
+			return false
+		}
+		query["siteId"] = scope.Site
+	case "POST /api/v1/pages", "POST /api/v1/pages/validate-candidate", "POST /api/v1/navigations", "POST /api/v1/seo/sitemap/sync":
+		if !hasScopeField(rt.Meta.Req, "SiteID", "json", "siteId") {
+			return false
+		}
+		if args.Body == nil {
+			args.Body = map[string]any{}
+		}
+		args.Body["projectId"], args.Body["siteId"] = scope.Project, scope.Site
+	default:
+		return false
+	}
+	return true
+}
+
+func hasScopeField(dto any, name, tag, key string) bool {
+	t := reflect.TypeOf(dto)
+	if t == nil {
+		return false
+	}
+	if t.Kind() == reflect.Pointer {
+		t = t.Elem()
+	}
+	if t.Kind() != reflect.Struct {
+		return false
+	}
+	field, ok := t.FieldByName(name)
+	if !ok || !field.IsExported() || field.Type.Kind() != reflect.String {
+		return false
+	}
+	value, _, _ := strings.Cut(field.Tag.Get(tag), ",")
+	return value == key
+}
+
+// 代办只允许路由声明的字段。工程 ID 同时受 bindWorkspaceScope 和令牌校验。
+func validBusinessFields(rt web.APIRoute, args callAPIArgs, query map[string]any) bool {
+	for key := range query {
+		if key == "projectId" && rt.Meta.Domain != "mail" {
+			continue
+		}
+		if !hasBusinessField(rt.Meta.Query, "form", key) {
+			return false
+		}
+	}
+	for key := range args.Body {
+		if !hasBusinessField(rt.Meta.Req, "json", key) {
+			return false
+		}
+	}
+	return true
+}
+
+func hasBusinessField(dto any, tag, key string) bool {
+	if dto == nil || key == "" || key == "-" {
+		return false
+	}
+	for _, field := range reflect.VisibleFields(reflect.TypeOf(dto)) {
+		name, _, _ := strings.Cut(field.Tag.Get(tag), ",")
+		if field.IsExported() && name == key {
+			return true
+		}
+	}
+	return false
+}
+
 func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, arguments string) (ToolRunResult, error) {
 	var args callAPIArgs
 	if err := json.Unmarshal([]byte(arguments), &args); err != nil {
@@ -637,28 +804,37 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 	if method == "POST" && cleanPath == "/api/v1/products" && !productFileMatches(ctx, args.Body) {
 		return ToolRunResult{Text: "CSV_MISMATCH: 核对 CSV 格式、重复 SKU、slug 和 defaultPrice，金额按元原样传入。未创建。", Status: aienums.ToolCallStatusArgsError}, nil
 	}
-	// 模型参数不可改变当前工作台选定的工程，站点级请求也不能回退到全工程经营统计。
+
+	rt, _ := p.lookupRoute(method, cleanPath)
+	if rt.Meta.ActingAsOnly {
+		if _, ok := ctx.Value(overviewKey{}).(overviewScope); !ok {
+			return ToolRunResult{Status: aienums.ToolCallStatusForbidden, Text: "需要已授权的工作台范围。"}, nil
+		}
+		if !validBusinessFields(rt, args, queryMap) {
+			return ToolRunResult{Status: aienums.ToolCallStatusArgsError, Text: "参数超出操作允许的字段，请先查看该操作的参数说明。"}, nil
+		}
+	}
+	var selectedSite string
 	if scope, ok := ctx.Value(overviewKey{}).(overviewScope); ok {
-		denied := ToolRunResult{Status: aienums.ToolCallStatusForbidden, Text: "Operation outside the selected workspace scope."}
-		if scope.Owner != userID || (scope.Site != "" && (cleanPath == "/api/v1/overview" || cleanPath == priceRoute || cleanPath == draftRoute)) {
-			return denied, nil
-		}
-		if scope.Project != "" {
-			if args.ProjectID != "" && args.ProjectID != scope.Project {
-				return denied, nil
+		if scope.Owner != userID || userID <= 0 || !p.bindWorkspaceScope(scope, method, cleanPath, &args, queryMap) {
+			reason := "操作不在当前工程范围内，请检查所选工程。"
+			if scope.Site != "" {
+				reason = "当前站点范围不支持此操作，请核对目标站点。如需工程级操作，请先切回工程。"
 			}
-			args.ProjectID = scope.Project
-			queryMap["projectId"] = scope.Project
+			return ToolRunResult{Status: aienums.ToolCallStatusForbidden, Text: reason}, nil
 		}
-		for _, params := range []map[string]any{queryMap, args.Body} {
-			for key, val := range params {
-				if (strings.EqualFold(key, "projectId") && scope.Project != "" && val != scope.Project) || (strings.EqualFold(key, "siteId") && scope.Site != "" && val != scope.Site) {
-					return denied, nil
-				}
+		if err := p.getAssistant().ValidateWorkbenchScope(ctx, userID, scope.Project, scope.Site); err != nil {
+			if code, ok := facing.StatusOf(err); ok && (code == http.StatusForbidden || code == http.StatusNotFound) {
+				return ToolRunResult{Status: aienums.ToolCallStatusForbidden, Text: "当前账号已无法访问所选范围，请重新选择工程或站点。"}, nil
 			}
+			return ToolRunResult{}, err
 		}
-		if scope.Site != "" {
-			queryMap["siteId"] = scope.Site
+		selectedSite = scope.Site
+		if rt.Meta.ActingAsOnly && method != http.MethodGet && scope.Project != "" {
+			if args.Body == nil {
+				args.Body = map[string]any{}
+			}
+			args.Body["projectId"] = scope.Project
 		}
 	}
 
@@ -707,6 +883,10 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 			}, nil
 		}
 	case ExecModeFull:
+		// 内部业务代办仅允许预演后确认，完全权限也不自动落地。
+		if rt.Meta.ActingAsOnly {
+			break
+		}
 		// 完全权限模式：保留路径黑名单（sanitizeOpenAPIPath）与登录管理员自身 RBAC 鉴权，
 		// 自动补齐 Idempotency-Key HTTP 请求头，跳过预演与人工确认卡片，直接执行真实写入并把回执交还模型。
 		reqURL := buildURLWithQuery(cleanPath, queryMap, false)
@@ -784,6 +964,7 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 	dryRaw, _ := json.Marshal(dryInfo)
 	saved, serr := p.pending.CreatePending(ctx, PendingCreateInput{
 		ProjectID:     args.ProjectID,
+		SiteID:        selectedSite,
 		SessionID:     toolSessionIDFromContext(ctx),
 		UserID:        userID,
 		Method:        method,
@@ -796,27 +977,13 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 		return ToolRunResult{Text: "failed to store pending confirmation: " + serr.Error(), Status: aienums.ToolCallStatusFailed}, nil
 	}
 
-	expiresAt := ""
-	if saved.ExpiresAt != nil {
-		expiresAt = saved.ExpiresAt.UTC().Format("2006-01-02T15:04:05Z")
-	}
-	card := &aidto.ActionConfirmCardResp{
-		ActionID:         saved.ActionUID,
-		Method:           saved.Method,
-		Path:             saved.Path,
-		Summary:          dryInfo.Summary,
-		WouldAffectCount: dryInfo.WouldAffectCount,
-		Warnings:         dryInfo.Warnings,
-		DiffPreview:      dryInfo.DiffPreview,
-		PreviewURL:       dryInfo.PreviewURL,
-		ExpiresAt:        expiresAt,
-	}
+	card := actionConfirmCard(saved, dryInfo)
 	var preview *aidto.PreviewCardResp
 	if strings.HasPrefix(dryInfo.PreviewURL, "/") && !strings.HasPrefix(dryInfo.PreviewURL, "//") {
 		preview = &aidto.PreviewCardResp{Title: "Preview", PreviewURL: dryInfo.PreviewURL, Summary: dryInfo.Summary}
 	}
 	// 明细完整保留在界面卡片与待执行记录，模型仅需状态和数量。
-	modelCard := *card
+	modelCard := card
 	if cleanPath == priceRoute || cleanPath == draftRoute {
 		modelCard.DiffPreview = nil
 	}
@@ -824,7 +991,7 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 	return ToolRunResult{
 		Text:          "ACTION_PENDING_CONFIRM (do not re-call this write tool; tell the user to click Confirm or Cancel on the card): " + string(summaryText),
 		Status:        aienums.ToolCallStatusOK,
-		ActionConfirm: card,
+		ActionConfirm: &card,
 		Preview:       preview,
 	}, nil
 }
@@ -1051,7 +1218,7 @@ func stringifyScalar(v any) string {
 // 工作台只有一个可访问工程时，草稿工具内部完成目标解析，避免把工程列表传回模型。
 func (p *OpenAPIToolProvider) submitProjectDraft(ctx context.Context, uid int64, project, route string, body map[string]any) (ToolRunResult, error) {
 	scope, ok := ctx.Value(overviewKey{}).(overviewScope)
-	if !ok || scope.Owner != uid || scope.Site != "" || uid <= 0 || toolExecutionModeFromContext(ctx) == ExecModeReadOnly {
+	if !ok || scope.Owner != uid || (scope.Site != "" && route != "/api/v1/pages") || uid <= 0 || toolExecutionModeFromContext(ctx) == ExecModeReadOnly {
 		return ToolRunResult{Text: "Draft creation outside writable project scope.", Status: aienums.ToolCallStatusForbidden}, nil
 	}
 	if project == "" {

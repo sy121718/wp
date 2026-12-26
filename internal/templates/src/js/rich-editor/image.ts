@@ -1,6 +1,7 @@
 // 图片复用 Trix 内容附件，保留受控属性（alt / width），支持媒体库插入与单击编辑属性。
 (function () {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-rich')?.dataset;
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
     if (SRE.image) return;
     var MIME = 'application/vnd.go-wp.rich-editor.image+json';
@@ -50,7 +51,7 @@
         editor.insertAttachment(new Trix.Attachment({
             contentType: MIME,
             content: contentFor(img),
-            filename: img.alt || '图片'
+            filename: img.alt || (uiWords?.mcImage || '图片')
         }));
     }
 
@@ -58,14 +59,14 @@
         var info = parseImagePayload(payload);
         if (!SRE.dialog) return;
         var extra: RichDialogExtra[] = [
-            { label: '宽度 50%', onClick: function (_v, api) { api.set('width', '50%'); } },
-            { label: '宽度 75%', onClick: function (_v, api) { api.set('width', '75%'); } },
-            { label: '宽度 100%', onClick: function (_v, api) { api.set('width', '100%'); } },
-            { label: '原始尺寸', onClick: function (_v, api) { api.set('width', ''); } }
+            { label: (uiWords?.richHalf || '宽度 50%'), onClick: function (_v, api) { api.set('width', '50%'); } },
+            { label: (uiWords?.richThreeQ || '宽度 75%'), onClick: function (_v, api) { api.set('width', '75%'); } },
+            { label: (uiWords?.richFullWidth || '宽度 100%'), onClick: function (_v, api) { api.set('width', '100%'); } },
+            { label: (uiWords?.richOriginal || '原始尺寸'), onClick: function (_v, api) { api.set('width', ''); } }
         ];
         if (typeof window.WBUI?.openMediaPicker === 'function') {
             extra.push({
-                label: '从媒体库换图',
+                label: (uiWords?.richReplace || '从媒体库换图'),
                 onClick: function (_v, api) {
                     window.WBUI!.openMediaPicker!(function (url) {
                         if (url) api.set('src', url);
@@ -74,14 +75,14 @@
             });
         }
         SRE.dialog.open({
-            title: '编辑图片属性',
+            title: (uiWords?.richEditImg || '编辑图片属性'),
             fields: [
-                { name: 'src', label: '图片地址', value: info.src, placeholder: 'https://... 或 /storage/...' },
-                { name: 'alt', label: '替代文字（Alt / SEO 描述）', value: info.alt, placeholder: '简述图片内容' },
-                { name: 'width', label: '显示宽度（如 100%、75%、480px，留空为原始尺寸）', value: info.width, placeholder: '例如 100% 或 480px' }
+                { name: 'src', label: (uiWords?.mcImageURL || '图片地址'), value: info.src, placeholder: (uiWords?.richUrlHint || 'https://... 或 /storage/...') },
+                { name: 'alt', label: (uiWords?.richAlt || '替代文字（Alt / SEO 描述）'), value: info.alt, placeholder: (uiWords?.richAltHint || '简述图片内容') },
+                { name: 'width', label: (uiWords?.richImgWidth || '显示宽度（如 100%、75%、480px，留空为原始尺寸）'), value: info.width, placeholder: (uiWords?.richWidthHint || '例如 100% 或 480px') }
             ],
             extra: extra,
-            submitLabel: '应用',
+            submitLabel: (uiWords?.uiApply || '应用'),
             onSubmit: function (values) {
                 var nextSrc = String(values.src || '').trim() || info.src;
                 if (!nextSrc) return;
@@ -102,7 +103,7 @@
             figure.dataset.trixAttachment = JSON.stringify({
                 contentType: MIME,
                 content: content,
-                filename: image.alt || '图片'
+                filename: image.alt || (uiWords?.mcImage || '图片')
             });
             figure.dataset.trixContentType = MIME;
             figure.innerHTML = content;

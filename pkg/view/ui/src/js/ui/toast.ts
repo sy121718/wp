@@ -24,6 +24,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
@@ -91,7 +92,7 @@
             var x = document.createElement('button');
             x.type = 'button';
             x.className = 'wb-toast-x';
-            x.setAttribute('aria-label', '关闭提示');
+            x.setAttribute('aria-label', (uiWords?.uiCloseToast || '关闭提示'));
             x.textContent = '×';
             x.addEventListener('click', function () { dismiss(el); });
             el.appendChild(x);

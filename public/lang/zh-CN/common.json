@@ -2179,6 +2179,654 @@
       "remark": "157 user/order fragments"
     },
     {
+      "key": "richAccBody",
+      "value": "内容（空行分段）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAccHint",
+      "value": "折叠块 · 双击编辑",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAccSample",
+      "value": "例如：常见问题一",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAccTitle",
+      "value": "标题（点击展开的那一行）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAccordion",
+      "value": "折叠块",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAddCol",
+      "value": "＋ 列",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAddLink",
+      "value": "插入链接",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAddRow",
+      "value": "＋ 行",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAlign",
+      "value": "段落对齐",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAlt",
+      "value": "替代文字（Alt / SEO 描述）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAltHint",
+      "value": "简述图片内容",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richBlockQuote",
+      "value": "引用块",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richBold",
+      "value": "加粗 (Ctrl+B)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richBullet",
+      "value": "• 列表",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richBulletList",
+      "value": "无序列表",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richCaption",
+      "value": "表格标题",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richCell",
+      "value": "第 {row} 行，第 {col} 列",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richCenter",
+      "value": "居中对齐",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richCentered",
+      "value": "居中",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richClearFmt",
+      "value": "清除格式",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richCodeBlock",
+      "value": "代码块",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richColumn",
+      "value": "列 {n}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richColumns",
+      "value": "列数",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richDecIndent",
+      "value": "减少缩进",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richDropCol",
+      "value": "－ 列",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richDropRow",
+      "value": "－ 行",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richEditAcc",
+      "value": "编辑折叠块",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richEditImg",
+      "value": "编辑图片属性",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richEditLink",
+      "value": "编辑链接",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richEditTable",
+      "value": "编辑表格",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richExitFull",
+      "value": "退出全屏",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richFocus",
+      "value": "全屏专注编辑",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richFull",
+      "value": "全屏",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richFullWidth",
+      "value": "宽度 100%",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHalf",
+      "value": "宽度 50%",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHeading1",
+      "value": "标题 1",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHeading2",
+      "value": "标题 2",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHeading3",
+      "value": "标题 3",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHeading4",
+      "value": "标题 4",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHeading5",
+      "value": "标题 5",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHighlight",
+      "value": "高亮",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richImgWidth",
+      "value": "显示宽度（如 100%、75%、480px，留空为原始尺寸）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richIncIndent",
+      "value": "增加缩进",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richIndent",
+      "value": "⇥ 缩进",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInlineCode",
+      "value": "行内代码",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInsertAcc",
+      "value": "插入折叠块",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInsertFile",
+      "value": "插入附件",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInsertImg",
+      "value": "插入图片（插入后单击图片可调尺寸/Alt）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInsertRule",
+      "value": "插入水平线",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInsertTable",
+      "value": "插入表格",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richItalic",
+      "value": "斜体 (Ctrl+I)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLeft",
+      "value": "左对齐",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLink",
+      "value": "链接",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLinkBad",
+      "value": "链接仅支持站内路径（/、#）或 http(s)/mailto/tel 等安全协议",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLinkEmpty",
+      "value": "留空则直接显示链接地址",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLinkHint",
+      "value": "https://example.com 或 /blog/article",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLinkKey",
+      "value": "插入或编辑链接 (Ctrl+K)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLinkText",
+      "value": "显示文字",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richMarker",
+      "value": "荧光笔高亮",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richNoChars",
+      "value": "0 字",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richNormal",
+      "value": "普通段落",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richNumList",
+      "value": "有序列表",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richNumber",
+      "value": "1. 列表",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richOriginal",
+      "value": "原始尺寸",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richOutdent",
+      "value": "⇤ 缩进",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richParagraph",
+      "value": "段落",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richReadTime",
+      "value": "{chars} 字 · 预计阅读 {mins} 分钟",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richRedoKey",
+      "value": "重做 (Ctrl+Shift+Z)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richReplace",
+      "value": "从媒体库换图",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richRight",
+      "value": "右对齐",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richRows",
+      "value": "行数（含表头行）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richRule",
+      "value": "水平线",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richShortcuts",
+      "value": "Ctrl+K 链接 · Ctrl+U 下划线 · 单击图片或表格可修改属性",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richStrike",
+      "value": "删除线",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richTableHint",
+      "value": "双击编辑单元格 / 增删行列",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richThreeQ",
+      "value": "宽度 75%",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richUnderline",
+      "value": "下划线 (Ctrl+U)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richUndoKey",
+      "value": "撤销 (Ctrl+Z)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richUnlink",
+      "value": "取消链接",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richUrlHint",
+      "value": "https://... 或 /storage/...",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richWidthHint",
+      "value": "例如 100% 或 480px",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "scHelpTitle",
       "value": "键盘快捷键",
       "scope": "admin_ui",
@@ -2529,6 +3177,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/templates/components/slider.jet"
+    },
+    {
+      "key": "siteWait",
+      "value": "访客会话尚未就绪，请稍后重试",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "skipContent",
@@ -3307,6 +3963,118 @@
       "remark": "internal/templates/admin/product/product_edit.html"
     },
     {
+      "key": "uiActualNo",
+      "value": "实测 #{n}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiApply",
+      "value": "应用",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiAskConfirm",
+      "value": "请确认",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiAttachment",
+      "value": "附件",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadDrawer",
+      "value": "接口未返回有效抽屉片段",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadForm",
+      "value": "表单配置无效，请刷新页面",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadHeaders",
+      "value": "界面响应不得携带后端导航或交换指令头",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadPayload",
+      "value": "业务对象提供器必须返回对象",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadSession",
+      "value": "未知的写请求会话类型",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadTarget",
+      "value": "更新区域配置无效，请刷新页面",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiClearIcon",
+      "value": "清除图标",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiCloseDirty",
+      "value": "有未保存的改动，确定关闭？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiCloseEsc",
+      "value": "关闭（Esc）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiCloseToast",
+      "value": "关闭提示",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiCmdOpen",
       "value": "快捷命令",
       "scope": "admin_ui",
@@ -3387,6 +4155,30 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
+      "key": "uiColorToken",
+      "value": "当前值不是具体颜色（{value}），点击可从取色器选一个",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiConfirm",
+      "value": "确定",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiCopyFail",
+      "value": "复制失败，请手动选择文本复制",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiDelConfirm",
       "value": "确定要删除吗？",
       "scope": "admin_ui",
@@ -3395,8 +4187,56 @@
       "remark": "admin/system/i18n.html"
     },
     {
+      "key": "uiDetails",
+      "value": "详情",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiDiscardClose",
+      "value": "放弃改动并关闭",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiDocument",
+      "value": "文档",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiDragSort",
+      "value": "拖动排序",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiDrawerGone",
+      "value": "抽屉链接已失效，已返回列表",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiExpandFull",
       "value": "查看全文",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiExpandToggle",
+      "value": "展开/收起",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
@@ -3465,12 +4305,76 @@
       "remark": ""
     },
     {
+      "key": "uiFindCommand",
+      "value": "搜索当前工具栏动作…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFindIcon",
+      "value": "搜索图标（名称或中文）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiFltClrAll",
       "value": "清空筛选",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiForecastNo",
+      "value": "预测 #{n}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFormExtra",
+      "value": "附加表单配置无效",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiGotIt",
+      "value": "知道了",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIconFail",
+      "value": "图标库加载失败",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIconLimit",
+      "value": "仅显示前 {limit} 个，请用搜索缩小范围（共 {total} 个）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIconRetry",
+      "value": "图标库加载失败，点击重试",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "uiInternalErr",
@@ -3481,12 +4385,148 @@
       "remark": "internal/module/block/enums/block_enums.go"
     },
     {
+      "key": "uiLeaveDirty",
+      "value": "有未保存的改动，确定离开？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiLocalLink",
+      "value": "成功导航必须使用本站链接",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiLocalOnly",
+      "value": "界面请求必须使用本站端点",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiMissingIcon",
+      "value": "{name}（图标库无此项）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiMissingLink",
+      "value": "成功响应缺少声明的下一步链接",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiMoveNext",
+      "value": "后移一位",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiMovePrev",
+      "value": "前移一位",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiMultipart",
+      "value": "文件上传需要 multipart/form-data",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoColor",
+      "value": "未设置（跟随内置默认），点击取色",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoCommands",
+      "value": "没有匹配的动作",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoCsrf",
+      "value": "缺少 CSRF 令牌，请刷新页面",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoFragment",
+      "value": "接口未返回有效 HTML 片段",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoProvider",
+      "value": "未注册的业务对象提供器：{name}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoRedirect",
+      "value": "界面响应不得重定向",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNotice",
+      "value": "提示",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiOpSuccess",
       "value": "操作成功",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "admin/partials/write_success.html"
+    },
+    {
+      "key": "uiPickIcon",
+      "value": "选择图标（可不选）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiProceed",
+      "value": "确定执行该操作？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "uiRangeHalfYear",
@@ -3553,6 +4593,54 @@
       "remark": ""
     },
     {
+      "key": "uiReadConfig",
+      "value": "读取配置无效，请刷新页面",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRemoveNamed",
+      "value": "移除 {name}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiReplaceIcon",
+      "value": "{name}（当前图标库无此项，可重新选择）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRequestFail",
+      "value": "请求失败",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiReset",
+      "value": "恢复默认",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRiskConfirm",
+      "value": "此操作具有风险，确定继续吗？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiSelectEmpty",
       "value": "没有匹配项",
       "scope": "admin_ui",
@@ -3585,8 +4673,48 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
+      "key": "uiSubmitFail",
+      "value": "表单提交失败，请检查输入",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiTimeout",
+      "value": "请求超时",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiUnsaved",
+      "value": "未保存的改动",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiUpload",
+      "value": "上传",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiValueMissing",
       "value": "缺失",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiVideo",
+      "value": "视频",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
@@ -3609,12 +4737,28 @@
       "remark": "pkg/view/ui/templates/admin/partials/list_shell.html"
     },
     {
+      "key": "uiWriteMissing",
+      "value": "缺少写入声明",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiWriteReload",
       "value": "刷新列表",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "admin product bulk writes"
+    },
+    {
+      "key": "uiWriteWait",
+      "value": "写入基座未就绪",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "ulgforgot",

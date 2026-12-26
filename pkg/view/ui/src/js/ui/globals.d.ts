@@ -71,6 +71,8 @@ interface WBModalApi {
 interface WBThemeApi {
     current(): string;
     apply(theme: string): void;
+    applyPalette?(palette: string, customHex?: string): void;
+    resolveMode?(value: string | null): void;
 }
 
 /** 自绘下拉实例（select.create 的返回值）。 */
@@ -492,58 +494,6 @@ interface WBHoldConfirmHandle {
     destroy(): void;
 }
 
-/** 拖拽数值调节配置（WBUI.scrub）。 */
-interface WBScrubOptions {
-    /** 附加拖拽手柄（例如字段 <label>）；未传时直接作用于输入框本身。 */
-    handle?: HTMLElement | null;
-    min?: number;
-    max?: number;
-    step?: number;
-    /** 水平拖拽多少像素对应 1 个 step（默认 6）。 */
-    pixelsPerStep?: number;
-    /** 允许非数字（如 auto / calc() / var()）；拖拽时从 fallback 起步。 */
-    allowNonNumeric?: boolean;
-    fallback?: number;
-    signal?: AbortSignal;
-}
-
-/** 拖拽数值调节 API（WBUI.scrub）。 */
-interface WBScrubApi {
-    attach(input: HTMLInputElement, opts?: WBScrubOptions): () => void;
-    evalExpr(raw: string): number | null;
-}
-
-/** 游标精细滑块配置（WBUI.vernier）。 */
-interface WBVernierOptions {
-    /** 可选单位后缀或动态读取函数（如 () => unitSel.value）。 */
-    unit?: string | (() => string);
-    signal?: AbortSignal;
-}
-
-/** 游标精细滑块 API（WBUI.vernier）。 */
-interface WBVernierApi {
-    attach(slider: HTMLInputElement, opts?: WBVernierOptions): () => void;
-}
-
-/** 改动提示复位点配置（WBUI.resetDot）。 */
-interface WBResetDotOptions {
-    label?: string;
-    dirty?: boolean;
-    onReset?: () => void;
-}
-
-/** 改动提示复位点实例。 */
-interface WBResetDotHandle {
-    el: HTMLButtonElement;
-    setDirty(dirty: boolean): void;
-    pulse(): void;
-}
-
-/** 改动提示复位点 API（WBUI.resetDot）。 */
-interface WBResetDotApi {
-    create(opts?: WBResetDotOptions): WBResetDotHandle;
-    attach(btn: HTMLButtonElement, opts?: { dirty?: boolean }): void;
-}
 
 /** 物理动效与跨浏览器退场原语（WBUI.motion）。 */
 interface WBUIMotionApi {
@@ -561,6 +511,8 @@ interface WBUIMotionApi {
 
 /** 控件懒加载条目：按 DOM 出现或交互事件按需动态 import 模块。 */
 interface WBUILazySpec {
+    /** 与模块一起按需加载，样式就绪后才挂载控件。 */
+    stylesheet?: string;
     /** 模块静态 URL（例如 '/static/js/ui/daterange.js'）。 */
     url: string;
     /** 命中选择器：无 events 时 DOM 出现即加载；有 events 时作为事件委托目标选择器。 */
@@ -584,6 +536,8 @@ interface WBUIRuntime {
     /** 打一次性标记；已标记返回 false。 */
     markOnce(el: HTMLElement | null, flag: string): boolean;
     /** 登记控件增强与可选销毁回调。 */
+    selectionCounter(label: HTMLElement | null, boxes: readonly HTMLInputElement[], includeDisabled?: boolean): () => void;
+    registerControl<T extends HTMLElement = HTMLElement>(selector: string, flag: string, setup: (host: T, signal: AbortSignal) => void): void;
     register(init: WBControlInit, dispose?: WBControlDispose): void;
     /** 已登记的初始化函数表。 */
     controls: Array<WBControlInit>;
@@ -591,8 +545,12 @@ interface WBUIRuntime {
     scan(scope?: ParentNode | null): unknown[];
     /** 当前页面的资产版本（meta[name="asset-version"] 优先，其次已加载 /static 资源的 ?v=）。 */
     assetVersion(): string;
+    stepDecimals(step: number): number;
+    assetURL(path: string): string;
     /** 按需动态加载 JS 模块（并发共享同一 Promise，失败清除缓存允许重试，完成后自动重扫）。 */
-    loadModule(url: string): Promise<void>;
+    pageToken(fallback?: 'input'): string;
+    loadStylesheet(path: string): Promise<void>;
+    loadModule(url: string, stylesheet?: string): Promise<void>;
     /** 登记懒加载控件：按 DOM 出现或交互事件动态加载模块。 */
     lazy(spec: WBUILazySpec): void;
     /** 对给定范围跑一遍全部销毁回调，返回发生的错误。 */

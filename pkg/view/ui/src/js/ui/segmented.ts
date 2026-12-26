@@ -11,9 +11,7 @@
 (function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
-    global.WBUI = WBUI;
-    WBUI.controls = WBUI.controls || [];
+    const WBUI = global.WBUI as WBUIRuntime;
 
     var lastPos = new WeakMap<Element, { x: number; y: number }>();
 
@@ -86,62 +84,46 @@
         group.setAttribute('data-seg-ready', '1');
     }
 
-    function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLElement>('.wb-seg, [data-wb-seg="1"]', root), function (group) {
-            var setup = function (signal?: AbortSignal) {
-                syncIndicator(group, false);
+    WBUI.registerControl('.wb-seg, [data-wb-seg="1"]', 'Segmented', (group, signal) => {
+        syncIndicator(group, false);
 
-                var onChange = function (ev: Event) {
-                    var target = ev.target as Element | null;
-                    if (!target || !group.contains(target)) { return; }
-                    syncIndicator(group, true);
-                };
+        var onChange = function (ev: Event) {
+            var target = ev.target as Element | null;
+            if (!target || !group.contains(target)) { return; }
+            syncIndicator(group, true);
+        };
 
-                var onClick = function (ev: Event) {
-                    var btn = (ev.target as Element | null)?.closest('.wb-seg-btn');
-                    if (!btn || btn.closest('.wb-seg') !== group) { return; }
-                    Promise.resolve().then(function () {
-                        if (group.isConnected) { syncIndicator(group, true); }
-                    });
-                };
+        var onClick = function (ev: Event) {
+            var btn = (ev.target as Element | null)?.closest('.wb-seg-btn');
+            if (!btn || btn.closest('.wb-seg') !== group) { return; }
+            Promise.resolve().then(function () {
+                if (group.isConnected) { syncIndicator(group, true); }
+            });
+        };
 
-                var onResize = function () {
-                    syncIndicator(group, false);
-                };
+        var onResize = function () {
+            syncIndicator(group, false);
+        };
 
-                group.addEventListener('change', onChange, signal ? { signal: signal } : undefined);
-                group.addEventListener('click', onClick, signal ? { signal: signal } : undefined);
+        group.addEventListener('change', onChange, { signal });
+        group.addEventListener('click', onClick, { signal });
 
-                var MO = global.MutationObserver || global.WebKitMutationObserver;
-                if (typeof MO === 'function') {
-                    var classObs = new MO(function () {
-                        syncIndicator(group, true);
-                    });
-                    classObs.observe(group, { subtree: true, attributes: true, attributeFilter: ['class'] });
-                    if (signal) {
-                        signal.addEventListener('abort', function () { classObs.disconnect(); }, { once: true });
-                    }
-                }
+        var MO = global.MutationObserver || global.WebKitMutationObserver;
+        if (typeof MO === 'function') {
+            var classObs = new MO(function () {
+                syncIndicator(group, true);
+            });
+            classObs.observe(group, { subtree: true, attributes: true, attributeFilter: ['class'] });
+            signal.addEventListener('abort', function () { classObs.disconnect(); }, { once: true });
+        }
 
-                if (typeof global.ResizeObserver === 'function') {
-                    var ro = new global.ResizeObserver(onResize);
-                    ro.observe(group);
-                    if (signal) {
-                        signal.addEventListener('abort', function () { ro.disconnect(); }, { once: true });
-                    }
-                }
-                if (typeof global.addEventListener === 'function') {
-                    global.addEventListener('resize', onResize, signal ? { signal: signal } : undefined);
-                }
-            };
-
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(group, 'Segmented', setup);
-            } else if (WBUI.markOnce(group, 'Segmented')) {
-                setup();
-            }
-        });
-    }
-
-    WBUI.register(init);
+        if (typeof global.ResizeObserver === 'function') {
+            var ro = new global.ResizeObserver(onResize);
+            ro.observe(group);
+            signal.addEventListener('abort', function () { ro.disconnect(); }, { once: true });
+        }
+        if (typeof global.addEventListener === 'function') {
+            global.addEventListener('resize', onResize, { signal });
+        }
+    });
 })(window as WBUIGlobalHost);

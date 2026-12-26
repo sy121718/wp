@@ -145,7 +145,7 @@
                 items.forEach(function (item) {
                     var card = el('article', 'sky-ec-item');
                     var meta = el('div', 'sky-ec-meta');
-                    var author = el('strong', 'sky-ec-author', item.authorName || '访客');
+                    var author = el('strong', 'sky-ec-author', item.authorName || host.dataset.ecGuest || '访客');
                     meta.appendChild(author);
                     if (item.verifiedPurchase) {
                         meta.appendChild(el('span', 'sky-ec-verified', host.dataset.ecVerified || '已购认证'));
@@ -181,7 +181,7 @@
                         item.replies.forEach(function (rep) {
                             var rc = el('article', 'sky-ec-reply');
                             var rm = el('div', 'sky-ec-meta');
-                            rm.appendChild(el('strong', 'sky-ec-author', rep.authorName || '访客'));
+                            rm.appendChild(el('strong', 'sky-ec-author', rep.authorName || host.dataset.ecGuest || '访客'));
                             if (rep.createdAt) rm.appendChild(el('span', 'sky-ec-time', String(rep.createdAt)));
                             rc.appendChild(rm);
                             rc.appendChild(el('p', 'sky-ec-body', rep.body || ''));

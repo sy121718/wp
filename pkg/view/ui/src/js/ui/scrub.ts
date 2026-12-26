@@ -120,22 +120,12 @@
         return result;
     }
 
-    function stepDecimals(step: number): number {
-        var s = String(step);
-        var exp = s.indexOf('e-');
-        if (exp >= 0) {
-            return parseInt(s.slice(exp + 2), 10) || 0;
-        }
-        var dot = s.indexOf('.');
-        return dot >= 0 ? s.length - dot - 1 : 0;
-    }
-
     function roundToStep(value: number, step: number, min?: number, max?: number): number {
         var out = value;
         if (step > 0 && Number.isFinite(step)) {
             var base = min !== undefined && Number.isFinite(min) ? min : 0;
             out = base + Math.round((out - base) / step) * step;
-            var dec = Math.min(6, stepDecimals(step));
+            var dec = Math.min(6, WBUI.stepDecimals(step));
             out = Number(out.toFixed(dec));
         }
         if (min !== undefined && Number.isFinite(min) && out < min) { out = min; }

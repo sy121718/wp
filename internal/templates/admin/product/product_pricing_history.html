@@ -2,6 +2,9 @@
 {* admin/product/product_pricing_history.html — 调价留痕（只读台账）。
    改价动作在 /admin/product-pricing；本页只展示每次应用的规则、范围、改动数量与逐变体明细。 *}
 {{extends "../layout.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/pricing.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("prHistTitle", "调价留痕") }}{{end}}
 {{block topbarTitle()}}{{ t("prTitle", "定价工具") }}{{end}}
 {{block body()}}

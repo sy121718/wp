@@ -134,7 +134,7 @@
                                                     {* 失败那一格按错误 key 取词（缺词落「调用失败」兜底），
                                                        排查时要知道是「供应商不存在」还是「上游非 2xx」——
                                                        service 只交 key，文案在这里取。 *}
-                                                    <td data-label="{{t("aiCallsColSt", "状态")}}">{{if c.OK}}{{badge("success", t("aiCallsOk", "成功"))}}{{else}}{{badge("warning", t(c.ErrorKey, "调用失败"))}}{{end}}</td>
+                                                    <td data-label="{{t("aiCallsColSt", "状态")}}">{{if c.OK}}{{badge("success", t("aiCallsOk", "成功"))}}{{else}}{{badge("warning", t(c.ErrorKey, t("wbStError", "操作失败")))}}{{end}}</td>
                                                 </tr>
                                                 {{end}}
                                             </tbody>

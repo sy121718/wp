@@ -86,32 +86,30 @@ function productFormText(fields: FormData, key: string): string | null {
         return payload;
     });
 
-    function initCustomSpecs(): void {
-        var box = document.querySelector<HTMLElement>('[data-custom-specs]');
-        if (!box) return;
-        var list = box.querySelector<HTMLElement>('[data-custom-specs-list]');
+    ui.registerControl('[data-custom-specs]', 'CustomSpecs', (box, signal) => {
+        const list = box.querySelector<HTMLElement>('[data-custom-specs-list]');
         var addBtn = box.querySelector<HTMLButtonElement>('[data-custom-spec-add]');
-        var tpl = box.querySelector<HTMLTemplateElement>('[data-custom-spec-tpl]');
+        const tpl = box.querySelector<HTMLTemplateElement>('[data-custom-spec-tpl]');
         if (!list || !addBtn || !tpl) return;
 
-        function appendRow(name: string, value: string): void {
-            var frag = tpl!.content.cloneNode(true) as DocumentFragment;
+        const appendRow = (name: string, value: string): void => {
+            var frag = tpl.content.cloneNode(true) as DocumentFragment;
             var row = frag.querySelector<HTMLElement>('[data-custom-specs-row]');
             if (!row) return;
             var nameEl = row.querySelector<HTMLInputElement>('[data-custom-spec-name]');
             var valEl = row.querySelector<HTMLInputElement>('[data-custom-spec-value]');
             if (nameEl) nameEl.value = name;
             if (valEl) valEl.value = value;
-            var rm = row.querySelector<HTMLButtonElement>('[data-custom-spec-remove]');
-            if (rm) {
-                rm.addEventListener('click', function () {
-                    row!.remove();
-                    box!.dispatchEvent(new Event('input', { bubbles: true }));
-                });
-            }
-            list!.appendChild(frag);
-        }
+            list.appendChild(frag);
+        };
 
+        list.addEventListener('click', event => {
+            if (!(event.target instanceof Element)) return;
+            const row = event.target.closest('[data-custom-spec-remove]')?.closest('[data-custom-specs-row]');
+            if (!row || !list.contains(row)) return;
+            row.remove();
+            box.dispatchEvent(new Event('input', { bubbles: true }));
+        }, { signal });
         // 回显已有自定义规格参数（来自页面 JSON 数据块）
         var initial: CustomSpecItem[] = [];
         try {
@@ -131,45 +129,25 @@ function productFormText(fields: FormData, key: string): string | null {
                 }
             }
         } catch (e) { /* ignore invalid JSON */ }
-        initial.forEach(function (item) { appendRow(item.name, item.value); });
+        if (!list.hasAttribute('data-specs-initialized')) {
+            initial.forEach(item => appendRow(item.name, item.value));
+            list.setAttribute('data-specs-initialized', '');
+        }
 
         addBtn.addEventListener('click', function () {
             appendRow('', '');
-            var last = list!.querySelector<HTMLInputElement>('[data-custom-specs-row]:last-child [data-custom-spec-name]');
+            var last = list.querySelector<HTMLInputElement>('[data-custom-specs-row]:last-child [data-custom-spec-name]');
             if (last) last.focus();
-        });
-    }
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initCustomSpecs);
-    } else {
-        initCustomSpecs();
-    }
-
-    // 仓库 SKU 可视化选择器：抽屉内实时搜索 + 点击整行选中 radio。
-    document.addEventListener('input', function (e) {
-        var target = e.target;
-        if (!(target instanceof HTMLInputElement) || !target.hasAttribute('data-sku-picker-search')) return;
-        var picker = target.closest('[data-sku-picker]');
-        if (!picker) return;
-        var kw = target.value.trim().toLowerCase();
-        picker.querySelectorAll<HTMLElement>('[data-sku-picker-row]').forEach(function (row) {
-            var hay = (row.getAttribute('data-search') || '').toLowerCase();
-            row.hidden = kw !== '' && hay.indexOf(kw) < 0;
-        });
+        }, { signal });
     });
 
-    document.addEventListener('click', function (e) {
-        var target = e.target;
-        if (!(target instanceof Element)) return;
-        if (target.tagName === 'INPUT') return;
-        var row = target.closest('[data-sku-picker-row]');
-        if (!row) return;
-        var radio = row.querySelector<HTMLInputElement>('input[type="radio"]');
-        if (radio) {
-            radio.checked = true;
-            radio.dispatchEvent(new Event('change', { bubbles: true }));
-        }
+    // 由原生单选框处理禁用状态以及 input/change 事件。
+    ui.registerControl('[data-sku-picker]', 'SkuPicker', (picker, signal) => {
+        picker.addEventListener('click', event => {
+            if (!(event.target instanceof Element) || event.target.closest('input,button,label,a')) return;
+            const row = event.target.closest('[data-sku-picker-row]');
+            row?.querySelector<HTMLInputElement>('input[type="radio"]')?.click();
+        }, { signal });
     });
 })(window as WBUITemplatesHost);
 

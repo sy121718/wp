@@ -5,6 +5,7 @@
  *   4. 命令入口支持输入/编辑区/IME/多实例快捷键分流，宿主销毁时释放 body 弹层与监听。 */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
     global.WBUI = WBUI;
@@ -449,11 +450,11 @@
                     panel.className = 'wb-cmd-panel';
                     panel.setAttribute('role', 'dialog');
                     panel.setAttribute('aria-modal', 'true');
-                    panel.setAttribute('aria-label', trigger.getAttribute('aria-label') || '快捷命令');
+                    panel.setAttribute('aria-label', trigger.getAttribute('aria-label') || (uiWords?.uiCmdOpen || '快捷命令'));
                     searchEl = document.createElement('input');
                     searchEl.type = 'search';
                     searchEl.className = 'form-input wb-cmd-search';
-                    searchEl.placeholder = trigger.getAttribute('data-placeholder') || '搜索当前工具栏动作…';
+                    searchEl.placeholder = trigger.getAttribute('data-placeholder') || (uiWords?.uiFindCommand || '搜索当前工具栏动作…');
                     searchEl.setAttribute('autocomplete', 'off');
                     listEl = document.createElement('div');
                     listEl.className = 'wb-cmd-list';
@@ -511,7 +512,7 @@
                     var empty = document.createElement('p');
                     empty.className = 'wb-cmd-empty';
                     empty.setAttribute('data-cmd-empty', '');
-                    empty.textContent = '没有匹配的动作';
+                    empty.textContent = (uiWords?.uiNoCommands || '没有匹配的动作');
                     empty.hidden = true;
                     listEl!.appendChild(empty);
 

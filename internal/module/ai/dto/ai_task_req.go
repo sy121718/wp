@@ -62,7 +62,9 @@ type TaskControlReq struct {
 }
 
 type TaskSideQuestionReq struct {
-	Question string `json:"question" binding:"required,max=2000"`
+	ProviderKey string `json:"providerKey" binding:"max=50"`
+	Model       string `json:"model" binding:"max=120"`
+	Question    string `json:"question" binding:"required,max=2000"`
 }
 
 type TaskSideQuestionResp struct {

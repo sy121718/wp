@@ -6,6 +6,7 @@
 {{block pageTitle()}}{{ .Category.Name }}{{end}}
 {{block topbarTitle()}}{{if .Category && .Category.Name != ""}}{{ .Category.Name }}{{else}}{{ t("catTitle", "商品分类") }}{{end}}{{end}}
 {{block body()}}
+{{include "../partials/rich_words.html"}}
 {{cat := .Category}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.categories", "project", selectedProject)}}

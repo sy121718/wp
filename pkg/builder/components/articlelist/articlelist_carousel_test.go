@@ -1,8 +1,7 @@
 package articlelist
 
 import (
-	"os"
-	"regexp"
+	"go_wp/pkg/builder/core"
 	"strings"
 	"testing"
 )
@@ -113,27 +112,18 @@ func TestArticleListDeclareFeatures(t *testing.T) {
 	}
 }
 
-// 特效内核来自 imagecarousel.css：五档代表效果的规则块必须逐字复制过来（类名即脚本契约）。
-func TestArticleListCarouselCSSParity(t *testing.T) {
-	src, err := os.ReadFile("../../../../pkg/builder/components/imagecarousel/imagecarousel.css")
-	if err != nil {
-		t.Fatalf("读取 imagecarousel.css: %v", err)
-	}
-	re := regexp.MustCompile("&\\[data-effect=\"(cube|coverflow|fade|iris|blinds)\"\\][^{\\n]*")
-	selectors := re.FindAllString(string(src), -1)
-	if len(selectors) == 0 {
-		t.Fatal("没有从 imagecarousel.css 抓到特效选择器")
-	}
-	// 比对 embed 的源 CSS：选择器里的 & 与尾随空格在编译期会被改写，源码才代表复制关系。
-	mine := string(articlelistCSS)
-	for _, sel := range selectors {
-		if !strings.Contains(mine, sel) {
-			t.Errorf("articlelist.css 缺少 imagecarousel 的特效规则 %q（特效段必须同步）", sel)
+func TestArticleListCarouselCSS(t *testing.T) {
+	for _, mode := range []string{DisplayGrid, DisplayList, DisplayPaged, DisplayCarousel} {
+		var b core.CSSBuckets
+		CompileCSS("demo", &Props{Display: mode}, &b)
+		if err := b.Err(); err != nil {
+			t.Fatal(err)
 		}
-	}
-	for _, want := range []string{"@keyframes sky-ifc-iris", "@keyframes sky-ifc-blinds", "sky-imgcarousel-arrow", "sky-ifc-dot"} {
-		if !strings.Contains(mine, want) {
-			t.Errorf("轮播样式缺少 %q", want)
+		css := b.String()
+		for _, rule := range []string{"sky-ifc-track", "sky-imgcarousel-arrow", "sky-ifc-dot", "coverflow", "blinds", "iris", "cube", "fade"} {
+			if strings.Contains(css, rule) != (mode == DisplayCarousel) {
+				t.Errorf("%s 轮播规则加载错误 %s", mode, rule)
+			}
 		}
 	}
 }
@@ -149,8 +139,8 @@ func TestArticleListCarouselDots(t *testing.T) {
 		{5, 1, 2, 3},
 	}
 	for _, c := range cases {
-		if got := pageCountFor(c.total, c.perView, c.step); got != c.want {
-			t.Errorf("pageCountFor(%d,%d,%d)=%d，应为 %d", c.total, c.perView, c.step, got, c.want)
+		if got := core.CarouselPageCount(c.total, c.perView, c.step); got != c.want {
+			t.Errorf("core.CarouselPageCount(%d,%d,%d)=%d，应为 %d", c.total, c.perView, c.step, got, c.want)
 		}
 	}
 

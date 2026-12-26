@@ -12,7 +12,7 @@
 #
 # 判据：
 #   A. 受保护面（/api 下除访客前缀）每条运行时路由都必须命中策略 (obj, act)，
-#      或在源码里由 CasbinMiddlewareForPath 显式指向别的鉴权对象；
+#      或由守卫明确指向其他鉴权对象。仅限代调的入口要求每个后台目标同时有策略；
 #   B. sys_resource 每条 (api_method, api_path) 必须指向真实运行时路由
 #      （或一个被显式引用的鉴权对象）。
 #   C. 填写了路径的启用内部资源必须有真实入口，具体导航资格由 check-menu-page-binding.sh 核对。
@@ -44,6 +44,33 @@ if [[ "$(gap_of <(printf '%s\n' "$self_routes") <(printf '%s\n' "$self_covered")
     exit 1
 fi
 
+# DELEGATE 由真实路由元数据导出。逐个目标匹配策略，不能用代调路径自己的策略替代。
+delegated_coverage() {
+    awk '
+        FILENAME == ARGV[1] { policy[$0] = 1; next }
+        $1 == "DELEGATE" {
+            route = $2 " " $3
+            target = $4 " " $5
+            if (NF != 5 || !(target in policy)) {
+                print "代调入口 " route " 缺少后台权限策略 " target > "/dev/stderr"
+                bad = 1
+            }
+            routes[route] = 1
+        }
+        END {
+            if (bad) exit 1
+            for (route in routes) print route
+        }
+    ' "$1" "$2"
+}
+
+self_delegates=$(printf '%s\n' 'DELEGATE POST /api/draft GET /api/a' 'DELEGATE POST /api/draft POST /api/b')
+if [[ "$(delegated_coverage <(printf '%s\n' 'GET /api/a' 'POST /api/b') <(printf '%s\n' "$self_delegates"))" != 'POST /api/draft' ]] ||
+    delegated_coverage <(printf '%s\n' 'POST /api/draft' 'GET /api/a' 'GET /api/b') <(printf '%s\n' "$self_delegates") >/dev/null 2>&1; then
+    echo "权限缺口对账自检失败：复合代调目标没有按路径和方法逐项核对" >&2
+    exit 1
+fi
+
 if ! command -v psql >/dev/null 2>&1; then
     echo "缺少 psql，无法比对策略与权限目录。" >&2
     exit 1
@@ -70,9 +97,9 @@ psql_q() {
 }
 
 tmp_raw=$(mktemp); tmp_routes=$(mktemp); tmp_protected=$(mktemp)
-tmp_policy=$(mktemp); tmp_forpath=$(mktemp); tmp_covered=$(mktemp)
+tmp_delegated=$(mktemp); tmp_policy=$(mktemp); tmp_forpath=$(mktemp); tmp_covered=$(mktemp)
 tmp_perm=$(mktemp); tmp_reachable=$(mktemp); tmp_gap=$(mktemp)
-trap 'rm -f "$tmp_raw" "$tmp_routes" "$tmp_protected" "$tmp_policy" "$tmp_forpath" "$tmp_covered" "$tmp_perm" "$tmp_reachable" "$tmp_gap"' EXIT
+trap 'rm -f "$tmp_raw" "$tmp_routes" "$tmp_protected" "$tmp_delegated" "$tmp_policy" "$tmp_forpath" "$tmp_covered" "$tmp_perm" "$tmp_reachable" "$tmp_gap"' EXIT
 
 echo "→ 装配路由表（会初始化一次组件，需要数据库 ${DB_HOST}:${DB_PORT}/${DB_NAME}）…"
 WP_AUDIT_NO_SEED=1 WP_DUMP_ROUTES=1 go test ./internal/routers/ -run '^TestDumpRoutesForAudit$' -count=1 -v > "$tmp_raw" 2>&1 || {
@@ -178,9 +205,10 @@ for item in sorted(results):
 PY
 } | sort -u > "$tmp_forpath"
 
-cat "$tmp_policy" "$tmp_forpath" | sort -u > "$tmp_covered"
+delegated_coverage "$tmp_policy" "$tmp_raw" | sort -u > "$tmp_delegated"
+cat "$tmp_policy" "$tmp_forpath" "$tmp_delegated" | sort -u > "$tmp_covered"
 
-echo "  运行时路由 $(wc -l < "$tmp_routes") 条 / 受保护 $(wc -l < "$tmp_protected") 条 / 策略 $(wc -l < "$tmp_policy") 条 / 显式鉴权对象 $(wc -l < "$tmp_forpath") 条"
+echo "  运行时路由 $(wc -l < "$tmp_routes") 条 / 受保护 $(wc -l < "$tmp_protected") 条 / 策略 $(wc -l < "$tmp_policy") 条 / 显式鉴权对象 $(wc -l < "$tmp_forpath") 条 / 核验仅代调入口 $(wc -l < "$tmp_delegated") 条"
 
 # 方向 A1：受保护路由必须命中策略或显式鉴权对象。
 comm -23 "$tmp_protected" "$tmp_covered" > "$tmp_gap" || true
@@ -215,7 +243,8 @@ if [ ! -s "$tmp_perm" ]; then
     echo "权限目录为空 —— 无法做方向 B 检查（先确认迁移已执行）。" >&2
     exit 1
 fi
-cat "$tmp_routes" "$tmp_forpath" | sort -u > "$tmp_reachable"
+# 代调入口不是可独立分配的鉴权对象。
+cat "$tmp_routes" "$tmp_forpath" | sort -u | comm -23 - "$tmp_delegated" > "$tmp_reachable"
 comm -23 "$tmp_perm" "$tmp_reachable" > "$tmp_gap" || true
 if [ -s "$tmp_gap" ]; then
     echo

@@ -1,31 +1,13 @@
-# 销售（订单）
+# 销售与流量比较
 
-对应工具：`orders_summary`、`orders_top_products`；页面 `/admin/orders`、`/admin`。
+经营概览用 business_overview，按 today、yesterday、week、month、year 选择时间。只采用对应 Ready 为真的结果。逐日趋势、站点分析或相邻周期比较用 business_analysis。
 
-## 数据在哪
+- business_analysis 的 days 为 1 至 31，默认最近 7 个完整的 UTC 自然日。endDate 指定末日，含首尾。current 与 previous 是等长相邻窗口，daily 是本期逐日数据。若包含今天，请说明当天未结束。
+- orders 为按创建日统计的全部订单数。paidOrders 和 netSalesCents 采用成交口径，包含 paid、ready_to_ship、partial_shipped、shipped、reshipping、completed 状态。净销售额按主币快照扣除退款，单位为分，币种看 currency。不要根据订单总金额另算净销售额。
+- salesStatus 或 trafficStatus 非 ok 时，说明该部分无法核实。changes 的 difference 是本期减上期，percent 是百分数。基数不为正时不给增长率。visitorsMetric 不一致时不比较访客变化，也不将每日访客相加当成去重人数。
+- 用 Markdown 表格展示逐日趋势，首列日期，后续列均为纯数字。金额按分转换成元并在表头注明币种。不要把订单和页面浏览的共同变化说成页面带来的订单。
+- 具体订单或商品明细先用 discover_capabilities，按授权操作调用 call_api。不要用分页明细推算全量排行。
 
-- 表 `orders`（订单头，含 `project_id` / `status` / `total` / `create_time` / `user_id`）与 `order_items`（订单行）。
-- **永远先按工程筛**（`projectId`）。同一个部署里多个站点的订单混在一起时，所有数字都会大一圈，
-  而结果看起来完全正常。
+## 可核验的读取入口
 
-## 口径（这三条最容易答错）
-
-- **计入消费的订单** = `paid` / `shipped` / `completed`。`pending`（未付）与 `cancelled` 不算。
-  `refunded` 是**部分退款后**的状态，它算不算消费取决于口径 —— 本系统按「已计入后又退了」处理，
-  金额上以净额扣减。
-- **净额（net）不是 `total`**：`商品小计 − 折扣 + 运费 − 退款`。接口回的是整数**分**。
-  问「这周卖了多少钱」时给的是净额；用户若明确说「订单总额」才用 `total` 口径。
-- **区间是含当天的闭区间**：`from=2026-09-01&to=2026-09-05` 含 9 月 5 日。跨度上限 366 天，
-  超了会被服务端打回（时间筛选条会把它截到上限）。
-
-## 常见问法与对应工具
-
-- 今日、昨日、本周、本月、本年经营汇总用 `business_overview`，分别传入 today、yesterday、week、month、year。仅在 OrdersReady 为真时展示订单、销售额、客单价和履约统计。客单价取 AOVCents。
-- 具体订单和商品明细用 `discover_capabilities` 按域查找授权接口，再用 `call_api` 按目标范围读取。不要以分页结果估算全量排名。
-
-## 注意事项
-
-- 游客单（`user_id` 为空）**计入销售额，但不计入任何客户维度的统计**。
-- 退货与退款是两件事：退货入库会改库存，退款只动钱。问「退了多少」时要区分。
-- 订单项里存的是**下单那一刻的快照**（商品名 / 价格），商品后来改名或调价都不影响历史订单 ——
-  所以榜单里的商品名可能与商品管理页现在的名字不同，那是正常的。
+需要核实来源时，先查看当前账号在 orders 和 analytics 域的授权。用 call_api 发起 GET，按 from 和 to 指定 UTC 日期。订单日汇总使用 `/api/v1/orders/metrics/daily`，访问统计使用 `/api/v1/analytics/summary`。工程和站点取工作台当前选择，禁止更换范围补齐缺失数据。

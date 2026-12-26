@@ -19,16 +19,6 @@
         return raw !== '' && Number.isFinite(n) ? n : fallback;
     }
 
-    function stepDecimals(step: number): number {
-        var s = String(step);
-        var exp = s.indexOf('e-');
-        if (exp >= 0) {
-            return parseInt(s.slice(exp + 2), 10) || 0;
-        }
-        var dot = s.indexOf('.');
-        return dot >= 0 ? s.length - dot - 1 : 0;
-    }
-
     function precisionTier(dy: number): { scale: number; label: string } {
         if (dy >= 128) { return { scale: 0.1, label: '0.1×' }; }
         if (dy >= 72) { return { scale: 0.2, label: '0.2×' }; }
@@ -70,7 +60,7 @@
             var max = numOr(slider.max, 100);
             if (max <= min) { return; }
             var baseStep = Math.max(1e-6, numOr(slider.step, 1));
-            var baseDecimals = Math.min(4, stepDecimals(baseStep));
+            var baseDecimals = Math.min(4, WBUI.stepDecimals(baseStep));
 
             var dragCtrl = new AbortController();
             // 创建视口固定定位读数气泡。

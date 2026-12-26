@@ -24,32 +24,13 @@
 //     服务端白名单只认识真标签。
 (function () {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-rich')?.dataset;
 
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
     var BASE = '/static/js/rich-editor/';
 
     // 子模块 URL 沿用页面现有 /static/ 资源上的资产版本（模板注入的 jsVer，以 ?v= 暴露），
-    // 不写死版本；读不到时退回无查询串 URL。
-    function assetVersion(): string {
-        var selectors = ['script[src]', 'link[href]'];
-        for (var s = 0; s < selectors.length; s++) {
-            var nodes = document.querySelectorAll(selectors[s]);
-            for (var i = 0; i < nodes.length; i++) {
-                var raw = nodes[i].getAttribute('src') || nodes[i].getAttribute('href') || '';
-                if (raw.indexOf('/static/') < 0) { continue; }
-                try {
-                    var v = new URL(raw, location.href).searchParams.get('v');
-                    if (v) { return v; }
-                } catch (e) { /* 非法 URL 忽略 */ }
-            }
-        }
-        return '';
-    }
-
-    function versioned(path: string): string {
-        var v = assetVersion();
-        return v ? path + '?v=' + encodeURIComponent(v) : path;
-    }
+    const versioned = (window.WBUI as WBUIRuntime).assetURL;
 
     var initialValues = new WeakMap<Element, string>();
     var originalValues = new WeakMap<Element, string>();
@@ -97,18 +78,12 @@
         });
     }
 
-    function loadAll(): Promise<void> {
-        return MODULES.reduce(function (chain: Promise<void>, name: string) {
-            return chain.then(function () {
-                return loadOne(name);
-            });
-        }, Promise.resolve());
-    }
-
     SRE.__booting = true;
     // 暴露 boot 供重复执行时补启动（见文件顶部 __booting 分支）。
     SRE.boot = boot;
 
+    // 同一轮插入，浏览器并行下载，经典脚本按 async=false 的插入顺序执行。
+    function loadAll() { return Promise.all(MODULES.map(loadOne)); }
     SRE.ready = loadAll().then(boot).catch(function (err: unknown) {
         console.error('[rich-editor] 启动失败', err);
     });
@@ -312,11 +287,11 @@
         var raw = editorEl.editor.getDocument().toString().replace(/\ufffc/g, '');
         var chars = raw.replace(/\s+/g, '').length;
         if (chars === 0) {
-            statsEl.textContent = '0 字';
+            statsEl.textContent = (uiWords?.richNoChars || '0 字');
             return;
         }
         var mins = Math.max(1, Math.ceil(chars / 300));
-        statsEl.textContent = chars + ' 字 · 预计阅读 ' + mins + ' 分钟';
+        statsEl.textContent = (uiWords?.richReadTime || '{chars} 字 · 预计阅读 {mins} 分钟').replace('{chars}', () => String(chars)).replace('{mins}', () => String(mins));
     }
 
     function ensureStatusBar(editorEl: RichTrixEditorElement): void {
@@ -326,10 +301,10 @@
         bar.className = 'sre-statusbar';
         var stats = document.createElement('span');
         stats.className = 'sre-statusbar__stats';
-        stats.textContent = '0 字';
+        stats.textContent = (uiWords?.richNoChars || '0 字');
         var hint = document.createElement('span');
         hint.className = 'sre-statusbar__hint';
-        hint.textContent = 'Ctrl+K 链接 · Ctrl+U 下划线 · 单击图片或表格可修改属性';
+        hint.textContent = (uiWords?.richShortcuts || 'Ctrl+K 链接 · Ctrl+U 下划线 · 单击图片或表格可修改属性');
         bar.appendChild(stats);
         bar.appendChild(hint);
         field.appendChild(bar);
@@ -466,7 +441,7 @@
         rebootPending = true;
         setTimeout(function () {
             rebootPending = false;
-            loadAll().then(boot);
+            if (!SRE.__booted) loadAll().then(boot);
         }, 100 * rebootTries);
     }
 

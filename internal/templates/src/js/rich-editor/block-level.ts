@@ -1,6 +1,7 @@
 // rich-editor/block-level.js — 块级元素（标题/段落/对齐）、行内扩展属性（下划线/行内代码/高亮）与清除格式。
 (function () {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-rich')?.dataset;
 
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
     var Trix = window.Trix as RichTrixApi | undefined;
@@ -47,11 +48,11 @@
 
     var BLOCK_ATTRS = ['heading1', 'heading2', 'heading3', 'heading4', 'heading5', 'paragraph'];
     var LEVELS: RichBlockLevel[] = [
-        { name: 'heading1', tag: 'h1', label: '标题 1' },
-        { name: 'heading2', tag: 'h2', label: '标题 2' },
-        { name: 'heading3', tag: 'h3', label: '标题 3' },
-        { name: 'heading4', tag: 'h4', label: '标题 4' },
-        { name: 'heading5', tag: 'h5', label: '标题 5' }
+        { name: 'heading1', tag: 'h1', label: (uiWords?.richHeading1 || '标题 1') },
+        { name: 'heading2', tag: 'h2', label: (uiWords?.richHeading2 || '标题 2') },
+        { name: 'heading3', tag: 'h3', label: (uiWords?.richHeading3 || '标题 3') },
+        { name: 'heading4', tag: 'h4', label: (uiWords?.richHeading4 || '标题 4') },
+        { name: 'heading5', tag: 'h5', label: (uiWords?.richHeading5 || '标题 5') }
     ];
 
     // 2. 为块级元素放行 class 属性承载段落对齐（sre-align-left|center|right）。
@@ -119,7 +120,7 @@
         if (toIdx < fromIdx) toIdx = fromIdx;
 
         if (editor.recordUndoEntry) {
-            editor.recordUndoEntry('段落对齐');
+            editor.recordUndoEntry((uiWords?.richAlign || '段落对齐'));
         }
         for (var idx = fromIdx; idx <= toIdx; idx++) {
             var latestDoc = editor.getDocument();
@@ -170,7 +171,7 @@
             return;
         }
         if (editorController.recordUndoEntry) {
-            editorController.recordUndoEntry('清除格式');
+            editorController.recordUndoEntry((uiWords?.richClearFmt || '清除格式'));
         }
         var inlineAttrs = ['bold', 'italic', 'underline', 'strike', 'inlineCode', 'highlight', 'href'];
         for (var i = 0; i < inlineAttrs.length; i++) {

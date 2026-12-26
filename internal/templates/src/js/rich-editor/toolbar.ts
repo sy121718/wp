@@ -1,6 +1,7 @@
 // rich-editor/toolbar.js — 自定义工具条（行内格式/标题/对齐/列表缩进/扩展块/链接与全屏）。
 (function () {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-rich')?.dataset;
 
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
     if (SRE.toolbar) {
@@ -36,14 +37,14 @@
 
         // 1. 行内格式：粗体 / 斜体 / 下划线 / 删除线 / 行内代码 / 高亮 / 链接 / 清除格式
         html.push('<span class="trix-button-group" data-trix-button-group="text-tools">');
-        html.push(attrButton('bold', 'B', '加粗 (Ctrl+B)'));
-        html.push(attrButton('italic', 'I', '斜体 (Ctrl+I)'));
-        html.push(attrButton('underline', 'U', '下划线 (Ctrl+U)'));
-        html.push(attrButton('strike', 'S', '删除线'));
-        html.push(attrButton('inlineCode', '&lt;/&gt;', '行内代码'));
-        html.push(attrButton('highlight', '高亮', '荧光笔高亮'));
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-action="link" title="插入或编辑链接 (Ctrl+K)" aria-pressed="false">链接</button>');
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-action="clearFormat" title="清除格式">清除</button>');
+        html.push(attrButton('bold', 'B', escAttr((uiWords?.richBold || '加粗 (Ctrl+B)'))));
+        html.push(attrButton('italic', 'I', escAttr((uiWords?.richItalic || '斜体 (Ctrl+I)'))));
+        html.push(attrButton('underline', 'U', escAttr((uiWords?.richUnderline || '下划线 (Ctrl+U)'))));
+        html.push(attrButton('strike', 'S', escAttr((uiWords?.richStrike || '删除线'))));
+        html.push(attrButton('inlineCode', '&lt;/&gt;', escAttr((uiWords?.richInlineCode || '行内代码'))));
+        html.push(attrButton('highlight', escAttr((uiWords?.richHighlight || '高亮')), escAttr((uiWords?.richMarker || '荧光笔高亮'))));
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-action="link" title="' + escAttr((uiWords?.richLinkKey || '插入或编辑链接 (Ctrl+K)')) + '" aria-pressed="false">' + escAttr((uiWords?.richLink || '链接')) + '</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-action="clearFormat" title="' + escAttr((uiWords?.richClearFmt || '清除格式')) + '">' + escAttr((uiWords?.uiClearMedia || '清除')) + '</button>');
         html.push('</span>');
 
         // 2. 块级格式：H1~H5 与段落
@@ -51,43 +52,43 @@
         for (var i = 0; i < SRE.blocks!.LEVELS.length; i++) {
             var level = SRE.blocks!.LEVELS[i];
             html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-block="' + level.name +
-                '" title="' + level.label + '" aria-pressed="false">H' + (i + 1) + '</button>');
+                '" title="' + escAttr(level.label) + '" aria-pressed="false">H' + (i + 1) + '</button>');
         }
         html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-block="paragraph"' +
-            ' title="普通段落" aria-pressed="true">段落</button>');
+            ' title="' + escAttr((uiWords?.richNormal || '普通段落')) + '" aria-pressed="true">' + escAttr((uiWords?.richParagraph || '段落')) + '</button>');
         html.push('</span>');
 
         // 3. 段落对齐
         html.push('<span class="trix-button-group trix-button-group--align-tools" data-trix-button-group="align-tools">');
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-align="left" title="左对齐" aria-pressed="true">左对齐</button>');
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-align="center" title="居中对齐" aria-pressed="false">居中</button>');
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-align="right" title="右对齐" aria-pressed="false">右对齐</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-align="left" title="' + escAttr((uiWords?.richLeft || '左对齐')) + '" aria-pressed="true">' + escAttr((uiWords?.richLeft || '左对齐')) + '</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-align="center" title="' + escAttr((uiWords?.richCenter || '居中对齐')) + '" aria-pressed="false">' + escAttr((uiWords?.richCentered || '居中')) + '</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-align="right" title="' + escAttr((uiWords?.richRight || '右对齐')) + '" aria-pressed="false">' + escAttr((uiWords?.richRight || '右对齐')) + '</button>');
         html.push('</span>');
 
         // 4. 列表 / 缩进 / 引用 / 代码块
         html.push('<span class="trix-button-group" data-trix-button-group="block-tools-extra">');
-        html.push(attrButton('bullet', '• 列表', '无序列表'));
-        html.push(attrButton('number', '1. 列表', '有序列表'));
-        html.push(actionButton('decreaseNestingLevel', '⇤ 缩进', '减少缩进'));
-        html.push(actionButton('increaseNestingLevel', '⇥ 缩进', '增加缩进'));
-        html.push(attrButton('quote', '引用', '引用块'));
-        html.push(attrButton('code', '代码块', '代码块'));
+        html.push(attrButton('bullet', escAttr((uiWords?.richBullet || '• 列表')), escAttr((uiWords?.richBulletList || '无序列表'))));
+        html.push(attrButton('number', escAttr((uiWords?.richNumber || '1. 列表')), escAttr((uiWords?.richNumList || '有序列表'))));
+        html.push(actionButton('decreaseNestingLevel', escAttr((uiWords?.richOutdent || '⇤ 缩进')), escAttr((uiWords?.richDecIndent || '减少缩进'))));
+        html.push(actionButton('increaseNestingLevel', escAttr((uiWords?.richIndent || '⇥ 缩进')), escAttr((uiWords?.richIncIndent || '增加缩进'))));
+        html.push(attrButton('quote', escAttr((uiWords?.artNodeQuote || '引用')), escAttr((uiWords?.richBlockQuote || '引用块'))));
+        html.push(attrButton('code', escAttr((uiWords?.richCodeBlock || '代码块')), escAttr((uiWords?.richCodeBlock || '代码块'))));
         html.push('</span>');
 
         // 5. 扩展块与媒体
         html.push('<span class="trix-button-group" data-trix-button-group="ext-tools">');
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="rule" title="插入水平线">水平线</button>');
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="table" title="插入表格">表格</button>');
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="accordion" title="插入折叠块">折叠块</button>');
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="image" title="插入图片（插入后单击图片可调尺寸/Alt）">图片</button>');
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="attachment" title="插入附件">附件</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="rule" title="' + escAttr((uiWords?.richInsertRule || '插入水平线')) + '">' + escAttr((uiWords?.richRule || '水平线')) + '</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="table" title="' + escAttr((uiWords?.richInsertTable || '插入表格')) + '">' + escAttr((uiWords?.tablelabel || '表格')) + '</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="accordion" title="' + escAttr((uiWords?.richInsertAcc || '插入折叠块')) + '">' + escAttr((uiWords?.richAccordion || '折叠块')) + '</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="image" title="' + escAttr((uiWords?.richInsertImg || '插入图片（插入后单击图片可调尺寸/Alt）')) + '">' + escAttr((uiWords?.mcImage || '图片')) + '</button>');
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-insert="attachment" title="' + escAttr((uiWords?.richInsertFile || '插入附件')) + '">' + escAttr((uiWords?.uiAttachment || '附件')) + '</button>');
         html.push('</span>');
 
         // 6. 撤销 / 重做 / 全屏
         html.push('<span class="trix-button-group" data-trix-button-group="history-tools">');
-        html.push(actionButton('undo', '撤销', '撤销 (Ctrl+Z)'));
-        html.push(actionButton('redo', '重做', '重做 (Ctrl+Shift+Z)'));
-        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-action="fullscreen" title="全屏专注编辑" aria-pressed="false">全屏</button>');
+        html.push(actionButton('undo', escAttr((uiWords?.wbBottomUndo || '撤销')), escAttr((uiWords?.richUndoKey || '撤销 (Ctrl+Z)'))));
+        html.push(actionButton('redo', escAttr((uiWords?.wbBottomRedo || '重做')), escAttr((uiWords?.richRedoKey || '重做 (Ctrl+Shift+Z)'))));
+        html.push('<button type="button" class="trix-button sre-toolbar-btn" data-sre-action="fullscreen" title="' + escAttr((uiWords?.richFocus || '全屏专注编辑')) + '" aria-pressed="false">' + escAttr((uiWords?.richFull || '全屏')) + '</button>');
         html.push('</span>');
 
         html.push('</div>');
@@ -129,15 +130,15 @@
         var existingHref = currentHrefAtSelection(editorEl);
         var hasSelection = range[1] > range[0];
         var fields: RichDialogField[] = [
-            { name: 'url', label: '链接地址', value: existingHref, placeholder: 'https://example.com 或 /blog/article' }
+            { name: 'url', label: (uiWords?.slotUrl || '链接地址'), value: existingHref, placeholder: (uiWords?.richLinkHint || 'https://example.com 或 /blog/article') }
         ];
         if (!hasSelection) {
-            fields.push({ name: 'label', label: '显示文字', value: '', placeholder: '留空则直接显示链接地址' });
+            fields.push({ name: 'label', label: (uiWords?.richLinkText || '显示文字'), value: '', placeholder: (uiWords?.richLinkEmpty || '留空则直接显示链接地址') });
         }
         var extra: RichDialogExtra[] = [];
         if (editor.attributeIsActive('href') || existingHref) {
             extra.push({
-                label: '取消链接',
+                label: (uiWords?.richUnlink || '取消链接'),
                 onClick: function () {
                     editorEl.focus();
                     editor!.setSelectedRange(range);
@@ -148,10 +149,10 @@
             });
         }
         SRE.dialog.open({
-            title: existingHref ? '编辑链接' : '插入链接',
+            title: existingHref ? (uiWords?.richEditLink || '编辑链接') : (uiWords?.richAddLink || '插入链接'),
             fields: fields,
             extra: extra,
-            submitLabel: '确定',
+            submitLabel: (uiWords?.uiConfirm || '确定'),
             onSubmit: function (values) {
                 var url = String(values.url || '').trim();
                 if (!url) {
@@ -164,7 +165,7 @@
                     return;
                 }
                 if (!safeHref(url)) {
-                    window.WBUI?.toast?.('链接仅支持站内路径（/、#）或 http(s)/mailto/tel 等安全协议', { type: 'error' });
+                    window.WBUI?.toast?.((uiWords?.richLinkBad || '链接仅支持站内路径（/、#）或 http(s)/mailto/tel 等安全协议'), { type: 'error' });
                     return;
                 }
                 editorEl.focus();
@@ -188,7 +189,7 @@
         if (btn) {
             btn.setAttribute('aria-pressed', next ? 'true' : 'false');
             btn.classList.toggle('sre-toolbar-btn--active', next);
-            btn.textContent = next ? '退出全屏' : '全屏';
+            btn.textContent = next ? (uiWords?.richExitFull || '退出全屏') : (uiWords?.richFull || '全屏');
         }
         editorEl.focus();
     }

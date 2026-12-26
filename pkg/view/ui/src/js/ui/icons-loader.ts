@@ -11,6 +11,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
@@ -24,31 +25,6 @@
         return !!(icons && typeof (icons as WBControlIconsApi).picker === 'function');
     }
 
-    // assetVersion 取当前页面注入的资产版本：优先 <meta name="asset-version">，
-    // 其次从页面已加载的 /static 资源标签的 ?v= 读取（与模板 jsVer 同源）。
-    function assetVersion(): string {
-        if (typeof WBUI.assetVersion === 'function') { return WBUI.assetVersion(); }
-        if (typeof document.querySelector === 'function') {
-            var meta = document.querySelector('meta[name="asset-version"]');
-            var content = meta ? (meta.getAttribute('content') || '') : '';
-            if (content) { return content; }
-        }
-        if (typeof document.querySelectorAll !== 'function') { return ''; }
-        var nodes = document.querySelectorAll('script[src],link[href]');
-        for (var i = 0; i < nodes.length; i++) {
-            var raw = nodes[i].getAttribute('src') || nodes[i].getAttribute('href') || '';
-            if (raw.indexOf('/static/') < 0) { continue; }
-            var matched = /[?&]v=([^&]+)/.exec(raw);
-            if (!matched || !matched[1]) { continue; }
-            try {
-                return decodeURIComponent(matched[1]);
-            } catch (e) {
-                return matched[1];
-            }
-        }
-        return '';
-    }
-
     function ensureIcons(): Promise<WBControlIconsApi | undefined> {
         if (iconsReady()) {
             state = 2;
@@ -58,8 +34,7 @@
         state = 1;
         pending = new Promise(function (resolve, reject) {
             var script = document.createElement('script');
-            var version = assetVersion();
-            script.src = version ? '/static/js/icons.js?v=' + encodeURIComponent(version) : '/static/js/icons.js';
+            script.src = WBUI.assetURL('/static/js/icons.js');
             script.async = true;
             script.onload = function () {
                 if (!iconsReady()) {
@@ -77,7 +52,7 @@
             script.onerror = function () {
                 state = 3;
                 pending = null;
-                reject(new Error('图标库加载失败'));
+                reject(new Error((uiWords?.uiIconFail || '图标库加载失败')));
             };
             document.head.appendChild(script);
         });

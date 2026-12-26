@@ -622,7 +622,9 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8510, 'p', '1', '/api/v1/pages/{id}/nodes/insert', 'POST', 'page:draft_save', NULL, NULL),
 	(8511, 'p', '1', '/api/v1/pages/{id}/nodes/patch', 'POST', 'page:draft_save', NULL, NULL),
 	(8512, 'p', '1', '/api/v1/pages/{id}/nodes/move', 'POST', 'page:draft_save', NULL, NULL),
-	(8513, 'p', '1', '/api/v1/pages/{id}/nodes/delete', 'POST', 'page:draft_save', NULL, NULL)
+	(8513, 'p', '1', '/api/v1/pages/{id}/nodes/delete', 'POST', 'page:draft_save', NULL, NULL),
+	(8602, 'p', '1', '/api/v1/pages/validate-candidate', 'POST', 'page:draft_save', NULL, NULL),
+	(8603, 'p', '1', '/api/v1/pages/selection-candidate', 'POST', 'page:draft_save', NULL, NULL)
 ON CONFLICT DO NOTHING;
 INSERT INTO public.sys_casbin_rule VALUES
 	(8451, 'p', '1', '/api/theme/preset', 'POST', 'project:theme_preset', NULL, NULL),

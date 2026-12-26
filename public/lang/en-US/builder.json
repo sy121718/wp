@@ -259,6 +259,30 @@
       "remark": "pkg/builder/components/container/jet.go"
     },
     {
+      "key": "cartBadData",
+      "value": "Invalid cart data",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "cartUpdating",
+      "value": "Updating cart…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "cartWait",
+      "value": "Your session is not ready. Refresh the page and try again.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "cartlabel",
       "value": "Cart",
       "scope": "admin_ui",
@@ -297,6 +321,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/builder/extensions/carticon/site_cart.jet"
+    },
+    {
+      "key": "catalogInvalid",
+      "value": "Invalid catalog data",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "cearia",
@@ -427,6 +459,134 @@
       "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
     },
     {
+      "key": "chatAgentFail",
+      "value": "Could not reach an agent. Try again later.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatAgentNet",
+      "value": "Network error. Could not reach an agent.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatBotOnline",
+      "value": "AI assistant online",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatCalling",
+      "value": "Connecting you to an agent…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatConnectFail",
+      "value": "Could not connect. Try again later.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatEnded",
+      "value": "Chat ended",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatFinished",
+      "value": "This conversation has ended",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatHandoff",
+      "value": "Talk to an agent",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatInput",
+      "value": "Type your message and press Enter to send…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatNotSent",
+      "value": "Network error. Your message was not delivered.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatOffline",
+      "value": "Network error. Could not connect.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatOpen",
+      "value": "Open live chat",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatSend",
+      "value": "Send",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatSendFail",
+      "value": "Could not send your message. Try again.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatSupport",
+      "value": "Live chat",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatWithAgent",
+      "value": "An agent is here to help",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "checkoutback",
       "value": "Back to cart",
       "scope": "admin_ui",
@@ -553,6 +713,246 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/components/ditherbg/ditherbg.jet"
+    },
+    {
+      "key": "demoAddress",
+      "value": "Sample address",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoBook",
+      "value": "Sample product: Notebook",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoBookInfo",
+      "value": "Stationery example",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCartBag",
+      "value": "Preview item · Linen tote",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCartFail",
+      "value": "Preview: Cannot load the cart. Please try again.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCartQty",
+      "value": "Preview: Enter a valid quantity.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCartStyle",
+      "value": "Natural · Standard",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCheckFail",
+      "value": "Preview: Service unavailable. Your entries have been kept.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCheckInput",
+      "value": "Preview: Check the required fields.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoFindBook",
+      "value": "Sample result: Notebook",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoFindLamp",
+      "value": "Sample result: Desk lamp",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoLamp",
+      "value": "Sample product: Desk lamp",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoLampInfo",
+      "value": "Lighting example",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoLighting",
+      "value": "Sample lighting",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoNoProducts",
+      "value": "Preview: No matching products",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoOption",
+      "value": "Default variant",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoOptions",
+      "value": "Preview: Loading variants…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoOptionsFail",
+      "value": "Preview: Variants are currently unavailable.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoPaid",
+      "value": "Preview: Sample order PREVIEW-ORDER paid. Total CNY 98.00.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoProduct",
+      "value": "Sample product",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoProducts",
+      "value": "Preview: Sample products",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoReadError",
+      "value": "Preview: Could not load data",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoReading",
+      "value": "Preview: Loading…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoRecipient",
+      "value": "Sample recipient",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoResults",
+      "value": "Sample search results",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoSample",
+      "value": "Sample",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoSearchMsg",
+      "value": "Preview: {result}",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoStationery",
+      "value": "Sample stationery",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoSubmitting",
+      "value": "Preview: Submitting…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoVariant",
+      "value": "Preview: Select a product variant.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "dialogclose",
@@ -1419,6 +1819,62 @@
       "remark": "pkg/builder/components/pager/pager.jet"
     },
     {
+      "key": "payAuthFailed",
+      "value": "Payment authorization incomplete. Check your card details and try again.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payCardFailed",
+      "value": "Card verification failed. Check your card details and try again.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payLoadFailed",
+      "value": "Could not load payment methods. Please try again later.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payNetwork",
+      "value": "Network error. Could not update payment methods. Please try again.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payNone",
+      "value": "No payment methods are currently available.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payWidgetFail",
+      "value": "Could not load the payment form. Refresh the page or choose another payment method.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payWidgetWait",
+      "value": "The payment form is not ready. Try again shortly.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "pbaria",
       "value": "Brands",
       "scope": "site_ui",
@@ -1755,6 +2211,30 @@
       "remark": "pkg/builder/components/reaction/reaction.jet"
     },
     {
+      "key": "searchInvalid",
+      "value": "Invalid search data",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "siteCartFail",
+      "value": "Could not add to cart. Please try again.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "siteCloseImage",
+      "value": "Close image preview",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "siteFormSubmit",
       "value": "Submit",
       "scope": "admin_ui",
@@ -1763,12 +2243,28 @@
       "remark": "internal/builder/components/form/jet.go"
     },
     {
+      "key": "siteInvalidUrl",
+      "value": "Invalid data URL",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "siteLangsLabel",
       "value": "Language",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/builder/components/languages/jet.go"
+    },
+    {
+      "key": "siteNetFail",
+      "value": "Network error. Please try again later.",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "sitePrdsApply",
@@ -1913,6 +2409,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/builder/components/rating/jet.go"
+    },
+    {
+      "key": "siteReadFailed",
+      "value": "Could not load data",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "siteSearchLabel",

@@ -234,18 +234,10 @@ function initMatrixDigits(): void {
             });
         });
 
-        if ('IntersectionObserver' in window) {
-            var io = new IntersectionObserver(function (entries) {
-                entries.forEach(function (entry) {
-                    visible = entry.isIntersecting;
-                    if (visible) startTimer();
-                    else stopTimer();
-                });
-            }, { threshold: 0.2 });
-            io.observe(el);
-        } else {
-            visible = true;
-            startTimer();
-        }
+        skyTrackViewport(el, inView => {
+            visible = inView;
+            if (visible) startTimer();
+            else stopTimer();
+        });
     });
 }

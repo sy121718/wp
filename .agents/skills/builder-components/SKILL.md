@@ -15,8 +15,10 @@ description: 新增或调整 go_wp 可视化组件、绑定与编辑器契约，
 
 检查 [面板模板](../../../pkg/builder/editor/templates/fragments/) 时按 [前端层与入口](../../../AGENTS.md#前端层与入口) 区分字段结构、条件显隐与分组取词。使用 `x-switch` 时覆盖已知值和兜底值，验证切换后未选分支不求值、无多余模板壳，控件名称、焦点、提交路径和翻译槽位保持可用。
 
-对照 [编辑器](../../../pkg/builder/editor/src/js/) 与 [宿主](../../../internal/templates/src/js/editor-app/) 核查控件、消息和面板更新，试验同一目标的迟到请求与焦点保持。沿 [文档](../../../pkg/builder/document.jet)、[脚本选择](../../../pkg/builder/ui_script.go)、[发布接线](../../../internal/builder/publish/publisher.go) 与 [运行时资产](../../../pkg/publish/runtime_assets.go) 比较无交互、只读预览和交互发布的 HTML、内联 CSS 与内容寻址脚本，验证缓存命中和损坏恢复。
+对照 [编辑器](../../../pkg/builder/editor/src/js/) 与 [宿主](../../../internal/templates/src/js/editor-app/) 核查控件、消息和焦点保持。对比入口包与可选资源的内容，再用浏览器延迟响应，切换面板、搜索后核对当前结果和请求次数。沿 [文档](../../../pkg/builder/document.jet)、[脚本选择](../../../pkg/builder/ui_script.go)、[发布接线](../../../internal/builder/publish/publisher.go) 与 [运行时资产](../../../pkg/publish/runtime_assets.go) 比较无交互、只读预览和交互发布的 HTML、内联 CSS 与内容寻址脚本，验证缓存命中和损坏恢复。
 
 从[最小提示组件](../../../docs/adding-a-component.md)的注册、控件定义、文档值和编译结果反查，分别测试未完成输入、条件显隐与保存重开。检查增强脚本只在使用该能力的页面出现。
+
+从编辑器的 [wbText](../../../pkg/builder/editor/src/js/editor/i18n.ts) 追到[宿主词典](../../../internal/templates/workbench/editor_texts.html)与[默认词库](../../../public/lang/)。用不同的后台语言和编辑语种验证初始标题、控件重绘、动态选项和错误提示。
 
 [AGENTS.md](../../../AGENTS.md) · 架构不变量 1–7、取词与文案

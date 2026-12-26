@@ -54,21 +54,10 @@ function element(attrs = {}) {
   return node;
 }
 
-// 每个用例一个沙箱：document.querySelector 走登记表，WBUI 只给控件真正依赖的成员。
+// 每个用例一个沙箱：document.querySelector 走登记表，控件挂载和扫描走实际 UI 基座。
 function sandbox(control, registry = {}, opts = {}) {
-  const seen = new WeakSet();
   const toasts = [];
   const ui = {
-    register(init) { ui.init = init; },
-    each(list, fn) { Array.prototype.forEach.call(list || [], fn); },
-    eachInScope(root, selector, fn) { ui.each(ui.$$(selector, root), fn); },
-    $$(sel, scope) { return (scope || registry.root || {}).querySelectorAll ? (scope || registry.root).querySelectorAll(sel) : (registry[sel] || []); },
-    markOnce(el, flag) {
-      if (!el || seen.has(el)) { return false; }
-      seen.add(el);
-      el.dataset['wbui' + flag] = '1';
-      return true;
-    },
     toast(message, o) { toasts.push({ message, o }); },
     confirm(message, onOk) { ui.confirmed = { message, onOk }; },
   };
@@ -84,13 +73,15 @@ function sandbox(control, registry = {}, opts = {}) {
   const sandboxGlobals = {
     window: { WBUI: ui, location: { assign() {} }, addEventListener() {}, confirm: () => true },
     document: documentStub,
-    CustomEvent, HTMLElement: class {}, HTMLFormElement: class {},
+    AbortController, CustomEvent, Element: class {}, HTMLElement: class {}, HTMLFormElement: class {},
     navigator: opts.clipboard === false ? {} : { clipboard: opts.clipboard || { writeText: async () => {} } },
     FormData: opts.FormData || function FormData() { return { forEach() {} }; },
     console,
   };
-  vm.runInNewContext(source(control), sandboxGlobals);
-  return { ui, toasts, registry, run: root => ui.init(root) };
+  const context = vm.createContext(sandboxGlobals);
+  vm.runInContext(source('_util'), context);
+  vm.runInContext(source(control), context);
+  return { ui, toasts, registry, run: root => ui.scan(root) };
 }
 
 test('toggle-target 切换 hidden 并同步 aria-expanded', () => {
@@ -246,9 +237,9 @@ test('tabs 点击切换 aria-selected / tabindex / 面板 hidden', () => {
     '[role="tab"]': [first, second],
     '[role="tab"][aria-selected="true"]': first,
   };
-  const s = sandbox('tabs', { root: { querySelectorAll: () => [group] } });
+  const s = sandbox('tabs', { root: { querySelectorAll: sel => sel === "[data-tabs]" ? [group] : [] } });
   group.ownerDocument = { getElementById: id => (id === 'p1' ? panel1 : id === 'p2' ? panel2 : null) };
-  s.run({ querySelectorAll: () => [group] });
+  s.run({ querySelectorAll: sel => sel === "[data-tabs]" ? [group] : [] });
 
   assert.equal(panel1.hidden, false);
   assert.equal(panel2.hidden, true);
@@ -285,9 +276,9 @@ test('tabs 方向键在组内循环切换并移动焦点', () => {
   second._closest = { '[data-tabs]': group };
   panel1._closest = panel2._closest = { '[data-tabs]': group };
   group._queries = { '[role="tab"]': [first, second], '[role="tab"][aria-selected="true"]': first };
-  const s = sandbox('tabs', { root: { querySelectorAll: () => [group] } });
+  const s = sandbox('tabs', { root: { querySelectorAll: sel => sel === "[data-tabs]" ? [group] : [] } });
   group.ownerDocument = { getElementById: id => (id === 'p1' ? panel1 : id === 'p2' ? panel2 : null) };
-  s.run({ querySelectorAll: () => [group] });
+  s.run({ querySelectorAll: sel => sel === "[data-tabs]" ? [group] : [] });
 
   group._keydown({ target: { closest: () => first }, key: 'ArrowRight', preventDefault() {} });
   assert.equal(second.getAttribute('aria-selected'), 'true');

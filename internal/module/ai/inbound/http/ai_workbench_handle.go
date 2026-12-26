@@ -2,13 +2,13 @@ package aihttp
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/http"
 	"strings"
 	"time"
 
 	"go_wp/internal/middleware/builtin"
-	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
@@ -21,93 +21,20 @@ import (
 )
 
 type aiWorkbenchHandle struct {
+	daily    aiservice.DailyRunner
 	svc      *aiservice.Service
 	sessions *aiservice.SessionService
 	tasks    *aiservice.TaskService
 	tools    *aiservice.OpenAPIToolProvider
-	wbCtx    aicontract.WorkbenchContextPort
 }
 
 func (h *aiWorkbenchHandle) Bootstrap(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-	uid := int64(builtin.CurrentUserID(c))
-	projectID := strings.TrimSpace(c.Request().URL.Query().Get("projectId"))
-	siteID := strings.TrimSpace(c.Request().URL.Query().Get("siteId"))
-
-	providers := []aidto.Provider{}
-	if h.svc != nil {
-		if list, err := h.svc.ListWorkbenchProviders(ctx); err == nil {
-			providers = list
-		}
+	c.Writer().Header().Set("Cache-Control", "private, no-store")
+	q, err := binding.Query[aidto.WorkbenchBootstrapQueryReq](c)
+	if err != nil {
+		return nil, err
 	}
-	defProv, defModel, _ := aicontract.PickDefaultChatModel(providers, "", "")
-
-	toolItems := []aidto.WorkbenchToolItem{}
-	if h.tools != nil {
-		for _, sp := range h.tools.Specs() {
-			toolItems = append(toolItems, aidto.WorkbenchToolItem{
-				Name:        sp.Name,
-				Description: sp.Description,
-			})
-		}
-	}
-
-	projects := []aidto.WorkbenchProjectItem{}
-	skills := []aidto.WorkbenchSkillItem{}
-	if h.wbCtx != nil {
-		if ps, err := h.wbCtx.ListProjects(ctx); err == nil {
-			for _, p := range ps {
-				projects = append(projects, aidto.WorkbenchProjectItem{ID: p.ID, Name: p.Name})
-			}
-		}
-		// 未限定具体工程时，仅临时借用首个工程 ID 读取内置技能目录，不强迫前端锁定默认工程。
-		skillProjectID := projectID
-		if skillProjectID == "" && len(projects) > 0 {
-			skillProjectID = projects[0].ID
-		}
-		if skillProjectID != "" {
-			if sks, err := h.wbCtx.ListSkills(ctx, skillProjectID); err == nil {
-				for _, sk := range sks {
-					skills = append(skills, aidto.WorkbenchSkillItem{
-						Key:         sk.Key,
-						Name:        sk.Name,
-						Description: sk.Description,
-						Tools:       sk.Tools,
-					})
-				}
-			}
-		}
-	}
-
-	var suggested []string
-	if uid > 0 && h.tasks != nil {
-		if rows, err := h.tasks.SuggestPrompts(ctx, uid, projectID, siteID, 4); err == nil {
-			suggested = rows
-		}
-	}
-
-	return &aidto.WorkbenchBootstrapResp{
-		Providers:        providers,
-		DefaultProvider:  defProv,
-		DefaultModel:     defModel,
-		Tools:            toolItems,
-		Skills:           skills,
-		Projects:         projects,
-		SuggestedPrompts: suggested,
-		ReasoningLevels: []string{
-			aiservice.ReasoningEffortAuto,
-			aiservice.ReasoningEffortLow,
-			aiservice.ReasoningEffortMedium,
-			aiservice.ReasoningEffortHigh,
-			aiservice.ReasoningEffortXHigh,
-		},
-		ExecutionModes: []string{
-			aiservice.ExecModeReadOnly,
-			aiservice.ExecModeConfirm,
-			aiservice.ExecModeDraftOnly,
-			aiservice.ExecModeFull,
-		},
-	}, nil
+	return h.tasks.WorkbenchBootstrap(c.Request().Context(), userID(c), q, h.tools)
 }
 
 func (h *aiWorkbenchHandle) Context(c *web.Ctx) (any, error) {
@@ -153,32 +80,7 @@ func (h *aiWorkbenchHandle) TaskTurns(c *web.Ctx) (any, error) {
 	if uid <= 0 {
 		return nil, facing.WithStatus(facing.New(enums.ErrInvalidToken), http.StatusUnauthorized)
 	}
-	taskID := strings.TrimSpace(c.Param("id"))
-	task, err := h.tasks.Get(c.Request().Context(), uid, taskID)
-	if err != nil {
-		return nil, err
-	}
-	items := []aidto.SessionEventItem{}
-	var ctxStatus *aidto.SessionContextStatusResp
-	var telemetry *aidto.SessionTelemetryResp
-	if task.SessionID > 0 && h.sessions != nil {
-		if rows, lerr := h.sessions.VisibleEvents(c.Request().Context(), task.SessionID, uid); lerr == nil {
-			items = rows
-		}
-		if cs, cerr := h.sessions.ContextStatus(c.Request().Context(), task.SessionID, uid, "", "", 0); cerr == nil {
-			ctxStatus = cs
-		}
-		if tl, terr := h.sessions.SessionTelemetry(c.Request().Context(), task.SessionID, uid); terr == nil {
-			telemetry = tl
-		}
-	}
-	return &aidto.WorkbenchTurnsResp{
-		Task:      task,
-		SessionID: task.SessionID,
-		Items:     items,
-		Context:   ctxStatus,
-		Telemetry: telemetry,
-	}, nil
+	return h.tasks.TaskTurns(c.Request().Context(), uid, c.Param("id"), h.sessions)
 }
 
 // Rewind 回退当前会话最后一轮对话（append-only 隐藏，不删审计行）。
@@ -277,21 +179,15 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		return
 	}
 	ctx := c.Request().Context()
-	if h.sessions == nil || h.svc == nil {
+	if h.sessions == nil || h.svc == nil || h.tasks == nil {
 		writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabNoModel}))
 		return
 	}
 
-	providerKey := strings.TrimSpace(req.ProviderKey)
-	model := strings.TrimSpace(req.Model)
-	if providerKey == "" || model == "" {
-		list, _ := h.svc.ListWorkbenchProviders(ctx)
-		defP, defM, ok := aicontract.PickDefaultChatModel(list, providerKey, model)
-		if !ok {
-			writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabNoModel}))
-			return
-		}
-		providerKey, model = defP, defM
+	providerKey, model, err := h.svc.ResolveWorkbenchModel(ctx, req.ProviderKey, req.Model)
+	if err != nil {
+		writeWorkbenchStreamError(c, response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message)
+		return
 	}
 
 	rawImgs, _ := json.Marshal(req.Images)
@@ -302,11 +198,29 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		return
 	}
 
+	req.Images, req.ImageLabels = images, labels
+	taskID := strings.TrimSpace(req.TaskID)
+	sessionID, err := h.tasks.WorkbenchSession(ctx, uid, req)
+	if err != nil {
+		writeWorkbenchStreamError(c, response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message)
+		return
+	}
+
+	turn, err := h.svc.WorkbenchInput(ctx, uid, req)
+	if err != nil {
+		writeWorkbenchStreamError(c, response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message)
+		return
+	}
+	ctx = aiservice.WithWorkbenchAccess(ctx, turn.Access)
 	// 工作台的流式任务可能超过普通短请求的写超时，仍保留有限截止时间。
 	_ = http.NewResponseController(c.Writer()).SetWriteDeadline(time.Now().Add(11 * time.Minute))
-	advice, adviceErr := h.svc.WorkbenchAdvice(ctx, uid, req, providerKey, model)
+	var advice string
+	var adviceErr error
+	if turn.SkillInput == "" && turn.MemoryCommand == "" {
+		advice, adviceErr = h.svc.WorkbenchAdvice(ctx, uid, req, providerKey, model)
+	}
 	var instructions string
-	if adviceErr == nil {
+	if adviceErr == nil && req.Workflow == "" && turn.SkillKey == "" && turn.MemoryCommand == "" {
 		instructions, adviceErr = h.svc.PageInstructions(ctx, uid, req.AssistMode, req.ProjectID, input)
 	}
 	if adviceErr != nil {
@@ -319,39 +233,24 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		flush(aidto.WorkbenchStreamChunk{Kind: "done"})
 		return
 	}
-	taskID := strings.TrimSpace(req.TaskID)
-	sessionID := req.SessionID
-	if taskID == "" && h.tasks != nil {
+	if taskID == "" {
 		created, cerr := h.tasks.Create(ctx, uid, &aidto.TaskCreateReq{
-			SessionID:   sessionID,
 			ProjectID:   strings.TrimSpace(req.ProjectID),
 			SiteID:      strings.TrimSpace(req.SiteID),
 			SourceEntry: "home_workbench",
-			Goal:        input,
+			Goal:        turn.Goal,
 		})
 		if cerr != nil || created == nil {
 			writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabFailed}))
 			return
-		} else {
-			taskID = created.ID
 		}
-	} else if taskID != "" && h.tasks != nil {
-		task, gerr := h.tasks.Get(ctx, uid, taskID)
-		if gerr != nil || task.ProjectID != strings.TrimSpace(req.ProjectID) || task.SiteID != strings.TrimSpace(req.SiteID) {
-			writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabFailed}))
-			return
-		}
-		if sessionID <= 0 && task.SessionID > 0 {
-			sessionID = task.SessionID
-		}
+		taskID = created.ID
 	}
 
-	if taskID != "" && h.tasks != nil {
-		ctx, err = h.tasks.BeginTurn(ctx, uid, taskID, sessionID)
-		if err != nil {
-			writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabFailed}))
-			return
-		}
+	ctx, err = h.tasks.BeginTurn(ctx, uid, taskID, sessionID)
+	if err != nil {
+		writeWorkbenchStreamError(c, response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message)
+		return
 	}
 	flush := workbenchStreamFlusher(c)
 	flush(aidto.WorkbenchStreamChunk{
@@ -364,20 +263,10 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 
 	ctx = aiservice.WithOverview(ctx, uid, req.ProjectID, req.SiteID)
 	ctx = aiservice.WithToolModel(ctx, providerKey, model)
-	execMode := aiservice.NormalizeExecutionMode(req.ExecutionMode)
-	composedInput := h.composeWorkbenchInput(ctx, uid, req, execMode, input)
-	if sessionID <= 0 {
-		if memCtx := h.svc.RecallMemoryContext(ctx, uid, req.ProjectID, req.SiteID, input); memCtx != "" {
-			composedInput = memCtx + "\n" + composedInput
-		}
-	}
-	if req.FileText != "" {
+	composedInput := turn.Input
+	if req.FileText != "" && turn.SkillInput == "" {
 		ctx = aiservice.WithProductFile(ctx, req.FileName, req.FileText)
 		composedInput = aiservice.ProductFileContext(ctx, req.FileName, req.FileText, input) + "\n" + composedInput
-	}
-	if req.AssistMode == "team" {
-		flush(aidto.WorkbenchStreamChunk{Kind: "advice", Text: advice})
-		advice = aiservice.TeamContext(advice)
 	}
 	streamCtx, cancel := aiservice.DetachedTurn(ctx)
 	connected := true
@@ -385,27 +274,27 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 
 	hasPendingConfirm := false
 	sessionKey := ""
-	if sessionID <= 0 {
-		if taskID != "" {
-			sessionKey = "wb-task:" + taskID
-		} else {
-			sessionKey = fabSessionKeyOf(uid)
-		}
+	if sessionID == 0 {
+		sessionKey = "wb-task:" + taskID
 	}
 
 	res, serr := h.sessions.SendMessageStream(streamCtx, aidto.SendMessageReq{
-		SessionID:           sessionID,
-		SessionKey:          sessionKey,
-		ProviderKey:         providerKey,
-		Model:               model,
-		AllowModelSwitch:    true,
-		Input:               composedInput,
-		TurnAdvice:          instructions + advice,
-		UserText:            input,
-		Images:              images,
-		ImageLabels:         labels,
-		ReasoningEffort:     strings.TrimSpace(req.ReasoningEffort),
-		ExecutionMode:       execMode,
+		SessionID:        sessionID,
+		SessionKey:       sessionKey,
+		ProviderKey:      providerKey,
+		Model:            model,
+		AllowModelSwitch: true,
+		Input:            composedInput,
+		RuntimeContext:   turn.RuntimeContext,
+		MemoryContext:    turn.Memory,
+		TurnAdvice:       turn.Knowledge + instructions + advice,
+		UserText:         turn.Goal,
+		Images:           images,
+		ImageLabels:      labels,
+		ReasoningEffort:  strings.TrimSpace(req.ReasoningEffort),
+		ExecutionMode:    turn.ExecutionMode,
+		SkillKey:         turn.SkillKey, SkillPlan: turn.SkillPlan, ReviewDraft: turn.ReviewDraft, MemoryCommand: turn.MemoryCommand, SkillInput: turn.SkillInput,
+		Workflow: req.Workflow, Team: req.AssistMode == "team",
 		AutoCompact:         req.AutoCompact,
 		CompactThresholdPct: req.CompactThresholdPct,
 		UserID:              uid,
@@ -415,6 +304,7 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		}
 		if connected && !flush(aidto.WorkbenchStreamChunk{
 			Kind:          ev.Kind,
+			WorkflowStep:  ev.WorkflowStep,
 			TaskID:        taskID,
 			SessionID:     sessionID,
 			Text:          ev.Text,
@@ -432,7 +322,9 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 			_ = h.tasks.MarkTurnOutcome(context.WithoutCancel(ctx), uid, taskID, aiservice.TaskStatusFailed, serr.Error())
 		}
 		msg := response.MsgText(c, facing.Msg{Key: aienums.MsgFabFailed})
-		if serr == aiservice.ErrContextLengthExceeded {
+		if errors.Is(serr, aiservice.ErrOutputLimit) {
+			msg = response.MsgText(c, facing.Msg{Key: aienums.ErrOutputLimit, Fallback: "回复达到模型输出上限而中断。请缩小分析范围，或切换支持更长输出的模型后重试。"})
+		} else if errors.Is(serr, aiservice.ErrContextLengthExceeded) {
 			msg = "上下文超出当前模型窗口上限，且自动压缩未能释放足够空间。请新建任务或切换更大窗口模型。"
 		}
 		flush(aidto.WorkbenchStreamChunk{Kind: "error", TaskID: taskID, Text: msg})
@@ -471,69 +363,6 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		Context:     ctxStatus,
 		Telemetry:   telemetry,
 	})
-}
-
-func (h *aiWorkbenchHandle) composeWorkbenchInput(ctx context.Context, uid int64, req *aidto.WorkbenchStreamReq, execMode, input string) string {
-	var b strings.Builder
-	proj := strings.TrimSpace(req.ProjectID)
-	site := strings.TrimSpace(req.SiteID)
-	note := strings.TrimSpace(req.ContextNote)
-	skillKey := strings.TrimSpace(req.SkillKey)
-	if proj != "" {
-		projName := ""
-		if h.wbCtx != nil {
-			if ps, err := h.wbCtx.ListProjects(ctx); err == nil {
-				for _, p := range ps {
-					if p.ID == proj {
-						projName = strings.TrimSpace(p.Name)
-						break
-					}
-				}
-			}
-		}
-		if projName != "" {
-			b.WriteString("（本次按站点「" + projName + "」筛选，接口参数 projectId=" + proj + "，回复用户时仅称呼「" + projName + "」，禁止露出 UUID）\n")
-		} else {
-			b.WriteString("（本次已指定筛选作用域，回复正文禁止输出任何内部 UUID）\n")
-		}
-		if site != "" {
-			b.WriteString("（siteId=" + site + "，回复正文禁止输出内部 UUID）\n")
-		}
-	} else {
-		b.WriteString("（后台全局管理视角，未限定单一站点；若具体接口需要 projectId，可先查 GET /api/v1/projects 或按目标站点传入，回复正文禁止输出任何内部 UUID）\n")
-	}
-	switch execMode {
-	case aiservice.ExecModeFull:
-		b.WriteString("（执行模式：完全权限——写操作将直接执行，无需人工确认卡；请端到端完成任务，仅在遇到无法继续的阻塞或缺少必要业务字段时询问用户）\n")
-	case aiservice.ExecModeReadOnly:
-		b.WriteString("（执行模式：仅查询——禁止写操作）\n")
-	case aiservice.ExecModeDraftOnly:
-		b.WriteString("（执行模式：仅草稿——允许草稿与预览写入，禁止发布和删除）\n")
-	default:
-		b.WriteString("（执行模式：预演确认——写操作先预演并生成确认卡）\n")
-	}
-	if note != "" {
-		b.WriteString("（附加上下文：" + note + "）\n")
-	}
-	if skillKey != "" {
-		b.WriteString(fmt.Sprintf("（优先使用技能：%s）\n", skillKey))
-		if skillKey == "knowledge_search" && h.wbCtx != nil && h.svc.CanReadKnowledge(ctx, uid) {
-			skillProj := proj
-			if skillProj == "" {
-				if ps, err := h.wbCtx.ListProjects(ctx); err == nil && len(ps) == 1 {
-					skillProj = ps[0].ID
-				}
-			}
-			if skillProj != "" {
-				params, _ := json.Marshal(map[string]any{"query": input, "limit": 5})
-				if out, err := h.wbCtx.RunSkill(ctx, skillProj, skillKey, string(params), uint64(uid)); err == nil && strings.TrimSpace(out) != "" {
-					b.WriteString("（知识检索结果：\n" + out + "\n）\n")
-				}
-			}
-		}
-	}
-	b.WriteString(input)
-	return b.String()
 }
 
 func workbenchStreamFlusher(c *web.Ctx) func(aidto.WorkbenchStreamChunk) bool {

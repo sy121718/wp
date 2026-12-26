@@ -21,7 +21,6 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	aidto "go_wp/internal/module/ai/dto"
-	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/auth"
 	"go_wp/pkg/i18n"
@@ -110,14 +109,6 @@ func (s *aiSessionsRenderStub) FoldPlan(context.Context, aidto.FoldPlanReq, int6
 
 func (s *aiSessionsRenderStub) SendMessage(context.Context, aidto.SendMessageReq) (*aidto.SendMessageResult, error) {
 	return nil, errors.New("aiSessionsRenderStub: 用例不发消息")
-}
-
-func (s *aiSessionsRenderStub) SendMessageStream(context.Context, aidto.SendMessageReq, func(aiservice.StreamEvent)) (*aidto.SendMessageResult, error) {
-	return nil, errors.New("aiSessionsRenderStub: 用例不流式发消息")
-}
-
-func (s *aiSessionsRenderStub) RecentDialogue(context.Context, string, int, int64) ([]aidto.DialogueTurn, error) {
-	return nil, errors.New("aiSessionsRenderStub: 用例不读最近对话")
 }
 
 type aiSessionsRenderProviders struct{}

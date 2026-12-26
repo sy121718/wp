@@ -18,6 +18,7 @@ import (
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/internal/templates"
 	"go_wp/pkg/auth"
+	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/view"
 	"go_wp/pkg/view/jet"
@@ -27,6 +28,14 @@ import (
 
 func TestOpenAPIClaimAcrossInstances(t *testing.T) {
 	_, tokens, db := newTokenPanelEnv(t)
+	e, err := casbin.NewMemoryEnforcerForTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(casbin.InstallEnforcerForTest(e))
+	if _, err := e.AddPolicy("7", "/api/ai/chat", "POST", "ai:chat"); err != nil {
+		t.Fatal(err)
+	}
 	ctx := t.Context()
 	issue := func(project string) (string, int64) {
 		token, identity, err := tokens.IssueActingAs(ctx, 7, project, 12)

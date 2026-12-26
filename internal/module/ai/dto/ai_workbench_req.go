@@ -1,5 +1,11 @@
 package aidto
 
+// WorkbenchBootstrapQueryReq 限定快捷建议和技能目录的作用域。
+type WorkbenchBootstrapQueryReq struct {
+	ProjectID string `form:"projectId" binding:"max=64"`
+	SiteID    string `form:"siteId" binding:"max=64"`
+}
+
 // WorkbenchContextQueryReq 是查询上下文窗口状态的 GET 参数。
 type WorkbenchContextQueryReq struct {
 	SessionID   int64  `form:"sessionId"`
@@ -16,6 +22,8 @@ type WorkbenchCompactReq struct {
 
 // WorkbenchStreamReq 是首页 AI 工作台发起流式对话任务的请求体。
 type WorkbenchStreamReq struct {
+	SkillInput          string   `json:"skillInput,omitempty" form:"skillInput" binding:"max=32000"`
+	Workflow            string   `json:"workflow,omitempty" form:"workflow" binding:"omitempty,oneof=operations seo reference"`
 	FileText            string   `json:"fileText" form:"fileText" binding:"max=65536"`
 	FileName            string   `json:"fileName" form:"fileName" binding:"max=255"`
 	DailyAt             string   `json:"dailyAt" form:"dailyAt" binding:"max=5"`

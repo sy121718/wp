@@ -94,5 +94,3 @@ var AutomationTriggers = []AutomationTriggerOption{
 	{"contact_unsubscribed", LabelPair{"mailTrgUnsub", "全部退订"}},
 	{"segment_joined", LabelPair{"mailTrgSegJoin", "加入分群"}},
 }
-
-const TestMailHTMLKey = "mlTestMailHtml"

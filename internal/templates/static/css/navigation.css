@@ -1,0 +1,78 @@
+/* ── 15. 菜单项悬浮面板预览（超级菜单）──────────────────────────────────
+   编辑抽屉里的「预览面板」：iframe 指向块预览端点（/workbench/block/preview）。
+   交互三路等价（见 admin.js 的 initPanelPreview）：鼠标悬停只在真 hover 设备上绑；
+   点击是触屏的等价路径；按钮本身可聚焦，所以键盘同样可达，Esc 关闭。
+   浮层用 fixed + 左右 margin auto 居中、宽度 max-width: min(720px, 100vw - 24px)：
+   抽屉贴着屏幕右侧，absolute 朝右展开在窄视口必然溢出；居中 + 视口封顶与两侧空间无关。 */
+.nav-panel-preview-pop {
+    position: fixed; z-index: 60;
+    top: calc(var(--ui-sp-lg, 16px) + 52px);
+    left: 0; right: 0; margin-left: auto; margin-right: auto;
+    width: 100%; max-width: min(720px, calc(100vw - 24px));
+    max-height: min(72vh, 620px);
+    display: flex; flex-direction: column;
+    background: var(--sky-c-surface, #ffffff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: 10px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .18);
+    overflow: hidden;
+}
+/* [hidden] 必须显式压过上面的 display: flex：浏览器默认的 [hidden]{display:none}
+   优先级低于类选择器，不写这一条浮层会「永远显示」。 */
+.nav-panel-preview-pop[hidden] { display: none; }
+/* ── 16. 「从已有内容添加」抽屉里的来源分组 ──────────────────────────────
+   这套标记此前没有样式，靠外层 .card 的默认排版撑着。搬进抽屉后外层不再有 .card，
+   必须自带外观，否则 20 个复选框会挤成一片。
+   summary 用专用类而**不是 .btn**：折叠开关做成按钮样子会让用户以为点了会执行动作
+   （原来的写法就是 <summary class="btn">），这是控件形态欺骗。
+   触屏：summary 是可聚焦元素，点击即展开，不依赖 hover；行高 ≥40px 保证可点。 */
+.nav-source-group {
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-md, 8px);
+    margin-bottom: var(--ui-sp-md, 12px);
+    background: var(--sky-c-surface, #fff);
+    overflow: hidden;
+}
+.nav-source-group:last-child { margin-bottom: 0; }
+.nav-source-summary {
+    display: flex; align-items: center; gap: var(--ui-sp-sm, 8px);
+    min-height: 40px; padding: var(--ui-sp-sm, 8px) var(--ui-sp-md, 12px);
+    font-size: 13px; font-weight: 600; color: var(--sky-c-text, #1a1d21);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    cursor: pointer; list-style: none;
+}
+/* 去掉原生三角，用与下拉共用的 Lucide chevron 保证跨浏览器一致 */
+.nav-source-summary::-webkit-details-marker { display: none; }
+/* 本行的箭头在**左侧**且由 ::before 自绘：基座那条 summary::after 在这里必须关掉，
+   否则同一行会出现两个箭头。 */
+.nav-source-summary::after { content: none; -webkit-mask: none; mask: none; }
+.nav-source-summary::before {
+    content: ''; flex: 0 0 auto;
+    width: 14px; height: 14px;
+    background-color: currentColor;
+    -webkit-mask: var(--ui-icon-chevron) center / contain no-repeat;
+    mask: var(--ui-icon-chevron) center / contain no-repeat;
+    transform: rotate(-90deg); /* 收起：指向右 */
+    transition: transform var(--ui-motion-fast, 120ms);
+}
+.nav-source-group[open] > .nav-source-summary::before { transform: rotate(0deg); /* 展开：指向下 */ }
+@media (hover: hover) {
+    .nav-source-summary:hover { background: var(--sky-c-bg-hover, #f4f5f7); }
+}
+.nav-source-summary:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: -2px; }
+.nav-source-group > form { padding: var(--ui-sp-sm, 8px) var(--ui-sp-md, 12px) var(--ui-sp-md, 12px); }
+.nav-source-item {
+    display: flex; align-items: center; gap: var(--ui-sp-sm, 8px);
+    min-height: 36px; padding: var(--ui-sp-xs, 4px) 0;
+    font-size: 13px; line-height: 1.5; cursor: pointer;
+}
+.nav-source-item input[type="checkbox"] { flex: 0 0 auto; }
+.nav-source-item code {
+    font-size: 12px; color: var(--sky-c-text-mute, #6b7280);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.nav-source-item em { font-style: normal; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
+.nav-source-item:has(input:disabled) { opacity: .55; cursor: not-allowed; }
+@media (prefers-reduced-motion: reduce) {
+    .nav-source-summary::before { transition: none; }
+}

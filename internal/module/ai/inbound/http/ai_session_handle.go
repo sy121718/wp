@@ -21,7 +21,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-
 const (
 	sessionPageSize = 20
 
@@ -59,8 +58,6 @@ type sessionServicePort interface {
 	Fold(ctx context.Context, req aidto.FoldReq, ownerID int64) (*aidto.FoldResult, error)
 	FoldPlan(ctx context.Context, req aidto.FoldPlanReq, ownerID int64) (*aidto.FoldPlanResult, error)
 	SendMessage(ctx context.Context, req aidto.SendMessageReq) (*aidto.SendMessageResult, error)
-	SendMessageStream(ctx context.Context, req aidto.SendMessageReq, emit func(aiservice.StreamEvent)) (*aidto.SendMessageResult, error)
-	RecentDialogue(ctx context.Context, key string, limit int, userID int64) ([]aidto.DialogueTurn, error)
 }
 
 // Handle 是「AI 会话」页的读视图。

@@ -85,7 +85,7 @@ CREATE TABLE public.sys_i18n_seed_state (
 ```
 
 - 实例启动时只同步摘要匹配的内嵌种子。摘要不匹配 → **停止同步并阻止写服务就绪**，日志给出两侧摘要与切换命令；禁止新旧种子轮流覆盖或清理。
-- 摘要切换由部署命令显式完成：`go run ./cmd/lang-seed --accept --write`（写入当前内嵌摘要）。该命令只改这一行水位，不搬词条；不带 `--write` 时只打印将写入的摘要并退出。
+- 用目标版本的 `go run ./cmd/lang-seed --verify` 只读对账。确认连接的库名及差异后，`go run ./cmd/lang-seed --accept --write` 先接受内嵌摘要，再立即同步默认词条。单独使用 `--accept` 会报错。两步分别执行，同步失败时需核查摘要与数据后再重试。
 
 ## 4. 升级清单：空库 vs 已有库
 
@@ -127,8 +127,8 @@ CREATE TABLE public.sys_i18n_seed_state (
    - 种子中无该 `(key, lang)` → `customized=true`、`seeded=false`（运营自建 key 或额外语言，保守保护）；
    - 所有行按种子回填 `scope` / `http_code` / `category` / `remark`（种子里没有的行保持原值）；保留 `status`；
    - 写 `classified_at`。重复执行检测到 `classified_at` 已存在即退出，不重新分类、不重置人工标记。
-5. **启用同步**：`go run ./cmd/lang-seed --accept --write` 写入摘要 → 启动应用 → `i18n.SyncDefaults` 在锁内执行标准同步（只改允许字段，保留额外语言、运营 key、自定义文案与启禁用状态）。
-6. **对账**：`go run ./cmd/lang-seed --verify` 比较升级前后 `(item_key, lang, item_value)` 指纹与 `customized` 分布；差异必须落在「运营自定义值」或「运营自建 key」两类里。
+5. **启用同步**。停止旧版本写入，使用目标版本运行 `go run ./cmd/lang-seed --accept --write`。记录新增、更新、降级、清理数量及版本，确认同步成功后再启动服务。
+6. **对账**。运行 `go run ./cmd/lang-seed --verify` 比较当前库与内嵌种子。另用升级前快照核对自定义文案、额外语言和运营自建词条。
 
 ### 4.3 恢复步骤
 
@@ -136,7 +136,7 @@ CREATE TABLE public.sys_i18n_seed_state (
 |---|---|
 | 结构升级后、首次分类前失败 | `pg_restore` 备份；库结构与水位一起回到 `schema-a200a3d9` |
 | 首次分类结果错误 | 恢复第 1 步备份后重跑；`classified_at` 必须先清零（整表恢复即可） |
-| 摘要写错导致不同步 | `go run ./cmd/lang-seed --accept --write` 重写接受摘要；词条值不受影响（无 `--force` 选项） |
+| 摘要写错导致不同步 | 核实目标版本与数据库，先用 `--verify` 审查差异，再按上述流程接受摘要并同步。该操作可能改变默认词条。 |
 | 同步误删运营词条 | 从 `sys_i18n-before.csv` 按 `(item_key, lang)` 回灌；`seeded=false` 的行本来不会被删，回灌只针对 `customized=true` 的行 |
 | 全量回退 | `pg_restore --clean --if-exists -d "$PGDATABASE" backup-before-l10n.dump`，并把二进制回退到旧版本 |
 
@@ -148,7 +148,7 @@ CREATE TABLE public.sys_i18n_seed_state (
 | 后台模板未 key 化中文行数 | `bash scripts/check-i18n-coverage.sh` | 退出 0；0 行（admin + fragments 合并），与 `scripts/i18n-coverage-baseline.txt` 一致 |
 | 结构摘要（改动前） | `go run ./cmd/schema-digest` | `a200a3d9cfbbcaa1ecab624fe223cd0b7316e433271ed069f5ba0c7e979726bc` / `schema-a200a3d9` |
 | 结构摘要（本批落地后） | `go run ./cmd/schema-digest` | `234d4d06d203f8a486a5d0d6b61755b894be5df25f14654a574b2b8e26611701` / `schema-234d4d06` |
-| 词条规模 | `go run ./cmd/lang-seed --stats` | 6634 条 × 2 语言、36 个模块；`zh-CN` scope 分布 admin_ui=5475 / enum=114 / response=931 / site_ui=114；种子摘要 `f5d92715f9be53c60c330c3c0a99cc386a1ab7001169461c4c32750cdab0a64d` |
+| 词条规模 | `go run ./cmd/lang-seed --stats` | 以本次目标版本输出的模块、语言、词条数与摘要为准 |
 
 种子摘要随词库内容变化（每次增删改 key 都会变），上表值只用于对照本次落地；**部署判定以实例内嵌二进制的 `--stats` 输出与 `sys_i18n_seed_state.manifest_sha256` 为准**，文档不复刻动态值。
 

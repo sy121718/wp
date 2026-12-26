@@ -1,0 +1,120 @@
+{* 两个入口共用证据字段。表单仅提交组装后的 params，工作台仅提交 skillInput。 *}
+{{block skillFields()}}
+<div class="skill-fields" data-skill-fields hidden
+     data-invalid="{{t("skBadInput", "请检查资料格式和长度。总量不超过 32,000 字符，含字段名和标点。")}}"
+     data-keep="{{t("skKeep", "已填写的内容会保留。要试用示例，请先清空资料和目标。")}}"
+     data-metric="{{t("skMetricNeed", "每条指标至少填写一个数值，未测量的项目请留空。")}}">
+    <div class="skill-guides">
+        <p data-skill-guide="seo_keyword_research" hidden
+           data-name="{{t("skKeywords", "关键词与意图研究")}}"
+           data-goal="{{t("skExKeyword", "为轻量旅行杯梳理购买、对比和保养意图，建议承接页面。")}}">
+            {{t("skHowKeyword", "输入种子词，补充商品、品牌、型号和真实查询。可填写目标市场与指标出处。")}}
+        </p>
+        <p data-skill-guide="seo_content_gap" hidden
+           data-name="{{t("skGap", "内容缺口分析")}}"
+           data-goal="{{t("skExGap", "对照站内页面和目标关键词，判断哪些内容应更新、合并或新建。")}}">
+            {{t("skHowGap", "对照同一站点的页面与目标词，找出未覆盖或重复的主题。建议添加已有页面。")}}
+        </p>
+        <p data-skill-guide="content_brief_writer" hidden
+           data-name="{{t("skWriting", "内容简报与起草")}}"
+           data-goal="{{t("skExWrite", "写一篇轻量旅行杯选购指南，给出提纲和草稿，标出需要核实的事实。")}}">
+            {{t("skHowWrite", "说明目标受众、文章用途和核心词，添加可引用的事实。原生运行提供简报与草稿，模型可进一步成稿。")}}
+        </p>
+        <p data-skill-guide="content_auditor" hidden
+           data-name="{{t("skAudit", "独立只读内容审核")}}"
+           data-goal="{{t("skExAudit", "审核旅行杯介绍，逐项指出无来源的断言和需要改写的地方。")}}">
+            {{t("skHowAudit", "粘贴原稿并提供可核实的出处。独立审核不改原稿，不叠加其他工作流或团队顾问。")}}
+        </p>
+        <p data-skill-guide="seo_serp_geo_analyzer" hidden
+           data-name="{{t("skGeo", "SERP 与可引用性分析")}}"
+           data-goal="{{t("skExGeo", "分析轻量旅行杯的搜索结果样本，检查页面能否直接回答购买前的问题。")}}">
+            {{t("skHowGeo", "补充同一市场的搜索结果样本和待检查正文。分析页面类型、内容差异与可引用性，不代表实时排名。")}}
+        </p>
+        <p data-skill-guide="page_design" hidden
+           data-name="{{t("skLayout", "页面设计方案")}}"
+           data-goal="{{t("skExLayout", "为轻量旅行杯设计一页产品介绍，说明首屏信息、对比区、购买入口和移动端布局。")}}">
+            {{t("skHowLayout", "描述页面用途、目标用户和期望操作。这里提供只读设计方案。要生成实际页面，请在工作台移除技能后另行提出。")}}
+        </p>
+        <p data-skill-guide="on_page_seo_checker" hidden
+           data-name="{{t("skCheck", "页面 SEO 检查")}}"
+           data-goal="{{t("skExCheck", "针对轻量旅行杯，检查页面标题、描述、标题层级和图片替代文字。")}}">
+            {{t("skHowCheck", "在正文中粘贴待检 HTML，移除凭据和隐私信息。只检查所给内容，不打开网页或执行脚本。")}}
+        </p>
+        <button type="button" class="btn btn-sm" data-skill-example>{{t("skFill", "填入演示资料")}}</button>
+    </div>
+    <div class="skill-grid">
+        <label>{{t("skMarket", "目标市场")}}<input class="form-input" data-skill-field="market" maxlength="120" data-example="{{t("skMarketDemo", "新西兰")}}"></label>
+        <label>{{t("skAudience", "目标受众")}}<input class="form-input" data-skill-field="audience" maxlength="120" data-example="{{t("skReaderDemo", "周末徒步爱好者")}}"></label>
+    </div>
+    <label>{{t("skTerms", "种子词或真实查询，每行一条，最多 60 条")}}
+        <textarea class="form-textarea" data-skill-field="keywords" rows="3" data-example="{{t("skTermsDemo", "轻量旅行杯\n旅行杯怎么选\n旅行杯如何清洗")}}"></textarea>
+    </label>
+    <label>{{t("skText", "待分析正文或背景资料，最多 12,000 字符")}}
+        <textarea class="form-textarea" data-skill-field="text" rows="5" maxlength="12000"
+                  data-html="&lt;html&gt;&lt;head&gt;&lt;title&gt;Travel mug&lt;/title&gt;&lt;/head&gt;&lt;body&gt;&lt;h1&gt;Travel mug&lt;/h1&gt;&lt;img src=&quot;/mug.jpg&quot;&gt;&lt;/body&gt;&lt;/html&gt;"
+                  data-example="{{t("skTextDemo", "示例旅行杯采用双层设计，适合短途徒步。保温性能全网第一，可持续保温 48 小时。")}}"></textarea>
+    </label>
+    <p class="form-hint">{{t("skEvidenceHelp", "仅使用你提供的材料。链接只标明出处，不会抓取网页。示例数据为虚构内容，请换成真实资料。")}}</p>
+    <details data-skill-group="pages" data-max="40">
+        <summary>{{t("skPages", "本站已有页面")}} <span data-count></span></summary>
+        <p class="form-hint">{{t("skPageHelp", "最多 40 页，限同一站点。可填写站内路径或完整网址。")}}</p>
+        <div data-rows></div>
+        <template>
+            <fieldset>
+                <label>{{t("skPageURL", "页面地址")}}<input class="form-input" data-part="url" maxlength="512" required placeholder="/guide" data-example="/travel-mug"></label>
+                <label>{{t("skPageTitle", "页面标题")}}<input class="form-input" data-part="title" maxlength="200" required data-example="{{t("skPageDemo", "轻量旅行杯")}}"></label>
+                <label>{{t("skCovered", "已覆盖的主题")}}<textarea class="form-textarea" data-part="coverage" rows="2" maxlength="1600" data-example="{{t("skCoverDemo", "规格与使用场景")}}"></textarea></label>
+                <button type="button" class="btn btn-sm btn-ghost" data-remove>{{t("skRemoveRow", "移除此条")}}</button>
+            </fieldset>
+        </template>
+        <button type="button" class="btn btn-sm" data-add>{{t("skAddPage", "添加页面")}}</button>
+    </details>
+    <details data-skill-group="sources" data-max="20">
+        <summary>{{t("skSources", "事实与引用来源")}} <span data-count></span></summary>
+        <div data-rows></div>
+        <template>
+            <fieldset>
+                <label>{{t("skSourceTitle", "资料名称")}}<input class="form-input" data-part="title" maxlength="200" required data-example="{{t("skFactDemo", "示例产品说明书")}}"></label>
+                <label>{{t("skSourceURL", "出处网址（可选）")}}<input class="form-input" type="url" data-part="url" maxlength="512"></label>
+                <label>{{t("skExcerpt", "可核实的原文摘录")}}<textarea class="form-textarea" data-part="excerpt" maxlength="1600" rows="3" required data-example="{{t("skQuoteDemo", "示例旅行杯采用双层设计，杯盖可拆洗。")}}"></textarea></label>
+                <button type="button" class="btn btn-sm btn-ghost" data-remove>{{t("skRemoveRow", "移除此条")}}</button>
+            </fieldset>
+        </template>
+        <button type="button" class="btn btn-sm" data-add>{{t("skAddSource", "添加来源")}}</button>
+    </details>
+    <details data-skill-group="serp" data-max="20">
+        <summary>{{t("skSerp", "搜索结果样本")}} <span data-count></span></summary>
+        <div data-rows></div>
+        <template>
+            <fieldset>
+                <label>{{t("skRank", "观察到的排名（可选）")}}<input class="form-input" type="number" data-part="position" min="1" max="100" data-example="1"></label>
+                <label>{{t("skPageTitle", "页面标题")}}<input class="form-input" data-part="title" maxlength="200" required data-example="{{t("skSerpDemo", "轻量旅行杯怎么选？五款产品对比")}}"></label>
+                <label>{{t("skFullURL", "完整网址")}}<input class="form-input" type="url" data-part="url" maxlength="512" required data-example="https://example.org/guide"></label>
+                <label>{{t("skSnippet", "结果摘要")}}<textarea class="form-textarea" data-part="snippet" maxlength="1600" rows="2" data-example="{{t("skNoteDemo", "从便携性、容量和清洁方式对比旅行杯。")}}"></textarea></label>
+                <button type="button" class="btn btn-sm btn-ghost" data-remove>{{t("skRemoveRow", "移除此条")}}</button>
+            </fieldset>
+        </template>
+        <button type="button" class="btn btn-sm" data-add>{{t("skAddSample", "添加搜索结果")}}</button>
+    </details>
+    <details data-skill-group="metrics" data-max="60">
+        <summary>{{t("skSignals", "关键词指标与出处")}} <span data-count></span></summary>
+        <p class="form-hint">{{t("skMetricNeed", "每条指标至少填写一个数值，未测量的项目请留空。")}}</p>
+        <div data-rows></div>
+        <template>
+            <fieldset>
+                <label>{{t("skTerm", "关键词")}}<input class="form-input" data-part="keyword" maxlength="160" required data-example="{{t("skPageDemo", "轻量旅行杯")}}"></label>
+                <label>{{t("skDataSource", "指标出处")}}<input class="form-input" data-part="source" maxlength="120" required placeholder="GSC" data-example="{{t("skDataDemo", "演示数据")}}"></label>
+                <div class="skill-grid">
+                    <label>{{t("skVolume", "搜索量")}}<input class="form-input" type="number" min="0" data-part="volume"></label>
+                    <label>{{t("skDifficulty", "难度")}}<input class="form-input" type="number" min="0" max="100" step="any" data-part="difficulty"></label>
+                    <label>{{t("skImpressions", "展示次数")}}<input class="form-input" type="number" min="0" data-part="impressions" data-example="100"></label>
+                    <label>{{t("skClicks", "点击次数")}}<input class="form-input" type="number" min="0" data-part="clicks" data-example="0"></label>
+                </div>
+                <button type="button" class="btn btn-sm btn-ghost" data-remove>{{t("skRemoveRow", "移除此条")}}</button>
+            </fieldset>
+        </template>
+        <button type="button" class="btn btn-sm" data-add>{{t("skAddMetric", "添加指标")}}</button>
+    </details>
+    <p class="form-error" role="alert" data-skill-error hidden></p>
+</div>
+{{end}}

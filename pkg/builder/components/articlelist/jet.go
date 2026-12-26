@@ -411,7 +411,7 @@ func (v *View) buildCarousel(node *core.Node, p *Props, ctx *core.RenderContext)
 		})
 	}
 	if v.ShowDots && len(v.Slides) > 0 {
-		pages := pageCountFor(len(v.Slides), desktop, step)
+		pages := core.CarouselPageCount(len(v.Slides), desktop, step)
 		v.Dots = make([]DotItem, 0, pages)
 		for i := 0; i < pages; i++ {
 			start := i * step
@@ -429,21 +429,6 @@ func (v *View) buildCarousel(node *core.Node, p *Props, ctx *core.RenderContext)
 			v.NextIcon = svg
 		}
 	}
-}
-
-// pageCountFor 与 core.imagecarousel 同口径：起点最多走到 total-perView，每步推进 step 篇。
-func pageCountFor(total, perView, step int) int {
-	if step < 1 {
-		step = 1
-	}
-	if perView < 1 {
-		perView = 1
-	}
-	m := total - perView
-	if m <= 0 {
-		return 1
-	}
-	return (m+step-1)/step + 1
 }
 
 func pickedIDsOf(p *Props) string {

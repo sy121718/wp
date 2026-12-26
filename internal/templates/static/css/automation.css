@@ -2,66 +2,7 @@
  * 全部颜色、悬浮态、边框、阴影统一消费 theme.css 全局令牌（--c-* / --shadow-*），
  * 自动适配亮/暗双主题与后续全站主题切换，不单独硬编码悬浮或表面颜色。 */
 
-.auto-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-4, 8px);
-  height: calc(100vh - 96px);
-  min-height: 540px;
-}
-
-/* ── 单行紧凑顶栏 ── */
-.auto-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 8px 12px;
-  background: var(--c-surface);
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-xl, 12px);
-}
-.auto-bar-left, .auto-bar-right {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-.auto-back {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 30px;
-  height: 30px;
-  border-radius: var(--radius-lg, 8px);
-  border: 1px solid var(--c-border);
-  color: var(--c-text);
-  text-decoration: none;
-  font-size: 15px;
-  background: var(--c-surface);
-  transition: background var(--motion-fast, 150ms) ease, border-color var(--motion-fast, 150ms) ease;
-}
-@media (hover: hover) {
-.auto-back:hover {
-  background: var(--c-bg-hover);
-  border-color: var(--c-border-strong);
-}
-}
-.auto-name-input {
-  width: min(100%, 210px);
-  font-weight: 600;
-}
-.auto-field {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-size: var(--text-sm, 12px);
-  color: var(--c-text-secondary);
-  white-space: nowrap;
-}
-.auto-field span { white-space: nowrap; }
-.auto-field select { max-width: 176px; font-size: var(--text-base, 13px); }
+.mail-canvas-field select { max-width: 176px; font-size: var(--text-base, 13px); }
 .auto-badge {
   display: inline-flex;
   align-items: center;
@@ -71,66 +12,6 @@
   color: var(--c-text-secondary);
   background: var(--c-bg-soft);
   border: 1px solid var(--c-border);
-}
-.auto-sep {
-  width: 1px;
-  height: 18px;
-  background: var(--c-border);
-}
-.auto-zoom-group {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-}
-.auto-zoom-label {
-  min-width: 52px;
-  font-variant-numeric: tabular-nums;
-}
-
-/* ── 主工作区：左侧可折叠节点库 + 全宽画布 + 右侧可折叠详情栏 ── */
-.auto-main {
-  position: relative;
-  flex: 1 1 auto;
-  min-height: 0;
-  display: flex;
-  gap: 0;
-  overflow: hidden;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-xl, 12px);
-  background: var(--c-bg-soft);
-}
-
-.auto-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--c-border);
-  font-size: var(--text-base, 13px);
-  font-weight: 600;
-  color: var(--c-text);
-  white-space: nowrap;
-}
-.auto-icon-btn {
-  width: 26px;
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid transparent;
-  border-radius: var(--radius-md, 6px);
-  background: transparent;
-  color: var(--c-text-mute);
-  cursor: pointer;
-  font-size: 16px;
-  line-height: 1;
-  transition: background var(--motion-fast, 150ms) ease, color var(--motion-fast, 150ms) ease;
-}
-@media (hover: hover) {
-.auto-icon-btn:hover {
-  background: var(--c-bg-hover);
-  color: var(--c-text);
-}
 }
 
 /* ── 左侧节点库（可折叠） ── */
@@ -265,22 +146,6 @@
 }
 .auto-empty[hidden] { display: none; }
 
-.auto-status-pill {
-  position: absolute;
-  left: 14px;
-  bottom: 14px;
-  z-index: 5;
-  margin: 0;
-  padding: 6px 12px;
-  border-radius: var(--radius-pill, 999px);
-  background: var(--c-primary-deep);
-  color: var(--c-bg);
-  font-size: var(--text-sm, 12px);
-  max-width: 60%;
-  pointer-events: none;
-  box-shadow: var(--shadow-sm);
-}
-.auto-status-pill:empty { display: none; }
 
 /* ── 节点卡片 ── */
 .auto-node {
@@ -462,52 +327,6 @@
 .auto-mini .mini-node { fill: var(--c-border-strong); stroke: none; }
 .auto-mini .mini-selected { fill: var(--c-primary); }
 
-.auto-bar-right .btn[aria-pressed="true"] {
-  background: var(--c-primary-bg);
-  border-color: var(--c-border-strong);
-  color: var(--c-text);
-  font-weight: 600;
-}
-
-/* ── 侧栏收起时的贴边展开把手（固定在主工作区边缘，带清晰文字） ── */
-.auto-edge-tab {
-  position: absolute;
-  top: 14px;
-  z-index: 12;
-  height: 32px;
-  padding: 0 11px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 4px;
-  border: 1px solid var(--c-border-strong);
-  background: var(--c-surface);
-  color: var(--c-text);
-  font: inherit;
-  font-size: var(--text-sm, 12px);
-  font-weight: 600;
-  cursor: pointer;
-  box-shadow: var(--shadow-md);
-  white-space: nowrap;
-  transition: background var(--motion-fast, 150ms) ease, border-color var(--motion-fast, 150ms) ease;
-}
-.auto-edge-tab[hidden] { display: none; }
-@media (hover: hover) {
-.auto-edge-tab:hover {
-  background: var(--c-bg-hover);
-  border-color: var(--c-primary);
-}
-}
-.auto-edge-tab--left {
-  left: 0;
-  border-left: 0;
-  border-radius: 0 var(--radius-pill, 999px) var(--radius-pill, 999px) 0;
-}
-.auto-edge-tab--right {
-  right: 0;
-  border-right: 0;
-  border-radius: var(--radius-pill, 999px) 0 0 var(--radius-pill, 999px);
-}
 
 /* ── 右侧可收起详情面板（与左侧节点库对称，不遮挡画布节点） ── */
 .auto-side {
@@ -823,58 +642,4 @@
   background: var(--c-danger-bg);
   color: var(--c-danger);
 }
-}
-
-/* ── 画布右键快捷菜单（与邮件模板编辑器统一全局主题风格） ── */
-.auto-ctx-menu {
-  position: fixed;
-  z-index: 80;
-  min-width: min(100%, 210px);
-  padding: 6px;
-  border-radius: var(--radius-xl, 12px);
-  border: 1px solid var(--c-border);
-  background: var(--c-surface);
-  color: var(--c-text);
-  box-shadow: var(--shadow-lg);
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-.auto-ctx-title {
-  padding: 4px 8px 3px;
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--c-text-mute);
-}
-.auto-ctx-item {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  width: 100%;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: var(--radius-md, 6px);
-  background: transparent;
-  color: var(--c-text);
-  font: inherit;
-  font-size: var(--text-sm, 12px);
-  text-align: left;
-  cursor: pointer;
-}
-.auto-ctx-item--danger { color: var(--c-danger); }
-@media (hover: hover) {
-.auto-ctx-item:hover { background: var(--c-bg-hover); }
-.auto-ctx-item--danger:hover { background: var(--c-danger-bg); }
-}
-.auto-ctx-sep {
-  height: 1px;
-  margin: 4px 2px;
-  background: var(--c-border);
-}
-.auto-ctx-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px 6px 6px;
 }

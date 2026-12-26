@@ -146,8 +146,12 @@ func (m *TaskModel) GetByID(ctx context.Context, id string) (*AITaskEntity, erro
 	if m == nil || m.db == nil {
 		return nil, errors.New("task db unavailable")
 	}
+	return m.GetByIDTx(m.db.WithContext(ctx), id)
+}
+
+func (m *TaskModel) GetByIDTx(tx *gorm.DB, id string) (*AITaskEntity, error) {
 	var row AITaskEntity
-	if err := m.db.WithContext(ctx).Where("id = ?", id).Take(&row).Error; err != nil {
+	if err := tx.Where("id = ?", id).Take(&row).Error; err != nil {
 		return nil, err
 	}
 	return &row, nil
@@ -187,7 +191,7 @@ func (m *TaskModel) ListByOwner(ctx context.Context, ownerID int64, projectID, s
 	return rows, err
 }
 
-func (m *TaskModel) ListByOwnerWithArchive(ctx context.Context, ownerID int64, projectID, siteID, status, archivedFilter string, limit int) ([]AITaskEntity, map[int64]bool, int64, error) {
+func (m *TaskModel) ListByOwnerWithArchive(ctx context.Context, ownerID int64, projectID, siteID string, statuses []string, archivedFilter string, limit int) ([]AITaskEntity, map[int64]bool, int64, error) {
 	if m == nil || m.db == nil {
 		return nil, nil, 0, errors.New("task db unavailable")
 	}
@@ -219,8 +223,8 @@ func (m *TaskModel) ListByOwnerWithArchive(ctx context.Context, ownerID int64, p
 	default:
 		q = q.Where("COALESCE(s.status, 1) <> 0")
 	}
-	if status != "" {
-		q = q.Where("t.status = ?", status)
+	if len(statuses) != 0 {
+		q = q.Where("t.status IN ?", statuses)
 	}
 	type taskWithArchive struct {
 		AITaskEntity
@@ -284,9 +288,13 @@ func (m *TaskModel) SetSessionArchivedTx(tx *gorm.DB, task *AITaskEntity, ownerI
 	if sid <= 0 {
 		key := "wb-task:" + task.ID
 		var existing AISessionEntity
-		if err := tx.Where("session_key = ?", key).First(&existing).Error; err == nil && existing.ID > 0 {
+		err := tx.Where("session_key = ?", key).First(&existing).Error
+		switch {
+		case err == nil:
 			sid = existing.ID
-		} else {
+		case !errors.Is(err, gorm.ErrRecordNotFound):
+			return 0, err
+		default:
 			title := task.Goal
 			if r := []rune(title); len(r) > 80 {
 				title = string(r[:80])
@@ -312,26 +320,30 @@ func (m *TaskModel) SetSessionArchivedTx(tx *gorm.DB, task *AITaskEntity, ownerI
 			return 0, err
 		}
 	}
-	if err := tx.Model(&AISessionEntity{}).Where("id = ?", sid).Updates(map[string]any{
+	res := tx.Model(&AISessionEntity{}).Where("id = ? AND create_by = ?", sid, ownerID).Updates(map[string]any{
 		"status":      status,
 		"version":     gorm.Expr("version + 1"),
 		"update_by":   ownerID,
 		"update_time": now,
-	}).Error; err != nil {
-		return 0, err
+	})
+	if res.Error != nil {
+		return 0, res.Error
+	}
+	if res.RowsAffected != 1 {
+		return 0, gorm.ErrRecordNotFound
 	}
 	return sid, nil
 }
 
-// AttachSession 将会话 ID 绑定到指定归属人的任务。
-func (m *TaskModel) AttachSession(ctx context.Context, ownerID int64, taskID string, sessionID int64) error {
-	if m == nil || m.db == nil {
-		return errors.New("task db unavailable")
-	}
-	return m.db.WithContext(ctx).
-		Model(&AITaskEntity{}).
-		Where("id = ? AND owner_id = ?", taskID, ownerID).
-		Updates(map[string]any{"session_id": sessionID, "update_time": time.Now().UTC()}).Error
+// AttachSession 只允许本轮绑定本人刚追加过事件的会话，拒绝旧轮次覆盖和跨会话重绑。
+func (m *TaskModel) AttachSession(ctx context.Context, ownerID int64, taskID, run string, sessionID int64) (bool, error) {
+	db := m.db.WithContext(ctx)
+	owned := db.Model(&AISessionEntity{}).Where("id = ? AND create_by = ?", sessionID, ownerID).Select("1")
+	res := db.Model(&AITaskEntity{}).
+		Where("id = ? AND owner_id = ? AND active_run_id = ? AND status = ?", taskID, ownerID, run, "running").
+		Where("session_id IN ? AND EXISTS (?)", []int64{0, sessionID}, owned).
+		Updates(map[string]any{"session_id": sessionID, "update_time": time.Now().UTC()})
+	return res.RowsAffected == 1, res.Error
 }
 
 // UpdateTaskStatusTx 在事务内更新任务状态与更新时间。
@@ -348,6 +360,12 @@ func (m *TaskModel) AppendEventTx(tx *gorm.DB, taskID, kind, stepUID string, pla
 	if err != nil {
 		return nil, err
 	}
+	return m.AppendLockedEventTx(tx, ent, kind, stepUID, planVersion, payloadJSON, sensitiveRef)
+}
+
+// AppendLockedEventTx 要求调用方已在当前事务对任务加行锁，用于先检查执行代次再写事件。
+func (m *TaskModel) AppendLockedEventTx(tx *gorm.DB, ent *AITaskEntity, kind, stepUID string, planVersion int, payloadJSON, sensitiveRef string) (*AITaskEventEntity, error) {
+	taskID := ent.ID
 	seq := ent.NextSeq
 	if seq <= 0 {
 		seq = 1
@@ -373,6 +391,7 @@ func (m *TaskModel) AppendEventTx(tx *gorm.DB, taskID, kind, stepUID string, pla
 	if err := tx.Create(ev).Error; err != nil {
 		return nil, err
 	}
+	ent.NextSeq = seq + 1
 	return ev, nil
 }
 
@@ -543,6 +562,17 @@ func (m *TaskModel) LockInterruptedTx(tx *gorm.DB, before time.Time) ([]AITaskEn
 	return rows, err
 }
 
+// LockExpiredConfirmationsTx 批量领取待结算的超时任务，跳过正在被人工处理的任务。
+func (m *TaskModel) LockExpiredConfirmationsTx(tx *gorm.DB, now time.Time) ([]AITaskEntity, error) {
+	var tasks []AITaskEntity
+	expired := tx.Model(&AIPendingActionEntity{}).Select("1").
+		Where("task_id = ai_task.id AND step_uid = ai_task.active_run_id AND status = ? AND expires_at <= ?", "pending", now)
+	err := tx.Clauses(clause.Locking{Strength: "UPDATE", Options: "SKIP LOCKED"}).
+		Where("status = ? AND EXISTS (?)", "waiting_confirm", expired).
+		Order("update_time").Limit(20).Find(&tasks).Error
+	return tasks, err
+}
+
 // RecentGoalsByScope 读取同账号、同工程、同站点作用域下的近期工作台任务目标（严格等值匹配，不跨范围回退）。
 func (m *TaskModel) RecentGoalsByScope(ctx context.Context, ownerID int64, projectID, siteID string, limit int) ([]AITaskEntity, error) {
 	if m == nil || m.db == nil {
@@ -563,4 +593,11 @@ func (m *TaskModel) RecentGoalsByScope(ctx context.Context, ownerID int64, proje
 		Limit(limit).
 		Find(&rows).Error
 	return rows, err
+}
+
+// EventPayloadsTx 只取当前任务指定类型的载荷，与任务及会话历史使用同一快照。
+func (m *TaskModel) EventPayloadsTx(tx *gorm.DB, taskID, kind string) ([]string, error) {
+	var payloads []string
+	err := tx.Model(&AITaskEventEntity{}).Where("task_id = ? AND event_kind = ?", taskID, kind).Order("seq ASC").Pluck("payload_json", &payloads).Error
+	return payloads, err
 }

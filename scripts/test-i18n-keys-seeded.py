@@ -15,7 +15,7 @@ SCRIPT = Path(__file__).with_name('check-i18n-keys-seeded.sh')
 
 
 class ShortKeyGateTest(unittest.TestCase):
-    def run_gate(self, source, seeds=None, registration=''):
+    def run_gate(self, source, seeds=None, registration='', editor='', dictionary='', extra_files=None):
         """seeds 形如 {'key': {'zh-CN': '值', 'en-US': 'Value'}}；None 表示词库里没有该 key。"""
         with tempfile.TemporaryDirectory(prefix='wp-short-key-gate-') as temp:
             root = Path(temp)
@@ -23,6 +23,14 @@ class ShortKeyGateTest(unittest.TestCase):
             (root / 'public/schema/tables').mkdir(parents=True)
             (root / 'internal/templates/probe.html').write_text(source, encoding='utf-8')
             (root / 'public/schema/tables/register_probe.go').write_text(registration, encoding='utf-8')
+            if editor:
+                for name, data in [('pkg/builder/editor/src/control.ts', editor),
+                                   ('internal/templates/workbench/editor_texts.html', dictionary)]:
+                    (root / name).parent.mkdir(parents=True, exist_ok=True)
+                    (root / name).write_text(data, encoding='utf-8')
+            for name, data in (extra_files or {}).items():
+                (root / name).parent.mkdir(parents=True, exist_ok=True)
+                (root / name).write_text(data, encoding='utf-8')
             self.write_lang_files(root, seeds or {})
             result = subprocess.run(['bash', str(SCRIPT)], env={
                 **os.environ, 'GOWP_ROOT': str(root),
@@ -30,6 +38,82 @@ class ShortKeyGateTest(unittest.TestCase):
                 'I18N_KEYS_UNPAIRED': str(root / 'unpaired'),
             }, capture_output=True, text=True, timeout=10)
             return result.returncode, result.stdout + result.stderr
+
+    def test_dynamic_sources_require_both_languages(self):
+        files = {
+            'internal/module/probe/enums/messages.go': 'const ErrNotReady = "notReady"\nconst RunKeyRetry = "runRetry"',
+            'internal/module/probe/service/view.go': 'p := Row{LabelKey: "rowTitle"}',
+            'public/schema/tables/sys_resource.sql': "(1, 'menuTitle');",
+            'public/schema/tables/inventory_change_reasons.sql': "(NULL, 'sample', 'reasonName', 'in');",
+        }
+        names = ['menuTitle', 'notReady', 'reasonName', 'rowTitle', 'runRetry']
+        seeds = {key: {'zh-CN': '示例'} for key in names}
+        code, out = self.run_gate('', seeds, extra_files=files)
+        self.assertNotEqual(code, 0)
+        for key in names:
+            self.assertIn(key, out)
+            seeds[key]['en-US'] = 'Example'
+        code, out = self.run_gate('', seeds, extra_files=files)
+        self.assertEqual(code, 0, out)
+
+    def test_literal_loop_and_editor_mapping(self):
+        source = '{{range _, key := slice("deviceName")}}{{value := t(key, "")}}{{end}}'
+        self.assertNotEqual(self.run_gate(source)[0], 0)
+        editor = "const DEVICE_KEY = {desktop: 'deviceName'}; wbText(DEVICE_KEY[d], name)"
+        seeds = {'deviceName': {'zh-CN': '桌面', 'en-US': 'Desktop'}}
+        code, out = self.run_gate(source, seeds, editor=editor)
+        self.assertNotEqual(code, 0)
+        self.assertIn('宿主词典缺少 deviceName', out)
+        code, out = self.run_gate(source, seeds, editor=editor, dictionary=source)
+        self.assertEqual(code, 0, out)
+
+    def test_editor_only_scans_translation_inputs(self):
+        editor = "const CACHE_KEY = {draft: 'user.draft'}; const item = {labelKey: 'data.id'}"
+        code, out = self.run_gate('', editor=editor)
+        self.assertEqual(code, 0, out)
+        code, out = self.run_gate('', editor="const item = {labelKey: 'fieldName'}; wbText(item.labelKey, name)")
+        self.assertNotEqual(code, 0, out)
+        self.assertIn('宿主词典缺少 fieldName', out)
+
+    def test_editor_requires_host_and_seed(self):
+        seeds = {'zoom': {'zh-CN': '缩放', 'en-US': 'Zoom'}}
+        editor = "wbText('zoom', '缩放')"
+        dictionary = '{{range _, key := slice("zoom")}}{{t(key, "")}}{{end}}'
+        code, out = self.run_gate('', seeds, editor=editor)
+        self.assertNotEqual(code, 0)
+        self.assertIn('宿主词典缺少 zoom', out)
+        self.assertNotEqual(self.run_gate('', editor=editor, dictionary=dictionary)[0], 0)
+        code, out = self.run_gate('', seeds, editor=editor, dictionary=dictionary)
+        self.assertEqual(code, 0, out)
+
+    def test_control_dictionary_matches_dataset_and_group(self):
+        seeds = {'pickFile': {'zh-CN': '选择文件', 'en-US': 'Choose file'}}
+        path = 'pkg/view/ui/templates/partials/ui_words.html'
+        files = {
+            'pkg/view/ui/src/js/ui/pick.ts': "const uiWords = document.getElementById?.('words-picker')?.dataset; uiWords?.pickFile",
+            path: '<meta id="words-ui" data-pick-file="{{ t("pickFile", "选择文件") }}">',
+        }
+        code, out = self.run_gate('', seeds, extra_files=files)
+        self.assertNotEqual(code, 0)
+        self.assertIn('控件词组缺少 pickFile', out)
+        files[path] = files[path].replace('words-ui', 'words-picker')
+        code, out = self.run_gate('', seeds, extra_files=files)
+        self.assertEqual(code, 0, out)
+        files[path] = files[path].replace('data-pick-file', 'data-pickfile')
+        self.assertNotEqual(self.run_gate('', seeds, extra_files=files)[0], 0)
+
+    def test_mail_dictionary_is_scoped_to_its_page(self):
+        seeds = {'wait': {'zh-CN': '等待', 'en-US': 'Wait'}}
+        files = {
+            'internal/templates/src/js/automation/render.ts': "mailText('wait', '等待')",
+            'internal/templates/admin/mail/mail_template_editor.html': '{{range _, key := slice("wait")}}{{t(key, "")}}{{end}}',
+        }
+        code, out = self.run_gate('', seeds, extra_files=files)
+        self.assertNotEqual(code, 0)
+        self.assertIn('宿主词典缺少 wait', out)
+        files['internal/templates/admin/mail/mail_automation_canvas.html'] = files.pop('internal/templates/admin/mail/mail_template_editor.html')
+        code, out = self.run_gate('', seeds, extra_files=files)
+        self.assertEqual(code, 0, out)
 
     @staticmethod
     def write_lang_files(root, seeds):

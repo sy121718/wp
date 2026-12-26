@@ -1,13 +1,16 @@
-{* ===== 全局 AI 悬浮球 =====
-   每个后台页面都渲染它（layout.html 末尾 include），所以这里**只能有骨架**：
-   面板内容由 static/js/ui/ai-fab.js 读 `/admin/ai/ask/stream`（SSE）逐轮填进来。
-   非流式的 `/admin/ai/ask` 与它渲染的 partials/ai_fab_result.html 已经退役 ——
-   只剩一条出口，不会出现「同一段面板两处定义」。
-
-   为什么不是「点开才创建 DOM」：那要 JS 建大量结构，而这段结构里有 i18n 文案、
-   有与 ui_blocks.html 的 include 契约 —— 在 JS 里拼第二份必然与这里分叉。
-   骨架常驻、面板 hidden，代价是几十个字节的 HTML，换来的是「一处定义」。 *}
-<div class="ai-fab" data-ai-fab
+{{if canAccess("/api/ai/chat", "POST")}}
+<div class="ai-fab" data-ai-fab data-ai-fab-url="/admin/ai/ask/stream"
+     {{if canAccess("/api/ai/session/events", "GET")}}data-ai-fab-history-url="/admin/ai/fab/history"{{end}}
+     data-ai-fab-multi="{{t("wbFabFields", "按以下顺序生成多个字段，仅返回 JSON 二维数组。每项为 [字段名,纯文本]。字段名按顺序为")}}"
+     data-ai-fab-bad-result="{{t("wbFabBad", "文案结构、长度或格式不符合字段要求，未填入。请调整要求后重试。")}}"
+     data-ai-fab-scope-error="{{t("wbFabScope", "工程或站点范围不明确，请从目标工程重新打开页面。")}}"
+     data-ai-fab-quote-error="{{t("aiFabQuoteBad", "请选择不超过 2000 字的可见正文，避开表单和敏感信息。")}}"
+     data-ai-fab-default="{{t("aiFabDefault", "默认模型")}}"
+     data-ai-fab-changed="{{t("aiFabModelChg", "工作台模型已变化，请核对后再次发送。")}}"
+     data-ai-fab-stale="{{t("aiFabStale", "页面或字段已变化，请重新选择。")}}"
+     data-ai-fab-invalid="{{t("aiFabTooLong", "回复不符合字段长度或换行要求，请调整后重试。")}}"
+     data-ai-fab-applied="{{t("aiFabApplied", "已填入，请检查后自行保存。")}}"
+     data-ai-fab-image="{{t("aiFabImage", "图片")}}"
      data-think-label="{{ t("aiFabThought", "思考过程") }}"
      data-thinking-label="{{ t("aiFabThinking", "正在思考…（这一步可能要跑几次数据查询，请稍等）") }}"
      data-error-label="{{ t("aiFabFail", "这次没能拿到回答，请稍后再试。") }}"
@@ -23,20 +26,49 @@
              aria-label="{{ t("aiFabTitle", "问 AI（当前页面）") }}">
         <header class="ai-fab-head">
             <span class="ai-fab-title">{{ t("aiFabTitle", "问 AI（当前页面）") }}</span>
+            {{if canAccess("/api/ai/session/list", "GET")}}
             <a class="ai-fab-more" href="/admin/ai/sessions">{{ t("aiFabHistory", "全部会话") }}</a>
-            {* 回概览继续：概览页的提问框与这个球是**同一个会话**（同一个会话键、
-               同一个历史接口）。在别的页面上问完想接着看经营数据，从这里回去，
-               页内框会把同一段对话铺出来 —— 不必再点一次球、也不必重问。
-               概览页自己会藏起这个球，所以这条链接在概览页上不会出现。 *}
-            <a class="ai-fab-more" href="/admin" data-ai-fab-back>{{ t("aiFabBackToDash", "回概览继续") }}</a>
+            {{end}}
+            <a class="ai-fab-more" href="/admin?tab=ai" data-ai-fab-back>{{ t("aiFabBackToDash", "AI 工作台") }}</a>
             <button type="button" class="ai-fab-close" data-ai-fab-close
                     aria-label="{{ t("navActClose", "关闭") }}"
                     title="{{ t("navActClose", "关闭") }}">✕</button>
         </header>
-        {* 内容区由 JS 直接追加（fetch + SSE），不再用 htmx 换片段 ——
-           流式要的是「往同一个节点持续追加」，而 htmx 的模型是「换一段 HTML」。
-           三个节点各司其职：思考过程（可折叠，默认收起）、正文、状态行。
-           状态行放最后：它是过程信息，位置固定就不会与回答抢注意力。 *}
+        <small class="ai-fab-model" data-ai-fab-model></small>
+        <template data-ai-fab-action-template data-action-base="/admin/ai/actions/"
+                  data-working="{{t("aiFabWorking", "正在执行…")}}"
+                  data-cancelling="{{t("aiFabCancelling", "正在取消…")}}"
+                  data-done="{{t("aiFabDone", "已执行完成")}}"
+                  data-cancelled="{{t("aiFabCancelled", "已取消操作")}}"
+                  data-impact="{{t("aiFabImpact", "影响 {count} 项")}}"
+                  data-failed="{{t("aiFabActionErr", "请求失败，请检查操作状态。")}}"
+                  data-network="{{t("aiFabNetwork", "网络异常，请检查操作状态后重试。")}}">
+            <div class="ai-action-btns">
+                <button type="button" class="btn btn-sm btn-primary" data-ai-confirm>{{t("aiFabConfirm", "确认执行")}}</button>
+                <button type="button" class="btn btn-sm" data-ai-cancel>{{t("uiActionCancel", "取消")}}</button>
+            </div>
+            <p class="ai-action-status" role="status"></p>
+        </template>
+        <template data-ai-fab-preview-template>
+            <a class="btn btn-sm btn-ghost" target="_blank" rel="noopener noreferrer">{{t("aiFabPreview", "打开预览")}}</a>
+        </template>
+        <template data-ai-fab-apply-template>
+            <button type="button" class="btn btn-sm" data-ai-fab-apply>
+                {{t("aiFabApply", "填入字段")}} <span></span>
+            </button>
+            <small role="status"></small>
+        </template>
+        <template data-ai-fab-option>
+            <label class="ai-fab-choice"><input type="checkbox"><span></span></label>
+        </template>
+        <template data-ai-fab-batch>
+            <fieldset class="ai-fab-proposals" data-ai-fab-proposals>
+                <legend>{{t("wbFabReview", "勾选要填入的文案")}}</legend>
+                <div data-ai-fab-preview-list></div>
+                <button type="button" class="btn btn-sm btn-primary" data-ai-fab-accept disabled>{{t("wbFabAccept", "填入所选字段")}}</button>
+                <small role="status">{{t("wbFabManual", "填入后请在原表单检查并保存。")}}</small>
+            </fieldset>
+        </template>
         <div class="ai-fab-body" data-ai-fab-body>
             {* 轮次容器：每问一次往里追加一轮（用户的提问 + 这一轮的回答）。
                提问不再清空面板 —— 界面上要看得见「这是一段对话」（见 ai-fab.js 的
@@ -46,6 +78,25 @@
             <p class="ai-fab-state" data-ai-fab-state hidden aria-live="polite"></p>
         </div>
         <form class="ai-fab-form" data-ai-fab-form>
+            <button type="button" class="btn btn-sm" data-ai-fab-quote hidden>{{t("aiFabQuote", "引用所选文字")}}</button>
+            <div class="ai-fab-quote-box" data-ai-fab-quote-box hidden>
+                <small>{{t("aiFabQuoteWarn", "发送时会将以下引用交给当前供应商，请检查是否包含敏感信息。")}}</small>
+                <blockquote data-ai-fab-quote-text></blockquote>
+                <button type="button" class="btn btn-sm" data-ai-fab-unquote>{{t("aiFabUnquote", "移除引用")}}</button>
+            </div>
+            <div data-ai-fab-writing hidden>
+                <label class="ai-fab-target">
+                    {{t("aiFabTarget", "辅助填写")}}
+                    <select class="form-input" data-ai-fab-target data-wb-native>
+                        <option value="">{{t("aiFabNoField", "仅提问，不填写")}}</option>
+                    </select>
+                </label>
+                <details data-ai-fab-more hidden>
+                    <summary>{{t("wbFabAlso", "同时生成其他字段")}}</summary>
+                    <div data-ai-fab-fields></div>
+                </details>
+                <small data-ai-fab-hint hidden>{{t("aiFabWriteHint", "请描述要写的内容。不会发送字段值，确认后才会填入。")}}</small>
+            </div>
             {* 待发送的图片：粘贴或选文件后在这里显示缩略图，发送时随请求带上。
                放在 textarea **之前**（视觉上在输入框上方）：图片是这条消息的附件，
                附属信息排在正文之前才符合「先看到带了什么、再看到说了什么」。
@@ -69,3 +120,4 @@
         </form>
     </section>
 </div>
+{{end}}

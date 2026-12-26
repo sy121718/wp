@@ -31,9 +31,14 @@ func TestM2_PageCandidateAndSelectionFlow(t *testing.T) {
 	if err != nil {
 		t.Fatalf("create project: %v", err)
 	}
-	var siteID string
-	db.Table("sites").Select("id").Where("project_id = ?", proj.ID).Limit(1).Scan(&siteID)
+	sites := projectservice.NewSiteService(db, nil)
+	site, err := sites.GetDefaultSite(ctx, proj.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	siteID := site.ID
 	pageSvc := pageservice.NewService(db, nil, nil, projSvc, nil, nil, nil, nil)
+	pageSvc.Link(pageservice.PageLinkDeps{Sites: sites})
 
 	validDoc := json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"hero1","type":"core.heading","props":{"text":"春日慢生活"}},{"id":"prod1","type":"core.text","props":{"text":"商品1-4: A,B,C,D; 商品5-6: E,F"}}]}`)
 
@@ -85,6 +90,26 @@ func TestM2_PageCandidateAndSelectionFlow(t *testing.T) {
 		if err != nil || dup.Valid {
 			t.Fatalf("expected duplicate path rejected, err=%v resp=%+v", err, dup)
 		}
+		second, err := sites.CreateSite(ctx, &projectdto.SiteCreateReq{ProjectID: proj.ID, Code: "second", Name: "站乙", PrimaryDomain: "shop-b.example.com"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		req := &pagedto.ValidateCandidateReq{ProjectID: proj.ID, SiteID: second.ID, DraftPath: "/spring-sale", Document: validDoc}
+		if got, e := pageSvc.ValidateCandidate(ctx, req); e != nil || !got.Valid {
+			t.Fatalf("同工程其他站点路径不冲突 %+v %v", got, e)
+		}
+		req.SiteID = siteID
+		if got, e := pageSvc.ValidateCandidate(ctx, req); e != nil || got.Valid {
+			t.Fatalf("本站重复路径应冲突 %+v %v", got, e)
+		}
+		other, e := projSvc.Create(ctx, &projectdto.CreateReq{Name: "另一工程"})
+		if e != nil {
+			t.Fatal(e)
+		}
+		req.ProjectID = other.ID
+		if _, e = pageSvc.ValidateCandidate(ctx, req); e == nil {
+			t.Fatal("预演不接受其他工程站点")
+		}
 		// P05: 访客面未发布，page_publications 应为 0
 		var pubCount int64
 		db.Table("page_publications").Where("page_id = ?", createdPage.ID).Count(&pubCount)
@@ -96,7 +121,7 @@ func TestM2_PageCandidateAndSelectionFlow(t *testing.T) {
 	// P03: 局部换品升版并自动失效旧确认，任务保存后记录画布续跑链接。
 	t.Run("P03_P04_candidate_swap_and_continue_url", func(t *testing.T) {
 		taskSvc := aiservice.NewTaskService(db)
-		pendingSvc := aiservice.NewPendingActionService(db, noopActingIssuer{})
+		pendingSvc := aiservice.NewPendingActionService(db, noopActingIssuer{}, nil)
 		task, err := taskSvc.Create(ctx, 10, &aidto.TaskCreateReq{
 			ProjectID: proj.ID, SiteID: "site-a1", Goal: "选 6 件商品做春季活动页", Forbidden: []string{"publish"},
 		})

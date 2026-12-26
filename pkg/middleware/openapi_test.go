@@ -10,6 +10,7 @@ import (
 	"sync"
 	"testing"
 
+	"go_wp/pkg/casbin"
 	"go_wp/pkg/web"
 )
 
@@ -186,11 +187,14 @@ func (v stubVerifier) VerifyToken(_ context.Context, plain string) (*OpenAPIIden
 func (v stubVerifier) RoutePerms(_, _ string) []string { return v.perms }
 
 func TestOpenAPIDiscoveryFiltersByPermission(t *testing.T) {
-	old := openAPIEnforceForUser
-	openAPIEnforceForUser = func(userID int64, obj, act string) bool {
-		return userID == 42 && obj == "/api/v1/products"
+	e, err := casbin.NewMemoryEnforcerForTest()
+	if err != nil {
+		t.Fatal(err)
 	}
-	defer func() { openAPIEnforceForUser = old }()
+	t.Cleanup(casbin.InstallEnforcerForTest(e))
+	if _, err := e.AddPolicy("42", "/api/v1/products", "GET", "product:list"); err != nil {
+		t.Fatal(err)
+	}
 
 	tokenOK := &OpenAPIIdentity{TokenID: 1, UserID: 42, Scopes: []string{"product:list"}}
 	verifier := stubVerifier{tokens: map[string]*OpenAPIIdentity{"good": tokenOK}, perms: nil}
@@ -212,7 +216,6 @@ func TestOpenAPIDiscoveryFiltersByPermission(t *testing.T) {
 		r.ServeHTTP(rec, rq)
 		return rec
 	}
-	// 说明：stubVerifier.RoutePerms 返回 nil，AllowsRoute 视为放行，权限由 openAPIEnforceForUser 裁定。
 	caps := req("/api/v1/capabilities.json")
 	if caps.Code != http.StatusOK {
 		t.Fatalf("capabilities 应 200，实际 %d", caps.Code)

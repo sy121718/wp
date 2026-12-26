@@ -117,8 +117,8 @@ func TestAdminOrderCreateEchoesCountryOnFailure(t *testing.T) {
 	rec := env.post(t, form)
 
 	// 新契约：失败只回错误片段，不进成功交换；已填内容留在表单自身。
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("字段校验失败应回 400 错误片段，实际 %d（%s）", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("字段校验失败应回 422 错误片段，实际 %d（%s）", rec.Code, rec.Body.String())
 	}
 	out := rec.Body.String()
 	if !strings.Contains(out, `data-ui-error`) {

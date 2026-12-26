@@ -10,7 +10,7 @@ const puppeteer = require(puppeteerModule);
 
 const repoRoot = path.resolve(__dirname, '../../../../../..');
 const bundleJs = fs.readFileSync(path.join(repoRoot, 'internal/templates/static/js/ui/admin-ui.bundle.min.js'), 'utf8');
-const orderLinesJs = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/js/ui/order_lines.js'), 'utf8');
+const orderLinesJs = fs.readFileSync(path.join(repoRoot, 'internal/templates/static/js/ui/order_lines.js'), 'utf8');
 const uiCss = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/css/ui.min.css'), 'utf8');
 const themeCss = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/css/theme.min.css'), 'utf8');
 

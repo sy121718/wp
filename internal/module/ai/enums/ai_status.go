@@ -34,7 +34,7 @@ func StatusOf(key string) int {
 	case ErrToolForbidden:
 		return http.StatusForbidden
 
-	case ErrVersionConflict, ErrSessionConflict, ErrSessionProviderMismatch:
+	case ErrManagerConflict, ErrVersionConflict, ErrSessionConflict, ErrSessionProviderMismatch:
 		return http.StatusConflict
 
 	case ErrCipherUnavailable, ErrToolRunFailed, ErrInternal:
@@ -42,6 +42,10 @@ func StatusOf(key string) int {
 	case ErrEmbeddingFailed:
 		return http.StatusBadGateway
 
+	case ErrSearchDown, ErrPDFParser:
+		return http.StatusServiceUnavailable
+	case ErrOutputLimit, ErrPDFText:
+		return http.StatusUnprocessableEntity
 	case ErrInvalidParam,
 		ErrProviderKeyRequired, ErrProviderKeyExists, ErrDisplayNameRequired,
 		ErrAPIKeyRequiredOnBaseURLChange, ErrVersionRequired, ErrProtocolUnsupported,

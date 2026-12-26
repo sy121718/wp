@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func adminJsSource(t *testing.T) string {
+func navigationPreviewSource(t *testing.T) string {
 	t.Helper()
 	_, self, _, ok := runtime.Caller(0)
 	if !ok {
@@ -18,19 +18,19 @@ func adminJsSource(t *testing.T) string {
 	root := filepath.Join(filepath.Dir(self), "..", "..", "..", "..")
 	// 断言源码而不是压缩产物：静态文本匹配必须对着可维护的 TS 源，
 	// 否则压缩后变量重命名会让判据失效（行为路径另由浏览器测试覆盖）。
-	p := filepath.Join(root, "internal", "templates", "src", "js", "admin.ts")
+	p := filepath.Join(root, "pkg", "view", "ui", "src", "js", "ui", "navigation-preview.ts")
 	src, err := os.ReadFile(p)
 	if err != nil {
-		t.Fatalf("读取 admin.ts 失败: %v", err)
+		t.Fatalf("读取 navigation-preview.ts 失败: %v", err)
 	}
 	return string(src)
 }
 
 func TestPanelPreviewClickPinsInsteadOfToggling(t *testing.T) {
-	src := adminJsSource(t)
+	src := navigationPreviewSource(t)
 
 	if strings.Contains(src, `var willOpen = !root.classList.contains('is-open')`) {
-		t.Error("admin.ts 的 click 分支退回「is-open 取反」的纯开关（F1 复发的形状）：hover 打开后点击会把它关掉")
+		t.Error("navigation-preview.ts 的 click 分支退回「is-open 取反」的纯开关（F1 复发的形状）：hover 打开后点击会把它关掉")
 	}
 
 	for _, want := range []string{
@@ -40,17 +40,17 @@ func TestPanelPreviewClickPinsInsteadOfToggling(t *testing.T) {
 		"setPinned(root, true);",
 	} {
 		if !strings.Contains(src, want) {
-			t.Errorf("admin.ts 缺少 %q —— click 的固定语义不完整（触屏只能打开、不能固定，或 hover 时仍会被关掉）", want)
+			t.Errorf("navigation-preview.ts 缺少 %q —— click 的固定语义不完整（触屏只能打开、不能固定，或 hover 时仍会被关掉）", want)
 		}
 	}
 
 	if !strings.Contains(src, "if (canHover) {") {
-		t.Error("admin.ts 缺少 canHover 判定 —— hover 路径必须与 click 路径显式分开")
+		t.Error("navigation-preview.ts 缺少 canHover 判定 —— hover 路径必须与 click 路径显式分开")
 	}
 }
 
 func TestPanelPreviewEscapePreemptsDrawer(t *testing.T) {
-	src := adminJsSource(t)
+	src := navigationPreviewSource(t)
 
 	anchor := strings.Index(src, `document.querySelector<HTMLElement>('[data-panel-preview].is-open')`)
 	if anchor < 0 {

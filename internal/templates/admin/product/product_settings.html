@@ -4,6 +4,9 @@
    顶部页签分组（WooCommerce 式）：每组一个主题面板 + 字段说明 + 底部保存。 *}
 {{extends "../layout.html"}}
 {{import "../partials/template_binding.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/template-binding.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("pSetTitle", "商品设置") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}

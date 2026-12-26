@@ -3,6 +3,710 @@
   "lang": "zh-CN",
   "entries": [
     {
+      "key": "skAddMetric",
+      "value": "添加指标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skAddPage",
+      "value": "添加页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skAddSample",
+      "value": "添加搜索结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skAddSource",
+      "value": "添加来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skAudience",
+      "value": "目标受众",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skAudit",
+      "value": "独立只读内容审核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skBack",
+      "value": "返回填写目标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skBadInput",
+      "value": "请检查资料格式和长度。总量不超过 32,000 字符，含字段名和标点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skCheck",
+      "value": "页面 SEO 检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skChoose",
+      "value": "试用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skClearFacts",
+      "value": "清空资料",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skClicks",
+      "value": "点击次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skContent",
+      "value": "内容技能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skCoverDemo",
+      "value": "规格与使用场景",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skCovered",
+      "value": "已覆盖的主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skDataDemo",
+      "value": "演示数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skDataSource",
+      "value": "指标出处",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skDifficulty",
+      "value": "难度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skDraft",
+      "value": "草稿 · 未保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_result.html"
+    },
+    {
+      "key": "skEvidenceHelp",
+      "value": "仅使用你提供的材料。链接只标明出处，不会抓取网页。示例数据为虚构内容，请换成真实资料。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExAudit",
+      "value": "审核旅行杯介绍，逐项指出无来源的断言和需要改写的地方。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExCheck",
+      "value": "针对轻量旅行杯，检查页面标题、描述、标题层级和图片替代文字。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExGap",
+      "value": "对照站内页面和目标关键词，判断哪些内容应更新、合并或新建。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExGeo",
+      "value": "分析轻量旅行杯的搜索结果样本，检查页面能否直接回答购买前的问题。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExKeyword",
+      "value": "为轻量旅行杯梳理购买、对比和保养意图，建议承接页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExLayout",
+      "value": "为轻量旅行杯设计一页产品介绍，说明首屏信息、对比区、购买入口和移动端布局。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExWrite",
+      "value": "写一篇轻量旅行杯选购指南，给出提纲和草稿，标出需要核实的事实。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExcerpt",
+      "value": "可核实的原文摘录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skFactDemo",
+      "value": "示例产品说明书",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skFill",
+      "value": "填入演示资料",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skFullURL",
+      "value": "完整网址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skGap",
+      "value": "内容缺口分析",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skGeo",
+      "value": "SERP 与可引用性分析",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skGoal",
+      "value": "任务目标或检索词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skHowAudit",
+      "value": "粘贴原稿并提供可核实的出处。独立审核不改原稿，不叠加其他工作流或团队顾问。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowCheck",
+      "value": "在正文中粘贴待检 HTML，移除凭据和隐私信息。只检查所给内容，不打开网页或执行脚本。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowGap",
+      "value": "对照同一站点的页面与目标词，找出未覆盖或重复的主题。建议添加已有页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowGeo",
+      "value": "补充同一市场的搜索结果样本和待检查正文。分析页面类型、内容差异与可引用性，不代表实时排名。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowKeyword",
+      "value": "输入种子词，补充商品、品牌、型号和真实查询。可填写目标市场与指标出处。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowLayout",
+      "value": "描述页面用途、目标用户和期望操作。这里提供只读设计方案。要生成实际页面，请在工作台移除技能后另行提出。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowWrite",
+      "value": "说明目标受众、文章用途和核心词，添加可引用的事实。原生运行提供简报与草稿，模型可进一步成稿。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skImpressions",
+      "value": "展示次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skInputLimit",
+      "value": "技能目标和正文分别最多 12,000 字符，文件正文也受此限制。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skKeep",
+      "value": "已填写的内容会保留。要试用示例，请先清空资料和目标。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skKeywords",
+      "value": "关键词与意图研究",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skLayout",
+      "value": "页面设计方案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skLimits",
+      "value": "证据边界与待核实项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_result.html"
+    },
+    {
+      "key": "skLine",
+      "value": "原文行号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_result.html"
+    },
+    {
+      "key": "skManage",
+      "value": "管理与原生试运行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skMarket",
+      "value": "目标市场",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skMarketDemo",
+      "value": "新西兰",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skMaterials",
+      "value": "资料与示例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skMetricNeed",
+      "value": "每条指标至少填写一个数值，未测量的项目请留空。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skMissing",
+      "value": "所选技能已不可用，请重新选择。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skModelRun",
+      "value": "到工作台使用模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNativeNote",
+      "value": "在当前工程运行并记录结果，不调用模型，不修改业务内容。请勿填写敏感资料。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNoteDemo",
+      "value": "从便携性、容量和清洁方式对比旅行杯。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skOutline",
+      "value": "内容提纲",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_result.html"
+    },
+    {
+      "key": "skPageDemo",
+      "value": "轻量旅行杯",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skPageHelp",
+      "value": "最多 40 页，限同一站点。可填写站内路径或完整网址。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skPageTitle",
+      "value": "页面标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skPageURL",
+      "value": "页面地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skPages",
+      "value": "本站已有页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skPick",
+      "value": "选择已启用的技能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skQuoteDemo",
+      "value": "示例旅行杯采用双层设计，杯盖可拆洗。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skRank",
+      "value": "观察到的排名（可选）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skReaderDemo",
+      "value": "周末徒步爱好者",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skRemoveRow",
+      "value": "移除此条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skRunFailed",
+      "value": "运行失败，请核对资料与权限后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRunLocal",
+      "value": "运行原生技能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skSelectProj",
+      "value": "选择工程后查看可用技能。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skSerp",
+      "value": "搜索结果样本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSerpDemo",
+      "value": "轻量旅行杯怎么选？五款产品对比",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSignals",
+      "value": "关键词指标与出处",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSnippet",
+      "value": "结果摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSourceTitle",
+      "value": "资料名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSourceURL",
+      "value": "出处网址（可选）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSources",
+      "value": "事实与引用来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skTerm",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skTerms",
+      "value": "种子词或真实查询，每行一条，最多 60 条",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skTermsDemo",
+      "value": "轻量旅行杯\n旅行杯怎么选\n旅行杯如何清洗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skText",
+      "value": "待分析正文或背景资料，最多 12,000 字符",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skTextDemo",
+      "value": "示例旅行杯采用双层设计，适合短途徒步。保温性能全网第一，可持续保温 48 小时。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skTry",
+      "value": "原生技能试运行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skUnavailable",
+      "value": "当前工程未启用技能。请先在目录中启用，或联系管理员。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skUseModel",
+      "value": "本轮只读。先运行原生技能，再由当前模型回答。发送前请核对资料，模型调用可能产生费用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skVolume",
+      "value": "搜索量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skWriting",
+      "value": "内容简报与起草",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "skillDependency",
       "value": "技能依赖未装配",
       "scope": "response",
@@ -36,7 +740,7 @@
     },
     {
       "key": "skillParams",
-      "value": "技能参数无效",
+      "value": "技能资料无效。请检查目标、长度、页面地址、指标和必填项。",
       "scope": "response",
       "httpCode": 400,
       "category": "error",

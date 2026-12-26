@@ -55,8 +55,6 @@ const (
 
 	ErrSnapshotMismatch = "ErrPresSnapDiff"
 
-	ErrInputMoved = "ErrPresMoved"
-
 	ErrAccessPending = "ErrPresPending"
 )
 

@@ -7,8 +7,7 @@
 # 说明：
 #   - 监听 Go 源码、go:embed 的组件模板（*.jet）与后台模板（*.html）、config.yaml；
 #     改动后自动 go build + 重启服务（默认 SIGINT 优雅关闭，走 CloseComponents）。
-#   - 静态资源 /static 由 gin.Dir 直接读文件系统，改 JS/CSS 只需刷新浏览器，不触发重启，
-#     所以不监听 js/css，避免无意义的重新编译。
+#   - TypeScript 和样式由 assetbuild 生成嵌入资源，忽略生成物以免二次触发。
 #   - 测试代码、发布产物目录（public/runtime、storage、logs、backup）不参与触发。
 root = "."
 tmp_dir = "tmp"
@@ -21,14 +20,18 @@ tmp_dir = "tmp"
   # （构建期 embed 进二进制后内联进产物）。不监听会出现「改了磁盘文件、后台立刻生效、
   # 但产物还是旧版」的错觉，所以宁可多编译一次。
   # svg 同理：static/img/*.svg 由 go:embed all:static 打进二进制，改图不改配置就看不到。
-  include_ext = ["go", "jet", "html", "yaml", "js", "css", "svg"]
+  include_ext = ["go", "jet", "html", "yaml", "ts", "js", "css", "svg"]
   include_dir = []
   exclude_dir = [
     "tmp", ".git", ".code-review-graph", "docs", "node_modules",
     "public/runtime", "public/storage", "public/logs", "public/backup",
     "public/test", "cmd_tmp_login"
   ]
-  exclude_regex = ["_test\\.go$"]
+  exclude_regex = [
+    "_test\\.go$",
+    "(^|/)(internal/templates/static/js|pkg/view/ui/assets/js|pkg/builder/(editor|components/[^/]+)/assets)/.*\\.js$",
+    "(^|/)pkg/view/ui/assets/css/(theme|ui)\\.min\\.css$"
+  ]
   exclude_file = ["config.yaml.example", ".wp-credentials.local"]
   exclude_unchanged = true
   follow_symlink = false

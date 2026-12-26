@@ -66,7 +66,7 @@ func TestQ01_RealModelEndToEnd(t *testing.T) {
 	}
 
 	issuer := noopActingIssuer{}
-	pendingSvc := aiservice.NewPendingActionService(db, issuer)
+	pendingSvc := aiservice.NewPendingActionService(db, issuer, func(context.Context, int64, string, string) error { return nil })
 	tools := aiservice.NewOpenAPIToolProvider(issuer, pendingSvc)
 
 	pageWrites := 0

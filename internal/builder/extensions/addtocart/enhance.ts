@@ -61,7 +61,7 @@
                 var win = window as unknown as { WPSiteSession?: { csrfToken?: string } };
                 var csrf = win.WPSiteSession && win.WPSiteSession.csrfToken ? win.WPSiteSession.csrfToken : '';
                 if (!csrf) {
-                    showErr(document.documentElement.lang.indexOf('zh') === 0 ? '访客会话未就绪，请刷新页面后重试。' : 'Session not ready. Please refresh and try again.');
+                    showErr(link.dataset.sessionError || '访客会话未就绪，请刷新页面后重试。');
                     return;
                 }
                 var projectId = (projectEl && projectEl.value) || host.getAttribute('data-project-id') || '';
@@ -94,13 +94,13 @@
                     return res.json().catch(function () { return null; }).then(function (payload) {
                         var msg = payload && typeof payload.message === 'string' && payload.message
                             ? payload.message
-                            : (document.documentElement.lang.indexOf('zh') === 0 ? '加入购物车失败，请重试。' : 'Failed to add to cart. Please try again.');
+                            : (link.dataset.cartError || '加入购物车失败，请重试。');
                         showErr(msg);
                         delete link.dataset.atcBuying;
                         link.removeAttribute('aria-busy');
                     });
                 }).catch(function () {
-                    showErr(document.documentElement.lang.indexOf('zh') === 0 ? '网络异常，请稍后重试。' : 'Network error. Please try again.');
+                    showErr(link.dataset.networkError || '网络异常，请稍后重试。');
                     delete link.dataset.atcBuying;
                     link.removeAttribute('aria-busy');
                 });

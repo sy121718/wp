@@ -59,13 +59,13 @@
 }
 & .sky-ao-card[data-slot="1"] {
   transform: translate(-50%, -50%) translate3d(52%, 4px, -90px) rotateY(-12deg) scale(0.84);
-  opacity: 0.72;
+  opacity: 1;
   pointer-events: auto;
   z-index: 6;
 }
 & .sky-ao-card[data-slot="-1"] {
   transform: translate(-50%, -50%) translate3d(-52%, 4px, -90px) rotateY(12deg) scale(0.84);
-  opacity: 0.72;
+  opacity: 1;
   pointer-events: auto;
   z-index: 6;
 }
@@ -85,7 +85,7 @@
 & .sky-ao-tag {
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--ao-accent);
+  color: color-mix(in srgb, var(--ao-accent) 62%, var(--sky-c-text, #111827));
   letter-spacing: 0.04em;
 }
 & .sky-ao-metric {
@@ -93,7 +93,7 @@
   border-radius: 999px;
   font-size: 11.5px;
   font-weight: 600;
-  color: var(--ao-accent);
+  color: color-mix(in srgb, var(--ao-accent) 62%, var(--sky-c-text, #111827));
   background: color-mix(in srgb, var(--ao-accent) 12%, transparent);
 }
 & .sky-ao-title {
@@ -105,7 +105,7 @@
 & .sky-ao-desc {
   font-size: 13px;
   line-height: 1.55;
-  color: var(--sky-c-muted, #6b7280);
+  color: var(--sky-c-text-secondary, #4b5563);
 }
 & .sky-ao-bar {
   display: flex;

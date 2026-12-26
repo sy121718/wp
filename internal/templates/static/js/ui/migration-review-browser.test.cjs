@@ -57,6 +57,10 @@ test('后台模板迁移复验：真实生产渲染 + 真实浏览器行为（D0
 
     const server = http.createServer(async (req, res) => {
         const url = new URL(req.url, 'http://127.0.0.1');
+        if (['/static/js/ui/list-view.js', '/static/js/ui/table-labels.js'].includes(url.pathname)) {
+            res.writeHead(200, { 'Content-Type': 'application/javascript; charset=utf-8' });
+            return res.end(fs.readFileSync(path.join(UI_JS_DIR, path.basename(url.pathname))));
+        }
         if (url.pathname === '/assets/theme.min.css') {
             res.writeHead(200, { 'Content-Type': 'text/css; charset=utf-8' });
             return res.end(themeCss);
@@ -510,7 +514,7 @@ test('后台模板迁移复验：真实生产渲染 + 真实浏览器行为（D0
                 // 3. 切回浅色，真实切换到紧凑密度
                 await p.click('[data-theme-toggle]');
                 await p.waitForFunction(() => document.documentElement.getAttribute('data-theme') === 'light', { timeout: 3000 });
-                await p.waitForSelector('[data-list-columns-toggle]', { timeout: 3000 });
+                await p.waitForSelector('[data-list-view-ready] [data-list-columns-toggle]', { timeout: 3000 });
                 await p.click('[data-list-columns-toggle]');
                 await p.waitForSelector('[data-table-density-opt="compact"]', { timeout: 3000 });
                 await p.click('[data-table-density-opt="compact"]');

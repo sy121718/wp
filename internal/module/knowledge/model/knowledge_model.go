@@ -3,6 +3,7 @@ package knowledgemodel
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -271,32 +272,49 @@ func (m *Model) SoftDelete(ctx context.Context, projectID, documentID string) (b
 	return affected > 0, err
 }
 
-// SearchChunks 用 tsv + pg_trgm 检索 current 版本分块。
-func (m *Model) SearchChunks(ctx context.Context, projectID, query string, limit int) ([]SearchHit, error) {
-	return m.SearchChunksScoped(ctx, projectID, "", query, limit)
+// ChunkQuery 提供检索原文及业务层筛出的短语。
+type ChunkQuery struct {
+	Text         string
+	Limit        int
+	IncludeTitle bool
+	Phrases      []string
 }
 
-// SearchChunksScoped 按工程与站点严格过滤知识分块（S04）：
-// siteID 为空仅返回工程共享（site_id IS NULL）；siteID 非空仅返回工程共享 ∪ 本站专属，严禁跨站返回。
-func (m *Model) SearchChunksScoped(ctx context.Context, projectID, siteID, query string, limit int) ([]SearchHit, error) {
-	pattern := "%" + database.EscapeLikePattern(query) + "%"
+// SearchChunksScoped 始终限定当前版本和未删除文档。未选站点只取工程共享资料，否则还可读取本站资料。
+func (m *Model) SearchChunksScoped(ctx context.Context, projectID, siteID string, search ChunkQuery) ([]SearchHit, error) {
+	pattern := "%" + database.EscapeLikePattern(search.Text) + "%"
+	const fields = `d.id AS document_id, d.site_id, d.doc_key, d.title, d.doc_type,
+ v.id AS document_version_id, v.version_no, v.observed_at,
+ c.id AS chunk_id, c.chunk_no, c.content,c.start_offset,c.end_offset`
 	var rows []SearchHit
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.Table("kb_chunks AS c").
-			Select(`d.id AS document_id, d.site_id, d.doc_key, d.title, d.doc_type,
-				v.id AS document_version_id, v.version_no, v.observed_at,
-				c.id AS chunk_id, c.chunk_no, c.content,
-				c.start_offset, c.end_offset`).
-			Joins("JOIN kb_document_versions v ON v.project_id = c.project_id AND v.id = c.document_version_id AND v.is_current").
+			Joins("JOIN kb_document_versions v ON v.project_id = c.project_id AND v.id = c.document_version_id AND v.document_id=c.document_id AND v.is_current").
 			Joins("JOIN kb_documents d ON d.project_id = c.project_id AND d.id = c.document_id AND d.deleted_at IS NULL").
-			Where("c.project_id = ?", projectID).
-			Where("(c.content ILIKE ? ESCAPE '\\' OR c.tsv @@ websearch_to_tsquery('simple', ?))", pattern, query)
+			Where("c.project_id = ?", projectID)
 		if siteID == "" {
 			q = q.Where("d.site_id IS NULL")
 		} else {
 			q = q.Where("(d.site_id IS NULL OR d.site_id = ?)", siteID)
 		}
-		return q.Order("v.version_no DESC, c.chunk_no ASC").Limit(limit).Scan(&rows).Error
+		if !search.IncludeTitle {
+			return q.Select(fields).Where(`(c.content ILIKE ? ESCAPE '\' OR c.tsv @@ websearch_to_tsquery('simple', ?))`, pattern, search.Text).
+				Order("v.version_no DESC, c.chunk_no ASC").Limit(search.Limit).Scan(&rows).Error
+		}
+		// 同一文档仅保留命中最强的一块。整句和全文检索优先，短语按连续长度及标题、正文覆盖加权。
+		ranked := q.Select(`DISTINCT ON (d.id) `+fields+`,
+   CASE WHEN c.content ILIKE ? ESCAPE '\' OR d.title ILIKE ? ESCAPE '\' THEN 2
+     WHEN c.tsv @@ websearch_to_tsquery('simple', ?) THEN 1 ELSE 0 END AS exact_hit,
+   matched.score`, pattern, pattern, search.Text).
+			Joins(`CROSS JOIN LATERAL (
+     SELECT coalesce(sum((length(term)-1) * (
+       CASE WHEN strpos(d.title,term)>0 THEN 2 ELSE 0 END +
+       CASE WHEN strpos(c.content,term)>0 THEN 1 ELSE 0 END)),0) AS score
+     FROM unnest(string_to_array(?,',')) AS phrases(term)
+   ) AS matched`, strings.Join(search.Phrases, ",")).
+			Where(`(c.content ILIKE ? ESCAPE '\' OR d.title ILIKE ? ESCAPE '\' OR c.tsv @@ websearch_to_tsquery('simple', ?) OR matched.score>0)`, pattern, pattern, search.Text).
+			Order("d.id, exact_hit DESC, matched.score DESC, c.chunk_no, c.id")
+		return tx.Table("(?) AS hits", ranked).Order("exact_hit DESC, score DESC, version_no DESC, chunk_no, document_id, chunk_id").Limit(search.Limit).Scan(&rows).Error
 	})
 	return rows, err
 }

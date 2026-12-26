@@ -46,7 +46,7 @@ function collect(overrides = {}, images = [], specs = []) {
         }
     });
     vm.runInNewContext(fs.readFileSync(__dirname + '/product-edit.js', 'utf8'), {
-        document, window: { document, WBUI: { writeBase: { registerPayloadBuilder(name, fn) {
+        document, window: { document, WBUI: { registerControl() {}, writeBase: { registerPayloadBuilder(name, fn) {
             // 同一脚本还注册标签与批量改价的对象提供器；编辑用例只取自己的。
             if (name === 'product-edit') builder = fn;
         } } } }, FormData
@@ -101,4 +101,37 @@ test('规格过滤全空行，未展示站点控件与全部取消分别编码',
     assert.deepEqual(enabled.customAttributes, [{ name: '材质', value: '棉' }, { name: '尺寸', value: '' }]);
     assert.equal(enabled.targetSitesPresent, '1');
     assert.deepEqual(enabled.targetSiteIds, []);
+});
+
+test('仓库 SKU 多组筛选相互隔离，重挂后点击行只选中一次且尊重禁用', async t => {
+    const path = require('node:path');
+    const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || path.join(require('node:os').homedir(), '.dsh/profiles/desktop/node_modules/puppeteer-core'));
+    const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome', headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    const group = id => `<div id="${id}" data-sku-picker data-filter-group>
+        <input data-filter-input>
+        <div data-sku-picker-row data-filter-text="X01 红色"><input type="radio" name="${id}"><span>红</span></div>
+        <div data-sku-picker-row data-filter-text="X02 蓝色"><input type="radio" name="${id}" disabled><span>蓝</span></div>
+    </div>`;
+    await page.setContent(`<form data-write-builder="product-edit">${group('a')}${group('b')}
+        <div data-filter-group id="empty"><input data-filter-input></div></form>`);
+    const ui = path.join(__dirname, '../../../../../pkg/view/ui/assets/js/ui');
+    for (const file of ['_util.js', 'request.js']) await page.addScriptTag({ path: path.join(ui, file) });
+    for (const file of ['../admin.js', 'product-edit.js']) await page.addScriptTag({ path: path.join(__dirname, file) });
+    await page.evaluate(() => {
+        WBUI.scan(document);
+        const box = document.querySelector('#a');
+        WBUI.dispose(box);
+        WBUI.scan(box);
+        WBUI.scan(box);
+        window.hits = 0;
+        box.addEventListener('click', e => { if (e.target.type === 'radio') window.hits++; });
+    });
+    await page.type('#empty input', '无结果');
+    await page.type('#a [data-filter-input]', '红 x01');
+    assert.deepEqual(await page.$$eval('[data-filter-text]', rows => rows.map(row => row.hidden)), [false,true,false,false]);
+    await page.click('#b [data-filter-text^="X02"] span');
+    await page.click('#a span');
+    assert.deepEqual(await page.evaluate(() => [window.hits, ...Array.from(document.querySelectorAll('input:checked'), el => el.name)]), [1,'a']);
 });

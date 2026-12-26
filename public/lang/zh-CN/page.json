@@ -651,6 +651,14 @@
       "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationStale 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "pageBatchReject",
+      "value": "部分页面无法删除，本次未删除任何页面。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": ""
+    },
+    {
       "key": "pgBulkDelAsk",
       "value": "删除选中的页面？页面已发布的路径会一并从线上下线（旧链接直接 404），草稿与产物一并删除。",
       "scope": "admin_ui",

@@ -1,0 +1,67 @@
+/* 主题设置页实时隔离预览与单项复位（仅作用域内生效，绝不污染后台外壳） */
+.theme-preview-card { display: flex; flex-direction: column; gap: 10px; }
+.theme-preview-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.theme-preview-stage {
+    padding: 16px;
+    border-radius: var(--ui-r-md);
+    border: 1px dashed var(--sky-c-border, #e5e7eb);
+    background: var(--tp-bg, var(--sky-c-bg-soft, #f4f5f6));
+}
+.theme-preview-surface {
+    padding: 16px;
+    border-radius: var(--tp-card-radius, 10px);
+    border: 1px solid var(--tp-border, #d4d4d8);
+    background: var(--tp-surface, #fff);
+    color: var(--tp-text, #1f2937);
+    display: flex; flex-direction: column; gap: 10px;
+}
+.theme-preview-heading {
+    margin: 0;
+    color: var(--tp-heading, #111827);
+    font-size: var(--tp-heading-size, 20px);
+    font-weight: var(--tp-heading-weight, 600);
+}
+.theme-preview-body { margin: 0; font-size: var(--tp-body-size, 14px); line-height: 1.6; }
+.theme-preview-link { color: var(--tp-link, var(--tp-primary, #3d444f)); text-decoration: underline; }
+.theme-preview-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.theme-preview-input {
+    height: 36px; padding: 0 10px;
+    border: 1px solid var(--tp-border, #89898e);
+    border-radius: var(--tp-btn-radius, 6px);
+    background: var(--tp-surface, #fff);
+    color: var(--tp-text, #1f2937);
+    font: inherit;
+}
+.theme-preview-btn {
+    border: 0; cursor: default;
+    padding: var(--tp-btn-py, 8px) var(--tp-btn-px, 16px);
+    border-radius: var(--tp-btn-radius, 6px);
+    background: var(--tp-btn-bg, var(--tp-primary, #3d444f));
+    color: var(--tp-btn-color, #fff);
+    font-weight: var(--tp-btn-weight, 500);
+}
+.form-field[data-theme-state="override"] > .form-label::after {
+    content: " •"; color: var(--sky-c-primary, #3d444f);
+}
+.theme-field-reset {
+    margin-inline-start: 6px; padding: 0 4px; border: 0; background: transparent;
+    color: var(--sky-c-text-mute, #6b7280); font-size: 11.5px; cursor: pointer;
+}
+.theme-field-reset:hover,
+.theme-field-reset:focus-visible { color: var(--sky-c-danger, #b91c1c); text-decoration: underline; }
+
+/* ===== 主题设置页 ===== */
+.theme-color-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.theme-color-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; color: var(--sky-c-text-mute, #6b7280); }
+.theme-color-grid input[type=color] { width: 100%; height: 40px; padding: 2px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 8px; background: var(--sky-c-surface, #fff); cursor: pointer; }
+.theme-actions { margin-top: 16px; }
+.theme-form h3 { margin: 16px 0 10px; font-size: 14px; }
+
+.theme-settings-page .theme-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 5;
+    background: var(--sky-c-surface, #fff);
+    padding: var(--ui-sp-sm) 0;
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+}

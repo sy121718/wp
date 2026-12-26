@@ -33,6 +33,10 @@ type OpenAPIDomain struct {
 
 var openAPIDomainDesc = map[string]string{
 	"projects":   "工程与主题设置",
+	"inventory":  "仓库与库存",
+	"purchase":   "采购单与来源",
+	"discounts":  "营销折扣规则",
+	"mail":       "全局邮件活动",
 	"content":    "文章、文章分类",
 	"media":      "媒体上传、编辑与引用",
 	"blocks":     "全局区块",
@@ -57,13 +61,31 @@ func OpenAPIRouteAllowed(c *web.Ctx, rt web.APIRoute) bool {
 	if !identity.AllowsRoute(perms) {
 		return false
 	}
-	return openAPIEnforceForUser(identity.UserID, rt.Pattern, rt.Method)
+	allowed, err := enforceOpenAPIRoute(identity, rt)
+	return err == nil && allowed
 }
 
-// openAPIEnforceForUser 是 Casbin 判定的可替换入口（单测注入用；生产恒为 EnforceForUser）。
-var openAPIEnforceForUser = func(userID int64, obj, act string) bool {
-	ok, err := EnforceForUser(userID, obj, act)
-	return err == nil && ok
+// 发现与执行共用同一业务权限检查。直授权仍有效，只有代调身份可使用路由明确声明的等价后台权限。
+func enforceOpenAPIRoute(identity *OpenAPIIdentity, rt web.APIRoute) (bool, error) {
+	if !rt.Meta.ActingAsOnly {
+		allowed, err := EnforceForUser(identity.UserID, rt.Pattern, rt.Method)
+		if err != nil || allowed {
+			return allowed, err
+		}
+	}
+	if identity.Kind != "acting_as" || len(rt.Meta.ActingAs) == 0 {
+		return false, nil
+	}
+	for _, target := range rt.Meta.ActingAs {
+		if target.Path == "" || !validHTTPMethod(target.Method) {
+			return false, nil
+		}
+		allowed, err := EnforceForUser(identity.UserID, target.Path, target.Method)
+		if err != nil || !allowed {
+			return false, err
+		}
+	}
+	return true, nil
 }
 
 // OpenAPIRoutePerms 返回一条路由的数据库策略权限码集合。

@@ -351,33 +351,16 @@ func TestPurchasePageMultiDeviceContract(t *testing.T) {
 		t.Fatalf("工程切换 + 采购单筛选都用 GET，模板里有 %d 处", got)
 	}
 
-	raw, err := os.ReadFile("../../../../pkg/view/ui/assets/css/theme.css")
+	raw, err := os.ReadFile(templateRoot() + "/static/css/purchase.css")
 	if err != nil {
-		t.Fatalf("读样式表失败: %v", err)
+		t.Fatal(err)
 	}
 	css := string(raw)
-
-	for _, want := range []string{
-		".purchase-page-table",
-		".purchase-page .form-inline .wbs",
-	} {
-		if !strings.Contains(css, want) {
-			t.Fatalf("样式表缺少采购入库页规则 %s", want)
-		}
+	if !strings.Contains(css, "max-width: 720px") || !strings.Contains(css, ".purchase-page .form-inline .wbs") {
+		t.Fatal("采购页面缺少响应式样式")
 	}
-	idx := strings.Index(css, "手机：表格改堆叠块")
-	if idx < 0 {
-		t.Fatalf("样式表缺少采购入库页窄屏适配段的说明")
-	}
-	block := css[idx:]
-	if len(block) > 700 {
-		block = block[:700]
-	}
-	if !strings.Contains(block, "max-width: 720px") || !strings.Contains(block, ".purchase-page-table thead { display: none; }") {
-		t.Fatalf("窄屏断点缺少采购表格的堆叠规则：%s", block)
-	}
-	if !strings.Contains(css, "content: attr(data-label)") {
-		t.Fatalf("窄屏堆叠态应用 data-label 回显列名")
+	if !strings.Contains(string(tplRaw), "is-fixed is-stacked with-labels") {
+		t.Fatal("表格未启用公共堆叠样式")
 	}
 	if !strings.Contains(css, "width: min(100%, 120px)") && !strings.Contains(css, "width: min(100%, 220px)") {
 		t.Fatalf("输入宽度应按 min(100%%, <设计宽度>) 收口，不能写死像素")

@@ -306,9 +306,7 @@
         c.restore();
     }
 
-    function mountOne(root: HTMLElement): void {
-        if (root.dataset.lvBound === '1') return;
-        root.dataset.lvBound = '1';
+    function mountOne(root: HTMLElement, signal?: AbortSignal): void {
         var canvas = root.querySelector<HTMLCanvasElement>('.login-visual-canvas');
         if (!canvas) return;
         var ctx = canvas.getContext('2d');
@@ -320,14 +318,16 @@
         var sctx = sampleCanvas.getContext('2d', { willReadFrequently: true });
         if (!bctx || !sctx) return;
 
-        var prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const motion = matchMedia('(prefers-reduced-motion: reduce)');
+        let visible = false;
+        let theme = readThemePalette();
         var width = 0, height = 0, time = 0.45, lastTs = 0, rafId = 0;
 
         function draw(): void {
             if (!width || !height) return;
             var preset = root.dataset.defaultPreset || 'orbit';
             var isAscii = (root.dataset.defaultStyle || 'dither') === 'ascii';
-            var theme = readThemePalette();
+
             var pal = theme.pal, dark = theme.dark;
 
             if (baseCanvas.width !== width || baseCanvas.height !== height) {
@@ -411,56 +411,57 @@
             ctx!.restore();
         }
 
-        function resize(): void {
-            var rect = canvas!.parentElement!.getBoundingClientRect();
-            var dpr = Math.min(window.devicePixelRatio || 1, 2);
-            width = Math.max(120, Math.floor(rect.width));
-            height = Math.max(100, Math.floor(rect.height));
-            canvas!.width = Math.floor(width * dpr);
-            canvas!.height = Math.floor(height * dpr);
-            ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
-            draw();
-        }
-
         function loop(ts: number): void {
             rafId = 0;
-            if (prefersReduced || document.hidden || !root.isConnected) return;
-            var dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+            if (!visible || motion.matches || document.hidden || !root.isConnected) return;
+            const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
             lastTs = ts;
             time += dt * 0.55;
             draw();
             rafId = requestAnimationFrame(loop);
         }
 
-        function startLoop(): void {
-            if (!prefersReduced && !document.hidden && !rafId && root.isConnected) {
-                lastTs = 0;
-                rafId = requestAnimationFrame(loop);
-            }
+        function refresh(): void {
+            cancelAnimationFrame(rafId);
+            rafId = lastTs = 0;
+            if (!visible || document.hidden || !root.isConnected) return;
+            const rect = canvas!.parentElement!.getBoundingClientRect();
+            if (!rect.width || !rect.height) return;
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            width = Math.max(120, Math.floor(rect.width));
+            height = Math.max(100, Math.floor(rect.height));
+            if (canvas!.width !== Math.floor(width * dpr)) canvas!.width = Math.floor(width * dpr);
+            if (canvas!.height !== Math.floor(height * dpr)) canvas!.height = Math.floor(height * dpr);
+            ctx!.setTransform(dpr, 0, 0, dpr, 0, 0);
+            theme = readThemePalette();
+            if (motion.matches) draw();
+            else rafId = requestAnimationFrame(loop);
         }
 
-        document.addEventListener('visibilitychange', function () {
-            if (!document.hidden) startLoop();
+        const viewport = new IntersectionObserver(entries => {
+            visible = entries[entries.length - 1].isIntersecting;
+            refresh();
         });
-        window.addEventListener('wb:theme-change', draw);
-        if ('MutationObserver' in window) {
-            var docMo = new MutationObserver(draw);
-            docMo.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-ui-palette', 'style'] });
-            var selfMo = new MutationObserver(draw);
-            selfMo.observe(root, { attributes: true, attributeFilter: ['data-default-preset', 'data-default-style'] });
-        }
-        if ('ResizeObserver' in window) {
-            new ResizeObserver(resize).observe(canvas.parentElement!);
-        }
-
-        resize();
-        startLoop();
+        viewport.observe(canvas);
+        const size = new ResizeObserver(refresh);
+        size.observe(canvas.parentElement!);
+        const changes = new MutationObserver(refresh);
+        changes.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'data-ui-palette', 'style'] });
+        changes.observe(root, { attributes: true, attributeFilter: ['data-default-preset', 'data-default-style'] });
+        document.addEventListener('visibilitychange', refresh, { signal });
+        window.addEventListener('wb:theme-change', refresh, { signal });
+        motion.addEventListener('change', refresh, { signal });
+        signal?.addEventListener('abort', () => {
+            visible = false;
+            cancelAnimationFrame(rafId);
+            viewport.disconnect();
+            size.disconnect();
+            changes.disconnect();
+        }, { once: true });
     }
 
-    function scan(): void {
-        document.querySelectorAll<HTMLElement>('[data-login-visual]').forEach(mountOne);
-    }
-
-    (window as any).GowpLoginVisual = { scan: scan };
-    scan();
+    // 登录页只有首屏主题脚本，设置页由后台控件生命周期管理。
+    const ui = window.WBUI as WBUIRuntime | undefined;
+    if (ui?.registerControl) ui.registerControl('[data-login-visual]', 'LoginVisual', mountOne);
+    else document.querySelectorAll<HTMLElement>('[data-login-visual]').forEach(root => mountOne(root));
 })();

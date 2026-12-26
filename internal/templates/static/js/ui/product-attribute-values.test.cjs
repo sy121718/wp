@@ -3,8 +3,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-// 公共控件属主在 pkg/view/ui；本测试读取真实源，不复制到旧位置。
-const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 
 // 浏览器 DOM 构造函数在 vm 沙箱里不存在。控件用 instanceof 收窄事件目标
 // （浏览器里恒存在），桩必须挂在同名构造链上，沙箱也要注入这些构造函数。
@@ -99,7 +97,7 @@ function setup() {
         console,
     };
     vm.createContext(sandbox);
-    vm.runInContext(fs.readFileSync(path.join(UI_SRC, 'product-attribute-values.js'), 'utf8'), sandbox);
+    vm.runInContext(fs.readFileSync(path.join(__dirname, 'product-attribute-values.js'), 'utf8'), sandbox);
     assert.equal(typeof builders['product-attribute-values'], 'function', '脚本必须注册值行 provider');
     assert.equal(typeof builders['product-attribute-group'], 'function', '脚本必须注册属性组 provider');
     return {

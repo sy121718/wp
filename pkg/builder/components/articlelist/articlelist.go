@@ -634,19 +634,19 @@ func capKeys(keys []string, max int) []string {
 //go:embed articlelist.css
 var articlelistCSS string
 
+//go:embed carousel.css
+var articleTrackCSS string
+
+var articleCarouselCSS = articleTrackCSS + core.CarouselCSS()
+
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	display := effectiveDisplay(p)
-	desktop, tablet, mobile, _ := resolvePerView(p)
-	style, pos, arrowBg := ArrowSolid, ArrowInside, ""
 	colsTablet := ""
 	colsMobile := "1fr"
 	cardGap, cardBg, borderColor, cardRadius := "", "", "", ""
 	hasCatFilter, hasDateBadge := false, false
 	if p != nil {
-		style = arrowStyleOf(p.ArrowStyle)
-		pos = arrowPositionOf(p.ArrowPosition)
-		arrowBg = p.ArrowBg
 		if display == DisplayGrid || display == DisplayPaged {
 			switch p.ColumnsTablet {
 			case "1", "2", "3":
@@ -681,13 +681,23 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"cardRadius":    cardRadius,
 		"hasCatFilter":  core.BoolVar(hasCatFilter),
 		"hasDateBadge":  core.BoolVar(hasDateBadge),
-
-		// 轮播：每屏篇数只作为 CSS 变量输出，脚本按同一个变量算页数（与 imagecarousel 同构）。
+	}
+	if err := core.ApplyComponentCSSTmpl(b, sel, articlelistCSS, vars); err != nil {
+		core.ReportCSSCompileFailure("articlelist", err)
+		return
+	}
+	if display != DisplayCarousel || p == nil {
+		return
+	}
+	desktop, tablet, mobile, _ := resolvePerView(p)
+	style, pos, arrowBg := arrowStyleOf(p.ArrowStyle), arrowPositionOf(p.ArrowPosition), p.ArrowBg
+	vars = map[string]string{
+		"trackHeight": "", "slideHeight": "auto",
 		"pvDesktop": strconv.Itoa(desktop),
 		"pvTablet":  strconv.Itoa(tablet),
 		"pvMobile":  strconv.Itoa(mobile),
-		"hasTablet": core.BoolVar(p != nil && p.PerViewTablet > 0),
-		"hasMobile": core.BoolVar(p != nil && p.PerViewMobile > 0),
+		"hasTablet": core.BoolVar(p.PerViewTablet > 0),
+		"hasMobile": core.BoolVar(p.PerViewMobile > 0),
 		"gap":       effectiveGap(p),
 
 		"arrowSize":          strconv.Itoa(effectiveArrowSize(p)) + "px",
@@ -705,7 +715,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"dotActiveColor": "",
 		"dotBar":         "",
 	}
-	if err := core.ApplyComponentCSSTmpl(b, sel, articlelistCSS, vars); err != nil {
+	if err := core.ApplyComponentCSSTmpl(b, sel, articleCarouselCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("articlelist", err)
 	}
 }

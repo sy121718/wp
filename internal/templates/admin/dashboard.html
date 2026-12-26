@@ -1,31 +1,31 @@
 {* @route GET /admin *}
-{* admin/dashboard.html — 仪表盘：经营概览（AI 提问框 / KPI / 趋势 / 热销与页面榜） *}
-{* 版式遵循列表页标准骨架（评审规则见 ~/.dsh/skills/admin-ui-logic §2.1/§7）：
-     · 正文零说明文字，口径说明进 .help 悬浮；
-     · 统计卡只放契约能查到的真实值 —— 本页曾整页是静态演示数据（假管理员 128 人、
-       假表单、组件展台），运营会把示例数字当真实统计，属 P0 缺陷。
-     · 概览数据源未接线时整块换成一句提示：显示一片 0 同样会被当成真实统计
-       （「今天一单都没有」），而这个页面是登录后的第一跳，它的数字有人真的会照着做决定。
-     · 页面结构：AI 提问框在顶（未提问时居中占位），KPI / 趋势 / 榜单在它下面。
-       提问后 AI 区留在原位并**收起下面那三块**（.dash-ai.is-asking 由 ai-fab.js
-       加类，theme.css 用相邻兄弟选择器把 range-bar / stat-grid / grid-split 收掉）——
-       回答独占这一页，卡片与图表让开；不是把提问框压到页面底部（那会留下卡片
-       与回答抢地方）。「收起回答」按钮把这一页交还给数据。 *}
 {{extends "layout.html"}}
+{{import "ai/components/skill_fields.html"}}
+{{block pageStyles()}}
+{{if isset(.CanUseAI) && .CanUseAI && isset(.ActiveHomeTab) && .ActiveHomeTab == "ai"}}
+<link data-home-ai-style rel="stylesheet" href="{{ safeURL(sprintf("/static/css/ai-workbench.css?v=%s", (.["jsVer"]))) }}">
+{{else}}
+<link data-home-chart-style rel="stylesheet" href="{{ safeURL(sprintf("/static/css/charts.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/dashboard.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("dashTitle", "仪表盘") }}{{end}}
 {{block body()}}
-{{activeHome := "overview"}}
-{{if isset(.ActiveHomeTab) && .ActiveHomeTab == "ai"}}{{activeHome = "ai"}}{{end}}
 {{canAI := false}}
 {{if isset(.CanUseAI) && .CanUseAI}}{{canAI = true}}{{end}}
+{{activeHome := "overview"}}
+{{if canAI && isset(.ActiveHomeTab) && .ActiveHomeTab == "ai"}}{{activeHome = "ai"}}{{end}}
 {{projID := ""}}
 {{if isset(.ActiveProjectID)}}{{projID = .ActiveProjectID}}{{end}}
 {{siteID := ""}}
 {{if isset(.ActiveSiteID)}}{{siteID = .ActiveSiteID}}{{end}}
+{{historyOK := canAI && canAccess("/api/ai/session/events", "GET")}}
+{{skillOK := canAI && canAccess("/admin/ai/skills", "GET") && canAccess("/admin/ai/skills/run", "POST")}}
+{{railOK := historyOK && canAccess("/api/ai/session/list", "GET")}}
 {{initTask := ""}}
-{{if isset(.InitialTaskID)}}{{initTask = .InitialTaskID}}{{end}}
+{{if historyOK && isset(.InitialTaskID)}}{{initTask = .InitialTaskID}}{{end}}
 
-<div class="stack dash-page" data-home-tabs
+<div class="stack dash-page" data-home-tabs data-tabs
      data-active-tab="{{activeHome}}"
      data-project-id="{{projID}}"
      data-site-id="{{siteID}}"
@@ -35,15 +35,15 @@
      data-empty-tasks="{{ t("wbEmptySessions", "暂无会话") }}">
     <header class="dash-head">
         <div class="dash-view-switch" role="tablist" aria-label="{{ t("dashHomeTabs", "首页视图") }}">
-            <button type="button" class="{{ classList("dash-view-tab", "is-active", activeHome == "overview") }}"
-                    role="tab" data-home-tab="overview" aria-selected="{{if activeHome == "overview"}}true{{else}}false{{end}}"
+            <button type="button" class="dash-view-tab"
+                    role="tab" id="home-overview-tab" aria-controls="home-overview" data-home-tab="overview" aria-selected="{{if activeHome == "overview"}}true{{else}}false{{end}}"
                     tabindex="{{if activeHome == "overview"}}0{{else}}-1{{end}}">
                 <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("layout-dashboard") }}</span>
                 <span>{{ t("dashTabOverview", "经营概览") }}</span>
             </button>
             {{if canAI}}
-            <button type="button" class="{{ classList("dash-view-tab", "is-active", activeHome == "ai") }}"
-                    role="tab" data-home-tab="ai" aria-selected="{{if activeHome == "ai"}}true{{else}}false{{end}}"
+            <button type="button" class="dash-view-tab"
+                    role="tab" id="home-ai-tab" aria-controls="home-ai" data-home-tab="ai" aria-selected="{{if activeHome == "ai"}}true{{else}}false{{end}}"
                     tabindex="{{if activeHome == "ai"}}0{{else}}-1{{end}}">
                 <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("sparkles") }}</span>
                 <span>{{ t("dashTabAiWb", "AI 工作台") }}</span>
@@ -68,28 +68,34 @@
         {{end}}{{end}}
         {{if canAI}}
         <div class="dash-head-ai-actions">
+            {{if historyOK}}
             <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn" data-wb-export-json{{if initTask == ""}} hidden{{end}}>
                 <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("download") }}</span>
                 <span>{{ t("wbExportJson", "导出 JSON") }}</span>
             </button>
+            {{end}}
             <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn" data-wb-new-task{{if initTask == ""}} hidden{{end}}>
                 <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("plus") }}</span>
                 <span>{{ t("wbNewSession", "新建会话") }}</span>
             </button>
+            {{if railOK}}
             <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn dash-ai-rail-toggle" data-wb-rail-toggle aria-expanded="false"
                     aria-controls="ai-wb-rail-panel" title="{{ t("wbShowRail", "展开会话栏") }}">
                 <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("panel-right-open") }}</span>
                 <span>{{ t("wbSessionsTitle", "会话") }}</span>
             </button>
-            <a class="btn btn-sm btn-ghost" href="{{ route("admin.ai.aiSessions") }}">{{ t("aiFabHistory", "全部会话") }}</a>
+            {{end}}
+            <a x-can class="btn btn-sm btn-ghost" :href='route("admin.ai.aiSessions")'>{{ t("aiFabHistory", "全部会话") }}</a>
         </div>
         {{end}}
     </header>
 
     {{if canAI}}
-    <section class="dash-panel ai-wb-panel" data-home-panel="ai"{{if activeHome != "ai"}} hidden{{end}} aria-label="{{ t("dashTabAiWb", "AI 工作台") }}">
+    <section class="dash-panel ai-wb-panel" role="tabpanel" id="home-ai" aria-labelledby="home-ai-tab" data-home-panel="ai"{{if activeHome != "ai"}} hidden{{end}} aria-label="{{ t("dashTabAiWb", "AI 工作台") }}">
+        <p role="alert" data-home-load-error hidden>{{t("uiInternalErr","系统内部错误，请稍后重试")}}</p>
         <div class="ai-wb-shell"
-             data-wb-rail-collapsed="1"
+             {{if !historyOK}}data-wb-no-history{{end}}
+             {{if !canAccess("/api/ai/session/get", "GET")}}data-wb-no-status{{end}}
              data-wb-bootstrap-url="/admin/ai/workbench/bootstrap"
              data-wb-stream-url="/admin/ai/workbench/stream"
              data-wb-context-url="/admin/ai/workbench/context"
@@ -97,13 +103,29 @@
              data-wb-rewind-url="/admin/ai/workbench/rewind"
              data-wb-export-url="/admin/ai/workbench/export"
              data-wb-action-base="/admin/ai/actions"
+             data-wb-import-url="/admin/ai/workbench/file/import" data-wb-file-export="/admin/ai/workbench/file/export"
              data-wb-label-turns="{{ t("wbTelTurns", "轮") }}"
-             data-wb-label-steps="{{ t("wbTelSteps", "步") }}"
+             data-wb-label-steps="{{ t("wbTelSteps", "次工具调用") }}"
              data-wb-label-cache="{{ t("wbTelCache", "缓存命中") }}"
              data-wb-label-csv="{{ t("wbCSV", "下载 CSV") }}"
              data-wb-label-preview="{{ t("wbPreviewGo", "打开预览") }}"
-             data-wb-label-fileerr="{{ t("wbFileErr", "请使用不超过 64 KB 的 UTF-8 文本、CSV、Markdown 或 JSON 文件。") }}"
+             data-wb-label-fileerr="{{ t("wbFileErr", "每次可添加一个文件。文本限 64 KB，XLSX、DOCX、PDF 限 4 MB，提取的文本限 64 KB。") }}"
              data-wb-label-cache-miss="{{ t("wbCacheMiss", "未命中输入") }}"
+                   data-status-queued="{{ t("wbQueued", "排队中") }}"
+                   data-status-running="{{ t("wbCountRun", "运行中") }}"
+                   data-status-waiting_input="{{ t("wbWaitInput", "等待输入") }}"
+                   data-status-waiting_confirm="{{ t("wbCountConfirm", "待确认") }}"
+                   data-status-paused="{{ t("aiJobPaused", "已暂停") }}"
+                   data-status-reconciling="{{ t("wbReconciling", "核对中") }}"
+                   data-status-completed="{{ t("aiTaskDone", "已完成") }}"
+                   data-status-partial_completed="{{ t("wbPartialDone", "部分完成") }}"
+                   data-status-failed="{{ t("aiJobFailed", "失败") }}"
+                   data-status-cancelled="{{ t("aiTaskCancelled", "已取消") }}"
+                   data-status-timed_out="{{ t("wbTimedOut", "已超时") }}"
+                   data-status-load-error="{{ t("wbListError", "会话加载失败，请重新打开会话栏。") }}"
+             data-wb-label-switch="{{ t("wbSwitchHint", "可以切换会话，任务会在后台继续。") }}"
+             data-wb-label-pending="{{ t("wbPendingHint", "请先处理下方的待确认操作。") }}"
+             data-wb-label-retry="{{ t("wbDecisionFail", "未能确认操作结果，请刷新任务核对。") }}"
              data-wb-label-failed="{{ t("wbModeFailed", "本轮未完成。请检查输入格式、执行权限和可用记忆。") }}"
              data-wb-label-team="{{ t("wbAteam", "团队协作") }}"
              data-wb-label-rewind-ok="{{ t("wbRewindOk", "已回退上一轮对话") }}"
@@ -124,14 +146,124 @@
              data-wb-label-mode-readonly="{{ t("wbModeRead", "仅查询") }}"
              data-wb-label-mode-confirm="{{ t("wbModeConfirm", "预演确认") }}"
              data-wb-label-mode-draft_only="{{ t("wbModeDraft", "仅草稿") }}"
-             data-wb-label-mode-full="{{ t("wbModeFull", "完全权限") }}"
-             data-wb-label-scope-all="{{ t("wbScopeAll", "全局（全部站点）") }}">
+             data-wb-label-think="{{ t("wbThink", "思考过程") }}"
+             data-wb-label-expires="{{ t("wbExpires", "确认截止") }}"
+             data-wb-label-mode-full="{{ t("wbModeFull", "完全权限") }}">
             <div class="ai-wb-stage" data-wb-stage data-wb-has-task="{{if initTask != ""}}1{{else}}0{{end}}">
                 <div class="ai-wb-hero">
                     <div class="ai-wb-emblem" aria-hidden="true">{{ icon("sparkles") }}</div>
-                    <h2 class="ai-wb-hero-title">{{ t("wbHeroTitle", "今天想先处理什么？") }}</h2>
-                    <p class="ai-wb-hero-sub">{{ t("wbStartHint", "查经营数据、创建页面草稿，或请团队一起评估方案。") }}</p>
+                    <h2 class="ai-wb-hero-title">{{ t("wbHeroTitle", "今天想完成什么？") }}</h2>
+                    <p class="ai-wb-hero-sub">{{ t("wbStartHint", "直接描述目标，或选一项只读任务开始。") }}</p>
                 </div>
+                <template data-wb-progress>
+                    <details class="ai-wb-progress" open>
+                        <summary>
+                            <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("layers") }}</span>
+                            <strong data-wb-progress-name></strong>
+                            <span>{{ t("wbProgress", "步骤与来源") }}</span>
+                        </summary>
+                        <ol data-wb-steps></ol>
+                    </details>
+                </template>
+                <template data-wb-step>
+                    <li>
+                        <span class="ai-wb-step-dot" aria-hidden="true"></span>
+                        <span data-step-name
+                              data-page_design="{{t("skLayout", "页面设计方案")}}" data-on_page_seo_checker="{{t("skCheck", "页面 SEO 检查")}}"
+                              data-seo_keyword_research="{{t("skKeywords", "关键词与意图研究")}}" data-seo_content_gap="{{t("skGap", "内容缺口分析")}}"
+                              data-content_brief_writer="{{t("skWriting", "内容简报与起草")}}" data-content_auditor="{{t("skAudit", "独立只读内容审核")}}"
+                              data-seo_serp_geo_analyzer="{{t("skGeo", "SERP 与可引用性分析")}}"
+                              data-overview="{{ t("wbSOverview", "经营概览") }}" data-orders="{{ t("wbSOrders", "订单列表") }}" data-analytics="{{ t("wbSAnalytics", "访问统计") }}"
+                              data-seo="{{ t("wbSSeo", "搜索优化诊断") }}" data-pages="{{ t("wbSPages", "站点页面") }}" data-knowledge="{{ t("wbSKnowledge", "工程知识库") }}"
+                              data-reference="{{ t("wbSReference", "参考网页") }}" data-screenshot="{{ t("wbSScreenshot", "用户截图") }}"
+                              data-audit_report="{{ t("wbSAudit", "独立复核") }}" data-strategy_seo="{{ t("wbSStrategy", "搜索策略师") }}"
+                              data-editor="{{ t("wbSEditor", "内容编辑") }}" data-designer="{{ t("wbSDesigner", "页面设计师") }}"
+                              data-supply="{{ t("wbSSupply", "采购与库存顾问") }}" data-marketing="{{ t("wbSMarketing", "营销顾问") }}"
+                              data-analyst="{{ t("wbSAnalyst", "经营分析师") }}" data-researcher="{{ t("wbSResearch", "资料研究员") }}" data-quality="{{ t("wbSQuality", "事实核查员") }}"
+                              data-planner="{{ t("wbSPlanner", "业务规划") }}" data-reviewer="{{ t("wbSReviewer", "质量审核") }}" data-report="{{ t("wbSReport", "生成报告") }}"></span>
+                        <span data-step-state data-running="{{ t("wbPRunning", "进行中") }}" data-success="{{ t("wbPSuccess", "已完成") }}"
+                              data-forbidden="{{ t("wbPForbidden", "无权限") }}" data-skipped="{{ t("wbPSkipped", "已跳过") }}" data-failed="{{ t("wbPFailed", "失败") }}"
+                              data-empty="{{ t("wbPEmpty", "无数据") }}" data-stopped="{{ t("wbPStopped", "已中止") }}"></span>
+                    </li>
+                </template>
+                <dialog class="ai-wb-reader" data-wb-search-dialog aria-labelledby="wb-web-title">
+                    <header>
+                        <strong id="wb-web-title">{{ t("wbWebSearch", "联网检索") }}</strong>
+                        <button type="button" class="btn btn-ghost" data-wb-search-close aria-label="{{ t("navActClose", "关闭") }}">{{ icon("x") }}</button>
+                    </header>
+                    <div class="ai-wb-reader-body">
+                        <form data-write method="post" action="/admin/ai/workbench/search" data-write-target="result" data-write-swap="innerHTML" class="form-stack">
+                            {{csrfField()}}
+                            <p class="form-hint">{{ t("wbWebHint", "仅将填写的公开关键词发给检索服务。请勿输入个人、客户或内部资料。勾选的摘要会作为一份文本附件，发送前可以移除。") }}</p>
+                            <div class="ai-wb-query">
+                                <input type="search" name="query" required maxlength="128" autocomplete="off" class="form-input" aria-label="{{ t("wbWebTerm", "公开关键词") }}" placeholder="{{ t("wbWebTerm", "公开关键词") }}">
+                                <button type="submit" class="btn btn-primary">{{ t("wbWebSearch", "联网检索") }}</button>
+                            </div>
+                            <p data-write-status role="status" hidden></p>
+                            <div data-write-result aria-live="polite"></div>
+                        </form>
+                    </div>
+                </dialog>
+                <template data-wb-doc-controls>
+                    <div class="ai-wb-doc-controls" data-error="{{ t("wbDocFailed", "文件导出失败，请检查内容长度和格式。") }}">
+                        <button class="btn btn-ghost btn-sm" type="button" data-wb-docx>{{ t("wbDocx", "导出 Word") }}</button>
+                        <button class="btn btn-ghost btn-sm" type="button" data-wb-pdf>{{ t("wbPrintPdf", "打印或存为 PDF") }}</button>
+                        <span role="status"></span>
+                    </div>
+                </template>
+                <template data-wb-table-controls>
+                    <div class="ai-wb-doc-controls" data-error="{{ t("wbDocFailed", "文件导出失败，请检查内容长度和格式。") }}">
+                        <button class="btn btn-ghost btn-sm" type="button" data-wb-xlsx>{{ t("wbXlsx", "导出 Excel") }}</button>
+                        <button class="btn btn-ghost btn-sm" type="button" data-wb-plot aria-expanded="false">{{ t("wbPlot", "查看图表") }}</button>
+                        <select class="form-select" data-wb-series hidden aria-label="{{ t("wbSeries", "图表指标") }}"></select>
+                        <span role="status"></span>
+                    </div>
+                </template>
+                <template data-wb-report-tools>
+                    <div class="ai-wb-report-tools">
+                        <button type="button" class="btn btn-sm btn-ghost" data-wb-read>{{ icon("expand") }} {{ t("wbReadReport", "阅读报告") }}</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-wb-copy data-done="{{ t("wbCopyDone", "已复制") }}" data-error="{{ t("wbCopyFailed", "复制失败，请手动选择文字。") }}">{{ icon("copy") }} {{ t("wbCopy", "复制") }}</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-wb-download>{{ icon("download") }} {{ t("wbDownloadMd", "导出 Markdown") }}</button>
+                        <button type="button" class="btn btn-sm" data-wb-next data-seo="{{ t("wbDraftSeo", "根据上面的 SEO 报告，生成一篇可预演的文章草稿。先给我确认卡，不要发布。") }}" data-reference="{{ t("wbDraftPage", "根据上面的建站报告，生成可预演的原创页面草稿。先给我确认卡，不要发布。") }}" data-continue="{{ t("wbContinue", "回到输入框，核对后发送。") }}">{{ icon("file-text") }} {{ t("wbNextDraft", "准备草稿") }}</button>
+                        <button type="button" class="btn btn-sm" data-wb-manage="schedule" data-drawer-open data-drawer-src="/admin/ai/workbench/manage?panel=daily" data-drawer-title="{{ t("aiManageCreate", "创建巡检") }}" data-drawer-size="wide">{{ icon("calendar-clock") }} {{ t("aiManageCreate", "创建巡检") }}</button>
+                        <button type="button" class="btn btn-sm" data-wb-retry-flow>{{ icon("refresh-cw") }} {{ t("wbTryFlow", "重新准备任务") }}</button>
+                        <span role="status" data-wb-action-message data-busy="{{ t("wbKeepDraft", "请先处理输入框里尚未发送的内容。") }}"></span>
+                    </div>
+                </template>
+                {{if canAccess("/admin/knowledge", "GET") && canAccess("/admin/knowledge/documents/save", "POST")}}
+                <template data-wb-save-template>
+                    <section class="ai-wb-save" hidden>
+                        <h3>{{ t("wbSaveReport", "存入工程知识库") }} · <span data-wb-save-name></span></h3>
+                        <form x-action method="post" action="/admin/knowledge/documents/save" feedback="inline">
+                            <input type="hidden" name="project">
+                            <fieldset class="form-stack">
+                                <input x-field :label='t("kbDocTitle", "标题")' class="form-input" name="title" id="wb-doc-title" required maxlength="200">
+                                <textarea x-field :label='t("kbContent", "正文")' class="form-textarea" name="content" id="wb-doc-content" rows="12" required></textarea>
+                                <label class="ai-wb-review">
+                                    <input type="checkbox" required class="form-check-input">
+                                    <span>{{ t("wbKBAccept", "我已复核内容，同意向工程成员共享。") }}</span>
+                                </label>
+                                <button type="submit" class="btn btn-primary">{{ t("wbKBSave", "确认新建文档") }}</button>
+                            </fieldset>
+                            <p data-wb-stale hidden role="alert">{{ t("wbKBStale", "任务或工程已变化，请重新打开当前报告。") }}</p>
+                        </form>
+                        <button type="button" class="btn btn-ghost" data-wb-back-report>{{ t("wbKBReturn", "返回报告") }}</button>
+                    </section>
+                </template>
+                {{end}}
+                <dialog class="ai-wb-reader" data-wb-reader aria-labelledby="wb-reader-title">
+                    <header>
+                        <strong id="wb-reader-title">{{ t("wbReport", "任务报告") }}</strong>
+                        <button type="button" class="btn btn-ghost" data-wb-close-reader aria-label="{{ t("wbCloseReport", "关闭报告") }}">{{ icon("x") }}</button>
+                    </header>
+                    <div class="ai-wb-reader-body" tabindex="0"></div>
+                    <footer>
+                        <div data-wb-reader-tools></div>
+                        {{if canAccess("/admin/knowledge","GET") && canAccess("/admin/knowledge/documents/save","POST")}}
+                        <button type="button" class="btn btn-sm" data-wb-save-open hidden>{{ icon("book-open") }} {{ t("wbSaveReport", "存入工程知识库") }}</button>
+                        {{end}}
+                    </footer>
+                </dialog>
                 <template data-wb-batch>
                     <div class="ai-wb-batch-header">
                         <strong data-import t="wbDraftBatch">导入商品草稿</strong>
@@ -154,6 +286,22 @@
                         </table>
                     </div>
                 </template>
+                {{if skillOK}}
+                <dialog class="ai-wb-reader skill-dialog" data-wb-skill-dialog aria-labelledby="wb-skill-title">
+                    <header>
+                        <strong id="wb-skill-title">{{t("skMaterials", "资料与示例")}}</strong>
+                        <button type="button" class="btn btn-ghost" data-wb-skill-close aria-label="{{t("navActClose", "关闭")}}">{{icon("x")}}</button>
+                    </header>
+                    <div class="ai-wb-reader-body">
+                        <p class="form-hint">{{t("skUseModel", "本轮只读。先运行原生技能，再由当前模型回答。发送前请核对资料，模型调用可能产生费用。")}}</p>
+                        {{yield skillFields()}}
+                    </div>
+                    <footer>
+                        <button type="button" class="btn btn-ghost" data-wb-skill-clear>{{t("skClearFacts", "清空资料")}}</button>
+                        <button type="button" class="btn btn-primary" data-wb-skill-close>{{t("skBack", "返回填写目标")}}</button>
+                    </footer>
+                </dialog>
+                {{end}}
                 <template data-wb-decision>
                     <div class="ai-wb-confirm-actions">
                         <span role="status" class="text-mute text-sm" data-executed="{{t("wbExecuted","已执行")}}" data-cancelled="{{t("aiTaskCancelled","已取消")}}"></span>
@@ -161,31 +309,50 @@
                         <button type="button" class="btn btn-sm btn-primary" data-ok t="wbConfirmNow">确认执行</button>
                     </div>
                 </template>
+                <div class="ai-wb-task-detail" data-wb-task-detail tabindex="-1" hidden>
+                    <strong data-wb-task-goal></strong>
+                    <span class="ai-wb-task-state" data-wb-task-state role="status"></span>
+                    {{if historyOK}}
+                    <button type="button" class="btn btn-ghost btn-sm" data-wb-refresh-task
+                            title="{{ t("wbTaskRefresh", "刷新任务") }}" aria-label="{{ t("wbTaskRefresh", "刷新任务") }}">
+                        <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("refresh-cw") }}</span>
+                    </button>
+                    {{end}}
+                    <span class="text-mute text-sm" data-wb-task-note hidden></span>
+                </div>
                 <div class="ai-wb-stream">
-                    <div class="ai-wb-task-detail" data-wb-task-detail></div>
                     <div class="ai-wb-turns" data-wb-turns aria-live="polite"></div>
                     <pre class="ai-wb-events text-mono text-sm" data-wb-events aria-live="polite"></pre>
                 </div>
                 <div class="ai-wb-composer-wrap">
                     {* ── 四个上弹控制浮层（仅一次打开一个，点外部 / Esc 关闭） ── *}
-                    <div class="ai-wb-popover ai-wb-popover--attach" data-wb-popover="attach" hidden>
-                        <div class="ai-wb-pop-head">
-                            <span class="ai-wb-pop-title">{{ t("wbAttachCtx", "附加上下文") }}</span>
+                    <div class="wb-popover-panel ai-wb-popover ai-wb-popover--attach" data-wb-popover="attach" hidden>
+                        <div class="wb-popover-head ai-wb-pop-head">
+                            <span class="wb-popover-title">{{ t("wbAttachCtx", "附加上下文") }}</span>
                             <button type="button" class="btn btn-sm btn-ghost ai-wb-pop-action" data-wb-pick-images>
                                 <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("image") }}</span>
                                 <span>{{ t("wbFileAdd", "添加图片或文件") }}</span>
                             </button>
                         </div>
-                        <div class="ai-wb-pop-body">
-                            <select class="form-select ai-wb-pop-select" data-wb-project-select data-wb-native aria-label="{{ t("wbScopeAll", "全局（全部站点）") }}">
-                                <option value="">{{ t("wbScopeAll", "全局（全部站点）") }}</option>
+                        <div class="wb-popover-body ai-wb-pop-body">
+                            <p class="form-hint">{{ t("wbFileHint", "XLSX、DOCX、PDF 选中后上传到本站提取文本，点击发送后交给模型。支持单张工作表，不读取扫描件。") }}</p>
+                            <button class="btn btn-sm" type="button" data-wb-search-open>{{ t("wbWebSearch", "联网检索") }}</button>
+                            <select class="form-select ai-wb-pop-select" data-wb-project-select data-wb-native aria-label="{{ t("wbScopeProject", "工程") }}">
+                                <option value="">{{ t("wbScopeAll", "全局（未指定工程）") }}</option>
+                            </select>
+                            <select class="form-select ai-wb-pop-select" data-wb-site-select data-wb-native hidden disabled aria-label="{{ t("wbScopeSite", "站点") }}">
+                                <option value="">{{ t("wbScopeNoSite", "工程范围（未指定站点）") }}</option>
                             </select>
                             <input type="text" class="form-input ai-wb-pop-input" data-wb-ctx-note
                                    placeholder="{{ t("wbAttachCtx", "附加上下文") }}"
                                    aria-label="{{ t("wbAttachCtx", "附加上下文") }}">
                             <div class="ai-wb-pop-sec">
                                 <div class="ai-wb-pop-sec-title">{{ t("wbSkillTitle", "技能与工具") }}</div>
+                                {{if skillOK}}
+                                <p class="form-hint" data-wb-skill-empty data-pick="{{t("skSelectProj", "选择工程后查看可用技能。")}}" data-empty="{{t("skUnavailable", "当前工程未启用技能。请先在目录中启用，或联系管理员。")}}"></p>
                                 <div class="ai-wb-skill-list" data-wb-skill-list></div>
+                                <a class="btn btn-sm btn-ghost" data-wb-skill-link href="/admin/ai/skills">{{t("skManage", "管理与原生试运行")}}</a>
+                                {{end}}
                             </div>
                             <details class="ai-wb-tools-fold">
                                 <summary class="ai-wb-tools-sum">
@@ -197,36 +364,36 @@
                         </div>
                     </div>
 
-                    <div class="ai-wb-popover ai-wb-popover--model" data-wb-popover="model" hidden>
-                        <div class="ai-wb-pop-head">
-                            <span class="ai-wb-pop-title">{{ t("wbModelTitle", "模型与思考") }}</span>
+                    <div class="wb-popover-panel ai-wb-popover ai-wb-popover--model" data-wb-popover="model" hidden>
+                        <div class="wb-popover-head ai-wb-pop-head">
+                            <span class="wb-popover-title">{{ t("wbModelTitle", "模型与思考") }}</span>
                             <button type="button" class="btn btn-sm btn-ghost ai-wb-pop-ico-btn" data-wb-refresh-bootstrap title="{{ t("wbModelTitle", "模型与思考") }}" aria-label="{{ t("wbModelTitle", "模型与思考") }}">
                                 <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("refresh-cw") }}</span>
                             </button>
                         </div>
-                        <div class="ai-wb-pop-body">
+                        <div class="wb-popover-body ai-wb-pop-body">
                             <div class="ai-wb-model-list" data-wb-model-list></div>
                             <div class="ai-wb-effort-sec">
                                 <div class="ai-wb-pop-sec-title">{{ t("wbEffortLabel", "思考力度") }}</div>
-                                <div class="ai-wb-effort-seg" data-wb-effort-seg>
-                                    <button type="button" class="ai-wb-effort-btn" data-wb-effort="auto">{{ t("wbEffortAuto", "自动") }}</button>
-                                    <button type="button" class="ai-wb-effort-btn" data-wb-effort="low">{{ t("wbEffortLow", "低") }}</button>
-                                    <button type="button" class="ai-wb-effort-btn" data-wb-effort="medium">{{ t("wbEffortMed", "中") }}</button>
-                                    <button type="button" class="ai-wb-effort-btn" data-wb-effort="high">{{ t("wbEffortHigh", "高") }}</button>
-                                    <button type="button" class="ai-wb-effort-btn" data-wb-effort="xhigh">{{ t("wbEffortXHigh", "极高") }}</button>
+                                <div class="wb-seg" data-wb-seg="1">
+                                    <button type="button" class="wb-seg-item wb-seg-btn" data-wb-effort="auto">{{ t("wbEffortAuto", "自动") }}</button>
+                                    <button type="button" class="wb-seg-item wb-seg-btn" data-wb-effort="low">{{ t("wbEffortLow", "低") }}</button>
+                                    <button type="button" class="wb-seg-item wb-seg-btn" data-wb-effort="medium">{{ t("wbEffortMed", "中") }}</button>
+                                    <button type="button" class="wb-seg-item wb-seg-btn" data-wb-effort="high">{{ t("wbEffortHigh", "高") }}</button>
+                                    <button type="button" class="wb-seg-item wb-seg-btn" data-wb-effort="xhigh">{{ t("wbEffortXHigh", "极高") }}</button>
                                 </div>
                             </div>
                         </div>
                         <div class="ai-wb-pop-foot">
-                            <a class="ai-wb-pop-link" href="{{ route("admin.ai.aiProviders") }}">{{ t("wbManageProv", "管理供应商") }}</a>
+                            <a x-can class="ai-wb-pop-link" :href='route("admin.ai.aiProviders")'>{{ t("wbManageProv", "管理供应商") }}</a>
                         </div>
                     </div>
 
-                    <div class="ai-wb-popover ai-wb-popover--mode" data-wb-popover="mode" hidden>
-                        <div class="ai-wb-pop-head">
-                            <span class="ai-wb-pop-title">{{ t("wbModeTitle", "执行权限模式") }}</span>
+                    <div class="wb-popover-panel ai-wb-popover ai-wb-popover--mode" data-wb-popover="mode" hidden>
+                        <div class="wb-popover-head ai-wb-pop-head">
+                            <span class="wb-popover-title">{{ t("wbModeTitle", "执行权限模式") }}</span>
                         </div>
-                        <div class="ai-wb-pop-body ai-wb-mode-list">
+                        <div class="wb-popover-body ai-wb-pop-body ai-wb-mode-list">
                             <button type="button" class="ai-wb-mode-item" data-wb-mode="readonly">
                                 <span class="ai-wb-mode-info">
                                     <span class="ai-wb-mode-name">{{ t("wbModeRead", "仅查询") }}</span>
@@ -237,7 +404,7 @@
                             <button type="button" class="ai-wb-mode-item" data-wb-mode="confirm">
                                 <span class="ai-wb-mode-info">
                                     <span class="ai-wb-mode-name">{{ t("wbModeConfirm", "预演确认") }}</span>
-                                    <span class="ai-wb-mode-desc">{{ t("wbModeConfirmD", "支持读写工具，写操作均先预演并由你确认") }}</span>
+                                    <span class="ai-wb-mode-desc">{{ t("wbModeConfirmD", "业务接口写入前先预演，个人记忆和每日计划可直接保存。") }}</span>
                                 </span>
                                 <span class="ai-wb-mode-check" aria-hidden="true">{{ icon("check") }}</span>
                             </button>
@@ -251,19 +418,25 @@
                             <button type="button" class="ai-wb-mode-item ai-wb-mode-item--full" data-wb-mode="full">
                                 <span class="ai-wb-mode-info">
                                     <span class="ai-wb-mode-name">{{ t("wbModeFull", "完全权限") }}</span>
-                                    <span class="ai-wb-mode-desc">{{ t("wbModeFullD", "自动执行所有读写工具，无需审批；仅在遇到阻塞或缺少关键信息时询问") }}</span>
+                                    <span class="ai-wb-mode-desc">{{ t("wbModeFullD", "授权范围内的接口可直接写入。刷新页面后需重新选择。") }}</span>
                                 </span>
                                 <span class="ai-wb-mode-check" aria-hidden="true">{{ icon("check") }}</span>
                             </button>
                         </div>
                     </div>
 
-                    <div class="ai-wb-popover ai-wb-popover--ctx" data-wb-popover="context" hidden>
-                        <div class="ai-wb-pop-head">
-                            <span class="ai-wb-pop-title">{{ t("wbCtxTitle", "上下文窗口") }}</span>
+                    <div class="wb-popover-panel ai-wb-popover ai-wb-popover--ctx" data-wb-popover="context" hidden>
+                        <div class="wb-popover-head ai-wb-pop-head">
+                            <span class="wb-popover-title">{{ t("wbCtxTitle", "上下文窗口") }}</span>
                             <span class="ai-wb-ctx-pct" data-wb-ctx-pct>0%</span>
                         </div>
-                        <div class="ai-wb-pop-body">
+                        <div class="wb-popover-body ai-wb-pop-body">
+                            <div class="ai-wb-ctx-rows" data-wb-cache-detail hidden>
+                                <strong>{{ t("wbUsage", "会话用量") }}</strong>
+                                <div class="ai-wb-ctx-row"><span>{{ t("wbCacheIn", "命中输入") }}</span><span data-wb-cache-hit></span></div>
+                                <div class="ai-wb-ctx-row"><span>{{ t("wbCacheMiss", "未命中输入") }}</span><span data-wb-cache-miss></span></div>
+                                <p class="text-sm text-mute" data-wb-cache-empty>{{ t("wbCacheEmpty", "供应商未提供缓存用量") }}</p>
+                            </div>
                             <div class="ai-wb-ctx-ratio" data-wb-ctx-ratio>0 / 128K</div>
                             <div class="ai-wb-ctx-bar">
                                 <span class="ai-wb-ctx-seg ai-wb-ctx-seg--sys" data-wb-ctx-bar-sys></span>
@@ -292,17 +465,8 @@
                         </div>
                     </div>
 
-                    <div class="ai-wb-btw">
-                        <p class="ai-wb-btw-out text-sm" data-wb-btw-out aria-live="polite"></p>
-                        <div class="ai-wb-btw-bar">
-                            <input type="text" class="form-input ai-wb-btw-input" data-wb-btw-input
-                                   placeholder="{{ t("wbBtwHint", "旁问 /btw（仅读快照，不改主任务）") }}"
-                                   aria-label="{{ t("wbBtwHint", "旁问 /btw（仅读快照，不改主任务）") }}">
-                            <button type="button" class="btn btn-sm ai-wb-btw-btn" data-wb-btw-send>{{ t("wbBtwSend", "旁问") }}</button>
-                        </div>
-                    </div>
-
-                    <nav data-wb-jump hidden class="ai-wb-jump" aria-label="{{ t("wbFindArea", "功能直达") }}">
+                    <div class="ai-wb-extras">
+                        <nav data-wb-jump hidden class="ai-wb-jump" aria-label="{{ t("wbFindArea", "功能直达") }}">
                             <a x-can href="/admin/orders">{{ t("wbGoOrders", "订单管理") }}</a>
                             <a x-can href="/admin/pages">{{ t("wbGoPages", "页面管理") }}</a>
                             <a x-can href="/admin/products">{{ t("wbGoGoods", "商品管理") }}</a>
@@ -311,39 +475,91 @@
                             <a x-can href="/admin/customers">{{ t("wbGoCustomers", "客户管理") }}</a>
                             <a x-can href="/admin/settings">{{ t("wbGoSettings", "系统设置") }}</a>
                         </nav>
-                    <div class="ai-wb-chips">
-                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("wbToday", "今天的销售额、订单和待发货情况怎么样？") }}">{{ t("wbToday", "今天的销售额、订单和待发货情况怎么样？") }}</button>
-                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("dashAskShipDue", "哪几单还没发货？") }}">{{ t("dashAskShipDue", "哪几单还没发货？") }}</button>
-                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("dashAskTraffic", "这周流量怎么样？") }}">{{ t("dashAskTraffic", "这周流量怎么样？") }}</button>
-                        <button type="button" class="ai-wb-chip" data-wb-prompt="{{ t("dashAskReviews", "有哪些评论在等审核？") }}">{{ t("dashAskReviews", "有哪些评论在等审核？") }}</button>
+                        <details class="ai-wb-btw">
+                            <summary>{{ t("wbBtwSend", "旁问") }}</summary>
+                            <p class="ai-wb-btw-out text-sm" data-wb-btw-out aria-live="polite"></p>
+                            <div class="ai-wb-btw-bar">
+                                <input type="text" class="form-input ai-wb-btw-input" data-wb-btw-input
+                                       placeholder="{{ t("wbBtwHint", "旁问 /btw（仅读快照，不改主任务）") }}"
+                                       aria-label="{{ t("wbBtwHint", "旁问 /btw（仅读快照，不改主任务）") }}">
+                                <button type="button" class="btn btn-sm ai-wb-btw-btn" data-wb-btw-send>{{ t("wbBtwSend", "旁问") }}</button>
+                            </div>
+                        </details>
+                    </div>
+                    <div class="ai-wb-flows" role="group" aria-label="{{ t("wbFlowOnly", "本轮只读") }}">
+                        <button type="button" class="ai-wb-flow" data-wb-workflow="operations" aria-pressed="false"
+                                data-wb-prompt="{{ t("wbAskSales", "检查本周销售、订单和流量，列出异常和最优先的三件事。") }}" data-placeholder="{{ t("wbOpsGoal", "你想了解哪些经营变化？") }}">
+                            <span class="ai-wb-flow-icon" aria-hidden="true">{{ icon("chart-no-axes-combined") }}</span>
+                            <strong>{{ t("wbChipSales", "经营巡检") }}</strong><span>{{ t("wbOpsBrief", "查看订单、销售和流量异常") }}</span>
+                        </button>
+                        <button type="button" class="ai-wb-flow" data-wb-workflow="seo" aria-pressed="false"
+                                data-wb-prompt="{{ t("wbAskSeo", "根据工程知识库和现有页面，整理品牌首页的关键词、标题和内容提纲，标明来源。") }}" data-placeholder="{{ t("wbSeoGoal", "输入页面主题、目标关键词或受众…") }}">
+                            <span class="ai-wb-flow-icon" aria-hidden="true">{{ icon("book-open") }}</span>
+                            <strong>{{ t("wbChipSeo", "SEO 与知识库") }}</strong><span>{{ t("wbSeoBrief", "结合品牌资料，找出优化机会") }}</span>
+                        </button>
+                        <button type="button" class="ai-wb-flow" data-wb-workflow="reference" aria-pressed="false"
+                                data-wb-prompt="{{ t("wbAskSite", "分析参考页的内容层次和转化路径，提出适合我品牌的原创首页方案。") }}" data-placeholder="{{ t("wbRefGoal", "粘贴公开 HTTPS 链接或附上截图，说明建站目标…") }}">
+                            <span class="ai-wb-flow-icon" aria-hidden="true">{{ icon("panels-top-left") }}</span>
+                            <strong>{{ t("wbChipSite", "参考网页建站") }}</strong><span>{{ t("wbRefBrief", "提取布局、样式与交互线索") }}</span>
+                        </button>
                     </div>
                     <div class="ai-wb-composer">
-                        <div class="ai-wb-assist" role="radiogroup" aria-label="{{ t("wbAssist", "工作方式") }}">
-                            <button type="button" class="ai-wb-workflow-btn is-active" role="radio" aria-checked="true" data-wb-workflow="standard">{{ t("wbAstandard", "日常助手") }}</button>
-                            <button type="button" class="ai-wb-workflow-btn" role="radio" aria-checked="false" data-wb-workflow="team" data-help="{{ t("wbHteam", "本轮由规划员、审核员并行建议，主助手执行。额外调用两次模型。") }}">{{ t("wbAteam", "团队协作") }}</button>
-                            <span class="ai-wb-workflow-help" data-wb-help aria-live="polite"></span>
+                        <div class="ai-wb-compose-head">
+                            <div class="ai-wb-assist" role="radiogroup" aria-label="{{ t("wbAssist", "工作方式") }}">
+                                <button type="button" class="ai-wb-workflow-btn is-active" role="radio" aria-checked="true" data-wb-assist="standard">{{ t("wbAstandard", "日常助手") }}</button>
+                                <button type="button" class="ai-wb-workflow-btn" role="radio" aria-checked="false" data-wb-assist="team" data-help="{{ t("wbHteam", "两位专业顾问按任务分工，主助手汇总。额外调用两次模型。") }}">{{ t("wbAteam", "团队协作") }}</button>
+                                <span class="ai-wb-workflow-help" data-wb-help aria-live="polite"></span>
+                            </div>
+                            <div class="ai-wb-attached" data-wb-attached></div>
                         </div>
+                        {{if skillOK}}
+                        <div class="ai-wb-skill-edit" data-wb-skill-edit hidden>
+                            <span>{{t("wbFlowOnly", "本轮只读")}}</span>
+                            <button type="button" class="btn btn-sm" data-wb-skill-edit-btn>{{t("skMaterials", "资料与示例")}}</button>
+                        </div>
+                        <p hidden class="ai-wb-flow-error" data-wb-skill-error role="alert" data-missing="{{t("skMissing", "所选技能已不可用，请重新选择。")}}" data-limit="{{t("skInputLimit", "技能目标和正文分别最多 12,000 字符，文件正文也受此限制。")}}"></p>
+                        {{end}}
+                        <div hidden class="ai-wb-load-error text-sm" data-wb-bootstrap-error role="alert">
+                            <span data-wb-load-failed t="wbBootFailed">未能加载工作台，请重试。</span>
+                            <span data-wb-bad-model t="wbBadModel" hidden>当前模型不可用，请在模型菜单中重新选择。</span>
+                            <span data-wb-first-model hidden>
+                                {{if canAccess("/api/ai/provider/list","GET")}}
+                                {{ t("wbFirstModel", "请先接入供应商并启用对话模型，再回来刷新。") }}
+                                <a :href='route("admin.ai.aiProviders")'>{{ t("wbModelSetup", "接入模型") }}</a>
+                                {{else}}{{ t("wbAskAdmin", "请联系管理员接入供应商并启用对话模型。") }}{{end}}
+                            </span>
+                            <button class="btn btn-sm btn-ghost" type="button" data-wb-reload t="wbReload">重新加载</button>
+                        </div>
+                        <div class="ai-wb-flow-editor" data-wb-flow-editor hidden>
+                            <strong data-wb-flow-caption></strong>
+                            <span title="{{ t("wbReadOnlyHint", "仅整理资料与建议，不会提交业务变更。") }}">{{ t("wbFlowOnly", "本轮只读") }}</span>
+                            <button type="button" class="btn btn-sm btn-ghost" data-wb-example>{{ t("wbUseExample", "填入示例") }}</button>
+                            <button type="button" class="btn btn-sm btn-ghost" data-wb-shot hidden>{{ icon("image") }} {{ t("wbAddShot", "添加截图") }}</button>
+                            <button type="button" class="btn btn-sm btn-ghost" data-wb-exit-flow aria-label="{{ t("wbClearFlow", "退出只读任务") }}">{{ icon("x") }}</button>
+                        </div>
+                        <p hidden role="alert" class="ai-wb-flow-error" data-wb-flow-error
+                           data-goal="{{ t("wbNeedGoal", "请填写本轮任务目标。") }}" data-project="{{ t("wbNeedProject", "请先选择目标工程。") }}" data-unavailable="{{ t("wbNoProjects", "暂无可选工程。请联系管理员开通工程权限，或退出只读任务继续提问。") }}" data-reference="{{ t("wbMissingRef", "请在正文中添加一个公开 HTTPS 直达链接，或上传一张截图。") }}"></p>
                         <p hidden class="text-sm" data-wb-file-error role="alert"></p>
-                        <div class="ai-wb-attached" data-wb-attached></div>
-                        <input type="file" class="sr-only" accept="image/*,.txt,.md,.csv,.json" multiple data-wb-file-input aria-label="{{ t("wbAttachCtx", "附加上下文") }}">
-                        <textarea class="form-textarea ai-wb-input" rows="3" data-wb-task-input
-                                  placeholder="{{ t("wbInputPh", "输入任务或问题，输入 / 可调用技能…") }}"
-                                  aria-label="{{ t("wbInputPh", "输入任务或问题，输入 / 可调用技能…") }}"></textarea>
+                        <input type="file" class="sr-only" accept="image/*,.txt,.md,.csv,.json,.xlsx,.docx,.pdf" multiple data-wb-file-input aria-label="{{ t("wbAttachCtx", "附加上下文") }}">
+                        <textarea class="form-textarea ai-wb-input" rows="1" data-wb-task-input
+                                  placeholder="{{ t("wbInputPh", "输入任务，或输入 / 选择技能…") }}"
+                                  aria-label="{{ t("wbInputPh", "输入任务，或输入 / 选择技能…") }}"></textarea>
                         <div class="ai-wb-composer-foot">
                             <div class="ai-wb-bar-left">
-                                <button type="button" class="ai-wb-bar-ico-btn" data-wb-pop-trigger="attach" aria-expanded="false"
+                                <button type="button" class="ai-wb-bar-pill ai-wb-scope" data-wb-pop-trigger="attach" aria-expanded="false"
                                         title="{{ t("wbAttachCtx", "附加上下文") }}" aria-label="{{ t("wbAttachCtx", "附加上下文") }}">
                                     <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("plus") }}</span>
+                                    <span class="ai-wb-pill-label" data-wb-scope-label data-choose="{{ t("wbScopeBtn", "选择工程") }}">{{ t("wbScopeBtn", "选择工程") }}</span>
                                 </button>
                                 <button type="button" class="ai-wb-bar-pill" data-wb-pop-trigger="model" aria-expanded="false">
                                     <span class="ai-wb-pill-label" data-wb-model-label>{{ t("wbModelEmpty", "未配置模型") }}</span>
                                     <span class="ai-wb-effort-tag" data-wb-effort-label>{{ t("wbEffortAuto", "自动") }}</span>
-                                    <span class="ai-wb-chev" aria-hidden="true">{{ icon("chevron-down") }}</span>
+                                    <span class="wb-expand-icon ai-wb-chev" aria-hidden="true">{{ icon("chevron-down") }}</span>
                                 </button>
                                 <button type="button" class="ai-wb-bar-pill" data-wb-pop-trigger="mode" aria-expanded="false">
                                     <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("shield") }}</span>
                                     <span class="ai-wb-pill-label" data-wb-mode-label>{{ t("wbModeConfirm", "预演确认") }}</span>
-                                    <span class="ai-wb-chev" aria-hidden="true">{{ icon("chevron-down") }}</span>
+                                    <span class="wb-expand-icon ai-wb-chev" aria-hidden="true">{{ icon("chevron-down") }}</span>
                                 </button>
                             </div>
                             <div class="ai-wb-bar-right">
@@ -359,11 +575,23 @@
                             </div>
                         </div>
                     </div>
+                    <div class="ai-wb-shortcuts">
+                        {{if skillOK}}
+                        <button type="button" class="btn btn-ghost btn-sm" data-wb-skill-open>{{icon("book-open")}} {{t("skContent", "内容技能")}}</button>
+                        {{end}}
+                        <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="daily" data-drawer-open data-drawer-src="/admin/ai/workbench/manage?panel=daily" data-drawer-title="{{ t("aiManageAuto", "自动化巡检") }}" data-drawer-size="wide">{{ icon("calendar-clock") }} {{ t("aiManageAuto", "自动化巡检") }}</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="memory" data-drawer-open data-drawer-src="/admin/ai/workbench/manage?panel=memory" data-drawer-title="{{ t("aiManageMemory", "个人记忆") }}" data-drawer-size="wide">{{ icon("notebook-tabs") }} {{ t("aiManageMemory", "个人记忆") }}</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-wb-capabilities data-wb-manage="capabilities" data-drawer-open data-drawer-src="/admin/ai/workbench/capabilities" data-drawer-title="{{ t("wbCanDo", "我能做什么") }}" data-drawer-size="wide">{{ icon("circle-question-mark") }} {{ t("wbCanDo", "我能做什么") }}</button>
+                        <details hidden data-wb-suggestions>
+                            <summary>{{ t("wbSuggLabel", "常用提问") }}</summary>
+                            <div class="ai-wb-chips"></div>
+                        </details>
+                    </div>
                     <div class="ai-wb-status-bar" data-wb-status-bar>
                         <div class="ai-wb-telemetry" data-wb-telemetry>
                             <span class="ai-wb-tel-group">
                                 <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("gauge") }}</span>
-                                <span data-wb-tel-turns>0 {{ t("wbTelTurns", "轮") }} 0 {{ t("wbTelSteps", "步") }}</span>
+                                <span data-wb-tel-turns>0 {{ t("wbTelTurns", "轮") }} 0 {{ t("wbTelSteps", "次工具调用") }}</span>
                                 <span class="ai-wb-tel-sep" aria-hidden="true">·</span>
                                 <span data-wb-tel-speed>— tok/s</span>
                             </span>
@@ -371,7 +599,7 @@
                                 <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("database") }}</span>
                                 <span data-wb-tel-tokens>0 tok</span>
                                 <span class="ai-wb-tel-sep" aria-hidden="true">·</span>
-                                <span data-wb-tel-cache>{{ t("wbTelCache", "缓存命中") }} —</span>
+                                <button type="button" data-wb-tel-cache data-wb-pop-trigger="context" aria-expanded="false">{{ t("wbTelCache", "缓存命中") }} —</button>
                             </span>
                         </div>
                         <button type="button" class="ai-wb-ring-btn ai-wb-ring-btn--pill" data-wb-pop-trigger="context" aria-expanded="false"
@@ -385,35 +613,50 @@
                     </div>
                 </div>
             </div>
-            <aside class="ai-wb-rail" id="ai-wb-rail-panel" aria-label="{{ t("wbSessionsTitle", "会话") }}">
+            {{if railOK}}
+            <aside class="ai-wb-rail" id="ai-wb-rail-panel" hidden
+                   aria-label="{{ t("wbSessionsTitle", "会话") }}">
                 <div class="ai-wb-rail-head">
                     <span class="ai-wb-rail-title">{{ t("wbSessionsTitle", "会话") }}</span>
                     <div class="ai-wb-rail-head-right">
-                        <div class="ai-wb-rail-stats">
-                            <span class="ai-wb-stat" title="{{ t("wbCountRun", "运行中") }}">
-                                <span class="ai-wb-dot ai-wb-dot--run" aria-hidden="true"></span>
-                                <span data-wb-count="running">0</span>
-                            </span>
-                            <span class="ai-wb-stat ai-wb-stat--warn" title="{{ t("wbCountConfirm", "待确认") }}">
-                                <span class="ai-wb-dot ai-wb-dot--warn" aria-hidden="true"></span>
-                                <span data-wb-count="confirm">0</span>
-                            </span>
-                        </div>
                         <button type="button" class="ai-wb-rail-close" data-wb-rail-close
                                 title="{{ t("wbHideRail", "收起会话栏") }}" aria-label="{{ t("wbHideRail", "收起会话栏") }}">
                             <span class="ai-wb-btn-ico" aria-hidden="true">{{ icon("panel-right-close") }}</span>
                         </button>
                     </div>
                 </div>
-                <div class="ai-wb-rail-tabs" role="tablist" aria-label="{{ t("wbSessionsTitle", "会话") }}">
-                    <button type="button" class="ai-wb-rail-tab is-active" role="tab" aria-selected="true" data-wb-rail-filter="active">
-                        {{ t("wbActiveTab", "进行中") }}
+                <div class="ai-wb-rail-tabs" role="group" aria-label="{{ t("wbSessionsTitle", "会话") }}">
+                    <button type="button" class="ai-wb-rail-tab" aria-pressed="true" data-wb-rail-filter="active">
+                        {{ t("wbActiveTab", "未归档") }}
                     </button>
-                    <button type="button" class="ai-wb-rail-tab" role="tab" aria-selected="false" data-wb-rail-filter="archived">
+                    <button type="button" class="ai-wb-rail-tab" aria-pressed="false" data-wb-rail-filter="archived">
                         <span>{{ t("wbArchivedTab", "已归档") }}</span>
                         <span class="ai-wb-rail-tab-count" data-wb-count="archived">0</span>
                     </button>
+                    <button type="button" class="ai-wb-rail-tab" aria-pressed="false" data-wb-rail-filter="running"
+                            data-empty="{{ t("wbNoRunning", "暂无运行中的任务") }}">
+                        <span class="ai-wb-dot ai-wb-dot--run" aria-hidden="true"></span>
+                        {{ t("wbCountRun", "运行中") }} <span class="ai-wb-rail-tab-count" data-wb-count="running">0</span>
+                    </button>
+                    <button type="button" class="ai-wb-rail-tab" aria-pressed="false" data-wb-rail-filter="waiting_confirm"
+                            data-empty="{{ t("wbNoPending", "暂无待确认的任务") }}">
+                        <span class="ai-wb-dot ai-wb-dot--warn" aria-hidden="true"></span>
+                        {{ t("wbCountConfirm", "待确认") }} <span class="ai-wb-rail-tab-count" data-wb-count="confirm">0</span>
+                    </button>
                 </div>
+                <p class="text-sm" data-wb-rail-error role="alert" hidden t="wbUpdateFail">会话更新失败，请重试。</p>
+                <template data-wb-task-template>
+                    <div class="ai-wb-task-row">
+                        <button type="button" class="ai-wb-task-item">
+                            <span class="ai-wb-task-goal"></span>
+                            <span class="ai-wb-task-status"></span>
+                        </button>
+                        <button type="button" class="ai-wb-task-archive-btn">
+                            <span data-archive aria-hidden="true">{{ icon("archive") }}</span>
+                            <span data-restore aria-hidden="true">{{ icon("archive-restore") }}</span>
+                        </button>
+                    </div>
+                </template>
                 <div class="ai-wb-rail-body" data-wb-task-list>
                     <div class="ai-wb-empty">
                         <span class="ai-wb-empty-ico" aria-hidden="true">{{ icon("inbox") }}</span>
@@ -421,11 +664,12 @@
                     </div>
                 </div>
             </aside>
+            {{end}}
         </div>
     </section>
     {{end}}
 
-    <div class="stack dash-panel" data-home-panel="overview"{{if activeHome == "ai"}} hidden{{end}}>
+    <div class="stack dash-panel" role="tabpanel" id="home-overview" data-lazy-panel aria-labelledby="home-overview-tab" data-home-panel="overview"{{if activeHome == "ai"}} hidden{{end}}>
     {* 经营概览不再内嵌大问答卡（H05）；原快捷操作、日期筛选、KPI、趋势与排行完整保留。 *}
 
     {* 概览数据块整体用 isset 守卫：本模板也被「只渲染外壳」的测试直接加载，
@@ -578,7 +822,7 @@
     {{if .Overview.OrdersReady || .Overview.AnalyticsReady}}
     {* 趋势图与排行榜并排：图表占七成、榜单占三成 —— 趋势是「看形状」，榜单是「看名字」，
        形状需要横向空间（柱子多了挤在一起就读不出峰谷），名字只需要一列宽。
-       窄屏（<960px）落成上下两块（见 theme.css 的 .grid-split 媒体查询）。 *}
+       窄屏（<960px）落成上下两块（见 dashboard.css 的 .grid-split 媒体查询）。 *}
     <div class="grid-split">
         <section class="card">
             <div class="card-header">
@@ -680,7 +924,7 @@
             </div>
             {* 与趋势图同一套 Tab 契约（data-tabs + aria-controls + 面板 hidden）。
                两张表是不同的事实（卖了多少件 / 哪些地址被看得最多），服务端两份都渲染好。 *}
-            <div class="tabs" data-tabs>
+            <div class="tabs" data-tabs data-table-labels-only>
                 <div class="tab-list" role="tablist" aria-label="{{ t("dashRankTabs", "排行维度") }}">
                     {{if .Overview.OrdersReady}}<button type="button" class="tab" role="tab" id="dash-tab-topprod" aria-controls="dash-panel-topprod" aria-selected="true" tabindex="0">{{ t("dashRankProds", "热销商品") }}</button>
                     {{end}}{{if .Overview.AnalyticsReady}}<button type="button" class="tab" role="tab" id="dash-tab-toppage" aria-controls="dash-panel-toppage"

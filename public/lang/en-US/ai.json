@@ -43,6 +43,14 @@
       "remark": "enums/ai_msg.go: ErrDisplayNameRequired"
     },
     {
+      "key": "ErrAIEditStale",
+      "value": "The record changed, is running, or already exists. Refresh and check before trying again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_msg.go"
+    },
+    {
       "key": "ErrAIEmbedFail",
       "value": "Embedding request failed",
       "scope": "response",
@@ -659,6 +667,134 @@
       "remark": "admin/ai/sessions.html: total calls suffix"
     },
     {
+      "key": "aiCanActions",
+      "value": "Assistant actions",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanBack",
+      "value": "All categories",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanCount",
+      "value": "View actions ({count})",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanEmpty",
+      "value": "No assistant actions are available for this account.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanExplain",
+      "value": "Your account has permission for these actions. Project, site, execution mode and business rules are checked when an action runs. Read-only mode prevents changes.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanFind",
+      "value": "Search pages by name or path",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanLocal",
+      "value": "Viewing this list does not call a model",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanManual",
+      "value": "Open a page to check the project and site, then make your changes there. Access to a page does not grant the assistant permission to edit its contents.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanNoPages",
+      "value": "No matching pages are visible.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanNoScope",
+      "value": "Unavailable in this scope",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanOverview",
+      "value": "Overview",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanPages",
+      "value": "Open admin pages",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanPreview",
+      "value": "Change with preview",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanRead",
+      "value": "Read",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanWrite",
+      "value": "Change",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCheckNew",
+      "value": "Check new publications",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
       "key": "aiCompacts",
       "value": "Compactions",
       "scope": "admin_ui",
@@ -763,12 +899,76 @@
       "remark": "internal/templates/admin/ai/task_detail.html"
     },
     {
+      "key": "aiFabActionErr",
+      "value": "Request failed. Check the action status.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabApplied",
+      "value": "Applied. Review and save the form yourself.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabApply",
+      "value": "Apply to field",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
       "key": "aiFabBackToDash",
-      "value": "Back to dashboard",
+      "value": "AI workspace",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "aiFabCancelled",
+      "value": "Action cancelled",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabCancelling",
+      "value": "Cancelling…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabConfirm",
+      "value": "Confirm action",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabDefault",
+      "value": "Default model",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabDone",
+      "value": "Action completed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
     },
     {
       "key": "aiFabFail",
@@ -787,12 +987,52 @@
       "remark": "admin/partials/ai_fab.html: 面板右上角去会话页的链接"
     },
     {
+      "key": "aiFabImage",
+      "value": "Image",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
       "key": "aiFabImageRm",
       "value": "Remove this image",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "aiFabImpact",
+      "value": "Affected items: {count}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabModelChg",
+      "value": "The workspace model changed. Review it before sending again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabNetwork",
+      "value": "Network error. Check the action status before retrying.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabNoField",
+      "value": "Ask only",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
     },
     {
       "key": "aiFabPh",
@@ -811,6 +1051,38 @@
       "remark": ""
     },
     {
+      "key": "aiFabPreview",
+      "value": "Open preview",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabQuote",
+      "value": "Quote selected text",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabQuoteBad",
+      "value": "Select up to 2,000 visible characters outside forms and private areas.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabQuoteWarn",
+      "value": "Sending shares this quote with the current provider. Check for sensitive data first.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
       "key": "aiFabSend",
       "value": "Send",
       "scope": "admin_ui",
@@ -819,12 +1091,28 @@
       "remark": "admin/partials/ai_fab.html: 提交按钮"
     },
     {
+      "key": "aiFabStale",
+      "value": "The page or field changed. Select the field again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
       "key": "aiFabStop",
       "value": "Stop",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "aiFabTarget",
+      "value": "Help me write",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
     },
     {
       "key": "aiFabThinking",
@@ -857,6 +1145,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/partials/ai_fab.html: 悬浮球按钮的无障碍名与提示"
+    },
+    {
+      "key": "aiFabTooLong",
+      "value": "The reply does not fit this field. Check the length and line breaks.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabUnquote",
+      "value": "Remove quote",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabWorking",
+      "value": "Running…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabWriteHint",
+      "value": "Describe what to write. Field values stay private. Review before applying.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
     },
     {
       "key": "aiFieldApiKey",
@@ -1331,6 +1651,94 @@
       "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
     },
     {
+      "key": "aiManageAuto",
+      "value": "Scheduled checks",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageCreate",
+      "value": "Create check",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageDelete",
+      "value": "Permanently delete this record?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageEdit",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageFind",
+      "value": "Search",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageGlobal",
+      "value": "Global",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageMemory",
+      "value": "Personal memory",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageNext",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManagePrev",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageRefresh",
+      "value": "Refresh",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageRemove",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
       "key": "aiMaxOutTokens",
       "value": "Max output tokens",
       "scope": "admin_ui",
@@ -1353,6 +1761,118 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/mcp.html: 页面标题"
+    },
+    {
+      "key": "aiMemAdd",
+      "value": "Add memory",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemAll",
+      "value": "All categories",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemCategory",
+      "value": "Category",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemContent",
+      "value": "Memory",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemExperience",
+      "value": "Experience",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemFact",
+      "value": "Fact",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemHint",
+      "value": "Save preferences, experience or facts here. Do not include passwords or keys.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemIntro",
+      "value": "Private to you. Each turn considers preferences in this scope and recalls relevant experiences and facts.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemKey",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemKeyHint",
+      "value": "For example, weekly report format",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemNone",
+      "value": "No matching memories in this scope.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemPreference",
+      "value": "Preference",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemSave",
+      "value": "Save memory",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemSearch",
+      "value": "Search names or content",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
     },
     {
       "key": "aiModelsAddRow",
@@ -1483,6 +2003,14 @@
       "remark": "internal/templates/admin/ai/review.html"
     },
     {
+      "key": "aiOutputLimit",
+      "value": "The reply reached the model’s output limit. Narrow the analysis or retry with a model that supports longer output.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
+    },
+    {
       "key": "aiOverviewLink",
       "value": "Usage overview",
       "scope": "admin_ui",
@@ -1497,6 +2025,22 @@
       "httpCode": 200,
       "category": "ai",
       "remark": "internal/templates/admin/ai/overview.html"
+    },
+    {
+      "key": "aiPageLive",
+      "value": "After page publication",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPageLiveHint",
+      "value": "A successful page publication on this site triggers a read-only SEO review using your selected model. Each batch covers up to 32 receipts and may incur charges. Use Check new publications to retry failures. Resuming starts a new subscription window.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
     },
     {
       "key": "aiPhApiKeyNew",
@@ -1643,6 +2187,342 @@
       "remark": "admin/ai/provider_picker.html: modal title"
     },
     {
+      "key": "aiPlanCancel",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanClock",
+      "value": "Beijing time",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanDaily",
+      "value": "Daily",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanDay",
+      "value": "Day",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanDenied",
+      "value": "Access denied",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanDone",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanFail",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanFrequency",
+      "value": "Repeat",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanFri",
+      "value": "Friday",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanGoal",
+      "value": "Question",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanGoalHint",
+      "value": "For example, summarize yesterday’s orders and flag issues that need follow-up.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanHalted",
+      "value": "Interrupted",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanHold",
+      "value": "Task paused",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanIntro",
+      "value": "Checks run on Beijing time with fresh permission checks. Each run is read-only and saves a workspace task.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanKind",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanLast",
+      "value": "Last started",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanModel",
+      "value": "Model",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanMon",
+      "value": "Monday",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanNext",
+      "value": "Next run",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanNoModel",
+      "value": "Choose a model in the workspace and reopen this panel.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanNone",
+      "value": "No checks yet. Start with a workspace question or report.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanNotYet",
+      "value": "Not run yet",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanOps",
+      "value": "Operations review",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanPartial",
+      "value": "Partially completed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanPause",
+      "value": "Pause",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanPaused",
+      "value": "Paused",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanRead",
+      "value": "Read-only question",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanResult",
+      "value": "View result",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanResume",
+      "value": "Resume",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanRun",
+      "value": "Run now",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanRunAsk",
+      "value": "Run this read-only check now? It will call the model selected for this check. The provider may charge a fee.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanRunning",
+      "value": "Running",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanSat",
+      "value": "Saturday",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanSave",
+      "value": "Save check",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanSeo",
+      "value": "SEO review",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanSun",
+      "value": "Sunday",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanThu",
+      "value": "Thursday",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanTimeout",
+      "value": "Timed out",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanTue",
+      "value": "Tuesday",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanWed",
+      "value": "Wednesday",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanWeekly",
+      "value": "Weekly",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanWork",
+      "value": "Monday to Friday",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
       "key": "aiPresetNamePh",
       "value": "Leave blank to use the provider name",
       "scope": "admin_ui",
@@ -1657,6 +2537,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/providers.html"
+    },
+    {
+      "key": "aiRecallGuide",
+      "value": "Use “记住品牌是晴窗”, “更新记忆：品牌是初晴”, or “忘记品牌” in the workbench to manage this scope’s brand memory.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiRecallOff",
+      "value": "Automatic memory is paused. You can edit existing memories, but the assistant will not automatically read them.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiRecallStart",
+      "value": "Enable automatic memory",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiRecallStop",
+      "value": "Pause automatic memory",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
     },
     {
       "key": "aiReportTasks",

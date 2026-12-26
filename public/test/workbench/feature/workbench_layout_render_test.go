@@ -287,6 +287,9 @@ func TestEditorTextsUseEditingLocale(t *testing.T) {
 		if !strings.Contains(body, `<template id="wb-editor-texts">`) || !strings.Contains(body, `data-wb-text="pageHeadingLink">`+tc.want+`</span>`) || strings.Contains(body, `data-wb-text="wbCat001"`) {
 			t.Fatalf("词典命中、转义或缺词回退错误，编辑 %s 后台 %s", tc.lang, tc.cookie)
 		}
+		if strings.Count(body, `<option value="`+tc.lang+`" selected`) != 1 {
+			t.Fatalf("编辑语种选择器应选中 %s 一次", tc.lang)
+		}
 		meta := canvasIsland[map[string]any](t, body, "wb-meta")
 		if _, has := meta["i18n"]; has || meta["lang"] != tc.lang || !strings.Contains(body, "editor=1&amp;lang="+tc.lang) {
 			t.Fatalf("编辑语种、预览链接或元数据契约不一致")

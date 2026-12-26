@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 )
@@ -88,7 +89,8 @@ func TestBottomSheetEnhanceClosesOnCloseButton(t *testing.T) {
 	if !strings.Contains(enhanceJS, "[data-sheet-close]") {
 		t.Fatalf("底部抽屉增强脚本未监听关闭按钮点击:\n%s", enhanceJS)
 	}
-	if !strings.Contains(enhanceJS, "showModal") {
+	base, err := templates.StaticJS("enhance.js")
+	if err != nil || !strings.Contains(enhanceJS, "skyBindDialog") || !strings.Contains(base, "showModal") || !strings.Contains(base, "skyBindDialogOpeners") {
 		t.Fatal("底部抽屉应通过 showModal 以模态方式打开")
 	}
 }

@@ -19,34 +19,7 @@
 
     // 资产版本优先复用 _util 的统一来源（meta[name="asset-version"] 优先，其次页面已有
     // 带 ?v= 的 /static/ 资源）；独立加载（无 _util）时按同一规则就地读取。
-    // 读不到时退回无查询串 URL，保持独立运行可用。
-    function assetVersion(): string {
-        var shared = global.WBUI as WBUIRuntime | undefined;
-        if (shared && typeof shared.assetVersion === 'function') { return shared.assetVersion(); }
-        if (typeof document.querySelector === 'function') {
-            var meta = document.querySelector('meta[name="asset-version"]');
-            var content = meta ? (meta.getAttribute('content') || '') : '';
-            if (content) { return content; }
-        }
-        var selectors = ['script[src]', 'link[href]'];
-        for (var s = 0; s < selectors.length; s++) {
-            var nodes = document.querySelectorAll(selectors[s]);
-            for (var i = 0; i < nodes.length; i++) {
-                var raw = nodes[i].getAttribute('src') || nodes[i].getAttribute('href') || '';
-                if (raw.indexOf('/static/') < 0) { continue; }
-                try {
-                    var v = new URL(raw, location.href).searchParams.get('v');
-                    if (v) { return v; }
-                } catch (e) { /* 非法 URL 忽略 */ }
-            }
-        }
-        return '';
-    }
-
-    function versioned(path: string): string {
-        var v = assetVersion();
-        return v ? path + '?v=' + encodeURIComponent(v) : path;
-    }
+    const versioned = (window.WBUI as WBUIRuntime).assetURL;
 
     // 模板给静态资源加了 ?v=，精确 href/src 比较会把已加载资源误判为未加载；
     // 按同源 pathname 比较，忽略查询串与哈希。

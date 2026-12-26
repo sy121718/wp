@@ -43,6 +43,14 @@
       "remark": "admin/contenttemplate/content_template_delete_result.html"
     },
     {
+      "key": "tplBatchReject",
+      "value": "Some templates cannot be deleted. No templates were deleted.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "contenttemplate",
+      "remark": ""
+    },
+    {
       "key": "tplBindAll",
       "value": "Conditions and all templates",
       "scope": "admin_ui",
@@ -281,6 +289,22 @@
       "httpCode": 200,
       "category": "contenttemplate",
       "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplRefDown",
+      "value": "Could not check template references. Deletion was stopped.",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "contenttemplate",
+      "remark": ""
+    },
+    {
+      "key": "tplRefGone",
+      "value": "The referenced template was deleted. Choose another template.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "contenttemplate",
+      "remark": ""
     },
     {
       "key": "tplRole404",

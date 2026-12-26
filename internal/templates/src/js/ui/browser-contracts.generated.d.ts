@@ -378,6 +378,42 @@ export interface FabHistoryResp {
     items: Array<DialogueTurn> | null;
 }
 
+export interface WorkbenchTurnsResp {
+    workflowSteps?: Array<WorkbenchWorkflowStep>;
+    canSend: boolean;
+    pendingActions?: Array<ActionConfirmCardResp>;
+    task: TaskResp | null;
+    sessionId: number;
+    items: Array<SessionEventItem> | null;
+    context?: SessionContextStatusResp;
+    telemetry?: SessionTelemetryResp;
+}
+
+export interface WorkbenchBootstrapResp {
+    providers: Array<WorkbenchProvider> | null;
+    defaultProvider: string;
+    defaultModel: string;
+    tools: Array<WorkbenchToolItem> | null;
+    skills: Array<WorkbenchSkillItem> | null;
+    projects: Array<WorkbenchProjectItem> | null;
+    sites: Array<WorkbenchSiteItem> | null;
+    suggestedPrompts?: Array<string>;
+    reasoningLevels: Array<string> | null;
+    executionModes: Array<string> | null;
+}
+
+export interface TaskListCountsResp {
+    running: number;
+    waitingConfirm: number;
+    waitingInput: number;
+    paused: number;
+    reconciling: number;
+    completed: number;
+    failed: number;
+    archivedCount: number;
+    tasks: Array<TaskResp> | null;
+}
+
 export interface AvailableChannel {
     code: string;
     driver: string;
@@ -691,6 +727,123 @@ export interface DialogueTurn {
     imageLabels?: Array<string>;
 }
 
+export interface WorkbenchWorkflowStep {
+    runId: string;
+    turnSeq: number;
+    workflow: string;
+    source: string;
+    status: string;
+}
+
+export interface ActionConfirmCardResp {
+    actionId: string;
+    method: string;
+    path: string;
+    summary: string;
+    wouldAffectCount?: number;
+    warnings?: Array<string>;
+    diffPreview?: unknown;
+    previewUrl?: string;
+    expiresAt?: string;
+}
+
+export interface TaskResp {
+    id: string;
+    sessionId: number;
+    ownerId: number;
+    projectId: string;
+    siteId: string;
+    lang: string;
+    sourceEntry: string;
+    sourceContext: unknown;
+    goal: string;
+    forbidden: Array<string> | null;
+    acceptance: Array<string> | null;
+    planVersion: number;
+    plan: TaskPlan;
+    status: string;
+    stopReason: string;
+    budget: TaskBudgetConfig;
+    usage: TaskUsage;
+    activeRunId: string;
+    nextSeq: number;
+    archived: boolean;
+    createTime: string;
+    updateTime: string;
+}
+
+export interface SessionEventItem {
+    seq: number;
+    kind: string;
+    surfaceOp: string;
+    replaceFromSeq: number;
+    replaceToSeq: number;
+    content: string;
+    contentTokens: number;
+    createTime: number | null;
+    meta?: Record<string, unknown>;
+}
+
+export interface SessionContextStatusResp {
+    sessionId: number;
+    providerKey: string;
+    model: string;
+    contextWindow: number;
+    systemToolsTokens: number;
+    conversationTokens: number;
+    usedTokens: number;
+    availableTokens: number;
+    usedPct: number;
+    compactCount: number;
+    canCompact: boolean;
+    estimatedSave: number;
+    reason?: string;
+}
+
+export interface SessionTelemetryResp {
+    uncachedTokens: number;
+    turns: number;
+    toolSteps: number;
+    callCount: number;
+    totalInputTokens: number;
+    totalOutputTokens: number;
+    totalTokens: number;
+    cachedTokens: number;
+    cacheHitPct: number;
+    hasCacheStats: boolean;
+    tokensPerSec: number;
+    totalLatencyMs: number;
+    compactCount: number;
+}
+
+export interface WorkbenchProvider {
+    providerKey: string;
+    displayName: string;
+    models: Array<WorkbenchModel> | null;
+}
+
+export interface WorkbenchToolItem {
+    name: string;
+    description: string;
+}
+
+export interface WorkbenchSkillItem {
+    key: string;
+    name: string;
+    description: string;
+    tools?: Array<string>;
+}
+
+export interface WorkbenchProjectItem {
+    id: string;
+    name: string;
+}
+
+export interface WorkbenchSiteItem {
+    id: string;
+    name: string;
+}
+
 export interface VisitorReturnItemResp {
     orderItemId: string;
     productName: string;
@@ -749,6 +902,47 @@ export interface CollectionFilter {
     key: string;
     enum?: Array<string>;
     prefix?: boolean;
+}
+
+export interface TaskPlan {
+    version: number;
+    summary?: string;
+    steps: Array<TaskPlanStep> | null;
+    gapMessage?: string;
+    missing?: number;
+}
+
+export interface TaskBudgetConfig {
+    maxDurationSec: number;
+    maxModelRounds: number;
+    maxToolCalls: number;
+    maxCostUsd: number;
+    maxIdleTurns: number;
+    maxConcurrency: number;
+    maxAutoRevision: number;
+}
+
+export interface TaskUsage {
+    modelRounds: number;
+    toolCalls: number;
+    knownCostUsd: number;
+    unknownCostCount: number;
+    idleTurns: number;
+    autoRevisions: number;
+}
+
+export interface WorkbenchModel {
+    id: string;
+    displayName?: string;
+    contextWindow?: number;
+}
+
+export interface TaskPlanStep {
+    stepUid: string;
+    title: string;
+    tool?: string;
+    deps?: Array<string>;
+    status: string;
 }
 
 declare global {

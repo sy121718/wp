@@ -40,7 +40,7 @@ func (s *Service) ListDiscountRules(ctx context.Context, projectID string) ([]*o
 	out := make([]*orderdto.DiscountRuleResp, 0, len(rows))
 	for _, r := range rows {
 		item := &orderdto.DiscountRuleResp{
-			ID: r.ID, ProjectID: r.ProjectID, Name: r.Name, Status: r.Status,
+			ID: r.ID, ProjectID: r.ProjectID, Name: r.Name, Status: r.Status, Enabled: r.Status == 1,
 			Priority: r.Priority, Stackable: r.Stackable, StopFurther: r.StopFurther,
 		}
 		if r.StartsAt != nil {
@@ -173,6 +173,7 @@ func (s *Service) SaveDiscountRule(ctx context.Context, in *orderdto.DiscountRul
 	}); err != nil {
 		return err
 	}
+	in.ID = e.ID
 	s.invalidateDiscountRules(projectID)
 	return nil
 }

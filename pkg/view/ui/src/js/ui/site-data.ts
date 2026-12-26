@@ -1,6 +1,7 @@
 /* 静态产物的数据读取基座。业务数据只能进入前端视图，接口不携带 HTML。 */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-site-data')?.dataset;
 
     type JSONResponse = import('./browser-contracts.generated.d.ts').JSONResponse;
 
@@ -33,7 +34,7 @@
 
     function endpoint(raw: string): string {
         var url = new URL(raw, global.location.href);
-        if (url.origin !== global.location.origin || !url.pathname.startsWith('/api/site/')) throw new Error('无效的数据地址');
+        if (url.origin !== global.location.origin || !url.pathname.startsWith('/api/site/')) throw new Error((uiWords?.siteInvalidUrl || '无效的数据地址'));
         return url.pathname + url.search;
     }
     function readError(message: string, status?: number): SiteDataError {
@@ -56,12 +57,12 @@
                     }
                 }
                 if (!initial) acceptToken();
-                return res.json().catch(function () { throw readError('数据读取失败', res.status); }).then(function (body: JSONResponse | null) {
-                    if (!res.ok || !body || (body.code !== 0 && body.code !== 200)) throw readError(body && body.message || '数据读取失败', res.status);
+                return res.json().catch(function () { throw readError((uiWords?.siteReadFailed || '数据读取失败'), res.status); }).then(function (body: JSONResponse | null) {
+                    if (!res.ok || !body || (body.code !== 0 && body.code !== 200)) throw readError(body && body.message || (uiWords?.siteReadFailed || '数据读取失败'), res.status);
                     if (initial) {
                         // 初始会话只在有效响应后就绪，失败响应即使带令牌也不能放行后续读取。
                         acceptToken();
-                        if (!global.WPSiteSession?.csrfToken) throw readError('访客会话尚未就绪，请稍后重试');
+                        if (!global.WPSiteSession?.csrfToken) throw readError((uiWords?.siteWait || '访客会话尚未就绪，请稍后重试'));
                     }
                     return body.data;
                 });

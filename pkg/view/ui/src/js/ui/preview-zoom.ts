@@ -19,6 +19,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
 
@@ -89,7 +90,7 @@
 
         var dlg = document.createElement('dialog');
         dlg.className = 'preview-zoom';
-        dlg.setAttribute('aria-label', title || '预览');
+        dlg.setAttribute('aria-label', title || (uiWords?.uiActPrev || '预览'));
 
         var box = document.createElement('div');
         box.className = 'preview-zoom-box';
@@ -111,11 +112,11 @@
         });
         full.target = '_blank';
         full.rel = 'noopener';
-        full.textContent = '新标签打开（1:1）';
+        full.textContent = (uiWords?.pPrevOpenFull || '新标签打开（1:1）');
         var shut = document.createElement('button');
         shut.type = 'button';
         shut.className = 'btn btn-ghost';
-        shut.textContent = '关闭（Esc）';
+        shut.textContent = (uiWords?.uiCloseEsc || '关闭（Esc）');
         shut.addEventListener('click', close);
         bar.appendChild(label);
         bar.appendChild(full);

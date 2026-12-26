@@ -2,9 +2,13 @@
 {* admin/l10n/translation_editor.html — 极简译文编辑工作台：轻页头 + 一张统一对照编辑表 + 底部紧凑导入导出。 *}
 {{extends "../layout.html"}}
 {{import "../partials/rich_editor.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/translations.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("l10nEditorTitle", "译文编辑") }}{{if .Title}} · {{.Title}}{{end}}{{end}}
 {{block topbarTitle()}}{{ t("l10nEditorTitle", "译文编辑") }}{{end}}
 {{block body()}}
+{{include "../partials/rich_words.html"}}
 {{pid := .ProjectID}}
 {{etype := .EntityType}}
 {{eid := .EntityID}}

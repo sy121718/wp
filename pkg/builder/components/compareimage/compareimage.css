@@ -98,8 +98,7 @@
 }
 /* 键盘聚焦时整块给焦点环，并把分隔线换成主色（视觉反馈落在可见元素上）。 */
 &:has(.sky-ci-range:focus-visible) {
-  outline: 2px solid var(--sky-c-primary, #2563eb);
-  outline-offset: 2px;
+  @focus-outline;
 }
 &:has(.sky-ci-range:focus-visible) .sky-ci-divider {
   background: var(--sky-c-primary, #2563eb);

@@ -31,6 +31,7 @@ type DiscountRuleResp struct {
 	ProjectID   string
 	Name        string
 	Status      int
+	Enabled     bool `json:"enabled"`
 	Priority    int
 	Stackable   bool
 	StopFurther bool

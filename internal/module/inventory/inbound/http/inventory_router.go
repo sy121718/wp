@@ -2,6 +2,7 @@ package inventoryhttp
 
 import (
 	"context"
+	inventorydto "go_wp/internal/module/inventory/dto"
 	"net/http"
 
 	"go_wp/pkg/platform"
@@ -111,6 +112,7 @@ func (m *InventoryModule) Setup() {
 	}
 	p := m.platform
 	setupInventoryRoutes(p.API, m.Service, m.projects)
+	setupInventoryOpenAPI(p.OpenAPI, m.Service)
 	setupInventoryPages(p.AdminPages, m.Service, m.projects, m.variantOptions)
 }
 
@@ -277,3 +279,17 @@ func Manifest() modulekit.Manifest {
 
 // ModuleManifest 让模块满足 modulekit.Provider；组合根按显式清单消费。
 func (m *InventoryModule) ModuleManifest() modulekit.Manifest { return Manifest() }
+
+func setupInventoryOpenAPI(api *web.Router, svc *inventoryservice.Service) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &inventoryOpenAPIHandle{svc: svc}
+	g := api.Group("/inventory")
+	g.GET("/warehouses", h.WarehouseCatalog).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/warehouse/list", Method: "GET"}}, Summary: "查询工程仓库编码、状态、是否可售及默认仓", Query: inventorydto.WarehouseQuery{}})
+	g.GET("/stocks", h.StockCatalog).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/stock/list", Method: "GET"}}, Summary: "按仓库、SKU 分页查询可用、预留和实物数量，每页 30 条", Query: inventorydto.StockQuery{}})
+	g.GET("/alerts", h.StockAlert).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/stock/alert", Method: "GET"}}, Summary: "查询工程库存预警与缺货统计", Query: inventorydto.WarehouseQuery{}})
+	g.POST("/warehouses", h.CreateSelfWarehouse).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/warehouse/create", Method: "POST"}}, Summary: "新建自营可售仓库，首仓自动成为默认仓", SupportsDryRun: true, RequiresIdem: true, Req: inventorydto.WarehouseCreate{}})
+	g.POST("/warehouses/rename", h.RenameWarehouse).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/warehouse/list", Method: "GET"}, {Path: "/api/inventory/warehouse/update", Method: "POST"}}, Summary: "按原名和 ID 修改仓库名称，不变更仓库编码和配置", SupportsDryRun: true, RequiresIdem: true, Req: inventorydto.WarehouseRename{}})
+	g.POST("/transfers", h.RequestTransfer).OpenAPI(web.APIMeta{Domain: "inventory", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/transfer/create", Method: "POST"}, {Path: "/api/inventory/stock/list", Method: "GET"}, {Path: "/api/inventory/warehouse/list", Method: "GET"}}, Summary: "申请单项库存调拨，待审批，不直接扣减库存", SupportsDryRun: true, RequiresIdem: true, Req: inventorydto.TransferRequest{}})
+}

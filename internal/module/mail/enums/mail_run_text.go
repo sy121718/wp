@@ -31,7 +31,7 @@ const (
 	RunKeyCondMissing    = "mlRunCondMiss"
 	RunKeyCondTagMissing = "mlRunCondNoTag"
 	RunKeyCondUnknown    = "mlRunCondUnk"
-	RunKeyCondInvalid    = "mail.run.condInvalid"
+	RunKeyCondInvalid    = "mlRunCondBad"
 
 	RunKeyBranchOut     = "mlRunBranchOut"
 	RunKeyABVariant     = "mlRunAbVariant"

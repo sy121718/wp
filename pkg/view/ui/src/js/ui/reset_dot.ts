@@ -6,10 +6,9 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
-    var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
-    global.WBUI = WBUI;
-    WBUI.controls = WBUI.controls || [];
+    const WBUI = global.WBUI as WBUIRuntime;
 
     var RESET_SVG = '<svg viewBox="0 0 16 16" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a5 5 0 1 1 1.4 3.5"/><path d="M3 3.5V7h3.5"/></svg>';
 
@@ -17,7 +16,7 @@
         if (!btn) { return; }
         btn.classList.add('wb-reset-dot');
         if (!btn.querySelector('.wb-reset-dot-ico')) {
-            var labelText = (btn.textContent || btn.getAttribute('aria-label') || '恢复默认').trim();
+            var labelText = (btn.textContent || btn.getAttribute('aria-label') || (uiWords?.uiReset || '恢复默认')).trim();
             btn.textContent = '';
             var dot = document.createElement('span');
             dot.className = 'wb-reset-dot-pip';
@@ -41,7 +40,7 @@
         var options = opts || {};
         var btn = document.createElement('button');
         btn.type = 'button';
-        var label = options.label || '恢复默认';
+        var label = options.label || (uiWords?.uiReset || '恢复默认');
         btn.textContent = label;
         btn.setAttribute('aria-label', label);
         btn.title = label;
@@ -87,58 +86,47 @@
         }, 260);
     }
 
-    function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLButtonElement>('button[data-wb-reset-dot]', root), function (btn) {
-            var setup = function (signal?: AbortSignal) {
-                var timerRef = { id: 0 };
-                var targetId = btn.getAttribute('data-reset-for') || '';
-                var target = targetId ? document.getElementById(targetId) as HTMLInputElement | null : null;
-                if (target) {
-                    var initVal = btn.getAttribute('data-reset-default');
-                    var defaultVal = initVal !== null ? initVal : target.defaultValue;
-                    var sync = function () {
-                        var dirty = target!.value !== defaultVal;
-                        btn.setAttribute('data-dirty', dirty ? '1' : '0');
-                        btn.hidden = !dirty;
-                    };
-                    attach(btn, { dirty: target.value !== defaultVal });
-                    target.addEventListener('input', sync, signal ? { signal: signal } : undefined);
-                    target.addEventListener('change', sync, signal ? { signal: signal } : undefined);
-                    btn.addEventListener('click', function () {
-                        target!.value = defaultVal;
-                        target!.dispatchEvent(new Event('input', { bubbles: true }));
-                        target!.dispatchEvent(new Event('change', { bubbles: true }));
-                        pulseBtn(btn, timerRef);
-                        sync();
-                        if (target!.isConnected && typeof target!.focus === 'function') {
-                            target!.focus();
-                        }
-                    }, signal ? { signal: signal } : undefined);
-                } else {
-                    var dirtyAttr = btn.getAttribute('data-dirty');
-                    attach(btn, { dirty: dirtyAttr !== '0' });
-                }
-                if (signal) {
-                    signal.addEventListener('abort', function () {
-                        if (timerRef.id) {
-                            global.clearTimeout(timerRef.id);
-                            timerRef.id = 0;
-                        }
-                        btn.classList.remove('is-resetting');
-                    }, { once: true });
-                }
+    function setupReset(btn: HTMLButtonElement, signal: AbortSignal) {
+        var timerRef = { id: 0 };
+        var targetId = btn.getAttribute('data-reset-for') || '';
+        var target = targetId ? document.getElementById(targetId) as HTMLInputElement | null : null;
+        if (target) {
+            var initVal = btn.getAttribute('data-reset-default');
+            var defaultVal = initVal !== null ? initVal : target.defaultValue;
+            var sync = function () {
+                var dirty = target!.value !== defaultVal;
+                btn.setAttribute('data-dirty', dirty ? '1' : '0');
+                btn.hidden = !dirty;
             };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(btn, 'ResetDot', setup);
-            } else if (WBUI.markOnce(btn, 'ResetDot')) {
-                setup();
+            attach(btn, { dirty: target.value !== defaultVal });
+            target.addEventListener('input', sync, { signal });
+            target.addEventListener('change', sync, { signal });
+            btn.addEventListener('click', function () {
+                target!.value = defaultVal;
+                target!.dispatchEvent(new Event('input', { bubbles: true }));
+                target!.dispatchEvent(new Event('change', { bubbles: true }));
+                pulseBtn(btn, timerRef);
+                sync();
+                if (target!.isConnected && typeof target!.focus === 'function') {
+                    target!.focus();
+                }
+            }, { signal });
+        } else {
+            var dirtyAttr = btn.getAttribute('data-dirty');
+            attach(btn, { dirty: dirtyAttr !== '0' });
+        }
+        signal.addEventListener('abort', function () {
+            if (timerRef.id) {
+                global.clearTimeout(timerRef.id);
+                timerRef.id = 0;
             }
-        });
+            btn.classList.remove('is-resetting');
+        }, { once: true });
     }
 
     WBUI.resetDot = {
         create: create,
         attach: attach
     };
-    WBUI.register(init);
+    WBUI.registerControl<HTMLButtonElement>('button[data-wb-reset-dot]', 'ResetDot', setupReset);
 })(window as WBUIGlobalHost);

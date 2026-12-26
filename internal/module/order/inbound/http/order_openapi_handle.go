@@ -311,3 +311,14 @@ func (h *orderOpenAPIHandle) ResolveAftersale(c *web.Ctx) {
 	}
 	response.Success(c, res)
 }
+
+func (h *orderOpenAPIHandle) DailySeries(c *web.Ctx) (any, error) {
+	q, err := binding.Query[orderdto.OrderDailySeriesReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
+		return nil, err
+	}
+	return h.svc.DailySeries(c.Request().Context(), q)
+}

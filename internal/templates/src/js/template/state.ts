@@ -1,3 +1,4 @@
+import { mailText } from '../ui/mail-canvas.js';
 // template/state.js — 邮件模板编辑器的数据模型与动态字段目录（纯函数，不碰 DOM）。
 
 export interface TemplateNode {
@@ -45,22 +46,22 @@ export interface DynamicFieldDef {
 }
 
 export var DYNAMIC_FIELDS: DynamicFieldDef[] = [
-    { key: 'name', label: '客户姓名', group: 'customer' },
-    { key: 'email', label: '客户邮箱', group: 'customer' },
-    { key: 'site_name', label: '站点名称', group: 'site' },
-    { key: 'site_url', label: '站点首页', group: 'site', isUrl: true },
-    { key: 'unsubscribe_url', label: '退订链接', group: 'site', isUrl: true },
-    { key: 'order_no', label: '订单号', group: 'order' },
-    { key: 'order_total', label: '订单金额', group: 'order' },
-    { key: 'item_summary', label: '商品清单', group: 'order' },
-    { key: 'checkout_url', label: '结算链接', group: 'order', isUrl: true },
-    { key: 'tracking_no', label: '物流单号', group: 'order' }
+    { key: 'name', label: mailText('mcCustomerName', '客户姓名'), group: 'customer' },
+    { key: 'email', label: mailText('mcCustomerEmail', '客户邮箱'), group: 'customer' },
+    { key: 'site_name', label: mailText('mcSiteName', '站点名称'), group: 'site' },
+    { key: 'site_url', label: mailText('mcHomePage', '站点首页'), group: 'site', isUrl: true },
+    { key: 'unsubscribe_url', label: mailText('mcUnsubLink', '退订链接'), group: 'site', isUrl: true },
+    { key: 'order_no', label: mailText('mcOrderNumber', '订单号'), group: 'order' },
+    { key: 'order_total', label: mailText('mcOrderAmount', '订单金额'), group: 'order' },
+    { key: 'item_summary', label: mailText('mcProductList', '商品清单'), group: 'order' },
+    { key: 'checkout_url', label: mailText('mcCheckoutURL', '结算链接'), group: 'order', isUrl: true },
+    { key: 'tracking_no', label: mailText('mcTrackingNo', '物流单号'), group: 'order' }
 ];
 
 export var DYNAMIC_GROUP_LABELS: Record<DynamicFieldDef['group'], string> = {
-    customer: '客户信息',
-    site: '站点与合规',
-    order: '订单与购物车'
+    customer: mailText('mcCustomerInfo', '客户信息'),
+    site: mailText('mcCompliance', '站点与合规'),
+    order: mailText('mcOrderCart', '订单与购物车')
 };
 
 export function dynamicFieldLabel(key: string): string {
@@ -73,87 +74,87 @@ export function dynamicFieldLabel(key: string): string {
 /** BLOCK_SPEC 13 种块的界面规格（含后端已支持的 product_card 商品卡片）。 */
 export var BLOCK_SPEC: Record<string, BlockSpec> = {
     body: {
-        label: '邮件正文',
+        label: mailText('mcMailBody', '邮件正文'),
         accepts: ['wrapper', 'section', 'raw'],
         attrs: []
     },
     wrapper: {
-        label: '外层容器',
+        label: mailText('mcOuterWrapper', '外层容器'),
         accepts: ['section', 'raw'],
         attrs: ['background-color', 'padding']
     },
     section: {
-        label: '区块',
-        desc: '独立一行容器',
+        label: mailText('mcSection', '区块'),
+        desc: mailText('mcRowWrapper', '独立一行容器'),
         icon: '▭',
         accepts: ['column', 'group', 'raw'],
         attrs: ['background-color', 'padding']
     },
     column: {
-        label: '列',
+        label: mailText('mcColumn', '列'),
         accepts: ['text', 'button', 'image', 'product_card', 'divider', 'spacer', 'social', 'raw'],
         attrs: ['background-color', 'padding', 'width']
     },
     group: {
-        label: '并排多列',
+        label: mailText('mcColumns', '并排多列'),
         accepts: ['column'],
         attrs: ['background-color', 'padding']
     },
     text: {
-        label: '文本',
-        desc: '标题与段落',
+        label: mailText('mcText', '文本'),
+        desc: mailText('mcHeadingBody', '标题与段落'),
         icon: 'T',
         accepts: [],
         attrs: ['color', 'font-size', 'line-height', 'text-align', 'padding'],
         hasText: true
     },
     button: {
-        label: '按钮',
-        desc: '行动引导链接',
+        label: mailText('mcButton', '按钮'),
+        desc: mailText('mcActionLink', '行动引导链接'),
         icon: '▣',
         accepts: [],
         attrs: ['href', 'background-color', 'color', 'padding'],
         hasText: true
     },
     image: {
-        label: '图片',
-        desc: 'Banner 或配图',
+        label: mailText('mcImage', '图片'),
+        desc: mailText('mcBanner', 'Banner 或配图'),
         icon: '◫',
         accepts: [],
         attrs: ['src', 'alt', 'width', 'padding']
     },
     product_card: {
-        label: '商品卡片',
-        desc: '动态渲染商品',
+        label: mailText('mcProductCard', '商品卡片'),
+        desc: mailText('mcLiveProduct', '动态渲染商品'),
         icon: '◈',
         accepts: [],
         attrs: ['product_id', 'padding']
     },
     divider: {
-        label: '分隔线',
-        desc: '水平分割线',
+        label: mailText('mcDivider', '分隔线'),
+        desc: mailText('mcHorizontal', '水平分割线'),
         icon: '―',
         accepts: [],
         attrs: ['padding']
     },
     spacer: {
-        label: '留白',
-        desc: '上下间距占位',
+        label: mailText('mcSpacer', '留白'),
+        desc: mailText('mcVerticalGap', '上下间距占位'),
         icon: '↕',
         accepts: [],
         attrs: ['height']
     },
     social: {
-        label: '社交一行',
-        desc: '页脚社媒入口',
+        label: mailText('mcSocialRow', '社交一行'),
+        desc: mailText('mcSocialFooter', '页脚社媒入口'),
         icon: '◎',
         accepts: [],
         attrs: ['padding'],
         hasText: true
     },
     raw: {
-        label: '自定义片段',
-        desc: '高级 HTML',
+        label: mailText('mcSnippet', '自定义片段'),
+        desc: mailText('mcAdvanced', '高级 HTML'),
         icon: '</>',
         accepts: [],
         attrs: [],
@@ -304,9 +305,9 @@ function defaultAttrs(type: string): Record<string, string> {
 }
 
 function defaultText(type: string): string {
-    if (type === 'text') { return '您好 {{.name}}，在这里输入邮件正文内容。'; }
-    if (type === 'button') { return '立即查看'; }
-    if (type === 'social') { return '关注我们'; }
+    if (type === 'text') { return mailText('mcSampleBody', '您好 {{.name}}，在这里输入邮件正文内容。'); }
+    if (type === 'button') { return mailText('mcSampleAction', '立即查看'); }
+    if (type === 'social') { return mailText('mcSampleSocial', '关注我们'); }
     return '';
 }
 

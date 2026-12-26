@@ -9,9 +9,15 @@
                 <thead><tr><th>{{ t("oeOvItem", "项目") }}</th><th>{{ t("oeOvValue", "金额") }}</th></tr></thead>
                 <tbody>
                 {{range _, it := .ProfitWaterfall}}
-                {{wfFallback := (it.Label == "owNetSales" ? "净销售额" : (it.Label == "oeWfCost" ? "出库成本" : (it.Label == "oeWfShip" ? "实际运费" : (it.Label == "oeWfFee" ? "手续费及其他" : (it.Label == "oeWfProfit" ? "利润" : it.Label)))))}}
                 <tr>
-                    <td data-label="{{ t("oeOvItem", "项目") }}">{{ t(it.Label, wfFallback) }}</td>
+                    <td data-label="{{ t("oeOvItem", "项目") }}">
+                        {{if it.Label == "owNetSales"}}{{ t("owNetSales", "净销售额") }}
+                        {{else if it.Label == "oeWfCost"}}{{ t("oeWfCost", "出库成本") }}
+                        {{else if it.Label == "oeWfShip"}}{{ t("oeWfShip", "实际运费") }}
+                        {{else if it.Label == "oeWfFee"}}{{ t("oeWfFee", "手续费及其他") }}
+                        {{else if it.Label == "oeWfProfit"}}{{ t("oeWfProfit", "利润") }}
+                        {{else}}—{{end}}
+                    </td>
                     <td data-label="{{ t("oeOvValue", "金额") }}"><span class="hbar-cell">{{if isset(it.SharePct)}}<svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="{{ classList("hbar-fill", "hbar-fill--danger", it.Value < 0, "hbar-fill--ok", it.Label == "oeWfProfit" && it.Value > 0) }}" x="0" y="0" width="{{ fixed(it.SharePct, 1) }}" height="8" rx="4"/></svg>{{end}}<span>{{ money(it.Value, cur) }}</span></span></td>
                 </tr>
                 {{end}}

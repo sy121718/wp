@@ -6,6 +6,8 @@
 
 /** 公共控件基座（pkg/view/ui/assets/js/ui/index.js 注册）。 */
 interface WBUIGlobal {
+    assetURL(path: string): string;
+    toast(message: string, options?: { type?: string }): unknown;
     /** 注册一个控件初始化函数。 */
     register(init: (root: ParentNode) => void): void;
     /** 文档就绪后执行；已就绪则立即执行。 */

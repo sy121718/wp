@@ -34,6 +34,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-picker')?.dataset;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
@@ -169,18 +170,22 @@
         wrap.hidden = true;
         wrap.setAttribute('role', 'dialog');
         wrap.setAttribute('aria-modal', 'true');
+        const escapeLabel = (value: string) => value.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+        const selected = uiWords?.uiBulkSelected || '已选 {n} 项';
+        const countLabel = escapeLabel(selected.includes('{n}') ? selected : selected + ' {n}')
+            .replace('{n}', '<b data-pick-count>0</b>');
         wrap.innerHTML = [
             '<div class="media-pick-panel">',
             '  <header class="media-pick-head">',
-            '    <input type="search" class="form-input media-pick-search" data-pick-search placeholder="搜索媒体" aria-label="搜索媒体">',
+            '    <input type="search" class="form-input media-pick-search" data-pick-search placeholder="' + escapeLabel((uiWords?.medSearch || '搜索媒体')) + '" aria-label="' + escapeLabel((uiWords?.medSearch || '搜索媒体')) + '">',
             '    <input type="file" data-pick-file multiple hidden>',
-            '    <button type="button" class="btn btn-sm btn-primary" data-pick-upload>上传</button>',
-            '    <button type="button" class="btn btn-sm btn-ghost" data-pick-refresh title="刷新">刷新</button>',
-            '    <button type="button" class="btn btn-sm" data-pick-close aria-label="关闭">×</button>',
+            '    <button type="button" class="btn btn-sm btn-primary" data-pick-upload>' + escapeLabel((uiWords?.uiUpload || '上传')) + '</button>',
+            '    <button type="button" class="btn btn-sm btn-ghost" data-pick-refresh title="' + escapeLabel((uiWords?.uiViewRefresh || '刷新')) + '">' + escapeLabel((uiWords?.uiViewRefresh || '刷新')) + '</button>',
+            '    <button type="button" class="btn btn-sm" data-pick-close aria-label="' + escapeLabel((uiWords?.uiActClose || '关闭')) + '">×</button>',
             '  </header>',
             '  <div class="media-pick-body" data-pick-body>',
             '    <aside class="media-pick-tree" data-pick-tree-panel>',
-            '      <input type="search" class="form-input media-pick-tree-search" data-pick-tree-search placeholder="搜索分类" aria-label="搜索分类">',
+            '      <input type="search" class="form-input media-pick-tree-search" data-pick-tree-search placeholder="' + escapeLabel((uiWords?.medCatSearch || '搜索分类')) + '" aria-label="' + escapeLabel((uiWords?.medCatSearch || '搜索分类')) + '">',
             '      <div class="media-pick-tree-box" data-pick-tree></div>',
             '    </aside>',
             '    <div class="media-pick-main">',
@@ -191,9 +196,9 @@
             '        <button type="button" class="btn btn-sm" data-pick-prev>‹</button>',
             '        <button type="button" class="btn btn-sm" data-pick-next>›</button>',
             '        <span class="media-pick-multi" data-pick-multi hidden>',
-            '          <span class="media-pick-count">已选 <b data-pick-count>0</b> 张</span>',
-            '          <button type="button" class="btn btn-sm btn-ghost" data-pick-clear>清空</button>',
-            '          <button type="button" class="btn btn-sm btn-primary" data-pick-confirm disabled>确定</button>',
+            '          <span class="media-pick-count">' + countLabel + '</span>',
+            '          <button type="button" class="btn btn-sm btn-ghost" data-pick-clear>' + escapeLabel((uiWords?.medClearPick || '清空')) + '</button>',
+            '          <button type="button" class="btn btn-sm btn-primary" data-pick-confirm disabled>' + escapeLabel((uiWords?.uiConfirm || '确定')) + '</button>',
             '        </span>',
             '      </footer>',
             '    </div>',
@@ -321,22 +326,15 @@
         }
     }
 
-    function readCSRFToken(): string {
-        var meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');
-        if (meta && meta.content) { return meta.content; }
-        var hidden = document.querySelector<HTMLInputElement>('input[name="csrf_token"]');
-        return hidden && hidden.value ? hidden.value : '';
-    }
-
     function uploadPickedFiles(files: FileList): void {
         if (!modal || !files || !files.length) { return; }
         var btn = modal.querySelector<HTMLButtonElement>('[data-pick-upload]');
-        var origText = btn ? btn.textContent : '上传';
+        var origText = btn ? btn.textContent : (uiWords?.uiUpload || '上传');
         if (btn) {
             btn.disabled = true;
-            btn.textContent = '上传中…';
+            btn.textContent = (uiWords?.uqUploading || '上传中…');
         }
-        var token = readCSRFToken();
+        var token = WBUI.pageToken('input');
         var list = Array.prototype.slice.call(files) as File[];
         var uploaded: WBMediaItem[] = [];
         var failed = 0;
@@ -361,7 +359,7 @@
                         return WBUI.writeBase!.readJSON(r).then(function (body) {
                             if (!r.ok || !validItem(body.data)) {
                                 failed += 1;
-                                var msg = (!r.ok && body.message) || '上传失败';
+                                var msg = (!r.ok && body.message) || (uiWords?.wbUploadFail || '上传失败');
                                 if (typeof WBUI.toast === 'function') {
                                     WBUI.toast(file.name + '：' + msg, { type: 'error' });
                                 }
@@ -373,7 +371,7 @@
                     .catch(function () {
                         failed += 1;
                         if (typeof WBUI.toast === 'function') {
-                            WBUI.toast(file.name + '：网络错误，上传失败', { type: 'error' });
+                            WBUI.toast((uiWords?.medUploadNet || '{name}：网络错误，上传失败').replace('{name}', () => String(file.name)), { type: 'error' });
                         }
                     });
             });
@@ -382,7 +380,7 @@
         chain.then(function () {
             if (btn) {
                 btn.disabled = false;
-                btn.textContent = origText || '上传';
+                btn.textContent = origText || (uiWords?.uiUpload || '上传');
             }
             if (uploaded.length) {
                 state.page = 1;
@@ -403,7 +401,7 @@
                 renderDetail(uploaded[0]);
                 loadGrid();
                 if (typeof WBUI.toast === 'function') {
-                    WBUI.toast('已上传 ' + uploaded.length + ' 个文件' + (failed ? '，失败 ' + failed + ' 个' : ''), { type: 'success' });
+                    WBUI.toast(failed ? (uiWords?.medUploadSome || '已上传 {n} 个文件，失败 {failed} 个').replace('{n}', () => String(uploaded.length)).replace('{failed}', () => String(failed)) : (uiWords?.medUploaded || '已上传 {n} 个文件').replace('{n}', () => String(uploaded.length)), { type: 'success' });
                 }
             }
         });
@@ -477,11 +475,11 @@
                     var emptyWrap = document.createElement('div');
                     emptyWrap.className = 'media-pick-empty';
                     var emptyText = document.createElement('p');
-                    emptyText.textContent = state.search ? '没有匹配的媒体' : '媒体库还是空的，先上传一张吧';
+                    emptyText.textContent = state.search ? (uiWords?.medNoMatches || '没有匹配的媒体') : (uiWords?.medPickerEmpty || '媒体库还是空的，先上传一张吧');
                     var emptyBtn = document.createElement('button');
                     emptyBtn.type = 'button';
                     emptyBtn.className = 'btn btn-sm btn-primary';
-                    emptyBtn.textContent = '上传媒体';
+                    emptyBtn.textContent = (uiWords?.medUpload || '上传媒体');
                     emptyBtn.addEventListener('click', function () {
                         var fi = modal && modal.querySelector<HTMLInputElement>('[data-pick-file]');
                         if (fi) { fi.value = ''; fi.click(); }
@@ -536,7 +534,7 @@
                     });
                     grid.appendChild(cell);
                 });
-                info.textContent = paging.Total + ' 张 · 第 ' + paging.Page + '/' + paging.Pages + ' 页';
+                info.textContent = (uiWords?.medPickerPage || '共 {count} 项 · 第 {page}/{pages} 页').replace('{page}', () => String(paging.Page)).replace('{pages}', () => String(paging.Pages)).replace('{count}', () => String(paging.Total));
             })
             .catch(function (err) {
                 if (seq !== gridReqSeq) { return; }
@@ -546,12 +544,12 @@
                 errWrap.className = 'media-pick-empty';
                 errWrap.setAttribute('role', 'alert');
                 var errMsg = document.createElement('p');
-                errMsg.textContent = '媒体库加载失败';
+                errMsg.textContent = (uiWords?.medLoadFail || '媒体库加载失败');
                 var retryBtn = document.createElement('button');
                 retryBtn.type = 'button';
                 retryBtn.className = 'btn btn-sm';
                 retryBtn.setAttribute('data-pick-retry', '');
-                retryBtn.textContent = '重试';
+                retryBtn.textContent = (uiWords?.ufRetry || '重试');
                 retryBtn.addEventListener('click', function () { loadGrid(); });
                 errWrap.appendChild(errMsg);
                 errWrap.appendChild(retryBtn);
@@ -633,7 +631,7 @@
         var all = document.createElement('button');
         all.type = 'button';
         all.className = 'media-pick-tree-node' + (state.categoryId ? '' : ' is-selected');
-        all.textContent = '全部';
+        all.textContent = (uiWords?.medTreeAll || '全部');
         all.addEventListener('click', function () { selectCategory(0); });
         boxEl.appendChild(all);
 
@@ -661,7 +659,7 @@
         if (!rendered && !(tree && tree.length)) {
             var hint = document.createElement('p');
             hint.className = 'text-mute text-sm';
-            hint.textContent = '暂无分类';
+            hint.textContent = (uiWords?.medNoCats || '暂无分类');
             boxEl.appendChild(hint);
         }
     }
@@ -704,11 +702,11 @@
         // 尺寸不取接口字段：列表接口不返回 width/height（详情接口才返回），
         // 显示成「0 × 0」比不显示更误导。改从图片自身读（load 后就有了），
         // 读不到就留「—」——它标的是「这张图的像素尺寸」，前端本来就知道得更准。
-        var kv: Array<[string, string]> = [
-            ['文件名', item.file_name || ''],
-            ['类型', item.mime_type || ''],
-            ['尺寸', '—'],
-            ['体积', fmtSize(item.file_size)]
+        var kv: Array<[string, string, string?]> = [
+            [(uiWords?.medFilterLabel || '文件名'), item.file_name || ''],
+            [(uiWords?.medColType || '类型'), item.mime_type || ''],
+            [(uiWords?.medDimensions || '尺寸'), '—', 'dimensions'],
+            [(uiWords?.medFileSize || '体积'), fmtSize(item.file_size)]
         ];
         var dl = document.createElement('dl');
         dl.className = 'media-pick-detail-kv';
@@ -718,7 +716,7 @@
             dt.textContent = pair[0];
             var dd = document.createElement('dd');
             dd.textContent = pair[1] || '—';
-            if (pair[0] === '尺寸') { sizeDD = dd; }
+            if (pair[2] === 'dimensions') { sizeDD = dd; }
             dl.appendChild(dt);
             dl.appendChild(dd);
         });
@@ -732,7 +730,7 @@
         var act = document.createElement('button');
         act.type = 'button';
         act.className = 'btn btn-primary media-pick-detail-act';
-        act.textContent = state.multi ? '加入选择' : '选用这张';
+        act.textContent = state.multi ? (uiWords?.wbAddSelection || '加入选择') : (uiWords?.medUse || '选用这张');
         act.addEventListener('click', function () {
             if (state.multi) {
                 if (state.picked!.indexOf(item.url) < 0) {

@@ -491,8 +491,8 @@ func TestAdminOrderCreatePageKeepsFieldSemantics(t *testing.T) {
 	// 失败提交只回错误片段，不替换已填内容。
 	form := adminOrderCreateForm(env.project, variantID, "not-an-email", "req-echo-1")
 	rec := env.post(t, form)
-	if rec.Code != http.StatusBadRequest {
-		t.Fatalf("字段校验失败应回 400 错误片段，实际 %d（%s）", rec.Code, rec.Body.String())
+	if rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("字段校验失败应回 422 错误片段，实际 %d（%s）", rec.Code, rec.Body.String())
 	}
 	out := rec.Body.String()
 	if !strings.Contains(out, `data-ui-error`) {

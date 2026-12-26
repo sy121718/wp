@@ -94,7 +94,7 @@
         try { localStorage.setItem(key, current()); } catch { /* 仅本页生效 */ }
     }
 
-    (ui as any).theme = { current, apply, applyPalette, resolveMode: render };
+    ui.theme = { current, apply, applyPalette, resolveMode: render };
     applyPalette(docEl.dataset.uiPalette || 'mono', docEl.dataset.customPrimary || '');
     restore();
 

@@ -2,6 +2,10 @@
 {* admin/navigation/navigation_edit.html — 编辑菜单项整页。
    主字段与悬浮面板是两张独立表单；列表的上移 / 下移不在这里混排。 *}
 {{extends "../layout.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/navigation.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/translations.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{.Echo.Title}}{{end}}
 {{block topbarTitle()}}{{if .Echo.Title != ""}}{{.Echo.Title}}{{else}}{{t("navHeading", "导航菜单")}}{{end}}{{end}}
 {{block body()}}

@@ -2,6 +2,7 @@ package pubcontract
 
 import (
 	"context"
+	"time"
 
 	pubdto "go_wp/internal/module/publication/dto"
 	pubmodel "go_wp/internal/module/publication/model"
@@ -153,4 +154,8 @@ type PublicationService interface {
 
 	LoadDeactivationReceiptTx(ctx context.Context, tx *gorm.DB, owner pubdto.ReceiptOwner,
 		projectID, receiptID string) (*pubmodel.ReceiptEntity, error)
+}
+
+type PageCommitReader interface {
+	PageCommits(ctx context.Context, project, site string, at time.Time, id int64) ([]pubmodel.PageCommit, error)
 }

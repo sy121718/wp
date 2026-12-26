@@ -1,0 +1,141 @@
+{{block managerScope(q, item=nil)}}
+<input type="hidden" name="projectId" value="{{q.ProjectID}}">
+<input type="hidden" name="siteId" value="{{q.SiteID}}">
+{{if item}}
+<input type="hidden" name="id" value="{{item.ID}}">
+<input type="hidden" name="version" value="{{item.Version}}">
+{{end}}
+{{end}}
+
+{{block memoryGroup(category)}}
+{{if category == "fact"}}{{t("aiMemFact", "事实")}}{{else if category == "experience"}}{{t("aiMemExperience", "经验")}}{{else}}{{t("aiMemPreference", "偏好")}}{{end}}
+{{end}}
+
+{{block memoryOptions(category)}}
+<option value="preference"{{if category == "preference"}} selected{{end}}>{{t("aiMemPreference", "偏好")}}</option>
+<option value="experience"{{if category == "experience"}} selected{{end}}>{{t("aiMemExperience", "经验")}}</option>
+<option value="fact"{{if category == "fact"}} selected{{end}}>{{t("aiMemFact", "事实")}}</option>
+{{end}}
+
+{{block memoryEditor(q,item=nil)}}
+{{key := item ? item.ID : "new"}}
+<form x-write method="post" bare :id='sprintf("ai-memory-%s", key)' action="/admin/ai/workbench/manage/memory"
+      :saveLabel='t("aiMemSave", "保存记忆")' :allowed="true" data-write-feedback="toast">
+    {{yield managerScope(q=q,item=item)}}
+    <div class="aim-grid">
+        <select x-field class="form-select" data-wb-native name="category" :id='sprintf("aim-category-%s",key)' :label='t("aiMemCategory", "类别")'>
+            {{yield memoryOptions(category=(item ? item.Category : q.Category))}}
+        </select>
+        <input x-field type="text" class="form-input" name="key" :id='sprintf("aim-key-%s",key)' :label='t("aiMemKey", "名称")'
+               :value='(item ? item.MemoryKey : "")' maxlength="80" required t:placeholder="aiMemKeyHint|例如，每周汇报格式">
+    </div>
+    <textarea x-field class="form-textarea" rows="3" name="content" maxlength="800" required
+              :id='sprintf("aim-content-%s",key)' :label='t("aiMemContent", "记忆内容")'
+              t:placeholder="aiMemHint|记录习惯、经验或事实，请勿填写密码及密钥。">{{if item}}{{item.Content}}{{end}}</textarea>
+</form>
+{{end}}
+
+{{block weekName(day)}}
+{{if day == 1}}{{t("aiPlanMon", "周一")}}{{else if day == 2}}{{t("aiPlanTue", "周二")}}{{else if day == 3}}{{t("aiPlanWed", "周三")}}{{else if day == 4}}{{t("aiPlanThu", "周四")}}{{else if day == 5}}{{t("aiPlanFri", "周五")}}{{else if day == 6}}{{t("aiPlanSat", "周六")}}{{else}}{{t("aiPlanSun", "周日")}}{{end}}
+{{end}}
+
+{{block planKind(workflow)}}
+{{if workflow == "operations"}}{{t("aiPlanOps", "运营巡检")}}{{else if workflow == "seo"}}{{t("aiPlanSeo", "SEO 巡检")}}{{else}}{{t("aiPlanRead", "只读问答")}}{{end}}
+{{end}}
+
+{{block planEditor(q,item=nil,watch=false)}}
+{{key := item ? item.ID : "new"}}
+{{frequency := item ? item.Frequency : "daily"}}
+{{workflow := item ? item.Workflow : ""}}
+{{day := item ? item.Weekday : 1}}
+<form x-write method="post" bare :id='sprintf("ai-schedule-%s", key)' action="/admin/ai/workbench/manage/schedule"
+      :saveLabel='t("aiPlanSave", "保存巡检")' :allowed="true" data-write-feedback="toast">
+    {{yield managerScope(q=q,item=item)}}
+    <input type="hidden" name="providerKey" value="{{if item}}{{item.ProviderKey}}{{end}}">
+    <input type="hidden" name="model" value="{{if item}}{{item.ModelID}}{{end}}">
+    <fieldset class="aim-fields"{{if !item}} disabled{{end}}>
+        <div class="aim-grid">
+            <select x-field data-wb-native class="form-select" name="workflow" :id='sprintf("aim-kind-%s",key)' :label='t("aiPlanKind", "巡检内容")'>
+                <option value="">{{t("aiPlanRead", "只读问答")}}</option>
+                {{if q.ProjectID != ""}}
+                <option value="operations"{{if workflow == "operations"}} selected{{end}}>{{t("aiPlanOps", "运营巡检")}}</option>
+                <option value="seo"{{if workflow == "seo"}} selected{{end}}>{{t("aiPlanSeo", "SEO 巡检")}}</option>
+                {{end}}
+            </select>
+            <div class="aim-model">
+                <span class="form-label">{{t("aiPlanModel", "使用模型")}}</span>
+                <span data-model-label>{{if item}}{{item.ProviderKey}} / {{item.ModelID}}{{else}}{{t("aiPlanNoModel", "请在工作台选择模型后重新打开。")}}{{end}}</span>
+            </div>
+        </div>
+        <textarea x-field class="form-textarea" name="goal" maxlength="2000" required rows="3"
+                  :id='sprintf("aim-goal-%s",key)' :label='t("aiPlanGoal", "要解决的问题")'
+                  t:placeholder="aiPlanGoalHint|例如，汇总昨天的订单，列出需要跟进的异常。">{{if item}}{{item.Goal}}{{end}}</textarea>
+        <div class="aim-time">
+            <select x-field data-wb-native class="form-select" name="frequency" :id='sprintf("aim-freq-%s",key)' :label='t("aiPlanFrequency", "重复")'>
+                <option value="daily"{{if frequency == "daily"}} selected{{end}}>{{t("aiPlanDaily", "每天")}}</option>
+                <option value="workdays"{{if frequency == "workdays"}} selected{{end}}>{{t("aiPlanWork", "周一至周五")}}</option>
+                <option value="weekly"{{if frequency == "weekly"}} selected{{end}}>{{t("aiPlanWeekly", "每周")}}</option>
+                {{if watch || frequency == "page_live"}}
+                <option value="page_live"{{if frequency == "page_live"}} selected{{end}}>{{t("aiPageLive", "页面发布后")}}</option>
+                {{end}}
+            </select>
+            <select x-field data-wb-native class="form-select" name="weekday" data-show-if-field="frequency" data-show-if-value="weekly"
+                    :id='sprintf("aim-day-%s",key)' :label='t("aiPlanDay", "星期")'>
+                <option value="1"{{if day == 1}} selected{{end}}>{{yield weekName(day=1)}}</option>
+                <option value="2"{{if day == 2}} selected{{end}}>{{yield weekName(day=2)}}</option>
+                <option value="3"{{if day == 3}} selected{{end}}>{{yield weekName(day=3)}}</option>
+                <option value="4"{{if day == 4}} selected{{end}}>{{yield weekName(day=4)}}</option>
+                <option value="5"{{if day == 5}} selected{{end}}>{{yield weekName(day=5)}}</option>
+                <option value="6"{{if day == 6}} selected{{end}}>{{yield weekName(day=6)}}</option>
+                <option value="7"{{if day == 7}} selected{{end}}>{{yield weekName(day=7)}}</option>
+            </select>
+            <input x-field class="form-input" name="clock" type="time" required :id='sprintf("aim-clock-%s",key)' :label='t("aiPlanClock", "北京时间")' :value='(item ? item.NextRun.Format("15:04") : "09:00")'>
+        </div>
+        {{if watch || frequency == "page_live"}}
+        <p class="aim-intro aim-live-note" t="aiPageLiveHint">本站页面发布成功后，自动调用所选模型做只读 SEO 巡检。每批合并最多 32 条回执，可能产生费用。失败后请点「检查新发布」重试。恢复订阅时从恢复时间开始。</p>
+        {{end}}
+    </fieldset>
+</form>
+{{end}}
+
+{{block planState(state)}}
+{{if state == "completed"}}<span x-badge tone="success" t="aiPlanDone">已完成</span>
+{{else if state == "partial_completed"}}<span x-badge tone="warning" t="aiPlanPartial">部分完成</span>
+{{else if state == "cancelled"}}<span x-badge tone="muted" t="aiPlanCancel">已取消</span>
+{{else if state == "paused"}}<span x-badge tone="muted" t="aiPlanHold">任务已暂停</span>
+{{else if state == "timed_out"}}<span x-badge tone="warning" t="aiPlanTimeout">执行超时</span>
+{{else if state == "running"}}<span x-badge tone="info" t="aiPlanRunning">执行中</span>
+{{else if state == "failed"}}<span x-badge tone="danger" t="aiPlanFail">执行失败</span>
+{{else if state == "denied"}}<span x-badge tone="danger" t="aiPlanDenied">权限不足</span>
+{{else if state == "interrupted"}}<span x-badge tone="warning" t="aiPlanHalted">执行中断</span>
+{{else}}<span x-badge tone="muted" t="aiPlanNotYet">尚未运行</span>{{end}}
+{{end}}
+
+{{block forgetMemory(q,item)}}
+<form x-write method="post" bare :id='sprintf("aim-forget-%s",item.ID)' action="/admin/ai/workbench/manage/forget"
+      :allowed="false" data-write-feedback="toast">
+    {{yield managerScope(q=q,item=item)}}
+    {{yield managerButton(action="delete",label=t("aiManageRemove","删除"))}}
+</form>
+{{end}}
+
+{{block planAction(q,item,action,label)}}
+<form x-write method="post" bare :id='sprintf("aim-%s-%s",action,item.ID)' action="/admin/ai/workbench/manage/control"
+      :allowed="false" data-write-feedback="toast">
+    {{yield managerScope(q=q,item=item)}}
+    <input type="hidden" name="action" value="{{action}}">
+    {{yield managerButton(action=action,label=label)}}
+</form>
+{{end}}
+
+{{block managerButton(action,label)}}
+    {{if action == "delete"}}
+    <button type="submit" class="btn btn-sm btn-ghost aim-remove" data-confirm-danger
+            :data-confirm='t("aiManageDelete", "确认删除这条记录？删除后无法恢复。")'>{{label}}</button>
+    {{else if action == "run"}}
+    <button type="submit" class="btn btn-sm btn-ghost"
+            :data-confirm='t("aiPlanRunAsk", "立即执行这项只读巡检？将调用计划中选定的模型，供应商可能收取费用。")'>{{label}}</button>
+    {{else}}
+    <button type="submit" class="btn btn-sm btn-ghost">{{label}}</button>
+    {{end}}
+{{end}}

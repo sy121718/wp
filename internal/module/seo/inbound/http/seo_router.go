@@ -51,8 +51,8 @@ func setupSeoOpenAPI(api *web.Router, svc *seoservice.Service) {
 	}
 	h := &seoOpenAPIHandle{svc: svc}
 	g := api.Group("/seo")
-	g.GET("/audit", h.Audit).OpenAPI(web.APIMeta{Domain: "seo", Summary: "获取工程索引收录、Sitemap 与抓取诊断", Query: seodto.OpenAPIAuditQuery{}})
-	g.POST("/sitemap/sync", h.SyncSitemap).OpenAPI(web.APIMeta{Domain: "seo", Summary: "提交同步 Sitemap URL（支持 ?dryRun=true）", Req: seodto.OpenAPISitemapSyncReq{}, SupportsDryRun: true, RequiresIdem: true})
+	g.GET("/audit", h.Audit).OpenAPI(web.APIMeta{Domain: "seo", ActingAs: []web.APITarget{{Path: "/api/seo/audit", Method: "POST"}}, Summary: "获取工程索引收录、Sitemap 与抓取诊断", Query: seodto.OpenAPIAuditQuery{}})
+	g.POST("/sitemap/sync", h.SyncSitemap).OpenAPI(web.APIMeta{Domain: "seo", ActingAs: []web.APITarget{{Path: "/admin/traffic/index/sitemap/sync", Method: "POST"}}, Summary: "提交同步 Sitemap URL（支持 ?dryRun=true）", Req: seodto.OpenAPISitemapSyncReq{}, SupportsDryRun: true, RequiresIdem: true})
 }
 
 // Tasks 交出流量同步的后台循环。

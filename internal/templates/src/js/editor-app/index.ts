@@ -1,3 +1,4 @@
+import { wbText } from '../editor/i18n.js';
 // editor-app/index.ts — 应用宿主装配：把应用操作接到通用编辑器上。
 //
 // 工具（/static/js/editor/）只持通用机制；本文件提供端点、权限、业务面板与
@@ -7,7 +8,7 @@ import type { BusinessPreset } from '../../../../../pkg/builder/editor/src/js/ed
 import type { InspectorContext } from '../../../../../pkg/builder/editor/src/js/editor/actions.ts';
 import type { EditorInstance } from '../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 import './panel-requests.js';
-import { morphHTML, configureHost, configureHostExtras, configureCatalog, initialDoc, meta } from '../editor/core.js';
+import { getHost, getCSRFToken as csrfToken, csrfHeaders, morphHTML, configureHost, configureHostExtras, configureCatalog, initialDoc, meta } from '../editor/core.js';
 import { configureExperience } from '../editor/experience.js';
 import { mount } from '../editor/index.js';
 import { normalizeMediaURL } from '../editor/media-url.js';
@@ -29,17 +30,6 @@ configureExperience({
     commerceTypes: ['product', 'productCard', 'productList', 'productSelector', 'addToCart', 'cartIcon', 'orderList', 'userForms', 'checkoutForm']
 });
 
-function csrfToken() {
-    var m = document.querySelector('meta[name="csrf-token"]');
-    if (m && m.getAttribute('content')) return m.getAttribute('content') as string;
-    try { return sessionStorage.getItem('csrf_token') || ''; } catch (e) { return ''; }
-}
-function csrfHeaders(extra?: Record<string, string>): Record<string, string> {
-    var h: Record<string, string> = extra || {};
-    var t = csrfToken();
-    if (t) h['X-CSRF-Token'] = t;
-    return h;
-}
 function request(url: string, body: unknown): Promise<Record<string, unknown>> {
     return fetch(url, {
         method: 'POST', credentials: 'same-origin', redirect: 'error',
@@ -48,17 +38,17 @@ function request(url: string, body: unknown): Promise<Record<string, unknown>> {
     }).then(function (response: Response): Promise<Record<string, unknown>> {
         var reader = window.WBUI && window.WBUI.writeBase;
         if (!reader) {
-            var baseErr = new Error('服务返回了无法识别的结果，请重试。') as Error & { status?: number };
+            var baseErr = new Error(wbText('wbBadResp', '服务返回了无法识别的结果，请重试。')) as Error & { status?: number };
             baseErr.status = response.status;
             return Promise.reject(baseErr);
         }
         return reader.readJSON(response).catch(function (): never {
-            var parseErr = new Error('服务返回了无法识别的结果，请重试。') as Error & { status?: number };
+            var parseErr = new Error(wbText('wbBadResp', '服务返回了无法识别的结果，请重试。')) as Error & { status?: number };
             parseErr.status = response.status;
             throw parseErr;
         }).then(function (result) {
             if (!response.ok || result.code !== 200) {
-                var error = new Error(result.message || '操作失败，请重试。') as Error & { status?: number; data?: unknown };
+                var error = new Error(result.message || wbText('wbSaveFail', '操作失败，请重试。')) as Error & { status?: number; data?: unknown };
                 error.status = response.status;
                 error.data = result.data;
                 throw error;
@@ -66,7 +56,7 @@ function request(url: string, body: unknown): Promise<Record<string, unknown>> {
             var data = result.data;
             if (data === undefined || data === null) return {};
             if (typeof data !== 'object' || Array.isArray(data)) {
-                throw new Error('服务返回了无法识别的结果，请重试。');
+                throw new Error(wbText('wbBadResp', '服务返回了无法识别的结果，请重试。'));
             }
             return data as Record<string, unknown>;
         });
@@ -118,22 +108,22 @@ function renderNavExtra(ctx: InspectorContext) {
         details.setAttribute('data-wb-nav-new', key);
         var summary = document.createElement('summary');
         summary.className = 'wb-btn wb-btn-sm wb-btn-secondary';
-        summary.textContent = '新建菜单项';
+        summary.textContent = wbText('wbNewMenu', '新建菜单项');
         var body = document.createElement('div');
         body.className = 'wb-nav-new-body';
         var title = document.createElement('input');
-        title.type = 'text'; title.setAttribute('data-wb-nav-field', 'title'); title.placeholder = '菜单文字，如：关于我们';
+        title.type = 'text'; title.setAttribute('data-wb-nav-field', 'title'); title.placeholder = wbText('wbMenuText', '菜单文字，如：关于我们');
         var path = document.createElement('input');
-        path.type = 'text'; path.setAttribute('data-wb-nav-field', 'path'); path.placeholder = '链接，如 /about';
+        path.type = 'text'; path.setAttribute('data-wb-nav-field', 'path'); path.placeholder = wbText('wbMenuURL', '链接，如 /about');
         var kind = document.createElement('select');
         kind.setAttribute('data-wb-nav-field', 'kind');
-        ([['header', '页眉'], ['header_mobile', '移动页眉'], ['footer', '页脚'], ['footer_mobile', '移动页脚']] as Array<[string, string]>).forEach(function (o: [string, string]) {
+        ([['header', wbText('wbKindHeader', '页眉')], ['header_mobile', wbText('wbMobileHeader', '移动页眉')], ['footer', wbText('wbKindFooter', '页脚')], ['footer_mobile', wbText('wbMobileFooter', '移动页脚')]] as Array<[string, string]>).forEach(function (o: [string, string]) {
             var opt = document.createElement('option'); opt.value = o[0]; opt.textContent = o[1]; kind.appendChild(opt);
         });
         var msg = document.createElement('p'); msg.className = 'wb-hint'; msg.setAttribute('data-wb-nav-msg', ''); msg.setAttribute('role', 'status');
         var create = document.createElement('button');
         create.type = 'button'; create.className = 'wb-btn wb-btn-primary wb-btn-sm'; create.setAttribute('data-wb-nav-create', '');
-        create.textContent = '创建并选用';
+        create.textContent = wbText('wbSelectNew', '创建并选用');
         body.append(title, path, kind, msg, create);
         details.append(summary, body);
         slot.appendChild(details);
@@ -142,8 +132,32 @@ function renderNavExtra(ctx: InspectorContext) {
 
 // 应用扩展方法：媒体库、修订历史、业务面板。
 window.WBUI.morphHTML = morphHTML;
-import { installPageWriter } from './page-writer.js';
-installPageWriter(mount(Object.assign({}, mediaMethods, historyMethods, appPanelMethods)), csrfHeaders);
+const editor = mount(Object.assign({}, mediaMethods, historyMethods, appPanelMethods));
+const writerButton = document.querySelector<HTMLButtonElement>('#wb-ai-page');
+const writerDialog = document.querySelector<HTMLDialogElement>('#wb-ai-draft');
+if (writerButton && writerDialog) {
+    let installed = false;
+    writerButton.addEventListener('click', async () => {
+        if (writerButton.disabled || writerDialog.open) return;
+        if (!installed) {
+            const finish = window.WBUI.busy(writerButton, {});
+            try {
+                // 使用当前画布的宿主与预览端口，避免独立模块再初始化一份编辑器。
+                const url = window.WBUI.assetURL('/static/js/editor-app/page-writer.js');
+                const writer: typeof import('./page-writer.js') = await import(url);
+                if (!writerButton.isConnected || !writerDialog.isConnected) return;
+                writer.installPageWriter(writerDialog, editor, csrfHeaders, meta.projectId, getHost().submitPreview);
+                installed = true;
+            } catch {
+                if (writerButton.isConnected) window.WBUI.toast(writerDialog.dataset.error || '', { type: 'error' });
+                return;
+            } finally {
+                finish();
+            }
+        }
+        writerDialog.showModal();
+    });
+}
 initTemplateEntitySwitcher(meta, csrfHeaders);
 initPromoteTemplate(meta, request);
 initInstanceActions(meta, request);

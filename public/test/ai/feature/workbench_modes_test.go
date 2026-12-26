@@ -35,9 +35,17 @@ func TestNativeWorkbenchModes(t *testing.T) {
 				t.Fatalf("跨范围读取 %+v %v", rows, e)
 			}
 		}
-		data := svc.RecallMemoryContext(ctx, 10, "p", "a", "周报")
+		data, err := svc.RecallMemoryContext(ctx, 10, "p", "a", "周报")
+		if err != nil {
+			t.Fatal(err)
+		}
 		if !strings.Contains(data, "销售额 (v2)") || strings.Contains(data, "订单数") {
 			t.Fatalf("修改未生效 %s", data)
+		}
+		cancelled, cancel := context.WithCancel(ctx)
+		cancel()
+		if got, e := svc.RecallMemoryContext(cancelled, 10, "p", "a", "周报"); e == nil || got != "" {
+			t.Fatal("查询记忆失败不能被当成没有匹配项", got, e)
 		}
 		if e := svc.SavePersonalMemory(ctx, 10, "p", "a", "", "password", "abc"); e == nil {
 			t.Fatal("凭据不应存入记忆")
@@ -64,7 +72,9 @@ func TestNativeWorkbenchModes(t *testing.T) {
 		if res, e := tools.Run(rwCtx, 10, "personal_memory", `{"action":"delete","key":"经验/打包"}`); e != nil || res.Status != aienums.ToolCallStatusOK {
 			t.Fatalf("tool delete experience failed: %+v %v", res, e)
 		}
-		if got := svc.RecallMemoryContext(ctx, 10, "p", "a", "周报"); got != "" {
+		if got, err := svc.RecallMemoryContext(ctx, 10, "p", "a", "周报"); err != nil {
+			t.Fatal(err)
+		} else if got != "" {
 			t.Fatalf("仍存在已删除条目: %s", got)
 		}
 	})
@@ -146,7 +156,7 @@ func TestNativeWorkbenchModes(t *testing.T) {
 	})
 	t.Run("last_decision", func(t *testing.T) {
 		tasks := aiservice.NewTaskService(db)
-		pending := aiservice.NewPendingActionService(db, nil)
+		pending := aiservice.NewPendingActionService(db, nil, nil)
 		task, e := tasks.Create(ctx, 10, &aidto.TaskCreateReq{Goal: "确认两项"})
 		if e != nil {
 			t.Fatal(e)

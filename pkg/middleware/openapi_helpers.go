@@ -1,6 +1,9 @@
 package middleware
 
 import (
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
+	"net/http"
 	"strings"
 
 	"go_wp/pkg/web"
@@ -53,4 +56,14 @@ func OpenAPIApplyProject(c *web.Ctx, projectID *string) bool {
 	}
 	*projectID = resolved
 	return true
+}
+
+// RequireDelegateScope 仅用于必须按指定范围代调的入口。全局业务传空工程，
+// 工程业务在 DTO 里强制要求非空工程，禁止令牌未绑定时自由选择。
+func RequireDelegateScope(c *web.Ctx, projectID string) error {
+	id := OpenAPIIdentityOf(c)
+	if id == nil || id.Kind != "acting_as" || id.ProjectID != projectID {
+		return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+	}
+	return nil
 }

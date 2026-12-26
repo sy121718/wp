@@ -57,8 +57,8 @@
   font-weight: 600;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
 }
+/* 滑块移动期间保留选中项底色，避免白字短暂落在浅色轨道上。 */
 & .sky-pt-switch[data-thumb-ready="1"] .sky-pt-btn.is-active {
-  background: transparent;
   box-shadow: none;
 }
 & .sky-pt-amount.is-bump {
@@ -245,7 +245,7 @@
   opacity: 0.85;
 }
 & .sky-pt-amount.is-bump { animation: sky-pt-bump 260ms ease-out; }
-& .sky-pt-btn:focus-visible, & .sky-pt-cta:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+& .sky-pt-btn:focus-visible, & .sky-pt-cta:focus-visible { @focus-outline; }
 @hover & .sky-pt-btn:not(.is-active):hover { color: var(--sky-c-text, #111827); }
 @active & .sky-pt-btn:not(.is-active):active { color: var(--sky-c-text, #111827); }
 @keyframes sky-pt-bump {

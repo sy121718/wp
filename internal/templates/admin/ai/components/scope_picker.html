@@ -8,7 +8,7 @@
 <div class="form-group">
     <label class="form-label">{{pickerLabel}}</label>
     <div class="perm-picker" data-perm-picker>
-        <div class="perm-picker-tools">
+        <div class="action-row gap-sm perm-picker-tools">
             <input class="form-input" type="search" data-perm-picker-search autocomplete="off" :placeholder='searchPh' :aria-label='searchPh'>
             <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-none>{{t("rolePermActNone", "清空")}}</button>
             {* 计数复用批量条的通用词条（不新增 key）：新增未 seed 的词条会让中英成对判据变红。 *}

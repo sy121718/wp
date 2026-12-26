@@ -1,3 +1,4 @@
+import { mailText } from '../ui/mail-canvas.js';
 // template/attrs.js — 右侧属性栏：可视化控件 + 动态字段一键绑定。
 
 import {
@@ -12,18 +13,18 @@ export interface AttrRenderOptions {
 }
 
 var ATTR_LABEL: Record<string, string> = {
-    'background-color': '背景色',
-    'padding': '内边距',
-    'width': '宽度',
-    'color': '文字颜色',
-    'font-size': '字号',
-    'line-height': '行高',
-    'text-align': '对齐方式',
-    'src': '图片地址',
-    'alt': '图片说明（Alt）',
-    'href': '跳转链接',
-    'height': '留白高度（px）',
-    'product_id': '商品 ID'
+    'background-color': mailText('mcBackground', '背景色'),
+    'padding': mailText('mcPadding', '内边距'),
+    'width': mailText('mcWidth', '宽度'),
+    'color': mailText('mcTextColor', '文字颜色'),
+    'font-size': mailText('mcFontSize', '字号'),
+    'line-height': mailText('mcLineHeight', '行高'),
+    'text-align': mailText('mcAlignment', '对齐方式'),
+    'src': mailText('mcImageURL', '图片地址'),
+    'alt': mailText('mcImageAlt', '图片说明（Alt）'),
+    'href': mailText('mcLinkURL', '跳转链接'),
+    'height': mailText('mcSpacerHeight', '留白高度（px）'),
+    'product_id': mailText('mcProductID', '商品 ID')
 };
 
 var ATTR_PLACEHOLDER: Record<string, string> = {
@@ -34,10 +35,10 @@ var ATTR_PLACEHOLDER: Record<string, string> = {
     'font-size': '15px',
     'line-height': '1.7',
     'src': 'https://…',
-    'alt': '图片加载失败时显示的文字',
-    'href': 'https://… 或点击下方绑定动态链接',
+    'alt': mailText('mcAltHelp', '图片加载失败时显示的文字'),
+    'href': mailText('mcLinkHelp', 'https://… 或点击下方绑定动态链接'),
     'height': '24',
-    'product_id': '填写商品 ID，发信时自动渲染商品卡片'
+    'product_id': mailText('mcProductHelp', '填写商品 ID，发信时自动渲染商品卡片')
 };
 
 export function attrFields(node: TemplateNode): { attrs: string[]; hasText: boolean } {
@@ -70,7 +71,7 @@ export function renderAttrs(node: TemplateNode | null, opts?: AttrRenderOptions)
         textWrap.className = 'tpl-attr-field';
         var tLabel = doc.createElement('span');
         tLabel.className = 'tpl-attr-label';
-        tLabel.textContent = node.type === 'button' ? '按钮文案' : (node.type === 'raw' ? '自定义 HTML 片段' : '文本内容');
+        tLabel.textContent = node.type === 'button' ? mailText('mcButtonText', '按钮文案') : (node.type === 'raw' ? mailText('mcCustomHTML', '自定义 HTML 片段') : mailText('mcTextContent', '文本内容'));
         textWrap.appendChild(tLabel);
 
         var inputEl: HTMLInputElement | HTMLTextAreaElement;
@@ -84,7 +85,7 @@ export function renderAttrs(node: TemplateNode | null, opts?: AttrRenderOptions)
             inputEl.className = 'form-textarea';
         }
         inputEl.value = node.text || '';
-        inputEl.placeholder = node.type === 'raw' ? '原样输出的 HTML 片段' : '输入文字，点击下方胶囊直接插入动态字段';
+        inputEl.placeholder = node.type === 'raw' ? mailText('mcRawHTML', '原样输出的 HTML 片段') : mailText('mcFieldHelp', '输入文字，点击下方胶囊直接插入动态字段');
         inputEl.addEventListener('input', function () {
             if (o.onText) { o.onText(node.key, inputEl.value); }
         });
@@ -107,7 +108,7 @@ export function renderAttrs(node: TemplateNode | null, opts?: AttrRenderOptions)
     if (!spec.hasText && !(spec.attrs || []).length) {
         var note = doc.createElement('p');
         note.className = 'tpl-attr-hint';
-        note.textContent = '这个组件没有额外需要配置的属性。';
+        note.textContent = mailText('mcNoSettings', '这个组件没有额外需要配置的属性。');
         frag.appendChild(note);
     }
     return frag;
@@ -118,7 +119,7 @@ function buildDynamicFieldBar(doc: Document, urlOnly: boolean, onPick: (token: s
     box.className = 'tpl-vars-box';
     var title = doc.createElement('div');
     title.className = 'tpl-vars-title';
-    title.textContent = urlOnly ? '快捷绑定动态链接' : '点击插入动态字段（自动同步变量）';
+    title.textContent = urlOnly ? mailText('mcLinkQuick', '快捷绑定动态链接') : mailText('mcInsertField', '点击插入动态字段（自动同步变量）');
     box.appendChild(title);
 
     var chips = doc.createElement('div');
@@ -128,7 +129,7 @@ function buildDynamicFieldBar(doc: Document, urlOnly: boolean, onPick: (token: s
         b.type = 'button';
         b.className = 'tpl-var-chip';
         b.textContent = '+ ' + f.label;
-        b.title = '插入 {{.' + f.key + '}}';
+        b.title = mailText('mcInsertToken', '插入 {token}', { token: '{{.' + f.key + '}}' });
         b.addEventListener('click', function () { onPick('{{.' + f.key + '}}'); });
         chips.appendChild(b);
     });
@@ -153,7 +154,7 @@ function buildAttrControl(doc: Document, node: TemplateNode, attr: string, o: At
     if (attr === 'text-align') {
         var seg = doc.createElement('div');
         seg.className = 'tpl-seg';
-        [{ v: 'left', t: '左对齐' }, { v: 'center', t: '居中' }, { v: 'right', t: '右对齐' }].forEach(function (it) {
+        [{ v: 'left', t: mailText('mcAlignLeft', '左对齐') }, { v: 'center', t: mailText('mcAlignCenter', '居中') }, { v: 'right', t: mailText('mcAlignRight', '右对齐') }].forEach(function (it) {
             var b = doc.createElement('button');
             b.type = 'button';
             b.className = 'tpl-seg-btn';

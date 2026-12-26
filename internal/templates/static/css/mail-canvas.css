@@ -1,0 +1,186 @@
+.tpl-editor, .auto-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4, 8px);
+  height: calc(100vh - 96px);
+  min-height: 540px;
+}
+
+/* 两组工具在窄屏分行，左组可用满所在行，避免状态徽标单独换行。 */
+.mail-canvas-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 8px 12px;
+  background: var(--c-surface);
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-xl, 12px);
+}
+.mail-canvas-bar-left { flex-grow: 1; }
+.mail-canvas-bar-left, .mail-canvas-bar-right {
+  min-width: 0;
+  max-width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mail-canvas-back {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--radius-lg, 8px);
+  border: 1px solid var(--c-border);
+  color: var(--c-text);
+  text-decoration: none;
+  font-size: 15px;
+  background: var(--c-surface);
+  transition: background var(--motion-fast, 150ms) ease, border-color var(--motion-fast, 150ms) ease;
+}
+@media (hover: hover) {
+.mail-canvas-back:hover {
+  background: var(--c-bg-hover);
+  border-color: var(--c-border-strong);
+}
+}
+.mail-canvas-bar .mail-canvas-name-input {
+  width: min(100%, var(--mail-name-width, 210px));
+  font-weight: 600;
+}
+.mail-canvas-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: var(--text-sm, 12px);
+  color: var(--c-text-secondary);
+  white-space: nowrap;
+}
+.mail-canvas-sep {
+  width: 1px;
+  height: 18px;
+  background: var(--c-border);
+}
+.mail-canvas-zoom-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.mail-canvas-zoom-label {
+  min-width: var(--mail-zoom-width, 52px);
+  font-variant-numeric: tabular-nums;
+}
+
+.mail-canvas-main {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--c-border);
+  border-radius: var(--radius-xl, 12px);
+  background: var(--c-bg-soft);
+}
+
+.mail-canvas-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--mail-head-padding, 10px) 12px;
+  border-bottom: 1px solid var(--c-border);
+  font-size: var(--text-base, 13px);
+  font-weight: 600;
+  color: var(--c-text);
+  white-space: nowrap;
+}
+.mail-canvas-icon-btn {
+  width: 26px;
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md, 6px);
+  background: transparent;
+  color: var(--c-text-mute);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  transition: background var(--motion-fast, 150ms) ease, color var(--motion-fast, 150ms) ease;
+}
+@media (hover: hover) {
+.mail-canvas-icon-btn:hover {
+  background: var(--c-bg-hover);
+  color: var(--c-text);
+}
+}
+.mail-canvas-status-pill {
+  position: absolute;
+  left: 14px;
+  bottom: 14px;
+  z-index: var(--mail-status-layer, 5);
+  margin: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-pill, 999px);
+  background: var(--c-primary-deep);
+  color: var(--c-bg);
+  font-size: var(--text-sm, 12px);
+  max-width: var(--mail-status-width, 60%);
+  pointer-events: none;
+  box-shadow: var(--shadow-sm);
+}
+.mail-canvas-status-pill:empty { display: none; }
+.mail-canvas-bar-right .btn[aria-pressed="true"] {
+  background: var(--c-primary-bg);
+  border-color: var(--c-border-strong);
+  color: var(--c-text);
+  font-weight: 600;
+}
+
+/* 邮件模板和自动化画布共用的侧栏把手、菜单标题和快捷选项。 */
+.mail-edge-tab {
+  position: absolute;
+  top: 14px;
+  z-index: 12;
+  height: 32px;
+  padding: 0 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 1px solid var(--c-border-strong);
+  background: var(--c-surface);
+  color: var(--c-text);
+  font: inherit;
+  font-size: var(--text-sm, 12px);
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-md);
+  white-space: nowrap;
+  transition: background var(--motion-fast, 150ms) ease, border-color var(--motion-fast, 150ms) ease;
+}
+.mail-edge-tab[hidden] { display: none; }
+@media (hover: hover) {
+.mail-edge-tab:hover {
+  background: var(--c-bg-hover);
+  border-color: var(--c-primary);
+}
+}
+.mail-edge-tab--left { left: 0; border-left: 0; border-radius: 0 var(--radius-pill, 999px) var(--radius-pill, 999px) 0; }
+.mail-edge-tab--right { right: 0; border-right: 0; border-radius: var(--radius-pill, 999px) 0 0 var(--radius-pill, 999px); }
+.mail-ctx-title {
+  padding: 4px 8px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--c-text-mute);
+}
+.mail-ctx-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px 6px 6px;
+}

@@ -7,6 +7,9 @@
 {* 只读页面：没有任何写表单 —— 记录由业务模块在写操作里追加，后台不提供「补一条」的口子。 *}
 {{extends "../layout.html"}}
 {{import "../system/components/audit_tabs.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/masterdata.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("mdTitle", "变更记录") }}{{end}}
 {{block body()}}
 
@@ -85,7 +88,7 @@
 
             {* ===== 面板一：逐条记录（默认） ===== *}
             <div class="tab-panel" role="tabpanel" id="md-panel-records" aria-labelledby="md-tab-records" {{if showEntities}}hidden{{end}}>
-                <table x-table class="data-table data-table-wide masterdata-page-table" :ariaLabel='t("mdRowsAria", "字段级变更记录")'>
+                <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" :ariaLabel='t("mdRowsAria", "字段级变更记录")'>
 <template x-slot="head">
     <th t="mdColTime">时间</th>
     <th t="mdColEntity">实体</th>
@@ -147,7 +150,7 @@
 
             {* ===== 面板二：按实体汇总（谁被改得最多 → 点进去看它的时间线） ===== *}
             <div class="tab-panel" role="tabpanel" id="md-panel-entities" aria-labelledby="md-tab-entities" {{if !showEntities}}hidden{{end}}>
-                <table x-table class="data-table data-table-wide masterdata-page-table" :ariaLabel='t("mdEntitiesAria", "按实体汇总")'>
+                <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" :ariaLabel='t("mdEntitiesAria", "按实体汇总")'>
 <template x-slot="head">
     <th t="mdColEntity">实体</th>
     <th t="mdCol2Changes">变更条数</th>

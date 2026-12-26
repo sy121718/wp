@@ -6,6 +6,7 @@ import (
 	"crypto/tls"
 	"go_wp/pkg/httpclient/ssrf"
 	json "go_wp/pkg/jsonx"
+	"math"
 	"net"
 	"net/http"
 	"net/url"
@@ -35,8 +36,11 @@ type Service struct {
 }
 
 type PageSources struct {
-	Skills    aicontract.WorkbenchContextPort
-	Directory admincontract.AuthzContextService
+	PageEvents aicontract.PageCommitReader
+	Navigation admincontract.NavigationService
+	CanAccess  func(context.Context, int64, string, string) (bool, error)
+	Context    aicontract.WorkbenchContextPort
+	Access     func(int64) (WorkbenchAccess, error)
 }
 
 // NewService 构造 AI 供应商 / 对话服务：密钥与调用流水都是构造型依赖。
@@ -65,7 +69,7 @@ func (s *Service) Link(d AILinkDeps) {
 	if s == nil {
 		return
 	}
-	if d.Pages.Skills != nil {
+	if d.Pages.Context != nil || d.Pages.Access != nil {
 		s.pages = d.Pages
 	}
 	if d.HTTPClient == nil {
@@ -351,8 +355,7 @@ func usageFromJSON(raw any) ReplyUsage {
 	if in == 0 && out == 0 && total == 0 {
 		return ReplyUsage{}
 	}
-	cached, cachedOK := firstPositiveIntOK(obj,
-		[]string{"prompt_tokens_details", "input_tokens_details"}, "cached_tokens")
+	cached, cachedOK := cachedUsage(obj, in)
 	return ReplyUsage{
 		InputTokens:  in,
 		OutputTokens: out,
@@ -364,41 +367,58 @@ func usageFromJSON(raw any) ReplyUsage {
 	}
 }
 
-func firstPositiveIntOK(obj map[string]any, detailsKeys []string, field string) (int64, bool) {
-	for _, dk := range detailsKeys {
-		details, ok := obj[dk].(map[string]any)
-		if !ok {
+// 同时报告多种缓存字段时，所有计数必须指向同一份输入。缺失和明确的零命中分别记录。
+func cachedUsage(obj map[string]any, input int64) (int64, bool) {
+	if input <= 0 {
+		return 0, false
+	}
+	var hit int64
+	reported := false
+	for _, key := range []string{"prompt_tokens_details", "input_tokens_details", "prompt_cache_hit_tokens"} {
+		raw, present := obj[key]
+		if key != "prompt_cache_hit_tokens" {
+			details, _ := raw.(map[string]any)
+			raw, present = details["cached_tokens"]
+		}
+		if !present {
 			continue
 		}
-		switch v := details[field].(type) {
-		case float64:
-			return int64(v), true
-		case int64:
-			return v, true
-		case json.Number:
-			if n, err := v.Int64(); err == nil {
-				return n, true
-			}
+		n, ok := tokenCount(raw)
+		if !ok || n > input || (reported && hit != n) {
+			return 0, false
 		}
+		hit, reported = n, true
+	}
+	if raw, present := obj["prompt_cache_miss_tokens"]; present {
+		miss, ok := tokenCount(raw)
+		if !ok || miss != input-hit {
+			return 0, false
+		}
+	}
+	return hit, reported
+}
+
+func tokenCount(raw any) (int64, bool) {
+	switch v := raw.(type) {
+	case float64:
+		if v >= 0 && v < 1<<53 && math.Trunc(v) == v {
+			return int64(v), true
+		}
+	case int:
+		return int64(v), v >= 0
+	case int64:
+		return v, v >= 0
+	case json.Number:
+		n, err := v.Int64()
+		return n, err == nil && n >= 0
 	}
 	return 0, false
 }
 
 func firstPositiveInt(obj map[string]any, keys ...string) int64 {
 	for _, key := range keys {
-		switch v := obj[key].(type) {
-		case float64:
-			if v > 0 {
-				return int64(v)
-			}
-		case int64:
-			if v > 0 {
-				return v
-			}
-		case json.Number:
-			if n, err := v.Int64(); err == nil && n > 0 {
-				return n
-			}
+		if n, ok := tokenCount(obj[key]); ok && n > 0 {
+			return n
 		}
 	}
 	return 0
@@ -440,27 +460,6 @@ func (s *Service) ContextWindowOf(ctx context.Context, providerKey, model string
 		}
 	}
 	return defaultWindow
-}
-
-// ListWorkbenchProviders 返回所有已启用供应商及其可用模型列表（未手填目录时自动回退内置预设模型）。
-func (s *Service) ListWorkbenchProviders(ctx context.Context) ([]aidto.Provider, error) {
-	all, err := s.ListProviders(ctx)
-	if err != nil {
-		return nil, err
-	}
-	out := make([]aidto.Provider, 0, len(all))
-	for _, p := range all {
-		if p.Status != aienums.StatusEnabled {
-			continue
-		}
-		if len(p.Models) == 0 {
-			if builtin, ok := BuiltinModels(p.ProviderKey); ok && len(builtin) > 0 {
-				p.Models = builtin
-			}
-		}
-		out = append(out, p)
-	}
-	return out, nil
 }
 
 func (s *Service) buildProtocolRequest(ctx context.Context, provider *aimodel.AIProviderEntity, in protocolRequestInput) (*http.Request, error) {

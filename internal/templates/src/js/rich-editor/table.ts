@@ -1,6 +1,7 @@
 // 表格在 Trix 中作为一个附件；真实 table HTML 是唯一内容模型。
 (function () {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-rich')?.dataset;
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
     if (SRE.table) return;
 
@@ -17,7 +18,7 @@
         preview.dataset.srePayload = SRE.util!.encodePayload({type: 'table', html: table.outerHTML});
         var head = document.createElement('div');
         head.className = 'sre-table-head';
-        head.innerHTML = '<span>表格</span><span class="sre-block-hint">双击编辑单元格 / 增删行列</span>';
+        head.innerHTML = '<span>' + SRE.util!.escapeHTML((uiWords?.tablelabel || '表格')) + '</span><span class="sre-block-hint">' + SRE.util!.escapeHTML((uiWords?.richTableHint || '双击编辑单元格 / 增删行列')) + '</span>';
         preview.appendChild(head);
         preview.appendChild(table.cloneNode(true));
         return preview.outerHTML;
@@ -26,7 +27,7 @@
     function attachmentFor(table: HTMLTableElement): RichTrixAttachment | null {
         var Trix = window.Trix as RichTrixApi | undefined;
         if (!Trix) return null;
-        return new Trix.Attachment({contentType: SRE.MIME!.TABLE, content: contentFor(table), filename: '表格'});
+        return new Trix.Attachment({contentType: SRE.MIME!.TABLE, content: contentFor(table), filename: (uiWords?.tablelabel || '表格')});
     }
 
     function emptyTable(rows: number, cols: number): HTMLTableElement {
@@ -36,7 +37,7 @@
             var row = (r === 0 ? head : body).insertRow();
             for (var c = 0; c < cols; c++) {
                 var cell = document.createElement(r === 0 ? 'th' : 'td');
-                if (r === 0) cell.textContent = '列 ' + (c + 1);
+                if (r === 0) cell.textContent = (uiWords?.richColumn || '列 {n}').replace('{n}', () => String(c + 1));
                 row.appendChild(cell);
             }
         }
@@ -44,9 +45,9 @@
     }
 
     function insert(editor: RichTrixEditorController): void {
-        SRE.dialog!.open({title: '插入表格', fields: [
-            {name: 'rows', label: '行数（含表头行）', type: 'number', value: 3, min: 1, max: 12},
-            {name: 'cols', label: '列数', type: 'number', value: 3, min: 1, max: 12}
+        SRE.dialog!.open({title: (uiWords?.richInsertTable || '插入表格'), fields: [
+            {name: 'rows', label: (uiWords?.richRows || '行数（含表头行）'), type: 'number', value: 3, min: 1, max: 12},
+            {name: 'cols', label: (uiWords?.richColumns || '列数'), type: 'number', value: 3, min: 1, max: 12}
         ], onSubmit: function (values) {
             var rows = Math.max(1, Math.min(12, Number(values.rows) || 3));
             var cols = Math.max(1, Math.min(12, Number(values.cols) || 3));
@@ -64,21 +65,21 @@
         body.className = 'sre-table-editor';
         var caption = document.createElement('label');
         caption.className = 'sre-dialog-field';
-        var label = document.createElement('span'); label.textContent = '表格标题';
+        var label = document.createElement('span'); label.textContent = (uiWords?.richCaption || '表格标题');
         // 表格标题输入属 .sre-dialog-field 族，外观真源是 rich-editor.css（同 dialog.ts）
         var title = document.createElement('input');
         title.className = 'sre-dialog-input';
-        title.value = table.caption?.textContent || ''; title.setAttribute('aria-label', '表格标题');
+        title.value = table.caption?.textContent || ''; title.setAttribute('aria-label', (uiWords?.richCaption || '表格标题'));
         caption.append(label, title); body.appendChild(caption);
         var scroll = document.createElement('div'); scroll.className = 'sre-table-scroll';
-        scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', '编辑表格');
+        scroll.tabIndex = 0; scroll.setAttribute('role', 'region'); scroll.setAttribute('aria-label', (uiWords?.richEditTable || '编辑表格'));
         scroll.appendChild(table); body.appendChild(scroll);
         var active: HTMLTableCellElement | null = null;
         function wire(): void {
             Array.from(table!.rows).forEach(function (row, r) {
                 Array.from(row.cells).forEach(function (cell, c) {
                     cell.contentEditable = 'true'; cell.tabIndex = 0;
-                    cell.setAttribute('aria-label', '第 ' + (r + 1) + ' 行，第 ' + (c + 1) + ' 列');
+                    cell.setAttribute('aria-label', (uiWords?.richCell || '第 {row} 行，第 {col} 列').replace('{row}', () => String(r + 1)).replace('{col}', () => String(c + 1)));
                     cell.onfocus = function () { active = cell; };
                 });
             });
@@ -112,11 +113,11 @@
             }
             wire();
         }
-        SRE.dialog!.open({title: '编辑表格', body: body, extra: [
-            {label: '＋ 行', onClick: function () { change('row-add'); }},
-            {label: '－ 行', onClick: function () { change('row-remove'); }},
-            {label: '＋ 列', onClick: function () { change('col-add'); }},
-            {label: '－ 列', onClick: function () { change('col-remove'); }}
+        SRE.dialog!.open({title: (uiWords?.richEditTable || '编辑表格'), body: body, extra: [
+            {label: (uiWords?.richAddRow || '＋ 行'), onClick: function () { change('row-add'); }},
+            {label: (uiWords?.richDropRow || '－ 行'), onClick: function () { change('row-remove'); }},
+            {label: (uiWords?.richAddCol || '＋ 列'), onClick: function () { change('col-add'); }},
+            {label: (uiWords?.richDropCol || '－ 列'), onClick: function () { change('col-remove'); }}
         ], onSubmit: function () {
             if (!owner?.isConnected || owner.editor !== editor) return;
             var clone = table!.cloneNode(true) as HTMLTableElement;
@@ -139,7 +140,7 @@
         if (!table) return null;
         var figure = document.createElement('figure');
         var content = contentFor(table);
-        figure.dataset.trixAttachment = JSON.stringify({contentType: SRE.MIME!.TABLE, content: content, filename: '表格'});
+        figure.dataset.trixAttachment = JSON.stringify({contentType: SRE.MIME!.TABLE, content: content, filename: (uiWords?.tablelabel || '表格')});
         figure.dataset.trixContentType = SRE.MIME!.TABLE;
         figure.className = 'attachment sre-attachment'; figure.innerHTML = content;
         return figure;

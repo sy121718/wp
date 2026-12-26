@@ -15,6 +15,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
@@ -51,8 +52,7 @@
         return '#000000';
     }
 
-    function enhance(el: HTMLInputElement) {
-        if (!WBUI.markOnce(el, 'ColorField')) { return; }
+    WBUI.registerControl<HTMLInputElement>('input[data-color-field]', 'ColorField', (el, signal) => {
 
         var wrap = document.createElement('span');
         wrap.className = 'wbc';
@@ -62,7 +62,7 @@
         var swatch = document.createElement('button');
         swatch.type = 'button';
         swatch.className = 'wbc-swatch';
-        swatch.setAttribute('aria-label', '选择颜色');
+        swatch.setAttribute('aria-label', (uiWords?.wbSys004 || '选择颜色'));
         wrap.appendChild(swatch);
 
         var native = document.createElement('input');
@@ -83,13 +83,13 @@
             wrap.style.setProperty('--wbc-color', css || 'transparent');
             wrap.classList.toggle('is-empty', !css);
             swatch.title = css ? raw
-                : (raw ? '当前值不是具体颜色（' + raw + '），点击可从取色器选一个' : '未设置（跟随内置默认），点击取色');
+                : (raw ? (uiWords?.uiColorToken || '当前值不是具体颜色（{value}），点击可从取色器选一个').replace('{value}', () => String(raw)) : (uiWords?.uiNoColor || '未设置（跟随内置默认），点击取色'));
             native.value = toHex(css || raw);
         }
 
-        el.addEventListener('input', sync);
-        el.addEventListener('change', sync);
-        swatch.addEventListener('click', function () { native.click(); });
+        el.addEventListener('input', sync, { signal });
+        el.addEventListener('change', sync, { signal });
+        swatch.addEventListener('click', function () { native.click(); }, { signal });
 
         // 系统取色器：input 是拖动中的连续值，change 是确认值 —— 两个都写回并派发，
         // 让页面原有的收集逻辑（含「已改动」判断）保持有效。
@@ -100,17 +100,20 @@
             el.dispatchEvent(new Event('input', { bubbles: true }));
             el.dispatchEvent(new Event('change', { bubbles: true }));
         }
-        native.addEventListener('input', apply);
-        native.addEventListener('change', apply);
+        native.addEventListener('input', apply, { signal });
+        native.addEventListener('change', apply, { signal });
 
         sync();
         // 再同步一次：页面自己的回填脚本可能在本控件扫描之后才跑
         //（程序化 el.value = x 不触发事件，Observer 也看不到 —— value 是 property 不是 attribute），
         // 不补这一下会出现「文本框填了 #3d444f、色块还是旧颜色」。
-        global.setTimeout(sync, 0);
-    }
-
-    WBUI.register(function (scope) {
-        WBUI.each(WBUI.$$<HTMLInputElement>('input[data-color-field]', scope), enhance);
+        const timer = global.setTimeout(sync, 0);
+        signal.addEventListener('abort', () => {
+            global.clearTimeout(timer);
+            if (el.parentNode === wrap) {
+                if (wrap.parentNode) wrap.replaceWith(el);
+                else el.remove();
+            } else wrap.remove();
+        });
     });
 })(window as WBUIGlobalHost);

@@ -1,7 +1,7 @@
 # 流量与内容
 
 对应页面 `/admin/traffic`（流量总览）、`/admin/pages`（页面）、`/admin/articles`（文章）。
-目前**没有流量/内容工具** —— 这些数字要请用户到对应页面看。
+工程或本站的相邻窗口和逐日指标使用 business_analysis。查授权的流量排行、页面和文章先用 discover_capabilities 获取 analytics、pages、content 域，按返回的参数调用 call_api。
 
 ## 访问统计（analytics）
 
@@ -24,7 +24,6 @@
 
 ## 注意事项
 
-- 流量数字与订单数字的时间对齐方式不同：订单按 **UTC 日界**，访问统计的「今天」
-  取决于上报时刻。跨零点做对比时要说明。
+- business_analysis 按 UTC 自然日比较。visitorsMetric 为 unique 表示窗口去重访客，为 visitor_days 表示访客人日。口径不同时不计算增幅。
 - 问「哪个页面带来最多订单」——本系统**没有**这条链路（没有把页面访问与订单关联起来）。
   直说没有，不要用「浏览量高的页面」冒充转化。

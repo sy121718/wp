@@ -26,24 +26,25 @@
 
     function flush() {
         scheduled = false;
-        var detached = removed;
+        const detached = removed, added = queue;
         removed = [];
-        // 等本轮 DOM 操作结束再判断：移到其他父节点的控件仍应保留实例。
-        detached.forEach(function (el) {
-            if (!el.isConnected) WBUI.dispose(el);
-        });
-        var batch = queue;
         queue = [];
-        // 去重：被祖先覆盖的节点不再单独扫。
-        var roots: Element[] = [];
-        batch.forEach(function (el) {
-            if (!el.isConnected) { return; }
-            for (var i = 0; i < roots.length; i++) {
-                if (roots[i].contains(el)) { return; }
-            }
-            roots.push(el);
-        });
-        roots.forEach(scan);
+        // 按最终父链去重，不依赖父子节点入队的先后顺序。
+        for (const el of roots(detached)) {
+            if (!el.isConnected) WBUI.dispose(el);
+        }
+        for (const el of roots(added)) {
+            if (el.isConnected) scan(el);
+        }
+    }
+
+    function* roots(batch: Element[]) {
+        const pending = new Set(batch);
+        for (const el of pending) {
+            let parent = el.parentElement;
+            while (parent && !pending.has(parent)) parent = parent.parentElement;
+            if (!parent) yield el;
+        }
     }
 
     function observe() {

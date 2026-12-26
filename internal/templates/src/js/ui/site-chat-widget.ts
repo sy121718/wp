@@ -18,6 +18,7 @@ interface ChatMessage {
 }
 
 (function () {
+  const uiWords = globalThis.document?.getElementById?.('words-site-chat-widget')?.dataset;
   if (typeof document === "undefined") return;
   const currentScript =
     document.currentScript ||
@@ -42,13 +43,13 @@ interface ChatMessage {
   function statusLabel(st: string): string {
     switch (st) {
       case "pending_agent":
-        return "正在呼叫人工客服…";
+        return (uiWords?.chatCalling || '正在呼叫人工客服…');
       case "human_handoff":
-        return "专属客服在线接待中";
+        return (uiWords?.chatWithAgent || '专属客服在线接待中');
       case "closed":
-        return "本次对话已结束";
+        return (uiWords?.chatFinished || '本次对话已结束');
       default:
-        return "智能客服在线";
+        return (uiWords?.chatBotOnline || '智能客服在线');
     }
   }
 
@@ -93,8 +94,8 @@ interface ChatMessage {
       inputEl.disabled = currentStatus === "closed";
       inputEl.placeholder =
         currentStatus === "closed"
-          ? "会话已结束"
-          : "请输入咨询内容，回车发送…";
+          ? (uiWords?.chatEnded || '会话已结束')
+          : (uiWords?.chatInput || '请输入咨询内容，回车发送…');
     }
   }
 
@@ -188,7 +189,7 @@ interface ChatMessage {
         const nextToken = res.headers.get("X-CSRF-Token");
         if (nextToken) csrfToken = nextToken;
         if (!res.ok) {
-          showChatNotice("连接失败，请稍后重试");
+          showChatNotice((uiWords?.chatConnectFail || '连接失败，请稍后重试'));
           return;
         }
         const data = await parseChatEnvelope(res);
@@ -200,10 +201,10 @@ interface ChatMessage {
           updateStatusUI();
           connectStream();
         } else {
-          showChatNotice("连接失败，请稍后重试");
+          showChatNotice((uiWords?.chatConnectFail || '连接失败，请稍后重试'));
         }
       } catch {
-        showChatNotice("网络异常，连接失败");
+        showChatNotice((uiWords?.chatOffline || '网络异常，连接失败'));
       } finally {
         pendingSession = null;
       }
@@ -239,13 +240,13 @@ interface ChatMessage {
       if (nextToken) csrfToken = nextToken;
       if (!res.ok) {
         if (!inputEl.value) inputEl.value = text;
-        showChatNotice("消息发送失败，请重试");
+        showChatNotice((uiWords?.chatSendFail || '消息发送失败，请重试'));
         return;
       }
       const data = await parseChatEnvelope(res);
       if (!data) {
         if (!inputEl.value) inputEl.value = text;
-        showChatNotice("消息发送失败，请重试");
+        showChatNotice((uiWords?.chatSendFail || '消息发送失败，请重试'));
         return;
       }
       if (Array.isArray(data["messages"])) {
@@ -257,7 +258,7 @@ interface ChatMessage {
       }
     } catch {
       if (!inputEl.value) inputEl.value = text;
-      showChatNotice("网络异常，消息未送达");
+      showChatNotice((uiWords?.chatNotSent || '网络异常，消息未送达'));
     } finally {
       sending = false;
     }
@@ -284,12 +285,12 @@ interface ChatMessage {
       const nextToken = res.headers.get("X-CSRF-Token");
       if (nextToken) csrfToken = nextToken;
       if (!res.ok) {
-        showChatNotice("转人工失败，请稍后重试");
+        showChatNotice((uiWords?.chatAgentFail || '转人工失败，请稍后重试'));
         return;
       }
       const data = await parseChatEnvelope(res);
       if (!data) {
-        showChatNotice("转人工失败，请稍后重试");
+        showChatNotice((uiWords?.chatAgentFail || '转人工失败，请稍后重试'));
         return;
       }
       if (Array.isArray(data["messages"])) {
@@ -300,7 +301,7 @@ interface ChatMessage {
         updateStatusUI();
       }
     } catch {
-      showChatNotice("网络异常，转人工失败");
+      showChatNotice((uiWords?.chatAgentNet || '网络异常，转人工失败'));
     }
   }
 
@@ -313,7 +314,7 @@ interface ChatMessage {
 
     const isLeft = c.position === "bottom-left";
     const accent = /^#[0-9a-fA-F]{3,8}$/.test((c.themeColor || "").trim()) ? c.themeColor.trim() : "#2563eb";
-    const title = escapeHtml(c.widgetTitle || "在线客服");
+    const title = escapeHtml(c.widgetTitle || (uiWords?.chatSupport || '在线客服'));
 
     rootShadow.innerHTML = `
       <style>
@@ -382,22 +383,22 @@ interface ChatMessage {
           height: 38px; padding: 0 14px; font-size: 13px; font-weight: 500; cursor: pointer;
         }
       </style>
-      <button type="button" class="lc-fab" aria-label="打开在线客服">💬</button>
+      <button type="button" class="lc-fab" aria-label="${escapeHtml((uiWords?.chatOpen || '打开在线客服'))}">💬</button>
       <div class="lc-panel" role="dialog" aria-label="${title}">
         <div class="lc-head">
           <div>
             <div class="lc-title">${title}</div>
-            <div class="lc-sub" id="lc-status">智能客服在线</div>
+            <div class="lc-sub" id="lc-status">${escapeHtml((uiWords?.chatBotOnline || '智能客服在线'))}</div>
           </div>
           <div class="lc-head-acts">
-            <button type="button" class="lc-handoff" id="lc-handoff" style="display:none">转人工</button>
-            <button type="button" class="lc-close" id="lc-close" aria-label="关闭">×</button>
+            <button type="button" class="lc-handoff" id="lc-handoff" style="display:none">${escapeHtml((uiWords?.chatHandoff || '转人工'))}</button>
+            <button type="button" class="lc-close" id="lc-close" aria-label="${escapeHtml((uiWords?.uiActClose || '关闭'))}">×</button>
           </div>
         </div>
         <div class="lc-msgs" id="lc-msgs"></div>
         <div class="lc-foot">
-          <textarea class="lc-input" id="lc-input" rows="1" placeholder="请输入咨询内容，回车发送…"></textarea>
-          <button type="button" class="lc-send" id="lc-send">发送</button>
+          <textarea class="lc-input" id="lc-input" rows="1" placeholder="${escapeHtml((uiWords?.chatInput || '请输入咨询内容，回车发送…'))}"></textarea>
+          <button type="button" class="lc-send" id="lc-send">${escapeHtml((uiWords?.chatSend || '发送'))}</button>
         </div>
       </div>
     `;

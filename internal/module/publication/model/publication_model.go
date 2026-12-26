@@ -585,3 +585,19 @@ func (m *Model) FinishReceiptBatchTx(ctx context.Context, tx *gorm.DB, batchID s
 	}
 	return nil
 }
+
+// PageCommit 只投影已完成回执，不暴露发布参数和产物内容。
+type PageCommit struct {
+	ID          int64
+	Path        string
+	CompletedAt time.Time
+}
+
+func (m *Model) PageCommits(ctx context.Context, project, site string, at time.Time, id int64, limit int) ([]PageCommit, error) {
+	var out []PageCommit
+	err := m.ReceiptDB(ctx).Select("id,path,completed_at").
+		Where("source_type=? AND action=? AND receipt_state=?", pubenums.ReceiptSourcePage, pubenums.ReceiptActionSwitchActive, ReceiptCommitted).
+		Where("receipt_data->>'projectId'=? AND receipt_data->>'siteId'=?", project, site).
+		Where("(completed_at,id)>(?,?)", at, id).Order("completed_at,id").Limit(limit).Find(&out).Error
+	return out, err
+}

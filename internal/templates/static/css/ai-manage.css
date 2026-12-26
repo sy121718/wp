@@ -1,0 +1,119 @@
+/* 远程管理抽屉。保持公共表单、按钮、键盘焦点和主题色。 */
+.aim {
+    display: grid;
+    gap: var(--sp-md);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.aim > *, .aim :is(.form-field, .form-input, .form-select, .form-textarea) { min-width: 0; }
+.aim :is(.form-input, .form-select, .form-textarea) { width: 100%; }
+.aim-header, .aim-top, .aim-meta, .aim-commands, .aim-pages {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--sp-sm);
+}
+.aim-header, .aim-pages { justify-content: space-between; }
+.aim-scope { font-size: var(--fs-sm); font-weight: 600; }
+.aim-intro, .aim-meta, .aim-top small, .aim-model [data-model-label] {
+    color: var(--sky-c-text-mute);
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+}
+.aim-intro { margin: 0; }
+.aim-row, .aim-new {
+    padding: var(--sp-md);
+    border: 1px solid var(--sky-c-border);
+    border-radius: var(--r-md);
+    background: var(--sky-c-surface);
+}
+.aim-new {
+    background: color-mix(in srgb, var(--sky-c-primary) 5%, var(--sky-c-surface));
+    border-color: color-mix(in srgb, var(--sky-c-primary) 30%, var(--sky-c-border));
+}
+.aim summary {
+    cursor: pointer;
+    color: var(--sky-c-primary);
+    font-size: var(--fs-sm);
+    font-weight: 600;
+    padding-block: var(--sp-xs);
+}
+.aim details[open] > summary { margin-bottom: var(--sp-md); }
+.aim-grid, .aim-time, .aim-search {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    gap: var(--sp-sm);
+}
+.aim-search { grid-template-columns: minmax(90px, 1fr) minmax(0, 2fr) auto; }
+.aim-time { grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr)); }
+.aim-fields {
+    display: grid;
+    gap: var(--sp-md);
+    margin: 0;
+    border: none;
+    padding: 0;
+    min-width: 0;
+}
+.aim-model { display: grid; align-content: center; min-width: 0; }
+.aim-top small { margin-inline-start: auto; }
+.aim-tag {
+    display: inline-flex;
+    background: var(--sky-c-bg-soft);
+    border-radius: var(--r-sm);
+    padding: 3px 8px;
+    font-size: var(--fs-sm);
+}
+.aim-text { white-space: pre-wrap; line-height: 1.7; margin: var(--sp-sm) 0; }
+.aim-meta { gap: var(--sp-xs) var(--sp-md); }
+.aim-commands {
+    border-top: 1px solid var(--sky-c-border);
+    margin-top: var(--sp-md);
+    padding-top: var(--sp-sm);
+}
+.aim-commands details { margin-inline-end: auto; }
+.aim-commands details[open] { flex: 1 0 100%; min-width: 0; }
+.aim-commands > form { display: block; margin: 0; }
+.aim-commands > form .form-actions:empty { display: none; }
+.aim-commands .aim-remove { color: var(--sky-c-danger); }
+@media (max-width: 540px) {
+    .aim-grid { grid-template-columns: minmax(0, 1fr); }
+    .aim-row, .aim-new { padding: var(--sp-sm); }
+    .aim-search { grid-template-columns: minmax(0, 1fr) auto; }
+    .aim-search select { grid-column: 1 / -1; }
+}
+
+.aim button[aria-pressed="true"] { color: var(--sky-c-primary); border-color: currentColor; }
+.aim-page-search { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-sm); }
+.aim-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(210px, 100%), 1fr));
+    gap: var(--sp-sm);
+}
+.aim-tile {
+    display: grid;
+    gap: var(--sp-xs);
+    cursor: pointer;
+    padding: var(--sp-md);
+    text-align: start;
+    background: var(--sky-c-surface);
+    color: inherit;
+    font: inherit;
+    border-radius: var(--r-md);
+    border: 1px solid var(--sky-c-border);
+}
+.aim-tile:is(:hover,:focus-visible) { border-color: var(--sky-c-primary); color: var(--sky-c-primary); }
+.aim-tile small { color: var(--sky-c-text-mute); }
+.aim-action {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--sp-sm);
+    padding-bottom: var(--sp-md);
+    border-bottom: 1px solid var(--sky-c-border);
+}
+
+.aim-live-note { display: none; }
+.aim-fields:has(option[value="page_live"]:checked) .aim-live-note { display: block; }
+.aim-fields:has(option[value="page_live"]:checked) .form-field:has([name="clock"]),
+.aim-fields:has(option[value="page_live"]:checked) .form-field:has([name="workflow"]) { display: none; }

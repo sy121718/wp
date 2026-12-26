@@ -3,6 +3,7 @@
 {{import "drawers/product_category_form.html"}}
 {{block pageTitle()}}{{ t("catNewTitle", "新建分类") }}{{end}}
 {{block body()}}
+{{include "../partials/rich_words.html"}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.categories", "project", selectedProject)}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">

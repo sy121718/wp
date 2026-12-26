@@ -4,6 +4,9 @@
    模板绑定走公共片段（自带写表单），文章列表设置走 /admin/articles/settings/save。 *}
 {{extends "../layout.html"}}
 {{import "../partials/template_binding.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/template-binding.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("aSetTitle", "文章设置") }}{{end}}
 {{block body()}}
 {{b := .Binding}}

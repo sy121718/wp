@@ -194,12 +194,12 @@ func setupContentOpenAPI(api *web.Router, svc contentcontract.ContentService) {
 	}
 	h := &contentOpenAPIHandle{svc: svc}
 	ag := api.Group("/articles")
-	ag.GET("", h.ListArticles).OpenAPI(web.APIMeta{Domain: "content", Summary: "按工程与条件列出文章或内容实体", Query: contentdto.ListReq{}, Resp: []contentdto.ContentResp{}})
-	ag.GET("/{id}", h.GetArticle).OpenAPI(web.APIMeta{Domain: "content", Summary: "读取单篇文章详情", Query: contentdto.OpenAPIProjectQuery{}, Resp: contentdto.ContentResp{}})
-	ag.POST("", h.CreateArticle).OpenAPI(web.APIMeta{Domain: "content", Summary: "创建文章或内容实体", Req: contentdto.OpenAPIArticleCreateReq{}, Resp: contentdto.ContentResp{}, SupportsDryRun: true, RequiresIdem: true})
-	ag.PATCH("/{id}", h.UpdateArticle).OpenAPI(web.APIMeta{Domain: "content", Summary: "局部更新文章或内容字段", Req: contentdto.OpenAPIArticlePatchReq{}, Resp: contentdto.ContentResp{}, SupportsDryRun: true, RequiresIdem: true})
-	ag.DELETE("/{id}", h.DeleteArticle).OpenAPI(web.APIMeta{Domain: "content", Summary: "删除文章或内容实体（支持 ?dryRun=true）", Query: contentdto.OpenAPIProjectQuery{}, SupportsDryRun: true, RequiresIdem: true})
-	api.GET("/article-categories", h.ListArticleCategories).OpenAPI(web.APIMeta{Domain: "content", Summary: "列出工程全部文章分类", Query: contentdto.OpenAPIProjectQuery{}, Resp: []contentdto.ContentResp{}})
+	ag.GET("", h.ListArticles).OpenAPI(web.APIMeta{Domain: "content", ActingAs: []web.APITarget{{Path: "/api/content/list", Method: "GET"}}, Summary: "按工程与条件列出文章或内容实体", Query: contentdto.ListReq{}, Resp: []contentdto.ContentResp{}})
+	ag.GET("/{id}", h.GetArticle).OpenAPI(web.APIMeta{Domain: "content", ActingAs: []web.APITarget{{Path: "/api/content/get", Method: "GET"}}, Summary: "读取单篇文章详情", Query: contentdto.OpenAPIProjectQuery{}, Resp: contentdto.ContentResp{}})
+	ag.POST("", h.CreateArticle).OpenAPI(web.APIMeta{Domain: "content", ActingAs: []web.APITarget{{Path: "/api/content/create", Method: "POST"}}, Summary: "创建文章或内容实体", Req: contentdto.OpenAPIArticleCreateReq{}, Resp: contentdto.ContentResp{}, SupportsDryRun: true, RequiresIdem: true})
+	ag.PATCH("/{id}", h.UpdateArticle).OpenAPI(web.APIMeta{Domain: "content", ActingAs: []web.APITarget{{Path: "/api/content/update", Method: "POST"}}, Summary: "局部更新文章或内容字段", Req: contentdto.OpenAPIArticlePatchReq{}, Resp: contentdto.ContentResp{}, SupportsDryRun: true, RequiresIdem: true})
+	ag.DELETE("/{id}", h.DeleteArticle).OpenAPI(web.APIMeta{Domain: "content", ActingAs: []web.APITarget{{Path: "/api/content/delete", Method: "POST"}}, Summary: "删除文章或内容实体（支持 ?dryRun=true）", Query: contentdto.OpenAPIProjectQuery{}, SupportsDryRun: true, RequiresIdem: true})
+	api.GET("/article-categories", h.ListArticleCategories).OpenAPI(web.APIMeta{Domain: "content", ActingAs: []web.APITarget{{Path: "/api/content/list", Method: "GET"}}, Summary: "列出工程全部文章分类", Query: contentdto.OpenAPIProjectQuery{}, Resp: []contentdto.ContentResp{}})
 }
 
 // registerContentPages 挂后台页面组；跨模块端口与本地化读口都是入参，只由 Setup 调用。

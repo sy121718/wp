@@ -30,7 +30,7 @@ func (h *aiTaskHandle) Create(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.tasks.Create(c.Request().Context(), uid, req)
+	return h.tasks.CreateWorkbenchTask(c.Request().Context(), uid, req)
 }
 
 func (h *aiTaskHandle) List(c *web.Ctx) (any, error) {

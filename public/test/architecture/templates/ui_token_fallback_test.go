@@ -6,9 +6,9 @@ import (
 	"testing"
 )
 
-var cssFallbackFiles = []string{
+var cssFallbackFiles = append([]string{
 	"ui.css", "theme.css", "media-lib.css", "editor.css", "editor-a11y.css", "rich-editor.css", "automation.css",
-}
+}, pageStyleFiles...)
 
 func stripThemeTokenDefinitions(src string) string {
 	out := src

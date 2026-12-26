@@ -2179,6 +2179,654 @@
       "remark": "157 user/order fragments"
     },
     {
+      "key": "richAccBody",
+      "value": "Content (separate paragraphs with blank lines)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAccHint",
+      "value": "Accordion · Double-click to edit",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAccSample",
+      "value": "For example, Frequently asked questions",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAccTitle",
+      "value": "Title (click to expand)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAccordion",
+      "value": "Accordion",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAddCol",
+      "value": "+ Column",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAddLink",
+      "value": "Insert link",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAddRow",
+      "value": "+ Row",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAlign",
+      "value": "Paragraph alignment",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAlt",
+      "value": "Alt text (image description for SEO)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richAltHint",
+      "value": "Briefly describe the image",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richBlockQuote",
+      "value": "Block quote",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richBold",
+      "value": "Bold (Ctrl+B)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richBullet",
+      "value": "• List",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richBulletList",
+      "value": "Bulleted list",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richCaption",
+      "value": "Table caption",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richCell",
+      "value": "Row {row}, column {col}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richCenter",
+      "value": "Center align",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richCentered",
+      "value": "Center",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richClearFmt",
+      "value": "Clear formatting",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richCodeBlock",
+      "value": "Code block",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richColumn",
+      "value": "Column {n}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richColumns",
+      "value": "Columns",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richDecIndent",
+      "value": "Decrease indent",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richDropCol",
+      "value": "− Column",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richDropRow",
+      "value": "− Row",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richEditAcc",
+      "value": "Edit accordion",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richEditImg",
+      "value": "Edit image properties",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richEditLink",
+      "value": "Edit link",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richEditTable",
+      "value": "Edit table",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richExitFull",
+      "value": "Exit full screen",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richFocus",
+      "value": "Edit in full screen",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richFull",
+      "value": "Full screen",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richFullWidth",
+      "value": "Width 100%",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHalf",
+      "value": "Width 50%",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHeading1",
+      "value": "Heading 1",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHeading2",
+      "value": "Heading 2",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHeading3",
+      "value": "Heading 3",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHeading4",
+      "value": "Heading 4",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHeading5",
+      "value": "Heading 5",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richHighlight",
+      "value": "Highlight",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richImgWidth",
+      "value": "Display width (100%, 75% or 480px, leave blank for original size)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richIncIndent",
+      "value": "Increase indent",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richIndent",
+      "value": "⇥ Indent",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInlineCode",
+      "value": "Inline code",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInsertAcc",
+      "value": "Insert accordion",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInsertFile",
+      "value": "Insert attachment",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInsertImg",
+      "value": "Insert image (click it to edit size or alt text)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInsertRule",
+      "value": "Insert horizontal rule",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richInsertTable",
+      "value": "Insert table",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richItalic",
+      "value": "Italic (Ctrl+I)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLeft",
+      "value": "Align left",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLink",
+      "value": "Link",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLinkBad",
+      "value": "Use a site path (/, #) or a permitted protocol such as HTTP, HTTPS, mailto or tel.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLinkEmpty",
+      "value": "Leave blank to display the URL",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLinkHint",
+      "value": "https://example.com or /blog/article",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLinkKey",
+      "value": "Insert or edit link (Ctrl+K)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richLinkText",
+      "value": "Display text",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richMarker",
+      "value": "Highlight text",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richNoChars",
+      "value": "0 characters",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richNormal",
+      "value": "Normal paragraph",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richNumList",
+      "value": "Numbered list",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richNumber",
+      "value": "1. List",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richOriginal",
+      "value": "Original size",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richOutdent",
+      "value": "⇤ Outdent",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richParagraph",
+      "value": "Paragraph",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richReadTime",
+      "value": "{chars} characters · {mins} min read",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richRedoKey",
+      "value": "Redo (Ctrl+Shift+Z)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richReplace",
+      "value": "Replace from media library",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richRight",
+      "value": "Align right",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richRows",
+      "value": "Rows (including header)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richRule",
+      "value": "Horizontal rule",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richShortcuts",
+      "value": "Ctrl+K to link · Ctrl+U to underline · Click an image or table to edit properties",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richStrike",
+      "value": "Strikethrough",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richTableHint",
+      "value": "Double-click to edit cells or add and remove rows and columns",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richThreeQ",
+      "value": "Width 75%",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richUnderline",
+      "value": "Underline (Ctrl+U)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richUndoKey",
+      "value": "Undo (Ctrl+Z)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richUnlink",
+      "value": "Remove link",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richUrlHint",
+      "value": "https://... or /storage/...",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "richWidthHint",
+      "value": "For example, 100% or 480px",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "scHelpTitle",
       "value": "Keyboard shortcuts",
       "scope": "admin_ui",
@@ -2529,6 +3177,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/templates/components/slider.jet"
+    },
+    {
+      "key": "siteWait",
+      "value": "Your session is not ready. Please try again shortly.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "skipContent",
@@ -3307,6 +3963,118 @@
       "remark": "internal/templates/admin/product/product_edit.html"
     },
     {
+      "key": "uiActualNo",
+      "value": "Actual #{n}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiApply",
+      "value": "Apply",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiAskConfirm",
+      "value": "Please confirm",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiAttachment",
+      "value": "Attachment",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadDrawer",
+      "value": "Expected drawer content",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadForm",
+      "value": "Invalid form settings. Refresh the page.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadHeaders",
+      "value": "Unexpected navigation or content replacement instructions",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadPayload",
+      "value": "Invalid form data",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadSession",
+      "value": "Unknown session type",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiBadTarget",
+      "value": "Invalid update target. Refresh the page.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiClearIcon",
+      "value": "Clear icon",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiCloseDirty",
+      "value": "Close without saving changes?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiCloseEsc",
+      "value": "Close (Esc)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiCloseToast",
+      "value": "Dismiss notification",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiCmdOpen",
       "value": "Commands",
       "scope": "admin_ui",
@@ -3387,6 +4155,30 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
+      "key": "uiColorToken",
+      "value": "{value} is not a fixed color. Click to choose a color.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiConfirm",
+      "value": "Confirm",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiCopyFail",
+      "value": "Copy failed. Select and copy the text manually.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiDelConfirm",
       "value": "Are you sure to delete?",
       "scope": "admin_ui",
@@ -3395,8 +4187,56 @@
       "remark": "admin/system/i18n.html"
     },
     {
+      "key": "uiDetails",
+      "value": "Details",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiDiscardClose",
+      "value": "Discard changes and close",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiDocument",
+      "value": "Document",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiDragSort",
+      "value": "Drag to reorder",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiDrawerGone",
+      "value": "This link has expired. You have been returned to the list.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiExpandFull",
       "value": "Read full",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiExpandToggle",
+      "value": "Expand or collapse",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
@@ -3465,12 +4305,76 @@
       "remark": ""
     },
     {
+      "key": "uiFindCommand",
+      "value": "Search toolbar actions…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFindIcon",
+      "value": "Search icons by name or Chinese keyword",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiFltClrAll",
       "value": "Clear all",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "uiForecastNo",
+      "value": "Forecast #{n}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiFormExtra",
+      "value": "Invalid additional form settings",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiGotIt",
+      "value": "Got it",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIconFail",
+      "value": "Could not load icons",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIconLimit",
+      "value": "Showing the first {limit} of {total}. Search to narrow results.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiIconRetry",
+      "value": "Could not load icons. Click to retry.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "uiInternalErr",
@@ -3481,12 +4385,148 @@
       "remark": "shell.PageInternalText 的页面级归口文案"
     },
     {
+      "key": "uiLeaveDirty",
+      "value": "Leave without saving changes?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiLocalLink",
+      "value": "Use an on-site link to continue.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiLocalOnly",
+      "value": "Requests must use an on-site endpoint.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiMissingIcon",
+      "value": "{name} (icon unavailable)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiMissingLink",
+      "value": "The response is missing the next link.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiMoveNext",
+      "value": "Move one position later",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiMovePrev",
+      "value": "Move one position earlier",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiMultipart",
+      "value": "File uploads require multipart/form-data",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoColor",
+      "value": "Using the default color. Click to choose a color.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoCommands",
+      "value": "No matching actions",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoCsrf",
+      "value": "Missing CSRF token. Refresh the page.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoFragment",
+      "value": "Expected an HTML fragment",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoProvider",
+      "value": "Unregistered data provider: {name}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNoRedirect",
+      "value": "Unexpected redirect",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiNotice",
+      "value": "Notice",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiOpSuccess",
       "value": "Operation successful",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "admin/partials/write_success.html"
+    },
+    {
+      "key": "uiPickIcon",
+      "value": "Choose an icon (optional)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiProceed",
+      "value": "Continue with this action?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "uiRangeHalfYear",
@@ -3553,6 +4593,54 @@
       "remark": ""
     },
     {
+      "key": "uiReadConfig",
+      "value": "Invalid read settings. Refresh the page.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRemoveNamed",
+      "value": "Remove {name}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiReplaceIcon",
+      "value": "{name} (unavailable, choose another icon)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRequestFail",
+      "value": "Request failed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiReset",
+      "value": "Restore defaults",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiRiskConfirm",
+      "value": "This action involves risk. Continue?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiSelectEmpty",
       "value": "No matching options",
       "scope": "admin_ui",
@@ -3585,8 +4673,48 @@
       "remark": "internal/templates/admin/layout.html"
     },
     {
+      "key": "uiSubmitFail",
+      "value": "Could not submit the form. Check your entries.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiTimeout",
+      "value": "Request timed out",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiUnsaved",
+      "value": "Unsaved changes",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiUpload",
+      "value": "Upload",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiValueMissing",
       "value": "Missing",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "uiVideo",
+      "value": "Video",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
@@ -3609,12 +4737,28 @@
       "remark": "pkg/view/ui/templates/admin/partials/list_shell.html"
     },
     {
+      "key": "uiWriteMissing",
+      "value": "Missing form submission settings",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "uiWriteReload",
       "value": "Refresh list",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "admin product bulk writes"
+    },
+    {
+      "key": "uiWriteWait",
+      "value": "The form is not ready. Refresh the page and try again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "ulgforgot",

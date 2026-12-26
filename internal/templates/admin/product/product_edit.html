@@ -4,9 +4,15 @@
 {{import "../partials/media_gallery.html"}}
 {{import "../partials/media_field.html"}}
 {{import "../partials/rich_editor.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/product-edit.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/taxonomy-media.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/translations.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{.Product.Name}}{{end}}
 {{block topbarTitle()}}{{ t("pEditTitle", "编辑商品") }}{{if .Product && .Product.Name != ""}}：{{.Product.Name}}{{end}}{{end}}
 {{block body()}}
+{{include "../partials/rich_words.html"}}
 {{p := .Product}}
 {{statusTone := "mute"}}{{statusLabel := p.Status}}
 {{if p.Status == "draft"}}{{statusTone = "warning"}}{{statusLabel = t("pStatusDraft", "草稿")}}
@@ -545,9 +551,9 @@
                 <input x-field :label='t("pStockLimit", "可售上限（留空按仓库库存）")' class="form-input" :id='sprintf("vb-stock-limit-%s", v.ID)' type="number" name="stockLimit" min="0" step="1"
                        value="{{if isset(v.StockLimit)}}{{v.StockLimit}}{{end}}" placeholder="{{ t("pStockLimitPh", "不能超过所选仓库可用库存") }}">
             </div>
-            <div class="form-stack sku-picker" data-sku-picker data-show-if-field="manageStock" data-show-if-value="1"{{if !managesStock}} hidden{{end}}>
+            <div class="form-stack sku-picker" data-sku-picker data-filter-group data-show-if-field="manageStock" data-show-if-value="1"{{if !managesStock}} hidden{{end}}>
                 <div class="form-grid">
-                    <input x-field :label='t("pPickSkuSearch", "搜索仓库 SKU")' class="form-input" :id='sprintf("vb-sku-search-%s", v.ID)' type="search" data-sku-picker-search
+                    <input x-field :label='t("pPickSkuSearch", "搜索仓库 SKU")' class="form-input" :id='sprintf("vb-sku-search-%s", v.ID)' type="search" data-filter-input
                                placeholder="{{ t("pPickSkuSrchPh", "输入 SKU 编码或名称筛选…") }}" autocomplete="off">
                     <input x-field :label='t("pSkuDeductQty", "每件扣减数量")' class="form-input" :id='sprintf("vb-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" value="{{curQty}}">
                 </div>
@@ -565,7 +571,7 @@
                         </tr></thead>
                         <tbody>
                         {{range _, sku := .SKUCatalog}}
-                        <tr class="sku-picker-row" data-sku-picker-row data-search="{{sku.SKUCode}} {{sku.Name}} {{sku.SpecValue}}">
+                        <tr class="sku-picker-row" data-sku-picker-row data-filter-text="{{sku.SKUCode}} {{sku.Name}} {{sku.SpecValue}}">
                             <td class="col-check">
                                 <input type="radio" name="warehouseSku" value="{{sku.SKUCode}}"{{if sku.SKUCode == curSKU}} checked{{end}} aria-label="{{sku.SKUCode}}">
                             </td>

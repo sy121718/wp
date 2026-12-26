@@ -200,6 +200,7 @@ func (m *OrderModule) Setup() {
 	p := m.Deps.Platform
 	setupOrderRoutes(p.API, m.Service)
 	setupOrderOpenAPI(p.OpenAPI, m.Service)
+	setupDiscountOpenAPI(p.OpenAPI, m.Service)
 	setupOrderPages(p.AdminPages, m.Service, m.Deps.Projects, m.Deps.Sites, m.Deps.Products,
 		m.Deps.Inventory, m.Deps.Dict, m.Deps.Assignables, assignment.NewStore(p.DB), m.Deps.StockAlerts)
 	setupOrderPublicRoutes(p.Router, m.Service, m.Deps.PublicMiddleware...)
@@ -350,15 +351,16 @@ func setupOrderOpenAPI(api *web.Router, svc ordercontract.OrderService) {
 	}
 	h := &orderOpenAPIHandle{svc: svc}
 	og := api.Group("/orders")
-	og.GET("", h.ListOrders).OpenAPI(web.APIMeta{Domain: "orders", Summary: "按工程与条件分页列出订单", Query: orderdto.ListOrderReq{}})
-	og.GET("/{id}", h.GetOrder).OpenAPI(web.APIMeta{Domain: "orders", Summary: "读取订单详情、明细与状态日志", Query: orderdto.OpenAPIOrderProjectQuery{}})
-	og.POST("/{id}/ship", h.ShipOrder).OpenAPI(web.APIMeta{Domain: "orders", Summary: "订单分包发货（支持 ?dryRun=true）", Req: orderdto.OpenAPIShipOrderReq{}, SupportsDryRun: true, RequiresIdem: true})
-	og.POST("/{id}/cancel", h.CancelOrder).OpenAPI(web.APIMeta{Domain: "orders", Summary: "取消订单（支持 ?dryRun=true）", Req: orderdto.OpenAPICancelOrderReq{}, SupportsDryRun: true, RequiresIdem: true})
-	og.POST("/{id}/refund", h.RefundOrder).OpenAPI(web.APIMeta{Domain: "orders", Summary: "订单退款（支持 ?dryRun=true）", Req: orderdto.OpenAPIRefundOrderReq{}, SupportsDryRun: true, RequiresIdem: true})
+	og.GET("", h.ListOrders).OpenAPI(web.APIMeta{Domain: "orders", ActingAs: []web.APITarget{{Path: "/admin/orders", Method: "GET"}}, Summary: "按工程与条件分页列出订单", Query: orderdto.ListOrderReq{}})
+	og.GET("/metrics/daily", h.DailySeries).OpenAPI(web.APIMeta{Domain: "orders", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/admin/orders", Method: "GET"}}, Summary: "按 UTC 日期汇总订单数、已成交订单数和净销售额（分）", Query: orderdto.OrderDailySeriesReq{}})
+	og.GET("/{id}", h.GetOrder).OpenAPI(web.APIMeta{Domain: "orders", ActingAs: []web.APITarget{{Path: "/api/order/get", Method: "GET"}}, Summary: "读取订单详情、明细与状态日志", Query: orderdto.OpenAPIOrderProjectQuery{}})
+	og.POST("/{id}/ship", h.ShipOrder).OpenAPI(web.APIMeta{Domain: "orders", ActingAs: []web.APITarget{{Path: "/api/order/shipment/create", Method: "POST"}}, Summary: "订单分包发货（支持 ?dryRun=true）", Req: orderdto.OpenAPIShipOrderReq{}, SupportsDryRun: true, RequiresIdem: true})
+	og.POST("/{id}/cancel", h.CancelOrder).OpenAPI(web.APIMeta{Domain: "orders", ActingAs: []web.APITarget{{Path: "/api/order/cancel", Method: "POST"}}, Summary: "取消订单（支持 ?dryRun=true）", Req: orderdto.OpenAPICancelOrderReq{}, SupportsDryRun: true, RequiresIdem: true})
+	og.POST("/{id}/refund", h.RefundOrder).OpenAPI(web.APIMeta{Domain: "orders", ActingAs: []web.APITarget{{Path: "/api/order/refund", Method: "POST"}}, Summary: "订单退款（支持 ?dryRun=true）", Req: orderdto.OpenAPIRefundOrderReq{}, SupportsDryRun: true, RequiresIdem: true})
 
 	ag := api.Group("/aftersales")
-	ag.GET("", h.ListAftersales).OpenAPI(web.APIMeta{Domain: "orders", Summary: "列出售后/退货申请单", Query: orderdto.ReturnListReq{}})
-	ag.POST("/{id}/resolve", h.ResolveAftersale).OpenAPI(web.APIMeta{Domain: "orders", Summary: "同意或拒绝售后申请（支持 ?dryRun=true）", Req: orderdto.OpenAPIAftersaleResolveReq{}, SupportsDryRun: true, RequiresIdem: true})
+	ag.GET("", h.ListAftersales).OpenAPI(web.APIMeta{Domain: "orders", ActingAs: []web.APITarget{{Path: "/api/order/return/list", Method: "GET"}}, Summary: "列出售后/退货申请单", Query: orderdto.ReturnListReq{}})
+	ag.POST("/{id}/resolve", h.ResolveAftersale).OpenAPI(web.APIMeta{Domain: "orders", ActingAs: []web.APITarget{{Path: "/api/order/return/approve", Method: "POST"}, {Path: "/api/order/return/reject", Method: "POST"}}, Summary: "同意或拒绝售后申请（支持 ?dryRun=true）", Req: orderdto.OpenAPIAftersaleResolveReq{}, SupportsDryRun: true, RequiresIdem: true})
 }
 
 func setupOrderWorkbenchPages(pages *web.Router, h *WorkbenchHandle) {
@@ -376,3 +378,16 @@ func setupOrderWorkbenchPages(pages *web.Router, h *WorkbenchHandle) {
 
 // LinkRefund 接入支付模块的原路退款端口。
 func (m *OrderModule) LinkRefund(port ordercontract.RefundPort) { m.Service.LinkRefund(port) }
+
+func setupDiscountOpenAPI(api *web.Router, svc *orderservice.Service) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &discountOpenAPIHandle{svc: svc}
+	g := api.Group("/discounts")
+	read := web.APITarget{Path: "/admin/discounts", Method: "GET"}
+	save := web.APITarget{Path: "/admin/discounts/save", Method: "POST"}
+	g.GET("", h.ListDiscountRules).OpenAPI(web.APIMeta{Domain: "discounts", ActingAsOnly: true, ActingAs: []web.APITarget{read}, Summary: "查询工程折扣条件、动作与启用状态（enabled=false 或 Status=0 为停用，true 或 1 为启用）", Query: orderdto.DiscountListQuery{}})
+	g.POST("/drafts", h.DiscountDraft).OpenAPI(web.APIMeta{Domain: "discounts", ActingAsOnly: true, ActingAs: []web.APITarget{save}, Summary: "新建停用的百分比折扣，percentOff 为减免百分比（九折填 10），firstOrder 表示仅限首单", Req: orderdto.DiscountDraftReq{}, SupportsDryRun: true, RequiresIdem: true})
+	g.POST("/drafts/rename", h.RenameDiscountDraft).OpenAPI(web.APIMeta{Domain: "discounts", ActingAsOnly: true, ActingAs: []web.APITarget{read, save}, Summary: "按原名和 ID 重命名停用的折扣规则，不改变优惠内容", Req: orderdto.DiscountRenameReq{}, SupportsDryRun: true, RequiresIdem: true})
+}

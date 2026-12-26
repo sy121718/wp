@@ -8,15 +8,22 @@
  * - data-check-count 标在**显示数字的元素**上；作用域取 data-check-count-scope 选择器，
  *   未声明时退回最近的 <form>（没有 form 就整页）。
  * - 只在 DOM 里数 number，不参与业务判断：提交与否仍由表单字段与后端裁决。
- * - 局部替换后重扫：scope 换了会重新绑定（markOnce 只保护同一元素）。
+ * - 局部替换后重扫：旧监听随节点卸载，重挂后重新解析作用域。
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
 
-    // 赋值表达式的类型取左侧声明（WBUIRuntime | WBUIGlobal），外层再收窄一次：
-    // 否则在 union 上访问只在 WBUIRuntime 存在的成员（confirm / toast）会报错。
-    var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
-    global.WBUI = WBUI;
+    const WBUI = global.WBUI as WBUIRuntime;
+
+    // 明确传入的选择集包括搜索或折叠隐藏的项目，与仅统计可见表格行的计数分开。
+    WBUI.selectionCounter = (label, boxes, includeDisabled = false) => () => {
+        if (!label) return;
+        let selected = 0;
+        for (const box of boxes) {
+            if (box.checked && (includeDisabled || !box.disabled)) selected++;
+        }
+        label.textContent = (label.dataset.selectedTemplate || '{n}').replace('{n}', String(selected));
+    };
 
     function scopeOf(el: HTMLElement): ParentNode {
         var sel = (el.getAttribute('data-check-count-scope') || '').trim();
@@ -73,29 +80,18 @@
         }
     }
 
-    function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLElement>('[data-check-count]', root), function (el) {
-            var setup = function (signal?: AbortSignal) {
-                var scope = scopeOf(el);
-                var listenTarget: EventTarget = isFormEl(scope) && scope.id ? document : scope;
-                var onChange = function (ev: Event) {
-                    var target = ev.target;
-                    if (isFormEl(scope) && scope.id && typeof HTMLInputElement !== 'undefined' && target instanceof HTMLInputElement) {
-                        if (!scope.contains(target) && target.form !== scope) { return; }
-                    }
-                    refresh(el, scope);
-                };
-                // change 冒泡：勾选发生在任何后代或外部关联 form 的 checkbox 上都能收到。
-                listenTarget.addEventListener('change', onChange, signal ? { signal: signal } : undefined);
-                refresh(el, scope);
-            };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(el, 'CheckCount', setup);
-            } else if (WBUI.markOnce(el, 'CheckCount')) {
-                setup();
+    WBUI.registerControl('[data-check-count]', 'CheckCount', (el, signal) => {
+        var scope = scopeOf(el);
+        var listenTarget: EventTarget = isFormEl(scope) && scope.id ? document : scope;
+        var onChange = function (ev: Event) {
+            var target = ev.target;
+            if (isFormEl(scope) && scope.id && typeof HTMLInputElement !== 'undefined' && target instanceof HTMLInputElement) {
+                if (!scope.contains(target) && target.form !== scope) { return; }
             }
-        });
-    }
-
-    WBUI.register(init);
+            refresh(el, scope);
+        };
+        // change 冒泡：勾选发生在任何后代或外部关联 form 的 checkbox 上都能收到。
+        listenTarget.addEventListener('change', onChange, { signal });
+        refresh(el, scope);
+    });
 })(window as WBUIGlobalHost);

@@ -356,3 +356,150 @@ test('懒加载期间原节点移除重挂或页面离开，不重放旧点击�
         assert.deepEqual(result,[0,suspend?0:1,1]);
     }
 });
+
+test('后台低频控件按需加载，局部根重挂时清理监听与隐私状态', {skip:skipReason}, async t => {
+    const page = await start(t, '<main></main>', []);
+    const requested = [];
+    const modules = ['privacy_mask', 'aspect_lock', 'push_range', 'inline_edit', 'split_button', 'guarded_switch'];
+    await page.setRequestInterception(true);
+    page.on('request', req => {
+        const name = path.basename(new URL(req.url()).pathname, '.js');
+        if (!modules.includes(name)) return req.continue();
+        requested.push(name);
+        return req.respond({contentType:'text/javascript', body:fs.readFileSync(path.join(UI_SRC, name + '.js'))});
+    });
+    await page.addScriptTag({path:path.resolve(UI_SRC, '../../../../../../internal/templates/static/js/ui/admin-ui.bundle.min.js')});
+    await page.evaluate(() => WBUI.scan());
+    assert.deepEqual(requested, []);
+    await page.evaluate(() => {
+        document.querySelector('main').innerHTML = `
+          <div data-wb-private><button data-private-toggle>显示</button></div>
+          <div data-wb-aspect-lock data-locked="1"><input data-aspect-w value="20"><input data-aspect-h value="10"></div>`;
+        WBUI.scan();
+        WBUI.scan();
+    });
+    await page.waitForSelector('[data-private-toggle][aria-pressed="false"]');
+    await page.waitForFunction(() => document.querySelector('[data-aspect-w]').value === '20' &&
+        performance.getEntriesByType('resource').some(r => r.name.includes('/aspect_lock.js')));
+    await page.evaluate(() => WBUI.loadModule('/static/js/ui/aspect_lock.js'));
+    await page.click('[data-private-toggle]');
+    assert.deepEqual(await page.evaluate(() => {
+        const section = document.querySelector('main');
+        const mask = section.firstElementChild;
+        const button = mask.firstElementChild;
+        const lock = section.lastElementChild;
+        const width = lock.firstElementChild;
+        const height = lock.lastElementChild;
+        let changes = 0;
+        height.addEventListener('change', () => changes++);
+        const states = [mask.dataset.revealed];
+        WBUI.dispose(section);
+        button.click();
+        states.push(mask.dataset.revealed);
+        width.dispatchEvent(new Event('input'));
+        states.push(changes);
+        for (const root of [mask, lock]) {
+            WBUI.scan(root);
+            WBUI.scan(root);
+        }
+        button.click();
+        width.value = '80';
+        width.dispatchEvent(new Event('input'));
+        return [...states, mask.dataset.revealed, changes, height.value];
+    }), ['1', '0', 0, '1', 1, '40']);
+    assert.deepEqual(requested.sort(), ['aspect_lock', 'privacy_mask']);
+});
+
+test('调拨换仓立即清空旧候选，迟到响应和卸载后的响应不能改写明细', {skip:skipReason}, async t => {
+    const page = await start(t, `<form>
+        <select data-transfer-from><option>A</option><option>B</option><option>C</option></select>
+        <div data-transfer-lines data-transfer-options-url="/stock">
+            <div data-transfer-lines-body></div>
+            <button type="button" data-transfer-line-add>加一行</button>
+            <span hidden data-transfer-lines-empty>空仓</span>
+        </div>
+    </form>`, ['_util', 'request', 'select']);
+    await page.addScriptTag({path:path.resolve(UI_SRC, '../../../../../../internal/templates/static/js/ui/transfer_lines.js')});
+    await page.evaluate(() => {
+        window.root = document.querySelector('[data-transfer-lines]');
+        window.changeWarehouse = name => {
+            const from = document.querySelector('[data-transfer-from]');
+            from.value = name;
+            from.dispatchEvent(new Event('change'));
+        };
+        window.reply = async (i, stockId) => {
+            queue[i](JSON.stringify({code:200, message:'', data:[{stockId, name:stockId, skuCode:'SKU', availableQuantity:2}]}), 'application/json');
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+        };
+        WBUI.scan(root);
+        WBUI.scan(root);
+        changeWarehouse('A');
+    });
+    const options = () => page.evaluate(() => Array.from(document.querySelectorAll('[data-line-stock]'),
+        el => Array.from(el.options, option => option.value)));
+    await page.evaluate(() => reply(0, 'A'));
+    assert.deepEqual(await options(), [['', 'A']]);
+    await page.evaluate(() => changeWarehouse('B'));
+    await page.click('[data-transfer-line-add]');
+    assert.deepEqual(await options(), [[''], ['']]);
+    await page.evaluate(async () => {
+        changeWarehouse('C');
+        await reply(2, 'C');
+        await reply(1, 'B');
+    });
+    assert.deepEqual(await options(), [['', 'C']]);
+    assert.deepEqual(await page.evaluate(async () => {
+        changeWarehouse('A');
+        WBUI.dispose(root);
+        WBUI.scan(root);
+        await reply(3, 'A');
+        return [queue.length, signals[3].aborted];
+    }), [4, true]);
+    assert.deepEqual(await options(), [['']]);
+});
+
+test('授权树和令牌选择器复用计数，折叠与禁用项分别按原口径处理', {skip:skipReason}, async t => {
+    const page = await start(t, `<form>
+      <span data-selected-count data-selected-template="已选 {n}"></span>
+      <button type="button" data-perm-all>全选</button>
+      <div data-perm-tree><input type="checkbox" data-perm-node checked disabled>
+        <input type="checkbox" data-perm-node hidden></div>
+      </form>
+      <div data-perm-picker>
+        <span data-selected-count data-selected-template="选择 {n}"></span>
+        <input type="checkbox" data-perm-picker-item checked disabled>
+        <input type="checkbox" data-perm-picker-item checked hidden>
+      </div>`, ['_util', 'check_count']);
+    for (const name of ['perm-tree', 'perm-picker']) {
+        await page.addScriptTag({path:path.resolve(UI_SRC, '../../../../../../internal/templates/static/js/ui/' + name + '.js')});
+    }
+    await page.evaluate(() => WBUI.scan());
+    const counts = () => page.$$eval('[data-selected-count]', labels => labels.map(el => el.textContent));
+    assert.deepEqual(await counts(), ['已选 0', '选择 2']);
+    await page.click('[data-perm-all]');
+    assert.deepEqual(await counts(), ['已选 1', '选择 2']);
+});
+
+test('采购明细只复制本表单的模板，替换明细容器后旧监听不再生效', {skip:skipReason}, async t => {
+    const form = id => `<form id="${id}">
+        <section data-purchase-lines><div data-po-line><input value="初始"></div></section>
+        <button type="button" data-po-line-add>添加</button>
+        <template data-po-line-template><div data-po-line><input value="${id}"></div></template>
+    </form>`;
+    const page = await start(t, form('first') + form('second'), ['_util']);
+    await page.addScriptTag({path:path.resolve(UI_SRC, '../../../../../../internal/templates/static/js/ui/purchase_lines.js')});
+    await page.evaluate(() => {
+        WBUI.scan();
+        const old = document.querySelector('#second section');
+        window.oldRows = old;
+        WBUI.dispose(old);
+        const next = old.cloneNode(true);
+        old.replaceWith(next);
+        WBUI.scan(next);
+        WBUI.scan(next);
+    });
+    await page.click('#second [data-po-line-add]');
+    assert.deepEqual(await page.evaluate(() => [
+        oldRows.childElementCount, ...Array.from(document.querySelectorAll('form input'), input => input.value)
+    ]), [1, '初始', '初始', 'second']);
+});

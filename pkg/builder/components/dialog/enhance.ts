@@ -10,17 +10,6 @@ function initDialogs() {
         inEditor = false;
     }
 
-    /** dialogById 先按 id 找，再按 data-modal-id 兜底（外部按钮写的是弹窗 ID，不一定等于元素 id）。 */
-    function dialogById(id: string): HTMLDialogElement | null {
-        var byId = document.getElementById(id);
-        if (byId instanceof HTMLDialogElement) return byId;
-        var all = document.querySelectorAll<HTMLDialogElement>('[data-modal-id]');
-        for (var i = 0; i < all.length; i++) {
-            if (all[i].getAttribute('data-modal-id') === id) return all[i];
-        }
-        return null;
-    }
-
     function popupCapped(key: string, freq: string, days: number): boolean {
         try {
             if (freq === 'session') return window.sessionStorage.getItem(key) === '1';
@@ -45,55 +34,11 @@ function initDialogs() {
         }
     }
 
-    /** openDialog 统一走 showModal，并记录触发器以便 close 时归还焦点。 */
-    function openDialog(el: HTMLDialogElement, opener?: Element | null): void {
-        if (typeof skyOpenDialog === 'function') {
-            skyOpenDialog(el, opener);
-            return;
-        }
-        if (el.open) return;
-        var prev = opener instanceof HTMLElement ? opener
-            : (document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null);
-        (el as HTMLDialogElement & { __skyOpener?: HTMLElement | null }).__skyOpener = prev;
-        el.setAttribute('data-state', 'open');
-        if (typeof el.showModal === 'function') {
-            el.showModal();
-            return;
-        }
-        el.setAttribute('open', '');
-    }
-
     dialogs.forEach(function (el) {
         if (el.dataset.dialogBound === '1') return;
         el.dataset.dialogBound = '1';
-        if (typeof skyBindDialog === 'function') {
-            skyBindDialog(el, { closeSelector: '[data-dialog-close]', fallbackTriggerSelector: '.sky-dlg-trigger' });
-        } else {
-            el.setAttribute('data-state', el.open ? 'open' : 'closed');
-            el.addEventListener('click', function (e: MouseEvent) {
-                var target = e.target;
-                if (!(target instanceof Element)) return;
-                // 点在 dialog 自身（padding 外的遮罩区或 ::backdrop）才算点遮罩。
-                if (target === el || target.closest('[data-dialog-close]')) {
-                    el.close();
-                }
-            });
-            // 在 close（而不仅是 cancel）中统一同步 data-state 并归还焦点给触发者。
-            el.addEventListener('close', function () {
-                el.setAttribute('data-state', 'closed');
-                var holder = el as HTMLDialogElement & { __skyOpener?: HTMLElement | null };
-                var opener = holder.__skyOpener;
-                holder.__skyOpener = null;
-                if (opener && opener.isConnected && opener.focus) {
-                    opener.focus();
-                    return;
-                }
-                var trigger = el.parentElement && el.parentElement.querySelector<HTMLElement>('.sky-dlg-trigger');
-                if (trigger) trigger.focus();
-            });
-        }
-
-        if (el.dataset.dialogAutoshow === '1') openDialog(el);
+        skyBindDialog(el, { closeSelector: '[data-dialog-close]', fallbackTriggerSelector: '.sky-dlg-trigger' });
+        if (el.dataset.dialogAutoshow === '1') skyOpenDialog(el);
 
         var triggerMode = el.dataset.popupTrigger || '';
         if (!triggerMode || triggerMode === 'manual' || inEditor) return;
@@ -108,7 +53,7 @@ function initDialogs() {
         var openOnce = function () {
             if (triggered) return;
             triggered = true;
-            openDialog(el);
+            skyOpenDialog(el);
             markPopupShown(storageKey, freq);
         };
 
@@ -136,32 +81,4 @@ function initDialogs() {
             document.addEventListener('mouseleave', onExit);
         }
     });
-
-    if (document.documentElement.dataset.skyDlgOpenBound !== '1') {
-        document.documentElement.dataset.skyDlgOpenBound = '1';
-        document.addEventListener('click', function (e: MouseEvent) {
-            var target = e.target;
-            if (!(target instanceof Element)) return;
-            // 两种唤起写法：组件自带的 [data-dialog-open="#id"]，与页面按钮的 [data-modal-open="id"]。
-            var opener = target.closest('[data-dialog-open]');
-            if (opener) {
-                var sel = opener.getAttribute('data-dialog-open') || '';
-                var own = sel ? document.getElementById(sel.replace(/^#/, '')) : null;
-                if (own instanceof HTMLDialogElement) {
-                    e.preventDefault();
-                    openDialog(own, opener);
-                }
-                return;
-            }
-            var modalOpener = target.closest('[data-modal-open]');
-            if (!modalOpener) return;
-            var id = modalOpener.getAttribute('data-modal-open');
-            if (!id) return;
-            var found = dialogById(id);
-            if (found && found.hasAttribute('data-dialog')) {
-                e.preventDefault();
-                openDialog(found, modalOpener);
-            }
-        });
-    }
 }

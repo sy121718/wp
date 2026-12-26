@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	aiprompt "go_wp/internal/module/ai/prompt"
+	aiservice "go_wp/internal/module/ai/service"
+	"go_wp/pkg/web"
 )
 
 func TestManualCatalogMatchesFiles(t *testing.T) {
@@ -42,13 +44,27 @@ func TestSalesManualPointsAtTheTool(t *testing.T) {
 	if !ok {
 		t.Fatal("没有 sales 手册")
 	}
-	for _, want := range []string{"orders_top_products", "orders_summary"} {
+	tools := aiservice.NewOpenAPIToolProvider(nil, nil)
+	tools.SetRoutes([]web.APIRoute{{Method: "GET", Pattern: "/api/v1/overview"}, {Method: "GET", Pattern: "/api/v1/orders/metrics/daily"}})
+	names := map[string]bool{}
+	for _, spec := range tools.Specs() {
+		names[spec.Name] = true
+	}
+	for _, want := range []string{"business_overview", "business_analysis", "discover_capabilities", "call_api"} {
+		if !names[want] {
+			t.Errorf("手册推荐的工具没有注册 %q", want)
+		}
 		if !strings.Contains(text, want) {
 			t.Errorf("sales 手册没有提到工具 %q —— 模型读完手册仍不知道该调什么", want)
 		}
 	}
 
-	for _, want := range []string{"分", "paid"} {
+	for _, old := range []string{"orders_top_products", "orders_summary"} {
+		if strings.Contains(text, old) {
+			t.Errorf("手册仍推荐已退役的工具 %q", old)
+		}
+	}
+	for _, want := range []string{"/api/v1/orders/metrics/daily", "/api/v1/analytics/summary", "UTC", "paidOrders", "netSalesCents", "分", "退款", "visitorsMetric"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("sales 手册缺少关键口径 %q", want)
 		}

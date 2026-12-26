@@ -6,6 +6,7 @@
 {* Jet 方言：extends 相对本目录；range 用 range 关键字；range 内访问外层值先在 block 顶部存变量。 *}
 {* 筛选使用 GET，写操作经 JSON 基座提交，成功刷新保留当前页面 query。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_export.html"}}
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custHeading", "客户管理") }}{{end}}
 {{block body()}}
@@ -154,7 +155,19 @@
         {{end}}
  </template>
         {{if canAccess("/api/user/customer/export", "GET")}}
-        <span hidden data-export-url="/admin/customers/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"username","label":"用户名"},{"key":"displayName","label":"昵称 / 姓名"},{"key":"email","label":"邮箱"},{"key":"emailVerified","label":"邮箱已验证"},{"key":"status","label":"状态"},{"key":"locked","label":"已锁定"},{"key":"registeredAt","label":"注册时间"},{"key":"registerLocation","label":"注册地区"},{"key":"lastLoginTime","label":"最后登录"},{"key":"avatar","label":"头像链接"}]'></span>
+        {{yield listExport(url="/admin/customers/export") content}}
+            {{yield exportColumn(name="id", label="ID")}}
+            {{yield exportColumn(name="username", label=t("admColUsername", "用户名"))}}
+            {{yield exportColumn(name="displayName", label=t("custFullName", "昵称 / 姓名"))}}
+            {{yield exportColumn(name="email", label=t("custColEmail", "邮箱"))}}
+            {{yield exportColumn(name="emailVerified", label=t("custBadgeVerif", "邮箱已验证"))}}
+            {{yield exportColumn(name="status", label=t("colStatus", "状态"))}}
+            {{yield exportColumn(name="locked", label=t("custBadgeLocked", "已锁定"))}}
+            {{yield exportColumn(name="registeredAt", label=t("custColRegAt", "注册时间"))}}
+            {{yield exportColumn(name="registerLocation", label=t("custRegRegion", "注册地区"))}}
+            {{yield exportColumn(name="lastLoginTime", label=t("custLastLogin", "最近登录"))}}
+            {{yield exportColumn(name="avatar", label=t("custAvatarURL", "头像链接"))}}
+        {{end}}
         {{end}}
 
         {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。

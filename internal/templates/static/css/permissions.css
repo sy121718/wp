@@ -1,0 +1,121 @@
+/* 权限分配和令牌范围选择，复用后台操作行。 */
+.perm-toolbar .form-input, .perm-picker-tools .form-input { flex: 1 1 200px; min-width: 0; width: auto; }
+.perm-tree { padding: 4px 0 10px; }
+/* 分组卡片：顶层模块一组，组头给计数与「本组全选 / 清空」。
+   分组是为了回答「有哪几类权限」，不是为了视觉花活 —— 所以只加一条描边和一层浅底，
+   不再套阴影，免得百来个节点堆出十层浮起。 */
+.perm-group { border: 1px solid var(--sky-c-border, #e3e6ea); border-radius: 8px; margin: 0 0 10px; }
+.perm-group-head {
+    padding: 6px 10px;
+    background: var(--sky-c-bg-soft, #f7f8fa);
+    border-bottom: 1px solid var(--sky-c-border, #e3e6ea);
+    border-radius: 8px 8px 0 0;
+}
+.perm-group-title { font-weight: 600; }
+.perm-group-count { font-size: var(--ui-fs-2xs, 11px); }
+.perm-group > .perm-node:last-child { padding-bottom: 6px; }
+.perm-node {
+    display: flex; align-items: center; gap: 4px;
+    padding: 3px 12px 3px 0; border-radius: 6px;
+    /* 层级缩进：模板只交层级（--perm-depth），间距在这里算 —— 模板不产出外观数值。
+       与 .tree-link 的 --tree-depth 同一手法（见本文件「层级缩进」一节）。 */
+    padding-left: calc(10px + (attr(data-depth type(<number>), 1) - 1) * 20px);
+}
+
+.perm-node[hidden] { display: none; }
+.perm-node.is-disabled .perm-title { opacity: .55; }
+.perm-node.is-collapsed > .perm-toggle .caret { transform: rotate(-90deg); /* 收起：指向右 */ }
+.perm-label {
+    flex: 1 1 auto; min-width: 0;
+    display: flex; align-items: center; gap: 8px;
+    padding: 2px 0; cursor: pointer;
+}
+.perm-box { flex: 0 0 auto; margin: 0; cursor: pointer; }
+.perm-title {
+    font-size: 13px; color: var(--sky-c-text, #1a1d21);
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.perm-node[data-depth="1"] .perm-title { font-weight: 600; }
+/* 部分选中：父项确实在授权集合里（check 为真），只是还有子项没勾。
+   刻意不用 checkbox 的 indeterminate —— 那会让已授权的父项看起来没勾。 */
+.perm-node[data-partial] .perm-title::after {
+    content: ""; display: inline-block; vertical-align: middle;
+    width: 5px; height: 5px; margin-left: 6px; border-radius: 50%;
+    background: var(--sky-c-warning, #8a6d3b);
+}
+.perm-type {
+    flex: 0 0 auto; padding: 0 5px; font-size: 11px; border-radius: 4px;
+    color: var(--sky-c-text-mute, #6b7280); border: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.perm-code {
+    flex: 0 0 auto; padding: 1px 5px; font-size: 11px; border-radius: 4px;
+    color: var(--sky-c-text-mute, #6b7280); background: var(--sky-c-bg-soft, #f4f5f6);
+}
+/* 窄屏：权限码与类型徽标不是决策依据，让位给标题；勾选框与标题必须留在一屏内。 */
+@media (max-width: 640px) {
+    .perm-code, .perm-type { display: none; }
+    .perm-title { white-space: normal; }
+}
+
+.perm-drawer .perm-actions {
+    position: sticky;
+    bottom: calc(-1 * var(--ui-sp-xl, 24px));
+    /* 浮层背景必须不透明：动作条下方是仍在滚动的权限树，透明度会让两层文字叠在一起。
+       用卡片底色令牌，暗色主题自动跟随；z-index 压过树，但不越过抽屉 / 弹层（那些层更高）。 */
+    z-index: 5;
+    display: flex; justify-content: flex-end; gap: 8px;
+    margin: var(--ui-sp-md, 12px) calc(-1 * var(--ui-sp-xl, 24px)) calc(-1 * var(--ui-sp-xl, 24px));
+    padding: var(--ui-sp-md, 12px) var(--ui-sp-xl, 24px);
+    background: var(--sky-c-surface, #fff);
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.perm-drawer .perm-tree { padding-bottom: 104px; }
+.perm-drawer [data-selected-count]:empty { display: none; }
+.perm-picker { border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 8px; overflow: hidden; }
+.perm-picker-tools {
+    padding: 8px; border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+    background: var(--sky-c-bg-soft, #f4f5f6);
+}
+.perm-picker-tools .form-input { flex-basis: 160px; }
+.perm-picker-list { max-height: 260px; overflow: auto; padding: 4px 0; }
+.perm-picker-group-head {
+    position: sticky; top: 0; z-index: 1;
+    display: flex; align-items: center; gap: 6px; padding: 2px 6px 2px 4px;
+    background: var(--sky-c-bg-soft, #f4f5f6);
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.perm-picker-group-title {
+    display: flex; align-items: center; gap: 4px;
+    flex: 1 1 auto; min-width: 0;
+    margin: 0; padding: 3px 6px; border: 0; border-radius: 4px;
+    font: inherit; font-size: 12px; font-weight: 600; letter-spacing: .02em;
+    text-align: start; color: var(--sky-c-text-mute, #6b7280);
+    background: transparent; cursor: pointer;
+}
+.perm-picker-caret { display: inline-block; width: 10px; font-size: 10px; line-height: 1; transition: transform var(--ui-tr-fast, .15s); }
+.perm-picker-group-title[aria-expanded="false"] .perm-picker-caret { transform: rotate(-90deg); }
+.perm-picker-group-acts { display: flex; flex: 0 0 auto; gap: 2px; }
+.perm-picker-group-acts .btn { padding: 1px 6px; font-size: 11px; line-height: 16px; }
+.perm-picker-group-body[hidden] { display: none; }
+
+.perm-picker-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 4px 10px; cursor: pointer;
+}
+.perm-picker-row[hidden], .perm-picker-group[hidden], .perm-picker-empty[hidden] { display: none; }
+
+.perm-picker-name { font-size: 13px; color: var(--sky-c-text-mute, #6b7280); }
+.perm-picker-empty { margin: 0; padding: 14px 10px; text-align: center; color: var(--sky-c-text-mute, #6b7280); }
+.role-pick { max-height: 320px; overflow: auto; padding: 4px 0; }
+.role-pick-row { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 6px; cursor: pointer; }
+.role-pick-row[hidden] { display: none; }
+
+.role-pick-row .perm-picker-name { flex: 1 1 auto; }
+/* 菜单权限抽屉：按钮类节点弱化 + 继承项（disabled 勾选框）的视觉区分。
+   用兄弟选择器而不是 :has()：一层关系就够，且不依赖较新的浏览器特性。 */
+.perm-node .perm-box[disabled] { cursor: not-allowed; }
+.perm-node .perm-box[disabled] ~ .perm-title { opacity: .75; }
+@media (hover: hover) {
+    .perm-node:hover, .perm-picker-group-title:hover,
+    .perm-picker-row:hover, .role-pick-row:hover { background: var(--sky-c-bg-hover, #ececec); }
+}

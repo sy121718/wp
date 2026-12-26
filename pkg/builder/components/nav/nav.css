@@ -127,8 +127,7 @@
 
 /* 聚焦可见：焦点环画在汉堡按钮上（键盘用户看得到当前位置）。 */
 & .sky-nav-toggle:focus-visible + .sky-nav-burger {
-  outline: 2px solid var(--sky-c-primary, #2563eb);
-  outline-offset: 2px;
+  @focus-outline;
 }
 
 & .sky-nav-burger {
@@ -498,8 +497,7 @@
 
 /* 外接键盘：checkbox 自身 sr-only 看不见，焦点环改画在箭头上。 */
 @hovernone & .sky-nav-sub-toggle:focus-visible ~ .sky-nav-sub-chevron {
-  outline: 2px solid var(--sky-c-primary, #2563eb);
-  outline-offset: 2px;
+  @focus-outline;
 }
 
 /* ===== 超级菜单：悬浮面板（迁移 285）=====
@@ -566,8 +564,7 @@
 }
 
 @hovernone & .sky-nav-panel-toggle:focus-visible ~ .sky-nav-panel-chevron {
-  outline: 2px solid var(--sky-c-primary, #2563eb);
-  outline-offset: 2px;
+  @focus-outline;
 }
 
 /* 子菜单 / 面板箭头：基座图标库的 chevron-down，尺寸统一在这里定。 */

@@ -119,7 +119,19 @@ for scan_root in scan_roots:
                     break
                 aliases.update(found)
             calls = re.compile(CALL.pattern + r'|(?<![\w])(?:' + '|'.join(re.escape(name) for name in sorted(aliases)) + r')\s*\(')
+        # 只解析直接遍历纯字符串列表且随即取词的循环。表达式、重赋值和嵌套作用域继续报告。
+        finite_calls = set()
+        if path.endswith(('.html', '.jet')):
+            for entry in re.finditer(r'\{\{\s*range\s+_,\s*key\s*:=\s*slice\(([^()]*)\)\s*}}\s*\{\{\s*(?:\w+\s*:=\s*)?(t\(key\s*,)', src):
+                if re.fullmatch(r'\s*"[^"]+"(?:\s*,\s*"[^"]+")*\s*,?\s*', entry[1]):
+                    for key in re.findall(r'"([^"]+)"', entry[1]):
+                        used.setdefault(key, relative)
+                        if not FLAT.fullmatch(key):
+                            invalid.append(relative + ': 非法列表词条 ' + key)
+                    finite_calls.add(entry.start(2))
         for call in calls.finditer(src):
+            if call.start() in finite_calls:
+                continue
             literal = LITERAL.match(src, call.end())
             if not literal:
                 expression = src[call.end():].split('\n', 1)[0][:160]
@@ -148,11 +160,113 @@ for scan_root in scan_roots:
         # 也不进 sys_i18n。permission_codes.go 里的 ProductTranslationsSave 这类名字
         # 只是和文本常量同前缀，按文本词条扫它会永远缺基础语言。
         is_permission_codes = path.endswith(os.sep + 'permission_codes.go')
-        if not is_permission_codes and os.sep + 'module' + os.sep + 'product' + os.sep + 'enums' + os.sep in path:
-            for name, key in re.findall(r'^\s*((?:Err|Msg|Detail|Bulk|VariantSkip|BundleMember|ProductTranslations|ProductsAction)\w*)\s*=\s*"([^"\n]+)"', src, re.M):
+        # 动态取词需要检查上游声明。只采集有词条语义的字段、枚举和显式键表。
+        if path.endswith('.go') and not is_permission_codes:
+            fields = r'TitleKey|LabelKey|StatusKey|EntityKey|PlaceholderKey|HintKey|ErrorKey|ErrKey|NoteKey|LangStatusKey|FailedStageKey|SuffixKey|LastActionKey|EntityTypeKey|LockHintKey|LastFieldKey|ActionKey|FieldKey|EmptyKey|SuccessKey|PendingHintKey|TypeKey|LastOrderStatusKey|MembershipNoticeKey'
+            for key in re.findall(r'\b(?:' + fields + r')\s*[:=]\s*"([^"\n]+)"', src):
                 used.setdefault(key, relative)
-                if not FLAT.fullmatch(key):
-                    invalid.append(relative + ': 非法业务词条 ' + name + '=' + key)
+            if os.sep + 'enums' + os.sep in path:
+                prefixes = r'Err|Msg|RunKey|DeliveryErr(?!Arg)|LabelKey|Key|PanelBlockName|Bridge|Hint|Impact'
+                if os.sep + 'product' + os.sep in path:
+                    prefixes += r'|Detail|Bulk|VariantSkip|BundleMember|ProductTranslations|ProductsAction'
+                for name, key in re.findall(r'^\s*(?:const\s+)?((?:' + prefixes + r')\w*)\s*=\s*"([^"\n]+)"', src, re.M):
+                    used.setdefault(key, relative)
+                    if not FLAT.fullmatch(key):
+                        invalid.append(relative + ': 非法业务词条 ' + name + '=' + key)
+                for key in re.findall(r'\breturn\s+"([^"\n]+)",\s*"[^"]+"', src):
+                    used.setdefault(key, relative)
+            if '/payment/outbound/drivers/' in relative:
+                for key in re.findall(r'\bHelp:\s*"([^"]+)"', src):
+                    used.setdefault(key, relative)
+            if relative.endswith('/seo_crawl_rules.go'):
+                for key in re.findall(r'\b(?:RuleID\s*:|rule\s*:?=)\s*"([^"]+)"', src):
+                    used.setdefault(key, relative)
+            for key in re.findall(r'\b(?:LabelPair|LabelFact)\{\s*"([^"\n]+)"', src):
+                used.setdefault(key, relative)
+
+# 资源标题和内置库存原因的默认键在建表数据中，运营自行录入的名称不属于出厂词库。
+tables = os.path.join(public, 'schema', 'tables')
+for table, pattern in [
+    ('sys_resource', r",\s*'([^']+)'\)[,;]\s*$"),
+    ('inventory_change_reasons', r"^\s*\(NULL,\s*'[^']+',\s*'([^']+)'"),
+]:
+    path = os.path.join(tables, table + '.sql')
+    if os.path.isfile(path):
+        data = open(path, encoding='utf-8').read().split('-- @phase data')[-1]
+        for key in re.findall(pattern, data, re.M):
+            used.setdefault(key, os.path.relpath(path, repo_root))
+
+# 画布控件的静态词条还要经过宿主词典，漏传时浏览器会退回中文。
+def check_editor(editor, dictionary, call_name):
+    editor_keys = set()
+    if os.path.isfile(dictionary):
+        text = source_without_comments(open(dictionary, encoding='utf-8').read())
+        for group in re.finditer(r'\brange\s+_,\s*key\s*:=\s*slice\((.*?)\)\s*}}', text, re.S):
+            for key in re.findall(r'"([A-Za-z0-9]+)"', group.group(1)):
+                editor_keys.add(key)
+                used.setdefault(key, os.path.relpath(dictionary, repo_root))
+    for path in walk(editor, ('.ts',)):
+        if path.endswith('.d.ts'):
+            continue
+        relative = os.path.relpath(path, repo_root)
+        src = source_without_comments(open(path, encoding='utf-8').read())
+        # 控件按设备或字段选择词条。逐个检查字面量与实际宿主，非字面量调用仍进入核对清单。
+        translated = re.compile(r'\b' + re.escape(call_name) + r'\s*\(\s*(\w+)\s*\[')
+        tables_used = set(translated.findall(src))
+        keys = []
+        if re.search(r'\b' + re.escape(call_name) + r'\s*\(\s*\w+\.labelKey\b', src):
+            keys = re.findall(r"""\blabelKey:\s*['"]([^'"]+)['"]""", src)
+        for name, table in re.findall(r'\b(\w+_KEY)\b[^=;]*=\s*\{([^{}]*)\}', src):
+            if name not in tables_used:
+                continue
+            keys.extend(re.findall(r""":\s*['"]([^'"]+)['"]""", table))
+        for key in keys:
+            used.setdefault(key, relative)
+            if key not in editor_keys:
+                invalid.append(relative + ': 宿主词典缺少 ' + key)
+        for call in re.finditer(r'\b' + re.escape(call_name) + r'\s*\(', src):
+            if re.search(r'\bfunction\s+$', src[max(0, call.start()-32):call.start()]):
+                continue
+            literal = LITERAL.match(src, call.end())
+            if not literal:
+                unresolved.append(relative + ': ' + src[call.end():].split('\n', 1)[0][:160])
+                if dynamic_key_argument(src, call.end()):
+                    invalid.append(relative + ': 动态拼接画布取词 key')
+                continue
+            key = literal.group(2)
+            used.setdefault(key, relative)
+            if not FLAT.fullmatch(key):
+                invalid.append(relative + ': 非法画布 key ' + repr(key))
+            elif key not in editor_keys:
+                invalid.append(relative + ': 宿主词典缺少 ' + key)
+
+templates = os.path.join(internal, 'templates')
+check_editor(os.path.join(pkg_builder, 'editor', 'src'), os.path.join(templates, 'workbench', 'editor_texts.html'), 'wbText')
+check_editor(os.path.join(templates, 'src', 'js', 'editor-app'), os.path.join(templates, 'workbench', 'editor_texts.html'), 'wbText')
+for directory, page in [('automation', 'mail_automation_canvas.html'), ('template', 'mail_template_editor.html')]:
+    check_editor(os.path.join(templates, 'src', 'js', directory), os.path.join(templates, 'admin', 'mail', page), 'mailText')
+
+# data-* 的连字符会被浏览器转成驼峰。即使词库有值，属性拼错或放错词组也会回落中文。
+word_groups = {}
+for root in (templates, ui_templates):
+    for path in walk(root, ('_words.html',)):
+        src = source_without_comments(open(path, encoding='utf-8').read())
+        for group, attrs in re.findall(r'id="(words-[a-z-]+)"([^>]*)>', src):
+            for attr, key in re.findall(r'data-([a-z0-9-]+)="\{\{\s*t\("([A-Za-z0-9]+)"', attrs):
+                field = re.sub(r'-([a-z])', lambda m: m[1].upper(), attr)
+                if field != key:
+                    invalid.append(f'{group}: data-{attr} 与词条 {key} 不一致')
+                word_groups.setdefault(group, set()).add(key)
+for root in (os.path.join(templates, 'src'), os.path.join(os.path.dirname(ui_templates), 'src')):
+    for path in walk(root, ('.ts',)):
+        src = open(path, encoding='utf-8').read()
+        if 'uiWords' not in src:
+            continue
+        src = source_without_comments(src)
+        host = re.search(r"""getElementById(?:\?\.)?\(['"](words-[a-z-]+)['"]\)""", src)
+        keys = set(re.findall(r'\buiWords\??\.(\w+)', src))
+        for key in sorted(keys - word_groups.get(host[1] if host else '', set())):
+            invalid.append(os.path.relpath(path, repo_root) + ': 控件词组缺少 ' + key)
 
 # 词条默认源是 public/lang/{zh-CN,en-US}/<module>.json（go:embed 进 pkg/i18n）；
 # 结构快照里不再有词条 INSERT，只认这些 JSON 的 entries[].key。

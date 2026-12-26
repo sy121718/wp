@@ -37,7 +37,7 @@ func TestM1_SecurityAndTaskEngine(t *testing.T) {
 
 	// R07: 未声明 SupportsDryRun 的写接口在调度业务处理器前必须直接阻断（写处理器调用数 = 0）。
 	t.Run("R07_block_before_dispatch_when_dryrun_undeclared", func(t *testing.T) {
-		tools := aiservice.NewOpenAPIToolProvider(noopActingIssuer{}, aiservice.NewPendingActionService(db, noopActingIssuer{}))
+		tools := aiservice.NewOpenAPIToolProvider(noopActingIssuer{}, aiservice.NewPendingActionService(db, noopActingIssuer{}, nil))
 		hits := 0
 		r := web.New(nil)
 		g := r.Group("/api/v1").JSON()
@@ -75,7 +75,7 @@ func TestM1_SecurityAndTaskEngine(t *testing.T) {
 	})
 
 	taskSvc := aiservice.NewTaskService(db)
-	pendingSvc := aiservice.NewPendingActionService(db, noopActingIssuer{})
+	pendingSvc := aiservice.NewPendingActionService(db, noopActingIssuer{}, nil)
 
 	// T02/T03/T04/R04/T06: 创建任务、所有者隔离、缺口等待、旁问只读、事件序号单调。
 	created, err := taskSvc.Create(ctx, 10, &aidto.TaskCreateReq{
@@ -148,7 +148,7 @@ func TestM1_SecurityAndTaskEngine(t *testing.T) {
 
 	// R05: 账号被禁用后确认操作必须拒绝（403）且零写入。
 	t.Run("R05_revoked_admin_cannot_confirm", func(t *testing.T) {
-		revSvc := aiservice.NewPendingActionService(db, noopActingIssuer{})
+		revSvc := aiservice.NewPendingActionService(db, noopActingIssuer{}, nil)
 		revSvc.SetAdminStatusReader(staticAdminStates{active: map[uint64]bool{10: false}})
 		pa, err := revSvc.CreatePending(ctx, aiservice.PendingCreateInput{
 			UserID: 10, Method: http.MethodPost, Path: "/api/v1/pages",

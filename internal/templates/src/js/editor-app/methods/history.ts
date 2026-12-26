@@ -1,5 +1,6 @@
+import { wbText, wbFormat } from '../../editor/i18n.js';
 // editor-app/methods/history.ts — 修订历史面板（应用端点）。通用树渲染在工具内。
-import { meta, csrfHeaders, morphHTML, wbBusy } from '../../editor/core.js';
+import { showPanelMessage, meta, csrfHeaders, morphHTML, wbBusy } from '../../editor/core.js';
 import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 
 /**
@@ -25,7 +26,7 @@ export const historyMethods = {
         // 收窄后另存 const：Promise 闭包里仍是非空元素。
         const body = bodyNode;
         var self = this;
-        if (!body.firstChild) body.innerHTML = '<p class="wb-empty">加载中…</p>'; // 已有内容时保留旧 DOM：容器高度不归零，滚动位置不会被钳回顶部
+        if (!body.firstChild) showPanelMessage(body, wbText('wbCommonLoading', '加载中…')); // 已有内容时保留旧 DOM：容器高度不归零，滚动位置不会被钳回顶部
         var form = new URLSearchParams();
         form.append('pageId', meta.pageId || '');
         var seq = ((self as unknown as { _historyReq?: number })._historyReq = ((self as unknown as { _historyReq?: number })._historyReq || 0) + 1);
@@ -48,7 +49,7 @@ export const historyMethods = {
             self.bindHistory(body);
         }).catch(function () {
             if (seq !== (self as unknown as { _historyReq?: number })._historyReq) return;
-            morphHTML(body, '<p class="wb-empty">加载失败</p>');
+            showPanelMessage(body, wbText('wbLoadFailed', '加载失败'));
         });
     },
     bindHistory(body: HTMLElement) {
@@ -59,7 +60,7 @@ export const historyMethods = {
             if (!btn) return;
             // String(null) 与原实现把属性值交给 URLSearchParams 时的运行时转换一致。
             var version = String(btn.getAttribute('data-wb-restore'));
-            if (!confirm('恢复到 v' + version + '？当前草稿将覆盖保存为新修订。')) return;
+            if (!confirm(wbFormat(wbText('wbRestoreAsk', '恢复到 v{version}？当前草稿将覆盖保存为新修订。'), { version }))) return;
             var form = new URLSearchParams();
             form.append('pageId', meta.pageId || '');
             form.append('version', version);
@@ -79,14 +80,14 @@ export const historyMethods = {
             }).then(function (res) {
                 if (!res.ok || !res.env || res.env.code !== 200) {
                     done();
-                    alert((res.env && res.env.message) || '恢复失败');
+                    alert((res.env && res.env.message) || wbText('wbRestoreFail', '恢复失败'));
                     return;
                 }
                 // 恢复即覆盖草稿：整页刷新以重新注入文档与版本号（最可靠）。
                 window.location.reload();
             }).catch(function () {
                 done();
-                alert('恢复失败');
+                alert(wbText('wbRestoreFail', '恢复失败'));
             });
         };
     },

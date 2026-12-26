@@ -15,6 +15,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     // 赋值表达式的类型取左侧声明（WBUIRuntime | WBUIGlobal），外层再收窄一次：
     // 否则在 union 上访问只在 WBUIRuntime 存在的成员（confirm / toast）会报错。
@@ -160,7 +161,7 @@
                 form.addEventListener('submit', markSaved);
             }
 
-            var message = form.getAttribute('data-dirty-guard-message') || '有未保存的改动，确定离开？';
+            var message = form.getAttribute('data-dirty-guard-message') || (uiWords?.uiLeaveDirty || '有未保存的改动，确定离开？');
             var exits = form.querySelectorAll<HTMLElement>('[data-dirty-guard-exit]');
             for (var i = 0; i < exits.length; i++) {
                 const exit = exits[i];

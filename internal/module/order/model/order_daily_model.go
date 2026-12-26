@@ -29,7 +29,7 @@ type OrderDailyPoint struct {
 	NetSales int64 `gorm:"column:net_sales"`
 }
 
-func (m *OrderModel) DailyByRange(ctx context.Context, projectID string, from, to time.Time) (rows []OrderDailyPoint, err error) {
+func (m *OrderModel) DailyByRange(ctx context.Context, projectID, sourceSiteID string, from, to time.Time) (rows []OrderDailyPoint, err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, ErrProjectRequired
 	}
@@ -37,7 +37,7 @@ func (m *OrderModel) DailyByRange(ctx context.Context, projectID string, from, t
 		return nil, ErrRangeRequired
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Table(OrderEntity{}.TableName()+" AS o").
+		return filterOrderSourceSite(tx.Table(OrderEntity{}.TableName()+" AS o"), sourceSiteID).
 			Select(orderDailyBucketSelect,
 				strings.Join(DefaultSalesStatuses, ","),
 				strings.ToUpper(strings.TrimSpace(i18n.GetDefaultCurrency())), strings.Join(DefaultSalesStatuses, ","),
@@ -59,7 +59,7 @@ func (m *OrderModel) DailyByRange(ctx context.Context, projectID string, from, t
 
 const orderHourlyBucketSelect = "(date_trunc('hour', o.create_time AT TIME ZONE 'UTC') AT TIME ZONE 'UTC') AS day, " + orderBucketSelect
 
-func (m *OrderModel) HourlyByRange(ctx context.Context, projectID string, from, to time.Time) (rows []OrderDailyPoint, err error) {
+func (m *OrderModel) HourlyByRange(ctx context.Context, projectID, sourceSiteID string, from, to time.Time) (rows []OrderDailyPoint, err error) {
 	if strings.TrimSpace(projectID) == "" {
 		return nil, ErrProjectRequired
 	}
@@ -67,7 +67,7 @@ func (m *OrderModel) HourlyByRange(ctx context.Context, projectID string, from, 
 		return nil, ErrRangeRequired
 	}
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Table(OrderEntity{}.TableName()+" AS o").
+		return filterOrderSourceSite(tx.Table(OrderEntity{}.TableName()+" AS o"), sourceSiteID).
 			Select(orderHourlyBucketSelect,
 				strings.Join(DefaultSalesStatuses, ","),
 				strings.ToUpper(strings.TrimSpace(i18n.GetDefaultCurrency())), strings.Join(DefaultSalesStatuses, ","),

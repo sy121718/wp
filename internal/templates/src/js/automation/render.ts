@@ -1,3 +1,4 @@
+import { mailText } from '../ui/mail-canvas.js';
 // automation/render.js — 画布的纯渲染函数（不绑事件、不碰业务状态、无 document 时安全返回 null）。
 
 import { NODE_W, NODE_H } from './layout.js';
@@ -23,14 +24,14 @@ export interface RenderEdgesOptions {
     hover?: string | null;
 }
 
-/** 出口名中文标签映射（用于连线胶囊与底部 `+` 按钮）。 */
+/** 出口显示标签映射（用于连线胶囊与底部 `+` 按钮）。 */
 var OUTLET_LABELS: Record<string, string> = {
-    next: '下一步',
-    yes: '满足（是）',
-    no: '不满足（否）',
-    not_in_list: '未在列表',
-    active: '活跃',
-    non_active: '非活跃'
+    next: mailText('mcNextStep', '下一步'),
+    yes: mailText('mcYesBranch', '满足（是）'),
+    no: mailText('mcNoBranch', '不满足（否）'),
+    not_in_list: mailText('mcNotListed', '未在列表'),
+    active: mailText('mcActive', '活跃'),
+    non_active: mailText('mcInactive', '非活跃')
 };
 
 export function humanOutletLabel(outlet: string, node?: AutoNode | null): string {
@@ -59,23 +60,23 @@ export function nodeLabel(state: AutoState, type: string): string {
     return type;
 }
 
-/** formatDelayMinutes 把分钟数格式化成易读中文。 */
+/** formatDelayMinutes 把分钟数格式化成易读文本。 */
 function formatDelayMinutes(mins: number): string {
-    if (!mins || mins <= 0) { return '未设置时长'; }
-    if (mins % 1440 === 0) { return '等待 ' + (mins / 1440) + ' 天'; }
-    if (mins % 60 === 0) { return '等待 ' + (mins / 60) + ' 小时'; }
-    return '等待 ' + mins + ' 分钟';
+    if (!mins || mins <= 0) { return mailText('mcDelayUnset', '未设置时长'); }
+    if (mins % 1440 === 0) { return mailText('mcWaitDays', '等待 {count} 天', { count: mins / 1440 }); }
+    if (mins % 60 === 0) { return mailText('mcWaitHours', '等待 {count} 小时', { count: mins / 60 }); }
+    return mailText('mcWaitMinutes', '等待 {count} 分钟', { count: mins });
 }
 
 /** nodeSummary 给卡片的副标题（人话摘要，绝不暴露晦涩代码）。 */
 export function nodeSummary(n: AutoNode, templateNames?: Record<string, string>): string {
     var p = n.params || {};
-    if (n.type === 'trigger') { return '满足顶部触发条件时进入流程'; }
+    if (n.type === 'trigger') { return mailText('mcEnterTrigger', '满足顶部触发条件时进入流程'); }
     if (n.type === 'delay') { return formatDelayMinutes(Number(p.minutes || 0)); }
     if (n.type === 'email') {
         var key = String(p.template_key || '');
-        if (!key) { return '点击选择邮件模板'; }
-        return '模板：' + ((templateNames && templateNames[key]) || key);
+        if (!key) { return mailText('mcSelectMail', '点击选择邮件模板'); }
+        return mailText('mcTemplateName', '模板：{name}', { name: templateNames?.[key] || key });
     }
     if (n.type === 'tag') {
         var add = Array.isArray(p.add) ? p.add : [];
@@ -83,17 +84,17 @@ export function nodeSummary(n: AutoNode, templateNames?: Record<string, string>)
         var parts: string[] = [];
         if (add.length) { parts.push('+' + add.join('、')); }
         if (rem.length) { parts.push('-' + rem.join('、')); }
-        return parts.length ? parts.join(' / ') : '点击配置自定义标签';
+        return parts.length ? parts.join(' / ') : mailText('mcSelectTags', '点击配置自定义标签');
     }
     if (n.type === 'filter') {
         return summarizeConditionTree(p.tree);
     }
-    if (n.type === 'list_status_branch') { return '按订阅状态自动分流'; }
+    if (n.type === 'list_status_branch') { return mailText('mcRouteStatus', '按订阅状态自动分流'); }
     if (n.type === 'ab_test' && Array.isArray(p.variants)) {
         return p.variants.map(function (v) { return (v.name || v.id) + ' ' + v.weight + '%'; }).join(' / ');
     }
-    if (n.type === 'webhook') { return p.url ? String(p.url) : '点击填写 HTTPS 地址'; }
-    if (n.type === 'end') { return '流程结束'; }
+    if (n.type === 'webhook') { return p.url ? String(p.url) : mailText('mcEnterHook', '点击填写 HTTPS 地址'); }
+    if (n.type === 'end') { return mailText('mlRunEnded', '流程结束'); }
     return '';
 }
 
@@ -137,7 +138,7 @@ export function renderNodes(state: AutoState, opts: RenderNodesOptions | null | 
         if (n.key === state.entry) {
             var badge = doc.createElement('span');
             badge.className = 'auto-entry-badge';
-            badge.textContent = '起点';
+            badge.textContent = mailText('mcStart', '起点');
             head.appendChild(badge);
         }
         el.appendChild(head);
@@ -190,7 +191,7 @@ export function renderPorts(state: AutoState, opts: RenderPortsOptions | null | 
             var lbl = humanOutletLabel(outlet, n);
             var isBranch = names.length > 1;
             btn.textContent = isBranch ? ('+ ' + lbl) : '+';
-            btn.title = (o.addLabel || '添加下一步') + '（' + lbl + '）';
+            btn.title = (o.addLabel || mailText('mcAddNext', '添加下一步')) + '（' + lbl + '）';
             btn.setAttribute('aria-label', btn.title);
             if (isBranch) { btn.className += ' auto-port--pill'; }
             btn.style.left = pos.x + 'px';

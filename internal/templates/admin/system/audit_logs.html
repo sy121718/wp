@@ -1,8 +1,13 @@
 {* @route GET /admin/system/audit-logs *}
 {* admin/system/audit_logs.html — 审计与日志中心：控制面操作流水（sys_audit_logs）与跨模块设置变更（setting_audit_logs）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_export.html"}}
 {{import "components/audit_tabs.html"}}
 {{import "components/audit_labels.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/system-audit.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/system-settings.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("auditLogTitle", "操作日志") }}{{end}}
 {{block body()}}
 {{sum := .Summary}}
@@ -100,7 +105,20 @@
             <template x-slot="actions">
                 <span x-badge tone="mute">{{ t("auditTotal", "共") }} {{sprintf("%v", .Ops.Page.Total)}}</span>
             </template>
-            <span hidden data-export-url="/admin/system/audit-logs/export" data-export-fields='[{"key":"time","label":"时间"},{"key":"operator","label":"操作人"},{"key":"operatorId","label":"操作人ID"},{"key":"method","label":"HTTP方法"},{"key":"module","label":"模块"},{"key":"action","label":"动作"},{"key":"path","label":"请求路径"},{"key":"status","label":"状态码"},{"key":"latencyMs","label":"耗时(ms)"},{"key":"ip","label":"客户端IP"},{"key":"query","label":"脱敏参数"},{"key":"userAgent","label":"User-Agent"}]'></span>
+            {{yield listExport(url="/admin/system/audit-logs/export") content}}
+                {{yield exportColumn(name="time", label=t("auditColTime", "时间"))}}
+                {{yield exportColumn(name="operator", label=t("auditColOp", "操作人"))}}
+                {{yield exportColumn(name="operatorId", label=t("auditOpID", "操作人ID"))}}
+                {{yield exportColumn(name="method", label=t("auditHTTP", "HTTP方法"))}}
+                {{yield exportColumn(name="module", label=t("auditColMod", "模块"))}}
+                {{yield exportColumn(name="action", label=t("auditColAct", "动作"))}}
+                {{yield exportColumn(name="path", label=t("auditColPath", "请求路径"))}}
+                {{yield exportColumn(name="status", label=t("redirCodeLbl", "状态码"))}}
+                {{yield exportColumn(name="latencyMs", label=t("auditDuration", "耗时(ms)"))}}
+                {{yield exportColumn(name="ip", label=t("auditClientIP", "客户端IP"))}}
+                {{yield exportColumn(name="query", label=t("auditMasked", "脱敏参数"))}}
+                {{yield exportColumn(name="userAgent", label="User-Agent")}}
+            {{end}}
             <table x-table class="data-table" :selectable="true">
                 <template x-slot="head">
                     <th t="auditColTime">时间</th>
@@ -170,12 +188,12 @@
                                                 <button type="button" class="peek-close" data-wb-hover-close :aria-label='t("navActClose", "关闭")'>×</button>
                                             </div>
                                             <dl class="audit-detail-list">
-                                                <div><dt>路径</dt><dd><code>{{row.Method}} {{row.Path}}</code></dd></div>
-                                                <div><dt>操作人</dt><dd>{{if row.OperatorName}}{{row.OperatorName}}{{else}}未登录{{end}}{{if row.OperatorID > 0}} (#{{row.OperatorID}}){{end}}</dd></div>
-                                                <div><dt>模块 / 动作</dt><dd><code>{{row.Module}} / {{row.Action}}</code></dd></div>
+                                                <div><dt t="artsColSlug">路径</dt><dd><code>{{row.Method}} {{row.Path}}</code></dd></div>
+                                                <div><dt t="auditColOp">操作人</dt><dd>{{if row.OperatorName}}{{row.OperatorName}}{{else}}{{ t("auditAnon", "未登录") }}{{end}}{{if row.OperatorID > 0}} (#{{row.OperatorID}}){{end}}</dd></div>
+                                                <div><dt t="auditModAction">模块 / 动作</dt><dd><code>{{row.Module}} / {{row.Action}}</code></dd></div>
                                                 <div><dt>IP</dt><dd><code>{{if row.ClientIP}}{{row.ClientIP}}{{else}}-{{end}}</code></dd></div>
-                                                {{if row.ProjectID}}<div><dt>工程</dt><dd><code>{{row.ProjectID}}</code></dd></div>{{end}}
-                                                {{if row.QuerySummary}}<div><dt>脱敏参数</dt><dd><code>{{row.QuerySummary}}</code></dd></div>{{end}}
+                                                {{if row.ProjectID}}<div><dt t="wbScopeProject">工程</dt><dd><code>{{row.ProjectID}}</code></dd></div>{{end}}
+                                                {{if row.QuerySummary}}<div><dt t="auditMasked">脱敏参数</dt><dd><code>{{row.QuerySummary}}</code></dd></div>{{end}}
                                                 {{if row.UserAgent}}<div><dt>UA</dt><dd class="audit-ua-val">{{row.UserAgent}}</dd></div>{{end}}
                                             </dl>
                                         </div>

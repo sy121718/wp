@@ -20,7 +20,7 @@ func TestM5_DomainRecoveryAndMetrics(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
 	taskSvc := aiservice.NewTaskService(db)
-	pendingSvc := aiservice.NewPendingActionService(db, noopActingIssuer{})
+	pendingSvc := aiservice.NewPendingActionService(db, noopActingIssuer{}, nil)
 
 	// D01: 检查全仓 .OpenAPI 写接口的 SupportsDryRun 覆盖情况（基线 3 个例外已全部补齐）。
 	t.Run("D01_all_openapi_write_routes_declare_dryrun", func(t *testing.T) {

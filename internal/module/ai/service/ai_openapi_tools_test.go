@@ -2,10 +2,12 @@ package aiservice_test
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"strings"
 	"testing"
 
+	aicontract "go_wp/internal/module/ai/contract"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/facing"
@@ -40,7 +42,7 @@ func (s *stubActingIssuer) Revoke(_ context.Context, id int64, _ int64) error {
 func TestOpenAPITools_SpecsGuideAndWriteConfirmationLifecycle(t *testing.T) {
 	_, db := newChatTestService(t)
 	issuer := &stubActingIssuer{token: "acting-secret-123"}
-	pendingSvc := aiservice.NewPendingActionService(db, issuer)
+	pendingSvc := aiservice.NewPendingActionService(db, issuer, func(context.Context, int64, string, string) error { return nil })
 	tools := aiservice.NewOpenAPIToolProvider(issuer, pendingSvc)
 
 	type capturedReq struct {
@@ -196,7 +198,7 @@ func TestOpenAPITools_SpecsGuideAndWriteConfirmationLifecycle(t *testing.T) {
 func TestOpenAPITools_DryRunBypassAndPathSecurity(t *testing.T) {
 	_, db := newChatTestService(t)
 	issuer := &stubActingIssuer{token: "acting-sec-123"}
-	pendingSvc := aiservice.NewPendingActionService(db, issuer)
+	pendingSvc := aiservice.NewPendingActionService(db, issuer, func(context.Context, int64, string, string) error { return nil })
 	tools := aiservice.NewOpenAPIToolProvider(issuer, pendingSvc)
 
 	writeCount := 0
@@ -305,7 +307,7 @@ func (s *stubIdemStore) Finish(_ context.Context, _ int64, _ int, _ []byte) erro
 func TestExecutionModeFullBypassesDryRunAndExecutesDirectly(t *testing.T) {
 	_, db := newChatTestService(t)
 	issuer := &stubActingIssuer{token: "acting-full-123"}
-	pendingSvc := aiservice.NewPendingActionService(db, issuer)
+	pendingSvc := aiservice.NewPendingActionService(db, issuer, func(context.Context, int64, string, string) error { return nil })
 	tools := aiservice.NewOpenAPIToolProvider(issuer, pendingSvc)
 
 	var seenDryRun string
@@ -359,5 +361,110 @@ func TestExecutionModeFullBypassesDryRunAndExecutesDirectly(t *testing.T) {
 	}
 	if blocked.Status != aienums.ToolCallStatusArgsError {
 		t.Fatalf("full mode must still block sensitive path /api/v1/roles, got %s (%s)", blocked.Status, blocked.Text)
+	}
+}
+
+type testWorkspaceScope struct {
+	aicontract.WorkbenchContextPort
+}
+
+func (testWorkspaceScope) ListProjects(context.Context) ([]aicontract.WorkbenchProject, error) {
+	return []aicontract.WorkbenchProject{{ID: "p"}}, nil
+}
+func (testWorkspaceScope) GetSite(context.Context, string, string) (*aicontract.WorkbenchSite, error) {
+	return &aicontract.WorkbenchSite{ProjectID: "p", ID: "s"}, nil
+}
+
+func TestWorkspaceOpenAPIScope(t *testing.T) {
+	type filters struct {
+		ProjectID string `form:"projectId" json:"projectId"`
+		SiteID    string `form:"siteId" json:"siteId"`
+	}
+	type projectOnly struct {
+		ProjectID string `form:"projectId" json:"projectId"`
+	}
+	issuer := &stubActingIssuer{token: "test-account"}
+	tools := aiservice.NewOpenAPIToolProvider(issuer, nil)
+	svc := &aiservice.Service{}
+	authorized := true
+	svc.Link(aiservice.AILinkDeps{Pages: aiservice.PageSources{Context: testWorkspaceScope{}, Access: func(uid int64) (aiservice.WorkbenchAccess, error) {
+		return aiservice.WorkbenchAccess{Chat: uid == 10, ListProjects: true, ListSites: authorized}, nil
+	}}})
+	tools.LinkAssistant(svc)
+	router := web.New(nil)
+	scope := aiservice.WithToolExecutionMode(aiservice.WithOverview(context.Background(), 10, "p", "s"), aiservice.ExecModeFull)
+	project := aiservice.WithOverview(context.Background(), 10, "p", "")
+	var got filters
+	router.GET("/api/v1/pages", func(c *web.Ctx) {
+		got = filters{ProjectID: c.QueryValue("projectId"), SiteID: c.QueryValue("siteId")}
+		c.JSON(200, map[string]any{})
+	}).OpenAPI(web.APIMeta{Query: filters{}})
+	router.POST("/api/v1/pages", func(c *web.Ctx) {
+		body, err := io.ReadAll(c.Request().Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err = json.Unmarshal(body, &got); err != nil {
+			t.Fatal(err)
+		}
+		c.JSON(200, map[string]any{})
+	}).OpenAPI(web.APIMeta{Req: filters{}, SupportsDryRun: true})
+	for _, path := range []string{"/orders", "/products", "/projects", "/pages/{id}", "/navigations"} {
+		meta := web.APIMeta{Query: projectOnly{}}
+		if path == "/projects" {
+			meta.Query = nil
+		}
+		router.GET("/api/v1"+path, func(c *web.Ctx) { t.Errorf("越界读取 %s", c.Request().URL) }).OpenAPI(meta)
+	}
+	router.POST("/api/v1/products", func(c *web.Ctx) { t.Error("越界写入") }).OpenAPI(web.APIMeta{Req: filters{}, SupportsDryRun: true})
+	tools.SetRouter(router)
+	tools.SetRoutes(router.APIEntries())
+	deny := func(ctx context.Context, raw string) {
+		t.Helper()
+		result, err := tools.Run(ctx, 10, "call_api", raw)
+		if err != nil || result.Status != aienums.ToolCallStatusForbidden || result.ActionConfirm != nil {
+			t.Fatalf("未拒绝 %s %+v %v", raw, result, err)
+		}
+	}
+	for _, raw := range []string{
+		`{"method":"GET","path":"/api/v1/projects"}`,
+		`{"method":"GET","path":"/api/v1/projects/other"}`,
+		`{"method":"GET","path":"/api/v1/pages?projectId=q"}`,
+		`{"method":"GET","path":"/api/v1/pages","projectId":"q"}`,
+		`{"method":"POST","path":"/api/v1/pages","body":{"projectId":"q"}}`,
+		`{"method":"GET","path":"/api/v1/unknown"}`,
+	} {
+		deny(project, raw)
+	}
+	for _, raw := range []string{
+		`{"method":"GET","path":"/api/v1/orders"}`,
+		`{"method":"GET","path":"/api/v1/overview"}`,
+		`{"method":"GET","path":"/api/v1/navigations"}`,
+		`{"method":"GET","path":"/api/v1/pages/other"}`,
+		`{"method":"GET","path":"/api/v1/pages?siteId=b"}`,
+		`{"method":"GET","path":"/api/v1/products"}`,
+		`{"method":"POST","path":"/api/v1/products","body":{"siteId":"s"}}`,
+		`{"method":"POST","path":"/api/v1/pages","body":{"SITEID":"b"}}`,
+		`{"method":"POST","path":"/api/v1/pages","body":{"site_id":"b","siteId":"s"}}`,
+		`{"method":"POST","path":"/api/v1/pages","body":{"project-id":"q"}}`,
+		`{"method":"POST","path":"/api/v1/pages","body":{"targetSiteIds":["s","b"]}}`,
+	} {
+		deny(scope, raw)
+		deny(aiservice.WithToolExecutionMode(scope, aiservice.ExecModeConfirm), raw)
+	}
+	if issuer.calls != 0 {
+		t.Fatalf("拒绝前不得签发令牌：%d", issuer.calls)
+	}
+	for _, raw := range []string{`{"method":"GET","path":"/api/v1/pages"}`, `{"method":"POST","path":"/api/v1/pages","body":{}}`} {
+		got = filters{}
+		result, err := tools.Run(scope, 10, "call_api", raw)
+		if err != nil || result.Status != aienums.ToolCallStatusOK || got.ProjectID != "p" || got.SiteID != "s" {
+			t.Fatal(result, got, err)
+		}
+	}
+	authorized = false
+	deny(scope, `{"method":"GET","path":"/api/v1/pages"}`)
+	if issuer.calls != 2 {
+		t.Fatalf("撤销权限后仍签发令牌 %d", issuer.calls)
 	}
 }

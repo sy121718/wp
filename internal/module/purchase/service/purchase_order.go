@@ -39,6 +39,10 @@ const (
 )
 
 func (s *Service) CreatePurchaseOrder(ctx context.Context, req *purchasedto.CreatePurchaseOrderReq) (res *purchasedto.PurchaseOrderResp, err error) {
+	return s.createPurchaseOrder(ctx, req, false)
+}
+
+func (s *Service) createPurchaseOrder(ctx context.Context, req *purchasedto.CreatePurchaseOrderReq, dryRun bool) (res *purchasedto.PurchaseOrderResp, err error) {
 	if req == nil {
 		return nil, purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
@@ -117,6 +121,9 @@ func (s *Service) CreatePurchaseOrder(ctx context.Context, req *purchasedto.Crea
 		AllocMethodSnapshot:       snapshot.AllocMethod,
 		MatchTolerancePctSnapshot: snapshot.MatchTolerancePct,
 		CreatedAt:                 now, UpdatedAt: now,
+	}
+	if dryRun {
+		return s.purchaseOrderResp(ctx, order, lines, source, wh), nil
 	}
 	if err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		return s.m.CreatePurchaseOrderTx(ctx, tx, order, lines)

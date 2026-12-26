@@ -1,6 +1,7 @@
+import { wbText, wbFormat } from '../../editor/i18n.js';
 // editor-app/methods/app-panels.ts — 应用业务面板：页面设置、全局主题与修订历史。
 // 端点、评分服务与主题保存属于应用；通用检查器面板在 pkg/builder/editor。
-import { meta, clone, wbColorPicker } from '../../editor/core.js';
+import { showPanelMessage, meta, clone, wbColorPicker } from '../../editor/core.js';
 import type { ComponentNode } from '../../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
 import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 
@@ -165,12 +166,6 @@ function themeContrastRatio(fg: string, bg: string): number {
     const hi = Math.max(la, lb), lo = Math.min(la, lb);
     return (hi + 0.05) / (lo + 0.05);
 }
-
-function wbThemeMsg(key: string, fallback: string): string {
-    const dict = (meta as unknown as { i18n?: Record<string, string> }).i18n;
-    return (dict && dict[key]) || fallback;
-}
-
 
 interface ThemeFormSession {
     baseline: Record<string, string>;
@@ -348,8 +343,8 @@ export const appPanelMethods = {
                     var target = li.getAttribute('data-wb-jump') || '';
                     if (target.indexOf('settings.seo.') === 0) {
                         var map: Record<string, string> = {
-                            title: 'SEO 标题', description: 'SEO 描述', focusKeyword: '焦点关键词',
-                            secondaryKeywords: '次级关键词', canonical: 'Canonical 链接', schemaType: '结构化数据'
+                            title: wbText('wbCfgSeoTitle', 'SEO 标题'), description: wbText('wbCfgSeoDesc', 'SEO 描述'), focusKeyword: wbText('wbFocusKeyword', '焦点关键词'),
+                            secondaryKeywords: wbText('wbSecondaryKws', '次级关键词'), canonical: wbText('wbCfgCanonical', 'Canonical 链接'), schemaType: wbText('wbCfgSchemaType', '结构化数据')
                         };
                         var label = map[target.replace('settings.seo.', '')];
                         var wrap = Array.from(body.querySelectorAll<HTMLElement>('.wb-field')).filter(function (w) {
@@ -394,7 +389,7 @@ export const appPanelMethods = {
                 const body = bodyNode;
                 var self = this;
                 if (!meta.themeId) {
-                    content.innerHTML = '<p class="wb-empty">当前页面未挂接主题。<br>到后台「主题管理」创建并激活主题后，这里可就地调整。</p>';
+                    showPanelMessage(content, wbText('wbNoTheme', '当前页面未挂接主题。到后台「主题管理」创建并激活主题后，这里可就地调整。'));
                     return;
                 }
                 // 主题设置是多层对象：由 workbench-global 提供对象，写基座发送并交换。
@@ -414,7 +409,7 @@ export const appPanelMethods = {
                         else if (formID === 'wb-global-save') self.commitGlobalSave(owner, requestBody);
                     });
                 }
-                if (!content.firstChild) content.innerHTML = '<p class="wb-empty">加载中…</p>';
+                if (!content.firstChild) showPanelMessage(content, wbText('wbCommonLoading', '加载中…'));
                 submitPanel('wb-global-load');
             },
             bindGlobal(body: HTMLElement) {
@@ -478,7 +473,7 @@ export const appPanelMethods = {
                         self.refreshCanvas();
                         self.refreshThemeContrast(body);
                         self.recordThemeSession(body);
-                        self.setNotice('已套用预设「' + (btn.textContent || key) + '」，点击保存生效');
+                        self.setNotice(wbFormat(wbText('wbPresetNotice', '已套用预设「{name}」，点击保存生效'), { name: btn.textContent || key }));
                     });
                 });
             },
@@ -548,8 +543,7 @@ export const appPanelMethods = {
                 const diff = themeSnapshotDiff(session.baseline, session.current);
                 if (revertBtn) revertBtn.disabled = diff === 0;
                 if (compare) {
-                    const label = wbThemeMsg('wbThemeDiff', '已修改 {count} 项');
-                    compare.textContent = label.replace('{count}', String(diff));
+                    compare.textContent = wbFormat(wbText('wbThemeDiff', '已修改 {count} 项'), { count: diff });
                 }
             },
             applyThemeSession(body: HTMLElement, form: HTMLFormElement, snapshot: Record<string, string>): void {
@@ -593,7 +587,7 @@ export const appPanelMethods = {
                     if (!(ratio > 0) || ratio >= check[3]) return;
                     var row = document.createElement('p');
                     row.className = 'badge badge-warning';
-                    row.textContent = wbThemeMsg('themeAAWarn', '可读性告警：对比度低于 WCAG AA') +
+                    row.textContent = wbText('themeAAWarn', '可读性告警：对比度低于 WCAG AA') +
                         ' · ' + check[0] + ' ' + ratio.toFixed(2) + ':1 < ' + check[3].toFixed(1) + ':1';
                     host.appendChild(row);
                 });
@@ -620,8 +614,8 @@ export const appPanelMethods = {
                 meta.themeSettings = t;
                 this.doc.settings = this.doc.settings || {};
                 this.doc.settings.theme = clone(t);
-                this.setNotice(pending ? '本次提交已保存；面板仍有未保存修改' :
-                    '主题已保存，重新构建后应用到已发布页面');
+                this.setNotice(pending ? wbText('wbThemeDirty', '本次提交已保存；面板仍有未保存修改') :
+                    wbText('wbThemeSaved', '主题已保存，重新构建后应用到已发布页面'));
                 this.refreshCanvas();
                 const body = form.closest<HTMLElement>('#wb-global-body') || form.parentElement;
                 if (body) this.syncThemeSession(body, true);
@@ -657,7 +651,7 @@ export const appPanelMethods = {
                     diagBound.add(run);
                     run.addEventListener('click', function () { submitPanel('wb-diagnostics-form'); });
                 }
-                if (!body.firstChild) body.innerHTML = '<p class="wb-empty">加载中…</p>';
+                if (!body.firstChild) showPanelMessage(body, wbText('wbCommonLoading', '加载中…'));
                 submitPanel('wb-diagnostics-form');
             },
 

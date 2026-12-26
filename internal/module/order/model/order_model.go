@@ -303,6 +303,20 @@ const (
 	orderRefundedWhereSQL = "(orders.status = 'refunded' OR orders.refund_total > 0 OR EXISTS (SELECT 1 FROM order_returns r WHERE r.order_id = orders.id AND r.project_id = orders.project_id AND r.status IN ('received', 'completed') AND r.refund_amount > 0))"
 )
 
+func filterOrderSourceSite(q *gorm.DB, sourceSiteID string) *gorm.DB {
+	if sid := strings.TrimSpace(sourceSiteID); sid != "" {
+		if strings.EqualFold(sid, OrderSourceSiteNone) {
+			q = q.Where("source_site_id IS NULL")
+		} else if parsed, err := uuid.Parse(sid); err == nil {
+			q = q.Where("source_site_id = ?", parsed.String())
+		} else {
+			// 非法 UUID 不可能命中任何合法 source_site_id，避免 PostgreSQL 报 uuid 语法错误。
+			q = q.Where("1 = 0")
+		}
+	}
+	return q
+}
+
 func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity, total *int64) error {
 	q := tx.Model(&OrderEntity{}).Where("project_id = ?", f.ProjectID)
 	if f.IDs != nil {
@@ -339,16 +353,7 @@ func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity
 	if f.CreatedVia != "" {
 		q = q.Where("created_via = ?", f.CreatedVia)
 	}
-	if sid := strings.TrimSpace(f.SourceSiteID); sid != "" {
-		if strings.EqualFold(sid, OrderSourceSiteNone) {
-			q = q.Where("source_site_id IS NULL")
-		} else if parsed, err := uuid.Parse(sid); err == nil {
-			q = q.Where("source_site_id = ?", parsed.String())
-		} else {
-			// 非法 UUID 不可能命中任何合法 source_site_id，避免 PostgreSQL 报 uuid 语法错误。
-			q = q.Where("1 = 0")
-		}
-	}
+	q = filterOrderSourceSite(q, f.SourceSiteID)
 	if pid := strings.TrimSpace(f.ProductID); pid != "" {
 		q = q.Where("EXISTS (SELECT 1 FROM order_items i WHERE i.order_id = orders.id AND i.product_id = ?)", pid)
 	}
@@ -473,7 +478,7 @@ func (m *OrderModel) CountByStatus(ctx context.Context, projectID string, ids []
 
 // CountStatusBuckets 统计统一状态筛选条各桶计数，以及独立的总订单数。
 // returned/refunded 与 shipped/completed 允许重叠，因此 totalAll 单独按 COUNT(*) 计算。
-func (m *OrderModel) CountStatusBuckets(ctx context.Context, projectID string, ids []uint64) (totalAll int64, counts map[string]int64, err error) {
+func (m *OrderModel) CountStatusBuckets(ctx context.Context, projectID string, ids []uint64, sourceSiteID string) (totalAll int64, counts map[string]int64, err error) {
 	counts = make(map[string]int64, 8)
 	if ids != nil && len(ids) == 0 {
 		return 0, counts, nil
@@ -503,7 +508,7 @@ func (m *OrderModel) CountStatusBuckets(ctx context.Context, projectID string, i
 		if ids != nil {
 			q = q.Where("orders.id IN ?", ids)
 		}
-		return q.Scan(&row).Error
+		return filterOrderSourceSite(q, sourceSiteID).Scan(&row).Error
 	}); err != nil {
 		return 0, nil, err
 	}

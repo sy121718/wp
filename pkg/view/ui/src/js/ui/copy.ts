@@ -11,6 +11,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     // 赋值表达式的类型取左侧声明（WBUIRuntime | WBUIGlobal），外层再收窄一次：
     // 否则在 union 上访问只在 WBUIRuntime 存在的成员（confirm / toast）会报错。
@@ -82,11 +83,11 @@
     function done(el: HTMLElement, ok: boolean): void {
         if (ok) {
             flashCopiedState(el);
-            var msg = el.getAttribute('data-copy-done') || '已复制';
+            var msg = el.getAttribute('data-copy-done') || (uiWords?.uiCopied || '已复制');
             if (WBUI.toast) { WBUI.toast(msg); }
             return;
         }
-        if (WBUI.toast) { WBUI.toast('复制失败，请手动选择文本复制', { type: 'error' }); }
+        if (WBUI.toast) { WBUI.toast((uiWords?.uiCopyFail || '复制失败，请手动选择文本复制'), { type: 'error' }); }
     }
 
     function init(root: ParentNode): void {

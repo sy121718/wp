@@ -1,0 +1,4 @@
+.masterdata-meta { color: var(--sky-c-text-mute, #6b7280); font-size: 12px; word-break: break-all; }
+@media (max-width: 720px) {
+    .masterdata-page .action-row .btn { width: 100%; }
+}

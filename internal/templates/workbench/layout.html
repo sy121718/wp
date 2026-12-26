@@ -17,6 +17,7 @@
 <html data-ui-surface="console" data-ui-skin="material3" data-theme="light" lang="{{if .["lang"]}}{{ .["lang"] }}{{else}}zh-CN{{end}}">
 <head>
     <meta charset="UTF-8">
+{{include "../partials/ui_words.html"}}
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{wbTitle}} — go_wp {{t("wbBrand", "工作台")}}</title>
     {* CSRF token 注入：workbench.js 的所有 POST fetch 与画布预览表单从此读取。
@@ -30,6 +31,7 @@
     {* Trix 富文本编辑器基础样式（本地 vendor）；放在 editor.css 之前，便于编辑器覆盖 *}
     {* 原始控件基座：按钮/卡片/表格/下拉等与后台共用一份（颜色走 --sky-* 优先、--c-* 回退，
    工作台引了 theme.css 所以视觉与后台一致）。放在 editor.css 之前，便于后者按需覆盖。 *}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/canvas-ai.css?v=%s", (.jsVer))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/ui.min.css?v=%s", (.jsVer))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.jsVer))) }}">
     {* 富文本的工具条外观与后台文章编辑同一份：分组胶囊、按组换行。
@@ -78,7 +80,12 @@
         <div class="wb-topbar-lang" role="group" aria-label="{{t("wbLangLabel", "编辑语种")}}">
             <label class="wb-lang-label" for="wb-lang">{{t("wbLangLabel", "编辑语种")}}</label>
             <select id="wb-lang" class="wb-lang-select" data-wb-default-lang="{{.defaultLang}}">
-                {{range _, code := .projectLangs}}<option value="{{code}}"{{if code == curLang}} selected{{end}}>{{code}}</option>{{end}}
+                {{hasCurrent := false}}
+                {{range _, code := .projectLangs}}
+                    <option value="{{code}}"{{if code == curLang}}{{hasCurrent = true}} selected{{end}}>{{code}}</option>
+                {{end}}
+                {* 直接打开其他编辑语种时如实显示当前值，切换列表仍只提供工程启用项。 *}
+                {{if !hasCurrent && curLang != ""}}<option value="{{curLang}}" selected disabled hidden>{{curLang}}</option>{{end}}
             </select>
         </div>
         {{end}}
@@ -88,8 +95,8 @@
                     aria-label="{{t("navActFlipTheme", "切换主题")}}" title="{{t("navActFlipTheme", "切换主题")}}">{{icon("sun-moon")}}</button>
             <button type="button" class="wb-icon-btn" id="wb-undo" disabled aria-label="{{t("wbBottomUndo", "撤销")}}" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true">{{ icon("undo-2") }}</span></button>
             <button type="button" class="wb-icon-btn" id="wb-redo" disabled aria-label="{{t("wbBottomRedo", "重做")}}" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true">{{ icon("redo-2") }}</span></button>
-            <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" aria-label="刻度线" title="隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true">{{ icon("ruler") }}</span></button>
-            <label class="wb-grid-step" id="wb-ruler-step-wrap" title="网格吸附步长（px）">网格 <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" aria-label="网格吸附步长"></label>
+            <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" t:aria-label="rulerLabel|刻度线" t:title="wbGeo060|隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true">{{ icon("ruler") }}</span></button>
+            <label class="wb-grid-step" id="wb-ruler-step-wrap" t:title="gridSnapPx|网格吸附步长（px）">{{ t("wbIns010", "网格") }} <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" t:aria-label="gridSnapStep|网格吸附步长"></label>
             {{if isset(.instanceMode) && .instanceMode}}
             {* 双轨状态条：模板直接按 renderMode 取词，不依赖 Go 侧预翻译文案。 *}
             {{modeText := t("wbModeFollow", "跟随模板中（模板更新会同步到这里）")}}
@@ -344,6 +351,7 @@
     {* idiomorph（本地 vendor 0.8.0）：面板片段用 DOM morphing 替换，保留滚动位置/输入焦点/展开态
         （docs/06-C §四）。必须早于编辑器入口（editor-app/index.js）加载：工具 core.js 的 morphHTML 直接调全局 Idiomorph。 *}
     <script src="{{ safeURL(sprintf("/static/vendor/idiomorph/idiomorph.min.js?v=%s", (.jsVer))) }}"></script>
+    {{include "../admin/partials/rich_words.html"}}
     {{include "../partials/ui_scripts.html"}}
     {* 编辑器入口静态导入面板请求对象。 *}
     <script src="{{ safeURL(sprintf("/static/js/rich-editor/index.js?v=%s", (.jsVer))) }}" defer></script>

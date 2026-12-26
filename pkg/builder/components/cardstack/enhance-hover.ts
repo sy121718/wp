@@ -6,9 +6,6 @@
     function initCardStackHover() {
         var roots = document.querySelectorAll<HTMLElement>('[data-cardstack-hover]');
         if (!roots.length) return;
-        var mq = skyReducedMotion();
-        var reduce = !!(mq && mq.matches);
-        var ioSupported = typeof IntersectionObserver !== 'undefined';
         var canHover = !!(window.matchMedia && window.matchMedia('(hover: hover)').matches);
 
         roots.forEach(function (root) {
@@ -30,24 +27,9 @@
                 return;
             }
 
-            if (reduce || !ioSupported) {
-                root.classList.add('is-unfolded');
-                return;
-            }
-            var cancelObserve: (() => void) | null = null;
-            function unfold() {
-                if (root.classList.contains('is-unfolded')) return;
-                root.classList.add('is-unfolded');
-                if (cancelObserve) {
-                    cancelObserve();
-                    cancelObserve = null;
-                }
-            }
+            const unfold = skyUnfoldOnEnter(root, () => root.classList.add('is-unfolded'));
             root.addEventListener('pointerenter', unfold);
             root.addEventListener('focusin', unfold);
             root.addEventListener('click', unfold);
-            requestAnimationFrame(function () {
-                cancelObserve = skyOnEnterViewport(root, function () { requestAnimationFrame(unfold); }, 0.22);
-            });
         });
     }

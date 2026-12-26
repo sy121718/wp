@@ -4,6 +4,9 @@
 {{extends "../layout.html"}}
 {* 标题在模板里取词：layout 的 pageTitle / topbarTitle 兜底直接渲染 .title，
    交给控制器就是把 Msg* 裸 key 上屏（换语言也不会变）。 *}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/permissions.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("MsgRolesTitle", "角色管理") }}{{end}}
 {{block body()}}
 {* range 内取词要先取 t 函数（Jet 不在 range 内做 := 赋值，且 range 内 . 指向当前元素）。 *}

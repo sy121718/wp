@@ -1,6 +1,9 @@
 {* @route GET /admin/inventory/overview *}
 {* admin/overview/warehouse_overview.html — 仓库概览：核心卡 + 各仓出库对比 + SKU 排行 + 实时预警。 *}
 {{extends "../layout.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/charts.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("ovWhTitle", "仓库概览") }}{{end}}
 {{block body()}}
 {{st := .Stats}}

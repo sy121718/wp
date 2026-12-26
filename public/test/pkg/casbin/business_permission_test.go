@@ -17,6 +17,8 @@ var businessPermissionDefs = [][3]string{
 	{"/api/page/detail", "GET", "page:detail"},
 	{"/api/page/create", "POST", "page:create"},
 	{"/api/page/draft/save", "POST", "page:draft_save"},
+	{"/api/v1/pages/validate-candidate", "POST", "page:draft_save"},
+	{"/api/v1/pages/selection-candidate", "POST", "page:draft_save"},
 	{"/api/page/revision/list", "GET", "page:revision_list"},
 	{"/api/page/build", "POST", "page:build"},
 	{"/api/page/publish", "POST", "page:publish"},

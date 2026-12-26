@@ -699,6 +699,14 @@
       "remark": "admin/mail/mail_account_tested.html"
     },
     {
+      "key": "mailAutoActive",
+      "value": "Pause the automation before editing its structure.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mailAutoDelDone",
       "value": "Deleted {count} automations.",
       "scope": "admin_ui",
@@ -1473,6 +1481,1440 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "admin/mail/mail_account_form.html: webhook 地址展示"
+    },
+    {
+      "key": "mcAbove",
+      "value": "Greater than (>)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcActionLink",
+      "value": "Call-to-action link",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcActions",
+      "value": "{name} · Quick actions",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcActive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAddBlock",
+      "value": "Canvas actions · Add component",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAddGroup",
+      "value": "+ Add nested group",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAddNext",
+      "value": "Add next step",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAddRule",
+      "value": "+ Add condition",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAdvanced",
+      "value": "Advanced HTML",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAlignCenter",
+      "value": "Center",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAlignLeft",
+      "value": "Align left",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAlignQuick",
+      "value": "Quick alignment",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAlignRight",
+      "value": "Align right",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAlignment",
+      "value": "Alignment",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAllRules",
+      "value": "All of the following: {rules}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAltHelp",
+      "value": "Text shown if the image cannot load",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAnyRules",
+      "value": "Any of the following: {rules}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcApiSync",
+      "value": "API sync",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAppendField",
+      "value": "Append dynamic field",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAtLeast",
+      "value": "Greater than or equal to (≥)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAtMost",
+      "value": "Less than or equal to (≤)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAutoLayout",
+      "value": "Arrange as a tree",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBackground",
+      "value": "Background color",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBanner",
+      "value": "Banner or illustration",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBelow",
+      "value": "Less than (<)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBlockProps",
+      "value": "{name} properties",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBranchAdd",
+      "value": "Add a node to this branch",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBranchNext",
+      "value": "Next step for “{branch}”",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBulkImport",
+      "value": "Bulk import",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcButton",
+      "value": "Button",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcButtonText",
+      "value": "Button text",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCanvasAdd",
+      "value": "Canvas actions · Add node",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCheckoutURL",
+      "value": "Checkout link",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcChildAdd",
+      "value": "Add a child component to this block",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcColumn",
+      "value": "Column",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcColumns",
+      "value": "Side-by-side columns",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCompliance",
+      "value": "Site and compliance",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCopyBlock",
+      "value": "Duplicate this component",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCountryHint",
+      "value": "e.g. CN / US",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCountryRegion",
+      "value": "Country or region",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustOrigin",
+      "value": "Customer source",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustomGroup",
+      "value": "Custom tags and customer attributes",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustomHTML",
+      "value": "Custom HTML snippet",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustomerEmail",
+      "value": "Customer email",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustomerInfo",
+      "value": "Customer details",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustomerName",
+      "value": "Customer name",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDaysCount",
+      "value": "days, count ≥",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDelayHelp",
+      "value": "Choose how long to wait before continuing to the next step.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDelayUnset",
+      "value": "Delay not set",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDeleteBlock",
+      "value": "Delete this component",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDeleteRule",
+      "value": "Delete this condition",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDisconnected",
+      "value": "(Not connected)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDivider",
+      "value": "Divider",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDownOne",
+      "value": "Move down one position",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDuplicate",
+      "value": "Duplicate",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEarlierThan",
+      "value": "Before",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEdgeInsert",
+      "value": "Insert a node on this connection",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEdgeRemove",
+      "value": "Disconnect",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEditConflict",
+      "value": "Someone else updated this template. Refresh before saving.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEmailGroup",
+      "value": "Email activity",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEmptyMail",
+      "value": "Add text, a button, an image or a product card from the component library.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEmptySnippet",
+      "value": "(Empty snippet)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEmptyText",
+      "value": "(Empty text block)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEndHelp",
+      "value": "This branch ends here.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEnterHook",
+      "value": "Click to enter an HTTPS URL",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEnterProduct",
+      "value": "Click to enter a product ID in the properties panel",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEnterTrigger",
+      "value": "Enter when the trigger conditions are met",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEnterValue",
+      "value": "Enter a value",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEqual",
+      "value": "Equal to (=)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEventCount",
+      "value": "{label} at least {count} times in the last {days} days",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcExampleAmount",
+      "value": "e.g. 200",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcExampleTwo",
+      "value": "e.g. 2",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcFieldHelp",
+      "value": "Type text or click a chip below to insert a dynamic field",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcFilterHelp",
+      "value": "Route contacts by custom tags, email events or orders. You can nest condition groups.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcFlowSave",
+      "value": "Save workflow",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcFontSize",
+      "value": "Font size",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcFormSignup",
+      "value": "Form signup",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcGreaterThan",
+      "value": "Greater than",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcGuide",
+      "value": "Click + below a node to add a branch. Drag empty space to pan.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHasRecord",
+      "value": "Recorded",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHasTag",
+      "value": "Includes tag",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHeadingBody",
+      "value": "Heading and paragraphs",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHomePage",
+      "value": "Site homepage",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHookHelp",
+      "value": "Send an HTTPS POST request to an external service. Private network addresses are blocked.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHookURL",
+      "value": "Callback URL (HTTPS)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHorizontal",
+      "value": "Horizontal rule",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcImage",
+      "value": "Image",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcImageAlt",
+      "value": "Alternative text",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcImageHint",
+      "value": "Enter an image URL in the properties panel",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcImageURL",
+      "value": "Image URL",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcInactive",
+      "value": "Inactive",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcInsertBelow",
+      "value": "Insert a component below",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcInsertField",
+      "value": "Click to insert a field and sync variables",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcInsertToken",
+      "value": "Insert {token}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcItemNumber",
+      "value": "Product #{id}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcJoinAnd",
+      "value": "and",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcJoinOr",
+      "value": "or",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcKeepOption",
+      "value": "Keep at least one option.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcKeepRule",
+      "value": "Keep at least one condition in each branch.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcKeepStart",
+      "value": "The start node cannot be deleted.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcKeyRequired",
+      "value": "Enter a template key in Settings.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLastActive",
+      "value": "Last active",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLastDays",
+      "value": "Last",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLastOrder",
+      "value": "Latest order status",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLayoutSaved",
+      "value": "Node positions saved without changing the version.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLayoutSaving",
+      "value": "Saving node positions…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLessThan",
+      "value": "Less than",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLineHeight",
+      "value": "Line height",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLinkHelp",
+      "value": "Enter an HTTPS URL or select a dynamic link below",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLinkQuick",
+      "value": "Bind a dynamic link",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLinkURL",
+      "value": "Link URL",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLinkedItem",
+      "value": "Product ID {id}. The image and price will be added when the email is sent.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLiveCard",
+      "value": "Dynamic product card",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLiveProduct",
+      "value": "Dynamic product",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailBody",
+      "value": "Email body",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailBounced",
+      "value": "Bounced",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailClicked",
+      "value": "Email link clicked",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailComplaint",
+      "value": "Reported as spam",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailDelivered",
+      "value": "Email delivered",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailOpened",
+      "value": "Email opened",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailOptOut",
+      "value": "Unsubscribed from email",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailReturned",
+      "value": "Email bounced",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailSent",
+      "value": "Email sent",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcManualEntry",
+      "value": "Manual entry",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMatchAll",
+      "value": "Match all (AND)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMatchAny",
+      "value": "Match any (OR)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMoveDown",
+      "value": "Move down",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMoveOnly",
+      "value": "Only node positions can be saved while the workflow is active.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMoveUp",
+      "value": "Move up",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNameRequired",
+      "value": "Enter a workflow name.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNextStep",
+      "value": "Next step",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoBranch",
+      "value": "Does not match (no)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoChildren",
+      "value": "This block cannot contain child blocks.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoRecord",
+      "value": "Not recorded",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoSettings",
+      "value": "This component has no additional settings.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoTag",
+      "value": "Excludes tag",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNodeAdd",
+      "value": "Add node",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNodeDisabled",
+      "value": "This node is unavailable: {reason}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNodeExpand",
+      "value": "Show node details",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNodeInsert",
+      "value": "Insert node",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNodeRemove",
+      "value": "Delete this node",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoneOf",
+      "value": "Is not one of",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNotConfigured",
+      "value": "Not configured",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNotListed",
+      "value": "Not on list",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNumber",
+      "value": "Number",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOlder",
+      "value": "{label} more than {days} days ago",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOlderDays",
+      "value": "More than N days ago",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOneOf",
+      "value": "Is one of (multiple allowed)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderAmount",
+      "value": "Order total",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderCancel",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderCart",
+      "value": "Order and cart",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderDone",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderGroup",
+      "value": "Orders and repeat purchases",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderNumber",
+      "value": "Order number",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderPaid",
+      "value": "Paid",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderPending",
+      "value": "Pending payment",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderRefunded",
+      "value": "Refunded",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderShipped",
+      "value": "Shipped",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderSync",
+      "value": "Order sync",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOuterWrapper",
+      "value": "Outer container",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOutletAdd",
+      "value": "Add the next step from an outlet",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPadding",
+      "value": "Padding",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPauseFirst",
+      "value": "Pause the active workflow before editing its structure.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPickPrompt",
+      "value": "Select a template…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPickTemplate",
+      "value": "Choose an email template",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPreviewDirty",
+      "value": "Save your changes to update the email preview.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPreviewSaved",
+      "value": "Saved and updated the email preview.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcProductCard",
+      "value": "Product card",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcProductHelp",
+      "value": "Enter a product ID to render the product card when sending",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcProductID",
+      "value": "Product ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcProductList",
+      "value": "Products",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcProperties",
+      "value": "Properties",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPropertyHelp",
+      "value": "Select a component on the canvas to edit its content, style and dynamic fields.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRawHTML",
+      "value": "HTML included as written",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRecent",
+      "value": "{label} within the last {days} days",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRecordExists",
+      "value": "Has a record",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRecordMissing",
+      "value": "Has no record",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRemoveExample",
+      "value": "e.g. New lead",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRemoveGroup",
+      "value": "Remove this condition group",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRouteStatus",
+      "value": "Route by subscription status",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRowWrapper",
+      "value": "Single-row container",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSampleAction",
+      "value": "View now",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSampleBody",
+      "value": "Hello {{.name}}, enter your email content here.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSampleSocial",
+      "value": "Follow us",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSaveFailed",
+      "value": "Could not save: {reason}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSaveNetwork",
+      "value": "Network error. Could not save changes.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSaveTemplate",
+      "value": "Save template",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSavedVersion",
+      "value": "Saved (v{version})",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSaving",
+      "value": "Saving…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSection",
+      "value": "Section",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSelectMail",
+      "value": "Click to choose an email template",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSelectTags",
+      "value": "Click to configure custom tags",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSendHelp",
+      "value": "Select a marketing email template.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSetRules",
+      "value": "Click to set filter conditions",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSiteName",
+      "value": "Site name",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSnippet",
+      "value": "Custom snippet",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSocialFooter",
+      "value": "Footer social links",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSocialRow",
+      "value": "Social links",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSpacer",
+      "value": "Spacer",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSpacerHeight",
+      "value": "Spacer height (px)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSpacerSize",
+      "value": "Spacer ({size}px)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSplitHelp",
+      "value": "Assign contacts randomly to test branches. Weights must total 100%.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcStart",
+      "value": "Start",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcStatusHelp",
+      "value": "Route contacts into three branches by subscription status. No settings are needed.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSubjectNeeded",
+      "value": "Enter an email subject.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagCustom",
+      "value": "Custom tag",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagEnter",
+      "value": "Enter or select a tag, e.g. VIP",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagHelp",
+      "value": "Add or remove custom tags. Activity tags are recorded automatically.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagName",
+      "value": "Tag name",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagsAdd",
+      "value": "Add custom tags (comma-separated)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagsExample",
+      "value": "e.g. VIP, Qualified lead",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagsQuick",
+      "value": "Click an existing custom tag to add it",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagsRemove",
+      "value": "Remove custom tags (optional, comma-separated)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTemplateKey",
+      "value": "Enter an email template key",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTemplateName",
+      "value": "Template: {name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcText",
+      "value": "Text",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTextColor",
+      "value": "Text color",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTextContent",
+      "value": "Text content",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTotalOrders",
+      "value": "Total orders",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTotalSpent",
+      "value": "Total spent",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTrackingNo",
+      "value": "Tracking number",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTreeArranged",
+      "value": "Arranged as a tree",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTriggerHelp",
+      "value": "The trigger above determines when contacts enter this workflow. No other settings are needed.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnitDays",
+      "value": "Days",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnitHours",
+      "value": "Hours",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnitMinutes",
+      "value": "Minutes",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnknownError",
+      "value": "Unknown error",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnlinkAll",
+      "value": "Disconnect all downstream nodes",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnsaved",
+      "value": "Changes not saved (Ctrl+S to save)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnsubLink",
+      "value": "Unsubscribe link",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUpOne",
+      "value": "Move up one position",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcVerticalGap",
+      "value": "Vertical spacing",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcWaitDays",
+      "value": "Delay in days: {count}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcWaitDuration",
+      "value": "Delay",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcWaitHours",
+      "value": "Delay in hours: {count}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcWaitMinutes",
+      "value": "Delay in minutes: {count}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcWidth",
+      "value": "Width",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcYesBranch",
+      "value": "Matches (yes)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcZoomReset",
+      "value": "Reset zoom (100%)",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "mlABTestHint",
@@ -3681,6 +5123,14 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "mail.run.branchYes"
+    },
+    {
+      "key": "mlRunCondBad",
+      "value": "Invalid condition: {condition}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlRunCondMiss",

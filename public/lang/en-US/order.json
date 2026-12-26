@@ -3121,6 +3121,30 @@
       "remark": "admin/order/order_overview.html|order_completed.html"
     },
     {
+      "key": "oeWfCost",
+      "value": "Cost of goods shipped",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "oeWfFee",
+      "value": "Fees and other costs",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "oeWfProfit",
+      "value": "Profit",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "oeWfShip",
+      "value": "Actual shipping cost",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "ordActionCancel",
       "value": "Cancel order",
       "scope": "admin_ui",

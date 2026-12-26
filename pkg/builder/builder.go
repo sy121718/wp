@@ -64,6 +64,7 @@ func pageHasBreadcrumb(nodes []*core.Node) bool {
 type CompiledPage struct {
 	PreviewReadOnly bool
 	PreviewState    source.PreviewState
+	UIWords         string
 	PreviewNotice   string
 
 	Lang string
@@ -782,7 +783,7 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		features.UseAttr("data-sky-variant-field")
 	}
 
-	return &CompiledPage{
+	compiled := &CompiledPage{
 		PreviewNotice:       ctx.Text("wbPrevReadonly", "模拟预览：不会提交真实数据，请在发布页面中操作。"),
 		PreviewReadOnly:     cfg.mode != CompileModePublish,
 		PreviewState:        source.PreviewStateFrom(cfg.ctx),
@@ -809,7 +810,12 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 		UIStyle:             cfg.uiStyle,
 		Features:            features,
 		NodeStyles:          nodeStyles,
-	}, nil
+	}
+	compiled.UIWords, err = siteWords(ctx, compiled)
+	if err != nil {
+		return nil, fmt.Errorf("渲染访客控件词条失败: %w", err)
+	}
+	return compiled, nil
 }
 
 // nodeStyleViews 把节点样式表转成保序切片（按节点 ID 排序，同输入同输出）。
@@ -897,6 +903,7 @@ func RenderDocumentWithRuntime(c *CompiledPage, publishRuntime func(string) (str
 		script = ""
 	}
 	v := documentView{
+		UIWords:           c.UIWords,
 		PreviewNotice:     c.PreviewNotice,
 		PreviewReadOnly:   c.PreviewReadOnly,
 		PreviewState:      c.PreviewState,
@@ -944,6 +951,7 @@ type nodeStyleView struct {
 }
 
 type documentView struct {
+	UIWords           string
 	PreviewNotice     string
 	PreviewReadOnly   bool
 	PreviewState      source.PreviewState

@@ -163,14 +163,20 @@ test('缺项目或写基座明确反馈，不打开无法提交的对话框', ()
 
 test('组件库读取真实宿主的业务预设，起始模板仍可拖放', async () => {
     const e=setup(),root=e.document.createElement('div');root.id='wb-palette';e.document.body.append(root);
-    const {createEditorHost} = await import('./host.js');
+    vm.runInContext(stripModuleSyntax(fs.readFileSync(__dirname+'/host.js','utf8')), e.sandbox);
+    const {createEditorHost} = e.sandbox;
     const host = createEditorHost({meta:e.meta, openBusinessPreset:(wb,preset)=>e.sandbox.openBusinessPreset(wb,preset,e.meta)});
     const starter = {id:'starter',label:'起始模板',document:[]};
-    Object.assign(e.sandbox,{meta:e.meta,getHost:()=>host,paletteUnavailableReason:()=>'',starterPresets:[starter],libraryCategories:[{key:'other',title:'其他'},{key:'presets',title:'预设'}],paletteItems:[{type:'core.text',label:'文本',hint:'p'}],categoryOf:()=> 'other',elementAppearance:()=>['text','p']});
+    Object.assign(e.sandbox,{meta:e.meta,getHost:()=>host,paletteUnavailableReason:()=>'',libraryCategories:[{key:'other',title:'其他'},{key:'presets',title:'预设'}],paletteItems:[{type:'core.text',label:'文本',hint:'p'}],categoryOf:()=> 'other',elementAppearance:()=>['text','p']});
     const source=stripModuleSyntax(fs.readFileSync(__dirname + '/../../../../../pkg/builder/editor/assets/js/editor/methods/canvas.js','utf8'));
-    vm.runInContext(source,e.sandbox);
+    const requests = [];
+    e.window.WBUI.assetURL = url => url;
+    e.sandbox.loadModule = async url => { requests.push(url); return {starterPresets:[starter]}; };
+    vm.runInContext(source.replace(/\bimport\(/g, 'loadModule('),e.sandbox);
     const self={...e.self,...e.sandbox.canvasMethods,libraryCategory:'all',libraryFilter:'',paletteOpen:{}};
     self.renderPaletteComponents();
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(requests,['/static/js/editor/starter-presets.js']);
     const basic=e.all(root).find(node=>node.dataset.type==='core.text');assert.equal(basic.draggable,true);assert.equal(typeof basic.events.dragstart[0],'function');
     const local=e.all(root).find(node=>node.children.some(child=>child.textContent===starter.label));
     const transfer={setData(key,value){this[key]=value;}};

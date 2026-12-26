@@ -3,6 +3,14 @@
   "lang": "en-US",
   "entries": [
     {
+      "key": "ErrAttachReq",
+      "value": "Upload a receipt voucher.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": ""
+    },
+    {
       "key": "ErrBuyLinesNeed",
       "value": "A purchase order needs at least one line.",
       "scope": "response",

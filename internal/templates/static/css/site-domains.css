@@ -1,0 +1,139 @@
+/* 站点管理（/admin/sites 与右侧抽屉） */
+.sites-site-cell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+}
+.sites-site-title {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.sites-site-code {
+    font-size: 12px;
+    color: var(--sky-c-text-mute, #59595e);
+}
+.sites-domain-summary {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+.sites-domain-chip {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.sites-drawer-summary {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    background: var(--sky-c-bg-soft, #f7f7f8);
+}
+.sites-domains {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+.sites-domain-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+}
+.sites-domain-card {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: 10px;
+    background: var(--sky-c-surface, #fff);
+}
+.sites-dns-guide,
+.sites-dns-result {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    background: var(--sky-c-bg-soft, #f7f7f8);
+    font-size: 12px;
+}
+.sites-dns-guide-title {
+    color: var(--sky-c-text-mute, #59595e);
+    margin-bottom: 2px;
+}
+.sites-dns-row {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    gap: 8px;
+    align-items: center;
+}
+.sites-dns-label {
+    color: var(--sky-c-text-faint, #7a7f87);
+}
+.sites-dns-val {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    word-break: break-all;
+}
+.sites-domain-info {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+}
+.sites-domain-name {
+    font-weight: 600;
+    color: var(--sky-c-text, #19191b);
+}
+.sites-domain-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.sites-drawer-bind {
+    padding-top: 14px;
+    border-top: 1px solid var(--sky-c-border, #e5e7eb);
+}
+.sites-bind-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    color: var(--sky-c-text-mute, #59595e);
+    white-space: nowrap;
+    cursor: pointer;
+}
+.sites-row-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.sites-domain-link-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px 12px;
+    padding: 8px 12px;
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-sm);
+    background: var(--sky-c-bg-soft, #f7f7f8);
+    font-size: 13px;
+}

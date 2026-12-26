@@ -14,6 +14,7 @@
    选中的 id 由 data-bulk-template 的复选组提交（admin.js 的批量条约定）。
    权限：没有 comment:review 的账号看不到批量按钮（按钮码 comment.review 由 shell.Prepare 注入）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_export.html"}}
 
 {{block pageTitle()}}{{ t("cmtMenu", "评论审核") }}{{end}}
 {{block body()}}
@@ -62,7 +63,22 @@
     <section x-list-card>
     <template x-slot="actions">
         {{if canAccess("/api/comment/export", "GET")}}
-        <span hidden data-export-url="/admin/comments/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"entityType","label":"实体类型"},{"key":"entityId","label":"实体ID"},{"key":"userId","label":"用户ID"},{"key":"authorName","label":"用户昵称"},{"key":"rating","label":"星级评分"},{"key":"verifiedPurchase","label":"已购认证"},{"key":"locale","label":"语言区"},{"key":"status","label":"审核状态"},{"key":"isReply","label":"是否回复"},{"key":"body","label":"评论内容"},{"key":"reviewerId","label":"审核人ID"},{"key":"reviewedAt","label":"审核时间"},{"key":"createTime","label":"提交时间"}]'></span>
+        {{yield listExport(url="/admin/comments/export") content}}
+            {{yield exportColumn(name="id", label="ID")}}
+            {{yield exportColumn(name="entityType", label=t("cmtEntityType", "实体类型"))}}
+            {{yield exportColumn(name="entityId", label=t("cmtEntityID", "实体ID"))}}
+            {{yield exportColumn(name="userId", label=t("cmtUserID", "用户ID"))}}
+            {{yield exportColumn(name="authorName", label=t("cmtNickname", "用户昵称"))}}
+            {{yield exportColumn(name="rating", label=t("cmtStars", "星级评分"))}}
+            {{yield exportColumn(name="verifiedPurchase", label=t("ecverified", "已购认证"))}}
+            {{yield exportColumn(name="locale", label=t("cmtLocale", "语言区"))}}
+            {{yield exportColumn(name="status", label=t("cmtModeration", "审核状态"))}}
+            {{yield exportColumn(name="isReply", label=t("cmtIsReply", "是否回复"))}}
+            {{yield exportColumn(name="body", label=t("eccomment", "评论内容"))}}
+            {{yield exportColumn(name="reviewerId", label=t("cmtReviewerID", "审核人ID"))}}
+            {{yield exportColumn(name="reviewedAt", label=t("retDtlReviewAt", "审核时间"))}}
+            {{yield exportColumn(name="createTime", label=t("cmtColTime", "提交时间"))}}
+        {{end}}
         {{end}}
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" action="/admin/comments">

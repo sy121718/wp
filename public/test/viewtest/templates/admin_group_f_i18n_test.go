@@ -52,6 +52,7 @@ func TestGroupFDashboardRenders(t *testing.T) {
 		"csrf_token": "tok", "HasSubnav": true, "SidebarPinned": true,
 		"t": TranslateFunc("zh-CN"),
 
+		"CanUseAI": true, "canAccess": func(string, ...string) bool { return true },
 		"ProjectCount": 1, "PageTotal": 3, "PagePublished": 2, "PageDraft": 1, "PageStale": 1,
 		"RecentPages": []map[string]any{{
 			"ID": "p1", "Project": "官网", "Path": "/about", "Kind": "page",
@@ -64,7 +65,7 @@ func TestGroupFDashboardRenders(t *testing.T) {
 	}
 
 	for _, want := range []string{
-		"仪表盘", "经营概览", "全部会话", "发送", "停止", "思考过程",
+		"仪表盘", "经营概览", "全部会话", "发送", "停止", "思考力度",
 	} {
 		if !strings.Contains(out, want) {
 			t.Errorf("仪表盘缺少 %q（模板可能中途中断）", want)

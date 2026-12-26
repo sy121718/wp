@@ -44,13 +44,7 @@ func (Renderer) TemplateNodeInner(view maildto.TemplateNodeInnerView) (string, e
 	return templates.RenderFragment("mail_template_node_inner", view)
 }
 
-// TestMessagePart 是测试邮件分部的模板取词数据。
-type TestMessagePart struct {
-	Part string
-	Key  string
-}
-
 // TestMessage 渲染测试邮件的指定分部（subject / text / html）。
-func (Renderer) TestMessage(lang, part, key string) (string, error) {
-	return templates.RenderFragmentForLang("mail_test_message", lang, TestMessagePart{Part: part, Key: key})
+func (Renderer) TestMessage(lang, part string) (string, error) {
+	return templates.RenderFragmentForLang("mail_test_message", lang, struct{ Part string }{part})
 }

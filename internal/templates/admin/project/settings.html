@@ -7,6 +7,9 @@
      · 工程选择器只在多工程时渲染（唯一选项的下拉是纯占位）。 *}
 {{extends "../layout.html"}}
 {{import "../../ui/textarea.jet"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/site-domains.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("cfgTitle", "工程设置") }}{{end}}
 {{block body()}}
 

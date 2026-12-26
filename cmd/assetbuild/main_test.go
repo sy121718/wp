@@ -84,3 +84,30 @@ func TestGitignoreManagedBlock(t *testing.T) {
 		t.Fatalf(".gitignore 内容异常:\n%s", string(got))
 	}
 }
+
+func TestStaticFilesAfterMovingComponent(t *testing.T) {
+	root := t.TempDir()
+	for _, dir := range staticRoots {
+		if err := os.MkdirAll(filepath.Join(root, dir), 0755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	old := filepath.Join(root, "pkg/view/ui/assets/js/ui/moved.js")
+	if err := os.MkdirAll(filepath.Dir(old), 0755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(old, []byte(markerTS+"old"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	target := "internal/templates/static/js/ui/moved.js"
+	files, err := staticFiles(root, map[string][]byte{target: []byte("new")})
+	if err != nil || len(files) != 1 || files[0].repoRel != target {
+		t.Fatalf("迁移后应只保留新产物 %v %v", files, err)
+	}
+	if err := os.WriteFile(old, []byte("handwritten"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := staticFiles(root, map[string][]byte{target: []byte("new")}); err == nil {
+		t.Fatal("手写脚本冲突仍应报错")
+	}
+}

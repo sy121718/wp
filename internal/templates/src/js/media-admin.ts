@@ -28,6 +28,7 @@ interface MediaAdminState {
 
 (function () {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-library')?.dataset;
     // 运行时守卫保留原语义：库未加载就早退；收窄后的类型供下方直接使用。
     var lib = window.MediaLib as MediaLibApi | undefined;
     if (!lib) return;
@@ -38,7 +39,7 @@ interface MediaAdminState {
         limit: 24,
         type: 'all',
         categoryId: 0,
-        categoryName: '全部',
+        categoryName: (uiWords?.medTreeAll || '全部'),
         search: '',
         view: 'grid',
         tree: [],
@@ -68,7 +69,7 @@ interface MediaAdminState {
         window.alert(message);
     }
     function notifyError(message: string): void {
-        if (window.WBUI && WBUI.alert) { WBUI.alert(message, { title: '操作失败' }); return; }
+        if (window.WBUI && WBUI.alert) { WBUI.alert(message, { title: (uiWords?.wbStError || '操作失败') }); return; }
         window.alert(message);
     }
     // busy 薄封装：基座缺席时退回最朴素的「禁用 + 恢复」，至少挡住重复提交。
@@ -102,8 +103,8 @@ interface MediaAdminState {
         allRow.className = 'media-tree-node is-root' + (state.categoryId === 0 ? ' is-selected' : '');
         var allLabel = document.createElement('span');
         allLabel.className = 'media-tree-label';
-        allLabel.textContent = '全部';
-        allLabel.addEventListener('click', function () { selectCategory(0, '全部'); });
+        allLabel.textContent = (uiWords?.medTreeAll || '全部');
+        allLabel.addEventListener('click', function () { selectCategory(0, (uiWords?.medTreeAll || '全部')); });
         allRow.appendChild(allLabel);
         box.innerHTML = '';
         box.appendChild(allRow);
@@ -126,12 +127,12 @@ interface MediaAdminState {
             onAdd: function (parentId) { openCatModal(null, parentId); },
             onEdit: function (node) { openCatModal(node); },
             onDelete: function (node) {
-                ask('删除分类「' + ((node.category_name) as string) + '」？该分类下的附件将移入未分类。', function () {
+                ask((uiWords?.medCatPrompt || '删除分类「{name}」？该分类下的附件将移入未分类。').replace('{name}', () => String(node.category_name || '')), function () {
                     M.api('category/delete', { method: 'POST', body: { id: node.id } }).then(function () {
-                        if (state.categoryId === node.id) selectCategory(0, '全部');
+                        if (state.categoryId === node.id) selectCategory(0, (uiWords?.medTreeAll || '全部'));
                         loadTree();
                     }).catch(function (err: Error) { notifyError(err.message); });
-                }, { title: '删除分类', ok: '删除', danger: true });
+                }, { title: (uiWords?.medDeleteCat || '删除分类'), ok: (uiWords?.uiActDel || '删除'), danger: true });
             }
         });
         box.appendChild(ul);
@@ -139,7 +140,7 @@ interface MediaAdminState {
 
     function selectCategory(id: number, name?: string) {
         state.categoryId = id;
-        state.categoryName = name || '全部';
+        state.categoryName = name || (uiWords?.medTreeAll || '全部');
         state.page = 1;
         clearSelection();
         renderTree();
@@ -152,7 +153,12 @@ interface MediaAdminState {
         var grid = document.getElementById('ml-grid');
         var tableBody = document.getElementById('ml-table-body');
         var empty = document.getElementById('ml-empty');
-        if (grid) grid.innerHTML = '<p class="media-empty">加载中…</p>';
+        if (grid) {
+            const loading = document.createElement('p');
+            loading.className = 'media-empty';
+            loading.textContent = (uiWords?.wbCommonLoading || '加载中…');
+            grid.replaceChildren(loading);
+        }
         M.list({
             page: state.page, limit: state.limit,
             type: state.type, categoryId: state.categoryId, search: state.search
@@ -181,7 +187,7 @@ interface MediaAdminState {
             if (requestId !== state.requestId) return;
             state.items = [];
             clearSelection();
-            if (grid) { grid.textContent = '加载失败：' + err.message; grid.hidden = state.view !== 'grid'; }
+            if (grid) { grid.textContent = (uiWords?.medLoadError || '加载失败：{error}').replace('{error}', () => String(err.message)); grid.hidden = state.view !== 'grid'; }
             if (tableBody) tableBody.closest<HTMLElement>('.media-table-wrap')!.hidden = true;
             if (empty) empty.hidden = true;
             var gridSelErr = document.querySelector<HTMLElement>('.media-grid-select');
@@ -231,7 +237,7 @@ interface MediaAdminState {
                 check.type = 'checkbox';
                 check.className = 'media-card-check';
                 check.dataset.mlCheckItem = String(item.id);
-                check.setAttribute('aria-label', '选择 ' + (item.file_name || '附件'));
+                check.setAttribute('aria-label', (uiWords?.medChoose || '选择 {name}').replace('{name}', () => String(item.file_name || (uiWords?.uiAttachment || '附件'))));
                 check.checked = !!state.checked[String(item.id)];
                 card.appendChild(check);
             }
@@ -262,8 +268,8 @@ interface MediaAdminState {
                 del = document.createElement('button');
                 del.type = 'button';
                 del.className = 'btn btn-sm btn-danger';
-                del.textContent = '删除';
-                del.setAttribute('aria-label', '删除 ' + (item.file_name || '附件'));
+                del.textContent = (uiWords?.uiActDel || '删除');
+                del.setAttribute('aria-label', (uiWords?.medDelete || '删除 {name}').replace('{name}', () => String(item.file_name || (uiWords?.uiAttachment || '附件'))));
                 del.addEventListener('click', function (e) {
                     e.stopPropagation();
                     deleteOne(item);
@@ -290,7 +296,7 @@ interface MediaAdminState {
                 var check = document.createElement('input');
                 check.type = 'checkbox';
                 check.dataset.mlCheckItem = String(item.id);
-                check.setAttribute('aria-label', '选择 ' + (item.file_name || '附件'));
+                check.setAttribute('aria-label', (uiWords?.medChoose || '选择 {name}').replace('{name}', () => String(item.file_name || (uiWords?.uiAttachment || '附件'))));
                 check.checked = !!state.checked[String(item.id)];
                 tdCheck.appendChild(check);
                 tr.appendChild(tdCheck);
@@ -303,7 +309,7 @@ interface MediaAdminState {
             var tdSize = document.createElement('td'); tdSize.textContent = M.formatSize(item.file_size);
             var tdTime = document.createElement('td'); tdTime.textContent = M.formatTime(item.create_time);
             var tdOps = document.createElement('td');
-            var btn = document.createElement('a'); btn.className = 'btn btn-sm'; btn.textContent = '详情';
+            var btn = document.createElement('a'); btn.className = 'btn btn-sm'; btn.textContent = (uiWords?.uiDetails || '详情');
             btn.href = '/admin/media/edit?id=' + encodeURIComponent(String(item.id));
             tdOps.className = 'col-actions';
             tdOps.appendChild(btn);
@@ -311,7 +317,7 @@ interface MediaAdminState {
                 var delBtn = document.createElement('button');
                 delBtn.type = 'button';
                 delBtn.className = 'btn btn-sm btn-danger';
-                delBtn.textContent = '删除';
+                delBtn.textContent = (uiWords?.uiActDel || '删除');
                 delBtn.addEventListener('click', function () { deleteOne(item); });
                 tdOps.appendChild(delBtn);
             }
@@ -323,7 +329,7 @@ interface MediaAdminState {
 
     // deleteOne：单条删除走与批量同一个接口，成功后重载当前页。
     function deleteOne(item: MediaAttachment) {
-        if (!window.confirm('确定删除该文件？')) return;
+        if (!window.confirm((uiWords?.medDeleteAsk || '确定删除该文件？'))) return;
         M.api('delete', { method: 'POST', body: { id: Number(item.id) } }).then(function () {
             delete state.checked[String(item.id)];
             loadList();
@@ -339,14 +345,14 @@ interface MediaAdminState {
             }
             return null;
         }
-        return find(state.tree) || '未分类';
+        return find(state.tree) || (uiWords?.medUncat || '未分类');
     }
 
     function renderPager(paging: MediaListResult["pagination"]) {
         var pager = document.getElementById('ml-pager');
         if (!pager) return;
         pager.hidden = !paging.HasPagination;
-        byId<HTMLElement>('ml-page-info').textContent = '第 ' + paging.Page + ' / ' + paging.Pages + ' 页 · 共 ' + paging.Total + ' 项';
+        byId<HTMLElement>('ml-page-info').textContent = (uiWords?.medPageInfo || '第 {page} / {pages} 页 · 共 {count} 项').replace('{page}', () => String(paging.Page)).replace('{pages}', () => String(paging.Pages)).replace('{count}', () => String(paging.Total));
         byId<HTMLButtonElement>('ml-prev').disabled = !paging.HasPrev;
         byId<HTMLButtonElement>('ml-next').disabled = !paging.HasNext;
     }
@@ -371,7 +377,7 @@ interface MediaAdminState {
         if (!document.getElementById('ml-cat-modal')) return;
         if (node && !hasCatUpdateCap()) return;
         if (!node && !hasCatCreateCap()) return;
-        byId<HTMLElement>('ml-cat-title').textContent = node ? '编辑分类' : '新建分类';
+        byId<HTMLElement>('ml-cat-title').textContent = node ? (uiWords?.medEditCat || '编辑分类') : (uiWords?.medTreeNewCat || '新建分类');
         byId<HTMLInputElement>('ml-cat-id').value = node ? String(node.id) : '';
         renderCatOptions(byId<HTMLSelectElement>('ml-cat-parent'), node ? node.parent_id : (defaultParent || 0), node ? node.id : 0);
         byId<HTMLInputElement>('ml-cat-name').value = node ? (node.category_name || '') : '';
@@ -402,7 +408,7 @@ interface MediaAdminState {
         select.innerHTML = '';
         var optRoot = document.createElement('option');
         optRoot.value = keep ? '0' : '0';
-        optRoot.textContent = keep ? '未分类' : '（顶级分类）';
+        optRoot.textContent = keep ? (uiWords?.medUncat || '未分类') : (uiWords?.medTopCat || '（顶级分类）');
         select.appendChild(optRoot);
         (function fill(nodes: MediaCategoryNode[], depth: number) {
             nodes.forEach(function (n) {
@@ -423,7 +429,7 @@ interface MediaAdminState {
         if (!id && !hasCatCreateCap()) return;
         var name = byId<HTMLInputElement>('ml-cat-name').value.trim();
         var parentId = Number(byId<HTMLSelectElement>('ml-cat-parent').value || 0);
-        if (!name) { notify('请输入分类名称', { type: 'error' }); return; }
+        if (!name) { notify((uiWords?.medCatRequired || '请输入分类名称'), { type: 'error' }); return; }
         var req = id
             ? M.api('category/update', { method: 'POST', body: { id: id, category_name: name, parent_id: parentId } })
             : M.api('category/create', { method: 'POST', body: { parent_id: parentId, category_name: name } });
@@ -478,7 +484,7 @@ interface MediaAdminState {
                     return state.checked[String(item.id)] && item.storage_type !== 'local';
                 });
                 if (unsupported.length) {
-                    notifyError('选中项包含非本地存储附件，资源包下载只支持本地存储');
+                    notifyError((uiWords?.medLocalOnly || '选中项包含非本地存储附件，资源包下载只支持本地存储'));
                     return;
                 }
                 window.open('/api/media/download/batch?ids=' + ids.join(','), '_blank');
@@ -539,7 +545,7 @@ interface MediaAdminState {
         var bulkBar = document.getElementById('ml-bulk-bar');
         if (bulkBar) bulkBar.hidden = count === 0;
         var bulkCount = document.getElementById('ml-bulk-count');
-        if (bulkCount) bulkCount.textContent = '已选 ' + count + ' 项';
+        if (bulkCount) bulkCount.textContent = (uiWords?.uiBulkSelected || '已选 {n} 项').replace('{n}', () => String(count));
     }
 
     function clearSelection() {
@@ -563,12 +569,12 @@ interface MediaAdminState {
         var ids = selectedIds();
         if (!ids.length || buttonBusy()) return;
         var requestId = state.requestId;
-        ask('删除选中的 ' + ids.length + ' 个附件？被页面引用的附件会保留。', function () {
+        ask((uiWords?.medDeleteMany || '删除选中的 {n} 个附件？被页面引用的附件会保留。').replace('{n}', () => String(ids.length)), function () {
             if (requestId !== state.requestId || ids.join(',') !== selectedIds().join(',') || buttonBusy()) {
-                notifyError('列表或选择已变化，请重新选择后再删除');
+                notifyError((uiWords?.medReselect || '列表或选择已变化，请重新选择后再删除'));
                 return;
             }
-            var done = busy(button!, { label: '删除中…' });
+            var done = busy(button!, { label: (uiWords?.medDeleting || '删除中…') });
             var success = 0;
             var failed: string[] = [];
             var failedIds: string[] = [];
@@ -586,10 +592,10 @@ interface MediaAdminState {
                     state.selected = null;
                 }
                 loadList();
-                if (failed.length) notifyError('已删除 ' + success + ' 项，跳过 ' + failed.length + ' 项：' + failed.join('；'));
-                else notify('已删除 ' + success + ' 项');
+                if (failed.length) notifyError((uiWords?.medDelPartial || '已删除 {done} 项，跳过 {count} 项：{errors}').replace('{done}', () => String(success)).replace('{count}', () => String(failed.length)).replace('{errors}', () => String(failed.join(' · '))));
+                else notify((uiWords?.medDelDone || '已删除 {n} 项').replace('{n}', () => String(success)));
             }).finally(done);
-        }, { title: '批量删除附件', ok: '删除', danger: true });
+        }, { title: (uiWords?.medDeleteBatch || '批量删除附件'), ok: (uiWords?.uiActDel || '删除'), danger: true });
     }
 
     // ---------- 启动 ----------

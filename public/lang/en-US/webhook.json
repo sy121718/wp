@@ -51,6 +51,14 @@
       "remark": "webhook.delivery.err.endpointMissing"
     },
     {
+      "key": "ErrWhEndpOff",
+      "value": "Delivery cancelled because the endpoint is disabled.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
       "key": "ErrWhNeedEvtTyp",
       "value": "Event type is required",
       "scope": "response",

@@ -75,7 +75,7 @@ func (noopMailRenderer) TemplateBlock(maildto.TemplateBlockView) (string, error)
 func (noopMailRenderer) TemplateNodeInner(maildto.TemplateNodeInnerView) (string, error) {
 	return "", nil
 }
-func (noopMailRenderer) TestMessage(_, part, _ string) (string, error) {
+func (noopMailRenderer) TestMessage(_, part string) (string, error) {
 	switch part {
 	case "subject":
 		return "SMTP Policy Test", nil

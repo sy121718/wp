@@ -3,6 +3,14 @@
   "lang": "zh-CN",
   "entries": [
     {
+      "key": "ErrAttachReq",
+      "value": "请上传收货凭证。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "purchase",
+      "remark": ""
+    },
+    {
       "key": "ErrBuyLinesNeed",
       "value": "采购单至少要有一行。",
       "scope": "response",

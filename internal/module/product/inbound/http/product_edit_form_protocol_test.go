@@ -88,7 +88,7 @@ func TestProductEditFormFieldsMatchUpdateReq(t *testing.T) {
 	if strings.Contains(page, `<script defer src="/static/js/ui/product-edit.js"></script>`) {
 		t.Error("主体编辑已改为按 data-write-builder 懒加载，不应再在模板手写重复 script 标签")
 	}
-	lazyRaw, err := os.ReadFile("../../../../../pkg/view/ui/src/js/ui/lazy-controls.ts")
+	lazyRaw, err := os.ReadFile("../../../../../internal/templates/src/js/ui/admin-lazy.ts")
 	if err != nil {
 		t.Fatalf("读懒加载登记表失败: %v", err)
 	}

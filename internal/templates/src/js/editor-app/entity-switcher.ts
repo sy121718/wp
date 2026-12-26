@@ -1,3 +1,4 @@
+import { wbText } from '../editor/i18n.js';
 import type { EditorMeta } from '../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
 
 interface EntityHit {
@@ -17,7 +18,7 @@ export function initTemplateEntitySwitcher(meta: EditorMeta, csrfHeaders: CsrfHe
     if (meta.entityType !== 'product' && meta.entityType !== 'article') return;
 
     root.hidden = false;
-    var emptyText = root.getAttribute('data-empty-text') || '暂无匹配结果';
+    var emptyText = root.getAttribute('data-empty-text') || wbText('wbSwitchEmpty', '暂无匹配结果');
     var endpoint = meta.entityType === 'product' ? '/workbench/product-search' : '/workbench/article-search';
     var timer: number | undefined;
     var lastSeq = 0;

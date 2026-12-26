@@ -64,7 +64,8 @@ func TestA11yPageFixture(t *testing.T) {
 	}
 
 	for _, unwanted := range []string{`role="tab"`, `role="tablist"`, `role="tabpanel"`} {
-		if strings.Contains(doc, unwanted) {
+		// 零脚本语义只检查静态标记，整页内联资源可能含同名选择器。
+		if strings.Contains(compiled.HTML, unwanted) {
 			t.Errorf("tabs 不应输出 %q（零 JS 下会变成假 ARIA 状态）", unwanted)
 		}
 	}

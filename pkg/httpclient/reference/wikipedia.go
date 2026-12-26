@@ -1,16 +1,18 @@
-// Package reference 只向固定的公开资料库发送用户明确指定的检索词。
+// Package reference 读取用户明确指定的公开资料和参考页面结构。
 package reference
 
 import (
 	"context"
 	"errors"
-	"go_wp/pkg/httpclient"
-	json "go_wp/pkg/jsonx"
 	"html"
+	"io"
+	"mime"
 	"net/http"
 	"net/url"
 	"regexp"
-	"time"
+
+	"go_wp/pkg/httpclient"
+	json "go_wp/pkg/jsonx"
 )
 
 type Article struct {
@@ -20,9 +22,8 @@ type Article struct {
 }
 
 var tags = regexp.MustCompile("<[^>]*>")
-var client = httpclient.New(httpclient.Config{Timeout: 8 * time.Second, MaxBodyBytes: 128 << 10, MaxRedirects: -1, Retry: httpclient.RetryPolicy{MaxAttempts: 1}})
 
-func Wikipedia(ctx context.Context, term string) ([]Article, error) {
+func wikipedia(ctx context.Context, client *httpclient.Client, term string) ([]Article, error) {
 	u := "https://zh.wikipedia.org/w/api.php?action=query&list=search&format=json&srlimit=5&srsearch=" + url.QueryEscape(term)
 	req, e := http.NewRequestWithContext(ctx, http.MethodGet, u, nil)
 	if e != nil {
@@ -39,13 +40,29 @@ func Wikipedia(ctx context.Context, term string) ([]Article, error) {
 			Search []Article `json:"search"`
 		} `json:"query"`
 	}
-	if res.StatusCode != 200 || json.UnmarshalRead(res.Body, &v) != nil || len(v.Query.Search) == 0 {
+	media, _, err := mime.ParseMediaType(res.Header.Get("Content-Type"))
+	if err != nil || media != "application/json" || res.StatusCode != http.StatusOK {
+		return nil, unavailable
+	}
+	body, err := io.ReadAll(io.LimitReader(res.Body, (128<<10)+1))
+	if err != nil || len(body) > 128<<10 || json.Unmarshal(body, &v) != nil || len(v.Query.Search) == 0 {
 		return nil, errors.New("no reference results")
 	}
-	for i := range v.Query.Search {
-		a := &v.Query.Search[i]
-		a.Snippet = html.UnescapeString(tags.ReplaceAllString(a.Snippet, ""))
+	var rows []Article
+	for _, a := range v.Query.Search {
+		if a.Title == "" || len(a.Title) > 512 {
+			continue
+		}
+		a.Snippet = clipped(html.UnescapeString(tags.ReplaceAllString(a.Snippet, "")), 230)
 		a.Source = "https://zh.wikipedia.org/wiki/" + url.PathEscape(a.Title)
+		a.Title = clipped(a.Title, 120)
+		rows = append(rows, a)
+		if len(rows) == 5 {
+			break
+		}
 	}
-	return v.Query.Search, nil
+	if len(rows) == 0 {
+		return nil, unavailable
+	}
+	return rows, nil
 }

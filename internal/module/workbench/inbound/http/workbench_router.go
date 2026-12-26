@@ -167,6 +167,6 @@ func (m *WorkbenchModule) Setup() {
 	}
 	setupWorkbenchRoutes(m.platform.WorkbenchPages, m.handle)
 	if api := m.platform.OpenAPI; api != nil {
-		api.GET("/overview", m.handle.OpenOverview).OpenAPI(web.APIMeta{Domain: "overview", Summary: "读取已授权的经营指标", Query: workbenchdto.MetricsQuery{}})
+		api.GET("/overview", m.handle.OpenOverview).OpenAPI(web.APIMeta{Domain: "overview", ActingAs: []web.APITarget{{Path: "/api/ai/chat", Method: "POST"}}, Summary: "读取已授权的经营指标", Query: workbenchdto.MetricsQuery{}})
 	}
 }

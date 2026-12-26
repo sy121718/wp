@@ -10,6 +10,7 @@ import (
 
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
+	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
@@ -67,4 +68,49 @@ func TestProductOpenAPI_BulkPricingDryRunAndScope(t *testing.T) {
 	if drec.Code != http.StatusForbidden {
 		t.Fatalf("want 403, got %d", drec.Code)
 	}
+}
+
+func (s *productOpenAPIStub) PriceBySKU(_ context.Context, req *productdto.PricingApplyReq, preview bool) (*productdto.SKUPriceResp, error) {
+	s.applyCalls++
+	return &productdto.SKUPriceResp{Changed: len(req.Prices)}, nil
+}
+
+func TestProductOpenAPIActingAsSKUPrice(t *testing.T) {
+	e, err := casbin.NewMemoryEnforcerForTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(casbin.InstallEnforcerForTest(e))
+	grant := func(path, code string) {
+		t.Helper()
+		if _, err := e.AddPolicy("32", path, "POST", code); err != nil {
+			t.Fatal(err)
+		}
+	}
+	grant("/api/ai/chat", "ai:chat")
+	grant("/api/product/pricing/apply", "product:pricing_apply")
+	stub := &productOpenAPIStub{}
+	r := web.New(nil)
+	auth := mw.OpenAPIAuthMiddleware(productOpenAPIVerifier{id: &mw.OpenAPIIdentity{
+		UserID: 32, Kind: "acting_as", Scopes: []string{"*"}, Delegate: mw.AuthzTarget{Obj: "/api/ai/chat", Act: "POST"},
+	}})
+	setupProductOpenAPI(r.Group("/api/v1", auth, mw.CasbinMiddleware()), stub)
+	check := func(status, calls int) {
+		t.Helper()
+		req := httptest.NewRequest("POST", "/api/v1/products/variants/bulk-price?dryRun=true", strings.NewReader(`{"projectId":"proj-1","prices":[{"sku":"A","expected":"12.00","price":"13.00"}]}`))
+		req.Header.Set("Authorization", "Bearer tok")
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != status || stub.applyCalls != calls {
+			t.Fatalf("按 SKU 调价授权错误，状态 %d 调用 %d 响应 %s", rec.Code, stub.applyCalls, rec.Body.String())
+		}
+	}
+	check(403, 0)
+	grant("/api/product/update", "product:update")
+	check(200, 1)
+	if _, err := e.RemovePolicy("32", "/api/product/update", "POST", "product:update"); err != nil {
+		t.Fatal(err)
+	}
+	check(403, 1)
 }

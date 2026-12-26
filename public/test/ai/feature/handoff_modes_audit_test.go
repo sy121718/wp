@@ -7,47 +7,11 @@ import (
 	"testing"
 	"time"
 
-	admindto "go_wp/internal/module/admin/dto"
 	aidto "go_wp/internal/module/ai/dto"
 	aimodel "go_wp/internal/module/ai/model"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/public/test/support"
 )
-
-type handoffAuthzStub struct {
-	mu    sync.RWMutex
-	super bool
-	roles []string
-	perms []string
-}
-
-func (a *handoffAuthzStub) IsSuperAdmin(context.Context, uint64) (bool, error) {
-	a.mu.RLock()
-	defer a.mu.RUnlock()
-	return a.super, nil
-}
-func (a *handoffAuthzStub) GetRoleCodesByUserID(context.Context, uint64) ([]string, error) {
-	a.mu.RLock()
-	defer a.mu.RUnlock()
-	return a.roles, nil
-}
-func (a *handoffAuthzStub) ListByCodes(context.Context, []string) ([]admindto.PermBrief, error) {
-	return nil, nil
-}
-func (a *handoffAuthzStub) ListEnabledPermissions(context.Context) ([]admindto.PermBrief, error) {
-	return nil, nil
-}
-func (a *handoffAuthzStub) ExistsEnabledCode(context.Context, string) (bool, error) {
-	return false, nil
-}
-func (a *handoffAuthzStub) ListByPathMethod(context.Context, string, string) ([]admindto.PermBrief, error) {
-	return nil, nil
-}
-func (a *handoffAuthzStub) EffectivePermissionCodes(context.Context, uint64) ([]string, error) {
-	a.mu.RLock()
-	defer a.mu.RUnlock()
-	return a.perms, nil
-}
 
 // TestHandoffModesAudit 验证交接包第 4 项：记忆隔离与清除后不召回（含个性化推荐）、
 // 临时对话零落库、团队协作默认关闭、定时计划撤权拒绝与防重复领取、CSV 边界限制。
@@ -79,7 +43,9 @@ func TestHandoffModesAudit(t *testing.T) {
 		if err := aiSvc.DeletePersonalMemory(ctx, 10, "proj-x", "site-1", "", "日报口吻"); err != nil {
 			t.Fatal(err)
 		}
-		if recalled := aiSvc.RecallMemoryContext(ctx, 10, "proj-x", "site-1", "日报口吻"); recalled != "" {
+		if recalled, err := aiSvc.RecallMemoryContext(ctx, 10, "proj-x", "site-1", "日报口吻"); err != nil {
+			t.Fatal(err)
+		} else if recalled != "" {
 			t.Fatalf("expected empty recall after forget, got %q", recalled)
 		}
 		after, err := taskSvc.SuggestPrompts(ctx, 10, "proj-x", "site-1", 4)
@@ -124,14 +90,19 @@ func TestHandoffModesAudit(t *testing.T) {
 		}
 		// 模拟账号保留权限但已停用 -> 拒绝执行且推进到次日避免重复领取
 		states := &handoffAdminState{active: map[uint64]bool{10: false}}
-		authz := &handoffAuthzStub{roles: []string{"operator"}, perms: []string{"ai:chat"}}
-		runner := aiservice.DailyRunner{Tasks: taskSvc, Directory: authz, States: states}
+		chat := true
+		aiSvc.Link(aiservice.AILinkDeps{Pages: aiservice.PageSources{Access: func(uid int64) (aiservice.WorkbenchAccess, error) {
+			return aiservice.WorkbenchAccess{Chat: uid == 10 && chat, ListProjects: true, ListSites: true}, nil
+		}}})
+		runner := aiservice.DailyRunner{Tasks: taskSvc, States: states}
 		var wg sync.WaitGroup
 		for range 3 {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				_ = runner.Run(ctx)
+				if err := runner.Run(ctx); err != nil {
+					t.Error(err)
+				}
 			}()
 		}
 		wg.Wait()
@@ -144,7 +115,7 @@ func TestHandoffModesAudit(t *testing.T) {
 		}
 		// 模拟账号启用但移除 ai:chat 权限 -> 再次到期仍拒绝
 		states.set(10, true)
-		authz.perms = []string{"product:read"}
+		chat = false
 		if err := db.Model(&aimodel.Schedule{}).Where("id = ?", id).Update("next_run", time.Now().Add(-1*time.Minute)).Error; err != nil {
 			t.Fatal(err)
 		}

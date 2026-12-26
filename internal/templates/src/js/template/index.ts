@@ -1,35 +1,28 @@
+import { mailText, bindCanvasPanel, bindCanvasZoom, createCanvasStatus, readCanvasData, createCanvasSaver } from '../ui/mail-canvas.js';
+import { mountContextMenu, addCtxItem, addCtxSep } from '../ui/context-menu.js';
 // template/index.js — 邮件模板所见即所得编辑器入口（T69）。
 
 import {
     BLOCK_SPEC, PALETTE_BLOCKS, DYNAMIC_FIELDS, DYNAMIC_GROUP_LABELS,
-    normalizeTree, addChild, smartInsertBlock, insertBlockNear, relocateNode,
+    accepts, normalizeTree, addChild, smartInsertBlock, insertBlockNear, relocateNode,
     removeNode, duplicateNode, moveNode, setAttr, setText,
     findNode, toJSON, clone, extractVariables, dynamicFieldLabel,
     type TemplateNode, type TemplateTree
 } from './state.js';
-import { renderTree, addableTypes } from './tree.js';
 import { renderAttrs, insertAtCursor } from './attrs.js';
 
 type TplEditorMeta = import('../ui/application-json.generated.d.ts').TemplateEditorMeta;
 type SaveTemplateReq = import('../ui/application-json.generated.d.ts').SaveTemplateReq;
-type SaveResponse = WPHTTP<import('../ui/browser-contracts.generated.d.ts').TemplateItem>;
 
-function readJSON<T>(id: string, fallback: T): T {
-    var el = document.getElementById(id);
-    if (!el) { return fallback; }
-    try { return JSON.parse(el.textContent || '') as T; } catch (e) { return fallback; }
-}
-
-var meta = readJSON<Partial<TplEditorMeta>>('tplEditorMeta', {});
+var meta = readCanvasData<Partial<TplEditorMeta>>('tplEditorMeta', {});
 var tree = normalizeTree(meta.tree);
 var history: TemplateTree[] = [];
 var future: TemplateTree[] = [];
 var selected: string | null = null;
-var dirty = false;
-var zoom = 1;
+var saveBtn = document.getElementById('tplSave') as HTMLButtonElement | null;
+const saveCanvasData = createCanvasSaver(saveBtn);
+var dirty = 0;
 var dragPayload: { kind: 'palette'; type: string } | { kind: 'node'; key: string } | null = null;
-var statusTimer: number | null = null;
-var rightPinnedCollapsed = false;
 
 /* ---------- DOM 引用 ---------- */
 
@@ -43,7 +36,7 @@ var previewCard = document.getElementById('tplPreviewCard');
 var previewTextEl = document.getElementById('tplPreviewText');
 var editStage = document.getElementById('tplEditStage');
 var previewStage = document.getElementById('tplPreviewStage');
-var statusEl = document.getElementById('tplStatus');
+const setStatus = createCanvasStatus(document.getElementById('tplStatus'));
 var subjectEl = document.getElementById('tplSubject') as HTMLInputElement | null;
 var varsEl = document.getElementById('tplVars') as HTMLInputElement | null;
 
@@ -58,9 +51,6 @@ var closeRightBtn = document.getElementById('tplCloseRight') as HTMLButtonElemen
 var expandLeftTab = document.getElementById('tplExpandLeftTab') as HTMLButtonElement | null;
 var expandRightTab = document.getElementById('tplExpandRightTab') as HTMLButtonElement | null;
 
-var tabBlocksBtn = document.getElementById('tplTabBlocks');
-var tabTreeBtn = document.getElementById('tplTabTree');
-var blocksPane = document.getElementById('tplBlocksPane');
 var treePane = document.getElementById('tplTreePane');
 
 var modeEditBtn = document.getElementById('tplModeEdit');
@@ -73,79 +63,30 @@ var zoomResetBtn = document.getElementById('tplZoomReset');
 var workspaceEl = document.getElementById('tplWorkspace');
 var subjectVarsBtn = document.getElementById('tplSubjectVarsBtn');
 
-function setStatus(msg: string, sticky?: boolean): void {
-    if (!statusEl) { return; }
-    statusEl.textContent = msg || '';
-    if (statusTimer !== null) {
-        window.clearTimeout(statusTimer);
-        statusTimer = null;
-    }
-    if (msg && !sticky) {
-        statusTimer = window.setTimeout(function () {
-            if (statusEl && statusEl.textContent === msg) { statusEl.textContent = ''; }
-        }, 3200);
-    }
-}
+let inferredVars = new Set(extractVariables(subjectEl?.value || '', tree));
 
-function syncAutoVariables(): void {
-    if (!varsEl) { return; }
-    var subj = subjectEl ? subjectEl.value : '';
-    var autoVars = extractVariables(subj, tree);
-    if (autoVars.length) { varsEl.value = autoVars.join(', '); }
+function syncAutoVariables(): string[] {
+    const manual = (varsEl?.value || '').split(',').map(v => v.trim()).filter(v => v && !inferredVars.has(v));
+    inferredVars = new Set(extractVariables(subjectEl?.value || '', tree));
+    const variables = [...new Set([...manual, ...inferredVars])];
+    if (varsEl) varsEl.value = variables.join(', ');
+    return variables;
 }
 
 function markDirty(): void {
-    dirty = true;
     syncAutoVariables();
-    setStatus('有未保存的改动（Ctrl+S 保存）', true);
+    markSettingsDirty();
+}
+
+function markSettingsDirty(): void {
+    dirty++;
+    setStatus(mailText('mcUnsaved', '有未保存的改动（Ctrl+S 保存）'), true);
 }
 
 /* ---------- 侧栏折叠与标签切换 ---------- */
 
-function setLeftOpen(open: boolean): void {
-    if (!leftPane) { return; }
-    if (open) { leftPane.removeAttribute('data-collapsed'); }
-    else { leftPane.setAttribute('data-collapsed', '1'); }
-    if (toggleLeftBtn) { toggleLeftBtn.setAttribute('aria-pressed', open ? 'true' : 'false'); }
-    if (expandLeftTab) { expandLeftTab.hidden = open; }
-}
-
-function setRightOpen(open: boolean): void {
-    if (!rightPane) { return; }
-    if (open) { rightPane.removeAttribute('data-collapsed'); }
-    else { rightPane.setAttribute('data-collapsed', '1'); }
-    if (toggleRightBtn) { toggleRightBtn.setAttribute('aria-pressed', open ? 'true' : 'false'); }
-    if (expandRightTab) { expandRightTab.hidden = open; }
-}
-
-if (toggleLeftBtn) {
-    toggleLeftBtn.addEventListener('click', function () {
-        var collapsed = leftPane ? leftPane.getAttribute('data-collapsed') === '1' : false;
-        setLeftOpen(collapsed);
-    });
-}
-if (closeLeftBtn) { closeLeftBtn.addEventListener('click', function () { setLeftOpen(false); }); }
-if (expandLeftTab) { expandLeftTab.addEventListener('click', function () { setLeftOpen(true); }); }
-
-if (toggleRightBtn) {
-    toggleRightBtn.addEventListener('click', function () {
-        var collapsed = rightPane ? rightPane.getAttribute('data-collapsed') === '1' : false;
-        rightPinnedCollapsed = !collapsed;
-        setRightOpen(collapsed);
-    });
-}
-if (closeRightBtn) {
-    closeRightBtn.addEventListener('click', function () {
-        rightPinnedCollapsed = true;
-        setRightOpen(false);
-    });
-}
-if (expandRightTab) {
-    expandRightTab.addEventListener('click', function () {
-        rightPinnedCollapsed = false;
-        setRightOpen(true);
-    });
-}
+const libraryPanel = bindCanvasPanel(leftPane, toggleLeftBtn, closeLeftBtn, expandLeftTab);
+const attributesPanel = bindCanvasPanel(rightPane, toggleRightBtn, closeRightBtn, expandRightTab);
 
 if (toggleSettingsBtn && settingsBar) {
     toggleSettingsBtn.addEventListener('click', function () {
@@ -155,22 +96,9 @@ if (toggleSettingsBtn && settingsBar) {
     });
 }
 
-function switchLeftTab(tab: 'blocks' | 'tree'): void {
-    if (blocksPane) { blocksPane.hidden = tab !== 'blocks'; }
-    if (treePane) { treePane.hidden = tab !== 'tree'; }
-    if (tabBlocksBtn) {
-        tabBlocksBtn.setAttribute('aria-selected', tab === 'blocks' ? 'true' : 'false');
-        if (tab === 'blocks') { tabBlocksBtn.setAttribute('data-active', '1'); }
-        else { tabBlocksBtn.removeAttribute('data-active'); }
-    }
-    if (tabTreeBtn) {
-        tabTreeBtn.setAttribute('aria-selected', tab === 'tree' ? 'true' : 'false');
-        if (tab === 'tree') { tabTreeBtn.setAttribute('data-active', '1'); }
-        else { tabTreeBtn.removeAttribute('data-active'); }
-    }
-}
-if (tabBlocksBtn) { tabBlocksBtn.addEventListener('click', function () { switchLeftTab('blocks'); }); }
-if (tabTreeBtn) { tabTreeBtn.addEventListener('click', function () { switchLeftTab('tree'); }); }
+leftPane?.addEventListener('wbui:tabs-change', event => {
+    if ((event as CustomEvent).detail.root === leftPane && !treePane?.hidden) renderTreeInto();
+});
 
 function switchMode(mode: 'edit' | 'preview'): void {
     if (editStage) { editStage.hidden = mode !== 'edit'; }
@@ -184,7 +112,7 @@ function switchMode(mode: 'edit' | 'preview'): void {
         else { modePreviewBtn.removeAttribute('data-active'); }
     }
     if (mode === 'preview' && dirty) {
-        setStatus('当前有未保存改动，点「保存」后发信预览将同步最新编译结果');
+        setStatus(mailText('mcPreviewDirty', '当前有未保存改动，点「保存」后发信预览将同步最新编译结果'));
     }
 }
 if (modeEditBtn) { modeEditBtn.addEventListener('click', function () { switchMode('edit'); }); }
@@ -207,21 +135,9 @@ if (widthMobileBtn) { widthMobileBtn.addEventListener('click', function () { swi
 
 /* ---------- 画布缩放 ---------- */
 
-function applyZoom(next: number): void {
-    zoom = Math.max(0.5, Math.min(1.5, Math.round(next * 100) / 100));
-    if (canvasBox) { canvasBox.style.transform = zoom === 1 ? '' : ('scale(' + zoom + ')'); }
-    if (zoomResetBtn) { zoomResetBtn.textContent = Math.round(zoom * 100) + '%'; }
-}
-if (zoomInBtn) { zoomInBtn.addEventListener('click', function () { applyZoom(zoom + 0.1); }); }
-if (zoomOutBtn) { zoomOutBtn.addEventListener('click', function () { applyZoom(zoom - 0.1); }); }
-if (zoomResetBtn) { zoomResetBtn.addEventListener('click', function () { applyZoom(1); }); }
-if (workspaceEl) {
-    workspaceEl.addEventListener('wheel', function (ev) {
-        if (!(ev.ctrlKey || ev.metaKey)) { return; }
-        ev.preventDefault();
-        applyZoom(zoom + (ev.deltaY < 0 ? 0.08 : -0.08));
-    }, { passive: false });
-}
+const { applyZoom } = bindCanvasZoom(workspaceEl, zoomInBtn, zoomOutBtn, zoomResetBtn, scale => {
+    if (canvasBox) canvasBox.style.transform = scale === 1 ? '' : 'scale(' + scale + ')';
+});
 
 /* ---------- 状态变更（支持局部刷新，避免打字丢焦点） ---------- */
 
@@ -288,7 +204,7 @@ function renderPalette(): void {
         card.addEventListener('click', function () {
             var res = smartInsertBlock(tree, selected, type);
             selected = res.key;
-            if (!rightPinnedCollapsed) { setRightOpen(true); }
+            attributesPanel.reveal();
             apply(res.tree, true);
         });
         paletteBox!.appendChild(card);
@@ -298,16 +214,30 @@ function renderPalette(): void {
 /* ---------- 所见即所得真画布渲染 ---------- */
 
 function render(rebuildAttrs: boolean = true): void {
-    renderTreeInto();
+    libraryPanel.render(renderTreeInto);
     renderWYSIWYG();
-    if (rebuildAttrs) { renderAttrsInto(); }
+    if (rebuildAttrs) attributesPanel.render(renderAttrsInto);
     renderUndoState();
 }
 
+let treeRenderer: typeof import('./tree.js').renderTree | undefined;
+let loadingTree = false;
 function renderTreeInto(): void {
-    if (!treeBox) { return; }
-    treeBox.innerHTML = '';
-    treeBox.appendChild(renderTree(tree, {
+    if (!treeBox?.isConnected || treePane?.hidden || loadingTree) return;
+    if (!treeRenderer) {
+        loadingTree = true;
+        const url = (window.WBUI as WBUIRuntime).assetURL('/static/js/template/tree.js');
+        void import(url).then((module: typeof import('./tree.js')) => {
+            treeRenderer = module.renderTree;
+            loadingTree = false;
+            libraryPanel.render(renderTreeInto);
+        }, () => {
+            loadingTree = false;
+            if (!treePane?.hidden && treeBox?.isConnected && leftPane?.dataset.collapsed !== '1') setStatus(treeBox.dataset.loadError || '');
+        });
+        return;
+    }
+    treeBox.replaceChildren(treeRenderer(tree, {
         selected: selected,
         onSelect: select,
         onAdd: openAddMenu,
@@ -325,7 +255,7 @@ function renderWYSIWYG(): void {
     if (!tree.root.children.length) {
         var empty = document.createElement('div');
         empty.className = 'tpl-sheet-empty';
-        empty.textContent = '邮件内容为空，请点击左侧「组件库」添加文本、按钮、图片或商品卡片。';
+        empty.textContent = mailText('mcEmptyMail', '邮件内容为空，请点击左侧「组件库」添加文本、按钮、图片或商品卡片。');
         canvasBox.appendChild(empty);
         return;
     }
@@ -390,7 +320,7 @@ function renderVisualNode(node: TemplateNode): HTMLElement {
         if (a['line-height']) { txt.style.lineHeight = a['line-height']; }
         if (a['text-align']) { txt.style.textAlign = a['text-align']; }
         // 把文本安全渲染并把 {{.var}} 高亮为中文动态字段徽标
-        renderRichTextPreview(txt, node.text || '（空文本块）');
+        renderRichTextPreview(txt, node.text || mailText('mcEmptyText', '（空文本块）'));
         box.appendChild(txt);
     } else if (node.type === 'button') {
         var bw = document.createElement('div');
@@ -400,7 +330,7 @@ function renderVisualNode(node: TemplateNode): HTMLElement {
         btn.className = 'tpl-w-btn';
         if (a['background-color']) { btn.style.backgroundColor = a['background-color']; }
         if (a.color) { btn.style.color = a.color; }
-        btn.textContent = node.text || '按钮';
+        btn.textContent = node.text || mailText('mcButton', '按钮');
         bw.appendChild(btn);
         box.appendChild(bw);
     } else if (node.type === 'image') {
@@ -414,7 +344,7 @@ function renderVisualNode(node: TemplateNode): HTMLElement {
         } else {
             var ph = document.createElement('div');
             ph.className = 'tpl-w-img-ph';
-            ph.textContent = '图片占位：在右侧属性栏填写图片地址';
+            ph.textContent = mailText('mcImageHint', '图片占位：在右侧属性栏填写图片地址');
             box.appendChild(ph);
         }
     } else if (node.type === 'divider') {
@@ -426,7 +356,7 @@ function renderVisualNode(node: TemplateNode): HTMLElement {
         sp.className = 'tpl-w-spacer';
         var h = Math.max(12, parseInt(a.height || '24', 10) || 24);
         sp.style.height = h + 'px';
-        sp.textContent = '留白 ' + h + 'px';
+        sp.textContent = mailText('mcSpacerSize', '留白 {size}px', { size: h });
         box.appendChild(sp);
     } else if (node.type === 'product_card') {
         var pc = document.createElement('div');
@@ -436,10 +366,12 @@ function renderVisualNode(node: TemplateNode): HTMLElement {
         th.textContent = '◈';
         var info = document.createElement('div');
         info.className = 'tpl-w-product-info';
-        info.innerHTML = '<strong>动态商品卡片</strong>';
+        const title = document.createElement('strong');
+        title.textContent = mailText('mcLiveCard', '动态商品卡片');
+        info.appendChild(title);
         var pid = document.createElement('div');
         pid.className = 'tpl-w-product-id';
-        pid.textContent = a.product_id ? ('已绑定商品 ID：' + a.product_id + '（发信时自动填充商品图与价格）') : '点击在右侧填写商品 ID';
+        pid.textContent = a.product_id ? (mailText('mcLinkedItem', '已绑定商品 ID：{id}（发信时自动填充商品图与价格）', { id: a.product_id })) : mailText('mcEnterProduct', '点击在右侧填写商品 ID');
         info.appendChild(pid);
         pc.appendChild(th);
         pc.appendChild(info);
@@ -447,7 +379,7 @@ function renderVisualNode(node: TemplateNode): HTMLElement {
     } else {
         var raw = document.createElement('div');
         raw.className = 'tpl-w-raw';
-        raw.textContent = node.text || '（空片段）';
+        raw.textContent = node.text || mailText('mcEmptySnippet', '（空片段）');
         box.appendChild(raw);
     }
 
@@ -499,13 +431,13 @@ function makeToolsBar(node: TemplateNode): HTMLElement {
     bar.appendChild(tag);
 
     [
-        { t: '↑', tip: '上移', fn: function () { apply(moveNode(tree, node.key, -1), false); } },
-        { t: '↓', tip: '下移', fn: function () { apply(moveNode(tree, node.key, 1), false); } },
-        { t: '⧉', tip: '复制', fn: function () {
+        { t: '↑', tip: mailText('mcMoveUp', '上移'), fn: function () { apply(moveNode(tree, node.key, -1), false); } },
+        { t: '↓', tip: mailText('mcMoveDown', '下移'), fn: function () { apply(moveNode(tree, node.key, 1), false); } },
+        { t: '⧉', tip: mailText('mcDuplicate', '复制'), fn: function () {
             var res = duplicateNode(tree, node.key);
             if (res.key) { selected = res.key; apply(res.tree, true); }
         } },
-        { t: '×', tip: '删除', fn: function () {
+        { t: '×', tip: mailText('mlActionDelete', '删除'), fn: function () {
             if (selected === node.key) { selected = null; }
             apply(removeNode(tree, node.key), true);
         } }
@@ -529,15 +461,15 @@ function renderAttrsInto(): void {
     attrsBox.innerHTML = '';
     var hit = selected ? findNode(tree, selected) : null;
     if (!hit) {
-        if (rightTitleEl) { rightTitleEl.textContent = '属性设置'; }
+        if (rightTitleEl) { rightTitleEl.textContent = mailText('mcProperties', '属性设置'); }
         var hint = document.createElement('p');
         hint.className = 'tpl-attr-hint';
-        hint.textContent = '在画布中点击任意组件（文字、按钮、图片、商品卡片等），即可在此编辑它的内容、样式与动态字段绑定。';
+        hint.textContent = mailText('mcPropertyHelp', '在画布中点击任意组件（文字、按钮、图片、商品卡片等），即可在此编辑它的内容、样式与动态字段绑定。');
         attrsBox.appendChild(hint);
         return;
     }
     var spec = BLOCK_SPEC[hit.node.type] || { label: hit.node.type };
-    if (rightTitleEl) { rightTitleEl.textContent = spec.label + '属性'; }
+    if (rightTitleEl) { rightTitleEl.textContent = mailText('mcBlockProps', '{name}属性', { name: spec.label }); }
     attrsBox.appendChild(renderAttrs(hit.node, {
         // 输入时 rebuildAttrs=false，只刷新中间画布与大纲，彻底不丢焦点！
         onText: function (key: string, v: string) { apply(setText(tree, key, v), false); },
@@ -554,7 +486,7 @@ function renderUndoState(): void {
 
 function select(key: string): void {
     selected = key;
-    if (!rightPinnedCollapsed) { setRightOpen(true); }
+    attributesPanel.reveal();
     render(true);
 }
 
@@ -563,12 +495,6 @@ function select(key: string): void {
 function clearDropHints(): void {
     document.querySelectorAll('[data-drop-pos]').forEach(function (el) { el.removeAttribute('data-drop-pos'); });
     if (canvasBox) { canvasBox.removeAttribute('data-drop-empty'); }
-}
-
-function closeContextMenu(): void {
-    document.querySelectorAll('[data-tpl-ctx="1"]').forEach(function (el) {
-        if (el.parentNode) { el.parentNode.removeChild(el); }
-    });
 }
 
 function wireBlockDragAndContext(box: HTMLElement, node: TemplateNode): void {
@@ -608,7 +534,7 @@ function wireBlockDragAndContext(box: HTMLElement, node: TemplateNode): void {
         if (payload.kind === 'palette') {
             var res = insertBlockNear(tree, node.key, pos, payload.type);
             selected = res.key;
-            if (!rightPinnedCollapsed) { setRightOpen(true); }
+            attributesPanel.reveal();
             apply(res.tree, true);
         } else if (payload.key !== node.key) {
             apply(relocateNode(tree, payload.key, node.key, pos), true);
@@ -637,7 +563,7 @@ if (canvasBox) {
         clearDropHints();
         var res = smartInsertBlock(tree, selected, type);
         selected = res.key;
-        if (!rightPinnedCollapsed) { setRightOpen(true); }
+        attributesPanel.reveal();
         apply(res.tree, true);
     });
 }
@@ -650,88 +576,53 @@ if (workspaceEl) {
     });
 }
 
-function mountContextMenu(x: number, y: number, build: (menu: HTMLElement, close: () => void) => void): void {
-    closeContextMenu();
-    var menu = document.createElement('div');
-    menu.className = 'tpl-ctx-menu';
-    menu.setAttribute('role', 'menu');
-    menu.setAttribute('data-tpl-ctx', '1');
-
-    var closed = false;
-    function close(): void {
-        if (closed) { return; }
-        closed = true;
-        document.removeEventListener('pointerdown', onDoc, true);
-        document.removeEventListener('keydown', onKey);
-        if (menu.parentNode) { menu.parentNode.removeChild(menu); }
-    }
-    function onDoc(ev: PointerEvent): void {
-        if (ev.target instanceof Node && menu.contains(ev.target)) { return; }
-        close();
-    }
-    function onKey(ev: KeyboardEvent): void {
-        if (ev.key === 'Escape') { close(); }
-    }
-
-    build(menu, close);
-    menu.style.left = Math.max(8, x) + 'px';
-    menu.style.top = Math.max(8, y) + 'px';
-    document.body.appendChild(menu);
-    var rect = menu.getBoundingClientRect();
-    if (rect.right > window.innerWidth - 8) { menu.style.left = Math.max(8, window.innerWidth - rect.width - 8) + 'px'; }
-    if (rect.bottom > window.innerHeight - 8) { menu.style.top = Math.max(8, window.innerHeight - rect.height - 8) + 'px'; }
-    document.addEventListener('pointerdown', onDoc, true);
-    document.addEventListener('keydown', onKey);
-}
-
-function addCtxItem(menu: HTMLElement, label: string, kbd: string, danger: boolean, fn: () => void): void {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'tpl-ctx-item' + (danger ? ' tpl-ctx-item--danger' : '');
-    var t = document.createElement('span');
-    t.textContent = label;
-    b.appendChild(t);
-    if (kbd) {
-        var k = document.createElement('span');
-        k.className = 'tpl-ctx-kbd';
-        k.textContent = kbd;
-        b.appendChild(k);
-    }
-    b.addEventListener('click', fn);
-    menu.appendChild(b);
-}
-
-function addCtxSep(menu: HTMLElement): void {
-    var sep = document.createElement('div');
-    sep.className = 'tpl-ctx-sep';
-    menu.appendChild(sep);
+function addInsertChoices(menu: HTMLElement, close: () => void, afterKey?: string): void {
+    var insChips = document.createElement('div');
+    insChips.className = 'mail-ctx-chips';
+    ['text', 'button', 'image', 'product_card', 'divider', 'spacer'].forEach(function (tp) {
+        var sp = BLOCK_SPEC[tp];
+        if (!sp) { return; }
+        var c = document.createElement('button');
+        c.type = 'button';
+        c.className = 'tpl-var-chip';
+        c.textContent = '+ ' + sp.label;
+        c.addEventListener('click', function () {
+            close();
+            const res = afterKey ? insertBlockNear(tree, afterKey, 'after', tp) : smartInsertBlock(tree, selected, tp);
+            selected = res.key;
+            attributesPanel.reveal();
+            apply(res.tree, true);
+        });
+        insChips.appendChild(c);
+    });
+    menu.appendChild(insChips);
 }
 
 function openBlockContextMenu(x: number, y: number, node: TemplateNode): void {
     var spec = BLOCK_SPEC[node.type] || { label: node.type };
     mountContextMenu(x, y, function (menu, close) {
         var head = document.createElement('div');
-        head.className = 'tpl-ctx-title';
-        head.textContent = spec.label + ' · 快捷操作';
+        head.className = 'mail-ctx-title';
+        head.textContent = mailText('mcActions', '{name} · 快捷操作', { name: spec.label });
         menu.appendChild(head);
 
-        addCtxItem(menu, '复制此组件', 'Ctrl+D', false, function () {
+        addCtxItem(menu, mailText('mcCopyBlock', '复制此组件'), 'Ctrl+D', false, function () {
             close();
             var res = duplicateNode(tree, node.key);
             if (res.key) { selected = res.key; apply(res.tree, true); }
         });
-        addCtxItem(menu, '上移一位', '↑', false, function () { close(); apply(moveNode(tree, node.key, -1), false); });
-        addCtxItem(menu, '下移一位', '↓', false, function () { close(); apply(moveNode(tree, node.key, 1), false); });
+        addCtxItem(menu, mailText('mcUpOne', '上移一位'), '↑', false, function () { close(); apply(moveNode(tree, node.key, -1), false); });
+        addCtxItem(menu, mailText('mcDownOne', '下移一位'), '↓', false, function () { close(); apply(moveNode(tree, node.key, 1), false); });
 
         if (node.type === 'text' || node.type === 'button') {
             addCtxSep(menu);
             var alTitle = document.createElement('div');
-            alTitle.className = 'tpl-ctx-title';
-            alTitle.textContent = '快捷对齐';
+            alTitle.className = 'mail-ctx-title';
+            alTitle.textContent = mailText('mcAlignQuick', '快捷对齐');
             menu.appendChild(alTitle);
             var alChips = document.createElement('div');
-            alChips.className = 'tpl-ctx-chips';
-            [{ v: 'left', t: '左对齐' }, { v: 'center', t: '居中' }, { v: 'right', t: '右对齐' }].forEach(function (al) {
+            alChips.className = 'mail-ctx-chips';
+            [{ v: 'left', t: mailText('mcAlignLeft', '左对齐') }, { v: 'center', t: mailText('mcAlignCenter', '居中') }, { v: 'right', t: mailText('mcAlignRight', '右对齐') }].forEach(function (al) {
                 var c = document.createElement('button');
                 c.type = 'button';
                 c.className = 'tpl-var-chip';
@@ -747,11 +638,11 @@ function openBlockContextMenu(x: number, y: number, node: TemplateNode): void {
 
         if (node.type === 'text') {
             var vfTitle = document.createElement('div');
-            vfTitle.className = 'tpl-ctx-title';
-            vfTitle.textContent = '追加动态字段';
+            vfTitle.className = 'mail-ctx-title';
+            vfTitle.textContent = mailText('mcAppendField', '追加动态字段');
             menu.appendChild(vfTitle);
             var vfChips = document.createElement('div');
-            vfChips.className = 'tpl-ctx-chips';
+            vfChips.className = 'mail-ctx-chips';
             ['name', 'site_name', 'order_no', 'item_summary'].forEach(function (fk) {
                 var c = document.createElement('button');
                 c.type = 'button';
@@ -770,31 +661,13 @@ function openBlockContextMenu(x: number, y: number, node: TemplateNode): void {
 
         addCtxSep(menu);
         var insTitle = document.createElement('div');
-        insTitle.className = 'tpl-ctx-title';
-        insTitle.textContent = '在下方插入组件';
+        insTitle.className = 'mail-ctx-title';
+        insTitle.textContent = mailText('mcInsertBelow', '在下方插入组件');
         menu.appendChild(insTitle);
-        var insChips = document.createElement('div');
-        insChips.className = 'tpl-ctx-chips';
-        ['text', 'button', 'image', 'product_card', 'divider', 'spacer'].forEach(function (tp) {
-            var sp = BLOCK_SPEC[tp];
-            if (!sp) { return; }
-            var c = document.createElement('button');
-            c.type = 'button';
-            c.className = 'tpl-var-chip';
-            c.textContent = '+ ' + sp.label;
-            c.addEventListener('click', function () {
-                close();
-                var res = insertBlockNear(tree, node.key, 'after', tp);
-                selected = res.key;
-                if (!rightPinnedCollapsed) { setRightOpen(true); }
-                apply(res.tree, true);
-            });
-            insChips.appendChild(c);
-        });
-        menu.appendChild(insChips);
+        addInsertChoices(menu, close, node.key);
 
         addCtxSep(menu);
-        addCtxItem(menu, '删除此组件', 'Del', true, function () {
+        addCtxItem(menu, mailText('mcDeleteBlock', '删除此组件'), 'Del', true, function () {
             close();
             selected = null;
             apply(removeNode(tree, node.key), true);
@@ -805,31 +678,13 @@ function openBlockContextMenu(x: number, y: number, node: TemplateNode): void {
 function openCanvasContextMenu(x: number, y: number): void {
     mountContextMenu(x, y, function (menu, close) {
         var head = document.createElement('div');
-        head.className = 'tpl-ctx-title';
-        head.textContent = '画布快捷操作 · 添加组件';
+        head.className = 'mail-ctx-title';
+        head.textContent = mailText('mcAddBlock', '画布快捷操作 · 添加组件');
         menu.appendChild(head);
-        var insChips = document.createElement('div');
-        insChips.className = 'tpl-ctx-chips';
-        ['text', 'button', 'image', 'product_card', 'divider', 'spacer'].forEach(function (tp) {
-            var sp = BLOCK_SPEC[tp];
-            if (!sp) { return; }
-            var c = document.createElement('button');
-            c.type = 'button';
-            c.className = 'tpl-var-chip';
-            c.textContent = '+ ' + sp.label;
-            c.addEventListener('click', function () {
-                close();
-                var res = smartInsertBlock(tree, selected, tp);
-                selected = res.key;
-                if (!rightPinnedCollapsed) { setRightOpen(true); }
-                apply(res.tree, true);
-            });
-            insChips.appendChild(c);
-        });
-        menu.appendChild(insChips);
+        addInsertChoices(menu, close);
         addCtxSep(menu);
-        addCtxItem(menu, '重置缩放（100%）', '', false, function () { close(); applyZoom(1); });
-        addCtxItem(menu, '保存模板', 'Ctrl+S', false, function () { close(); saveTemplate(); });
+        addCtxItem(menu, mailText('mcZoomReset', '重置缩放（100%）'), '', false, function () { close(); applyZoom(1); });
+        addCtxItem(menu, mailText('mcSaveTemplate', '保存模板'), 'Ctrl+S', false, function () { close(); saveTemplate(); });
     });
 }
 
@@ -886,8 +741,8 @@ if (subjectEl) { subjectEl.addEventListener('input', function () { markDirty(); 
 function openAddMenu(parentKey: string): void {
     var hit = findNode(tree, parentKey);
     if (!hit) { return; }
-    var types = addableTypes(hit.node.type);
-    if (!types.length) { setStatus('这个块不能再放子块。'); return; }
+    var types = accepts(hit.node.type);
+    if (!types.length) { setStatus(mailText('mcNoChildren', '这个块不能再放子块。')); return; }
 
     var layer = document.createElement('div');
     layer.className = 'tpl-var-pop';
@@ -937,12 +792,13 @@ function paintText(text: string): void {
     if (previewTextEl) { previewTextEl.textContent = text || ''; }
 }
 
-function csrf(): string {
-    var m = document.querySelector('meta[name="csrf-token"]');
-    return m ? (m.getAttribute('content') || '') : '';
+for (const id of ['tplKey', 'tplName', 'tplLocale', 'tplVars']) {
+    document.getElementById(id)?.addEventListener('input', markSettingsDirty);
 }
 
 function saveTemplate(): void {
+    if (saveBtn?.disabled) return;
+    const dirtyAtSave = dirty;
     var keyEl = document.getElementById('tplKey') as HTMLInputElement | null;
     var nameEl = document.getElementById('tplName') as HTMLInputElement | null;
     var localeEl = document.getElementById('tplLocale') as HTMLInputElement | null;
@@ -950,63 +806,49 @@ function saveTemplate(): void {
     var subject = subjectEl ? String(subjectEl.value || '').trim() : '';
     if (!key) {
         if (settingsBar) { settingsBar.hidden = false; }
-        setStatus('请先在「设置」中填写模板标识', true);
+        setStatus(mailText('mcKeyRequired', '请先在「设置」中填写模板标识'), true);
         if (keyEl) { keyEl.focus(); }
         return;
     }
     if (!subject) {
-        setStatus('请先填写邮件主题', true);
+        setStatus(mailText('mcSubjectNeeded', '请先填写邮件主题'), true);
         if (subjectEl) { subjectEl.focus(); }
         return;
     }
 
-    syncAutoVariables();
-    var manualVars = varsEl ? String(varsEl.value || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean) : [];
-    var mergedMap: Record<string, boolean> = {};
-    manualVars.concat(extractVariables(subject, tree)).forEach(function (v) { mergedMap[v] = true; });
-    var variables = Object.keys(mergedMap);
-
-    setStatus('保存中…', true);
-    var status = 0;
-    fetch('/api/mail/template/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf() },
-        credentials: 'same-origin',
-        redirect: 'error',
-        body: JSON.stringify({
-            templateKey: key,
-            locale: localeEl ? String(localeEl.value || '').trim() : '',
-            name: nameEl ? String(nameEl.value || '').trim() : '',
-            subject: subject,
-            variables: variables,
-            bodyJson: toJSON(tree),
-            baseVersion: Number(meta.version || 0)
-        } satisfies Pick<SaveTemplateReq, 'templateKey' | 'locale' | 'name' | 'subject' | 'variables' | 'bodyJson' | 'baseVersion'>)
-    }).then(function (r) {
-        status = r.status;
-        var reader = window.WBUI && window.WBUI.writeBase;
-        if (!reader) return Promise.resolve(null);
-        return reader.readJSON(r).catch(function () { return null; });
-    }).then(function (body) {
+    const variables = syncAutoVariables();
+    setStatus(mailText('mcSaving', '保存中…'), true);
+    saveCanvasData('/api/mail/template/save', {
+        templateKey: key,
+        locale: localeEl ? String(localeEl.value || '').trim() : '',
+        name: nameEl ? String(nameEl.value || '').trim() : '',
+        subject: subject,
+        variables: variables,
+        bodyJson: toJSON(tree),
+        baseVersion: Number(meta.version || 0)
+    } satisfies Pick<SaveTemplateReq, 'templateKey' | 'locale' | 'name' | 'subject' | 'variables' | 'bodyJson' | 'baseVersion'>).then(function (result) {
+        if (!result) return;
+        const { status, body } = result;
         if (status === 409) {
-            setStatus('模板已被他人修改，请刷新页面后再保存', true);
+            setStatus(mailText('mcEditConflict', '模板已被他人修改，请刷新页面后再保存'), true);
             return;
         }
         var data = body && body.data && typeof body.data === 'object' && !Array.isArray(body.data)
             ? (body.data as Record<string, unknown>)
             : null;
-        if (status === 200 && body && body.code === 200 && data && typeof data['version'] === 'number') {
-            dirty = false;
+        if (status === 200 && body && body.code === 200 && data && typeof data['version'] === 'number' && Number.isSafeInteger(data['version']) && data['version'] > 0) {
             meta.version = data['version'];
+            if (dirty !== dirtyAtSave) return;
+            dirty = 0;
             paintPreview(typeof data['bodyCompiledHtml'] === 'string' ? data['bodyCompiledHtml'] : '');
             paintText(typeof data['bodyCompiledText'] === 'string' ? data['bodyCompiledText'] : '');
-            setStatus('已保存，发信预览已更新');
+            setStatus(mailText('mcPreviewSaved', '已保存，发信预览已更新'));
         } else {
-            var msg = body && body.message ? body.message : '未知错误';
-            setStatus('保存失败：' + msg, true);
+            var msg = body && body.message ? body.message : mailText('mcUnknownError', '未知错误');
+            setStatus(mailText('mcSaveFailed', '保存失败：{reason}', { reason: msg }), true);
         }
     })['catch'](function () {
-        setStatus('保存失败：网络错误', true);
+        setStatus(mailText('mcSaveNetwork', '保存失败：网络错误'), true);
     });
 }
 
@@ -1047,7 +889,6 @@ var undoBtn = document.getElementById('tplUndo') as HTMLButtonElement | null;
 if (undoBtn) { undoBtn.addEventListener('click', undo); }
 var redoBtn = document.getElementById('tplRedo') as HTMLButtonElement | null;
 if (redoBtn) { redoBtn.addEventListener('click', redo); }
-var saveBtn = document.getElementById('tplSave') as HTMLButtonElement | null;
 if (saveBtn) { saveBtn.addEventListener('click', saveTemplate); }
 
 window.addEventListener('beforeunload', function (ev: BeforeUnloadEvent) {

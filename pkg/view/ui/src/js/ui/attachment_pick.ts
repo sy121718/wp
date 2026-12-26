@@ -17,6 +17,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
 
@@ -95,7 +96,7 @@
         del.type = 'button';
         del.className = 'btn btn-sm btn-ghost attach-del';
         del.setAttribute('data-attach-remove', '');
-        del.setAttribute('aria-label', label ? '移除 ' + label : '移除');
+        del.setAttribute('aria-label', label ? (uiWords?.uiRemoveNamed || '移除 {name}').replace('{name}', () => String(label)) : (document.body?.getAttribute?.('data-wbs-remove') || '移除'));
         del.textContent = '×';
         cell.appendChild(del);
         grid.appendChild(cell);

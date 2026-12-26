@@ -31,3 +31,21 @@ type DiscountRuleFormReq struct {
 	ActGet     []string `form:"actGet"`
 	ActGetPct  []string `form:"actGetPct"`
 }
+
+type DiscountListQuery struct {
+	ProjectID string `form:"projectId" binding:"required,uuid"`
+}
+
+type DiscountDraftReq struct {
+	ProjectID  string `json:"projectId" binding:"required,uuid"`
+	Name       string `json:"name" binding:"required,max=120"`
+	PercentOff int64  `json:"percentOff" binding:"required,min=1,max=99"`
+	FirstOrder bool   `json:"firstOrder"`
+}
+
+type DiscountRenameReq struct {
+	ProjectID    string `json:"projectId" binding:"required,uuid"`
+	ID           string `json:"id" binding:"required,uuid"`
+	ExpectedName string `json:"expectedName" binding:"required,max=120"`
+	Name         string `json:"name" binding:"required,max=120"`
+}

@@ -3121,6 +3121,30 @@
       "remark": "admin/order/order_overview.html|order_completed.html"
     },
     {
+      "key": "oeWfCost",
+      "value": "出库成本",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "oeWfFee",
+      "value": "手续费及其他",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "oeWfProfit",
+      "value": "利润",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "oeWfShip",
+      "value": "实际运费",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "ordActionCancel",
       "value": "取消订单",
       "scope": "admin_ui",

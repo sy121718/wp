@@ -28,7 +28,8 @@ import (
 func browserFixture(t *testing.T, typ string) templateFieldFixture {
 	t.Helper()
 	preferred := map[string]string{
-		"core.text": "text-rich", "core.entityExtraSlot": "entityextraslot-expanded", "core.table": "table-full", "core.form": "form-fields",
+		"core.infobox": "infobox-icon",
+		"core.text":    "text-rich", "core.entityExtraSlot": "entityextraslot-expanded", "core.table": "table-full", "core.form": "form-fields",
 		"core.cartIcon": "carticon-inline", "core.orderList": "orderlist-title", "core.productList": "productlist-cards",
 		"core.languages": "languages-code", "core.image": "image-lightbox", "core.slider": "slider-autoplay",
 		"core.button": "button-external-blank", "core.productSelector": "productselector", "core.searchResults": "searchresults-placeholder",
@@ -41,6 +42,9 @@ func browserFixture(t *testing.T, typ string) templateFieldFixture {
 		if typ == "core.video" {
 			f.props = `{"url":"https://example.test/v.mp4","poster":"https://example.test/p.jpg","lightbox":true}`
 		}
+		if typ == "core.pricingtoggle" {
+			f.props = `{"plans":[],"monthlyPrice":"99","yearlyPrice":"990","pricePrefix":"¥","badge":"省17%"}`
+		}
 		// 字段测试直接调用 BuildView，页面编译还要经过媒体地址校验。
 		f.props = strings.ReplaceAll(f.props, `"/a.jpg"`, `"https://example.test/a.jpg"`)
 		f.props = strings.ReplaceAll(f.props, `"/b.jpg"`, `"https://example.test/b.jpg"`)
@@ -52,6 +56,9 @@ func browserFixture(t *testing.T, typ string) templateFieldFixture {
 
 // 每个内容样本都必须呈现一项已知业务值，不能靠空外框或预览提示通过。
 var componentTexts = map[string]string{
+	"acrylicorbit": "卡片一", "avatarstack": "+3", "balancepoll": "偏爱哪种节奏？",
+	"genevapager": "页卡一", "glassmetrics": "18ms", "interactivepad": "磁吸实验", "matrixdigits": "实时节点",
+	"motionart": "无限轨迹", "reaction": "赞赏", "statusbadgefx": "已识别", "voicepulse": "实时语音",
 	"accordion": "一", "addToCart": "加入购物车", "announcementbar": "限时优惠",
 	"articleContent": "正文内容", "articleList": "示例文章", "articleTags": "#设计", "articleToc": "第一章",
 	"badge": "新品", "barlist": "搜索", "bottomsheet": "打开", "brandlogo": "ACME", "breadcrumb": "详情",
@@ -59,7 +66,7 @@ var componentTexts = map[string]string{
 	"checkoutForm": "联系信息", "collectionLoop": "示例商品", "container": "子内容", "cookiebanner": "同意",
 	"datalist": "材质", "dialog": "打开", "divider": "分隔", "entityComments": "读者评论", "entityExtraSlot": "块内标题",
 	"faq": "问", "filterchips": "热卖", "flowmenu": "首页", "form": "姓名", "globalref": "块内标题",
-	"heading": "高亮标题", "infobox": "信息框标题", "infoboxcarousel": "第一张", "languages": "English",
+	"heading": "高亮标题", "infobox": "正文", "infoboxcarousel": "第一张", "languages": "English",
 	"layoutSlot": "块内标题", "list": "项", "marquee": "子内容", "multicard": "基础", "orderList": "订单中心",
 	"postNav": "前一篇", "pricingtoggle": "99", "productBrands": "SONIC", "productCategories": "耳机",
 	"productNav": "旗舰耳机", "productSelector": "颜色", "productSpecs": "32Ω", "productTabs": "推荐好物",
@@ -68,6 +75,7 @@ var componentTexts = map[string]string{
 }
 
 var componentControls = map[string]string{
+	"ditherbg": "canvas.sky-dbg-canvas", "miniCart": "summary.sky-minicart-trigger", "scramble": ".sky-scr-text",
 	"arcgallery": ".sky-ag-item img", "compareimage": ".sky-ci-handle", "countdown": ".cd-item",
 	"counter": ".sky-counter-value", "dockmenu": ".sky-dock-link", "fabmenu": "summary", "gallery": "img",
 	"hamburger": "summary", "icon": "svg", "image": ".sky-image-media", "imagecarousel": ".sky-imgcarousel-img",
@@ -78,7 +86,7 @@ var componentControls = map[string]string{
 }
 
 var interactionTypes = strings.Fields(`accordion faq hamburger fabmenu sidebarcollapse treemenu dialog bottomsheet
-	tabs compareimage filterchips pricingtoggle multicard productGallery productSelector productHotspot cookiebanner form slider imagecarousel`)
+	tabs compareimage filterchips matrixdigits genevapager pricingtoggle multicard productGallery productSelector productHotspot cookiebanner form slider imagecarousel`)
 
 type componentSample struct {
 	typ, mode string
@@ -106,6 +114,16 @@ func (c browserOriginContent) ResolveString(field string) (string, error) {
 	return strings.ReplaceAll(value, "https://example.test/", c.origin), err
 }
 
+// 商品列表优先读取独立的商品端口，也要使用本地图片并保留筛选和结构声明。
+type browserOriginProducts struct {
+	commerceport.ProductDataSource
+	origin string
+}
+
+func (p browserOriginProducts) ResolveCollection(ctx context.Context, source string, filter map[string]string) ([]map[string]any, error) {
+	return browserOriginCollections{p.ProductDataSource, p.origin}.ResolveCollection(ctx, source, filter)
+}
+
 type browserOriginCollections struct {
 	core.CollectionResolver
 	origin string
@@ -131,6 +149,10 @@ func replaceExampleOrigin(value any, origin string) {
 			} else {
 				replaceExampleOrigin(item, origin)
 			}
+		}
+	case []string:
+		for i, item := range typed {
+			typed[i] = strings.ReplaceAll(item, "https://example.test/", origin)
 		}
 	case []any:
 		for i, item := range typed {
@@ -256,6 +278,9 @@ func TestBuilderComponentBrowser(t *testing.T) {
 				if ctx.Content != nil {
 					ctx.Content = browserOriginContent{ContentResolver: ctx.Content, origin: origin}
 				}
+				if products := commerceport.ProductFromContext(ctx); products != nil {
+					commerceport.SetProduct(ctx, browserOriginProducts{products, origin})
+				}
 				if ctx.Collection != nil {
 					ctx.Collection = browserOriginCollections{CollectionResolver: ctx.Collection, origin: origin}
 				}
@@ -294,6 +319,7 @@ func TestBuilderComponentBrowser(t *testing.T) {
 	}
 	defer s.Close()
 	evidence := os.Getenv("GOWP_TEST_EVIDENCE")
+	var hiddenSlots int
 	var samples []componentSample
 	var contrast contrastStats
 	interactions := map[string]int{}
@@ -347,6 +373,15 @@ func TestBuilderComponentBrowser(t *testing.T) {
 				})()`); err != nil || !unique {
 					t.Errorf("%s 组件生成了重复 ID", label)
 				}
+				// 插槽是隐藏的替换标记，本身不提供可见内容。
+				if typ == "core.slot" {
+					if ok, err := browser.Eval[bool](s, `(() => {const el=document.querySelector('.sky-c-n1[data-sky-slot="title"]');return el?.hidden && !el.getClientRects().length;})()`); err != nil || !ok {
+						t.Errorf("%s 插槽名称或隐藏状态错误 %v", label, err)
+					} else {
+						hiddenSlots++
+					}
+					continue
+				}
 				assertComponentContent(t, s, typ, name, width, rootSelector, label)
 				host, items := "body", rootSelector
 				switch typ {
@@ -389,8 +424,11 @@ func TestBuilderComponentBrowser(t *testing.T) {
 		sample.audit.LogQuality(t, sample.typ, sample.width, sample.mode,
 			"builder/"+sample.typ+"-"+sample.mode+"-"+fmt.Sprint(sample.width)+".png")
 	}
-	if len(samples) != len(types)*6 {
-		t.Fatalf("视觉样本不完整：%d/%d", len(samples), len(types)*6)
+	if hiddenSlots != 6 {
+		t.Errorf("隐藏插槽验证不完整 %d/6", hiddenSlots)
+	}
+	if len(samples) != (len(types)-1)*6 {
+		t.Fatalf("视觉样本不完整：%d/%d", len(samples), (len(types)-1)*6)
 	}
 	// 对比度只对带文字的交互控件测量；图标按钮的可访问名由 a11y 审计负责。
 	if contrast.measured < 80 || contrast.probed < 40 {
@@ -482,6 +520,7 @@ func auditContrast(t *testing.T, s *browser.Session, label, rootSelector string)
 		if hidden {
 			clear()
 			stats.unchecked++
+			t.Logf("对比度复核 %s 控件[%d] %v %v", label, i, base.Errors, base.Review)
 			continue
 		}
 		if len(base.Errors) > 0 {
@@ -489,6 +528,7 @@ func auditContrast(t *testing.T, s *browser.Session, label, rootSelector string)
 		}
 		if base.Measured == 0 && len(base.Review) > 0 {
 			stats.unchecked++
+			t.Logf("对比度复核 %s 控件[%d] %v %v", label, i, base.Errors, base.Review)
 		}
 		stats.measured += base.Measured
 		if hoverErr := s.Hover("[data-audit-contrast]", 2*time.Second); hoverErr != nil {
@@ -594,6 +634,18 @@ func runInteraction(t *testing.T, s *browser.Session, name, label string) bool {
 		}
 		return wait(`document.querySelectorAll('.sky-chip')[1]?.getAttribute('aria-pressed') === 'true' &&
 			document.querySelectorAll('input[name=tag]').length === 2`, "筛选选择")
+	case "matrixdigits":
+		if err := clickJS(s, "[data-md-idx]", true); err != nil {
+			t.Errorf("%s 切换读数失败 %v", label, err)
+			return false
+		}
+		return wait(`document.querySelector('[data-md-idx="1"]')?.getAttribute('aria-pressed')==='true'`, "点阵读数切换")
+	case "genevapager":
+		if err := clickJS(s, "[data-gp-dot]", true); err != nil {
+			t.Errorf("%s 切换页卡失败 %v", label, err)
+			return false
+		}
+		return wait(`document.querySelector('[data-gp-cur]')?.textContent==='03'`, "机械页卡切换")
 	case "pricingtoggle":
 		if err := clickJS(s, ".sky-pt-btn", true); err != nil {
 			t.Errorf("%s 切换年付失败: %v", label, err)

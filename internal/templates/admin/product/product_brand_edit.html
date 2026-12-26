@@ -6,6 +6,7 @@
 {{block pageTitle()}}{{ .Brand.Name }}{{end}}
 {{block topbarTitle()}}{{if .Brand && .Brand.Name != ""}}{{ .Brand.Name }}{{else}}{{ t("brandTitle", "商品品牌") }}{{end}}{{end}}
 {{block body()}}
+{{include "../partials/rich_words.html"}}
 {{b := .Brand}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.brands", "project", selectedProject)}}

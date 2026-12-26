@@ -56,7 +56,7 @@ func TestFormControlsKeepNativeFocusFallback(t *testing.T) {
 		t.Error("ui.css 缺少 @supports selector(:focus-visible) 守卫，outline: none 会在旧基线丢掉键盘焦点")
 	}
 	// 共享外观组里不能再出现无条件 outline: none（旧写法）。
-	appearance := cssRuleText(t, css, ".form-input,\n.form-select,\n.form-textarea,\n.wbs-trigger,\n.wbd-trigger {")
+	appearance := cssRuleText(t, css, ".form-input,\n.form-select,\n.form-textarea,\n.wbms-trigger,\n.wbs-trigger,\n.wbd-trigger {")
 	if strings.Contains(appearance, "outline: none") {
 		t.Error("共享外观组仍写死 outline: none：键盘焦点在旧基线会完全消失")
 	}

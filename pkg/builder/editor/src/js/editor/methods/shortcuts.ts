@@ -362,18 +362,9 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     self.libraryFilter = libSearch!.value;
                     self.renderPalette();
                 });
-                // 组件库页签：组件 | 全局块 | SEO。
-                document.querySelectorAll<HTMLElement>('.wb-lib-tabs button').forEach(function (btn) {
-                    btn.addEventListener('click', function () {
-                        document.querySelectorAll('.wb-lib-tabs button').forEach(function (b) { b.classList.toggle('is-active', b === btn); });
-                        var tab = btn.dataset.libtab;
-                        var p1 = document.getElementById('wb-palette');
-                        var p2 = document.getElementById('wb-palette-blocks');
-                        var p3 = document.getElementById('wb-palette-seo');
-                        if (p1) p1.hidden = tab !== 'components';
-                        if (p2) p2.hidden = tab !== 'blocks';
-                        if (p3) p3.hidden = tab !== 'seo';
-                    });
+                const library = document.getElementById('wb-panel-library');
+                library?.addEventListener('wbui:tabs-change', event => {
+                    if ((event as CustomEvent).detail.root === library) self.renderPalette();
                 });
                 if (this.initMediaPicker) this.initMediaPicker();
                 // 按钮 id → 动作表：下面按 Object.keys 遍历，键按字符串消费。

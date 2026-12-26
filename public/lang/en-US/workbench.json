@@ -19,6 +19,30 @@
       "remark": "internal/module/workbench/enums/workbench_enums.go: MsgDashboardTitle had a zh-CN entry but no en-US one"
     },
     {
+      "key": "aiPDFParser",
+      "value": "PDF text extraction is unavailable on this site. Use plain text or DOCX instead.",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "ai",
+      "remark": "internal/module/ai/enums/ai_msg.go"
+    },
+    {
+      "key": "aiPDFText",
+      "value": "Could not extract PDF text. Use an unencrypted text-based PDF. Run OCR on scans first.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums/ai_msg.go"
+    },
+    {
+      "key": "aiSearchDown",
+      "value": "Public search is unavailable or returned no usable results. Try a different keyword or try again later.",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "ai",
+      "remark": "internal/module/ai/enums/ai_msg.go"
+    },
+    {
       "key": "dashHomeTabs",
       "value": "Home views",
       "scope": "admin_ui",
@@ -44,7 +68,7 @@
     },
     {
       "key": "wbActiveTab",
-      "value": "Active",
+      "value": "Unarchived",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -57,6 +81,26 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAddSelection",
+      "value": "Add to selection",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbAddShot",
+      "value": "Attach screenshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAddToCart",
+      "value": "Add to cart",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbAforget",
@@ -107,6 +151,18 @@
       "remark": "internal/templates/workbench/layout.html"
     },
     {
+      "key": "wbAiGenerate",
+      "value": "AI page generation failed",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbAiInvalid",
+      "value": "AI component validation failed",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbAiNote",
       "value": "Design, SEO and components are matched automatically. You can undo the result.",
       "scope": "admin_ui",
@@ -121,6 +177,12 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiPreview",
+      "value": "AI page preview failed",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbAiRetry",
@@ -145,6 +207,12 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAnnouncement",
+      "value": "Announcement bar",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbArchive",
@@ -187,8 +255,52 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbArticleData",
+      "value": "The article search returned invalid data. Try again later.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbArticleFind",
+      "value": "Article search failed. Try again later.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbAschedules",
       "value": "List schedules",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAskAdmin",
+      "value": "Ask an administrator to connect a provider and enable a chat model.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAskSales",
+      "value": "Review weekly sales, orders and traffic. Flag anomalies and suggest three priorities.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAskSeo",
+      "value": "Use project knowledge and existing pages to propose keywords, a title and an outline for the brand homepage. Cite sources.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAskSite",
+      "value": "Review the page hierarchy and conversion path. Propose an original homepage for my brand.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -251,6 +363,64 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbBadModel",
+      "value": "This model is unavailable. Choose another from the model menu.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbBadProduct",
+      "value": "Invalid product data",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBadProducts",
+      "value": "Invalid product list format",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBadVariants",
+      "value": "Invalid variant data",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBizPreset",
+      "value": "Business preset",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBlockName",
+      "value": "Block name",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBlockNoLink",
+      "value": "The block was created, but the response had no link. Refresh Global blocks to find it.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBlockUnique",
+      "value": "Use a unique name within this project. Changes to the block will affect every reference to it.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBootFailed",
+      "value": "Could not load the workspace. Please try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbBtwHint",
       "value": "Side question /btw (read-only snapshot)",
       "scope": "admin_ui",
@@ -275,12 +445,140 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCacheEmpty",
+      "value": "No cache usage reported",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCacheIn",
+      "value": "Cached input",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbCacheMiss",
       "value": "Uncached input",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCanDo",
+      "value": "What can I do?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCartAuto",
+      "value": "Automatically add the current product",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCartSwitch",
+      "value": "Use the current product",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCartUpgrade",
+      "value": "This button uses retired product selection settings. Switching to the current product preserves the label, quantity field and styling.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbChipSales",
+      "value": "Business review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbChipSeo",
+      "value": "SEO & knowledge",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbChipSite",
+      "value": "Website planning",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbChooseNext",
+      "value": "Select a product to configure variants.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbChooseProject",
+      "value": "Choose a project before creating a business block.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCite",
+      "value": "Attach selected snippets",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/public_results.html"
+    },
+    {
+      "key": "wbCiteBusy",
+      "value": "Remove the current file before attaching search results.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/public_results.html"
+    },
+    {
+      "key": "wbClashHint",
+      "value": "Replay your changes on the latest version and save, or save a local copy without overwriting the server version.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbClearFlow",
+      "value": "Exit read-only workflow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCloseReport",
+      "value": "Close report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCloudName",
+      "value": "{name} cloud template",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCollection",
+      "value": "Could not load the collection. Try again later.",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbCompactNow",
@@ -299,6 +597,56 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbConflict",
+      "value": "Version conflict",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbContentPreset",
+      "value": "This preset is a content template. Select it in the product or article settings.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbContinue",
+      "value": "Check the draft in the composer before sending.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCopy",
+      "value": "Copy",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCopyDone",
+      "value": "Copied",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCopyFailed",
+      "value": "Copy failed. Select the text manually.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCopySaved",
+      "value": "Local copy saved. The server version was left unchanged.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbCountConfirm",
       "value": "Pending approval",
       "scope": "admin_ui",
@@ -313,6 +661,30 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCreateAndUse",
+      "value": "Create and insert",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCreateFailed",
+      "value": "Could not create the block. Try again later.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCtlAspectLock",
+      "value": "Lock aspect ratio",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCtlReset",
+      "value": "Reset to inherited value",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbCtxAvail",
@@ -347,6 +719,26 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCurrentHint",
+      "value": "Use the current product on a product page or card. On a regular page, choose a specific product.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCurrentItem",
+      "value": "Current product",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbDecisionFail",
+      "value": "Could not verify the outcome. Refresh the task to check its status.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbDetach",
       "value": "Remove attachments before using this workflow.",
       "scope": "admin_ui",
@@ -355,8 +747,72 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbDetachAsk",
+      "value": "This change will give the product its own document. Continue?",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbDetachTitle",
+      "value": "Use a separate document",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbDocFailed",
+      "value": "Export failed. Check the content length and format.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDocument",
+      "value": "Document",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbDocx",
+      "value": "Export to Word",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDownloadMd",
+      "value": "Export Markdown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbDraftBatch",
       "value": "Import product drafts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDraftClash",
+      "value": "Draft version conflict",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbDraftPage",
+      "value": "Use the website report above to prepare an original page draft. Ask for confirmation and do not publish.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDraftSeo",
+      "value": "Use the SEO report above to prepare a previewable article draft. Ask for confirmation and do not publish.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -451,12 +907,76 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbExpires",
+      "value": "Confirm by",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbExportJson",
       "value": "Export JSON",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFabAccept",
+      "value": "Fill selected fields",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabAlso",
+      "value": "Generate more fields together",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabBad",
+      "value": "The response does not match the required structure, length or format. Nothing was filled in. Adjust your request and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabFields",
+      "value": "Generate multiple fields in this order. Return only a JSON array of [field name, plain text] pairs. Use the following field names in order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabManual",
+      "value": "Review and save the changes in the original form.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabReview",
+      "value": "Select the suggestions to use",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabScope",
+      "value": "The project or site is ambiguous. Reopen this page from the intended project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
     },
     {
       "key": "wbFileAdd",
@@ -468,7 +988,15 @@
     },
     {
       "key": "wbFileErr",
-      "value": "Choose a UTF-8 text, CSV, Markdown or JSON file up to 64 KB.",
+      "value": "Attach one file at a time. Text must be at most 64 KB. XLSX, DOCX and PDF files must be at most 4 MB with up to 64 KB of extracted text.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFileHint",
+      "value": "XLSX, DOCX and PDF files are uploaded to this site for text extraction when selected. Click Send to share the text with the model. Only single-sheet workbooks are supported. Scanned documents are not supported.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -477,6 +1005,28 @@
     {
       "key": "wbFindArea",
       "value": "Quick navigation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFirstModel",
+      "value": "Connect a provider and enable a chat model, then refresh.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFixedHint",
+      "value": "Search for a published product, then select a variant.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbFlowOnly",
+      "value": "Read-only turn",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -497,6 +1047,24 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbFreezeAsk",
+      "value": "Convert all dynamic fields on this page to static snapshots? Product and article changes will no longer update these fields.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbFreezeFail",
+      "value": "Could not freeze the fields. Try again.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbFrozen",
+      "value": "All dynamic fields are now static. Refreshing the canvas…",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbGoArticles",
@@ -572,7 +1140,7 @@
     },
     {
       "key": "wbHeroTitle",
-      "value": "What would you like to work on?",
+      "value": "What would you like to accomplish?",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -636,7 +1204,7 @@
     },
     {
       "key": "wbHteam",
-      "value": "Planner and reviewer advise the lead for this turn. Two extra model calls.",
+      "value": "Two specialists advise on the task. The main assistant summarizes their findings. Uses two extra model calls.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -659,8 +1227,20 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbImageCount",
+      "value": "Images selected: {count}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbImageTypes",
+      "value": "Only JPG, PNG, GIF and WebP images are supported.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbInputPh",
-      "value": "Describe a task or ask a question, type / for skills...",
+      "value": "Describe a task or type / to choose a skill…",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -675,12 +1255,128 @@
       "remark": "internal/templates/workbench/layout.html"
     },
     {
+      "key": "wbItemLoading",
+      "value": "Loading selected product…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbKBAccept",
+      "value": "I reviewed this content and agree to share it with the project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKBReturn",
+      "value": "Back to report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKBSave",
+      "value": "Create new document",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKBStale",
+      "value": "The task or project changed. Reopen the current report.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKeepDraft",
+      "value": "Finish or clear the existing draft first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKeepSaving",
+      "value": "Continue saving",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbListError",
+      "value": "Could not load sessions. Reopen the panel to retry.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbLoadFailed",
+      "value": "Could not load data",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbLoadLatest",
+      "value": "Load latest server version",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbLoadRetry",
+      "value": "Could not load data. Try again.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbManageProv",
       "value": "Manage providers",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbMenuText",
+      "value": "Menu label, e.g. About us",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbMenuURL",
+      "value": "Link, e.g. /about",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbMissingRef",
+      "value": "Add a public HTTPS link to your message or attach a screenshot.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbMissingShop",
+      "value": "Saved. The product document is missing {items}. Visitors may be unable to select variants or add the product to the cart.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbMobileFooter",
+      "value": "Mobile footer",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbMobileHeader",
+      "value": "Mobile header",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbModeConfirm",
@@ -692,7 +1388,7 @@
     },
     {
       "key": "wbModeConfirmD",
-      "value": "Read & write tools; every write previews for your confirmation",
+      "value": "Preview and confirm API writes. Personal memory and daily schedules can be saved directly.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -744,7 +1440,7 @@
     },
     {
       "key": "wbModeFullD",
-      "value": "Auto-execute all read/write tools without approval; ask only when blocked or missing required info",
+      "value": "Authorized APIs may write directly. Select this mode again after reloading.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -783,6 +1479,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbModelSetup",
+      "value": "Connect a model",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbModelTitle",
       "value": "Model & thinking",
       "scope": "admin_ui",
@@ -797,6 +1501,40 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNameSearch",
+      "value": "Search by product name",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNeedGoal",
+      "value": "Describe a goal for this turn.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNeedProject",
+      "value": "Choose a project before sending.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNewBlockName",
+      "value": "Or enter a name to create another block",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNewMenu",
+      "value": "New menu item",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbNewSession",
@@ -815,6 +1553,28 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbNextDraft",
+      "value": "Prepare draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNoMedia",
+      "value": "The media library is empty. Use Upload image in the top right.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNoPending",
+      "value": "No tasks waiting for approval",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbNoPlan",
       "value": "No active schedules.",
       "scope": "admin_ui",
@@ -823,12 +1583,226 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbNoProducts",
+      "value": "No published products found. Try another keyword.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNoProjects",
+      "value": "No projects available. Ask for project access or exit this workflow to chat.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNoRunning",
+      "value": "No running tasks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNoSaveURL",
+      "value": "The editor has no save endpoint.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNoTheme",
+      "value": "This page has no theme. Create and activate one in Theme management to edit it here.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNoVariants",
+      "value": "This product has no available variants. Choose another product.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNodeAbsent",
+      "value": "Could not find the node to refresh.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNodeCompile",
+      "value": "Could not compile the node preview.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNodeParse",
+      "value": "Could not read the node preview.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbOpsBrief",
+      "value": "Review orders, sales and traffic",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbOpsGoal",
+      "value": "What changes should we look into?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbOtherTab",
+      "value": "This document is open in another tab. Avoid overwriting changes made there.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPEmpty",
+      "value": "No data",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPFailed",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPForbidden",
+      "value": "No access",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPRunning",
+      "value": "In progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPSkipped",
+      "value": "Skipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPStopped",
+      "value": "Interrupted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPSuccess",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPanelFailed",
+      "value": "Could not load the panel.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPartialDone",
+      "value": "Partially completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPeerVersion",
+      "value": "Another editor saved draft v{version} at {time}.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPendingHint",
+      "value": "Review the pending actions below to continue.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPerMonth",
+      "value": "/month",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPerYear",
+      "value": "/year",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPickImages",
+      "value": "Select the images to add",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPickKept",
+      "value": "{reason} Your previous selection was kept.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPickProduct",
+      "value": "Choose a product",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbPlanned",
       "value": "Daily schedule created",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPlot",
+      "value": "View chart",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPresetIntro",
+      "value": "Name and create a reusable block, then insert it here. You can reuse it from Global blocks.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPresetNotice",
+      "value": "Applied “{name}”. Save to confirm.",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbPreviewGo",
@@ -855,6 +1829,100 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbPrintPdf",
+      "value": "Print or save as PDF",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbProductData",
+      "value": "The product search returned invalid data. Try again later.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbProductFind",
+      "value": "Product search failed. Try again later.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbProductFrom",
+      "value": "Product source",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbProductQuery",
+      "value": "Search products",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbProgress",
+      "value": "Steps and sources",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPublishAsk",
+      "value": "Save the draft, build the page and publish it?",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPublishFail",
+      "value": "Could not publish the page. Try again.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPublishPage",
+      "value": "Publish page",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPublished",
+      "value": "Page published",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPublishedSet",
+      "value": "Published products",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbQueued",
+      "value": "Queued",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbReadOnlyHint",
+      "value": "Collects evidence and suggestions without submitting changes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbReadReport",
+      "value": "Read report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbReapplyTpl",
       "value": "Follow cloud template",
       "scope": "admin_ui",
@@ -863,12 +1931,100 @@
       "remark": "internal/templates/workbench/layout.html"
     },
     {
+      "key": "wbReconciling",
+      "value": "Reconciling",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRefBrief",
+      "value": "Inspect layout, styles and interactions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbRefFailed",
       "value": "Reference unavailable. Search Wikipedia directly",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRefGoal",
+      "value": "Paste a public HTTPS link or attach a screenshot and describe your goal…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRelinkAsk",
+      "value": "Resume following the cloud template? The template will overwrite manual layout changes in this document.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbRelinkFail",
+      "value": "Could not restore the template link. Try again.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbRelinked",
+      "value": "Following the cloud template again. Refreshing the canvas…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbReload",
+      "value": "Reload",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbReplayEdits",
+      "value": "Replay my changes on the latest version",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbReport",
+      "value": "Task report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRestoreAsk",
+      "value": "Restore v{version}? This will replace the current draft and save a new revision.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbRestoreFail",
+      "value": "Restore failed",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbReuseBlock",
+      "value": "Use an existing block",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbReuseLabel",
+      "value": "Use existing block: {name}",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbRewind",
@@ -895,6 +2051,192 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSAnalyst",
+      "value": "Business analyst",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSAnalytics",
+      "value": "Traffic analytics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSAudit",
+      "value": "Independent review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSDesigner",
+      "value": "Page designer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSEditor",
+      "value": "Content editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSKnowledge",
+      "value": "Project knowledge",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSMarketing",
+      "value": "Marketing advisor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSOrders",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSOverview",
+      "value": "Business overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSPages",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSPlanner",
+      "value": "Planning",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSQuality",
+      "value": "Fact-checker",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSReference",
+      "value": "Reference page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSReport",
+      "value": "Report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSResearch",
+      "value": "Researcher",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSReviewer",
+      "value": "Review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSScreenshot",
+      "value": "Screenshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSSeo",
+      "value": "SEO audit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSStrategy",
+      "value": "Search strategist",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSSupply",
+      "value": "Procurement and inventory advisor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSaveCopy",
+      "value": "Save a copy",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSaveHTTP",
+      "value": "Save failed (HTTP {code})",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSavePublish",
+      "value": "Save and publish",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSaveReport",
+      "value": "Save to project knowledge",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSavedMem",
       "value": "Private note saved.",
       "scope": "admin_ui",
@@ -904,11 +2246,67 @@
     },
     {
       "key": "wbScopeAll",
-      "value": "Global (all sites)",
+      "value": "Global (no project)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbScopeBtn",
+      "value": "Choose project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbScopeNoSite",
+      "value": "Project (no site selected)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbScopeProject",
+      "value": "Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbScopeSite",
+      "value": "Site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSearch",
+      "value": "Search",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSearching",
+      "value": "Searching products…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSelectNew",
+      "value": "Create and select",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSelectedItem",
+      "value": "Selected product",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbSend",
@@ -921,6 +2319,30 @@
     {
       "key": "wbSendHint",
       "value": "Enter to send · Shift+Enter for new line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSeoBrief",
+      "value": "Find opportunities in brand content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSeoGoal",
+      "value": "Describe the page topic, keywords or audience…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSeries",
+      "value": "Chart metric",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -943,6 +2365,12 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSitePopup",
+      "value": "Site-wide popup",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbSkillTitle",
       "value": "Skills & tools",
       "scope": "admin_ui",
@@ -960,7 +2388,7 @@
     },
     {
       "key": "wbStartHint",
-      "value": "Check metrics, draft a page, or ask the team to review a plan.",
+      "value": "Describe a goal or start with a read-only workflow.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -983,6 +2411,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSuggLabel",
+      "value": "Frequent prompts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSwitchEmpty",
       "value": "No matching entity",
       "scope": "admin_ui",
@@ -997,6 +2433,14 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbSwitchHint",
+      "value": "You can switch conversations while this task runs in the background.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbSwitchPh",
@@ -1015,6 +2459,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbTaskRefresh",
+      "value": "Refresh task",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbTelCache",
       "value": "Cache hit",
       "scope": "admin_ui",
@@ -1024,7 +2476,7 @@
     },
     {
       "key": "wbTelSteps",
-      "value": "steps",
+      "value": "tool calls",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -1033,6 +2485,34 @@
     {
       "key": "wbTelTurns",
       "value": "turns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbThemeDirty",
+      "value": "Changes submitted. The panel still has unsaved edits.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbThemeSaved",
+      "value": "Theme saved. Rebuild to apply it to published pages.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbThink",
+      "value": "Reasoning",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbTimedOut",
+      "value": "Timed out",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -1071,8 +2551,156 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbTplName",
+      "value": "{slot} template {id}…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbTryFlow",
+      "value": "Prepare another attempt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbUnarchive",
       "value": "Restore",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbUnknown",
+      "value": "Unknown",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbUpdateFail",
+      "value": "Could not update the conversation. Please try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbUploadFail",
+      "value": "Upload failed",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbUploadNet",
+      "value": "Upload failed. Check your network and try again.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbUploadNoURL",
+      "value": "The upload response did not include a valid full media URL.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbUploadRetry",
+      "value": "Upload failed. Try again later.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbUsage",
+      "value": "Session usage",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbUseExample",
+      "value": "Use example",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbVariantLoad",
+      "value": "Loading product variants…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbVariantPick",
+      "value": "Variant selector",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbVersionLive",
+      "value": "The saved version was published. Later changes are still unsaved.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbWaitInput",
+      "value": "Waiting for input",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbWebDegraded",
+      "value": "Web search failed. Only encyclopedia results are available.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/public_results.html"
+    },
+    {
+      "key": "wbWebHint",
+      "value": "Only the keywords entered here are sent to the search service. Avoid personal, customer or internal information. Selected snippets are attached as one text file and can be removed before sending.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbWebSearch",
+      "value": "Search the web",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbWebSource",
+      "value": "Search snippets only. Source pages were not opened.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/public_results.html"
+    },
+    {
+      "key": "wbWebTerm",
+      "value": "Public keywords",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbWriterMissing",
+      "value": "Reload the editor to enable saving.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbXlsx",
+      "value": "Export to Excel",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",

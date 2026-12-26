@@ -208,7 +208,7 @@ test('原生局部读取独立运行', async t => {
                 <div role="tabpanel" id="an-panel-paths" hidden>路径</div>
             </div>
             <button data-tab-jump="an-panel-paths" id="jump">跳转</button>`);
-        await page.addScriptTag({path:path.join(__dirname, 'analytics-view.js')});
+        await page.addScriptTag({path:path.join(__dirname, '../../../../../../internal/templates/static/js/ui/analytics-view.js')});
         await page.evaluate(() => {
             window.changes = [];
             document.addEventListener('wbui:tabs-change', ({detail:{root,tab,panel}}) => {

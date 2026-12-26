@@ -25,7 +25,7 @@ import {
   toLocal,
 } from "./geometry.js";
 import type { Rect, Point, Handle, Guide, Limits } from "./geometry.ts";
-import { commitGeometry, prepareGeometry } from "./geometry-transaction.js";
+import { commitGeometry, prepareGeometry, geometryFields } from "./geometry-transaction.js";
 import type { GeometryCommit } from "./geometry-transaction.js";
 import { createHandleLayer } from "./geometry-handles.js";
 import { buildSnapTargets } from "./geometry-snap.js";
@@ -478,20 +478,7 @@ export function installGeometry(
         cancel();
         const advanced = (node.props?.advanced || {}) as Record<string, unknown>;
         const changes: Record<string, unknown> = {};
-        for (const k of [
-          "position",
-          "offsetXDir",
-          "offsetX",
-          "offsetYDir",
-          "offsetY",
-          "width",
-          "height",
-          "minWidth",
-          "minHeight",
-          "maxWidth",
-          "maxHeight",
-          "aspectRatio",
-        ])
+        for (const k of geometryFields)
           changes["props.advanced." + k] = override(advanced[k], self.device, "");
         void commitGeometryEdit(self, node, changes);
       } else if (detail.op === "fit-full-width") {
@@ -620,20 +607,7 @@ export function installGeometry(
     const n = self.findNode(self.selectedId);
     if (!n || !editable(self, n)) return;
     const values: Record<string, string> = {};
-    for (const k of [
-      "position",
-      "offsetXDir",
-      "offsetX",
-      "offsetYDir",
-      "offsetY",
-      "width",
-      "height",
-      "minWidth",
-      "minHeight",
-      "maxWidth",
-      "maxHeight",
-      "aspectRatio",
-    ])
+    for (const k of geometryFields)
       values[k] = "";
     const advanced = (n.props?.advanced || {}) as Record<string, unknown>;
     const changes: Record<string, unknown> = {};

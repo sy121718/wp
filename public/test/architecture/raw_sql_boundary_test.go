@@ -7,6 +7,7 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"testing"
@@ -230,6 +231,26 @@ func TestNoNewRawSQL(t *testing.T) {
 	}
 }
 
+func TestRawSQLLinesCallArguments(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "calls.go")
+	writeGateFixture(t, path, `package sample
+func check() {
+	z.Raw()
+	db.Raw("SELECT 1")
+	db.Raw(query, id)
+	db.Exec(query)
+	pipeline.Exec()
+}
+`)
+	got, err := rawSQLLines(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []int{4, 5, 6, 7}; !slices.Equal(got, want) {
+		t.Fatalf("裸 SQL 候选行 = %v，预期 %v", got, want)
+	}
+}
+
 func rawSQLLines(path string) ([]int, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, path, nil, 0)
@@ -247,6 +268,10 @@ func rawSQLLines(path string) ([]int, error) {
 			return true
 		}
 		if sel.Sel.Name != "Raw" && sel.Sel.Name != "Exec" {
+			return true
+		}
+		// GORM 的 Raw 必须传入 SQL，排除 HTML 分词器等无参数的同名方法。
+		if sel.Sel.Name == "Raw" && len(call.Args) == 0 {
 			return true
 		}
 		if lastSelectorIs(sel.X, "m") {

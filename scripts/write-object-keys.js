@@ -178,7 +178,7 @@ const DRIVERS = {
         ],
     },
     'ai-provider-models': {
-        file: 'pkg/view/ui/assets/js/ui/ai-models.js',
+        file: 'internal/templates/static/js/ui/ai-models.js',
         cases: [
             { name: '无模型', endpoint: 'POST /api/ai/provider/models/save', fields: { providerId: 'p1', version: '1' } },
             { name: '有模型', endpoint: 'POST /api/ai/provider/models/save',
@@ -189,7 +189,7 @@ const DRIVERS = {
         ],
     },
     'product-attribute-values': {
-        file: 'pkg/view/ui/assets/js/ui/product-attribute-values.js',
+        file: 'internal/templates/static/js/ui/product-attribute-values.js',
         cases: [
             { name: '删光值行', endpoint: 'POST /api/product/attribute/set-values', fields: { projectId: 'p1', id: 'attr-1' }, rows: 0, expect: { values: 0 } },
             { name: '有值行', endpoint: 'POST /api/product/attribute/set-values',
@@ -204,7 +204,7 @@ const DRIVERS = {
         ],
     },
     'product-attribute-group': {
-        file: 'pkg/view/ui/assets/js/ui/product-attribute-values.js',
+        file: 'internal/templates/static/js/ui/product-attribute-values.js',
         cases: [
             // 编辑必须带 id：更新 DTO 的 id 是必填标识，缺了会写到错误的记录上。
             { name: '编辑（有 id、无值行）', endpoint: 'POST /api/product/attribute/update',
@@ -364,6 +364,12 @@ function runCase(name, spec, scenario) {
         HTMLFormElement: HTMLFormElementStub,
         window: {
             WBUI: {
+                // 与写入对象共用脚本的控件在页面挂载时才初始化。此处只核对注册参数。
+                registerControl(selector, flag, setup) {
+                    if (typeof selector !== 'string' || !selector || typeof flag !== 'string' || !flag || typeof setup !== 'function') {
+                        throw new TypeError('控件注册参数无效');
+                    }
+                },
                 writeBase: {
                     registerPayloadBuilder(n, fn) { if (n === name) builder = fn; },
                 },

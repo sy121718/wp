@@ -1,6 +1,7 @@
 package mailhttp
 
 import (
+	maildto "go_wp/internal/module/mail/dto"
 	"net/http"
 	"time"
 
@@ -113,6 +114,7 @@ func (m *MailModule) Setup() {
 	}
 	p := m.platform
 	setupMailRoutes(p.API, m.Service)
+	setupMailOpenAPI(p.OpenAPI, m.Service)
 	setupMailTrackingRoutes(p.Router, m.Service)
 	setupMailWebhookRoutes(p.Router, m.Service)
 	setupMailPreferenceRoutes(p.Router, m.Service)
@@ -290,4 +292,16 @@ func (m *MailModule) RegisterTaskHandlers() {
 // Tasks 交出 mail 的后台循环。
 func (m *MailModule) Tasks() []lifecycle.BackgroundTask {
 	return m.tasks
+}
+
+func setupMailOpenAPI(api *web.Router, svc *mailservice.Service) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &mailOpenAPIHandle{svc: svc}
+	g := api.Group("/mail")
+	g.GET("/campaigns", h.CampaignCatalog).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/mail/campaign/list", Method: "GET"}}, Summary: "查询全局活动状态与投递数，每页 20 条，不含联系人", Query: maildto.CampaignCatalogQuery{}})
+	g.GET("/options", h.CampaignOptions).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/mail/account/list", Method: "GET"}, {Path: "/api/mail/template/list", Method: "GET"}, {Path: "/api/mail/segment/list", Method: "GET"}}, Summary: "查询全局可用营销账号、非系统模板和分群 ID，每类每页 20 条", Query: maildto.CampaignCatalogQuery{}})
+	g.POST("/drafts", h.CampaignDraft).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/mail/campaign/save", Method: "POST"}, {Path: "/api/mail/account/list", Method: "GET"}, {Path: "/api/mail/template/list", Method: "GET"}, {Path: "/api/mail/segment/list", Method: "GET"}}, Summary: "创建指定分群的全局邮件活动草稿，不排期、不发送", SupportsDryRun: true, RequiresIdem: true, Req: maildto.CampaignDraftReq{}})
+	g.POST("/drafts/subject", h.ReviseCampaignDraft).OpenAPI(web.APIMeta{Domain: "mail", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/mail/campaign/list", Method: "GET"}, {Path: "/api/mail/campaign/save", Method: "POST"}}, Summary: "按原主题与活动 ID 修改邮件活动草稿主题，不排期、不发送", SupportsDryRun: true, RequiresIdem: true, Req: maildto.CampaignSubjectReq{}})
 }

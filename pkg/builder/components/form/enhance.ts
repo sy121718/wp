@@ -72,7 +72,7 @@
                     const rm = document.createElement('button');
                     rm.type = 'button';
                     rm.className = 'sky-form-tag-x';
-                    rm.setAttribute('aria-label', '移除 ' + v);
+                    rm.setAttribute('aria-label', (wrap.dataset.removeLabel || '移除 {name}').replace('{name}', () => v));
                     rm.textContent = '×';
                     chip.appendChild(txt);
                     chip.appendChild(rm);

@@ -20,8 +20,10 @@
     <script src="{{ safeURL(sprintf("/static/js/ui/theme-boot.js?v=%s", (.["jsVer"]))) }}"></script>
     <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/theme.min.css?v=%s", (.["jsVer"]))) }}">
     {* ui.css：输入框基座（.form-input）。登录页此前是唯一不引它、且把输入框视觉整份内联写死的页面
-       —— 基座清洗后「输入框长什么样」只有一处真源，本页只保留自己的尺寸差异（见 theme.css 的 .login-page .login-input）。 *}
-    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/ui.min.css?v=%s", (.["jsVer"]))) }}">
+       —— 基座清洗后「输入框长什么样」只有一处真源，本页只保留自己的尺寸差异（见 login.css 的 .login-page .login-input）。 *}
+    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/login.css?v=%s", (.["jsVer"]))) }}">
+    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/login-visual.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/ui.min.css?v=%s", (.["jsVer"]))) }}">
 </head>
 <body class="login-page">
     <button type="button" class="theme-toggle btn btn-ghost btn-icon login-theme-btn" data-theme-toggle

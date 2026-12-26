@@ -1,6 +1,7 @@
+import { wbText, wbFormat } from '../../editor/i18n.js';
 // editor-app/methods/media.ts — 媒体库选择器（应用端点：分类树 / 列表 / 上传）。
 // 方法以 `this` 互调，由 index.ts 用 Object.assign 合并为同一个 workbench 实例。
-import { meta, csrfHeaders } from '../../editor/core.js';
+import { showPanelMessage, meta, csrfHeaders } from '../../editor/core.js';
 import { normalizeMediaURL } from '../../editor/media-url.js';
 import type { EditorInstance } from '../../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 
@@ -190,11 +191,11 @@ export const mediaMethods = {
             spacer.className = 'wb-flex-spacer';
             var cancel = document.createElement('button');
             cancel.type = 'button'; cancel.className = 'wb-btn wb-btn-secondary wb-btn-sm';
-            cancel.textContent = '取消';
+            cancel.textContent = wbText('uiActCancel', '取消');
             cancel.addEventListener('click', function () { self.closeMediaPicker(); });
             var ok = document.createElement('button');
             ok.type = 'button'; ok.className = 'wb-btn wb-btn-primary wb-btn-sm';
-            ok.textContent = '加入选择';
+            ok.textContent = wbText('wbAddSelection', '加入选择');
             ok.addEventListener('click', function () { self.confirmMediaPick(); });
             bar.append(count, spacer, cancel, ok);
             panel.appendChild(bar);
@@ -202,8 +203,8 @@ export const mediaMethods = {
         var label = bar.querySelector('.wb-media-pickcount');
         if (label) {
             label.textContent = this._mediaPicked.size
-                ? '已选 ' + this._mediaPicked.size + ' 张'
-                : '点选要加入的图片';
+                ? wbFormat(wbText('wbImageCount', '已选 {count} 张'), { count: this._mediaPicked.size })
+                : wbText('wbPickImages', '点选要加入的图片');
         }
         var confirm = bar.querySelector('.wb-btn-primary') as HTMLButtonElement | null;
         if (confirm) confirm.disabled = this._mediaPicked.size === 0;
@@ -250,7 +251,7 @@ export const mediaMethods = {
         // 「全部」根节点。
         var all = document.createElement('div');
         all.className = 'wb-media-tree-node' + (this._mediaCategory === 0 ? ' is-selected' : '');
-        all.textContent = '全部';
+        all.textContent = wbText('wbCtl104', '全部');
         all.addEventListener('click', function () {
             self._mediaCategory = 0;
             self.renderMediaTree();
@@ -292,7 +293,7 @@ export const mediaMethods = {
         // 收窄后另存 const：Promise 闭包里仍是非空元素。
         const grid = gridNode;
         var self = this;
-        if (!grid.firstChild) grid.innerHTML = '<p class="wb-empty">加载中…</p>'; // 已有内容时保留旧 DOM：容器高度不归零，滚动位置不会被钳回顶部
+        if (!grid.firstChild) showPanelMessage(grid, wbText('wbCommonLoading', '加载中…')); // 已有内容时保留旧 DOM：容器高度不归零，滚动位置不会被钳回顶部
         var seq = (self._mediaReq = (self._mediaReq || 0) + 1);
         const path = '/api/media/list';
         type ListEndpoint = WPBrowserEndpoints[`GET ${typeof path}`];
@@ -318,7 +319,7 @@ export const mediaMethods = {
                 var list = data && Array.isArray(data['list']) ? (data['list'] as MediaAsset[]) : [];
                 self._mediaCache = list;
                 if (!list.length) {
-                    grid.innerHTML = '<p class="wb-empty">媒体库为空，点右上「上传图片」</p>';
+                    showPanelMessage(grid, wbText('wbNoMedia', '媒体库为空，点右上「上传图片」'));
                     return;
                 }
                 list.forEach(function (item: MediaAsset) {
@@ -334,9 +335,9 @@ export const mediaMethods = {
                         cell.appendChild(img);
                     } else {
                         var badge = document.createElement('span'); badge.className = 'wb-media-cell-badge';
-                        var typeLabels: Record<string, string> = { video: '视频', document: '文档', other: '文件' };
+                        var typeLabels: Record<string, string> = { video: wbText('wbCtl057', '视频'), document: wbText('wbDocument', '文档'), other: wbText('wbCtl059', '文件') };
                         var fileType = textOf(item.file_type);
-                        badge.textContent = typeLabels[fileType] || '文件';
+                        badge.textContent = typeLabels[fileType] || wbText('wbCtl059', '文件');
                         cell.appendChild(badge);
                     }
                     var cap = document.createElement('span'); cap.textContent = item.file_name || ''; cell.appendChild(cap);
@@ -350,14 +351,14 @@ export const mediaMethods = {
                     grid.appendChild(cell);
                 });
             })
-            .catch(function () { if (seq === self._mediaReq) grid.innerHTML = '<p class="wb-empty">加载失败</p>'; });
+            .catch(function () { if (seq === self._mediaReq) showPanelMessage(grid, wbText('wbLoadFailed', '加载失败')); });
     },
     uploadMedia(file: File) {
         if (!file) return;
         var self = this;
         // 客户端只做格式/类型拦截：WebP 由媒体库解码转 JPEG 变体，
         // 其余非图片文件按媒体库白名单处理，错误信息不泄漏服务端内部原文。
-        if (!isUploadableImage(file)) { alert('仅支持 JPG/PNG/GIF/WebP 图片'); return; }
+        if (!isUploadableImage(file)) { alert(wbText('wbImageTypes', '仅支持 JPG/PNG/GIF/WebP 图片')); return; }
         const path = '/api/media/upload';
         type UploadEndpoint = WPBrowserEndpoints[`POST ${typeof path}`];
         var payload = { file: file } satisfies UploadEndpoint['input'];
@@ -366,19 +367,19 @@ export const mediaMethods = {
         fetch(path, { method: 'POST', credentials: 'same-origin', redirect: 'error', headers: csrfHeaders({ Accept: 'application/json' }), body: form })
             .then(function (r) {
                 var reader = window.WBUI && window.WBUI.writeBase;
-                if (!reader) throw new Error('上传失败，请稍后重试');
+                if (!reader) throw new Error(wbText('wbUploadRetry', '上传失败，请稍后重试'));
                 return reader.readJSON(r).then(function (env) { return { ok: r.ok, env: env }; });
             })
             .then(function (result) {
                 if (!result.ok || result.env.code !== 200) {
-                    alert(result.env.message || '上传失败');
+                    alert(result.env.message || wbText('wbUploadFail', '上传失败'));
                     return;
                 }
                 var item = result.env.data && typeof result.env.data === 'object' && !Array.isArray(result.env.data)
                     ? (result.env.data as MediaAsset)
                     : null;
                 var imageURL = normalizeMediaURL(item?.url, meta.mediaBaseUrl || '');
-                if (!item || !imageURL) { alert('上传响应缺少有效的完整媒体地址'); return; }
+                if (!item || !imageURL) { alert(wbText('wbUploadNoURL', '上传响应缺少有效的完整媒体地址')); return; }
                 item.url = imageURL;
                 // 多选模式：上传完直接算作已选，弹窗留着继续挑（一次传一批是常态）。
                 if (self._mediaMulti) {
@@ -397,7 +398,7 @@ export const mediaMethods = {
                 }
                 self.loadMediaList();
             })
-            .catch(function () { alert('上传失败，请检查网络后重试'); });
+            .catch(function () { alert(wbText('wbUploadNet', '上传失败，请检查网络后重试')); });
     },
 
 } satisfies Pick<MediaEditor,

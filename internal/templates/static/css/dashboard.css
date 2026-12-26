@@ -1,0 +1,327 @@
+/* ===== 概览页：排行表的路径列（admin/dashboard.html） =====
+   长路径不能把表格撑破（后台常见带一长串 utm_* 的曝光地址）。
+   这里用 max-width + 任意位置换行，而**不是** text-overflow: ellipsis：
+   省略号会让两条不同的路径看起来一模一样（都是 /blog/2026-…），
+   而这一列的价值恰好是「到底是哪个地址」。 */
+.cell-path { max-width: 22rem; }
+.cell-path > .text-mono { overflow-wrap: anywhere; }
+
+/* 路径下面那枚类型标签（只有 page 模块能给出类型时才渲染）。 */
+.cell-path > .badge { margin-top: var(--sp-xs); }
+
+/* ==========================================================================
+   §11.5 概览页版式（设计稿 go_wp_ai_dashboard.html）
+   --------------------------------------------------------------------------
+   为什么单开一段并加 .dash-page 作用域：这一套只服务仪表盘，不改其它页面。
+
+   要解决的问题不是「配色不好看」，是**没有层次**：此前页面底与卡片同为纯白，
+   只靠 #e5e7eb 的描边分开，整页读起来是一片灰。设计稿的解法是三层 ——
+   浅灰页面底（--dash-bg）、纯白卡片（--dash-panel）、极浅描边（--dash-line）
+   加一层几乎看不见的阴影（--dash-shadow-card）。三者叠加才有「卡片浮在底上」。
+
+   亮暗两套都要给：只给亮色时暗色主题下会变成白底黑字（变量回落到继承值）。
+   ========================================================================== */
+.stack.dash-page {
+    /* 亮色（默认）—— 取值逐字来自设计稿的 :root */
+    --dash-bg: var(--sky-c-bg-soft);
+    --dash-panel: var(--sky-c-surface);
+    --dash-text: var(--sky-c-text);
+    --dash-muted: var(--sky-c-text-mute);
+    --dash-line: var(--sky-c-border);
+    --dash-accent: var(--sky-c-primary);
+    --dash-accent-soft: var(--sky-c-primary-bg);
+    --dash-green: var(--sky-c-success);
+    --dash-green-bg: var(--sky-c-success-bg);
+    --dash-orange: var(--sky-c-warning);
+    --dash-orange-bg: var(--sky-c-warning-bg);
+    --dash-shadow: var(--shadow-md);
+    --dash-shadow-card: var(--shadow-sm);
+    --dash-input-border: var(--sky-c-border-input);
+    /* 铺满内容区：由 .admin-content:has(> .stack.dash-page) 归零内边距，消除负 margin
+       在不同断点下引发的留白或裁切。 */
+    margin: 0;
+    padding: 16px 22px 18px;
+    gap: 14px;
+    flex: 1 0 auto;
+    background: var(--dash-bg);
+    min-height: 100%;
+    color: var(--dash-text);
+}
+@media (max-width: 720px) {
+    .stack.dash-page { padding: 12px 14px 16px; }
+}
+/* `.stack.dash-page` 的 min-height:100% 要解析成「内容区可视高度」，前提是那个容器
+   自己有界且为 flex 列容器；只对概览/工作台首页开这个口，其它页面不变。 */
+.admin-content:has(> .stack.dash-page) {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    padding: 0;
+}
+/* 在 AI 工作台标签下隐藏右下角重复的悬浮球。 */
+.admin-layout:has(.dash-page[data-active-tab="ai"]) > .ai-fab {
+    display: none;
+}
+
+/* ── 首页顶栏：分段视图切换 + 右侧按视图上下文切换的操作 ─────────────────── */
+.stack.dash-page .dash-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    flex: 0 0 auto;
+}
+.stack.dash-page .dash-view-switch {
+    display: inline-flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 3px;
+    padding: 3px;
+    border-radius: 11px;
+    border: 1px solid var(--dash-line);
+    background: color-mix(in srgb, var(--dash-panel) 55%, var(--dash-bg));
+    flex: 0 0 auto;
+}
+.stack.dash-page .dash-view-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 13px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--dash-muted);
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: color .15s ease, background .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.stack.dash-page .dash-view-tab[aria-selected="true"] {
+    background: var(--dash-panel);
+    color: var(--dash-text);
+    border-color: var(--dash-line);
+    box-shadow: var(--dash-shadow-card);
+}
+.stack.dash-page .dash-view-tab[aria-selected="true"]::after {
+    content: "";
+    position: absolute;
+    inset: auto 10px 3px;
+    border-block-end: 2px solid var(--dash-accent);
+    border-radius: 999px;
+}
+@media (hover: hover) {
+    .stack.dash-page .dash-view-tab:not([aria-selected="true"]):hover {
+        color: var(--dash-text);
+    }
+}
+.stack.dash-page .dash-view-tab:focus-visible {
+    outline: 2px solid var(--dash-accent);
+    outline-offset: 2px;
+}
+.stack.dash-page .dash-view-tab-ico {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    flex: 0 0 auto;
+}
+.stack.dash-page .dash-view-tab-ico svg { width: 15px; height: 15px; display: block; }
+.stack.dash-page .dash-head-filter {
+    display: flex;
+    align-items: center;
+    margin-inline-start: auto;
+}
+.stack.dash-page[data-active-tab="ai"] .dash-head-filter { display: none; }
+.stack.dash-page .dash-head-ai-actions {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    margin-inline-start: auto;
+}
+.stack.dash-page[data-active-tab="ai"] .dash-head-ai-actions { display: flex; }
+.stack.dash-page .dash-ai-new-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+}
+
+/* 双标签面板容器：把剩余高度完整传递给概览 .grid-split 或工作台 .ai-wb-shell。 */
+.stack.dash-page > .dash-panel {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    gap: 14px;
+}
+.stack.dash-page > .dash-panel[hidden] { display: none; }
+
+/* 排行榜排他聚光聚焦（借鉴 DawnUI BarList 交互感） */
+@media (hover: hover) {
+    .dash-rank-table tbody tr {
+        transition: opacity .16s ease, background var(--tr-fast);
+    }
+    .dash-rank-table:has(tbody tr:hover:not(:has(.empty-state))) tbody tr:not(:hover) {
+        opacity: .48;
+    }
+}
+
+/* ── KPI 卡 ───────────────────────────────────────────────────────────────
+   白底 + 13px 圆角 + 极浅描边 + 一层几乎看不见的阴影（设计稿的 .kpi / .card）。 */
+.stack.dash-page .stat-grid { gap: 14px; }
+@media (min-width: 720px) {
+    .stack.dash-page .stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1120px) {
+    .stack.dash-page .stat-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+.stack.dash-page .stat-card {
+    position: relative;
+    padding: 13px 15px;
+    background: var(--dash-panel);
+    border: 1px solid var(--dash-line);
+    border-radius: 13px;
+    box-shadow: var(--dash-shadow-card);
+}
+.stack.dash-page .stat-card-link {
+    transition: box-shadow 0.18s ease, border-color 0.18s ease, transform 0.18s cubic-bezier(.34, 1.56, .64, 1);
+}
+@media (hover: hover) {
+    .stack.dash-page .stat-card-link:hover {
+        border-color: var(--dash-input-border);
+        transform: translateY(-2px);
+        box-shadow: 0 6px 18px rgba(20, 25, 35, 0.07);
+    }
+}
+.stack.dash-page .stat-label { font-size: 11px; color: var(--dash-muted); gap: 6px; font-weight: 500; }
+.stack.dash-page .stat-main { margin-top: 6px; }
+.stack.dash-page .stat-value {
+    font-size: 24px;
+    font-weight: 750;
+    letter-spacing: -0.04em;
+    margin-top: 6px;
+    color: var(--dash-text);
+}
+.stack.dash-page .stat-main > .stat-value { margin-top: 0; }
+.stack.dash-page .stat-inline-row {
+    gap: 10px 14px;
+    margin-top: 10px;
+}
+.stack.dash-page .stat-value-sm {
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-top: 2px;
+    color: var(--dash-text);
+}
+
+/* ── 趋势图 / 排行榜面板 ──────────────────────────────────────────────── */
+.stack.dash-page .card-header { padding: 12px 15px 0; margin-bottom: 10px; }
+/* .card-body 的上下内边距也收一档（图表卡的高度直接来自它 + svg）。 */
+.stack.dash-page .card-body { padding: 0 15px 12px; }
+.stack.dash-page .card-title { font-size: 13px; font-weight: 700; }
+/* 粒度切换（小时 / 天 / 周 / 月）：贴在区间文案左边，`margin-left:auto` 把这一组
+   与右侧的区间文案一起推到行尾。视觉上按「分段控件」做（共享一条底、选中档加底色），
+   而不是四个独立按钮 —— 它们是同一件事的四个取值。 */
+.stack.dash-page .gran-bar {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+    margin-right: 10px;
+    padding: 2px;
+    border: 1px solid var(--sky-c-border);
+    border-radius: var(--r-sm);
+    background: var(--sky-c-bg-soft);
+}
+.stack.dash-page .gran-btn {
+    padding: 2px 8px;
+    border-radius: var(--r-xs);
+    font-size: var(--fs-sm);
+    line-height: 18px;
+    color: var(--sky-c-text-mute);
+    text-decoration: none;
+}
+.stack.dash-page .gran-btn.is-active {
+    background: var(--sky-c-surface);
+    color: var(--sky-c-text);
+    font-weight: 600;
+}
+/* 悬浮态只在真有指针的设备上给（触屏没有 hover，会粘住上一次点过的档）。 */
+@media (hover: hover) {
+    .stack.dash-page .gran-btn:not(.is-active):hover {
+        color: var(--sky-c-text);
+        background: var(--sky-c-bg);
+    }
+}
+/* 窄屏：标题 + 粒度 + 区间挤在一行会换行成两截，让粒度独占一行仍从左排。 */
+@media (max-width: 640px) {
+    .stack.dash-page .grid-split .card-header { flex-wrap: wrap; }
+    .stack.dash-page .gran-bar { order: 3; margin: 6px 0 0; }
+}
+/* 两栏等高：`align-items: start` 会让右栏（排行榜）塌成内容高度 —— 一行「暂无数据」
+   时右栏只剩几十像素，同一排的两张卡看着像没画完。默认的 stretch 也不够：卡片是
+   grid item，拉高的是它自己，里面的 .card-body 仍是内容高度，空态文案还是贴在顶上。
+   所以卡片要转成纵向 flex、body 吃剩余空间，再给 body 一个下限 —— 没有数据时
+   图表区也留下一块空白，而不是整排塌掉。 */
+.stack.dash-page .grid-split { gap: 14px; align-items: stretch; flex: 1 1 auto; min-height: 0; }
+.stack.dash-page .grid-split > .card { display: flex; flex-direction: column; }
+.stack.dash-page .grid-split > .card > .card-body { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 200px; }
+/* 有数据时两栏走的都是 .tabs（列表/表格在里面），空态才直接给 .card-body ——
+   上面那条选择器只覆盖后者，所以 tab 里的空态要单独给下限，否则右栏明明被拉到
+   289px，里面的一行「这段时间没有已付款的订单」还是贴在顶边、下面空一大块。 */
+.stack.dash-page .grid-split .tab-panel > .card-body { flex: 1 1 auto; min-height: 200px; }
+/* 图表卡要能把多出来的高度用掉：卡片转纵向 flex、tab 与面板逐层 flex:1，
+   svg 才会跟着长高。`[hidden]` 那条必须补 —— display:flex 会盖掉浏览器默认的
+   [hidden]{display:none}，切到「页面浏览」时两张图会同时显示。 */
+.stack.dash-page .grid-split .tabs { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+/* 标签条与面板之间的间距已由基座 .tabs 的 gap 承担；这里只保留纵向撑满布局。 */
+.stack.dash-page .grid-split .tab-panel { display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0; }
+.stack.dash-page .grid-split .tab-panel[hidden] { display: none; }
+/* 首页折线对比图纵向自适应：与右侧排行榜拉齐高度，由 compare-chart.ts 随 ResizeObserver 1:1 绘图。 */
+.stack.dash-page .grid-split .compare-chart {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 280px;
+    margin-top: 4px;
+}
+.stack.dash-page .grid-split .compare-chart-stage {
+    flex: 1 1 auto;
+    min-height: 260px;
+}
+.stack.dash-page .grid-split .compare-chart-svg {
+    height: 100%;
+}
+
+/* 排行榜占 3fr 窄列：提高选择器特异性以压过 ui.css 基座，彻底消除 8px 横向滚动条 */
+.data-table.dash-rank-table thead th,
+.data-table.dash-rank-table tbody td {
+    padding: 8px 6px;
+}
+.data-table.dash-rank-table tbody td:nth-child(2) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+/* 时间筛选条：设计稿把区间控件放在页头右侧，这里保持原位（它是详情不是摘要）。
+   胶囊那两条（.range-chip / .is-active）已随统一下线，日期框的描边由基座类承担。 */
+.stack.dash-page .dash-range-note { color: var(--dash-muted); }
+
+/* 概览页 KPI 卡片：口径说明改走 title 悬浮后，卡面只剩标签与数字。
+   原生 tooltip 没有任何「这里还能看」的视觉提示，所以给带 title 的元素
+   补一个虚线下划线 —— 有提示但不占位，与「注解不该占卡面」这条不冲突。 */
+.stack.dash-page .stat-card[title],
+.stack.dash-page .stat-card-inline[title] {
+    cursor: help;
+}
+.stack.dash-page .stat-card[title] .stat-label,
+.stack.dash-page .stat-card-inline[title] .stat-label {
+    text-decoration: underline dotted;
+    text-underline-offset: 3px;
+    text-decoration-thickness: 1px;
+}

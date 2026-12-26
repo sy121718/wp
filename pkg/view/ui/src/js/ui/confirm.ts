@@ -17,6 +17,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
@@ -116,10 +117,10 @@
         pending = o;
         // is-alert：只留「确定」，取消按钮靠 CSS 隐去（不依赖 [hidden]，ui.css 不引别的样式表）。
         dlg.classList.toggle('is-alert', !!o.alertOnly);
-        titleEl.textContent = o.title || '请确认';
-        msgEl.textContent = (o.message || '').trim() || (o.danger ? '此操作具有风险，确定继续吗？' : '确定执行该操作？');
-        okBtn.textContent = o.ok || '确定';
-        cancelBtn.textContent = o.cancel || '取消';
+        titleEl.textContent = o.title || (uiWords?.uiAskConfirm || '请确认');
+        msgEl.textContent = (o.message || '').trim() || (o.danger ? (uiWords?.uiRiskConfirm || '此操作具有风险，确定继续吗？') : (uiWords?.uiProceed || '确定执行该操作？'));
+        okBtn.textContent = o.ok || (uiWords?.uiConfirm || '确定');
+        cancelBtn.textContent = o.cancel || (uiWords?.uiActCancel || '取消');
         okBtn.classList.toggle('btn-danger', !!o.danger);
         var active = document.activeElement as HTMLElement | null;
         openerEl = active && active !== document.body && typeof active.focus === 'function' ? active : null;
@@ -141,10 +142,10 @@
     function open(el: Element, run: () => void, dangerOverride?: boolean) {
         const danger = !!dangerOverride || el.hasAttribute('data-confirm-danger');
         openDialog({
-            title: el.getAttribute('data-confirm-title') || '请确认',
-            message: (el.getAttribute('data-confirm') || '').trim() || (danger ? '此操作具有风险，确定继续吗？' : '确定执行该操作？'),
-            ok: el.getAttribute('data-confirm-ok') || '确定',
-            cancel: el.getAttribute('data-confirm-cancel') || '取消',
+            title: el.getAttribute('data-confirm-title') || (uiWords?.uiAskConfirm || '请确认'),
+            message: (el.getAttribute('data-confirm') || '').trim() || (danger ? (uiWords?.uiRiskConfirm || '此操作具有风险，确定继续吗？') : (uiWords?.uiProceed || '确定执行该操作？')),
+            ok: el.getAttribute('data-confirm-ok') || (uiWords?.uiConfirm || '确定'),
+            cancel: el.getAttribute('data-confirm-cancel') || (uiWords?.uiActCancel || '取消'),
             danger,
             alertOnly: false,
             onOk: run
@@ -218,10 +219,10 @@
     WBUI.confirm = function (message, onOk, opts) {
         var o = opts || {};
         openDialog({
-            title: o.title || '请确认',
+            title: o.title || (uiWords?.uiAskConfirm || '请确认'),
             message: message,
-            ok: o.ok || '确定',
-            cancel: o.cancel || '取消',
+            ok: o.ok || (uiWords?.uiConfirm || '确定'),
+            cancel: o.cancel || (uiWords?.uiActCancel || '取消'),
             danger: !!o.danger,
             alertOnly: false,
             onOk: onOk,
@@ -236,10 +237,10 @@
     WBUI.alert = function (message, opts) {
         var o = opts || {};
         openDialog({
-            title: o.title || '提示',
+            title: o.title || (uiWords?.uiNotice || '提示'),
             message: message,
-            ok: o.ok || '知道了',
-            cancel: '取消',
+            ok: o.ok || (uiWords?.uiGotIt || '知道了'),
+            cancel: (uiWords?.uiActCancel || '取消'),
             danger: !!o.danger,
             alertOnly: true,
             onOk: o.onOk || null

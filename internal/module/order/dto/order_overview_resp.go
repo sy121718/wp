@@ -12,7 +12,9 @@ type OrderDailyPointDTO struct {
 }
 
 type OrderDailySeriesResp struct {
-	ProjectID string `json:"projectId"`
+	SourceSiteID string `json:"sourceSiteId,omitempty"`
+	Currency     string `json:"currency"`
+	ProjectID    string `json:"projectId"`
 
 	From string `json:"from"`
 	To   string `json:"to"`

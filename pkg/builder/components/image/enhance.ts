@@ -64,7 +64,7 @@ function initImageLightboxes() {
         var target = href && href.charAt(0) === '#' ? document.getElementById(href.slice(1)) : null;
         if (!target || target.tagName !== 'DIALOG' || a.dataset.skyImageBound) return;
         a.dataset.skyImageBound = '1';
-        target.setAttribute('aria-label', a.querySelector('img')?.alt || '图片预览');
+        target.setAttribute('aria-label', a.querySelector('img')?.alt || target.getAttribute('aria-label') || '图片预览');
         var image = target.querySelector<HTMLImageElement>('img');
         if (image) { image.setAttribute('data-sky-lightbox-image', ''); image.tabIndex = 0; }
         a.addEventListener('click', function(e) {

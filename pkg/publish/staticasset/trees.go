@@ -80,8 +80,8 @@ var Trees = []Tree{
 		Key: "js",
 		// editor-app 自成装载单元；icons/ 只装生成的数据模块，由 Bundle 内联进
 		// icons.js，不能作为独立文件出现在 /static 上。
-		Exclude:     []string{"editor-app", "icons"},
-		BundleFiles: []string{"icons.ts", "admin-ui-bundle.ts", "ui/admin-command-palette.ts"},
+		Exclude:     []string{"editor-app", "icons", "home-workbench"},
+		BundleFiles: []string{"icons.ts", "admin-ui-bundle.ts"},
 	},
 
 	// 以下三组不进 /static，而是各自被 go:embed 读成字符串、在构建期内联进

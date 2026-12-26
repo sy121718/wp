@@ -194,3 +194,18 @@ func (m *OrderModel) ListDiscountDetails(ctx context.Context, projectID string, 
 	}
 	return rows, nil
 }
+
+// RenameDiscountDraftTx 只修改仍停用且原名一致的记录。预演时只核对相同条件。
+func (m *OrderModel) RenameDiscountDraftTx(ctx context.Context, tx *gorm.DB, project, id, before, after string, dryRun bool) (bool, error) {
+	if err := rls.ScopeTx(tx, project); err != nil {
+		return false, err
+	}
+	q := tx.WithContext(ctx).Model(&DiscountRuleEntity{}).Where("project_id = ? AND id = ? AND status = 0 AND name = ?", project, id, before)
+	if dryRun {
+		var count int64
+		err := q.Count(&count).Error
+		return count == 1, err
+	}
+	res := q.Updates(map[string]any{"name": after, "update_time": time.Now().UTC()})
+	return res.RowsAffected == 1, res.Error
+}

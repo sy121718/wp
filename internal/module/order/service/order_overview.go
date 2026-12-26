@@ -176,11 +176,11 @@ func (s *Service) DailySeries(ctx context.Context, req *orderdto.OrderDailySerie
 	if err != nil {
 		return nil, err
 	}
-	rows, err := s.orders.DailyByRange(ctx, req.ProjectID, from, to)
+	rows, err := s.orders.DailyByRange(ctx, req.ProjectID, req.SourceSiteID, from, to)
 	if err != nil {
 		return nil, err
 	}
-	return &orderdto.OrderDailySeriesResp{
+	return &orderdto.OrderDailySeriesResp{SourceSiteID: req.SourceSiteID, Currency: orderCurrency(),
 		ProjectID: req.ProjectID,
 		From:      from.Format(utils.LayoutDay),
 
@@ -220,11 +220,11 @@ func (s *Service) HourlySeries(ctx context.Context, req *orderdto.OrderDailySeri
 	if to.Sub(from) > time.Duration(maxHourlyRangeDays)*24*time.Hour {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	rows, err := s.orders.HourlyByRange(ctx, req.ProjectID, from, to)
+	rows, err := s.orders.HourlyByRange(ctx, req.ProjectID, req.SourceSiteID, from, to)
 	if err != nil {
 		return nil, err
 	}
-	return &orderdto.OrderDailySeriesResp{
+	return &orderdto.OrderDailySeriesResp{SourceSiteID: req.SourceSiteID, Currency: orderCurrency(),
 		ProjectID: req.ProjectID,
 		From:      from.Format(utils.LayoutDay),
 		To:        to.AddDate(0, 0, -1).Format(utils.LayoutDay),

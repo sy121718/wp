@@ -51,6 +51,14 @@
       "remark": "webhook.delivery.err.endpointMissing"
     },
     {
+      "key": "ErrWhEndpOff",
+      "value": "端点已停用，已取消投递",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "webhook",
+      "remark": ""
+    },
+    {
       "key": "ErrWhNeedEvtTyp",
       "value": "事件类型不能为空",
       "scope": "response",

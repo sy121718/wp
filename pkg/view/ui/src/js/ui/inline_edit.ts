@@ -7,11 +7,9 @@
 (function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
-    global.WBUI = WBUI;
-    WBUI.controls = WBUI.controls || [];
+    const WBUI = global.WBUI as WBUIRuntime;
 
-    function setupInlineEdit(host: HTMLElement, signal?: AbortSignal): void {
+    function setupInlineEdit(host: HTMLElement, signal: AbortSignal): void {
         const displayBtn = host.querySelector<HTMLButtonElement>('[data-inline-display]');
         const input = host.querySelector<HTMLInputElement>('[data-inline-input]');
         if (!displayBtn || !input) { return; }
@@ -80,17 +78,15 @@
             }
         };
 
-        if (signal) {
-            signal.addEventListener('abort', function () {
-                if (stateTimer) { global.clearTimeout(stateTimer); stateTimer = 0; }
-            }, { once: true });
-        }
+        signal.addEventListener('abort', function () {
+            if (stateTimer) { global.clearTimeout(stateTimer); stateTimer = 0; }
+        }, { once: true });
 
         renderDisplay(input.value);
 
         displayBtn.addEventListener('click', function () {
             enterEdit();
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         input.addEventListener('keydown', function (ev: KeyboardEvent) {
             if (ev.key === 'Enter') {
@@ -102,14 +98,14 @@
                 exitEdit(false);
                 displayBtn.focus();
             }
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         input.addEventListener('blur', function () {
             exitEdit(true);
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
     }
 
-    function setupDismissChip(chip: HTMLElement, signal?: AbortSignal): void {
+    function setupDismissChip(chip: HTMLElement, signal: AbortSignal): void {
         const removeBtn = chip.querySelector<HTMLButtonElement>('[data-chip-remove]');
         const undoBtn = chip.querySelector<HTMLButtonElement>('[data-chip-undo]');
         if (!removeBtn || !undoBtn) { return; }
@@ -172,47 +168,26 @@
             expireTimer = global.setTimeout(finalizeRemove, 4000);
         };
 
-        if (signal) {
-            signal.addEventListener('abort', clearTimers, { once: true });
-        }
+        signal.addEventListener('abort', clearTimers, { once: true });
 
         removeBtn.addEventListener('click', function (ev: Event) {
             ev.preventDefault();
             startPending();
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         undoBtn.addEventListener('click', function (ev: Event) {
             ev.preventDefault();
             undo();
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         var group = chip.closest('[data-wb-chip-group]') || chip.parentElement;
         if (group) {
             group.addEventListener('pointerleave', function () {
                 if (pending) { finalizeRemove(); }
-            }, signal ? { signal: signal } : undefined);
+            }, { signal });
         }
     }
 
-    function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLElement>('[data-wb-inline-edit]', root), function (host) {
-            var setup = function (signal?: AbortSignal) { setupInlineEdit(host, signal); };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(host, 'InlineEdit', setup);
-            } else if (WBUI.markOnce(host, 'InlineEdit')) {
-                setup();
-            }
-        });
-
-        WBUI.each(WBUI.$$<HTMLElement>('[data-wb-dismiss-chip]', root), function (chip) {
-            var setup = function (signal?: AbortSignal) { setupDismissChip(chip, signal); };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(chip, 'DismissChip', setup);
-            } else if (WBUI.markOnce(chip, 'DismissChip')) {
-                setup();
-            }
-        });
-    }
-
-    WBUI.register(init);
+    WBUI.registerControl('[data-wb-inline-edit]', 'InlineEdit', setupInlineEdit);
+    WBUI.registerControl('[data-wb-dismiss-chip]', 'DismissChip', setupDismissChip);
 })(window as WBUIGlobalHost);

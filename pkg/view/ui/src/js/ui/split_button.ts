@@ -8,13 +8,11 @@
 (function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
-    global.WBUI = WBUI;
-    WBUI.controls = WBUI.controls || [];
+    const WBUI = global.WBUI as WBUIRuntime;
 
     var nextSplitId = 0;
 
-    function setupSplit(host: HTMLElement, signal?: AbortSignal): void {
+    function setupSplit(host: HTMLElement, signal: AbortSignal): void {
         const primary = host.querySelector<HTMLButtonElement>('[data-split-primary]');
         const toggle = host.querySelector<HTMLButtonElement>('[data-split-toggle]');
         const menu = host.querySelector<HTMLElement>('[data-split-menu]');
@@ -74,17 +72,15 @@
             if (first && first.focus) { first.focus(); }
         };
 
-        if (signal) {
-            signal.addEventListener('abort', function () {
-                if (isOpen()) { close(); }
-            }, { once: true });
-        }
+        signal.addEventListener('abort', function () {
+            if (isOpen()) { close(); }
+        }, { once: true });
 
         toggle.addEventListener('click', function (ev: Event) {
             ev.preventDefault();
             if (toggle.disabled || toggle.hidden) { return; }
             if (isOpen()) { close(); } else { open(); }
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         toggle.addEventListener('keydown', function (ev: KeyboardEvent) {
             if (toggle.disabled || toggle.hidden) { return; }
@@ -92,7 +88,7 @@
                 ev.preventDefault();
                 open();
             }
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         menu.addEventListener('keydown', function (ev: KeyboardEvent) {
             var key = ev.key;
@@ -108,7 +104,7 @@
                 ? WBUI.roving(items, active, key, { orientation: 'vertical', loop: true })
                 : items[0];
             if (next && next.focus) { next.focus(); }
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         menu.addEventListener('click', function (ev: Event) {
             var target = ev.target instanceof Element ? ev.target : null;
@@ -133,19 +129,8 @@
             if (!isLink && toggle.isConnected && !toggle.hidden) {
                 toggle.focus();
             }
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
     }
 
-    function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLElement>('[data-wb-split-btn]', root), function (host) {
-            var setup = function (signal?: AbortSignal) { setupSplit(host, signal); };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(host, 'SplitButton', setup);
-            } else if (WBUI.markOnce(host, 'SplitButton')) {
-                setup();
-            }
-        });
-    }
-
-    WBUI.register(init);
+    WBUI.registerControl('[data-wb-split-btn]', 'SplitButton', setupSplit);
 })(window as WBUIGlobalHost);

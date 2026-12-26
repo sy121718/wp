@@ -177,6 +177,7 @@ function makeEl(tag, opts = {}) {
     hasAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k); },
     getAttribute(k) { return Object.prototype.hasOwnProperty.call(attrs, k) ? String(attrs[k]) : null; },
     setAttribute(k, v) { attrs[k] = String(v); },
+    removeAttribute(k) { delete attrs[k]; },
     appendChild(child) {
       child.parentNode = el;
       el.children.push(child);
@@ -215,6 +216,7 @@ function makeEl(tag, opts = {}) {
       walk(el);
       return out;
     },
+    matches(sel) { return matches(el, sel); },
     querySelector(sel) { return el.querySelectorAll(sel)[0] || null; },
     closest(sel) {
       let cur = el;
@@ -225,6 +227,7 @@ function makeEl(tag, opts = {}) {
       return null;
     },
   });
+  Object.defineProperty(el, 'isConnected', { get: () => rootDoc.contains(el) });
   return el;
 }
 
@@ -238,7 +241,7 @@ function matches(el, sel) {
     if (s === '[data-list-columns-panel]') return el.hasAttribute('data-list-columns-panel');
     if (s === '[data-col-pin="check"]') return el.getAttribute('data-col-pin') === 'check';
     if (s === '[data-col-pin="actions"]') return el.getAttribute('data-col-pin') === 'actions';
-    if (s === 'table.data-table') return el.tagName === 'TABLE' && el.classList.contains('data-table');
+    if (s === 'table.data-table' || s === 'table.data-table:not([data-table-labels-only] *)') return el.tagName === 'TABLE' && el.classList.contains('data-table');
     if (s === 'thead th.col-check') return el.tagName === 'TH' && el.classList.contains('col-check');
     if (s === 'thead th.col-actions') return el.tagName === 'TH' && el.classList.contains('col-actions');
     if (s === '.list-card-tools') return el.classList.contains('list-card-tools');
@@ -326,7 +329,9 @@ const ctx = {
     setItem: (k, v) => { store[k] = String(v); },
   },
 };
-vm.runInNewContext(fs.readFileSync('static/js/admin.js', 'utf8'), ctx);
+vm.runInNewContext(fs.readFileSync('../../pkg/view/ui/assets/js/ui/_util.js', 'utf8'), ctx);
+vm.runInNewContext(fs.readFileSync('../../pkg/view/ui/assets/js/ui/list-view.js', 'utf8'), ctx);
+for (const err of ctx.window.WBUI.scan(doc)) throw err;
 
 // 1. 初始默认状态与 data-pin-*=false 默认值
 assert.equal(card1.table.classList.contains('is-pin-check'), true, '默认应开启左侧多选固定');
@@ -363,8 +368,10 @@ assert.deepEqual(JSON.parse(savedRaw), { check: false, actions: false });
 // 4. 模拟局部更新后重扫新表（同 key），应恢复持久化状态
 const card1Next = buildTableCard('articles');
 rootDoc.appendChild(card1Next.card);
-const event = new ctx.CustomEvent('wb:rescan', { detail: { el: card1Next.card } });
-for (const fn of docListeners[event.type]) fn(event);
+const originalQuery = card2.table.querySelectorAll;
+card2.table.querySelectorAll = () => { throw Error('局部插入不得重新初始化其他表'); };
+for (const err of ctx.window.WBUI.scan(card1Next.card)) throw err;
+card2.table.querySelectorAll = originalQuery;
 assert.equal(card1Next.table.classList.contains('is-pin-check'), false, '重渲染后应保持未固定左侧多选');
 assert.equal(card1Next.table.classList.contains('is-unpin-actions'), true, '重渲染后应保持未固定右侧操作');
 

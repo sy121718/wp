@@ -30,8 +30,6 @@ const (
 
 	MsgBlockCloned = "MsgBlockCloned"
 
-	MsgBlockCreated = "MsgBlockCreated"
-
 	MsgBlockUsagePageDocument         = "MsgUsePageDoc"
 	MsgBlockUsagePageStructure        = "MsgUsePageShell"
 	MsgBlockUsagePageRevision         = "MsgUsePageRev"

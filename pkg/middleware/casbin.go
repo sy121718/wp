@@ -54,6 +54,7 @@ func CasbinDecide(c *web.Ctx, obj, act string) (status int, key string) {
 	if userID <= 0 {
 		return http.StatusUnauthorized, enums.ErrUserInfoMissing
 	}
+	routeGuard := obj == "" && act == ""
 	if obj == "" {
 		// 优先用命中的路由模式（`/api/v1/products/{id}`）：策略行按模式登记，
 		// 路径参数由路由器在注册模式上绑定；非路由上下文（单测直调）回退原始路径。
@@ -72,7 +73,17 @@ func CasbinDecide(c *web.Ctx, obj, act string) (status int, key string) {
 		return http.StatusInternalServerError, enums.ErrAuthzNotReady
 	}
 
-	ok, err := enforcer.Enforce(sub, obj, act)
+	var ok bool
+	var err error
+	if id := OpenAPIIdentityOf(c); routeGuard && id != nil {
+		if id.UserID != userID {
+			return http.StatusForbidden, enums.ErrPermissionDenied
+		}
+		meta, _ := web.APIMetaOf(c)
+		ok, err = enforceOpenAPIRoute(id, web.APIRoute{Method: act, Pattern: obj, Meta: meta})
+	} else {
+		ok, err = enforcer.Enforce(sub, obj, act)
+	}
 	if err != nil {
 		logger.Scene("middleware").With("sub", sub).With("obj", obj).With("act", act).Error(err, "鉴权失败")
 		return http.StatusInternalServerError, enums.ErrAuthzFailed

@@ -1,6 +1,7 @@
 /* 规格只按构建的维度键和值键选 SKU；价格、库存只展示服务端事实。 */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-site-product')?.dataset;
 
     // 变体事实：服务端交的 known/enabled/price/available 只用于展示。
     type VariantFact = import('./browser-contracts.generated.d.ts').PublicVariantResp;
@@ -219,7 +220,7 @@
     function preview(render: (el: HTMLElement, data: unknown) => void, el: Element, state: string) {
         if (!(el instanceof HTMLElement)) { return; }
         if (state === 'loading' || state === 'service-error') {
-            el.textContent = state === 'loading' ? '预览：正在读取规格…' : '预览：规格信息暂时不可用。';
+            el.textContent = state === 'loading' ? (uiWords?.demoOptions || '预览：正在读取规格…') : (uiWords?.demoOptionsFail || '预览：规格信息暂时不可用。');
             return;
         }
         const sample: VariantFact = { id: el.getAttribute('data-variant-id') || '', known: true, enabled: true, price: 12950, available: state === 'out-of-stock' ? 0 : 3 };

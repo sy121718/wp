@@ -52,6 +52,7 @@ function setup(fetch, props = { productSource: 'specific' }, type = 'core.produc
     const sandbox = vm.createContext({ window: { addEventListener() {} }, document: { addEventListener() {}, createElement: tag => new Element(tag) }, URLSearchParams, setTimeout, clearTimeout, fetch,
         meta: { projectId: 'project', lang: 'zh-CN' }, get, set, commit(c, path, value, after) { state.snapshots++; set(c, path, value); if (after) after(); } });
     vm.runInContext(fs.readFileSync(__dirname + '/../../../../../pkg/view/ui/assets/js/ui/request.js', 'utf8'), sandbox);
+    Object.assign(sandbox, require('../../../../../pkg/builder/editor/assets/js/editor/i18n.js'));
     vm.runInContext(script, sandbox); sandbox.productBindingPanel(ctx);
     const byLabel = label => elements(panel).find(el => el.attributes['aria-label'] === label);
     return { panel, node, state, sandbox, byLabel };

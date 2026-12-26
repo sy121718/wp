@@ -1,28 +1,6 @@
 /* dialog.css — 自由容器对话框。原生 <dialog> + showModal() 提供遮罩、Esc 关闭、
    焦点陷阱与 top-layer，组件自己不再产遮罩元素，也不再压 z-index。
    使用 @starting-style + allow-discrete 实现可打断的弹簧入场与柔和退场。 */
-& { display: inline-block; }
-& .sky-dlg::backdrop {
-  background: transparent;
-  -webkit-backdrop-filter: blur(0px);
-  backdrop-filter: blur(0px);
-  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), -webkit-backdrop-filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), backdrop-filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), display var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), overlay var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
-  transition-behavior: allow-discrete;
-}
-@if overlay
-& .sky-dlg[open]:where(:not([data-closing]))::backdrop {
-  background: {{overlay_color}};
-  -webkit-backdrop-filter: blur(2px);
-  backdrop-filter: blur(2px);
-  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), -webkit-backdrop-filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), backdrop-filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), display var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), overlay var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
-  transition-behavior: allow-discrete;
-}
-@endif
-@starting-style & .sky-dlg[open]:where(:not([data-closing]))::backdrop {
-  background: transparent;
-  -webkit-backdrop-filter: blur(0px);
-  backdrop-filter: blur(0px);
-}
 & .sky-dlg {
   box-sizing: border-box;
   width: {{panel_width}};
@@ -70,24 +48,8 @@
 & .sky-dlg-title { margin: 0 0 12px; font-size: 1.125rem; font-weight: 700; color: {{title_color}}; }
 & .sky-dlg-content { margin: 0 0 20px; font-size: var(--sky-fs-sm, 12px); line-height: 1.7; color: {{text_color}}; }
 & .sky-dlg-body { display: flex; flex-direction: column; gap: 12px; margin: 0 0 20px; color: {{text_color}}; }
-& .sky-dlg-close {
-  display: inline-flex;
-  align-items: center;
-  padding: 8px 16px;
-  border: 0;
-  border-radius: var(--sky-radius-md, 6px);
-  background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
-  color: var(--sky-c-text, #111827);
-  font-family: inherit;
-  font-size: var(--sky-fs-sm, 12px);
-  cursor: pointer;
-  transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
-}
-& .sky-dlg-close:focus-visible, & .sky-dlg-trigger:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
-@hover & .sky-dlg-close:hover { filter: brightness(.94); }
 @active & .sky-dlg-close:active { filter: brightness(.88); transform: scale(.97); }
 @media (max-width: 767px) {
   & .sky-dlg { padding: 18px; }
   & .sky-dlg-trigger { min-height: 44px; }
-  & .sky-dlg-close { min-height: 44px; }
 }

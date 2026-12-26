@@ -27,6 +27,14 @@
       "remark": "internal/module/build/enums/build_enums.go: ErrJobNotFound had no i18n entry in any language"
     },
     {
+      "key": "ErrJobPending",
+      "value": "An identical build is already pending.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "build",
+      "remark": ""
+    },
+    {
       "key": "MsgJobRetried",
       "value": "The failed job has been queued again.",
       "scope": "response",

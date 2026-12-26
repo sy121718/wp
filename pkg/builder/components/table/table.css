@@ -16,8 +16,7 @@
 }
 
 &:focus-visible {
-  outline: 2px solid var(--sky-c-primary, #2563eb);
-  outline-offset: 2px;
+  @focus-outline;
 }
 
 & > table {

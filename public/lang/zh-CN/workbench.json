@@ -19,6 +19,30 @@
       "remark": "internal/module/dashboard/enums/dashboard_enums.go"
     },
     {
+      "key": "aiPDFParser",
+      "value": "本站未安装 PDF 文本提取工具，请改用纯文本或 DOCX。",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "ai",
+      "remark": "internal/module/ai/enums/ai_msg.go"
+    },
+    {
+      "key": "aiPDFText",
+      "value": "无法提取 PDF 文本。请使用带文字层的未加密文件，扫描件请先识别文字。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums/ai_msg.go"
+    },
+    {
+      "key": "aiSearchDown",
+      "value": "公开检索服务不可用或没有可引用的结果。请更换关键词或稍后重试。",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "ai",
+      "remark": "internal/module/ai/enums/ai_msg.go"
+    },
+    {
       "key": "dashHomeTabs",
       "value": "首页视图",
       "scope": "admin_ui",
@@ -44,7 +68,7 @@
     },
     {
       "key": "wbActiveTab",
-      "value": "进行中",
+      "value": "未归档",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -57,6 +81,26 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAddSelection",
+      "value": "加入选择",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbAddShot",
+      "value": "添加截图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAddToCart",
+      "value": "加入购物车",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbAforget",
@@ -107,6 +151,18 @@
       "remark": "internal/templates/workbench/layout.html"
     },
     {
+      "key": "wbAiGenerate",
+      "value": "AI 页面生成失败",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbAiInvalid",
+      "value": "AI 组件校验失败",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbAiNote",
       "value": "自动匹配设计规范、SEO 和画布组件。应用后可撤销。",
       "scope": "admin_ui",
@@ -121,6 +177,12 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbAiPreview",
+      "value": "AI 页面预览失败",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbAiRetry",
@@ -145,6 +207,12 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAnnouncement",
+      "value": "公告条",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbArchive",
@@ -187,8 +255,52 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbArticleData",
+      "value": "文章搜索返回格式异常，请稍后重试。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbArticleFind",
+      "value": "文章搜索失败，请稍后重试。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbAschedules",
       "value": "查看计划",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAskAdmin",
+      "value": "请联系管理员接入供应商并启用对话模型。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAskSales",
+      "value": "检查本周销售、订单和流量，列出异常和最优先的三件事。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAskSeo",
+      "value": "根据工程知识库和现有页面，整理品牌首页的关键词、标题和内容提纲，标明来源。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAskSite",
+      "value": "分析参考页的内容层次和转化路径，提出适合我品牌的原创首页方案。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -251,6 +363,64 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbBadModel",
+      "value": "当前模型不可用，请在模型菜单中重新选择。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbBadProduct",
+      "value": "商品数据格式错误",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBadProducts",
+      "value": "商品列表格式错误",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBadVariants",
+      "value": "商品规格格式错误",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBizPreset",
+      "value": "业务预设",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBlockName",
+      "value": "区块名称",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBlockNoLink",
+      "value": "区块已创建，但回执缺少实体链接。请刷新全局块后检查。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBlockUnique",
+      "value": "同工程内名称必须唯一。创建后可修改内容，影响范围由引用关系决定。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbBootFailed",
+      "value": "未能加载工作台，请重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbBtwHint",
       "value": "旁问 /btw（仅读快照，不改主任务）",
       "scope": "admin_ui",
@@ -275,12 +445,140 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCacheEmpty",
+      "value": "供应商未提供缓存用量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCacheIn",
+      "value": "命中输入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbCacheMiss",
       "value": "未命中输入",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCanDo",
+      "value": "我能做什么",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCartAuto",
+      "value": "自动加入当前商品",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCartSwitch",
+      "value": "改为当前商品加购",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCartUpgrade",
+      "value": "这个旧按钮含有已停用的选品接线。转换后保留文案、数量框与样式，并使用当前商品。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbChipSales",
+      "value": "经营巡检",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbChipSeo",
+      "value": "SEO 与知识库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbChipSite",
+      "value": "参考网页建站",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbChooseNext",
+      "value": "选择商品后可继续配置规格。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbChooseProject",
+      "value": "请先选择站点工程，再创建业务区块。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCite",
+      "value": "附加所选摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/public_results.html"
+    },
+    {
+      "key": "wbCiteBusy",
+      "value": "请先移除当前文件，再附加搜索结果。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/public_results.html"
+    },
+    {
+      "key": "wbClashHint",
+      "value": "可以将当前修改重放到最新版本后保存，或把当前文档另存为本地副本（不覆盖服务器版本）。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbClearFlow",
+      "value": "退出只读任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCloseReport",
+      "value": "关闭报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCloudName",
+      "value": "{name} 云模板",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCollection",
+      "value": "内容集合读取失败，请稍后重试。",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbCompactNow",
@@ -299,6 +597,56 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbConflict",
+      "value": "版本冲突",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbContentPreset",
+      "value": "该预设是内容模板，请在商品或文章设置页勾选。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbContinue",
+      "value": "回到输入框，核对后发送。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCopy",
+      "value": "复制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCopyDone",
+      "value": "已复制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCopyFailed",
+      "value": "复制失败，请手动选择文字。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCopySaved",
+      "value": "已另存副本到本地，未覆盖服务器版本。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbCountConfirm",
       "value": "待确认",
       "scope": "admin_ui",
@@ -313,6 +661,30 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCreateAndUse",
+      "value": "创建并引用",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCreateFailed",
+      "value": "创建失败，请稍后重试。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCtlAspectLock",
+      "value": "锁定宽高比",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCtlReset",
+      "value": "复位为继承",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbCtxAvail",
@@ -347,6 +719,26 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCurrentHint",
+      "value": "使用商品详情页或商品卡片里的当前商品。普通页面请选择“指定商品”。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbCurrentItem",
+      "value": "当前商品",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbDecisionFail",
+      "value": "未能确认操作结果，请刷新任务核对。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbDetach",
       "value": "请先移除附件，再切换到此工作方式。",
       "scope": "admin_ui",
@@ -355,8 +747,72 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbDetachAsk",
+      "value": "这次改动会让本商品转为独立文档，继续？",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbDetachTitle",
+      "value": "转为独立文档",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbDocFailed",
+      "value": "文件导出失败，请检查内容长度和格式。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDocument",
+      "value": "文档",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbDocx",
+      "value": "导出 Word",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDownloadMd",
+      "value": "导出 Markdown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbDraftBatch",
       "value": "导入商品草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDraftClash",
+      "value": "草稿版本冲突",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbDraftPage",
+      "value": "根据上面的建站报告，生成可预演的原创页面草稿。先给我确认卡，不要发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbDraftSeo",
+      "value": "根据上面的 SEO 报告，生成一篇可预演的文章草稿。先给我确认卡，不要发布。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -451,12 +907,76 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbExpires",
+      "value": "确认截止",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbExportJson",
       "value": "导出 JSON",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFabAccept",
+      "value": "填入所选字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabAlso",
+      "value": "同时生成其他字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabBad",
+      "value": "文案结构、长度或格式不符合字段要求，未填入。请调整要求后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabFields",
+      "value": "按以下顺序生成多个字段，仅返回 JSON 二维数组。每项为 [字段名,纯文本]。字段名按顺序为",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabManual",
+      "value": "填入后请在原表单检查并保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabReview",
+      "value": "勾选要填入的文案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "wbFabScope",
+      "value": "工程或站点范围不明确，请从目标工程重新打开页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
     },
     {
       "key": "wbFileAdd",
@@ -468,7 +988,15 @@
     },
     {
       "key": "wbFileErr",
-      "value": "请使用不超过 64 KB 的 UTF-8 文本、CSV、Markdown 或 JSON 文件。",
+      "value": "每次可添加一个文件。文本限 64 KB，XLSX、DOCX、PDF 限 4 MB，提取的文本限 64 KB。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFileHint",
+      "value": "XLSX、DOCX、PDF 选中后上传到本站提取文本，点击发送后交给模型。支持单张工作表，不读取扫描件。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -477,6 +1005,28 @@
     {
       "key": "wbFindArea",
       "value": "功能直达",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFirstModel",
+      "value": "请先接入供应商并启用对话模型，再回来刷新。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbFixedHint",
+      "value": "搜索已发布的商品，再选择需要的规格。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbFlowOnly",
+      "value": "本轮只读",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -497,6 +1047,24 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbFreezeAsk",
+      "value": "要把当前页面的所有动态字段绑定全部固化为静态快照吗？固化后不再跟随商品/文章数据变化。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbFreezeFail",
+      "value": "固化失败，请重试。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbFrozen",
+      "value": "已固化所有动态绑定，正在刷新画布…",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbGoArticles",
@@ -572,7 +1140,7 @@
     },
     {
       "key": "wbHeroTitle",
-      "value": "今天想先处理什么？",
+      "value": "今天想完成什么？",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -636,7 +1204,7 @@
     },
     {
       "key": "wbHteam",
-      "value": "本轮由规划员、审核员并行建议，主助手执行。额外调用两次模型。",
+      "value": "两位专业顾问按任务分工，主助手汇总。额外调用两次模型。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -659,8 +1227,20 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbImageCount",
+      "value": "已选 {count} 张",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbImageTypes",
+      "value": "仅支持 JPG/PNG/GIF/WebP 图片",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbInputPh",
-      "value": "输入任务或问题，输入 / 可调用技能…",
+      "value": "输入任务，或输入 / 选择技能…",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -675,12 +1255,128 @@
       "remark": "internal/templates/workbench/layout.html"
     },
     {
+      "key": "wbItemLoading",
+      "value": "已选商品（正在读取）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbKBAccept",
+      "value": "我已复核内容，同意向工程成员共享。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKBReturn",
+      "value": "返回报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKBSave",
+      "value": "确认新建文档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKBStale",
+      "value": "任务或工程已变化，请重新打开当前报告。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKeepDraft",
+      "value": "请先处理输入框里尚未发送的内容。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKeepSaving",
+      "value": "继续保存",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbListError",
+      "value": "会话加载失败，请重新打开会话栏。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbLoadFailed",
+      "value": "加载失败",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbLoadLatest",
+      "value": "加载服务器最新版本",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbLoadRetry",
+      "value": "读取失败，请重试",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbManageProv",
       "value": "管理供应商",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbMenuText",
+      "value": "菜单文字，如：关于我们",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbMenuURL",
+      "value": "链接，如 /about",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbMissingRef",
+      "value": "请在正文中添加一个公开 HTTPS 直达链接，或上传一张截图。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbMissingShop",
+      "value": "已保存，但当前商品独立文档缺少{items}，访客可能无法选规格或加入购物车。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbMobileFooter",
+      "value": "移动页脚",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbMobileHeader",
+      "value": "移动页眉",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbModeConfirm",
@@ -692,7 +1388,7 @@
     },
     {
       "key": "wbModeConfirmD",
-      "value": "支持读写工具，写操作均先预演并由你确认",
+      "value": "业务接口写入前先预演，个人记忆和每日计划可直接保存。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -744,7 +1440,7 @@
     },
     {
       "key": "wbModeFullD",
-      "value": "自动执行所有读写工具，无需审批；仅在遇到阻塞或缺少关键信息时询问",
+      "value": "授权范围内的接口可直接写入。刷新页面后需重新选择。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -783,6 +1479,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbModelSetup",
+      "value": "接入模型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbModelTitle",
       "value": "模型与思考",
       "scope": "admin_ui",
@@ -797,6 +1501,40 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNameSearch",
+      "value": "搜索商品名称",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNeedGoal",
+      "value": "请填写本轮任务目标。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNeedProject",
+      "value": "请先选择目标工程。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNewBlockName",
+      "value": "或创建另一份，填写新名称",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNewMenu",
+      "value": "新建菜单项",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbNewSession",
@@ -815,6 +1553,28 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbNextDraft",
+      "value": "准备草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNoMedia",
+      "value": "媒体库为空，点右上「上传图片」",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNoPending",
+      "value": "暂无待确认的任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbNoPlan",
       "value": "当前范围还没有每日计划。",
       "scope": "admin_ui",
@@ -823,12 +1583,226 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbNoProducts",
+      "value": "没有找到已发布商品，请换个关键词。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNoProjects",
+      "value": "暂无可选工程。请联系管理员开通工程权限，或退出只读任务继续提问。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNoRunning",
+      "value": "暂无运行中的任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbNoSaveURL",
+      "value": "编辑器未提供保存端点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNoTheme",
+      "value": "当前页面未挂接主题。到后台「主题管理」创建并激活主题后，这里可就地调整。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNoVariants",
+      "value": "此商品没有可用规格，请选择其他商品。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNodeAbsent",
+      "value": "找不到待刷新节点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNodeCompile",
+      "value": "节点片段编译失败",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbNodeParse",
+      "value": "节点预览返回无法解析",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbOpsBrief",
+      "value": "查看订单、销售和流量异常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbOpsGoal",
+      "value": "你想了解哪些经营变化？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbOtherTab",
+      "value": "检测到另一个标签页正在编辑同一文档，请注意避免相互覆盖。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPEmpty",
+      "value": "无数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPFailed",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPForbidden",
+      "value": "无权限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPRunning",
+      "value": "进行中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPSkipped",
+      "value": "已跳过",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPStopped",
+      "value": "已中止",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPSuccess",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPanelFailed",
+      "value": "面板请求失败",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPartialDone",
+      "value": "部分完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPeerVersion",
+      "value": "草稿已被其他编辑器更新：对方版本 v{version}，修改时间 {time}。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPendingHint",
+      "value": "请先处理下方的待确认操作。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPerMonth",
+      "value": "/月",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPerYear",
+      "value": "/年",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPickImages",
+      "value": "点选要加入的图片",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPickKept",
+      "value": "{reason}，原选择已保留。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPickProduct",
+      "value": "请选择商品",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbPlanned",
       "value": "已创建每日只读计划",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPlot",
+      "value": "查看图表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPresetIntro",
+      "value": "命名后创建可复用区块，再插入当前页面。以后可在全局块中直接引用。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPresetNotice",
+      "value": "已套用预设「{name}」，点击保存生效",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbPreviewGo",
@@ -855,6 +1829,100 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbPrintPdf",
+      "value": "打印或存为 PDF",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbProductData",
+      "value": "商品搜索返回格式异常，请稍后重试。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbProductFind",
+      "value": "商品搜索失败，请稍后重试。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbProductFrom",
+      "value": "商品来源",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbProductQuery",
+      "value": "搜索商品",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbProgress",
+      "value": "步骤与来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbPublishAsk",
+      "value": "将保存当前草稿并构建发布，确认？",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPublishFail",
+      "value": "发布失败，请重试。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPublishPage",
+      "value": "发布页面",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPublished",
+      "value": "页面已发布",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbPublishedSet",
+      "value": "已发布商品",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbQueued",
+      "value": "排队中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbReadOnlyHint",
+      "value": "仅整理资料与建议，不会提交业务变更。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbReadReport",
+      "value": "阅读报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbReapplyTpl",
       "value": "恢复跟随云模板",
       "scope": "admin_ui",
@@ -863,12 +1931,100 @@
       "remark": "internal/templates/workbench/layout.html"
     },
     {
+      "key": "wbReconciling",
+      "value": "核对中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRefBrief",
+      "value": "提取布局、样式与交互线索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbRefFailed",
       "value": "资料服务不可用，点击在维基百科检索",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRefGoal",
+      "value": "粘贴公开 HTTPS 链接或附上截图，说明建站目标…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRelinkAsk",
+      "value": "确定恢复跟随云模板吗？当前独立文档里的手动布局改动会被云模板覆盖。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbRelinkFail",
+      "value": "恢复失败，请重试。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbRelinked",
+      "value": "已恢复跟随云模板，正在刷新画布…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbReload",
+      "value": "重新加载",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbReplayEdits",
+      "value": "基于最新版本重放我的修改",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbReport",
+      "value": "任务报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRestoreAsk",
+      "value": "恢复到 v{version}？当前草稿将覆盖保存为新修订。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbRestoreFail",
+      "value": "恢复失败",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbReuseBlock",
+      "value": "引用已有区块：",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbReuseLabel",
+      "value": "引用已有区块：{name}",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbRewind",
@@ -895,6 +2051,192 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSAnalyst",
+      "value": "经营分析师",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSAnalytics",
+      "value": "访问统计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSAudit",
+      "value": "独立复核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSDesigner",
+      "value": "页面设计师",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSEditor",
+      "value": "内容编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSKnowledge",
+      "value": "工程知识库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSMarketing",
+      "value": "营销顾问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSOrders",
+      "value": "订单列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSOverview",
+      "value": "经营概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSPages",
+      "value": "站点页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSPlanner",
+      "value": "业务规划",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSQuality",
+      "value": "事实核查员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSReference",
+      "value": "参考网页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSReport",
+      "value": "生成报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSResearch",
+      "value": "资料研究员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSReviewer",
+      "value": "质量审核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSScreenshot",
+      "value": "用户截图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSSeo",
+      "value": "搜索优化诊断",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSStrategy",
+      "value": "搜索策略师",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSSupply",
+      "value": "采购与库存顾问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSaveCopy",
+      "value": "另存副本",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSaveHTTP",
+      "value": "保存失败（HTTP {code}）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSavePublish",
+      "value": "保存并发布",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSaveReport",
+      "value": "存入工程知识库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSavedMem",
       "value": "已保存个人记忆。",
       "scope": "admin_ui",
@@ -904,11 +2246,67 @@
     },
     {
       "key": "wbScopeAll",
-      "value": "全局（全部站点）",
+      "value": "全局（未指定工程）",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbScopeBtn",
+      "value": "选择工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbScopeNoSite",
+      "value": "工程范围（未指定站点）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbScopeProject",
+      "value": "工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbScopeSite",
+      "value": "站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSearch",
+      "value": "搜索",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSearching",
+      "value": "正在搜索商品…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSelectNew",
+      "value": "创建并选用",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbSelectedItem",
+      "value": "已选商品",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "wbSend",
@@ -921,6 +2319,30 @@
     {
       "key": "wbSendHint",
       "value": "Enter 发送 · Shift+Enter 换行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSeoBrief",
+      "value": "结合品牌资料，找出优化机会",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSeoGoal",
+      "value": "输入页面主题、目标关键词或受众…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSeries",
+      "value": "图表指标",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -943,6 +2365,12 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSitePopup",
+      "value": "全站弹窗",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "wbSkillTitle",
       "value": "技能与工具",
       "scope": "admin_ui",
@@ -960,7 +2388,7 @@
     },
     {
       "key": "wbStartHint",
-      "value": "查经营数据、创建页面草稿，或请团队一起评估方案。",
+      "value": "直接描述目标，或选一项只读任务开始。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -983,6 +2411,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSuggLabel",
+      "value": "常用提问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSwitchEmpty",
       "value": "暂无匹配结果",
       "scope": "admin_ui",
@@ -997,6 +2433,14 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbSwitchHint",
+      "value": "可以切换会话，任务会在后台继续。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbSwitchPh",
@@ -1015,6 +2459,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbTaskRefresh",
+      "value": "刷新任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbTelCache",
       "value": "缓存命中",
       "scope": "admin_ui",
@@ -1024,7 +2476,7 @@
     },
     {
       "key": "wbTelSteps",
-      "value": "步",
+      "value": "次工具调用",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -1033,6 +2485,34 @@
     {
       "key": "wbTelTurns",
       "value": "轮",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbThemeDirty",
+      "value": "本次提交已保存；面板仍有未保存修改",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbThemeSaved",
+      "value": "主题已保存，重新构建后应用到已发布页面",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbThink",
+      "value": "思考过程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbTimedOut",
+      "value": "已超时",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -1071,8 +2551,156 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbTplName",
+      "value": "{slot}模板 {id}…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbTryFlow",
+      "value": "重新准备任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbUnarchive",
       "value": "恢复",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbUnknown",
+      "value": "未知",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbUpdateFail",
+      "value": "会话更新失败，请重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbUploadFail",
+      "value": "上传失败",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbUploadNet",
+      "value": "上传失败，请检查网络后重试",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbUploadNoURL",
+      "value": "上传响应缺少有效的完整媒体地址",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbUploadRetry",
+      "value": "上传失败，请稍后重试",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbUsage",
+      "value": "会话用量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbUseExample",
+      "value": "填入示例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbVariantLoad",
+      "value": "正在读取商品规格…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbVariantPick",
+      "value": "规格选择器",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbVersionLive",
+      "value": "已发布保存时的版本；后续修改尚未保存。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbWaitInput",
+      "value": "等待输入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbWebDegraded",
+      "value": "通用搜索失败，仅返回百科资料。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/public_results.html"
+    },
+    {
+      "key": "wbWebHint",
+      "value": "仅将填写的公开关键词发给检索服务。请勿输入个人、客户或内部资料。勾选的摘要会作为一份文本附件，发送前可以移除。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbWebSearch",
+      "value": "联网检索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbWebSource",
+      "value": "公开搜索摘要，未打开原文。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/public_results.html"
+    },
+    {
+      "key": "wbWebTerm",
+      "value": "公开关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbWriterMissing",
+      "value": "写入基座未就绪，请刷新编辑器后重试。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "wbXlsx",
+      "value": "导出 Excel",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",

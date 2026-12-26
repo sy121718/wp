@@ -5,10 +5,11 @@
  */
 (function () {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-picker')?.dataset;
 
     /** 附件类型 → 中文标签。 */
     var TYPE_LABELS: Record<string, string> = {
-        image: '图片', video: '视频', audio: '音频', document: '文档', other: '其他'
+        image: (uiWords?.mcImage || '图片'), video: (uiWords?.uiVideo || '视频'), audio: (uiWords?.medTypeAudio || '音频'), document: (uiWords?.uiDocument || '文档'), other: (uiWords?.medTypeOther || '其他')
     };
 
     /** 图片 MIME 判定：判断 mime 是否以 image/ 开头（类型字段缺失时的兜底）。 */
@@ -49,11 +50,11 @@
             .then(function (r) {
                 var reader = window.WBUI && window.WBUI.writeBase;
                 if (!reader) {
-                    return Promise.reject(new Error('写入基座未就绪'));
+                    return Promise.reject(new Error((uiWords?.uiWriteWait || '写入基座未就绪')));
                 }
                 return reader.readJSON(r).then(function (env) {
                     if (!r.ok || env.code !== 200) {
-                        var err: MediaApiError = new Error(env.message || '请求失败');
+                        var err: MediaApiError = new Error(env.message || (uiWords?.uiRequestFail || '请求失败'));
                         err.code = env.code;
                         throw err;
                     }
@@ -79,7 +80,7 @@
                 var caret = document.createElement('button');
                 caret.type = 'button';
                 caret.className = 'media-tree-caret' + (o.collapsed && o.collapsed[String(n.id)] ? ' is-collapsed' : '');
-                caret.title = hasKids ? '展开/收起' : '';
+                caret.title = hasKids ? (uiWords?.uiExpandToggle || '展开/收起') : '';
                 if (!hasKids) caret.style.visibility = 'hidden';
                 caret.addEventListener('click', function (e) {
                     e.stopPropagation();
@@ -104,17 +105,17 @@
                     var act = document.createElement('span');
                     act.className = 'media-tree-actions';
                     if (o.canAdd) {
-                        var add = document.createElement('button'); add.type = 'button'; add.textContent = '＋'; add.title = '新建子分类';
+                        var add = document.createElement('button'); add.type = 'button'; add.textContent = '＋'; add.title = (uiWords?.medSubCat || '新建子分类');
                         add.addEventListener('click', function (e) { e.stopPropagation(); if (o.onAdd) o.onAdd(n.id); });
                         act.appendChild(add);
                     }
                     if (o.canEdit) {
-                        var edit = document.createElement('button'); edit.type = 'button'; edit.textContent = '✎'; edit.title = '改名/移动';
+                        var edit = document.createElement('button'); edit.type = 'button'; edit.textContent = '✎'; edit.title = (uiWords?.medMoveCat || '改名/移动');
                         edit.addEventListener('click', function (e) { e.stopPropagation(); if (o.onEdit) o.onEdit(n); });
                         act.appendChild(edit);
                     }
                     if (o.canDelete) {
-                        var del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.title = '删除分类';
+                        var del = document.createElement('button'); del.type = 'button'; del.textContent = '✕'; del.title = (uiWords?.medDeleteCat || '删除分类');
                         del.addEventListener('click', function (e) { e.stopPropagation(); if (o.onDelete) o.onDelete(n); });
                         act.appendChild(del);
                     }
@@ -167,7 +168,7 @@
 
     // typeLabel(fileType)：类型中文标签。
     MediaLib.typeLabel = function (t: string): string {
-        return TYPE_LABELS[t] || t || '其他';
+        return TYPE_LABELS[t] || t || (uiWords?.medTypeOther || '其他');
     };
 
     // formatSize(bytes)：人类可读大小。

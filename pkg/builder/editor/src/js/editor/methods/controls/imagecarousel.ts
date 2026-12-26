@@ -34,6 +34,7 @@ export interface ItemDetailApi {
 export interface CarouselItemOptions<T> {
     /** props 里的数组路径（两个组件都是 props.items）。 */
     itemsPath: string;
+    gallery?: boolean;
     /** 格子里画什么。 */
     face: (item: T, idx: number) => ItemCellFace;
     /** 从媒体库选到一张图后新建的条目。 */
@@ -56,27 +57,18 @@ export interface CarouselItemOptions<T> {
  */
 export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOptions<T>): void {
     if (!Array.isArray(get(ctx, opts.itemsPath))) set(ctx, opts.itemsPath, []);
-    var items = get(ctx, opts.itemsPath) as T[];
+    const items = structuredClone(get(ctx, opts.itemsPath) as T[]);
     var unit = opts.unit || wbText('wbWid227', '张');
     var emptyLabel = opts.emptyLabel || wbText('wbWid228', '从媒体库选择图片');
     var selected = -1;
     var dragFrom = -1;
 
-    function save(): void { commit(ctx, opts.itemsPath, items); }
-    function reload(): void { ctx.self.syncInspector(); }
-
-    // 多选追加：宿主有多选走多选，只有单选时退化为「开一次选一张」。
-    function pick(onPick: (urls: string[]) => void): boolean {
-        if (typeof ctx.self.openMediaPickerMulti === 'function') {
-            ctx.self.openMediaPickerMulti(function (urls) { onPick(Array.isArray(urls) ? urls : []); });
-            return true;
+    function save(): void {
+        if (root.isConnected && ctx.self.selectedId === ctx.node.id) {
+            commit(ctx, opts.itemsPath, structuredClone(items));
         }
-        if (typeof ctx.self.openMediaPicker === 'function') {
-            ctx.self.openMediaPicker(function (url) { onPick(url ? [url] : []); });
-            return true;
-        }
-        return false;
     }
+    function reload(): void { ctx.self.syncInspector(); }
 
     function append(urls: string[]): void {
         var added = 0;
@@ -158,10 +150,12 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
         if (face.tone) {
             face.tone.split(' ').forEach(function (cls) { if (cls) { box.classList.add(cls); } });
         }
-        box.setAttribute('data-wb-carousel-idx', String(idx));
+        box.setAttribute(opts.gallery ? 'data-wb-gallery-idx' : 'data-wb-carousel-idx', String(idx));
         box.setAttribute('role', 'button');
         box.setAttribute('tabindex', '0');
-        box.setAttribute('aria-label', wbFormat(wbText('wbWid234', '第 {idx} 项：{text}'), { idx: idx + 1, text: face.text }));
+        box.setAttribute('aria-label', opts.gallery
+            ? wbFormat(wbText('wbCtl069', '第 {index} 张{suffix}'), {index: idx + 1, suffix: face.img ? '' : wbText('wbCtl070', '（未选择）')})
+            : wbFormat(wbText('wbWid234', '第 {idx} 项：{text}'), { idx: idx + 1, text: face.text }));
         if (idx === selected) { box.classList.add('is-selected'); }
 
         var url = face.img ? normalizeAssetURL(face.img) : '';
@@ -198,13 +192,14 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
             render();
         });
         box.addEventListener('keydown', function (ev) {
+            if (ev.target !== box) return;
             if (ev.key === 'Enter' || ev.key === ' ') {
                 ev.preventDefault();
                 selected = selected === idx ? -1 : idx;
                 render();
             }
         });
-        box.draggable = true;
+        box.draggable = !opts.gallery || !!url;
         box.addEventListener('dragstart', function (ev) {
             dragFrom = idx;
             box.classList.add('is-dragging');
@@ -239,7 +234,7 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
         btn.type = 'button'; btn.className = 'wb-gallery-addcell'; btn.title = emptyLabel;
         btn.setAttribute('aria-label', emptyLabel);
         btn.textContent = '＋';
-        btn.addEventListener('click', function () { pick(function (urls) { append(urls); }); });
+        btn.addEventListener('click', function () { pickImages(ctx, true, append); });
         return btn;
     }
 
@@ -254,7 +249,7 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
         var btn = document.createElement('button');
         btn.type = 'button'; btn.className = 'wb-gallery-empty';
         btn.textContent = emptyLabel;
-        btn.addEventListener('click', function () { pick(function (urls) { append(urls); }); });
+        btn.addEventListener('click', function () { pickImages(ctx, true, append); });
         return btn;
     }
 
@@ -301,10 +296,11 @@ export function detailRow(labelText: string): HTMLElement {
     return row;
 }
 
-export function detailInput(labelText: string, type: string, value: string, placeholder: string, onEdit: (v: string) => void): HTMLElement {
+export function detailInput(labelText: string, type: string, value: string, placeholder: string, onEdit: (v: string) => void, maxLength?: number): HTMLElement {
     var row = detailRow(labelText);
     var input = document.createElement('input');
     input.type = type; input.value = value; input.placeholder = placeholder;
+    if (maxLength !== undefined) input.maxLength = maxLength;
     input.addEventListener('change', function () { onEdit(input.value); });
     row.appendChild(input);
     return row;
@@ -373,17 +369,24 @@ export function detailInputWithButton(
 }
 
 /** 面板里「给这一条配一张图」的按钮：走媒体库，替换当前条目的图。 */
+// 选择器异步返回时，原文档、节点和面板必须仍然有效。
+function pickImages(ctx: ControlContext, multi: boolean, onPick: (urls: string[]) => void) {
+    const doc = ctx.self.doc;
+    const node = ctx.self.findNode(ctx.node.id);
+    function accept(urls: string[]) {
+        if (!ctx.panel.isConnected || ctx.self.selectedId !== ctx.node.id ||
+            ctx.self.doc !== doc || ctx.self.findNode(ctx.node.id) !== node) return;
+        if (Array.isArray(urls) && urls.length) onPick(urls);
+    }
+    if (ctx.self.openMediaPickerMulti && (multi || !ctx.self.openMediaPicker)) {
+        ctx.self.openMediaPickerMulti(accept);
+    } else {
+        ctx.self.openMediaPicker?.(url => { if (url) accept([url]); });
+    }
+}
+
 export function pickOneImage(ctx: ControlContext, onPick: (url: string) => void): void {
-    if (typeof ctx.self.openMediaPickerMulti === 'function') {
-        ctx.self.openMediaPickerMulti(function (urls) {
-            var first = Array.isArray(urls) && urls.length ? urls[0] : '';
-            if (first) { onPick(first); }
-        });
-        return;
-    }
-    if (typeof ctx.self.openMediaPicker === 'function') {
-        ctx.self.openMediaPicker(function (url) { if (url) { onPick(url); } });
-    }
+    pickImages(ctx, false, urls => { if (urls[0]) onPick(urls[0]); });
 }
 
 export function pickImageButton(ctx: ControlContext, labelText: string, onPick: (url: string) => void): HTMLElement {

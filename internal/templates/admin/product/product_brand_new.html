@@ -3,6 +3,7 @@
 {{import "components/product_brand_form.html"}}
 {{block pageTitle()}}{{ t("brandNewTitle", "新建品牌") }}{{end}}
 {{block body()}}
+{{include "../partials/rich_words.html"}}
 {{selectedProject := .Scope.ProjectID}}
 {{cancel := route("admin.product.brands", "project", selectedProject)}}
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.["jsVer"]))) }}">

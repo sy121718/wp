@@ -155,6 +155,14 @@
       "remark": "internal/module/inventory/enums"
     },
     {
+      "key": "ErrSKUInUse",
+      "value": "该 SKU 仍在使用中，无法删除。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": ""
+    },
+    {
       "key": "ErrSrcWhNoItem",
       "value": "这条库存行不属于源仓",
       "scope": "response",
@@ -281,6 +289,14 @@
       "httpCode": 409,
       "category": "inventory",
       "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrWhyInUse",
+      "value": "库存流水已引用该原因，无法删除。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": ""
     },
     {
       "key": "MsgInvChangeOk",

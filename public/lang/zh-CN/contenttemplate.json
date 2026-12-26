@@ -43,6 +43,14 @@
       "remark": "admin/contenttemplate/content_template_delete_result.html"
     },
     {
+      "key": "tplBatchReject",
+      "value": "部分模板无法删除，本次未删除任何模板。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "contenttemplate",
+      "remark": ""
+    },
+    {
       "key": "tplBindAll",
       "value": "条件分发与全部模板",
       "scope": "admin_ui",
@@ -281,6 +289,22 @@
       "httpCode": 200,
       "category": "contenttemplate",
       "remark": "internal/templates/admin/contenttemplate/content_template_new.html"
+    },
+    {
+      "key": "tplRefDown",
+      "value": "无法核对模板引用，已停止删除。",
+      "scope": "response",
+      "httpCode": 500,
+      "category": "contenttemplate",
+      "remark": ""
+    },
+    {
+      "key": "tplRefGone",
+      "value": "引用的模板已删除，请重新选择。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "contenttemplate",
+      "remark": ""
     },
     {
       "key": "tplRole404",

@@ -2,7 +2,7 @@
 {* @route GET /admin/mail/segments/form *}
 {* admin/mail/drawers/mail_segment_form.html — 分群新建 / 编辑抽屉。
 
-   条件用可视化构建器（pkg/view/ui/src/js/ui/segment_builder.ts）编辑，提交字段仍是
+   条件用可视化构建器（internal/templates/src/js/ui/segment_builder.ts）编辑，提交字段仍是
    condition_json —— 服务端的白名单（mail_segment_query.go）没变，构建器只是把它变成
    点得出、看得懂的结构；高阶用法照旧可以在「原始 JSON」里直接写。
    抽屉根用 drawer_shell：错误区、底栏与关闭动作只有一份实现。 *}

@@ -69,17 +69,28 @@ type SessionEventsReq struct {
 }
 
 type SendMessageReq struct {
-	SessionID   int64  `json:"sessionId" form:"sessionId"`
-	SessionKey  string `json:"sessionKey" form:"sessionKey"`
-	ProviderKey string `json:"providerKey" form:"providerKey" binding:"max=50"`
-	Model       string `json:"model" form:"model" binding:"max=120"`
-	Input       string `json:"input" form:"input" binding:"max=200000"`
+	SkillPlan     []string `json:"-" form:"-"`
+	ReviewDraft   bool     `json:"-" form:"-"`
+	MemoryCommand string   `json:"-" form:"-"`
+	SkillKey      string   `json:"-" form:"-"`
+	SkillInput    string   `json:"-" form:"-"`
+	Workflow      string   `json:"-" form:"-"`
+	Team          bool     `json:"-" form:"-"`
+	SessionID     int64    `json:"sessionId" form:"sessionId"`
+	SessionKey    string   `json:"sessionKey" form:"sessionKey"`
+	ProviderKey   string   `json:"providerKey" form:"providerKey" binding:"max=50"`
+	Model         string   `json:"model" form:"model" binding:"max=120"`
+	Input         string   `json:"input" form:"input" binding:"max=200000"`
 
 	// AllowModelSwitch 仅限服务端内部入口（悬浮球 / IM 机器人）使用：复用固定 sessionKey 时允许切换默认供应商与模型。
 	AllowModelSwitch bool `json:"-" form:"-"`
 
-	TurnAdvice string `json:"-" form:"-"`
-	UserText   string `json:"-"`
+	// RuntimeContext 仅由工作台服务构造，包含本轮重复的作用域和执行模式前缀。
+	RuntimeContext string `json:"-" form:"-"`
+	// MemoryContext 是当前轮实时召回的个人记忆，不持久化为用户输入。
+	MemoryContext string `json:"-" form:"-"`
+	TurnAdvice    string `json:"-" form:"-"`
+	UserText      string `json:"-"`
 
 	Images []string `json:"images,omitempty" form:"images"`
 

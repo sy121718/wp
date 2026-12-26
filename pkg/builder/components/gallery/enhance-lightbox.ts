@@ -11,7 +11,7 @@
 
             var closeButton = document.createElement("button");
             closeButton.type = "button";
-            closeButton.setAttribute("aria-label", "关闭图片预览");
+            closeButton.setAttribute("aria-label", a.dataset.closeLabel || "关闭图片预览");
             closeButton.setAttribute("data-lightbox-close", "");
             closeButton.textContent = "×";
             closeButton.style.cssText = "position:absolute;top:12px;right:16px;z-index:1;color:#fff;background:transparent;border:0;font-size:32px;line-height:1;cursor:pointer;";

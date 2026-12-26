@@ -44,6 +44,7 @@ function createEnv(initialNodes, extraWindow) {
         },
         createElement(tag) { return createNode(tag); },
         querySelectorAll(selector) {
+            if (selector.includes(',')) return selector.split(',').flatMap(s => this.querySelectorAll(s));
             const m = /^([a-z]+)\[([a-z]+)\]$/.exec(selector);
             if (!m) return [];
             return all.filter(el => el.tagName.toLowerCase() === m[1] && el.getAttribute(m[2]) !== null);
@@ -55,7 +56,7 @@ function createEnv(initialNodes, extraWindow) {
         },
     };
 
-    const window = Object.assign({ location: LOCATION }, extraWindow || {});
+    const window = { location: LOCATION, ...extraWindow, WBUI: {} };
     const context = vm.createContext({
         window,
         document,
@@ -63,6 +64,8 @@ function createEnv(initialNodes, extraWindow) {
         URL,
         console: { error: () => {}, log: () => {} },
     });
+    vm.runInContext(fs.readFileSync(path.join(__dirname, '_util.js'), 'utf8'), context);
+    Object.assign(window.WBUI, extraWindow?.WBUI);
     vm.runInContext(SOURCE, context);
     return { created, all };
 }

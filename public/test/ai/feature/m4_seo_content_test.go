@@ -31,8 +31,16 @@ func TestM4_SEOContentAndKnowledgeIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	siteA := uuid.NewString()
-	siteB := uuid.NewString()
+	sites := projectservice.NewSiteService(db, nil)
+	a, err := sites.GetDefaultSite(ctx, proj.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := sites.CreateSite(ctx, &projectdto.SiteCreateReq{ProjectID: proj.ID, Code: "second", Name: "站乙", PrimaryDomain: "shop-b.example.com"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	siteA, siteB := a.ID, b.ID
 
 	// S01: 内置技能全量幂等注册（零开发机目录依赖）。
 	t.Run("S01_builtin_skills_registered", func(t *testing.T) {
@@ -93,6 +101,7 @@ func TestM4_SEOContentAndKnowledgeIsolation(t *testing.T) {
 		if err != nil || len(hitsShared) != 1 || hitsShared[0].DocKey != "shared-brand" {
 			t.Fatalf("expected only shared doc when siteID empty, got %+v err=%v", hitsShared, err)
 		}
+		t.Run("workbench_scope_and_revocation", func(t *testing.T) { assertWorkbenchKnowledge(t, db, sites, kbSvc, proj.ID, siteA, siteB) })
 	})
 
 	// S02/S03/S06/S07/S08/S09/S10/S11

@@ -6,6 +6,7 @@
 {* Jet 方言：extends 相对本目录；range 用 range 关键字；map 取值用 ["key"]； *}
 {* range 内访问外层值先在 block 顶部存变量（Jet 的 dot 会被 range 改写）。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_export.html"}}
 {{block pageTitle()}}{{ t("artsHeading", "文章") }}{{end}}
 {{block body()}}
 
@@ -106,7 +107,18 @@
         {{end}}
     </template>
         {{if canExport}}
-        <span hidden data-export-url="/admin/articles/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"title","label":"标题"},{"key":"slug","label":"路径"},{"key":"category","label":"分类"},{"key":"excerpt","label":"摘要"},{"key":"published","label":"已发布"},{"key":"publicUrl","label":"线上链接"},{"key":"featuredImage","label":"封面图链接"},{"key":"revision","label":"版本"},{"key":"updatedAt","label":"更新时间"}]'></span>
+        {{yield listExport(url="/admin/articles/export") content}}
+            {{yield exportColumn(name="id", label="ID")}}
+            {{yield exportColumn(name="title", label=t("artsColTitle", "标题"))}}
+            {{yield exportColumn(name="slug", label=t("artsColSlug", "路径"))}}
+            {{yield exportColumn(name="category", label=t("pCats", "分类"))}}
+            {{yield exportColumn(name="excerpt", label=t("artExcerptLabel", "摘要"))}}
+            {{yield exportColumn(name="published", label=t("artStatePub", "已发布"))}}
+            {{yield exportColumn(name="publicUrl", label=t("artLiveURL", "线上链接"))}}
+            {{yield exportColumn(name="featuredImage", label=t("artCoverURL", "封面图链接"))}}
+            {{yield exportColumn(name="revision", label=t("artsColRevision", "版本"))}}
+            {{yield exportColumn(name="updatedAt", label=t("skuColUpdatedAt", "更新时间"))}}
+        {{end}}
         {{end}}
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan = 列数）。 *}

@@ -10,6 +10,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
     global.WBUI = WBUI;
@@ -41,7 +42,7 @@
             el.classList.add('has-icon');
         } else if (name) {
             el.classList.add('is-unknown');
-            el.title = name + '（图标库无此项）';
+            el.title = (uiWords?.uiMissingIcon || '{name}（图标库无此项）').replace('{name}', () => String(name));
         } else {
             el.classList.add('is-empty');
         }
@@ -49,11 +50,9 @@
     }
 
     function renderListIcons(scope?: ParentNode | null): void {
-        var cells = (scope || document).querySelectorAll<HTMLElement>('[data-icon-name]');
-        if (!cells.length) { return; }
         var pending: HTMLElement[] = [];
-        WBUI.each(cells, function (el: HTMLElement) {
-            if (el.dataset.iconDone === '1') { return; }
+        WBUI.eachInScope<HTMLElement>(scope || document, '[data-icon-name]', function (el) {
+            if (el.dataset.iconDone === '1' || el.getAttribute('aria-busy') === 'true') { return; }
             if (el.dataset.iconStatic === '1') {
                 finishStaticCell(el);
                 return;
@@ -67,9 +66,9 @@
             // 图标库由 icons.js 注册，label / picker 只有完整实现才有；本脚本按需使用。
             var icons = global.WPIcons as WBControlIconsApi | undefined;
             WBUI.each(pending, function (el: HTMLElement) {
+                el.removeAttribute('aria-busy');
                 if (!el.isConnected || el.dataset.iconDone === '1') { return; }
                 var name = el.getAttribute('data-icon-name');
-                el.removeAttribute('aria-busy');
                 el.classList.remove('is-icon-error', 'is-loading');
                 if (name && icons && icons.svg(name)) {
                     el.innerHTML = icons.svg(name);
@@ -77,7 +76,7 @@
                     el.classList.add('has-icon');
                 } else if (name) {
                     el.classList.add('is-unknown');
-                    el.title = name + '（图标库无此项）';
+                    el.title = (uiWords?.uiMissingIcon || '{name}（图标库无此项）').replace('{name}', () => String(name));
                 } else {
                     el.classList.add('is-empty');
                 }
@@ -85,10 +84,10 @@
             });
         }, function () {
             WBUI.each(pending, function (el: HTMLElement) {
-                if (!el.isConnected || el.dataset.iconDone === '1') { return; }
                 el.removeAttribute('aria-busy');
+                if (!el.isConnected || el.dataset.iconDone === '1') { return; }
                 el.classList.add('is-icon-error');
-                el.title = '图标库加载失败，点击重试';
+                el.title = (uiWords?.uiIconRetry || '图标库加载失败，点击重试');
                 markRetry(el);
             });
         });
@@ -107,7 +106,7 @@
         var hidden = wrap ? wrap.querySelector<HTMLInputElement>('input[name="icon"]') : null;
         var picker = api.picker({
             value: hidden ? hidden.value : '',
-            placeholder: '选择图标（可不选）',
+            placeholder: (uiWords?.uiPickIcon || '选择图标（可不选）'),
             onPick: function (name: string) { if (hidden) { hidden.value = name || ''; } }
         });
         host.innerHTML = '';
@@ -117,10 +116,8 @@
 
     // 表单图标字段：先只放一个轻量触发按钮，用户点击选图时才加载整包并挂 WPIcons.picker。
     function initIconFields(scope?: ParentNode | null): void {
-        var hosts = (scope || document).querySelectorAll<HTMLElement>('[data-icon-field]');
-        if (!hosts.length) { return; }
         if (!WBUI.ensureIcons) { return; }
-        WBUI.each(hosts, function (host: HTMLElement) {
+        WBUI.eachInScope<HTMLElement>(scope || document, '[data-icon-field]', function (host) {
             if (host.dataset.iconReady === '1' || host.dataset.iconBound === '1') { return; }
             if (WBUI.iconsReady && WBUI.iconsReady()) {
                 bindIconField(host);
@@ -132,14 +129,14 @@
             var trigger = document.createElement('button');
             trigger.type = 'button';
             trigger.className = 'sky-ip-btn wb-icon-field-trigger';
-            trigger.textContent = (hidden && hidden.value) || '选择图标（可不选）';
+            trigger.textContent = (hidden && hidden.value) || (uiWords?.uiPickIcon || '选择图标（可不选）');
             host.innerHTML = '';
             host.appendChild(trigger);
             trigger.addEventListener('click', function () {
                 if (host.dataset.iconReady === '1' || trigger.disabled) { return; }
-                var idle = trigger.textContent || '选择图标（可不选）';
+                var idle = trigger.textContent || (uiWords?.uiPickIcon || '选择图标（可不选）');
                 trigger.disabled = true;
-                trigger.textContent = '图标加载中…';
+                trigger.textContent = (uiWords?.wbCtl111 || '图标加载中…');
                 host.dataset.iconError = '';
                 WBUI.ensureIcons!().then(function () {
                     if (!host.isConnected) { return; }
@@ -150,7 +147,7 @@
                     trigger.disabled = false;
                     trigger.textContent = idle;
                     host.dataset.iconError = '1';
-                    host.title = '图标库加载失败，点击重试';
+                    host.title = (uiWords?.uiIconRetry || '图标库加载失败，点击重试');
                 });
             });
         });

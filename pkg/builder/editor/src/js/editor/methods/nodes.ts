@@ -40,25 +40,17 @@ interface Located extends NodeLocation {
  * 必须列全本模块的每个方法：漏列的方法不会从 EditorInstance 的 Omit 里剔除，
  * 于是 instance.ts 会认为「没人实现它」而报缺成员。
  */
-interface NodesOverrides {
+type NodesOverrides = Pick<EditorInstance,
+    'findNode' | 'findParent' | 'isInsideTarget' | 'containsNode'
+    | 'maxDepth' | 'moveNode' | 'showNodeMenu' | 'moveNodeOrder'
+    | 'normalizeSelection' | 'select' | 'selectMany' | 'exitMultiSelection'
+    | 'selectSlotFrame'
+> & {
     walk(list: ComponentNode[], fn: WalkCallback, parent?: ComponentNode | null): boolean;
-    findNode(id: string): ComponentNode | null;
-    findParent(id: string): ComponentNode | null;
     findLocation(id: string): Located | null;
-    isInsideTarget(node: ComponentNode): boolean;
     syncAlignFromChildren(parent: ComponentNode, action: AlignAction): boolean;
     removeById(id: string): Located | null;
-    containsNode(node: ComponentNode, id: string): boolean;
-    maxDepth(node: ComponentNode): number;
-    moveNode(sourceID: string, targetID: string, placement: DropPlacement): void;
-    showNodeMenu(x: number, y: number, node: ComponentNode): void;
-    moveNodeOrder(id: string, dir: number): void;
-    normalizeSelection(): string[];
-    select(id: string, options?: SelectOptions): void;
-    selectMany(ids: string[], primaryId?: string): void;
-    exitMultiSelection(): boolean;
-    selectSlotFrame(frame: unknown): void;
-}
+};
 
 /** 方法体里的 this：实例 + 本模块的宽签名。 */
 type NodesThis = Omit<EditorInstance, keyof NodesOverrides> & NodesOverrides;
@@ -440,4 +432,4 @@ export const nodesMethods = {
                 this.markTreeSelection(); // 结构树里没有槽位节点，此举只为清掉旧高亮
                 this.showEdit();
             },
-} as Pick<EditorInstance, never> & NodesOverrides & ThisType<SlotThis>;
+} as NodesOverrides & ThisType<SlotThis>;

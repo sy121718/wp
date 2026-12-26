@@ -13,6 +13,9 @@
 {{import "components/mcp_tokens.html"}}
 {{import "components/scope_picker.html"}}
 
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/permissions.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "开放 API 令牌") }}{{end}}{{end}}
 {{block body()}}
 

@@ -71,7 +71,7 @@
             {{end}}{{end}}
             {{if .Account}}{{if a.PauseReason != ""}}
             <div x-alert tone="warning" live="assertive">
-                <p>{{t("mailAccPaused", "账号已暂停：")}}{{t(a.PauseReason, a.PauseReason)}}</p>
+                <p>{{t("mailAccPaused", "账号已暂停：")}}{{t(a.PauseReason, t("mcUnknownError", "未知错误"))}}</p>
             </div>
             {{end}}{{end}}
             <div x-form-actions form="mail-account-form" :cancel-href="cancel" :allowed="true" t:cancel-label="uiActionCancel|取消" t:save-label="mlAccFormSave|保存账号"></div>

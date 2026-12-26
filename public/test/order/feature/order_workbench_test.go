@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"regexp"
 	"strconv"
 	"strings"
 	"testing"
@@ -264,8 +265,9 @@ func TestWorkbenchBulkAndAutomaticFinish(t *testing.T) {
 	receipt := workbenchPost(t, e, "/admin/orders/bulk-finish", url.Values{
 		"projectId": {f.projectID}, "ids": {strconv.FormatUint(first.ID, 10), blockedID, unshippedID, strconv.FormatUint(second.ID, 10)},
 	})
-	if !strings.Contains(receipt, "成功 2 · 失败 2</p>") || !strings.Contains(receipt, "<li>"+blockedID+" · 存在进行中的售后单</li>") ||
-		!strings.Contains(receipt, "<li>"+unshippedID+" · 未全包发货</li>") {
+	if !strings.Contains(receipt, "<p>成功 2 · 失败 2</p>") || strings.Count(receipt, "<li>") != 2 ||
+		!regexp.MustCompile(`<li>\s*`+blockedID+`\s+·\s+存在进行中的售后单\s*</li>`).MatchString(receipt) ||
+		!regexp.MustCompile(`<li>\s*`+unshippedID+`\s+·\s+未全包发货\s*</li>`).MatchString(receipt) {
 		t.Fatalf("批量回执不符：%s", receipt)
 	}
 	for _, order := range []*orderdto.CreateOrderResp{first, second} {

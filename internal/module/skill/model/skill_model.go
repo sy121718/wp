@@ -3,7 +3,6 @@ package skillmodel
 import (
 	"context"
 	"database/sql/driver"
-	"errors"
 	"time"
 
 	"github.com/google/uuid"
@@ -103,9 +102,11 @@ type Model struct{ db *gorm.DB }
 // New 构造 model。
 func New(db *gorm.DB) *Model { return &Model{db: db} }
 
-// EnsureBuiltin 幂等写入内置技能包与版本快照。
-func (m *Model) EnsureBuiltin(ctx context.Context, key, name, version, hash string, manifest []byte) error {
-	if err := m.db.WithContext(ctx).Clauses(clause.OnConflict{
+func (m *Model) DB() *gorm.DB { return m.db }
+
+// EnsureBuiltinTx 同步内置目录，不修改既有的全局停用状态或历史版本。
+func (m *Model) EnsureBuiltinTx(tx *gorm.DB, key, name, version, hash string, manifest []byte) error {
+	if err := tx.Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "skill_key"}},
 		DoUpdates: clause.Assignments(map[string]any{
 			"name": name, "manifest": RawJSON(manifest), "update_time": time.Now(),
@@ -116,7 +117,7 @@ func (m *Model) EnsureBuiltin(ctx context.Context, key, name, version, hash stri
 	}).Error; err != nil {
 		return err
 	}
-	return m.db.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&versionEntity{
+	return tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&versionEntity{
 		ID: uuid.NewString(), SkillKey: key, Version: version,
 		ContentSHA256: hash, Manifest: RawJSON(manifest),
 	}).Error
@@ -124,26 +125,12 @@ func (m *Model) EnsureBuiltin(ctx context.Context, key, name, version, hash stri
 
 // ListPackages 读取全局技能目录。
 func (m *Model) ListPackages(ctx context.Context) ([]PackageRow, error) {
-	var packages []packageEntity
-	if err := m.db.WithContext(ctx).Where("status = ?", "active").
-		Order("name ASC, skill_key ASC").Find(&packages).Error; err != nil {
-		return nil, err
-	}
-	rows := make([]PackageRow, 0, len(packages))
-	for i := range packages {
-		var version versionEntity
-		verr := m.db.WithContext(ctx).Where("skill_key = ?", packages[i].SkillKey).
-			Order("create_time DESC, version DESC").First(&version).Error
-		if verr != nil && !errors.Is(verr, gorm.ErrRecordNotFound) {
-			return nil, verr
-		}
-		rows = append(rows, PackageRow{
-			SkillKey: packages[i].SkillKey, Name: packages[i].Name,
-			Source: packages[i].Source, License: packages[i].License,
-			Manifest: packages[i].Manifest, Version: version.Version,
-		})
-	}
-	return rows, nil
+	var rows []PackageRow
+	err := m.db.WithContext(ctx).Table("skill_packages AS p").
+		Select("p.skill_key,p.name,p.source,p.license,p.manifest,v.version").
+		Joins("JOIN LATERAL (SELECT version FROM skill_versions WHERE skill_key=p.skill_key ORDER BY create_time DESC,version DESC LIMIT 1) AS v ON true").
+		Where("p.status = ?", "active").Order("p.name,p.skill_key").Scan(&rows).Error
+	return rows, err
 }
 
 // BindingMap 返回本工程技能启停映射。
@@ -191,11 +178,18 @@ func (m *Model) CreateRun(ctx context.Context, projectID string, run *Run) error
 // FinishRun 写入运行终态。
 func (m *Model) FinishRun(ctx context.Context, projectID string, run *Run) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&Run{}).Where("project_id = ? AND id = ?", projectID, run.ID).
+		q := tx.Model(&Run{}).Where("project_id = ? AND id = ? AND status = ?", projectID, run.ID, "running").
 			Updates(map[string]any{
 				"status": run.Status, "result": run.Result, "evidence": run.Evidence,
 				"error": run.Error, "finished_at": run.FinishedAt,
-			}).Error
+			})
+		if q.Error != nil {
+			return q.Error
+		}
+		if q.RowsAffected != 1 {
+			return gorm.ErrRecordNotFound
+		}
+		return nil
 	})
 }
 
@@ -203,7 +197,7 @@ func (m *Model) FinishRun(ctx context.Context, projectID string, run *Run) error
 func (m *Model) ListRuns(ctx context.Context, projectID string, limit int) ([]Run, error) {
 	var rows []Run
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ?", projectID).
+		return tx.Select("id,skill_key,status,started_at,error").Where("project_id = ?", projectID).
 			Order("started_at DESC, id DESC").Limit(limit).Find(&rows).Error
 	})
 	return rows, err

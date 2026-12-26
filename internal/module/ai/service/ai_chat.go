@@ -18,6 +18,19 @@ import (
 
 const defaultChatMaxOutputTokens = 4096
 
+// 上游明确报告生成被截断，保留用量供对账，禁止执行不完整的工具参数。
+var ErrOutputLimit = aienums.Err(aienums.ErrOutputLimit)
+
+func chatOutputBudget(provider *aimodel.AIProviderEntity, model string, requested int64) int64 {
+	if requested <= 0 {
+		requested = defaultChatMaxOutputTokens
+	}
+	if limit := catalogMaxOutputTokens(provider, model); limit > 0 {
+		return min(requested, limit)
+	}
+	return requested
+}
+
 // ErrContextLengthExceeded 表示上游明确拒绝请求：上下文超出模型窗口上限。
 var ErrContextLengthExceeded = errors.New("ai: context length exceeded")
 
@@ -119,7 +132,7 @@ func (s *Service) Chat(ctx context.Context, req *aidto.ChatReq) (res *aidto.Chat
 		} else {
 			entry.Status = string(aienums.CallStatusOK)
 		}
-		s.logCallAsync(ctx, entry)
+		s.recordCall(ctx, entry)
 	}()
 
 	provider, ferr := s.m.FindByKey(ctx, providerKey)
@@ -131,13 +144,7 @@ func (s *Service) Chat(ctx context.Context, req *aidto.ChatReq) (res *aidto.Chat
 	}
 	entry.Protocol = provider.Protocol
 
-	maxTokens := req.MaxOutputTokens
-	if maxTokens <= 0 {
-		maxTokens = defaultChatMaxOutputTokens
-		if cap := catalogMaxOutputTokens(provider, model); cap > 0 && cap < maxTokens {
-			maxTokens = cap
-		}
-	}
+	maxTokens := chatOutputBudget(provider, model, req.MaxOutputTokens)
 
 	reqCtx, cancel := context.WithTimeout(ctx, ClientTimeout)
 	defer cancel()
@@ -214,6 +221,9 @@ func (s *Service) Chat(ctx context.Context, req *aidto.ChatReq) (res *aidto.Chat
 	entry.CachedTokens = usage.CachedTokens
 	entry.CachedReported = usage.CachedReported
 	entry.UsageReported = usage.Reported
+	if reply.Truncated {
+		return nil, ErrOutputLimit
+	}
 
 	return &aidto.ChatResult{
 		ProviderKey:   provider.ProviderKey,
@@ -326,7 +336,7 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 		} else {
 			entry.Status = string(aienums.CallStatusOK)
 		}
-		s.logCallAsync(ctx, entry)
+		s.recordCall(ctx, entry)
 	}()
 
 	fail := func(err error) (*aidto.ChatResult, error) {
@@ -343,13 +353,7 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 	}
 	entry.Protocol = provider.Protocol
 
-	maxTokens := req.MaxOutputTokens
-	if maxTokens <= 0 {
-		maxTokens = defaultChatMaxOutputTokens
-		if cap := catalogMaxOutputTokens(provider, modelName); cap > 0 && cap < maxTokens {
-			maxTokens = cap
-		}
-	}
+	maxTokens := chatOutputBudget(provider, modelName, req.MaxOutputTokens)
 
 	reqCtx, cancel := context.WithTimeout(ctx, StreamTimeout)
 	defer cancel()
@@ -433,7 +437,7 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 		if rescued, ok := rescueNonStream(raw.Bytes(), provider.Protocol); ok {
 			log.With("bytes", raw.Len()).Warn("流式对话降级：上游回了非流式响应，已按非流式解析")
 			acc.adoptProtocolReply(rescued)
-			if onDelta != nil {
+			if onDelta != nil && !rescued.Truncated {
 				onDelta(StreamDelta{Text: rescued.Content, Reasoning: rescued.Reasoning})
 			}
 		} else {
@@ -453,6 +457,12 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 	entry.CachedTokens = usage.CachedTokens
 	entry.CachedReported = usage.CachedReported
 	entry.UsageReported = usage.Reported
+	if reply.Truncated {
+		return fail(ErrOutputLimit)
+	}
+	if acc.incomplete && strings.TrimSpace(reply.Content) == "" {
+		return fail(ErrInternal)
+	}
 
 	return &aidto.ChatResult{
 		ProviderKey:   provider.ProviderKey,
@@ -526,7 +536,7 @@ type CallLogWriter interface {
 	Insert(ctx context.Context, e *aimodel.AICallLogEntity) error
 }
 
-func (s *Service) logCallAsync(ctx context.Context, e *aimodel.AICallLogEntity) {
+func (s *Service) recordCall(ctx context.Context, e *aimodel.AICallLogEntity) {
 	if s == nil || s.calls == nil || e == nil {
 		return
 	}
@@ -534,23 +544,12 @@ func (s *Service) logCallAsync(ctx context.Context, e *aimodel.AICallLogEntity) 
 	if ctx == nil {
 		ctx = context.Background()
 	}
-	select {
-	case callLogSem <- struct{}{}:
-	default:
-		logger.Scene("ai").
-			With("session", e.SessionID).
-			With("provider", e.ProviderKey).
-			With("model", e.ModelID).
-			Warn("AI 调用流水异步写入并发已达上限，丢弃本次流水记录")
-		return
-	}
 	base := context.WithoutCancel(ctx)
-	go func() {
-		defer func() { <-callLogSem }()
+	write := func() {
 		defer func() {
 			if r := recover(); r != nil {
 				logger.Scene("ai").With("session", e.SessionID).With("panic", r).
-					Error(nil, "AI 调用流水写入协程发生 panic，已忽略")
+					Error(nil, "AI 调用流水写入发生 panic，已忽略")
 			}
 		}()
 		wctx, cancel := context.WithTimeout(base, callLogTimeout)
@@ -562,10 +561,30 @@ func (s *Service) logCallAsync(ctx context.Context, e *aimodel.AICallLogEntity) 
 				With("model", e.ModelID).
 				Error(err, "AI 调用流水写入失败（只记日志，不影响本次调用结果）")
 		}
+	}
+	// 工作台在本轮结束时立即汇总调用流水，需先完成本次有时限的写入。
+	if e.SessionID > 0 {
+		write()
+		return
+	}
+	select {
+	case callLogSem <- struct{}{}:
+	default:
+		logger.Scene("ai").
+			With("session", e.SessionID).
+			With("provider", e.ProviderKey).
+			With("model", e.ModelID).
+			Warn("AI 调用流水异步写入并发已达上限，丢弃本次流水记录")
+		return
+	}
+	go func() {
+		defer func() { <-callLogSem }()
+		write()
 	}()
 }
 
 var callErrorSentinels = []error{
+	ErrOutputLimit,
 	ErrProviderNotFound,
 	ErrInvalidParam,
 	ErrProtocolUnsupported,
@@ -635,24 +654,27 @@ func buildChatCompletionsBodyWithEffort(model string, msgs []aidto.ChatMessage, 
 		}
 		out = append(out, item)
 	}
-	payload := map[string]any{"model": model, "messages": out}
+	// 固定工具声明和推理参数置前，可增长的对话数组始终置尾。
+	payload := struct {
+		Model           string           `json:"model"`
+		Stream          bool             `json:"stream,omitzero"`
+		StreamOptions   map[string]bool  `json:"stream_options,omitempty"`
+		MaxTokens       int64            `json:"max_tokens,omitzero"`
+		ReasoningEffort string           `json:"reasoning_effort,omitempty"`
+		Tools           []map[string]any `json:"tools,omitempty"`
+		ToolChoice      string           `json:"tool_choice,omitempty"`
+		Messages        []map[string]any `json:"messages"`
+	}{Model: model, Stream: stream, MaxTokens: max(0, maxOutputTokens), Messages: out}
 	if stream {
-		payload["stream"] = true
-
-		payload["stream_options"] = map[string]any{"include_usage": true}
+		payload.StreamOptions = map[string]bool{"include_usage": true}
 	}
 	if len(tools) > 0 {
-		payload["tools"] = chatTools(tools)
-		payload["tool_choice"] = toolChoiceAuto
+		payload.Tools = chatTools(tools)
+		payload.ToolChoice = toolChoiceAuto
 	}
-	if maxOutputTokens > 0 {
-		payload["max_tokens"] = maxOutputTokens
-	}
-	if eff := normalizeReasoningEffort(reasoningEffort); eff != "" {
-		if eff == ReasoningEffortXHigh {
-			eff = ReasoningEffortHigh
-		}
-		payload["reasoning_effort"] = eff
+	payload.ReasoningEffort = normalizeReasoningEffort(reasoningEffort)
+	if payload.ReasoningEffort == ReasoningEffortXHigh {
+		payload.ReasoningEffort = ReasoningEffortHigh
 	}
 	return json.Marshal(payload)
 }
@@ -698,6 +720,9 @@ func parseChatCompletionsReply(body []byte) (ProtocolReply, error) {
 		return ProtocolReply{Usage: usage}, ErrInternal
 	}
 	first, _ := choices[0].(map[string]any)
+	if first["finish_reason"] == "length" {
+		return ProtocolReply{Usage: usage, Truncated: true}, nil
+	}
 	msg, _ := first["message"].(map[string]any)
 	text, _ := msg["content"].(string)
 	calls := parseChatToolCalls(msg["tool_calls"])
@@ -759,7 +784,8 @@ const (
 )
 
 type ProtocolReply struct {
-	Content string
+	Truncated bool
+	Content   string
 
 	Reasoning string
 
@@ -783,6 +809,7 @@ const (
 	streamDoneMarker = "[DONE]"
 
 	responsesEventCompleted      = "response.completed"
+	responsesEventIncomplete     = "response.incomplete"
 	responsesEventTextDelta      = "response.output_text.delta"
 	responsesEventReasoningDelta = "response.reasoning_summary_text.delta"
 )
@@ -819,26 +846,31 @@ func buildResponsesBodyWithEffort(model string, msgs []aidto.ChatMessage, tools 
 	if len(rest) == 0 {
 		return nil, ErrInvalidParam
 	}
-	payload := map[string]any{"model": model, "input": responsesInput(rest)}
-	if stream {
-
-		payload["stream"] = true
-	}
-	if instructions != "" {
-		payload["instructions"] = instructions
-	}
+	payload := struct {
+		Model           string            `json:"model"`
+		Stream          bool              `json:"stream,omitzero"`
+		MaxOutputTokens int64             `json:"max_output_tokens,omitzero"`
+		Reasoning       map[string]string `json:"reasoning,omitempty"`
+		Instructions    string            `json:"instructions,omitempty"`
+		Tools           []map[string]any  `json:"tools,omitempty"`
+		ToolChoice      string            `json:"tool_choice,omitempty"`
+		Input           any               `json:"input"`
+	}{Model: model, Stream: stream, MaxOutputTokens: max(0, maxOutputTokens), Instructions: instructions}
 	if len(tools) > 0 {
-		payload["tools"] = responsesTools(tools)
-		payload["tool_choice"] = toolChoiceAuto
-	}
-	if maxOutputTokens > 0 {
-		payload["max_output_tokens"] = maxOutputTokens
+		payload.Tools = responsesTools(tools)
+		payload.ToolChoice = toolChoiceAuto
 	}
 	if eff := normalizeReasoningEffort(reasoningEffort); eff != "" {
 		if eff == ReasoningEffortXHigh {
 			eff = ReasoningEffortHigh
 		}
-		payload["reasoning"] = map[string]any{"effort": eff}
+		payload.Reasoning = map[string]string{"effort": eff}
+	}
+	// 工作台从首轮起使用相同的消息结构。独立纯文本调用使用字符串。
+	if len(tools) == 0 && instructions == "" && len(rest) == 1 && isPlainMessage(rest[0]) {
+		payload.Input = rest[0].Content
+	} else {
+		payload.Input = responsesInput(rest)
 	}
 	return json.Marshal(payload)
 }
@@ -862,10 +894,7 @@ func splitSystemMessages(msgs []aidto.ChatMessage) (string, []aidto.ChatMessage)
 	return b.String(), rest
 }
 
-func responsesInput(msgs []aidto.ChatMessage) any {
-	if len(msgs) == 1 && isPlainMessage(msgs[0]) {
-		return msgs[0].Content
-	}
+func responsesInput(msgs []aidto.ChatMessage) []map[string]any {
 	out := make([]map[string]any, 0, len(msgs))
 	for _, m := range msgs {
 		if len(m.ToolCalls) > 0 {
@@ -959,6 +988,11 @@ func asAnyList(v any) []any {
 	return nil
 }
 
+func responseOutputLimit(payload map[string]any) bool {
+	details, _ := payload["incomplete_details"].(map[string]any)
+	return details["reason"] == "max_output_tokens"
+}
+
 func parseResponsesReply(body []byte) (ProtocolReply, error) {
 	var root map[string]any
 	if err := json.Unmarshal(body, &root); err != nil {
@@ -973,15 +1007,20 @@ func parseResponsesReply(body []byte) (ProtocolReply, error) {
 
 	usage := usageFromJSON(root["usage"])
 
-	output, _ := root["output"].([]any)
-	calls := parseResponsesToolCalls(output)
-	reasoning := parseResponsesReasoning(output)
-
-	if text, ok := root["output_text"].(string); ok && text != "" {
-		return ProtocolReply{Content: text, Reasoning: reasoning, ToolCalls: calls, Usage: usage}, nil
+	if responseOutputLimit(root) {
+		return ProtocolReply{Usage: usage, Truncated: true}, nil
 	}
-
-	text := parseResponsesOutputText(output)
+	output, _ := root["output"].([]any)
+	// 未知中止原因仍可返回可用正文，但不执行可能缺少参数的工具调用。
+	var calls []aidto.ToolCall
+	if root["status"] != "incomplete" {
+		calls = parseResponsesToolCalls(output)
+	}
+	reasoning := parseResponsesReasoning(output)
+	text := firstNonEmptyString(root, "output_text")
+	if text == "" {
+		text = parseResponsesOutputText(output)
+	}
 	if strings.TrimSpace(text) == "" && len(calls) == 0 {
 		return ProtocolReply{Usage: usage}, ErrInternal
 	}
@@ -1050,12 +1089,14 @@ type StreamDelta struct {
 }
 
 type streamAccumulator struct {
-	text      strings.Builder
-	reasoning strings.Builder
-	calls     map[int]*aidto.ToolCall
-	order     []int
-	usage     ReplyUsage
-	done      bool
+	text       strings.Builder
+	reasoning  strings.Builder
+	calls      map[int]*aidto.ToolCall
+	order      []int
+	usage      ReplyUsage
+	done       bool
+	truncated  bool
+	incomplete bool
 }
 
 func newStreamAccumulator() *streamAccumulator {
@@ -1074,6 +1115,7 @@ func (a *streamAccumulator) Reply() ProtocolReply {
 	}
 	return ProtocolReply{
 		Content:   a.text.String(),
+		Truncated: a.truncated,
 		Reasoning: strings.TrimSpace(a.reasoning.String()),
 		ToolCalls: calls,
 		Usage:     a.usage,
@@ -1081,10 +1123,11 @@ func (a *streamAccumulator) Reply() ProtocolReply {
 }
 
 func (a *streamAccumulator) isSilent() bool {
-	return !a.done && a.text.Len() == 0 && a.reasoning.Len() == 0 && len(a.calls) == 0
+	return !a.done && !a.truncated && a.text.Len() == 0 && a.reasoning.Len() == 0 && len(a.calls) == 0
 }
 
 func (a *streamAccumulator) adoptProtocolReply(reply ProtocolReply) {
+	a.truncated = reply.Truncated
 	a.text.Reset()
 	a.text.WriteString(reply.Content)
 	a.reasoning.Reset()
@@ -1141,6 +1184,9 @@ func feedChatChunk(data []byte, acc *streamAccumulator) (StreamDelta, bool) {
 		return StreamDelta{}, false
 	}
 	first, _ := choices[0].(map[string]any)
+	if first["finish_reason"] == "length" {
+		acc.truncated = true
+	}
 	delta, _ := first["delta"].(map[string]any)
 	if delta == nil {
 
@@ -1200,6 +1246,9 @@ func feedResponsesEvent(event string, data []byte, acc *streamAccumulator) (Stre
 	if sub, ok := root["response"].(map[string]any); ok {
 		payload = sub
 	}
+	if responseOutputLimit(payload) {
+		acc.truncated = true
+	}
 	if raw, ok := payload["usage"]; ok && raw != nil {
 		if u := usageFromJSON(raw); u.Reported {
 			acc.usage = u
@@ -1209,15 +1258,21 @@ func feedResponsesEvent(event string, data []byte, acc *streamAccumulator) (Stre
 	var fillerText, fillerThink string
 
 	switch event {
-	case responsesEventCompleted:
-
-		if output, ok := payload["output"].([]any); ok {
-			for i, c := range parseResponsesToolCalls(output) {
-				acc.mergeCallPart(i, c.ID, c.Name, c.Arguments)
+	case responsesEventCompleted, responsesEventIncomplete:
+		acc.incomplete = event == responsesEventIncomplete || payload["status"] == "incomplete"
+		if !acc.truncated {
+			output, _ := payload["output"].([]any)
+			if !acc.incomplete {
+				for i, c := range parseResponsesToolCalls(output) {
+					acc.mergeCallPart(i, c.ID, c.Name, c.Arguments)
+				}
 			}
-
 			if acc.text.Len() == 0 {
-				if full := strings.TrimSpace(parseResponsesOutputText(output)); full != "" {
+				full := firstNonEmptyString(payload, "output_text")
+				if full == "" {
+					full = strings.TrimSpace(parseResponsesOutputText(output))
+				}
+				if full != "" {
 					acc.text.WriteString(full)
 					fillerText = full
 				}

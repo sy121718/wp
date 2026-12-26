@@ -31,6 +31,7 @@ interface SiteOrderReadHost extends HTMLElement {
 
 (function (global: WBUITemplatesHost) {
     'use strict';
+    const uiWords = global.document.getElementById?.('words-site-orders')?.dataset;
     var siteData = global.WPSiteData;
     if (global.WPSiteOrdersReady || !siteData) return;
     global.WPSiteOrdersReady = true;
@@ -286,8 +287,8 @@ interface SiteOrderReadHost extends HTMLElement {
     // 预览基座是可选能力：只有确实提供了 registerPreview 才挂预览。
     if (typeof siteData!.registerPreview === 'function') {
         var head: NonNullable<SiteOrderDetail['head']> = {id:'1001',orderNo:'PREVIEW-20261029',status:'paid',currency:'CNY',subtotal:5800,total:5800,discountTotal:0,shippingTotal:0,taxTotal:0,
-            createTime:1793232000000,shipName:'示例收件人',shipAddress:'预览地址',shipPhone:'',shipProvince:'',shipCity:'',shipDistrict:'',shipZip:'',shipCountry:'',paymentMethod:'',paymentMethodTitle:'',paidAt:null,completedAt:null,remark:'',cancelReason:''};
-        var sample: SiteOrderDetail = {head,items:[{id:'101',productName:'示例商品',variantLabel:'默认规格',sku:'',unitPrice:2900,quantity:2,lineTotal:5800}],logs:[{fromStatus:'',toStatus:'paid',createTime:1793232000000}]};
+            createTime:1793232000000,shipName:(uiWords?.demoRecipient || '示例收件人'),shipAddress:(uiWords?.demoAddress || '预览地址'),shipPhone:'',shipProvince:'',shipCity:'',shipDistrict:'',shipZip:'',shipCountry:'',paymentMethod:'',paymentMethodTitle:'',paidAt:null,completedAt:null,remark:'',cancelReason:''};
+        var sample: SiteOrderDetail = {head,items:[{id:'101',productName:(uiWords?.demoProduct || '示例商品'),variantLabel:(uiWords?.demoOption || '默认规格'),sku:'',unitPrice:2900,quantity:2,lineTotal:5800}],logs:[{fromStatus:'',toStatus:'paid',createTime:1793232000000}]};
         var returnable: SiteOrderReturnable = {canRequest:true,items:[{orderItemId:'101',returnable:2,quantity:2}],returnableTotal:2};
         function previewList(rawRoot: Element,state: string){
             var root = rawRoot as SiteOrdersRoot;

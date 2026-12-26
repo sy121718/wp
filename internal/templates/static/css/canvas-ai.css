@@ -1,0 +1,20 @@
+#wb-ai-draft {
+    width: min(680px, 92vw);
+    max-height: 84vh;
+    overflow: auto;
+    border: 1px solid var(--sky-c-border, #d3d6db);
+    border-radius: 18px;
+    padding: 24px;
+    color: CanvasText;
+    background: Canvas;
+    box-shadow: 0 22px 80px #0003;
+}
+#wb-ai-draft::backdrop { background: #11182766; }
+#wb-ai-draft article { font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; margin: 16px 0; }
+#wb-ai-draft textarea { display: block; resize: vertical; margin-top: 8px; }
+#wb-ai-draft button { margin: 4px 4px 4px 0; }
+
+#wb-ai-draft:has(iframe:not([hidden])) { width: min(1120px, 94vw); max-height: 92vh; }
+#wb-ai-draft iframe { width: 100%; height: min(52vh, 620px); border: 0; margin-bottom: 12px; }
+#wb-ai-draft article strong { display: block; }
+#wb-ai-draft article p { margin: 2px 0; }

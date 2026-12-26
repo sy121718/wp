@@ -64,8 +64,7 @@
 }
 
 & .sky-selector-radio:focus-visible + .sky-selector-value {
-  outline: 2px solid var(--sky-c-primary, #2563eb);
-  outline-offset: 2px;
+  @focus-outline;
 }
 
 & .sky-selector-variants {

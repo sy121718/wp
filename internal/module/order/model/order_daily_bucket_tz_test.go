@@ -28,7 +28,7 @@ func TestDayAndHourBucketsReturnUTCWakeClock(t *testing.T) {
 	to := from.Add(24 * time.Hour)
 	ctx := context.Background()
 
-	days, err := m.DailyByRange(ctx, project, from, to)
+	days, err := m.DailyByRange(ctx, project, "", from, to)
 	if err != nil {
 		t.Fatalf("DailyByRange: %v", err)
 	}
@@ -40,7 +40,7 @@ func TestDayAndHourBucketsReturnUTCWakeClock(t *testing.T) {
 		t.Errorf("按天桶 = %q，期望 2026-10-05（桶键的时区口径错了）", got)
 	}
 
-	hours, err := m.HourlyByRange(ctx, project, from, to)
+	hours, err := m.HourlyByRange(ctx, project, "", from, to)
 	if err != nil {
 		t.Fatalf("HourlyByRange: %v", err)
 	}

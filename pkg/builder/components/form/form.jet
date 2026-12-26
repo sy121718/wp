@@ -42,7 +42,7 @@
                 {{ else if f.Type == "tags" }}
                     {{ id := "sky-form-" + formID + "-" + f.Name }}
                     <label for="{{ id }}"{{ if .V.LabelHidden }} class="sky-sr-only"{{ end }}>{{ f.Label }}</label>
-                    <span class="sky-form-tags" data-form-tags><input type="hidden" name="{{ f.Name }}" value="{{ f.Value }}"><input id="{{ id }}" type="text" class="sky-form-tags-entry" placeholder="{{ if f.EffectivePlaceholder(.V.LabelHidden) }}{{ f.EffectivePlaceholder(.V.LabelHidden) }}{{ else }}{{ t("taginputlabel", "添加标签") }}{{ end }}"{{ if f.MaxLength }} maxlength="{{ f.MaxLength }}"{{ end }}{{ if f.Required && !f.Value }} required{{ end }} aria-label="{{ f.Label }}"></span>
+                    <span class="sky-form-tags" data-form-tags data-remove-label="{{ t("uiRemoveNamed", "移除 {name}") }}"><input type="hidden" name="{{ f.Name }}" value="{{ f.Value }}"><input id="{{ id }}" type="text" class="sky-form-tags-entry" placeholder="{{ if f.EffectivePlaceholder(.V.LabelHidden) }}{{ f.EffectivePlaceholder(.V.LabelHidden) }}{{ else }}{{ t("taginputlabel", "添加标签") }}{{ end }}"{{ if f.MaxLength }} maxlength="{{ f.MaxLength }}"{{ end }}{{ if f.Required && !f.Value }} required{{ end }} aria-label="{{ f.Label }}"></span>
                 {{ else if .V.LabelFloating && f.IsFloatingCapable() }}
                     {{ id := "sky-form-" + formID + "-" + f.Name }}
                     {{ if f.Type == "textarea" }}

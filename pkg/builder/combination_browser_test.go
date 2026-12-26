@@ -21,6 +21,7 @@ import (
 
 	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/test/browser"
 )
 
@@ -57,9 +58,9 @@ func combinationDoc() string {
 			` + list("list-wide", "12") + `
 		]},
 		{"id":"layers","type":"core.container","props":{"tag":"section","layout":{"engine":"flex","flex":{"direction":"row","wrap":true,"gap":"12px"}}},"children":[
-			{"id":"dlg-a","type":"core.dialog","props":{"trigger":"打开提示","modalId":"dlg-a-modal","title":"提示","content":"第一层内容","closeText":"关闭"}},
-			{"id":"dlg-b","type":"core.dialog","props":{"trigger":"打开确认","modalId":"dlg-b-modal","title":"确认","content":"第二层内容","closeText":"关闭"}},
-			{"id":"sheet","type":"core.bottomsheet","props":{"trigger":"打开筛选","modalId":"sheet-a-modal","title":"筛选","content":"选择条件","closeText":"关闭"}},
+			{"id":"dlg-a","type":"core.dialog","props":{"trigger":"打开提示","modalId":"dlg-a-modal","titleColor":"#175c45","overlay":true,"title":"提示","content":"第一层内容","closeText":"关闭"}},
+			{"id":"dlg-b","type":"core.dialog","props":{"trigger":"打开确认","modalId":"dlg-b-modal","titleColor":"#874315","overlay":true,"title":"确认","content":"第二层内容","closeText":"关闭"}},
+			{"id":"sheet","type":"core.bottomsheet","props":{"trigger":"打开筛选","modalId":"sheet-a-modal","titleColor":"#354275","overlay":true,"title":"筛选","content":"选择条件","closeText":"关闭"}},
 			{"id":"drawer-open","type":"core.button","props":{"text":"打开抽屉","action":"anchor","value":"drawer-trigger"}},
 			{"id":"drawer","type":"core.container","props":{"tag":"div","drawer":{"enabled":true,"side":"right","triggerId":"drawer-trigger","overlay":true}},"children":[{"id":"drawer-text","type":"core.text","props":{"text":"抽屉内容"}}]}
 		]},
@@ -171,7 +172,7 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 				size = 12
 			}
 			encoded, err := json.Marshal(map[string]any{"code": 200, "data": map[string]any{
-				"items": items(page, size), "total": total, "page": page, "pageSize": size,
+				"items": items(page, size), "total": total, "page": page, "pageSize": size, "pagination": pagination.NewPage(total, page, size),
 			}})
 			if err != nil {
 				http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -203,6 +204,7 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 	defer s.Close()
 
 	evidence := os.Getenv("GOWP_TEST_EVIDENCE")
+	// 无查询时保留静态首屏。组合测试显式选择排序，触发目录读取和预览模拟数据。
 	waitCatalog := func(t *testing.T) {
 		t.Helper()
 		if err := s.WaitFor(`Array.from(document.querySelectorAll('[data-site-catalog]')).every(el =>
@@ -294,7 +296,7 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 			if err := s.Do(chromedp.EmulateViewport(width, 960)); err != nil {
 				t.Fatal(err)
 			}
-			if err := s.Navigate(server.URL + "/page.html"); err != nil {
+			if err := s.Navigate(server.URL + "/page.html?orderBy=default"); err != nil {
 				t.Fatal(err)
 			}
 			waitCatalog(t)
@@ -316,7 +318,8 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 				}
 			}
 			if overflow := visible(t, `document.documentElement.scrollWidth <= innerWidth + 1`); !overflow {
-				t.Errorf("整页横向溢出")
+				overflowing, _ := browser.Eval[any](s, `[innerWidth, document.documentElement.scrollWidth,Array.from(document.querySelectorAll("body *")).filter(el=>el.getBoundingClientRect().right>innerWidth+1).slice(0,8).map(el=>[el.getAttribute("class"),Math.round(el.getBoundingClientRect().right)])]`)
+				t.Errorf("整页横向溢出 %v", overflowing)
 			}
 			audit, err := s.InspectQuality(".sky-page", ".sky-page > *", "")
 			if err != nil || audit.Coverage["space"] < 2 || audit.Coverage["content"] == 0 {
@@ -415,6 +418,23 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 				t.Errorf("下拉关闭后焦点未归还")
 			}
 
+			// 同页两个对话框和底部抽屉共用基础样式，节点颜色和窄屏点击区须各自生效。
+			waitTrue(t, `(() => {
+                const cases = [
+                    ['#dlg-a-modal', 'dlg', 'rgb(23, 92, 69)'],
+                    ['#dlg-b-modal', 'dlg', 'rgb(135, 67, 21)'],
+                    ['#sheet-a-modal', 'bs', 'rgb(53, 66, 117)']
+                ];
+                return cases.every(([id, kind, expected]) => {
+                    const root = document.querySelector(id);
+                    const title = root?.querySelector('.sky-' + kind + '-title');
+                    const close = root?.querySelector('.sky-' + kind + '-close');
+                    return title && close && getComputedStyle(title).color === expected &&
+                        getComputedStyle(close).display === 'inline-flex' &&
+                        (innerWidth > 767 || getComputedStyle(close).minHeight === '44px');
+                });
+            })()`, "弹层标题颜色串用或关闭按钮样式缺失")
+
 			// 浮层顺序与焦点归还。
 			realClick(t, `[data-dialog-open="#dlg-a-modal"]`)
 			waitTrue(t, `document.querySelector('dialog#dlg-a-modal')?.open===true`, "对话框未打开")
@@ -505,7 +525,7 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 	if err := s.Do(chromedp.EmulateViewport(1440, 960)); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.Navigate(server.URL + "/preview.html"); err != nil {
+	if err := s.Navigate(server.URL + "/preview.html?orderBy=default"); err != nil {
 		t.Fatal(err)
 	}
 	waitTrue(t, `document.querySelectorAll('.sky-product-list-item').length>=4 &&
@@ -521,7 +541,7 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 	}
 
 	// 单目录对照：翻页仍写地址栏，保证常见商品中心行为没有退化。
-	if err := s.Navigate(server.URL + "/single.html"); err != nil {
+	if err := s.Navigate(server.URL + "/single.html?orderBy=default"); err != nil {
 		t.Fatal(err)
 	}
 	waitTrue(t, `document.querySelectorAll('.sky-product-list-item').length===12`, "单目录首屏条数异常")

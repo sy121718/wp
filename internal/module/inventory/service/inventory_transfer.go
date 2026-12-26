@@ -48,6 +48,10 @@ const (
 )
 
 func (s *Service) CreateTransfer(ctx context.Context, req *inventorydto.CreateTransferReq) (res *inventorydto.TransferResp, err error) {
+	return s.createTransfer(ctx, req, false)
+}
+
+func (s *Service) createTransfer(ctx context.Context, req *inventorydto.CreateTransferReq, dryRun bool) (res *inventorydto.TransferResp, err error) {
 	if req == nil {
 		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
@@ -92,6 +96,9 @@ func (s *Service) CreateTransfer(ctx context.Context, req *inventorydto.CreateTr
 		items, ierr := s.transferItemsTx(ctx, tx, projectID, fromWh, transferID, req.Lines)
 		if ierr != nil {
 			return ierr
+		}
+		if dryRun {
+			return nil
 		}
 		atts := make([]*inventorymodel.TransferAttachmentEntity, 0, len(requestAtts))
 		for i, att := range requestAtts {
@@ -140,6 +147,9 @@ func (s *Service) CreateTransfer(ctx context.Context, req *inventorydto.CreateTr
 	})
 	if err != nil {
 		return nil, err
+	}
+	if dryRun {
+		return nil, nil
 	}
 	return s.transferResp(ctx, projectID, transferID)
 }

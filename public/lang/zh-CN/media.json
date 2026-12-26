@@ -123,12 +123,36 @@
       "remark": "internal/module/media/enums/media_enums.go: ErrReplaceExtMismatch 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "ErrSwapMd5Dup",
+      "value": "替换文件的内容与已有文件重复。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "media",
+      "remark": ""
+    },
+    {
       "key": "ErrSwapNoNotify",
       "value": "换图已生效，但通知引用方重建失败，请手动重建引用了该附件的页面",
       "scope": "response",
       "httpCode": 500,
       "category": "media",
       "remark": "internal/module/media/enums/media_enums.go: ErrReplaceStaleNotifyFailed 此前无任何语言的词条；会在换图成功后通知失败路径返回（media.go:564 / :629）"
+    },
+    {
+      "key": "ErrUploadBig",
+      "value": "文件超过上传大小限制。",
+      "scope": "response",
+      "httpCode": 413,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "ErrUploadDeny",
+      "value": "文件未通过上传检查。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "media",
+      "remark": ""
     },
     {
       "key": "ErrUploadEmpty",
@@ -259,12 +283,52 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medCatPrompt",
+      "value": "删除分类「{name}」？该分类下的附件将移入未分类。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medCatRequired",
+      "value": "请输入分类名称",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medCatSearch",
+      "value": "搜索分类",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medCategoryName",
       "value": "分类名称",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medChoose",
+      "value": "选择 {name}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medClearPick",
+      "value": "清空",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medColActions",
@@ -323,12 +387,52 @@
       "remark": "admin.media.copyLink"
     },
     {
+      "key": "medDelDone",
+      "value": "已删除 {n} 项",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medDelPartial",
+      "value": "已删除 {done} 项，跳过 {count} 项：{errors}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medDelete",
+      "value": "删除 {name}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medDeleteAsk",
       "value": "确定删除该文件？",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.media.deleteConfirm"
+    },
+    {
+      "key": "medDeleteBatch",
+      "value": "批量删除附件",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medDeleteCat",
+      "value": "删除分类",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medDeleteHint",
@@ -339,6 +443,22 @@
       "remark": "admin.media.deleteHint"
     },
     {
+      "key": "medDeleteMany",
+      "value": "删除选中的 {n} 个附件？被页面引用的附件会保留。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medDeleting",
+      "value": "删除中…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medDetailTitle",
       "value": "附件详情",
       "scope": "admin_ui",
@@ -347,12 +467,28 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medDimensions",
+      "value": "尺寸",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medDlScope",
       "value": "下载选中附件的资源包",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media/media.html: batch download title (covers non-image local files)"
+    },
+    {
+      "key": "medEditCat",
+      "value": "编辑分类",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medEmpty",
@@ -369,6 +505,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.media.fieldDescription"
+    },
+    {
+      "key": "medFileSize",
+      "value": "体积",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medFilterLabel",
@@ -395,12 +539,68 @@
       "remark": "admin/media/media.html: table region aria label"
     },
     {
+      "key": "medLoadError",
+      "value": "加载失败：{error}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medLoadFail",
+      "value": "媒体库加载失败",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medLocalOnly",
+      "value": "选中项包含非本地存储附件，资源包下载只支持本地存储",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medMoveCat",
+      "value": "改名/移动",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medNoCats",
+      "value": "暂无分类",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medNoMatches",
+      "value": "没有匹配的媒体",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medNoPreview",
       "value": "该类型不支持内嵌预览",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.media.noPreview"
+    },
+    {
+      "key": "medPageInfo",
+      "value": "第 {page} / {pages} 页 · 共 {count} 项",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medPagerLabel",
@@ -427,12 +627,60 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medPickerEmpty",
+      "value": "媒体库还是空的，先上传一张吧",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medPickerPage",
+      "value": "共 {count} 项 · 第 {page}/{pages} 页",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medReselect",
+      "value": "列表或选择已变化，请重新选择后再删除",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medSearch",
+      "value": "搜索媒体",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medSearchHint",
       "value": "搜索文件名…",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medSubCat",
+      "value": "新建子分类",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medTopCat",
+      "value": "（顶级分类）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medTreeAll",
@@ -563,6 +811,14 @@
       "remark": "admin.media.upload.maxSize"
     },
     {
+      "key": "medUpload",
+      "value": "上传媒体",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medUploadCatLbl",
       "value": "归类到分类：",
       "scope": "admin_ui",
@@ -571,12 +827,44 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medUploadNet",
+      "value": "{name}：网络错误，上传失败",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medUploadSome",
+      "value": "已上传 {n} 个文件，失败 {failed} 个",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medUploaded",
+      "value": "已上传 {n} 个文件",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medUploadedAt",
       "value": "上传时间",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medUse",
+      "value": "选用这张",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medVarFailed",

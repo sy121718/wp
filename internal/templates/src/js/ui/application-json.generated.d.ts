@@ -42,6 +42,69 @@ export interface FabStreamChunk {
     preview?: PreviewCardResp;
 }
 
+export interface WorkbenchStreamChunk {
+    workflowStep?: WorkbenchWorkflowStep;
+    kind: string;
+    taskId?: string;
+    sessionId: number;
+    providerKey?: string;
+    model?: string;
+    text?: string;
+    actionConfirm?: ActionConfirmCardResp;
+    preview?: PreviewCardResp;
+    compact?: WorkbenchCompactResp;
+    context?: SessionContextStatusResp;
+    telemetry?: SessionTelemetryResp;
+    note?: string;
+}
+
+export interface WorkbenchStreamReq {
+    skillInput?: string;
+    workflow?: string;
+    fileText: string;
+    fileName: string;
+    dailyAt: string;
+    assistMode: string;
+    taskId: string;
+    sessionId: number;
+    providerKey: string;
+    model: string;
+    reasoningEffort: string;
+    executionMode: string;
+    autoCompact: boolean | null;
+    compactThresholdPct: number;
+    projectId: string;
+    siteId: string;
+    skillKey: string;
+    contextNote: string;
+    input: string;
+    images?: Array<string>;
+    imageLabels?: Array<string>;
+}
+
+export interface WorkbenchFileImportResp {
+    name: string;
+    text: string;
+}
+
+export interface WorkbenchFileExportReq {
+    format: string;
+    text: string;
+}
+
+export interface AnalysisInput {
+    query: string;
+    text?: string;
+    audience?: string;
+    market?: string;
+    limit: number;
+    keywords?: Array<string>;
+    pages?: Array<AnalysisPage>;
+    sources?: Array<AnalysisSource>;
+    serp?: Array<AnalysisSample>;
+    metrics?: Array<AnalysisMetric>;
+}
+
 export interface SaveAutomationReq {
     id: number;
     name: string;
@@ -309,6 +372,82 @@ export interface PreviewCardResp {
     title?: string;
     previewUrl: string;
     summary?: string;
+}
+
+export interface WorkbenchWorkflowStep {
+    runId: string;
+    turnSeq: number;
+    workflow: string;
+    source: string;
+    status: string;
+}
+
+export interface WorkbenchCompactResp {
+    compacted: boolean;
+    trigger: string;
+    savedTokens: number;
+    reason?: string;
+    context?: SessionContextStatusResp;
+}
+
+export interface SessionContextStatusResp {
+    sessionId: number;
+    providerKey: string;
+    model: string;
+    contextWindow: number;
+    systemToolsTokens: number;
+    conversationTokens: number;
+    usedTokens: number;
+    availableTokens: number;
+    usedPct: number;
+    compactCount: number;
+    canCompact: boolean;
+    estimatedSave: number;
+    reason?: string;
+}
+
+export interface SessionTelemetryResp {
+    uncachedTokens: number;
+    turns: number;
+    toolSteps: number;
+    callCount: number;
+    totalInputTokens: number;
+    totalOutputTokens: number;
+    totalTokens: number;
+    cachedTokens: number;
+    cacheHitPct: number;
+    hasCacheStats: boolean;
+    tokensPerSec: number;
+    totalLatencyMs: number;
+    compactCount: number;
+}
+
+export interface AnalysisPage {
+    url: string;
+    title: string;
+    coverage?: string;
+}
+
+export interface AnalysisSource {
+    url?: string;
+    title: string;
+    excerpt: string;
+}
+
+export interface AnalysisSample {
+    url: string;
+    title: string;
+    snippet?: string;
+    position?: number;
+}
+
+export interface AnalysisMetric {
+    keyword: string;
+    source: string;
+    volume?: number;
+    difficulty?: number;
+    clicks?: number;
+    impressions?: number;
 }
 
 export interface AutomationPosition {

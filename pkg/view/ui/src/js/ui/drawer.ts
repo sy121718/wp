@@ -9,6 +9,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     // 抽屉落点的最小形状：按 URL/历史状态查找 opener 只需要标识与远程标记。
     interface DrawerRef {
@@ -48,7 +49,7 @@
     var popping = false;     // popstate 驱动期间不再写历史
     var pendingBack = false; // 主动关闭已回退自建条目，等待 popstate 收尾
     var pendingOpen: PendingOpen | null = null;  // 回退收尾期间的新打开请求，等落点稳定后重放
-    var INVALID = '抽屉链接已失效，已返回列表';
+    var INVALID = (uiWords?.uiDrawerGone || '抽屉链接已失效，已返回列表');
 
     function canHistory() {
         return !!(historyApi && locationApi && historyApi.pushState);
@@ -155,7 +156,7 @@
                 retry.type = 'button';
                 retry.className = 'btn btn-sm';
                 retry.setAttribute('data-drawer-retry', '');
-                retry.textContent = document.querySelector('[data-request-progress]')?.getAttribute('data-retry') || '重试';
+                retry.textContent = document.querySelector('[data-request-progress]')?.getAttribute('data-retry') || (uiWords?.ufRetry || '重试');
                 // 表单重试必须重新经过原生校验并采集最新输入。
                 retry.addEventListener('click', retryStep || (() => { void load(action); }));
                 status.append(retry);
@@ -332,11 +333,11 @@
                         onDismiss: function () { closeDrawer(); }
                     });
                 }
-                var message = dirtyForm.getAttribute('data-dirty-guard-message') || '有未保存的改动，确定关闭？';
+                var message = dirtyForm.getAttribute('data-dirty-guard-message') || (uiWords?.uiCloseDirty || '有未保存的改动，确定关闭？');
                 WBUI.confirm(message, function () {
                     if (WBUI.dirty) WBUI.dirty.clear(dirtyForm);
                     closeDrawerNow(opts);
-                }, { title: '未保存的改动', ok: '放弃改动并关闭', danger: true });
+                }, { title: (uiWords?.uiUnsaved || '未保存的改动'), ok: (uiWords?.uiDiscardClose || '放弃改动并关闭'), danger: true });
                 return;
             }
         }

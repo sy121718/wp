@@ -1,6 +1,7 @@
 package aihttp
 
 import (
+	"context"
 	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
 	aitasks "go_wp/internal/module/ai/inbound/tasks"
@@ -15,7 +16,10 @@ import (
 
 // AIDeps 是 ai 模块构造与挂载所需的依赖。
 type AIDeps struct {
-	Platform *platform.Platform
+	PageEvents aicontract.PageCommitReader
+	Navigation admincontract.NavigationService
+	CanAccess  func(context.Context, int64, string, string) (bool, error)
+	Platform   *platform.Platform
 
 	Secret        string
 	Settings      sysconfigcontract.Service
@@ -47,10 +51,11 @@ func NewAIModule(d AIDeps) *AIModule {
 	db := d.Platform.DB
 	calls := aiservice.NewCallLogPort(db)
 	ai := aiservice.NewService(db, d.Secret, calls)
-	ai.Link(aiservice.AILinkDeps{Pages: aiservice.PageSources{Skills: d.WorkbenchCtx, Directory: d.PermDirectory}})
+	ai.Link(aiservice.AILinkDeps{Pages: aiservice.PageSources{Context: d.WorkbenchCtx, Access: workbenchAccess, PageEvents: d.PageEvents,
+		Navigation: d.Navigation, CanAccess: d.CanAccess}})
 	toolCalls := aiservice.NewToolCallLogPort(db)
 	tokens := aiservice.NewAccessTokenService(db, NewScopeValidator(d.PermDirectory), d.AdminStates)
-	pending := aiservice.NewPendingActionService(db, tokens)
+	pending := aiservice.NewPendingActionService(db, tokens, ai.ValidateWorkbenchScope)
 	pending.SetAdminStatusReader(d.AdminStates)
 	taskSvc := aiservice.NewTaskService(db, ai)
 	tools := aiservice.NewOpenAPIToolProvider(tokens, pending)
@@ -87,14 +92,14 @@ func (m *AIModule) Setup() {
 		return
 	}
 	setupAIRoutes(m.deps.Platform, m.Service, m.Sessions, m.Tokens, m.PendingActions, m.TaskService,
-		m.OpenAPITools, m.deps.WorkbenchCtx, m.deps.Settings, m.deps.PermDirectory, m.Recorder)
+		m.OpenAPITools, m.deps.Settings, m.deps.PermDirectory, m.Recorder, m.deps.AdminStates)
 }
 
 // setupAIRoutes 只建 Handle 并注册路由：服务、令牌与权限目录都由启动层传入。
 func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *aiservice.SessionService,
 	tokenSvc *aiservice.AccessTokenService, pendingSvc *aiservice.PendingActionService, taskSvc *aiservice.TaskService,
-	openAPITools *aiservice.OpenAPIToolProvider, wbCtx aicontract.WorkbenchContextPort,
-	cfg sysconfigcontract.Service, dir admincontract.AuthzContextService, recorder *aiservice.ToolCallRecorder) {
+	openAPITools *aiservice.OpenAPIToolProvider,
+	cfg sysconfigcontract.Service, dir admincontract.AuthzContextService, recorder *aiservice.ToolCallRecorder, states admincontract.AdminStatusReader) {
 	if p == nil || p.API == nil {
 		return
 	}
@@ -145,7 +150,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	auditHandle := NewToolCallAuditHandle(sessionSvc)
 	gJSON.GET("/toolcall/list", auditHandle.List)
 
-	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, taskSvc, openAPITools, wbCtx, cfg, dir)
+	setupAIPages(p.AdminPages, svc, sessionSvc, tokenSvc, pendingSvc, taskSvc, openAPITools, cfg, dir, states)
 }
 
 // RegisterSessionSendRoute 在明确 JSON 组上注册会话发送入口，供生产与集成测试共用。
@@ -160,8 +165,8 @@ func RegisterSessionSendRoute(g *web.Router, h *SessionHandle) {
 func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	sessionSvc *aiservice.SessionService, tokenSvc *aiservice.AccessTokenService,
 	pendingSvc *aiservice.PendingActionService, taskSvc *aiservice.TaskService,
-	openAPITools *aiservice.OpenAPIToolProvider, wbCtx aicontract.WorkbenchContextPort,
-	aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService) {
+	openAPITools *aiservice.OpenAPIToolProvider,
+	aiConfig sysconfigcontract.Service, dir admincontract.AuthzContextService, states admincontract.AdminStatusReader) {
 	if adminPages == nil {
 		return
 	}
@@ -199,13 +204,6 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	// `.Page()` 是协议声明：这条路由回整页 HTML，失败也必须是 HTML 错误页。
 	adminPages.GET("/ai/audit", mw.PageAuthz("/api/ai/toolcall/list"), h.AuditPage).Name("admin.ai.aiAudit")
 
-	// 例外：SSE 是字节流，不是 {code,message,data} 的 JSON 出口，所以留在页面组上；
-	// 它读的仍是 /api/ai/chat 的权限点，并放行默认路由写超时避免长流中断。
-	// 支持多模态图片 data URI，需放行上传体上限（BUG-375）。
-	adminPages.POST("/ai/ask/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.AllowUploadBody, mw.NoWriteTimeout, h.FabAskStream).Name("admin.ai.aiAskStream")
-
-	adminPages.JSON().GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), h.FabHistory).Name("admin.ai.aiFabHistory")
-
 	if pendingSvc != nil {
 		ah := &aiActionHandle{pending: pendingSvc}
 		actions := adminPages.Group("").JSON()
@@ -226,9 +224,28 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	}
 
 	if fullSvc, ok := svc.(*aiservice.Service); ok {
-		wh := &aiWorkbenchHandle{svc: fullSvc, sessions: sessionSvc, tasks: taskSvc, tools: openAPITools, wbCtx: wbCtx}
+		wh := &aiWorkbenchHandle{svc: fullSvc, sessions: sessionSvc, tasks: taskSvc, tools: openAPITools,
+			daily: aiservice.DailyRunner{Tasks: taskSvc, Sessions: sessionSvc, States: states}}
+		adminPages.GET("/ai/workbench/capabilities", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Capabilities).Fragment("admin/ai/drawers/capabilities.html")
+		manager := adminPages.Group("/ai/workbench/manage")
+		guard := mw.CasbinMiddlewareForPath("/api/ai/chat")
+		manager.GET("", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Manager).Fragment("admin/ai/drawers/manage.html")
+		adminPages.POST("/ai/workbench/search", guard, wh.PublicSearch).Fragment("admin/ai/components/public_results.html")
+		adminPages.POST("/ai/workbench/file/import", guard, mw.AllowUploadBody, wh.ImportFile).JSON()
+		adminPages.POST("/ai/workbench/file/export", guard, wh.ExportFile).Stream()
+		manager.POST("/memory", guard, wh.WriteMemory)
+		manager.POST("/recall", guard, wh.SwitchMemory)
+		manager.POST("/forget", guard, wh.RemoveMemory)
+		manager.POST("/schedule", guard, wh.WriteSchedule)
+		manager.POST("/control", guard, mw.NoWriteTimeout, wh.ControlSchedule)
+		// 例外：SSE 是字节流，不是 {code,message,data} 的 JSON 出口，所以留在页面组上；
+		// 它读的仍是 /api/ai/chat 的权限点，并放行默认路由写超时避免长流中断。
+		// 支持多模态图片 data URI，需放行上传体上限（BUG-375）。
+		adminPages.POST("/ai/ask/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.AllowUploadBody, mw.NoWriteTimeout, wh.FabAskStream).Name("admin.ai.aiAskStream")
+
 		wg := adminPages.Group("").JSON()
-		wg.GET("/ai/workbench/bootstrap", mw.CasbinMiddlewareForPathAs("/api/ai/session/list", http.MethodGet), wh.Bootstrap).Name("admin.ai.workbenchBootstrap")
+		wg.GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.FabHistory).Name("admin.ai.aiFabHistory")
+		wg.GET("/ai/workbench/bootstrap", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Bootstrap).Name("admin.ai.workbenchBootstrap")
 		wg.GET("/ai/workbench/context", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.Context).Name("admin.ai.workbenchContext")
 		wg.POST("/ai/workbench/compact", mw.CasbinMiddlewareForPath("/api/ai/chat"), wh.Compact).Name("admin.ai.workbenchCompact")
 		wg.POST("/ai/workbench/rewind", mw.CasbinMiddlewareForPath("/api/ai/chat"), wh.Rewind).Name("admin.ai.workbenchRewind")
@@ -245,5 +262,30 @@ func (m *AIModule) Tasks() []lifecycle.BackgroundTask {
 	if m == nil {
 		return nil
 	}
-	return aitasks.Tasks(m.OpenAPIIdem, m.Tokens, aiservice.DailyRunner{Tasks: m.TaskService, Sessions: m.Sessions, Directory: m.deps.PermDirectory, States: m.deps.AdminStates})
+	return aitasks.Tasks(m.OpenAPIIdem, m.Tokens, aiservice.DailyRunner{Tasks: m.TaskService, Sessions: m.Sessions, States: m.deps.AdminStates})
+}
+
+// 与后台路由守卫查同一个账号和授权目标，不能由角色名或模型参数推断权限。
+func workbenchAccess(uid int64) (aiservice.WorkbenchAccess, error) {
+	var access aiservice.WorkbenchAccess
+	for _, check := range []struct {
+		path, method string
+		allowed      *bool
+	}{
+		{"/api/ai/session/list", http.MethodGet, &access.ListSessions},
+		{"/api/ai/chat", http.MethodPost, &access.Chat},
+		{"/api/project/list", http.MethodGet, &access.ListProjects},
+		{"/api/sites/list", http.MethodGet, &access.ListSites},
+		{"/api/page/list", http.MethodGet, &access.ReadPages},
+		{"/admin/ai/skills", http.MethodGet, &access.ListSkills},
+		{"/admin/ai/skills/run", http.MethodPost, &access.RunSkills},
+		{"/admin/knowledge", http.MethodGet, &access.ReadKnowledge},
+	} {
+		ok, err := mw.EnforceForUser(uid, check.path, check.method)
+		if err != nil {
+			return aiservice.WorkbenchAccess{}, err
+		}
+		*check.allowed = ok
+	}
+	return access, nil
 }

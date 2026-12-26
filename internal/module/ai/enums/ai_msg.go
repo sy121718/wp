@@ -24,6 +24,10 @@ const (
 	MsgFabImageTooMany   = "aiFabImgTooMany"
 	MsgFabImageTooLarge  = "aiFabImageBig"
 
+	ErrSearchDown          = "aiSearchDown"
+	ErrPDFParser           = "aiPDFParser"
+	ErrPDFText             = "aiPDFText"
+	ErrOutputLimit         = "aiOutputLimit"
 	ErrInvalidParam        = "ErrAIBadParam"
 	ErrProviderNotFound    = "ErrAIProvMiss"
 	ErrProviderKeyRequired = "ErrAINeedProv"
@@ -32,6 +36,7 @@ const (
 
 	ErrAPIKeyRequiredOnBaseURLChange = "ErrAIRekeyURL"
 	ErrVersionRequired               = "ErrAINeedVer"
+	ErrManagerConflict               = "ErrAIEditStale"
 	ErrVersionConflict               = "ErrAIVerClash"
 	ErrProtocolUnsupported           = "ErrAIProtoUnsup"
 	ErrCipherUnavailable             = "ErrAICipherNA"

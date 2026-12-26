@@ -17,8 +17,7 @@
 
 /* 聚焦可见：sr-only 的 radio 聚焦时把焦点环画在对应标签上（键盘用户能看见当前位置）。 */
 & > .sky-tabs-nav > .sky-tabs-radio:focus-visible + .sky-tabs-tab {
-  outline: 2px solid var(--sky-c-primary, #2563eb);
-  outline-offset: 2px;
+  @focus-outline;
 }
 
 /* 面板默认隐藏，选中对应 radio 时显示。

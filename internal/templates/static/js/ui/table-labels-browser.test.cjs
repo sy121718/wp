@@ -29,7 +29,9 @@ test('表格标签沿实际列生成，重扫保留显式值并隔离嵌套表�
           <tbody><tr id="group"><td>A</td><td>B</td><td>正常</td></tr></tbody>
           <tbody><tr id="span"><td rowspan="2">C</td><td>D</td><td>E</td></tr><tr id="tail"><td>F</td><td>G</td></tr></tbody>
         </table>`);
-        await page.addScriptTag({ path: path.join(__dirname, '../admin.js') });
+        for (const name of ['_util', 'table-labels', 'index']) {
+            await page.addScriptTag({ path: path.join(__dirname, '../../../../../pkg/view/ui/assets/js/ui', name + '.js') });
+        }
         const results = await page.evaluate(() => {
             const labels = id => Array.from(document.getElementById(id).cells, c => c.getAttribute('data-label'));
             const scan = el => document.dispatchEvent(new CustomEvent('wb:rescan', { detail: { el } }));

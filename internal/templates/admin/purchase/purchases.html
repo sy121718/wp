@@ -2,6 +2,9 @@
 {* @route GET /admin/my/purchases *}
 {* admin/purchase/purchases.html — 采购单列表：只做筛选与浏览，详情与动作在独立路由。 *}
 {{extends "../layout.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/purchase.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block topbarTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block body()}}
@@ -85,7 +88,7 @@
         {{end}}
         {{end}}
 
-        <table x-table class="data-table data-table-wide purchase-page-table" :selectable='canBulk' :actions='hasActions' :actionsLabel='t("uiColActions", "操作")'>
+        <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" :selectable='canBulk' :actions='hasActions' :actionsLabel='t("uiColActions", "操作")'>
 <template x-slot="head">
     <th t="purColCode">采购单号</th>
     <th t="purColSource">货源</th>

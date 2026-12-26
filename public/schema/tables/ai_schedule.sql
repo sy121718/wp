@@ -8,7 +8,17 @@ CREATE TABLE public.ai_schedule (
     goal varchar(2000) NOT NULL,
     provider_key varchar(50) NOT NULL,
     model_id varchar(120) NOT NULL,
+    frequency varchar(12) NOT NULL DEFAULT 'daily' CHECK (frequency IN ('daily', 'workdays', 'weekly', 'page_live')),
+    weekday smallint NOT NULL DEFAULT 1 CHECK (weekday BETWEEN 1 AND 7),
+    workflow varchar(16) NOT NULL DEFAULT '' CHECK (workflow IN ('', 'operations', 'seo')),
+    version bigint NOT NULL DEFAULT 1 CHECK (version > 0),
+    run_id uuid,
+    started_at timestamptz,
+    finished_at timestamptz,
     next_run timestamptz NOT NULL,
+    event_after timestamptz NOT NULL DEFAULT now(),
+    event_cursor bigint NOT NULL DEFAULT 0 CHECK (event_cursor >= 0),
+    CHECK (frequency <> 'page_live' OR (project_id <> '' AND site_id <> '' AND workflow = 'seo')),
     enabled boolean NOT NULL DEFAULT true,
     last_state varchar(32) NOT NULL DEFAULT 'scheduled',
     last_task uuid
@@ -16,7 +26,7 @@ CREATE TABLE public.ai_schedule (
 -- @phase constr
 ALTER TABLE ONLY public.ai_schedule ADD CONSTRAINT ai_schedule_pkey PRIMARY KEY (id);
 -- @phase idx
-CREATE INDEX idx_ai_schedule_due ON public.ai_schedule (next_run) WHERE enabled;
+CREATE INDEX idx_ai_schedule_due ON public.ai_schedule (next_run) WHERE enabled AND run_id IS NULL;
 CREATE INDEX idx_ai_schedule_owner ON public.ai_schedule (owner_id, project_id, site_id);
 -- @phase comment
-COMMENT ON TABLE public.ai_schedule IS '工作台每日只读计划，按 UTC 存储下一次执行时刻';
+COMMENT ON TABLE public.ai_schedule IS '工作台只读巡检计划（北京时间），按 UTC 存储下一次执行时刻';

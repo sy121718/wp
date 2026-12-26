@@ -112,21 +112,45 @@ func TestParseResponsesReply_FailedStatusStillRejectedWithText(t *testing.T) {
 }
 
 func TestParseResponsesReply_IncompleteWithTextReturnsText(t *testing.T) {
-	body := []byte(`{"object":"response","status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[{"type":"message","content":[{"type":"output_text","text":"half an answer"}]}]}`)
-	rep, err := parseResponsesReply(body)
-	got := rep.Content
-	if err != nil {
-		t.Fatalf("unexpected err: %v", err)
-	}
-	if got != "half an answer" {
-		t.Errorf("got = %q", got)
+	for _, body := range []string{
+		`{"object":"response","status":"incomplete","output":[{"type":"message","content":[{"type":"output_text","text":"half an answer"}]}]}`,
+		`{"object":"response","status":"incomplete","incomplete_details":{"reason":"other"},"output_text":"half an answer","output":[{"type":"function_call","call_id":"c","name":"unsafe","arguments":"{}"}]}`,
+	} {
+		rep, err := parseResponsesReply([]byte(body))
+		if err != nil || rep.Truncated || rep.Content != "half an answer" || len(rep.ToolCalls) != 0 {
+			t.Fatalf("未明确截断时应保留正文并忽略工具：%+v %v", rep, err)
+		}
+		acc := newStreamAccumulator()
+		_, done := feedResponsesEvent(responsesEventIncomplete, []byte(`{"response":`+body+`}`), acc)
+		if !done || acc.Reply().Truncated || acc.Reply().Content != rep.Content || len(acc.Reply().ToolCalls) != 0 {
+			t.Fatal(acc.Reply())
+		}
 	}
 }
 
 func TestParseResponsesReply_IncompleteWithoutTextRejected(t *testing.T) {
-	body := []byte(`{"object":"response","status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"output":[]}`)
-	if _, err := parseResponsesReply(body); err == nil {
-		t.Fatal("status=incomplete 且无正文片段应报错")
+	for _, body := range []string{
+		`{"object":"response","status":"incomplete","output":[]}`,
+		`{"object":"response","status":"incomplete","output_text":" ","output":[{"type":"function_call","call_id":"c","name":"unsafe","arguments":"{}"}]}`,
+	} {
+		if rep, err := parseResponsesReply([]byte(body)); err == nil || rep.Truncated {
+			t.Fatal("中止且无正文，不应判为完成或达到输出上限")
+		}
+	}
+}
+
+func TestParseResponsesReply_IncompleteOutputLimit(t *testing.T) {
+	for _, out := range []string{`[]`, `[{"type":"message","content":[{"type":"output_text","text":"half an answer"}]}]`} {
+		body := []byte(`{"object":"response","status":"incomplete","incomplete_details":{"reason":"max_output_tokens"},"usage":{"output_tokens":4096},"output":` + out + `}`)
+		rep, err := parseResponsesReply(body)
+		if err != nil || !rep.Truncated || rep.Content != "" || rep.Usage.OutputTokens != 4096 {
+			t.Fatalf("应保留计量并标记截断，不能将半段报告当作成功：%+v %v", rep, err)
+		}
+		acc := newStreamAccumulator()
+		delta, done := feedResponsesEvent(responsesEventIncomplete, body, acc)
+		if !done || !acc.Reply().Truncated || delta.Text != "" || acc.Reply().Usage.OutputTokens != 4096 {
+			t.Fatal(acc.Reply())
+		}
 	}
 }
 

@@ -491,6 +491,9 @@ func (p *cssSourceParser) parseDecls(body string) ([]string, error) {
 			}
 
 			switch d {
+			case "@focus-outline":
+				decls = append(decls, "outline: 2px solid var(--sky-c-primary, #2563eb)", "outline-offset: 2px")
+				continue
 			case "@focus-ring":
 				decls = append(decls, FocusRingDecls()...)
 				continue

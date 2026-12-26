@@ -43,6 +43,14 @@
       "remark": "enums/ai_msg.go: ErrDisplayNameRequired"
     },
     {
+      "key": "ErrAIEditStale",
+      "value": "记录已变更、正在运行或与现有条目重复，请刷新并核对后重试。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_msg.go"
+    },
+    {
       "key": "ErrAIEmbedFail",
       "value": "Embedding 请求失败",
       "scope": "response",
@@ -659,6 +667,134 @@
       "remark": "admin/ai/sessions.html: 调用总条数后缀"
     },
     {
+      "key": "aiCanActions",
+      "value": "助手操作",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanBack",
+      "value": "返回全部分类",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanCount",
+      "value": "查看操作（{count}）",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanEmpty",
+      "value": "当前账号没有可列出的助手操作。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanExplain",
+      "value": "以下操作已获账号授权。执行时还会检查工程、站点、执行模式及业务条件。仅查询模式不会写入数据。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanFind",
+      "value": "按页面名称或路径搜索",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanLocal",
+      "value": "查看清单不调用模型",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanManual",
+      "value": "这里列出你有权限打开的后台页面。请在页面内核对工程和站点并手动操作。可打开页面不表示助手能代为修改。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanNoPages",
+      "value": "没有匹配的可见页面。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanNoScope",
+      "value": "当前范围不可用",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanOverview",
+      "value": "运营概览",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanPages",
+      "value": "手动前往后台",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanPreview",
+      "value": "可预演的修改",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanRead",
+      "value": "查询",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCanWrite",
+      "value": "修改",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "aiCheckNew",
+      "value": "检查新发布",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
       "key": "aiCompacts",
       "value": "已折叠",
       "scope": "admin_ui",
@@ -763,12 +899,76 @@
       "remark": "internal/templates/admin/ai/task_detail.html"
     },
     {
+      "key": "aiFabActionErr",
+      "value": "请求失败，请检查操作状态。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabApplied",
+      "value": "已填入，请检查后自行保存。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabApply",
+      "value": "填入字段",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
       "key": "aiFabBackToDash",
-      "value": "回概览继续",
+      "value": "AI 工作台",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "aiFabCancelled",
+      "value": "已取消操作",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabCancelling",
+      "value": "正在取消…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabConfirm",
+      "value": "确认执行",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabDefault",
+      "value": "默认模型",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabDone",
+      "value": "已执行完成",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
     },
     {
       "key": "aiFabFail",
@@ -787,12 +987,52 @@
       "remark": "admin/partials/ai_fab.html: 面板右上角去会话页的链接"
     },
     {
+      "key": "aiFabImage",
+      "value": "图片",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
       "key": "aiFabImageRm",
       "value": "移除这张图",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "aiFabImpact",
+      "value": "影响 {count} 项",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabModelChg",
+      "value": "工作台模型已变化，请核对后再次发送。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabNetwork",
+      "value": "网络异常，请检查操作状态后重试。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabNoField",
+      "value": "仅提问，不填写",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
     },
     {
       "key": "aiFabPh",
@@ -811,6 +1051,38 @@
       "remark": ""
     },
     {
+      "key": "aiFabPreview",
+      "value": "打开预览",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabQuote",
+      "value": "引用所选文字",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabQuoteBad",
+      "value": "请选择不超过 2000 字的可见正文，避开表单和敏感信息。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabQuoteWarn",
+      "value": "发送时会将以下引用交给当前供应商，请检查是否包含敏感信息。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
       "key": "aiFabSend",
       "value": "发送",
       "scope": "admin_ui",
@@ -819,12 +1091,28 @@
       "remark": "admin/partials/ai_fab.html: 提交按钮"
     },
     {
+      "key": "aiFabStale",
+      "value": "页面或字段已变化，请重新选择。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
       "key": "aiFabStop",
       "value": "停止",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "aiFabTarget",
+      "value": "辅助填写",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
     },
     {
       "key": "aiFabThinking",
@@ -857,6 +1145,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/partials/ai_fab.html: 悬浮球按钮的无障碍名与提示"
+    },
+    {
+      "key": "aiFabTooLong",
+      "value": "回复不符合字段长度或换行要求，请调整后重试。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabUnquote",
+      "value": "移除引用",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabWorking",
+      "value": "正在执行…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "aiFabWriteHint",
+      "value": "请描述要写的内容。不会发送字段值，确认后才会填入。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
     },
     {
       "key": "aiFieldApiKey",
@@ -1331,6 +1651,94 @@
       "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
     },
     {
+      "key": "aiManageAuto",
+      "value": "自动化巡检",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageCreate",
+      "value": "创建巡检",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageDelete",
+      "value": "确认删除这条记录？删除后无法恢复。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageEdit",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageFind",
+      "value": "搜索",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageGlobal",
+      "value": "全局",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageMemory",
+      "value": "个人记忆",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageNext",
+      "value": "下一页",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManagePrev",
+      "value": "上一页",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageRefresh",
+      "value": "刷新",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiManageRemove",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
       "key": "aiMaxOutTokens",
       "value": "最大输出 token 数",
       "scope": "admin_ui",
@@ -1353,6 +1761,118 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/mcp.html: 页面标题"
+    },
+    {
+      "key": "aiMemAdd",
+      "value": "新增记忆",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemAll",
+      "value": "所有类别",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemCategory",
+      "value": "类别",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemContent",
+      "value": "记忆内容",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemExperience",
+      "value": "经验",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemFact",
+      "value": "事实",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemHint",
+      "value": "记录习惯、经验或事实，请勿填写密码及密钥。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemIntro",
+      "value": "仅你可见。每轮对话会参考当前范围的偏好，并按问题匹配经验和事实。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemKey",
+      "value": "名称",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemKeyHint",
+      "value": "例如，每周汇报格式",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemNone",
+      "value": "当前范围没有匹配的记忆。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemPreference",
+      "value": "偏好",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemSave",
+      "value": "保存记忆",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiMemSearch",
+      "value": "搜索名称或内容",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
     },
     {
       "key": "aiModelsAddRow",
@@ -1483,6 +2003,14 @@
       "remark": "internal/templates/admin/ai/review.html"
     },
     {
+      "key": "aiOutputLimit",
+      "value": "回复达到模型输出上限而中断。请缩小分析范围，或切换支持更长输出的模型后重试。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
+    },
+    {
       "key": "aiOverviewLink",
       "value": "用量概览",
       "scope": "admin_ui",
@@ -1497,6 +2025,22 @@
       "httpCode": 200,
       "category": "ai",
       "remark": "internal/templates/admin/ai/overview.html"
+    },
+    {
+      "key": "aiPageLive",
+      "value": "页面发布后",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPageLiveHint",
+      "value": "本站页面发布成功后，自动调用所选模型做只读 SEO 巡检。每批合并最多 32 条回执，可能产生费用。失败后请点「检查新发布」重试。恢复订阅时从恢复时间开始。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
     },
     {
       "key": "aiPhApiKeyNew",
@@ -1643,6 +2187,342 @@
       "remark": "admin/ai/provider_picker.html: 弹窗标题"
     },
     {
+      "key": "aiPlanCancel",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanClock",
+      "value": "北京时间",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanDaily",
+      "value": "每天",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanDay",
+      "value": "星期",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanDenied",
+      "value": "权限不足",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanFail",
+      "value": "执行失败",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanFrequency",
+      "value": "重复",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanFri",
+      "value": "周五",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanGoal",
+      "value": "要解决的问题",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanGoalHint",
+      "value": "例如，汇总昨天的订单，列出需要跟进的异常。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanHalted",
+      "value": "执行中断",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanHold",
+      "value": "任务已暂停",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanIntro",
+      "value": "按北京时间运行，每次重新校验权限。巡检仅读取数据，结果保存在工作台任务中。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanKind",
+      "value": "巡检内容",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanLast",
+      "value": "上次启动",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanModel",
+      "value": "使用模型",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanMon",
+      "value": "周一",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanNext",
+      "value": "下次运行",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanNoModel",
+      "value": "请在工作台选择模型后重新打开。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanNone",
+      "value": "还没有巡检。可以从工作台问题或报告创建第一项。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanNotYet",
+      "value": "尚未运行",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanOps",
+      "value": "运营巡检",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanPartial",
+      "value": "部分完成",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanPause",
+      "value": "暂停",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanPaused",
+      "value": "已暂停",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanRead",
+      "value": "只读问答",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanResult",
+      "value": "查看结果",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanResume",
+      "value": "恢复",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanRun",
+      "value": "立即执行",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanRunAsk",
+      "value": "立即执行这项只读巡检？将调用计划中选定的模型，供应商可能收取费用。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanRunning",
+      "value": "执行中",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanSat",
+      "value": "周六",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanSave",
+      "value": "保存巡检",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanSeo",
+      "value": "SEO 巡检",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanSun",
+      "value": "周日",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanThu",
+      "value": "周四",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanTimeout",
+      "value": "执行超时",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanTue",
+      "value": "周二",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanWed",
+      "value": "周三",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanWeekly",
+      "value": "每周",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanWork",
+      "value": "周一至周五",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
       "key": "aiPresetNamePh",
       "value": "留空使用提供商默认名称",
       "scope": "admin_ui",
@@ -1657,6 +2537,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/providers.html"
+    },
+    {
+      "key": "aiRecallGuide",
+      "value": "在工作台输入「记住品牌是晴窗」「更新记忆：品牌是初晴」或「忘记品牌」，即可管理当前范围的记忆。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiRecallOff",
+      "value": "自动记忆已暂停。已有记录仍可手动编辑，助手不会自动读取。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiRecallStart",
+      "value": "开启自动记忆",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiRecallStop",
+      "value": "暂停自动记忆",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
     },
     {
       "key": "aiReportTasks",
@@ -2955,7 +3867,7 @@
     },
     {
       "key": "skTitle",
-      "value": "Skills",
+      "value": "技能管理",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

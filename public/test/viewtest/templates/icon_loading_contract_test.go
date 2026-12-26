@@ -14,6 +14,10 @@ func TestIconsLoaderConcurrentAndRetry(t *testing.T) {
 		}
 		t.Skip("缺少 Node")
 	}
+	base, err := StaticJS("ui/_util.js")
+	if err != nil {
+		t.Fatal(err)
+	}
 	src, err := StaticJS("ui/icons-loader.js")
 	if err != nil {
 		t.Fatalf("读取 icons-loader.js: %v", err)
@@ -35,6 +39,7 @@ function newSandbox() {
   };
   sb.CustomEvent = function CustomEvent(type) { this.type = type; };
   sb.Promise = Promise;
+  vm.runInNewContext(process.argv[2], sb);
   vm.runInNewContext(src, sb);
   return sb;
 }
@@ -98,7 +103,7 @@ function newSandbox() {
   process.exit(1);
 });
 `
-	cmd := exec.Command(node, "-e", script, src)
+	cmd := exec.Command(node, "-e", script, src, base)
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("图标加载场景验收失败: %v\n%s", err, out)
 	}

@@ -99,7 +99,7 @@ func TestPurchaseListColumnsAlign(t *testing.T) {
 				"InternalSources": []map[string]any{}, "VariantOptions": []map[string]any{},
 				"canAccess": func(string, ...string) bool { return true },
 			})
-			tables := peAll(root, func(n *html.Node) bool { return peEl(n, "table") && peClass(n, "purchase-page-table") })
+			tables := peAll(root, func(n *html.Node) bool { return peEl(n, "table") && peClass(n, "is-stacked") })
 			if len(tables) != 1 {
 				t.Fatalf("采购表数量 = %d", len(tables))
 			}

@@ -1,0 +1,259 @@
+.ai-fab-panel {
+    position: absolute;
+    right: 0;
+    bottom: calc(48px + var(--sp-sm));
+    width: min(420px, calc(100vw - var(--sp-lg) * 2));
+    max-height: min(70vh, 560px);
+    display: flex;
+    flex-direction: column;
+    background: var(--sky-c-surface);
+    border: 1px solid var(--sky-c-border);
+    border-radius: var(--r-md);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+}
+
+/* [hidden] 必须显式压过上面的 display: flex —— 浏览器默认的 [hidden]{display:none}
+   输给类选择器，于是 close(root) 里 panel.hidden = true 设了也白设：
+   面板收不起来（用户报的就是这个）。仓库里同类写法见 .bulk-bar[hidden]、
+   .ai-fab-actions [hidden]。 */
+.ai-fab-panel[hidden] { display: none; }
+
+.ai-fab-head {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-sm);
+    padding: var(--sp-sm) var(--sp-md);
+    border-bottom: 1px solid var(--sky-c-border);
+}
+
+.ai-fab-title { font-weight: 600; }
+.ai-fab-more { margin-left: auto; font-size: 13px; }
+.ai-fab-close { background: none; border: none; cursor: pointer; font-size: 14px; color: var(--sky-c-text-mute); }
+
+.ai-fab-body {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    padding: var(--sp-md);
+}
+
+/* 回答要保留换行：模型经常给编号列表，pre-wrap 是唯一不丢结构又不需要 markdown 渲染器的做法。
+   （原先并存一条 .ai-fab-answer，随非流式 /ai/ask 与其结果片段一起退役：现在回答只由
+   ai-fab.js 的 .ai-turn-answer 渲染。） */
+.ai-turn-answer { white-space: pre-wrap; word-break: break-word; }
+
+/* 轮次列表：每问一次追加一轮（提问 + 回答），提问不再清空面板。
+   提问靠右、回答靠左 —— 一眼就分得清谁说的，这是「对话」与「表单」的区别。 */
+/* 轮次容器：空的时候不占位 —— 首访（还没有任何历史）时面板里只该有输入框。 */
+.ai-fab-turns { display: block; }
+.ai-fab-turns:empty { display: none; }
+.ai-turn { display: flex; flex-direction: column; gap: var(--sp-sm); }
+.ai-turn + .ai-turn { margin-top: var(--sp-lg); }
+.ai-turn-user {
+    align-self: flex-end;
+    max-width: 86%;
+    padding: 6px var(--sp-md);
+    border-radius: var(--r-md);
+    background: var(--sky-c-primary);
+    color: var(--ui-on-primary);
+    font-size: var(--fs-sm);
+    line-height: 1.6;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+.ai-fab-error { color: var(--sky-c-danger); }
+/* 只留 .ai-fab-note：.ai-fab-empty / .ai-fab-views 是旧结果片段的类名，
+   现在空态与图表由 .ai-turn* 与 ui_blocks 自己表达。 */
+.ai-fab-note { color: var(--sky-c-text-mute); font-size: 13px; }
+.ai-fab-cards { display: flex; flex-direction: column; gap: var(--sp-sm); margin-top: var(--sp-sm); }
+.ai-action-card, .ai-preview-card {
+    border: 1px solid var(--sky-c-border);
+    border-radius: var(--r-sm);
+    padding: var(--sp-sm) var(--sp-md);
+    background: var(--sky-c-surface);
+    font-size: 13px;
+}
+.ai-action-head { display: flex; justify-content: space-between; align-items: center; gap: var(--sp-sm); margin-bottom: 4px; flex-wrap: wrap; }
+.ai-action-count { color: var(--sky-c-text-mute); font-size: 12px; }
+.ai-action-summary { margin: 4px 0; }
+.ai-action-warnings { margin: 4px 0; padding-left: 18px; color: var(--sky-c-danger); font-size: 12px; }
+.ai-action-btns { display: flex; gap: var(--sp-sm); margin-top: var(--sp-sm); flex-wrap: wrap; }
+.ai-action-status { margin: 6px 0 0; font-size: 12px; color: var(--sky-c-text-mute); }
+.ai-action-status.is-error { color: var(--sky-c-danger); }
+
+.ai-fab-model {
+    padding: var(--sp-sm) var(--sp-md) 0;
+    color: var(--sky-c-text-mute);
+    overflow-wrap: anywhere;
+}
+.ai-fab-target { display: flex; align-items: center; gap: var(--sp-sm); }
+.ai-fab-target select { flex: 1; min-width: 0; }
+.ai-fab-form {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto;
+    max-height: min(46dvh, 360px);
+    overflow-y: auto;
+    gap: var(--sp-sm);
+    padding: var(--sp-sm) var(--sp-md);
+    border-top: 1px solid var(--sky-c-border);
+}
+
+.ai-fab-form .ai-fab-input { flex: 0 0 auto; min-height: 52px; max-height: 18dvh; resize: none; }
+.ai-fab-send { flex: 0 0 auto; align-self: flex-end; }
+
+/* 窄屏：面板贴满可用宽度，球与面板的间距收小。
+   用 max-width 而不是改 position —— 固定定位在窄屏上继续贴右下角是对的，
+   要改的只是面板的宽度上限。 */
+@media (max-width: 480px) {
+    .ai-fab-panel { width: calc(100vw - var(--sp-md) * 2); }
+}
+
+/* §12.3 思考过程（用户反馈：思考过程没输出给用户）
+   「正在思考」那句与「正在查询 xxx」共用 .ai-fab-state（§12.4）—— 面板改成
+   fetch + SSE 之后不再有 htmx 的 .htmx-request 状态，两句话也不需要各留一块。
+   .ai-fab-think 用原生 <details>，键盘与读屏语义由浏览器给。 */
+.ai-fab-think {
+    margin: 0 0 var(--sp-sm);
+    border: 1px solid var(--sky-c-border);
+    border-radius: var(--r-sm);
+    background: var(--sky-c-surface);
+}
+.ai-fab-think summary {
+    padding: var(--sp-sm) var(--sp-md);
+    font-size: var(--fs-sm);
+    color: var(--sky-c-text-mute);
+    cursor: pointer;
+}
+.ai-fab-think-body {
+    padding: 0 var(--sp-md) var(--sp-sm);
+    font-size: var(--fs-sm);
+    color: var(--sky-c-text-mute);
+    white-space: pre-wrap;
+    border-top: 1px solid var(--sky-c-border);
+}
+
+/* §12.4 流式回答的状态行、停止按钮与动作行。
+   状态行（.ai-fab-state）承载「正在查询 xxx」这类过程信息，它随每一条工具
+   事件变化 —— 用 align 而不是固定高度，避免多行时把回答挤下去。 */
+.ai-fab-state {
+    margin: 0;
+    padding: var(--sp-sm) var(--sp-md);
+    font-size: var(--fs-sm);
+    color: var(--sky-c-text-mute);
+    border-left: 2px solid var(--sky-c-primary);
+    background: var(--sky-c-surface);
+    white-space: pre-wrap;
+}
+.ai-fab-actions {
+    display: flex;
+    gap: var(--sp-sm);
+    justify-content: flex-end;
+}
+.ai-fab-actions .btn { flex: 0 0 auto; }
+/* [hidden] 必须显式压过 .btn 的 display: inline-flex（浏览器默认的 [hidden]{display:none}
+   输给类选择器）——不写这条，「停止」按钮在没有请求在跑的时候也是可见的，
+   而它按下去什么都不会发生。仓库里同类写法见 .bulk-bar[hidden]、.perm-node[hidden]。 */
+.ai-fab-actions [hidden] { display: none; }
+
+/* 待发送图片的缩略图条（粘贴或选文件后出现在输入框上方）。
+   flex-wrap 是必须的：四张图横排会超出面板宽度，不换行就只剩最后一张可见。 */
+.ai-fab-attach {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--sp-xs);
+    padding-bottom: var(--sp-xs);
+}
+.ai-fab-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--sp-xs);
+    max-width: 100%;
+    padding: 2px 4px 2px 2px;
+    border: 1px solid var(--sky-c-border);
+    border-radius: var(--r-sm);
+    background: var(--sky-c-bg-soft);
+    font-size: var(--fs-sm);
+}
+.ai-fab-chip-thumb {
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    object-fit: cover;
+    border-radius: var(--r-xs);
+}
+/* 名字超长时省略号截断：文件名可以是几十个字符，撑开面板会让输入框变形。 */
+.ai-fab-chip-name {
+    max-width: 140px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.ai-fab-chip-del {
+    flex: 0 0 auto;
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: var(--sky-c-text-mute);
+    cursor: pointer;
+}
+/* hover 一律包在 @media (hover: hover) 里：触屏上它不会消失，会**粘滞**在
+   上一次点过的那个元素上（删掉一张图之后，旁边那张看起来像被选中了）。 */
+@media (hover: hover) {
+    .ai-fab-chip-del:hover { color: var(--sky-c-danger); }
+}
+/* 只有标识、没有缩略图的那种 chip（历史轮次里的图片标识）。 */
+.ai-fab-chip-plain { padding: 2px var(--sp-sm); }
+.ai-fab-chip-icon { flex: 0 0 auto; display: inline-flex; align-items: center; color: var(--sky-c-text-mute); }
+.ai-fab-chip-icon svg { width: 14px; height: 14px; display: block; }
+/* 选图按钮留在操作行最左：发送/停止靠右是既有约定，附件属于输入侧。 */
+.ai-fab-pick {
+    margin-right: auto;
+    padding: 4px 6px;
+    border: 0;
+    border-radius: var(--r-pill);
+    background: transparent;
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+@media (hover: hover) {
+    .ai-fab-pick:hover { background: var(--sky-c-bg-soft); }
+}
+/* 一轮提问下的图片标识行：与用户气泡同侧（靠右）。 */
+.ai-turn-images {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: var(--sp-xs);
+    margin-top: var(--sp-xs);
+}
+
+.ai-fab-form [hidden] { display: none; }
+.ai-fab-quote-box blockquote {
+    margin: var(--sp-xs) 0;
+    padding-left: var(--sp-sm);
+    border-left: 3px solid var(--sky-c-primary);
+    max-height: 12vh;
+    overflow: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.ai-fab-panel:has([data-ai-fab-writing]:not([hidden])) { max-height: min(84dvh, 740px); }
+.ai-fab-body:has(.ai-fab-proposals) { min-height: 0; }
+.ai-fab-form [data-ai-fab-more] { margin-block: 5px; font-size: 13px; }
+.ai-fab-form [data-ai-fab-more] summary { cursor: pointer; }
+.ai-fab-form [data-ai-fab-fields] { display: flex; flex-wrap: wrap; gap: 6px 12px; margin-top: 6px; }
+.ai-fab-choice { display: flex; gap: 8px; align-items: baseline; overflow-wrap: anywhere; cursor: pointer; }
+.ai-fab-proposals {
+    padding: 10px 12px;
+    border-radius: var(--r-md);
+    border: 1px solid var(--sky-c-border);
+    min-width: 0;
+}
+.ai-fab-proposals legend { font-size: 13px; padding-inline: 5px; }
+.ai-fab-proposals .ai-fab-choice { margin-bottom: 12px; font-size: 13px; }
+.ai-fab-proposals .ai-fab-choice strong { display: block; font-weight: 600; margin-bottom: 4px; }
+.ai-fab-proposals .ai-fab-choice span { white-space: pre-wrap; }
+.ai-fab-proposals small { display: block; margin-top: 6px; color: var(--sky-c-text-mute); }

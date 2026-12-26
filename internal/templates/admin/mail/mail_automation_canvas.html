@@ -2,16 +2,52 @@
 {* admin/mail_automation_canvas.html — 营销自动化树状流程画布 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlCanvasTitle", "流程画布") }}{{end}}
-{{block body()}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/mail-canvas.css?v=%s", (.["jsVer"] ?? "0"))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/automation.css?v=%s", (.["jsVer"] ?? "0"))) }}">
+{{end}}
+{{block body()}}
+<template id="mail-canvas-texts">
+{{range _, key := slice(
+    "mcAbove", "mcActions", "mcActive", "mcAddGroup", "mcAddNext", "mcAddRule",
+    "mcAllRules", "mcAnyRules", "mcApiSync", "mcAtLeast", "mcAtMost", "mcAutoLayout",
+    "mcBelow", "mcBranchAdd", "mcBranchNext", "mcBulkImport", "mcCanvasAdd", "mcCountryHint",
+    "mcCountryRegion", "mcCustOrigin", "mcCustomGroup", "mcDaysCount", "mcDelayHelp", "mcDelayUnset",
+    "mcDeleteRule", "mcDisconnected", "mcEarlierThan", "mcEdgeInsert", "mcEdgeRemove", "mcEmailGroup",
+    "mcEndHelp", "mcEnterHook", "mcEnterTrigger", "mcEnterValue", "mcEqual", "mcEventCount",
+    "mcExampleAmount", "mcExampleTwo", "mcFilterHelp", "mcFlowSave", "mcFormSignup", "mcGreaterThan",
+    "mcGuide", "mcHasRecord", "mcHasTag", "mcHookHelp", "mcHookURL", "mcInactive",
+    "mcJoinAnd", "mcJoinOr", "mcKeepOption", "mcKeepRule", "mcKeepStart", "mcLastActive",
+    "mcLastDays", "mcLastOrder", "mcLayoutSaved", "mcLayoutSaving", "mcLessThan", "mcMailBounced",
+    "mcMailClicked", "mcMailComplaint", "mcMailDelivered", "mcMailOpened", "mcMailOptOut", "mcMailReturned",
+    "mcMailSent", "mcManualEntry", "mcMatchAll", "mcMatchAny", "mcMoveOnly", "mcNameRequired",
+    "mcNextStep", "mcNoBranch", "mcNoRecord", "mcNoTag", "mcNodeAdd", "mcNodeDisabled",
+    "mcNodeExpand", "mcNodeInsert", "mcNodeRemove", "mcNoneOf", "mcNotConfigured", "mcNotListed",
+    "mcNumber", "mcOlder", "mcOlderDays", "mcOneOf", "mcOrderCancel", "mcOrderDone",
+    "mcOrderGroup", "mcOrderPaid", "mcOrderPending", "mcOrderRefunded", "mcOrderShipped", "mcOrderSync",
+    "mcOutletAdd", "mcPauseFirst", "mcPickPrompt", "mcPickTemplate", "mcRecent", "mcRecordExists",
+    "mcRecordMissing", "mcRemoveExample", "mcRemoveGroup", "mcRouteStatus", "mcSaveFailed", "mcSaveNetwork",
+    "mcSavedVersion", "mcSaving", "mcSelectMail", "mcSelectTags", "mcSendHelp", "mcSetRules",
+    "mcSplitHelp", "mcStart", "mcStatusHelp", "mcTagCustom", "mcTagEnter", "mcTagHelp",
+    "mcTagName", "mcTagsAdd", "mcTagsExample", "mcTagsQuick", "mcTagsRemove", "mcTemplateKey",
+    "mcTemplateName", "mcTotalOrders", "mcTotalSpent", "mcTreeArranged", "mcTriggerHelp", "mcUnitDays",
+    "mcUnitHours", "mcUnitMinutes", "mcUnknownError", "mcUnlinkAll", "mcUnsaved", "mcWaitDays",
+    "mcWaitDuration", "mcWaitHours", "mcWaitMinutes", "mcYesBranch", "mcZoomReset", "mlAutoDetHead",
+    "mlAutoStActive", "mlAutoStDraft", "mlAutoStPaused", "mlMktStUnsub", "mlMktStatusPend", "mlMktStatusSub",
+    "mlRunEnded", "segCmpEq", "segCmpHas", "segCmpIn", "segCmpNe", "segCmpNoHas",
+    "segCmpNotIn", "segCmpWithin", "segFStatus", "segFSubAt"
+)}}
+    {{value := t(key, "")}}{{if value != "" && value != key}}<span data-mail-text="{{key}}">{{value}}</span>{{end}}
+{{end}}
+</template>
 <div class="auto-wrap">
-  <div class="auto-bar">
-    <div class="auto-bar-left">
-      <a href="{{ route("admin.mail.automation") }}" class="auto-back" title="{{ t("mlCanvasBack", "返回列表") }}">←</a>
-      <input type="text" id="autoName" class="form-input auto-name-input" value="{{.A.Name}}" maxlength="150"
+  <div class="mail-canvas-bar">
+    <div class="mail-canvas-bar-left">
+      <a href="{{ route("admin.mail.automation") }}" class="mail-canvas-back" title="{{ t("mlCanvasBack", "返回列表") }}">←</a>
+      <input type="text" id="autoName" class="form-input mail-canvas-name-input" value="{{.A.Name}}" maxlength="150"
              aria-label="{{ t("mlCanvasFieldNm", "流程名称") }}"
              placeholder="{{ t("mlCanvasNamePh", "输入流程名称，例如：新客复购欢迎") }}" required>
-      <label class="auto-field">
+      <label class="mail-canvas-field">
         <span>{{ t("mlCanvasTrigger", "触发") }}</span>
         <select id="autoTrigger" class="form-select">
           {{range _, o := .Triggers}}
@@ -31,7 +67,7 @@
           {{end}}
         </select>
       </label>
-      <label class="auto-field">
+      <label class="mail-canvas-field">
         <span>{{ t("mlCanvasFreq", "频率") }}</span>
         <select id="autoFrequency" class="form-select">
           <option value="every_time" {{if .FrequencyEveryTime}}selected{{end}}>{{ t("mlFreqEachTime", "每次触发都跑") }}</option>
@@ -52,16 +88,16 @@
       </span>
     </div>
 
-    <div class="auto-bar-right">
+    <div class="mail-canvas-bar-right">
       <button type="button" id="autoTogglePalette" class="btn btn-sm" aria-pressed="true" title="{{ t("mlPaletteHead", "添加节点") }}">{{ t("mlPaletteHead", "节点库") }}</button>
       <button type="button" id="autoToggleSide" class="btn btn-sm" aria-pressed="false" title="{{ t("mlAutoTogSide", "展开或收起右侧节点详情") }}">{{ t("mlAutoDetail", "详情") }}</button>
-      <span class="auto-sep" aria-hidden="true"></span>
+      <span class="mail-canvas-sep" aria-hidden="true"></span>
       <button type="button" id="autoUndo" class="btn btn-sm" title="{{ t("mlCanvasUndo", "撤销（Ctrl+Z）") }}">↶</button>
       <button type="button" id="autoRedo" class="btn btn-sm" title="{{ t("mlCanvasRedo", "重做（Ctrl+Shift+Z）") }}">↷</button>
-      <span class="auto-sep" aria-hidden="true"></span>
-      <div class="auto-zoom-group" role="group" aria-label="{{ t("mlZoom", "缩放") }}">
+      <span class="mail-canvas-sep" aria-hidden="true"></span>
+      <div class="mail-canvas-zoom-group" role="group" aria-label="{{ t("mlZoom", "缩放") }}">
         <button type="button" id="autoZoomOut" class="btn btn-sm" title="{{ t("mlZoomOut", "缩小") }}">−</button>
-        <button type="button" id="autoZoomReset" class="btn btn-sm auto-zoom-label" title="{{ t("mlZoomReset", "重置缩放") }}">100%</button>
+        <button type="button" id="autoZoomReset" class="btn btn-sm mail-canvas-zoom-label" title="{{ t("mlZoomReset", "重置缩放") }}">100%</button>
         <button type="button" id="autoZoomIn" class="btn btn-sm" title="{{ t("mlZoomIn", "放大") }}">+</button>
       </div>
       <button type="button" id="autoFit" class="btn btn-sm" title="{{ t("mlCanvasFit", "自动整理树状布局并居中") }}">{{ t("mlCanvasFitText", "自动整理") }}</button>
@@ -69,11 +105,11 @@
     </div>
   </div>
 
-  <div class="auto-main">
+  <div class="mail-canvas-main">
     <aside class="auto-palette" id="autoPalette" aria-label="{{ t("mlPaletteAria", "可添加的节点") }}">
-      <div class="auto-panel-head">
+      <div class="mail-canvas-panel-head">
         <span>{{ t("mlPaletteHead", "添加节点") }}</span>
-        <button type="button" id="autoClosePalette" class="auto-icon-btn" title="{{ t("mlAutoHidePal", "收起节点库") }}" aria-label="{{ t("mlAutoHidePal", "收起节点库") }}">‹</button>
+        <button type="button" id="autoClosePalette" class="mail-canvas-icon-btn" title="{{ t("mlAutoHidePal", "收起节点库") }}" aria-label="{{ t("mlAutoHidePal", "收起节点库") }}">‹</button>
       </div>
       <div class="auto-palette-list">
         {{range _, nodeType := .NodeTypes}}
@@ -95,17 +131,17 @@
         <div class="auto-ports-layer" id="autoPortsLayer"></div>
       </div>
       <p class="auto-empty" id="autoEmpty" hidden>{{ t("mlCanvasEmpty", "这个流程还没有节点，点左上角「添加节点」开始。") }}</p>
-      <p id="autoStatus" class="auto-status-pill" role="status" aria-live="polite"></p>
+      <p id="autoStatus" class="mail-canvas-status-pill" role="status" aria-live="polite"></p>
       <div class="auto-mini" id="autoMiniMap" title="{{ t("mlMiniMapTitle", "缩略图：点一下把视口移过去") }}"></div>
     </div>
 
-    <button type="button" id="autoExpandPaletteTab" class="auto-edge-tab auto-edge-tab--left" hidden title="{{ t("mlAutoShowPal", "展开节点库") }}" aria-label="{{ t("mlAutoShowPal", "展开节点库") }}">{{ t("mlAutoPalBtn", "› 节点库") }}</button>
-    <button type="button" id="autoExpandSideTab" class="auto-edge-tab auto-edge-tab--right" title="{{ t("mlAutoShowSide", "展开节点详情") }}" aria-label="{{ t("mlAutoShowSide", "展开节点详情") }}">{{ t("mlAutoSideBtn", "‹ 详情") }}</button>
+    <button type="button" id="autoExpandPaletteTab" class="mail-edge-tab mail-edge-tab--left" hidden title="{{ t("mlAutoShowPal", "展开节点库") }}" aria-label="{{ t("mlAutoShowPal", "展开节点库") }}">{{ t("mlAutoPalBtn", "› 节点库") }}</button>
+    <button type="button" id="autoExpandSideTab" class="mail-edge-tab mail-edge-tab--right" title="{{ t("mlAutoShowSide", "展开节点详情") }}" aria-label="{{ t("mlAutoShowSide", "展开节点详情") }}">{{ t("mlAutoSideBtn", "‹ 详情") }}</button>
 
     <aside class="auto-side" id="autoSide" data-collapsed="1" aria-label="{{ t("mlAutoDetHead", "节点详情") }}">
-      <div class="auto-panel-head">
+      <div class="mail-canvas-panel-head">
         <span id="autoSideTitle">{{ t("mlAutoDetHead", "节点详情") }}</span>
-        <button type="button" id="autoCloseSide" class="auto-icon-btn" title="{{ t("mlAutoHideSide", "收起详情面板") }}" aria-label="{{ t("mlAutoHideSide", "收起详情面板") }}">›</button>
+        <button type="button" id="autoCloseSide" class="mail-canvas-icon-btn" title="{{ t("mlAutoHideSide", "收起详情面板") }}" aria-label="{{ t("mlAutoHideSide", "收起详情面板") }}">›</button>
       </div>
       <div id="autoSideEmpty" class="auto-side-empty">
         {{ t("mlAutoEmptySide", "在画布中点击任意节点，即可在此查看和编辑该功能的详细配置。") }}

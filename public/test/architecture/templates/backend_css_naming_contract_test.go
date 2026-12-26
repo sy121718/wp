@@ -7,12 +7,40 @@ import (
 	"testing"
 )
 
-var backendStaticCSSFiles = []string{
-	"static/css/theme.css",
-	"static/css/editor.css",
-	"static/css/media-lib.css",
-	"static/css/editor-a11y.css",
+var pageStyleFiles = []string{
+	"ai-providers.css",
+	"ai-workbench.css",
+	"canvas-ai.css",
+	"dashboard.css",
+	"data-rules.css",
+	"login.css",
+	"login-visual.css",
+	"masterdata.css",
+	"navigation.css",
+	"payment-channels.css",
+	"pricing.css",
+	"product-edit.css",
+	"purchase.css",
+	"site-domains.css",
+	"system-audit.css",
+	"system-settings.css",
+	"taxonomy-media.css",
+	"theme-preview.css",
+	"translations.css",
 }
+
+var backendStaticCSSFiles = func() []string {
+	files := []string{
+		"static/css/theme.css",
+		"static/css/editor.css",
+		"static/css/media-lib.css",
+		"static/css/editor-a11y.css",
+	}
+	for _, name := range pageStyleFiles {
+		files = append(files, "static/css/"+name)
+	}
+	return files
+}()
 
 var reSkyTokenDef = regexp.MustCompile(`(?m)^\s*[ \t]*(--sky-c-[a-z0-9-]+)\s*:`)
 

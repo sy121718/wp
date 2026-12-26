@@ -30,6 +30,8 @@ type OpenAPIIdentity struct {
 	ProjectID string
 	SessionID int64
 	Scopes    []string
+	// Delegate 是签发系统指定的代调入口，独立于具体业务授权。
+	Delegate AuthzTarget
 }
 
 // HasScope 判断令牌声明了某权限码；通配 "*" 视为放行到 Casbin 层再做账号权限判定。
@@ -89,6 +91,23 @@ func OpenAPIAuthMiddleware(verifier OpenAPITokenVerifier) web.Middleware {
 			c.SetHeader("WWW-Authenticate", "Bearer")
 			openAPIAuthFail(c, http.StatusUnauthorized, enums.ErrInvalidToken)
 			return
+		}
+
+		if identity.Kind == "acting_as" {
+			d := identity.Delegate
+			if d.Obj == "" || !validHTTPMethod(d.Act) {
+				openAPIAuthFail(c, http.StatusForbidden, enums.ErrPermissionDenied)
+				return
+			}
+			allowed, err := EnforceForUser(identity.UserID, d.Obj, d.Act)
+			if err != nil {
+				openAPIAuthFail(c, http.StatusServiceUnavailable, enums.ErrAuthUnavailable)
+				return
+			}
+			if !allowed {
+				openAPIAuthFail(c, http.StatusForbidden, enums.ErrPermissionDenied)
+				return
+			}
 		}
 
 		routeKey := c.FullPath()

@@ -52,7 +52,7 @@ func (s *Service) Embed(ctx context.Context, req *aidto.EmbeddingReq) (res *aidt
 			entry.Status = string(aienums.CallStatusOK)
 		}
 		if entry.ProviderKey != "" {
-			s.logCallAsync(ctx, entry)
+			s.recordCall(ctx, entry)
 		}
 	}()
 

@@ -159,7 +159,9 @@ func roleOf(v string) string {
 }
 
 //go:embed dialog.css
-var dialogCSS string
+var dialogPanelCSS string
+
+var dialogCSS = core.DialogBaseCSS(".sky-dlg") + dialogPanelCSS
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	width := strings.TrimSpace(p.Width)

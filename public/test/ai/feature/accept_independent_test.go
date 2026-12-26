@@ -14,8 +14,13 @@ func TestAIIndependent(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	ctx := context.Background()
 	tasks := a.NewTaskService(db)
+	sessions := a.NewSessionService(db, nil, nil, nil, nil, nil)
+	sess, err := sessions.EnsureSession(ctx, "independent", "local", "local", "验收", 10)
+	if err != nil {
+		t.Fatal(err)
+	}
 	newTask := func() *d.TaskResp {
-		x, e := tasks.Create(ctx, 10, &d.TaskCreateReq{Goal: "制作活动页，只存草稿", ProjectID: "proj-a", SiteID: "site-a", SourceEntry: "home_workbench", SessionID: 123})
+		x, e := tasks.Create(ctx, 10, &d.TaskCreateReq{Goal: "制作活动页，只存草稿", ProjectID: "proj-a", SiteID: "site-a", SourceEntry: "home_workbench", SessionID: sess.ID})
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -52,7 +57,7 @@ func TestAIIndependent(t *testing.T) {
 			t.Errorf("两问同答 %s", v)
 		}
 	})
-	pending := a.NewPendingActionService(db, noopActingIssuer{})
+	pending := a.NewPendingActionService(db, noopActingIssuer{}, nil)
 	tools := a.NewOpenAPIToolProvider(noopActingIssuer{}, pending)
 	r := web.New(nil)
 	g := r.Group("/api/v1").JSON()
@@ -112,7 +117,7 @@ func TestAIIndependent(t *testing.T) {
 			}
 		}
 		cand(`{"v":1}`)
-		res, e := tools.Run(a.WithToolSessionID(ctx, 123), 10, "call_api", `{"method":"POST","path":"/api/v1/pages","projectId":"proj-a","body":{"v":1}}`)
+		res, e := tools.Run(a.WithToolSessionID(ctx, sess.ID), 10, "call_api", `{"method":"POST","path":"/api/v1/pages","projectId":"proj-a","body":{"v":1}}`)
 		if e != nil || res.ActionConfirm == nil {
 			t.Fatalf("无确认卡 %v %+v", e, res)
 		}

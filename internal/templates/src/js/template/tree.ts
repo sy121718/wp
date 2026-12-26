@@ -1,4 +1,5 @@
-// template/tree.js — 左侧「结构」大纲（剥离原始 HTML 标签，只展示友好中文摘要）。
+import { mailText } from '../ui/mail-canvas.js';
+// template/tree.js — 左侧「结构」大纲（剥离原始 HTML 标签，只展示本地化摘要）。
 
 import { BLOCK_SPEC, accepts, walk, type TemplateNode, type TemplateTree } from './state.js';
 
@@ -9,10 +10,6 @@ export interface TreeRenderOptions {
     onAdd?(key: string): void;
     onMove?(key: string, direction: number): void;
     onDelete?(key: string): void;
-}
-
-export function addableTypes(type: string): string[] {
-    return accepts(type);
 }
 
 function stripTags(html: string): string {
@@ -41,7 +38,7 @@ export function renderTree(tree: TemplateTree, opts?: TreeRenderOptions): Docume
         typeSpan.textContent = spec.label;
         labelBtn.appendChild(typeSpan);
 
-        var plain = node.text ? stripTags(node.text) : (node.type === 'product_card' && node.attrs.product_id ? ('商品 #' + node.attrs.product_id) : '');
+        var plain = node.text ? stripTags(node.text) : (node.type === 'product_card' && node.attrs.product_id ? (mailText('mcItemNumber', '商品 #{id}', { id: node.attrs.product_id })) : '');
         if (plain) {
             var snip = doc.createElement('span');
             snip.className = 'tpl-tree-snippet';
@@ -52,15 +49,15 @@ export function renderTree(tree: TemplateTree, opts?: TreeRenderOptions): Docume
         row.appendChild(labelBtn);
 
         if (accepts(node.type).length && o.onAdd) {
-            var addB = mkBtn(doc, '+', '在此块内添加子组件', function () { o.onAdd!(node.key); });
+            var addB = mkBtn(doc, '+', mailText('mcChildAdd', '在此块内添加子组件'), function () { o.onAdd!(node.key); });
             row.appendChild(addB);
         }
         if (o.onMove) {
-            row.appendChild(mkBtn(doc, '↑', '上移', function () { o.onMove!(node.key, -1); }));
-            row.appendChild(mkBtn(doc, '↓', '下移', function () { o.onMove!(node.key, 1); }));
+            row.appendChild(mkBtn(doc, '↑', mailText('mcMoveUp', '上移'), function () { o.onMove!(node.key, -1); }));
+            row.appendChild(mkBtn(doc, '↓', mailText('mcMoveDown', '下移'), function () { o.onMove!(node.key, 1); }));
         }
         if (o.onDelete) {
-            row.appendChild(mkBtn(doc, '×', '删除', function () { o.onDelete!(node.key); }));
+            row.appendChild(mkBtn(doc, '×', mailText('mlActionDelete', '删除'), function () { o.onDelete!(node.key); }));
         }
         frag.appendChild(row);
     });

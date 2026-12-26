@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"go_wp/internal/middleware/builtin"
-	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
@@ -19,68 +17,18 @@ import (
 	"go_wp/pkg/web"
 )
 
-const fabSessionKey = "admin-fab"
-
-func fabSessionKeyOf(uid int64) string {
-	return fabSessionKey + ":" + strconv.FormatInt(uid, 10)
-}
-
 const fabInputLimit = 4000
 
-const fabContextQueryLimit = 300
-
-// defaultModel 选出第一个可用供应商及其首个对话模型，供悬浮提问直接发问。
-func (h *Handle) defaultModel(ctx context.Context) (providerKey, model string, ok bool) {
-	if h.providers == nil {
-		return "", "", false
-	}
-	list, err := h.providers.ListProviders(ctx)
-	if err != nil {
-		return "", "", false
-	}
-	return aicontract.PickDefaultChatModel(list, "", "")
-}
-
-// composeFabInput 把发起页面上下文拼在问题前面；没有上下文时原样返回问题。
-func composeFabInput(form *aidto.FabAskFormReq, input string) string {
-	var b strings.Builder
-	path := strings.TrimSpace(form.CtxPath)
-	query := strings.TrimSpace(form.CtxQuery)
-	title := strings.TrimSpace(form.CtxTitle)
-	if path != "" || query != "" || title != "" {
-		b.WriteString("（当前页面：")
-		if title != "" {
-			b.WriteString(title)
-		}
-		if path != "" {
-			if title != "" {
-				b.WriteString(" ")
-			}
-			b.WriteString(path)
-		}
-		if query != "" {
-			q := query
-			if len([]rune(q)) > fabContextQueryLimit {
-				q = string([]rune(q)[:fabContextQueryLimit]) + "…（已截断）"
-			}
-			b.WriteString(q)
-		}
-		b.WriteString("）\n")
-	}
-	b.WriteString(input)
-	return b.String()
-}
-
 // FabAskStream 是悬浮提问的 SSE 出口：逐轮推送文本，结束时给回答与提示。
-func (h *Handle) FabAskStream(c *web.Ctx) {
-	providerKey, model, ok := h.defaultModel(c.Request().Context())
-	if !ok {
-		writeFabStreamError(c, fabMsgText(c, aienums.MsgFabNoModel))
-		return
-	}
+func (h *aiWorkbenchHandle) FabAskStream(c *web.Ctx) {
 	ask, errKey := fabAskOf(c)
 	if errKey != "" {
 		writeFabStreamError(c, fabMsgText(c, errKey))
+		return
+	}
+	providerKey, model, err := h.svc.ResolveWorkbenchModel(c.Request().Context(), ask.form.ProviderKey, ask.form.Model)
+	if err != nil {
+		writeFabStreamError(c, response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message)
 		return
 	}
 	flush := fabStreamFlusher(c)
@@ -123,20 +71,20 @@ type fabAsk struct {
 }
 
 // streamFabAnswer 建立 SSE 响应并转发流式事件，最后补一条 done 提示。
-func (h *Handle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model string, flush func(aidto.FabStreamChunk) bool) {
-	streamCtx, cancel := context.WithCancel(c.Request().Context())
+func (h *aiWorkbenchHandle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model string, flush func(aidto.FabStreamChunk) bool) {
+	uid := userID(c)
+	req, access, err := h.svc.FabInput(c.Request().Context(), uid, ask.form, ask.input)
+	if err != nil {
+		flush(aidto.FabStreamChunk{Kind: "error", Text: response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message})
+		return
+	}
+	ctx := aiservice.WithWorkbenchAccess(c.Request().Context(), access)
+	ctx = aiservice.WithOverview(ctx, uid, ask.form.ProjectID, ask.form.SiteID)
+	streamCtx, cancel := context.WithCancel(aiservice.WithToolModel(ctx, providerKey, model))
 	defer cancel()
-	res, err := h.sessions.SendMessageStream(streamCtx, aidto.SendMessageReq{
-		SessionKey:       fabSessionKeyOf(int64(builtin.CurrentUserID(c))),
-		ProviderKey:      providerKey,
-		Model:            model,
-		AllowModelSwitch: true,
-		Input:            composeFabInput(ask.form, ask.input),
-		UserText:         ask.input,
-		Images:           ask.images,
-		ImageLabels:      ask.labels,
-		UserID:           userID(c),
-	}, func(ev aiservice.StreamEvent) {
+	req.ProviderKey, req.Model = providerKey, model
+	req.Images, req.ImageLabels = ask.images, ask.labels
+	res, err := h.sessions.SendMessageStream(streamCtx, req, func(ev aiservice.StreamEvent) {
 		if !flush(aidto.FabStreamChunk{
 			Kind:          ev.Kind,
 			Text:          ev.Text,
@@ -196,17 +144,13 @@ func fabDoneNote(c *web.Ctx, res *aidto.SendMessageResult, truncated bool) strin
 }
 
 // FabHistory 返回当前登录人的最近对话。
-func (h *Handle) FabHistory(c *web.Ctx) (any, error) {
-	uid := int64(builtin.CurrentUserID(c))
-	ctx := c.Request().Context()
-	turns, err := h.sessions.RecentDialogue(ctx, fabSessionKeyOf(uid), 0, uid)
+func (h *aiWorkbenchHandle) FabHistory(c *web.Ctx) (any, error) {
+	c.Writer().Header().Set("Cache-Control", "private, no-store")
+	req, err := binding.Query[aidto.WorkbenchBootstrapQueryReq](c)
 	if err != nil {
-		return nil, aiErrFact(err)
+		return nil, err
 	}
-	if turns == nil {
-		turns = []aidto.DialogueTurn{}
-	}
-	return aidto.FabHistoryResp{Items: turns}, nil
+	return h.svc.FabHistory(c.Request().Context(), userID(c), req, h.sessions)
 }
 
 func writeFabStreamError(c *web.Ctx, text string) {

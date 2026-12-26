@@ -10,6 +10,7 @@ const puppeteer = require(puppeteerModule);
 
 const repoRoot = path.resolve(__dirname, '../../../../..');
 const adminJs = fs.readFileSync(path.join(repoRoot, 'internal/templates/static/js/admin.js'), 'utf8');
+const listJs = ['_util', 'table-labels', 'list-view', 'index'].map(name => fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/js/ui', name + '.js'), 'utf8')).join('\n');
 const uiCss = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/css/ui.min.css'), 'utf8');
 const themeCss = fs.readFileSync(path.join(repoRoot, 'pkg/view/ui/assets/css/theme.min.css'), 'utf8');
 
@@ -73,7 +74,7 @@ function pageHtml({ withCheck = true, withActions = true, lang = 'zh' } = {}) {
   </div>
 </section>
 </div>
-<script>${adminJs}</script>
+<script>${adminJs}</script><script>${listJs}</script>
 </body></html>`;
 }
 
@@ -248,4 +249,66 @@ test('Group A: 稳定列标识、权限/语言切换、列宽键盘/取消、密
         await browser.close();
         server.close();
     }
+});
+
+test('只读表格、动态列表和首次导出分开加载，退出卡片视图丢弃迟到页', async t => {
+    const ui = path.join(repoRoot, 'pkg/view/ui/assets/js/ui');
+    const scripts = [];
+    const server = http.createServer((req, res) => {
+        const url = new URL(req.url, 'http://localhost');
+        if (/^\/static\/js\/ui\/(table-labels|list-view|list-export)\.js$/.test(url.pathname)) {
+            const name = path.basename(url.pathname);
+            scripts.push(name);
+            res.writeHead(200, {'Content-Type': 'text/javascript'});
+            return res.end(fs.readFileSync(path.join(ui, name)));
+        }
+        res.writeHead(200, {'Content-Type':'text/html; charset=utf-8'});
+        res.end('<!doctype html><div data-table-labels-only><table class="data-table"><thead><tr><th>名称</th></tr></thead><tbody><tr><td>只读</td></tr></tbody></table></div>');
+    });
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    t.after(() => server.close());
+    const browser = await puppeteer.launch({executablePath:chromePath, headless:true});
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(4000);
+    await page.setViewport({width:390,height:840});
+    await page.goto('http://127.0.0.1:' + server.address().port);
+    for (const file of ['_util', 'lazy-controls', 'index']) await page.addScriptTag({path:path.join(ui,file+'.js')});
+    await page.waitForSelector('td[data-label="名称"]');
+    assert.deepEqual(scripts, ['table-labels.js']);
+    await page.evaluate(() => {
+        window.fetch = (url, init) => new Promise(resolve => {
+            window.signal = init.signal;
+            window.deliver = () => resolve(new Response('<table class="data-table"><tbody><tr><td>迟到</td></tr></tbody></table>'));
+        });
+        document.body.insertAdjacentHTML('beforeend', `<section class="list-card">
+           <template data-export-url="/export" data-export-label="Export">
+             <dialog class="export-dialog"><form method="dialog">
+               <input name="exportField" value="name" type="checkbox" checked>
+               <button type="button" data-export-none>Clear</button><button type="submit">Export</button>
+               <p data-export-err hidden>Select a field</p>
+             </form></dialog>
+           </template>
+           <table class="data-table"><tbody><tr><td>首页</td></tr></tbody></table>
+           <nav class="pagination"><div class="pagination-pages"><a href="/next">下一页</a></div></nav></section>`);
+    });
+    await page.waitForSelector('[data-list-export]');
+    assert.deepEqual(scripts, ['table-labels.js', 'list-view.js']);
+    await page.click('[data-list-export]');
+    await page.waitForSelector('dialog.export-dialog[open]');
+    assert.equal(await page.$eval('[data-list-export]', el => el.title), 'Export');
+    await page.click('[data-export-none]');
+    await page.click('.export-dialog [type=submit]');
+    await page.waitForSelector('[data-export-err]:not([hidden])');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('dialog[open]', {hidden:true});
+    assert.deepEqual(scripts, ['table-labels.js', 'list-view.js', 'list-export.js']);
+    await page.evaluate(() => {
+        const toggle = document.querySelector('[data-list-view-toggle]');
+        toggle.click();
+        toggle.click();
+        window.deliver();
+    });
+    assert.equal(await page.evaluate(() => window.signal.aborted), true);
+    assert.equal(await page.$$eval('.list-card tbody tr', rows => rows.length), 1);
 });

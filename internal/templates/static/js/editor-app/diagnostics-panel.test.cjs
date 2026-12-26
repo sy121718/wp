@@ -97,6 +97,8 @@ function setup() {
     // Element 也要注入：来源用 `instanceof Element` 收窄事件目标，vm 里没有 DOM 全局。
     const sandbox = vm.createContext({ document, window: {}, CustomEvent, Element, HTMLFormElement, console });
     const source = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/app-panels.js', 'utf8'));
+    Object.assign(sandbox, require('../../../../../pkg/builder/editor/assets/js/editor/i18n.js'));
+    sandbox.showPanelMessage = (host, text) => { host.textContent = text; };
     sandbox.meta = {};
     sandbox.clone = v => v;
     sandbox.wbColorPicker = () => new Element('div');

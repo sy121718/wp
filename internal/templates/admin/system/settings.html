@@ -5,6 +5,10 @@
      CountryOptions、ModeOptions。 *}
 {{extends "../layout.html"}}
 {{import "components/system_tabs.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/system-settings.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/login-visual.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("sysTitle", "系统设置") }}{{end}}
 {{block body()}}
 {{curLang := "zh-CN"}}{{if isset(.I18N) && .I18N.Data["default_lang"]}}{{curLang = .I18N.Data["default_lang"]}}{{end}}
@@ -172,7 +176,7 @@
         </div>
         </div>
 
-        <div x-tab-panel panel="sys-appearance">
+        <div x-tab-panel panel="sys-appearance" lazy>
         <section class="card card-body" data-appearance-panel>
             <h2>{{ t("sysAppearSec", "外观与登录页") }}</h2>
             <p class="page-sub">{{ t("sysAppearDesc", "全局控制后台品牌主色、新设备默认明暗模式以及登录页预设图案；点选即可实时预览，保存后全站生效。") }}</p>
@@ -335,6 +339,4 @@
         </div>
     </form>
 </div>
-<script src="{{ safeURL(sprintf("/static/js/ui/login-dither.js?v=%s", (.["jsVer"]))) }}" defer></script>
-<script src="{{ safeURL(sprintf("/static/js/ui/system-appearance.js?v=%s", (.["jsVer"]))) }}" defer></script>
 {{end}}

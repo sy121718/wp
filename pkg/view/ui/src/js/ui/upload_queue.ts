@@ -79,13 +79,6 @@
         return (bytes / 1024 / 1024).toFixed(1) + ' MB';
     }
 
-    function readCSRFToken(): string {
-        var meta = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]');
-        if (meta && meta.content) { return meta.content; }
-        var hidden = document.querySelector<HTMLInputElement>('input[name="csrf_token"]');
-        return hidden && hidden.value ? hidden.value : '';
-    }
-
     function isSameOriginAction(action: string): boolean {
         if (!action) { return false; }
         if (typeof URL !== 'function' || !global.location || !global.location.href) {
@@ -132,7 +125,7 @@
             if (name !== ctx.field) { fd.append(name, value); }
         }
         var headers: Record<string, string> = {};
-        var token = readCSRFToken();
+        var token = WBUI!.pageToken('input');
         if (token) { headers['X-CSRF-Token'] = token; }
         return fetch(ctx.action, {
             method: 'POST',

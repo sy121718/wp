@@ -20,6 +20,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
 
 (function (global: WBUITemplatesHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-site-commerce')?.dataset;
     if (global.__wpSiteCommerceReady) return;
     global.__wpSiteCommerceReady = true;
     var views: Record<string, CartViewRenderer> = {}, handled = new WeakSet<Element>(), refreshing = new Map<string, Promise<unknown>>();
@@ -31,7 +32,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
     function registerView(name: string, renderer: CartViewRenderer): void {
         views[name] = renderer;
         global.WPSiteData!.register(name, function (root: Element, data: unknown) {
-            if (!isSnapshot(data)) throw new Error('无效的购物车数据');
+            if (!isSnapshot(data)) throw new Error((uiWords?.cartBadData || '无效的购物车数据'));
             renderer(root, data);
         });
     }
@@ -57,7 +58,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
     }
     function simulated(): boolean { return !!global.WPSitePreview?.active; }
     function enableWrites(root: Element): void {
-        if (!simulated() && !global.WPSiteSession?.csrfToken) throw new Error('访客会话尚未就绪，请刷新页面重试');
+        if (!simulated() && !global.WPSiteSession?.csrfToken) throw new Error((uiWords?.cartWait || '访客会话尚未就绪，请刷新页面重试'));
         root.querySelectorAll<HTMLButtonElement>('[data-cart-submit]').forEach(function (button) {
             var form = button.form;
             if (form && !form.hasAttribute('aria-busy')) button.disabled = false;
@@ -128,7 +129,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         select.required = true;
         form.querySelector('input[type="hidden"][name="paymentMethod"]')?.remove();
         const wrapper = global.document.createElement('label');
-        wrapper.textContent = global.document.documentElement.lang.startsWith('zh') ? '支付方式' : 'Payment method';
+        wrapper.textContent = (uiWords?.payMethod || '支付方式');
         wrapper.append(select);
         fieldset.prepend(wrapper);
         const card = global.document.createElement('div');
@@ -161,7 +162,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             if (current !== version || select.value !== chosen || !cardSDK()) return;
             cardSDK()!.elements().create('card', { token: channel.client_token }).mount(card);
         }
-        const loadFailed = global.document.documentElement.lang.startsWith('zh') ? '支付方式加载失败，请稍后重试。' : 'Failed to load payment methods. Please try again.';
+        const loadFailed = (uiWords?.payLoadFailed || '支付方式加载失败，请稍后重试。');
         function resetSelection(): void {
             ++version;
             inflight?.abort();
@@ -200,7 +201,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             }
             const channels: CheckoutChannel[] = payload.data;
             if (channels.length === 0) {
-                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '当前暂无可用支付方式。' : 'No payment methods available.');
+                showCheckoutError((uiWords?.payNone || '当前暂无可用支付方式。'));
                 return;
             }
             checkoutChannels.set(form!, channels);
@@ -216,7 +217,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             void refresh(current).catch((err) => {
                 if (current !== version) return;
                 if (err && typeof err === 'object' && 'name' in err && (err as { name?: string }).name === 'AbortError') return;
-                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '网络异常，无法更新支付方式，请重试。' : 'Network error while updating payment methods.');
+                showCheckoutError((uiWords?.payNetwork || '网络异常，无法更新支付方式，请重试。'));
             });
         };
         paymentFields.set(form, (snapshot) => {
@@ -229,7 +230,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         country?.addEventListener('change', refreshSelection);
         select.addEventListener('change', () => {
             void renderCard().catch(() => {
-                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付组件加载失败，请刷新页面或切换支付方式。' : 'Payment component unavailable. Please refresh or choose another method.');
+                showCheckoutError((uiWords?.payWidgetFail || '支付组件加载失败，请刷新页面或切换支付方式。'));
             });
         });
         form.addEventListener('submit', (event) => {
@@ -245,13 +246,13 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             event.stopImmediatePropagation();
             const sdk = cardSDK();
             if (!sdk) {
-                showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付组件尚未就绪，请稍候重试。' : 'Payment SDK is not ready yet. Please try again.');
+                showCheckoutError((uiWords?.payWidgetWait || '支付组件尚未就绪，请稍候重试。'));
                 return;
             }
             void sdk.confirmPay().then((result) => {
                 if (!checkoutChannels.get(form)?.includes(channel) || channel.code !== select.value) return;
                 if (!result.token) {
-                    showCheckoutError(global.document.documentElement.lang.startsWith('zh') ? '支付授权未完成，请核对银行卡信息后重试。' : 'Payment authorization did not complete. Please verify your card details.');
+                    showCheckoutError((uiWords?.payAuthFailed || '支付授权未完成，请核对银行卡信息后重试。'));
                     return;
                 }
                 setCheckoutField(form, 'paymentToken', result.token);
@@ -260,7 +261,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
                 approvedCard.add(form);
                 form.requestSubmit();
             }).catch((err) => {
-                const detail = err instanceof Error && err.message ? err.message : (global.document.documentElement.lang.startsWith('zh') ? '银行卡校验失败，请检查卡信息后重试。' : 'Card verification failed. Please check your card details.');
+                const detail = err instanceof Error && err.message ? err.message : ((uiWords?.payCardFailed || '银行卡校验失败，请检查卡信息后重试。'));
                 showCheckoutError(detail);
             });
         }, true);
@@ -400,7 +401,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             if (state === 'empty') return { items: [], lineCount: 0, total: 0, ruleDiscount: 0, freeShipping: false, payableTotal: 0, itemCount: 0, currency: 'CNY', empty: true };
             return {
                 items: [{
-                    variantId: 'preview-item', productId: 'preview-product', sku: '', productName: '预览商品 · 亚麻手提包', variantLabel: '自然色 · 标准款',
+                    variantId: 'preview-item', productId: 'preview-product', sku: '', productName: (uiWords?.demoCartBag || '预览商品 · 亚麻手提包'), variantLabel: (uiWords?.demoCartStyle || '自然色 · 标准款'),
                     unitPrice: 4900, lineTotal: 9800, quantity: 2, available: state === 'out-of-stock' ? 0 : null,
                     maxQuantity: state === 'out-of-stock' ? 0 : 99, missing: false
                 }],
@@ -412,8 +413,8 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         global.WPSiteData!.registerPreview('cart', function (root: Element, state: string) {
             views.cart(root, previewSnapshot(state));
             var status: Record<string, string> = {
-                loading: '正在加载购物车…', 'service-error': '预览：购物车暂时无法读取，请重试。',
-                'validation-error': '预览：请填写有效数量。', submitting: '正在更新购物车…'
+                loading: (uiWords?.cartloading || '正在加载购物车…'), 'service-error': (uiWords?.demoCartFail || '预览：购物车暂时无法读取，请重试。'),
+                'validation-error': (uiWords?.demoCartQty || '预览：请填写有效数量。'), submitting: (uiWords?.cartUpdating || '正在更新购物车…')
             };
             if (status[state]) text(root, '[data-site-status]', status[state]);
             if (state === 'loading') visible(root, '[data-cart-items], [data-cart-discount-wrap], [data-cart-freeship], [data-cart-total-wrap], [data-cart-clear], [data-cart-checkout]', false);
@@ -423,12 +424,12 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             enableWrites(root);
             visible(root, '[data-cart-submit]', true);
             var message: Record<string, string> = {
-                'validation-error': '预览：请检查必填信息。', 'service-error': '预览：服务暂时不可用，填写内容已保留。',
-                'variant-required': '预览：请选择商品规格。', submitting: '预览：正在提交…'
+                'validation-error': (uiWords?.demoCheckInput || '预览：请检查必填信息。'), 'service-error': (uiWords?.demoCheckFail || '预览：服务暂时不可用，填写内容已保留。'),
+                'variant-required': (uiWords?.demoVariant || '预览：请选择商品规格。'), submitting: (uiWords?.demoSubmitting || '预览：正在提交…')
             };
             if (message[state]) { text(root, '[data-write-status]', message[state]); visible(root, '[data-write-status]', true); }
             if (state === 'success' && root.querySelector('[data-checkout-result]')) {
-                text(root, '[data-checkout-result]', '预览：示例订单 PREVIEW-ORDER 已付款，合计 CNY 98.00。');
+                text(root, '[data-checkout-result]', (uiWords?.demoPaid || '预览：示例订单 PREVIEW-ORDER 已付款，合计 CNY 98.00。'));
                 visible(root, '[data-checkout-result]', true);
             }
         }, checkoutPreviewStates);

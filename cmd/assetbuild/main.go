@@ -41,6 +41,8 @@ var staticRoots = []string{
 const (
 	editorBundleRel  = "internal/templates/static/js/editor-app/bundle.min.js"
 	adminUIBundleRel = "internal/templates/static/js/ui/admin-ui.bundle.min.js"
+	homeEntryRel     = "internal/templates/src/js/home-workbench/index.ts"
+	homeBundleRel    = "internal/templates/static/js/ui/home-workbench.bundle.js"
 	adminUIEntryRel  = "internal/templates/src/js/admin-ui-bundle.ts"
 	trixScriptRel    = "internal/templates/static/vendor/trix/trix.umd.js"
 	trixScriptOut    = "internal/templates/static/vendor/trix/trix.umd.min.js"
@@ -268,11 +270,16 @@ func buildAll(root string) ([]generated, error) {
 	}
 	out = append(out, generated{rel: editorBundleRel, data: append([]byte(markerJS), bundle...)})
 
-	adminUI, err := buildInlineBundle(root, adminUIEntryRel, true)
-	if err != nil {
-		return nil, err
+	for _, entry := range []struct{ src, out string }{
+		{adminUIEntryRel, adminUIBundleRel},
+		{homeEntryRel, homeBundleRel},
+	} {
+		js, err := buildInlineBundle(root, entry.src, true)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, generated{rel: entry.out, data: append([]byte(markerJS), js...)})
 	}
-	out = append(out, generated{rel: adminUIBundleRel, data: append([]byte(markerJS), adminUI...)})
 
 	iconsJS, err := buildInlineBundle(root, iconsEntryRel, false)
 	if err != nil {
@@ -452,6 +459,20 @@ func buildTranspiledTS(root string) ([]generated, map[string][]byte, error) {
 	return out, overlay, nil
 }
 
+func isTranspiledJS(path string) (bool, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return false, err
+	}
+	defer f.Close()
+	head := make([]byte, len(markerTS))
+	n, err := io.ReadFull(f, head)
+	if err != nil && err != io.EOF && err != io.ErrUnexpectedEOF {
+		return false, err
+	}
+	return string(head[:n]) == markerTS, nil
+}
+
 // staleTranspiledJS 返回本工具生成、但已无对应 .ts 源的产物。
 //
 // 判定靠首行 markerTS，不靠「.js 是否在 tsTrees 下」：同目录里还有手写 JS
@@ -474,14 +495,11 @@ func staleTranspiledJS(root string, keep map[string]bool) (stale []string, err e
 			if keep[rel] {
 				return nil
 			}
-			head := make([]byte, len(markerTS))
-			f, oerr := os.Open(p)
-			if oerr != nil {
-				return oerr
+			generated, err := isTranspiledJS(p)
+			if err != nil {
+				return err
 			}
-			defer f.Close()
-			n, _ := io.ReadFull(f, head)
-			if string(head[:n]) == markerTS {
+			if generated {
 				stale = append(stale, rel)
 			}
 			return nil
@@ -575,15 +593,25 @@ func staticFiles(root string, fresh map[string][]byte) ([]staticFile, error) {
 				return rerr
 			}
 			logical := filepath.ToSlash(rel)
-			if prev, dup := seen[logical]; dup && prev != p {
-				return fmt.Errorf("静态资产逻辑键重复：%s（%s 与 %s）", logical, prev, p)
-			}
-			seen[logical] = p
 			repoRel, rerr := filepath.Rel(root, p)
 			if rerr != nil {
 				return rerr
 			}
 			slashRepo := filepath.ToSlash(repoRel)
+			// 迁移源文件时，旧转译产物仍在磁盘上，但不应进入本轮清单或预压缩。
+			if _, ok := fresh[slashRepo]; !ok && strings.HasSuffix(logical, ".js") {
+				obsolete, err := isTranspiledJS(p)
+				if err != nil {
+					return err
+				}
+				if obsolete {
+					return nil
+				}
+			}
+			if prev, dup := seen[logical]; dup && prev != p {
+				return fmt.Errorf("静态资产逻辑键重复：%s（%s 与 %s）", logical, prev, p)
+			}
+			seen[logical] = p
 			seenRepo[slashRepo] = true
 			out = append(out, staticFile{logical: logical, repoRel: slashRepo, abs: p})
 			return nil

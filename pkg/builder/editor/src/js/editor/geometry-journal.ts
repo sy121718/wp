@@ -205,6 +205,29 @@ function pruneCheckpoints(j: Journal): void {
   for (const [key, doc] of j.checkpoints || [])
     if (!retained.has(fingerprint(doc))) j.checkpoints!.delete(key);
 }
+// 服务端修正和校验失败都从最后一个保留的版本重放后续编辑。
+function replayFrom(self: EditorInstance, j: Journal, index: number): void {
+  let seed = index ? clone(j.entries[index - 1].after) : clone(j.base);
+  for (let i = index; i < j.entries.length;) {
+    const item = j.entries[i],
+      next = item.apply(seed);
+    if (!next) {
+      j.entries.splice(i, 1);
+      continue;
+    }
+    item.before = clone(seed);
+    item.after = clone(next);
+    item.valid = false;
+    item.covered = false;
+    item.deferred = false;
+    seed = next;
+    i++;
+  }
+  self.doc = clone(current(j));
+  rebuildHistory(self, j);
+  notify(self);
+}
+
 function run(self: EditorInstance, j: Journal): void {
   if (j.running) return;
   const device = deviceOf(j),
@@ -324,25 +347,7 @@ function run(self: EditorInstance, j: Journal): void {
             absorb(self, j);
             e.after = clone(outcome.doc);
             e.apply = difference(e.before, e.after);
-            let seed = clone(e.after);
-            for (let i = targetIndex + 1; i < j.entries.length;) {
-              const item = j.entries[i],
-                next = item.apply(seed);
-              if (!next) {
-                j.entries.splice(i, 1);
-                continue;
-              }
-              item.before = clone(seed);
-              item.after = clone(next);
-              item.valid = false;
-              item.covered = false;
-              item.deferred = false;
-              seed = next;
-              i++;
-            }
-            self.doc = clone(current(j));
-            rebuildHistory(self, j);
-            notify(self);
+            replayFrom(self, j, targetIndex + 1);
             j.hooks.present();
             self.notice = outcome.notice;
             self.renderUI();
@@ -392,25 +397,7 @@ function run(self: EditorInstance, j: Journal): void {
           absorb(self, j);
           j.hooks.cancel();
           j.entries.splice(index, 1);
-          let seed = index ? clone(j.entries[index - 1].after) : clone(j.base);
-          for (let i = index; i < j.entries.length;) {
-            const item = j.entries[i],
-              next = item.apply(seed);
-            if (!next) {
-              j.entries.splice(i, 1);
-              continue;
-            }
-            item.before = clone(seed);
-            item.after = clone(next);
-            item.valid = false;
-            item.covered = false;
-            item.deferred = false;
-            seed = next;
-            i++;
-          }
-          self.doc = clone(current(j));
-          rebuildHistory(self, j);
-          notify(self);
+          replayFrom(self, j, index);
           (j.hooks.rollback || j.hooks.present)();
           self.notice = error.message;
           self.renderUI();

@@ -1,8 +1,8 @@
 {* 管理员菜单与角色权限共用树结构；只有管理员授权展示继承禁用态。 *}
 {{block grantMenuTree(rows=(isset(.Rows) ? .Rows : nil), showInherited=(isset(.ShowInherited) && .ShowInherited))}}
-<div class="perm-toolbar">
+<div class="action-row gap-sm perm-toolbar">
     <input class="form-input" type="search" data-perm-search autocomplete="off" :placeholder='t("rolePermPhFind", "搜索资源名称或路径")' :aria-label='t("rolePermPhFind", "搜索资源名称或路径")'>
-    <div class="perm-tools">
+    <div class="action-row">
         <button type="button" class="btn btn-sm btn-ghost" data-perm-all>{{t("rolePermActAll", "全选")}}</button>
         <button type="button" class="btn btn-sm btn-ghost" data-perm-none>{{t("rolePermActNone", "清空")}}</button>
         <button type="button" class="btn btn-sm btn-ghost" data-perm-expand>{{t("rolePermExpand", "展开全部")}}</button>

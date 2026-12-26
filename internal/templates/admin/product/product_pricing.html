@@ -8,6 +8,9 @@
 {* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内访问外层值先存变量。 *}
 {{extends "../layout.html"}}
 {{import "components/pricing_rule_name.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/pricing.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{ t("prTitle", "定价工具") }}{{end}}
 {{block body()}}
 {{selectedProject := .Scope.ProjectID}}
@@ -102,7 +105,7 @@
             <span class="fold-note">{{ t("prRulesNote", "四种规则与各自要填的参数（只读）") }}</span>
         </summary>
         <div class="fold-body">
-            <table x-table class="data-table data-table-wide pricing-page-table pricing-rule-table" :ariaLabel='t("prRulesAria", "内置定价规则")'>
+            <table x-table class="data-table data-table-wide pricing-page-table pricing-rule-table is-stacked" :ariaLabel='t("prRulesAria", "内置定价规则")'>
 <template x-slot="head">
     <th t="prType">类型</th>
     <th t="prDesc">说明</th>

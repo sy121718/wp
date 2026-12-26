@@ -1,4 +1,4 @@
-{* 编辑器脚本只取当前编辑语种的已命中译文。未命中保留调用方的上下文兜底。 *}
+{* 编辑器脚本与应用宿主共用当前编辑语种的已命中译文。未命中保留调用方的上下文兜底。 *}
 <template id="wb-editor-texts">
 {{dictLang := lang}}{{if isset(.editorLang) && .editorLang != ""}}{{dictLang = .editorLang}}{{end}}
 {{t := tFor(dictLang)}}
@@ -190,7 +190,34 @@
     "wbWid284", "wbWid285", "wbWid286", "wbWid287", "wbWid288", "wbWid289",
     "wbWid290", "wbWid291", "wbWid292", "wbWid293", "wbWid294", "wbWid295",
     "wbWid296", "wbWid297", "wbWid298", "wbWid299", "wbWid300", "wbWid301",
-    "wbWid302", "wbWid303"
+    "wbWid302", "wbWid303",
+    "wbBackupConfirm", "wbBackupDiscard", "wbBackupFound", "wbBackupRestore", "wbBackupStale", "wbBackupTitle",
+    "wbBadResp", "wbCtlAspectLock", "wbCtlReset", "wbDelNote", "wbExpandTree", "wbFoldTree",
+    "wbGeomReject", "wbNeedTwo", "wbOrphanDone", "wbOrphanFix", "wbOrphanNoFix", "wbOrphanPart",
+    "wbOrphanTip", "wbPanDiag", "wbPanEdit", "wbPanGlobal", "wbPanHistory", "wbPanLib",
+    "wbPanSettings", "wbSaveFail", "wbSaveNet", "wbSavedVer", "wbSaving", "wbSlotCannot",
+    "wbStBusy", "wbStDirty", "wbStError", "wbStReady", "wbStSaved",
+    "themeAAWarn", "uiActCancel", "wbAddSelection", "wbAddToCart", "wbAiGenerate", "wbAiInvalid",
+    "wbAiPreview", "wbAnnouncement", "wbArticleData", "wbArticleFind", "wbBadProduct", "wbBadProducts",
+    "wbBadVariants", "wbBizPreset", "wbBlockName", "wbBlockNoLink", "wbBlockUnique", "wbCartAuto",
+    "wbCartSwitch", "wbCartUpgrade", "wbCfgCanonical", "wbCfgSchemaType", "wbCfgSeoDesc", "wbCfgSeoTitle",
+    "wbChooseNext", "wbChooseProject", "wbClashHint", "wbCloudName", "wbCollection", "wbCommonLoading",
+    "wbConflict", "wbContentPreset", "wbCopySaved", "wbCreateAndUse", "wbCreateFailed", "wbCurrentHint",
+    "wbCurrentItem", "wbDetachAsk", "wbDetachTitle", "wbDocument", "wbDraftClash", "wbFixedHint",
+    "wbFocusKeyword", "wbFreezeAsk", "wbFreezeFail", "wbFrozen", "wbImageCount", "wbImageTypes",
+    "wbItemLoading", "wbKeepSaving", "wbKindFooter", "wbKindHeader", "wbLoadFailed", "wbLoadLatest",
+    "wbLoadRetry", "wbMenuText", "wbMenuURL", "wbMissingShop", "wbMobileFooter", "wbMobileHeader",
+    "wbModeDocument", "wbModeFollowTpl", "wbNameSearch", "wbNewBlockName", "wbNewMenu", "wbNoMedia",
+    "wbNoProducts", "wbNoSaveURL", "wbNoTheme", "wbNoVariants", "wbNodeAbsent", "wbNodeCompile",
+    "wbNodeParse", "wbOtherTab", "wbPanelFailed", "wbPeerVersion", "wbPerMonth", "wbPerYear",
+    "wbPickImages", "wbPickKept", "wbPickProduct", "wbPresetIntro", "wbPresetNotice", "wbProductData",
+    "wbProductFind", "wbProductFrom", "wbProductQuery", "wbPublishAsk", "wbPublishFail", "wbPublishPage",
+    "wbPublished", "wbPublishedSet", "wbRelinkAsk", "wbRelinkFail", "wbRelinked", "wbReplayEdits",
+    "wbRestoreAsk", "wbRestoreFail", "wbReuseBlock", "wbReuseLabel", "wbSaveCopy", "wbSaveHTTP",
+    "wbSavePublish", "wbSearch", "wbSearching", "wbSecondaryKws", "wbSelectNew", "wbSelectedItem",
+    "wbSitePopup", "wbStructureTpl", "wbSwitchEmpty", "wbThemeDirty", "wbThemeSaved", "wbTplName",
+    "wbUnknown", "wbUploadFail", "wbUploadNet", "wbUploadNoURL", "wbUploadRetry", "wbVariantLoad",
+    "wbVariantPick", "wbVersionLive", "wbWriterMissing"
 )}}
 {{value := t(key, "")}}{{if value != "" && value != key}}<span data-wb-text="{{key}}">{{value}}</span>{{end}}
 {{end}}

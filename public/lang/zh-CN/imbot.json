@@ -27,6 +27,14 @@
       "remark": ""
     },
     {
+      "key": "ErrImBotInUse",
+      "value": "该机器人仍在使用中，无法删除。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
       "key": "ErrImBotOff",
       "value": "机器人未启用",
       "scope": "response",
@@ -71,6 +79,14 @@
       "value": "请选择站点工程",
       "scope": "response",
       "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImRptBusy",
+      "value": "报告正在处理，请稍后重试。",
+      "scope": "response",
+      "httpCode": 409,
       "category": "imbot",
       "remark": ""
     },

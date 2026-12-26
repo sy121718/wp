@@ -72,19 +72,30 @@ func (s *Service) ValidateCandidate(ctx context.Context, req *pagedto.ValidateCa
 		}
 	}
 
-	// 检查同工程内路径是否已被其他页面占用。
+	// 指定站点时，其他站点可以使用相同路径，冲突信息也不得包含其他站点的页面。
 	if s != nil && draftPath != "" && strings.TrimSpace(req.ProjectID) != "" {
-		list, err := s.List(ctx, &pagedto.ListReq{ProjectID: strings.TrimSpace(req.ProjectID)})
-		if err == nil {
-			exclude := strings.TrimSpace(req.ExcludePageID)
-			for _, p := range list {
-				if p.ID != exclude && strings.EqualFold(strings.TrimSpace(p.DraftPath), draftPath) {
-					issues = append(issues, pagedto.CandidateIssue{
-						Field: "draftPath", Code: "DUPLICATE_PATH",
-						Message: fmt.Sprintf("draftPath %s is already used by page %s", draftPath, p.ID),
-					})
-					break
-				}
+		projectID, siteID := strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.SiteID)
+		if siteID != "" && s.sites != nil {
+			site, err := s.sites.GetSite(ctx, projectID, siteID)
+			if err != nil {
+				return nil, err
+			}
+			if site == nil || site.ProjectID != projectID || site.ID != siteID {
+				return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+			}
+		}
+		list, err := s.List(ctx, &pagedto.ListReq{ProjectID: projectID, SiteID: siteID})
+		if err != nil {
+			return nil, err
+		}
+		exclude := strings.TrimSpace(req.ExcludePageID)
+		for _, p := range list {
+			if p.ID != exclude && strings.EqualFold(strings.TrimSpace(p.DraftPath), draftPath) {
+				issues = append(issues, pagedto.CandidateIssue{
+					Field: "draftPath", Code: "DUPLICATE_PATH",
+					Message: fmt.Sprintf("draftPath %s is already used by page %s", draftPath, p.ID),
+				})
+				break
 			}
 		}
 	}

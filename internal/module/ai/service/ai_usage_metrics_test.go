@@ -91,3 +91,31 @@ func TestHitRateReadySeparatesNoData(t *testing.T) {
 		t.Error("确实上报了 0 时 HitRateReady 应为 true")
 	}
 }
+
+func TestUsageFromJSONFlatCacheStream(t *testing.T) {
+	for _, tc := range []struct {
+		fields   string
+		hits     int64
+		reported bool
+	}{
+		{`"prompt_cache_hit_tokens":80,"prompt_cache_miss_tokens":20`, 80, true},
+		{`"prompt_cache_hit_tokens":0,"prompt_cache_miss_tokens":100`, 0, true},
+		{`"prompt_cache_miss_tokens":50`, 0, false},
+		{`"prompt_tokens_details":{},"prompt_cache_hit_tokens":100`, 100, true},
+		{`"prompt_tokens_details":{"cached_tokens":50},"prompt_cache_hit_tokens":50`, 50, true},
+		{`"prompt_tokens_details":{"cached_tokens":0},"prompt_cache_hit_tokens":50`, 0, false},
+		{`"prompt_tokens_details":{"cached_tokens":-4},"prompt_cache_hit_tokens":50`, 0, false},
+		{`"prompt_tokens_details":{"cached_tokens":50},"prompt_cache_miss_tokens":51`, 0, false},
+		{`"prompt_cache_hit_tokens":12.5`, 0, false},
+		{`"prompt_cache_hit_tokens":101`, 0, false},
+		{`"prompt_cache_hit_tokens":-1`, 0, false},
+		{`"prompt_cache_hit_tokens":5,"prompt_cache_miss_tokens":-1`, 0, false},
+	} {
+		acc := newStreamAccumulator()
+		feedChat(t, acc, `{"choices":[],"usage":{"prompt_tokens":100,`+tc.fields+`}}`, "[DONE]")
+		got := acc.Reply().Usage
+		if !got.Reported || got.CachedReported != tc.reported || got.CachedTokens != tc.hits {
+			t.Errorf("%s 实际 %+v", tc.fields, got)
+		}
+	}
+}

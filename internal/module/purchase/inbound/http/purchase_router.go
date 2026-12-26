@@ -388,5 +388,18 @@ func (m *PurchaseModule) Setup() {
 	}
 	p := m.Deps.Platform
 	setupPurchaseRoutes(p.API, m.Service)
+	setupPurchaseOpenAPI(p.OpenAPI, m.Service)
 	setupPurchasePages(p.AdminPages, m.Service, m.Deps.Inventory, m.Deps.Projects, m.Deps.Products, m.Deps.Assignables, assignment.NewStore(p.DB))
+}
+
+func setupPurchaseOpenAPI(api *web.Router, svc *purchaseservice.Service) {
+	if api == nil || svc == nil {
+		return
+	}
+	h := &purchaseOpenAPIHandle{svc: svc}
+	g := api.Group("/purchase")
+	g.GET("/sources", h.SourceCatalog).OpenAPI(web.APIMeta{Domain: "purchase", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/source/list", Method: "GET"}}, Summary: "按关键词分页列出采购来源 ID、名称、类型和启用状态，每页 30 条", Query: purchasedto.PurchaseCatalogQuery{}})
+	g.GET("", h.OrderCatalog).OpenAPI(web.APIMeta{Domain: "purchase", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/purchase/list", Method: "GET"}}, Summary: "按关键词分页查询采购单进度及草稿备注，每页 30 条", Query: purchasedto.PurchaseCatalogQuery{}})
+	g.POST("/drafts", h.PurchaseDraft).OpenAPI(web.APIMeta{Domain: "purchase", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/purchase/create", Method: "POST"}, {Path: "/api/inventory/source/list", Method: "GET"}, {Path: "/api/inventory/warehouse/list", Method: "GET"}}, Summary: "新建单 SKU 采购草稿，单价 unitPrice 为字符串，币种 currency 必填，不下单不入库", SupportsDryRun: true, RequiresIdem: true, Req: purchasedto.PurchaseDraftReq{}})
+	g.POST("/drafts/remark", h.RevisePurchaseDraft).OpenAPI(web.APIMeta{Domain: "purchase", ActingAsOnly: true, ActingAs: []web.APITarget{{Path: "/api/inventory/purchase/list", Method: "GET"}, {Path: "/api/inventory/purchase/update", Method: "POST"}}, Summary: "按原备注及 ID 修改采购草稿备注", SupportsDryRun: true, RequiresIdem: true, Req: purchasedto.PurchaseRemarkReq{}})
 }

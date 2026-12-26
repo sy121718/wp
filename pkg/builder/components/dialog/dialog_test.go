@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/internal/templates"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
 )
@@ -99,7 +100,8 @@ func TestOwnedTemplateAndEnhance(t *testing.T) {
 		t.Fatal("增强产物缺少初始化函数")
 	}
 	// 打开入口必须走 showModal：退回 open 属性只有非模态语义，遮罩与焦点陷阱都不生效。
-	if !strings.Contains(enhanceJS, "showModal") {
+	base, err := templates.StaticJS("enhance.js")
+	if err != nil || !strings.Contains(enhanceJS, "skyBindDialog") || !strings.Contains(base, "showModal") || !strings.Contains(base, "skyBindDialogOpeners") {
 		t.Fatal("增强产物应通过 showModal 打开对话框")
 	}
 	matched := false

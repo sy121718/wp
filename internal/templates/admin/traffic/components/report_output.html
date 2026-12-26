@@ -1,0 +1,38 @@
+{{block reportOutput(output, emptyMessage)}}
+    {{if len(output.Summary) > 0}}
+    <div x-stat-grid>
+        {{range _, m := output.Summary}}
+        <div x-stat :label='t(m.LabelKey, m.LabelFallback)' :value='m.Value'></div>
+        {{end}}
+    </div>
+    {{end}}
+
+    {{range _, tb := output.Tables}}
+    <h3>{{t(tb.TitleKey, tb.TitleFallback)}}</h3>
+    <table x-table class="data-table" :ariaLabel='t(tb.TitleKey, tb.TitleFallback)'>
+        <template x-slot="head">
+            {{range _, col := tb.Columns}}<th>{{t(col.LabelKey, col.LabelFallback)}}</th>{{end}}
+        </template>
+        {{range _, row := tb.Rows}}
+        <tr>
+            {{range i, c := row.Cells}}
+            <td data-label="{{if i < len(tb.Columns)}}{{t(tb.Columns[i].LabelKey, tb.Columns[i].LabelFallback)}}{{end}}">
+                {{if c.Key}}{{t(c.Key, c.Fallback)}}{{else}}{{c.Text}}{{end}}
+            </td>
+            {{end}}
+        </tr>
+        {{else}}
+        <tr><td x-empty-cell><div x-empty><p class="empty-title">{{emptyMessage}}</p></div></td></tr>
+        {{end}}
+    </table>
+    {{end}}
+
+    {{if len(output.Caveats) > 0}}
+    <div class="stack">
+        <h3>{{t("rptCaveats", "口径与限制")}}</h3>
+        {{range _, c := output.Caveats}}
+        <p class="form-hint">{{t(c.Key, c.Fallback)}}</p>
+        {{end}}
+    </div>
+    {{end}}
+{{end}}

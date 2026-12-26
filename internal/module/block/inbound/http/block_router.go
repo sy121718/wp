@@ -157,7 +157,7 @@ func setupBlockOpenAPI(api *web.Router, svc blockcontract.BlockService) {
 	}
 	h := &blockOpenAPIHandle{svc: svc}
 	g := api.Group("/blocks")
-	g.GET("", h.ListBlocks).OpenAPI(web.APIMeta{Domain: "blocks", Summary: "列出工程可复用区块", Query: blockdto.ListReq{}, Resp: []blockdto.BlockResp{}})
-	g.GET("/{id}", h.GetBlock).OpenAPI(web.APIMeta{Domain: "blocks", Summary: "读取区块详情与最新版本号", Query: blockdto.OpenAPIBlockProjectQuery{}, Resp: blockdto.BlockResp{}})
-	g.PATCH("/{id}", h.UpdateBlock).OpenAPI(web.APIMeta{Domain: "blocks", Summary: "更新区块元信息与文档（支持 ?dryRun=true）", Req: blockdto.OpenAPIBlockUpdateReq{}, Resp: blockdto.BlockResp{}, SupportsDryRun: true, RequiresIdem: true})
+	g.GET("", h.ListBlocks).OpenAPI(web.APIMeta{Domain: "blocks", ActingAs: []web.APITarget{{Path: "/api/block/list", Method: "GET"}}, Summary: "列出工程可复用区块", Query: blockdto.ListReq{}, Resp: []blockdto.BlockResp{}})
+	g.GET("/{id}", h.GetBlock).OpenAPI(web.APIMeta{Domain: "blocks", ActingAs: []web.APITarget{{Path: "/api/block/detail", Method: "GET"}}, Summary: "读取区块详情与最新版本号", Query: blockdto.OpenAPIBlockProjectQuery{}, Resp: blockdto.BlockResp{}})
+	g.PATCH("/{id}", h.UpdateBlock).OpenAPI(web.APIMeta{Domain: "blocks", ActingAs: []web.APITarget{{Path: "/api/block/update", Method: "POST"}}, Summary: "更新区块元信息与文档（支持 ?dryRun=true）", Req: blockdto.OpenAPIBlockUpdateReq{}, Resp: blockdto.BlockResp{}, SupportsDryRun: true, RequiresIdem: true})
 }

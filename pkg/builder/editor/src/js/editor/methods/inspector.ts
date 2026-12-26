@@ -3,7 +3,7 @@ import { geometryField, commitGeometryEdit } from '../geometry-inspector.js';
 // editor/methods/inspector.js — 检查器面板与事件接线（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
 // 控件函数已按功能拆分到 methods/controls/*（base/color/corners/spacing/media/text/repeater/misc）。
-import { meta, getHost, morphHTML, wbLinkedPatch, controlLabel } from '../core.js';
+import { showPanelMessage, meta, getHost, morphHTML, wbLinkedPatch, controlLabel } from '../core.js';
 import { wbText } from '../i18n.js';
 import { fillInspectorSlots, renderInspectorExtras, sectionFor, pruneInspectorSections, flattenSoleSection } from './controls/misc.js';
 import { attachDynamicBindings } from './controls/dynamic-binding.js';
@@ -190,7 +190,7 @@ export const inspectorMethods = {
                     }
                 }).catch(function () {
                     if (seq !== self._inspectorReq) return;
-                    morphHTML(panel, '<p class="wb-empty">' + wbText('wbSys188', '面板加载失败') + '</p>');
+                    showPanelMessage(panel, wbText('wbSys188', '面板加载失败'));
                 });
             },
             arrangeInspector(ctx: ControlContext): void {

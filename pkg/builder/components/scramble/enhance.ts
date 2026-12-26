@@ -145,28 +145,16 @@ function initScramble(): void {
             playPhrase(phrases[idx]);
         });
 
-        if ('IntersectionObserver' in window) {
-            var io = new IntersectionObserver(function (entries) {
-                entries.forEach(function (entry) {
-                    if (entry.isIntersecting) {
-                        visible = true;
-                        if (!hasPlayedOnce) {
-                            hasPlayedOnce = true;
-                            playPhrase(phrases[idx]);
-                        } else if (!rafId && !timerId) {
-                            scheduleNext();
-                        }
-                    } else {
-                        visible = false;
-                        clearTimer();
-                    }
-                });
-            }, { threshold: 0.2 });
-            io.observe(el);
-        } else {
-            visible = true;
-            hasPlayedOnce = true;
-            playPhrase(phrases[idx]);
-        }
+        skyTrackViewport(el, inView => {
+            visible = inView;
+            if (!visible) {
+                clearTimer();
+            } else if (!hasPlayedOnce) {
+                hasPlayedOnce = true;
+                playPhrase(phrases[idx]);
+            } else if (!rafId && !timerId) {
+                scheduleNext();
+            }
+        });
     });
 }

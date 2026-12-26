@@ -1,0 +1,169 @@
+/* 趋势图的高度必须**固定**（不能用 height: auto）：
+   auto 时 SVG 按 viewBox 等比缩放，而卡宽 ≈ 900 对 viewBox 宽 900 —— 看着没问题，
+   但视口一变（或卡片被 grid 拉宽）整张图连同里面的 11px 文字一起被放大；实测 1200px
+   宽时字号被放大到约 27px，横轴最右侧的两个刻度直接叠在一起。
+   固定 180px + preserveAspectRatio="none"：纵向锁死，横向变化只让图变宽/变窄，
+   文字不会跟着放大。viewBox 的宽高比（900×180）刻意贴着 1440 视口下的实际卡宽，
+   这样常态下横向缩放也接近 1，文字既不放大也不被明显拉扁。 */
+.trend-chart, .trend-stage > .trend-plot { display: block; width: 100%; height: 180px; }
+.trend-stage { display: flex; flex-direction: column; padding-top: 6px; }
+
+.trend-chart .trend-bar { fill: var(--sky-c-primary, #3d444f); transition: fill .16s ease, opacity .16s ease; }
+@media (hover: hover) {
+    .trend-chart .trend-bar:not(.is-zero):hover { fill: var(--sky-c-primary-deep, #2f353d); }
+}
+.trend-chart .trend-bar-secondary { fill: var(--sky-c-success, #3f6b4f); opacity: .88; }
+.trend-chart .trend-bar.is-zero,
+.trend-chart .trend-bar-secondary.is-zero { fill: var(--sky-c-border, #e5e7eb); opacity: 1; }
+.trend-chart .trend-grid-line { stroke: var(--sky-c-border, #e5e7eb); stroke-width: 1; stroke-dasharray: 4 4; opacity: .75; }
+.trend-chart .trend-axis { stroke: var(--sky-c-border, #e5e7eb); stroke-width: 1; }
+.trend-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-top: 8px; font-size: 12px; color: var(--sky-c-text-secondary, #4b5563); }
+.trend-legend-item { display: inline-flex; align-items: center; gap: 6px; }
+.trend-swatch { width: 10px; height: 10px; border-radius: 3px; background: var(--sky-c-primary, #3d444f); flex: none; }
+.trend-swatch--sec { background: var(--sky-c-success, #3f6b4f); }
+/* 折线图配色（.chart-trend-* 用）。8 号刻意选灰调：它留给「其他」那条聚合线，
+   灰在深浅两套主题下都不会被误读成「又一个供应商」。 */
+:root {
+    --chart-c1: #1f6feb;
+    --chart-c2: #d29922;
+    --chart-c3: #2da44e;
+    --chart-c4: #cf222e;
+    --chart-c5: #8250df;
+    --chart-c6: #0969da;
+    --chart-c7: #bf8700;
+    --chart-c8: #6e7781;
+}
+
+/* 折线图（两处共用：销售概览的月度趋势、AI 会话的 token 用量趋势）。
+   坐标一律由服务端算好（`dto.TrendSeries.Points` 就是 `<polyline points="…">` 的现成内容）——
+   模板不做算术，这是本仓约定的同一条规矩。
+   没有引图表库：为两个图拉一个第三方包不划算（全站只有这两处）。
+   为什么是折线不是柱状：柱状图一格只有一根、一个高度，多序列只能堆叠或并排 ——
+   堆叠看不出单条趋势，并排又把一格切成一簇细柱；折线天然就是多序列的形态。
+   viewBox 固定 1000×200 + preserveAspectRatio="none" 让图自适应容器宽度，代价是横向拉伸会把描边带粗，
+   所以线必须挂 vector-effect: non-scaling-stroke（否则宽屏上 2px 会被拉成 6px）。 */
+.chart-trend { margin-top: var(--ui-sp-md); }
+.chart-trend-svg { display: block; width: 100%; height: 180px; }
+.chart-trend-line {
+    fill: none; stroke-width: 2;
+    vector-effect: non-scaling-stroke;
+    stroke-linejoin: round; stroke-linecap: round;
+}
+/* 单点序列的方块点：viewBox 被横向拉伸，圆会变成椭圆，方块只变胖一点。 */
+.chart-trend-point { vector-effect: non-scaling-stroke; }
+/* 图例：色块 + 名称 + 总量。名称可能很长（供应商 / 模型），超出按省略号收，
+   不让一条长名字把整行图例挤到换行。 */
+.chart-trend-legend {
+    display: flex; flex-wrap: wrap; gap: var(--ui-sp-sm) var(--ui-sp-md);
+    margin: var(--ui-sp-sm) 0 0; padding: 0; list-style: none;
+}
+.chart-trend-legend-item {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; min-width: 0;
+}
+.chart-trend-swatch { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.chart-trend-swatch[data-tone="1"] { background: var(--chart-c1); }
+.chart-trend-swatch[data-tone="2"] { background: var(--chart-c2); }
+.chart-trend-swatch[data-tone="3"] { background: var(--chart-c3); }
+.chart-trend-swatch[data-tone="4"] { background: var(--chart-c4); }
+.chart-trend-swatch[data-tone="5"] { background: var(--chart-c5); }
+.chart-trend-swatch[data-tone="6"] { background: var(--chart-c6); }
+.chart-trend-swatch[data-tone="7"] { background: var(--chart-c7); }
+.chart-trend-swatch[data-tone="8"] { background: var(--chart-c8); }
+.chart-trend-legend-label {
+    overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    max-width: min(48vw, 260px);
+}
+.chart-trend-legend-value { color: var(--sky-c-text-muted, #6b7280); flex: none; }
+/* 图例项可点：跳到会话列表并带上这条序列的供应商 / 模型与时间窗。 */
+.chart-trend-legend-link {
+    display: inline-flex; align-items: center; gap: 6px; min-width: 0;
+    color: inherit; text-decoration: none;
+}
+.chart-trend-legend-link:focus-visible { outline: 2px solid var(--sky-c-primary, #3d444f); outline-offset: 2px; }
+@media (hover: hover) {
+    .chart-trend-legend-link:hover .chart-trend-legend-label { text-decoration: underline; }
+}
+
+/* 商品表现对比折线图（ui/compare-chart.js 自绘；商品概览已改用服务端横向条，组件保留备用） */
+.compare-chart { margin-top: var(--ui-sp-md); display: flex; flex-direction: column; gap: var(--ui-sp-sm); }
+.compare-chart-stage { position: relative; width: 100%; min-width: 0; }
+.compare-chart-svg { display: block; width: 100%; height: 260px; overflow: visible; }
+.compare-chart-grid { stroke: var(--sky-c-border, #e5e7eb); stroke-width: 1; stroke-dasharray: 3 3; }
+.compare-chart-axis { stroke: var(--sky-c-border-strong, #d1d5db); stroke-width: 1; }
+.compare-chart-label { font-size: 11px; fill: var(--sky-c-text-mute, #6b7280); }
+.compare-chart-label--left,
+.compare-chart-label--right,
+.compare-chart-label--x { font-variant-numeric: tabular-nums; }
+.compare-chart-guide { stroke: var(--sky-c-border-strong, #d1d5db); stroke-width: 1; stroke-dasharray: 4 3; pointer-events: none; }
+.compare-chart-line { fill: none; stroke-width: 2.25; stroke-linejoin: round; stroke-linecap: round; pointer-events: none; }
+.compare-chart-line--sales { stroke: var(--chart-c1); }
+.compare-chart-line--profit { stroke: var(--chart-c3); }
+.compare-chart-line--units { stroke: var(--chart-c2); }
+.compare-chart-line--prev { stroke: var(--sky-c-border-strong, #d1d5db); stroke-width: 1.5; stroke-dasharray: 4 4; opacity: .85; }
+.compare-chart-dot { stroke: var(--sky-c-surface, #fff); stroke-width: 2; pointer-events: none; transition: r var(--ui-tr-fast); }
+.compare-chart-dot.is-active { r: 6; }
+.compare-chart-dot--sales { fill: var(--chart-c1); }
+.compare-chart-dot--profit { fill: var(--chart-c3); }
+.compare-chart-dot--units { fill: var(--chart-c2); }
+.compare-chart-hit { fill: transparent; cursor: crosshair; }
+.compare-chart-tooltip {
+    position: absolute; z-index: 20; pointer-events: none;
+    min-width: 170px; max-width: 260px;
+    padding: 8px 10px;
+    background: var(--sky-c-surface, #fff);
+    border: 1px solid var(--sky-c-border, #e5e7eb);
+    border-radius: var(--ui-r-md);
+    box-shadow: var(--ui-shadow-md);
+    font-size: 12px; line-height: 1.5;
+    color: var(--sky-c-text, #1a1d21);
+}
+.compare-chart-tooltip-title {
+    margin-bottom: 4px; padding-bottom: 4px;
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+    font-weight: 600;
+    overflow-wrap: anywhere;
+}
+.compare-chart-tooltip-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.compare-chart-tooltip-key { display: inline-flex; align-items: center; gap: 6px; color: var(--sky-c-text-secondary, #4b5563); }
+.compare-chart-tooltip-dot { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 auto; }
+.compare-chart-tooltip-dot--sales { background: var(--chart-c1); }
+.compare-chart-tooltip-dot--profit { background: var(--chart-c3); }
+.compare-chart-tooltip-dot--units { background: var(--chart-c2); }
+.compare-chart-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ui-sp-sm); }
+.compare-chart-legend { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ui-sp-sm); }
+.compare-chart-legend-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 3px 10px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 999px;
+    background: transparent; font-size: 12px; color: var(--sky-c-text-secondary, #4b5563); cursor: pointer;
+}
+.compare-chart-legend-btn.is-muted { opacity: .45; }
+.compare-chart-swatch { display: inline-block; width: 14px; height: 3px; border-radius: 2px; }
+.compare-chart-swatch--sales { background: var(--chart-c1); }
+.compare-chart-swatch--profit { background: var(--chart-c3); }
+.compare-chart-swatch--units { background: var(--chart-c2); }
+.trend-ticks {
+    display: flex;
+    align-items: flex-start;
+    padding-top: 8px;
+}
+.trend-tick {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+}
+.trend-tick-day {
+    font-size: 11px;
+    line-height: 1.25;
+    color: var(--sky-c-text-mute, #6b7280);
+    white-space: nowrap;
+    overflow: visible;
+    font-variant-numeric: tabular-nums;
+}
+.stack.fill-page > .tabs:last-child > .tab-panel > .stack > :last-child .compare-chart,
+.stack.fill-page > .tabs:last-child > .tab-panel > :last-child .compare-chart { flex: 1 1 auto; min-height: 0; }
+.stack.fill-page > .tabs:last-child > .tab-panel .compare-chart-stage { flex: 1 1 auto; min-height: 0; }
+.stack.fill-page > .tabs:last-child > .tab-panel .compare-chart-svg { height: 100%; }

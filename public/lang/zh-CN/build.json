@@ -27,6 +27,14 @@
       "remark": "internal/module/build/enums/build_enums.go: ErrJobNotFound 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "ErrJobPending",
+      "value": "已有相同的待处理构建任务。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "build",
+      "remark": ""
+    },
+    {
       "key": "MsgJobRetried",
       "value": "失败任务已重新入队",
       "scope": "response",

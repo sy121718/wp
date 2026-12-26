@@ -321,7 +321,11 @@ func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) (
 	if limit > searchMax {
 		limit = searchMax
 	}
-	rows, err := s.m.SearchChunksScoped(ctx, projectID, siteID, query, limit)
+	var terms []string
+	if req.NaturalLanguage {
+		terms = chinesePhrases(query)
+	}
+	rows, err := s.m.SearchChunksScoped(ctx, projectID, siteID, knowledgemodel.ChunkQuery{Text: query, Limit: limit, IncludeTitle: req.NaturalLanguage, Phrases: terms})
 	if err != nil {
 		return nil, err
 	}
@@ -337,7 +341,7 @@ func (s *Service) Search(ctx context.Context, req knowledgecontract.SearchReq) (
 			DocumentVersionID: row.DocumentVersionID, VersionNo: row.VersionNo,
 			ChunkID: row.ChunkID, ChunkNo: row.ChunkNo,
 			StartOffset: row.StartOffset, EndOffset: row.EndOffset,
-			Snippet: snippetOf(row.Content, query), ObservedAt: row.ObservedAt,
+			Snippet: snippetOf(row.Content, matchedPhrase(row.Content, query, terms)), ObservedAt: row.ObservedAt,
 		})
 	}
 	return hits, nil
@@ -857,6 +861,51 @@ func buildChunks(projectID, content string) []knowledgemodel.Chunk {
 }
 
 // snippetOf 在原始 rune 序列上按大小写不敏感匹配定位摘要窗口，避免 strings.ToLower 改变 rune 长度导致切片 panic。
+// 短语只由连续汉字组成。优先三字组合，并在较长的问题中等距选取，避免仅命中开头的请求用语。
+func chinesePhrases(query string) []string {
+	const perSize = 12
+	segments := strings.FieldsFunc(query, func(r rune) bool { return !unicode.Is(unicode.Han, r) })
+	seen := make(map[string]bool)
+	var terms []string
+	for _, n := range []int{3, 2} {
+		var group []string
+		for _, segment := range segments {
+			chars := []rune(segment)
+			for i := 0; i+n <= len(chars); i++ {
+				part := string(chars[i : i+n])
+				switch part {
+				case "参考", "请问", "帮我", "如何", "一下", "我们", "根据", "请帮", "帮忙", "提供", "使用":
+					continue
+				}
+				if !seen[part] {
+					group = append(group, part)
+					seen[part] = true
+				}
+			}
+		}
+		if len(group) <= perSize {
+			terms = append(terms, group...)
+			continue
+		}
+		for i := range perSize {
+			terms = append(terms, group[i*(len(group)-1)/(perSize-1)])
+		}
+	}
+	return terms
+}
+
+func matchedPhrase(content, query string, terms []string) string {
+	if len(terms) == 0 || strings.Contains(strings.ToLower(content), strings.ToLower(query)) {
+		return query
+	}
+	for _, term := range terms {
+		if strings.Contains(content, term) {
+			return term
+		}
+	}
+	return query
+}
+
 func snippetOf(content, query string) string {
 	runes := []rune(content)
 	if len(runes) == 0 {

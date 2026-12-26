@@ -1,0 +1,39 @@
+& { display: inline-block; }
+& .sky-dialog::backdrop {
+  background: transparent;
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+  transition: background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), -webkit-backdrop-filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), backdrop-filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), display var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), overlay var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+  transition-behavior: allow-discrete;
+}
+@if overlay
+& .sky-dialog[open]:where(:not([data-closing]))::backdrop {
+  background: {{overlay_color}};
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+}
+@endif
+@starting-style & .sky-dialog[open]:where(:not([data-closing]))::backdrop {
+  background: transparent;
+  -webkit-backdrop-filter: blur(0px);
+  backdrop-filter: blur(0px);
+}
+& .sky-dialog-close {
+  display: inline-flex;
+  align-items: center;
+  padding: 8px 16px;
+  border: 0;
+  border-radius: var(--sky-radius-md, 6px);
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.05));
+  color: var(--sky-c-text, #111827);
+  font-family: inherit;
+  font-size: var(--sky-fs-sm, 12px);
+  cursor: pointer;
+  transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+}
+& .sky-dialog-close:focus-visible, & .sky-dialog-trigger:focus-visible { @focus-outline; }
+@hover & .sky-dialog-close:hover { filter: brightness(.94); }
+@media (max-width: 767px) {
+  & .sky-dialog-trigger { min-height: 44px; }
+  & .sky-dialog-close { min-height: 44px; }
+}

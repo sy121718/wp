@@ -36,6 +36,13 @@
         WBUI.each(WBUI.$$<T>(selector, root), fn);
     };
 
+    // 每次写入重新读取，只有上传控件允许退回页面隐藏字段。访客凭据归访客会话。
+    WBUI.pageToken = function (fallback) {
+        const token = document.querySelector<HTMLMetaElement>('meta[name="csrf-token"]')?.content;
+        if (token || fallback !== 'input') return token || '';
+        return document.querySelector<HTMLInputElement>('input[name="csrf_token"]')?.value || '';
+    };
+
     // markOnce 打一次性标记：同一元素不会被二次增强。
     // 反复增强是这类脚本最常见的坑 —— 局部替换后重扫时，
     // 没标记就会在同一元素上叠出第二套菜单/监听。
@@ -51,6 +58,13 @@
     WBUI.register = function (init, dispose) {
         WBUI.controls.push(init);
         if (dispose) disposers.push(dispose);
+    };
+
+    // 声明式控件统一覆盖局部根节点和后代，卸载后同一节点可重新挂载。
+    WBUI.registerControl = function <T extends HTMLElement>(selector: string, flag: string, setup: (host: T, signal: AbortSignal) => void) {
+        WBUI.register(root => WBUI.eachInScope<T>(root, selector, host => {
+            WBUI.mount(host, flag, signal => setup(host, signal));
+        }));
     };
 
     // 手动挂载和声明式扫描共用同一实例，释放句柄只对本次挂载有效。
@@ -147,6 +161,13 @@
         return '';
     };
 
+    // 拖动输入和滑杆读数共用步长精度，各控件分别限制显示位数。
+    WBUI.stepDecimals = function (step: number): number {
+        const [mantissa, exponent = '0'] = String(step).split('e');
+        const fraction = mantissa.split('.')[1] || '';
+        return Math.max(0, fraction.length - Number(exponent));
+    };
+
     // ── 通用懒加载（WBUI.loadModule + WBUI.lazy）─────────────────────────────
     //
     // 通过原生动态 import(url) 按需拉取重型控件，避免每个页面首屏全量加载：
@@ -167,15 +188,36 @@
         return query ? url.slice(0, q) + '?' + query : url.slice(0, q);
     }
 
-    // versionedUrl 给 /static/ 模块 URL 补当前资产版本；已有 ?v=、非静态路径
+    // assetURL 给 /static/ 模块 URL 补当前资产版本；已有 ?v=、非静态路径
     // 或读不到版本时原样返回（兼容无版本的夹具页面）。
-    function versionedUrl(url: string): string {
+    WBUI.assetURL = function (url: string): string {
         if (url.indexOf('/static/') !== 0) { return url; }
         if (/(^|[?&])v=/.test(url)) { return url; }
         var version = WBUI.assetVersion();
         if (!version) { return url; }
         return url + (url.indexOf('?') < 0 ? '?' : '&') + 'v=' + encodeURIComponent(version);
-    }
+    };
+
+    const styles = new Map<string, Promise<void>>();
+    WBUI.loadStylesheet = function (path: string): Promise<void> {
+        const href = WBUI.assetURL(path);
+        const pending = styles.get(href);
+        if (pending) return pending;
+        const ready = new Promise<void>((resolve, reject) => {
+            const link = document.createElement('link');
+            link.rel = 'stylesheet';
+            link.href = href;
+            link.onload = () => resolve();
+            link.onerror = () => {
+                link.remove();
+                reject(new Error(href));
+            };
+            document.head.appendChild(link);
+        });
+        styles.set(href, ready);
+        ready.catch(() => styles.delete(href));
+        return ready;
+    };
 
     function dynamicImport(url: string): Promise<unknown> {
         var custom = (global as unknown as Record<string, unknown>).__wbuiImport;
@@ -205,11 +247,11 @@
         activateModules(0);
     });
 
-    WBUI.loadModule = function (url) {
+    WBUI.loadModule = function (url, stylesheet) {
         const key = moduleKey(url);
         const existing = modulePromises[key];
         if (existing) return existing;
-        const target = versionedUrl(url);
+        const target = WBUI.assetURL(url);
         const start = WBUI.controls.length;
         // 先登记再导入，同步重入也能拿到同一 Promise。
         let resolve!: () => void;
@@ -218,6 +260,7 @@
         modulePromises[key] = pending;
         async function load() {
             try {
+                if (stylesheet) await WBUI.loadStylesheet(stylesheet);
                 await dynamicImport(target);
                 // 并行导入不一定按注册顺序完成，不能用单个全局游标跳过较早的注册。
                 // 和显式 scan 一样按快照执行。控件初始化中发起的新导入由自己的 Promise 接管。
@@ -233,12 +276,13 @@
         return pending;
     };
 
-    function matchesInScope(scope: ParentNode, selector: string): boolean {
-        if (!scope) { return false; }
-        if (scope instanceof Element && scope.matches && scope.matches(selector)) {
-            return true;
-        }
-        return typeof scope.querySelector === 'function' && !!scope.querySelector(selector);
+    // 只推迟显式标注的面板。首个命中被隐藏时，仍需寻找同一控件的可见实例。
+    function lazyTarget(scope: ParentNode, selector: string): Element | null {
+        const first = scope instanceof Element && scope.matches?.(selector)
+            ? scope : scope.querySelector?.(selector);
+        if (!first || !first.closest?.('[data-lazy-panel][hidden]')) return first || null;
+        if (scope instanceof Element && scope.closest('[data-lazy-panel][hidden]')) return null;
+        return Array.from(scope.querySelectorAll(selector)).find(el => !el.closest('[data-lazy-panel][hidden]')) || null;
     }
 
     function checkLazyDom(scope: ParentNode) {
@@ -247,12 +291,11 @@
             var spec = lazyDomSpecs[i];
             var key = moduleKey(spec.url);
             if (modulePromises[key]) { continue; }
-            if (matchesInScope(scope, spec.selector)) {
+            const trigger = lazyTarget(scope, spec.selector);
+            if (trigger) {
                 const entry = spec;
                 const epoch = pageEpoch;
-                const trigger = entry.onLoaded && (scope instanceof Element && scope.matches(entry.selector)
-                    ? scope : scope.querySelector(entry.selector));
-                WBUI.loadModule(entry.url).then(() => {
+                WBUI.loadModule(entry.url, entry.stylesheet).then(() => {
                     if (trigger?.isConnected && epoch === pageEpoch) entry.onLoaded?.(trigger);
                 }).catch(() => { /* 已在 loadModule 内记录错误 */ });
             }
@@ -265,7 +308,7 @@
             var shouldEager = false;
             try { shouldEager = !!spec.eagerWhen(); } catch (e) { shouldEager = false; }
             if (shouldEager) {
-                WBUI.loadModule(spec.url).catch(() => {
+                WBUI.loadModule(spec.url, spec.stylesheet).catch(() => {
                     WBUI.lazy({...spec, eagerWhen: undefined});
                 });
                 return;
@@ -287,7 +330,7 @@
                 events.forEach(function (evt) {
                     document.removeEventListener(evt, handler, true);
                 });
-                WBUI.loadModule(spec.url).then(function () {
+                WBUI.loadModule(spec.url, spec.stylesheet).then(function () {
                     const replay = active && target.isConnected && epoch === pageEpoch;
                     release();
                     if (replay) spec.onLoaded?.(target, e);

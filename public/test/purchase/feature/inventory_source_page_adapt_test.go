@@ -16,7 +16,7 @@ func TestSourcePageMultiDeviceContract(t *testing.T) {
 	if engine == nil {
 		return
 	}
-	mustCreateSource(t, f, "MD_SRC", "多端适配货源", purchaseenums.SourceTypeInternal, nil, floatPtr(3.5))
+	source := mustCreateSource(t, f, "MD_SRC", "多端适配货源", purchaseenums.SourceTypeInternal, nil, floatPtr(3.5))
 
 	rec := httptestGet(engine, "/admin/inventory/sources?project="+f.projectID)
 	if rec.Code != http.StatusOK {
@@ -41,7 +41,7 @@ func TestSourcePageMultiDeviceContract(t *testing.T) {
 	}
 	tables := 0
 	for n := range doc.Descendants() {
-		if n.Type != html.ElementNode || n.Data != "table" || !slices.Contains(strings.Fields(attr(n, "class")), "source-page-table") {
+		if n.Type != html.ElementNode || n.Data != "table" || !slices.Contains(strings.Fields(attr(n, "class")), "is-stacked") {
 			continue
 		}
 		tables++
@@ -84,39 +84,45 @@ func TestSourcePageMultiDeviceContract(t *testing.T) {
 		t.Fatalf("货源列表不该再有左侧常驻表单")
 	}
 
-	for _, want := range []string{"<input", "<select", "<textarea", "<button"} {
+	for _, want := range []string{"<input", "<select", "<button"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少原生控件 %s", want)
 		}
 	}
-
-	raw, err := os.ReadFile("../../../../pkg/view/ui/assets/css/theme.css")
-	if err != nil {
-		t.Fatalf("读样式表失败: %v", err)
-	}
-	css := string(raw)
-
-	for _, want := range []string{
-		".source-page-table",
-		".source-stats",
+	for _, path := range []string{
+		"/admin/inventory/sources/new?project=" + f.projectID,
+		"/admin/inventory/sources/edit?project=" + f.projectID + "&id=" + source.ID,
 	} {
-		if !strings.Contains(css, want) {
-			t.Fatalf("样式表缺少货源页规则 %s", want)
+		drawer := httptestGet(engine, path)
+		if drawer.Code != http.StatusOK {
+			t.Fatalf("货源抽屉应 200，实际 %d", drawer.Code)
+		}
+		form, err := html.Parse(drawer.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		configFields := 0
+		for n := range form.Descendants() {
+			if n.Type == html.ElementNode && n.Data == "textarea" && attr(n, "name") == "config" {
+				configFields++
+			}
+		}
+		if configFields != 1 {
+			t.Fatalf("货源抽屉应有一个原生 config 文本域，实际 %d", configFields)
 		}
 	}
 
-	idx := strings.Index(css, "手机：交叉表改堆叠块")
-	if idx < 0 {
-		t.Fatalf("样式表缺少货源页窄屏适配段的说明")
+	raw, err := os.ReadFile(templateRoot() + "/static/css/purchase.css")
+	if err != nil {
+		t.Fatal(err)
 	}
-	block := css[idx:]
-	if len(block) > 700 {
-		block = block[:700]
+	css := string(raw)
+	if !strings.Contains(css, "max-width: 720px") || !strings.Contains(css, ".source-stats") {
+		t.Fatal("采购页面缺少响应式样式")
 	}
-	if !strings.Contains(block, "max-width: 720px") || !strings.Contains(block, ".source-page-table thead { display: none; }") {
-		t.Fatalf("窄屏断点缺少货源页交叉表的堆叠规则：%s", block)
+	if !strings.Contains(string(tplRaw), "is-fixed is-stacked") {
+		t.Fatal("表格未启用公共堆叠样式")
 	}
-
 	if !strings.Contains(css, "width: min(100%, 220px)") {
 		t.Fatalf("输入宽度应按 min(100%%, <设计宽度>) 收口，不能写死像素")
 	}

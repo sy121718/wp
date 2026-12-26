@@ -393,6 +393,8 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 </div>
 ```
 
+面板内有独立的重型控件时，可在最终的 `role="tabpanel"` 元素上加 `data-lazy-panel`。面板隐藏期间，`WBUI.lazy` 的 DOM 扫描会跳过其中的触发节点，公共 Tabs 在展开时重新扫描。其他区域有同类控件时仍会加载共享脚本。这个属性不推迟服务端取数、静态导入或已经注册的控件初始化。用例见[首页双向切换测试](../internal/templates/static/js/ui/dashboard-home-browser.test.cjs)。
+
 ## 二、表单与字段
 
 ### 2.1 表单壳 `form_shell.html`

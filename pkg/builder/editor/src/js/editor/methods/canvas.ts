@@ -3,12 +3,12 @@ import { commitGeometryEdit, submitGeometryCommit } from '../geometry-inspector.
 import { postToCanvas, requestCanvas, waitCanvasNode } from '../bridge-channel.js';
 // editor/methods/canvas.js — 画布直改 / 画布联动 / 剪贴板（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
-import { meta, getHost, getCSRFToken, csrfHeaders, controlLabel, optionLabel, clone, componentSchemas, paletteItems, buildInsertNode } from '../core.js';
+import { showPanelMessage, meta, getHost, getCSRFToken, csrfHeaders, controlLabel, optionLabel, clone, componentSchemas, paletteItems, buildInsertNode } from '../core.js';
 import { MAX_NEST_DEPTH } from '../geometry.js';
 import { batchAlignSelection, batchDistributeSelection, batchToggleSelectionHidden, batchToggleSelectionLocked, groupSelection } from '../geometry-batch.js';
 import { previewRequestURL } from '../preview.js';
 import { wbText, wbFormat } from '../i18n.js';
-import { starterPresets } from '../starter-presets.js';
+import type { LocalPreset } from '../contracts.ts';
 import { paletteUnavailableReason } from '../catalog.js';
 
 import { libraryCategories, categoryOf, elementAppearance, initialInspectorTabOf } from '../experience.js';
@@ -86,55 +86,24 @@ interface CanvasHost {
  * 本模块对实例方法的宽实现：实例接口里的签名更窄（剪贴板形状、位置返回值等），
  * 这里按运行态声明，构造成员后再与实例接口对上。必须列全本模块的每个方法。
  */
-interface CanvasOverrides {
-    textFieldOf(type: string): string | null;
-    bumpCanvasRevision(nodeId: string): number;
-    latestCanvasRevision(nodeId: string): number;
-    applyCanvasField(id: string, field: string, value: string): boolean;
-    handleCanvasCtx(id: string, op: string, value: string): void;
-    presetList(): EditorPreset[];
-    presetIdentity(preset: EditorPreset): string;
-    openBusinessPreset(preset: BusinessPreset): void;
-    cloneBlock(block: BlockSummary): Promise<unknown>;
-    renderPalette(): void;
-    renderPaletteComponents(): void;
-    renderPaletteBlocks(): void;
-    slotRoleOf(blockID: string): string;
+type CanvasOverrides = Pick<EditorInstance,
+    'textFieldOf' | 'bumpCanvasRevision' | 'latestCanvasRevision' | 'applyCanvasField'
+    | 'handleCanvasCtx' | 'presetList' | 'presetIdentity' | 'openBusinessPreset'
+    | 'cloneBlock' | 'renderPalette' | 'renderPaletteComponents' | 'renderPaletteBlocks'
+    | 'slotRoleOf' | 'insertBlockClone' | 'makeIdAllocator' | 'insertPreset'
+    | 'refreshCanvas' | 'flushCanvas' | 'submitCanvas' | 'fetchCanvasHTML'
+    | 'patchCanvas' | 'bindCanvasDrop' | 'highlightInCanvas' | 'scrollCanvasToNode'
+    | 'replayCanvasMotion' | 'newId' | 'deepCopyStripMeta' | 'copyNode'
+    | 'cutNode' | 'pasteInto' | 'pasteAfter' | 'copyStyle'
+    | 'pasteStyle' | 'duplicate' | 'deleteSelected' | 'batchAlignSelection'
+    | 'batchDistributeSelection' | 'batchToggleSelectionHidden' | 'batchToggleSelectionLocked' | 'groupSelection'
+    | 'applyBridgeEditorOp' | 'applyBridgeGeometryCommit' | 'applyBridgeBatchOp'
+> & {
     globalRefItem(b: BlockSummary): CanvasInsertItem;
-    insertBlockClone(b: BlockSummary): void;
     resolveDropItem(type: string, dataTransfer: DataTransfer | null): CanvasInsertItem | undefined;
-    makeIdAllocator(): (base: string) => string;
     insertComponent(item: CanvasInsertItem, targetID?: string | null, placement?: DropPlacement): void;
-    insertPreset(preset: EditorPreset): void;
-    refreshCanvas(): void;
-    flushCanvas(): void;
-    submitCanvas(): void;
-    fetchCanvasHTML(): Promise<string>;
-    patchCanvas(nodeId: string): void;
-    bindCanvasDrop(): void;
-    highlightInCanvas(id: string): void;
-    scrollCanvasToNode(id: string): void;
-    replayCanvasMotion(): void;
-    newId(base: string): string;
     prepareInsertedNodes(nodes: ComponentNode[]): void;
-    deepCopyStripMeta(node: ComponentNode): ComponentNode;
-    copyNode(): void;
-    cutNode(): void;
-    pasteInto(parentId: string): void;
-    pasteAfter(nodeId: string): void;
-    copyStyle(): void;
-    pasteStyle(): void;
-    duplicate(): void;
-    deleteSelected(): void;
-    batchAlignSelection(mode: BatchAlign): void;
-    batchDistributeSelection(axis: 'x' | 'y'): void;
-    batchToggleSelectionHidden(): void;
-    batchToggleSelectionLocked(): void;
-    groupSelection(): void;
-    applyBridgeEditorOp(msg: Record<string, unknown>): void;
-    applyBridgeGeometryCommit(msg: Record<string, unknown>): void;
-    applyBridgeBatchOp(msg: Record<string, unknown>): void;
-}
+};
 
 /** 本模块调用的节点/选择方法：按运行态放宽（接受 null、结构化对齐动作）。 */
 interface CanvasNodeHelpers {
@@ -161,6 +130,19 @@ type CanvasThis = Omit<EditorInstance, keyof CanvasOverrides | keyof CanvasNodeH
 function nodeStyleCSS(doc: Document, nodeId: string): string | null {
     var el = doc.querySelector('style[data-node-style="' + nodeId + '"]');
     return el ? el.textContent : null;
+}
+
+// 本地预设包含整套节点树，仅在组合区块、全部或搜索入口读取。
+let starterPresets: LocalPreset[] | undefined;
+let pendingPresets: Promise<void> | undefined;
+function loadPresets(): Promise<void> {
+    if (!pendingPresets) {
+        const url = window.WBUI.assetURL('/static/js/editor/starter-presets.js');
+        pendingPresets = import(url).then((module: typeof import('../starter-presets.js')) => {
+            starterPresets = module.starterPresets;
+        }).finally(() => { pendingPresets = undefined; });
+    }
+    return pendingPresets;
 }
 
 function canvasHost(): CanvasHost {
@@ -361,15 +343,19 @@ export const canvasMethods = {
                 }
             },
             // 起始模板直接插入 AST，业务预设由宿主按来源创建或引用。
-            presetList(): EditorPreset[] { return [...starterPresets, ...(canvasHost().presets?.() || [])]; },
+            presetList(): EditorPreset[] { return [...(starterPresets || []), ...(canvasHost().presets?.() || [])]; },
             presetIdentity(preset: EditorPreset): string {
                 return 'presetKey' in preset ? 'business:' + preset.presetKey + '@' + preset.presetVersion : (preset.id || '');
             },
             openBusinessPreset(preset: BusinessPreset): void { canvasHost().openBusinessPreset(this as unknown as EditorInstance, preset); },
             cloneBlock(block: BlockSummary): Promise<unknown> { return Promise.resolve(canvasHost().cloneBlock(block)); },
             renderPalette(): void {
-                this.renderPaletteComponents();
-                this.renderPaletteBlocks();
+                const blocks = document.getElementById('wb-palette-blocks');
+                const categories = document.getElementById('wb-library-categories');
+                const showBlocks = !!blocks && !blocks.hidden;
+                if (categories) categories.hidden = showBlocks;
+                if (showBlocks) this.renderPaletteBlocks();
+                else this.renderPaletteComponents();
             },
             // 组件页签：按类型手风琴分组（布局/文本/媒体/元素/区块），点击标题展开收起。
             renderPaletteComponents(): void {
@@ -398,12 +384,12 @@ export const canvasMethods = {
                 function makeGroup(title: string, key: string, fill: () => HTMLElement[]): void {
                     var hits = fill();
                     if (!hits.length) return;
-                    var open = true;
+                    var open = !!f || self.paletteOpen[key] !== false;
                     var head = document.createElement('button');
                     head.type = 'button';
                     head.className = 'wb-palette-group' + (open ? ' is-open' : '');
                     head.innerHTML = '<span class="wb-palette-caret"></span>';
-                    head.setAttribute('aria-expanded', 'true');
+                    head.setAttribute('aria-expanded', String(open));
                     head.appendChild(document.createTextNode(title));
                     var body = document.createElement('div');
                     body.className = 'wb-palette-group-body' + (key === 'basic' ? ' wb-palette-icons' : '');
@@ -537,16 +523,40 @@ export const canvasMethods = {
                 });
                 // 区块预设分组：插件 manifest 声明的预组合 AST 片段（docs/06 §5.2），
                 // 作为独立分组挂在组件页签末尾，一键插入整段结构。
-                var presets = this.presetList();
-                if (presets.length && (f || this.libraryCategory === 'presets' || this.libraryCategory === 'all')) {
-                    makeGroup(wbText('wbSys155', '区块预设'), 'presets', function () {
-                        return presets.filter(function (p) {
-                            return p && match((p.label || '') + ' ' + (p.category || ''));
-                        }).map(makePresetItem);
-                    });
+                function finishPalette() {
+                    if (!paletteRoot.children.length) {
+                        const empty = document.createElement('p');
+                        empty.className = 'wb-empty';
+                        empty.textContent = wbText('wbSys156', '没有匹配的组件');
+                        paletteRoot.appendChild(empty);
+                    }
                 }
-                if (paletteRoot.children.length === 0) {
-                    paletteRoot.innerHTML = '<p class="wb-empty">' + wbText('wbSys156', '没有匹配的组件') + '</p>';
+                function showPresets() {
+                    makeGroup(wbText('wbSys155', '区块预设'), 'presets', () => self.presetList()
+                        .filter(p => match((p.label || '') + ' ' + (p.category || '')))
+                        .map(makePresetItem));
+                    finishPalette();
+                }
+                if (!f && this.libraryCategory !== 'presets' && this.libraryCategory !== 'all') {
+                    finishPalette();
+                } else if (starterPresets) {
+                    showPresets();
+                } else {
+                    const pending = document.createElement('div');
+                    pending.className = 'wb-empty';
+                    pending.setAttribute('aria-busy', 'true');
+                    pending.textContent = '…';
+                    paletteRoot.appendChild(pending);
+                    // 搜索或切换分类会替换占位节点，旧响应不能覆盖新结果。
+                    void loadPresets().then(() => {
+                        if (!pending.isConnected || paletteRoot.hidden) return;
+                        pending.remove();
+                        showPresets();
+                    }, () => {
+                        if (!pending.isConnected || paletteRoot.hidden) return;
+                        pending.removeAttribute('aria-busy');
+                        pending.textContent = wbText('wbSys187', '部分编辑控件加载失败，请刷新页面后重试。');
+                    });
                 }
             },
             // 全局块页签：页眉/页脚/区块分组（拖拽或点击插入 globalref 引用）。
@@ -631,7 +641,7 @@ export const canvasMethods = {
                 Object.keys(byCat).sort().forEach(function (cat) {
                     appendGroup(categoryLabels[cat] || wbFormat(wbText('wbSys179', '{cat} 区块'), { cat: cat }), byCat[cat]);
                 });
-                if (!any) blocksRoot.innerHTML = '<p class="wb-empty">' + wbText('wbSys180', '还没有全局块。到后台「全局块」创建页眉/页脚/区块后，这里可一键引用。') + '</p>';
+                if (!any) showPanelMessage(blocksRoot, wbText('wbSys180', '还没有全局块。到后台「全局块」创建页眉/页脚/区块后，这里可一键引用。'));
             },
             // slotRoleOf 该块是否已被站点结构占用为页眉 / 页脚（'header' | 'footer' | ''）。
             //
@@ -1282,4 +1292,4 @@ export const canvasMethods = {
             batchToggleSelectionLocked(): void { batchToggleSelectionLocked(this as unknown as EditorInstance); },
             groupSelection(): void { groupSelection(this as unknown as EditorInstance); },
 
-} as Pick<EditorInstance, never> & CanvasOverrides & ThisType<CanvasThis>;
+} as CanvasOverrides & ThisType<CanvasThis>;

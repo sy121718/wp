@@ -5,7 +5,8 @@ const path = require('node:path');
 const test = require('node:test');
 const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
 
-const asset = fs.readFileSync(path.join(__dirname, 'assets/enhance.js'), 'utf8');
+const base = fs.readFileSync(path.join(__dirname, '../../../../internal/templates/static/js/enhance.js'), 'utf8');
+const asset = base + '\n;\n' + fs.readFileSync(path.join(__dirname, 'assets/enhance.js'), 'utf8');
 
 // 定位声明在这里内联一份：组件 CSS 是带变量的模板，测试里拿不到编译后的实例。
 // 「CSS 里确实写了贴底定位」由 bottomsheet_test.go 的静态断言守，两边一起才完整。

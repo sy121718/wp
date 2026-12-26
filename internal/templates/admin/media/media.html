@@ -4,6 +4,7 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("medHeading", "媒体库")}}{{end}}
 {{block body()}}
+{{include "components/library_words.html"}}
 {{canUpload := canAccess("/api/media/upload", "POST")}}
 {{canCatCreate := canAccess("/api/media/category/create", "POST")}}
 {{canCatUpdate := canAccess("/api/media/category/update", "POST")}}

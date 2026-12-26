@@ -27,6 +27,14 @@
       "remark": ""
     },
     {
+      "key": "ErrImBotInUse",
+      "value": "This bot is still in use and cannot be deleted.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
       "key": "ErrImBotOff",
       "value": "Bot is disabled",
       "scope": "response",
@@ -71,6 +79,14 @@
       "value": "Project is required",
       "scope": "response",
       "httpCode": 200,
+      "category": "imbot",
+      "remark": ""
+    },
+    {
+      "key": "ErrImRptBusy",
+      "value": "The report is being processed. Try again later.",
+      "scope": "response",
+      "httpCode": 409,
       "category": "imbot",
       "remark": ""
     },

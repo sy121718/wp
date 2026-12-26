@@ -1,5 +1,8 @@
 {* @route GET /admin/traffic *}
 {{extends "../layout.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/charts.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{t("trfTitle", "流量总览")}}{{end}}
 {{block body()}}
 {{sel := .Selected}}

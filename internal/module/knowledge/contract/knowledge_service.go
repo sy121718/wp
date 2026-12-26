@@ -11,6 +11,8 @@ type SearchReq struct {
 	SiteID    string
 	Query     string
 	Limit     int
+	// NaturalLanguage 允许自然语句按标题、正文及中文短语相关性检索。默认保留关键词语义。
+	NaturalLanguage bool
 }
 
 // Hit 是可引用的知识片段；版本、站点范围与分块编号用于回溯原文。

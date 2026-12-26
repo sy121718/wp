@@ -9,7 +9,12 @@ import (
 )
 
 //go:embed imagecarousel.css
-var imagecarouselCSS string
+var imageBaseCSS string
+
+//go:embed dots.css
+var imageDotsCSS string
+
+var imagecarouselCSS = imageBaseCSS + core.CarouselCSS() + imageDotsCSS
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	compileCSS(id, p, b)
@@ -57,7 +62,8 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 
 	vars := map[string]string{
-		"gap":    gap,
+		"gap":         gap,
+		"trackHeight": "100%", "slideHeight": "100%",
 		"ratio":  presetRatios[p.AspectRatio],
 		"radius": p.Radius,
 
@@ -185,25 +191,6 @@ type View struct {
 	NextIcon string
 }
 
-// pageCountFor 算「页」数：起点最多走到 total-perView，每步推进 step 张。
-//
-//	total=5 perView=3 step=1 → 3 页（[0,1,2] [1,2,3] [2,3,4]）
-//	total=5 perView=3 step=3 → 2 页（[0,1,2] [3,4]）
-//	total=6 perView=3 step=3 → 2 页（[0,1,2] [3,4,5]）
-func pageCountFor(total, perView, step int) int {
-	if step < 1 {
-		step = 1
-	}
-	if perView < 1 {
-		perView = 1
-	}
-	m := total - perView
-	if m <= 0 {
-		return 1
-	}
-	return (m+step-1)/step + 1
-}
-
 func BuildView(instanceID string, p *Props) View {
 	captionMode := p.CaptionMode
 	if captionMode == "" {
@@ -275,7 +262,7 @@ func BuildView(instanceID string, p *Props) View {
 		// 圆点图标逐颗内联同一份 svg：脚本克隆补页时随 outerHTML 一起带过去。
 		dotIcon, _ := core.IconSVGClass(p.DotIcon, "")
 		desktop, _, _, _ := resolvePerView(p)
-		pages := pageCountFor(len(v.Slides), desktop, v.Step)
+		pages := core.CarouselPageCount(len(v.Slides), desktop, v.Step)
 		v.Dots = make([]DotItem, 0, pages)
 		for i := 0; i < pages; i++ {
 			start := i * v.Step

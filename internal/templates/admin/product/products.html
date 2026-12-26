@@ -1,6 +1,7 @@
 {* @route GET /admin/products *}
 {* @route GET /admin/my/products *}
 {{extends "../layout.html"}}
+{{import "../partials/list_export.html"}}
 {{block pageTitle()}}{{if isset(.MineOnly) && .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
 {{block body()}}
 
@@ -81,7 +82,28 @@
         {{end}}
     </template>
         {{if canExport}}
-        <span hidden data-export-url="/admin/products/export" data-export-fields='[{"key":"id","label":"ID"},{"key":"name","label":"商品名称"},{"key":"slug","label":"路径"},{"key":"status","label":"状态"},{"key":"productType","label":"类型"},{"key":"variantCount","label":"变体数"},{"key":"availableTotal","label":"合计可售"},{"key":"priceMin","label":"最低价"},{"key":"priceMax","label":"最高价"},{"key":"stockTotal","label":"库存总数"},{"key":"stockState","label":"库存状态"},{"key":"categories","label":"分类"},{"key":"brand","label":"品牌"},{"key":"tags","label":"标签"},{"key":"rating","label":"评分"},{"key":"ratingCount","label":"评分数"},{"key":"pageViews","label":"浏览（30 天）"},{"key":"mainImage","label":"主图链接"},{"key":"images","label":"全部图片链接"},{"key":"updatedAt","label":"更新时间"}]'></span>
+        {{yield listExport(url="/admin/products/export") content}}
+            {{yield exportColumn(name="id", label="ID")}}
+            {{yield exportColumn(name="name", label=t("skuName", "商品名称"))}}
+            {{yield exportColumn(name="slug", label=t("artsColSlug", "路径"))}}
+            {{yield exportColumn(name="status", label=t("colStatus", "状态"))}}
+            {{yield exportColumn(name="productType", label=t("prType", "类型"))}}
+            {{yield exportColumn(name="variantCount", label=t("variantCount", "变体数"))}}
+            {{yield exportColumn(name="availableTotal", label=t("pAvailCol", "合计可售"))}}
+            {{yield exportColumn(name="priceMin", label=t("poOvMin", "最低价"))}}
+            {{yield exportColumn(name="priceMax", label=t("poOvMax", "最高价"))}}
+            {{yield exportColumn(name="stockTotal", label=t("stockCount", "库存总数"))}}
+            {{yield exportColumn(name="stockState", label=t("stockState", "库存状态"))}}
+            {{yield exportColumn(name="categories", label=t("pCats", "分类"))}}
+            {{yield exportColumn(name="brand", label=t("pBrand", "品牌"))}}
+            {{yield exportColumn(name="tags", label=t("productTags", "标签"))}}
+            {{yield exportColumn(name="rating", label=t("pRating", "评分"))}}
+            {{yield exportColumn(name="ratingCount", label=t("pRatingHeader", "评分数"))}}
+            {{yield exportColumn(name="pageViews", label=t("pViewsCol", "浏览（30 天）"))}}
+            {{yield exportColumn(name="mainImage", label=t("mainImageURL", "主图链接"))}}
+            {{yield exportColumn(name="images", label=t("allImageURLs", "全部图片链接"))}}
+            {{yield exportColumn(name="updatedAt", label=t("skuColUpdatedAt", "更新时间"))}}
+        {{end}}
         {{end}}
 
         {* 勾选框与批量条在同一个列表表单里；各批量动作另有字段承载表单，提交表单用 data-write-include

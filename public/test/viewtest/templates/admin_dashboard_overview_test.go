@@ -3,6 +3,7 @@ package templates
 import (
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/pkg/i18n"
+	pageview "go_wp/pkg/view"
 	"strings"
 	"testing"
 )
@@ -173,6 +174,89 @@ func TestDashboardOverviewDegradesWhenOrderFails(t *testing.T) {
 	for _, bad := range []string{"今日订单", "今日销售额", "文章浏览", "待发货"} {
 		if strings.Contains(out, bad) {
 			t.Errorf("端口失败时不该渲染 KPI 卡 %q（一片 0 会被当成真实统计）", bad)
+		}
+	}
+}
+
+func TestDashboardSessionRailStartsCollapsed(t *testing.T) {
+	for _, enabled := range []bool{false, true} {
+		data := adminShellData()
+		data["CanUseAI"] = enabled
+		data["canAccess"] = func(string, ...string) bool { return true }
+		data["ActiveHomeTab"] = "ai"
+		data["Overview"] = workbenchdto.OverviewSnapshot{}
+		out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, marker := range []string{"/static/css/ai-workbench.css", "data-wb-bootstrap-url", `data-wb-rail-toggle aria-expanded="false"`, `id="ai-wb-rail-panel" hidden`} {
+			if strings.Contains(out, marker) != enabled {
+				t.Errorf("CanUseAI=%v，工作台初始状态异常 %q", enabled, marker)
+			}
+		}
+	}
+}
+
+func TestDashboardChatWithoutHistory(t *testing.T) {
+	data := adminShellData()
+	data["CanUseAI"] = true
+	data["ActiveHomeTab"] = "ai"
+	data["InitialTaskID"] = "unavailable-task"
+	data["canAccess"] = func(path string, _ ...string) bool { return path == "/api/ai/chat" }
+	data["Overview"] = workbenchdto.OverviewSnapshot{}
+	out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, marker := range []string{"data-wb-no-history", "data-wb-bootstrap-url", "data-wb-task-create", "data-wb-prompt"} {
+		if !strings.Contains(out, marker) {
+			t.Errorf("仅聊天权限缺少 %q", marker)
+		}
+	}
+	for _, marker := range []string{"unavailable-task", "data-wb-rail-toggle", "data-wb-export-json", "data-wb-refresh-task", "ai-wb-rail-panel"} {
+		if strings.Contains(out, marker) {
+			t.Errorf("仅聊天权限不应展示 %q", marker)
+		}
+	}
+}
+
+func TestDashboardWorkflowAndKnowledgeAccess(t *testing.T) {
+	const save = "/admin/knowledge/documents/save"
+	for _, read := range []bool{false, true} {
+		for _, write := range []bool{false, true} {
+			data := adminShellData()
+			data["ActiveHomeTab"] = "ai"
+			data["CanUseAI"] = true
+			data["Overview"] = workbenchdto.OverviewSnapshot{}
+			data["canAccess"] = func(path string, method ...string) bool {
+				switch path {
+				case "/admin/knowledge":
+					return read && len(method) == 1 && method[0] == "GET"
+				case save:
+					return write && len(method) == 1 && method[0] == "POST"
+				}
+				return true
+			}
+			data["resource"] = func(path, method string) *pageview.Resource {
+				if write && path == save && method == "POST" {
+					return &pageview.Resource{URL: path, Title: "导入文档"}
+				}
+				return nil
+			}
+			out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for _, marker := range []string{`data-wb-workflow="operations"`, `data-wb-workflow="seo"`, `data-wb-workflow="reference"`, "data-wb-progress", "data-wb-reader", "data-wb-cache-detail", "data-wb-first-model", "data-wb-capabilities", "/admin/ai/workbench/manage?panel=memory", "/admin/ai/workbench/manage?panel=daily"} {
+				if !strings.Contains(out, marker) {
+					t.Errorf("缺少工作台入口 %q", marker)
+				}
+			}
+			for _, marker := range []string{"data-wb-save-template", "data-wb-save-open", `action="/admin/knowledge/documents/save"`, `id="wb-doc-title"`, `id="wb-doc-content"`} {
+				if strings.Contains(out, marker) != (read && write) {
+					t.Errorf("知识库读=%v 写=%v，报告保存入口异常 %q", read, write, marker)
+				}
+			}
 		}
 	}
 }

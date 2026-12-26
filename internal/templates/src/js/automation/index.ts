@@ -1,7 +1,9 @@
+import { mailText, bindCanvasPanel, bindCanvasZoom, createCanvasStatus, readCanvasData, createCanvasSaver } from '../ui/mail-canvas.js';
+import { mountContextMenu, addCtxItem, addCtxSep } from '../ui/context-menu.js';
 // automation/index.js — 营销自动化树状画布控制器：平移/缩放、可折叠侧栏、可视化条件树与统一保存。
 
 import {
-    readJSON, PARAM_HINT_FALLBACK, CONDITION_FIELDS, CONDITION_CATEGORY_LABELS,
+    PARAM_HINT_FALLBACK, CONDITION_FIELDS, CONDITION_CATEGORY_LABELS,
     findConditionField, defaultLeafForField, normalizeConditionTree, splitList,
     type ConditionGroup, type ConditionLeaf, type ConditionTreeNode
 } from './graph.js';
@@ -9,7 +11,7 @@ import type { AutoNode, AutoState, AutoFromOutlet } from './state.ts';
 import {
     createState, nodeByKey, outletsOf, isTerminal, addNode, removeNode, moveNode,
     connect, disconnect, insertOnEdge, setParams, undo, redo, canUndo, canRedo,
-    toDefinition, snapshot
+    toDefinition
 } from './state.js';
 import { layout, childSlotPosition, canvasBounds, NODE_W, NODE_H } from './layout.js';
 import {
@@ -26,7 +28,6 @@ type AutoNodes = import('../ui/application-json.generated.d.ts').AutomationNodeI
 type SaveAutomationReq = import('../ui/application-json.generated.d.ts').SaveAutomationReq;
 type SaveAutomationLayoutReq = import('../ui/application-json.generated.d.ts').SaveAutomationLayoutReq;
 type AutoSaveReceipt = import('../ui/browser-contracts.generated.d.ts').AutomationItem;
-type AutoSaveBody = WPHTTP<AutoSaveReceipt>;
 
 interface AutoDrag {
     key: string;
@@ -51,8 +52,8 @@ interface AutoEdgeRef {
     outlet: string;
 }
 
-var rawNodes = readJSON<AutoNodes[] | null>('autoNodes', []) || [];
-var meta = readJSON<Partial<AutoMeta>>('autoMeta', {});
+var rawNodes = readCanvasData<AutoNodes[] | null>('autoNodes', []) || [];
+var meta = readCanvasData<Partial<AutoMeta>>('autoMeta', {});
 
 function targetOf(ev: Event): Element | null {
     return ev.target instanceof Element ? ev.target : null;
@@ -101,7 +102,7 @@ var sideTitleEl = document.getElementById('autoSideTitle');
 var sideEmptyEl = document.getElementById('autoSideEmpty');
 var propForm = document.getElementById('autoNodeForm') as HTMLFormElement | null;
 var structuredBox = document.getElementById('autoStructuredParam');
-var statusEl = document.getElementById('autoStatus');
+const setStatus = createCanvasStatus(document.getElementById('autoStatus'));
 var nameEl = document.getElementById('autoName') as HTMLInputElement | null;
 var triggerEl = document.getElementById('autoTrigger') as HTMLSelectElement | null;
 var freqEl = document.getElementById('autoFrequency') as HTMLSelectElement | null;
@@ -158,104 +159,28 @@ state.nodes.forEach(function (n) {
 });
 
 var selected: string | null = null;
-var sidePinnedCollapsed = false;
-var zoom = 1;
-var structureDirty = false;
-var layoutDirty = false;
-var statusTimer: number | null = null;
-var savedDef = snapshot(state);
-void savedDef;
-
-function setStatus(msg: string, sticky?: boolean): void {
-    if (!statusEl) { return; }
-    statusEl.textContent = msg || '';
-    if (statusTimer !== null) {
-        window.clearTimeout(statusTimer);
-        statusTimer = null;
-    }
-    if (msg && !sticky) {
-        statusTimer = window.setTimeout(function () {
-            if (statusEl && statusEl.textContent === msg) { statusEl.textContent = ''; }
-        }, 3200);
-    }
-}
+var structureDirty = 0;
+var layoutDirty = 0;
+const saveCanvasData = createCanvasSaver(saveBarBtn);
 
 function markDirty(kind: 'structure' | 'layout' = 'structure'): void {
-    if (kind === 'structure') { structureDirty = true; }
-    else { layoutDirty = true; }
-    setStatus('有未保存的改动（Ctrl+S 保存）', true);
+    if (kind === 'structure') { structureDirty++; }
+    else { layoutDirty++; }
+    setStatus(mailText('mcUnsaved', '有未保存的改动（Ctrl+S 保存）'), true);
 }
 
-function isDirty(): boolean { return structureDirty || layoutDirty; }
+function isDirty(): boolean { return structureDirty > 0 || layoutDirty > 0; }
 
 /* ---------- 可折叠侧栏（左侧节点库 & 右侧节点详情，均为主动收起/展开） ---------- */
 
-function setPaletteOpen(open: boolean): void {
-    if (!paletteEl) { return; }
-    if (open) { paletteEl.removeAttribute('data-collapsed'); }
-    else { paletteEl.setAttribute('data-collapsed', '1'); }
-    if (togglePaletteBtn) { togglePaletteBtn.setAttribute('aria-pressed', open ? 'true' : 'false'); }
-    if (expandPaletteTab) { expandPaletteTab.hidden = open; }
-}
-
-function setSideOpen(open: boolean): void {
-    if (!sideEl) { return; }
-    if (open) { sideEl.removeAttribute('data-collapsed'); }
-    else { sideEl.setAttribute('data-collapsed', '1'); }
-    if (toggleSideBtn) { toggleSideBtn.setAttribute('aria-pressed', open ? 'true' : 'false'); }
-    if (expandSideTab) { expandSideTab.hidden = open; }
-}
-
-if (togglePaletteBtn) {
-    togglePaletteBtn.addEventListener('click', function () {
-        var collapsed = paletteEl ? paletteEl.getAttribute('data-collapsed') === '1' : false;
-        setPaletteOpen(collapsed);
-    });
-}
-if (closePaletteBtn) {
-    closePaletteBtn.addEventListener('click', function () { setPaletteOpen(false); });
-}
-if (expandPaletteTab) {
-    expandPaletteTab.addEventListener('click', function () { setPaletteOpen(true); });
-}
-if (toggleSideBtn) {
-    toggleSideBtn.addEventListener('click', function () {
-        var collapsed = sideEl ? sideEl.getAttribute('data-collapsed') === '1' : true;
-        sidePinnedCollapsed = !collapsed;
-        setSideOpen(collapsed);
-    });
-}
-if (closeSideBtn) {
-    closeSideBtn.addEventListener('click', function () {
-        // 只主动收起面板，不关闭或取消当前选中节点
-        sidePinnedCollapsed = true;
-        setSideOpen(false);
-    });
-}
-if (expandSideTab) {
-    expandSideTab.addEventListener('click', function () {
-        sidePinnedCollapsed = false;
-        setSideOpen(true);
-    });
-}
+bindCanvasPanel(paletteEl, togglePaletteBtn, closePaletteBtn, expandPaletteTab);
+const sidePanel = bindCanvasPanel(sideEl, toggleSideBtn, closeSideBtn, expandSideTab);
 
 /* ---------- 缩放 ---------- */
 
-function applyZoom(next: number): void {
-    zoom = Math.max(0.5, Math.min(1.5, Math.round(next * 100) / 100));
-    stageEl!.style.transform = 'scale(' + zoom + ')';
-    if (zoomResetBtn) { zoomResetBtn.textContent = Math.round(zoom * 100) + '%'; }
-}
-
-if (zoomInBtn) { zoomInBtn.addEventListener('click', function () { applyZoom(zoom + 0.1); }); }
-if (zoomOutBtn) { zoomOutBtn.addEventListener('click', function () { applyZoom(zoom - 0.1); }); }
-if (zoomResetBtn) { zoomResetBtn.addEventListener('click', function () { applyZoom(1); }); }
-
-canvasEl.addEventListener('wheel', function (ev) {
-    if (!(ev.ctrlKey || ev.metaKey)) { return; }
-    ev.preventDefault();
-    applyZoom(zoom + (ev.deltaY < 0 ? 0.08 : -0.08));
-}, { passive: false });
+const zoom = bindCanvasZoom(canvasEl, zoomInBtn, zoomOutBtn, zoomResetBtn, scale => {
+    stageEl!.style.transform = 'scale(' + scale + ')';
+});
 
 /* ---------- 渲染 ---------- */
 
@@ -282,13 +207,16 @@ function draw(): void {
     if (nodesFrag) { nodesLayer!.appendChild(nodesFrag); }
 
     portsLayer!.innerHTML = '';
-    var portsFrag = renderPorts(state, { doc: document, addLabel: '在此分支下添加节点' });
+    var portsFrag = renderPorts(state, { doc: document, addLabel: mailText('mcBranchAdd', '在此分支下添加节点') });
     if (portsFrag) { portsLayer!.appendChild(portsFrag); }
 
     if (miniMapEl) { miniMapEl.innerHTML = renderMiniMap(state, { selected: selected }); }
     if (undoBtn) { undoBtn.disabled = !canUndo(state); }
     if (redoBtn) { redoBtn.disabled = !canRedo(state); }
-    fillSidePanel();
+    const current = selected ? nodeByKey(state, selected) : null;
+    if (!current) selected = null;
+    else sidePanel.reveal();
+    sidePanel.render(() => fillSidePanel(current));
 }
 
 /** relayoutAll 对整棵树执行自上而下无重叠重排。 */
@@ -312,26 +240,17 @@ function hasOverlapNear(x: number, y: number, ignoreKey: string): boolean {
 
 /* ---------- 右侧属性抽屉 + 可视化条件树 ---------- */
 
-function fillSidePanel(): void {
+function fillSidePanel(n: AutoNode | null | undefined): void {
     if (!propForm) { return; }
     var locked = meta.structureEditable === false;
-    if (!selected) {
-        propForm.hidden = true;
-        if (sideEmptyEl) { sideEmptyEl.hidden = false; }
-        if (sideTitleEl) { sideTitleEl.textContent = '节点详情'; }
-        return;
-    }
-    const n = nodeByKey(state, selected);
     if (!n) {
-        selected = null;
         propForm.hidden = true;
         if (sideEmptyEl) { sideEmptyEl.hidden = false; }
-        if (sideTitleEl) { sideTitleEl.textContent = '节点详情'; }
+        if (sideTitleEl) { sideTitleEl.textContent = mailText('mlAutoDetHead', '节点详情'); }
         return;
     }
     propForm.hidden = false;
     if (sideEmptyEl) { sideEmptyEl.hidden = true; }
-    if (!sidePinnedCollapsed) { setSideOpen(true); }
     if (sideTitleEl) { sideTitleEl.textContent = nodeLabel(state, n.type); }
 
     var kEl = document.getElementById('fKey') as HTMLInputElement | null;
@@ -362,7 +281,7 @@ function fillSidePanel(): void {
             sel.disabled = locked;
             var none = document.createElement('option');
             none.value = '';
-            none.textContent = '（未连接）';
+            none.textContent = mailText('mcDisconnected', '（未连接）');
             sel.appendChild(none);
             state.nodes.forEach(function (other) {
                 if (other.key === n.key) { return; }
@@ -417,7 +336,7 @@ function renderStructuredEditor(container: HTMLElement, n: AutoNode, locked: boo
 
         var lbl = document.createElement('label');
         lbl.className = 'auto-prop-label';
-        lbl.textContent = '等待时长';
+        lbl.textContent = mailText('mcWaitDuration', '等待时长');
         var row = document.createElement('div');
         row.className = 'auto-inline-row';
         var numIn = document.createElement('input');
@@ -429,7 +348,7 @@ function renderStructuredEditor(container: HTMLElement, n: AutoNode, locked: boo
         var unitSel = document.createElement('select');
         unitSel.className = 'form-select';
         unitSel.disabled = locked;
-        [{ v: '1', t: '分钟' }, { v: '60', t: '小时' }, { v: '1440', t: '天' }].forEach(function (u) {
+        [{ v: '1', t: mailText('mcUnitMinutes', '分钟') }, { v: '60', t: mailText('mcUnitHours', '小时') }, { v: '1440', t: mailText('mcUnitDays', '天') }].forEach(function (u) {
             var opt = document.createElement('option');
             opt.value = u.v;
             opt.textContent = u.t;
@@ -453,7 +372,7 @@ function renderStructuredEditor(container: HTMLElement, n: AutoNode, locked: boo
     if (n.type === 'email') {
         var tplLbl = document.createElement('label');
         tplLbl.className = 'auto-prop-label';
-        tplLbl.textContent = '选择邮件模板';
+        tplLbl.textContent = mailText('mcPickTemplate', '选择邮件模板');
         var tpls = meta.templates || [];
         if (tpls.length) {
             var sel = document.createElement('select');
@@ -461,7 +380,7 @@ function renderStructuredEditor(container: HTMLElement, n: AutoNode, locked: boo
             sel.disabled = locked;
             var emptyOpt = document.createElement('option');
             emptyOpt.value = '';
-            emptyOpt.textContent = '请选择模板…';
+            emptyOpt.textContent = mailText('mcPickPrompt', '请选择模板…');
             sel.appendChild(emptyOpt);
             var cur = String(p.template_key || '');
             var found = false;
@@ -487,7 +406,7 @@ function renderStructuredEditor(container: HTMLElement, n: AutoNode, locked: boo
             var inp = document.createElement('input');
             inp.type = 'text';
             inp.className = 'form-input';
-            inp.placeholder = '输入邮件模板 key';
+            inp.placeholder = mailText('mcTemplateKey', '输入邮件模板 key');
             inp.value = String(p.template_key || '');
             inp.disabled = locked;
             inp.addEventListener('input', function () {
@@ -505,11 +424,11 @@ function renderStructuredEditor(container: HTMLElement, n: AutoNode, locked: boo
 
         var addLbl = document.createElement('label');
         addLbl.className = 'auto-prop-label';
-        addLbl.textContent = '添加自定义标签（逗号分隔）';
+        addLbl.textContent = mailText('mcTagsAdd', '添加自定义标签（逗号分隔）');
         var addIn = document.createElement('input');
         addIn.type = 'text';
         addIn.className = 'form-input';
-        addIn.placeholder = '例如：VIP, 高意向客户';
+        addIn.placeholder = mailText('mcTagsExample', '例如：VIP, 高意向客户');
         addIn.value = addList.join(', ');
         addIn.disabled = locked;
         addLbl.appendChild(addIn);
@@ -517,11 +436,11 @@ function renderStructuredEditor(container: HTMLElement, n: AutoNode, locked: boo
 
         var remLbl = document.createElement('label');
         remLbl.className = 'auto-prop-label';
-        remLbl.textContent = '移除自定义标签（可选，逗号分隔）';
+        remLbl.textContent = mailText('mcTagsRemove', '移除自定义标签（可选，逗号分隔）');
         var remIn = document.createElement('input');
         remIn.type = 'text';
         remIn.className = 'form-input';
-        remIn.placeholder = '例如：新客待跟进';
+        remIn.placeholder = mailText('mcRemoveExample', '例如：新客待跟进');
         remIn.value = remList.join(', ');
         remIn.disabled = locked;
         remLbl.appendChild(remIn);
@@ -542,7 +461,7 @@ function renderStructuredEditor(container: HTMLElement, n: AutoNode, locked: boo
         if (known.length && !locked) {
             var chipWrap = document.createElement('div');
             chipWrap.className = 'auto-prop-label';
-            chipWrap.textContent = '点击已有自定义标签快速添加';
+            chipWrap.textContent = mailText('mcTagsQuick', '点击已有自定义标签快速添加');
             var chips = document.createElement('div');
             chips.className = 'auto-tag-chips';
             known.slice(0, 24).forEach(function (tg) {
@@ -581,7 +500,7 @@ function renderStructuredEditor(container: HTMLElement, n: AutoNode, locked: boo
     if (n.type === 'webhook') {
         var whLbl = document.createElement('label');
         whLbl.className = 'auto-prop-label';
-        whLbl.textContent = '回调地址（HTTPS）';
+        whLbl.textContent = mailText('mcHookURL', '回调地址（HTTPS）');
         var whIn = document.createElement('input');
         whIn.type = 'url';
         whIn.className = 'form-input';
@@ -654,7 +573,7 @@ function buildConditionGroupDOM(
 
     var opSeg = document.createElement('div');
     opSeg.className = 'auto-cond-op';
-    [{ op: 'and', label: '满足全部（且）' }, { op: 'or', label: '满足任一（或）' }].forEach(function (item) {
+    [{ op: 'and', label: mailText('mcMatchAll', '满足全部（且）') }, { op: 'or', label: mailText('mcMatchAny', '满足任一（或）') }].forEach(function (item) {
         var b = document.createElement('button');
         b.type = 'button';
         b.textContent = item.label;
@@ -673,7 +592,7 @@ function buildConditionGroupDOM(
         delG.type = 'button';
         delG.className = 'auto-cond-del';
         delG.textContent = '×';
-        delG.title = '移除此条件组';
+        delG.title = mailText('mcRemoveGroup', '移除此条件组');
         delG.addEventListener('click', onRemoveSelf);
         head.appendChild(delG);
     }
@@ -690,7 +609,7 @@ function buildConditionGroupDOM(
         }
         box.appendChild(buildConditionLeafDOM(child, locked, commit, function () {
             if (group.children.length <= 1 && depth === 0) {
-                setStatus('条件分支至少保留一条条件');
+                setStatus(mailText('mcKeepRule', '条件分支至少保留一条条件'));
                 return;
             }
             group.children.splice(idx, 1);
@@ -705,7 +624,7 @@ function buildConditionGroupDOM(
         var addLeaf = document.createElement('button');
         addLeaf.type = 'button';
         addLeaf.className = 'btn btn-sm';
-        addLeaf.textContent = '+ 添加条件';
+        addLeaf.textContent = mailText('mcAddRule', '+ 添加条件');
         addLeaf.addEventListener('click', function () {
             group.children.push(defaultLeafForField('event.open'));
             commit(true);
@@ -716,7 +635,7 @@ function buildConditionGroupDOM(
             var addGroup = document.createElement('button');
             addGroup.type = 'button';
             addGroup.className = 'btn btn-sm';
-            addGroup.textContent = '+ 添加嵌套条件组';
+            addGroup.textContent = mailText('mcAddGroup', '+ 添加嵌套条件组');
             addGroup.addEventListener('click', function () {
                 group.children.push({
                     op: group.op === 'and' ? 'or' : 'and',
@@ -780,7 +699,7 @@ function buildConditionLeafDOM(
         del.type = 'button';
         del.className = 'auto-cond-del';
         del.textContent = '×';
-        del.title = '删除此条件';
+        del.title = mailText('mcDeleteRule', '删除此条件');
         del.addEventListener('click', onRemove);
         top.appendChild(del);
     }
@@ -798,7 +717,7 @@ function buildConditionLeafDOM(
 
         var u1 = document.createElement('span');
         u1.className = 'auto-cond-unit';
-        u1.textContent = '近';
+        u1.textContent = mailText('mcLastDays', '近');
         var daysIn = document.createElement('input');
         daysIn.type = 'number';
         daysIn.min = '1';
@@ -808,7 +727,7 @@ function buildConditionLeafDOM(
         daysIn.disabled = locked;
         var u2 = document.createElement('span');
         u2.className = 'auto-cond-unit';
-        u2.textContent = '天 次数 ≥';
+        u2.textContent = mailText('mcDaysCount', '天 次数 ≥');
         var minIn = document.createElement('input');
         minIn.type = 'number';
         minIn.min = '1';
@@ -831,13 +750,13 @@ function buildConditionLeafDOM(
         valRow.appendChild(minIn);
     } else if (def && def.kind === 'tag') {
         var cmpSel = makeCmpSelect([
-            { v: 'contains', t: '包含标签' },
-            { v: 'not_contains', t: '不包含标签' }
+            { v: 'contains', t: mailText('mcHasTag', '包含标签') },
+            { v: 'not_contains', t: mailText('mcNoTag', '不包含标签') }
         ], leaf.cmp, locked, function (v) { leaf.cmp = v; commit(false); });
         var tagIn = document.createElement('input');
         tagIn.type = 'text';
         tagIn.className = 'form-input';
-        tagIn.placeholder = def.placeholder || '标签名';
+        tagIn.placeholder = def.placeholder || mailText('mcTagName', '标签名');
         tagIn.value = String(leaf.value == null ? '' : leaf.value);
         tagIn.disabled = locked;
         if ((meta.knownTags || []).length) {
@@ -870,8 +789,8 @@ function buildConditionLeafDOM(
         leaf.value = selectedVals;
 
         var eCmp = makeCmpSelect([
-            { v: 'in', t: '属于（可多选）' },
-            { v: 'not_in', t: '不属于（排除）' }
+            { v: 'in', t: mailText('mcOneOf', '属于（可多选）') },
+            { v: 'not_in', t: mailText('mcNoneOf', '不属于（排除）') }
         ], mode, locked, function (v) { leaf.cmp = v; commit(false); });
         valRow.appendChild(eCmp);
 
@@ -890,7 +809,7 @@ function buildConditionLeafDOM(
                 var idx = selectedVals.indexOf(o.value);
                 if (idx >= 0) {
                     if (selectedVals.length <= 1) {
-                        setStatus('至少保留一个选项');
+                        setStatus(mailText('mcKeepOption', '至少保留一个选项'));
                         return;
                     }
                     selectedVals.splice(idx, 1);
@@ -909,17 +828,17 @@ function buildConditionLeafDOM(
         valRow.appendChild(pillWrap);
     } else if (def && def.kind === 'number') {
         var nCmp = makeCmpSelect([
-            { v: 'gte', t: '大于等于 (≥)' },
-            { v: 'gt', t: '大于 (>)' },
-            { v: 'eq', t: '等于 (=)' },
-            { v: 'lte', t: '小于等于 (≤)' },
-            { v: 'lt', t: '小于 (<)' }
+            { v: 'gte', t: mailText('mcAtLeast', '大于等于 (≥)') },
+            { v: 'gt', t: mailText('mcAbove', '大于 (>)') },
+            { v: 'eq', t: mailText('mcEqual', '等于 (=)') },
+            { v: 'lte', t: mailText('mcAtMost', '小于等于 (≤)') },
+            { v: 'lt', t: mailText('mcBelow', '小于 (<)') }
         ], leaf.cmp, locked, function (v) { leaf.cmp = v; commit(false); });
         var numIn = document.createElement('input');
         numIn.type = 'number';
         numIn.step = 'any';
         numIn.className = 'form-input';
-        numIn.placeholder = def.placeholder || '数字';
+        numIn.placeholder = def.placeholder || mailText('mcNumber', '数字');
         numIn.value = String(leaf.value == null ? '' : leaf.value);
         numIn.disabled = locked;
         numIn.addEventListener('input', function () {
@@ -931,10 +850,10 @@ function buildConditionLeafDOM(
         valRow.appendChild(numIn);
     } else if (def && def.kind === 'days') {
         var dCmp = makeCmpSelect([
-            { v: 'within_days', t: '最近 N 天内' },
-            { v: 'before_days', t: '超过 N 天前' },
-            { v: 'is_set', t: '有记录' },
-            { v: 'is_not_set', t: '无记录' }
+            { v: 'within_days', t: mailText('segCmpWithin', '最近 N 天内') },
+            { v: 'before_days', t: mailText('mcOlderDays', '超过 N 天前') },
+            { v: 'is_set', t: mailText('mcRecordExists', '有记录') },
+            { v: 'is_not_set', t: mailText('mcRecordMissing', '无记录') }
         ], leaf.cmp, locked, function (v) { leaf.cmp = v; commit(true); });
         valRow.appendChild(dCmp);
         if (leaf.cmp !== 'is_set' && leaf.cmp !== 'is_not_set') {
@@ -951,20 +870,20 @@ function buildConditionLeafDOM(
             });
             var du = document.createElement('span');
             du.className = 'auto-cond-unit';
-            du.textContent = '天';
+            du.textContent = mailText('mcUnitDays', '天');
             valRow.appendChild(dIn);
             valRow.appendChild(du);
         }
     } else {
         var tCmp = makeCmpSelect([
-            { v: 'eq', t: '等于' },
-            { v: 'ne', t: '不等于' },
-            { v: 'contains', t: '包含' }
+            { v: 'eq', t: mailText('segCmpEq', '等于') },
+            { v: 'ne', t: mailText('segCmpNe', '不等于') },
+            { v: 'contains', t: mailText('segCmpHas', '包含') }
         ], leaf.cmp, locked, function (v) { leaf.cmp = v; commit(false); });
         var txtIn = document.createElement('input');
         txtIn.type = 'text';
         txtIn.className = 'form-input';
-        txtIn.placeholder = (def && def.placeholder) || '输入值';
+        txtIn.placeholder = (def && def.placeholder) || mailText('mcEnterValue', '输入值');
         txtIn.value = String(leaf.value == null ? '' : leaf.value);
         txtIn.disabled = locked;
         txtIn.addEventListener('input', function () { leaf.value = txtIn.value.trim(); commit(false); });
@@ -1025,18 +944,18 @@ function paletteTypes(): Array<{ value: string; label?: string; hint?: string; d
 function viewportCenter(): { x: number; y: number } {
     var rect = canvasEl!.getBoundingClientRect();
     return {
-        x: Math.round((canvasEl!.scrollLeft + rect.width / 2) / zoom - NODE_W / 2),
-        y: Math.round((canvasEl!.scrollTop + rect.height / 2) / zoom - NODE_H / 2)
+        x: Math.round((canvasEl!.scrollLeft + rect.width / 2) / zoom.scale - NODE_W / 2),
+        y: Math.round((canvasEl!.scrollTop + rect.height / 2) / zoom.scale - NODE_H / 2)
     };
 }
 
 function addAt(type: string, at: { x?: number; y?: number } | null, fromOutlet: AutoFromOutlet | null): void {
     if (meta.structureEditable === false) {
-        setStatus('流程启用中，结构不可改。先暂停流程再编辑。');
+        setStatus(mailText('mcPauseFirst', '流程启用中，结构不可改。先暂停流程再编辑。'));
         return;
     }
     if (disabledTypes[type]) {
-        setStatus('该节点类型当前不可用：' + (typeof disabledTypes[type] === 'string' ? disabledTypes[type] as string : '未配置'));
+        setStatus(mailText('mcNodeDisabled', '该节点类型当前不可用：{reason}', { reason: typeof disabledTypes[type] === 'string' ? disabledTypes[type] as string : mailText('mcNotConfigured', '未配置') }));
         return;
     }
     var pos = at || viewportCenter();
@@ -1057,7 +976,7 @@ function openPaletteAt(x: number, y: number, fromOutlet: AutoFromOutlet | null, 
     openPalette({
         types: paletteTypes(),
         x: x, y: y, anchor: anchor,
-        title: fromOutlet ? ('分支「' + humanOutletLabel(fromOutlet.outlet, src) + '」下一步') : '添加节点',
+        title: fromOutlet ? (mailText('mcBranchNext', '分支「{branch}」下一步', { branch: humanOutletLabel(fromOutlet.outlet, src) })) : mailText('mcNodeAdd', '添加节点'),
         onPick: function (type) {
             var at = viewportCenter();
             if (fromOutlet && src) {
@@ -1126,13 +1045,13 @@ function showEdgeMenu(edge: AutoEdgeRef, at: { x: number; y: number }): void {
     if (!from) { return; }
     edgeMenuOpen = openEdgeMenu({
         x: at.x, y: at.y,
-        insertTitle: '在这条连线中间插入节点',
-        deleteTitle: '断开这条连线',
+        insertTitle: mailText('mcEdgeInsert', '在这条连线中间插入节点'),
+        deleteTitle: mailText('mcEdgeRemove', '断开这条连线'),
         onInsert: function () {
             edgeMenuOpen = null;
             openPalette({
                 types: paletteTypes(),
-                x: at.x, y: at.y, title: '插入节点',
+                x: at.x, y: at.y, title: mailText('mcNodeInsert', '插入节点'),
                 onPick: function (type) {
                     var res = insertOnEdge(state, edge.from, edge.outlet, type);
                     if (res.state === state) { return; }
@@ -1173,8 +1092,8 @@ nodesLayer.addEventListener('pointerdown', function (ev) {
 
 nodesLayer.addEventListener('pointermove', function (ev) {
     if (!drag) { return; }
-    var dx = (ev.clientX - drag.startX) / zoom;
-    var dy = (ev.clientY - drag.startY) / zoom;
+    var dx = (ev.clientX - drag.startX) / zoom.scale;
+    var dy = (ev.clientY - drag.startY) / zoom.scale;
     if (!drag.moved && Math.abs(dx) < 3 && Math.abs(dy) < 3) { return; }
     drag.moved = true;
     state = moveNode(state, drag.key, drag.origX + dx, drag.origY + dy);
@@ -1184,7 +1103,7 @@ nodesLayer.addEventListener('pointermove', function (ev) {
         drag.el.style.top = n.y + 'px';
     }
     svgEl!.innerHTML = renderEdges(state, {});
-    var ports = renderPorts(state, { doc: document, addLabel: '在此分支下添加节点' });
+    var ports = renderPorts(state, { doc: document, addLabel: mailText('mcBranchAdd', '在此分支下添加节点') });
     if (ports) { portsLayer!.innerHTML = ''; portsLayer!.appendChild(ports); }
     ev.preventDefault();
 });
@@ -1241,62 +1160,8 @@ window.addEventListener('pointerup', function () {
 
 /* ---------- 画布右键快捷菜单（节点右键 + 空白处右键） ---------- */
 
-function closeAutoCtx(): void {
-    document.querySelectorAll('[data-auto-ctx="1"]').forEach(function (el) {
-        if (el.parentNode) { el.parentNode.removeChild(el); }
-    });
-}
-
-function mountAutoCtx(x: number, y: number, build: (menu: HTMLElement, close: () => void) => void): void {
-    closePalette();
-    closeAutoCtx();
-    var menu = document.createElement('div');
-    menu.className = 'auto-ctx-menu';
-    menu.setAttribute('role', 'menu');
-    menu.setAttribute('data-auto-ctx', '1');
-
-    var closed = false;
-    function close(): void {
-        if (closed) { return; }
-        closed = true;
-        document.removeEventListener('pointerdown', onDoc, true);
-        document.removeEventListener('keydown', onKey);
-        if (menu.parentNode) { menu.parentNode.removeChild(menu); }
-    }
-    function onDoc(ev: PointerEvent): void {
-        if (ev.target instanceof Node && menu.contains(ev.target)) { return; }
-        close();
-    }
-    function onKey(ev: KeyboardEvent): void {
-        if (ev.key === 'Escape') { close(); }
-    }
-    build(menu, close);
-    menu.style.left = Math.max(8, x) + 'px';
-    menu.style.top = Math.max(8, y) + 'px';
-    document.body.appendChild(menu);
-    var rect = menu.getBoundingClientRect();
-    if (rect.right > window.innerWidth - 8) { menu.style.left = Math.max(8, window.innerWidth - rect.width - 8) + 'px'; }
-    if (rect.bottom > window.innerHeight - 8) { menu.style.top = Math.max(8, window.innerHeight - rect.height - 8) + 'px'; }
-    document.addEventListener('pointerdown', onDoc, true);
-    document.addEventListener('keydown', onKey);
-}
-
-function addAutoCtxItem(menu: HTMLElement, label: string, danger: boolean, fn: () => void): void {
-    var b = document.createElement('button');
-    b.type = 'button';
-    b.className = 'auto-ctx-item' + (danger ? ' auto-ctx-item--danger' : '');
-    b.textContent = label;
-    b.addEventListener('click', fn);
-    menu.appendChild(b);
-}
-
-function addAutoCtxSep(menu: HTMLElement): void {
-    var s = document.createElement('div');
-    s.className = 'auto-ctx-sep';
-    menu.appendChild(s);
-}
-
 canvasEl.addEventListener('contextmenu', function (ev) {
+    closePalette();
     ev.preventDefault();
     var target = targetOf(ev);
     var nodeEl = target && target.closest ? target.closest('.auto-node') : null;
@@ -1306,29 +1171,28 @@ canvasEl.addEventListener('contextmenu', function (ev) {
         if (!n) { return; }
         select(n.key);
         var locked = meta.structureEditable === false;
-        mountAutoCtx(ev.clientX, ev.clientY, function (menu, close) {
+        mountContextMenu(ev.clientX, ev.clientY, function (menu, close) {
             var head = document.createElement('div');
-            head.className = 'auto-ctx-title';
-            head.textContent = nodeLabel(state, n!.type) + ' · 快捷操作';
+            head.className = 'mail-ctx-title';
+            head.textContent = mailText('mcActions', '{name} · 快捷操作', { name: nodeLabel(state, n!.type) });
             menu.appendChild(head);
 
-            addAutoCtxItem(menu, '展开节点详情面板', false, function () {
+            addCtxItem(menu, mailText('mcNodeExpand', '展开节点详情面板'), '', false, function () {
                 close();
-                sidePinnedCollapsed = false;
-                setSideOpen(true);
+                sidePanel.open();
             });
 
             if (!locked) {
                 var outs = outletsOf(state, n!.type);
                 var freeOuts = outs.filter(function (o) { return !n!.out[o]; });
                 if (freeOuts.length) {
-                    addAutoCtxSep(menu);
+                    addCtxSep(menu);
                     var sub = document.createElement('div');
-                    sub.className = 'auto-ctx-title';
-                    sub.textContent = '从出口快速添加下一步';
+                    sub.className = 'mail-ctx-title';
+                    sub.textContent = mailText('mcOutletAdd', '从出口快速添加下一步');
                     menu.appendChild(sub);
                     freeOuts.forEach(function (outlet) {
-                        addAutoCtxItem(menu, '+ ' + humanOutletLabel(outlet, n), false, function () {
+                        addCtxItem(menu, '+ ' + humanOutletLabel(outlet, n), '', false, function () {
                             close();
                             openPaletteAt(ev.clientX + 8, ev.clientY + 8, { from: n!.key, outlet: outlet }, null);
                         });
@@ -1336,8 +1200,8 @@ canvasEl.addEventListener('contextmenu', function (ev) {
                 }
                 var connectedOuts = outs.filter(function (o) { return !!n!.out[o]; });
                 if (connectedOuts.length) {
-                    addAutoCtxSep(menu);
-                    addAutoCtxItem(menu, '断开此节点的全部下游连线', false, function () {
+                    addCtxSep(menu);
+                    addCtxItem(menu, mailText('mcUnlinkAll', '断开此节点的全部下游连线'), '', false, function () {
                         close();
                         var next = state;
                         connectedOuts.forEach(function (o) { next = disconnect(next, n!.key, o); });
@@ -1345,8 +1209,8 @@ canvasEl.addEventListener('contextmenu', function (ev) {
                     });
                 }
                 if (n!.key !== state.entry) {
-                    addAutoCtxSep(menu);
-                    addAutoCtxItem(menu, '删除此节点', true, function () {
+                    addCtxSep(menu);
+                    addCtxItem(menu, mailText('mcNodeRemove', '删除此节点'), '', true, function () {
                         close();
                         deleteSelected();
                     });
@@ -1359,16 +1223,16 @@ canvasEl.addEventListener('contextmenu', function (ev) {
     // 空白处右键：直接在此位置添加常用节点 / 自动整理 / 重置缩放 / 保存
     var rect = canvasEl!.getBoundingClientRect();
     var dropPos = {
-        x: Math.max(24, Math.round((ev.clientX - rect.left + canvasEl!.scrollLeft) / zoom - NODE_W / 2)),
-        y: Math.max(24, Math.round((ev.clientY - rect.top + canvasEl!.scrollTop) / zoom - NODE_H / 2))
+        x: Math.max(24, Math.round((ev.clientX - rect.left + canvasEl!.scrollLeft) / zoom.scale - NODE_W / 2)),
+        y: Math.max(24, Math.round((ev.clientY - rect.top + canvasEl!.scrollTop) / zoom.scale - NODE_H / 2))
     };
-    mountAutoCtx(ev.clientX, ev.clientY, function (menu, close) {
+    mountContextMenu(ev.clientX, ev.clientY, function (menu, close) {
         var head = document.createElement('div');
-        head.className = 'auto-ctx-title';
-        head.textContent = '画布快捷操作 · 添加节点';
+        head.className = 'mail-ctx-title';
+        head.textContent = mailText('mcCanvasAdd', '画布快捷操作 · 添加节点');
         menu.appendChild(head);
         var chips = document.createElement('div');
-        chips.className = 'auto-ctx-chips';
+        chips.className = 'mail-ctx-chips';
         paletteTypes().forEach(function (t) {
             if (t.disabled) { return; }
             var c = document.createElement('button');
@@ -1382,16 +1246,16 @@ canvasEl.addEventListener('contextmenu', function (ev) {
             chips.appendChild(c);
         });
         menu.appendChild(chips);
-        addAutoCtxSep(menu);
-        addAutoCtxItem(menu, '自动整理树状布局', false, function () {
+        addCtxSep(menu);
+        addCtxItem(menu, mailText('mcAutoLayout', '自动整理树状布局'), '', false, function () {
             close();
             relayoutAll();
-            applyZoom(1);
+            zoom.applyZoom(1);
             markDirty('layout');
             draw();
         });
-        addAutoCtxItem(menu, '重置缩放（100%）', false, function () { close(); applyZoom(1); });
-        addAutoCtxItem(menu, '保存流程', false, function () { close(); saveSmart(); });
+        addCtxItem(menu, mailText('mcZoomReset', '重置缩放（100%）'), '', false, function () { close(); zoom.applyZoom(1); });
+        addCtxItem(menu, mailText('mcFlowSave', '保存流程'), '', false, function () { close(); saveSmart(); });
     });
 });
 
@@ -1448,10 +1312,10 @@ if (deleteBtn) { deleteBtn.addEventListener('click', deleteSelected); }
 
 function deleteSelected(): void {
     if (!selected) { return; }
-    if (meta.structureEditable === false) { setStatus('流程启用中，结构不可改。先暂停流程再改。'); return; }
+    if (meta.structureEditable === false) { setStatus(mailText('mcPauseFirst', '流程启用中，结构不可改。先暂停流程再编辑。')); return; }
     var n = nodeByKey(state, selected);
     if (!n) { return; }
-    if (n.key === state.entry) { setStatus('起点节点不能删除。'); return; }
+    if (n.key === state.entry) { setStatus(mailText('mcKeepStart', '起点节点不能删除。')); return; }
     state = removeNode(state, selected);
     selected = null;
     markDirty('structure');
@@ -1483,11 +1347,11 @@ if (redoBtn) { redoBtn.addEventListener('click', doRedo); }
 if (fitBtn) {
     fitBtn.addEventListener('click', function () {
         relayoutAll();
-        applyZoom(1);
+        zoom.applyZoom(1);
         canvasEl!.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
         markDirty('layout');
         draw();
-        setStatus('已按树状结构自动整理');
+        setStatus(mailText('mcTreeArranged', '已按树状结构自动整理'));
     });
 }
 if (miniMapEl) {
@@ -1501,8 +1365,8 @@ if (miniMapEl) {
             maxY = Math.max(maxY, (n.y || 0) + NODE_H);
         });
         canvasEl!.scrollTo(
-            Math.max(0, fx * maxX * zoom - canvasEl!.clientWidth / 2),
-            Math.max(0, fy * maxY * zoom - canvasEl!.clientHeight / 2)
+            Math.max(0, fx * maxX * zoom.scale - canvasEl!.clientWidth / 2),
+            Math.max(0, fy * maxY * zoom.scale - canvasEl!.clientHeight / 2)
         );
     });
 }
@@ -1513,12 +1377,8 @@ if (freqEl) { freqEl.addEventListener('change', function () { markDirty('structu
 
 /* ---------- 统一保存（结构变更走 /save，仅坐标变更或运行中走 /layout） ---------- */
 
-function csrf(): string {
-    var m = document.querySelector('meta[name="csrf-token"]');
-    return m ? (m.getAttribute('content') || '') : '';
-}
-
 function saveSmart(): void {
+    if (saveBarBtn?.disabled) return;
     var id = meta.automationId || 0;
     if (id > 0 && (meta.structureEditable === false || (!structureDirty && layoutDirty))) {
         savePositionsOnly(id);
@@ -1529,88 +1389,72 @@ function saveSmart(): void {
 
 function saveStructure(): void {
     if (meta.structureEditable === false) {
-        setStatus('流程启用中，结构不可改；仅拖动位置可直接保存。');
+        setStatus(mailText('mcMoveOnly', '流程启用中，结构不可改；仅拖动位置可直接保存。'));
         return;
     }
     var name = nameEl ? String(nameEl.value || '').trim() : (meta.name || '');
     if (!name) {
-        setStatus('请先填写流程名称');
+        setStatus(mailText('mcNameRequired', '请先填写流程名称'));
         if (nameEl) { nameEl.focus(); }
         return;
     }
     var triggerType = (triggerEl && triggerEl.value) || meta.triggerType || 'manual';
     var triggerFrequency = (freqEl && freqEl.value) || meta.triggerFrequency || 'every_time';
-    if (saveBarBtn) { saveBarBtn.disabled = true; }
-    setStatus('保存中…', true);
-    var saveStatus = 0;
-    fetch('/api/mail/automation/save', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf() },
-        credentials: 'same-origin',
-        redirect: 'error',
-        body: JSON.stringify({
-            id: meta.automationId || 0,
-            name: name,
-            description: meta.description || '',
-            triggerType: triggerType,
-            triggerParams: triggerType === (meta.triggerType || 'manual') ? (meta.triggerParams || {}) : {},
-            triggerFrequency: triggerFrequency,
-            definition: toDefinition(state)
-        } satisfies Pick<SaveAutomationReq, 'id' | 'name' | 'description' | 'triggerType' | 'triggerParams' | 'triggerFrequency' | 'definition'>)
-    }).then(function (r) {
-        saveStatus = r.status;
-        var reader = window.WBUI && window.WBUI.writeBase;
-        if (!reader) return Promise.resolve(null);
-        return reader.readJSON(r).catch(function () { return null; });
-    }).then(function (body) {
-        if (saveBarBtn) { saveBarBtn.disabled = false; }
+    const structureDirtyAtSave = structureDirty;
+    const layoutDirtyAtSave = layoutDirty;
+    setStatus(mailText('mcSaving', '保存中…'), true);
+    saveCanvasData('/api/mail/automation/save', {
+        id: meta.automationId || 0,
+        name: name,
+        description: meta.description || '',
+        triggerType: triggerType,
+        triggerParams: triggerType === (meta.triggerType || 'manual') ? (meta.triggerParams || {}) : {},
+        triggerFrequency: triggerFrequency,
+        definition: toDefinition(state)
+    } satisfies Pick<SaveAutomationReq, 'id' | 'name' | 'description' | 'triggerType' | 'triggerParams' | 'triggerFrequency' | 'definition'>).then(function (result) {
+        if (!result) return;
+        const { status: saveStatus, body } = result;
         var data = body && body.data && typeof body.data === 'object' && !Array.isArray(body.data)
             ? (body.data as Partial<AutoSaveReceipt>)
             : null;
-        if (saveStatus === 200 && body && body.code === 200 && data) {
+        if (saveStatus === 200 && body && body.code === 200 && data
+            && typeof data.id === 'number' && Number.isSafeInteger(data.id) && data.id > 0
+            && (!meta.automationId || data.id === meta.automationId)
+            && typeof data.version === 'number' && Number.isSafeInteger(data.version) && data.version > 0
+            && typeof data.status === 'string' && typeof data.name === 'string'
+            && typeof data.triggerType === 'string' && typeof data.triggerFrequency === 'string') {
             adoptSaved(data);
-            structureDirty = false;
-            layoutDirty = false;
-            setStatus('已保存' + (data.version ? '（v' + data.version + '）' : ''));
+            if (structureDirty === structureDirtyAtSave) structureDirty = 0;
+            if (layoutDirty === layoutDirtyAtSave) layoutDirty = 0;
+            if (isDirty()) return;
+            setStatus(mailText('mcSavedVersion', '已保存（v{version}）', { version: data.version }));
         } else {
-            var msg = body && body.message ? body.message : '未知错误';
-            setStatus('保存失败：' + msg, true);
+            var msg = body && body.message ? body.message : mailText('mcUnknownError', '未知错误');
+            setStatus(mailText('mcSaveFailed', '保存失败：{reason}', { reason: msg }), true);
         }
     })['catch'](function () {
-        if (saveBarBtn) { saveBarBtn.disabled = false; }
-        setStatus('保存失败：网络错误', true);
+        setStatus(mailText('mcSaveNetwork', '保存失败：网络错误'), true);
     });
 }
 
 function savePositionsOnly(id: number): void {
-    if (saveBarBtn) { saveBarBtn.disabled = true; }
-    setStatus('正在保存布局位置…', true);
+    const layoutDirtyAtSave = layoutDirty;
+    setStatus(mailText('mcLayoutSaving', '正在保存布局位置…'), true);
     var positions: NonNullable<SaveAutomationLayoutReq['positions']> = {};
     state.nodes.forEach(function (n) { positions[n.key] = { x: n.x, y: n.y }; });
-    var layoutStatus = 0;
-    fetch('/api/mail/automation/layout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrf() },
-        credentials: 'same-origin',
-        redirect: 'error',
-        body: JSON.stringify({ id: id, positions: positions } satisfies SaveAutomationLayoutReq)
-    }).then(function (r) {
-        layoutStatus = r.status;
-        var reader = window.WBUI && window.WBUI.writeBase;
-        if (!reader) return Promise.resolve(null);
-        return reader.readJSON(r).catch(function () { return null; });
-    }).then(function (body) {
-        if (saveBarBtn) { saveBarBtn.disabled = false; }
+    saveCanvasData('/api/mail/automation/layout', { id: id, positions: positions } satisfies SaveAutomationLayoutReq).then(function (result) {
+        if (!result) return;
+        const { status: layoutStatus, body } = result;
         if (layoutStatus === 200 && body && body.code === 200) {
-            layoutDirty = false;
-            setStatus('布局位置已保存（版本号不变）');
+            if (layoutDirty === layoutDirtyAtSave) layoutDirty = 0;
+            if (isDirty()) return;
+            setStatus(mailText('mcLayoutSaved', '布局位置已保存（版本号不变）'));
         } else {
-            var msg = body && body.message ? body.message : '未知错误';
-            setStatus('保存失败：' + msg, true);
+            var msg = body && body.message ? body.message : mailText('mcUnknownError', '未知错误');
+            setStatus(mailText('mcSaveFailed', '保存失败：{reason}', { reason: msg }), true);
         }
     })['catch'](function () {
-        if (saveBarBtn) { saveBarBtn.disabled = false; }
-        setStatus('保存失败：网络错误', true);
+        setStatus(mailText('mcSaveNetwork', '保存失败：网络错误'), true);
     });
 }
 
@@ -1629,8 +1473,10 @@ function adoptSaved(item: Partial<AutoSaveReceipt>): void {
     if (item.triggerType) { meta.triggerType = item.triggerType; }
     if (item.triggerFrequency) { meta.triggerFrequency = item.triggerFrequency; }
     var badge = document.getElementById('autoVersionBadge');
-    if (badge) { badge.textContent = 'v' + (item.version || 1) + ' · ' + (item.status || 'draft'); }
-    savedDef = snapshot(state);
+    if (badge) {
+        const status = meta.status === 'active' ? mailText('mlAutoStActive', '启用中') : meta.status === 'paused' ? mailText('mlAutoStPaused', '已暂停') : mailText('mlAutoStDraft', '草稿');
+        badge.textContent = 'v' + (meta.version || 1) + ' · ' + status;
+    }
 }
 
 if (saveBarBtn) { saveBarBtn.addEventListener('click', saveSmart); }
@@ -1651,5 +1497,5 @@ window.addEventListener('beforeunload', function (ev) {
 
 draw();
 if (meta.isNew || !state.nodes.length) {
-    setStatus('点节点底部 + 号向下搭建分支，拖动空白处可平移画布');
+    setStatus(mailText('mcGuide', '点节点底部 + 号向下搭建分支，拖动空白处可平移画布'));
 }

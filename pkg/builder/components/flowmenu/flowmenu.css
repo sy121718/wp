@@ -143,8 +143,7 @@
 /* 键盘：焦点落到行上时色带从左侧展开、文字换成色带文字色（与触屏按压同形态）。
    焦点环只画在行上，不依赖悬停。 */
 & .sky-fm-row:focus-visible {
-  outline: 2px solid var(--sky-c-primary, #2563eb);
-  outline-offset: 2px;
+  @focus-outline;
 }
 
 & .sky-fm-row:focus-visible .sky-fm-band-l {

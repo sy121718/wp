@@ -44,11 +44,14 @@ func (s *SessionService) FoldPlan(ctx context.Context, req aidto.FoldPlanReq, ow
 		return nil, err
 	}
 
-	keep := req.KeepRecent
+	return foldPlanFor(req.SessionID, items, req.KeepRecent), nil
+}
+
+func foldPlanFor(sessionID int64, items []aidto.SessionItem, keep int) *aidto.FoldPlanResult {
 	if keep <= 0 {
 		keep = DefaultKeepRecent
 	}
-	out := &aidto.FoldPlanResult{SessionID: req.SessionID}
+	out := &aidto.FoldPlanResult{SessionID: sessionID}
 	// 仅对未折叠的常规事件计算下次折叠区间，避免把后追加的摘要块（Seq 更大）误选进来导致二次折叠恒失败（BUG-170）。
 	unfolded := make([]aidto.SessionItem, 0, len(items))
 	var visibleTokens int64
@@ -61,7 +64,7 @@ func (s *SessionService) FoldPlan(ctx context.Context, req aidto.FoldPlanReq, ow
 	if len(unfolded) <= keep {
 		out.Worthwhile = false
 		out.Reason = FoldReasonNoSegment
-		return out, nil
+		return out
 	}
 
 	segment := unfolded[:len(unfolded)-keep]
@@ -88,7 +91,7 @@ func (s *SessionService) FoldPlan(ctx context.Context, req aidto.FoldPlanReq, ow
 		out.Worthwhile = true
 		out.Reason = FoldReasonOK
 	}
-	return out, nil
+	return out
 }
 
 func (s *SessionService) Fold(ctx context.Context, req aidto.FoldReq, ownerID int64) (*aidto.FoldResult, error) {
@@ -283,7 +286,7 @@ func (s *SessionService) RecentDialogue(ctx context.Context, key string, limit i
 		if kind != string(aienums.EventKindUser) && kind != string(aienums.EventKindAssistant) {
 			continue
 		}
-		text := strings.TrimSpace(rows[i].Content)
+		text := strings.TrimSpace(dialogueContent(rows[i]))
 		if text == "" {
 			continue
 		}
@@ -296,13 +299,19 @@ func (s *SessionService) RecentDialogue(ctx context.Context, key string, limit i
 		} else if labels := imageLabelsOf(rows[i].Meta); len(labels) > 0 {
 			turn.ImageLabels = labels
 		}
-		if v, ok := rows[i].Meta[eventMetaUserText].(string); ok && strings.TrimSpace(v) != "" {
-
-			turn.Text = strings.TrimSpace(v)
-		}
 		turns = append(turns, turn)
 	}
 	return tailDialogueTurns(turns, limit), nil
+}
+
+// 对话回放与回退优先使用用户原文。模型历史和事件导出保留完整输入。
+func dialogueContent(ev aimodel.AIEventEntity) string {
+	if ev.Kind == string(aienums.EventKindUser) {
+		if text, ok := ev.Meta[eventMetaUserText].(string); ok && strings.TrimSpace(text) != "" {
+			return strings.TrimSpace(text)
+		}
+	}
+	return ev.Content
 }
 
 func imageLabelsOf(meta map[string]any) []string {
@@ -403,6 +412,11 @@ func sessionItemOf(e aimodel.AIEventEntity, folded bool) aidto.SessionItem {
 		Content: e.Content,
 		Tokens:  e.ContentTokens,
 		Folded:  folded,
+	}
+	// 工具事件仍供审计，模型投影不再向后续轮次提供已过期或可能已撤权的资料及检索参数。
+	if name, ok := e.Meta["tool"].(string); e.Kind == roleTool && ok && isPrivateTool(name) {
+		item.Content = ""
+		item.Tokens = 0
 	}
 	if folded {
 		item.FoldedFrom = e.ReplaceFromSeq

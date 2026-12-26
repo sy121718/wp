@@ -17,7 +17,8 @@ import (
 )
 
 type productOpenAPIHandle struct {
-	svc productcontract.ProductService
+	svc         productcontract.ProductService
+	updateRoute web.APIRoute
 }
 
 func (h *productOpenAPIHandle) ListProducts(c *web.Ctx) {
@@ -216,7 +217,7 @@ func (h *productOpenAPIHandle) BulkPricing(c *web.Ctx) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}
-	if req.Prices != nil && !mw.OpenAPIRouteAllowed(c, web.APIRoute{Pattern: "/api/v1/products/{id}", Method: http.MethodPatch}) {
+	if req.Prices != nil && !mw.OpenAPIRouteAllowed(c, h.updateRoute) {
 		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
 		return
 	}

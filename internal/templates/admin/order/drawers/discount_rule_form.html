@@ -41,7 +41,7 @@
         </div>
         <div hidden data-dr-tpl="cond" aria-hidden="true">
             <div class="form-row" data-dr-row="cond">
-                <select class="form-select" name="condKind" data-dr-kind="cond" disabled>
+                <select class="form-select" name="condKind" data-dr-kind="cond" data-wb-native disabled>
                     <option value="">{{ t("discNone", "（不用）") }}</option>
                     {{range _, o := condOpts}}<option value="{{o.Value}}" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}">{{ t(o.LabelKey, o.LabelFallback) }}</option>{{end}}
                 </select>
@@ -75,7 +75,7 @@
         </div>
         <div hidden data-dr-tpl="act" aria-hidden="true">
             <div class="form-row" data-dr-row="act">
-                <select class="form-select" name="actKind" data-dr-kind="act" disabled>
+                <select class="form-select" name="actKind" data-dr-kind="act" data-wb-native disabled>
                     <option value="">{{ t("discNone", "（不用）") }}</option>
                     {{range _, o := actOpts}}<option value="{{o.Value}}" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}">{{ t(o.LabelKey, o.LabelFallback) }}</option>{{end}}
                 </select>

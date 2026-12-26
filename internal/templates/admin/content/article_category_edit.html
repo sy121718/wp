@@ -3,6 +3,9 @@
 {{extends "../layout.html"}}
 {{import "../partials/media_field.html"}}
 {{import "components/article_category_landing_card.html"}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/taxonomy-media.css?v=%s", (.["jsVer"]))) }}">
+{{end}}
 {{block pageTitle()}}{{if .Form.Title != ""}}{{ .Form.Title }}{{else}}{{ t("artCatHeading", "文章分类") }}{{end}}{{end}}
 {{block body()}}
 {{f := .Form}}

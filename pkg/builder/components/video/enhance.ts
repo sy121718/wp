@@ -49,7 +49,7 @@
 
                 var closeBtn = document.createElement('button');
                 closeBtn.type = 'button';
-                closeBtn.setAttribute('aria-label', '关闭');
+                closeBtn.setAttribute('aria-label', trigger.dataset.closeLabel || '关闭');
                 closeBtn.textContent = '×';
                 closeBtn.style.cssText = 'position:absolute;top:20px;right:24px;width:44px;height:44px;border-radius:999px;border:1px solid rgba(255,255,255,0.28);background:rgba(0,0,0,0.45);color:#fff;font-size:24px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;';
 

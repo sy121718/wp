@@ -72,6 +72,7 @@ function loadHost(meta, options = {}) {
   );
   const mod = sourceMode
     ? require("node:module").stripTypeScriptTypes(raw, { mode: "strip" })
+        .replace(/import\s*\{[^}]*\}\s*from ['"]\.\.\/editor\/i18n\.js['"];?/, "")
         .replace(/export\s+function createEditorHost/, "function createEditorHost")
     : stripModuleSyntax(raw);
   const sandbox = {
@@ -93,9 +94,11 @@ function loadHost(meta, options = {}) {
     "fetch",
     "location",
     "localStorage",
+    "wbText", "wbFormat",
     mod +
       "\nmodule.exports.createEditorHost = createEditorHost;\nreturn module.exports;",
   );
+  const {wbText, wbFormat} = require('../../../../../pkg/builder/editor/assets/js/editor/i18n.js');
   const context = fn(
     sandbox.module,
     sandbox.exports,
@@ -111,6 +114,7 @@ function loadHost(meta, options = {}) {
       }),
     window.location,
     { setItem: (k, v) => backups.set(k, v), removeItem: k => backups.delete(k) },
+    wbText, wbFormat,
   );
   return {
     host: context.createEditorHost({
@@ -831,4 +835,32 @@ test("浏览器契约读口拒绝非 2xx、坏信封、错误字段类型与缺�
     resp = mkRes(200, {code:200,message:"成功",data:[row]});
     await assert.rejects(host.loadActionTargets({}, "zh-CN"), /目标读取失败/);
   }
+});
+
+test('属性面板只合并同一宿主的相同在途请求，旧请求完成不能清除新请求', async () => {
+  const calls = [];
+  const {host} = loadHost(pageMeta(), {fetch: (path, init) => new Promise(resolve => calls.push({path, init, resolve}))});
+  const wb = {doc: {root: []}, device: 'desktop'};
+  const read = () => host.fetchInspector(wb, {id: 'n1'});
+  const html = text => new Response(text, {headers: {'Content-Type': 'text/html; charset=utf-8'}});
+  const first = read();
+  assert.equal(read(), first);
+  wb.device = 'mobile';
+  const second = read();
+  assert.equal(calls.length, 2);
+  calls[0].resolve(html('旧面板'));
+  assert.equal(await first, '旧面板');
+  assert.equal(read(), second);
+  calls[1].resolve(html('新面板'));
+  assert.equal(await second, '新面板');
+  const invalid = read();
+  calls[2].resolve(new Response('{}', {headers: {'Content-Type': 'application/json'}}));
+  await assert.rejects(invalid, /面板请求失败/);
+  const retry = read();
+  wb.doc.root.push({id:'n2'});
+  const edited = read();
+  assert.equal(calls.length, 5);
+  calls[3].resolve(html('重试'));
+  calls[4].resolve(html('已编辑'));
+  assert.deepEqual(await Promise.all([retry, edited]), ['重试', '已编辑']);
 });

@@ -73,8 +73,6 @@ const (
 	ErrProductionVariantRequired   = "ErrProdVarNeed"
 	ErrProductionCostInvalid       = "ErrProdCostBad"
 
-	ErrVariantCostPortMissing = "ErrNoVarCost"
-
 	ErrPurchaseStatusNotFinishable    = "ErrPurNoFinish"
 	ErrPurchaseStatusNotCancelable    = "ErrPurNoCancel"
 	ErrPurchaseStatusNotPlaceable     = "ErrPurNoPlace"

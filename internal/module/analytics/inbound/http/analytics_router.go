@@ -68,7 +68,7 @@ func setupAnalyticsOpenAPI(api *web.Router, svc analyticscontract.AnalyticsServi
 		return
 	}
 	h := &analyticsOpenAPIHandle{svc: svc}
-	api.GET("/analytics/summary", h.Summary).OpenAPI(web.APIMeta{Domain: "analytics", Summary: "查询工程访问统计汇总（PV/UV 与排行）", Query: analyticsdto.SummaryReq{}})
+	api.GET("/analytics/summary", h.Summary).OpenAPI(web.APIMeta{Domain: "analytics", ActingAs: []web.APITarget{{Path: "/api/analytics/summary", Method: "GET"}}, Summary: "查询工程访问统计汇总（PV/UV 与排行）", Query: analyticsdto.SummaryReq{}})
 }
 
 // setupAnalyticsRoutes 只建 Handle 并注册路由：服务由模块入口构造后传入。

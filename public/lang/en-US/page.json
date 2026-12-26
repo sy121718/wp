@@ -651,6 +651,14 @@
       "remark": "internal/module/page/enums/page_admin_enums.go: MsgTranslationStale had no i18n entry in any language"
     },
     {
+      "key": "pageBatchReject",
+      "value": "Some pages cannot be deleted. No pages were deleted.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "page",
+      "remark": ""
+    },
+    {
       "key": "pgBulkDelAsk",
       "value": "Delete the selected pages? Their published paths go offline with them (old links return 404), and drafts and artifacts are deleted too.",
       "scope": "admin_ui",

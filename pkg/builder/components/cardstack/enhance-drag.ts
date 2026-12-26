@@ -4,9 +4,6 @@
     function initCardStacks() {
         var roots = document.querySelectorAll<HTMLElement>('[data-cardstack-drag]');
         if (!roots.length) return;
-        var mq = skyReducedMotion();
-        var reduce = !!(mq && mq.matches);
-        var ioSupported = typeof IntersectionObserver !== 'undefined';
         roots.forEach(function (root) {
             if (root.dataset.dragBound === '1') return;
             root.dataset.dragBound = '1';
@@ -18,18 +15,8 @@
             var moved = false;
             var KEY_STEP = 15;   // 方向键每步 15°
             var PER_PX = 0.5;    // 指针每像素 0.5°：转满一圈约 720px 行程
-            var stacked = !reduce && ioSupported;
-            var cancelObserve: (() => void) | null = null;
-            if (stacked) root.dataset.dragStacked = '1';
-            function unfold() {
-                if (!stacked) return;
-                stacked = false;
-                delete root.dataset.dragStacked;
-                if (cancelObserve) {
-                    cancelObserve();
-                    cancelObserve = null;
-                }
-            }
+            root.dataset.dragStacked = '1';
+            const unfold = skyUnfoldOnEnter(root, () => { delete root.dataset.dragStacked; });
             // 用箭头函数：函数声明会丢失外层对 track 的判空窄化。
             const apply = () => { track.style.setProperty('--sky-cardstack-rot', rot.toFixed(2) + 'deg'); };
             function down(x: number) { unfold(); drag = { x: x, rot: rot }; moved = false; root.classList.add('is-dragging'); }
@@ -66,11 +53,6 @@
                 if (e.key === 'ArrowLeft') { unfold(); rot -= KEY_STEP; apply(); e.preventDefault(); }
                 else if (e.key === 'ArrowRight') { unfold(); rot += KEY_STEP; apply(); e.preventDefault(); }
             });
-            if (stacked) {
-                requestAnimationFrame(function () {
-                    cancelObserve = skyOnEnterViewport(root, function () { requestAnimationFrame(unfold); }, 0.22);
-                });
-            }
         });
     }
 

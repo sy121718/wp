@@ -339,15 +339,14 @@ func renderTestMail(renderer MailRenderer, message *mailer.Message, lang string)
 	}
 	parts := []struct {
 		part string
-		key  string
 		dest *string
 	}{
-		{"subject", mailenums.TestMailSubject, &message.Subject},
-		{"text", mailenums.TestMailText, &message.Text},
-		{"html", mailenums.TestMailHTMLKey, &message.HTML},
+		{"subject", &message.Subject},
+		{"text", &message.Text},
+		{"html", &message.HTML},
 	}
 	for _, part := range parts {
-		content, err := renderer.TestMessage(lang, part.part, part.key)
+		content, err := renderer.TestMessage(lang, part.part)
 		if err != nil {
 			return err
 		}

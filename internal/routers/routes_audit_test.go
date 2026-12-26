@@ -78,5 +78,80 @@ func assembleRouteDump() ([]string, []string, error) {
 	for _, r := range resourceRoutes(router) {
 		handlers = append(handlers, fmt.Sprintf("RESOURCE %s %s %s %s %t", r.Method, r.Path, r.APIMethod, r.APIPath, r.Navigable))
 	}
-	return lines, handlers, nil
+	delegated, err := delegationAuditLines(router)
+	if err != nil {
+		return nil, nil, err
+	}
+	return lines, append(handlers, delegated...), nil
+}
+
+// 每条代办依赖逐一导出，检查原后台授权对象存在。普通双授权路由仍核对自身策略。
+func delegationAuditLines(router *web.Router) ([]string, error) {
+	targets := map[web.APITarget]bool{}
+	for _, r := range resourceRoutes(router) {
+		targets[web.APITarget{Method: r.APIMethod, Path: r.APIPath}] = true
+	}
+	var lines []string
+	for _, r := range router.APIEntries() {
+		if !r.Meta.ActingAsOnly {
+			continue
+		}
+		meta, _ := router.RouteMeta(r.Method, r.Pattern, mw.RouteAuthzMetaKey)
+		if _, ok := meta.(mw.AuthzTarget); !ok || len(r.Meta.ActingAs) == 0 {
+			return nil, fmt.Errorf("代调入口 %s %s 缺少鉴权守卫或目标", r.Method, r.Pattern)
+		}
+		for _, target := range r.Meta.ActingAs {
+			if !targets[target] || target.Method == r.Method && target.Path == r.Pattern {
+				return nil, fmt.Errorf("代调入口 %s %s 引用了无效的后台鉴权目标 %s %s", r.Method, r.Pattern, target.Method, target.Path)
+			}
+			lines = append(lines, fmt.Sprintf("DELEGATE %s %s %s %s", r.Method, r.Pattern, target.Method, target.Path))
+		}
+	}
+	return lines, nil
+}
+
+func TestAuditDelegatedRoutes(t *testing.T) {
+	read := web.APITarget{Path: "/api/read", Method: "GET"}
+	save := web.APITarget{Path: "/api/save", Method: "POST"}
+	for _, tc := range []struct {
+		name    string
+		targets []web.APITarget
+		valid   bool
+	}{
+		{"全量守卫", []web.APITarget{read, save}, true},
+		{"没有目标", nil, false},
+		{"错误方法", []web.APITarget{read, {Path: "/api/save", Method: "GET"}}, false},
+		{"无后台守卫", []web.APITarget{{Path: "/api/free", Method: "GET"}}, false},
+		{"自引用", []web.APITarget{{Path: "/api/v1/changes", Method: "POST"}}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := web.New(nil)
+			handler := func(c *web.Ctx) {}
+			r.GET("/api/free", handler)
+			protected := r.Group("/api", mw.CasbinMiddleware()).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{}).JSON()
+			protected.GET("/read", handler)
+			protected.POST("/save", handler)
+			protected.POST("/v1/changes", handler).OpenAPI(web.APIMeta{Domain: "demo", ActingAsOnly: true, ActingAs: tc.targets})
+			protected.GET("/v1/regular", handler).OpenAPI(web.APIMeta{Domain: "demo", ActingAs: []web.APITarget{read}})
+			seenRegular := false
+			for _, route := range resourceRoutes(r) {
+				if route.Path == "/api/v1/changes" {
+					t.Fatal("仅限代调的操作出现在直授权目录")
+				}
+				if route.Path == "/api/v1/regular" {
+					seenRegular = true
+				}
+			}
+			if !seenRegular {
+				t.Fatal("普通双授权入口丢失")
+			}
+			lines, err := delegationAuditLines(r)
+			if (err == nil) != tc.valid {
+				t.Fatalf("核验目标 %v %v", lines, err)
+			}
+			if tc.valid && strings.Join(lines, "\n") != "DELEGATE POST /api/v1/changes GET /api/read\nDELEGATE POST /api/v1/changes POST /api/save" {
+				t.Fatalf("未按顺序导出全部后台权限 %v", lines)
+			}
+		})
+	}
 }

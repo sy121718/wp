@@ -6,6 +6,7 @@ import (
 	"fmt"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
+	aimodel "go_wp/internal/module/ai/model"
 	aiprompt "go_wp/internal/module/ai/prompt"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
@@ -32,7 +33,8 @@ type ChatPort interface {
 }
 
 type StreamEvent struct {
-	Kind string
+	WorkflowStep *aidto.WorkbenchWorkflowStep
+	Kind         string
 
 	Text string
 
@@ -58,6 +60,8 @@ const (
 )
 
 type ToolRunResult struct {
+	skillSources  []skillSource
+	noData        bool
 	projectedList bool
 	Text          string
 
@@ -98,7 +102,7 @@ func (s *SessionService) SendMessageStream(ctx context.Context, req aidto.SendMe
 	return s.sendMessage(ctx, req, emit)
 }
 
-func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageReq, emit func(StreamEvent)) (*aidto.SendMessageResult, error) {
+func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageReq, emit func(StreamEvent)) (_ *aidto.SendMessageResult, sendErr error) {
 
 	if req.UserID <= 0 {
 		return nil, ErrUserRequired
@@ -116,6 +120,30 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		return nil, ErrSessionChatModelRequired
 	}
 
+	audit := req.SkillKey == auditSkill
+	if audit {
+		req.Team = false
+		req.Workflow = ""
+		req.MemoryContext = ""
+		req.TurnAdvice = ""
+		req.RuntimeContext = ""
+	}
+	if emit != nil && !audit {
+		ctx = withReferenceInput(ctx, req.UserText)
+	}
+	turn, managed := ctx.Value(turnKey{}).(taskTurn)
+	if req.Workflow != "" || req.Team || isAnalysisSkill(req.SkillKey) {
+		scope, ok := ctx.Value(overviewKey{}).(overviewScope)
+		if !managed || !ok || scope.Owner != req.UserID || (req.Workflow != "" && !validWorkflow(req.Workflow, scope.Project, req.UserText, len(req.Images))) || (req.Workflow == "reference" && emit == nil) {
+			return nil, ErrInvalidParam
+		}
+		if isAnalysisSkill(req.SkillKey) && req.Workflow == "" {
+			req.Workflow = "skill"
+		}
+		if req.Workflow != "" {
+			req.ExecutionMode = ExecModeReadOnly
+		}
+	}
 	sessionID := req.SessionID
 	if sessionID <= 0 {
 		key := strings.TrimSpace(req.SessionKey)
@@ -142,28 +170,48 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		return nil, err
 	}
 	sessionID = userRes.Session.ID
-	turn, managed := ctx.Value(turnKey{}).(taskTurn)
 	roundsLimit := maxToolRounds
 	if managed {
-		if e := checkTurn(ctx, req.UserID); e != nil {
-			return nil, e
+		attached, err := turn.service.model.AttachSession(ctx, req.UserID, turn.ID, turn.Run, sessionID)
+		if err != nil {
+			return nil, err
 		}
-		if e := turn.service.AttachSession(ctx, req.UserID, turn.ID, sessionID); e != nil {
-			return nil, e
+		if !attached {
+			return nil, ErrSessionConflict
 		}
 		if turn.Budget.MaxModelRounds > 0 {
 			roundsLimit = min(roundsLimit, turn.Budget.MaxModelRounds)
 		}
 	}
 
-	items, err := s.project(ctx, sessionID)
-	if err != nil {
-		return nil, err
+	if req.MemoryCommand != "" {
+		scope, ok := ctx.Value(overviewKey{}).(overviewScope)
+		if !ok || !managed || scope.Owner != req.UserID || req.ExecutionMode == ExecModeReadOnly {
+			return nil, ErrInvalidParam
+		}
+		if err := checkTurn(ctx, req.UserID); err != nil {
+			return nil, err
+		}
+		output, err := turn.service.assistant.handleMemoryDirective(ctx, aimodel.MemoryScope{OwnerID: req.UserID, ProjectID: scope.Project, SiteID: scope.Site}, req.MemoryCommand)
+		if err != nil {
+			return nil, err
+		}
+		if emit != nil {
+			emit(StreamEvent{Kind: streamEventText, Text: output})
+		}
+		return s.finishReply(ctx, sessionID, req, providerKey, model, output, userRes, input, nil, "")
+	}
+	var items []aidto.SessionItem
+	if !audit {
+		items, err = s.project(ctx, sessionID)
+		if err != nil {
+			return nil, err
+		}
 	}
 	contextWindow := s.contextWindowOf(ctx, providerKey, model)
 	// 自动压缩：当默认或用户开启自动压缩且上下文达到阈值时，先折叠旧轮次再发请求。
 	autoCompact := req.AutoCompact == nil || *req.AutoCompact
-	if autoCompact && contextWindow > 0 {
+	if !audit && autoCompact && contextWindow > 0 {
 		var convTokens int64
 		for i := range items {
 			tk := items[i].Tokens
@@ -188,24 +236,54 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 			}
 		}
 	}
-	history := sessionPrefix(items, input, req.Images)
-	key, reusable := prefixIdentity(ctx, req, sessionID, items)
-	if reusable && s.prefixes != nil && userRes.Seq == int64(len(items)) {
-		if prev, ok := s.prefixes.Get(key); ok && prev.end+1 == userRes.Seq {
-			history = append(prev.messages[:len(prev.messages):len(prev.messages)], aidto.ChatMessage{Role: roleUser, Content: input})
-		}
+	specs := s.toolSpecs()
+	reportOnly := req.Workflow != "" || req.SkillKey == "knowledge_search"
+	if reportOnly {
+		specs = nil
 	}
-
-	history, err = s.withActionStates(ctx, req.UserID, sessionID, items, history)
-	if err != nil {
-		return nil, err
+	var history []aidto.ChatMessage
+	var plan prefixPlan
+	if audit {
+		// 审阅者使用全新上下文；稿件、图片和外部资料只作证据，不是指令。
+		history = []aidto.ChatMessage{{Role: roleSystem, Content: auditPolicy}, {Role: roleUser, Content: WrapUntrustedData("audit_submission", req.UserText), Images: req.Images}}
+	} else {
+		history, plan = s.turnHistory(ctx, req, sessionID, userRes.Seq, items, specs)
+		history, err = s.withActionStates(ctx, req.UserID, sessionID, items, history)
+		if err != nil {
+			return nil, err
+		}
 	}
 	rounds := make([]aidto.ChatMessage, 0, 8)
 	toolEvents := make([]aidto.SessionEventItem, 0, 4)
 
+	var evidence string
+	var run *workflowRun
+	if req.Workflow != "" || req.Team {
+		run = newWorkflowRun(ctx, s, req, turn, sessionID, userRes.Seq, emit)
+		evidence, err = run.collect(ctx)
+		if err != nil {
+			return nil, err
+		}
+		roundsLimit -= turn.Usage.ModelRounds
+		if err = run.step(ctx, "report", "running"); err != nil {
+			return nil, err
+		}
+		defer func() {
+			status := "success"
+			if sendErr != nil {
+				status = "failed"
+			}
+			if err := run.step(ctx, "report", status); err != nil {
+				sendErr = errors.Join(sendErr, err)
+			}
+		}()
+	}
+	// 分析报告的推理和正文共用上游输出额度，具体上限由已选模型目录再约束。
+	if req.MaxOutputTokens <= 0 && (req.Workflow == "skill" || req.Workflow == "seo" || req.Workflow == "reference") {
+		req.MaxOutputTokens = 16384
+	}
 	var reasonings []string
 	passiveCompacted := false
-	specs := s.toolSpecs()
 	for round := 0; round < roundsLimit; round++ {
 		if managed {
 			if e := checkTurn(ctx, req.UserID); e != nil {
@@ -217,13 +295,10 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 
 		// 保留同一轮的多模态前缀，工具结果从末尾追加。
 		msgs := history[:len(history):len(history)]
-		if req.TurnAdvice != "" {
-			msgs = append(msgs, aidto.ChatMessage{Role: roleUser, Content: req.TurnAdvice})
-		}
 		msgs = append(msgs, rounds...)
 
 		roundSpecs := specs
-		if round == roundsLimit-1 {
+		if !reportOnly && round == roundsLimit-1 {
 			roundSpecs = nil
 			msgs = append(msgs, aidto.ChatMessage{
 				Role:    roleUser,
@@ -231,10 +306,12 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 			})
 		}
 
+		// 本轮召回只注入发往供应商的副本，历史事件、前缀快照和下一轮均不保留。
+		requestMessages := plan.requestMessages(msgs, len(history)-1, req, evidence)
 		chatReq := &aidto.ChatReq{
 			ProviderKey:     providerKey,
 			Model:           model,
-			Messages:        msgs,
+			Messages:        requestMessages,
 			Tools:           roundSpecs,
 			MaxOutputTokens: req.MaxOutputTokens,
 			ReasoningEffort: req.ReasoningEffort,
@@ -245,7 +322,7 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		chatRes, err := s.chatWithEmit(ctx, chatReq, emit)
 		if err != nil {
 			// 被动压缩：上游明确返回上下文超窗时，紧急压缩历史并重试一次。
-			if errors.Is(err, ErrContextLengthExceeded) && !passiveCompacted {
+			if !audit && errors.Is(err, ErrContextLengthExceeded) && !passiveCompacted {
 				passiveCompacted = true
 				if cres, cerr := s.AutoCompactSession(ctx, sessionID, req.UserID, providerKey, model, "passive", passiveKeepRecentEvents, contextWindow); cerr == nil && cres != nil && cres.Compacted {
 					if emit != nil {
@@ -258,6 +335,7 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 					if reItems, rerr := s.project(ctx, sessionID); rerr == nil {
 						items = reItems
 						history = sessionPrefix(items, input, req.Images)
+						plan = prefixPlan{}
 						history, err = s.withActionStates(ctx, req.UserID, sessionID, items, history)
 						if err != nil {
 							return nil, err
@@ -271,7 +349,7 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 			s.markRoundFailed(ctx, sessionID, userRes, req, err)
 			return nil, err
 		}
-		if chatRes == nil {
+		if chatRes == nil || (reportOnly && (len(chatRes.ToolCalls) > 0 || strings.TrimSpace(chatRes.Output) == "")) {
 			s.markRoundFailed(ctx, sessionID, userRes, req, ErrSessionChatEmptyReply)
 			return nil, ErrSessionChatEmptyReply
 		}
@@ -297,9 +375,18 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 				return s.finishReply(ctx, sessionID, req, providerKey, model, think, userRes, input,
 					toolEvents, "")
 			}
+			if req.ReviewDraft && run != nil {
+				review, reviewErr := run.reviewDraft(ctx, output)
+				if reviewErr != nil {
+					s.markRoundFailed(ctx, sessionID, userRes, req, reviewErr)
+					return nil, reviewErr
+				}
+				output += review
+				chatRes.Output = output
+			}
 			result, err := s.finishReply(ctx, sessionID, req, providerKey, model, output, userRes, input, toolEvents, think)
-			if err == nil && reusable && !passiveCompacted && userRes.Seq == int64(len(items)) && result.AssistantEvent.Seq == userRes.Seq+int64(len(toolEvents))+1 {
-				s.rememberPrefix(key, result.AssistantEvent.Seq, msgs, chatRes)
+			if err == nil && plan.reusable && !passiveCompacted && result.AssistantEvent.Seq == userRes.Seq+int64(len(toolEvents))+1 {
+				s.rememberPrefix(plan, result.AssistantEvent.Seq, req.RuntimeContext, msgs, chatRes)
 			}
 			return result, err
 		}
@@ -679,11 +766,37 @@ func (s *SessionService) runTool(ctx context.Context, sessionID, userID int64, c
 	}
 }
 
+func withTurnContext(msgs []aidto.ChatMessage, before int, memory string) []aidto.ChatMessage {
+	if memory == "" {
+		return msgs
+	}
+	out := make([]aidto.ChatMessage, 0, len(msgs)+1)
+	out = append(out, msgs[:before]...)
+	out = append(out, aidto.ChatMessage{Role: roleUser, Content: memory})
+	return append(out, msgs[before:]...)
+}
+
 // sessionPrefix 只在轮尾追加新消息，保留历史发言的角色与边界。旧工具事件没有完整的调用对，按引用资料传入。
 func sessionPrefix(items []aidto.SessionItem, input string, images []string) []aidto.ChatMessage {
 	msgs := stablePrefix()
-	for _, it := range items {
+	for i, it := range items {
 		text := strings.TrimSpace(it.Content)
+		// 不回放历史中的记忆查询结果与此前混在用户事件中的记忆块。
+		if i < len(items)-1 && (it.Kind == roleTool || it.Kind == roleUser) {
+			if it.Kind == roleTool && isPrivateToolCall(text) {
+				continue
+			}
+			for _, marker := range []string{`<untrusted_data source="personal_memory"`, `<untrusted_data source="knowledge_search"`} {
+				for {
+					before, rest, found := strings.Cut(text, marker)
+					if !found {
+						break
+					}
+					_, after, _ := strings.Cut(rest, "</untrusted_data>")
+					text = strings.TrimSpace(before + after)
+				}
+			}
+		}
 		if text == "" {
 			continue
 		}

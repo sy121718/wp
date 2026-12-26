@@ -123,12 +123,36 @@
       "remark": "internal/module/media/enums/media_enums.go: ErrReplaceExtMismatch had no i18n entry in any language"
     },
     {
+      "key": "ErrSwapMd5Dup",
+      "value": "The replacement matches an existing file.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "media",
+      "remark": ""
+    },
+    {
       "key": "ErrSwapNoNotify",
       "value": "The file was replaced, but notifying the referencing pages failed. Rebuild the pages that reference this file.",
       "scope": "response",
       "httpCode": 500,
       "category": "media",
       "remark": "internal/module/media/enums/media_enums.go: ErrReplaceStaleNotifyFailed had no i18n entry in any language; returned after a successful replace when notifyRefsStale fails (media.go:564 / :629)"
+    },
+    {
+      "key": "ErrUploadBig",
+      "value": "The file exceeds the upload size limit.",
+      "scope": "response",
+      "httpCode": 413,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "ErrUploadDeny",
+      "value": "The file did not pass upload validation.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "media",
+      "remark": ""
     },
     {
       "key": "ErrUploadEmpty",
@@ -259,12 +283,52 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medCatPrompt",
+      "value": "Delete “{name}”? Its files will become uncategorized.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medCatRequired",
+      "value": "Enter a category name",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medCatSearch",
+      "value": "Search categories",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medCategoryName",
       "value": "Category name",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medChoose",
+      "value": "Select {name}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medClearPick",
+      "value": "Clear selection",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medColActions",
@@ -323,12 +387,52 @@
       "remark": "admin.media.copyLink"
     },
     {
+      "key": "medDelDone",
+      "value": "Deleted: {n}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medDelPartial",
+      "value": "Deleted: {done}. Skipped: {count}. {errors}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medDelete",
+      "value": "Delete {name}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medDeleteAsk",
       "value": "Delete this file?",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.media.deleteConfirm"
+    },
+    {
+      "key": "medDeleteBatch",
+      "value": "Delete selected files",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medDeleteCat",
+      "value": "Delete category",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medDeleteHint",
@@ -339,6 +443,22 @@
       "remark": "admin.media.deleteHint"
     },
     {
+      "key": "medDeleteMany",
+      "value": "Delete selected files ({n})? Files used on pages will be kept.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medDeleting",
+      "value": "Deleting…",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medDetailTitle",
       "value": "Attachment details",
       "scope": "admin_ui",
@@ -347,12 +467,28 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medDimensions",
+      "value": "Dimensions",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medDlScope",
       "value": "Download selected attachments as a zip",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media/media.html: batch download title (covers non-image local files)"
+    },
+    {
+      "key": "medEditCat",
+      "value": "Edit category",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medEmpty",
@@ -369,6 +505,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.media.fieldDescription"
+    },
+    {
+      "key": "medFileSize",
+      "value": "File size",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medFilterLabel",
@@ -395,12 +539,68 @@
       "remark": "admin/media/media.html: table region aria label"
     },
     {
+      "key": "medLoadError",
+      "value": "Could not load: {error}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medLoadFail",
+      "value": "Could not load the media library",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medLocalOnly",
+      "value": "Only locally stored files can be downloaded in a bundle. Remove remote files from the selection.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medMoveCat",
+      "value": "Rename or move",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medNoCats",
+      "value": "No categories",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medNoMatches",
+      "value": "No matching media",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medNoPreview",
       "value": "No inline preview",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin.media.noPreview"
+    },
+    {
+      "key": "medPageInfo",
+      "value": "Page {page} of {pages} · Total: {count}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medPagerLabel",
@@ -427,12 +627,60 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medPickerEmpty",
+      "value": "The library is empty. Upload a file to get started.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medPickerPage",
+      "value": "Total: {count} · Page {page} of {pages}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medReselect",
+      "value": "The list or selection has changed. Select the files again before deleting.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medSearch",
+      "value": "Search media",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medSearchHint",
       "value": "Search file names…",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medSubCat",
+      "value": "New subcategory",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medTopCat",
+      "value": "(Top level)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medTreeAll",
@@ -563,6 +811,14 @@
       "remark": "admin.media.upload.maxSize"
     },
     {
+      "key": "medUpload",
+      "value": "Upload media",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medUploadCatLbl",
       "value": "Assign to category:",
       "scope": "admin_ui",
@@ -571,12 +827,44 @@
       "remark": "admin/media.html"
     },
     {
+      "key": "medUploadNet",
+      "value": "{name}: Upload failed due to a network error.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medUploadSome",
+      "value": "Files uploaded: {n}. Failed: {failed}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "medUploaded",
+      "value": "Files uploaded: {n}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "medUploadedAt",
       "value": "Uploaded at",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/media.html"
+    },
+    {
+      "key": "medUse",
+      "value": "Use this file",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "medVarFailed",

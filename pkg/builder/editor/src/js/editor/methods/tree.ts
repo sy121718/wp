@@ -1,6 +1,6 @@
 // editor/methods/tree.js — 结构树（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
-import { controlLabel, getHost } from '../core.js';
+import { showPanelMessage, controlLabel, getHost } from '../core.js';
 import { wbText, wbFormat } from '../i18n.js';
 import type { EditorInstance, EditorMethods } from '../instance.ts';
 
@@ -53,7 +53,7 @@ export const treeMethods: EditorMethods<
             self.renderThemeStructure(rootUl);
         }).catch(function () {
             if (sequence !== self._treeRequest) return;
-            rootUl.innerHTML = '<li class="wb-empty">' + wbText('wbSys237', '结构树加载失败') + '</li>';
+            showPanelMessage(rootUl, wbText('wbSys237', '结构树加载失败'));
         });
     },
     bindTree(rootUl) {

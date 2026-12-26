@@ -8,9 +8,7 @@
 (function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
-    global.WBUI = WBUI;
-    WBUI.controls = WBUI.controls || [];
+    const WBUI = global.WBUI as WBUIRuntime;
 
     var CIRCUMFERENCE = 2 * Math.PI * 8; // r = 8
 
@@ -45,7 +43,7 @@
         return { fg: fg, text: text };
     }
 
-    function setupRing(host: HTMLElement, signal?: AbortSignal): void {
+    function setupRing(host: HTMLElement, signal: AbortSignal): void {
         const target = resolveTarget(host);
         if (!target) { return; }
 
@@ -76,19 +74,8 @@
         };
 
         update();
-        target.addEventListener('input', update, signal ? { signal: signal } : undefined);
-        target.addEventListener('change', update, signal ? { signal: signal } : undefined);
-    }
-
-    function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLElement>('[data-wb-count-ring]', root), function (host) {
-            var setup = function (signal?: AbortSignal) { setupRing(host, signal); };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(host, 'CountRing', setup);
-            } else if (WBUI.markOnce(host, 'CountRing')) {
-                setup();
-            }
-        });
+        target.addEventListener('input', update, { signal });
+        target.addEventListener('change', update, { signal });
     }
 
     // 表单校验失败时给输入框瞬时轻摇反馈。
@@ -104,5 +91,5 @@
         }, 340);
     }, true);
 
-    WBUI.register(init);
+    WBUI.registerControl('[data-wb-count-ring]', 'CountRing', setupRing);
 })(window as WBUIGlobalHost);

@@ -115,8 +115,8 @@ func setupNavigationOpenAPI(api *web.Router, svc navigationcontract.NavigationSe
 	}
 	h := &navigationOpenAPIHandle{svc: svc}
 	g := api.Group("/navigations")
-	g.GET("", h.ListNavigations).OpenAPI(web.APIMeta{Domain: "navigation", Summary: "列出工程导航菜单树", Query: navigationdto.ListReq{}})
-	g.POST("", h.CreateNavigation).OpenAPI(web.APIMeta{Domain: "navigation", Summary: "新增导航菜单项（支持 ?dryRun=true）", Req: navigationdto.CreateReq{}, SupportsDryRun: true, RequiresIdem: true})
+	g.GET("", h.ListNavigations).OpenAPI(web.APIMeta{Domain: "navigation", ActingAs: []web.APITarget{{Path: "/api/navigation/list", Method: "GET"}}, Summary: "列出工程导航菜单树", Query: navigationdto.ListReq{}})
+	g.POST("", h.CreateNavigation).OpenAPI(web.APIMeta{Domain: "navigation", ActingAs: []web.APITarget{{Path: "/api/navigation/create", Method: "POST"}}, Summary: "新增导航菜单项（支持 ?dryRun=true）", Req: navigationdto.CreateReq{}, SupportsDryRun: true, RequiresIdem: true})
 }
 
 // setupNavigationAPI 挂导航 API 端点；它只由 Setup 调用。

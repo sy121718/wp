@@ -59,6 +59,14 @@
       "remark": "internal/module/sysconfig/service/sysconfig.go: 乐观锁版本冲突"
     },
     {
+      "key": "MsgGroupSaved",
+      "value": "Settings saved.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "sysconfig",
+      "remark": ""
+    },
+    {
       "key": "cfg404HTMLHint",
       "value": "Leave blank to keep the default. Paste a complete 404 page HTML document, e.g. starting with <!doctype html>.",
       "scope": "admin_ui",

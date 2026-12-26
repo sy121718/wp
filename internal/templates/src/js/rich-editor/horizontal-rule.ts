@@ -9,6 +9,7 @@
 // 提交时由 serializer.js 还原成 <hr>。
 (function () {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-rich')?.dataset;
 
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
     if (SRE.ruleInstalled) {
@@ -32,7 +33,7 @@
         return new Trix.Attachment({
             contentType: SRE.MIME!.RULE,
             content: contentFor(),
-            filename: '分隔线'
+            filename: (uiWords?.artNodeDivider || '分隔线')
         });
     }
 
@@ -53,7 +54,7 @@
         figure.setAttribute('data-trix-attachment', JSON.stringify({
             contentType: SRE.MIME!.RULE,
             content: content,
-            filename: '分隔线'
+            filename: (uiWords?.artNodeDivider || '分隔线')
         }));
         figure.setAttribute('data-trix-content-type', SRE.MIME!.RULE);
         figure.className = 'attachment attachment--preview sre-attachment';
@@ -76,6 +77,6 @@
         hydrate: hydrate,
         toDocumentHTML: toDocumentHTML,
         insert: insert,
-        label: '分隔线'
+        label: (uiWords?.artNodeDivider || '分隔线')
     };
 })();

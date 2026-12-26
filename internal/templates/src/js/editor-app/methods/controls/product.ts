@@ -1,3 +1,4 @@
+import { wbText, wbFormat } from '../../../editor/i18n.js';
 // 独立规格展示器的选品入口；加购按钮不使用作者选品。
 import { meta } from '../../../editor/core.js';
 import { set, commit } from '../../../editor/methods/controls/base.js';
@@ -22,7 +23,7 @@ function validProduct(value: unknown): value is CatalogProduct {
 
 function catalogOf(value: unknown): CatalogProduct[] {
     if (value === null) return [];
-    if (!Array.isArray(value) || !value.every(validProduct)) throw new Error('商品列表格式错误');
+    if (!Array.isArray(value) || !value.every(validProduct)) throw new Error(wbText('wbBadProducts', '商品列表格式错误'));
     return value;
 }
 
@@ -44,9 +45,9 @@ export function productBindingPanel(ctx: InspectorContext) {
     root.className = 'wb-product-binding';
     ctx.panel.prepend(root);
     var mode = propString(ctx, 'productSource') || 'current';
-    var title = document.createElement('label'); title.textContent = '商品来源';
+    var title = document.createElement('label'); title.textContent = wbText('wbProductFrom', '商品来源');
     var segment = document.createElement('div'); segment.className = 'wb-seg';
-    var choices: Array<[string, string]> = [['current', '当前商品'], ['specific', '指定商品']];
+    var choices: Array<[string, string]> = [['current', wbText('wbCurrentItem', '当前商品')], ['specific', wbText('wbWid033', '指定商品')]];
     choices.forEach(function (choice) {
         var button = document.createElement('button'); button.type = 'button';
         button.className = 'wb-seg-btn'; button.textContent = choice[1];
@@ -64,22 +65,22 @@ export function productBindingPanel(ctx: InspectorContext) {
     var modeField = document.createElement('div'); modeField.className = 'wb-field';
     modeField.append(title, segment); root.appendChild(modeField);
     var hint = document.createElement('p'); hint.className = 'wb-field-hint';
-    hint.textContent = mode === 'current' ? '使用商品详情页或商品卡片里的当前商品。普通页面请选择“指定商品”。' : '搜索已发布的商品，再选择需要的规格。';
+    hint.textContent = mode === 'current' ? wbText('wbCurrentHint', '使用商品详情页或商品卡片里的当前商品。普通页面请选择“指定商品”。') : wbText('wbFixedHint', '搜索已发布的商品，再选择需要的规格。');
     root.appendChild(hint);
     if (mode !== 'specific') return;
 
     var searchRow = document.createElement('div'); searchRow.className = 'wb-inline-btns';
-    var search = document.createElement('input'); search.type = 'search'; search.placeholder = '搜索商品名称';
-    search.setAttribute('aria-label', '搜索商品');
+    var search = document.createElement('input'); search.type = 'search'; search.placeholder = wbText('wbNameSearch', '搜索商品名称');
+    search.setAttribute('aria-label', wbText('wbProductQuery', '搜索商品'));
     var searchButton = document.createElement('button'); searchButton.type = 'button';
-    searchButton.className = 'wb-btn wb-btn-secondary wb-btn-sm'; searchButton.textContent = '搜索';
+    searchButton.className = 'wb-btn wb-btn-secondary wb-btn-sm'; searchButton.textContent = wbText('wbSearch', '搜索');
     searchRow.append(search, searchButton); root.appendChild(searchRow);
-    var product = selectField('已发布商品');
+    var product = selectField(wbText('wbPublishedSet', '已发布商品'));
     var status = document.createElement('p'); status.className = 'wb-field-hint'; status.setAttribute('role', 'status');
     root.appendChild(status);
     var searchSeq = 0, optionSeq = 0, timer: number | undefined;
     var configured = propString(ctx, 'productId');
-    var selectedName = configured ? '已选商品（正在读取）' : '';
+    var selectedName = configured ? wbText('wbItemLoading', '已选商品（正在读取）') : '';
     replaceProducts([]);
 
     function active() {
@@ -95,8 +96,8 @@ export function productBindingPanel(ctx: InspectorContext) {
         var row = document.createElement('option'); row.value = value; row.textContent = name; control.appendChild(row);
     }
     function replaceProducts(items: CatalogProduct[]) {
-        product.replaceChildren(); option(product, '', '请选择商品');
-        if (configured && !items.some(function (item) { return item.id === configured; })) option(product, configured, selectedName || '已选商品');
+        product.replaceChildren(); option(product, '', wbText('wbPickProduct', '请选择商品'));
+        if (configured && !items.some(function (item) { return item.id === configured; })) option(product, configured, selectedName || wbText('wbSelectedItem', '已选商品'));
         items.forEach(function (item) { option(product, item.id, item.name); });
         product.value = configured;
     }
@@ -105,19 +106,19 @@ export function productBindingPanel(ctx: InspectorContext) {
         const query = new URLSearchParams(params);
         var response = await fetch(path + '?' + query.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' } });
         const reader = window.WBUI.writeBase;
-        if (!reader) throw new Error('读取失败，请重试');
-        const body = await reader.readJSON(response).catch(() => { throw new Error('读取失败，请重试'); });
-        if (!response.ok || body.code !== 200 || !record(body.data)) throw new Error(response.ok ? '商品数据格式错误' : body.message || '读取失败，请重试');
+        if (!reader) throw new Error(wbText('wbLoadRetry', '读取失败，请重试'));
+        const body = await reader.readJSON(response).catch(() => { throw new Error(wbText('wbLoadRetry', '读取失败，请重试')); });
+        if (!response.ok || body.code !== 200 || !record(body.data)) throw new Error(response.ok ? wbText('wbBadProduct', '商品数据格式错误') : body.message || wbText('wbLoadRetry', '读取失败，请重试'));
         return body.data;
     }
     async function searchProducts() {
-        var seq = ++searchSeq; status.textContent = '正在搜索商品…';
+        var seq = ++searchSeq; status.textContent = wbText('wbSearching', '正在搜索商品…');
         try {
             var input = { q: search.value.trim(), lang: metaLang(), page: `${BigInt(1)}`, pageSize: `${BigInt(20)}` } satisfies CatalogEndpoint['input'];
             var data = await read(catalogPath, input);
             if (!active() || seq !== searchSeq) return;
             var items = catalogOf(data['items']); replaceProducts(items);
-            status.textContent = items.length ? '选择商品后可继续配置规格。' : '没有找到已发布商品，请换个关键词。';
+            status.textContent = items.length ? wbText('wbChooseNext', '选择商品后可继续配置规格。') : wbText('wbNoProducts', '没有找到已发布商品，请换个关键词。');
         } catch (err) {
             if (active() && seq === searchSeq) status.textContent = (err as Error).message;
         }
@@ -125,21 +126,21 @@ export function productBindingPanel(ctx: InspectorContext) {
     async function loadOptions(id: string) {
         var seq = ++optionSeq;
         if (!id) return;
-        status.textContent = '正在读取商品规格…';
+        status.textContent = wbText('wbVariantLoad', '正在读取商品规格…');
         try {
             var input = { productId: id, lang: metaLang() } satisfies OptionsEndpoint['input'];
             var data = await read(optionsPath, input);
             if (!active() || seq !== optionSeq || configured !== id) return;
             const variants: unknown = data.variants;
             if (!validProduct(data) || data.id !== id || (variants !== null && !Array.isArray(variants))) {
-                throw new Error('商品规格格式错误');
+                throw new Error(wbText('wbBadVariants', '商品规格格式错误'));
             }
             const name: ProductOptions['name'] = data.name;
             selectedName = name;
             Array.from(product.options).forEach(function (item) { if (item.value === id) item.textContent = name; });
-            status.textContent = variants?.length ? '' : '此商品没有可用规格，请选择其他商品。';
+            status.textContent = variants?.length ? '' : wbText('wbNoVariants', '此商品没有可用规格，请选择其他商品。');
         } catch (err) {
-            if (active() && seq === optionSeq && configured === id) status.textContent = (err as Error).message + '，原选择已保留。';
+            if (active() && seq === optionSeq && configured === id) status.textContent = wbFormat(wbText('wbPickKept', '{reason}，原选择已保留。'), { reason: (err as Error).message });
         }
     }
     product.addEventListener('change', function () {

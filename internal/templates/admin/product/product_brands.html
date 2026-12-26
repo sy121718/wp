@@ -4,6 +4,7 @@
 {{import "../partials/media_field.html"}}
 {{block pageTitle()}}{{ t("brandTitle", "商品品牌") }}{{end}}
 {{block body()}}
+{{include "../partials/rich_words.html"}}
 
 {{selectedProject := .Scope.ProjectID}}
 {{fKeyword := .Query.Keyword}}

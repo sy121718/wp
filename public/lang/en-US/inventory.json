@@ -155,6 +155,14 @@
       "remark": "internal/module/inventory/enums"
     },
     {
+      "key": "ErrSKUInUse",
+      "value": "This SKU is still in use and cannot be deleted.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": ""
+    },
+    {
       "key": "ErrSrcWhNoItem",
       "value": "That stock row does not belong to the source warehouse",
       "scope": "response",
@@ -281,6 +289,14 @@
       "httpCode": 409,
       "category": "inventory",
       "remark": "internal/module/inventory/enums"
+    },
+    {
+      "key": "ErrWhyInUse",
+      "value": "This reason is used in stock movements and cannot be deleted.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "inventory",
+      "remark": ""
     },
     {
       "key": "MsgInvChangeOk",

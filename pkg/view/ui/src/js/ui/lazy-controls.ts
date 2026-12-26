@@ -32,45 +32,41 @@
     if (!WBUI.openMediaPicker) { WBUI.openMediaPicker = openMediaPickerStub; }
     if (!WBUI.openMediaPickerMulti) { WBUI.openMediaPickerMulti = openMediaPickerMultiStub; }
 
-    // 1. 交互级懒加载：全局 AI 悬浮球（平时零请求，点击按钮时才加载并展开）。
     WBUI.lazy({ url: '/static/js/ui/password-toggle.js', selector: '[data-password-toggle]' });
-WBUI.lazy({
-        url: '/static/js/ui/ai-fab.js',
-        selector: '[data-ai-fab-toggle], [data-ai-fab-resume]',
-        events: ['click'],
-        eagerWhen: function () {
-            if (document.querySelector('[data-ai-fab-dock]')) { return true; }
-            try { return global.sessionStorage.getItem('aiFabContinue') === '1'; } catch (e) { return false; }
-        },
-        onLoaded: function (target) {
-            if (target instanceof HTMLElement) { target.click(); }
-        }
-    });
-
-    // 2. DOM 出现级懒加载（首屏或 抽屉/局部片段换入时自动触发）。
+    // 首屏或抽屉片段出现对应控件时加载。
+    WBUI.lazy({ url: '/static/js/ui/colorfield.js', selector: 'input[data-color-field]' });
+    WBUI.lazy({ url: '/static/js/ui/iconfield.js', selector: '[data-icon-name], [data-icon-field]' });
+    WBUI.lazy({ url: '/static/js/ui/count_ring.js', selector: '[data-wb-count-ring]' });
+    WBUI.lazy({ url: '/static/js/ui/swipe_check.js', selector: 'table[data-selectable], [data-swipe-check]' });
+    WBUI.lazy({ url: '/static/js/ui/segmented.js', selector: '.wb-seg, [data-wb-seg="1"]' });
+    WBUI.lazy({ url: '/static/js/ui/hovercard.js', selector: '[data-wb-hover]' });
+    WBUI.lazy({ url: '/static/js/ui/guarded_switch.js', selector: '[data-wb-guarded-switch], [data-wb-opt-switch]' });
+    WBUI.lazy({ url: '/static/js/ui/inline_edit.js', selector: '[data-wb-inline-edit], [data-wb-dismiss-chip]' });
+    WBUI.lazy({ url: '/static/js/ui/split_button.js', selector: '[data-wb-split-btn]' });
+    WBUI.lazy({ url: '/static/js/ui/privacy_mask.js', selector: '[data-wb-private], [data-wb-dropzone]' });
+    WBUI.lazy({ url: '/static/js/ui/aspect_lock.js', selector: '[data-wb-aspect-lock]' });
+    WBUI.lazy({ url: '/static/js/ui/push_range.js', selector: '[data-wb-push-range]' });
     // 注：daterange.js 已在 ui_scripts.html 随 select.js 同步加载，彻底消除首屏双 date 框闪烁。
+    WBUI.lazy({ url: '/static/js/ui/priority_toolbar.js', selector: '[data-wb-priority-bar], [data-wb-cmd-trigger]' });
+    WBUI.lazy({ url: '/static/js/ui/preview-thumb.js', selector: '[data-preview-thumb]' });
+    WBUI.lazy({ url: '/static/js/ui/preview-zoom.js', selector: '[data-preview-zoom]' });
+    WBUI.lazy({ url: '/static/js/ui/table-labels.js', selector: 'table.data-table, table[data-list-view-table]' });
+    WBUI.lazy({
+        url: '/static/js/ui/list-export.js', selector: '[data-list-export]', events: ['click'],
+        onLoaded(target) { if (target instanceof HTMLButtonElement) target.click(); }
+    });
+    WBUI.lazy({ url: '/static/js/ui/list-view.js', selector: '.list-card, .filter-card, table.data-table:not([data-table-labels-only] *), td.col-actions > details, [data-list-view-toggle], [data-list-refresh]' });
+    WBUI.lazy({ url: '/static/js/ui/tree-table.js', selector: '[data-tree-table]' });
+    WBUI.lazy({ url: '/static/js/ui/token_search.js', selector: '[data-wb-token-search], [data-wb-ghost-complete]' });
+    WBUI.lazy({ url: '/static/js/ui/sse_zone.js', selector: '[data-sse-zone]' });
     WBUI.lazy({ url: MEDIA_FIELD_URL, selector: '[data-media-field]' });
     WBUI.lazy({ url: '/static/js/ui/media-gallery.js', selector: '[data-media-gallery], [data-gallery-grid]' });
     WBUI.lazy({ url: '/static/js/ui/attachment_pick.js', selector: '[data-attach-pick]' });
     WBUI.lazy({ url: '/static/js/ui/upload_queue.js', selector: '[data-upload-queue]' });
-    WBUI.lazy({ url: '/static/js/ui/datarule-editor.js', selector: '[data-datarule-editor]' });
-    WBUI.lazy({ url: '/static/js/ui/perm-tree.js', selector: '[data-perm-tree], [data-perm-node]' });
-    WBUI.lazy({ url: '/static/js/ui/perm-picker.js', selector: '[data-perm-picker]' });
     WBUI.lazy({ url: '/static/js/ui/micro_charts.js', selector: '[data-wb-gauge], [data-wb-donut], [data-wb-dot-bars], [data-wb-forecast], [data-wb-scan-ring], [data-wb-live-tasks], [data-wb-sparkline]' });
     WBUI.lazy({ url: '/static/js/ui/ai-trend.js', selector: '[data-trend-svg]' });
     // 商品概览的销售趋势折线图（时间序列模式由 data-compare-order="time" 声明）。
     WBUI.lazy({ url: '/static/js/ui/compare-chart.js', selector: '[data-compare-chart]' });
-    WBUI.lazy({ url: '/static/js/ui/ai-models.js', selector: '[data-ai-models-host], [data-write-builder="ai-provider-models"]' });
-    WBUI.lazy({ url: '/static/js/ui/product-attribute-values.js', selector: '[data-attribute-value-list], [data-write-builder="product-attribute-values"], [data-write-builder="product-attribute-group"]' });
-    WBUI.lazy({ url: '/static/js/ui/product-edit.js', selector: '[data-write-builder="product-edit"], [data-write-builder="product-category"], [data-write-builder="product-tag"], [data-write-builder="product-bulk-pricing"]' });
-    WBUI.lazy({ url: '/static/js/ui/product_variant_write.js', selector: '[data-write-builder="product-variant-rows"]' });
-    WBUI.lazy({ url: '/static/js/ui/transfer_lines.js', selector: '[data-transfer-lines], [data-transfer-line-add]' });
-    WBUI.lazy({ url: '/static/js/ui/inventory_transfer.js', selector: '[data-write-builder="inventory-transfer"]' });
-    WBUI.lazy({ url: '/static/js/ui/purchase_lines.js', selector: '[data-purchase-lines]' });
-    // 分群条件构建器：只在分群抽屉里出现，列表页首屏不加载。
-    WBUI.lazy({ url: '/static/js/ui/segment_builder.js', selector: '[data-seg-builder]' });
-    WBUI.lazy({ url: '/static/js/ui/order_lines.js', selector: '[data-order-lines], [data-order-line-add]' });
-    WBUI.lazy({ url: '/static/js/ui/customer_pick.js', selector: '[data-customer-pick]' });
     // 富文本：rich_editor.html 只出结构，资源（trix 样式/vendor/扩展入口）由 boot 装配。
     WBUI.lazy({ url: '/static/js/ui/rich-editor-boot.js', selector: '[data-rich-editor]' });
 })(window as WBUIGlobalHost);

@@ -534,3 +534,23 @@ func TestApplyComponentCSSStartingStyleAndModernMotionProps(t *testing.T) {
 		t.Errorf("CSSBuckets 回放字节不一致:\ngot:\n%s\nwant:\n%s", replayed.String(), out)
 	}
 }
+
+func TestComponentFocusOutlineScope(t *testing.T) {
+	var b CSSBuckets
+	for _, scope := range []string{".sky-c-one", ".sky-c-two"} {
+		if err := ApplyComponentCSS(&b, scope, "& .handle:focus-visible, & .close:focus-visible { @focus-outline; }"); err != nil {
+			t.Fatal(err)
+		}
+	}
+	css := b.String()
+	for _, scope := range []string{".sky-c-one", ".sky-c-two"} {
+		for _, selector := range []string{".handle:focus-visible", ".close:focus-visible"} {
+			if !strings.Contains(css, scope+" "+selector) {
+				t.Fatalf("焦点样式丢失节点作用域 %s", css)
+			}
+		}
+	}
+	if !strings.Contains(css, "outline: 2px solid var(--sky-c-primary, #2563eb)") || !strings.Contains(css, "outline-offset: 2px") || strings.Contains(css, "box-shadow") {
+		t.Fatal(css)
+	}
+}

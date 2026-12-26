@@ -737,15 +737,31 @@ func newSourcePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if method != "GET" {
+				return nil
+			}
+			switch path {
+			case "/admin/inventory/sources/new", "/admin/inventory/sources/edit":
+				return &pageview.Resource{URL: path}
+			}
+			return nil
+		},
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
+			if method == "GET" {
+				return path == "/admin/inventory/sources/new" || path == "/admin/inventory/sources/edit"
+			}
 			return method == "POST" && (path == "/api/inventory/source/create" || path == "/api/inventory/source/update" || path == "/api/inventory/source/delete")
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	handle := purchasehttp.NewHandle(f.purchase, purchasehttp.PurchasePagePorts{Projects: f.projects})
-	engine.GET("/admin/inventory/sources", handle.SourcesPage)
-	engine.GET("/admin/inventory/sources/new", handle.SourceNewPage).Fragment()
-	engine.GET("/admin/inventory/sources/edit", handle.SourceEditPage).Fragment()
+	resolve, strict := text.RoutePort()
+	t.Cleanup(func() { text.SetRoutePort(resolve, strict) })
+	text.SetRoutePort(engine.URL, true)
+	engine.GET("/admin/inventory/sources", handle.SourcesPage).Name("admin.purchase.sources")
+	engine.GET("/admin/inventory/sources/new", handle.SourceNewPage).Fragment().Name("admin.purchase.sourcesNew")
+	engine.GET("/admin/inventory/sources/edit", handle.SourceEditPage).Fragment().Name("admin.purchase.sourcesEdit")
 	engine.POST("/admin/inventory/sources/create", handle.SourceCreate)
 	engine.POST("/admin/inventory/sources/update", handle.SourceUpdate)
 	engine.POST("/admin/inventory/sources/delete", handle.SourceDelete)

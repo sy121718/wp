@@ -59,7 +59,7 @@
 /* 触屏：没有悬停，改成按下即放大与轻微按压反馈。 */
 @active & .sky-dock-item:active { transform: translateY(-4px) scale(var(--sky-dock-magnify)); }
 @active & .sky-dock-item:active .sky-dock-link { transform: scale(0.94); }
-& .sky-dock-link:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+& .sky-dock-link:focus-visible { @focus-outline; }
 @if showLabels
 & .sky-dock-label { opacity: 1; transform: none; }
 @endif

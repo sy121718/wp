@@ -45,8 +45,29 @@ type SkillHitRow struct {
 
 // SkillRunResp 是一次技能运行的展示结果。
 type SkillRunResp struct {
-	RunID  string
-	Skill  string
-	Status string
-	Hits   []SkillHitRow
+	RunID  string        `json:"runId"`
+	Skill  string        `json:"skill"`
+	Status string        `json:"status"`
+	Hits   []SkillHitRow `json:"hits"`
+	Report *SkillReport  `json:"report,omitempty"`
+}
+
+// SkillReport 是本轮分析结果。Findings 的证据只来自本次输入，不能当作实时核验。
+type SkillReport struct {
+	Kind        string         `json:"kind"`
+	Summary     string         `json:"summary"`
+	Findings    []SkillFinding `json:"findings"`
+	Outline     []string       `json:"outline,omitempty"`
+	Draft       string         `json:"draft,omitempty"`
+	Limitations []string       `json:"limitations,omitempty"`
+}
+
+type SkillFinding struct {
+	Kind     string   `json:"kind"`
+	Title    string   `json:"title"`
+	Detail   string   `json:"detail"`
+	Action   string   `json:"action,omitempty"`
+	URL      string   `json:"url,omitempty"`
+	Evidence []string `json:"evidence,omitempty"`
+	Line     int      `json:"line,omitempty"`
 }

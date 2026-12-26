@@ -34,11 +34,11 @@
         <div class="filter-row">
             {{if .RfmReady}}
             {{base := "/admin/customers/rfm?from=" + .Range.From + "&to=" + .Range.To + "&project=" + .SelectedProject}}
-            {{yield customerRfmSegmentTab(tab=map("Key","","Count",.Customers,"LabelKey","custRfmTabAll","Label","全部","Active",.Segment == "","URL",base))}}
+            {{yield customerRfmSegmentTab(tab=map("Key","","Count",.Customers,"Label",t("custRfmTabAll","全部"),"Active",.Segment == "","URL",base))}}
             {{range _, seg := .RfmRows}}
-            {{labelKey := "custRfmLowValue"}}{{label := "一般"}}
-            {{if seg.Key == "vip"}}{{labelKey = "custRfmSegVip"}}{{label = "高价值"}}{{else if seg.Key == "potential"}}{{labelKey = "custRfmPossible"}}{{label = "潜力"}}{{end}}
-            {{yield customerRfmSegmentTab(tab=map("Key",seg.Key,"Count",seg.Count,"LabelKey",labelKey,"Label",label,"Active",.Segment == seg.Key,"URL",base + "&segment=" + seg.Key))}}
+            {{label := t("custRfmLowValue", "一般")}}
+            {{if seg.Key == "vip"}}{{label = t("custRfmSegVip", "高价值")}}{{else if seg.Key == "potential"}}{{label = t("custRfmPossible", "潜力")}}{{end}}
+            {{yield customerRfmSegmentTab(tab=map("Key",seg.Key,"Count",seg.Count,"Label",label,"Active",.Segment == seg.Key,"URL",base + "&segment=" + seg.Key))}}
             {{end}}
             {{end}}
             <span class="text-mute text-sm">{{ t("custRfmScope", "范围：") }}{{.Range.From}} ~ {{.Range.To}}</span>

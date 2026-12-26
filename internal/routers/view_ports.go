@@ -21,12 +21,7 @@ func wireViewPorts(router *web.Router, debug bool) {
 	jetpkg.InstallRenderScope()
 	// 模板 route() 的反查端口：只拿 Router.URL 这个只读函数值，不把路由表交给模板层。
 	jetpkg.SetRoutePort(router.URL, debug)
-	// 只复用同一请求、同一身份和同一授权目标的视图判断。实际请求的守卫始终独立执行。
-	type decision struct {
-		uid          int64
-		path, method string
-	}
-	enforce := reqscope.OnceFor(func(_ context.Context, k decision) (bool, error) { return mw.EnforceForUser(k.uid, k.path, k.method) })
+	canAccess := routeAuthorizer(router, true)
 	pageview.SetAdminPort(pageview.AdminPort{
 		Resource: func(c *web.Ctx, path, method string) *pageview.Resource {
 			route, ok := router.LookupRoute(method, path)
@@ -69,31 +64,7 @@ func wireViewPorts(router *web.Router, debug bool) {
 			return adminNavNodes(tree)
 		},
 		CanAccess: func(c *web.Ctx, path, method string) bool {
-			uid := mw.GetUserID(c)
-			if uid <= 0 {
-				return false
-			}
-			// 单一来源：按当前 Router 实例的路由索引归一化到模式（覆盖动态参数路径），
-			// 并直接读取该路由挂载期由 mw.Guard* 写入的授权目标元数据（无全局别名表）。
-			if route, ok := router.LookupRoute(method, path); ok {
-				if raw := route.Meta(mw.AdditionalAuthzKey); raw != nil {
-					extras, valid := raw.(*[]mw.AuthzTarget)
-					if !valid || extras == nil {
-						return false
-					}
-					for _, extra := range *extras {
-						if allowed, err := enforce(c.Request().Context(), decision{uid, extra.Obj, extra.Act}); err != nil || !allowed {
-							return false
-						}
-					}
-				}
-				if target, has := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget); has && target.Obj != "" {
-					path, method = target.Obj, target.Act
-				} else {
-					path = route.Pattern
-				}
-			}
-			ok, err := enforce(c.Request().Context(), decision{uid, path, method})
+			ok, err := canAccess(c.Request().Context(), mw.GetUserID(c), path, method)
 			return err == nil && ok
 		},
 	})
@@ -112,4 +83,44 @@ func adminNavNodes(nodes []admincontract.MenuTreeNode) []pageview.AdminNavNode {
 		})
 	}
 	return out
+}
+
+// routeAuthorizer 由视图和助手共用同一路由目标解析。助手跨轮调用时始终重查授权。
+func routeAuthorizer(router *web.Router, memoize bool) func(context.Context, int64, string, string) (bool, error) {
+	// 只复用同一请求、同一身份和同一授权目标的视图判断。实际请求的守卫始终独立执行。
+	type decision struct {
+		uid          int64
+		path, method string
+	}
+	enforce := func(_ context.Context, k decision) (bool, error) { return mw.EnforceForUser(k.uid, k.path, k.method) }
+	if memoize {
+		enforce = reqscope.OnceFor(enforce)
+	}
+
+	return func(ctx context.Context, uid int64, path, method string) (bool, error) {
+		if uid <= 0 {
+			return false, nil
+		}
+		// 单一来源：按当前 Router 实例的路由索引归一化到模式（覆盖动态参数路径），
+		// 并直接读取该路由挂载期由 mw.Guard* 写入的授权目标元数据（无全局别名表）。
+		if route, ok := router.LookupRoute(method, path); ok {
+			if raw := route.Meta(mw.AdditionalAuthzKey); raw != nil {
+				extras, valid := raw.(*[]mw.AuthzTarget)
+				if !valid || extras == nil {
+					return false, nil
+				}
+				for _, extra := range *extras {
+					if allowed, err := enforce(ctx, decision{uid, extra.Obj, extra.Act}); err != nil || !allowed {
+						return false, err
+					}
+				}
+			}
+			if target, has := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget); has && target.Obj != "" {
+				path, method = target.Obj, target.Act
+			} else {
+				path = route.Pattern
+			}
+		}
+		return enforce(ctx, decision{uid, path, method})
+	}
 }

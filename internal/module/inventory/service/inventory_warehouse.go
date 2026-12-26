@@ -3,8 +3,10 @@ package inventoryservice
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
+	"net/http"
 	"strings"
 	"time"
 	"unicode"
@@ -20,6 +22,10 @@ import (
 )
 
 func (s *Service) CreateWarehouse(ctx context.Context, req *inventorydto.CreateWarehouseReq) (res *inventorydto.WarehouseResp, err error) {
+	return s.createWarehouse(ctx, req, false)
+}
+
+func (s *Service) createWarehouse(ctx context.Context, req *inventorydto.CreateWarehouseReq, dryRun bool) (res *inventorydto.WarehouseResp, err error) {
 	if req == nil {
 		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
@@ -90,6 +96,9 @@ func (s *Service) CreateWarehouse(ctx context.Context, req *inventorydto.CreateW
 			}
 		}
 		e.IsDefault = asDefault
+		if dryRun {
+			return nil
+		}
 		return s.m.CreateWarehouseTx(ctx, tx, e, asDefault)
 	})
 	if err != nil {
@@ -119,6 +128,10 @@ func normalizeDeductPriority(raw int) (int, error) {
 }
 
 func (s *Service) UpdateWarehouse(ctx context.Context, req *inventorydto.UpdateWarehouseReq) (res *inventorydto.WarehouseResp, err error) {
+	return s.updateWarehouse(ctx, req, false, "")
+}
+
+func (s *Service) updateWarehouse(ctx context.Context, req *inventorydto.UpdateWarehouseReq, dryRun bool, expectedName string) (res *inventorydto.WarehouseResp, err error) {
 	if req == nil || strings.TrimSpace(req.ID) == "" {
 		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
@@ -136,6 +149,9 @@ func (s *Service) UpdateWarehouse(ctx context.Context, req *inventorydto.UpdateW
 		e, lockErr = s.m.LockWarehouseTx(ctx, tx, req.ID, projectID)
 		if lockErr != nil {
 			return mapWarehouseNotFound(lockErr)
+		}
+		if expectedName != "" && e.Name != expectedName {
+			return facing.WithStatus(inventoryenums.Err(inventoryenums.ErrInvalidParam), http.StatusConflict)
 		}
 		if req.Code != nil {
 			code, cerr := normalizeCode(*req.Code)
@@ -210,6 +226,9 @@ func (s *Service) UpdateWarehouse(ctx context.Context, req *inventorydto.UpdateW
 			if err := validateDefaultWarehouse(e); err != nil {
 				return err
 			}
+		}
+		if dryRun {
+			return nil
 		}
 		if uerr := s.m.UpdateWarehouseTx(ctx, tx, e); uerr != nil {
 			return uerr

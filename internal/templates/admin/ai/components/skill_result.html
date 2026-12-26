@@ -1,6 +1,49 @@
 {* @route POST /admin/ai/skills/run *}
 <h3>{{t("skResult", "运行结果")}}{{if .Skill}} · {{.Skill}}{{end}}</h3>
-{{if .Hits}}
+{{if .Report}}
+<article class="skill-report stack" data-skill-report>
+    <p class="skill-summary">{{.Report.Summary}}</p>
+    {{if len(.Report.Limitations) > 0}}
+    <aside class="skill-limits">
+        <h4>{{t("skLimits", "证据边界与待核实项")}}</h4>
+        <ul>
+            {{range _, item := .Report.Limitations}}<li>{{item}}</li>{{end}}
+        </ul>
+    </aside>
+    {{end}}
+    {{if len(.Report.Findings) > 0}}
+    <ol class="skill-findings">
+        {{range _, finding := .Report.Findings}}
+        <li>
+            <h4>{{finding.Title}}</h4>
+            {{if finding.Line > 0}}<small>{{t("skLine", "原文行号")}} · {{finding.Line}}</small>{{end}}
+            <p>{{finding.Detail}}</p>
+            {{if finding.URL}}<code>{{finding.URL}}</code>{{end}}
+            {{if len(finding.Evidence) > 0}}
+            <ul>
+                {{range _, item := finding.Evidence}}<li>{{item}}</li>{{end}}
+            </ul>
+            {{end}}
+            {{if finding.Action}}<p class="skill-action">{{finding.Action}}</p>{{end}}
+        </li>
+        {{end}}
+    </ol>
+    {{end}}
+    {{if len(.Report.Outline) > 0}}
+    <section>
+        <h4>{{t("skOutline", "内容提纲")}}</h4>
+        <ol>{{range _, item := .Report.Outline}}<li>{{item}}</li>{{end}}</ol>
+    </section>
+    {{end}}
+    {{if .Report.Draft}}
+    <section>
+        <h4>{{t("skDraft", "草稿 · 未保存")}}</h4>
+        <pre>{{.Report.Draft}}</pre>
+    </section>
+    {{end}}
+</article>
+{{end}}
+{{if !.Report && len(.Hits) > 0}}
 <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("skResult", "运行结果")}}">
     <table class="data-table">
         <thead><tr>
@@ -23,6 +66,6 @@
         </tbody>
     </table>
 </div>
-{{else}}
+{{else if !.Report}}
 <div x-empty><p class="empty-title" t="skNoHits">没有引用片段</p></div>
 {{end}}

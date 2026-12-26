@@ -95,15 +95,16 @@
 }
 
 & .sky-ec-submit:disabled {
-  opacity: 0.55;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  color: var(--sky-c-text-secondary, #4b5563);
   cursor: not-allowed;
 }
 
-@hover & .sky-ec-submit:hover {
+@hover & .sky-ec-submit:enabled:hover {
   filter: brightness(1.08);
 }
 
-@active & .sky-ec-submit:active {
+@active & .sky-ec-submit:enabled:active {
   filter: brightness(0.94);
 }
 

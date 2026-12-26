@@ -205,7 +205,7 @@
         },
         {
           "name": "x-tab-panel",
-          "description": "/admin/partials/tabs_shell.html · tabPanelOpen。必填 panel。可选 active。panel 与按钮一致，由最近的 x-tabs 指定初始选择",
+          "description": "/admin/partials/tabs_shell.html · tabPanelOpen。必填 panel。可选 active、lazy。panel 与按钮一致，由最近的 x-tabs 指定初始选择",
           "valueSet": "v"
         },
         {

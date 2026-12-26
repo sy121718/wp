@@ -2,12 +2,15 @@ package skillservice
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
+	"errors"
+	"math"
+	"net/http"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
+	"gorm.io/gorm"
 
 	knowledgecontract "go_wp/internal/module/knowledge/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -15,9 +18,10 @@ import (
 	skilldto "go_wp/internal/module/skill/dto"
 	skillenums "go_wp/internal/module/skill/enums"
 	skillmodel "go_wp/internal/module/skill/model"
+	"go_wp/pkg/enums"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
-	"gorm.io/gorm"
 )
 
 const (
@@ -49,29 +53,43 @@ var knowledgeSearchManifest = map[string]any{
 
 // EnsureBuiltins 幂等登记全部官方内置原生技能（脱离开发机目录可用，S01）。
 func (s *Service) EnsureBuiltins(ctx context.Context) error {
-	builtins := []struct {
-		key      string
-		name     string
-		manifest map[string]any
-	}{
-		{skillKnowledgeSearch, "知识检索", knowledgeSearchManifest},
-		{"page_design", "行业页面设计", map[string]any{"description": "页面生成前选择信息架构、原生交互组件和响应式版式", "tools": []string{"page.design"}}},
-		{"seo_keyword_research", "关键词与意图研究", map[string]any{"description": "按本站词库、在售范围与现有 URL 判断意图与承接页", "tools": []string{"knowledge.search", "products.list", "pages.list"}}},
-		{"seo_content_gap", "内容缺口分析", map[string]any{"description": "识别站内主题覆盖缺口并建议新建或更新", "tools": []string{"knowledge.search", "pages.list", "articles.list"}}},
-		{"content_brief_writer", "内容简报与成稿", map[string]any{"description": "先产简报与提纲再写页面/文章/商品文案", "tools": []string{"knowledge.search", "products.get"}}},
-		{"content_auditor", "独立只读内容审核", map[string]any{"description": "独立只读上下文核验事实来源与虚构陈述，无写工具", "tools": []string{"knowledge.search"}}},
-		{"on_page_seo_checker", "页面 SEO 规则检查", map[string]any{"description": "检查渲染成品并定位可修复项", "tools": []string{"pages.seo_patrol"}}},
-		{"seo_serp_geo_analyzer", "SERP 与可引用性分析", map[string]any{"description": "深度模式分析差异与引用性；无外部源标未验证", "tools": []string{"knowledge.search"}}},
+	type builtin struct {
+		key, name, version string
+		manifest           map[string]any
 	}
-	for _, b := range builtins {
-		raw, err := json.Marshal(b.manifest)
-		if err != nil {
-			return err
+	builtins := []builtin{
+		{skillKnowledgeSearch, "知识检索", skillVersion, knowledgeSearchManifest},
+	}
+	for _, a := range analyses {
+		builtins = append(builtins, builtin{a.key, a.name, analysisVersion, map[string]any{
+			"description": a.description, "executor": a.key, "input": "supplied", "params": []string{"query", "text", "keywords", "pages", "sources", "serp", "metrics", "market", "audience", "limit"},
+		}})
+	}
+	return s.m.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
+		for _, b := range builtins {
+			raw, err := json.Marshal(b.manifest)
+			if err != nil {
+				return err
+			}
+			if err = s.m.EnsureBuiltinTx(tx, b.key, b.name, b.version, digest(raw), raw); err != nil {
+				return err
+			}
 		}
-		sum := sha256.Sum256(raw)
-		if err := s.m.EnsureBuiltin(ctx, b.key, b.name, skillVersion, hex.EncodeToString(sum[:]), raw); err != nil {
-			return err
+		return nil
+	})
+}
+
+func validateProject(id string, projects []skilldto.ProjectOption) error {
+	if _, err := uuid.Parse(id); err != nil {
+		return skillenums.Err(skillenums.ErrSkillInvalid)
+	}
+	if projects != nil {
+		for _, project := range projects {
+			if project.ID == id {
+				return nil
+			}
 		}
+		return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
 	}
 	return nil
 }
@@ -89,6 +107,9 @@ func (s *Service) Page(ctx context.Context, projectID string) (*skilldto.SkillPa
 	resp := &skilldto.SkillPageResp{Projects: projects, Selected: selected, Skills: []skilldto.SkillRow{}, Runs: []skilldto.SkillRunRow{}}
 	if selected == "" {
 		return resp, nil
+	}
+	if err := validateProject(selected, projects); err != nil {
+		return nil, err
 	}
 	packages, err := s.m.ListPackages(ctx)
 	if err != nil {
@@ -124,9 +145,16 @@ func (s *Service) Toggle(ctx context.Context, req *skilldto.SkillToggleReq) erro
 	}
 	projectID := strings.TrimSpace(req.Project)
 	skillKey := strings.TrimSpace(req.Skill)
-	enabled := strings.TrimSpace(req.Enabled) == "true"
-	if projectID == "" || skillKey == "" {
+	enabled := req.Enabled == "true"
+	if skillKey == "" || (!enabled && req.Enabled != "false") {
 		return skillenums.Err(skillenums.ErrSkillInvalid)
+	}
+	projects, err := s.projectOptions(ctx)
+	if err != nil {
+		return err
+	}
+	if err = validateProject(projectID, projects); err != nil {
+		return err
 	}
 	exists, err := s.m.PackageExists(ctx, skillKey)
 	if err != nil {
@@ -145,15 +173,19 @@ func (s *Service) Run(ctx context.Context, req *skilldto.SkillRunReq, actorID ui
 	}
 	projectID := strings.TrimSpace(req.Project)
 	skillKey := strings.TrimSpace(req.Skill)
-	if projectID == "" || skillKey == "" {
+	if skillKey == "" {
 		return nil, skillenums.Err(skillenums.ErrSkillInvalid)
+	}
+	projects, err := s.projectOptions(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err = validateProject(projectID, projects); err != nil {
+		return nil, err
 	}
 	bindings, err := s.m.BindingMap(ctx, projectID)
 	if err != nil {
 		return nil, err
-	}
-	if !skillEnabled(bindings, skillKey) {
-		return nil, skillenums.Err(skillenums.ErrSkillDisabled)
 	}
 	packages, err := s.m.ListPackages(ctx)
 	if err != nil {
@@ -166,80 +198,126 @@ func (s *Service) Run(ctx context.Context, req *skilldto.SkillRunReq, actorID ui
 			break
 		}
 	}
-	if version == "" {
+	analysis := lookupAnalysis(skillKey)
+	if version == "" || analysis != nil && version != analysisVersion || analysis == nil && skillKey != skillKnowledgeSearch {
 		return nil, skillenums.Err(skillenums.ErrSkillMissing)
 	}
+	if !skillEnabled(bindings, skillKey) {
+		return nil, skillenums.Err(skillenums.ErrSkillDisabled)
+	}
+	var input skilldto.AnalysisInput
 	params := map[string]any{}
-	if strings.TrimSpace(req.Params) != "" {
-		if err := json.Unmarshal([]byte(req.Params), &params); err != nil {
+	var raw []byte
+	if analysis != nil {
+		input, err = parseAnalysis(req.Params)
+		if err != nil {
+			return nil, err
+		}
+		raw, err = json.Marshal(input)
+	} else {
+		if utf8.RuneCountInString(req.Params) > 8000 || strings.TrimSpace(req.Params) != "" && (json.Unmarshal([]byte(req.Params), &params) != nil || params == nil) {
 			return nil, skillenums.Err(skillenums.ErrSkillParams)
 		}
+		raw, err = json.Marshal(params)
 	}
-	rawParams, err := json.Marshal(params)
 	if err != nil {
 		return nil, err
 	}
-	sum := sha256.Sum256(rawParams)
 	run := &skillmodel.Run{
 		ID: uuid.NewString(), SkillKey: skillKey, SkillVersion: version,
-		ParamsHash: hex.EncodeToString(sum[:]), Params: skillmodel.RawJSON(rawParams),
-		Status: "running", StartedAt: time.Now().UTC(),
+		ParamsHash: digest(raw), Status: "running", StartedAt: time.Now().UTC(),
 	}
-	if err := s.m.CreateRun(ctx, projectID, run); err != nil {
+	evidence := map[string]any{"skill": skillKey, "version": version, "actor": actorID}
+	if analysis != nil {
+		// 工程日志不是原文的保存位置。仅绑定输入、证据数量、审核目标和结果摘要。
+		run.Params, err = json.Marshal(map[string]int{"queryLength": utf8.RuneCountInString(input.Query), "textLength": utf8.RuneCountInString(input.Text),
+			"keywords": len(input.Keywords), "pages": len(input.Pages), "metrics": len(input.Metrics), "sources": len(input.Sources), "serp": len(input.SERP)})
+		if err != nil {
+			return nil, err
+		}
+		if skillKey == "content_auditor" {
+			body := auditTarget(input)
+			evidence["bodySHA256"] = digest([]byte(body))
+			evidence["bodyBytes"] = len(body)
+		}
+	} else {
+		query, _ := params["query"].(string)
+		run.Params, err = json.Marshal(map[string]int{"queryLength": utf8.RuneCountInString(query)})
+		if err != nil {
+			return nil, err
+		}
+	}
+	run.Evidence, err = json.Marshal(evidence)
+	if err != nil {
 		return nil, err
 	}
-	hits, runErr := s.runNative(ctx, projectID, skillKey, params)
+	if err = s.m.CreateRun(ctx, projectID, run); err != nil {
+		return nil, err
+	}
+	result := &skilldto.SkillRunResp{RunID: run.ID, Skill: skillKey, Hits: []skilldto.SkillHitRow{}}
+	if analysis != nil {
+		result.Report = analysis.run(input)
+		err = ctx.Err()
+	} else {
+		result.Hits, err = s.searchKnowledge(ctx, projectID, params)
+	}
+	if err == nil {
+		run.Result, err = runSnapshot(result)
+	}
 	finished := time.Now().UTC()
 	run.FinishedAt = &finished
-	if runErr != nil {
+	run.Status = "completed"
+	if err != nil {
 		run.Status = "failed"
 		run.Error = "skill_failed"
-		finCtx, finCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-		if ferr := s.m.FinishRun(finCtx, projectID, run); ferr != nil {
-			logger.SceneCtx("skill", ctx).With("run_id", run.ID).Error(ferr, "记录技能失败终态失败")
-		}
-		finCancel()
-		return nil, runErr
 	}
-	result, _ := json.Marshal(map[string]any{"hits": hits})
-	evidence, _ := json.Marshal(map[string]any{"skill": skillKey, "version": version, "actor": actorID})
-	run.Status = "completed"
-	run.Result = skillmodel.RawJSON(result)
-	run.Evidence = skillmodel.RawJSON(evidence)
-	finCtx, finCancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
-	err = s.m.FinishRun(finCtx, projectID, run)
-	finCancel()
+	end, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+	defer cancel()
+	if finishErr := s.m.FinishRun(end, projectID, run); finishErr != nil {
+		logger.SceneCtx("skill", ctx).With("run_id", run.ID).Error(finishErr, "记录技能终态失败")
+		return nil, errors.Join(err, finishErr)
+	}
 	if err != nil {
 		return nil, err
 	}
-	return &skilldto.SkillRunResp{RunID: run.ID, Skill: skillKey, Status: run.Status, Hits: hits}, nil
+	result.Status = run.Status
+	return result, nil
 }
 
-// RunForJob 为任务内核执行技能并返回稳定结果快照。
-func (s *Service) RunForJob(ctx context.Context, req skillcontract.RunRequest) (*skillcontract.RunResult, error) {
-	resp, err := s.Run(ctx, &skilldto.SkillRunReq{
-		Project: req.ProjectID, Skill: req.SkillKey, Params: req.Params,
-	}, req.ActorID)
+func runSnapshot(result *skilldto.SkillRunResp) ([]byte, error) {
+	r := result.Report
+	if r == nil {
+		raw, err := json.Marshal(result.Hits)
+		if err != nil {
+			return nil, err
+		}
+		return json.Marshal(map[string]any{"hitCount": len(result.Hits), "hitsSHA256": digest(raw)})
+	}
+	raw, err := json.Marshal(r)
 	if err != nil {
 		return nil, err
 	}
-	raw, err := json.Marshal(map[string]any{
-		"runId": resp.RunID, "skill": resp.Skill,
-		"status": resp.Status, "hits": resp.Hits,
-	})
+	kinds := map[string]int{}
+	for _, f := range r.Findings {
+		kinds[f.Kind]++
+	}
+	return json.Marshal(map[string]any{"kind": r.Kind, "reportSHA256": digest(raw), "findingCounts": kinds, "outlineCount": len(r.Outline), "draftLength": utf8.RuneCountInString(r.Draft), "limitationCount": len(r.Limitations)})
+}
+
+// RunForJob 在当前调用中返回完整结果，调用方应当将材料视为不受信任的输入。
+func (s *Service) RunForJob(ctx context.Context, req skillcontract.RunRequest) (*skillcontract.RunResult, error) {
+	resp, err := s.Run(ctx, &skilldto.SkillRunReq{Project: req.ProjectID, Skill: req.SkillKey, Params: req.Params}, req.ActorID)
+	if err != nil {
+		return nil, err
+	}
+	raw, err := json.Marshal(resp)
 	if err != nil {
 		return nil, err
 	}
 	return &skillcontract.RunResult{RunID: resp.RunID, Status: resp.Status, Result: raw}, nil
 }
 
-func (s *Service) runNative(ctx context.Context, projectID, skillKey string, params map[string]any) ([]skilldto.SkillHitRow, error) {
-	if text, ok := pageRules[skillKey]; ok {
-		return []skilldto.SkillHitRow{{Title: skillKey, DocKey: skillKey, Snippet: text, VersionNo: 1}}, nil
-	}
-	if skillKey != skillKnowledgeSearch {
-		return nil, skillenums.Err(skillenums.ErrSkillMissing)
-	}
+func (s *Service) searchKnowledge(ctx context.Context, projectID string, params map[string]any) ([]skilldto.SkillHitRow, error) {
 	if s.knowledge == nil {
 		return nil, skillenums.Err(skillenums.ErrSkillDependency)
 	}
@@ -249,11 +327,12 @@ func (s *Service) runNative(ctx context.Context, projectID, skillKey string, par
 		return nil, skillenums.Err(skillenums.ErrSkillParams)
 	}
 	limit := 10
-	if raw, ok := params["limit"].(float64); ok && raw > 0 {
-		limit = int(raw)
-	}
-	if limit > 50 {
-		limit = 50
+	if raw, ok := params["limit"]; ok {
+		value, ok := raw.(float64)
+		if !ok || value < 1 || value > 50 || math.Trunc(value) != value {
+			return nil, skillenums.Err(skillenums.ErrSkillParams)
+		}
+		limit = int(value)
 	}
 	hits, err := s.knowledge.Search(ctx, knowledgecontract.SearchReq{ProjectID: projectID, Query: query, Limit: limit})
 	if err != nil {
@@ -293,18 +372,12 @@ func manifestDescription(raw []byte) string {
 	return manifest.Description
 }
 
-// 页面基础技能默认开启，项目显式停用优先。
+// 页面基础规则和仅分析提供材料的技能默认开启，项目显式停用优先。
 func skillEnabled(bindings map[string]skillmodel.Binding, key string) bool {
 	if b, ok := bindings[key]; ok {
 		return b.Enabled
 	}
-	_, ok := pageRules[key]
-	return ok
-}
-
-var pageRules = map[string]string{
-	"page_design":         "根据读者任务决定信息结构，不向用户追问行业。默认选择能解决问题的原生组件。流程用时间轴，规格用表格，分组切换用页签，问答用可展开 FAQ，清单用列表。一个组件只表达一种信息，避免重复内容。无真实数据不要编造价格、评价或地址。使用有留白的容器与响应式网格，移动端单列。",
-	"on_page_seo_checker": "生成前识别搜索意图和核心实体。首屏直接回答用户问题。输出唯一清晰的 SEO 标题、包含实际信息的描述和一个焦点词。检查单一 H1、顺序 H2/H3、正文覆盖查询意图、链接可验证、FAQ 与可见内容一致，删掉堆词及未经证实的承诺。不得杜撰搜索排名、结构化评价、canonical 或流量数据。",
+	return lookupAnalysis(key) != nil
 }
 
 // RecallDesign 只返回工程级行业规范，不把某个站点的资料用于其他站点。

@@ -1,6 +1,7 @@
 /* ui/token_search.ts — 范围胶囊搜索（status:active 胶囊 + 退格两段防误删）与幽灵补全。 */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
     global.WBUI = WBUI;
@@ -56,7 +57,7 @@
                 var delBtn = document.createElement('button');
                 delBtn.type = 'button';
                 delBtn.className = 'wb-tok-x';
-                delBtn.setAttribute('aria-label', '移除 ' + k + ':' + v);
+                delBtn.setAttribute('aria-label', (uiWords?.uiRemoveNamed || '移除 {name}').replace('{name}', () => String(k + ':' + v)));
                 delBtn.textContent = '×';
                 delBtn.addEventListener('click', function () {
                     chip.remove();

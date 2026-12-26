@@ -2,6 +2,23 @@ import type { ComponentNode, EditorDocument } from "./contracts.ts";
 import type { Device, EditorInstance } from "./instance.ts";
 import { alignKeyOf, alignFromChildren } from "./catalog.js";
 import { MAX_NEST_DEPTH, override } from "./geometry.js";
+// 提交校验和重置操作共用同一组几何字段。
+export const geometryFields: readonly string[] = [
+  "position",
+  "offsetXDir",
+  "offsetX",
+  "offsetYDir",
+  "offsetY",
+  "width",
+  "height",
+  "minWidth",
+  "minHeight",
+  "maxWidth",
+  "maxHeight",
+  "aspectRatio",
+];
+const allowedGeometryFields = new Set(geometryFields);
+
 export interface GeometryCommit {
   id: string;
   device: Device;
@@ -93,22 +110,8 @@ export function prepareGeometry(
   }
   const props = source.node.props || (source.node.props = {});
   const advanced = { ...((props.advanced as Record<string, unknown>) || {}) };
-  const allowed = new Set([
-    "position",
-    "offsetXDir",
-    "offsetX",
-    "offsetYDir",
-    "offsetY",
-    "width",
-    "height",
-    "minWidth",
-    "minHeight",
-    "maxWidth",
-    "maxHeight",
-    "aspectRatio",
-  ]);
   for (const [key, value] of Object.entries(commit.values)) {
-    if (!allowed.has(key) || typeof value !== "string" || value.length > 32)
+    if (!allowedGeometryFields.has(key) || typeof value !== "string" || value.length > 32)
       return null;
     advanced[key] = override(advanced[key], commit.device, value);
   }
@@ -125,7 +128,7 @@ export function prepareGeometry(
     const props = container.node.props || (container.node.props = {});
     const geometry = { ...((props.advanced as Record<string, unknown>) || {}) };
     for (const [key, value] of Object.entries(adjustment.values)) {
-      if (!allowed.has(key) || typeof value !== "string" || value.length > 32) return null;
+      if (!allowedGeometryFields.has(key) || typeof value !== "string" || value.length > 32) return null;
       geometry[key] = override(geometry[key], commit.device, value);
     }
     props.advanced = geometry;

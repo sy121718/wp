@@ -2,13 +2,40 @@
 {* admin/mail/mail_template_editor.html — 邮件模板所见即所得可视化编辑器（T69） *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlTplEdTitle", "模板编辑器") }}{{end}}
-{{block body()}}
+{{block pageStyles()}}
+<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/mail-canvas.css?v=%s", (.["jsVer"] ?? "0"))) }}">
 <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/template_editor.css?v=%s", (.["jsVer"] ?? "0"))) }}">
+{{end}}
+{{block body()}}
+<template id="mail-canvas-texts">
+{{range _, key := slice(
+    "mcActionLink", "mcActions", "mcAddBlock", "mcAdvanced", "mcAlignCenter", "mcAlignLeft",
+    "mcAlignQuick", "mcAlignRight", "mcAlignment", "mcAltHelp", "mcAppendField", "mcBackground",
+    "mcBanner", "mcBlockProps", "mcButton", "mcButtonText", "mcCheckoutURL", "mcChildAdd",
+    "mcColumn", "mcColumns", "mcCompliance", "mcCopyBlock", "mcCustomHTML", "mcCustomerEmail",
+    "mcCustomerInfo", "mcCustomerName", "mcDeleteBlock", "mcDivider", "mcDownOne", "mcDuplicate",
+    "mcEditConflict", "mcEmptyMail", "mcEmptySnippet", "mcEmptyText", "mcEnterProduct", "mcFieldHelp",
+    "mcFontSize", "mcHeadingBody", "mcHomePage", "mcHorizontal", "mcImage", "mcImageAlt",
+    "mcImageHint", "mcImageURL", "mcInsertBelow", "mcInsertField", "mcInsertToken", "mcItemNumber",
+    "mcKeyRequired", "mcLineHeight", "mcLinkHelp", "mcLinkQuick", "mcLinkURL", "mcLinkedItem",
+    "mcLiveCard", "mcLiveProduct", "mcMailBody", "mcMoveDown", "mcMoveUp", "mcNoChildren",
+    "mcNoSettings", "mcOrderAmount", "mcOrderCart", "mcOrderNumber", "mcOuterWrapper", "mcPadding",
+    "mcPreviewDirty", "mcPreviewSaved", "mcProductCard", "mcProductHelp", "mcProductID", "mcProductList",
+    "mcProperties", "mcPropertyHelp", "mcRawHTML", "mcRowWrapper", "mcSampleAction", "mcSampleBody",
+    "mcSampleSocial", "mcSaveFailed", "mcSaveNetwork", "mcSaveTemplate", "mcSaving", "mcSection",
+    "mcSiteName", "mcSnippet", "mcSocialFooter", "mcSocialRow", "mcSpacer", "mcSpacerHeight",
+    "mcSpacerSize", "mcSubjectNeeded", "mcText", "mcTextColor", "mcTextContent", "mcTrackingNo",
+    "mcUnknownError", "mcUnsaved", "mcUnsubLink", "mcUpOne", "mcVerticalGap", "mcWidth",
+    "mcZoomReset", "mlActionDelete"
+)}}
+    {{value := t(key, "")}}{{if value != "" && value != key}}<span data-mail-text="{{key}}">{{value}}</span>{{end}}
+{{end}}
+</template>
 <div class="tpl-editor">
-  <header class="tpl-bar">
-    <div class="tpl-bar-left">
-      <a class="tpl-back" href="{{ route("admin.mail.templates") }}" title="{{ t("mlTplEdBack", "返回模板列表") }}">←</a>
-      <input type="text" id="tplName" class="form-input tpl-name-input" value="{{.T.Name}}"
+  <header class="mail-canvas-bar">
+    <div class="mail-canvas-bar-left">
+      <a class="mail-canvas-back" href="{{ route("admin.mail.templates") }}" title="{{ t("mlTplEdBack", "返回模板列表") }}">←</a>
+      <input type="text" id="tplName" class="form-input mail-canvas-name-input" value="{{.T.Name}}"
              aria-label="{{ t("mlTplEdFieldNm", "名称") }}"
              placeholder="{{ t("mlTplEdFieldNm", "模板名称，例如：购物车未结提醒") }}">
       <div class="tpl-subject-wrap">
@@ -19,7 +46,7 @@
       </div>
     </div>
 
-    <div class="tpl-bar-right">
+    <div class="mail-canvas-bar-right">
       <div class="tpl-seg" role="group" aria-label="{{ t("mlTplViewMode", "视图模式") }}">
         <button type="button" id="tplModeEdit" class="tpl-seg-btn" data-active="1">{{ t("mlTplModeEdit", "可视化编辑") }}</button>
         <button type="button" id="tplModePreview" class="tpl-seg-btn">{{ t("mlTplModePrev", "发信预览") }}</button>
@@ -28,16 +55,16 @@
         <button type="button" id="tplWidthDesktop" class="tpl-seg-btn" data-active="1" title="{{ t("mlTplDeskTit", "桌面 600px") }}">{{ t("mlTplDesk", "桌面") }}</button>
         <button type="button" id="tplWidthMobile" class="tpl-seg-btn" title="{{ t("mlTplMobTit", "手机 375px") }}">{{ t("mlTplMob", "手机") }}</button>
       </div>
-      <div class="tpl-zoom-group" role="group" aria-label="{{ t("mlZoom", "缩放") }}">
+      <div class="mail-canvas-zoom-group" role="group" aria-label="{{ t("mlZoom", "缩放") }}">
         <button type="button" id="tplZoomOut" class="btn btn-sm" title="{{ t("mlZoomOut", "缩小") }}">−</button>
-        <button type="button" id="tplZoomReset" class="btn btn-sm tpl-zoom-label" title="{{ t("mlZoomReset", "重置缩放") }}">100%</button>
+        <button type="button" id="tplZoomReset" class="btn btn-sm mail-canvas-zoom-label" title="{{ t("mlZoomReset", "重置缩放") }}">100%</button>
         <button type="button" id="tplZoomIn" class="btn btn-sm" title="{{ t("mlZoomIn", "放大") }}">+</button>
       </div>
-      <span class="tpl-sep" aria-hidden="true"></span>
+      <span class="mail-canvas-sep" aria-hidden="true"></span>
       <button type="button" id="tplToggleLeft" class="btn btn-sm" aria-pressed="true" title="{{ t("mlTplTogLeft", "展开或收起组件库") }}">{{ t("mlTplBlocks", "组件") }}</button>
       <button type="button" id="tplToggleRight" class="btn btn-sm" aria-pressed="true" title="{{ t("mlTplTogRight", "展开或收起属性栏") }}">{{ t("mlTplAttrs", "属性") }}</button>
       <button type="button" id="tplToggleSettings" class="btn btn-sm" aria-pressed="false" title="{{ t("mlTplTogSet", "模板标识、语言与动态变量") }}">{{ t("mlTplSet", "设置") }}</button>
-      <span class="tpl-sep" aria-hidden="true"></span>
+      <span class="mail-canvas-sep" aria-hidden="true"></span>
       <button type="button" id="tplUndo" class="btn btn-sm" title="{{ t("mlTplEdUndo", "撤销（Ctrl+Z）") }}">↶</button>
       <button type="button" id="tplRedo" class="btn btn-sm" title="{{ t("mlTplEdRedo", "重做（Ctrl+Shift+Z）") }}">↷</button>
       <button type="button" id="tplSave" class="btn btn-primary btn-sm">{{ t("mlTplEdSave", "保存") }}</button>
@@ -46,36 +73,36 @@
 
   {* 低频技术配置收进可展开的设置条，避免占满顶栏 *}
   <section id="tplSettingsBar" class="tpl-settings-bar" hidden>
-    <label class="tpl-field">
+    <label class="mail-canvas-field">
       <span>{{ t("mlTplEdFieldKey", "标识") }}</span>
       <input type="text" id="tplKey" class="form-input" value="{{.T.TemplateKey}}" required placeholder="{{ t("mlTplKeyPh", "例如 cart_abandoned") }}">
     </label>
-    <label class="tpl-field">
+    <label class="mail-canvas-field">
       <span>{{ t("mlTplEdLocale", "语言") }}</span>
       <input type="text" id="tplLocale" class="form-input" value="{{.T.Locale}}" placeholder="{{ t("mlTplEdPhLocale", "留空 = 通用") }}">
     </label>
-    <label class="tpl-field tpl-field--wide">
+    <label class="mail-canvas-field tpl-field--wide">
       <span>{{ t("mlTplEdVars", "已绑定变量（自动提取）") }}</span>
       <input type="text" id="tplVars" class="form-input" value="{{range _, v := .T.Variables}}{{v}},{{end}}" placeholder="{{ t("mlTplVarsPh", "插入动态字段后自动同步") }}">
     </label>
   </section>
 
-  <div class="tpl-main">
+  <div class="mail-canvas-main">
     {* 左侧可收起栏：组件库 + 结构大纲 *}
-    <aside class="tpl-left" id="tplLeft" aria-label="{{ t("mlTplLeftAria", "组件与结构") }}">
-      <div class="tpl-panel-head">
+    <aside class="tpl-left" id="tplLeft" data-tabs aria-label="{{ t("mlTplLeftAria", "组件与结构") }}">
+      <div class="mail-canvas-panel-head">
         <div class="tpl-tabs" role="tablist">
-          <button type="button" id="tplTabBlocks" class="tpl-tab" role="tab" aria-selected="true" data-active="1">{{ t("mlTplTabBlks", "组件库") }}</button>
-          <button type="button" id="tplTabTree" class="tpl-tab" role="tab" aria-selected="false">{{ t("mlTplTabTree", "结构") }}</button>
+          <button type="button" id="tplTabBlocks" class="tpl-tab" role="tab" aria-controls="tplBlocksPane" aria-selected="true">{{ t("mlTplTabBlks", "组件库") }}</button>
+          <button type="button" id="tplTabTree" class="tpl-tab" role="tab" aria-controls="tplTreePane" aria-selected="false" tabindex="-1">{{ t("mlTplTabTree", "结构") }}</button>
         </div>
-        <button type="button" id="tplCloseLeft" class="tpl-icon-btn" title="{{ t("mlTplHideLeft", "收起左栏") }}" aria-label="{{ t("mlTplHideLeft", "收起左栏") }}">‹</button>
+        <button type="button" id="tplCloseLeft" class="mail-canvas-icon-btn" title="{{ t("mlTplHideLeft", "收起左栏") }}" aria-label="{{ t("mlTplHideLeft", "收起左栏") }}">‹</button>
       </div>
-      <div id="tplBlocksPane" class="tpl-left-body">
+      <div id="tplBlocksPane" role="tabpanel" aria-labelledby="tplTabBlocks" class="tpl-left-body">
         <p class="tpl-left-hint">{{ t("mlTplAddHint", "点击即可添加到当前位置（自动补齐区块与列）") }}</p>
         <div id="tplPalette" class="tpl-palette"></div>
       </div>
-      <div id="tplTreePane" class="tpl-left-body" hidden>
-        <div id="tplTree" class="tpl-tree" role="tree" aria-label="{{ t("mlTplEdTreeAria", "模板块树") }}"></div>
+      <div id="tplTreePane" role="tabpanel" aria-labelledby="tplTabTree" class="tpl-left-body" hidden>
+        <div id="tplTree" data-load-error="{{ t("wbSys187", "部分编辑控件加载失败，请刷新页面后重试。") }}" class="tpl-tree" role="tree" aria-label="{{ t("mlTplEdTreeAria", "模板块树") }}"></div>
       </div>
     </aside>
 
@@ -96,17 +123,17 @@
         </div>
       </div>
 
-      <p id="tplStatus" class="tpl-status-pill" role="status" aria-live="polite"></p>
+      <p id="tplStatus" class="mail-canvas-status-pill" role="status" aria-live="polite"></p>
     </main>
 
-    <button type="button" id="tplExpandLeftTab" class="tpl-edge-tab tpl-edge-tab--left" hidden title="{{ t("mlTplShowLeft", "展开组件库") }}" aria-label="{{ t("mlTplShowLeft", "展开组件库") }}">{{ t("mlTplLeftBtn", "› 组件") }}</button>
-    <button type="button" id="tplExpandRightTab" class="tpl-edge-tab tpl-edge-tab--right" hidden title="{{ t("mlTplShowRight", "展开属性栏") }}" aria-label="{{ t("mlTplShowRight", "展开属性栏") }}">{{ t("mlTplRightBtn", "‹ 属性") }}</button>
+    <button type="button" id="tplExpandLeftTab" class="mail-edge-tab mail-edge-tab--left" hidden title="{{ t("mlTplShowLeft", "展开组件库") }}" aria-label="{{ t("mlTplShowLeft", "展开组件库") }}">{{ t("mlTplLeftBtn", "› 组件") }}</button>
+    <button type="button" id="tplExpandRightTab" class="mail-edge-tab mail-edge-tab--right" hidden title="{{ t("mlTplShowRight", "展开属性栏") }}" aria-label="{{ t("mlTplShowRight", "展开属性栏") }}">{{ t("mlTplRightBtn", "‹ 属性") }}</button>
 
     {* 右侧可主动收起属性栏 *}
     <aside class="tpl-right" id="tplRight" aria-label="{{ t("mlTplRightAria", "组件属性") }}">
-      <div class="tpl-panel-head">
+      <div class="mail-canvas-panel-head">
         <span id="tplRightTitle">{{ t("mlTplAttrsPane", "属性设置") }}</span>
-        <button type="button" id="tplCloseRight" class="tpl-icon-btn" title="{{ t("mlTplHideRight", "收起属性栏") }}" aria-label="{{ t("mlTplHideRight", "收起属性栏") }}">›</button>
+        <button type="button" id="tplCloseRight" class="mail-canvas-icon-btn" title="{{ t("mlTplHideRight", "收起属性栏") }}" aria-label="{{ t("mlTplHideRight", "收起属性栏") }}">›</button>
       </div>
       <div id="tplAttrs" class="tpl-attrs"></div>
     </aside>

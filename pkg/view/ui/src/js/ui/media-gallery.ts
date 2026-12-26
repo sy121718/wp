@@ -15,6 +15,7 @@
  */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-picker')?.dataset;
 
     var WBUI = (global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime);
 
@@ -86,7 +87,7 @@
             var handle = document.createElement('span');
             handle.className = 'media-gallery-handle';
             handle.setAttribute('data-gallery-drag', '');
-            handle.setAttribute('title', '拖动排序');
+            handle.setAttribute('title', (uiWords?.uiDragSort || '拖动排序'));
             handle.setAttribute('aria-hidden', 'true');
             handle.textContent = '⠿';
             cell.appendChild(handle);
@@ -121,7 +122,7 @@
             left.type = 'button';
             left.className = 'btn btn-sm';
             left.textContent = '←';
-            left.setAttribute('aria-label', '前移一位');
+            left.setAttribute('aria-label', (uiWords?.uiMovePrev || '前移一位'));
             left.addEventListener('click', function () { moveCell(cell, -1); });
             row.appendChild(left);
 
@@ -129,14 +130,14 @@
             right.type = 'button';
             right.className = 'btn btn-sm';
             right.textContent = '→';
-            right.setAttribute('aria-label', '后移一位');
+            right.setAttribute('aria-label', (uiWords?.uiMoveNext || '后移一位'));
             right.addEventListener('click', function () { moveCell(cell, 1); });
             row.appendChild(right);
 
             var del = document.createElement('button');
             del.type = 'button';
             del.className = 'btn btn-sm media-gallery-del';
-            del.textContent = '移除';
+            del.textContent = (uiWords?.uiSelectRemove || '移除');
             del.addEventListener('click', function () {
                 cell.remove();
                 syncFromDOM(root);

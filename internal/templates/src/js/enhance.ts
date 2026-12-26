@@ -229,7 +229,30 @@ function skyInitThemeToggle(): void {
     });
     sync();
 }
+// 页面只绑定一次打开入口。弹窗和底部抽屉共享触发器查找、遮罩、焦点与退场逻辑。
+function skyBindDialogOpeners(): void {
+    if (document.documentElement.dataset.skyDialogOpenBound) return;
+    document.documentElement.dataset.skyDialogOpenBound = '1';
+    document.addEventListener('click', event => {
+        if (!(event.target instanceof Element)) return;
+        const opener = event.target.closest('[data-dialog-open],[data-sheet-open],[data-modal-open]');
+        if (!opener) return;
+        const local = opener.getAttribute('data-dialog-open') ?? opener.getAttribute('data-sheet-open');
+        const id = local?.replace(/^#/, '') ?? opener.getAttribute('data-modal-open');
+        if (!id) return;
+        let target: Element | null = document.getElementById(id);
+        if (!(target instanceof HTMLDialogElement) && local == null) {
+            target = Array.from(document.querySelectorAll('dialog[data-modal-id]'))
+                .find(el => el.getAttribute('data-modal-id') === id) ?? null;
+        }
+        if (!(target instanceof HTMLDialogElement) || !target.matches('[data-dialog],[data-bottom-sheet]')) return;
+        event.preventDefault();
+        skyOpenDialog(target, opener);
+    });
+}
+
 function skyBindDialog(el: HTMLDialogElement, opts: { closeSelector: string; fallbackTriggerSelector?: string }): void {
+    skyBindDialogOpeners();
     el.setAttribute('data-state', el.open ? 'open' : 'closed');
     el.addEventListener('click', function (e: MouseEvent) {
         const target = e.target;
@@ -367,6 +390,38 @@ function skyBindPointerTrack(el: HTMLElement, handlers: SkyPointerTrackHandlers)
         }
         if (handlers.onLeave) handlers.onLeave();
     });
+}
+
+// 循环动画随各自节点进出视口而启停。没有观察器时沿用可见状态。
+function skyTrackViewport(el: HTMLElement, update: (visible: boolean) => void, threshold = 0.2): void {
+    if (typeof IntersectionObserver === 'undefined') {
+        update(true);
+        return;
+    }
+    const observer = new IntersectionObserver(entries => {
+        for (const entry of entries) update(entry.isIntersecting);
+    }, { threshold });
+    observer.observe(el);
+}
+
+// 展开前先绘制初态，用户提前操作时取消尚未开始的观察。
+function skyUnfoldOnEnter(root: HTMLElement, reveal: () => void): () => void {
+    if (skyReducedMotion()?.matches || typeof IntersectionObserver === 'undefined') {
+        reveal();
+        return () => {};
+    }
+    let done = false;
+    let cancel: (() => void) | undefined;
+    const unfold = () => {
+        if (done) return;
+        done = true;
+        cancel?.();
+        reveal();
+    };
+    requestAnimationFrame(() => {
+        if (!done) cancel = skyOnEnterViewport(root, () => requestAnimationFrame(unfold));
+    });
+    return unfold;
 }
 
 /** 一次性入视口触发：减动效或不支持 IntersectionObserver 时立即执行终态回调。返回取消监听函数。 */

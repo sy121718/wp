@@ -78,25 +78,42 @@ func (m *PendingActionModel) ClaimExecutingTx(tx *gorm.DB, uid string, userID in
 	return res.RowsAffected, res.Error
 }
 
-// MarkFinished 在执行完成后记录最终状态与 JSON 结果。
-func (m *PendingActionModel) MarkFinished(ctx context.Context, uid, status string, resultJSON *string, now time.Time) error {
-	if m == nil || m.db == nil {
-		return errors.New("pending action db unavailable")
+// OpenForTaskTx 恢复该任务尚未决定的预演和执行中的动作。查询不读取请求正文、查询串或幂等键。
+func (m *PendingActionModel) OpenForTaskTx(tx *gorm.DB, task *AITaskEntity, now time.Time) ([]AIPendingActionEntity, error) {
+	q := tx.Model(&AIPendingActionEntity{}).
+		Select("action_uid, method, path, dry_run_summary, expires_at, status").
+		Where("task_id = ? AND user_id = ? AND session_id = ?", task.ID, task.OwnerID, task.SessionID).
+		Where("status = ? OR (status = ? AND (expires_at IS NULL OR expires_at > ?))", "executing", "pending", now)
+	if task.ProjectID != "" {
+		q = q.Where("project_id = ?", task.ProjectID)
 	}
-	return m.db.WithContext(ctx).Model(&AIPendingActionEntity{}).
-		Where("action_uid = ?", uid).
-		Updates(map[string]any{"status": status, "result_json": resultJSON, "update_time": now}).Error
+	if task.SiteID != "" {
+		q = q.Where("site_id = ?", task.SiteID)
+	}
+	var rows []AIPendingActionEntity
+	err := q.Order("id ASC").Find(&rows).Error
+	return rows, err
 }
 
-// CancelPending 原子将本人名下 pending 动作置为 cancelled。
-func (m *PendingActionModel) CancelPending(ctx context.Context, uid string, userID int64, now time.Time) (int64, error) {
-	if m == nil || m.db == nil {
-		return 0, errors.New("pending action db unavailable")
-	}
-	res := m.db.WithContext(ctx).Model(&AIPendingActionEntity{}).
-		Where("action_uid = ? AND user_id = ? AND status = ?", uid, userID, "pending").
+// MarkFinishedTx 仅允许执行中动作写入一次结果。
+func (m *PendingActionModel) MarkFinishedTx(tx *gorm.DB, uid string, userID int64, status string, resultJSON *string, now time.Time) (int64, error) {
+	res := tx.Model(&AIPendingActionEntity{}).
+		Where("action_uid = ? AND user_id = ? AND status = ?", uid, userID, "executing").
+		Updates(map[string]any{"status": status, "result_json": resultJSON, "update_time": now})
+	return res.RowsAffected, res.Error
+}
+
+func (m *PendingActionModel) CancelPendingTx(tx *gorm.DB, uid string, userID int64, now time.Time) (int64, error) {
+	res := tx.Model(&AIPendingActionEntity{}).
+		Where("action_uid = ? AND user_id = ? AND status = ? AND (expires_at IS NULL OR expires_at > ?)", uid, userID, "pending", now).
 		Updates(map[string]any{"status": "cancelled", "update_time": now})
 	return res.RowsAffected, res.Error
+}
+
+func (m *PendingActionModel) ExpireRunTx(tx *gorm.DB, task, run string, now time.Time) error {
+	return tx.Model(&AIPendingActionEntity{}).
+		Where("task_id = ? AND step_uid = ? AND status = ? AND expires_at <= ?", task, run, "pending", now).
+		Updates(map[string]any{"status": "expired", "update_time": now}).Error
 }
 
 // InvalidateByTaskCandidateTx 在指定事务内将旧候选版本下的 pending 动作批量失效。

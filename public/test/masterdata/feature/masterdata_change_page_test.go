@@ -197,26 +197,17 @@ func TestMasterDataChangePageMultiDeviceContract(t *testing.T) {
 	css := string(raw)
 	for _, want := range []string{
 		".filter-field .form-input",
-		".masterdata-page-table",
-		".masterdata-meta",
 		"width: 200px; min-width: 0; max-width: 100%;",
 	} {
 		if !strings.Contains(css, want) {
 			t.Fatalf("样式表缺少变更记录页规则 %s", want)
 		}
 	}
-	idx := strings.Index(css, "变更记录（admin/masterdata_changes.html，issue #19）")
-	if idx < 0 {
-		t.Fatalf("样式表缺少变更记录页适配段的说明")
+	raw, err = os.ReadFile(templateRoot() + "/static/css/masterdata.css")
+	if err != nil {
+		t.Fatal(err)
 	}
-
-	block := css[idx:]
-	if end := strings.Index(block, "/* ===== 商品属性管理"); end > 0 {
-		block = block[:end]
-	}
-	if !strings.Contains(block, "max-width: 720px") ||
-		!strings.Contains(block, ".masterdata-page-table thead { display: none; }") ||
-		!strings.Contains(block, `content: attr(data-label) " ";`) {
-		t.Fatalf("窄屏断点缺少变更记录表的堆叠规则：%s", block)
+	if !strings.Contains(string(raw), ".masterdata-meta") || !strings.Contains(string(raw), "max-width: 720px") || strings.Count(tpl, "is-fixed is-stacked with-labels") != 2 {
+		t.Fatal("变更记录应启用窄屏堆叠和列名回显")
 	}
 }

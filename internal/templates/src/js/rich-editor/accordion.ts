@@ -8,6 +8,7 @@
 // 提交时展开成 <details><summary>标题</summary><p>正文</p></details>。
 (function () {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-rich')?.dataset;
 
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
     if (SRE.accordion) {
@@ -28,7 +29,7 @@
         preview.innerHTML =
             '<div class="sre-accordion-head">' +
                 '<span class="sre-accordion-title">▸ ' + SRE.util!.escapeHTML(title) + '</span>' +
-                '<span class="sre-block-hint">折叠块 · 双击编辑</span>' +
+                '<span class="sre-block-hint">' + SRE.util!.escapeHTML((uiWords?.richAccHint || '折叠块 · 双击编辑')) + '</span>' +
             '</div>' +
             (body ? '<div class="sre-accordion-body">' + SRE.util!.plainTextToHTML(body) + '</div>' : '');
         return preview.outerHTML;
@@ -40,7 +41,7 @@
         if (!Trix) {
             return null;
         }
-        var title = String((payload && payload.title) || '折叠块');
+        var title = String((payload && payload.title) || (uiWords?.richAccordion || '折叠块'));
         var body = String((payload && payload.body) || '');
         return new Trix.Attachment({
             contentType: SRE.MIME!.ACCORDION,
@@ -51,13 +52,13 @@
 
     function insert(editorController: RichTrixEditorController | null | undefined): void {
         SRE.dialog!.open({
-            title: '插入折叠块',
+            title: (uiWords?.richInsertAcc || '插入折叠块'),
             fields: [
-                { name: 'title', label: '标题（点击展开的那一行）', type: 'text', value: '', placeholder: '例如：常见问题一' },
-                { name: 'body', label: '内容（空行分段）', type: 'textarea', rows: 6, value: '' }
+                { name: 'title', label: (uiWords?.richAccTitle || '标题（点击展开的那一行）'), type: 'text', value: '', placeholder: (uiWords?.richAccSample || '例如：常见问题一') },
+                { name: 'body', label: (uiWords?.richAccBody || '内容（空行分段）'), type: 'textarea', rows: 6, value: '' }
             ],
             onSubmit: function (values) {
-                var att = attachmentFor({ title: String(values.title || '折叠块'), body: String(values.body || '') });
+                var att = attachmentFor({ title: String(values.title || (uiWords?.richAccordion || '折叠块')), body: String(values.body || '') });
                 if (att && editorController) {
                     editorController.insertAttachment(att);
                 }
@@ -67,13 +68,13 @@
 
     function edit(editorController: RichTrixEditorController | null | undefined, range: [number, number] | null | undefined, payload: RichEditorPayload | null | undefined): void {
         SRE.dialog!.open({
-            title: '编辑折叠块',
+            title: (uiWords?.richEditAcc || '编辑折叠块'),
             fields: [
-                { name: 'title', label: '标题（点击展开的那一行）', type: 'text', value: (payload && payload.title) || '' },
-                { name: 'body', label: '内容（空行分段）', type: 'textarea', rows: 8, value: (payload && payload.body) || '' }
+                { name: 'title', label: (uiWords?.richAccTitle || '标题（点击展开的那一行）'), type: 'text', value: (payload && payload.title) || '' },
+                { name: 'body', label: (uiWords?.richAccBody || '内容（空行分段）'), type: 'textarea', rows: 8, value: (payload && payload.body) || '' }
             ],
             onSubmit: function (values) {
-                var att = attachmentFor({ title: String(values.title || '折叠块'), body: String(values.body || '') });
+                var att = attachmentFor({ title: String(values.title || (uiWords?.richAccordion || '折叠块')), body: String(values.body || '') });
                 if (!att || !editorController) {
                     return;
                 }
@@ -88,7 +89,7 @@
     // hydrate：文档 HTML 里的 <details> → 附件形态。
     function hydrate(detailsEl: Element): HTMLElement {
         var summary = detailsEl.querySelector('summary');
-        var title = summary ? String(summary.textContent || '').replace(TRIM_SPACE_RE, '') : '折叠块';
+        var title = summary ? String(summary.textContent || '').replace(TRIM_SPACE_RE, '') : (uiWords?.richAccordion || '折叠块');
         var clone = detailsEl.cloneNode(true) as Element;
         var cloneSummary = clone.querySelector('summary');
         if (cloneSummary) {
@@ -113,7 +114,7 @@
         if (!payload || payload.type !== 'accordion') {
             return null;
         }
-        var title = SRE.util!.escapeHTML(payload.title || '折叠块');
+        var title = SRE.util!.escapeHTML(payload.title || (uiWords?.richAccordion || '折叠块'));
         var body = SRE.util!.plainTextToHTML(payload.body || '');
         return '<details><summary>' + title + '</summary>' + body + '</details>';
     }

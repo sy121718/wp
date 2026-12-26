@@ -9,9 +9,7 @@
 (function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
-    global.WBUI = WBUI;
-    WBUI.controls = WBUI.controls || [];
+    const WBUI = global.WBUI as WBUIRuntime;
 
     function isHiddenRow(el: Element): boolean {
         if (el.closest('[hidden]')) { return true; }
@@ -75,18 +73,16 @@
         return cell.querySelector<HTMLInputElement>('input[type="checkbox"][data-check-item]');
     }
 
-    function setupContainer(container: HTMLElement, signal?: AbortSignal): void {
+    function setupContainer(container: HTMLElement, signal: AbortSignal): void {
         const checkAll = findCheckAll(container);
         var ratioTimer: ReturnType<typeof setTimeout> | undefined;
 
-        if (signal) {
-            signal.addEventListener('abort', function () {
-                if (ratioTimer !== undefined) {
-                    clearTimeout(ratioTimer);
-                    ratioTimer = undefined;
-                }
-            }, { once: true });
-        }
+        signal.addEventListener('abort', function () {
+            if (ratioTimer !== undefined) {
+                clearTimeout(ratioTimer);
+                ratioTimer = undefined;
+            }
+        }, { once: true });
 
         var scheduleSyncRatio = function () {
             if (ratioTimer !== undefined) {
@@ -96,7 +92,7 @@
             // 避免微任务插在 click/change 或 bubbling 之间把 checkAll.checked 覆盖回旧态。
             ratioTimer = setTimeout(function () {
                 ratioTimer = undefined;
-                if (signal && signal.aborted) { return; }
+                if (signal.aborted) { return; }
                 syncRatio(container, checkAll);
             }, 0);
         };
@@ -113,7 +109,7 @@
             if (target.hasAttribute('data-check-item')) {
                 syncRatio(container, checkAll);
             }
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         // 划选勾选：仅鼠标/笔按住拖动时批量涂选，触屏留给页面纵向滚动防止误选。
         container.addEventListener('pointerdown', function (ev: PointerEvent) {
@@ -175,9 +171,7 @@
                 }
             };
 
-            if (signal) {
-                signal.addEventListener('abort', cancelSwipe, { once: true, signal: dragCtrl.signal });
-            }
+            signal.addEventListener('abort', cancelSwipe, { once: true, signal: dragCtrl.signal });
 
             var applyRange = function (toIdx: number) {
                 var lo = Math.min(startIdx, toIdx);
@@ -217,21 +211,8 @@
             global.addEventListener('pointerup', stopSwipe, { signal: dragCtrl.signal });
             global.addEventListener('pointercancel', cancelSwipe, { signal: dragCtrl.signal });
             global.addEventListener('keydown', onKeyCancel as EventListener, { capture: true, signal: dragCtrl.signal });
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
     }
 
-    function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLElement>('table[data-selectable], [data-swipe-check]', root), function (container) {
-            var setup = function (signal?: AbortSignal) {
-                setupContainer(container, signal);
-            };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(container, 'SwipeCheck', setup);
-            } else if (WBUI.markOnce(container, 'SwipeCheck')) {
-                setup();
-            }
-        });
-    }
-
-    WBUI.register(init);
+    WBUI.registerControl('table[data-selectable], [data-swipe-check]', 'SwipeCheck', setupContainer);
 })(window as WBUIGlobalHost);

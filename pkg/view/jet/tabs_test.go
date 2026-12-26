@@ -22,7 +22,7 @@ func TestTabsInitialSelection(t *testing.T) {
    <div x-tab-panel panel="sub">明细</div>
   </div>
  </div>
- <div x-tab-panel panel="c">末项</div>
+ <div x-tab-panel panel="c" lazy>末项</div>
 </div>`)
 	if err != nil {
 		t.Fatal(err)
@@ -38,7 +38,7 @@ func TestTabsInitialSelection(t *testing.T) {
 	if calls != 1 {
 		t.Fatalf("父级选择求值 %d 次", calls)
 	}
-	for _, want := range []string{`aria-controls="a" aria-selected="false" tabindex="-1">概览`, `aria-controls="b" aria-selected="true"><span>&lt;详情&gt;</span>`, `aria-controls="sub" aria-selected="true">明细`, `aria-labelledby="a-tab" hidden>`, `aria-labelledby="b-tab">`, `aria-labelledby="sub-tab">`, `aria-labelledby="c-tab" hidden>`} {
+	for _, want := range []string{`aria-controls="a" aria-selected="false" tabindex="-1">概览`, `aria-controls="b" aria-selected="true"><span>&lt;详情&gt;</span>`, `aria-controls="sub" aria-selected="true">明细`, `aria-labelledby="a-tab" hidden>`, `aria-labelledby="b-tab">`, `aria-labelledby="sub-tab">`, `aria-labelledby="c-tab" data-lazy-panel hidden>`} {
 		if !strings.Contains(out.String(), want) {
 			t.Errorf("未渲染 %s，得到 %s", want, out.String())
 		}

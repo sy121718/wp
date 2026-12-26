@@ -18,6 +18,7 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	productdto "go_wp/internal/module/product/dto"
 	projectdto "go_wp/internal/module/project/dto"
+	skilldto "go_wp/internal/module/skill/dto"
 	userdto "go_wp/internal/module/user/dto"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/internal/tools/writecontracts"
@@ -63,6 +64,9 @@ func browserJSONDeclarations() ([]byte, error) {
 		typeSource{typ: reflect.TypeFor[maildto.AutomationItem]()},
 		typeSource{typ: reflect.TypeFor[maildto.TemplateItem]()},
 		typeSource{typ: reflect.TypeFor[aidto.FabHistoryResp]()},
+		typeSource{typ: reflect.TypeFor[aidto.WorkbenchTurnsResp]()},
+		typeSource{typ: reflect.TypeFor[aidto.WorkbenchBootstrapResp]()},
+		typeSource{typ: reflect.TypeFor[aidto.TaskListCountsResp]()},
 	)
 }
 
@@ -73,6 +77,11 @@ func applicationJSONDeclarations() ([]byte, error) {
 		typeSource{typ: reflect.TypeFor[maildto.AutomationNodeItem]()},
 		typeSource{typ: reflect.TypeFor[maildto.TemplateEditorMeta]()},
 		typeSource{typ: reflect.TypeFor[aidto.FabStreamChunk]()},
+		typeSource{typ: reflect.TypeFor[aidto.WorkbenchStreamChunk]()},
+		typeSource{typ: reflect.TypeFor[aidto.WorkbenchStreamReq]()},
+		typeSource{typ: reflect.TypeFor[aidto.WorkbenchFileImportResp]()},
+		typeSource{typ: reflect.TypeFor[aidto.WorkbenchFileExportReq]()},
+		typeSource{typ: reflect.TypeFor[skilldto.AnalysisInput]()},
 		typeSource{typ: reflect.TypeFor[maildto.SaveAutomationReq]()},
 		typeSource{typ: reflect.TypeFor[maildto.SaveAutomationLayoutReq]()},
 		typeSource{typ: reflect.TypeFor[maildto.SaveTemplateReq]()},

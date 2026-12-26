@@ -1,5 +1,6 @@
 // 后台与访客表单按原生提交语义收集字段。不同端点共用表单时，提交按钮自己声明交换和成功动作。
 (function (host: WBUIGlobalHost) {
+    const uiWords = globalThis.document?.getElementById?.('words-form')?.dataset;
     const ui = host.WBUI as WBUIRuntime;
     const busy = new WeakSet<HTMLFormElement>();
     const started = new WeakSet<HTMLFormElement>();
@@ -33,7 +34,7 @@
                 const [id, field, extra] = token.split(':');
                 const other = document.getElementById(id);
                 if (!(other instanceof HTMLFormElement) || other === form || field === '' || extra !== undefined)
-                    throw new Error('附加表单配置无效');
+                    throw new Error((uiWords?.uiFormExtra || '附加表单配置无效'));
                 if (!forms.has(other)) forms.set(other, new FormData(other));
                 for (const [key, value] of forms.get(other)!) {
                     if (key !== 'csrf_token' && (!field || field === key)) data.append(key, value);
@@ -43,7 +44,7 @@
         if (form.getAttribute('enctype')?.toLowerCase() === 'multipart/form-data') return data;
         const params = new URLSearchParams();
         for (const [key, value] of data) {
-            if (typeof value !== 'string') throw new Error('文件上传需要 multipart/form-data');
+            if (typeof value !== 'string') throw new Error((uiWords?.uiMultipart || '文件上传需要 multipart/form-data'));
             params.append(key, value.replace(/\r\n|\r|\n/g, '\r\n'));
         }
         return params;
@@ -98,7 +99,7 @@
             (swap !== 'innerHTML' && swap !== 'outerHTML' && swap !== 'delete' && !(swap === 'morph' && ui.morphHTML)) ||
             button?.hasAttribute('formenctype') ||
             (button?.hasAttribute('formmethod') && button.getAttribute('formmethod')?.toLowerCase() !== 'post')) {
-            report(form, '表单配置无效，请刷新页面');
+            report(form, (uiWords?.uiBadForm || '表单配置无效，请刷新页面'));
             return;
         }
 
@@ -130,7 +131,7 @@
             }
             await pending;
         } catch {
-            report(form, '表单提交失败，请检查输入');
+            report(form, (uiWords?.uiSubmitFail || '表单提交失败，请检查输入'));
         } finally {
             for (const el of disabled) el.disabled = false;
             if (controller) {

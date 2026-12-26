@@ -15,10 +15,8 @@ const (
 	MsgListSuccess   = "MsgListSuccess"
 	MsgDetailSuccess = "MsgDetailOk"
 
-	MsgChangeSuccess    = "MsgInvChangeOk"
-	MsgDeductSuccess    = "MsgInvDeductOk"
-	MsgSyncSuccess      = "MsgSyncSuccess"
-	MsgReconcileSuccess = "MsgInvReconOk"
+	MsgChangeSuccess = "MsgInvChangeOk"
+	MsgDeductSuccess = "MsgInvDeductOk"
 )
 
 const (
@@ -67,8 +65,6 @@ const (
 	ErrStockSKURequired = "ErrStockSKUNeed"
 
 	ErrStockInsufficient = "ErrStockLow"
-
-	ErrStockCachePortMissing = "ErrNoStockCache"
 
 	ErrStockQuantityRequired = "ErrStockQtyNeed"
 
@@ -134,10 +130,7 @@ const (
 
 	ErrStockFXRateInvalid = "ErrStockFXBad"
 
-	ErrStockNameTooLong    = "ErrLongStockNm"
-	ErrStockBarcodeTooLong = "ErrLongStockBar"
-	ErrStockRemarkTooLong  = "ErrLongStockMsg"
-	ErrStockImageTooLong   = "ErrLongStockImg"
+	ErrStockRemarkTooLong = "ErrLongStockMsg"
 
 	ErrReserveUnderflow = "ErrReserveLow"
 

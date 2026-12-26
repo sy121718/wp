@@ -1,45 +1,48 @@
 package aicontract
 
 import (
+	"slices"
 	"strings"
 
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 )
 
-// isEmbeddingModelID 识别常见的向量嵌入模型，避免被选作默认对话模型。
-func isEmbeddingModelID(id string) bool {
-	lower := strings.ToLower(id)
-	return strings.Contains(lower, "embedding") || strings.Contains(lower, "embed-")
+// ChatModelAvailable 供模型目录与实际发送共用，未知网关的自定义对话模型无需登记到内置清单。
+func ChatModelAvailable(p aidto.Provider, model aidto.ModelEntry) bool {
+	if p.Status != aienums.StatusEnabled || !p.HasAPIKey || !aienums.IsSupportedProtocol(p.Protocol) || strings.TrimSpace(p.ProviderKey) == "" {
+		return false
+	}
+	if len(model.InputTypes) > 0 && !slices.Contains(model.InputTypes, aienums.InputTypeText) {
+		return false
+	}
+	id := strings.ToLower(strings.TrimSpace(model.ID))
+	if id == "" || strings.Contains(id, "embedding") || strings.Contains(id, "embed-") || strings.Contains(id, "rerank") {
+		return false
+	}
+	name := id[strings.LastIndexByte(id, '/')+1:]
+	for _, prefix := range []string{"whisper-", "tts-", "dall-e-", "gpt-image-", "omni-moderation-", "text-moderation-"} {
+		if strings.HasPrefix(name, prefix) {
+			return false
+		}
+	}
+	return true
 }
 
-// PickDefaultChatModel 从供应商目录中选择可用的对话供应商与模型。
-//
-// 仅考虑已启用（Status == 1）、已配置密钥、协议受支持且具备非空模型 ID 的供应商，
-// 并跳过 embedding 模型。wantProvider / wantModel 非空时按精确匹配筛选。
+// PickDefaultChatModel 未指定时按目录优先级选择，指定供应商或模型时必须精确匹配。
 func PickDefaultChatModel(providers []aidto.Provider, wantProvider, wantModel string) (providerKey, modelID string, ok bool) {
 	wantProvider = strings.TrimSpace(wantProvider)
 	wantModel = strings.TrimSpace(wantModel)
 	for _, p := range providers {
-		if p.Status != aienums.StatusEnabled || !p.HasAPIKey || !aienums.IsSupportedProtocol(p.Protocol) || len(p.Models) == 0 {
-			continue
-		}
 		key := strings.TrimSpace(p.ProviderKey)
-		if key == "" {
-			continue
-		}
 		if wantProvider != "" && key != wantProvider {
 			continue
 		}
 		for _, m := range p.Models {
 			id := strings.TrimSpace(m.ID)
-			if id == "" || isEmbeddingModelID(id) {
-				continue
+			if (wantModel == "" || id == wantModel) && ChatModelAvailable(p, m) {
+				return key, id, true
 			}
-			if wantModel != "" && id != wantModel {
-				continue
-			}
-			return key, id, true
 		}
 	}
 	return "", "", false

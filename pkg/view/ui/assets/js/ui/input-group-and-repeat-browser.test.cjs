@@ -77,7 +77,7 @@ test('A 组：输入组单位不进 FormData、辅助按钮默认不提交、动
         </body></html>`);
 
         for (const f of ['_util.js', 'select.js', 'dirty_guard.js', 'order_lines.js']) {
-            await page.addScriptTag({ path: path.join(UI_DIR, f) });
+            await page.addScriptTag({ path: path.join(UI_DIR, f === 'order_lines.js' ? '../../../../../../internal/templates/static/js/ui' : '.', f) });
         }
         await page.evaluate(() => { WBUI.scan(document); });
 

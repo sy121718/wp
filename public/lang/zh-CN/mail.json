@@ -699,6 +699,14 @@
       "remark": "admin/mail/mail_account_tested.html"
     },
     {
+      "key": "mailAutoActive",
+      "value": "请先暂停自动化流程，再修改流程结构。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "mail",
+      "remark": ""
+    },
+    {
       "key": "mailAutoDelDone",
       "value": "已删除 {count} 个自动化流程。",
       "scope": "admin_ui",
@@ -1473,6 +1481,1440 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "admin/mail/mail_account_form.html: webhook 地址展示"
+    },
+    {
+      "key": "mcAbove",
+      "value": "大于 (>)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcActionLink",
+      "value": "行动引导链接",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcActions",
+      "value": "{name} · 快捷操作",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcActive",
+      "value": "活跃",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAddBlock",
+      "value": "画布快捷操作 · 添加组件",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAddGroup",
+      "value": "+ 添加嵌套条件组",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAddNext",
+      "value": "添加下一步",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAddRule",
+      "value": "+ 添加条件",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAdvanced",
+      "value": "高级 HTML",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAlignCenter",
+      "value": "居中",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAlignLeft",
+      "value": "左对齐",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAlignQuick",
+      "value": "快捷对齐",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAlignRight",
+      "value": "右对齐",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAlignment",
+      "value": "对齐方式",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAllRules",
+      "value": "全部：{rules}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAltHelp",
+      "value": "图片加载失败时显示的文字",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAnyRules",
+      "value": "任一：{rules}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcApiSync",
+      "value": "接口同步",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAppendField",
+      "value": "追加动态字段",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAtLeast",
+      "value": "大于等于 (≥)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAtMost",
+      "value": "小于等于 (≤)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcAutoLayout",
+      "value": "自动整理树状布局",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBackground",
+      "value": "背景色",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBanner",
+      "value": "Banner 或配图",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBelow",
+      "value": "小于 (<)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBlockProps",
+      "value": "{name}属性",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBranchAdd",
+      "value": "在此分支下添加节点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBranchNext",
+      "value": "分支「{branch}」下一步",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcBulkImport",
+      "value": "批量导入",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcButton",
+      "value": "按钮",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcButtonText",
+      "value": "按钮文案",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCanvasAdd",
+      "value": "画布快捷操作 · 添加节点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCheckoutURL",
+      "value": "结算链接",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcChildAdd",
+      "value": "在此块内添加子组件",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcColumn",
+      "value": "列",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcColumns",
+      "value": "并排多列",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCompliance",
+      "value": "站点与合规",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCopyBlock",
+      "value": "复制此组件",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCountryHint",
+      "value": "例如 CN / US",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCountryRegion",
+      "value": "国家/地区",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustOrigin",
+      "value": "客户来源",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustomGroup",
+      "value": "自定义标签与客户属性",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustomHTML",
+      "value": "自定义 HTML 片段",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustomerEmail",
+      "value": "客户邮箱",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustomerInfo",
+      "value": "客户信息",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcCustomerName",
+      "value": "客户姓名",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDaysCount",
+      "value": "天 次数 ≥",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDelayHelp",
+      "value": "设置等待时长，到达时间后自动进入下一步。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDelayUnset",
+      "value": "未设置时长",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDeleteBlock",
+      "value": "删除此组件",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDeleteRule",
+      "value": "删除此条件",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDisconnected",
+      "value": "（未连接）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDivider",
+      "value": "分隔线",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDownOne",
+      "value": "下移一位",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcDuplicate",
+      "value": "复制",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEarlierThan",
+      "value": "早于",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEdgeInsert",
+      "value": "在这条连线中间插入节点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEdgeRemove",
+      "value": "断开这条连线",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEditConflict",
+      "value": "模板已被他人修改，请刷新页面后再保存",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEmailGroup",
+      "value": "系统行为标签 · 营销邮件",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEmptyMail",
+      "value": "邮件内容为空，请点击左侧「组件库」添加文本、按钮、图片或商品卡片。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEmptySnippet",
+      "value": "（空片段）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEmptyText",
+      "value": "（空文本块）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEndHelp",
+      "value": "该分支到此结束。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEnterHook",
+      "value": "点击填写 HTTPS 地址",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEnterProduct",
+      "value": "点击在右侧填写商品 ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEnterTrigger",
+      "value": "满足顶部触发条件时进入流程",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEnterValue",
+      "value": "输入值",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEqual",
+      "value": "等于 (=)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcEventCount",
+      "value": "近{days}天{label}≥{count}次",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcExampleAmount",
+      "value": "例如 200",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcExampleTwo",
+      "value": "例如 2",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcFieldHelp",
+      "value": "输入文字，点击下方胶囊直接插入动态字段",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcFilterHelp",
+      "value": "按自定义标签或系统行为标签（邮件送达/点击、订单状态/次数）分流，支持嵌套条件组。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcFlowSave",
+      "value": "保存流程",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcFontSize",
+      "value": "字号",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcFormSignup",
+      "value": "表单订阅",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcGreaterThan",
+      "value": "大于",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcGuide",
+      "value": "点节点底部 + 号向下搭建分支，拖动空白处可平移画布",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHasRecord",
+      "value": "已记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHasTag",
+      "value": "包含标签",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHeadingBody",
+      "value": "标题与段落",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHomePage",
+      "value": "站点首页",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHookHelp",
+      "value": "向外部服务发送 HTTPS POST 回调（内网地址会被拦截）。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHookURL",
+      "value": "回调地址（HTTPS）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcHorizontal",
+      "value": "水平分割线",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcImage",
+      "value": "图片",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcImageAlt",
+      "value": "图片说明（Alt）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcImageHint",
+      "value": "图片占位：在右侧属性栏填写图片地址",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcImageURL",
+      "value": "图片地址",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcInactive",
+      "value": "非活跃",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcInsertBelow",
+      "value": "在下方插入组件",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcInsertField",
+      "value": "点击插入动态字段（自动同步变量）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcInsertToken",
+      "value": "插入 {token}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcItemNumber",
+      "value": "商品 #{id}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcJoinAnd",
+      "value": "且",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcJoinOr",
+      "value": "或",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcKeepOption",
+      "value": "至少保留一个选项",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcKeepRule",
+      "value": "条件分支至少保留一条条件",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcKeepStart",
+      "value": "起点节点不能删除。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcKeyRequired",
+      "value": "请先在「设置」中填写模板标识",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLastActive",
+      "value": "最近活跃时间",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLastDays",
+      "value": "近",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLastOrder",
+      "value": "最近订单状态",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLayoutSaved",
+      "value": "布局位置已保存（版本号不变）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLayoutSaving",
+      "value": "正在保存布局位置…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLessThan",
+      "value": "小于",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLineHeight",
+      "value": "行高",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLinkHelp",
+      "value": "https://… 或点击下方绑定动态链接",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLinkQuick",
+      "value": "快捷绑定动态链接",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLinkURL",
+      "value": "跳转链接",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLinkedItem",
+      "value": "已绑定商品 ID：{id}（发信时自动填充商品图与价格）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLiveCard",
+      "value": "动态商品卡片",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcLiveProduct",
+      "value": "动态渲染商品",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailBody",
+      "value": "邮件正文",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailBounced",
+      "value": "已退信",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailClicked",
+      "value": "邮件链接已点击",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailComplaint",
+      "value": "已投诉",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailDelivered",
+      "value": "邮件已送达",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailOpened",
+      "value": "邮件已打开",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailOptOut",
+      "value": "邮件退订",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailReturned",
+      "value": "邮件退信",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMailSent",
+      "value": "邮件已发送",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcManualEntry",
+      "value": "后台手工",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMatchAll",
+      "value": "满足全部（且）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMatchAny",
+      "value": "满足任一（或）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMoveDown",
+      "value": "下移",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMoveOnly",
+      "value": "流程启用中，结构不可改；仅拖动位置可直接保存。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcMoveUp",
+      "value": "上移",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNameRequired",
+      "value": "请先填写流程名称",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNextStep",
+      "value": "下一步",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoBranch",
+      "value": "不满足（否）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoChildren",
+      "value": "这个块不能再放子块。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoRecord",
+      "value": "未记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoSettings",
+      "value": "这个组件没有额外需要配置的属性。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoTag",
+      "value": "不包含标签",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNodeAdd",
+      "value": "添加节点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNodeDisabled",
+      "value": "该节点类型当前不可用：{reason}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNodeExpand",
+      "value": "展开节点详情面板",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNodeInsert",
+      "value": "插入节点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNodeRemove",
+      "value": "删除此节点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNoneOf",
+      "value": "不属于（排除）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNotConfigured",
+      "value": "未配置",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNotListed",
+      "value": "未在列表",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcNumber",
+      "value": "数字",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOlder",
+      "value": "{label}超过{days}天",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOlderDays",
+      "value": "超过 N 天前",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOneOf",
+      "value": "属于（可多选）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderAmount",
+      "value": "订单金额",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderCancel",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderCart",
+      "value": "订单与购物车",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderGroup",
+      "value": "系统行为标签 · 订单与复购",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderNumber",
+      "value": "订单号",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderPaid",
+      "value": "已支付",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderPending",
+      "value": "待支付",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderRefunded",
+      "value": "已退款",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderShipped",
+      "value": "已发货",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOrderSync",
+      "value": "下单同步",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOuterWrapper",
+      "value": "外层容器",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcOutletAdd",
+      "value": "从出口快速添加下一步",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPadding",
+      "value": "内边距",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPauseFirst",
+      "value": "流程启用中，结构不可改。先暂停流程再编辑。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPickPrompt",
+      "value": "请选择模板…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPickTemplate",
+      "value": "选择邮件模板",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPreviewDirty",
+      "value": "当前有未保存改动，点「保存」后发信预览将同步最新编译结果",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPreviewSaved",
+      "value": "已保存，发信预览已更新",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcProductCard",
+      "value": "商品卡片",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcProductHelp",
+      "value": "填写商品 ID，发信时自动渲染商品卡片",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcProductID",
+      "value": "商品 ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcProductList",
+      "value": "商品清单",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcProperties",
+      "value": "属性设置",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcPropertyHelp",
+      "value": "在画布中点击任意组件（文字、按钮、图片、商品卡片等），即可在此编辑它的内容、样式与动态字段绑定。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRawHTML",
+      "value": "原样输出的 HTML 片段",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRecent",
+      "value": "{label}近{days}天",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRecordExists",
+      "value": "有记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRecordMissing",
+      "value": "无记录",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRemoveExample",
+      "value": "例如：新客待跟进",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRemoveGroup",
+      "value": "移除此条件组",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRouteStatus",
+      "value": "按订阅状态自动分流",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcRowWrapper",
+      "value": "独立一行容器",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSampleAction",
+      "value": "立即查看",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSampleBody",
+      "value": "您好 {{.name}}，在这里输入邮件正文内容。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSampleSocial",
+      "value": "关注我们",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSaveFailed",
+      "value": "保存失败：{reason}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSaveNetwork",
+      "value": "保存失败：网络错误",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSaveTemplate",
+      "value": "保存模板",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSavedVersion",
+      "value": "已保存（v{version}）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSaving",
+      "value": "保存中…",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSection",
+      "value": "区块",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSelectMail",
+      "value": "点击选择邮件模板",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSelectTags",
+      "value": "点击配置自定义标签",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSendHelp",
+      "value": "选择要发送的营销邮件模板。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSetRules",
+      "value": "点击配置筛选条件",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSiteName",
+      "value": "站点名称",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSnippet",
+      "value": "自定义片段",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSocialFooter",
+      "value": "页脚社媒入口",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSocialRow",
+      "value": "社交一行",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSpacer",
+      "value": "留白",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSpacerHeight",
+      "value": "留白高度（px）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSpacerSize",
+      "value": "留白 {size}px",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSplitHelp",
+      "value": "按权重随机分流联系人到不同实验分支，权重总和需为 100%。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcStart",
+      "value": "起点",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcStatusHelp",
+      "value": "自动按联系人订阅状态分流到三条分支，无需参数。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcSubjectNeeded",
+      "value": "请先填写邮件主题",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagCustom",
+      "value": "自定义标签",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagEnter",
+      "value": "输入或选择标签，如 VIP",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagHelp",
+      "value": "给联系人添加或移除自定义标签（区别于系统自动记录的行为标签）。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagName",
+      "value": "标签名",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagsAdd",
+      "value": "添加自定义标签（逗号分隔）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagsExample",
+      "value": "例如：VIP, 高意向客户",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagsQuick",
+      "value": "点击已有自定义标签快速添加",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTagsRemove",
+      "value": "移除自定义标签（可选，逗号分隔）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTemplateKey",
+      "value": "输入邮件模板 key",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTemplateName",
+      "value": "模板：{name}",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcText",
+      "value": "文本",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTextColor",
+      "value": "文字颜色",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTextContent",
+      "value": "文本内容",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTotalOrders",
+      "value": "累计下单次数",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTotalSpent",
+      "value": "累计消费金额",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTrackingNo",
+      "value": "物流单号",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTreeArranged",
+      "value": "已按树状结构自动整理",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcTriggerHelp",
+      "value": "流程入口由顶部「触发方式」决定，无需额外参数。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnitDays",
+      "value": "天",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnitHours",
+      "value": "小时",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnitMinutes",
+      "value": "分钟",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnknownError",
+      "value": "未知错误",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnlinkAll",
+      "value": "断开此节点的全部下游连线",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnsaved",
+      "value": "有未保存的改动（Ctrl+S 保存）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUnsubLink",
+      "value": "退订链接",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcUpOne",
+      "value": "上移一位",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcVerticalGap",
+      "value": "上下间距占位",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcWaitDays",
+      "value": "等待 {count} 天",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcWaitDuration",
+      "value": "等待时长",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcWaitHours",
+      "value": "等待 {count} 小时",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcWaitMinutes",
+      "value": "等待 {count} 分钟",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcWidth",
+      "value": "宽度",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcYesBranch",
+      "value": "满足（是）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "mcZoomReset",
+      "value": "重置缩放（100%）",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "mlABTestHint",
@@ -3681,6 +5123,14 @@
       "httpCode": 200,
       "category": "mail",
       "remark": "mail.run.branchYes"
+    },
+    {
+      "key": "mlRunCondBad",
+      "value": "条件不合法：{condition}",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "mail",
+      "remark": ""
     },
     {
       "key": "mlRunCondMiss",

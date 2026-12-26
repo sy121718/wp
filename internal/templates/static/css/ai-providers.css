@@ -1,0 +1,41 @@
+/* AI 供应商卡片（templates/admin/ai/provider_card.html + provider_models.html）。
+   <details class="card ai-provider"> 的头部借 .card-header 的 16/24 内边距；
+   卡体与「模型目录」是这张卡内部的两个分区，内边距由本段提供 ——
+   这三组类此前一个都没定义，整片卡体（密钥 / 地址 / 协议 / 模型行）贴着卡片左边渲染。 */
+.ai-provider-body { padding: var(--ui-sp-xl); }
+/* 模型目录是卡体内的分区，不是第二张卡：不让 .ai-models-head 再借 .card-header 的 padding
+   （否则叠成 24+24=48px，比卡片头还深，还会多画一条内缩的分隔线）。 */
+.ai-models { display: flex; flex-direction: column; gap: var(--ui-sp-lg); min-width: 0; }
+/* 页面样式在 layout 里排在 ui.css **之前**，同特异性下会输给 .card-header ——
+   这条必须带 .ai-provider-body 前缀（0,2,0）压过去，不能只写单类。 */
+.ai-provider-body .ai-models-head { padding: 0; border-bottom: 0; }
+.ai-models-actions { display: inline-flex; align-items: center; gap: var(--ui-sp-xs); }
+/* 模型目录逐行：每行两个主字段 + 一个「详情」折叠。行间给一条分隔线，
+   否则连续多行会糊成一片（两列 form-grid 在 ≥1320px 生效）。 */
+.ai-model-row {
+    display: flex; flex-direction: column; gap: var(--ui-sp-md);
+    padding: var(--ui-sp-md) 0;
+    border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+}
+
+/* AI 管理主页的两个标签（templates/admin/ai/sessions.html）：会话看板 + 模型配置，
+   页签与面板间距已由基座 .tabs 承担。 */
+/* 标签内的工具行（标题 + 主行动）。刻意不用 .card-header：这里没有卡片边框，
+   借 .card-header 会白白多出 16/24 的内边距和一条悬空的分隔线。 */
+.ai-tab-toolbar {
+    display: flex; flex-wrap: wrap; align-items: center;
+    justify-content: space-between; gap: var(--ui-sp-sm);
+}
+
+/* AI 候选模型弹窗（templates/admin/ai/provider_picker.html）。
+   候选可能有几百条（openrouter 386 / vercel-ai-gateway 246），列表靠 .wb-modal-body 自身滚动；
+   顶部「搜索 + 全选」一行在窄屏折行，宽度用 min() 封顶，不做横向溢出。
+   .ai-picker-row 刻意不用 .var-value：那是按钮状控件，几百行按钮会把列表压成一片灰。 */
+.ai-picker-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ai-picker-bar .form-input { flex: 1 1 min(100%, 220px); min-width: 0; }
+.ai-picker-row { display: flex; align-items: center; gap: 8px; padding: 4px 6px; border-radius: 4px; cursor: pointer; }
+.ai-picker-row code { overflow-wrap: anywhere; }
+/* 悬停反馈包在 hover 桶里：触屏上没有 hover，粘滞背景会让「勾过的那行」看起来像被选中。 */
+@media (hover: hover) {
+    .ai-picker-row:hover { background: var(--sky-c-primary-bg, #eceef1); }
+}

@@ -58,7 +58,7 @@ func (h *pageOpenAPIHandle) GetPage(c *web.Ctx) {
 func (h *pageOpenAPIHandle) execCreatePage(ctx context.Context, req *pagedto.CreateReq, dryRun bool) (any, error) {
 	if dryRun {
 		vresp, verr := h.svc.ValidateCandidate(ctx, &pagedto.ValidateCandidateReq{
-			ProjectID: req.ProjectID, DraftPath: req.DraftPath, Document: req.DraftDocument,
+			ProjectID: req.ProjectID, SiteID: req.SiteID, DraftPath: req.DraftPath, Document: req.DraftDocument,
 		})
 		if verr != nil {
 			return nil, verr
@@ -72,7 +72,7 @@ func (h *pageOpenAPIHandle) execCreatePage(ctx context.Context, req *pagedto.Cre
 			Summary:          fmt.Sprintf("Would create page %s (%s)", req.DraftPath, req.Kind),
 			WouldAffectCount: 1,
 			Warnings:         warnings,
-			DiffPreview:      map[string]any{"projectId": req.ProjectID, "kind": req.Kind, "draftPath": req.DraftPath, "valid": vresp.Valid, "issues": vresp.Issues},
+			DiffPreview:      map[string]any{"projectId": req.ProjectID, "siteId": req.SiteID, "kind": req.Kind, "draftPath": req.DraftPath, "valid": vresp.Valid, "issues": vresp.Issues},
 		}, nil
 	}
 	return h.svc.Create(ctx, req)

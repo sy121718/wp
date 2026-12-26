@@ -1,3 +1,4 @@
+import { wbText, wbFormat } from '../editor/i18n.js';
 import type {
   BlockSummary,
   BusinessPreset,
@@ -163,7 +164,7 @@ function formatConflictTime(raw: unknown): string {
     }
     return raw;
   }
-  return "未知";
+  return wbText('wbUnknown', '未知');
 }
 
 /** 冲突恢复对话框：显示对方版本号与修改时间，提供「重放我的修改」与「另存副本」。 */
@@ -176,33 +177,32 @@ function showConflictDialog(
 ): void {
   var dlg = document.createElement("dialog");
   dlg.className = "wb-conflict-dialog";
-  dlg.setAttribute("aria-label", "版本冲突");
+  dlg.setAttribute("aria-label", wbText('wbConflict', '版本冲突'));
   var title = document.createElement("h2");
   title.style.margin = "0 0 8px";
-  title.textContent = "草稿版本冲突";
+  title.textContent = wbText('wbDraftClash', '草稿版本冲突');
   var statusPara = document.createElement("p");
   statusPara.style.margin = "0 0 8px";
-  statusPara.textContent = "草稿已被其他编辑器更新：对方版本 v" + peer.version +
-    "，修改时间 " + formatConflictTime(peer.updatedAt) + "。";
+  statusPara.textContent = wbFormat(wbText('wbPeerVersion', '草稿已被其他编辑器更新：对方版本 v{version}，修改时间 {time}。'), { version: peer.version, time: formatConflictTime(peer.updatedAt) });
   var hintPara = document.createElement("p");
   hintPara.style.margin = "0 0 16px";
-  hintPara.textContent = "可以将当前修改重放到最新版本后保存，或把当前文档另存为本地副本（不覆盖服务器版本）。";
+  hintPara.textContent = wbText('wbClashHint', '可以将当前修改重放到最新版本后保存，或把当前文档另存为本地副本（不覆盖服务器版本）。');
   dlg.appendChild(title);
   dlg.appendChild(statusPara);
   dlg.appendChild(hintPara);
   var actions = document.createElement("div");
   actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
   var cancelBtn = document.createElement("button");
-  cancelBtn.type = "button"; cancelBtn.textContent = "取消";
+  cancelBtn.type = "button"; cancelBtn.textContent = wbText('uiActCancel', '取消');
   var copyBtn = document.createElement("button");
-  copyBtn.type = "button"; copyBtn.textContent = "另存副本";
+  copyBtn.type = "button"; copyBtn.textContent = wbText('wbSaveCopy', '另存副本');
   var replayBtn = document.createElement("button");
-  replayBtn.type = "button"; replayBtn.textContent = "基于最新版本重放我的修改";
+  replayBtn.type = "button"; replayBtn.textContent = wbText('wbReplayEdits', '基于最新版本重放我的修改');
   replayBtn.className = "btn-primary";
   actions.appendChild(cancelBtn);
   if (onReload) {
     var reloadBtn = document.createElement("button");
-    reloadBtn.type = "button"; reloadBtn.textContent = "加载服务器最新版本";
+    reloadBtn.type = "button"; reloadBtn.textContent = wbText('wbLoadLatest', '加载服务器最新版本');
     reloadBtn.addEventListener("click", function () { finish(); onReload(); });
     actions.appendChild(reloadBtn);
   }
@@ -270,8 +270,8 @@ function missingProductCommerceWidgets(doc: EditorDocument): string[] {
     for (var i = 0; i < root.length; i++) walk(root[i]);
   }
   var missing: string[] = [];
-  if (!hasSelector) missing.push("规格选择器");
-  if (!hasAddToCart) missing.push("加入购物车");
+  if (!hasSelector) missing.push(wbText('wbVariantPick', '规格选择器'));
+  if (!hasAddToCart) missing.push(wbText('wbAddToCart', '加入购物车'));
   return missing;
 }
 
@@ -281,6 +281,36 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
   var meta: EditorMeta = deps.meta || { pageId: "", version: 0 };
   var request = deps.request;
   var csrfHeaders = deps.csrfHeaders;
+
+  // 每个宿主仅合并仍在途、请求内容完全相同的面板读取，不缓存已完成的片段。
+  const pendingPanels = new Map<string, { body: string; result: Promise<string> }>();
+  function readPanel(path: string, fields: URLSearchParams, error: string) {
+    const body = fields.toString();
+    const pending = pendingPanels.get(path);
+    if (pending?.body === body) return pending.result;
+    const result = fetch(path, {
+      method: "POST", credentials: "same-origin", redirect: "error",
+      headers: csrfHeaders({ "Content-Type": "application/x-www-form-urlencoded", Accept: "text/html" }),
+      body,
+    }).then(response => {
+      if (!response.ok || !/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type") || "")) throw new Error(error);
+      return response.text();
+    }).finally(() => {
+      if (pendingPanels.get(path)?.result === result) pendingPanels.delete(path);
+    });
+    pendingPanels.set(path, { body, result });
+    return result;
+  }
+
+  async function searchOptions(path: string, payload: object, error: string) {
+    const response = await fetch(path, {
+      method: "POST", credentials: "same-origin", redirect: "error",
+      headers: csrfHeaders({ "Content-Type": "application/json", Accept: "application/json" }),
+      body: JSON.stringify(payload),
+    });
+    return readEnvelope(response, error);
+  }
+
   var normalizeMedia =
     deps.normalizeMedia ||
     function (v: unknown) {
@@ -306,7 +336,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         if (event.data !== "open" || !tabChannel) return;
         var other = (window as unknown as { __wb?: { setNotice?: (text: string) => void } }).__wb;
         if (other && typeof other.setNotice === "function") {
-          other.setNotice("检测到另一个标签页正在编辑同一文档，请注意避免相互覆盖。");
+          other.setNotice(wbText('wbOtherTab', '检测到另一个标签页正在编辑同一文档，请注意避免相互覆盖。'));
         }
       };
       tabChannel.postMessage("open");
@@ -441,7 +471,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       return response.text().then(function () {
         if (!response.ok) {
           var error = new Error(
-            "保存失败（HTTP " + response.status + "）",
+            wbFormat(wbText('wbSaveHTTP', '保存失败（HTTP {code}）'), { code: response.status }),
           ) as Error & { status?: number };
           error.status = response.status;
           throw error;
@@ -517,7 +547,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           : {};
       var slots = [
         {
-          label: "页眉",
+          label: wbText('wbKindHeader', '页眉'),
           id:
             struct.headerTemplateId ||
             (typeof themeStruct.headerTemplateId === "string"
@@ -525,7 +555,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
               : ""),
         },
         {
-          label: "页脚",
+          label: wbText('wbKindFooter', '页脚'),
           id:
             struct.footerTemplateId ||
             (typeof themeStruct.footerTemplateId === "string"
@@ -533,7 +563,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
               : ""),
         },
         {
-          label: "公告条",
+          label: wbText('wbAnnouncement', '公告条'),
           id:
             (struct.slotTemplates && struct.slotTemplates.announcement) ||
             (typeof themeSlots.announcement === "string"
@@ -541,7 +571,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
               : ""),
         },
         {
-          label: "全站弹窗",
+          label: wbText('wbSitePopup', '全站弹窗'),
           id:
             (struct.slotTemplates && struct.slotTemplates.popup) ||
             (typeof themeSlots.popup === "string" ? themeSlots.popup : ""),
@@ -554,7 +584,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         out.push({
           label: s.label,
           id: shown,
-          name: s.label + "模板 " + shown.slice(0, 8) + "…",
+          name: wbFormat(wbText('wbTplName', '{slot}模板 {id}…'), { slot: s.label, id: shown.slice(0, 8) }),
         });
       });
       return out;
@@ -576,10 +606,10 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       },
     ) {
       var labels: Record<string, string> = {
-        header: "页眉",
-        footer: "页脚",
-        announcement: "公告条",
-        popup: "全站弹窗",
+        header: wbText('wbKindHeader', '页眉'),
+        footer: wbText('wbKindFooter', '页脚'),
+        announcement: wbText('wbAnnouncement', '公告条'),
+        popup: wbText('wbSitePopup', '全站弹窗'),
       };
       var label = labels[slot.slot] || slot.slot;
       var refName = "";
@@ -600,7 +630,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           encodeURIComponent(refID) +
           "&returnUrl=" +
           encodeURIComponent(location.pathname + location.search),
-        editLabel: isTemplate ? "结构模板" : "全局块",
+        editLabel: isTemplate ? wbText('wbStructureTpl', '结构模板') : wbText('wbSys020', '全局块'),
       };
     },
     fetchInspector: function (wb: EditorInstance, node: { id: string }) {
@@ -613,34 +643,14 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       if (meta.lang) body.set("lang", meta.lang);
       if (meta.entityType) body.set("entityType", meta.entityType);
       if (meta.entityId) body.set("entityId", meta.entityId);
-      return fetch("/workbench/inspector", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: csrfHeaders({
-          "Content-Type": "application/x-www-form-urlencoded",
-        }),
-        body: body.toString(),
-      }).then(function (r: Response) {
-        if (!r.ok) throw new Error("面板请求失败");
-        return r.text();
-      });
+      return readPanel("/workbench/inspector", body, wbText('wbPanelFailed', '面板请求失败'));
     },
     fetchOutline: function (wb: EditorInstance) {
       var body = new URLSearchParams();
       body.set("document", JSON.stringify(wb.doc));
       body.set("selectedId", wb.selectedId || "");
       body.set("filter", wb.filter || "");
-      return fetch("/workbench/outline", {
-        method: "POST",
-        credentials: "same-origin",
-        headers: csrfHeaders({
-          "Content-Type": "application/x-www-form-urlencoded",
-        }),
-        body: body.toString(),
-      }).then(function (r: Response) {
-        if (!r.ok) throw new Error("outline");
-        return r.text();
-      });
+      return readPanel("/workbench/outline", body, "outline");
     },
     createNavigation: function (
       _wb: EditorInstance,
@@ -648,7 +658,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     ) {
       if (!meta.projectId)
         return Promise.reject(
-          new Error("当前文档没有站点工程上下文，无法新建菜单项。"),
+          new Error(wbText('wbSys194', '当前文档没有站点工程上下文，无法新建菜单项。')),
         );
       const path = "/workbench/navigation/create";
       type Endpoint = WPBrowserEndpoints[`POST ${typeof path}`];
@@ -667,12 +677,12 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         body: body.toString(),
       })
         .then(function (r: Response) {
-          return readEnvelope(r, "新建失败，请稍后重试。");
+          return readEnvelope(r, wbText('wbSys196', '新建失败，请稍后重试。'));
         })
         .then(function (j) {
           var d = j["data"];
           if (!isStringRecord(d, ["id", "title", "path", "kind", "label"]))
-            throw new Error("新建失败，请稍后重试。");
+            throw new Error(wbText('wbSys196', '新建失败，请稍后重试。'));
           return {
             id: String(d["id"]),
             title: String(d["title"]),
@@ -694,29 +704,21 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         limit: query.limit || 0,
         ids: query.ids || [],
       } satisfies Endpoint["input"];
-      return fetch(path, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: csrfHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify(payload),
-      })
-        .then(function (r: Response) {
-          return readEnvelope(r, "文章搜索失败，请稍后重试。");
-        })
+      return searchOptions(path, payload, wbText('wbArticleFind', '文章搜索失败，请稍后重试。'))
         .then(function (j) {
           type Item = NonNullable<Endpoint["data"]>[number];
           var raw = j["data"];
           if (raw === null) return [];
           if (!Array.isArray(raw))
-            throw new Error("文章搜索返回格式异常，请稍后重试。");
+            throw new Error(wbText('wbArticleData', '文章搜索返回格式异常，请稍后重试。'));
           var items: ArticleOption[] = [];
           for (var i = 0; i < raw.length; i++) {
             var row: unknown = raw[i];
             if (!isStringRecord(row, ["id", "title", "slug"]))
-              throw new Error("文章搜索返回格式异常，请稍后重试。");
+              throw new Error(wbText('wbArticleData', '文章搜索返回格式异常，请稍后重试。'));
             var ts = row["updatedAt"];
             if (ts !== null && typeof ts !== "number")
-              throw new Error("文章搜索返回格式异常，请稍后重试。");
+              throw new Error(wbText('wbArticleData', '文章搜索返回格式异常，请稍后重试。'));
             var typed: Item = {
               id: String(row["id"]),
               title: String(row["title"]),
@@ -744,26 +746,18 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         limit: query.limit || 20,
         ids: query.ids || [],
       } satisfies Endpoint["input"];
-      return fetch(path, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: csrfHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify(payload),
-      })
-        .then(function (r: Response) {
-          return readEnvelope(r, "商品搜索失败，请稍后重试。");
-        })
+      return searchOptions(path, payload, wbText('wbProductFind', '商品搜索失败，请稍后重试。'))
         .then(function (j) {
           type Item = NonNullable<Endpoint["data"]>[number];
           var raw = j["data"];
           if (raw === null) return [];
           if (!Array.isArray(raw))
-            throw new Error("商品搜索返回格式异常，请稍后重试。");
+            throw new Error(wbText('wbProductData', '商品搜索返回格式异常，请稍后重试。'));
           var items: ProductOption[] = [];
           for (var i = 0; i < raw.length; i++) {
             var row: unknown = raw[i];
             if (!isStringRecord(row, ["id", "name", "slug", "defaultImage"]))
-              throw new Error("商品搜索返回格式异常，请稍后重试。");
+              throw new Error(wbText('wbProductData', '商品搜索返回格式异常，请稍后重试。'));
             var typed: Item = {
               id: String(row["id"]),
               name: String(row["name"]),
@@ -789,7 +783,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         headers: { Accept: "application/json" },
       })
         .then(function (r: Response) {
-          return readEnvelope(r, "内容集合读取失败，请稍后重试。");
+          return readEnvelope(r, wbText('wbCollection', '内容集合读取失败，请稍后重试。'));
         })
         .then(function (j) {
           type Schema = NonNullable<Endpoint["data"]["collections"]>[number];
@@ -802,7 +796,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
               (row.Fields === null || Array.isArray(row.Fields) && row.Fields.every(field => typeof field === "string"));
           }
           if (!Array.isArray(rows) || !rows.every(valid))
-            throw new Error("内容集合读取失败，请稍后重试。");
+            throw new Error(wbText('wbCollection', '内容集合读取失败，请稍后重试。'));
           return rows;
         });
     },
@@ -836,12 +830,12 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         }).then(function (response: Response) {
           return readEnvelope(
             response,
-            "目标读取失败，请重试",
+            wbText('wbTargetsFailed', '目标读取失败，请重试'),
           ).then(function (body) {
             var rows = body["data"];
             if (rows === null) return [];
             if (!Array.isArray(rows) || !rows.every(validTarget))
-              throw new Error("目标读取失败，请重试");
+              throw new Error(wbText('wbTargetsFailed', '目标读取失败，请重试'));
             return rows;
           });
         });
@@ -885,7 +879,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     save: function (wb: EditorInstance, savedDocument: string) {
       var target = meta.target;
       var url: string = (target && target.save && target.save.path) || "";
-      if (!url) throw new Error("编辑器未提供保存端点");
+      if (!url) throw new Error(wbText('wbNoSaveURL', '编辑器未提供保存端点'));
       var body = saveBody(wb, savedDocument);
       if (target && target.type === "block") {
         return saveBlock(url, body);
@@ -904,9 +898,9 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           var key = instanceConflictKey(error.data);
           if (key === "ErrWbDetachOK") {
             return new Promise<void>(function (resolve, reject) {
-              var message = error.message || "这次改动会让本商品转为独立文档，继续？";
+              var message = error.message || wbText('wbDetachAsk', '这次改动会让本商品转为独立文档，继续？');
               window.WBUI.confirm(message, resolve, {
-                title: "转为独立文档", ok: "继续保存", cancel: "取消",
+                title: wbText('wbDetachTitle', '转为独立文档'), ok: wbText('wbKeepSaving', '继续保存'), cancel: wbText('uiActCancel', '取消'),
                 onCancel: function () { reject(error); },
               });
             }).then(function () {
@@ -948,7 +942,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
               },
               function () {
                 saveLocalCopy(wb);
-                reject(new Error("已另存副本到本地，未覆盖服务器版本。"));
+                reject(new Error(wbText('wbCopySaved', '已另存副本到本地，未覆盖服务器版本。')));
               },
               function () { reject(error); },
               function () { window.location.reload(); },
@@ -984,8 +978,8 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         if (badge) {
           badge.textContent =
             meta.renderMode === "template"
-              ? "跟随模板中（模板更新会同步到这里）"
-              : "独立文档（只影响这个商品）";
+              ? wbText('wbModeFollowTpl', '跟随模板中（模板更新会同步到这里）')
+              : wbText('wbModeDocument', '独立文档（只影响这个商品）');
         }
       }
       if (
@@ -999,9 +993,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         var missing = missingProductCommerceWidgets(wb.doc);
         if (missing.length > 0) {
           wb.setNotice(
-            "已保存，但当前商品独立文档缺少" +
-              missing.join("、") +
-              "，访客可能无法选规格或加入购物车。",
+            wbFormat(wbText('wbMissingShop', '已保存，但当前商品独立文档缺少{items}，访客可能无法选规格或加入购物车。'), { items: missing.join(' / ') }),
           );
         }
       }
@@ -1040,14 +1032,14 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
               .then(function () {
                 wb.setNotice(
                   wb.saveState === "dirty"
-                    ? "已发布保存时的版本；后续修改尚未保存。"
-                    : "页面已发布",
+                    ? wbText('wbVersionLive', '已发布保存时的版本；后续修改尚未保存。')
+                    : wbText('wbPublished', '页面已发布'),
                 );
                 return true;
               })
               .catch(function (error) {
                 wb.saveState = "error";
-                wb.setNotice(error.message || "发布失败，请重试。");
+                wb.setNotice(error.message || wbText('wbPublishFail', '发布失败，请重试。'));
                 return false;
               })
               .finally(function () {
@@ -1063,9 +1055,9 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     confirmPublish: function (wb: EditorInstance, run: () => void) {
       if (meta.saveBase === "block" || meta.saveBase === "template")
         return wb.saveDraft();
-      window.WBUI.confirm("将保存当前草稿并构建发布，确认？", run, {
-        title: "发布页面",
-        ok: "保存并发布",
+      window.WBUI.confirm(wbText('wbPublishAsk', '将保存当前草稿并构建发布，确认？'), run, {
+        title: wbText('wbPublishPage', '发布页面'),
+        ok: wbText('wbSavePublish', '保存并发布'),
       });
     },
     submitPreview: function (wb: EditorInstance, frame: HTMLIFrameElement) {
@@ -1131,7 +1123,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     },
     fetchNodePreview: function (wb: EditorInstance, nodeId: string): Promise<{ html: string; css: string }> {
       var node = wb.findNode(nodeId);
-      if (!node) return Promise.reject(new Error("找不到待刷新节点"));
+      if (!node) return Promise.reject(new Error(wbText('wbNodeAbsent', '找不到待刷新节点')));
       const path = "/workbench/preview/node";
       type Endpoint = WPBrowserEndpoints[`POST ${typeof path}`];
       var payload = {
@@ -1148,12 +1140,12 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       }).then(function (res) {
         return readEnvelope(
           res,
-          "节点片段编译失败",
-          "节点预览返回无法解析",
+          wbText('wbNodeCompile', '节点片段编译失败'),
+          wbText('wbNodeParse', '节点预览返回无法解析'),
         ).then(function (result) {
           var data = result["data"];
           if (!isStringRecord(data, ["html", "css"])) {
-            throw new Error("节点片段编译失败");
+            throw new Error(wbText('wbNodeCompile', '节点片段编译失败'));
           }
           var typed: NonNullable<Endpoint["data"]> = {
             html: String(data["html"]),

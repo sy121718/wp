@@ -1,4 +1,5 @@
-import { getHost, meta } from '../editor/core.js';
+import { wbText } from '../editor/i18n.js';
+import type { getHost, meta } from '../editor/core.js';
 import type { EditorInstance } from '../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 import type { ComponentNode } from '../../../../../pkg/builder/editor/src/js/editor/contracts.ts';
 
@@ -93,7 +94,7 @@ function composePage(draft:ReturnType<typeof readDraft>,hasTitle:boolean) {
             try { return node(item,depth+1,bg); }
             catch (err) {
                 const kind=record(item).type;
-                if (typeof kind==='string' && /^[a-z]{1,20}$/.test(kind)) console.warn('AI 组件校验失败',kind);
+                if (typeof kind==='string' && /^[a-z]{1,20}$/.test(kind)) console.warn(wbText('wbAiInvalid', 'AI 组件校验失败'),kind);
                 throw err;
             }
         });
@@ -154,7 +155,7 @@ function composePage(draft:ReturnType<typeof readDraft>,hasTitle:boolean) {
                     return {id:crypto.randomUUID(),name:plain(plan.name,40),monthlyPrice:stripPeriod(plan.monthlyPrice),
                         yearlyPrice:stripPeriod(plan.yearlyPrice),features:plain(plan.features,600)};
                 });
-                return surface(block('pricingtoggle',{plans,columns:plans.length,monthlyPeriodText:'/月',yearlyPeriodText:'/年',
+                return surface(block('pricingtoggle',{plans,columns:plans.length,monthlyPeriodText:wbText('wbPerMonth', '/月'),yearlyPeriodText:wbText('wbPerYear', '/年'),
                     activeColor:accent,priceColor:ink,cardBg:white}));
             }
             case 'infobox':return surface(block('infobox',{title:plain(n.title,100),text:text(900),titleColor:ink,textColor:ink,iconColor:accent}));
@@ -225,9 +226,8 @@ function composePage(draft:ReturnType<typeof readDraft>,hasTitle:boolean) {
     return box(sections,column('0px'),{},{width:dim('100%')},'article');
 }
 
-export function installPageWriter(editor: EditorInstance, headers: (extra: Record<string,string>) => Record<string,string>) {
-    const dialog = document.querySelector<HTMLDialogElement>('#wb-ai-draft');
-    if (!dialog) return;
+export function installPageWriter(dialog: HTMLDialogElement, editor: EditorInstance, headers: (extra: Record<string,string>) => Record<string,string>,
+    projectId: typeof meta.projectId, submit: ReturnType<typeof getHost>['submitPreview']) {
     const prompt = dialog.querySelector('textarea')!;
     const preview = dialog.querySelector('article')!;
     const frame = dialog.querySelector('iframe')!;
@@ -245,7 +245,6 @@ export function installPageWriter(editor: EditorInstance, headers: (extra: Recor
         frame.src = 'about:blank';
         preview.replaceChildren();
     }
-    document.getElementById('wb-ai-page')?.addEventListener('click', () => dialog.showModal());
     dialog.querySelector('[data-close]')?.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', reset);
     prompt.addEventListener('input', reset);
@@ -259,7 +258,7 @@ export function installPageWriter(editor: EditorInstance, headers: (extra: Recor
         preview.textContent = dialog.dataset.wait || '';
         try {
             const res = await fetch(dialog.dataset.stream!, {method:'POST', redirect:'error', headers:headers({'Content-Type':'application/json'}),
-                signal:attempt.signal, body:JSON.stringify({input:prompt.value, assistMode:'canvas',projectId:meta.projectId})});
+                signal:attempt.signal, body:JSON.stringify({input:prompt.value, assistMode:'canvas',projectId})});
             if (!res.ok || !res.headers.get('content-type')?.includes('text/event-stream')) throw Error();
             stage="json";
             const draft = readDraft(await res.text());
@@ -282,12 +281,11 @@ export function installPageWriter(editor: EditorInstance, headers: (extra: Recor
             const doc = {...editor.doc,settings:{...editor.doc.settings,seo:{...editor.doc.settings.seo,...seo}},root:[...editor.doc.root,node]};
             // 通过真实预览响应加载样式，禁用预览中的脚本和交互。
             stage="preview";
-            const submit = getHost().submitPreview;
             if (!submit) { preview.textContent = dialog.dataset.error || ''; return; }
             frame.onload = () => {
                 if (attempt !== current || frame.contentDocument?.URL === 'about:blank') return;
                 if (before !== JSON.stringify(editor.doc) || !frame.contentDocument?.querySelector('.sky-c-' + node.id)) {
-                    console.warn('AI 页面预览失败',before !== JSON.stringify(editor.doc)?'changed':'render');
+                    console.warn(wbText('wbAiPreview', 'AI 页面预览失败'),before !== JSON.stringify(editor.doc)?'changed':'render');
                     preview.textContent = dialog.dataset.error || '';
                     return;
                 }
@@ -315,7 +313,7 @@ export function installPageWriter(editor: EditorInstance, headers: (extra: Recor
 
         } catch {
             if (current === attempt) {
-                console.warn('AI 页面生成失败',stage);
+                console.warn(wbText('wbAiGenerate', 'AI 页面生成失败'),stage);
                 preview.textContent = dialog.dataset.error || '';
             }
         } finally {

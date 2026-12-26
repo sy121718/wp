@@ -30,6 +30,7 @@ func (v *openAPITokenVerifier) VerifyToken(ctx context.Context, plain string) (*
 		return nil, err
 	}
 	return &mw.OpenAPIIdentity{
+		Delegate:  mw.AuthzTarget{Obj: "/api/ai/chat", Act: "POST"},
 		TokenID:   id.TokenID,
 		UserID:    id.UserID,
 		Kind:      id.Kind,

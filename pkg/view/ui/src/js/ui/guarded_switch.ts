@@ -7,11 +7,9 @@
 (function (global: WBUIGlobalHost) {
     'use strict';
 
-    var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
-    global.WBUI = WBUI;
-    WBUI.controls = WBUI.controls || [];
+    const WBUI = global.WBUI as WBUIRuntime;
 
-    function setupGuarded(host: HTMLElement, signal?: AbortSignal): void {
+    function setupGuarded(host: HTMLElement, signal: AbortSignal): void {
         const lid = host.querySelector<HTMLButtonElement>('[data-switch-lid]');
         const input = host.querySelector<HTMLInputElement>('input[type="checkbox"]');
         if (!lid || !input) { return; }
@@ -44,9 +42,7 @@
             scheduleAutoClose(4000);
         };
 
-        if (signal) {
-            signal.addEventListener('abort', clearAutoClose, { once: true });
-        }
+        signal.addEventListener('abort', clearAutoClose, { once: true });
 
         closeLid();
 
@@ -59,21 +55,21 @@
                 openLid();
                 input.focus();
             }
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         input.addEventListener('click', function (ev: Event) {
             if (host.getAttribute('data-lid') !== 'open') {
                 ev.preventDefault();
                 openLid();
             }
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         input.addEventListener('change', function () {
             host.setAttribute('data-checked', input.checked ? '1' : '0');
             if (host.getAttribute('data-lid') === 'open') {
                 scheduleAutoClose(1800);
             }
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         host.addEventListener('keydown', function (ev: KeyboardEvent) {
             if (ev.key === 'Escape' && host.getAttribute('data-lid') === 'open') {
@@ -82,12 +78,12 @@
                 closeLid();
                 if (lid.isConnected) { lid.focus(); }
             }
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         host.setAttribute('data-checked', input.checked ? '1' : '0');
     }
 
-    function setupOptimistic(host: HTMLElement, signal?: AbortSignal): void {
+    function setupOptimistic(host: HTMLElement, signal: AbortSignal): void {
         const input = host.querySelector<HTMLInputElement>('input[type="checkbox"]') ||
             (host instanceof HTMLInputElement ? host : null);
         if (!input) { return; }
@@ -132,14 +128,12 @@
             return seq === null || seq === activeSeq;
         };
 
-        if (signal) {
-            signal.addEventListener('abort', function () {
-                inFlight = false;
-                activeExplicitSeq = false;
-                clearPending();
-                clearStateTimers();
-            }, { once: true });
-        }
+        signal.addEventListener('abort', function () {
+            inFlight = false;
+            activeExplicitSeq = false;
+            clearPending();
+            clearStateTimers();
+        }, { once: true });
 
         host.addEventListener('wbui:switch-pending', function (ev: Event) {
             var seq = readSeq(ev);
@@ -155,10 +149,10 @@
             // 超过 220ms 未完成才显示加载微转圈，防止快接口闪一下。
             pendingTimer = global.setTimeout(function () {
                 pendingTimer = 0;
-                if ((signal && signal.aborted) || !inFlight) { return; }
+                if (signal.aborted || !inFlight) { return; }
                 host.setAttribute('data-switch-pending', '1');
             }, 220);
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         host.addEventListener('wbui:switch-ok', function (ev: Event) {
             if (!canSettle(ev)) { return; }
@@ -176,7 +170,7 @@
                     host.removeAttribute('data-switch-state');
                 }
             }, 600);
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         host.addEventListener('wbui:switch-fail', function (ev: Event) {
             if (!canSettle(ev)) { return; }
@@ -192,7 +186,7 @@
                     host.removeAttribute('data-switch-state');
                 }
             }, 650);
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
 
         host.addEventListener('wbui:switch-cancel', function (ev: Event) {
             if (!canSettle(ev)) { return; }
@@ -202,28 +196,9 @@
             clearStateTimers();
             input.checked = committed;
             host.removeAttribute('data-switch-state');
-        }, signal ? { signal: signal } : undefined);
+        }, { signal });
     }
 
-    function init(root: ParentNode): void {
-        WBUI.each(WBUI.$$<HTMLElement>('[data-wb-guarded-switch]', root), function (host) {
-            var setup = function (signal?: AbortSignal) { setupGuarded(host, signal); };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(host, 'GuardedSwitch', setup);
-            } else if (WBUI.markOnce(host, 'GuardedSwitch')) {
-                setup();
-            }
-        });
-
-        WBUI.each(WBUI.$$<HTMLElement>('[data-wb-opt-switch]', root), function (host) {
-            var setup = function (signal?: AbortSignal) { setupOptimistic(host, signal); };
-            if (typeof WBUI.mount === 'function') {
-                WBUI.mount(host, 'OptSwitch', setup);
-            } else if (WBUI.markOnce(host, 'OptSwitch')) {
-                setup();
-            }
-        });
-    }
-
-    WBUI.register(init);
+    WBUI.registerControl('[data-wb-guarded-switch]', 'GuardedSwitch', setupGuarded);
+    WBUI.registerControl('[data-wb-opt-switch]', 'OptSwitch', setupOptimistic);
 })(window as WBUIGlobalHost);

@@ -68,6 +68,33 @@ function commitPendingHistory(self: EditorInstance): void {
     }
 }
 
+function moveHistory(self: StateThis, direction: -1 | 1) {
+    // 先落定待提交快照，避免重做覆盖尚未提交的编辑。
+    cancelGeometry(self);
+    commitPendingHistory(self as unknown as EditorInstance);
+    const undo = direction === -1;
+    const step = (undo ? self.undoStack : self.redoStack).pop();
+    if (!step) return;
+    self.invalidateInspector();
+    (undo ? self.redoStack : self.undoStack).push(step);
+    self.doc = applyHistoryStep(self.doc, step, direction);
+    if (self.selectedId && typeof self.findNode === 'function' && !self.findNode(self.selectedId)) {
+        self.selectedId = '';
+        self.selectedIds = [];
+    }
+    rebaseGeometryJournal(self as unknown as EditorInstance);
+    recordDirtyPreview(self as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean }, step);
+    // 撤销和重做强制走整页收敛：确保之前拖拽产生的 <style data-node-style> 与绝对定位样式彻底清除，
+    // 250ms 防抖会合并连续 Ctrl+Z 的整页刷新。
+    (self as unknown as { _canvasNeedsFull?: boolean })._canvasNeedsFull = true;
+    self.renderTree(); self.refreshCanvas(); self.syncInspector();
+    self.saveState = 'dirty';
+    self.notice = '';
+    self.backupDoc();
+    if (self.scheduleAutoSave) self.scheduleAutoSave();
+    self.renderUI();
+}
+
 /** 记录可达局部回写的脏节点；结构性变化强制整页兜底。 */
 function recordDirtyPreview(
     box: { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean },
@@ -282,53 +309,8 @@ export const stateMethods: EditorMethods<
     commitPendingHistory() {
         commitPendingHistory(this as unknown as EditorInstance);
     },
-    undo() {
-        cancelGeometry(this);
-        commitPendingHistory(this as unknown as EditorInstance);
-        var step = this.undoStack.pop();
-        if (!step) return;
-        this.invalidateInspector();
-        this.redoStack.push(step);
-        this.doc = applyHistoryStep(this.doc, step, -1);
-        if (this.selectedId && typeof this.findNode === 'function' && !this.findNode(this.selectedId)) {
-            this.selectedId = '';
-            this.selectedIds = [];
-        }
-        rebaseGeometryJournal(this as unknown as EditorInstance);
-        recordDirtyPreview(this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean }, step);
-        // 撤销强制走整页收敛：确保之前拖拽产生的 <style data-node-style> 与绝对定位样式彻底清除，
-        // 250ms 防抖会合并连续 Ctrl+Z 的整页刷新。
-        (this as unknown as { _canvasNeedsFull?: boolean })._canvasNeedsFull = true;
-        this.renderTree(); this.refreshCanvas(); this.syncInspector();
-        this.saveState = 'dirty';
-        this.notice = '';
-        this.backupDoc();
-        if (this.scheduleAutoSave) this.scheduleAutoSave();
-        this.renderUI();
-    },
-    redo() {
-        cancelGeometry(this);
-        // 重做前先落定尚未提交的编辑快照，否则待提交的占位步会丢失或被重做覆盖。
-        commitPendingHistory(this as unknown as EditorInstance);
-        var step = this.redoStack.pop();
-        if (!step) return;
-        this.invalidateInspector();
-        this.undoStack.push(step);
-        this.doc = applyHistoryStep(this.doc, step, 1);
-        if (this.selectedId && typeof this.findNode === 'function' && !this.findNode(this.selectedId)) {
-            this.selectedId = '';
-            this.selectedIds = [];
-        }
-        rebaseGeometryJournal(this as unknown as EditorInstance);
-        recordDirtyPreview(this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean }, step);
-        (this as unknown as { _canvasNeedsFull?: boolean })._canvasNeedsFull = true;
-        this.renderTree(); this.refreshCanvas(); this.syncInspector();
-        this.saveState = 'dirty';
-        this.notice = '';
-        this.backupDoc();
-        if (this.scheduleAutoSave) this.scheduleAutoSave();
-        this.renderUI();
-    },
+    undo() { moveHistory(this, -1); },
+    redo() { moveHistory(this, 1); },
 
     // ---------------- 本地草稿备份（崩溃恢复） ----------------
     // 每次 AST 变更（snapshot/undo/redo）后节流写入 localStorage：

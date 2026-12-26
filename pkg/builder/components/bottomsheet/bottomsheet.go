@@ -113,12 +113,15 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 }
 
 //go:embed bottomsheet.css
-var bottomsheetCSS string
+var bottomsheetPanelCSS string
+
+var bottomsheetCSS = core.DialogBaseCSS(".sky-bs") + bottomsheetPanelCSS
 
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	vars := map[string]string{
 		"overlay":       core.BoolVar(p.Overlay),
+		"overlay_color": "rgba(0,0,0,.45)",
 		"sheet":         orDefault(p.SheetBg, "var(--sky-c-surface, #fff)"),
 		"title_color":   orDefault(p.TitleColor, "var(--sky-c-text, #111827)"),
 		"text_color":    orDefault(p.TextColor, "var(--sky-c-text-mute, #6b7280)"),

@@ -5,6 +5,7 @@
 // 所有文案由调用方给出（本文件只渲染结构），便于后续接 i18n。
 (function () {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-rich')?.dataset;
 
     var SRE = (window.SkyRichEditor = window.SkyRichEditor || {});
     if (SRE.dialog) {
@@ -115,14 +116,14 @@
         var cancel = document.createElement('button');
         cancel.type = 'button';
         cancel.className = 'btn btn-ghost';
-        cancel.textContent = options.cancelLabel || '取消';
+        cancel.textContent = options.cancelLabel || (uiWords?.uiActCancel || '取消');
         cancel.addEventListener('click', function () {
             dlg.close('cancel');
         });
         var submit = document.createElement('button');
         submit.type = 'submit';
         submit.className = 'btn btn-primary';
-        submit.textContent = options.submitLabel || '确定';
+        submit.textContent = options.submitLabel || (uiWords?.uiConfirm || '确定');
         actions.appendChild(cancel);
         actions.appendChild(submit);
         form.appendChild(actions);

@@ -259,6 +259,30 @@
       "remark": "pkg/builder/components/container/jet.go"
     },
     {
+      "key": "cartBadData",
+      "value": "无效的购物车数据",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "cartUpdating",
+      "value": "正在更新购物车…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "cartWait",
+      "value": "访客会话尚未就绪，请刷新页面重试",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "cartlabel",
       "value": "购物车",
       "scope": "admin_ui",
@@ -297,6 +321,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/builder/extensions/carticon/site_cart.jet"
+    },
+    {
+      "key": "catalogInvalid",
+      "value": "无效的商品目录数据",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "cearia",
@@ -427,6 +459,134 @@
       "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
     },
     {
+      "key": "chatAgentFail",
+      "value": "转人工失败，请稍后重试",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatAgentNet",
+      "value": "网络异常，转人工失败",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatBotOnline",
+      "value": "智能客服在线",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatCalling",
+      "value": "正在呼叫人工客服…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatConnectFail",
+      "value": "连接失败，请稍后重试",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatEnded",
+      "value": "会话已结束",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatFinished",
+      "value": "本次对话已结束",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatHandoff",
+      "value": "转人工",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatInput",
+      "value": "请输入咨询内容，回车发送…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatNotSent",
+      "value": "网络异常，消息未送达",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatOffline",
+      "value": "网络异常，连接失败",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatOpen",
+      "value": "打开在线客服",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatSend",
+      "value": "发送",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatSendFail",
+      "value": "消息发送失败，请重试",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatSupport",
+      "value": "在线客服",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "chatWithAgent",
+      "value": "专属客服在线接待中",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "checkoutback",
       "value": "返回购物车",
       "scope": "admin_ui",
@@ -553,6 +713,246 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "pkg/builder/components/ditherbg/ditherbg.jet"
+    },
+    {
+      "key": "demoAddress",
+      "value": "预览地址",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoBook",
+      "value": "模拟商品：笔记本",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoBookInfo",
+      "value": "模拟文具示例",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCartBag",
+      "value": "预览商品 · 亚麻手提包",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCartFail",
+      "value": "预览：购物车暂时无法读取，请重试。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCartQty",
+      "value": "预览：请填写有效数量。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCartStyle",
+      "value": "自然色 · 标准款",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCheckFail",
+      "value": "预览：服务暂时不可用，填写内容已保留。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoCheckInput",
+      "value": "预览：请检查必填信息。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoFindBook",
+      "value": "模拟搜索：笔记本",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoFindLamp",
+      "value": "模拟搜索：台灯",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoLamp",
+      "value": "模拟商品：台灯",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoLampInfo",
+      "value": "模拟照明示例",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoLighting",
+      "value": "模拟照明",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoNoProducts",
+      "value": "模拟预览：没有匹配的商品",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoOption",
+      "value": "默认规格",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoOptions",
+      "value": "预览：正在读取规格…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoOptionsFail",
+      "value": "预览：规格信息暂时不可用。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoPaid",
+      "value": "预览：示例订单 PREVIEW-ORDER 已付款，合计 CNY 98.00。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoProduct",
+      "value": "示例商品",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoProducts",
+      "value": "模拟预览：示例商品",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoReadError",
+      "value": "模拟预览：读取失败",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoReading",
+      "value": "模拟预览：正在读取…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoRecipient",
+      "value": "示例收件人",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoResults",
+      "value": "示例搜索结果",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoSample",
+      "value": "模拟样品",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoSearchMsg",
+      "value": "模拟预览：{result}",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoStationery",
+      "value": "模拟文具",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoSubmitting",
+      "value": "预览：正在提交…",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "demoVariant",
+      "value": "预览：请选择商品规格。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "dialogclose",
@@ -1419,6 +1819,62 @@
       "remark": "pkg/builder/components/pager/pager.jet"
     },
     {
+      "key": "payAuthFailed",
+      "value": "支付授权未完成，请核对银行卡信息后重试。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payCardFailed",
+      "value": "银行卡校验失败，请检查卡信息后重试。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payLoadFailed",
+      "value": "支付方式加载失败，请稍后重试。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payNetwork",
+      "value": "网络异常，无法更新支付方式，请重试。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payNone",
+      "value": "当前暂无可用支付方式。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payWidgetFail",
+      "value": "支付组件加载失败，请刷新页面或切换支付方式。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "payWidgetWait",
+      "value": "支付组件尚未就绪，请稍候重试。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "pbaria",
       "value": "品牌墙",
       "scope": "site_ui",
@@ -1755,6 +2211,30 @@
       "remark": "pkg/builder/components/reaction/reaction.jet"
     },
     {
+      "key": "searchInvalid",
+      "value": "无效的搜索数据",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "siteCartFail",
+      "value": "加入购物车失败，请重试。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
+      "key": "siteCloseImage",
+      "value": "关闭图片预览",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "siteFormSubmit",
       "value": "提交",
       "scope": "admin_ui",
@@ -1763,12 +2243,28 @@
       "remark": "internal/builder/components/form/jet.go"
     },
     {
+      "key": "siteInvalidUrl",
+      "value": "无效的数据地址",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
+    },
+    {
       "key": "siteLangsLabel",
       "value": "语言",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/builder/components/languages/jet.go"
+    },
+    {
+      "key": "siteNetFail",
+      "value": "网络异常，请稍后重试。",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "sitePrdsApply",
@@ -1913,6 +2409,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/builder/components/rating/jet.go"
+    },
+    {
+      "key": "siteReadFailed",
+      "value": "数据读取失败",
+      "scope": "site_ui",
+      "httpCode": 0,
+      "category": "",
+      "remark": ""
     },
     {
       "key": "siteSearchLabel",

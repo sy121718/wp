@@ -132,14 +132,14 @@ func setupProjectOpenAPI(api *web.Router, svc *projectservice.Service) {
 	}
 	h := &projectOpenAPIHandle{svc: svc}
 	pg := api.Group("/projects")
-	pg.GET("", h.ListProjects).OpenAPI(web.APIMeta{Domain: "projects", Summary: "列出当前有权限的站点工程", Resp: []projectdto.ProjectResp{}})
-	pg.GET("/{id}", h.GetProject).OpenAPI(web.APIMeta{Domain: "projects", Summary: "读取指定站点工程详情", Resp: projectdto.ProjectResp{}})
+	pg.GET("", h.ListProjects).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/api/project/list", Method: "GET"}}, Summary: "列出当前有权限的站点工程", Resp: []projectdto.ProjectResp{}})
+	pg.GET("/{id}", h.GetProject).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/api/project/detail", Method: "GET"}}, Summary: "读取指定站点工程详情", Resp: projectdto.ProjectResp{}})
 
 	tg := api.Group("/themes")
-	tg.POST("/preset", h.PresetTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "套用主题预设（支持 ?dryRun=true 预演）", Req: projectdto.ThemePresetReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
-	tg.POST("/update", h.UpdateTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "更新主题设置（支持 ?dryRun=true 校验与对比度预演）", Req: projectdto.ThemeUpdateReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
-	tg.GET("/export", h.ExportTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "导出主题 JSON 设置", Query: projectdto.DetailReq{}})
-	tg.POST("/import", h.ImportTheme).OpenAPI(web.APIMeta{Domain: "projects", Summary: "导入并覆盖主题 JSON 设置（支持 ?dryRun=true 预演校验）", Req: projectdto.ThemeImportReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
+	tg.POST("/preset", h.PresetTheme).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/api/theme/preset", Method: "POST"}}, Summary: "套用主题预设（支持 ?dryRun=true 预演）", Req: projectdto.ThemePresetReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
+	tg.POST("/update", h.UpdateTheme).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/api/theme/update", Method: "POST"}}, Summary: "更新主题设置（支持 ?dryRun=true 校验与对比度预演）", Req: projectdto.ThemeUpdateReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
+	tg.GET("/export", h.ExportTheme).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/api/theme/export", Method: "GET"}}, Summary: "导出主题 JSON 设置", Query: projectdto.DetailReq{}})
+	tg.POST("/import", h.ImportTheme).OpenAPI(web.APIMeta{Domain: "projects", ActingAs: []web.APITarget{{Path: "/api/theme/import", Method: "POST"}}, Summary: "导入并覆盖主题 JSON 设置（支持 ?dryRun=true 预演校验）", Req: projectdto.ThemeImportReq{}, Resp: projectdto.ThemeResp{}, SupportsDryRun: true, RequiresIdem: true})
 }
 
 func setupSitePages(adminPages *web.Router, svc projectcontract.ProjectService, sites *projectservice.SiteService) {

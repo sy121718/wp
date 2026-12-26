@@ -3,6 +3,710 @@
   "lang": "en-US",
   "entries": [
     {
+      "key": "skAddMetric",
+      "value": "Add metric",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skAddPage",
+      "value": "Add page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skAddSample",
+      "value": "Add search result",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skAddSource",
+      "value": "Add source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skAudience",
+      "value": "Target audience",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skAudit",
+      "value": "Independent read-only audit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skBack",
+      "value": "Return to goal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skBadInput",
+      "value": "Check the format and length. The limit is 32,000 characters including field names and punctuation.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skCheck",
+      "value": "On-page SEO check",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skChoose",
+      "value": "Try skill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skClearFacts",
+      "value": "Clear materials",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skClicks",
+      "value": "Clicks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skContent",
+      "value": "Content skills",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skCoverDemo",
+      "value": "Specifications and use cases",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skCovered",
+      "value": "Topics covered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skDataDemo",
+      "value": "Sample data",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skDataSource",
+      "value": "Metric source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skDifficulty",
+      "value": "Difficulty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skDraft",
+      "value": "Draft · Unsaved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_result.html"
+    },
+    {
+      "key": "skEvidenceHelp",
+      "value": "Only supplied evidence is used. Links identify sources and are never fetched. Replace fictional examples with your actual data.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExAudit",
+      "value": "Audit this travel mug description. Identify unsupported claims and passages that need revision.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExCheck",
+      "value": "Check the title, description, heading structure and image alt text on this travel mug page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExGap",
+      "value": "Compare existing pages with target terms and recommend what to update, merge or create.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExGeo",
+      "value": "Analyze search results for lightweight travel mugs. Check whether the page directly answers common buying questions.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExKeyword",
+      "value": "Group lightweight travel mug queries by purchase, comparison and care intent. Suggest target pages.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExLayout",
+      "value": "Plan a product page for a lightweight travel mug, including the hero, comparison, buying action and mobile layout.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExWrite",
+      "value": "Prepare a buying guide for lightweight travel mugs, including an outline, draft and facts to verify.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skExcerpt",
+      "value": "Verifiable excerpt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skFactDemo",
+      "value": "Sample product manual",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skFill",
+      "value": "Use sample material",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skFullURL",
+      "value": "Full URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skGap",
+      "value": "Content gap analysis",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skGeo",
+      "value": "SERP and citability analysis",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skGoal",
+      "value": "Task goal or search query",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skHowAudit",
+      "value": "Paste the original draft and supporting sources. Independent review preserves the draft and excludes other workflows and team advisers.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowCheck",
+      "value": "Paste HTML into the body after removing credentials and personal information. Only the supplied content is inspected. No web requests or scripts are run.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowGap",
+      "value": "Compare target terms with pages from one site to identify missing or overlapping topics. Add existing pages for context.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowGeo",
+      "value": "Provide search samples from one market and a draft. This checks page types, content differences and citability. Results do not indicate live rankings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowKeyword",
+      "value": "Enter seed terms, stocked products, brands, models and real queries. Include the target market and metric sources if available.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowLayout",
+      "value": "Describe the page purpose, intended user and desired action. This produces a read-only design plan. Remove this skill and ask the workbench separately to create a page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skHowWrite",
+      "value": "Describe the audience, purpose and main keywords. Add verifiable facts. The native skill prepares a brief and draft that a model can develop further.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skImpressions",
+      "value": "Impressions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skInputLimit",
+      "value": "The goal and body are limited to 12,000 characters each, including an uploaded text file.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skKeep",
+      "value": "Your input is preserved. Clear the goal and materials before using an example.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skKeywords",
+      "value": "Keyword and intent research",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skLayout",
+      "value": "Page design plan",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skLimits",
+      "value": "Evidence limits and open questions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_result.html"
+    },
+    {
+      "key": "skLine",
+      "value": "Source line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_result.html"
+    },
+    {
+      "key": "skManage",
+      "value": "Manage and run native skills",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skMarket",
+      "value": "Target market",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skMarketDemo",
+      "value": "New Zealand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skMaterials",
+      "value": "Materials and examples",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skMetricNeed",
+      "value": "Enter at least one number per row. Leave unmeasured values blank.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skMissing",
+      "value": "The selected skill is unavailable. Choose another skill.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skModelRun",
+      "value": "Use a model in the workbench",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNativeNote",
+      "value": "Runs in the selected project and records the result. No model calls or business content changes. Do not enter sensitive data.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skNoteDemo",
+      "value": "Compare travel mugs by portability, capacity and ease of cleaning.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skOutline",
+      "value": "Outline",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_result.html"
+    },
+    {
+      "key": "skPageDemo",
+      "value": "Lightweight travel mug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skPageHelp",
+      "value": "Up to 40 pages from a single site. Enter a site path or full URL.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skPageTitle",
+      "value": "Page title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skPageURL",
+      "value": "Page URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skPages",
+      "value": "Existing site pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skPick",
+      "value": "Choose an enabled skill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skQuoteDemo",
+      "value": "The sample mug has a double wall and a removable lid for cleaning.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skRank",
+      "value": "Observed rank (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skReaderDemo",
+      "value": "Weekend hikers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skRemoveRow",
+      "value": "Remove row",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skRunFailed",
+      "value": "Run failed. Check the material and permissions, then retry.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRunLocal",
+      "value": "Run native skill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skSelectProj",
+      "value": "Choose a project to see its available skills.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skSerp",
+      "value": "Search result samples",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSerpDemo",
+      "value": "How to choose a lightweight travel mug — five products compared",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSignals",
+      "value": "Keyword metrics and sources",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSnippet",
+      "value": "Search result snippet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSourceTitle",
+      "value": "Source title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSourceURL",
+      "value": "Source URL (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skSources",
+      "value": "Facts and sources",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skTerm",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skTerms",
+      "value": "Seed terms or real queries, one per line, up to 60",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skTermsDemo",
+      "value": "Lightweight travel mug\nHow to choose a travel mug\nHow to clean a travel mug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skText",
+      "value": "Body text or background, up to 12,000 characters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skTextDemo",
+      "value": "The sample double-wall mug is suitable for short hikes. Its market-leading insulation keeps drinks hot for 48 hours.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skTry",
+      "value": "Try a native skill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skUnavailable",
+      "value": "This project has no enabled skills. Enable one in the catalog or contact an administrator.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skUseModel",
+      "value": "This turn is read-only. The native skill runs first, then the selected model responds. Review your materials before sending. Model fees may apply.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skVolume",
+      "value": "Search volume",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/components/skill_fields.html"
+    },
+    {
+      "key": "skWriting",
+      "value": "Content brief and draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "skillDependency",
       "value": "Skill dependency is not wired",
       "scope": "response",
@@ -36,7 +740,7 @@
     },
     {
       "key": "skillParams",
-      "value": "Invalid skill parameters",
+      "value": "Invalid skill input. Check the goal, length, page URLs, metrics and required fields.",
       "scope": "response",
       "httpCode": 400,
       "category": "error",

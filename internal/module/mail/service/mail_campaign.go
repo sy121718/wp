@@ -60,18 +60,7 @@ func (s *Service) SaveCampaign(ctx context.Context, req *maildto.SaveCampaignReq
 			return nil, err
 		}
 	} else {
-		e := &mailmodel.MailCampaignEntity{
-			Name:       strings.TrimSpace(req.Name),
-			AccountID:  req.AccountID,
-			TemplateID: req.TemplateID,
-			Subject:    strings.TrimSpace(req.Subject),
-			Status:     mailmodel.CampaignStatusDraft,
-			CreateBy:   req.OperatorID,
-		}
-		e.SegmentID = segmentIDPtr(req.SegmentID)
-		if req.Variables != nil {
-			e.Variables = mailmodel.JSONMap(req.Variables)
-		}
+		e := newCampaignDraft(req)
 		if err = s.m.CreateCampaign(ctx, e); err != nil {
 			return nil, err
 		}
@@ -1684,4 +1673,20 @@ func (s *Service) snapshotAudience(ctx context.Context, campaignID uint64, cond 
 			return nil
 		}
 	}
+}
+
+func newCampaignDraft(req *maildto.SaveCampaignReq) *mailmodel.MailCampaignEntity {
+	e := &mailmodel.MailCampaignEntity{
+		Name:       strings.TrimSpace(req.Name),
+		AccountID:  req.AccountID,
+		TemplateID: req.TemplateID,
+		Subject:    strings.TrimSpace(req.Subject),
+		Status:     mailmodel.CampaignStatusDraft,
+		CreateBy:   req.OperatorID,
+	}
+	e.SegmentID = segmentIDPtr(req.SegmentID)
+	if req.Variables != nil {
+		e.Variables = mailmodel.JSONMap(req.Variables)
+	}
+	return e
 }

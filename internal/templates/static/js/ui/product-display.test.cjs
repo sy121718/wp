@@ -3,8 +3,6 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
-// 公共控件属主在 pkg/view/ui；本测试读取真实源，不复制到旧位置。
-const UI_SRC = path.join(__dirname, '../../../../..', 'pkg/view/ui/assets/js/ui');
 
 // vm 沙箱没有浏览器全局。脚本用 instanceof 收窄输入框，浏览器里恒真；
 // 桩必须是同名构造函数的实例，否则处理器一进来就 ReferenceError。
@@ -37,7 +35,7 @@ function load(product, ratings = []) {
     querySelectorAll: selector => selector === '[data-product-rating]' ? ratingNodes : [spec],
   });
   const window = {document, WBUI: {register: callback => {init = callback;}, markOnce: () => true}};
-  vm.runInNewContext(fs.readFileSync(path.join(UI_SRC, 'product-display.js'), 'utf8'), {window, HTMLInputElement, CustomEvent});
+  vm.runInNewContext(fs.readFileSync(path.join(__dirname, 'product-display.js'), 'utf8'), {window, HTMLInputElement, CustomEvent});
   init();
   return {api: window.WBProductDisplay, document, input, spec, loadedHTML, ratingNodes, dispatched};
 }

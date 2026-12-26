@@ -409,7 +409,7 @@ func TestInventoryPageRendersThreeQuantityStates(t *testing.T) {
 	if !strings.Contains(body, "未入库") {
 		t.Fatalf("没有库存行的仓应渲染成未入库（三态之一）")
 	}
-	if !strings.Contains(body, `data-label="数量">5</td>`) {
+	if !regexp.MustCompile(`<td data-label="数量">\s*5\s*</td>`).MatchString(body) {
 		t.Fatalf("跟踪行的数量列应渲染数字 5")
 	}
 

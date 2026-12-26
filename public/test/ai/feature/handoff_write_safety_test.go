@@ -94,7 +94,7 @@ func TestHandoffWriteSafety(t *testing.T) {
 	// 1. 多角色 + 双工程 + 同工程双站点：撤权、跨工程/跨站点、并发重复确认
 	t.Run("revoke_cross_scope_and_concurrent_confirm", func(t *testing.T) {
 		states := &handoffAdminState{active: map[uint64]bool{10: true, 20: true}}
-		pending := aiservice.NewPendingActionService(db, noopActingIssuer{})
+		pending := aiservice.NewPendingActionService(db, noopActingIssuer{}, func(context.Context, int64, string, string) error { return nil })
 		pending.SetAdminStatusReader(states)
 
 		var writes atomic.Int64
@@ -383,7 +383,7 @@ func TestHandoffWriteSafety(t *testing.T) {
 			hits.Add(1)
 			c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"dryRun": true}})
 		}).OpenAPI(web.APIMeta{Domain: "products", SupportsDryRun: true})
-		pending := aiservice.NewPendingActionService(db, noopActingIssuer{})
+		pending := aiservice.NewPendingActionService(db, noopActingIssuer{}, func(context.Context, int64, string, string) error { return nil })
 		tools := aiservice.NewOpenAPIToolProvider(noopActingIssuer{}, pending)
 		tools.SetRouter(r)
 		tools.SetRoutes(r.APIEntries())

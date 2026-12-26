@@ -40,7 +40,7 @@
 }
 & .sky-cb-accept { background: {{accept_bg}}; color: {{accept_text}}; }
 & .sky-cb-reject { background: {{reject_bg}}; color: {{reject_text}}; }
-& .sky-cb-accept:focus-visible, & .sky-cb-reject:focus-visible { outline: 2px solid var(--sky-c-primary, #2563eb); outline-offset: 2px; }
+& .sky-cb-accept:focus-visible, & .sky-cb-reject:focus-visible { @focus-outline; }
 @hover & .sky-cb-accept:hover { filter: brightness(.92); }
 @hover & .sky-cb-reject:hover { filter: brightness(.94); }
 /* 触屏按压反馈：hover 桶在触屏上不触发，两个按钮各给一个可感知变化。 */

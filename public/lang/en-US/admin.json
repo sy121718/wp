@@ -1023,6 +1023,24 @@
       "remark": "admin/partials/ai_fab.html: 悬浮球：输入被截断（handler 侧）"
     },
     {
+      "key": "allImageURLs",
+      "value": "All image URLs",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "artCoverURL",
+      "value": "Cover image URL",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "artLiveURL",
+      "value": "Public URL",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "asnAction",
       "value": "Assign",
       "scope": "admin_ui",
@@ -1271,6 +1289,12 @@
       "category": "ui"
     },
     {
+      "key": "auditClientIP",
+      "value": "Client IP",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "auditColAct",
       "value": "Action",
       "scope": "admin_ui",
@@ -1325,6 +1349,18 @@
       "category": "ui"
     },
     {
+      "key": "auditDuration",
+      "value": "Duration (ms)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditHTTP",
+      "value": "HTTP method",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "auditKwLabel",
       "value": "Keyword",
       "scope": "admin_ui",
@@ -1351,6 +1387,18 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "审计与日志中心标题"
+    },
+    {
+      "key": "auditMasked",
+      "value": "Redacted parameters",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModAction",
+      "value": "Module / action",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "auditModAdmin",
@@ -1547,6 +1595,12 @@
     {
       "key": "auditModUser",
       "value": "Customers",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditOpID",
+      "value": "Operator ID",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -1763,6 +1817,60 @@
       "remark": "商品分类：父级属于别的工程的可见提示（列表行徽章 + 抽屉父级下拉） (en)"
     },
     {
+      "key": "cmtEntityID",
+      "value": "Entity ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtIsReply",
+      "value": "Is reply",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtLocale",
+      "value": "Locale",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtModeration",
+      "value": "Moderation status",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtNickname",
+      "value": "Nickname",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtReviewerID",
+      "value": "Reviewer ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtStars",
+      "value": "Star rating",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtUserID",
+      "value": "User ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "colStatus",
+      "value": "Status",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "commonActions",
       "value": "Actions",
       "scope": "admin_ui",
@@ -1849,6 +1957,24 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/contenttemplate: 引用面可能不完整"
+    },
+    {
+      "key": "custAvatarURL",
+      "value": "Avatar URL",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "custFullName",
+      "value": "Nickname / name",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "custRegRegion",
+      "value": "Registration region",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "dashActOrders",
@@ -2499,6 +2625,90 @@
       "remark": "admin/dashboard.html: 时间筛选条：昨日"
     },
     {
+      "key": "exportAll",
+      "value": "All records",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportAllHint",
+      "value": "Export all records in this project, ignoring filters and selections.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportChecked",
+      "value": "Selected",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportClear",
+      "value": "Clear all",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportFields",
+      "value": "Export fields",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportFiltered",
+      "value": "Filtered results",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportFindHint",
+      "value": "Export matching records across all pages.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportFormat",
+      "value": "Export format",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportOpen",
+      "value": "Export",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportPickHint",
+      "value": "Export only selected records, ignoring filters.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportRequired",
+      "value": "Select at least one field to export.",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportScope",
+      "value": "Export scope",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportStart",
+      "value": "Start export",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportTitle",
+      "value": "Export data",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "fxAddRate",
       "value": "Add rate manually",
       "scope": "admin_ui",
@@ -2843,6 +3053,18 @@
       "remark": "internal/templates/admin/system/fx_settings.html"
     },
     {
+      "key": "gridSnapPx",
+      "value": "Grid snap increment (px)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "gridSnapStep",
+      "value": "Grid snap increment",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "lngAllDeleted",
       "value": "Deleted %s entry(ies) (the build falls back to the built-in Chinese defaults).",
       "scope": "admin_ui",
@@ -3089,6 +3311,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "mainImageURL",
+      "value": "Main image URL",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "menuActDelete",
@@ -3732,6 +3960,14 @@
       "remark": "admin/admin"
     },
     {
+      "key": "navAuditLog",
+      "value": "Operation Logs",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "navAutomation",
       "value": "Automation",
       "scope": "admin_ui",
@@ -4212,6 +4448,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "订单可见分配"
+    },
+    {
+      "key": "orderCurrency",
+      "value": "Currency",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "orderEmail",
+      "value": "Customer email",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "orderOrigin",
+      "value": "Source",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "orderUnits",
+      "value": "Items ordered",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pActDone",
@@ -5638,6 +5898,12 @@
       "remark": "可见分配"
     },
     {
+      "key": "productTags",
+      "value": "Tags",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pwdMismatch",
       "value": "The new passwords do not match",
       "scope": "response",
@@ -6451,6 +6717,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/datarules.html"
+    },
+    {
+      "key": "rulerLabel",
+      "value": "Rulers",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "seoAltCover",
@@ -7435,6 +7707,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "seo score check benchmark"
+    },
+    {
+      "key": "shipCountry",
+      "value": "Country",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "shippedUnits",
+      "value": "Items shipped",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "stockCount",
+      "value": "Total stock",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "stockState",
+      "value": "Stock status",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "sysAppearDesc",
@@ -8675,6 +8971,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "variantCount",
+      "value": "Variants",
+      "scope": "admin_ui",
+      "category": "ui"
     }
   ]
 }

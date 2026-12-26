@@ -92,6 +92,15 @@ export function wbBusy(btn: HTMLButtonElement, opts?: { text?: string }): () => 
     return function () { btn.disabled = prev; };
 }
 
+/** 面板状态只写纯文本，译文中的标签和特殊符号不参与 HTML 解析。 */
+export function showPanelMessage(host: Element, text: string): void {
+    const line = document.createElement(host.matches('ul,ol') ? 'li' : 'p');
+    line.className = 'wb-empty';
+    line.setAttribute('role', 'status');
+    line.textContent = text;
+    host.replaceChildren(line);
+}
+
 export function morphHTML(el: Element | null | undefined, html: string): void {
         if (!el) return;
         var lib = window.Idiomorph;

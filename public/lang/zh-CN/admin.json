@@ -1023,6 +1023,24 @@
       "remark": "admin/partials/ai_fab.html: 悬浮球：输入被截断（handler 侧）"
     },
     {
+      "key": "allImageURLs",
+      "value": "全部图片链接",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "artCoverURL",
+      "value": "封面图链接",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "artLiveURL",
+      "value": "线上链接",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "asnAction",
       "value": "分配",
       "scope": "admin_ui",
@@ -1271,6 +1289,12 @@
       "category": "ui"
     },
     {
+      "key": "auditClientIP",
+      "value": "客户端IP",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "auditColAct",
       "value": "动作",
       "scope": "admin_ui",
@@ -1325,6 +1349,18 @@
       "category": "ui"
     },
     {
+      "key": "auditDuration",
+      "value": "耗时(ms)",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditHTTP",
+      "value": "HTTP方法",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "auditKwLabel",
       "value": "关键词",
       "scope": "admin_ui",
@@ -1351,6 +1387,18 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "审计与日志中心标题"
+    },
+    {
+      "key": "auditMasked",
+      "value": "脱敏参数",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditModAction",
+      "value": "模块 / 动作",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "auditModAdmin",
@@ -1547,6 +1595,12 @@
     {
       "key": "auditModUser",
       "value": "客户",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "auditOpID",
+      "value": "操作人ID",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -1763,6 +1817,60 @@
       "remark": "商品分类：父级属于别的工程的可见提示（列表行徽章 + 抽屉父级下拉）"
     },
     {
+      "key": "cmtEntityID",
+      "value": "实体ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtIsReply",
+      "value": "是否回复",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtLocale",
+      "value": "语言区",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtModeration",
+      "value": "审核状态",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtNickname",
+      "value": "用户昵称",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtReviewerID",
+      "value": "审核人ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtStars",
+      "value": "星级评分",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "cmtUserID",
+      "value": "用户ID",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "colStatus",
+      "value": "状态",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "commonActions",
       "value": "操作",
       "scope": "admin_ui",
@@ -1849,6 +1957,24 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/contenttemplate: 引用面可能不完整"
+    },
+    {
+      "key": "custAvatarURL",
+      "value": "头像链接",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "custFullName",
+      "value": "昵称 / 姓名",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "custRegRegion",
+      "value": "注册地区",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "dashActOrders",
@@ -2499,6 +2625,90 @@
       "remark": "admin/dashboard.html: 时间筛选条：昨日"
     },
     {
+      "key": "exportAll",
+      "value": "全部数据",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportAllHint",
+      "value": "导出当前工程的全部记录，忽略筛选和勾选。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportChecked",
+      "value": "已勾选",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportClear",
+      "value": "清空",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportFields",
+      "value": "导出字段",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportFiltered",
+      "value": "筛选结果",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportFindHint",
+      "value": "导出符合筛选条件的所有记录，包括其他页。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportFormat",
+      "value": "导出格式",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportOpen",
+      "value": "导出",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportPickHint",
+      "value": "仅导出已勾选的记录，忽略筛选条件。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportRequired",
+      "value": "请至少勾选一个导出字段。",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportScope",
+      "value": "导出范围",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportStart",
+      "value": "开始导出",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "exportTitle",
+      "value": "导出数据",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "fxAddRate",
       "value": "手工新增汇率",
       "scope": "admin_ui",
@@ -2843,6 +3053,18 @@
       "remark": "internal/templates/admin/system/fx_settings.html"
     },
     {
+      "key": "gridSnapPx",
+      "value": "网格吸附步长（px）",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "gridSnapStep",
+      "value": "网格吸附步长",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "lngAllDeleted",
       "value": "已删除 %s 条词条（构建时回退到组件包内的中文兜底）。",
       "scope": "admin_ui",
@@ -3089,6 +3311,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "mainImageURL",
+      "value": "主图链接",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "menuActDelete",
@@ -3732,6 +3960,14 @@
       "remark": "admin/admin"
     },
     {
+      "key": "navAuditLog",
+      "value": "操作日志",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "navAutomation",
       "value": "自动化任务",
       "scope": "admin_ui",
@@ -4212,6 +4448,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "订单可见分配"
+    },
+    {
+      "key": "orderCurrency",
+      "value": "币种",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "orderEmail",
+      "value": "客户邮箱",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "orderOrigin",
+      "value": "来源",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "orderUnits",
+      "value": "商品件数",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "pActDone",
@@ -5638,6 +5898,12 @@
       "remark": "可见分配"
     },
     {
+      "key": "productTags",
+      "value": "标签",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
       "key": "pwdMismatch",
       "value": "两次输入的新密码不一致",
       "scope": "response",
@@ -6451,6 +6717,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/datarules.html"
+    },
+    {
+      "key": "rulerLabel",
+      "value": "刻度线",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "seoAltCover",
@@ -7435,6 +7707,30 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "seo score check benchmark"
+    },
+    {
+      "key": "shipCountry",
+      "value": "国家",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "shippedUnits",
+      "value": "已发件数",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "stockCount",
+      "value": "库存总数",
+      "scope": "admin_ui",
+      "category": "ui"
+    },
+    {
+      "key": "stockState",
+      "value": "库存状态",
+      "scope": "admin_ui",
+      "category": "ui"
     },
     {
       "key": "sysAppearDesc",
@@ -8675,6 +8971,12 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/layout.html"
+    },
+    {
+      "key": "variantCount",
+      "value": "变体数",
+      "scope": "admin_ui",
+      "category": "ui"
     }
   ]
 }

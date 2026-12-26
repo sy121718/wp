@@ -1,6 +1,7 @@
 /* ui/micro_charts.ts — 仪表盘与运营微图表集合（点状预算仪表、双向占比环、点阵柱状图、预测区间带、扫描环、实时任务流）。 */
 (function (global: WBUIGlobalHost) {
     'use strict';
+    const uiWords = globalThis.document?.getElementById?.('words-ui')?.dataset;
 
     var WBUI = ((global.WBUI as WBUIRuntime | undefined) || (global.WBUI = {} as WBUIRuntime)) as WBUIRuntime;
     global.WBUI = WBUI;
@@ -319,7 +320,7 @@
                 if (readout) {
                     var isPred = idx >= actual.length;
                     var v = isPred ? forecast[idx - actual.length] : actual[idx];
-                    readout.textContent = (isPred ? '预测 #' + (idx - actual.length + 1) : '实测 #' + (idx + 1)) + ' · ' + v + unit;
+                    readout.textContent = (isPred ? (uiWords?.uiForecastNo || '预测 #{n}').replace('{n}', () => String(idx - actual.length + 1)) : (uiWords?.uiActualNo || '实测 #{n}').replace('{n}', () => String(idx + 1))) + ' · ' + v + unit;
                 }
             });
             svg.addEventListener('pointerleave', function () {

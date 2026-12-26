@@ -72,7 +72,7 @@
   padding: 4px 10px;
   border-radius: 999px;
   background: transparent;
-  color: var(--sky-c-text-mute, #6b7280);
+  color: var(--sky-c-text-secondary, #4b5563);
   font-size: 12px;
   font-weight: 500;
   line-height: 1.2;

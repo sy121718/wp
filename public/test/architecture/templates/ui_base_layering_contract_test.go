@@ -8,7 +8,7 @@ import (
 )
 
 var (
-	baseSharedClasses = []string{".form-input", ".form-select", ".form-textarea", ".wbs-trigger", ".wbd-trigger"}
+	baseSharedClasses = []string{".form-input", ".form-select", ".form-textarea", ".wbms-trigger", ".wbs-trigger", ".wbd-trigger"}
 	baseStateSuffixes = []string{":focus-visible", ":focus", ":disabled", `[aria-invalid="true"]`, "::placeholder"}
 )
 
@@ -23,10 +23,10 @@ var sizeProps = []string{
 
 func TestBaseAppearanceGroupIsSingleSource(t *testing.T) {
 	src := uiCssStripComments(readUIOwnershipFile(t, "static/css/ui.css"))
-	re := regexp.MustCompile(`(?m)^\.form-input,\s*\n\.form-select,\s*\n\.form-textarea,\s*\n\.wbs-trigger,\s*\n\.wbd-trigger\s*\{([^}]*)\}`)
+	re := regexp.MustCompile(`(?m)^\.form-input,\s*\n\.form-select,\s*\n\.form-textarea,\s*\n\.wbms-trigger,\s*\n\.wbs-trigger,\s*\n\.wbd-trigger\s*\{([^}]*)\}`)
 	m := re.FindStringSubmatch(src)
 	if m == nil {
-		t.Fatal("共享外观组不是「.form-input, .form-select, .form-textarea, .wbs-trigger, .wbd-trigger」这一条规则：" +
+		t.Fatal("共享外观组不是「.form-input, .form-select, .form-textarea, .wbms-trigger, .wbs-trigger, .wbd-trigger」这一条规则：" +
 			"控件外观被拆成多处真源（两个自绘触发器都曾因此与基座内边距漂了 2px）")
 	}
 	props := cssPropNames(m[1])

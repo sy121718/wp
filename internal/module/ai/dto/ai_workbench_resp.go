@@ -20,14 +20,33 @@ type WorkbenchProjectItem struct {
 	Name string `json:"name"`
 }
 
+type WorkbenchSiteItem struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+// WorkbenchProvider 只公开对话选择所需的信息，供应商连接配置仅供管理端使用。
+type WorkbenchProvider struct {
+	ProviderKey string           `json:"providerKey"`
+	DisplayName string           `json:"displayName"`
+	Models      []WorkbenchModel `json:"models"`
+}
+
+type WorkbenchModel struct {
+	ID            string `json:"id"`
+	DisplayName   string `json:"displayName,omitempty"`
+	ContextWindow int64  `json:"contextWindow,omitempty"`
+}
+
 // WorkbenchBootstrapResp 返回首页 AI 工作台底栏初始化所需的全部元数据。
 type WorkbenchBootstrapResp struct {
-	Providers        []Provider             `json:"providers"`
+	Providers        []WorkbenchProvider    `json:"providers"`
 	DefaultProvider  string                 `json:"defaultProvider"`
 	DefaultModel     string                 `json:"defaultModel"`
 	Tools            []WorkbenchToolItem    `json:"tools"`
 	Skills           []WorkbenchSkillItem   `json:"skills"`
 	Projects         []WorkbenchProjectItem `json:"projects"`
+	Sites            []WorkbenchSiteItem    `json:"sites"`
 	SuggestedPrompts []string               `json:"suggestedPrompts,omitempty"`
 	ReasoningLevels  []string               `json:"reasoningLevels"`
 	ExecutionModes   []string               `json:"executionModes"`
@@ -132,15 +151,19 @@ type WorkbenchExportResp struct {
 
 // WorkbenchTurnsResp 恢复某个任务的完整对话轮次与上下文窗口状态。
 type WorkbenchTurnsResp struct {
-	Task      *TaskResp                 `json:"task"`
-	SessionID int64                     `json:"sessionId"`
-	Items     []SessionEventItem        `json:"items"`
-	Context   *SessionContextStatusResp `json:"context,omitempty"`
-	Telemetry *SessionTelemetryResp     `json:"telemetry,omitempty"`
+	WorkflowSteps  []WorkbenchWorkflowStep   `json:"workflowSteps,omitempty"`
+	CanSend        bool                      `json:"canSend"`
+	PendingActions []ActionConfirmCardResp   `json:"pendingActions,omitempty"`
+	Task           *TaskResp                 `json:"task"`
+	SessionID      int64                     `json:"sessionId"`
+	Items          []SessionEventItem        `json:"items"`
+	Context        *SessionContextStatusResp `json:"context,omitempty"`
+	Telemetry      *SessionTelemetryResp     `json:"telemetry,omitempty"`
 }
 
 // WorkbenchStreamChunk 是首页 AI 工作台 SSE 流式帧。
 type WorkbenchStreamChunk struct {
+	WorkflowStep  *WorkbenchWorkflowStep    `json:"workflowStep,omitempty"`
 	Kind          string                    `json:"kind"`
 	TaskID        string                    `json:"taskId,omitempty"`
 	SessionID     int64                     `json:"sessionId,omitempty"`
@@ -153,4 +176,13 @@ type WorkbenchStreamChunk struct {
 	Context       *SessionContextStatusResp `json:"context,omitempty"`
 	Telemetry     *SessionTelemetryResp     `json:"telemetry,omitempty"`
 	Note          string                    `json:"note,omitempty"`
+}
+
+// WorkbenchWorkflowStep 仅记录来源和执行状态，不含检索结果或请求原文。
+type WorkbenchWorkflowStep struct {
+	RunID    string `json:"runId"`
+	TurnSeq  int64  `json:"turnSeq"`
+	Workflow string `json:"workflow"`
+	Source   string `json:"source"`
+	Status   string `json:"status"`
 }

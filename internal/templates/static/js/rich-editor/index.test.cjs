@@ -5,6 +5,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const SOURCE = fs.readFileSync(path.join(__dirname, 'index.js'), 'utf8');
+const BASE_UI = fs.readFileSync(path.join(__dirname, '../../../../../pkg/view/ui/assets/js/ui/_util.js'), 'utf8');
 const LOCATION = new URL('http://localhost/admin');
 const VERSION = 'v-2024';
 const MODULES = ['util.js', 'block-level.js', 'dialog.js', 'horizontal-rule.js', 'table.js', 'accordion.js', 'image.js', 'attachment.js', 'toolbar.js'];
@@ -34,6 +35,7 @@ function createEnv(initialNodes) {
     const document = {
         addEventListener(type, fn) { listeners[type] = fn; },
         querySelectorAll(selector) {
+            if (selector.includes(',')) return selector.split(',').flatMap(part => this.querySelectorAll(part));
             const m = /^([a-z]+)\[([a-z]+)\]$/.exec(selector);
             if (!m) return [];
             return all.filter(el => el.tagName.toLowerCase() === m[1] && el.getAttribute(m[2]) !== null);
@@ -58,6 +60,7 @@ function createEnv(initialNodes) {
         setTimeout: () => 0,
         console: { error: () => {}, log: () => {} },
     });
+    vm.runInContext(BASE_UI, context);
     vm.runInContext(SOURCE, context);
     return { window, created };
 }
@@ -66,6 +69,7 @@ test('动态加载的富文本子模块 URL 沿用页面资源版本', async () 
     const env = createEnv([
         createNode('script', { src: '/static/js/rich-editor/index.js?v=' + VERSION }),
     ]);
+    assert.equal(env.created.length, MODULES.length, '所有依赖应在等待第一个下载前发起');
     await env.window.SkyRichEditor.ready;
 
     assert.deepEqual(

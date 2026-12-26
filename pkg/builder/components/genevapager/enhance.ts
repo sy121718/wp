@@ -110,18 +110,10 @@ function initGenevaPager(): void {
             startAuto();
         });
 
-        if ('IntersectionObserver' in window) {
-            var io = new IntersectionObserver(function (entries) {
-                entries.forEach(function (entry) {
-                    visible = entry.isIntersecting;
-                    if (visible) startAuto();
-                    else stopAuto();
-                });
-            }, { threshold: 0.2 });
-            io.observe(el);
-        } else {
-            visible = true;
-            startAuto();
-        }
+        skyTrackViewport(el, inView => {
+            visible = inView;
+            if (visible) startAuto();
+            else stopAuto();
+        });
     });
 }
