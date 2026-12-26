@@ -1,0 +1,30 @@
+{* 列表和详情共用订单进度。已退款状态本身就是徽标，避免重复展示。 *}
+{{block orderStatus(o, labels)}}
+    {{label := labels[o.Status]}}
+    {{enumBadge("orderStatus", o.Status, label.Key ? t(label.Key, label.Fallback) : o.Status)}}
+    {{packages := o.PackageCount > 0 && (o.Status == "ready_to_ship" || o.Status == "partial_shipped" || o.Status == "reshipping" || (o.Status == "shipped" && o.PackageCount > 1))}}
+    {{items := o.Status == "partial_shipped" && o.ItemQty > 0}}
+    <span x-if="packages || items" class="hint">
+        {{if packages}}{{o.ShippedPackageCount}}/{{o.PackageCount}}{{t("ordUnitPkg", "包")}}{{end}}
+        {{if packages && items}} · {{end}}
+        {{if items}}{{o.ShippedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}{{end}}
+    </span>
+    {{if o.ReturnedQty > 0}}
+        {{if o.PartialReturn}}
+            <span x-badge tone="info" t="ordPartReturn">部分退货</span>
+        {{else}}
+            <span x-badge tone="info" t="ordReturned">退货</span>
+        {{end}}
+        <span x-if="o.ItemQty > 0" class="hint">{{o.ReturnedQty}}/{{o.ItemQty}}{{t("ordUnitItem", "件")}}</span>
+    {{end}}
+    {{if o.RefundedAmount > 0}}
+        {{if o.Status != "refunded"}}
+            {{if o.PartialRefund}}
+                <span x-badge tone="warn" t="ordPartRefund">部分退款</span>
+            {{else}}
+                <span x-badge tone="danger" t="ordFullRefund">全额退款</span>
+            {{end}}
+        {{end}}
+        <span class="hint">{{money(o.RefundedAmount, currencyPrefix(o.Currency))}}</span>
+    {{end}}
+{{end}}

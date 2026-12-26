@@ -15,11 +15,19 @@ type OrderExportRow struct {
 	CreatedAt                                               string
 }
 
+// OrderActions 表示订单当前业务状态允许的操作，路由授权另行校验。
+type OrderActions struct {
+	CanPay, CanCancel, CanDispatch, CanChangeAddress, CanReplace bool
+	CanFinish, CanStartAftersale, CanNote, CanAdjustCompleted    bool
+}
+
 type OrderResp struct {
-	ID        uint64 `json:"id"`
-	ProjectID string `json:"projectId"`
-	OrderNo   string `json:"orderNo"`
-	Status    string `json:"status"`
+	PartialRefund bool   `json:"-"`
+	PartialReturn bool   `json:"-"`
+	ID            uint64 `json:"id"`
+	ProjectID     string `json:"projectId"`
+	OrderNo       string `json:"orderNo"`
+	Status        string `json:"status"`
 
 	ItemQty             int   `json:"itemQty,omitempty"`
 	ShippedQty          int   `json:"shippedQty,omitempty"`

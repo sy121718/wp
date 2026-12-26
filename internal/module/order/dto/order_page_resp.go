@@ -43,6 +43,7 @@ type OrderListPageResp struct {
 	FilterFrom      string
 	FilterTo        string
 	FilterProductID string
+	ListQuery       string
 	HasFilter       bool
 
 	CreatedViaValues []string
@@ -50,28 +51,14 @@ type OrderListPageResp struct {
 
 	CreatedViaLabels map[string]StatusLabelFact
 
-	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
 	MineOnly bool
-	BasePath string
 
 	LoadErr string
-
-	ListQuery string
 
 	Page  int
 	Limit int
 
 	Pagination pagination.Page
-}
-
-// ComputeHasFilter 判断订单列表当前是否启用了除工程与页码外的筛选条件。
-func (r *OrderListPageResp) ComputeHasFilter() bool {
-	if r == nil {
-		return false
-	}
-	return r.FilterStatus != "" || r.FilterKeyword != "" || r.FilterPayment != "" ||
-		r.FilterCreatedVia != "" || r.SelectedSiteID != "" ||
-		r.FilterFrom != "" || r.FilterTo != "" || r.FilterProductID != ""
 }
 
 // OrderDetailPageResp 是订单详情页的渲染数据：只读事实 + 列表返回上下文。
@@ -88,8 +75,7 @@ type OrderDetailPageResp struct {
 
 	// ListQuery 是返回列表时保留的筛选上下文（不含 orderId）。
 	ListQuery string
-	// ListHref 是「返回列表」的完整链接。
-	ListHref string
+	DateFrom  string
 
 	Origin            string
 	AftersaleAllowed  bool
@@ -208,9 +194,7 @@ type CouponListPageResp struct {
 	FilterStatusValid bool
 	FilterKeyword     string
 
-	// MineOnly 为真时按「分配给我」取词；BasePath 是筛选/重置的规范路径。
 	MineOnly bool
-	BasePath string
 
 	LoadErr string
 

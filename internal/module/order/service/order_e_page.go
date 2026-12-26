@@ -104,6 +104,7 @@ func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, order
 			break
 		}
 	}
+	out.Actions = orderActions(head.Status, out.Frozen, out.AftersaleActive)
 	if out.Frozen && finance {
 		out.PostAdjustments = s.postAdjustmentViews(ctx, pid, orderID)
 		if err := s.fillOrderCorrection(ctx, out, head); err != nil {

@@ -105,7 +105,7 @@ func TestAdminReadonlyTablesHideActionsAndChecksAcrossDomains(t *testing.T) {
 					"FilterKeyword":     "",
 					"StatusValues":      []string{},
 					"StateLabels":       map[string]any{},
-					"BasePath":          "/admin/coupons",
+					"MineOnly":          false,
 					"BackPath":          "",
 					"RenderJump":        false,
 					"ListQuery":         "",

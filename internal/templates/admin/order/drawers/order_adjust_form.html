@@ -1,18 +1,18 @@
 {* @route GET /admin/orders/post-adjustment-form *}
 {* admin/order/drawers/order_adjust_form.html — 完结后调整单抽屉：晚到退款/费用按独立记账日入账，不改原订单冻结利润。 *}
 {{o := .Order}}
-<form x-drawer method="post" id="order-adjust-form" action="/admin/orders/post-adjustment" dirtyGuard :saveLabel='t("odAdjNew", "记调整单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
-    <input type="hidden" name="projectId" value="{{.SelectedProject}}">
-    <input type="hidden" name="orderId" value="{{o.Head.ID}}">
+<form x-drawer method="post" id="order-adjust-form" action="/admin/orders/post-adjustment" dirtyGuard t:saveLabel="odAdjNew|记调整单" t:cancelLabel="commonCancel|取消" :allowed="true">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="orderId" :value="o.Head.ID">
     <dl class="kv">
-        <div class="kv-item"><dt>{{ t("odFinishOrder", "订单号") }}</dt><dd>{{o.Head.OrderNo}}</dd></div>
-        <div class="kv-item"><dt>{{ t("oeProfitMode", "口径") }}</dt><dd>{{ t("oeProfitFrozen", "冻结（已完结）") }}</dd></div>
+        <div class="kv-item"><dt t="odFinishOrder">订单号</dt><dd>{{o.Head.OrderNo}}</dd></div>
+        <div class="kv-item"><dt t="oeProfitMode">口径</dt><dd t="oeProfitFrozen">冻结（已完结）</dd></div>
     </dl>
     <div class="form-grid">
         <input type="hidden" name="kind" value="fee">
-        <input x-field :label='t("oeOvValue", "金额")' class="form-input" id="adj-amount" type="number" name="amount" step="0.01" min="0.01" required>
-        <input x-field :label='t("oeAdjDay", "记账日")' class="form-input" id="adj-day" type="date" name="adjustDay">
-        <textarea x-field :label='t("oeFeeReason", "原因")' wide class="form-textarea" id="adj-reason" name="reason" rows="3" required maxlength="255"></textarea>
+        <input x-field t:label="oeOvValue|金额" class="form-input" id="adj-amount" type="number" name="amount" step="0.01" min="0.01" required>
+        <input x-field t:label="oeAdjDay|记账日" class="form-input" id="adj-day" type="date" name="adjustDay">
+        <textarea x-field t:label="oeFeeReason|原因" wide class="form-textarea" id="adj-reason" name="reason" rows="3" required maxlength="255"></textarea>
     </div>
-    <p class="hint">{{ t("oeAdjHint", "晚到的退款 / 费用按独立记账日入账，不改原订单冻结利润。") }}</p>
+    <p class="hint" t="oeAdjHint">晚到的退款 / 费用按独立记账日入账，不改原订单冻结利润。</p>
 </form>

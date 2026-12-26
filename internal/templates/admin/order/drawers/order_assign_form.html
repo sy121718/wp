@@ -1,6 +1,6 @@
 {* @route GET /admin/orders/assign-form *}
 {{import "../../partials/assign_fields.html"}}
 <form x-drawer method="post" id="order-assign-form" action="/admin/orders/assign" dirtyGuard
-      :save-label='t("asnSave", "保存分配")'>
+      t:save-label="asnSave|保存分配">
     {{yield projectAssignFields()}}
 </form>

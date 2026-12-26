@@ -198,7 +198,7 @@ func couponPageData() map[string]any {
 	starts := time.Date(2026, 1, 1, 9, 0, 0, 0, time.Local)
 	ends := time.Date(2026, 1, 31, 23, 59, 0, 0, time.Local)
 	return groupDData(map[string]any{
-		"menu": "coupons", "Projects": groupDProjects(), "SelectedProject": "pr1",
+		"menu": "coupons", "MineOnly": false, "Projects": groupDProjects(), "SelectedProject": "pr1",
 
 		"Coupons": []map[string]any{{
 			"ID": uint64(7), "ProjectID": "pr1", "Code": "SAVE20", "Name": "双十一全场券",

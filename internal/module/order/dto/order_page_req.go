@@ -33,16 +33,10 @@ type OrderExportQuery struct {
 
 // OrderDetailPageQuery 是订单详情页的查询：列表上下文原样带回，便于返回列表。
 type OrderDetailPageQuery struct {
-	Origin        string `form:"from"`
-	Project       string `form:"project"`
-	OrderID       string `form:"orderId"`
-	Status        string `form:"status"`
-	Keyword       string `form:"keyword"`
-	PaymentMethod string `form:"paymentMethod"`
-	CreatedVia    string `form:"createdVia"`
-	ProductID     string `form:"productId"`
-	From          string `form:"dateFrom"`
-	To            string `form:"to"`
+	Origin   string `form:"from"`
+	Project  string `form:"project"`
+	OrderID  string `form:"orderId"`
+	DateFrom string `form:"dateFrom"`
 }
 
 // OrderActionPageQuery 是订单动作表单页的查询：订单身份 + 列表上下文。

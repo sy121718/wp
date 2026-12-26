@@ -9,40 +9,38 @@
     <section x-list-filter>
     <form id="as-filters" method="get" action="/admin/returns" class="filter-fields" data-auto-filter>
         {{if len(.Projects) > 1}}
-        <select x-filter-field t:label="owProject|站点工程" id="as-project" name="project" class="form-select">{{range _, project := .Projects}}<option value="{{project.ID}}" {{if project.ID == p}}selected{{end}}>{{project.Name}}</option>{{end}}</select>
+        <select x-filter-field t:label="owProject|站点工程" id="as-project" name="project" class="form-select"><option x-for="project in .Projects" :value="project.ID" :selected="project.ID == p">{{project.Name}}</option></select>
         {{else}}
-        <input type="hidden" name="project" value="{{p}}">
+        <input type="hidden" name="project" :value="p">
         {{end}}
-        <input type="hidden" name="status" value="{{q.Status}}">
+        <input type="hidden" name="status" :value="q.Status">
         {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
-        {{if q.ProductID != ""}}<input type="hidden" name="productId" value="{{q.ProductID}}">{{end}}
-        <select x-multiselect multiple name="serviceType" id="as-filter-type" :label='t("owAsType", "售后类型")' :placeholder='t("owAll", "全部")'>
+        <input x-if='q.ProductID != ""' type="hidden" name="productId" :value="q.ProductID">
+        <select x-multiselect multiple name="serviceType" id="as-filter-type" t:label="owAsType|售后类型" t:placeholder="owAll|全部">
             <option value="return_refund" t="owReturnRefund" :selected='(isset(q.ServiceTypes) && has(q.ServiceTypes, "return_refund"))'>退货退款</option>
             <option value="refund_only" t="owRefundOnly" :selected='(isset(q.ServiceTypes) && has(q.ServiceTypes, "refund_only"))'>仅退款 / 补差价</option>
             <option value="exchange" t="owExchange" :selected='(isset(q.ServiceTypes) && has(q.ServiceTypes, "exchange"))'>换货</option>
             <option value="reship" t="owReship" :selected='(isset(q.ServiceTypes) && has(q.ServiceTypes, "reship"))'>补发</option>
             <option value="gift" t="owGift" :selected='(isset(q.ServiceTypes) && has(q.ServiceTypes, "gift"))'>赠送</option>
         </select>
-        <select x-segmented name="stage" :label='t("owAsStage", "来源阶段")' :ariaLabel='t("owAsStage", "来源阶段")'>
+        <select x-segmented name="stage" t:label="owAsStage|来源阶段" t:ariaLabel="owAsStage|来源阶段">
             <option value="" t="owAll" :selected='q.Stage == ""'>全部</option>
             <option value="pre_complete" t="owBeforeFinish" :selected='q.Stage == "pre_complete"'>完结前</option>
             <option value="post_complete" t="owAfterFinish" :selected='q.Stage == "post_complete"'>完结后</option>
         </select>
-        <input x-search type="search" class="form-input" id="as-keyword" name="keyword" :value="q.Keyword" :label='t("owKeyword", "关键词")' :placeholder='t("owKeyword", "关键词")' :aria-label='t("owKeyword", "关键词")'>
-        {{if q.OrderID}}<input type="hidden" name="orderId" value="{{q.OrderID}}">{{end}}
+        <input x-search type="search" class="form-input" id="as-keyword" name="keyword" :value="q.Keyword" t:label="owKeyword|关键词" t:placeholder="owKeyword|关键词" t:aria-label="owKeyword|关键词">
+        <input x-if="q.OrderID" type="hidden" name="orderId" :value="q.OrderID">
         <a x-filter-reset :href='route("admin.order.returns", "project", p)' :active="(.HasFilter ?? false)"></a>
     </form>
-    {{if q.ProductID != ""}}
-    <p class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{q.ProductID}}</code></p>
-    {{end}}
-    <div class="filter-row" role="group" aria-label="{{t("owStatus", "状态")}}">
-        <button form="as-filters" type="submit" name="status" value="" :class='classList("btn btn-sm", "btn-primary", q.Status == "")' :aria-pressed='q.Status == ""'>{{t("owAll", "全部")}}</button>
+    <p x-if='q.ProductID != ""' class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{q.ProductID}}</code></p>
+    <div class="filter-row" role="group" t:aria-label="owStatus|状态">
+        <button form="as-filters" type="submit" name="status" value="" :class='classList("btn btn-sm", "btn-primary", q.Status == "")' :aria-pressed='q.Status == ""' t="owAll">全部</button>
         <button form="as-filters" type="submit" name="status" value="approved" :class='classList("btn btn-sm", "btn-primary", q.Status == "approved")' :aria-pressed='q.Status == "approved"'>{{t("owAwaitStock", "待仓库处理")}} ({{.Counts["approved"]}})</button>
         <button form="as-filters" type="submit" name="status" value="received" :class='classList("btn btn-sm", "btn-primary", q.Status == "received")' :aria-pressed='q.Status == "received"'>{{t("owAwaitRefund", "待退款")}} ({{.Counts["received"]}})</button>
-        <button form="as-filters" type="submit" name="status" value="completed" :class='classList("btn btn-sm", "btn-primary", q.Status == "completed")' :aria-pressed='q.Status == "completed"'>{{t("owDone", "已完成")}}</button>
-        <button form="as-filters" type="submit" name="status" value="cancelled" :class='classList("btn btn-sm", "btn-primary", q.Status == "cancelled")' :aria-pressed='q.Status == "cancelled"'>{{t("owVoided", "已作废")}}</button>
+        <button form="as-filters" type="submit" name="status" value="completed" :class='classList("btn btn-sm", "btn-primary", q.Status == "completed")' :aria-pressed='q.Status == "completed"' t="owDone">已完成</button>
+        <button form="as-filters" type="submit" name="status" value="cancelled" :class='classList("btn btn-sm", "btn-primary", q.Status == "cancelled")' :aria-pressed='q.Status == "cancelled"' t="owVoided">已作废</button>
         {{if .Counts["requested"] > 0}}
-        <button form="as-filters" type="submit" name="status" value="requested" :class='classList("btn btn-sm", "btn-primary", q.Status == "requested")' :aria-pressed='q.Status == "requested"'>{{t("owAwaitReview", "待确认")}}</button>
+        <button form="as-filters" type="submit" name="status" value="requested" :class='classList("btn btn-sm", "btn-primary", q.Status == "requested")' :aria-pressed='q.Status == "requested"' t="owAwaitReview">待确认</button>
         {{end}}
     </div>
     </section>
@@ -52,7 +50,7 @@
     <button type="button" class="btn btn-primary"
             data-drawer-open data-drawer-size="wide"
             data-drawer-src="/admin/returns/new?project={{p}}"
-            data-drawer-title="{{t("owCreateAs", "新建售后单")}}">{{t("owCreateAs", "新建售后单")}}</button>
+            t:data-drawer-title="owCreateAs|新建售后单" t="owCreateAs">新建售后单</button>
     {{end}}
 </template>
     <table x-table class="data-table">
@@ -66,9 +64,9 @@
     <th t="owActions">当前操作</th>
 </template>
 {{range _, row := .Rows}}
-            <tr><td data-label="{{t("owAftersale", "售后单")}}"><a href="{{ route("admin.order.returnDetail", "project", p, "returnId", row.ID) }}">{{row.ReturnNo}}</a></td><td data-label="{{t("owOrderNo", "订单号")}}">{{row.OrderNo}}</td><td data-label="{{t("owCustomer", "客户 / 收件人")}}">{{row.CustomerName}}</td>
-            <td data-label="{{t("owAsType", "售后类型")}}">{{include "components/aftersale_type.html" row.ServiceType}}</td>
-            <td data-label="{{t("owAsStage", "来源阶段")}}">{{if row.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</td>
+            <tr><td t:data-label="owAftersale|售后单"><a href="{{ route("admin.order.returnDetail", "project", p, "returnId", row.ID) }}">{{row.ReturnNo}}</a></td><td t:data-label="owOrderNo|订单号">{{row.OrderNo}}</td><td t:data-label="owCustomer|客户 / 收件人">{{row.CustomerName}}</td>
+            <td t:data-label="owAsType|售后类型">{{include "components/aftersale_type.html" row.ServiceType}}</td>
+            <td t:data-label="owAsStage|来源阶段">{{if row.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</td>
             <td t:data-label="owStatus|状态">
                 <template x-switch="row.Status">
                     <template x-case="approved">{{t("owAwaitStock", "待仓库处理")}}</template>
@@ -79,7 +77,7 @@
                     <template x-default>{{t("owRejected", "已拒绝")}}</template>
                 </template>
             </td>
-            <td class="row-actions" data-label="{{t("owActions", "当前操作")}}">
+            <td class="row-actions" t:data-label="owActions|当前操作">
                 {{if row.CanRefund}}{{yield aftersaleAction(project=p, id=row.ID, refund=true)}}{{end}}
                 {{if row.CanCancel}}{{yield aftersaleAction(project=p, id=row.ID, refund=false)}}{{end}}
             </td></tr>

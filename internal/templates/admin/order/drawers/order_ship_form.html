@@ -13,10 +13,10 @@
       data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result role="status" class="form-error"></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
-    <input type="hidden" name="csrf_token" value="{{.CSRFToken}}">
-    <input type="hidden" name="orderId" value="{{form.OrderID}}">
+    <input type="hidden" name="csrf_token" :value=".CSRFToken">
+    <input type="hidden" name="orderId" :value="form.OrderID">
     {* 幂等键：每次渲染一个。双击提交 / 网络重试只会产生一张发货单，库存也只减一次。 *}
-    <input type="hidden" name="requestId" value="{{form.RequestID}}">
+    <input type="hidden" name="requestId" :value="form.RequestID">
 
     <p class="hint">
         {{t("shipOrder", "订单")}} <code>{{form.OrderNo}}</code>
@@ -31,51 +31,47 @@
     <table class="data-table">
         <thead>
         <tr>
-            <th>{{t("shipColProduct", "商品")}}</th>
+            <th t="shipColProduct">商品</th>
             <th>SKU</th>
-            <th>{{t("shipColQuantity", "订单数量")}}</th>
-            <th>{{t("shipColShipped", "已发")}}</th>
-            <th>{{t("shipColRemain", "剩余")}}</th>
-            <th>{{t("shipNowQty", "本次")}}</th>
-            <th>{{t("shipColWh", "发货仓")}}</th>
+            <th t="shipColQuantity">订单数量</th>
+            <th t="shipColShipped">已发</th>
+            <th t="shipColRemain">剩余</th>
+            <th t="shipNowQty">本次</th>
+            <th t="shipColWh">发货仓</th>
         </tr>
         </thead>
         <tbody>
-        {{range _, l := form.Lines}}
-        <tr>
-            <td data-label="{{t("shipColProduct", "商品")}}">{{l.ProductName}}{{if l.VariantLabel != ""}} <span class="move-meta">{{l.VariantLabel}}</span>{{end}}</td>
+        <tr x-for="l in form.Lines">
+            <td t:data-label="shipColProduct|商品">{{l.ProductName}}<span x-if='l.VariantLabel != ""' class="move-meta">{{l.VariantLabel}}</span></td>
             <td data-label="SKU"><code>{{l.SKU}}</code></td>
-            <td data-label="{{t("shipColQuantity", "订单数量")}}">{{l.Quantity}}</td>
-            <td data-label="{{t("shipColShipped", "已发")}}">{{l.Shipped}}</td>
-            <td data-label="{{t("shipColRemain", "剩余")}}">{{l.Remaining}}</td>
-            <td data-label="{{t("shipNowQty", "本次")}}">
-                <input type="hidden" name="lines[][orderItemId]" value="{{l.OrderItemID}}">
+            <td t:data-label="shipColQuantity|订单数量">{{l.Quantity}}</td>
+            <td t:data-label="shipColShipped|已发">{{l.Shipped}}</td>
+            <td t:data-label="shipColRemain|剩余">{{l.Remaining}}</td>
+            <td t:data-label="shipNowQty|本次">
+                <input type="hidden" name="lines[][orderItemId]" :value="l.OrderItemID">
                 {* max = Remaining（service 算好的剩余）：超量会在服务端被
                    ErrShipQuantityExceeded 打回，前端这道只是当场提示。 *}
-                <input type="number" class="form-input stock-qty" name="lines[][quantity]" inputmode="numeric" step="1" min="0" :max='l.Remaining' placeholder="0" :aria-label='t("shipNowQty", "本次")'>
+                <input type="number" class="form-input stock-qty" name="lines[][quantity]" inputmode="numeric" step="1" min="0" :max='l.Remaining' placeholder="0" t:aria-label="shipNowQty|本次">
             </td>
-            <td data-label="{{t("shipColWh", "发货仓")}}">
-                <input type="hidden" name="lines[][warehouseId]" value="{{l.WarehouseID}}">
+            <td t:data-label="shipColWh|发货仓">
+                <input type="hidden" name="lines[][warehouseId]" :value="l.WarehouseID">
                 {{if l.WarehouseName != ""}}{{l.WarehouseName}}{{else}}{{t("shipMissingWh", "（下单时没定仓，需指定）")}}{{end}}
             </td>
         </tr>
-        {{end}}
         </tbody>
     </table>
     </div>
 
     <div class="form-grid">
-        <select x-field :label='t("shipCarrier", "承运商")' class="form-select" id="ship-carrier" name="carrierId">
-            <option value="">{{t("shipCarrierNone", "（不填：自营配送 / 客户自提）")}}</option>
-            {{range _, c := form.Carriers}}
-            <option value="{{c.ID}}">{{c.Name}}</option>
-            {{end}}
+        <select x-field t:label="shipCarrier|承运商" class="form-select" id="ship-carrier" name="carrierId">
+            <option value="" t="shipCarrierNone">（不填：自营配送 / 客户自提）</option>
+            <option x-for="c in form.Carriers" :value="c.ID">{{c.Name}}</option>
         </select>
-        <input x-field :label='t("shipTrackingNo", "运单号")' class="form-input" id="ship-tracking-no" type="text" name="trackingNo" maxlength="128" autocomplete="off" :placeholder='t("shipTrackNoPh", "承运商给的运单号（客户会看到）")'>
-        <input x-field :label='t("shipRemark", "备注")' wide class="form-input" id="ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+        <input x-field t:label="shipTrackingNo|运单号" class="form-input" id="ship-tracking-no" type="text" name="trackingNo" maxlength="128" autocomplete="off" t:placeholder="shipTrackNoPh|承运商给的运单号（客户会看到）">
+        <input x-field t:label="shipRemark|备注" wide class="form-input" id="ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     </div>
     <div class="action-row">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
-        <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("shipSubmit", "确认发货")}}</button>
+        <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
+        <button data-requires-js hidden type="submit" class="btn btn-primary" t="shipSubmit">确认发货</button>
     </div>
 </form>

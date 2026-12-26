@@ -292,6 +292,7 @@ func TestOrderListPageRendersUnifiedStatusDetails(t *testing.T) {
 				ShippedQty:          2,
 				ReturnedQty:         1,
 				RefundedAmount:      5000,
+				PartialRefund:       true, PartialReturn: true,
 			},
 		},
 	}
@@ -365,6 +366,37 @@ func TestOrderListPagesPaginationWindowAndEmpty(t *testing.T) {
 					}
 				}
 			})
+		}
+	}
+}
+
+func TestOrderListDetailQueryPreservesFilters(t *testing.T) {
+	svc := &orderPaginationService{total: 45, counts: map[string]int64{"paid": 1},
+		list: []*orderdto.OrderResp{{ID: 71, Status: "paid", OrderNo: "O-71", Currency: "USD"}}}
+	body := orderListPageRaw(t, "?project=p-1&status=paid&keyword=A%26B&sourceSiteId=NONE&from=2026-10-01&to=2026-10-05&page=2&limit=20&other=ignore", svc, orderPaginationProjects{})
+	link := regexp.MustCompile(`href="(/admin/orders/detail\?[^"]+)"`).FindStringSubmatch(body)
+	if len(link) != 2 {
+		t.Fatal("未找到订单详情入口")
+	}
+	detail, err := url.Parse(html.UnescapeString(link[1]))
+	if err != nil {
+		t.Fatal(err)
+	}
+	q := detail.Query()
+	for k, v := range map[string]string{"project": "p-1", "status": "paid", "keyword": "A&B", "sourceSiteId": "none", "dateFrom": "2026-10-01", "to": "2026-10-05", "page": "2", "limit": "20", "orderId": "71"} {
+		if len(q[k]) != 1 || q.Get(k) != v {
+			t.Errorf("详情参数 %s 应为 %q，实际为 %v", k, v, q[k])
+		}
+	}
+	if q.Has("from") || q.Has("other") {
+		t.Errorf("起始日期与来源冲突或夹带未知参数：%v", q)
+	}
+}
+func TestOrderEmptyResetIncludesDateAndProduct(t *testing.T) {
+	for _, query := range []string{"from=2026-10-01", "to=2026-10-05", "productId=11"} {
+		body := orderListPageRaw(t, "?project=p-1&"+query, &orderPaginationService{}, orderPaginationProjects{})
+		if !strings.Contains(body, `class="btn" href="/admin/orders?project=p-1">重置</a>`) {
+			t.Errorf("空态缺少重置入口：%s", query)
 		}
 	}
 }

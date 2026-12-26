@@ -1,37 +1,35 @@
 {* @route GET /admin/returns/new *}
 {{if .Order}}
 {{o := .Order}}
-<form x-drawer method="post" id="aftersale-form" action="/admin/returns/create" dirtyGuard :saveLabel='t("owCreateAs", "新建售后单")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
-    <input type="hidden" name="projectId" value="{{.Project}}">
-    <input type="hidden" name="orderId" value="{{o.ID}}">
+<form x-drawer method="post" id="aftersale-form" action="/admin/returns/create" dirtyGuard t:saveLabel="owCreateAs|新建售后单" t:cancelLabel="commonCancel|取消" :allowed="true">
+    <input type="hidden" name="projectId" :value=".Project">
+    <input type="hidden" name="orderId" :value="o.ID">
     <h2>{{o.OrderNo}} · {{o.CustomerName}}</h2>
     <p>{{if o.Frozen}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</p>
     <div class="form-grid">
-        <select x-field :label='t("owAsType", "售后类型")' class="form-select" id="as-type" name="serviceType" required>
-            <option value="return_refund">{{t("owReturnRefund", "退货退款")}}</option><option value="refund_only">{{t("owRefundOnly", "仅退款 / 补差价")}}</option>
-            <option value="exchange">{{t("owExchange", "换货")}}</option><option value="reship">{{t("owReship", "补发")}}</option><option value="gift">{{t("owGift", "赠送")}}</option>
+        <select x-field t:label="owAsType|售后类型" class="form-select" id="as-type" name="serviceType" required>
+            <option value="return_refund" t="owReturnRefund">退货退款</option><option value="refund_only" t="owRefundOnly">仅退款 / 补差价</option>
+            <option value="exchange" t="owExchange">换货</option><option value="reship" t="owReship">补发</option><option value="gift" t="owGift">赠送</option>
         </select>
-        <input x-field :label='t("owRefundCents", "退款金额（原币分）")' class="form-input" id="as-refund" name="refundAmount" type="number" min="0" value="0">
+        <input x-field t:label="owRefundCents|退款金额（原币分）" class="form-input" id="as-refund" name="refundAmount" type="number" min="0" value="0">
         {{if o.Frozen}}
-        <input x-field :label='t("owBookDate", "记账日")' class="form-input" id="as-date" name="adjustDay" type="date">
+        <input x-field t:label="owBookDate|记账日" class="form-input" id="as-date" name="adjustDay" type="date">
         {{end}}
-        <textarea x-field :label='t("owReason", "原因")' class="form-textarea" id="as-reason" name="reason" maxlength="255" required></textarea>
-        <div class="form-field"><label>{{t("owVouchers", "凭证")}}</label>
+        <textarea x-field t:label="owReason|原因" class="form-textarea" id="as-reason" name="reason" maxlength="255" required></textarea>
+        <div class="form-field"><label t="owVouchers">凭证</label>
             <div class="attach-pick" data-attach-pick>
                 <div data-attach-grid></div>
-                <button type="button" class="btn btn-sm" data-attach-add>{{t("owPickVoucher", "选择凭证")}}</button>
+                <button type="button" class="btn btn-sm" data-attach-add t="owPickVoucher">选择凭证</button>
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
         </div>
     </div>
     {{if len(o.Items) > 0}}
     <div class="table-wrap table-scroll"><table class="data-table">
-        <thead><tr><th>{{t("owProducts", "商品")}}</th><th>{{t("owReturnQty", "退货数量")}}</th><th>{{t("owReshipQty", "换发 / 补寄数量")}}</th></tr></thead>
-        <tbody>{{range _, item := o.Items}}
-            <tr><th scope="row">{{item.ProductName}} × {{item.Quantity}}</th>
-                <td data-label="{{t("owReturnQty", "退货数量")}}"><input type="hidden" name="returnItemIds" value="{{item.ID}}"><input class="form-input" type="number" name="returnQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReturnQty", "退货数量")}} {{item.ProductName}}"></td>
-                <td data-label="{{t("owReshipQty", "换发 / 补寄数量")}}"><input type="hidden" name="reshipItemIds" value="{{item.ID}}"><input class="form-input" type="number" name="reshipQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReshipQty", "换发 / 补寄数量")}} {{item.ProductName}}"></td></tr>
-        {{end}}</tbody>
+        <thead><tr><th t="owProducts">商品</th><th t="owReturnQty">退货数量</th><th t="owReshipQty">换发 / 补寄数量</th></tr></thead>
+        <tbody><tr x-for="item in o.Items"><th scope="row">{{item.ProductName}} × {{item.Quantity}}</th>
+                <td t:data-label="owReturnQty|退货数量"><input type="hidden" name="returnItemIds" :value="item.ID"><input class="form-input" type="number" name="returnQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReturnQty", "退货数量")}} {{item.ProductName}}"></td>
+                <td t:data-label="owReshipQty|换发 / 补寄数量"><input type="hidden" name="reshipItemIds" :value="item.ID"><input class="form-input" type="number" name="reshipQuantities" value="0" min="0" max="{{item.Quantity}}" aria-label="{{t("owReshipQty", "换发 / 补寄数量")}} {{item.ProductName}}"></td></tr></tbody>
     </table></div>
     {{end}}
 </form>
@@ -40,8 +38,8 @@
     <form method="get" action="/admin/returns/new"
           data-read-search="#as-lookup" data-read-delay="300"
           data-read-target="#as-lookup-results" data-read-select="#as-lookup-results" data-read-swap="innerHTML" class="form-stack">
-        <input type="hidden" name="project" value="{{.Project}}">
-        <input x-field :label='t("owSearchOrder", "搜索订单")' class="form-input" id="as-lookup" name="q" :value='.Keyword' type="search" minlength="2" maxlength="100" autocomplete="off" aria-controls="as-lookup-results">
+        <input type="hidden" name="project" :value=".Project">
+        <input x-field t:label="owSearchOrder|搜索订单" class="form-input" id="as-lookup" name="q" :value='.Keyword' type="search" minlength="2" maxlength="100" autocomplete="off" aria-controls="as-lookup-results">
     </form>
     {{project := .Project}}
     <div id="as-lookup-results" class="stack" aria-live="polite">

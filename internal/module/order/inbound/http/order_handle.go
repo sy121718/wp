@@ -3,7 +3,6 @@ package orderhttp
 import (
 	"go_wp/pkg/utils"
 	"net/http"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -29,7 +28,6 @@ import (
 )
 
 const orderOperatorTypeAdmin = "admin"
-
 
 const orderErrScene = "order"
 
@@ -306,7 +304,7 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageR
 	}
 
 	page, limit := orderservice.ListPageParams(query.Page, query.Limit, query.Offset)
-	filter := orderFilterOf(query)
+	filter := orderservice.OrderListFilter(query)
 	var ids []uint64
 	if mineOnly {
 		var idsErr error
@@ -346,7 +344,6 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageR
 		CreatedViaLabels: statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
 
 		MineOnly: mineOnly,
-		BasePath: orderBasePath(mineOnly),
 
 		FilterKeyword:   filter.Keyword,
 		FilterPayment:   filter.PaymentMethod,
@@ -356,13 +353,12 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageR
 
 		LoadErr: data.LoadErr,
 
-		ListQuery: orderListQuery(selected, filter, page, limit),
-
 		CountryLabel: countryLabelFunc(c, h.dict),
 		Page:         page,
 		Limit:        limit,
 	}
-	view.HasFilter = view.ComputeHasFilter()
+	view.ListQuery = binding.ListQuery(c, "keyword", "paymentMethod", "createdVia", "productId")
+	view.HasFilter = orderservice.HasOrderFilter(filter)
 
 	view.Pagination = data.Pagination
 	return view, nil
@@ -392,30 +388,6 @@ func (h *Handle) myOrderIDs(c *web.Ctx) ([]uint64, error) {
 		}
 	}
 	return ids, nil
-}
-
-func orderBasePath(mineOnly bool) string {
-	if mineOnly {
-		return "/admin/my/orders"
-	}
-	return "/admin/orders"
-}
-
-func orderFilterOf(query *orderdto.OrderListPageQuery) orderdto.OrderPageFilter {
-	sourceSiteID := strings.TrimSpace(query.SourceSiteID)
-	if strings.EqualFold(sourceSiteID, orderdto.OrderSourceSiteNone) {
-		sourceSiteID = orderdto.OrderSourceSiteNone
-	}
-	return orderdto.OrderPageFilter{
-		Status:        strings.TrimSpace(query.Status),
-		Keyword:       strings.TrimSpace(query.Keyword),
-		PaymentMethod: strings.TrimSpace(query.PaymentMethod),
-		CreatedVia:    strings.TrimSpace(query.CreatedVia),
-		SourceSiteID:  sourceSiteID,
-		ProductID:     strings.TrimSpace(query.ProductID),
-		From:          strings.TrimSpace(query.From),
-		To:            strings.TrimSpace(query.To),
-	}
 }
 
 func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.OrderPageFilter,
@@ -459,30 +431,6 @@ func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.Ord
 	return out
 }
 
-func orderListQuery(projectID string, filter orderdto.OrderPageFilter, page, limit int) string {
-	q := url.Values{}
-	set := func(key, value string) {
-		if strings.TrimSpace(value) != "" {
-			q.Set(key, value)
-		}
-	}
-	set("project", projectID)
-	set("keyword", filter.Keyword)
-	set("paymentMethod", filter.PaymentMethod)
-	set("createdVia", filter.CreatedVia)
-	set("sourceSiteId", filter.SourceSiteID)
-	set("productId", filter.ProductID)
-	set("from", filter.From)
-	set("to", filter.To)
-	if page > 0 {
-		set("page", strconv.Itoa(page))
-	}
-	if limit > 0 {
-		set("limit", strconv.Itoa(limit))
-	}
-	return q.Encode()
-}
-
 func countryLabelFunc(c *web.Ctx, dict sysconfigcontract.DictReader) func(string) string {
 	label := countryLabelFn(c, dict)
 	if label == nil {
@@ -511,7 +459,6 @@ func statusTabValues(values []string) []orderdto.StatusTabResp {
 }
 
 func orderStatusTabs() []orderdto.StatusTabResp { return statusTabValues(orderStatusValues) }
-
 
 var createdViaValues = []string{"", "checkout", "admin", "api"}
 

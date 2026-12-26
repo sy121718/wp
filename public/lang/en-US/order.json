@@ -820,7 +820,7 @@
     },
     {
       "key": "cpnBulkDelAsk",
-      "value": "Delete the selected coupons? Ones that already have redemptions are refused (disable them instead); the rest are deleted as usual.",
+      "value": "Delete the selected coupons? If any have been redeemed, none will be deleted. Disable redeemed coupons instead.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3450,7 +3450,7 @@
     },
     {
       "key": "ordBulkVoidAsk",
-      "value": "Cancel the selected orders? Stock for the part that has not shipped is returned; shipped / completed ones are skipped.",
+      "value": "Cancel the selected orders and restore unshipped stock? If any order cannot be cancelled, no orders will change.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -4754,7 +4754,7 @@
     },
     {
       "key": "ordWriteNoJs",
-      "value": "Transitioning, cancelling, refunding, saving notes and the two bulk actions on this page require JavaScript: the browser calls the API directly. Please enable JavaScript and retry.",
+      "value": "Enable JavaScript to change status, cancel or finalize orders in bulk.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

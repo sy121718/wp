@@ -25,45 +25,35 @@
 <div class="stack order-new-page">
     <header class="page-head">
         <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/orders/new">
+            <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/orders/new">
                 <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="order-new-project" name="project" data-auto-submit>
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                 </select>
             </form>
-            {{end}}
-            <a class="btn btn-ghost" href="{{ route("admin.order.index", "project", selectedProject) }}">{{ t("ordNewActBack", "返回订单列表") }}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.order.index", "project", selectedProject) }}" t="ordNewActBack">返回订单列表</a>
         </div>
     </header>
 
-    {{if isset(.Err) && .Err != ""}}
-    <p class="badge badge-warning" role="alert">{{ t("ordNewErrPrefix", "建单未完成：") }}{{.Err}}</p>
-    {{end}}
+    <p x-if='isset(.Err) && .Err != ""' class="badge badge-warning" role="alert">{{ t("ordNewErrPrefix", "建单未完成：") }}{{.Err}}</p>
 
-    {{if isset(.LoadFailed) && .LoadFailed}}
-    <section class="card card-body">
+    <section x-if="isset(.LoadFailed) && .LoadFailed" class="card card-body">
         <div x-empty><p class="empty-title" t="uiLoadFailTitle">这一页的数据没能读出来</p></div>
     </section>
-    {{end}}
-    {{if isset(.NoProject) && .NoProject}}
-    <section class="card card-body">
+    <section x-if="isset(.NoProject) && .NoProject" class="card card-body">
         <div x-empty>
-            <p class="empty-title">{{ t("ordNoPrjHeading", "还没有站点工程") }}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{ t("ordNoProjLink", "页面管理") }}</a></div>
+            <p class="empty-title" t="ordNoPrjHeading">还没有站点工程</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="ordNoProjLink">页面管理</a></div>
         </div>
     </section>
-    {{end}}
     {{if .FormReady}}
     {{canCreate := .FormReady}}
-    <nav class="page-anchor-nav" aria-label="{{ t("ordNewJumpNav", "表单分组导航") }}">
-        <a class="btn btn-sm btn-ghost" href="#ord-sec-customer">{{ t("ordNewCustomer", "客户") }}</a>
-        <a class="btn btn-sm btn-ghost" href="#ord-sec-items">{{ t("ordNewItems", "商品明细") }}</a>
-        <a class="btn btn-sm btn-ghost" href="#ord-sec-ship">{{ t("ordNewShipping", "收货地址") }}</a>
-        <a class="btn btn-sm btn-ghost" href="#ord-sec-bill">{{ t("ordNewBilling", "账单地址") }}</a>
-        <a class="btn btn-sm btn-ghost" href="#ord-sec-amount">{{ t("ordNewAmount", "金额与优惠") }}</a>
-        <a class="btn btn-sm btn-ghost" href="#ord-sec-submit">{{ t("ordNewActSubmit", "创建订单") }}</a>
+    <nav class="page-anchor-nav" t:aria-label="ordNewJumpNav|表单分组导航">
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-customer" t="ordNewCustomer">客户</a>
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-items" t="ordNewItems">商品明细</a>
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-ship" t="ordNewShipping">收货地址</a>
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-bill" t="ordNewBilling">账单地址</a>
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-amount" t="ordNewAmount">金额与优惠</a>
+        <a class="btn btn-sm btn-ghost" href="#ord-sec-submit" t="ordNewActSubmit">创建订单</a>
     </nav>
 
     <form data-dirty-guard class="stack" data-write
@@ -72,66 +62,58 @@
         <div data-write-result role="status"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{csrfField()}}
-        <input type="hidden" name="project" value="{{selectedProject}}">
+        <input type="hidden" name="project" :value="selectedProject">
         {* 幂等键：同一份表单重复提交（含失败后刷新重放）只落一单。 *}
         <input type="hidden" name="requestId" value="{{formValue(.Echo, "requestId", .Form.RequestID)}}">
 
         <div class="grid-split">
             <div class="stack">
                 <section class="card card-body" id="ord-sec-customer">
-                    <h2 class="card-title">{{ t("ordNewCustomer", "客户") }}</h2>
+                    <h2 class="card-title" t="ordNewCustomer">客户</h2>
                     <div class="form-grid">
-                        <input x-field :label='t("ordNewEmail", "客户邮箱（必填）")' wide class="form-input" type="email" id="order-new-email" name="customerEmail" :value='formValue(.Echo, "customerEmail", .Form.Email)' :placeholder='t("ordNewPhEmail", "客户联系用邮箱，如 customer@example.com")' autocomplete="off" required>
-                        <input x-field :label='t("ordNewCustName", "客户姓名")' class="form-input" type="text" id="order-new-name" name="customerName" :value='formValue(.Echo, "customerName", .Form.CustomerName)' :placeholder='t("ordCustNamePh", "电话单 / 线下单建议填上，列表的「客户」列才认得出人")' autocomplete="off">
-                        <input x-field :label='t("ordNewCustPhone", "客户电话")' class="form-input" type="text" id="order-new-phone" name="customerPhone" :value='formValue(.Echo, "customerPhone", .Form.CustomerPhone)' autocomplete="off">
+                        <input x-field t:label="ordNewEmail|客户邮箱（必填）" wide class="form-input" type="email" id="order-new-email" name="customerEmail" :value='formValue(.Echo, "customerEmail", .Form.Email)' t:placeholder="ordNewPhEmail|客户联系用邮箱，如 customer@example.com" autocomplete="off" required>
+                        <input x-field t:label="ordNewCustName|客户姓名" class="form-input" type="text" id="order-new-name" name="customerName" :value='formValue(.Echo, "customerName", .Form.CustomerName)' t:placeholder="ordCustNamePh|电话单 / 线下单建议填上，列表的「客户」列才认得出人" autocomplete="off">
+                        <input x-field t:label="ordNewCustPhone|客户电话" class="form-input" type="text" id="order-new-phone" name="customerPhone" :value='formValue(.Echo, "customerPhone", .Form.CustomerPhone)' autocomplete="off">
                     </div>
                 </section>
 
                 <section class="card card-body" id="ord-sec-items">
-                    <h2 class="card-title">{{ t("ordNewItems", "商品明细") }}</h2>
-                    <p class="hint">{{ t("ordPickSearch", "变体下拉支持键盘搜索：点开下拉后直接输入商品名或 SKU 即可筛选。") }}</p>
+                    <h2 class="card-title" t="ordNewItems">商品明细</h2>
+                    <p class="hint" t="ordPickSearch">变体下拉支持键盘搜索：点开下拉后直接输入商品名或 SKU 即可筛选。</p>
                     <div class="table-wrap" tabindex="0">
                         <table class="data-table data-table-wide">
                             <thead>
                             <tr>
-                                <th>{{ t("ordNewColVar", "变体（商品 · SKU）") }}</th>
-                                <th>{{ t("ordNewColQty", "数量") }}</th>
-                                {{if canCreate}}<th class="col-actions">{{ t("commonActions", "操作") }}</th>{{end}}
+                                <th t="ordNewColVar">变体（商品 · SKU）</th>
+                                <th t="ordNewColQty">数量</th>
+                                <th x-if="canCreate" class="col-actions" t="commonActions">操作</th>
                             </tr>
                             </thead>
                             <tbody data-order-lines>
-                            {{range _, row := rows}}
-                            <tr data-order-line>
-                                <td data-label="{{t("ordNewColVar", "变体（商品 · SKU）")}}">
-                                    <select class="form-select" name="variantId" aria-label="{{ t("ordNewColVar", "变体（商品 · SKU）") }}">
-                                        <option value="">{{t("ordNewOptChoose", "请选择 SKU")}}</option>
-                                        {{range _, o := candidates}}
-                                        <option value="{{o.ID}}" {{if o.ID == row.VariantID}}selected{{end}}>
+                            <tr x-for="row in rows" data-order-line>
+                                <td t:data-label="ordNewColVar|变体（商品 · SKU）">
+                                    <select class="form-select" name="variantId" t:aria-label="ordNewColVar|变体（商品 · SKU）">
+                                        <option value="" t="ordNewOptChoose">请选择 SKU</option>
+                                        <option x-for="o in candidates" :value="o.ID" :selected="o.ID == row.VariantID">
                                             {{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}
                                             {{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}
                                         </option>
-                                        {{end}}
                                     </select>
                                 </td>
-                                <td data-label="{{t("ordNewColQty", "数量")}}">
-                                    <input class="form-input" type="number" name="quantity" min="1" max="100000" :value='row.Quantity' placeholder="1" :aria-label='t("ordNewColQty", "数量")'>
+                                <td t:data-label="ordNewColQty|数量">
+                                    <input class="form-input" type="number" name="quantity" min="1" max="100000" :value='row.Quantity' placeholder="1" t:aria-label="ordNewColQty|数量">
                                 </td>
-                                {{if canCreate}}
-                                <td class="col-actions order-line-actions">
+                                <td x-if="canCreate" class="col-actions order-line-actions">
                                     <span class="order-line-num" data-order-line-index aria-hidden="true"></span>
-                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up" :aria-label='t("ordLineMoveUp", "上移一行")'>↑</button>
-                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="down" :aria-label='t("ordLineMoveDown", "下移一行")'>↓</button>
-                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove :aria-label='t("ordLineRemove", "删除这一行")'>－</button>
+                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up" t:aria-label="ordLineMoveUp|上移一行">↑</button>
+                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="down" t:aria-label="ordLineMoveDown|下移一行">↓</button>
+                                    <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove t:aria-label="ordLineRemove|删除这一行">－</button>
                                 </td>
-                                {{end}}
                             </tr>
-                            {{end}}
                             </tbody>
                         </table>
                     </div>
-                    {{if len(candidates) == 0}}
-                    <p class="hint">{{ t("ordNoPickItems", "当前关键词下没有可选的变体。") }}</p>
-                    {{end}}
+                    <p x-if="len(candidates) == 0" class="hint" t="ordNoPickItems">当前关键词下没有可选的变体。</p>
                     {{if canCreate}}
                     <div class="action-row">
                         <button type="button" class="btn btn-sm" data-order-line-add>＋ {{ t("ordLinesAddRow", "添加明细行") }}</button>
@@ -140,22 +122,20 @@
                     {* 新增行的模板：与首行同一套下拉选项，克隆即可，不在 JS 里拼 option。 *}
                     <template data-order-line-template>
                         <tr data-order-line>
-                            <td data-label="{{t("ordNewColVar", "变体（商品 · SKU）")}}">
-                                <select class="form-select" name="variantId" aria-label="{{ t("ordNewColVar", "变体（商品 · SKU）") }}">
-                                    <option value="">{{t("ordNewOptChoose", "请选择 SKU")}}</option>
-                                    {{range _, o := candidates}}
-                                    <option value="{{o.ID}}">{{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}{{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}</option>
-                                    {{end}}
+                            <td t:data-label="ordNewColVar|变体（商品 · SKU）">
+                                <select class="form-select" name="variantId" t:aria-label="ordNewColVar|变体（商品 · SKU）">
+                                    <option value="" t="ordNewOptChoose">请选择 SKU</option>
+                                    <option x-for="o in candidates" :value="o.ID">{{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}{{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}</option>
                                 </select>
                             </td>
-                            <td data-label="{{t("ordNewColQty", "数量")}}">
-                                <input class="form-input" type="number" name="quantity" min="1" max="100000" placeholder="1" :aria-label='t("ordNewColQty", "数量")'>
+                            <td t:data-label="ordNewColQty|数量">
+                                <input class="form-input" type="number" name="quantity" min="1" max="100000" placeholder="1" t:aria-label="ordNewColQty|数量">
                             </td>
                             <td class="col-actions order-line-actions">
                                 <span class="order-line-num" data-order-line-index aria-hidden="true"></span>
-                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up" :aria-label='t("ordLineMoveUp", "上移一行")'>↑</button>
-                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="down" :aria-label='t("ordLineMoveDown", "下移一行")'>↓</button>
-                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove :aria-label='t("ordLineRemove", "删除这一行")'>－</button>
+                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="up" t:aria-label="ordLineMoveUp|上移一行">↑</button>
+                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-move="down" t:aria-label="ordLineMoveDown|下移一行">↓</button>
+                                <button type="button" class="btn btn-sm btn-ghost" data-order-line-remove t:aria-label="ordLineRemove|删除这一行">－</button>
                             </td>
                         </tr>
                     </template>
@@ -163,97 +143,97 @@
                 </section>
 
                 <section class="card card-body" id="ord-sec-ship">
-                    <h2 class="card-title">{{ t("ordNewShipping", "收货地址") }}</h2>
+                    <h2 class="card-title" t="ordNewShipping">收货地址</h2>
                     <div class="form-grid">
                         <div class="form-field">
-                            <label class="form-label" for="order-new-ship-country">{{ t("ordNewCountry", "国家 / 地区") }}</label>
-                            {{if isset(.ShipCountries)}}<select class="form-select" id="order-new-ship-country" name="shipCountry" autocomplete="country">
+                            <label class="form-label" for="order-new-ship-country" t="ordNewCountry">国家 / 地区</label>
+                            <select x-if="isset(.ShipCountries)" class="form-select" id="order-new-ship-country" name="shipCountry" autocomplete="country">
                                 {{range .ShipCountries}}
-                                <option value="{{.Code}}"{{if .Selected}} selected{{end}}>
+                                <option :value=".Code" :selected=".Selected">
                                     {{if .Code == ""}}{{t("ordNoCountry", "（不填写）")}}{{else}}{{.Label}}{{end}}
                                 </option>
                                 {{end}}
-                            </select>{{end}}
+                            </select>
                         </div>
-                        <input x-field :label='t("ordNewShipName", "收货人")' class="form-input" type="text" id="order-new-ship-name" name="shipName" :value='formValue(.Echo, "shipName", .Form.Ship.Name)' autocomplete="off">
-                        <input x-field :label='t("ordNewShipPhone", "收货人电话")' class="form-input" type="text" id="order-new-ship-phone" name="shipPhone" :value='formValue(.Echo, "shipPhone", .Form.Ship.Phone)' autocomplete="off">
-                        <input x-field :label='t("ordNewProvince", "省")' class="form-input" type="text" id="order-new-ship-province" name="shipProvince" :value='formValue(.Echo, "shipProvince", .Form.Ship.Province)' autocomplete="off">
-                        <input x-field :label='t("ordNewCity", "市")' class="form-input" type="text" id="order-new-ship-city" name="shipCity" :value='formValue(.Echo, "shipCity", .Form.Ship.City)' autocomplete="off">
-                        <input x-field :label='t("ordNewDistrict", "区 / 县")' class="form-input" type="text" id="order-new-ship-district" name="shipDistrict" :value='formValue(.Echo, "shipDistrict", .Form.Ship.District)' autocomplete="off">
-                        <input x-field :label='t("ordNewAddress", "详细地址")' wide class="form-input" type="text" id="order-new-ship-address" name="shipAddress" :value='formValue(.Echo, "shipAddress", .Form.Ship.Address)' autocomplete="off">
-                        <input x-field :label='t("ordNewZip", "邮编")' class="form-input" type="text" id="order-new-ship-zip" name="shipZip" :value='formValue(.Echo, "shipZip", .Form.Ship.Zip)' autocomplete="off">
+                        <input x-field t:label="ordNewShipName|收货人" class="form-input" type="text" id="order-new-ship-name" name="shipName" :value='formValue(.Echo, "shipName", .Form.Ship.Name)' autocomplete="off">
+                        <input x-field t:label="ordNewShipPhone|收货人电话" class="form-input" type="text" id="order-new-ship-phone" name="shipPhone" :value='formValue(.Echo, "shipPhone", .Form.Ship.Phone)' autocomplete="off">
+                        <input x-field t:label="ordNewProvince|省" class="form-input" type="text" id="order-new-ship-province" name="shipProvince" :value='formValue(.Echo, "shipProvince", .Form.Ship.Province)' autocomplete="off">
+                        <input x-field t:label="ordNewCity|市" class="form-input" type="text" id="order-new-ship-city" name="shipCity" :value='formValue(.Echo, "shipCity", .Form.Ship.City)' autocomplete="off">
+                        <input x-field t:label="ordNewDistrict|区 / 县" class="form-input" type="text" id="order-new-ship-district" name="shipDistrict" :value='formValue(.Echo, "shipDistrict", .Form.Ship.District)' autocomplete="off">
+                        <input x-field t:label="ordNewAddress|详细地址" wide class="form-input" type="text" id="order-new-ship-address" name="shipAddress" :value='formValue(.Echo, "shipAddress", .Form.Ship.Address)' autocomplete="off">
+                        <input x-field t:label="ordNewZip|邮编" class="form-input" type="text" id="order-new-ship-zip" name="shipZip" :value='formValue(.Echo, "shipZip", .Form.Ship.Zip)' autocomplete="off">
                     </div>
                 </section>
 
                 <section class="card card-body" id="ord-sec-bill">
-                    <h2 class="card-title">{{ t("ordNewBilling", "账单地址") }}</h2>
+                    <h2 class="card-title" t="ordNewBilling">账单地址</h2>
                     <label class="checkbox" for="order-new-same-billing">
-                        <input type="checkbox" id="order-new-same-billing" name="sameBilling" value="1" {{if formChecked(.Echo, "sameBilling", .Form.SameBilling)}}checked{{end}}>
-                        <span>{{ t("ordSameBill", "同收货地址（勾选后下面的账单地址不适用，服务端按收货地址落库）") }}</span>
+                        <input type="checkbox" id="order-new-same-billing" name="sameBilling" value="1" :checked='formChecked(.Echo, "sameBilling", .Form.SameBilling)'>
+                        <span t="ordSameBill">同收货地址（勾选后下面的账单地址不适用，服务端按收货地址落库）</span>
                     </label>
-                    <div class="form-grid" data-show-if-field="sameBilling" data-show-if-value="" {{if formChecked(.Echo, "sameBilling", .Form.SameBilling)}}hidden{{end}}>
+                    <div class="form-grid" data-show-if-field="sameBilling" data-show-if-value="" :hidden='formChecked(.Echo, "sameBilling", .Form.SameBilling)'>
                         <div class="form-field">
-                            <label class="form-label" for="order-new-bill-country">{{ t("ordNewCountry", "国家 / 地区") }}</label>
-                            {{if isset(.BillCountries)}}<select class="form-select" id="order-new-bill-country" name="billCountry" autocomplete="country">
+                            <label class="form-label" for="order-new-bill-country" t="ordNewCountry">国家 / 地区</label>
+                            <select x-if="isset(.BillCountries)" class="form-select" id="order-new-bill-country" name="billCountry" autocomplete="country">
                                 {{range .BillCountries}}
-                                <option value="{{.Code}}"{{if .Selected}} selected{{end}}>
+                                <option :value=".Code" :selected=".Selected">
                                     {{if .Code == ""}}{{t("ordNoCountry", "（不填写）")}}{{else}}{{.Label}}{{end}}
                                 </option>
                                 {{end}}
-                            </select>{{end}}
+                            </select>
                         </div>
-                        <input x-field :label='t("ordNewBillName", "账单联系人")' class="form-input" type="text" id="order-new-bill-name" name="billName" :value='formValue(.Echo, "billName", .Form.Bill.Name)' autocomplete="off">
-                        <input x-field :label='t("ordNewBillPhone", "账单电话")' class="form-input" type="text" id="order-new-bill-phone" name="billPhone" :value='formValue(.Echo, "billPhone", .Form.Bill.Phone)' autocomplete="off">
-                        <input x-field :label='t("ordNewProvince", "省")' class="form-input" type="text" id="order-new-bill-province" name="billProvince" :value='formValue(.Echo, "billProvince", .Form.Bill.Province)' autocomplete="off">
-                        <input x-field :label='t("ordNewCity", "市")' class="form-input" type="text" id="order-new-bill-city" name="billCity" :value='formValue(.Echo, "billCity", .Form.Bill.City)' autocomplete="off">
-                        <input x-field :label='t("ordNewDistrict", "区 / 县")' class="form-input" type="text" id="order-new-bill-district" name="billDistrict" :value='formValue(.Echo, "billDistrict", .Form.Bill.District)' autocomplete="off">
-                        <input x-field :label='t("ordNewAddress", "详细地址")' wide class="form-input" type="text" id="order-new-bill-address" name="billAddress" :value='formValue(.Echo, "billAddress", .Form.Bill.Address)' autocomplete="off">
-                        <input x-field :label='t("ordNewZip", "邮编")' class="form-input" type="text" id="order-new-bill-zip" name="billZip" :value='formValue(.Echo, "billZip", .Form.Bill.Zip)' autocomplete="off">
+                        <input x-field t:label="ordNewBillName|账单联系人" class="form-input" type="text" id="order-new-bill-name" name="billName" :value='formValue(.Echo, "billName", .Form.Bill.Name)' autocomplete="off">
+                        <input x-field t:label="ordNewBillPhone|账单电话" class="form-input" type="text" id="order-new-bill-phone" name="billPhone" :value='formValue(.Echo, "billPhone", .Form.Bill.Phone)' autocomplete="off">
+                        <input x-field t:label="ordNewProvince|省" class="form-input" type="text" id="order-new-bill-province" name="billProvince" :value='formValue(.Echo, "billProvince", .Form.Bill.Province)' autocomplete="off">
+                        <input x-field t:label="ordNewCity|市" class="form-input" type="text" id="order-new-bill-city" name="billCity" :value='formValue(.Echo, "billCity", .Form.Bill.City)' autocomplete="off">
+                        <input x-field t:label="ordNewDistrict|区 / 县" class="form-input" type="text" id="order-new-bill-district" name="billDistrict" :value='formValue(.Echo, "billDistrict", .Form.Bill.District)' autocomplete="off">
+                        <input x-field t:label="ordNewAddress|详细地址" wide class="form-input" type="text" id="order-new-bill-address" name="billAddress" :value='formValue(.Echo, "billAddress", .Form.Bill.Address)' autocomplete="off">
+                        <input x-field t:label="ordNewZip|邮编" class="form-input" type="text" id="order-new-bill-zip" name="billZip" :value='formValue(.Echo, "billZip", .Form.Bill.Zip)' autocomplete="off">
                     </div>
                 </section>
             </div>
 
             <aside class="stack">
                 <section class="card card-body" id="ord-sec-amount">
-                    <h2 class="card-title">{{ t("ordNewAmount", "金额与优惠") }}</h2>
+                    <h2 class="card-title" t="ordNewAmount">金额与优惠</h2>
                     <div class="form-stack">
                         <div class="form-field">
-                            <label class="form-label" for="order-new-currency">{{ t("ordNewCurrency", "订单币种") }}</label>
-                            {{if isset(.CurrencyOptions)}}<select class="form-select" id="order-new-currency" name="currency">
+                            <label class="form-label" for="order-new-currency" t="ordNewCurrency">订单币种</label>
+                            <select x-if="isset(.CurrencyOptions)" class="form-select" id="order-new-currency" name="currency">
                                 {{range .CurrencyOptions}}
-                                <option value="{{.Code}}"{{if .Selected}} selected{{end}}>
+                                <option :value=".Code" :selected=".Selected">
                                     {{if .IsDefault}}{{t("ordNewCurrDef", "用站点默认币")}}（{{.Label}}）{{else}}{{.Label}}{{end}}
                                 </option>
                                 {{end}}
-                            </select>{{end}}
+                            </select>
                         </div>
-                        <input x-field :label='t("ordNewShipYuan", "运费（元）")' :help='t("ordShipYuanHint", "按「元」填写，最多两位小数；服务端十进制换算成分，不经浮点。")' class="form-input" type="text" id="order-new-shipping-total" name="shippingTotal" inputmode="decimal" :value='formValue(.Echo, "shippingTotal", .Form.ShippingTotal)' :placeholder='t("ordPhShipYuan", "如 15 或 15.50；留空按 0")' autocomplete="off">
-                        <input x-field :label='t("ordNewCoupon", "优惠码")' class="form-input" type="text" id="order-new-coupon" name="couponCode" :value='formValue(.Echo, "couponCode", .Form.CouponCode)' :placeholder='t("ordNewPhCoupon", "可选；填了以服务端试算为准")' autocomplete="off">
+                        <input x-field t:label="ordNewShipYuan|运费（元）" t:help="ordShipYuanHint|按「元」填写，最多两位小数；服务端十进制换算成分，不经浮点。" class="form-input" type="text" id="order-new-shipping-total" name="shippingTotal" inputmode="decimal" :value='formValue(.Echo, "shippingTotal", .Form.ShippingTotal)' t:placeholder="ordPhShipYuan|如 15 或 15.50；留空按 0" autocomplete="off">
+                        <input x-field t:label="ordNewCoupon|优惠码" class="form-input" type="text" id="order-new-coupon" name="couponCode" :value='formValue(.Echo, "couponCode", .Form.CouponCode)' t:placeholder="ordNewPhCoupon|可选；填了以服务端试算为准" autocomplete="off">
                     </div>
                 </section>
 
                 <section class="card card-body">
-                    <h2 class="card-title">{{ t("ordNewPayment", "支付与备注") }}</h2>
+                    <h2 class="card-title" t="ordNewPayment">支付与备注</h2>
                     <div class="form-stack">
-                        <input x-field :label='t("ordNewPayMethod", "支付方式（码）")' class="form-input" type="text" id="order-new-pay-method" name="paymentMethod" :value='formValue(.Echo, "paymentMethod", .Form.PayMethod)' :placeholder='t("ordPayWayPh", "如 paypal")' autocomplete="off">
-                        <input x-field :label='t("ordNewPayTitle", "支付方式（展示名）")' class="form-input" type="text" id="order-new-pay-title" name="paymentMethodTitle" :value='formValue(.Echo, "paymentMethodTitle", .Form.PayTitle)' :placeholder='t("ordNewPhPayTtl", "如 PayPal（模拟）")' autocomplete="off">
-                        <textarea x-field :label='t("ordNewRemark", "客户备注")' class="form-input" id="order-new-remark" name="remark" rows="2" maxlength="500" placeholder="{{ t("ordNewPhRemark", "客户说的话（可选）") }}">{{formValue(.Echo, "remark", .Form.Remark)}}</textarea>
-                        <textarea x-field :label='t("ordNewAdminNote", "后台备注")' class="form-input" id="order-new-admin-note" name="adminNote" rows="2" maxlength="500" placeholder="{{ t("ordAdminNotePh", "这单的来龙去脉（如「电话单，客户要求顺丰」）") }}">{{formValue(.Echo, "adminNote", .Form.AdminNote)}}</textarea>
+                        <input x-field t:label="ordNewPayMethod|支付方式（码）" class="form-input" type="text" id="order-new-pay-method" name="paymentMethod" :value='formValue(.Echo, "paymentMethod", .Form.PayMethod)' t:placeholder="ordPayWayPh|如 paypal" autocomplete="off">
+                        <input x-field t:label="ordNewPayTitle|支付方式（展示名）" class="form-input" type="text" id="order-new-pay-title" name="paymentMethodTitle" :value='formValue(.Echo, "paymentMethodTitle", .Form.PayTitle)' t:placeholder="ordNewPhPayTtl|如 PayPal（模拟）" autocomplete="off">
+                        <textarea x-field t:label="ordNewRemark|客户备注" class="form-input" id="order-new-remark" name="remark" rows="2" maxlength="500" t:placeholder="ordNewPhRemark|客户说的话（可选）">{{formValue(.Echo, "remark", .Form.Remark)}}</textarea>
+                        <textarea x-field t:label="ordNewAdminNote|后台备注" class="form-input" id="order-new-admin-note" name="adminNote" rows="2" maxlength="500" t:placeholder="ordAdminNotePh|这单的来龙去脉（如「电话单，客户要求顺丰」）">{{formValue(.Echo, "adminNote", .Form.AdminNote)}}</textarea>
                     </div>
                 </section>
 
                 <section class="card card-body">
-                    <h2 class="card-title">{{ t("ordNewAccount", "客户账号") }}</h2>
+                    <h2 class="card-title" t="ordNewAccount">客户账号</h2>
                     <label class="checkbox" for="order-new-provision">
-                        <input type="checkbox" id="order-new-provision" name="provisionGuestAccount" value="1" {{if formChecked(.Echo, "provisionGuestAccount", .Form.ProvisionAccount)}}checked{{end}}>
-                        <span>{{ t("ordNewProvision", "同时给客户开号，并把初始密码发到这个邮箱") }}</span>
+                        <input type="checkbox" id="order-new-provision" name="provisionGuestAccount" value="1" :checked='formChecked(.Echo, "provisionGuestAccount", .Form.ProvisionAccount)'>
+                        <span t="ordNewProvision">同时给客户开号，并把初始密码发到这个邮箱</span>
                     </label>
                 </section>
 
                 <section class="card card-body" id="ord-sec-submit">
                     <div class="form-actions">
-                        <button data-requires-js hidden type="submit" class="btn btn-primary">{{ t("ordNewActSubmit", "创建订单") }}</button>
-                        <a class="btn btn-ghost" href="{{ route("admin.order.index", "project", selectedProject) }}">{{ t("uiActionCancel", "取消") }}</a>
+                        <button data-requires-js hidden type="submit" class="btn btn-primary" t="ordNewActSubmit">创建订单</button>
+                        <a class="btn btn-ghost" href="{{ route("admin.order.index", "project", selectedProject) }}" t="uiActionCancel">取消</a>
                     </div>
                 </section>
             </aside>

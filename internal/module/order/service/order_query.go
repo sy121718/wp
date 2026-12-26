@@ -398,6 +398,8 @@ func (s *Service) hydrateOrderStatusFacts(ctx context.Context, projectID string,
 			refunded = o.Total
 		}
 		o.RefundedAmount = refunded
+		o.PartialRefund = refunded > 0 && refunded < o.Total
+		o.PartialReturn = o.ReturnedQty > 0 && o.ReturnedQty < o.ItemQty
 	}
 	return nil
 }
@@ -448,4 +450,27 @@ func ListPageParams(rawPage, rawLimit, rawOffset string) (int, int) {
 		}
 	}
 	return page, limit
+}
+
+// OrderListFilter 统一订单列表筛选值，保留后台手工单的无来源标识。
+func OrderListFilter(query *orderdto.OrderListPageQuery) orderdto.OrderPageFilter {
+	sourceSiteID := strings.TrimSpace(query.SourceSiteID)
+	if strings.EqualFold(sourceSiteID, orderdto.OrderSourceSiteNone) {
+		sourceSiteID = orderdto.OrderSourceSiteNone
+	}
+	return orderdto.OrderPageFilter{
+		Status:        strings.TrimSpace(query.Status),
+		Keyword:       strings.TrimSpace(query.Keyword),
+		PaymentMethod: strings.TrimSpace(query.PaymentMethod),
+		CreatedVia:    strings.TrimSpace(query.CreatedVia),
+		SourceSiteID:  sourceSiteID,
+		ProductID:     strings.TrimSpace(query.ProductID),
+		From:          strings.TrimSpace(query.From),
+		To:            strings.TrimSpace(query.To),
+	}
+}
+
+// HasOrderFilter 只统计会改变订单范围的条件，忽略工程及分页。
+func HasOrderFilter(f orderdto.OrderPageFilter) bool {
+	return f != (orderdto.OrderPageFilter{})
 }

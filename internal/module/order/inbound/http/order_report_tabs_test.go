@@ -89,8 +89,8 @@ func TestOrderOverviewEmptyStatesAreSpecific(t *testing.T) {
 		file string
 		want string
 	}{
-		{"../../../../templates/admin/order/components/order_overview_risk.html", `t("oeEstEmpty"`},
-		{"../../../../templates/admin/order/components/order_overview_slow.html", `t("oeSlowEmpty"`},
+		{"../../../../templates/admin/order/components/order_overview_risk.html", `t="oeEstEmpty"`},
+		{"../../../../templates/admin/order/components/order_overview_slow.html", `t="oeSlowEmpty"`},
 	} {
 		raw, rerr := os.ReadFile(tc.file)
 		if rerr != nil {
@@ -100,7 +100,7 @@ func TestOrderOverviewEmptyStatesAreSpecific(t *testing.T) {
 		if !strings.Contains(body, tc.want) {
 			t.Fatalf("%s 缺少专属空态词条 %q", tc.file, tc.want)
 		}
-		if strings.Contains(body, `t("oeOvEmpty"`) {
+		if strings.Contains(body, `"oeOvEmpty"`) {
 			t.Fatalf("%s 仍在借用「已结算订单」的空态文案", tc.file)
 		}
 	}

@@ -4,6 +4,7 @@ import "go_wp/pkg/utils"
 
 // WorkbenchOrder 是待处理与客服查单允许携带的订单摘要。
 type WorkbenchOrder struct {
+	Actions                   OrderActions    `json:"-"`
 	ID                        uint64          `json:"order_id,string"`
 	OrderNo                   string          `json:"order_no"`
 	Status                    string          `json:"status"`

@@ -2,7 +2,6 @@ package orderhttp
 
 import (
 	"net/http"
-	"net/url"
 	"strings"
 
 	orderdto "go_wp/internal/module/order/dto"
@@ -12,7 +11,6 @@ import (
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/web"
 )
-
 
 // OrderDetailPage 渲染订单详情页。
 func (h *Handle) OrderDetailPage(c *web.Ctx) (any, error) {
@@ -34,8 +32,13 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
-	filter := orderDetailFilterOf(query)
-	view := h.newDetailPageResp(c, projectID, filter)
+	view := &orderdto.OrderDetailPageResp{
+		Title: orderenums.OrdersHeading, SelectedProject: projectID, Origin: query.Origin, DateFrom: query.DateFrom,
+		OrderStatusLabels: orderAllStatusLabelFacts(nil),
+		CreatedViaFacts:   statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
+		CountryLabel:      countryLabelFunc(c, h.dict),
+		ListQuery:         binding.ListQuery(c, "project", "keyword", "paymentMethod", "createdVia", "sourceSiteId", "status", "productId", "to", "page", "limit"),
+	}
 
 	det, loadErr := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID,
@@ -69,57 +72,7 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 	view.AddressAllowed = routeAllowed(c, "/admin/orders/shipping-address", http.MethodPost)
 	view.AftersaleAllowed = routeAllowed(c, "/admin/returns/new", http.MethodGet) && routeAllowed(c, "/admin/returns/create", http.MethodPost)
 	view.CorrectionAllowed = profitAllowed && routeAllowed(c, "/api/order/update", http.MethodPost) && routeAllowed(c, "/admin/corrections/apply", http.MethodPost)
-	view.Origin = query.Origin
 	return view, nil
-}
-
-// orderFilterQuery 把列表筛选编成查询串：详情、动作与列表返回共用同一组键。
-func orderFilterQuery(projectID string, filter orderdto.OrderPageFilter) string {
-	q := url.Values{}
-	set := func(key, value string) {
-		if strings.TrimSpace(value) != "" {
-			q.Set(key, value)
-		}
-	}
-	set("project", projectID)
-	set("keyword", filter.Keyword)
-	set("paymentMethod", filter.PaymentMethod)
-	set("createdVia", filter.CreatedVia)
-	set("status", filter.Status)
-	set("productId", filter.ProductID)
-	set("from", filter.From)
-	set("to", filter.To)
-	return q.Encode()
-}
-
-func orderListHref(listQuery string) string {
-	if listQuery == "" {
-		return "/admin/orders"
-	}
-	return "/admin/orders?" + listQuery
-}
-
-// orderDetailFilterOf 把详情查询还原成列表筛选（返回列表时回到同一批行）。
-func orderDetailFilterOf(q *orderdto.OrderDetailPageQuery) orderdto.OrderPageFilter {
-	return orderdto.OrderPageFilter{
-		Status: strings.TrimSpace(q.Status), Keyword: strings.TrimSpace(q.Keyword),
-		PaymentMethod: strings.TrimSpace(q.PaymentMethod), CreatedVia: strings.TrimSpace(q.CreatedVia),
-		ProductID: strings.TrimSpace(q.ProductID),
-		From:      strings.TrimSpace(q.From), To: strings.TrimSpace(q.To),
-	}
-}
-
-// newDetailPageResp 装配详情页的固定事实（取词函数 / 返回列表链接）。
-func (h *Handle) newDetailPageResp(c *web.Ctx, projectID string,
-	filter orderdto.OrderPageFilter) *orderdto.OrderDetailPageResp {
-	listQuery := orderFilterQuery(projectID, filter)
-	return &orderdto.OrderDetailPageResp{
-		Title: orderenums.OrdersHeading, SelectedProject: projectID,
-		OrderStatusLabels: orderAllStatusLabelFacts(nil),
-		CreatedViaFacts:   statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
-		CountryLabel:      countryLabelFunc(c, h.dict),
-		ListQuery:         listQuery, ListHref: orderListHref(listQuery),
-	}
 }
 
 func orderDetailAllowed(c *web.Ctx, head *orderdto.OrderResp) bool {

@@ -84,10 +84,28 @@ func (s *Service) workbenchOrderData(ctx context.Context, projectID string, rows
 			ID: row.ID, OrderNo: row.OrderNo, Status: row.Status, Frozen: row.Frozen,
 			CustomerName: row.CustomerName, ReceiverName: row.ReceiverName, Total: row.Total, Currency: row.Currency,
 			CreateTime: utils.NewJSONTime(row.CreateTime), ShippedAt: utils.NewJSONTimePtr(row.ShippedAt),
+			Actions:         orderActions(row.Status, row.Frozen, row.AftersaleActive),
 			AftersaleActive: row.AftersaleActive, Items: lines,
 		})
 	}
 	return out, nil
+}
+
+// orderActions 供详情和待处理工作台共用。完结后仅冻结订单支持更正。
+func orderActions(status string, frozen, activeReturn bool) orderdto.OrderActions {
+	if frozen {
+		return orderdto.OrderActions{CanAdjustCompleted: status == ordermodel.OrderStatusCompleted}
+	}
+	pending, paid := status == ordermodel.OrderStatusPending, status == ordermodel.OrderStatusPaid
+	shipped := status == ordermodel.OrderStatusShipped
+	shipping := slices.Contains(shippingWorkbenchStatuses, status)
+	return orderdto.OrderActions{
+		CanPay: pending, CanCancel: pending || paid,
+		CanDispatch: paid, CanChangeAddress: paid, CanReplace: paid,
+		CanFinish:         shipped && !activeReturn,
+		CanStartAftersale: paid || shipping || shipped,
+		CanNote:           pending || shipping || shipped,
+	}
 }
 
 // PendingWorkbench 加载待处理分页、超期状态和商品摘要。

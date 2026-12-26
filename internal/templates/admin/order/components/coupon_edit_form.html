@@ -15,31 +15,31 @@
 
 {{cp := .Coupon}}
 {{id := cp.ID}}
-                    <input type="hidden" name="id" value="{{id}}">
-                    <input type="hidden" name="projectId" value="{{cp.ProjectID}}">
+                    <input type="hidden" name="id" :value="id">
+                    <input type="hidden" name="projectId" :value="cp.ProjectID">
                     <div class="form-row">
-                        <input x-field :label='t("cpnCodeAria", "券码（不可修改）")' type="text" class="form-input" :id='sprintf("coupon-%s-code", id)' value="{{cp.Code}}" readonly>
-                        <input x-field :label='t("cpnEditPhName", "名称")' type="text" class="form-input" :id='sprintf("coupon-%s-name", id)' name="name" value="{{cp.Name}}" maxlength="120" autocomplete="off">
+                        <input x-field t:label="cpnCodeAria|券码（不可修改）" type="text" class="form-input" :id='sprintf("coupon-%s-code", id)' :value="cp.Code" readonly>
+                        <input x-field t:label="cpnEditPhName|名称" type="text" class="form-input" :id='sprintf("coupon-%s-name", id)' name="name" :value="cp.Name" maxlength="120" autocomplete="off">
                     </div>
                     <div class="form-row">
-                        <select x-field :label='t("cpnColDiscount", "折扣")' class="form-select" :id='sprintf("coupon-%s-discount-type", id)' name="discountType" required>
-                                <option value="percent" {{if cp.DiscountType == "percent"}}selected{{end}}>{{t("cpnTypePercent", "按比例（折扣力度 1..100）")}}</option>
-                                <option value="fixed" {{if cp.DiscountType == "fixed"}}selected{{end}}>{{t("cpnTypeFixed", "固定金额（单位：分）")}}</option>
+                        <select x-field t:label="cpnColDiscount|折扣" class="form-select" :id='sprintf("coupon-%s-discount-type", id)' name="discountType" required>
+                                <option value="percent" :selected='cp.DiscountType == "percent"' t="cpnTypePercent">按比例（折扣力度 1..100）</option>
+                                <option value="fixed" :selected='cp.DiscountType == "fixed"' t="cpnTypeFixed">固定金额（单位：分）</option>
                             </select>
-                        <select x-field :label='t("cpnColStatus", "状态")' class="form-select" :id='sprintf("coupon-%s-status", id)' name="status">
-                                <option value="1" {{if cp.Status == 1}}selected{{end}}>{{t("cpnFormEnabled", "启用")}}</option>
-                                <option value="0" {{if cp.Status == 0}}selected{{end}}>{{t("cpnFormDisabled", "停用")}}</option>
+                        <select x-field t:label="cpnColStatus|状态" class="form-select" :id='sprintf("coupon-%s-status", id)' name="status">
+                                <option value="1" :selected="cp.Status == 1" t="cpnFormEnabled">启用</option>
+                                <option value="0" :selected="cp.Status == 0" t="cpnFormDisabled">停用</option>
                             </select>
-                        <input x-field :label='t("cpnEditMinHint", "使用门槛（分）")' type="number" class="form-input" :id='sprintf("coupon-%s-min-subtotal", id)' name="minSubtotal" value="{{cp.MinSubtotal}}" inputmode="numeric" step="1" min="0">
+                        <input x-field t:label="cpnEditMinHint|使用门槛（分）" type="number" class="form-input" :id='sprintf("coupon-%s-min-subtotal", id)' name="minSubtotal" :value="cp.MinSubtotal" inputmode="numeric" step="1" min="0">
                     </div>
                     <div class="form-row">
-                        <input x-field :label='t("cpnEditValHint", "折扣值")' type="number" class="form-input" :id='sprintf("coupon-%s-discount-value", id)' name="discountValue" value="{{cp.DiscountValue}}" inputmode="numeric" step="1" min="1" required>
-                        <input x-field :label='t("cpnMaxUsesHint", "总次数上限（0 = 不限）")' type="number" class="form-input" :id='sprintf("coupon-%s-max-uses", id)' name="maxUses" value="{{cp.MaxUses}}" inputmode="numeric" step="1" min="0">
-                        <input x-field :label='t("cpnUserCapHint", "每人限次（0 = 不限）")' type="number" class="form-input" :id='sprintf("coupon-%s-per-user-limit", id)' name="perUserLimit" value="{{cp.PerUserLimit}}" inputmode="numeric" step="1" min="0">
+                        <input x-field t:label="cpnEditValHint|折扣值" type="number" class="form-input" :id='sprintf("coupon-%s-discount-value", id)' name="discountValue" :value="cp.DiscountValue" inputmode="numeric" step="1" min="1" required>
+                        <input x-field t:label="cpnMaxUsesHint|总次数上限（0 = 不限）" type="number" class="form-input" :id='sprintf("coupon-%s-max-uses", id)' name="maxUses" :value="cp.MaxUses" inputmode="numeric" step="1" min="0">
+                        <input x-field t:label="cpnUserCapHint|每人限次（0 = 不限）" type="number" class="form-input" :id='sprintf("coupon-%s-per-user-limit", id)' name="perUserLimit" :value="cp.PerUserLimit" inputmode="numeric" step="1" min="0">
                     </div>
                     <div class="form-row">
-                        <input x-field :label='t("cpnStartAtHint", "开始时间（留空 = 不限）")' type="datetime-local" step="1" class="form-input" :id='sprintf("coupon-%s-starts-at", id)' name="startsAt" value="{{dateTimeLocal(cp.StartsAt)}}">
-                        <input x-field :label='t("cpnEditPhEndsAt", "结束时间（留空 = 不限）")' type="datetime-local" step="1" class="form-input" :id='sprintf("coupon-%s-ends-at", id)' name="endsAt" value="{{dateTimeLocal(cp.EndsAt)}}">
+                        <input x-field t:label="cpnStartAtHint|开始时间（留空 = 不限）" type="datetime-local" step="1" class="form-input" :id='sprintf("coupon-%s-starts-at", id)' name="startsAt" value="{{dateTimeLocal(cp.StartsAt)}}">
+                        <input x-field t:label="cpnEditPhEndsAt|结束时间（留空 = 不限）" type="datetime-local" step="1" class="form-input" :id='sprintf("coupon-%s-ends-at", id)' name="endsAt" value="{{dateTimeLocal(cp.EndsAt)}}">
                     </div>
-                    <input x-field :label='t("cpnEditPhRemark", "备注")' type="text" class="form-input" :id='sprintf("coupon-%s-remark", id)' name="remark" value="{{cp.Remark}}" maxlength="255" autocomplete="off" placeholder="{{t("cpnPhRemark", "备注（活动说明 / 内部口径）")}}">
+                    <input x-field t:label="cpnEditPhRemark|备注" type="text" class="form-input" :id='sprintf("coupon-%s-remark", id)' name="remark" :value="cp.Remark" maxlength="255" autocomplete="off" t:placeholder="cpnPhRemark|备注（活动说明 / 内部口径）">
 

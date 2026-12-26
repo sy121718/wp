@@ -21,13 +21,6 @@ const (
 	couponAssignModule = "coupon"
 )
 
-func couponBasePath(mineOnly bool) string {
-	if mineOnly {
-		return "/admin/my/coupons"
-	}
-	return "/admin/coupons"
-}
-
 // myCouponIDs 返回分配给我或我的角色的优惠码 id。
 func (h *Handle) myCouponIDs(c *web.Ctx) ([]uint64, error) {
 	if h.assignments == nil {

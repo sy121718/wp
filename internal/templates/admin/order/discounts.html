@@ -9,7 +9,7 @@
 {{hasActions := canSave || canDelete}}
 <div class="stack">
     <header class="page-head">
-        <p class="page-sub">{{ t("discScopeTip", "按优先级升序评估（数字越小越优先）；与优惠码、会员折扣各自独立扣减。") }}</p>
+        <p class="page-sub" t="discScopeTip">按优先级升序评估（数字越小越优先）；与优惠码、会员折扣各自独立扣减。</p>
         <div class="page-actions">
             <a class="btn btn-ghost" href='{{ queryURL("/admin/coupons", "project", selectedProject) }}' t="oeSetCoupons">优惠码</a>
             <a class="btn btn-ghost" href='{{ queryURL("/admin/orders/settings", "project", selectedProject) }}' t="oeSetTitle">订单设置</a>
@@ -20,9 +20,7 @@
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/discounts" data-auto-filter>
             <select x-filter-field t:label="discProject|站点工程" class="form-select" id="disc-project" name="project">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                 </select>
         </form>
     </section>
@@ -49,10 +47,9 @@
                 <th t="discStatus">状态</th>
             </template>
             {{if len(.Rules) == 0}}
-            <tr x-empty-row :title='t("discEmpty", "还没有折扣规则")'></tr>
+            <tr x-empty-row t:title="discEmpty|还没有折扣规则"></tr>
             {{else}}
-            {{range _, r := .Rules}}
-            <tr>
+            <tr x-for="r in .Rules">
                 <td><strong>{{r.Name}}</strong></td>
                 <td>{{r.Priority}}</td>
                 <td>
@@ -116,7 +113,6 @@
                     </div>
                 </td>
             </tr>
-            {{end}}
             {{end}}
         </table>
     </section>

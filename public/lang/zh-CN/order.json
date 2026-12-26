@@ -820,7 +820,7 @@
     },
     {
       "key": "cpnBulkDelAsk",
-      "value": "删除选中的优惠码？有核销记录的会被拒绝（请改用停用），其余照常删除。",
+      "value": "确认删除选中的优惠码？任一优惠码已有核销记录时整批都不会删除。已核销的优惠码可改为停用。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3450,7 +3450,7 @@
     },
     {
       "key": "ordBulkVoidAsk",
-      "value": "取消选中的订单？尚未发货的那部分库存会归还，已发货 / 已完成的会被跳过。",
+      "value": "确认取消选中订单？未发货部分的库存将归还，任一订单无法取消时整批都不会变更。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -4754,7 +4754,7 @@
     },
     {
       "key": "ordWriteNoJs",
-      "value": "本页的流转、取消、退款、备注与两个批量动作需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。",
+      "value": "批量流转、取消和确认完结需要 JavaScript。请开启后重试。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

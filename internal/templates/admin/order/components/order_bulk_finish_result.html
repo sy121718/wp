@@ -1,9 +1,8 @@
 {* @route POST /admin/orders/bulk-finish *}
 <section aria-live="polite">
     <p>{{t("owBulkSuccess", "成功")}} {{.Succeeded}} · {{t("owBulkFailed", "失败")}} {{len(.Failed)}}</p>
-    {{if len(.Failed) > 0}}<ul>
-        {{range _, item := .Failed}}
-        <li>
+    <ul x-if="len(.Failed) > 0">
+        <li x-for="item in .Failed">
             {{item.OrderID}} ·
             <template x-switch="item.Reason.Key">
                 <template x-case="owFinishUnship">{{t("owFinishUnship", "未全包发货")}}</template>
@@ -11,7 +10,6 @@
                 <template x-default>{{t(item.Reason.Key, "处理失败")}}</template>
             </template>
         </li>
-        {{end}}
-    </ul>{{end}}
-    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/orders/pending?project=%s&status=shipped", (.ProjectID))) }}">{{t("owRefresh", "刷新列表")}}</a>
+    </ul>
+    <a class="btn btn-sm" href="{{ safeURL(sprintf("/admin/orders/pending?project=%s&status=shipped", (.ProjectID))) }}" t="owRefresh">刷新列表</a>
 </section>

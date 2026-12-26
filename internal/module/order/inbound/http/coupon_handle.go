@@ -136,7 +136,6 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (*orderdto.CouponListPag
 		FilterKeyword:     filter.Keyword,
 
 		MineOnly: mineOnly,
-		BasePath: couponBasePath(mineOnly),
 
 		LoadErr: loadErrText,
 
@@ -237,7 +236,6 @@ func couponListQuery(projectID string, filter orderdto.CouponPageFilter, page, l
 	}
 	return q.Encode()
 }
-
 
 // CouponDetailPage 渲染优惠码详情：券面事实 + 最近核销记录。
 func (h *Handle) CouponDetailPage(c *web.Ctx) (any, error) {
