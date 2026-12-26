@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/pagination"
 	"strconv"
 	"strings"
 	"time"
@@ -421,7 +422,7 @@ func (s *Service) ListPurchaseHistory(ctx context.Context, req *purchasedto.List
 		OrderID:   strings.TrimSpace(req.OrderID),
 	}
 	page, size := historyPageArgs(req.Page, req.Size)
-	rows, err := s.m.ListHistoryRows(ctx, filter, size, (page-1)*size)
+	rows, err := s.m.ListHistoryRows(ctx, filter, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
 	}
