@@ -27,16 +27,19 @@ type RecoveryTemplateOption struct {
 
 // AbandonedCartRow 是后台「弃购购物车」列表的一行。
 type AbandonedCartRow struct {
-	ID           string
-	VisitorKey   string
-	Items        []*CartItem
-	LineCount    int
-	ItemCount    int
-	Total        int64
-	Currency     string
-	Status       string
-	LastActiveAt utils.JSONTime
-	CreateTime   utils.JSONTime
+	CanCreateCoupon      bool `json:"-"`
+	EmailRecoveryEnabled bool `json:"-"`
+	CanSendEmail         bool `json:"-"`
+	ID                   string
+	VisitorKey           string
+	Items                []*CartItem
+	LineCount            int
+	ItemCount            int
+	Total                int64
+	Currency             string
+	Status               string
+	LastActiveAt         utils.JSONTime
+	CreateTime           utils.JSONTime
 
 	Email               string          `json:"email,omitempty"`
 	RecoveryCouponCode  string          `json:"recoveryCouponCode,omitempty"`

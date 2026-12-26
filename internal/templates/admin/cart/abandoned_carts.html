@@ -51,7 +51,6 @@
 
             {{if len(.Rows) > 0}}
             {{range _, r := .Rows}}
-            {{recoverable := (r.Status == "abandoned" || r.Status == "active")}}
             <tr>
                 <td t:data-label="crtAdvVisitor|访客"><code>{{r.VisitorKey}}</code></td>
                 <td t:data-label="crtAdvEmail|邮箱">{{if r.Email}}{{r.Email}}{{else}}—{{end}}</td>
@@ -67,17 +66,17 @@
                 <td t:data-label="crtAdvLast|最后活跃">{{dateTime(r.LastActiveAt)}}</td>
                 <td x-row-actions>
                     <div class="action-row">
-                        {{if r.RecoveryCouponCode}}<code>{{r.RecoveryCouponCode}}</code>{{else if canCoupon && recoverable && st.RecoveryEnabled && st.RecoveryCouponEnabled}}
+                        {{if r.RecoveryCouponCode}}<code>{{r.RecoveryCouponCode}}</code>{{else if canCoupon && r.CanCreateCoupon}}
                         <form x-action method="post" action="/admin/cart/abandoned/coupon" reload>
                             <input type="hidden" name="projectId" :value="selectedProject">
                             <input type="hidden" name="snapshotId" :value="r.ID">
                             <button class="btn btn-sm" type="submit" t="crtRcvCoupon">生成召回券</button>
                         </form>
                         {{end}}
-                        {{if recoverable && st.RecoveryEnabled && st.RecoveryEmailEnabled}}
+                        {{if r.EmailRecoveryEnabled}}
                         {{if r.RecoveryEmailSentAt}}
                         <span class="hint">{{ t("crtRcvSent", "已发邮件") }} {{dateTime(r.RecoveryEmailSentAt)}}</span>
-                        {{else if canEmail && r.Email}}
+                        {{else if canEmail && r.CanSendEmail}}
                         <form x-action method="post" action="/admin/cart/abandoned/email" reload>
                             <input type="hidden" name="projectId" :value="selectedProject">
                             <input type="hidden" name="snapshotId" :value="r.ID">

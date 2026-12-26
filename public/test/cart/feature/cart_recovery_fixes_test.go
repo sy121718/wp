@@ -17,6 +17,7 @@ import (
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
 	ordercontract "go_wp/internal/module/order/contract"
+	orderservice "go_wp/internal/module/order/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/rls"
@@ -41,35 +42,22 @@ func (f *recoveryFakeMail) SendTemplate(_ context.Context, req *mailcontract.Sen
 	return &maildto.SendResult{Queued: true}, nil
 }
 
-type recoveryFakeOrders struct {
+type recoveryOrders struct {
 	ordercontract.OrderService
-	created atomic.Int64
-	deleted atomic.Int64
-	mu      sync.Mutex
-	coupons map[uint64]string
-	seq     uint64
+	created         atomic.Int64
+	failAfterInsert error
 }
 
-func (f *recoveryFakeOrders) CreateCoupon(_ context.Context, req *ordercontract.CouponSaveReq) (*ordercontract.CouponResp, error) {
-	f.created.Add(1)
-	time.Sleep(15 * time.Millisecond)
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	f.seq++
-	id := f.seq
-	if f.coupons == nil {
-		f.coupons = map[uint64]string{}
+func (f *recoveryOrders) CreateCouponTx(ctx context.Context, tx *gorm.DB, req *ordercontract.CouponSaveReq) (*ordercontract.CouponResp, error) {
+	res, err := f.OrderService.CreateCouponTx(ctx, tx, req)
+	if err != nil {
+		return nil, err
 	}
-	f.coupons[id] = req.Code
-	return &ordercontract.CouponResp{ID: id, Code: req.Code}, nil
-}
-
-func (f *recoveryFakeOrders) DeleteCoupon(_ context.Context, couponID uint64) error {
-	f.deleted.Add(1)
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	delete(f.coupons, couponID)
-	return nil
+	if f.failAfterInsert != nil {
+		return nil, f.failAfterInsert
+	}
+	f.created.Add(1)
+	return res, nil
 }
 
 func newCartRecoveryFixture(t *testing.T) (*gorm.DB, *cartmodel.Model, *projectservice.Service, string, string) {
@@ -217,7 +205,7 @@ func TestCartRecoveryEmailClaimReleaseAndHeadOfLine(t *testing.T) {
 func TestCartRecoveryCouponConditionalAndConcurrency(t *testing.T) {
 	db, m, projects, pid, sid := newCartRecoveryFixture(t)
 	ctx := context.Background()
-	orders := &recoveryFakeOrders{}
+	orders := &recoveryOrders{OrderService: orderservice.NewService(orderservice.ServiceDeps{DB: db})}
 	svc := cartservice.NewService(orders, nil, nil, "secret", nil, nil, db, nil)
 	svc.LinkModuleSettings(projects)
 
@@ -239,6 +227,24 @@ func TestCartRecoveryCouponConditionalAndConcurrency(t *testing.T) {
 		t.Fatalf("seed coupon snapshot: %v", err)
 	}
 
+	checkCoupons := func(want int64) {
+		t.Helper()
+		var n int64
+		if err := rls.InProjectScope(ctx, db, pid, func(tx *gorm.DB) error {
+			return tx.Table("coupons").Where("project_id = ?", pid).Count(&n).Error
+		}); err != nil || n != want {
+			t.Fatalf("数据库券数 %d，预期 %d，%v", n, want, err)
+		}
+	}
+	orders.failAfterInsert = errors.New("模拟写券后失败")
+	if code, err := svc.CreateRecoveryCoupon(ctx, pid, snapID, 1, "admin"); !errors.Is(err, orders.failAfterInsert) || code != "" {
+		t.Fatalf("写券后失败应回滚 %q %v", code, err)
+	}
+	if snap, err := m.GetSnapshot(ctx, pid, snapID); err != nil || snap == nil || snap.RecoveryCouponCode != "" {
+		t.Fatalf("快照券码未回滚 %+v %v", snap, err)
+	}
+	checkCoupons(0)
+	orders.failAfterInsert = nil
 	var wg sync.WaitGroup
 	codes := make([]string, 4)
 	errs := make([]error, 4)
@@ -259,9 +265,10 @@ func TestCartRecoveryCouponConditionalAndConcurrency(t *testing.T) {
 		}
 	}
 	if orders.created.Load() != 1 {
-		t.Fatalf("并发创建召回券只应调用 1 次 CreateCoupon，实际 %d", orders.created.Load())
+		t.Fatalf("并发创建召回券只应调用 1 次 CreateCouponTx，实际 %d", orders.created.Load())
 	}
 
+	checkCoupons(1)
 	// 直接测试 SetRecoveryCouponIfEmpty 不覆盖已有券码。
 	applied, cur, err := m.SetRecoveryCouponIfEmpty(ctx, pid, snapID, "RECOVER-SECOND", now)
 	if err != nil || applied || cur != codes[0] {

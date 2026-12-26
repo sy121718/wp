@@ -91,9 +91,16 @@ func (s *Service) GetCartSettings(ctx context.Context, projectID string) (*cartd
 	return out, nil
 }
 
-// ListAbandonedCarts 列出购物车快照：status 为 active / abandoned / completed / 空（全部非 cleared）。
-// 「已弃购」= 仍为 active 且最后活跃早于判定阈值（按当前设置计算，不额外写状态）。
-func (s *Service) ListAbandonedCarts(ctx context.Context, projectID, status string, page, limit int) (*cartdto.AbandonedCartListResp, error) {
+// 资格使用存储状态。弃购是 active 快照超过时限后的展示状态。
+func recoveryActions(row *cartdto.AbandonedCartRow, snap *cartmodel.SnapshotEntity, settings *cartdto.CartSettingsResp) {
+	active := snap.Status == "active" && settings.RecoveryEnabled
+	row.CanCreateCoupon = active && settings.RecoveryCouponEnabled && strings.TrimSpace(snap.RecoveryCouponCode) == ""
+	row.EmailRecoveryEnabled = active && settings.RecoveryEmailEnabled
+	// 人工入口只提供首次发送，已有发送记录继续展示发送时间。
+	row.CanSendEmail = row.EmailRecoveryEnabled && snap.RecoveryEmailSentAt == nil && strings.TrimSpace(snap.Email) != ""
+}
+
+func (s *Service) listAbandonedCarts(ctx context.Context, projectID, status string, page, limit int, settings *cartdto.CartSettingsResp, cutoff time.Time) (*cartdto.AbandonedCartListResp, error) {
 	out := &cartdto.AbandonedCartListResp{Rows: []*cartdto.AbandonedCartRow{}, Page: page, Limit: limit, Status: status}
 	if s == nil || s.snapshots == nil || strings.TrimSpace(projectID) == "" {
 		return out, nil
@@ -113,11 +120,6 @@ func (s *Service) ListAbandonedCarts(ctx context.Context, projectID, status stri
 	default:
 		status = ""
 	}
-	settings, serr := s.GetCartSettings(ctx, projectID)
-	if serr != nil {
-		settings = &cartdto.CartSettingsResp{TrackingEnabled: true, AbandonAfterMinutes: defaultAbandonAfterMinutes}
-	}
-	cutoff := time.Now().UTC().Add(-time.Duration(settings.AbandonAfterMinutes) * time.Minute)
 	rows, total, err := s.snapshots.ListSnapshots(ctx, projectID, status, cutoff, pagination.PageOffset(page, limit), limit)
 	if err != nil {
 		return nil, err
@@ -153,6 +155,7 @@ func (s *Service) ListAbandonedCarts(ctx context.Context, projectID, status stri
 			t := utils.NewJSONTime(*r.RecoveryEmailSentAt)
 			row.RecoveryEmailSentAt = &t
 		}
+		recoveryActions(row, r, settings)
 		out.Rows = append(out.Rows, row)
 	}
 	return out, nil
@@ -433,17 +436,17 @@ func (s *Service) AbandonedCartsPageData(ctx context.Context, projects []project
 		status, page, rawProject = q.Status, q.Page, q.Project
 	}
 	selected := projectcontract.PickSelected(rawProject, projects)
-	res, err := s.ListAbandonedCarts(ctx, selected, status, page, defaultAbandonedPageSize)
-	if err != nil {
-		return nil, err
-	}
 	settings, serr := s.GetCartSettings(ctx, selected)
 	if serr != nil {
 		settings = &cartdto.CartSettingsResp{TrackingEnabled: true, AbandonAfterMinutes: defaultAbandonAfterMinutes}
 	}
+	cutoff := time.Now().UTC().Add(-time.Duration(settings.AbandonAfterMinutes) * time.Minute)
+	res, err := s.listAbandonedCarts(ctx, selected, status, page, defaultAbandonedPageSize, settings, cutoff)
+	if err != nil {
+		return nil, err
+	}
 	stats := map[string]int64{"active": 0, "abandoned": 0, "completed": 0}
 	if s != nil && s.snapshots != nil && selected != "" {
-		cutoff := time.Now().UTC().Add(-time.Duration(settings.AbandonAfterMinutes) * time.Minute)
 		if counts, cerr := s.snapshots.CountSnapshotsByStatus(ctx, selected, cutoff); cerr == nil && counts != nil {
 			stats = counts
 		}
