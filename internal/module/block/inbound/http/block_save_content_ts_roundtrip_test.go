@@ -3,8 +3,10 @@ package blockhttp
 import (
 	"context"
 	"fmt"
+	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	"net/http"
+	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
@@ -86,11 +88,22 @@ func hostSaveBody(t *testing.T) []byte {
 	if err != nil {
 		t.Skip("未找到 node，跳过 TS → Go 契约联动测试")
 	}
-	abs, err := filepath.Abs("../../../../templates/static/js/editor-app/host.js")
-	if err != nil {
-		t.Fatalf("解析 host.js 路径失败: %v", err)
+	// 浏览器用的是合成后的静态目录，宿主和编辑器依赖在源码中分属不同目录。
+	root := t.TempDir()
+	for _, name := range []string{"js/editor-app/host.js", "js/editor/i18n.js"} {
+		data, err := templates.AssetFile(name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dst := filepath.Join(root, name)
+		if err := os.MkdirAll(filepath.Dir(dst), 0700); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(dst, data, 0600); err != nil {
+			t.Fatal(err)
+		}
 	}
-	url := "file://" + filepath.ToSlash(abs)
+	url := "file://" + filepath.ToSlash(filepath.Join(root, "js/editor-app/host.js"))
 	cmd := exec.Command(nodeBin, "--input-type=module", "--eval", fmt.Sprintf(tsHostSaveProbe, url))
 	// node 会往 stderr 打 MODULE_TYPELESS_PACKAGE_JSON 之类的警告；stdout 只留探针的 JSON。
 	var stderr strings.Builder
