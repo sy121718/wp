@@ -219,3 +219,24 @@ func TestFormPresenceBeforeConversion(t *testing.T) {
 		t.Fatalf("原始参数错误不可直接对外显示：%v", err)
 	}
 }
+
+func TestBindingRespectsScopedCachePolicy(t *testing.T) {
+	c, w := newContext(http.MethodPost, "/form", "name=a")
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	const private = "private, no-store"
+	w.Header().Set("Cache-Control", private)
+	if _, err := Form[unifiedFormDTO](c); err != nil || w.Header().Get("Cache-Control") != private {
+		t.Errorf("表单绑定丢失私有策略: %v %v", err, w.Header())
+	}
+	c, w = newContext(http.MethodPost, "/json", "{")
+	c.Request().Header.Set("Content-Type", "application/json")
+	const strict = "no-store, no-cache, must-revalidate, private"
+	w.Header().Set("Cache-Control", strict)
+	if _, err := JSON[unifiedJSONDTO](c); err == nil || w.Header().Get("Cache-Control") != strict {
+		t.Errorf("JSON 拒绝丢失严格策略: %v %v", err, w.Header())
+	}
+	c, w = newContext(http.MethodGet, "/search?page=1", "")
+	if _, err := Query[unifiedQueryDTO](c); err != nil || w.Header().Get("Cache-Control") != "" {
+		t.Errorf("查询绑定不应改变缓存策略: %v %v", err, w.Header())
+	}
+}

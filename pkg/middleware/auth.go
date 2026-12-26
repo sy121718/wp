@@ -57,6 +57,6 @@ func SessionAuthMiddleware() web.Middleware {
 }
 
 func respondAuthFailure(c *web.Ctx, key string) {
-	c.SetHeader("Cache-Control", "no-store")
+	c.NoStore()
 	view.FailScene(c, "middleware", enums.AuthError(key))
 }

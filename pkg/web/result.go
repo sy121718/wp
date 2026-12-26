@@ -253,7 +253,7 @@ func writeErrorFragment(c *Ctx, status int, message string) {
 
 func fallbackAction(c *Ctx, status int, message string) error {
 	c.SetHeader("X-UI-Action", "1")
-	c.SetHeader("Cache-Control", "no-store")
+	c.NoStore()
 	return writeJSON(c, status, envelope{Code: status, Message: message})
 }
 

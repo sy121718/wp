@@ -19,6 +19,7 @@ import (
 
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/web"
 
 	"github.com/xuri/excelize/v2"
 )
@@ -157,8 +158,16 @@ func SetDownloadHeaders(w http.ResponseWriter, baseName, format string) {
 	}
 	w.Header().Set("Content-Type", contentType)
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"; filename*=UTF-8''%s`, asciiFallback, url.PathEscape(filename)))
-	w.Header().Set("Cache-Control", "no-store")
+	web.SetNoStore(w.Header())
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+}
+
+// ClearDownloadHeaders 在尚未写出文件、需要转交公共错误出口时清除下载专属头。
+// 缓存限制和 nosniff 仍适用于错误响应。
+func ClearDownloadHeaders(w http.ResponseWriter) {
+	h := w.Header()
+	h.Del("Content-Type")
+	h.Del("Content-Disposition")
 }
 
 func extOf(format string) string {

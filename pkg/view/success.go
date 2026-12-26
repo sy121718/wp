@@ -58,7 +58,7 @@ func writeSuccess(c *web.Ctx, fact SuccessFact, writer SuccessWriter) {
 		return
 	}
 	c.Set(ctxSuccessWritten, true)
-	c.SetHeader("Cache-Control", "no-store")
+	c.NoStore()
 	switch c.Protocol {
 	case web.ProtocolAction:
 		response.Action(c, http.StatusOK, response.UIMessage{Message: response.ResolveSuccess(c, fact.Key, fact.Fallback, fact.Args...)})

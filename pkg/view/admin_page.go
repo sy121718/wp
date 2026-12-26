@@ -374,15 +374,12 @@ func renderPreparedHTML(c *web.Ctx, status int, tpl string, data any) {
 	}
 }
 
-// RenderPage 是整页渲染的统一入口：视图结果的状态与 no-store 语义在这里生效。
+// RenderPage 是整页渲染的统一入口：状态取自视图结果，缓存策略由路由声明。
 func RenderPage(c *web.Ctx, tpl string, data any) {
 	status := http.StatusOK
 	if r, ok := data.(Result); ok {
 		if s := r.PageStatus(); s > 0 {
 			status = s
-		}
-		if r.PageNoStore() {
-			c.SetHeader("Cache-Control", "no-store")
 		}
 	}
 	renderPreparedHTML(c, status, tpl, prepareView(c, data))
@@ -446,7 +443,7 @@ func RenderFailure(c *web.Ctx, status int, scene string, err error) {
 		tpl = "admin/errors/page.html"
 		data["jsVer"] = AssetVersion()
 	}
-	c.SetHeader("Cache-Control", "no-store")
+	c.NoStore()
 	renderPreparedHTML(c, status, tpl, data)
 	if c.Written() {
 		return
@@ -502,9 +499,6 @@ func PrepareResult(c *web.Ctx, bare bool, assigned web.Data, data any) (int, any
 	if r, ok := data.(Result); ok {
 		if s := r.PageStatus(); s > 0 {
 			status = s
-		}
-		if r.PageNoStore() && c != nil {
-			c.SetHeader("Cache-Control", "no-store")
 		}
 	}
 	if c != nil {
@@ -632,7 +626,7 @@ func NewSuccessWriter() SuccessWriter {
 			return
 		}
 		AttachScope(c)
-		c.SetHeader("Cache-Control", "no-store")
+		c.NoStore()
 		c.HTML(http.StatusOK, SuccessTemplate, map[string]any{
 			"HasSuccessMessage": fact.Key != "" || fact.Fallback != "",
 			"SuccessKey":        fact.Key,

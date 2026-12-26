@@ -31,10 +31,8 @@ func TestPrepareInjectsShellFactsWithRealPipeline(t *testing.T) {
 	loader.Set("probe.html", `{{ .["NavItems"] }}|{{if len(.NavItems) > 0}}true{{else}}false{{end}}|{{ .["SidebarPinned"] }}|{{ .["csrf_token"] }}`)
 	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	engine.SetRenderer(templates.NewJetHTMLRenderWithSet(set))
-	engine.GET("/admin/products", func(c *web.Ctx) {
-
+	engine.GET("/admin/products", web.NoStore, func(c *web.Ctx) {
 		c.Set(view.NavTreeKey, navNodes(prepareRenderNavTree()))
-		c.SetHeader("Cache-Control", "no-store")
 		c.HTML(http.StatusOK, "probe.html", view.PreparePage(c, map[string]any{"Title": "商品"}))
 	})
 

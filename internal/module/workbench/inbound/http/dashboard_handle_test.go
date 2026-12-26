@@ -67,7 +67,7 @@ func TestDashboardScopeAndFailure(t *testing.T) {
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	pageview.InstallOnRouter(e)
-	e.Scene(workbenchErrScene).Page().GET("/admin", h.Dashboard)
+	e.Scene(workbenchErrScene).Page().GET("/admin", web.NoStore, h.Dashboard)
 	if err := e.Group("/admin").BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -75,6 +75,9 @@ func TestDashboardScopeAndFailure(t *testing.T) {
 		v.requests = nil
 		r := httptest.NewRecorder()
 		e.ServeHTTP(r, httptest.NewRequest("GET", "/admin?range=custom&from=2025-03-02&to=2025-03-02&project="+project, nil))
+		if cc := r.Result().Header.Get("Cache-Control"); cc != "no-store" {
+			t.Fatalf("首页 %s 状态 %d 的 Cache-Control = %q", project, r.Code, cc)
+		}
 		if r.Code != status || strings.Contains(r.Body.String(), "private-db-error") {
 			t.Fatalf("%s: %d %.180s", project, r.Code, r.Body.String())
 		}
@@ -131,7 +134,7 @@ func TestDashboardAIHomeTabRequiresPostChatPermission(t *testing.T) {
 	e := web.New(nil)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	pageview.InstallOnRouter(e)
-	e.Scene(workbenchErrScene).Page().GET("/admin", h.Dashboard)
+	e.Scene(workbenchErrScene).Page().GET("/admin", web.NoStore, h.Dashboard)
 	if err := e.Group("/admin").BindViews(); err != nil {
 		t.Fatal(err)
 	}

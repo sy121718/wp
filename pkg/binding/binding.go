@@ -115,7 +115,7 @@ func JSON[T any](c *web.Ctx) (*T, error) {
 		req := new(T)
 		return req, wrapBindErr(web.ErrEmptyJSONBody, req, "json")
 	}
-	c.SetHeader("Cache-Control", "no-store")
+	c.NoStore()
 	req, err := c.BindJSON[T]()
 	return req, validateBound(req, err, "json")
 }
@@ -143,7 +143,7 @@ func HasFormField(c *web.Ctx, name string) (bool, error) {
 	if c == nil {
 		return false, wrapBindErr(ErrFormContentType, nil, "form")
 	}
-	c.SetHeader("Cache-Control", "no-store")
+	c.NoStore()
 	present, err := c.HasFormField(name)
 	if errors.Is(err, web.ErrFormContentType) {
 		err = ErrFormContentType
@@ -158,7 +158,7 @@ func Form[T any](c *web.Ctx) (*T, error) {
 	if c == nil {
 		return req, wrapBindErr(ErrFormContentType, req, "form")
 	}
-	c.SetHeader("Cache-Control", "no-store")
+	c.NoStore()
 	var err error
 	if p, ok := any(req).(PresenceValidator); ok {
 		err = c.BindFormInto(req, p.ValidatePresence)

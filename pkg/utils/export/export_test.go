@@ -173,3 +173,31 @@ func TestExportInputErrorsPreserveStatusAndHideDiagnostics(t *testing.T) {
 		}
 	}
 }
+
+func TestDownloadPreservesPrivateCachePolicy(t *testing.T) {
+	rec := httptest.NewRecorder()
+	rec.Header().Set("Cache-Control", "private, no-store")
+	SetDownloadHeaders(rec, "列表", FormatCSV)
+	if got := rec.Header().Get("Cache-Control"); got != "private, no-store" {
+		t.Fatalf("下载丢失私有策略: %q", got)
+	}
+}
+
+func TestClearDownloadHeadersKeepsResponsePolicy(t *testing.T) {
+	for _, tc := range []struct{ before, want string }{
+		{"", "no-store"},
+		{"private, no-store", "private, no-store"},
+		{"no-store, no-cache, must-revalidate, private", "no-store, no-cache, must-revalidate, private"},
+	} {
+		rec := httptest.NewRecorder()
+		if tc.before != "" {
+			rec.Header().Set("Cache-Control", tc.before)
+		}
+		SetDownloadHeaders(rec, "列表", FormatCSV)
+		ClearDownloadHeaders(rec)
+		h := rec.Header()
+		if h.Get("Content-Disposition") != "" || h.Get("Content-Type") != "" || h.Get("Cache-Control") != tc.want || h.Get("X-Content-Type-Options") != "nosniff" {
+			t.Fatalf("导出失败应恢复错误响应类型并保留策略 %q，实际 %v", tc.want, h)
+		}
+	}
+}

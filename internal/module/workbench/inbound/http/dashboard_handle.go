@@ -23,7 +23,6 @@ func (d dashboardResult) PageStatus() int {
 	}
 	return http.StatusOK
 }
-func (dashboardResult) PageNoStore() bool { return true }
 
 // resolveHomeTab 按任务书 3.1 优先级决定首页双标签落点：
 // 显式合法且有权的深链 > 个人偏好 > 系统设置 > 出厂概览。

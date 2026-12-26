@@ -176,7 +176,7 @@ func openAPIAuthFail(c *web.Ctx, status int, key string) {
 	if status >= http.StatusInternalServerError {
 		logger.Scene("openapi").Warn("OpenAPI 鉴权依赖不可用")
 	}
-	c.SetHeader("Cache-Control", "no-store")
+	c.NoStore()
 	response.OpenAPIError(c, status, key, "", nil)
 	c.Abort()
 }

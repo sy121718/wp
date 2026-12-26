@@ -100,7 +100,7 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 // registerWorkbenchShellPages 注册首页与工作台两个后台页面 GET。
 // 鉴权对象取页面列表：这是后台入口的最小读取权限，概览按各统计入口进一步收窄。
 func registerWorkbenchShellPages(g *web.Router, h *Handle) {
-	g.Scene(workbenchErrScene).Page().GET("/admin", mw.CasbinMiddlewareForPath("/api/page/list"), h.Dashboard)
+	g.Scene(workbenchErrScene).Page().GET("/admin", web.NoStore, mw.CasbinMiddlewareForPath("/api/page/list"), h.Dashboard)
 	g.Scene(workbenchErrScene).Page().GET("/workbench", mw.CasbinMiddlewareForPath("/api/page/list"), h.Workbench)
 
 }

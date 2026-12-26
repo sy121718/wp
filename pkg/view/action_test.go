@@ -142,3 +142,23 @@ func TestFixedJSONRouteMessage(t *testing.T) {
 		}
 	}
 }
+
+func TestActionPreservesStrictCachePolicy(t *testing.T) {
+	const strict = "no-store, no-cache, must-revalidate, private"
+	r := web.New(nil)
+	view.InstallOnRouter(r)
+	r.POST("/save", func(c *web.Ctx) error {
+		c.SetHeader("Cache-Control", strict)
+		if c.QueryValue("fail") == "1" {
+			return facing.New("ErrInvalidParams")
+		}
+		return nil
+	})
+	for path, status := range map[string]int{"/save": 200, "/save?fail=1": 400} {
+		w := httptest.NewRecorder()
+		r.ServeHTTP(w, httptest.NewRequest(http.MethodPost, path, nil))
+		if w.Code != status || w.Result().Header.Get("Cache-Control") != strict {
+			t.Errorf("%s 应保留严格策略，实际 %d %v", path, w.Code, w.Result().Header)
+		}
+	}
+}

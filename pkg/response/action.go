@@ -131,7 +131,7 @@ type ActionResponse struct {
 // Action 只接受 UIMessage，不能把业务数据、导航或未解析的消息键写入回执。
 func Action(c *web.Ctx, status int, msg UIMessage) {
 	c.SetHeader("X-UI-Action", "1")
-	c.SetHeader("Cache-Control", "no-store")
+	c.NoStore()
 	body := ActionResponse{Code: status, Message: msg.Message}
 	if len(msg.Fields) > 0 || len(msg.Items) > 0 {
 		body.Data = &msg
