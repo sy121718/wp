@@ -9,22 +9,22 @@
     <div class="form-grid">
         <input x-field t:label="imRptName|任务名称" class="form-input" id="rpt-name" type="text" name="name" :value='j.Name' required maxlength="120" autocomplete="off">
 
-        <select x-field t:label="imRptBot|发送机器人" class="form-select" id="rpt-bot" name="botId" required>
-            <option x-for="b in .Bots" :value="b.ID" :selected="b.ID == j.BotID">{{b.Name}} ({{b.Platform}})</option>
+        <select x-field t:label="imRptBot|发送机器人" class="form-select" id="rpt-bot" name="botId" required :value="j.BotID">
+            <option x-for="b in .Bots" :value="b.ID">{{b.Name}} ({{b.Platform}})</option>
         </select>
 
-        <select x-field t:label="imTgtType|目标类型" class="form-select" id="rpt-tgt-type" name="targetType" required>
-            <option value="chat" :selected='j.TargetType == "chat"' t="imTgtChat">群聊（Chat ID）</option>
-            <option value="user" :selected='j.TargetType == "user"' t="imTgtUser">私聊（User ID）</option>
+        <select x-field t:label="imTgtType|目标类型" class="form-select" id="rpt-tgt-type" name="targetType" required :value="j.TargetType">
+            <option value="chat" t="imTgtChat">群聊（Chat ID）</option>
+            <option value="user" t="imTgtUser">私聊（User ID）</option>
         </select>
 
         <input x-field t:label="imTgtId|目标 ID" class="form-input" id="rpt-tgt-id" type="text" name="targetId" :value='j.TargetID' required maxlength="256" autocomplete="off">
 
         <input x-field t:label="imRptCron|Cron 表达式" t:help="imRptCronH|5 段标准 Cron，例如 0 9 * * *（每天 9 点）" class="form-input" id="rpt-cron" type="text" name="cronExpr" :value='j.CronExpr' required maxlength="64" autocomplete="off">
 
-        <select x-field t:label="imBotColStat|状态" class="form-select" id="rpt-status" name="status">
-            <option value="1" :selected="j.Status == 1" t="imStatOn">已启用</option>
-            <option value="0" :selected="j.Status == 0" t="imStatOff">已停用</option>
+        <select x-field t:label="imBotColStat|状态" class="form-select" id="rpt-status" name="status" :value="j.Status">
+            <option value="1" t="imStatOn">已启用</option>
+            <option value="0" t="imStatOff">已停用</option>
         </select>
 
         <fieldset class="form-field form-field--wide fieldset-reset" id="rpt-metrics" aria-describedby="rpt-metrics-error">

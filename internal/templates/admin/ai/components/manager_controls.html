@@ -55,11 +55,11 @@
     <input type="hidden" name="model" value="{{if item}}{{item.ModelID}}{{end}}">
     <fieldset class="aim-fields" :disabled="!item">
         <div class="aim-grid">
-            <select x-field data-wb-native class="form-select" name="workflow" :id='sprintf("aim-kind-%s",key)' t:label="aiPlanKind|巡检内容">
+            <select x-field data-wb-native class="form-select" name="workflow" :id='sprintf("aim-kind-%s",key)' t:label="aiPlanKind|巡检内容" :value="workflow">
                 <option value="" t="aiPlanRead">只读问答</option>
                 {{if q.ProjectID != ""}}
-                <option value="operations" :selected='workflow == "operations"' t="aiPlanOps">运营巡检</option>
-                <option value="seo" :selected='workflow == "seo"' t="aiPlanSeo">SEO 巡检</option>
+                <option value="operations" t="aiPlanOps">运营巡检</option>
+                <option value="seo" t="aiPlanSeo">SEO 巡检</option>
                 {{end}}
             </select>
             <div class="aim-model">
@@ -71,21 +71,21 @@
                   :id='sprintf("aim-goal-%s",key)' t:label="aiPlanGoal|要解决的问题"
                   t:placeholder="aiPlanGoalHint|例如，汇总昨天的订单，列出需要跟进的异常。">{{if item}}{{item.Goal}}{{end}}</textarea>
         <div class="aim-time">
-            <select x-field data-wb-native class="form-select" name="frequency" :id='sprintf("aim-freq-%s",key)' t:label="aiPlanFrequency|重复">
-                <option value="daily" :selected='frequency == "daily"' t="aiPlanDaily">每天</option>
-                <option value="workdays" :selected='frequency == "workdays"' t="aiPlanWork">周一至周五</option>
-                <option value="weekly" :selected='frequency == "weekly"' t="aiPlanWeekly">每周</option>
-                <option x-if='watch || frequency == "page_live"' value="page_live" :selected='frequency == "page_live"' t="aiPageLive">页面发布后</option>
+            <select x-field data-wb-native class="form-select" name="frequency" :id='sprintf("aim-freq-%s",key)' t:label="aiPlanFrequency|重复" :value="frequency">
+                <option value="daily" t="aiPlanDaily">每天</option>
+                <option value="workdays" t="aiPlanWork">周一至周五</option>
+                <option value="weekly" t="aiPlanWeekly">每周</option>
+                <option x-if='watch || frequency == "page_live"' value="page_live" t="aiPageLive">页面发布后</option>
             </select>
             <select x-field data-wb-native class="form-select" name="weekday" data-show-if-field="frequency" data-show-if-value="weekly"
-                    :id='sprintf("aim-day-%s",key)' t:label="aiPlanDay|星期">
-                <option value="1" :selected="day == 1">{{yield weekName(day=1)}}</option>
-                <option value="2" :selected="day == 2">{{yield weekName(day=2)}}</option>
-                <option value="3" :selected="day == 3">{{yield weekName(day=3)}}</option>
-                <option value="4" :selected="day == 4">{{yield weekName(day=4)}}</option>
-                <option value="5" :selected="day == 5">{{yield weekName(day=5)}}</option>
-                <option value="6" :selected="day == 6">{{yield weekName(day=6)}}</option>
-                <option value="7" :selected="day == 7">{{yield weekName(day=7)}}</option>
+                    :id='sprintf("aim-day-%s",key)' t:label="aiPlanDay|星期" :value="day">
+                <option value="1">{{yield weekName(day=1)}}</option>
+                <option value="2">{{yield weekName(day=2)}}</option>
+                <option value="3">{{yield weekName(day=3)}}</option>
+                <option value="4">{{yield weekName(day=4)}}</option>
+                <option value="5">{{yield weekName(day=5)}}</option>
+                <option value="6">{{yield weekName(day=6)}}</option>
+                <option value="7">{{yield weekName(day=7)}}</option>
             </select>
             <input x-field class="form-input" name="clock" type="time" required :id='sprintf("aim-clock-%s",key)' t:label="aiPlanClock|北京时间" :value='(item ? item.NextRun.Format("15:04") : "09:00")'>
         </div>

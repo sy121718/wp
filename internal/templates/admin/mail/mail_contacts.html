@@ -20,12 +20,12 @@
         {{kw := .Keyword ?? ""}}
         {{tg := .Tags ?? ""}}
         <input x-search type="search" class="form-input" id="mk-keyword" name="keyword" :value="kw" t:label="mlMktFilterKeyw|关键词" t:placeholder="mlMktPhKeyword|邮箱或姓名" t:aria-label="mlMktFilterKeyw|关键词">
-        <select x-multiselect multiple name="status" id="mk-status" t:label="mlMktFilterSt|状态" t:placeholder="mlMktStatusAll|全部状态">
-          <option value="pending" t="mlMktStatusPend" :selected='(isset(.Statuses) && has(.Statuses, "pending"))'>待确认</option>
-          <option value="subscribed" t="mlMktStatusSub" :selected='(isset(.Statuses) && has(.Statuses, "subscribed"))'>已订阅</option>
-          <option value="unsubscribed" t="mlMktStUnsub" :selected='(isset(.Statuses) && has(.Statuses, "unsubscribed"))'>已退订</option>
-          <option value="bounced" t="mlMktStBounced" :selected='(isset(.Statuses) && has(.Statuses, "bounced"))'>硬退信</option>
-          <option value="complained" t="mlMktComplained" :selected='(isset(.Statuses) && has(.Statuses, "complained"))'>投诉</option>
+        <select x-multiselect multiple name="status" :value="(.Statuses ?? nil)" id="mk-status" t:label="mlMktFilterSt|状态" t:placeholder="mlMktStatusAll|全部状态">
+          <option value="pending" t="mlMktStatusPend">待确认</option>
+          <option value="subscribed" t="mlMktStatusSub">已订阅</option>
+          <option value="unsubscribed" t="mlMktStUnsub">已退订</option>
+          <option value="bounced" t="mlMktStBounced">硬退信</option>
+          <option value="complained" t="mlMktComplained">投诉</option>
         </select>
         <div class="filter-field">
           <label for="mk-tags" t="mlMktFilterTags">标签</label>

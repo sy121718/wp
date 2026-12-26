@@ -33,23 +33,23 @@
             <input type="hidden" name="id" value="{{if .Account}}{{a.ID}}{{else}}0{{end}}">
             <div class="form-grid">
                 <input x-field t:label="mlAccFormName|名称" class="form-input" id="acc-name" type="text" name="name" value="{{if .Account}}{{a.Name}}{{end}}" required autocomplete="off">
-                <select x-field t:label="mailAccProvider|投递方式" class="form-select" id="acc-provider" name="provider">
-                        <option value="smtp" :selected='!.Account || a.Provider == "smtp"'>SMTP</option>
-                        <option value="ses" :selected='.Account && a.Provider == "ses"'>AWS SES</option>
+                <select x-field t:label="mailAccProvider|投递方式" class="form-select" id="acc-provider" name="provider" :value='.Account ? a.Provider : "smtp"'>
+                        <option value="smtp">SMTP</option>
+                        <option value="ses">AWS SES</option>
                     </select>
-                <select x-field t:label="mlAccPurpose|用途" class="form-select" id="acc-purpose" name="purpose">
-                        <option value="transactional" :selected='.Account && a.Purpose == "transactional"' t="mlAccPurposeTx">事务邮件</option>
-                        <option value="marketing" :selected='.Account && a.Purpose == "marketing"' t="mlAccPurposeMkt">营销邮件</option>
+                <select x-field t:label="mlAccPurpose|用途" class="form-select" id="acc-purpose" name="purpose" :value=".Account ? a.Purpose : nil">
+                        <option value="transactional" t="mlAccPurposeTx">事务邮件</option>
+                        <option value="marketing" t="mlAccPurposeMkt">营销邮件</option>
                     </select>
                 <input x-field t:label="mlAccFormFromNm|发件人名称" class="form-input" id="acc-fromname" type="text" name="from_name" value="{{if .Account}}{{a.FromName}}{{end}}" autocomplete="off">
                 <input x-field t:label="mlAccFromEmail|发件邮箱" class="form-input" id="acc-fromemail" type="email" name="from_email" value="{{if .Account}}{{a.FromEmail}}{{end}}" required autocomplete="off">
                 <input x-field t:label="mlAccReplyTo|回复地址" class="form-input" id="acc-reply" type="email" name="reply_to" value="{{if .Account}}{{a.ReplyTo}}{{end}}" autocomplete="off">
                 <input x-field t:label="mlAccFormHost|服务器" class="form-input" id="acc-host" type="text" name="host" value="{{if .Account}}{{a.Host}}{{end}}" placeholder="mail.example.com" required autocomplete="off" data-show-if-field="provider" data-show-if-value="smtp">
                 <input x-field t:label="mlAccFormPort|端口" class="form-input" id="acc-port" type="number" name="port" value="{{if .Account}}{{a.Port}}{{else}}587{{end}}" inputmode="numeric" data-show-if-field="provider" data-show-if-value="smtp">
-                <select x-field t:label="mlAccFormCrypto|加密" class="form-select" id="acc-enc" name="encryption" data-show-if-field="provider" data-show-if-value="smtp">
-                    <option value="starttls" :selected='!.Account || a.Encryption == "starttls"'>STARTTLS (587)</option>
-                    <option value="ssl" :selected='.Account && a.Encryption == "ssl"'>SSL (465)</option>
-                    <option value="none" :selected='.Account && a.Encryption == "none"' t="mlAccNoCrypto">不加密</option>
+                <select x-field t:label="mlAccFormCrypto|加密" class="form-select" id="acc-enc" name="encryption" data-show-if-field="provider" data-show-if-value="smtp" :value='.Account ? a.Encryption : "starttls"'>
+                    <option value="starttls">STARTTLS (587)</option>
+                    <option value="ssl">SSL (465)</option>
+                    <option value="none" t="mlAccNoCrypto">不加密</option>
                 </select>
                 <input x-field t:label="mlAccFormUser|用户名" class="form-input" id="acc-user" type="text" name="username" value="{{if .Account}}{{a.Username}}{{end}}" autocomplete="off" data-show-if-field="provider" data-show-if-value="smtp">
                 <input x-field t:label="mlAccFormPwd|密码" class="form-input" id="acc-pass" type="password" name="password"

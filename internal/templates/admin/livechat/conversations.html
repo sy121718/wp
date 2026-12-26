@@ -39,8 +39,8 @@
                 </form>
                 {{end}}
                 <form x-if="len(.Projects) > 1" class="form-inline" method="get" action="/admin/livechat/conversations">
-                    <select class="form-select" name="projectId" data-auto-submit>
-                        <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == pid">{{p.Name}}</option>
+                    <select class="form-select" name="projectId" data-auto-submit :value="pid">
+                        <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 </form>
             </div>

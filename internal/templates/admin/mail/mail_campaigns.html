@@ -17,12 +17,12 @@
     <form method="get" action="{{ safeURL(campaignPath) }}" class="filter-fields" data-auto-filter>
       {{kw := .Keyword ?? ""}}
       <input x-search type="search" class="form-input" id="camp-kw" name="keyword" :value="kw" t:label="mlCampsKw|关键词" t:placeholder="mlCampsKwPh|活动名称 / 邮件主题" t:aria-label="mlCampsKw|关键词">
-      <select x-multiselect multiple name="status" id="camp-status" t:label="mlCampsColSt|状态" t:placeholder="mlFilterAll|全部">
-        <option value="draft" t="mlCampStDraft" :selected='(isset(.Statuses) && has(.Statuses, "draft"))'>草稿</option>
-        <option value="scheduled" t="mailCampSch" :selected='(isset(.Statuses) && has(.Statuses, "scheduled"))'>已定时</option>
-        <option value="sending" t="mlCampStSending" :selected='(isset(.Statuses) && has(.Statuses, "sending"))'>发送中</option>
-        <option value="sent" t="mlCampStSent" :selected='(isset(.Statuses) && has(.Statuses, "sent"))'>已完成</option>
-        <option value="failed" t="mlCampStFailed" :selected='(isset(.Statuses) && has(.Statuses, "failed"))'>失败</option>
+      <select x-multiselect multiple name="status" :value="(.Statuses ?? nil)" id="camp-status" t:label="mlCampsColSt|状态" t:placeholder="mlFilterAll|全部">
+        <option value="draft" t="mlCampStDraft">草稿</option>
+        <option value="scheduled" t="mailCampSch">已定时</option>
+        <option value="sending" t="mlCampStSending">发送中</option>
+        <option value="sent" t="mlCampStSent">已完成</option>
+        <option value="failed" t="mlCampStFailed">失败</option>
       </select>
       <a x-filter-reset :href="campaignPath" :active='kw != "" || len(.Statuses) > 0'></a>
     </form>

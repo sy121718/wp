@@ -49,8 +49,8 @@
              t:placeholder="mlCanvasNamePh|输入流程名称，例如：新客复购欢迎" required>
       <label class="mail-canvas-field">
         <span t="mlCanvasTrigger">触发</span>
-        <select id="autoTrigger" class="form-select">
-          <option x-for="o in .Triggers" :value="o.Value" :selected='o.Value == .A.TriggerType || (.A.TriggerType == "" && o.Value == "manual")'>
+        <select id="autoTrigger" class="form-select" :value='.A.TriggerType == "" ? "manual" : .A.TriggerType'>
+          <option x-for="o in .Triggers" :value="o.Value">
             <template x-switch="o.Value">
               <template x-case="manual">{{ t("mlTrigManual", "手工添加（后台选人加入）") }}</template>
               <template x-case="contact_created">{{ t("mlTrigCtCreated", "新联系人产生") }}</template>

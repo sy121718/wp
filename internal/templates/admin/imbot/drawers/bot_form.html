@@ -7,11 +7,11 @@
     <div class="form-grid">
         <input x-field t:label="imBotColName|机器人名称" class="form-input" id="imbot-name" type="text" name="name" :value='b.Name' required maxlength="120" autocomplete="off">
 
-        <select x-field t:label="imBotColPlat|平台" class="form-select" id="imbot-platform" name="platform" required>
-            <option value="feishu" :selected='b.Platform == "feishu"' t="imPlatFs">飞书</option>
-            <option value="lark" :selected='b.Platform == "lark"' t="imPlatLk">Lark（海外版）</option>
-            <option value="dingtalk" :selected='b.Platform == "dingtalk"' t="imPlatDt">钉钉</option>
-            <option value="wecombot" :selected='b.Platform == "wecombot"' t="imPlatWc">企业微信智能机器人</option>
+        <select x-field t:label="imBotColPlat|平台" class="form-select" id="imbot-platform" name="platform" required :value="b.Platform">
+            <option value="feishu" t="imPlatFs">飞书</option>
+            <option value="lark" t="imPlatLk">Lark（海外版）</option>
+            <option value="dingtalk" t="imPlatDt">钉钉</option>
+            <option value="wecombot" t="imPlatWc">企业微信智能机器人</option>
         </select>
 
         <input x-field t:label="imBotAppId|App ID / Client ID / Bot ID" class="form-input" id="imbot-appid" type="text" name="appId" :value='b.AppID' required maxlength="200" autocomplete="off">
@@ -20,9 +20,9 @@
 
         <input x-field t:label="imBotBaseUrl|接口域名（可选）" class="form-input" id="imbot-baseurl" type="url" name="baseUrl" :value='b.BaseURL' maxlength="512" autocomplete="off">
 
-        <select x-if="!.IsEdit" x-field t:label="imBotColStat|状态" class="form-select" id="imbot-status" name="status">
-            <option value="1" :selected="b.Status == 1" t="imStatOn">已启用</option>
-            <option value="0" :selected="b.Status == 0" t="imStatOff">已停用</option>
+        <select x-if="!.IsEdit" x-field t:label="imBotColStat|状态" class="form-select" id="imbot-status" name="status" :value="b.Status">
+            <option value="1" t="imStatOn">已启用</option>
+            <option value="0" t="imStatOff">已停用</option>
         </select>
 
         <input x-field t:label="imBotRemark|备注" wide class="form-input" id="imbot-remark" type="text" name="remark" :value='b.Remark' maxlength="500">

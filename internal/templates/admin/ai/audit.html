@@ -24,11 +24,11 @@
                     </div>
                 </div>
                 <input x-search type="search" class="form-input" id="ai-audit-tool" name="tool" :value="f.Tool" t:placeholder="auditFilterPh|工具名" t:aria-label="auditFilterTool|工具">
-                <select x-multiselect multiple name="status" id="ai-audit-status" t:label="auditStatus|状态" t:placeholder="auditAllStatus|全部状态">
-                    <option value="ok" t="statusOk" :selected='(isset(f.Statuses) && has(f.Statuses, "ok"))'>成功</option>
-                    <option value="args_error" t="statusArgsErr" :selected='(isset(f.Statuses) && has(f.Statuses, "args_error"))'>参数错误</option>
-                    <option value="forbidden" t="statusForbidden" :selected='(isset(f.Statuses) && has(f.Statuses, "forbidden"))'>无权限</option>
-                    <option value="failed" t="statusFailed" :selected='(isset(f.Statuses) && has(f.Statuses, "failed"))'>失败</option>
+                <select x-multiselect multiple name="status" :value="(f.Statuses ?? nil)" id="ai-audit-status" t:label="auditStatus|状态" t:placeholder="auditAllStatus|全部状态">
+                    <option value="ok" t="statusOk">成功</option>
+                    <option value="args_error" t="statusArgsErr">参数错误</option>
+                    <option value="forbidden" t="statusForbidden">无权限</option>
+                    <option value="failed" t="statusFailed">失败</option>
                 </select>
                 <div class="filter-field">
                     <input type="number" class="form-input" name="session" min="1" step="1"

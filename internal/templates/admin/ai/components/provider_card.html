@@ -37,9 +37,9 @@
             <input type="hidden" id="ai-provider-version-{{p.ID}}" name="version" :value="p.Version">
             <div class="form-grid">
                 <input x-field t:label="aiFieldDispName|显示名称" class="form-input" :id='sprintf("ai-prov-name-%s", p.ID)' type="text" name="displayName" :value='p.DisplayName' required autocomplete="off">
-                <select x-if="canToggle" x-field t:label="aiFieldStatus|状态" class="form-select" :id='sprintf("ai-prov-status-%s", p.ID)' name="status">
-                    <option value="1" :selected="p.Status == 1" t="aiStatusEnabled">启用</option>
-                    <option value="0" :selected="p.Status == 0" t="aiStDisabled">停用</option>
+                <select x-if="canToggle" x-field t:label="aiFieldStatus|状态" class="form-select" :id='sprintf("ai-prov-status-%s", p.ID)' name="status" :value="p.Status">
+                    <option value="1" t="aiStatusEnabled">启用</option>
+                    <option value="0" t="aiStDisabled">停用</option>
                 </select>
                 <input x-field t:label="aiFieldSort|排序" class="form-input" :id='sprintf("ai-prov-sort-%s", p.ID)' type="number" name="sort" :value='p.Sort' inputmode="numeric" step="1">
             </div>
@@ -49,8 +49,8 @@
                 <summary t="aiSectionCustom">自定义设置</summary>
                 <div class="form-grid">
                     <input x-field t:label="aiFieldBaseUrl|API 地址" class="form-input" :id='sprintf("ai-prov-url-%s", p.ID)' type="text" name="baseUrl" :value='p.BaseURL' t:placeholder="aiPhBaseUrl|提供商默认" autocomplete="off">
-                    <select x-field t:label="aiFieldProtocol|API 协议" class="form-select" :id='sprintf("ai-prov-proto-%s", p.ID)' name="protocol">
-                        <option x-for="o in .ProtocolOptions" :value="o.Value" :selected="o.Value == p.Protocol">{{o.Label}}</option>
+                    <select x-field t:label="aiFieldProtocol|API 协议" class="form-select" :id='sprintf("ai-prov-proto-%s", p.ID)' name="protocol" :value="p.Protocol">
+                        <option x-for="o in .ProtocolOptions" :value="o.Value">{{o.Label}}</option>
                     </select>
                 </div>
             </details>

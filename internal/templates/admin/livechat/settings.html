@@ -11,8 +11,8 @@
                 <p class="form-hint" t="lcSetSub">配置站点悬浮球开关与外观、销售角色池路由及超时自动兜底策略</p>
             </div>
             <form x-if="len(.Projects) > 1" class="form-inline" method="get" action="/admin/livechat/settings">
-                <select class="form-select" name="projectId" data-auto-submit>
-                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == .ProjectID">{{p.Name}}</option>
+                <select class="form-select" name="projectId" data-auto-submit :value=".ProjectID">
+                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
         </header>
@@ -22,23 +22,23 @@
     <form x-write method="post" id="livechat-settings-form" action="/api/livechat/settings" cancelHref="/admin/livechat/conversations" t:cancelLabel="lcConvList|客户咨询列表" t:saveLabel="lcSaveSet|保存客服设置" :allowed='.CanSave'>
         <input type="hidden" name="projectId" :value=".ProjectID">
         <div class="form-grid">
-            <select x-field t:label="lcEnabled|启用站点悬浮球客服" class="form-select" id="lc-enabled" name="enabled">
-                <option value="true" :selected="st.Enabled" t="lcAgentOn">在线</option>
-                <option value="false" :selected="!(st.Enabled)" t="lcAgentOff">下线</option>
+            <select x-field t:label="lcEnabled|启用站点悬浮球客服" class="form-select" id="lc-enabled" name="enabled" :value="st.Enabled">
+                <option value="true" t="lcAgentOn">在线</option>
+                <option value="false" t="lcAgentOff">下线</option>
             </select>
 
-            <select x-field t:label="lcHandoffEn|允许转接人工客服" class="form-select" id="lc-handoff-en" name="handoffEnabled">
-                <option value="true" :selected="st.HandoffEnabled" t="lcAgentOn">在线</option>
-                <option value="false" :selected="!(st.HandoffEnabled)" t="lcAgentOff">下线</option>
+            <select x-field t:label="lcHandoffEn|允许转接人工客服" class="form-select" id="lc-handoff-en" name="handoffEnabled" :value="st.HandoffEnabled">
+                <option value="true" t="lcAgentOn">在线</option>
+                <option value="false" t="lcAgentOff">下线</option>
             </select>
 
             <input x-field t:label="lcWidTitle|悬浮球标题" class="form-input" id="lc-widget-title" type="text" name="widgetTitle" :value='st.WidgetTitle' maxlength="80">
 
             <input x-field t:label="lcColor|主题颜色" class="form-input" id="lc-theme-color" type="text" name="themeColor" :value='st.ThemeColor' maxlength="24">
 
-            <select x-field t:label="lcPosition|悬浮球位置" class="form-select" id="lc-position" name="position">
-                <option value="bottom-right" :selected='st.Position == "bottom-right"' t="lcPosRight">右下角</option>
-                <option value="bottom-left" :selected='st.Position == "bottom-left"' t="lcPosLeft">左下角</option>
+            <select x-field t:label="lcPosition|悬浮球位置" class="form-select" id="lc-position" name="position" :value="st.Position">
+                <option value="bottom-right" t="lcPosRight">右下角</option>
+                <option value="bottom-left" t="lcPosLeft">左下角</option>
             </select>
 
             <input x-field t:label="lcRoleCode|接收咨询的角色码" class="form-input" id="lc-role-code" type="text" name="roleCode" :value='st.RoleCode' maxlength="64">

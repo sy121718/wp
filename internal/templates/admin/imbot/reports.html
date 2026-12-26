@@ -22,8 +22,8 @@
                             t:title="imRptNew|新建汇报任务">＋ <span t="imRptNew">新建汇报任务</span></button>
                     {{end}}
                     <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/imbot/reports">
-                        <select x-filter-field sr-only t:label="imRptProject|所属站点" class="form-select" id="imbot-report-project" name="project" data-auto-submit>
-                            <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+                        <select x-filter-field sr-only t:label="imRptProject|所属站点" class="form-select" id="imbot-report-project" name="project" data-auto-submit :value="selectedProject">
+                            <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                         </select>
                     </form>
                 </template>
