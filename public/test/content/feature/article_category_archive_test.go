@@ -61,7 +61,7 @@ func TestArticleCategoryArchiveReadAndWrite(t *testing.T) {
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	e.Use(func(c *web.Ctx) { jet.AttachScope(c); c.Next() })
 	routes := e.Group("/admin/article-categories").Scene("content")
-	routes.Stream().GET("/preview", h.ArticleCategoryPreview)
+	routes.Stream().GET("/preview", web.NoStore, h.ArticleCategoryPreview)
 	routes.GET("/list", h.ArticleCategoriesPage).Page("admin/content/article_categories.html")
 	routes.GET("/detail", h.ArticleCategoryEditPage).Page("admin/content/article_category_edit.html")
 	routes.Fragment().POST("/visual", h.ArticleCategoryVisualOpen)

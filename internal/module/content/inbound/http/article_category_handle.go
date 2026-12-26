@@ -239,7 +239,6 @@ func (h *Handle) ArticleCategoryResetArchive(c *web.Ctx) error {
 }
 
 func (h *Handle) ArticleCategoryPreview(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	q, err := binding.Query[contentdto.ArticleCategoryIDQuery](c)
 	if err != nil {
 		return nil, err

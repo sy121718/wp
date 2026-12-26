@@ -231,7 +231,8 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		mw.PageAuthz("/api/content/export"),
 		articlePages.ArticlesExport).Name("admin.content.export")
 
-	pages.Fragment().GET("/articles/stale/drawer", mw.CasbinMiddlewareForPath("/api/content/list"),
+	previews := pages.Group("", web.NoStore)
+	previews.Fragment().GET("/articles/stale/drawer", mw.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleStaleDrawer).Name("admin.content.staleDrawer")
 
 	pages.GET("/articles/new",
@@ -260,7 +261,7 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 	// 文章分类管理（CRUD + 默认归档发布 + 可视化落地页接管 + 重置为默认归档）。
 	pages.GET("/article-categories", mw.PageAuthz("/api/content/list"), articlePages.ArticleCategoriesPage).Name("admin.content.categories")
 	pages.GET("/article-categories/detail", mw.PageAuthzAs("/api/content/update", http.MethodPost), articlePages.ArticleCategoryEditPage).Name("admin.content.categoryDetail")
-	pages.Stream().GET("/article-categories/preview", mw.PageAuthz("/api/content/list"), articlePages.ArticleCategoryPreview).Name("admin.content.categoryPreview")
+	previews.Stream().GET("/article-categories/preview", mw.PageAuthz("/api/content/list"), articlePages.ArticleCategoryPreview).Name("admin.content.categoryPreview")
 	pages.GET("/article-categories/new", mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), articlePages.ArticleCategoryNewDrawer).Fragment().Name("admin.content.categoryNew")
 	pages.GET("/article-categories/form", mw.CasbinMiddlewareForPathAs("/api/content/update", http.MethodPost), articlePages.ArticleCategoryEditDrawer).Fragment().Name("admin.content.categoryEdit")
 	pages.Fragment().POST("/article-categories/create", mw.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCategoryCreate).Name("admin.content.categoryCreate")
@@ -289,10 +290,10 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		mw.CasbinMiddlewareForPathAs("/api/content/list", http.MethodGet),
 		articlePages.ArticleScorePanel).Fragment().Name("admin.content.score")
 
-	pages.Fragment().GET("/articles/seo/drawer", mw.CasbinMiddlewareForPath("/api/content/list"),
+	previews.Fragment().GET("/articles/seo/drawer", mw.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticleSeoDrawer).Name("admin.content.seoDrawer")
 
-	pages.Stream().GET("/articles/preview-frame", mw.CasbinMiddlewareForPath("/api/content/list"),
+	previews.Stream().GET("/articles/preview-frame", mw.CasbinMiddlewareForPath("/api/content/list"),
 		articlePages.ArticlePreviewFrame).Name("admin.content.previewFrame")
 
 	pages.JSON().POST("/articles/link-suggestions",

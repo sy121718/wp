@@ -285,7 +285,6 @@ func articleStaleImpact(ctx context.Context, h *Handle) *contentdto.StaleImpactR
 }
 
 func (h *Handle) ArticleStaleDrawer(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	if h.pages == nil {
 		return nil, contentenums.Err(contentenums.ErrNotFound)
 	}

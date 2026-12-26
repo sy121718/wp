@@ -61,7 +61,7 @@ func (h *Handle) CommentsExport(c *web.Ctx) (web.Result, error) {
 	}
 	if err := writeCommentsExport(c.Writer(), selected, format, cols, rows); err != nil {
 		if !c.Written() {
-			clearCommentDownloadHeaders(c.Writer())
+			export.ClearDownloadHeaders(c.Writer())
 			return nil, err
 		}
 		logger.Scene("comment").Error(err, "导出评论响应写入失败")
@@ -94,14 +94,6 @@ func (h *Handle) prepareCommentsExport(
 		return "", nil, "", nil, err
 	}
 	return format, cols, selected, rows, nil
-}
-
-func clearCommentDownloadHeaders(w http.ResponseWriter) {
-	h := w.Header()
-	h.Del("Content-Type")
-	h.Del("Content-Disposition")
-	h.Del("Cache-Control")
-	h.Del("X-Content-Type-Options")
 }
 
 func writeCommentsExport(w http.ResponseWriter, selected, format string, cols []export.Column[commentdto.AdminItem], rows []commentdto.AdminItem) error {

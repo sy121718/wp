@@ -196,8 +196,8 @@ func importTestRouter(h *Handle) *web.Router {
 	g.POST("/import-preview", h.ArticleImportPreview).Fragment("admin/content/components/article_import.html")
 	g.Fragment().POST("/import-page", h.ArticleImportCreate)
 	g.POST("/score", h.ArticleScorePanel).Fragment("admin/partials/seo_score.html")
-	g.Fragment().GET("/seo/drawer", h.ArticleSeoDrawer)
-	engine.Group("/admin/articles").Stream().GET("/preview-frame", h.ArticlePreviewFrame)
+	g.Fragment().GET("/seo/drawer", web.NoStore, h.ArticleSeoDrawer)
+	engine.Group("/admin/articles").Stream().GET("/preview-frame", web.NoStore, h.ArticlePreviewFrame)
 	if err := g.BindViews(); err != nil {
 		panic(err)
 	}

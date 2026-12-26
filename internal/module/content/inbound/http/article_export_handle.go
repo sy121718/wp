@@ -53,7 +53,7 @@ func (h *Handle) ArticlesExport(c *web.Ctx) (web.Result, error) {
 	}
 	if err := writeArticlesExport(c.Writer(), projectID, format, cols, rows); err != nil {
 		if !c.Written() {
-			clearArticleDownloadHeaders(c.Writer())
+			export.ClearDownloadHeaders(c.Writer())
 			return nil, err
 		}
 		logger.Scene("content").Error(err, "导出文章响应写入失败")
@@ -73,14 +73,6 @@ func (h *Handle) prepareArticlesExport(ctx context.Context, origin string, q *co
 	}
 	rows, err := contentservice.ExportArticles(ctx, h.svc, h.projects, h.publishedEntities, &q.ArticleListQuery, q.IDs, origin)
 	return format, cols, q.ProjectID, rows, err
-}
-
-func clearArticleDownloadHeaders(w http.ResponseWriter) {
-	h := w.Header()
-	h.Del("Content-Type")
-	h.Del("Content-Disposition")
-	h.Del("Cache-Control")
-	h.Del("X-Content-Type-Options")
 }
 
 func writeArticlesExport(w http.ResponseWriter, projectID, format string, cols []export.Column[contentservice.ArticleExportRow], rows []contentservice.ArticleExportRow) error {

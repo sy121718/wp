@@ -35,7 +35,6 @@ func (h *Handle) ArticleScorePanel(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) ArticleSeoDrawer(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	q, err := binding.Query[contentdto.ArticleIDQuery](c)
 	if err != nil {
 		return nil, err
@@ -63,7 +62,6 @@ func (h *Handle) ArticleSeoDrawer(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) ArticlePreviewFrame(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 
 	q, err := binding.Query[contentdto.ArticleIDQuery](c)
 	if err != nil {
