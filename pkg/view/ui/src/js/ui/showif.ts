@@ -29,7 +29,6 @@
         /** 是否已登记 input / change 监听。 */
         __showifBound?: boolean;
         /** 去重用的键（同一张表单只增强一次）。 */
-        __showifKey?: string;
     }
 
     function isDisableable(el: Element): el is Disableable {
@@ -122,14 +121,10 @@
     }
 
     WBUI.register(function (scope) {
-        // 用 Map 按表单元素去重；键只用于兼容旧实现的稳定标识。
-        var forms = new Map<string, ShowIfForm>();
+        var forms = new Set<ShowIfForm>();
         WBUI.each(WBUI.$$('[data-show-if-field]', scope || document), function (box) {
             var form = box.closest<ShowIfForm>('form');
-            if (form) {
-                if (!form.__showifKey) { form.__showifKey = 'f' + Math.random().toString(36).slice(2); }
-                forms.set(form.__showifKey, form);
-            }
+            if (form) { forms.add(form); }
         });
         forms.forEach(function (form) { enhance(form); });
     });

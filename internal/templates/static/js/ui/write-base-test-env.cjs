@@ -32,7 +32,8 @@ function env(attrs = {}, options = {}) {
         createElement: () => ({ content: { ...node(), firstElementChild: node(), children:[node()] } }),
         dispatchEvent: event => docEvents.push(event),
         addEventListener: (name, fn) => { listeners[name] = fn; },
-        querySelector: () => null,
+        querySelector: selector => selector === '[data-request-progress]'
+            ? node({'data-msg-error': '请求失败，请重试', 'data-msg-network': '网络异常，请求未送达'}) : null,
     };
     const docEvents = [], sends = [];
     const window = {

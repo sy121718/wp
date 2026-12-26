@@ -156,21 +156,13 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
         var warehouse = box.querySelector<HTMLInputElement>('[data-generate-warehouse]');
         fd.append('warehouseId', warehouse ? warehouse.value : '');
         if (!generateAll) {
-            // 优先收集页面内已勾选属性组的具体选项值；兼容旧抽屉 name="attr:<id>"。
-            var picked = 0;
             box.querySelectorAll<HTMLInputElement>('input[type=checkbox][data-attr-val]:checked').forEach(function (cb) {
                 var attrID = cb.getAttribute('data-attr-val') || '';
                 if (!attrID) { return; }
                 var groupBox = box.querySelector<HTMLInputElement>('input[type=checkbox][name="attributeIds"][value="' + attrID + '"]');
                 if (groupBox && !groupBox.checked) { return; }
                 fd.append('attr:' + attrID, cb.value);
-                picked++;
             });
-            if (!picked) {
-                box.querySelectorAll<HTMLInputElement>('input[type=checkbox][name^="attr:"]:checked').forEach(function (cb) {
-                    fd.append(cb.name, cb.value);
-                });
-            }
         }
         if (mode === 'append') {
             variantListOptionValues().forEach(function (raw) { fd.append('optionValues', raw); });

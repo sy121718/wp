@@ -8,7 +8,7 @@ test('请求代数默认隔离迟到网络失败，不需要 latest 开关', asy
     assert.equal(e.status.textContent, ''); assert.equal(e.toasts.length, 0);
     assert.equal(e.form.getAttribute('aria-busy'), 'true');
     await e.error(latest);
-    assert.equal(e.status.textContent, '请求失败，请重试');
+    assert.equal(e.status.textContent, '网络异常，请求未送达');
     assert.equal(e.toasts.length, 1);
     assert.equal(e.form.getAttribute('aria-busy'), null);
 });
