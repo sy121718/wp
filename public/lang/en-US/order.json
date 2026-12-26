@@ -612,7 +612,7 @@
     },
     {
       "key": "carBulkDelAsk",
-      "value": "Delete selected carriers? Carriers referenced by historical shipments will be kept.",
+      "value": "Delete the selected carriers? If any carrier is referenced by a past shipment, none will be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",

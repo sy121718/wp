@@ -234,3 +234,19 @@ func TestShipFormFragmentEchoesCSRFToken(t *testing.T) {
 		})
 	}
 }
+
+func TestCouponToggleOnlySubmitsStatusForItsRow(t *testing.T) {
+	body := renderCouponsForAuthz(t, "/admin/coupons", map[string]bool{"POST /api/order/coupon/update": true}, &couponAuthzStubService{
+		coupons: []*orderdto.CouponResp{{ID: 501, Status: 1}, {ID: 502, Status: 0}},
+	})
+	for _, want := range []string{`form="coupon-toggle-501" name="status" value="0"`, `form="coupon-toggle-502" name="status" value="1"`, `type="hidden" name="ids" value="501"`, `type="hidden" name="ids" value="502"`, `data-confirm="停用这张优惠码？`, `data-confirm="启用这张优惠码？`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("启停表单缺少 %s", want)
+		}
+	}
+	for _, field := range []string{"status", "minSubtotal", "startsAt", "discountValue", "remark"} {
+		if strings.Contains(body, `type="hidden" name="`+field+`"`) {
+			t.Errorf("启停不应回写 %s", field)
+		}
+	}
+}

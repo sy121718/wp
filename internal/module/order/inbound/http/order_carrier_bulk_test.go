@@ -64,6 +64,7 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 	stub := &orderCarrierBulkStub{
 		carriers: []*orderdto.CarrierResp{
 			{ID: "c1", Code: "SF", Name: "顺丰", Status: "active"},
+			{ID: "c2", Code: "YTO", Name: "圆通", Status: "disabled"},
 		},
 	}
 
@@ -101,6 +102,9 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 		`method="post" action="/admin/order-carriers/bulk-status"`,
 		`action="/admin/order-carriers/bulk-delete"`, `data-write-include="carriers-bulk-form:ids"`,
 		`批量启用`, `批量停用`, `批量删除`,
+		`任一承运商被历史发货单引用时，整批都不会删除。`,
+		`form="carrier-toggle-c1" name="status" value="disabled"`,
+		`form="carrier-toggle-c2" name="status" value="active"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("order_carriers 缺少 %q", want)

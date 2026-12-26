@@ -37,7 +37,24 @@ func TestCarrierBatchRejectsReferencedCarrierWithoutDeletion(t *testing.T) {
 	if !errors.As(err, &blocked) || len(blocked.BlockedItems()) != 1 || blocked.BlockedItems()[0].ID != used || blocked.BlockedItems()[0].Name != "USED" {
 		t.Fatalf("应返回被发货记录引用的承运商：%v", err)
 	}
-	if err := f.svc.BulkDeleteCarriers(ctx, &orderdto.CarrierBulkDeleteReq{ProjectID: f.projectID, IDs: aliases}); err != nil {
+	other := create("OTHER")
+	if err := f.svc.BulkDeleteCarriers(ctx, &orderdto.CarrierBulkDeleteReq{ProjectID: f.projectID, IDs: append(aliases, other)}); err != nil {
 		t.Fatalf("首次批次失败后可用承运商应保留：%v", err)
+	}
+	rows, err := f.svc.ListCarriers(ctx, &orderdto.ListCarrierReq{ProjectID: f.projectID, IncludeDisabled: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	foundUsed := false
+	for _, row := range rows {
+		switch row.ID {
+		case used:
+			foundUsed = true
+		case free, other:
+			t.Fatalf("未引用承运商应全部删除，残留 %s", row.ID)
+		}
+	}
+	if !foundUsed {
+		t.Fatal("历史发货单引用的承运商应保留")
 	}
 }

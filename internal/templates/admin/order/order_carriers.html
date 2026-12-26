@@ -71,6 +71,7 @@
             <tr x-empty-row t:title="carrierNilHead|还没有承运商"></tr>
             {{else}}
             <tr x-for="c in carriers">
+                {{disabled := c.Status == "disabled"}}
                 <td x-row-check :value='c.ID'></td>
                 <td t:data-label="carrierColName|名称">
                     {{if canManage}}
@@ -84,8 +85,8 @@
                 <td t:data-label="carrierColCode|代码"><code>{{c.Code}}</code></td>
                 <td t:data-label="carrierStatus|状态">
                     {* 停用是「不再可选」而不是错误态：用 mute 而不是 danger（badge partial 的档位由模板选）。 *}
-                    <span x-if='c.Status == "disabled"' x-badge tone="mute" t="carrierDisabled">已停用</span>
-                    <span x-if='c.Status != "disabled"' x-badge tone="success" t="carrierActive">启用中</span>
+                    {{if disabled}}<span x-badge tone="mute" t="carrierDisabled">已停用</span>
+                    {{else}}<span x-badge tone="success" t="carrierActive">启用中</span>{{end}}
                 </td>
                 <td t:data-label="carrierTrackUrl|跟踪页模板">{{if c.TrackingURLTemplate != ""}}<code>{{c.TrackingURLTemplate}}</code>{{else}}—{{end}}</td>
                 <td t:data-label="carrierColSort|排序">{{c.Sort}}</td>
@@ -93,10 +94,13 @@
                     <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/order-carriers/form", "project", selectedProject, "id", c.ID)'
                             :title="c.Name" t="uiActionEdit">编辑</button>
-                    {* 停用 / 启用：一个表单一个端点（update），按钮只切 status。 *}
-                    <button type="submit" form="carrier-toggle-{{c.ID}}" class="btn btn-sm">
-                        {{if c.Status == "disabled"}}{{t("carrierEnable", "启用")}}{{else}}{{t("carrierDisable", "停用")}}{{end}}
-                    </button>
+                    {{if disabled}}
+                    <button type="submit" form="carrier-toggle-{{c.ID}}" name="status" value="active" class="btn btn-sm"
+                            t:data-confirm="carrierOnAsk|启用这家承运商？启用后发货表单里就能选到它。" t="carrierEnable">启用</button>
+                    {{else}}
+                    <button type="submit" form="carrier-toggle-{{c.ID}}" name="status" value="disabled" class="btn btn-sm"
+                            t:data-confirm="carrierOffAsk|停用这家承运商？停用后发货表单里不再出现它，已发出的单不受影响。" t="carrierDisable">停用</button>
+                    {{end}}
                     {* 删除只对没人用过的承运商可行：有历史发货单引用时 service 会拒绝并提示「改停用」。 *}
                     <button type="submit" form="carrier-del-{{c.ID}}" class="btn btn-sm btn-danger" t="uiActionDelete">删除</button>
                 </td>
@@ -109,7 +113,7 @@
     {{if canBulk}}{{if len(carriers) > 0}}
     <form data-dirty-guard id="carriers-bulk-del" class="hidden-form" data-write method="post"
           action="/admin/order-carriers/bulk-delete" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-include="carriers-bulk-form:ids" data-write-reload
-          t:data-confirm="carBulkDelAsk|删除选中的承运商？有历史发货单引用的会被保留。">
+          t:data-confirm="carBulkDelAsk|确认删除选中的承运商？任一承运商被历史发货单引用时，整批都不会删除。">
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result hidden></div>
@@ -123,13 +127,11 @@
     {* 停用 / 启用的隐藏表单（表格外，按钮用 form="<id>" 关联）。 *}
     {{range _, c := carriers}}
     <form data-dirty-guard id="carrier-toggle-{{c.ID}}" class="hidden-form" data-write
-          method="post" action="/api/order/carrier/update" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{if c.Status == "disabled"}}{{t("carrierOnAsk", "启用这家承运商？启用后发货表单里就能选到它。")}}{{else}}{{t("carrierOffAsk", "停用这家承运商？停用后发货表单里不再出现它，已发出的单不受影响。")}}{{end}}">
+          method="post" action="/api/order/carrier/update" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-reload>
         <div data-write-result role="status"></div>
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="selectedProject">
         <input type="hidden" name="id" :value="c.ID">
-        <input type="hidden" name="status" value="{{if c.Status == "disabled"}}active{{else}}disabled{{end}}">
     </form>
     <form data-dirty-guard id="carrier-del-{{c.ID}}" class="hidden-form" data-write
           method="post" action="/admin/order-carriers/delete" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-reload

@@ -612,7 +612,7 @@
     },
     {
       "key": "carBulkDelAsk",
-      "value": "删除选中的承运商？有历史发货单引用的会被保留。",
+      "value": "确认删除选中的承运商？任一承运商被历史发货单引用时，整批都不会删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
