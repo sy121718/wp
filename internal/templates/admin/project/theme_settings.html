@@ -61,10 +61,8 @@
         {* 完整 ThemeSettings JSON 供前端按点分键回显（11 色 + typography + button + surface + motion）。
            用 jsonScript 转义 < / > / & / U+2028 / U+2029，防止 script 块注入。 *}
         <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | jsonScript }}</script>
-        {* action 上带 ?id=<主题>：保存成功 / 部分成功的回跳地址由 shell.BackPath 从本次请求的
-           query 读回（服务端自己拼，不读隐藏域里的整串 URL）。 *}
         <form data-write data-dirty-guard method="post" action='{{safeURL(sprintf("/admin/themes/settings/save?id=%s", (.ThemeID)))}}' data-write-target="result" data-write-swap="innerHTML" class="theme-form form-stack" id="theme-settings-form" :data-project-id=".ProjectID">
-            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+            <input x-csrf type="hidden">
             <input type="hidden" name="id" :value=".ThemeID">
             <div data-write-status role="alert" hidden></div>
             <div data-write-result hidden></div>
@@ -288,7 +286,7 @@
             <summary><span class="fold-title" t="thmExchange">导入 / 复制主题</span></summary>
             <div class="fold-body stack">
                 <form x-if="canImportTheme" data-write method="post" action="/admin/themes/import" data-write-target="result" data-write-swap="innerHTML">
-                    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+                    <input x-csrf type="hidden">
                     <input type="hidden" name="id" :value=".ThemeID">
                     <label class="form-label" for="theme-import-json" t="thmImport">导入主题 JSON</label>
                     <textarea id="theme-import-json" name="settings" class="form-textarea" rows="4" t:placeholder="thmImportPh|粘贴导出的主题 JSON"></textarea>
@@ -297,7 +295,7 @@
                     <button type="submit" class="btn btn-secondary" t="thmImportBtn">导入覆盖</button>
                 </form>
                 <form x-if="canCopyTheme" data-write method="post" action="/admin/themes/copy" data-write-target="result" data-write-swap="innerHTML">
-                    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+                    <input x-csrf type="hidden">
                     <input type="hidden" name="projectId" :value=".ProjectID">
                     <label class="form-label" for="theme-copy-source" t="thmCopy">从其他工程复制主题</label>
                     <select id="theme-copy-source" name="sourceId" class="form-select">

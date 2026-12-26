@@ -4,7 +4,7 @@
       data-write-target="result" data-write-swap="innerHTML"
       data-write-builder="inventory-transfer" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+    <input x-csrf type="hidden">
     <p class="form-hint" data-write-status role="status" hidden></p>
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <div class="form-grid">

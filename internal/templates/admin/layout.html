@@ -138,7 +138,7 @@
                         <form class="user-menu-form" data-write method="post" action="/admin/logout"
                               data-write-target="result" data-write-swap="innerHTML"
                               data-write-next="/admin/login">
-                            <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+                            <input x-csrf type="hidden">
                             <div data-write-result hidden></div>
                             <p class="form-hint" data-write-status role="status" hidden></p>
                             <button type="submit" class="user-menu-item">{{ icon("log-out") }}{{ t("logoutBtn", "退出登录") }}</button>

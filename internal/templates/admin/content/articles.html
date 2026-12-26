@@ -240,8 +240,7 @@
         <div data-write-result></div>
     </form>
 
-    {* 行内删除表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。
-       action 同样带本次筛选，回跳时由 shell.BackPath 读回。 *}
+    {* 行内删除表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。 *}
     {{if !.Empty && canDelete}}
     <form x-for="r in rows" data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" action="{{safeURL(sprintf("/admin/articles/delete?%s", (.FilterQuery ?? "")))}}" data-write-target="result" data-write-swap="innerHTML" data-write-reload
           t:data-confirm="artsDelConfirm|删除这篇文章？引用它的页面会在下次构建时失去内容。">

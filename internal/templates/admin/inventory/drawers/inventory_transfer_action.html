@@ -19,7 +19,7 @@
 {{else if .Action == "reject" && tr.Actions.CanReview}}
 <form data-drawer-fragment class="perm-drawer" data-write method="post" action="/api/inventory/transfer/reject" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result></div>
-    <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+    <input x-csrf type="hidden">
     <p class="form-hint" data-write-status role="status" hidden></p>
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="id" :value="tr.ID">
