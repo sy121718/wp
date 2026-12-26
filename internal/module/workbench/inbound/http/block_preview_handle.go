@@ -16,7 +16,7 @@ func (h *Handle) BlockPreviewDraft(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	block, err := h.svc.BlockDraftForPreview(c.Request().Context(), req)
+	block, err := h.svc.BlockDraftForPreview(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}

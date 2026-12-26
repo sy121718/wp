@@ -45,7 +45,7 @@ func TestHistoryRestoreOverwritesDraft(t *testing.T) {
 
 	handle := pagehttp.NewPagesAdminHandle(svc, nil, nil, nil)
 	router := web.New(nil)
-	router.POST("/workbench/history/restore", handle.HistoryRestore)
+	router.POST("/workbench/history/restore", handle.HistoryRestore).JSON()
 	form := url.Values{"pageId": {created.ID}, "version": {fmt.Sprint(firstVersion)}}
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/workbench/history/restore", strings.NewReader(form.Encode()))

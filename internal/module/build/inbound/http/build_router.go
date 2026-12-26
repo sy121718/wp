@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	buildcontract "go_wp/internal/module/build/contract"
+	buildenums "go_wp/internal/module/build/enums"
 	buildtasks "go_wp/internal/module/build/inbound/tasks"
 	buildservice "go_wp/internal/module/build/service"
 	pagecontract "go_wp/internal/module/page/contract"
@@ -85,9 +86,9 @@ func (m *BuildModule) Setup() {
 	}
 	handle := NewHandle(m.Service)
 	build := m.platform.API.Group("/build", mw.SessionAuthMiddleware()).Scene("build").JSON()
-	build.GET("/queue", handle.Queue)
+	build.GET("/queue", handle.Queue).OnSuccess(buildenums.MsgQueueFound)
 	build.GET("/jobs", handle.List)
-	build.POST("/retry", handle.Retry)
+	build.POST("/retry", handle.Retry).OnSuccess(buildenums.MsgJobRetried)
 }
 
 // RegisterExecutors 在 page/presentation 就位后接上构建执行体。

@@ -89,6 +89,13 @@ type CommentsPageQueryReq struct {
 	Page    int    `form:"page"`
 }
 
+type CommentsExportQuery struct {
+	CommentsPageQueryReq
+	Format string   `form:"format"`
+	Fields []string `form:"fields"`
+	IDs    []string `form:"ids"`
+}
+
 // ReviewTarget 是一条待审核评论与它的落定状态。
 type ReviewTarget struct {
 	ID     int64

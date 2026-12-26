@@ -79,22 +79,12 @@ var contentTemplateImpactUnparsableMsg = facing.Msg{
 }
 
 func (h *Handle) ContentTemplatesPage(c *web.Ctx) (any, error) {
-	data, err := h.contentTemplatesPage(c, false)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.contentTemplatesPage(c, false)
 }
 
 // MyContentTemplatesPage 渲染分配给我的内容模板。
 func (h *Handle) MyContentTemplatesPage(c *web.Ctx) (any, error) {
-	data, err := h.contentTemplatesPage(c, true)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.contentTemplatesPage(c, true)
 }
 
 // ContentTemplateNewPage 渲染新建文章详情模板的独立页。
@@ -115,7 +105,7 @@ func (h *Handle) ContentTemplateNewPage(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) contentTemplatesPage(c *web.Ctx, mineOnly bool) (*contenttemplatedto.ContentTemplatesPageResp, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	req, err := binding.Query[contenttemplatedto.ContentTemplatesPageQueryReq](c)
 	if err != nil {
 		return nil, err
@@ -181,7 +171,7 @@ func (h *Handle) templateRows(c *web.Ctx,
 		if isEntityless {
 			editURL = workbenchTemplateURL(t.ID, t.EntityType, "", projectID)
 		} else {
-			sampleID, sampleHint, sampleErr := h.sampleEntityID(c.Request().Context(), projectID, t.EntityType)
+			sampleID, sampleHint, sampleErr := h.sampleEntityID(c.Context(), projectID, t.EntityType)
 			if sampleErr == nil && strings.TrimSpace(sampleHint.Key) == "" && sampleID != "" {
 				editURL = workbenchTemplateURL(t.ID, t.EntityType, sampleID, projectID)
 			}
@@ -236,7 +226,7 @@ func (h *Handle) ContentTemplateEditPage(c *web.Ctx) (web.Result, error) {
 	if projectID == "" {
 		projectID = strings.TrimSpace(req.Project)
 	}
-	tpl, err := h.svc.Get(c.Request().Context(), &contenttemplatedto.GetReq{ID: templateID, ProjectID: projectID})
+	tpl, err := h.svc.Get(c.Context(), &contenttemplatedto.GetReq{ID: templateID, ProjectID: projectID})
 	if err != nil {
 		return nil, err
 	}
@@ -247,7 +237,7 @@ func (h *Handle) ContentTemplateEditPage(c *web.Ctx) (web.Result, error) {
 	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
 		entityID = ""
 	} else if entityID == "" {
-		sampleID, hint, serr := h.sampleEntityID(c.Request().Context(), tpl.ProjectID, tpl.EntityType)
+		sampleID, hint, serr := h.sampleEntityID(c.Context(), tpl.ProjectID, tpl.EntityType)
 		if serr != nil {
 			return nil, serr
 		}

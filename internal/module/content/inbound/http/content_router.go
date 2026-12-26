@@ -180,12 +180,12 @@ func registerContentAPI(api *web.Router, svc contentcontract.ContentService,
 	handle := NewHandle(svc, collections)
 
 	g := api.Group("/content").Scene("content").JSON()
-	g.POST("/create", handle.Create)
-	g.POST("/update", handle.Update)
-	g.GET("/get", handle.Get)
-	g.GET("/list", handle.List)
-	g.GET("/collections", handle.Collections)
-	g.POST("/delete", handle.Delete)
+	g.POST("/create", handle.Create).OnSuccess(contentenums.MsgCreateSuccess)
+	g.POST("/update", handle.Update).OnSuccess(contentenums.MsgUpdateSuccess)
+	g.GET("/get", handle.Get).OnSuccess(contentenums.MsgDetailSuccess)
+	g.GET("/list", handle.List).OnSuccess(contentenums.MsgListSuccess)
+	g.GET("/collections", handle.Collections).OnSuccess(contentenums.MsgCollectionsSuccess)
+	g.POST("/delete", handle.Delete).OnSuccess(contentenums.MsgDeleteSuccess)
 }
 
 func setupContentOpenAPI(api *web.Router, svc contentcontract.ContentService) {
@@ -248,14 +248,14 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 
 	pages.Fragment().POST("/articles/create", mw.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCreate).Name("admin.content.create")
 
-	pages.Fragment().POST("/articles/update", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate).Name("admin.content.update")
+	pages.SuccessFragment().POST("/articles/update", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleUpdate).OnSuccess(contentenums.OkSaved, "已保存。").Name("admin.content.update")
 
-	pages.Fragment().POST("/articles/delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete).Name("admin.content.delete")
+	pages.SuccessFragment().POST("/articles/delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleDelete).OnSuccess(contentenums.OkDeleted, "文章已删除。").Name("admin.content.delete")
 
 	pages.POST("/articles/bulk-delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticlesBulkDelete).Name("admin.content.bulkDelete")
-	pages.Fragment().POST("/articles/bulk-category", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticlesBulkCategory).Name("admin.content.bulkCategory")
-	pages.Fragment().POST("/articles/bulk-publish", mw.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlesBulkPublish).Name("admin.content.bulkPublish")
-	pages.Fragment().POST("/articles/bulk-unpublish", mw.CasbinMiddlewareForPath("/api/presentation/delete"), articlePages.ArticlesBulkUnpublish).Name("admin.content.bulkUnpublish")
+	pages.SuccessFragment().POST("/articles/bulk-category", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticlesBulkCategory).OnSuccess(contentenums.OkSaved, "已保存。").Name("admin.content.bulkCategory")
+	pages.SuccessFragment().POST("/articles/bulk-publish", mw.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlesBulkPublish).OnSuccess(contentenums.PublishOkPublished, "已发布。").Name("admin.content.bulkPublish")
+	pages.SuccessFragment().POST("/articles/bulk-unpublish", mw.CasbinMiddlewareForPath("/api/presentation/delete"), articlePages.ArticlesBulkUnpublish).OnSuccess(contentenums.PublishOkUnpublished, "已转为草稿并下线。").Name("admin.content.bulkUnpublish")
 
 	// 文章分类管理（CRUD + 默认归档发布 + 可视化落地页接管 + 重置为默认归档）。
 	pages.GET("/article-categories", mw.PageAuthz("/api/content/list"), articlePages.ArticleCategoriesPage).Name("admin.content.categories")
@@ -264,13 +264,13 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 	pages.GET("/article-categories/new", mw.CasbinMiddlewareForPathAs("/api/content/create", http.MethodPost), articlePages.ArticleCategoryNewDrawer).Fragment().Name("admin.content.categoryNew")
 	pages.GET("/article-categories/form", mw.CasbinMiddlewareForPathAs("/api/content/update", http.MethodPost), articlePages.ArticleCategoryEditDrawer).Fragment().Name("admin.content.categoryEdit")
 	pages.Fragment().POST("/article-categories/create", mw.CasbinMiddlewareForPath("/api/content/create"), articlePages.ArticleCategoryCreate).Name("admin.content.categoryCreate")
-	pages.Fragment().POST("/article-categories/update", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleCategoryUpdate).Name("admin.content.categoryUpdate")
-	pages.Fragment().POST("/article-categories/delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleCategoryDelete).Name("admin.content.categoryDelete")
-	pages.Fragment().POST("/article-categories/bulk-delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleCategoriesBulkDelete).Name("admin.content.categoryBulkDelete")
-	pages.Fragment().POST("/article-categories/publish", mw.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticleCategoryPublish).Name("admin.content.categoryPublish")
+	pages.SuccessFragment().POST("/article-categories/update", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleCategoryUpdate).OnSuccess(contentenums.OkSaved, "已保存。").Name("admin.content.categoryUpdate")
+	pages.SuccessFragment().POST("/article-categories/delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleCategoryDelete).OnSuccess(contentenums.OkDeleted, "已删除。").Name("admin.content.categoryDelete")
+	pages.SuccessFragment().POST("/article-categories/bulk-delete", mw.CasbinMiddlewareForPath("/api/content/delete"), articlePages.ArticleCategoriesBulkDelete).OnSuccess(contentenums.OkDeleted, "已删除。").Name("admin.content.categoryBulkDelete")
+	pages.SuccessFragment().POST("/article-categories/publish", mw.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticleCategoryPublish).OnSuccess(contentenums.PublishOkPublished, "已发布。").Name("admin.content.categoryPublish")
 	pages.Fragment().POST("/article-categories/visual", mw.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticleCategoryVisualOpen).Name("admin.content.categoryVisual")
-	pages.Fragment().POST("/article-categories/apply-template", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleCategoryApplyTemplate).Name("admin.content.categoryApplyTemplate")
-	pages.Fragment().POST("/article-categories/reset-archive", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleCategoryResetArchive).Name("admin.content.categoryReset")
+	pages.SuccessFragment().POST("/article-categories/apply-template", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleCategoryApplyTemplate).OnSuccess(contentenums.OkSaved, "已切换落地页模板。").Name("admin.content.categoryApplyTemplate")
+	pages.SuccessFragment().POST("/article-categories/reset-archive", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleCategoryResetArchive).OnSuccess(contentenums.OkSaved, "已恢复默认归档筛选。").Name("admin.content.categoryReset")
 
 	// 文章设置：文章类云模板的前端绑定入口（详情/列表各一个角色）。
 	pages.Scene(articleSettingsErrScene).GET("/articles/settings",
@@ -311,16 +311,16 @@ func registerContentPages(pages *web.Router, contents contentcontract.ContentSer
 		mw.CasbinMiddlewareForPath("/api/block/create"),
 		mw.CasbinMiddlewareForPath("/api/content/update"),
 		articlePages.ArticleVisualBodyOpen).Name("admin.content.visualBody")
-	pages.Fragment().POST("/articles/body-mode", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleBodyModeSwitch).Name("admin.content.bodyMode")
+	pages.SuccessFragment().POST("/articles/body-mode", mw.CasbinMiddlewareForPath("/api/content/update"), articlePages.ArticleBodyModeSwitch).OnSuccess(contentenums.OkSaved, "已保存。").Name("admin.content.bodyMode")
 
-	pages.Fragment().POST("/articles/publish", mw.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish).Name("admin.content.publish")
+	pages.SuccessFragment().POST("/articles/publish", mw.CasbinMiddlewareForPath("/api/presentation/create"), articlePages.ArticlePublish).OnSuccess(contentenums.PublishOkPublished, "已发布。").Name("admin.content.publish")
 
-	pages.Fragment().POST("/articles/rebuild", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild).Name("admin.content.rebuild")
+	pages.SuccessFragment().POST("/articles/rebuild", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleRebuild).OnSuccess(contentenums.PublishOkRebuilt, "已重新发布。").Name("admin.content.rebuild")
 
-	pages.Fragment().POST("/articles/url", mw.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL).Name("admin.content.url")
+	pages.SuccessFragment().POST("/articles/url", mw.CasbinMiddlewareForPath("/api/presentation/update-url"), articlePages.ArticleUpdateURL).OnSuccess(contentenums.PublishOkURLUpdated, "已改 URL。").Name("admin.content.url")
 
 	// 切换详情模板与切回跟随默认模板共用：templateId 空 = 跟随绑定默认。
-	pages.Fragment().POST("/articles/switch-template", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleSwitchTemplate).Name("admin.content.switchTemplate")
+	pages.SuccessFragment().POST("/articles/switch-template", mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), articlePages.ArticleSwitchTemplate).OnSuccess(contentenums.PublishOkSwitched, "已切换详情模板并重新发布。").Name("admin.content.switchTemplate")
 }
 
 // setupContentPublicRoutes 挂访客检索入口；只由 Setup 调用。

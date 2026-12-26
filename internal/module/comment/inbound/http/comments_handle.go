@@ -44,7 +44,7 @@ func (h *Handle) CommentsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, loadErr := h.listProjects(ctx)
 	if loadErr != nil {
 		return nil, loadErr

@@ -20,7 +20,7 @@ func TestArticlePatchPreservesOtherFields(t *testing.T) {
 	support.SeedProjectRow(t, db, pid, "文章部分更新")
 	ctx := context.Background()
 	engine := web.New(nil)
-	m, err := contenthttp.NewContentModule(contenthttp.ContentDeps{Platform: &platform.Platform{DB: db, Router: engine, API: engine.Group("/api"), AdminPages: engine.Group("/admin"), OpenAPI: engine.Group("/api/v1")}})
+	m, err := contenthttp.NewContentModule(contenthttp.ContentDeps{Platform: &platform.Platform{DB: db, Router: engine, API: engine.Group("/api"), AdminPages: engine.Group("/admin"), OpenAPI: engine.Group("/api/v1").JSON()}})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestArticlePatchPreservesOtherFields(t *testing.T) {
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		engine.ServeHTTP(rec, req)
-		if rec.Code != 200 {
+		if rec.Code != 200 || !strings.HasPrefix(rec.Header().Get("Content-Type"), "application/json") || rec.Header().Get("X-UI-Action") != "" {
 			return fmt.Errorf("PATCH %d %.200s", rec.Code, rec.Body.String())
 		}
 		return nil

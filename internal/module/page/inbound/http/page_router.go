@@ -1,6 +1,7 @@
 package pagehttp
 
 import (
+	pageenums "go_wp/internal/module/page/enums"
 	"net/http"
 
 	"go_wp/internal/builder/publish"
@@ -43,17 +44,17 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 
 	g := api.Group("/page", mw.SessionAuthMiddleware()).Scene(pageErrScene)
 
-	g.JSON().POST("/create", handle.Create)
+	g.JSON().POST("/create", handle.Create).OnSuccess(pageenums.MsgPageCreated)
 	g.JSON().GET("/list", handle.List)
-	g.JSON().GET("/detail", handle.Detail)
-	g.JSON().POST("/draft/save", handle.SaveDraft)
+	g.JSON().GET("/detail", handle.Detail).OnSuccess(pageenums.MsgPageDetail)
+	g.JSON().POST("/draft/save", handle.SaveDraft).OnSuccess(pageenums.MsgDraftSaved)
 	// 译文保存是 JSON 写出口：写基座只对接 /api/ 端点（data-write-url 的契约）。
-	g.JSON().GET("/revision/list", handle.ListRevisions)
-	g.JSON().POST("/build", handle.Build)
-	g.JSON().POST("/publish", handle.Publish)
-	g.JSON().POST("/rollback", handle.Rollback)
-	g.JSON().POST("/url/update", handle.UpdateURL)
-	g.JSON().POST("/delete", handle.Delete)
+	g.JSON().GET("/revision/list", handle.ListRevisions).OnSuccess(pageenums.MsgRevisionsListed)
+	g.JSON().POST("/build", handle.Build).OnSuccess(pageenums.MsgBuildReady)
+	g.JSON().POST("/publish", handle.Publish).OnSuccess(pageenums.MsgPublished)
+	g.JSON().POST("/rollback", handle.Rollback).OnSuccess(pageenums.MsgRollbackDone)
+	g.JSON().POST("/url/update", handle.UpdateURL).OnSuccess(pageenums.MsgURLUpdated)
+	g.JSON().POST("/delete", handle.Delete).OnSuccess(pageenums.MsgPageDeleted)
 
 	g.JSON().POST("/artifact/rebuild", handle.RebuildArtifact)
 	g.JSON().GET("/publication/audit", handle.AuditPublication)
@@ -85,9 +86,9 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 
 		adminPages.Fragment().POST("/pages/create", mw.CasbinMiddlewareForPath("/api/page/create"), adminHandle.CreatePage).Name("admin.page.create")
 
-		adminPages.Fragment().POST("/pages/delete", mw.CasbinMiddlewareForPath("/api/page/delete"), adminHandle.DeletePage).Name("admin.page.delete")
+		adminPages.SuccessFragment().POST("/pages/delete", mw.CasbinMiddlewareForPath("/api/page/delete"), adminHandle.DeletePage).OnSuccess(pageenums.BulkPageAllDeleted, "已删除 %s 个页面。", "1").Name("admin.page.delete")
 
-		adminPages.Fragment().POST("/pages/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/delete"), adminHandle.PagesBulkDelete).Name("admin.page.bulkDelete")
+		adminPages.SuccessFragment().POST("/pages/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/delete"), adminHandle.PagesBulkDelete).OnSuccess(pageenums.MsgPageDeleted, "页面删除成功").Name("admin.page.bulkDelete")
 
 		adminPages.Fragment().POST("/pages/bulk-publish", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PagesBulkPublish).Name("admin.page.bulkPublish")
 
@@ -103,16 +104,16 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 			workbenchPages.JSON().POST("/workbench/history/restore", mw.CasbinMiddlewareForPath("/api/page/draft/save"), adminHandle.HistoryRestore)
 		}
 
-		adminPages.Fragment().POST("/page-langs/exclude", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangExclude).Name("admin.page.langExclude")
+		adminPages.SuccessFragment().POST("/page-langs/exclude", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangExclude).OnSuccess(pageenums.LangExcluded, "已排除该语言并下线其产物").Name("admin.page.langExclude")
 
-		adminPages.Fragment().POST("/page-langs/restore", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangRestore).Name("admin.page.langRestore")
+		adminPages.SuccessFragment().POST("/page-langs/restore", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangRestore).OnSuccess(pageenums.LangRestored, "已解除排除：该语言重新参与本页的产出（重新发布走常规发布入口）").Name("admin.page.langRestore")
 
-		adminPages.Fragment().POST("/page-langs/republish", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangRepublish).Name("admin.page.langRepublish")
+		adminPages.SuccessFragment().POST("/page-langs/republish", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.PageLangRepublish).OnSuccess(pageenums.LangRepublished, "已重新发布该语言：产物已上线，切换器 / hreflang / sitemap 同步恢复").Name("admin.page.langRepublish")
 
 		adminPages.GET("/page-translation-misses", mw.CasbinMiddlewareForPath("/api/page/list"),
 			adminHandle.TranslationMissesPage).Name("admin.page.translationMisses")
 
-		adminPages.Fragment().POST("/page-translation-misses/cancel", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.TranslationMissCancel).Name("admin.page.translationMissCancel")
+		adminPages.SuccessFragment().POST("/page-translation-misses/cancel", mw.CasbinMiddlewareForPath("/api/page/publish"), adminHandle.TranslationMissCancel).OnSuccess(pageenums.TranslationMissCanceled, "已取消该语言：产物已下线，它也不再出现在切换器 / hreflang / sitemap 里").Name("admin.page.translationMissCancel")
 
 		adminPages.GET("/page-redirects", mw.PageAuthz("/api/page/redirect"), handle.RedirectPage).Name("admin.page.redirects")
 
@@ -128,17 +129,17 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 			mw.CasbinMiddlewareForPath("/api/page/redirect/create"),
 			handle.RedirectCreatePage).Name("admin.page.redirectsCreate")
 
-		adminPages.Fragment().POST("/page-redirects/update",
+		adminPages.SuccessFragment().POST("/page-redirects/update",
 			mw.CasbinMiddlewareForPath("/api/page/redirect/create"),
-			handle.RedirectUpdate).Name("admin.page.redirectsUpdate")
+			handle.RedirectUpdate).OnSuccess(pageenums.RedirectResultLabel(pageenums.RedirectResultCreated)).Name("admin.page.redirectsUpdate")
 
 		adminPages.POST("/page-redirects/toggle",
 			mw.CasbinMiddlewareForPath("/api/page/redirect/create"),
 			handle.RedirectToggle).Name("admin.page.redirectsToggle")
 
-		g.Fragment().POST("/redirect/create", handle.RedirectCreate)
-		g.Fragment().POST("/redirect/delete", handle.RedirectDelete)
-		g.Fragment().POST("/redirect/merge", handle.RedirectMerge)
+		g.SuccessFragment().POST("/redirect/create", handle.RedirectCreate).OnSuccess(pageenums.RedirectResultLabel(pageenums.RedirectResultCreated))
+		g.SuccessFragment().POST("/redirect/delete", handle.RedirectDelete).OnSuccess(pageenums.RedirectResultLabel(pageenums.RedirectResultDeleted))
+		g.SuccessFragment().POST("/redirect/merge", handle.RedirectMerge).OnSuccess(pageenums.RedirectResultLabel(pageenums.RedirectResultMerged))
 
 		adminPages.Fragment().POST("/page-redirects/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/redirect/delete"), handle.RedirectBulkDelete).Name("admin.page.redirectsBulkDelete")
 	}

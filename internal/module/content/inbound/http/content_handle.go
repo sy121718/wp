@@ -72,75 +72,57 @@ func NewHandle(svc contentcontract.ContentService, collections core.CollectionSc
 	return h
 }
 
-func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Create(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[contentdto.CreateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Create(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(contentenums.MsgCreateSuccess, res), nil
+	return h.svc.Create(c.Context(), req)
 }
 
-func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Update(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[contentdto.UpdateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Update(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(contentenums.MsgUpdateSuccess, res), nil
+	return h.svc.Update(c.Context(), req)
 }
 
-// Get / List 是 GET 读端点：参数在查询串上。ParseForm 只读 body，
+// Get / List 是 GET 读端点：参数在查询串上。Form 只读 body，
 // 用在 GET 上只会得到零值（带 required 的直接 400、列表静默返回空集）。
-func (h *Handle) Get(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Get(c *web.Ctx) (any, error) {
 	req, err := binding.Query[contentdto.GetReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Get(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(contentenums.MsgDetailSuccess, res), nil
+	return h.svc.Get(c.Context(), req)
 }
 
-func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+func (h *Handle) List(c *web.Ctx) (any, error) {
 	req, err := binding.Query[contentdto.ListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.List(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(contentenums.MsgListSuccess, list), nil
+	return h.svc.List(c.Context(), req)
 }
 
-func (h *Handle) Collections(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Collections(c *web.Ctx) (any, error) {
 	if h.collections != nil {
-		items, err := h.collections.CollectionSchemas(c.Request().Context())
+		items, err := h.collections.CollectionSchemas(c.Context())
 		if err != nil {
 			return nil, err
 		}
-		return web.OKMsg(contentenums.MsgCollectionsSuccess,
-			contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)}), nil
+		return contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)}, nil
 	}
 	provider, ok := h.svc.(core.CollectionSchemaProvider)
 	if !ok {
 		return nil, contentenums.Err(contentenums.ErrCollectionUnsupported)
 	}
-	items, err := provider.CollectionSchemas(c.Request().Context())
+	items, err := provider.CollectionSchemas(c.Context())
 	if err != nil {
 		return nil, err
 	}
-	return web.OKMsg(contentenums.MsgCollectionsSuccess,
-		contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)}), nil
+	return contentdto.CollectionSchemasResp{Collections: collectionSchemasForJSON(c, items)}, nil
 }
 
 // collectionSchemasForJSON 交编辑器 JSON 消费方的集合目录。
@@ -162,13 +144,10 @@ func collectionSchemasForJSON(c *web.Ctx, items []core.CollectionSchema) []core.
 	return out
 }
 
-func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Delete(c *web.Ctx) (any, error) {
 	req, err := binding.Form[contentdto.DeleteReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.svc.Delete(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(contentenums.MsgDeleteSuccess, nil), nil
+	return nil, h.svc.Delete(c.Context(), req)
 }

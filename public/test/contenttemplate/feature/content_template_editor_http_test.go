@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"errors"
+	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -34,8 +35,8 @@ func TestContentTemplateEditorJSONPersistsDocument(t *testing.T) {
 		return
 	}
 	handle := contenttemplatehttp.NewHandle(env.templates)
-	env.engine.POST("/api/contenttemplate/create", handle.Create)
-	env.engine.POST("/api/contenttemplate/update", handle.Update)
+	env.engine.POST("/api/contenttemplate/create", handle.Create).JSON().OnSuccess(contenttemplateenums.MsgCreateSuccess)
+	env.engine.POST("/api/contenttemplate/update", handle.Update).JSON().OnSuccess(contenttemplateenums.MsgUpdateSuccess)
 	post := func(path string, input any) *httptest.ResponseRecorder {
 		t.Helper()
 		body, err := json.Marshal(input)

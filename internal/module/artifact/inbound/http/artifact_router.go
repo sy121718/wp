@@ -1,6 +1,7 @@
 package artifacthttp
 
 import (
+	artifactenums "go_wp/internal/module/artifact/enums"
 	artifactservice "go_wp/internal/module/artifact/service"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
@@ -29,5 +30,5 @@ func (m *ArtifactModule) Setup() {
 		return
 	}
 	group := m.platform.API.Group("/artifact", mw.SessionAuthMiddleware()).Scene("artifact").JSON()
-	group.GET("/detail", ArtifactDetail(m.Service))
+	group.GET("/detail", ArtifactDetail(m.Service)).OnSuccess(artifactenums.MsgArtifactFound)
 }

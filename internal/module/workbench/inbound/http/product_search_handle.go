@@ -17,12 +17,5 @@ func (h *Handle) ProductSearch(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-
-	items, err := h.svc.ProductSearchItems(ctx, req.ProjectID, req.Q, req.IDs, req.Limit)
-	if err != nil {
-		return nil, err
-	}
-
-	return items, nil
+	return h.svc.ProductSearchItems(c.Context(), req.ProjectID, req.Q, req.IDs, req.Limit)
 }

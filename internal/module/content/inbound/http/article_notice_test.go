@@ -223,7 +223,7 @@ func TestArticleDeleteRendersJumpPageWithBusinessText(t *testing.T) {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").Fragment().POST("/admin/articles/delete", (&Handle{svc: &articleBulkDeleteStub{failIDs: map[string]bool{"bad": true}}}).ArticleDelete)
+	e.Group("").SuccessFragment().POST("/admin/articles/delete", (&Handle{svc: &articleBulkDeleteStub{failIDs: map[string]bool{"bad": true}}}).ArticleDelete).OnSuccess(contentenums.OkDeleted, "文章已删除。")
 
 	form := url.Values{"id": {"bad"}}
 	req := httptest.NewRequest(http.MethodPost, "/admin/articles/delete", strings.NewReader(form.Encode()))
@@ -315,10 +315,10 @@ func articleBulkPublishTestEngine(svc *articleBulkDeleteStub, pub *articleBulkPu
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := &Handle{svc: svc, publishInstances: pub, sites: &wave3bDefaultSiteStub{site: &projectcontract.SiteResp{ID: "site-main", ProjectID: "11111111-1111-1111-1111-111111111111"}}}
-	e.Group("").Fragment().POST("/admin/articles/rebuild", h.ArticleRebuild)
-	e.Group("").Fragment().POST("/admin/articles/url", h.ArticleUpdateURL)
-	e.Group("").Fragment().POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish)
-	e.Group("").Fragment().POST("/admin/articles/bulk-unpublish", h.ArticlesBulkUnpublish)
+	e.Group("").SuccessFragment().POST("/admin/articles/rebuild", h.ArticleRebuild).OnSuccess(contentenums.PublishOkRebuilt, "已重新发布。")
+	e.Group("").SuccessFragment().POST("/admin/articles/url", h.ArticleUpdateURL).OnSuccess(contentenums.PublishOkURLUpdated, "已改 URL。")
+	e.Group("").SuccessFragment().POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish).OnSuccess(contentenums.PublishOkPublished, "已发布。")
+	e.Group("").SuccessFragment().POST("/admin/articles/bulk-unpublish", h.ArticlesBulkUnpublish).OnSuccess(contentenums.PublishOkUnpublished, "已转为草稿并下线。")
 	return e
 }
 
@@ -376,10 +376,10 @@ func TestArticlesBulkCategoryPublishUnpublishAndCategoryDelete(t *testing.T) {
 	}
 	h := &Handle{svc: svc, publishInstances: pub, sites: &wave3bDefaultSiteStub{site: &projectcontract.SiteResp{ID: "site-main", ProjectID: "11111111-1111-1111-1111-111111111111"}}}
 	g := e.Group("").Fragment()
-	g.POST("/admin/articles/bulk-category", h.ArticlesBulkCategory)
-	g.POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish)
-	g.POST("/admin/articles/bulk-unpublish", h.ArticlesBulkUnpublish)
-	g.POST("/admin/article-categories/bulk-delete", h.ArticleCategoriesBulkDelete)
+	g.SuccessFragment().POST("/admin/articles/bulk-category", h.ArticlesBulkCategory).OnSuccess(contentenums.OkSaved, "已保存。")
+	g.SuccessFragment().POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish).OnSuccess(contentenums.PublishOkPublished, "已发布。")
+	g.SuccessFragment().POST("/admin/articles/bulk-unpublish", h.ArticlesBulkUnpublish).OnSuccess(contentenums.PublishOkUnpublished, "已转为草稿并下线。")
+	g.SuccessFragment().POST("/admin/article-categories/bulk-delete", h.ArticleCategoriesBulkDelete).OnSuccess(contentenums.OkDeleted, "已删除。")
 
 	proj := "11111111-1111-1111-1111-111111111111"
 	post := func(path string, form url.Values) *httptest.ResponseRecorder {

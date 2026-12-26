@@ -34,11 +34,11 @@ func (h *Handle) myContentTemplateIDs(c *web.Ctx) ([]string, error) {
 	if uid == 0 {
 		return []string{}, nil
 	}
-	roles, err := actor.RoleCodes(c.Request().Context(), strconv.FormatUint(uid, 10))
+	roles, err := actor.RoleCodes(c.Context(), strconv.FormatUint(uid, 10))
 	if err != nil {
 		return nil, err
 	}
-	return h.assignments.VisibleRecordIDs(c.Request().Context(), contentTemplateAssignModule, uid, roles)
+	return h.assignments.VisibleRecordIDs(c.Context(), contentTemplateAssignModule, uid, roles)
 }
 
 // ContentTemplateAssignForm 渲染内容模板分配抽屉。
@@ -53,7 +53,7 @@ func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) (any, error) {
 	if projectID == "" || recordID == "" {
 		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	tpl, gerr := h.svc.Get(ctx, &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
 	if gerr != nil {
@@ -96,7 +96,7 @@ func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) error {
 	if projectID == "" || recordID == "" {
 		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	tpl, gerr := h.svc.Get(ctx, &contenttemplatedto.GetReq{ID: recordID, ProjectID: projectID})
 	if gerr != nil {
@@ -106,12 +106,7 @@ func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) error {
 		return contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
 	}
 
-	err = h.assignments.Replace(ctx, contentTemplateAssignModule,
+	return h.assignments.Replace(ctx, contentTemplateAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
 		builtin.CurrentUserID(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
 }

@@ -121,7 +121,7 @@ func newAdminI18nWriteEngine() *web.Router {
 	engine.Use(view.FailureMiddleware(view.RenderFailure))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Scene("i18n").Fragment().POST("/api/i18n/save", i18nhttp.NewHandle().I18nEntryWrite)
+	engine.Group("").Scene("i18n").SuccessFragment().POST("/api/i18n/save", i18nhttp.NewHandle().I18nEntryWrite)
 	return engine
 }
 

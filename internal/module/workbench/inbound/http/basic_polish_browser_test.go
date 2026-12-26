@@ -125,7 +125,7 @@ func newBasicPolishServer(t *testing.T, pageID string, initial []byte) string {
 			DraftDocument   json.RawMessage `json:"draftDocument"`
 			ExpectedVersion int             `json:"expectedVersion"`
 		}
-		req, e := binding.ParseJSON[input](c)
+		req, e := binding.JSON[input](c)
 		if e != nil {
 			c.WriteHeader(400)
 			return

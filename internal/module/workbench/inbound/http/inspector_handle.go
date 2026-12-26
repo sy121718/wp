@@ -25,7 +25,7 @@ func (h *Handle) InspectorPanel(c *web.Ctx) (any, error) {
 		return &workbenchdto.InspectorPanelResp{NodeID: ""}, nil
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	sections, err := h.svc.InspectorSections(ctx, node, strings.TrimSpace(req.Tab), strings.TrimSpace(req.ProjectID), req.Device)
 	if err != nil {
 		return nil, response.ErrInternal

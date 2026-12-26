@@ -28,9 +28,7 @@ func (h *Handle) AdminList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	return h.svc.AdminList(ctx, req)
+	return h.svc.AdminList(c.Context(), req)
 }
 
 // Review 接收标准表单，成功后由 Jet 返回完整结果句。
@@ -38,14 +36,12 @@ func (h *Handle) AdminList(c *web.Ctx) (any, error) {
 // 绑定走 binding.Form（只读 body）；失败进入本端点声明的 HTML 失败片段，
 // 不写 JSON —— 路由声明的是 `.Fragment()`。
 func (h *Handle) Review(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[commentdto.ReviewReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.ReviewerID = builtin.CurrentUserID(c)
-	ctx := c.Request().Context()
-	res, err := h.svc.Review(ctx, req)
+	res, err := h.svc.Review(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}

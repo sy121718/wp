@@ -2,7 +2,6 @@ package contenthttp
 
 import (
 	contentdto "go_wp/internal/module/content/dto"
-	contentenums "go_wp/internal/module/content/enums"
 	contentservice "go_wp/internal/module/content/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
@@ -15,8 +14,7 @@ func (h *Handle) ArticleVisualBodyOpen(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	blockID, err := contentservice.OpenArticleVisualBody(ctx, h.svc, h.blocks, req.ProjectID, req.ID)
+	blockID, err := contentservice.OpenArticleVisualBody(c.Context(), h.svc, h.blocks, req.ProjectID, req.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -24,13 +22,10 @@ func (h *Handle) ArticleVisualBodyOpen(c *web.Ctx) (any, error) {
 }
 
 // ArticleBodyModeSwitch 在富文本（rich）与可视化正文（visual）之间切换，保留两端已有内容互不丢弃。
-func (h *Handle) ArticleBodyModeSwitch(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleBodyModeSwitch(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleBodyModeReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := contentservice.SwitchArticleBodyMode(c.Request().Context(), h.svc, req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.OkSaved, "已保存。"), nil
+	return contentservice.SwitchArticleBodyMode(c.Context(), h.svc, req)
 }

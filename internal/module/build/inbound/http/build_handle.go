@@ -29,7 +29,7 @@ func requireProjectUUID(raw string) (string, bool) {
 	return pid, true
 }
 
-func (h *Handle) Queue(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Queue(c *web.Ctx) (any, error) {
 	req, err := binding.Query[builddto.StatsReq](c)
 	if err != nil {
 		return nil, err
@@ -38,11 +38,7 @@ func (h *Handle) Queue(c *web.Ctx) (web.Result, error) {
 	if !ok {
 		return nil, buildenums.Err(buildenums.ErrInvalidParam)
 	}
-	res, err := h.svc.Stats(c.Request().Context(), projectID)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(buildenums.MsgQueueFound, res), nil
+	return h.svc.Stats(c.Context(), projectID)
 }
 
 func (h *Handle) List(c *web.Ctx) (any, error) {
@@ -56,12 +52,10 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 		return nil, buildenums.Err(buildenums.ErrInvalidParam)
 	}
 	req.ProjectID = projectID
-	ctx := c.Request().Context()
-
-	return h.svc.List(ctx, req)
+	return h.svc.List(c.Context(), req)
 }
 
-func (h *Handle) Retry(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Retry(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[builddto.RetryReq](c)
 	if err != nil {
 		return nil, err
@@ -71,8 +65,5 @@ func (h *Handle) Retry(c *web.Ctx) (web.Result, error) {
 		return nil, buildenums.Err(buildenums.ErrInvalidParam)
 	}
 
-	if err := h.svc.Retry(c.Request().Context(), projectID, req.ID); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(buildenums.MsgJobRetried, nil), nil
+	return nil, h.svc.Retry(c.Context(), projectID, req.ID)
 }

@@ -107,7 +107,7 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 			Q   string   `json:"q"`
 			IDs []string `json:"ids"`
 		}
-		q, e := binding.ParseJSON[query](c)
+		q, e := binding.JSON[query](c)
 		if e != nil {
 			c.WriteHeader(400)
 			return
@@ -198,7 +198,7 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 			DraftDocument   json.RawMessage `json:"draftDocument"`
 			ExpectedVersion int             `json:"expectedVersion"`
 		}
-		req, e := binding.ParseJSON[input](c)
+		req, e := binding.JSON[input](c)
 		if e != nil {
 			c.WriteHeader(400)
 			return

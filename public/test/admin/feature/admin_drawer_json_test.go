@@ -69,9 +69,9 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	}
 	api := adminhttp.NewHandle(svc)
 	setUser := func(c *web.Ctx) { c.Set("user_id", int64(123)); c.Next() }
-	engine.Group("").Fragment().POST("/api/role/menu/save", setUser, api.RoleMenuSave)
-	engine.Group("").Fragment().POST("/api/admin/role/save", setUser, api.AdminRoleSave)
-	engine.Group("").Fragment().POST("/api/admin/menu/save", setUser, api.AdminMenuSave)
+	engine.Group("").SuccessFragment().POST("/api/role/menu/save", setUser, api.RoleMenuSave)
+	engine.Group("").SuccessFragment().POST("/api/admin/role/save", setUser, api.AdminRoleSave)
+	engine.Group("").SuccessFragment().POST("/api/admin/menu/save", setUser, api.AdminMenuSave)
 	return engine
 }
 

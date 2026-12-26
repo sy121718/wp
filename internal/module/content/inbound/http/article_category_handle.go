@@ -22,7 +22,7 @@ func (h *Handle) ArticleCategoriesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	projectID, projects, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
@@ -50,7 +50,7 @@ func (h *Handle) ArticleCategoryNewDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	projectID, _, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
@@ -89,14 +89,7 @@ func (h *Handle) ArticleCategoryEditDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.articleCategoryEdit(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.articleCategoryEdit(c.Context(), q)
 }
 
 func (h *Handle) ArticleCategoryEditPage(c *web.Ctx) (any, error) {
@@ -105,7 +98,7 @@ func (h *Handle) ArticleCategoryEditPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	data, err := h.articleCategoryEdit(ctx, q)
 	if err != nil {
@@ -132,7 +125,7 @@ func (h *Handle) ArticleCategoryCreate(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	if form.ProjectID == "" {
 		form.ProjectID, _, err = contentservice.ArticleProjects(ctx, h.projects, "")
 		if err != nil {
@@ -153,47 +146,39 @@ func (h *Handle) ArticleCategoryCreate(c *web.Ctx) (web.Result, error) {
 	return c.Fragment(ArticleCategorySelectTemplate, &contentdto.ArticleCategorySelectResp{CategoryOptions: options, SelectedID: created.ID, SelectedIDs: []string{created.ID}}), nil
 }
 
-func (h *Handle) ArticleCategoryUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleCategoryUpdate(c *web.Ctx) error {
 	form, err := binding.Form[contentdto.ArticleCategoryFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if form.ID == "" {
-		return nil, contentenums.Err(contentenums.ErrMissingID)
+		return contentenums.Err(contentenums.ErrMissingID)
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	if form.ProjectID == "" {
 		form.ProjectID, _, err = contentservice.ArticleProjects(ctx, h.projects, "")
 		if err != nil {
-			return nil, err
+			return err
 		}
 	}
-	if _, err = h.svc.Update(ctx, &contentdto.UpdateReq{ProjectID: form.ProjectID, ID: form.ID, Data: contentservice.ArticleCategoryData(form)}); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.OkSaved, "已保存。"), nil
+	_, err = h.svc.Update(ctx, &contentdto.UpdateReq{ProjectID: form.ProjectID, ID: form.ID, Data: contentservice.ArticleCategoryData(form)})
+	return err
 }
 
-func (h *Handle) ArticleCategoryDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleCategoryDelete(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleCategoryActionReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.Delete(c.Request().Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.OkDeleted, "已删除。"), nil
+	return h.svc.Delete(c.Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID})
 }
 
-func (h *Handle) ArticleCategoriesBulkDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleCategoriesBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleCategoryBulkDeleteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.svc.BulkDeleteArticleCategories(c.Request().Context(), req.ProjectID, req.IDs); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.OkDeleted, "已删除。"), nil
+	return h.svc.BulkDeleteArticleCategories(c.Context(), req.ProjectID, req.IDs)
 }
 
 func (h *Handle) ensureArticleCategoryArchive(ctx context.Context, req *contentdto.ArticleCategoryActionReq) (string, string, error) {
@@ -209,20 +194,18 @@ func (h *Handle) ensureArticleCategoryArchive(ctx context.Context, req *contentd
 	return siteID, id, err
 }
 
-func (h *Handle) ArticleCategoryPublish(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleCategoryPublish(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleCategoryActionReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	siteID, _, err := h.ensureArticleCategoryArchive(ctx, req)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err = h.publishInstances.Rebuild(ctx, &presentationdto.RebuildReq{ProjectID: req.ProjectID, SiteID: siteID, EntityID: req.ID}); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.PublishOkPublished, "已发布。"), nil
+	_, err = h.publishInstances.Rebuild(ctx, &presentationdto.RebuildReq{ProjectID: req.ProjectID, SiteID: siteID, EntityID: req.ID})
+	return err
 }
 
 func (h *Handle) ArticleCategoryVisualOpen(c *web.Ctx) (any, error) {
@@ -230,32 +213,29 @@ func (h *Handle) ArticleCategoryVisualOpen(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	_, id, err := h.ensureArticleCategoryArchive(ctx, req)
+	_, id, err := h.ensureArticleCategoryArchive(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
 	return contentdto.ArticleCategoryVisualView{InstanceID: id, EntityID: req.ID, ProjectID: req.ProjectID}, nil
 }
 
-func (h *Handle) ArticleCategoryResetArchive(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleCategoryResetArchive(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleCategoryActionReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	siteID, err := contentservice.ArticleSiteID(ctx, h.sites, req.ProjectID, req.SiteID)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	inst, err := contentservice.ArticleCategoryArchive(ctx, h.publishInstances, req.ProjectID, siteID, req.ID)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err = h.publishInstances.ReapplyPreset(ctx, &presentationdto.ReapplyPresetReq{InstanceID: inst.ID, ProjectID: req.ProjectID}); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.OkSaved, "已恢复默认归档筛选。"), nil
+	_, err = h.publishInstances.ReapplyPreset(ctx, &presentationdto.ReapplyPresetReq{InstanceID: inst.ID, ProjectID: req.ProjectID})
+	return err
 }
 
 func (h *Handle) ArticleCategoryPreview(c *web.Ctx) (web.Result, error) {
@@ -264,7 +244,7 @@ func (h *Handle) ArticleCategoryPreview(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projectID, _, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
 		return nil, err
@@ -288,18 +268,16 @@ func (h *Handle) ArticleCategoryPreview(c *web.Ctx) (web.Result, error) {
 	return web.Bytes("text/html; charset=utf-8", []byte(res.HTML)), nil
 }
 
-func (h *Handle) ArticleCategoryApplyTemplate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleCategoryApplyTemplate(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleCategoryActionReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	_, id, err := h.ensureArticleCategoryArchive(ctx, req)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if _, err = h.publishInstances.ReapplyPreset(ctx, &presentationdto.ReapplyPresetReq{InstanceID: id, ProjectID: req.ProjectID, TemplateID: req.TemplateID}); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.OkSaved, "已切换落地页模板。"), nil
+	_, err = h.publishInstances.ReapplyPreset(ctx, &presentationdto.ReapplyPresetReq{InstanceID: id, ProjectID: req.ProjectID, TemplateID: req.TemplateID})
+	return err
 }

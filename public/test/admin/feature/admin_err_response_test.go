@@ -116,7 +116,7 @@ func newRoleErrEngine(t *testing.T, svcErr error) *web.Router {
 	handle := adminhttp.NewHandleWithDeps(nil, &fakeRoleService{err: svcErr}, nil, nil)
 	engine := web.New(nil)
 	view.InstallOnRouter(engine)
-	engine.JSON().Scene("admin").POST("/api/admin/role/create", handle.RoleCreate)
+	engine.JSON().Scene("admin").POST("/api/admin/role/create", handle.RoleCreate).OnSuccess(adminenums.MsgSuccess)
 	return engine
 }
 

@@ -44,10 +44,10 @@ func TestBlueprintHandlePreservesStatusCodes(t *testing.T) {
 	}
 	h := NewHandle(svc)
 	r := web.New(nil)
-	r.POST("/update", h.Update)
-	r.GET("/get", h.Get)
-	r.GET("/list", h.List)
-	r.POST("/create", h.Create)
+	r.POST("/update", h.Update).JSON().OnSuccess(blueprintenums.MsgUpdateSuccess)
+	r.GET("/get", h.Get).JSON().OnSuccess(blueprintenums.MsgDetailSuccess)
+	r.GET("/list", h.List).JSON().OnSuccess(blueprintenums.MsgListSuccess)
+	r.POST("/create", h.Create).JSON().OnSuccess(blueprintenums.MsgCreateSuccess)
 
 	// 1. DraftVersionConflict -> 409
 	rec := httptest.NewRecorder()

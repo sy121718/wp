@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 
 	commentdto "go_wp/internal/module/comment/dto"
@@ -52,11 +51,11 @@ func commentExportColumns() []export.Column[commentdto.AdminItem] {
 
 // CommentsExport 按当前筛选条件或勾选 ID 导出评论数据（xlsx / csv / json），用于数据分析与用户画像。
 func (h *Handle) CommentsExport(c *web.Ctx) (web.Result, error) {
-	query, err := binding.Query[commentdto.CommentsPageQueryReq](c)
+	query, err := binding.Query[commentdto.CommentsExportQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	format, cols, selected, rows, err := h.prepareCommentsExport(c.Request().Context(), c.Request().URL.Query(), query)
+	format, cols, selected, rows, err := h.prepareCommentsExport(c.Context(), query)
 	if err != nil {
 		return nil, err
 	}
@@ -72,13 +71,13 @@ func (h *Handle) CommentsExport(c *web.Ctx) (web.Result, error) {
 }
 
 func (h *Handle) prepareCommentsExport(
-	ctx context.Context, qs url.Values, query *commentdto.CommentsPageQueryReq,
+	ctx context.Context, query *commentdto.CommentsExportQuery,
 ) (string, []export.Column[commentdto.AdminItem], string, []commentdto.AdminItem, error) {
-	format, err := export.ParseFormat(qs.Get("format"))
+	format, err := export.ParseFormat(query.Format)
 	if err != nil {
 		return "", nil, "", nil, err
 	}
-	cols, err := export.ResolveColumns(commentExportColumns(), qs["fields"])
+	cols, err := export.ResolveColumns(commentExportColumns(), query.Fields)
 	if err != nil {
 		return "", nil, "", nil, err
 	}
@@ -90,7 +89,7 @@ func (h *Handle) prepareCommentsExport(
 	if selected == "" {
 		selected = strings.TrimSpace(query.ProjectID)
 	}
-	rows, err := commentservice.ExportComments(ctx, h.svc, selected, qs["ids"], query)
+	rows, err := commentservice.ExportComments(ctx, h.svc, selected, query.IDs, &query.CommentsPageQueryReq)
 	if err != nil {
 		return "", nil, "", nil, err
 	}

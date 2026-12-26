@@ -2,6 +2,7 @@ package feature
 
 import (
 	"bytes"
+	pageenums "go_wp/internal/module/page/enums"
 	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
@@ -17,8 +18,8 @@ func TestPageHTTPCreateAndSaveDraft(t *testing.T) {
 	db, svc, projectID := newPageService(t)
 	handle := pagehttp.NewHandle(svc)
 	router := web.New(nil)
-	router.POST("/page/create", handle.Create)
-	router.POST("/page/draft/save", handle.SaveDraft)
+	router.POST("/page/create", handle.Create).JSON().OnSuccess(pageenums.MsgPageCreated)
+	router.POST("/page/draft/save", handle.SaveDraft).JSON().OnSuccess(pageenums.MsgDraftSaved)
 
 	createBody := []byte(`{"projectId":"` + projectID + `","siteId":"` + defaultSiteIDForProject(t, db, projectID) + `","kind":"home","contentTargetType":"none","draftPath":"/http-page","draftDocument":` + pageDocument + `}`)
 	createRecorder := httptest.NewRecorder()

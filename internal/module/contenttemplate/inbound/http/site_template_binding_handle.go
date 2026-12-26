@@ -22,14 +22,7 @@ func (h *SiteTemplateBindingHandle) List(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	list, err := h.svc.ListBySite(ctx, req.ProjectID, req.SiteID)
-	if err != nil {
-		return nil, err
-	}
-
-	return list, nil
+	return h.svc.ListBySite(c.Context(), req.ProjectID, req.SiteID)
 }
 
 func (h *SiteTemplateBindingHandle) Set(c *web.Ctx) (any, error) {
@@ -38,12 +31,5 @@ func (h *SiteTemplateBindingHandle) Set(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.BindSiteDefault(ctx, req.ProjectID, req.SiteID, req.EntityType, req.TemplateRole, req.TemplateID)
-	if err != nil {
-		return nil, err
-	}
-
-	return nil, nil
+	return nil, h.svc.BindSiteDefault(c.Context(), req.ProjectID, req.SiteID, req.EntityType, req.TemplateRole, req.TemplateID)
 }

@@ -23,8 +23,7 @@ func (h *Handle) AuditLogsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-	data := h.audit.AuditReport(ctx, q)
+	data := h.audit.AuditReport(c.Context(), q)
 
 	return data, nil
 }
@@ -59,7 +58,7 @@ func (h *Handle) AuditLogsExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	items, err := h.audit.ExportAuditLogs(c.Request().Context(), q.AuditLogQuery, export.MaxRows)
+	items, err := h.audit.ExportAuditLogs(c.Context(), q.AuditLogQuery, export.MaxRows)
 	if err != nil {
 		return nil, err
 	}

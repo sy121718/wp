@@ -23,7 +23,7 @@ func (h *Handle) previewTemplateTarget(c *web.Ctx, templateID, projectID string)
 	if !h.svc.ContentTemplatesReady() {
 		return nil, workbenchenums.Err(workbenchenums.ErrContentTemplateEditNotAssembled)
 	}
-	tpl, err := h.svc.TemplateByID(c.Request().Context(), templateID, projectID)
+	tpl, err := h.svc.TemplateByID(c.Context(), templateID, projectID)
 	if err != nil {
 		return nil, workbenchenums.Err(workbenchenums.ErrTemplateNotFound)
 	}
@@ -128,7 +128,7 @@ func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationcontract.Previ
 	if h.templatePreview == nil {
 		return workbenchenums.Err(workbenchenums.ErrContentTemplatePreviewNotAssembled)
 	}
-	res, err := h.templatePreview.PreviewInstance(c.Request().Context(), req)
+	res, err := h.templatePreview.PreviewInstance(c.Context(), req)
 	if err != nil {
 
 		logger.Scene("content_template").With("path", c.Request().URL.Path).Error(err, "模板编译失败")
@@ -158,8 +158,7 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbench
 			Warn("实例编辑能力未装配")
 		return nil, workbenchenums.Err(workbenchenums.ErrInstanceEditNotAssembled)
 	}
-	ctx := c.Request().Context()
-	inst, err := h.instances.Get(ctx, &presentationcontract.GetReq{ID: instanceID, ProjectID: req.ProjectID})
+	inst, err := h.instances.Get(c.Context(), &presentationcontract.GetReq{ID: instanceID, ProjectID: req.ProjectID})
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
 			Error(err, "呈现实例读取失败")
@@ -218,7 +217,7 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbench
 }
 
 // InstanceSave 保存实例的独立文档。
-func (h *Handle) InstanceSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InstanceSave(c *web.Ctx) (any, error) {
 	if h.instances == nil {
 		return nil, response.ErrUnavailable
 	}
@@ -229,7 +228,7 @@ func (h *Handle) InstanceSave(c *web.Ctx) (web.Result, error) {
 	if strings.TrimSpace(body.ID) == "" || len(body.DraftDocument) == 0 {
 		return nil, workbenchShortError(workbenchenums.ErrSaveParamsIncomplete)
 	}
-	res, err := h.instances.SaveOverrideDocument(c.Request().Context(), body.Override())
+	res, err := h.instances.SaveOverrideDocument(c.Context(), body.Override())
 	if err != nil {
 		return nil, instanceSaveError(c, err)
 	}
@@ -240,7 +239,7 @@ func (h *Handle) InstanceSave(c *web.Ctx) (web.Result, error) {
 			data["renderMode"] = res.RenderMode
 		}
 	}
-	return web.OK(data), nil
+	return data, nil
 }
 
 // 冲突只交付编辑器可处理的公开键，编译诊断仅记入日志。
@@ -259,7 +258,7 @@ func instanceSaveError(c *web.Ctx, err error) error {
 }
 
 // InstanceReapply 在编辑器内把独立文档实例切回「跟随云模板」模式。
-func (h *Handle) InstanceReapply(c *web.Ctx) (web.Result, error) {
+func (h *Handle) InstanceReapply(c *web.Ctx) (any, error) {
 	if h.instances == nil {
 		return nil, response.ErrUnavailable
 	}
@@ -267,9 +266,9 @@ func (h *Handle) InstanceReapply(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.instances.ReapplyPreset(c.Request().Context(), req)
+	res, err := h.instances.ReapplyPreset(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
-	return web.OK(map[string]any{"renderMode": res.RenderMode}), nil
+	return map[string]any{"renderMode": res.RenderMode}, nil
 }

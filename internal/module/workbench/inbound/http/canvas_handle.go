@@ -46,7 +46,7 @@ func (h *Handle) Workbench(c *web.Ctx) (any, error) {
 		return nil, workbenchenums.Err(workbenchenums.ErrMissingPageID)
 	}
 
-	page, err := h.svc.PageByID(c.Request().Context(), pageID)
+	page, err := h.svc.PageByID(c.Context(), pageID)
 	if err != nil {
 		return nil, workbenchenums.Err(workbenchenums.ErrPageNotFound)
 	}
@@ -80,7 +80,7 @@ func (h *Handle) Workbench(c *web.Ctx) (any, error) {
 
 // canvasLangFacts 解析本次编辑语种：空值回退主语言，同时给顶栏切换器列出启用语种。
 func (h *Handle) canvasLangFacts(c *web.Ctx, projectID, requested string) (langs []string, defaultLang, currentLang string, err error) {
-	langs, defaultLang, err = h.svc.ProjectLangs(c.Request().Context(), projectID)
+	langs, defaultLang, err = h.svc.ProjectLangs(c.Context(), projectID)
 	if err != nil {
 		return nil, "", "", err
 	}
@@ -92,7 +92,7 @@ func (h *Handle) canvasLangFacts(c *web.Ctx, projectID, requested string) (langs
 }
 
 func (h *Handle) workbenchBlock(c *web.Ctx, blockID string, req *workbenchdto.EditorQueryReq) (*workbenchdto.CanvasPageResp, error) {
-	block, err := h.svc.BlockByID(c.Request().Context(), blockID)
+	block, err := h.svc.BlockByID(c.Context(), blockID)
 	if err != nil || block == nil {
 		if err != nil {
 			logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("blockId", blockID).Error(err, "全局块读取失败")
@@ -157,7 +157,7 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbench
 	}
 
 	rawPID := strings.TrimSpace(req.ProjectID)
-	tpl, err := h.svc.TemplateByID(c.Request().Context(), templateID, rawPID)
+	tpl, err := h.svc.TemplateByID(c.Context(), templateID, rawPID)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("templateId", templateID).
 			Error(err, "内容模板读取失败")
@@ -273,7 +273,7 @@ func (h *Handle) canvasMeta(c *web.Ctx, kind, id, projectID string) workbenchdto
 	return workbenchdto.CanvasMeta{
 		MediaBaseURL: upload.BaseURL(), BusinessPresets: presets.BusinessPresets(),
 		ComponentActions: builder.ComponentActions(), Target: workbenchTargetOf(kind),
-		PageID: id, ProjectID: projectID, Blocks: h.svc.BlockSummaries(c.Request().Context(), projectID),
+		PageID: id, ProjectID: projectID, Blocks: h.svc.BlockSummaries(c.Context(), projectID),
 	}
 }
 
@@ -323,7 +323,7 @@ func (h *Handle) pageCanvasFacts(c *web.Ctx, page *pagecontract.PageResp) ([]byt
 	meta := h.canvasMeta(c, EditTargetPage, page.ID, page.ProjectID)
 	meta.DraftPath = page.DraftPath
 	meta.Version = new(page.DraftVersion)
-	settings, err := h.svc.ThemeSettingsOf(c.Request().Context(), page)
+	settings, err := h.svc.ThemeSettingsOf(c.Context(), page)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).Error(err, "画布主题设置读取失败")
 		return nil, workbenchdto.CanvasMeta{}, response.ErrInternal

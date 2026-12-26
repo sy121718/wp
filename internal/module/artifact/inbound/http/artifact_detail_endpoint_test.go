@@ -2,6 +2,7 @@ package artifacthttp_test
 
 import (
 	"context"
+	artifactenums "go_wp/internal/module/artifact/enums"
 	"net/http"
 	"net/http/httptest"
 	"testing"
@@ -53,7 +54,7 @@ func TestArtifactDetailEndpointShapes(t *testing.T) {
 	call := func(query string) *httptest.ResponseRecorder {
 		t.Helper()
 		engine := web.New(nil)
-		engine.GET("/api/artifact/detail", h)
+		engine.GET("/api/artifact/detail", h).JSON().OnSuccess(artifactenums.MsgArtifactFound)
 		rec := httptest.NewRecorder()
 		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/artifact/detail"+query, nil))
 		return rec

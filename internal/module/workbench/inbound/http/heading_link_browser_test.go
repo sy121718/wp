@@ -59,9 +59,9 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 			view.InstallOnRouter(router)
 			router.Group("").Fragment().POST("/workbench/settings", projecthttp.WorkbenchSettingsPanel)
 			router.Group("").Fragment().POST("/workbench/seo-score-panel", projecthttp.WorkbenchSeoScorePanel)
-	if err := router.Group("/workbench").BindViews(); err != nil {
-		t.Fatal(err)
-	}
+			if err := router.Group("/workbench").BindViews(); err != nil {
+				t.Fatal(err)
+			}
 			assets, err := templates.EmbeddedStaticFS()
 			if err != nil {
 				t.Fatal(err)
@@ -120,7 +120,7 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 				}
 				mu.Lock()
 				defer mu.Unlock()
-				req, e := binding.ParseJSON[saveInput](c)
+				req, e := binding.JSON[saveInput](c)
 				if e != nil {
 					c.WriteHeader(400)
 					return

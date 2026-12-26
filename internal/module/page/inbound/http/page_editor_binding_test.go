@@ -2,6 +2,7 @@ package pagehttp
 
 import (
 	"context"
+	pageenums "go_wp/internal/module/page/enums"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -57,9 +58,9 @@ func TestPageEditorJSONBinding(t *testing.T) {
 			router := web.New(nil)
 			pageview.InstallOnRouter(router)
 			api := router.Scene(pageErrScene).JSON()
-			api.POST("/draft", h.SaveDraft)
-			api.POST("/build", h.Build)
-			api.POST("/publish", h.Publish)
+			api.POST("/draft", h.SaveDraft).JSON().OnSuccess(pageenums.MsgDraftSaved)
+			api.POST("/build", h.Build).JSON().OnSuccess(pageenums.MsgBuildReady)
+			api.POST("/publish", h.Publish).JSON().OnSuccess(pageenums.MsgPublished)
 			req := httptest.NewRequest(http.MethodPost, tc.path+"?id=query&expectedVersion=99&lang=query&allLangs=true", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()
@@ -99,9 +100,9 @@ func TestPageEditorJSONBinding(t *testing.T) {
 				router := web.New(nil)
 				pageview.InstallOnRouter(router)
 				api := router.Scene(pageErrScene).JSON()
-				api.POST("/draft", h.SaveDraft)
-				api.POST("/build", h.Build)
-				api.POST("/publish", h.Publish)
+				api.POST("/draft", h.SaveDraft).JSON().OnSuccess(pageenums.MsgDraftSaved)
+				api.POST("/build", h.Build).JSON().OnSuccess(pageenums.MsgBuildReady)
+				api.POST("/publish", h.Publish).JSON().OnSuccess(pageenums.MsgPublished)
 				req := httptest.NewRequest(http.MethodPost, path+"?id=p1&draftPath=%2F&draftDocument=%7B%7D", strings.NewReader(tc.body))
 				req.Header.Set("Content-Type", tc.contentType)
 				rec := httptest.NewRecorder()

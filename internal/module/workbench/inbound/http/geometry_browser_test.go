@@ -258,7 +258,7 @@ func TestEditorGeometryBrowser(t *testing.T) {
 		type request struct {
 			DraftDocument json.RawMessage `json:"draftDocument"`
 		}
-		req, e := binding.ParseJSON[request](c)
+		req, e := binding.JSON[request](c)
 		if e != nil {
 			c.WriteHeader(400)
 			return

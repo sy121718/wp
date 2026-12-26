@@ -1,6 +1,7 @@
 package blueprinthttp
 
 import (
+	blueprintenums "go_wp/internal/module/blueprint/enums"
 	blueprintservice "go_wp/internal/module/blueprint/service"
 	"go_wp/pkg/platform"
 )
@@ -29,14 +30,14 @@ func (m *BlueprintModule) Setup() {
 	}
 	handle := NewHandle(m.Service)
 	group := m.platform.API.Group("/blueprint").Scene("blueprint").JSON()
-	group.POST("/create", handle.Create)
-	group.POST("/update", handle.Update)
-	group.POST("/publish", handle.Publish)
-	group.GET("/get", handle.Get)
-	group.GET("/list", handle.List)
-	group.POST("/delete", handle.Delete)
+	group.POST("/create", handle.Create).OnSuccess(blueprintenums.MsgCreateSuccess)
+	group.POST("/update", handle.Update).OnSuccess(blueprintenums.MsgUpdateSuccess)
+	group.POST("/publish", handle.Publish).OnSuccess(blueprintenums.MsgPublishSuccess)
+	group.GET("/get", handle.Get).OnSuccess(blueprintenums.MsgDetailSuccess)
+	group.GET("/list", handle.List).OnSuccess(blueprintenums.MsgListSuccess)
+	group.POST("/delete", handle.Delete).OnSuccess(blueprintenums.MsgDeleteSuccess)
 	group.GET("/init", handle.Init)
-	group.GET("/visible", handle.ListVisible)
-	group.POST("/save-from-page", handle.SaveFromPage)
+	group.GET("/visible", handle.ListVisible).OnSuccess(blueprintenums.MsgListSuccess)
+	group.POST("/save-from-page", handle.SaveFromPage).OnSuccess(blueprintenums.MsgCreateSuccess)
 	group.GET("/init-for-project", handle.InitForProject)
 }

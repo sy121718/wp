@@ -74,8 +74,8 @@ func newPageErrorLeakEnv(t *testing.T) (engine *web.Router, db *gorm.DB, svc pag
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := pagehttp.NewPagesAdminHandle(svc, nil, nil, nil)
 	// 生产路由把写端点声明为 HTML 片段；夹具必须同协议，否则失败会落到 JSON 出口。
-	engine.Group("").Fragment().POST("/admin/pages/delete", handle.DeletePage)
-	engine.Group("").Fragment().POST("/admin/pages/bulk-delete", handle.PagesBulkDelete)
+	engine.Group("").SuccessFragment().POST("/admin/pages/delete", handle.DeletePage).OnSuccess(pageenums.BulkPageAllDeleted, "已删除 %s 个页面。", "1")
+	engine.Group("").SuccessFragment().POST("/admin/pages/bulk-delete", handle.PagesBulkDelete).OnSuccess(pageenums.MsgPageDeleted, "页面删除成功")
 	return engine, db, svc, projectID
 }
 

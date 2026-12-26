@@ -1,6 +1,7 @@
 package adminhttp
 
 import (
+	adminenums "go_wp/internal/module/admin/enums"
 	"net/http"
 	"strconv"
 	"time"
@@ -67,7 +68,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 	admin.POST("/login",
 		AuditMiddleware(svc),
 		mw.RequestRateLimitMiddleware(loginRateLimit, loginRateWindow),
-		h.AdminLogin)
+		h.AdminLogin).OnSuccess(adminenums.MsgSuccess)
 
 	auth := admin.Group("")
 	auth.Use(
@@ -77,11 +78,11 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		AuditMiddleware(svc),
 	)
 	{
-		auth.POST("/logout", h.AdminLogout)
+		auth.POST("/logout", h.AdminLogout).OnSuccess(adminenums.MsgLogoutSuccess)
 		auth.GET("/profile", h.AdminProfile)
 	}
 
-	authorized := admin.Group("").WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	authorized := admin.WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 	authorized.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -96,9 +97,9 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		authorized.POST("/edit", h.AdminEdit)
 		authorized.POST("/delete", h.AdminDelete)
 		authorized.GET("/role/list", h.AdminRoleList)
-		authorized.Group("").Fragment().Scene("admin.write").POST("/role/save", h.AdminRoleSave)
+		authorized.SuccessFragment().Scene("admin.write").POST("/role/save", h.AdminRoleSave)
 		authorized.GET("/menu/list", h.AdminMenuList)
-		authorized.Group("").Fragment().Scene("admin.write").POST("/menu/save", h.AdminMenuSave)
+		authorized.SuccessFragment().Scene("admin.write").POST("/menu/save", h.AdminMenuSave)
 	}
 
 	role := p.BaseAPI.Group("/role").JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
@@ -111,13 +112,13 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 	{
 		role.GET("/list", h.RoleList)
 		role.GET("/detail", h.RoleDetail)
-		role.POST("/create", h.RoleCreate)
-		role.POST("/update", h.RoleUpdate)
-		role.POST("/delete", h.RoleDelete)
+		role.POST("/create", h.RoleCreate).OnSuccess(adminenums.MsgSuccess)
+		role.POST("/update", h.RoleUpdate).OnSuccess(adminenums.MsgSuccess)
+		role.POST("/delete", h.RoleDelete).OnSuccess(adminenums.MsgSuccess)
 		role.GET("/menu/list", h.RoleMenuList)
-		role.Group("").Fragment().Scene("admin.write").POST("/menu/save", h.RoleMenuSave)
+		role.SuccessFragment().Scene("admin.write").POST("/menu/save", h.RoleMenuSave)
 		role.GET("/user/list", h.RoleUserList)
-		role.POST("/user/save", h.RoleUserSave)
+		role.POST("/user/save", h.RoleUserSave).OnSuccess(adminenums.MsgSuccess)
 	}
 
 	menu := p.BaseAPI.Group("/menu").JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
@@ -145,19 +146,19 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 	{
 		datarule.GET("/list", h.RuleList)
 		datarule.GET("/detail", h.RuleDetail)
-		datarule.POST("/create", h.RuleCreate)
-		datarule.POST("/update", h.RuleUpdate)
-		datarule.POST("/delete", h.RuleDelete)
+		datarule.POST("/create", h.RuleCreate).OnSuccess(adminenums.MsgSuccess)
+		datarule.POST("/update", h.RuleUpdate).OnSuccess(adminenums.MsgSuccess)
+		datarule.POST("/delete", h.RuleDelete).OnSuccess(adminenums.MsgSuccess)
 		datarule.GET("/schema/list", h.RuleSchemaList)
 		datarule.GET("/schema/detail", h.RuleSchemaDetail)
 		datarule.GET("/assignment/list", h.RuleAssignmentList)
-		datarule.POST("/assignment/save", h.RuleAssignmentSave)
+		datarule.POST("/assignment/save", h.RuleAssignmentSave).OnSuccess(adminenums.MsgSuccess)
 	}
 
 	setupAdminPages(p.AdminPages, h)
-	p.Router.Group("").Page().Scene(adminErrScene).GET("/admin/login", AdminLoginPage)
+	p.Router.Page().Scene(adminErrScene).GET("/admin/login", AdminLoginPage)
 	if AdminDevLoginEnabled() {
-		p.Router.Group("").Scene(adminErrScene).GET("/admin/dev-login", h.DevLogin)
+		p.Router.Scene(adminErrScene).GET("/admin/dev-login", h.DevLogin)
 	}
 }
 
@@ -169,14 +170,14 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 	adminPages = adminPages.Scene(adminErrScene)
 
 	adminPages.GET("/my/profile", mw.PageAuthz("/admin/my/profile"), h.MyProfilePage).Name("admin.system.myProfile")
-	adminPages.Group("").Scene("admin.write").POST("/my/profile/update", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate).Name("admin.system.myProfileUpdate")
-	adminPages.Group("").Scene("admin.write").POST("/my/home-pref", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyHomePrefUpdate).Name("admin.system.myHomePref")
+	adminPages.Scene("admin.write").POST("/my/profile/update", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyProfileUpdate).Name("admin.system.myProfileUpdate")
+	adminPages.Scene("admin.write").POST("/my/home-pref", mw.CasbinMiddlewareForPath("/admin/my/profile/update"), h.MyHomePrefUpdate).Name("admin.system.myHomePref")
 
 	adminPages.GET("/my/password", mw.PageAuthz("/admin/my/password"), h.MyPasswordPage).Name("admin.system.myPassword")
-	adminPages.Group("").Scene("admin.write").POST("/my/password/update", mw.CasbinMiddlewareForPath("/admin/my/password/update"), h.MyPasswordUpdate).Name("admin.system.myPasswordUpdate")
+	adminPages.Scene("admin.write").POST("/my/password/update", mw.CasbinMiddlewareForPath("/admin/my/password/update"), h.MyPasswordUpdate).Name("admin.system.myPasswordUpdate")
 
 	// 登出只认会话与 CSRF，不挂后台权限：任何已登录管理员都能退出。
-	adminPages.Group("").Fragment().POST("/logout", h.AdminLogoutFragment).Name("admin.system.logout")
+	adminPages.SuccessFragment().POST("/logout", h.AdminLogoutFragment).Name("admin.system.logout")
 
 	adminPages.GET("/administrators",
 		mw.PageAuthz("/api/admin/list"),
@@ -198,10 +199,10 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.POST("/administrators/bulk-delete", mw.CasbinMiddlewareForPath("/api/admin/delete"), builtin.DataRuleContextMiddleware(), h.AdministratorsBulkDelete).Name("admin.system.administratorsBulkDelete")
 
-	adminPages.Group("").Fragment().Scene("admin.drawer").GET("/administrators/roles/drawer", mw.CasbinMiddlewareForPath("/api/admin/role/list"),
+	adminPages.Fragment().Scene("admin.drawer").GET("/administrators/roles/drawer", mw.CasbinMiddlewareForPath("/api/admin/role/list"),
 		builtin.DataRuleContextMiddleware(), h.AdministratorRolesDrawer).Name("admin.system.administratorsRolesDrawer")
 
-	adminPages.Group("").Fragment().Scene("admin.drawer").GET("/administrators/menus/drawer", mw.CasbinMiddlewareForPath("/api/admin/menu/list"),
+	adminPages.Fragment().Scene("admin.drawer").GET("/administrators/menus/drawer", mw.CasbinMiddlewareForPath("/api/admin/menu/list"),
 		builtin.DataRuleContextMiddleware(), h.AdministratorMenusDrawer).Name("admin.system.administratorsMenusDrawer")
 
 	adminPages.GET("/roles",
@@ -212,7 +213,7 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthzAs("/api/role/create", "POST"),
 		h.RolesNewDrawer).Fragment().Name("admin.system.rolesNew")
 
-	adminPages.Group("").Scene("admin.roleEdit").GET("/roles/edit",
+	adminPages.Scene("admin.roleEdit").GET("/roles/edit",
 		mw.PageAuthzAs("/api/role/update", "POST"),
 		h.RolesEditDrawer).Fragment().Name("admin.system.rolesEdit")
 
@@ -224,7 +225,7 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.POST("/roles/bulk-delete", mw.CasbinMiddlewareForPath("/api/role/delete"), h.RolesBulkDelete).Name("admin.system.rolesBulkDelete")
 
-	adminPages.Group("").Fragment().Scene("admin.rolePermissions").GET("/roles/permissions/drawer", mw.CasbinMiddlewareForPath("/api/role/menu/list"),
+	adminPages.Fragment().Scene("admin.rolePermissions").GET("/roles/permissions/drawer", mw.CasbinMiddlewareForPath("/api/role/menu/list"),
 		h.RolePermissionsDrawer).Name("admin.system.rolesPermissionsDrawer")
 
 	mw.GuardPage(adminPages.GET("/menus", h.MenusPage).Page().Name("admin.system.menus"), "/api/menu/tree")
@@ -240,11 +241,11 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 		mw.PageAuthz("/api/datarule/list"),
 		h.DatarulesPage).Name("admin.system.datarules")
 
-	adminPages.Group("").Scene("admin.datarule").GET("/datarules/new",
+	adminPages.Scene("admin.datarule").GET("/datarules/new",
 		mw.PageAuthzAs("/api/datarule/create", "POST"),
 		h.DatarulesNewDrawer).Fragment().Name("admin.system.datarulesNew")
 
-	adminPages.Group("").Scene("admin.datarule").GET("/datarules/edit",
+	adminPages.Scene("admin.datarule").GET("/datarules/edit",
 		mw.PageAuthzAs("/api/datarule/update", "POST"),
 		h.DatarulesEditDrawer).Fragment().Name("admin.system.datarulesEdit")
 

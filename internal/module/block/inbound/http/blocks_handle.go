@@ -92,9 +92,7 @@ func (h *Handle) BlocksNewPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	projects, perr := h.projects.List(ctx)
+	projects, perr := h.projects.List(c.Context())
 	if perr != nil {
 		return nil, perr
 	}
@@ -117,9 +115,7 @@ func (h *Handle) BlocksEditPage(c *web.Ctx) (any, error) {
 	if projectID == "" || blockID == "" {
 		return nil, blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
-	ctx := c.Request().Context()
-
-	block, derr := h.svc.Detail(ctx, &blockcontract.DetailReq{ProjectID: projectID, ID: blockID})
+	block, derr := h.svc.Detail(c.Context(), &blockcontract.DetailReq{ProjectID: projectID, ID: blockID})
 	if derr != nil {
 		return nil, derr
 	}
@@ -133,7 +129,6 @@ func (h *Handle) BlocksEditPage(c *web.Ctx) (any, error) {
 
 // BlockEditSave 是编辑块整页的标准表单写：只改主字段，正文仍由工作台保存。
 func (h *Handle) BlockEditSave(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.BlockEditForm](c)
 	if err != nil {
 		return err
@@ -143,17 +138,11 @@ func (h *Handle) BlockEditSave(c *web.Ctx) error {
 	if perr != nil || version == 0 {
 		return blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
-	ctx := c.Request().Context()
-
-	_, uerr := h.svc.Update(ctx, &blockcontract.UpdateReq{
+	_, uerr := h.svc.Update(c.Context(), &blockcontract.UpdateReq{
 		ID: form.ID, Name: form.Name, Kind: form.Kind, Category: form.Category,
 		ReuseMode: form.ReuseMode, ExpectedVersion: version,
 	})
-	if uerr != nil {
-		return uerr
-	}
-
-	return nil
+	return uerr
 }
 
 func (h *Handle) BlocksList(c *web.Ctx) (any, error) {
@@ -162,7 +151,7 @@ func (h *Handle) BlocksList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	projects, err := h.projects.List(ctx)
 	if err != nil {
@@ -191,13 +180,12 @@ func (h *Handle) BlocksList(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) SaveBlockContent(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.JSON[blockdto.SaveContentReq](c)
 	if err != nil {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	current, err := h.svc.Detail(ctx, &blockcontract.DetailReq{ID: req.ID})
 	if err != nil {
 		return nil, err
@@ -312,7 +300,7 @@ func (h *Handle) BlocksStaleDrawer(c *web.Ctx) (any, error) {
 	if h == nil || h.listStalePages == nil {
 		return nil, blockenums.Err(blockenums.ErrBlockNotFound)
 	}
-	res, err := h.listStalePages(c.Request().Context(), blockStalePageLimit)
+	res, err := h.listStalePages(c.Context(), blockStalePageLimit)
 	if err != nil {
 		return nil, err
 	}

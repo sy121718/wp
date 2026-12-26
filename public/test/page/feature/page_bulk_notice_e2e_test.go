@@ -46,7 +46,7 @@ func TestBulkDeleteIsAllOrNothing(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Fragment().POST("/admin/pages/bulk-delete", h.PagesBulkDelete)
+	engine.Group("").SuccessFragment().POST("/admin/pages/bulk-delete", h.PagesBulkDelete).OnSuccess(pageenums.MsgPageDeleted, "页面删除成功")
 
 	rec := postPageForm(engine, "/admin/pages/bulk-delete", url.Values{"ids": ids})
 	if rec.Code < http.StatusBadRequest {
@@ -70,7 +70,7 @@ func TestBulkDeleteIsAllOrNothing(t *testing.T) {
 	if rec.Code != http.StatusOK {
 		t.Fatalf("全部合法应 200，实际 %d（body=%s）", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), `role="status"`) {
+	if !strings.Contains(rec.Body.String(), `role="status"`) || !strings.Contains(rec.Body.String(), "页面删除成功") || strings.Contains(rec.Body.String(), "已删除 1 个页面") {
 		t.Fatalf("成功应走公共成功出口：%s", rec.Body.String())
 	}
 	for _, id := range ids[:2] {

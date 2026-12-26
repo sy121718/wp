@@ -23,6 +23,13 @@ type ArticleListQuery struct {
 	Limit int `form:"limit"`
 }
 
+type ArticleExportQuery struct {
+	ArticleListQuery
+	Format string   `form:"format"`
+	Fields []string `form:"fields"`
+	IDs    []string `form:"ids"`
+}
+
 // 文章发布态筛选值：列表页 Tab 与 service 层用同一对常量，避免字面量漂移。
 // 三个取值之外一律按「不筛」处理，空串与 all 等价。
 const (

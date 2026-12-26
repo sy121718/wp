@@ -21,14 +21,12 @@ func (h *Handle) NodePreview(c *web.Ctx) (any, error) {
 		return nil, workbenchenums.Err(workbenchenums.ErrPreviewParamsIncomplete)
 	}
 
-	ctx := c.Request().Context()
-
 	var resolver core.CollectionResolver
 	if h != nil {
 		resolver = h.collection
 	}
 
-	html, css, cerr := workbenchrender.CompileNodePreview(ctx, req.Node,
+	html, css, cerr := workbenchrender.CompileNodePreview(c.Context(), req.Node,
 		strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.CurrentPath), strings.TrimSpace(req.Lang), resolver)
 	if cerr != nil {
 		return nil, workbenchenums.Err(workbenchenums.ErrPreviewDocumentInvalid)

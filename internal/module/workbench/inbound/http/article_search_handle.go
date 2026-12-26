@@ -30,13 +30,6 @@ func (h *Handle) ArticleSearch(c *web.Ctx) (any, error) {
 	if projectID == "" {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	ctx := c.Request().Context()
-
-	items, err := h.svc.ArticleSearchItems(ctx, projectID, req.Q, req.IDs, req.Limit)
-	if err != nil {
-		// 失败交统一出口：状态码由错误事实决定，不在这里自选。
-		return nil, err
-	}
-
-	return items, nil
+	// 失败交统一出口：状态码由错误事实决定，不在这里自选。
+	return h.svc.ArticleSearchItems(c.Context(), projectID, req.Q, req.IDs, req.Limit)
 }

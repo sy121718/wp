@@ -6,30 +6,29 @@ import (
 
 	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/response"
 	seoscore "go_wp/pkg/seo/scoring"
 	"go_wp/pkg/web"
 )
 
 const articleLinkIndexSize = 100
 
-func (h *Handle) ArticleLinkSuggestions(c *web.Ctx) {
-	ctx := c.Request().Context()
-	form, ok := bindArticleLinkRequest(c)
-	if !ok {
-		response.Success(c, []seoscore.LinkSuggestion{})
-		return
+// ArticleLinkSuggestions 是可选的编辑建议。输入或候选索引不可用时沿用空数组协议。
+func (h *Handle) ArticleLinkSuggestions(c *web.Ctx) (any, error) {
+	form, err := binding.Form[contentdto.ArticleLinkReq](c)
+	if err != nil {
+		return []seoscore.LinkSuggestion{}, nil
 	}
+	form.Normalize()
+	ctx := c.Context()
 	projectID, ok := h.linkSuggestProjectID(ctx, form.ProjectID)
 	if !ok {
-		response.Success(c, []seoscore.LinkSuggestion{})
-		return
+		return []seoscore.LinkSuggestion{}, nil
 	}
 	suggestions := articleLinkSuggestions(ctx, h, projectID, form)
 	if suggestions == nil {
 		suggestions = []seoscore.LinkSuggestion{}
 	}
-	response.Success(c, suggestions)
+	return suggestions, nil
 }
 
 // articleLinkSuggestions 是内链建议的取数组合：候选文章 → 已发布路径 → 建议。
@@ -77,16 +76,6 @@ func articleLinkSuggestions(ctx context.Context, h *Handle, projectID string,
 	return seoscore.InternalLinkSuggestions(&seoscore.LinkDocument{
 		SelfID: form.ID, FocusKeyword: form.FocusKeyword, LinkedURLs: linked,
 	}, cands, 0)
-}
-
-// bindArticleLinkRequest 绑定内链建议表单；失败按「没有建议」的既有口径兜底。
-func bindArticleLinkRequest(c *web.Ctx) (*contentdto.ArticleLinkReq, bool) {
-	form, err := binding.ParseForm[contentdto.ArticleLinkReq](c)
-	if err != nil {
-		return nil, false
-	}
-	form.Normalize()
-	return form, true
 }
 
 func (h *Handle) linkSuggestProjectID(ctx context.Context, formProjectID string) (string, bool) {

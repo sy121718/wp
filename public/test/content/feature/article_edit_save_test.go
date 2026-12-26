@@ -1,6 +1,7 @@
 package feature
 
 import (
+	contentenums "go_wp/internal/module/content/enums"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -34,7 +35,7 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 	pageview.InstallOnRouter(e)
 	e.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	h := contenthttp.NewHandle(svc, nil)
-	e.POST("/admin/articles/update", h.ArticleUpdate)
+	e.SuccessFragment().POST("/admin/articles/update", h.ArticleUpdate).OnSuccess(contentenums.OkSaved, "已保存。")
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
 	if err := e.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)
@@ -61,11 +62,11 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 	if loc := rec.Header().Get("Location"); loc != "" {
 		t.Errorf("失败不该发 302，得到 Location=%q", loc)
 	}
-	if ct := rec.Header().Get("Content-Type"); !strings.Contains(ct, "application/json") {
-		t.Errorf("写动作失败应回 JSON，得到 %q", ct)
+	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") || rec.Header().Get("X-UI-Action") != "" {
+		t.Errorf("文章保存失败应返回 HTML 错误片段，实际响应头 %v", rec.Header())
 	}
 	body := rec.Body.String()
-	if !strings.Contains(body, "系统内部错误") {
+	if !strings.Contains(body, "系统内部错误") || !strings.Contains(body, `data-ui-error`) || !strings.Contains(body, `role="alert"`) {
 		t.Errorf("响应应含归口文案：%s", body)
 	}
 
@@ -77,7 +78,7 @@ func TestArticleEditSaveFailureKeepsPostValues(t *testing.T) {
 		t.Error("数据库内部错误泄漏")
 	}
 	old, err := svc.Get(req.Context(), &contentdto.GetReq{ProjectID: projectID, ID: id})
-	if err != nil || old.Data["title"] != "旧标题" {
+	if err != nil || old.Data["title"] != "旧标题" || old.Data["body"] != "<p>旧正文</p>" || old.Data["seoTitle"] != "旧 SEO" {
 		t.Fatalf("失败后旧文章应保持不变: item=%+v err=%v", old, err)
 	}
 }
@@ -101,7 +102,7 @@ func TestArticleFeaturedImageAltSurvivesSaveAndReopen(t *testing.T) {
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := contenthttp.NewHandle(svc, nil)
-	e.Group("").Fragment().POST("/admin/articles/update", h.ArticleUpdate)
+	e.SuccessFragment().POST("/admin/articles/update", h.ArticleUpdate).OnSuccess(contentenums.OkSaved, "已保存。")
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
 	if err := e.Group("/admin/articles").BindViews(); err != nil {
 		t.Fatal(err)

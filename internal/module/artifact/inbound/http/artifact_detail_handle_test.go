@@ -40,7 +40,7 @@ func TestArtifactDetailHandleErrorsAndValidation(t *testing.T) {
 		},
 	}
 	r := web.New(nil)
-	r.GET("/api/artifact/detail", ArtifactDetail(stub))
+	r.GET("/api/artifact/detail", ArtifactDetail(stub)).JSON().OnSuccess(artifactenums.MsgArtifactFound)
 
 	// 非法 id -> 400
 	rec := httptest.NewRecorder()

@@ -36,12 +36,5 @@ func (h *Handle) MyPasswordUpdate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.admin.UpdateAdminPassword(ctx, uid, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.admin.UpdateAdminPassword(c.Context(), uid, req)
 }

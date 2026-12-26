@@ -23,13 +23,17 @@ func (h *Handle) InspectorNavigationCreate(c *web.Ctx) (any, error) {
 	}
 
 	// 检查器发起的是 urlencoded 表单（editor-app/host.js），只读 body、不合并 query。
-	createReq, ok := parseInspectorNavCreate(c)
-	if !ok {
+	req, err := binding.Form[workbenchdto.NavigationCreateReq](c)
+	if err != nil {
+		return nil, err
+	}
+	projectID, title := strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.Title)
+	path, kind := strings.TrimSpace(req.Path), strings.TrimSpace(req.Kind)
+	if projectID == "" || title == "" || path == "" || kind == "" {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	ctx := c.Request().Context()
-
-	created, err := h.svc.NavigationPicker().Create(ctx, createReq)
+	createReq := &navigationcontract.CreateReq{ProjectID: projectID, Title: title, Path: path, Kind: kind}
+	created, err := h.svc.NavigationPicker().Create(c.Context(), createReq)
 	if err != nil {
 		return nil, err
 	}
@@ -43,19 +47,6 @@ func (h *Handle) InspectorNavigationCreate(c *web.Ctx) (any, error) {
 	}, nil
 }
 
-func parseInspectorNavCreate(c *web.Ctx) (*navigationcontract.CreateReq, bool) {
-	req, err := binding.Form[workbenchdto.NavigationCreateReq](c)
-	if err != nil {
-		return nil, false
-	}
-	projectID, title := strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.Title)
-	path, kind := strings.TrimSpace(req.Path), strings.TrimSpace(req.Kind)
-	if projectID == "" || title == "" || path == "" || kind == "" {
-		return nil, false
-	}
-	return &navigationcontract.CreateReq{ProjectID: projectID, Title: title, Path: path, Kind: kind}, true
-}
-
 func navigationCreateLabel(c *web.Ctx, kind, title string) string {
 	kindLabel := kind
 	if key := workbenchservice.NavigationKindKey(kind); key != "" {
@@ -64,7 +55,7 @@ func navigationCreateLabel(c *web.Ctx, kind, title string) string {
 	return kindLabel + " · " + title
 }
 
-func (h *Handle) SEOScore(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SEOScore(c *web.Ctx) (any, error) {
 	req, err := binding.Form[workbenchdto.SEOScoreReq](c)
 	if err != nil {
 		return nil, err
@@ -77,7 +68,7 @@ func (h *Handle) SEOScore(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, workbenchShortError(workbenchenums.ErrDraftDecodeFailed)
 	}
-	return web.OK(res), nil
+	return res, nil
 }
 
 func requestScoreLang(c *web.Ctx) string {

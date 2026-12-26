@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"fmt"
+	contentenums "go_wp/internal/module/content/enums"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -76,7 +77,7 @@ func TestArticleCategorySurvivesSaveAndFiltersCollection(t *testing.T) {
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := contenthttp.NewHandle(svc, nil)
-	e.Group("").Fragment().POST("/admin/articles/update", h.ArticleUpdate)
+	e.Group("").SuccessFragment().POST("/admin/articles/update", h.ArticleUpdate).OnSuccess(contentenums.OkSaved, "已保存。")
 	e.GET("/admin/articles/edit", h.ArticleEditPage)
 	e.Group("").Fragment().POST("/admin/articles/create", h.ArticleCreate)
 	if err := e.Group("/admin/articles").BindViews(); err != nil {

@@ -22,13 +22,13 @@ import (
 
 // PreviewContext 把查询串里的预览状态注入请求上下文；非法取值在绑定期直接拒绝。
 func PreviewContext(c *web.Ctx) {
-	req, err := binding.ParseQuery[workbenchdto.PreviewStateReq](c)
+	req, err := binding.Query[workbenchdto.PreviewStateReq](c)
 	if err != nil {
-		pageview.FailParam(c, "workbench")
+		pageview.FailScene(c, "workbench", err)
 		c.Abort()
 		return
 	}
-	c.SetRequest(c.Request().WithContext(source.WithPreviewState(c.Request().Context(), req.PreviewState)))
+	c.SetRequest(c.Request().WithContext(source.WithPreviewState(c.Context(), req.PreviewState)))
 	c.Next()
 }
 
@@ -42,7 +42,7 @@ func (h *Handle) Preview(c *web.Ctx) (web.Result, error) {
 	if pageID == "" {
 		return nil, workbenchenums.Err(workbenchenums.ErrMissingPageID)
 	}
-	page, err := h.svc.PageByID(c.Request().Context(), pageID)
+	page, err := h.svc.PageByID(c.Context(), pageID)
 	if err != nil {
 		return nil, workbenchenums.Err(workbenchenums.ErrPageNotFound)
 	}
@@ -59,7 +59,7 @@ func (h *Handle) BlockPreview(c *web.Ctx) (web.Result, error) {
 	if blockID == "" {
 		return nil, workbenchenums.Err(workbenchenums.ErrMissingBlockID)
 	}
-	block, err := h.svc.BlockByID(c.Request().Context(), blockID)
+	block, err := h.svc.BlockByID(c.Context(), blockID)
 	if err != nil || block == nil {
 		return nil, workbenchenums.Err(workbenchenums.ErrBlockNotFound)
 	}
@@ -79,7 +79,7 @@ func (h *Handle) PreviewDraft(c *web.Ctx) (web.Result, error) {
 	if pageID == "" || err != nil || len(document) == 0 {
 		return nil, workbenchenums.Err(workbenchenums.ErrDraftDecodeFailed)
 	}
-	page, err := h.svc.PageByID(c.Request().Context(), pageID)
+	page, err := h.svc.PageByID(c.Context(), pageID)
 	if err != nil {
 		return nil, workbenchenums.Err(workbenchenums.ErrPageNotFound)
 	}
@@ -102,7 +102,7 @@ func (h *Handle) PreviewCandidate(c *web.Ctx) (any, error) {
 	if vp != "mobile" {
 		vp = "desktop"
 	}
-	html, _, rerr := h.svc.RenderPreview(c.Request().Context(), req.DraftDocument, strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.DraftPath), strings.TrimSpace(req.Lang), false)
+	html, _, rerr := h.svc.RenderPreview(c.Context(), req.DraftDocument, strings.TrimSpace(req.ProjectID), strings.TrimSpace(req.DraftPath), strings.TrimSpace(req.Lang), false)
 	if rerr != nil {
 		return nil, rerr
 	}
@@ -127,7 +127,7 @@ func previewLang(c *web.Ctx, formLang string) string {
 
 // previewQueryLang 读预览写端点的查询串语言：语言不是表单字段，仍走统一查询绑定。
 func previewQueryLang(c *web.Ctx) string {
-	req, err := binding.ParseQuery[workbenchdto.PreviewQueryReq](c)
+	req, err := binding.Query[workbenchdto.PreviewQueryReq](c)
 	if err != nil {
 		return ""
 	}
@@ -137,14 +137,14 @@ func previewQueryLang(c *web.Ctx) string {
 // renderPreviewPage 在页面预览前把真实页面 ID 写入请求上下文，供译审快照加载使用。
 func (h *Handle) renderPreviewPage(c *web.Ctx, pageID string, document json.RawMessage, projectID, currentPath string,
 	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) error {
-	c.SetRequest(c.Request().WithContext(pagecontract.WithPreviewPageID(c.Request().Context(), pageID)))
+	c.SetRequest(c.Request().WithContext(pagecontract.WithPreviewPageID(c.Context(), pageID)))
 	return h.renderPreview(c, document, projectID, currentPath, withEditorBridge, lang, kind)
 }
 
 func (h *Handle) renderPreview(c *web.Ctx, document json.RawMessage, projectID, currentPath string,
 	withEditorBridge bool, lang string, kind workbenchservice.PreviewDocKind) error {
 
-	html, outcome, err := h.svc.RenderPreview(c.Request().Context(), document, projectID, currentPath,
+	html, outcome, err := h.svc.RenderPreview(c.Context(), document, projectID, currentPath,
 		lang, withEditorBridge)
 	switch outcome {
 	case workbenchservice.PreviewOK:

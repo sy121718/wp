@@ -29,3 +29,13 @@ type ListReq struct {
 type DeleteReq struct {
 	ID string `json:"id" form:"id" binding:"required"`
 }
+
+type VisibleQuery struct {
+	ProjectID string `form:"projectId"`
+	Kind      string `form:"kind"`
+}
+
+type InitProjectQuery struct {
+	ProjectID string `form:"projectId"`
+	VersionID string `form:"versionId"`
+}

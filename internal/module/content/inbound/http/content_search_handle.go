@@ -41,12 +41,5 @@ func (h *ContentPublicHandle) Search(c *web.Ctx) (any, error) {
 	}
 
 	req.ProjectID = projectID
-	ctx := c.Request().Context()
-
-	data, err := h.svc.PublicSearch(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.PublicSearch(c.Context(), req)
 }

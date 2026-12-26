@@ -23,7 +23,7 @@ func (h *Handle) ArticleSettingsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	selected, projects, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
@@ -59,18 +59,12 @@ func (h *Handle) ArticleSettingsTemplateBind(c *web.Ctx) error {
 		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.tpl.Activate(ctx, &contenttemplatedto.ActivateReq{
+	_, err = h.tpl.Activate(c.Context(), &contenttemplatedto.ActivateReq{
 		ID: form.TemplateID, Scope: &contenttemplatedto.ActivationScope{
 			ProjectID: form.ProjectID, EntityType: articleEntityType, TemplateRole: form.Role,
 		},
 	})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return err
 }
 
 // ArticleSettingsSave 保存文章设置（文章列表默认每页条数）。
@@ -87,14 +81,7 @@ func (h *Handle) ArticleSettingsSave(c *web.Ctx) error {
 		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
 
-	ctx := c.Request().Context()
-
-	serr := h.svc.SaveContentSettings(ctx, strings.TrimSpace(form.ProjectID),
+	return h.svc.SaveContentSettings(c.Context(), strings.TrimSpace(form.ProjectID),
 		&contentdto.ContentSettingsResp{ArticlePageSize: size, AllowComments: form.AllowComments == "1"},
 		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c))
-	if serr != nil {
-		return serr
-	}
-
-	return nil
 }

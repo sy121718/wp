@@ -47,34 +47,23 @@ func NewHandle(svc contenttemplatecontract.ContentTemplateService,
 	return h
 }
 
-func (h *Handle) Create(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Create(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[contenttemplatedto.CreateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Create(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(contenttemplateenums.MsgCreateSuccess, res), nil
+	return h.svc.Create(c.Context(), req)
 }
 
 // Activate 接收标准表单，成功后由 Action 协议返回统一成功消息。
 func (h *Handle) Activate(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[contenttemplatedto.ActivateReq](c)
 	if err != nil {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.svc.Activate(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.Activate(c.Context(), req)
+	return err
 }
 
 // ContentTemplateConditionsForm 渲染内容模板分发条件配置抽屉。
@@ -84,9 +73,7 @@ func (h *Handle) ContentTemplateConditionsForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	tpl, err := h.svc.Get(ctx, &contenttemplatedto.GetReq{ID: strings.TrimSpace(q.ID), ProjectID: strings.TrimSpace(q.ProjectID)})
+	tpl, err := h.svc.Get(c.Context(), &contenttemplatedto.GetReq{ID: strings.TrimSpace(q.ID), ProjectID: strings.TrimSpace(q.ProjectID)})
 	if err != nil {
 		return nil, err
 	}
@@ -117,32 +104,21 @@ func buildConditionsDrawerView(projectID string, tpl *contenttemplatedto.Templat
 
 // UpdateConditionsForm 更新模板的条件分发规则与优先级，复用模板修改权限点。
 func (h *Handle) UpdateConditionsForm(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[contenttemplatedto.UpdateConditionsReq](c)
 	if err != nil {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.svc.UpdateConditions(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.UpdateConditions(c.Context(), req)
+	return err
 }
 
-func (h *Handle) Update(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Update(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[contenttemplatedto.UpdateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Update(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(contenttemplateenums.MsgUpdateSuccess, res), nil
+	return h.svc.Update(c.Context(), req)
 }
 
 // Delete 接收标准表单：id 表示单条，ids 表示批量，两种形态互斥；
@@ -157,14 +133,7 @@ func (h *Handle) Delete(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	ctx := c.Request().Context()
-
-	err = h.svc.BulkDelete(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.BulkDelete(c.Context(), req)
 }
 
 // CreateTemplate 是统一模板中心「新建模板」的页面写端点：
@@ -179,14 +148,8 @@ func (h *Handle) CreateTemplate(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	ctx := c.Request().Context()
-
-	_, err = h.svc.Create(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.Create(c.Context(), req)
+	return err
 }
 
 // CreateArticleTemplate 是内容模板页「新建文章详情模板」的页面写端点：
@@ -202,42 +165,28 @@ func (h *Handle) CreateArticleTemplate(c *web.Ctx) error {
 		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
-	ctx := c.Request().Context()
-
-	_, err = h.svc.Create(ctx, &contenttemplatedto.CreateReq{
+	_, err = h.svc.Create(c.Context(), &contenttemplatedto.CreateReq{
 		EntityType:    "article",
 		Name:          name,
 		TemplateRole:  "detail",
 		ProjectID:     projectID,
 		DraftDocument: contenttemplateservice.ArticleDetailPreset(),
 	})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return err
 }
 
-func (h *Handle) Get(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Get(c *web.Ctx) (any, error) {
 	req, err := binding.Query[contenttemplatedto.GetReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.Get(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(contenttemplateenums.MsgDetailSuccess, res), nil
+	return h.svc.Get(c.Context(), req)
 }
 
-func (h *Handle) List(c *web.Ctx) (web.Result, error) {
+func (h *Handle) List(c *web.Ctx) (any, error) {
 	req, err := binding.Query[contenttemplatedto.ListReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.List(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(contenttemplateenums.MsgListSuccess, list), nil
+	return h.svc.List(c.Context(), req)
 }

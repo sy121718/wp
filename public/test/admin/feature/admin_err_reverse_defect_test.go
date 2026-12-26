@@ -101,7 +101,7 @@ func newAdminErrEngine(t *testing.T, svcErr error) *web.Router {
 	api.POST("/api/admin/create", handle.AdminCreate)
 	api.GET("/api/admin/list", handle.AdminList)
 	api.GET("/api/admin/detail", handle.AdminDetail)
-	api.GET("/api/admin/profile", withStubSession(), handle.AdminProfile)
+	api.GET("/api/admin/profile", withStubSession(), handle.AdminProfile).JSON()
 	return engine
 }
 

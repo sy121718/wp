@@ -2,6 +2,7 @@ package contenthttp
 
 import (
 	"context"
+	contentenums "go_wp/internal/module/content/enums"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -77,7 +78,7 @@ func TestWave3BArticlePublishUsesDefaultSiteID(t *testing.T) {
 	r.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	r.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	r.Group("").Fragment().POST("/admin/articles/publish", h.ArticlePublish)
+	r.Group("").SuccessFragment().POST("/admin/articles/publish", h.ArticlePublish).OnSuccess(contentenums.PublishOkPublished, "已发布。")
 
 	form := url.Values{"id": {"a1"}, "projectId": {"p1"}, "urlPath": {"/blog/hello"}}
 	req := httptest.NewRequest(http.MethodPost, "/admin/articles/publish", strings.NewReader(form.Encode()))
@@ -203,7 +204,7 @@ func TestArticleBulkPublishRequiresOneDefaultSite(t *testing.T) {
 			r := web.New(nil)
 			r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 			pageview.InstallOnRouter(r)
-			r.Fragment().POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish)
+			r.SuccessFragment().POST("/admin/articles/bulk-publish", h.ArticlesBulkPublish).OnSuccess(contentenums.PublishOkPublished, "已发布。")
 			rec := articleBulkPostPath(r, "/admin/articles/bulk-publish", url.Values{"projectId": {importProjectID}, "ids": {"a1", "a2"}})
 			if rec.Code != tc.code || sites.calls != 1 {
 				t.Fatalf("批量发布状态=%d 默认站点读取=%d", rec.Code, sites.calls)

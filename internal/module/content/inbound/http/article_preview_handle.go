@@ -44,7 +44,7 @@ func (h *Handle) ArticleSeoDrawer(c *web.Ctx) (any, error) {
 	if q.ID == "" || h == nil || h.svc == nil {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	if q.ProjectID == "" {
 		q.ProjectID, _, err = contentservice.ArticleProjects(ctx, h.projects, "")
 		if err != nil {
@@ -77,7 +77,7 @@ func (h *Handle) ArticlePreviewFrame(c *web.Ctx) (web.Result, error) {
 	if h == nil || h.publishInstances == nil {
 		return c.BareView(ContentPreviewNoticeTemplate, contentdto.PreviewNoticeResp{Key: contentenums.PreviewUnavailable, Lang: response.RequestLanguage(c)}), nil
 	}
-	res, err := h.publishInstances.PreviewInstance(c.Request().Context(), &presentationdto.PreviewInstanceReq{
+	res, err := h.publishInstances.PreviewInstance(c.Context(), &presentationdto.PreviewInstanceReq{
 		EntityType: articleEntityType, EntityID: id, ProjectID: q.ProjectID,
 	})
 	if err != nil {
@@ -97,19 +97,12 @@ func (h *Handle) ArticleImportPreview(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	item, err := contentservice.ArticleByID(ctx, h.svc, form.ProjectID, form.ID)
+	item, err := contentservice.ArticleByID(c.Context(), h.svc, form.ProjectID, form.ID)
 	if err != nil {
 		return nil, err
 	}
 
-	preview, err := contentservice.ArticleImportPreview(item.Data)
-	if err != nil {
-		return nil, err
-	}
-
-	return preview, nil
+	return contentservice.ArticleImportPreview(item.Data)
 }
 
 func (h *Handle) ArticleImportCreate(c *web.Ctx) (any, error) {
@@ -120,7 +113,7 @@ func (h *Handle) ArticleImportCreate(c *web.Ctx) (any, error) {
 	if h.pages == nil || h.sites == nil {
 		return nil, contentenums.Err(contentenums.ImportErrDepsMissing)
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	item, err := contentservice.ArticleByID(ctx, h.svc, form.ProjectID, form.ID)
 	if err != nil {
 		return nil, err
@@ -133,6 +126,5 @@ func (h *Handle) ArticleImportCreate(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.SetHeader("Cache-Control", "no-store")
 	return contentdto.ArticleImportedView{PageID: page.ID}, nil
 }

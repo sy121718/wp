@@ -3,6 +3,7 @@ package contenthttp
 import (
 	"context"
 	"errors"
+	contentenums "go_wp/internal/module/content/enums"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -100,7 +101,7 @@ func articleTargetsTestEngine(h *Handle) *web.Router {
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	g := e.Group("").Fragment()
 	g.POST("/admin/articles/create", h.ArticleCreate)
-	g.POST("/admin/articles/update", h.ArticleUpdate)
+	g.SuccessFragment().POST("/admin/articles/update", h.ArticleUpdate).OnSuccess(contentenums.OkSaved, "已保存。")
 	if err := e.Group("/admin/articles").BindViews(); err != nil {
 		panic(err)
 	}

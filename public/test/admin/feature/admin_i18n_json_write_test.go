@@ -64,7 +64,7 @@ func newI18nWriteFixture(t *testing.T, marker i18nTestPageMarker) *i18nWriteFixt
 				builtin.CSRFMiddleware(),
 				mw.CasbinMiddleware(),
 			)
-			i18nAPI.Group("").Fragment().POST("/save", i18nhttp.NewHandleWithDeps(marker, nil).I18nEntryWrite)
+			i18nAPI.Group("").SuccessFragment().POST("/save", i18nhttp.NewHandleWithDeps(marker, nil).I18nEntryWrite)
 		},
 	})
 	if err != nil {
@@ -433,7 +433,8 @@ func TestAdminI18nBulkDeleteMissingKeepsItemsOnJSONExit(t *testing.T) {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	view.InstallOnRouter(engine)
 	// 显式声明 JSON 协议：失败走共享 JSON 出口。
-	engine.Scene("i18n").JSON().POST("/json/i18n/save", i18nhttp.NewHandle().I18nEntryWrite)
+	handle := i18nhttp.NewHandle()
+	engine.Scene("i18n").JSON().POST("/json/i18n/save", func(c *web.Ctx) (any, error) { return nil, handle.I18nEntryWrite(c) })
 
 	recorder, err := support.SendRequest(engine, support.RequestOptions{
 		Method:  http.MethodPost,

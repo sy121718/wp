@@ -60,11 +60,11 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 	registerWorkbenchShellPages(g, h)
 
 	// 预览在新标签或画布 iframe 中打开；成功直接写编译文档，失败也是独立文档。
-	pages := g.Group("").Scene(workbenchErrScene).Page()
+	pages := g.Scene(workbenchErrScene).Page()
 	pages.GET("/workbench/preview", mw.CasbinMiddlewareForPathAs("/api/page/draft/save", http.MethodPost), PreviewContext, h.Preview)
 	pages.POST("/workbench/preview", mw.CasbinMiddlewareForPath("/api/page/draft/save"), PreviewContext, h.PreviewDraft)
 
-	fragments := g.Group("").Scene(workbenchErrScene).Fragment()
+	fragments := g.Scene(workbenchErrScene).Fragment()
 	fragments.POST("/workbench/inspector", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.InspectorPanel)
 	fragments.POST("/workbench/outline", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
@@ -73,7 +73,7 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 	fragments.POST("/workbench/diagnostics", mw.CasbinMiddlewareForPath("/api/page/draft/save"),
 		h.Diagnostics)
 
-	apis := g.Group("").Scene(workbenchErrScene).JSON()
+	apis := g.Scene(workbenchErrScene).JSON()
 	apis.POST("/workbench/preview/node", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.NodePreview)
 	apis.POST("/workbench/preview/candidate", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.PreviewCandidate)
 	apis.POST("/workbench/seo-score", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
@@ -100,8 +100,8 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 // registerWorkbenchShellPages 注册首页与工作台两个后台页面 GET。
 // 鉴权对象取页面列表：这是后台入口的最小读取权限，概览按各统计入口进一步收窄。
 func registerWorkbenchShellPages(g *web.Router, h *Handle) {
-	g.Group("").Scene(workbenchErrScene).Page().GET("/admin", mw.CasbinMiddlewareForPath("/api/page/list"), h.Dashboard)
-	g.Group("").Scene(workbenchErrScene).Page().GET("/workbench", mw.CasbinMiddlewareForPath("/api/page/list"), h.Workbench)
+	g.Scene(workbenchErrScene).Page().GET("/admin", mw.CasbinMiddlewareForPath("/api/page/list"), h.Dashboard)
+	g.Scene(workbenchErrScene).Page().GET("/workbench", mw.CasbinMiddlewareForPath("/api/page/list"), h.Workbench)
 
 }
 

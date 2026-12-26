@@ -2,6 +2,7 @@ package contenttemplatehttp
 
 import (
 	"context"
+	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -45,8 +46,8 @@ func TestContentTemplateEditorJSONBinding(t *testing.T) {
 				svc := &editorBindingTemplates{}
 				h := NewHandle(svc)
 				router := web.New(nil)
-				router.POST("/create", h.Create)
-				router.POST("/update", h.Update)
+				router.POST("/create", h.Create).JSON().OnSuccess(contenttemplateenums.MsgCreateSuccess)
+				router.POST("/update", h.Update).JSON().OnSuccess(contenttemplateenums.MsgUpdateSuccess)
 				req := httptest.NewRequest(http.MethodPost, path+"?id=query&entityType=query&name=query&draftDocument=%7B%7D", strings.NewReader(tc.body))
 				req.Header.Set("Content-Type", tc.contentType)
 				rec := httptest.NewRecorder()

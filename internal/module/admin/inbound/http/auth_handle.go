@@ -23,7 +23,7 @@ import (
 
 const LoginPageTemplate = "admin/login"
 
-func (h *Handle) AdminLogin(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AdminLogin(c *web.Ctx) (any, error) {
 	// 登录端点的真实消费者只有登录页 fetch 与自动化脚本，两者都发 application/json。
 	// 输入与输出协议分开：输入是原生 JSON body 绑定（失败按 400 参数事实返回），
 	// 输出仍是既有 JSON 响应；不再按 Content-Type 在 JSON/表单之间自动选择。
@@ -32,7 +32,7 @@ func (h *Handle) AdminLogin(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 
-	res, err := h.admin.AdminLogin(c.Request().Context(), req, c.ClientIP())
+	res, err := h.admin.AdminLogin(c.Context(), req, c.ClientIP())
 	if err != nil {
 		return nil, err
 	}
@@ -49,23 +49,17 @@ func (h *Handle) AdminLogin(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 
-	return web.OKMsg(adminenums.MsgSuccess, map[string]any{"csrf_token": csrfToken}), nil
+	return map[string]any{"csrf_token": csrfToken}, nil
 }
 
-func (h *Handle) AdminLogout(c *web.Ctx) (web.Result, error) {
-	if err := h.performAdminLogout(c); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(adminenums.MsgLogoutSuccess, nil), nil
+func (h *Handle) AdminLogout(c *web.Ctx) (any, error) {
+	return nil, h.performAdminLogout(c)
 }
 
 // AdminLogoutFragment 是后台顶栏用户菜单的登出入口：与 JSON 出口同一套清理，
 // 成功交 HTML 成功片段，由发起表单声明回到登录页。
-func (h *Handle) AdminLogoutFragment(c *web.Ctx) (web.Result, error) {
-	if err := h.performAdminLogout(c); err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+func (h *Handle) AdminLogoutFragment(c *web.Ctx) error {
+	return h.performAdminLogout(c)
 }
 
 // performAdminLogout 清理服务端会话、句柄索引与 Cookie。
@@ -78,12 +72,12 @@ func (h *Handle) performAdminLogout(c *web.Ctx) error {
 	if !ok {
 		return adminenums.Err(adminenums.MsgWrongUserType)
 	}
-	if err := h.admin.AdminLogout(c.Request().Context(), uint64(uid)); err != nil {
+	if err := h.admin.AdminLogout(c.Context(), uint64(uid)); err != nil {
 		return err
 	}
 
 	if cs, err := auth.GetCookieSession(c); err == nil && cs != nil {
-		if err := auth.DeleteSessionIndex(c.Request().Context(), cs.SessionID); err != nil {
+		if err := auth.DeleteSessionIndex(c.Context(), cs.SessionID); err != nil {
 			logger.Scene("admin").With("err", err).Warn("清理会话句柄索引失败（不影响登出）")
 		}
 	}
@@ -96,7 +90,7 @@ func (h *Handle) performAdminLogout(c *web.Ctx) error {
 	return nil
 }
 
-func (h *Handle) AdminProfile(c *web.Ctx) (web.Result, error) {
+func (h *Handle) AdminProfile(c *web.Ctx) (any, error) {
 	userID, exists := c.Get("user_id")
 	if !exists {
 		return nil, adminenums.Err(adminenums.MsgUnauthorized)
@@ -107,12 +101,7 @@ func (h *Handle) AdminProfile(c *web.Ctx) (web.Result, error) {
 		return nil, adminenums.Err(adminenums.MsgWrongUserType)
 	}
 
-	res, err := h.admin.AdminProfile(c.Request().Context(), uint64(uid))
-	if err != nil {
-		return nil, err
-	}
-
-	return web.OK(res), nil
+	return h.admin.AdminProfile(c.Context(), uint64(uid))
 }
 
 // DevLogin 是本机一键登录入口：只接受回环直连地址。
@@ -127,7 +116,7 @@ func (h *Handle) DevLogin(c *web.Ctx) (web.Result, error) {
 		return nil, nil
 	}
 
-	res, err := h.admin.DevLogin(c.Request().Context(), strings.TrimSpace(req.User))
+	res, err := h.admin.DevLogin(c.Context(), strings.TrimSpace(req.User))
 	if err != nil {
 		logger.Scene("admin").Error(err, "开发登录失败")
 		c.String(http.StatusInternalServerError, response.MsgText(c, facing.Msg{Key: adminenums.DevLoginFailed, Fallback: "开发登录失败，详情见服务端日志"}))

@@ -36,14 +36,7 @@ func (h *Handle) PublicList(c *web.Ctx) (any, error) {
 		return nil, commentenums.SiteForbidden()
 	}
 	req.ProjectID = projectID
-	ctx := c.Request().Context()
-
-	res, err := h.svc.ListApproved(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.svc.ListApproved(c.Context(), req)
 }
 
 // PublicSubmit 接收已登录访客提交的评论（需携带访客会话与 CSRF 令牌）。
@@ -58,21 +51,14 @@ func (h *Handle) PublicSubmit(c *web.Ctx) (any, error) {
 		return nil, commentenums.SiteForbidden()
 	}
 	req.ProjectID = projectID
-	ctx := c.Request().Context()
-
-	res, err := h.svc.Submit(ctx, buildPublicSubmitReq(c, req, h.pepper))
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.svc.Submit(c.Context(), buildPublicSubmitReq(c, req, h.pepper))
 }
 
 func buildPublicSubmitReq(c *web.Ctx, req *commentdto.PublicSubmitReq, pepper string) *commentdto.SubmitReq {
-	visitorID := actor.VisitorID(c.Request().Context())
+	visitorID := actor.VisitorID(c.Context())
 	locale := strings.TrimSpace(req.Locale)
-	if locale == "" && c != nil && c.Request() != nil {
-		if al := strings.TrimSpace(c.Request().Header.Get("Accept-Language")); al != "" {
+	if locale == "" && c != nil {
+		if al := strings.TrimSpace(c.GetHeader("Accept-Language")); al != "" {
 			if idx := strings.IndexAny(al, ",;"); idx > 0 {
 				al = al[:idx]
 			}

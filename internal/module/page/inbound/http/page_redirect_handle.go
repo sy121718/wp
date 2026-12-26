@@ -14,13 +14,11 @@ import (
 func (h *Handle) RedirectPage(c *web.Ctx) (any, error) {
 	filter, err := binding.Query[pagedto.RedirectListReq](c)
 	if err != nil {
-		return nil, pageInvalidParamErr()
+		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
 	filter, hasFilter := pageservice.RedirectFilter(*filter)
-	res, err := h.svc.ListRedirects(ctx, filter)
+	res, err := h.svc.ListRedirects(c.Context(), filter)
 	if err != nil {
 		return nil, err
 	}
@@ -32,12 +30,10 @@ func (h *Handle) RedirectPage(c *web.Ctx) (any, error) {
 func (h *Handle) RedirectNewPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[pagedto.RedirectListReq](c)
 	if err != nil {
-		return nil, pageInvalidParamErr()
+		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.ListRedirects(ctx, req)
+	res, err := h.svc.ListRedirects(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -67,12 +63,10 @@ func redirectNewResp(res *pagedto.RedirectListResp) *pagedto.RedirectNewPageResp
 func (h *Handle) RedirectFormDrawer(c *web.Ctx) (any, error) {
 	q, err := binding.Query[pagedto.RedirectFormQueryReq](c)
 	if err != nil {
-		return nil, pageInvalidParamErr()
+		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.ListRedirects(ctx, &pagedto.RedirectListReq{ProjectID: q.ProjectID, SiteID: q.SiteID})
+	res, err := h.svc.ListRedirects(c.Context(), &pagedto.RedirectListReq{ProjectID: q.ProjectID, SiteID: q.SiteID})
 	if err != nil {
 		return nil, err
 	}
@@ -120,87 +114,68 @@ func buildRedirectFormDrawer(res *pagedto.RedirectListResp, rawPath string) *pag
 func (h *Handle) RedirectCreatePage(c *web.Ctx) error {
 	req, err := binding.Form[pagedto.RedirectCreateReq](c)
 	if err != nil {
-		return pageInvalidParamErr()
+		return err
 	}
 
-	_, err = h.svc.CreateRedirect(c.Request().Context(), req)
+	_, err = h.svc.CreateRedirect(c.Context(), req)
 	return err
 }
 
-func (h *Handle) RedirectCreate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RedirectCreate(c *web.Ctx) error {
 	req, bindErr := binding.Form[pagedto.RedirectCreateReq](c)
 	if bindErr != nil {
-		return nil, pageInvalidParamErr()
+		return bindErr
 	}
-	if _, err := h.svc.CreateRedirect(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	msg := redirectOkMsg(pageenums.RedirectResultCreated)
-	return web.SuccessMessage(msg.Key, msg.Fallback, msg.Args...), nil
+	_, err := h.svc.CreateRedirect(c.Context(), req)
+	return err
 }
 
 // RedirectUpdate 更新既有重定向规则。
-func (h *Handle) RedirectUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RedirectUpdate(c *web.Ctx) error {
 	req, bindErr := binding.Form[pagedto.RedirectUpdateReq](c)
 	if bindErr != nil {
-		return nil, pageInvalidParamErr()
+		return bindErr
 	}
-	if _, err := h.svc.UpdateRedirect(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	msg := redirectOkMsg(pageenums.RedirectResultCreated)
-	return web.SuccessMessage(msg.Key, msg.Fallback, msg.Args...), nil
+	_, err := h.svc.UpdateRedirect(c.Context(), req)
+	return err
 }
 
 // RedirectToggle 切换单条重定向启用或停用状态。
 func (h *Handle) RedirectToggle(c *web.Ctx) error {
 	req, bindErr := binding.Form[pagedto.RedirectToggleReq](c)
 	if bindErr != nil {
-		return pageInvalidParamErr()
+		return bindErr
 	}
 
-	ctx := c.Request().Context()
-
-	_, err := h.svc.ToggleRedirect(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err := h.svc.ToggleRedirect(c.Context(), req)
+	return err
 }
 
-func (h *Handle) RedirectDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RedirectDelete(c *web.Ctx) error {
 	req, bindErr := binding.Form[pagedto.RedirectDeleteReq](c)
 	if bindErr != nil {
-		return nil, pageInvalidParamErr()
+		return bindErr
 	}
-	if err := h.svc.DeleteRedirect(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	msg := redirectOkMsg(pageenums.RedirectResultDeleted)
-	return web.SuccessMessage(msg.Key, msg.Fallback, msg.Args...), nil
+	return h.svc.DeleteRedirect(c.Context(), req)
 }
 
-func (h *Handle) RedirectMerge(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RedirectMerge(c *web.Ctx) error {
 	req, bindErr := binding.Form[pagedto.RedirectMergeReq](c)
 	if bindErr != nil {
-		return nil, pageInvalidParamErr()
+		return bindErr
 	}
-	if _, err := h.svc.MergeRedirectChain(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	msg := redirectOkMsg(pageenums.RedirectResultMerged)
-	return web.SuccessMessage(msg.Key, msg.Fallback, msg.Args...), nil
+	_, err := h.svc.MergeRedirectChain(c.Context(), req)
+	return err
 }
 
 func (h *Handle) RedirectBulkDelete(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[pagedto.RedirectBulkDeleteFormReq](c)
 	if err != nil {
-		return nil, pageInvalidParamErr()
+		return nil, err
 	}
 	// 原始路径原样交给 service：规范化、去重、归属复核都归 service，
 	// 要么全成，要么整批拒绝，控制器不统计跳过数。
-	if err := h.svc.BulkDeleteRedirect(c.Request().Context(), &pagedto.RedirectBulkDeleteReq{
+	if err := h.svc.BulkDeleteRedirect(c.Context(), &pagedto.RedirectBulkDeleteReq{
 		ProjectID: req.ProjectID, SiteID: req.SiteID, Paths: req.Paths,
 	}); err != nil {
 		// 交原始错误事实：拒绝状态码与逐条明细都在它上面。
@@ -218,9 +193,4 @@ func redirectPageData(res *pagedto.RedirectListResp, filter *pagedto.RedirectLis
 	}
 	view.HasFilter = hasFilter
 	return view
-}
-
-func redirectOkMsg(code string) pageMsg {
-	key, fallback := pageenums.RedirectResultLabel(strings.TrimSpace(code))
-	return pageMsg{Key: key, Fallback: fallback}
 }

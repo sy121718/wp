@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	artifactdto "go_wp/internal/module/artifact/dto"
+	artifactenums "go_wp/internal/module/artifact/enums"
 	en "go_wp/internal/module/artifact/enums"
 	"go_wp/pkg/web"
 	"net/http/httptest"
@@ -20,7 +21,7 @@ func TestArtifactDetailWrappedErrors(t *testing.T) {
 			return nil, fmt.Errorf("private-context: %w", en.Err(tc.key))
 		}}
 		r := web.New(nil)
-		r.GET("/api/artifact/detail", ArtifactDetail(stub)).JSON()
+		r.GET("/api/artifact/detail", ArtifactDetail(stub)).JSON().OnSuccess(artifactenums.MsgArtifactFound)
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, httptest.NewRequest("GET", "/api/artifact/detail?id=sample", nil))
 		if rec.Code != tc.want || strings.Contains(rec.Body.String(), "private-context") {

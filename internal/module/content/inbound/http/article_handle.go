@@ -65,7 +65,7 @@ func (h *Handle) ArticlesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	projectID, projects, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
@@ -93,7 +93,7 @@ func (h *Handle) ArticleNewPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	projectID, _, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
@@ -119,7 +119,7 @@ func (h *Handle) ArticleEditPage(c *web.Ctx) (any, error) {
 	}
 
 	q.Normalize()
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	projectID, projects, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
@@ -134,12 +134,7 @@ func (h *Handle) ArticleEditPage(c *web.Ctx) (any, error) {
 		}
 	}
 
-	data, err := h.articleEditData(ctx, item, projectID, projects, q.Lang, response.RequestLanguage(c))
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.articleEditData(ctx, item, projectID, projects, q.Lang, response.RequestLanguage(c))
 }
 
 func (h *Handle) articleEditData(ctx context.Context, item *contentdto.ContentResp, projectID string, projects []contentdto.OptionResp, lang, scoreLang string) (*contentdto.ArticleEditPageResp, error) {
@@ -178,7 +173,7 @@ func (h *Handle) ArticleDetailPage(c *web.Ctx) (any, error) {
 		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	projectID, projects, err := contentservice.ArticleProjects(ctx, h.projects, q.ProjectID)
 	if err != nil {
@@ -230,40 +225,28 @@ func (h *Handle) ArticleCreate(c *web.Ctx) (any, error) {
 			return nil, err
 		}
 	}
-	ctx := c.Request().Context()
-	created, err := contentservice.CreateArticle(ctx, h.svc, h.projects, h.blocks, form)
-	if err != nil {
-		return nil, err
-	}
-	return created, nil
+	return contentservice.CreateArticle(c.Context(), h.svc, h.projects, h.blocks, form)
 }
 
-func (h *Handle) ArticleUpdate(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *Handle) ArticleUpdate(c *web.Ctx) error {
 	form, err := binding.Form[contentdto.ArticleFormReq](c)
 	if err != nil {
-		return nil, err
-	}
-	if err := contentservice.UpdateArticle(c.Request().Context(), h.svc, h.projects, form); err != nil {
-		return nil, err
+		return err
 	}
 	// 编辑是普通表单写：成功交共享成功出口（单根状态节点），失败进入发起宿主的错误区。
 	// 不再回 JSON —— 同一页面里的新建已是 HTML 结论，更新没有理由是另一种协议。
-	return web.SuccessMessage(contentenums.OkSaved, "已保存。"), nil
+	return contentservice.UpdateArticle(c.Context(), h.svc, h.projects, form)
 }
 
-func (h *Handle) ArticleDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleDelete(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleDeleteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if req.ID == "" {
-		return nil, contentenums.Err(contentenums.ErrMissingID)
+		return contentenums.Err(contentenums.ErrMissingID)
 	}
-	if err := h.svc.Delete(c.Request().Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.OkDeleted, "文章已删除。"), nil
+	return h.svc.Delete(c.Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID})
 }
 
 func (h *Handle) ArticlesBulkDelete(c *web.Ctx) error {
@@ -272,26 +255,16 @@ func (h *Handle) ArticlesBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
 	// 原始 ids 原样交给 service：去重、上限与整批拒绝都归它。
-	err = h.svc.BulkDeleteArticles(ctx, req.ProjectID, req.IDs)
+	return h.svc.BulkDeleteArticles(c.Context(), req.ProjectID, req.IDs)
+}
+
+func (h *Handle) ArticlesBulkCategory(c *web.Ctx) error {
+	req, err := binding.Form[contentdto.ArticleBulkCategoryReq](c)
 	if err != nil {
 		return err
 	}
-
-	return nil
-}
-
-func (h *Handle) ArticlesBulkCategory(c *web.Ctx) (web.Result, error) {
-	req, err := binding.Form[contentdto.ArticleBulkCategoryReq](c)
-	if err != nil {
-		return nil, err
-	}
-	if err := h.svc.BulkUpdateArticleCategory(c.Request().Context(), req.ProjectID, req.IDs, req.CategoryID); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.OkSaved, "已保存。"), nil
+	return h.svc.BulkUpdateArticleCategory(c.Context(), req.ProjectID, req.IDs, req.CategoryID)
 }
 
 const staleImpactPageLimit = 8
@@ -316,8 +289,7 @@ func (h *Handle) ArticleStaleDrawer(c *web.Ctx) (any, error) {
 	if h.pages == nil {
 		return nil, contentenums.Err(contentenums.ErrNotFound)
 	}
-	ctx := c.Request().Context()
-	result, err := h.pages.ListStalePages(ctx, &pagecontract.StalePageListReq{Limit: staleImpactPageLimit, Descending: true})
+	result, err := h.pages.ListStalePages(c.Context(), &pagecontract.StalePageListReq{Limit: staleImpactPageLimit, Descending: true})
 	if err != nil {
 		return nil, err
 	}

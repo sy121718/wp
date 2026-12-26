@@ -18,14 +18,7 @@ func (h *Handle) RuleList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.rule.RuleList(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.rule.RuleList(c.Context(), req)
 }
 
 func (h *Handle) RuleDetail(c *web.Ctx) (any, error) {
@@ -34,58 +27,35 @@ func (h *Handle) RuleDetail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.rule.RuleDetail(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.rule.RuleDetail(c.Context(), req)
 }
 
-func (h *Handle) RuleCreate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RuleCreate(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[admindto.RuleCreateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.rule.RuleCreate(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(adminenums.MsgSuccess, nil), nil
+	return nil, h.rule.RuleCreate(c.Context(), req)
 }
 
-func (h *Handle) RuleUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RuleUpdate(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[admindto.RuleUpdateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.rule.RuleUpdate(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(adminenums.MsgSuccess, nil), nil
+	return nil, h.rule.RuleUpdate(c.Context(), req)
 }
 
-func (h *Handle) RuleDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RuleDelete(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[admindto.RuleDeleteReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.rule.RuleDelete(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(adminenums.MsgSuccess, nil), nil
+	return nil, h.rule.RuleDelete(c.Context(), req)
 }
 
 func (h *Handle) RuleSchemaList(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-
-	res, err := h.rule.RuleSchemaList(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.rule.RuleSchemaList(c.Context())
 }
 
 func (h *Handle) RuleSchemaDetail(c *web.Ctx) (any, error) {
@@ -94,9 +64,7 @@ func (h *Handle) RuleSchemaDetail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.rule.RuleSchemaDetail(ctx, req)
+	res, err := h.rule.RuleSchemaDetail(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -114,25 +82,15 @@ func (h *Handle) RuleAssignmentList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.rule.RuleAssignmentList(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.rule.RuleAssignmentList(c.Context(), req)
 }
 
-func (h *Handle) RuleAssignmentSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RuleAssignmentSave(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[admindto.RuleAssignmentSaveReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.rule.RuleAssignmentSave(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(adminenums.MsgSuccess, nil), nil
+	return nil, h.rule.RuleAssignmentSave(c.Context(), req)
 }
 
 func (h *Handle) DatarulesPage(c *web.Ctx) (any, error) {
@@ -141,7 +99,7 @@ func (h *Handle) DatarulesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	res, err := h.rule.RuleList(ctx, req)
 	if err != nil {
@@ -171,9 +129,7 @@ func (h *Handle) DatarulesPage(c *web.Ctx) (any, error) {
 
 // DatarulesNewDrawer 渲染数据规则新建页：只交基础字段与数据域候选。
 func (h *Handle) DatarulesNewDrawer(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-
-	domains, err := h.rule.RuleSchemaList(ctx)
+	domains, err := h.rule.RuleSchemaList(c.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -195,18 +151,11 @@ func (h *Handle) DatarulesCreate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
 	// 新建表单不带数据域配置：配置从空结构开始，由编辑页补齐。
-	err = h.rule.RuleCreate(ctx, &admindto.RuleCreateReq{
+	return h.rule.RuleCreate(c.Context(), &admindto.RuleCreateReq{
 		RuleName: req.RuleName, Domain: req.Domain, Config: admindto.RuleConfigDTO{},
 		Status: req.Status, Remark: req.Remark,
 	})
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
 
 func (h *Handle) DatarulesEditDrawer(c *web.Ctx) (any, error) {
@@ -215,7 +164,7 @@ func (h *Handle) DatarulesEditDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	// err 与「查无此行」是两件事：err 非 nil 可能是数据库/连接故障，
 	// 把它统一压成 ErrRuleNotFound 会让用户以为规则被删了，真正的原因却没有出口。
@@ -275,14 +224,7 @@ func (h *Handle) DatarulesUpdate(c *web.Ctx) error {
 	}
 
 	req.Config = config
-	ctx := c.Request().Context()
-
-	err = h.rule.RuleUpdate(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.rule.RuleUpdate(c.Context(), req)
 }
 
 // dataruleConfigFor 决定本次提交用哪份配置：
@@ -295,7 +237,7 @@ func (h *Handle) dataruleConfigFor(c *web.Ctx, req *admindto.RuleUpdateReq) (adm
 		}
 		return dataruleDropEmptyGroups(cfg), nil
 	}
-	detail, err := h.rule.RuleDetail(c.Request().Context(), &admindto.RuleDetailReq{ID: req.ID})
+	detail, err := h.rule.RuleDetail(c.Context(), &admindto.RuleDetailReq{ID: req.ID})
 	if err != nil {
 		return admindto.RuleConfigDTO{}, err
 	}
@@ -316,14 +258,7 @@ func (h *Handle) DatarulesDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.rule.RuleDelete(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.rule.RuleDelete(c.Context(), req)
 }
 
 func (h *Handle) DatarulesBulkDelete(c *web.Ctx) error {
@@ -337,14 +272,7 @@ func (h *Handle) DatarulesBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.rule.RuleDelete(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.rule.RuleDelete(c.Context(), req)
 }
 
 // dataruleConfigFromFields 把条件编辑器的**静态平行数组**还原成条件组。

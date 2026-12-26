@@ -18,14 +18,7 @@ func (h *Handle) RoleList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.role.RoleList(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.role.RoleList(c.Context(), req)
 }
 
 func (h *Handle) RoleDetail(c *web.Ctx) (any, error) {
@@ -34,47 +27,31 @@ func (h *Handle) RoleDetail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.role.RoleDetail(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.role.RoleDetail(c.Context(), req)
 }
 
-func (h *Handle) RoleCreate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RoleCreate(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[admindto.RoleCreateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.role.RoleCreate(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(adminenums.MsgSuccess, nil), nil
+	return nil, h.role.RoleCreate(c.Context(), req)
 }
 
-func (h *Handle) RoleUpdate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RoleUpdate(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[admindto.RoleUpdateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.role.RoleUpdate(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(adminenums.MsgSuccess, nil), nil
+	return nil, h.role.RoleUpdate(c.Context(), req)
 }
 
-func (h *Handle) RoleDelete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RoleDelete(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[admindto.RoleDeleteReq](c)
 	if err != nil {
 		return nil, err
 	}
-	if err := h.role.RoleDelete(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(adminenums.MsgSuccess, nil), nil
+	return nil, h.role.RoleDelete(c.Context(), req)
 }
 
 func (h *Handle) RoleMenuList(c *web.Ctx) (any, error) {
@@ -83,31 +60,21 @@ func (h *Handle) RoleMenuList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.role.RoleMenuList(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.role.RoleMenuList(c.Context(), req)
 }
 
 // RoleMenuSave 保存角色菜单授权，返回 Jet 成功或错误片段。
-func (h *Handle) RoleMenuSave(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *Handle) RoleMenuSave(c *web.Ctx) error {
 	req, err := binding.Form[admindto.RoleMenuSaveReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if req.OperatorID == 0 {
-		return nil, adminenums.Err(adminenums.MsgUnauthorized)
+		return adminenums.Err(adminenums.MsgUnauthorized)
 	}
-	if _, err := h.role.RoleMenuSave(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+	_, err = h.role.RoleMenuSave(c.Context(), req)
+	return err
 }
 
 func (h *Handle) RoleUserList(c *web.Ctx) (any, error) {
@@ -116,17 +83,10 @@ func (h *Handle) RoleUserList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.role.RoleUserList(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.role.RoleUserList(c.Context(), req)
 }
 
-func (h *Handle) RoleUserSave(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RoleUserSave(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[admindto.RoleUserSaveReq](c)
 	if err != nil {
 		return nil, err
@@ -137,11 +97,7 @@ func (h *Handle) RoleUserSave(c *web.Ctx) (web.Result, error) {
 		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 	req.OperatorID = uid
-	res, err := h.role.RoleUserSave(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(adminenums.MsgSuccess, res), nil
+	return h.role.RoleUserSave(c.Context(), req)
 }
 
 func (h *Handle) RolesPage(c *web.Ctx) (any, error) {
@@ -150,9 +106,7 @@ func (h *Handle) RolesPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.role.RoleList(ctx, req)
+	res, err := h.role.RoleList(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -180,9 +134,7 @@ func (h *Handle) RolesEditDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	role, err := h.role.RoleDetail(ctx, req)
+	role, err := h.role.RoleDetail(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -207,17 +159,10 @@ func (h *Handle) RolesCreate(c *web.Ctx) error {
 	}
 
 	status := req.Status
-	ctx := c.Request().Context()
-
-	err = h.role.RoleCreate(ctx, &admindto.RoleCreateReq{
+	return h.role.RoleCreate(c.Context(), &admindto.RoleCreateReq{
 		RoleCode: req.RoleCode, RoleName: req.RoleName, Status: &status,
 		SortOrder: req.SortOrder, Remark: req.Remark,
 	})
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
 
 func (h *Handle) RolesUpdate(c *web.Ctx) error {
@@ -230,17 +175,10 @@ func (h *Handle) RolesUpdate(c *web.Ctx) error {
 		return adminenums.BadRequest()
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.role.RoleUpdate(ctx, &admindto.RoleUpdateReq{
+	return h.role.RoleUpdate(c.Context(), &admindto.RoleUpdateReq{
 		ID: req.ID, RoleName: req.RoleName, Status: req.Status,
 		SortOrder: req.SortOrder, Remark: req.Remark,
 	})
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
 
 func (h *Handle) RolesDelete(c *web.Ctx) error {
@@ -254,14 +192,7 @@ func (h *Handle) RolesDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.role.RoleDelete(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.role.RoleDelete(c.Context(), req)
 }
 
 func (h *Handle) RolesBulkDelete(c *web.Ctx) error {
@@ -275,14 +206,7 @@ func (h *Handle) RolesBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.role.RoleDelete(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.role.RoleDelete(c.Context(), req)
 }
 
 func flattenPermissionTree(nodes []admindto.MenuTreeNode, depth int, checked map[uint64]struct{}, out *[]admindto.PermTreeRow) {
@@ -301,7 +225,7 @@ func flattenPermissionTree(nodes []admindto.MenuTreeNode, depth int, checked map
 }
 
 func (h *Handle) rolePermissionsDrawerData(c *web.Ctx, roleID uint64) (*admindto.RolePermissionsDrawerView, error) {
-	tree, err := h.role.RolePermissionTree(c.Request().Context(), roleID)
+	tree, err := h.role.RolePermissionTree(c.Context(), roleID)
 	if err != nil {
 		return nil, err
 	}
@@ -322,9 +246,5 @@ func (h *Handle) RolePermissionsDrawer(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.rolePermissionsDrawerData(c, req.RoleID)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.rolePermissionsDrawerData(c, req.RoleID)
 }

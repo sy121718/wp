@@ -2,6 +2,7 @@ package contenttemplatehttp
 
 import (
 	"context"
+	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	"net/http"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -25,13 +26,13 @@ func setupContentTemplateRoutes(api *web.Router, svc contenttemplatecontract.Con
 	handle := NewHandle(svc)
 
 	g := api.Group("/contenttemplate").Scene(contentTemplateErrScene)
-	g.JSON().POST("/create", handle.Create)
-	g.JSON().POST("/update", handle.Update)
+	g.JSON().POST("/create", handle.Create).OnSuccess(contenttemplateenums.MsgCreateSuccess)
+	g.JSON().POST("/update", handle.Update).OnSuccess(contenttemplateenums.MsgUpdateSuccess)
 
 	g.POST("/activate", handle.Activate)
 	g.POST("/delete", handle.Delete)
-	g.JSON().GET("/get", handle.Get)
-	g.JSON().GET("/list", handle.List)
+	g.JSON().GET("/get", handle.Get).OnSuccess(contenttemplateenums.MsgDetailSuccess)
+	g.JSON().GET("/list", handle.List).OnSuccess(contenttemplateenums.MsgListSuccess)
 }
 
 // setupSiteTemplateBindingRoutes 挂站点级默认内容模板绑定 API。
@@ -41,7 +42,7 @@ func setupSiteTemplateBindingRoutes(api *web.Router, svc *contenttemplateservice
 	}
 	handle := NewSiteTemplateBindingHandle(svc)
 	g := api.Group("/content-template/site-bindings", mw.SessionAuthMiddleware()).Scene(contentTemplateErrScene)
-	g.JSON().GET("/list", handle.List)
+	g.JSON().GET("/list", handle.List).OnSuccess(contenttemplateenums.MsgListSuccess)
 	g.JSON().POST("/set", handle.Set)
 }
 

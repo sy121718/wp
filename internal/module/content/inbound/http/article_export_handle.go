@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/http"
-	"net/url"
 	"strings"
 
 	contentdto "go_wp/internal/module/content/dto"
@@ -44,11 +43,11 @@ func articleRequestOrigin(r *http.Request) string {
 
 // ArticlesExport 按当前筛选条件或勾选 ID 导出文章列表（xlsx / json / csv）。
 func (h *Handle) ArticlesExport(c *web.Ctx) (web.Result, error) {
-	q, err := binding.Query[contentdto.ArticleListQuery](c)
+	q, err := binding.Query[contentdto.ArticleExportQuery](c)
 	if err != nil {
 		return nil, err
 	}
-	format, cols, projectID, rows, err := h.prepareArticlesExport(c.Request().Context(), c.Request().URL.Query(), articleRequestOrigin(c.Request()), q)
+	format, cols, projectID, rows, err := h.prepareArticlesExport(c.Context(), articleRequestOrigin(c.Request()), q)
 	if err != nil {
 		return nil, err
 	}
@@ -63,16 +62,16 @@ func (h *Handle) ArticlesExport(c *web.Ctx) (web.Result, error) {
 	return nil, response.ErrHandled
 }
 
-func (h *Handle) prepareArticlesExport(ctx context.Context, qs url.Values, origin string, q *contentdto.ArticleListQuery) (string, []export.Column[contentservice.ArticleExportRow], string, []contentservice.ArticleExportRow, error) {
-	format, err := export.ParseFormat(qs.Get("format"))
+func (h *Handle) prepareArticlesExport(ctx context.Context, origin string, q *contentdto.ArticleExportQuery) (string, []export.Column[contentservice.ArticleExportRow], string, []contentservice.ArticleExportRow, error) {
+	format, err := export.ParseFormat(q.Format)
 	if err != nil {
 		return "", nil, "", nil, err
 	}
-	cols, err := export.ResolveColumns(articleExportColumns(), qs["fields"])
+	cols, err := export.ResolveColumns(articleExportColumns(), q.Fields)
 	if err != nil {
 		return "", nil, "", nil, err
 	}
-	rows, err := contentservice.ExportArticles(ctx, h.svc, h.projects, h.publishedEntities, q, qs["ids"], origin)
+	rows, err := contentservice.ExportArticles(ctx, h.svc, h.projects, h.publishedEntities, &q.ArticleListQuery, q.IDs, origin)
 	return format, cols, q.ProjectID, rows, err
 }
 

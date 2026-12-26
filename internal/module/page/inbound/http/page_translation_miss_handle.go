@@ -7,7 +7,6 @@ import (
 
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
-	pageenums "go_wp/internal/module/page/enums"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/i18n"
@@ -22,7 +21,7 @@ func (h *pagesAdminHandle) pageOf(c *web.Ctx, pageID string) (*pagecontract.Page
 	if h.pages == nil {
 		return nil, errPagesServiceMissing
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projectID, err := h.pages.ProjectOfPage(ctx, pageID)
 	if err != nil {
 		return nil, err
@@ -43,10 +42,10 @@ func (h *pagesAdminHandle) enabledLangsOf(ctx context.Context, projectID string)
 func (h *pagesAdminHandle) TranslationMissesPage(c *web.Ctx) (any, error) {
 	filter, err := binding.Query[pagedto.TranslationMissQueryReq](c)
 	if err != nil {
-		return nil, pageInvalidParamErr()
+		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projectID := strings.TrimSpace(filter.Project)
 	var projects []projectdto.ProjectResp
 	if h.projects != nil {
@@ -72,16 +71,13 @@ func (h *pagesAdminHandle) TranslationMissesPage(c *web.Ctx) (any, error) {
 	return view, nil
 }
 
-func (h *pagesAdminHandle) TranslationMissCancel(c *web.Ctx) (web.Result, error) {
+func (h *pagesAdminHandle) TranslationMissCancel(c *web.Ctx) error {
 	req, err := binding.Form[pagedto.PageLangFormReq](c)
 	if err != nil {
-		return nil, pageInvalidParamErr()
+		return err
 	}
 	pageID := strings.TrimSpace(req.PageID)
 	lang := strings.TrimSpace(req.Lang)
-	if _, err := h.pages.ExcludePageLang(c.Request().Context(), pageID, lang); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(pageenums.TranslationMissCanceled,
-		"已取消该语言：产物已下线，它也不再出现在切换器 / hreflang / sitemap 里"), nil
+	_, err = h.pages.ExcludePageLang(c.Context(), pageID, lang)
+	return err
 }

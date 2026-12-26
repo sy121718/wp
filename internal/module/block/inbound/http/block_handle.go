@@ -42,9 +42,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	return h.svc.List(ctx, req)
+	return h.svc.List(c.Context(), req)
 }
 
 func (h *Handle) Detail(c *web.Ctx) (any, error) {
@@ -53,14 +51,11 @@ func (h *Handle) Detail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	return h.svc.Detail(ctx, req)
+	return h.svc.Detail(c.Context(), req)
 }
 
 // Create 接收标准表单：普通字段由页面控件提交，成功后由 Jet 模板头声明返回包含下一步链接的片段。
 func (h *Handle) Create(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.CreateForm](c)
 	if err != nil {
 		return nil, err
@@ -71,8 +66,7 @@ func (h *Handle) Create(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-	res, err := h.svc.Create(ctx, req)
+	res, err := h.svc.Create(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -85,32 +79,25 @@ func (h *Handle) Create(c *web.Ctx) (any, error) {
 
 // Update 保留复杂编辑器的明确 JSON 输入，成功后走 Action 协议。
 func (h *Handle) Update(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.JSON[blockdto.UpdateReq](c)
 	if err != nil {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.svc.Update(ctx, req)
+	_, err = h.svc.Update(c.Context(), req)
 	return err
 }
 
 func (h *Handle) Delete(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.DeleteForm](c)
 	if err != nil {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	return h.svc.Delete(ctx, &blockdto.DeleteReq{ID: form.ID})
+	return h.svc.Delete(c.Context(), &blockdto.DeleteReq{ID: form.ID})
 }
 
 func (h *Handle) BulkDelete(c *web.Ctx) error {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.BulkDeleteForm](c)
 	if err != nil {
 		return err
@@ -120,9 +107,7 @@ func (h *Handle) BulkDelete(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	ctx := c.Request().Context()
-
-	return h.svc.BulkDelete(ctx, req)
+	return h.svc.BulkDelete(c.Context(), req)
 }
 
 func (h *Handle) CloneAST(c *web.Ctx) (any, error) {
@@ -131,7 +116,5 @@ func (h *Handle) CloneAST(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	return h.svc.CloneAST(ctx, req)
+	return h.svc.CloneAST(c.Context(), req)
 }

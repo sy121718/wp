@@ -46,7 +46,7 @@ func articleUpdateTestEngine(s *articleUpdateContentStub) *web.Router {
 	e.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	e.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	e.Group("").Fragment().POST("/admin/articles/update", (&Handle{svc: s}).ArticleUpdate)
+	e.Group("").SuccessFragment().POST("/admin/articles/update", (&Handle{svc: s}).ArticleUpdate).OnSuccess(contentenums.OkSaved, "已保存。")
 	return e
 }
 

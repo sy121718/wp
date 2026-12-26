@@ -15,13 +15,13 @@ import (
 )
 
 // ArtifactDetail 返回产物详情处理器；控制器只做请求绑定，不读原始查询串。
-func ArtifactDetail(svc artifactcontract.ArtifactService) web.ResultHandler {
-	return func(c *web.Ctx) (web.Result, error) {
+func ArtifactDetail(svc artifactcontract.ArtifactService) func(*web.Ctx) (any, error) {
+	return func(c *web.Ctx) (any, error) {
 		req, err := binding.Query[artifactdto.DetailQueryReq](c)
 		if err != nil {
 			return nil, err
 		}
-		ctx := c.Request().Context()
+		ctx := c.Context()
 		if id := strings.TrimSpace(req.ID); id != "" {
 			res, err := svc.DetailByID(ctx, &artifactdto.DetailByIDReq{ID: id})
 			return artifactDetailResult(c, res, err)
@@ -34,10 +34,10 @@ func ArtifactDetail(svc artifactcontract.ArtifactService) web.ResultHandler {
 	}
 }
 
-func artifactDetailResult(c *web.Ctx, res *artifactdto.ArtifactResp, err error) (web.Result, error) {
+func artifactDetailResult(c *web.Ctx, res *artifactdto.ArtifactResp, err error) (any, error) {
 	switch {
 	case err == nil && res != nil:
-		return web.OKMsg(artifactenums.MsgArtifactFound, res), nil
+		return res, nil
 
 	case facing.KeyOf(err) == artifactenums.ErrArtifactNotFound, facing.KeyOf(err) == artifactenums.ErrInvalidParam:
 		return nil, err

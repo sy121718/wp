@@ -29,73 +29,67 @@ func (h *Handle) resolveSiteID(ctx context.Context, projectID, siteID string) st
 	return strings.TrimSpace(defSite.ID)
 }
 
-func (h *Handle) ArticlePublish(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticlePublish(c *web.Ctx) error {
 	form, err := binding.Form[contentdto.ArticlePublishReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	id, projectID, siteID, urlPath, templateID := form.ID, form.ProjectID, h.resolveSiteID(c.Request().Context(), form.ProjectID, form.SiteID), articleURLPath(form.URLPath), form.TemplateID
+	id, projectID, siteID, urlPath, templateID := form.ID, form.ProjectID, h.resolveSiteID(c.Context(), form.ProjectID, form.SiteID), articleURLPath(form.URLPath), form.TemplateID
 
 	if h.publishInstances == nil {
-		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
+		return contentenums.Err(contentenums.PublishErrUnavailable)
 	}
 	if key, missing := articlePublishMissing(projectID, siteID, urlPath); missing {
-		return nil, contentenums.Err(key)
+		return contentenums.Err(key)
 	}
-	inst, err := h.publishInstances.CreateInstance(c.Request().Context(), &presentationdto.CreateInstanceReq{
+	inst, err := h.publishInstances.CreateInstance(c.Context(), &presentationdto.CreateInstanceReq{
 		EntityType: articleEntityType, EntityID: id,
 		URLPath: urlPath, ProjectID: projectID, SiteID: siteID, TemplateID: templateID,
 	})
 	if err != nil {
-		return nil, err
+		return err
 	}
 	var paths []presentationdto.ActiveInstancePath
 	if inst != nil && len(inst.Publications) != 0 {
 		paths, err = h.publishInstances.ActiveInstancePaths(siteID, inst.Publications)
 		if err != nil {
-			return nil, err
+			return err
 		}
 	}
 	if len(paths) == 0 {
-		return nil, presentationenums.Err(presentationenums.ErrBuildFailed)
+		return presentationenums.Err(presentationenums.ErrBuildFailed)
 	}
-	return web.SuccessMessage(contentenums.PublishOkPublished, "已发布。"), nil
+	return nil
 }
 
-func (h *Handle) ArticlesBulkPublish(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticlesBulkPublish(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleBulkDeleteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	articles, err := h.bulkArticleInputs(ctx, req)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	targets, err := contentservice.ArticlePublishTargets(ctx, h.projects, h.sites, req.ProjectID, articles)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.publishInstances.PublishDetails(ctx, req.ProjectID, articleEntityType, targets); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.PublishOkPublished, "已发布。"), nil
+	return h.publishInstances.PublishDetails(ctx, req.ProjectID, articleEntityType, targets)
 }
 
-func (h *Handle) ArticlesBulkUnpublish(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticlesBulkUnpublish(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleBulkDeleteReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	articles, err := h.bulkArticleInputs(ctx, req)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	if err := h.publishInstances.UnpublishDetails(ctx, req.ProjectID, articleEntityType, contentservice.ArticleIDs(articles)); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.PublishOkUnpublished, "已转为草稿并下线。"), nil
+	return h.publishInstances.UnpublishDetails(ctx, req.ProjectID, articleEntityType, contentservice.ArticleIDs(articles))
 }
 
 func (h *Handle) bulkArticleInputs(ctx context.Context, req *contentdto.ArticleBulkDeleteReq) ([]*contentdto.ContentResp, error) {
@@ -127,35 +121,30 @@ func articlePublishMissing(projectID, siteID, urlPath string) (key string, missi
 	return "", false
 }
 
-func (h *Handle) ArticleRebuild(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleRebuild(c *web.Ctx) error {
 	form, err := binding.Form[contentdto.ArticleRebuildReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if h.publishInstances == nil {
-		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
+		return contentenums.Err(contentenums.PublishErrUnavailable)
 	}
-	if _, err := h.publishInstances.Rebuild(c.Request().Context(), &presentationdto.RebuildReq{
+	_, err = h.publishInstances.Rebuild(c.Context(), &presentationdto.RebuildReq{
 		EntityID: form.ID, ProjectID: form.ProjectID, SiteID: form.SiteID,
-	}); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.PublishOkRebuilt, "已重新发布。"), nil
+	})
+	return err
 }
 
 // ArticleSwitchTemplate 切换文章详情模板并重新发布；templateId 为空表示回到绑定默认模板。
-func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) error {
 	form, err := binding.Form[contentdto.ArticleSwitchTemplateReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if h.publishInstances == nil {
-		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
+		return contentenums.Err(contentenums.PublishErrUnavailable)
 	}
-	if err := articleSwitchTemplate(c.Request().Context(), h, form); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.PublishOkSwitched, "已切换详情模板并重新发布。"), nil
+	return articleSwitchTemplate(c.Context(), h, form)
 }
 
 // articleSwitchTemplate 找到文章详情实例并按所选模板重新发布。
@@ -172,28 +161,26 @@ func articleSwitchTemplate(ctx context.Context, h *Handle, form *contentdto.Arti
 	return err
 }
 
-func (h *Handle) ArticleUpdateURL(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ArticleUpdateURL(c *web.Ctx) error {
 	form, err := binding.Form[contentdto.ArticleURLReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if h.publishInstances == nil {
-		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
+		return contentenums.Err(contentenums.PublishErrUnavailable)
 	}
 	if form.NewPath == "" {
-		return nil, contentenums.Err(contentenums.PublishErrNewPathRequired)
+		return contentenums.Err(contentenums.PublishErrNewPathRequired)
 	}
-	if _, err := h.publishInstances.UpdateURL(c.Request().Context(), &presentationdto.UpdateURLReq{
+	_, err = h.publishInstances.UpdateURL(c.Context(), &presentationdto.UpdateURLReq{
 		EntityType:   articleEntityType,
 		EntityID:     form.ID,
 		ProjectID:    form.ProjectID,
 		SiteID:       form.SiteID,
 		NewPath:      form.NewPath,
 		WithRedirect: form.WithRedirect,
-	}); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(contentenums.PublishOkURLUpdated, "已改 URL。"), nil
+	})
+	return err
 }
 
 func articlePublishUnavailable(hint facing.Msg) contentdto.ArticlePublishBlockResp {

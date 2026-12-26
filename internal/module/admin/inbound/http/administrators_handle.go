@@ -16,14 +16,7 @@ func (h *Handle) AdminList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.admin.AdminList(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.admin.AdminList(c.Context(), req)
 }
 
 func (h *Handle) AdminDetail(c *web.Ctx) (any, error) {
@@ -32,14 +25,7 @@ func (h *Handle) AdminDetail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.admin.AdminDetail(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.admin.AdminDetail(c.Context(), req)
 }
 
 func (h *Handle) AdminCreate(c *web.Ctx) (any, error) {
@@ -49,14 +35,7 @@ func (h *Handle) AdminCreate(c *web.Ctx) (any, error) {
 	}
 
 	req.OperatorID = builtin.CurrentUserID(c)
-	ctx := c.Request().Context()
-
-	res, err := h.admin.AdminCreate(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.admin.AdminCreate(c.Context(), req)
 }
 
 func (h *Handle) AdminEdit(c *web.Ctx) (any, error) {
@@ -66,14 +45,7 @@ func (h *Handle) AdminEdit(c *web.Ctx) (any, error) {
 	}
 
 	req.OperatorID = builtin.CurrentUserID(c)
-	ctx := c.Request().Context()
-
-	res, err := h.admin.AdminEdit(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.admin.AdminEdit(c.Context(), req)
 }
 
 func (h *Handle) AdminDelete(c *web.Ctx) (any, error) {
@@ -88,14 +60,7 @@ func (h *Handle) AdminDelete(c *web.Ctx) (any, error) {
 	}
 
 	req.OperatorID = uid
-	ctx := c.Request().Context()
-
-	res, err := h.admin.AdminDelete(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.admin.AdminDelete(c.Context(), req)
 }
 
 func (h *Handle) AdminRoleList(c *web.Ctx) (any, error) {
@@ -104,31 +69,21 @@ func (h *Handle) AdminRoleList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.admin.AdminRoleList(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.admin.AdminRoleList(c.Context(), req)
 }
 
 // AdminRoleSave 保存管理员角色，返回 Jet 成功或错误片段。
-func (h *Handle) AdminRoleSave(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *Handle) AdminRoleSave(c *web.Ctx) error {
 	req, err := binding.Form[admindto.AdminRoleSaveReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if req.OperatorID == 0 {
-		return nil, adminenums.Err(adminenums.MsgUnauthorized)
+		return adminenums.Err(adminenums.MsgUnauthorized)
 	}
-	if _, err := h.admin.AdminRoleSave(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+	_, err = h.admin.AdminRoleSave(c.Context(), req)
+	return err
 }
 
 func (h *Handle) AdminMenuList(c *web.Ctx) (any, error) {
@@ -137,31 +92,21 @@ func (h *Handle) AdminMenuList(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.admin.AdminMenuList(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.admin.AdminMenuList(c.Context(), req)
 }
 
 // AdminMenuSave 保存管理员直接菜单授权，返回 Jet 片段。
-func (h *Handle) AdminMenuSave(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *Handle) AdminMenuSave(c *web.Ctx) error {
 	req, err := binding.Form[admindto.AdminMenuSaveReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if req.OperatorID == 0 {
-		return nil, adminenums.Err(adminenums.MsgUnauthorized)
+		return adminenums.Err(adminenums.MsgUnauthorized)
 	}
-	if _, err := h.admin.AdminMenuSave(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+	_, err = h.admin.AdminMenuSave(c.Context(), req)
+	return err
 }
 
 // AdministratorsPage 渲染管理员列表页；查询串由 DTO 绑定。
@@ -171,9 +116,7 @@ func (h *Handle) AdministratorsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.admin.AdminList(ctx, req)
+	res, err := h.admin.AdminList(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -193,9 +136,7 @@ func (h *Handle) AdministratorsPage(c *web.Ctx) (any, error) {
 
 // AdministratorsNewDrawer 渲染管理员新建页：单实体表单，不读列表。
 func (h *Handle) AdministratorsNewDrawer(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-
-	roles, err := h.role.RoleChoices(ctx, nil)
+	roles, err := h.role.RoleChoices(c.Context(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -212,9 +153,7 @@ func (h *Handle) AdministratorsEditDrawer(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	account, err := h.admin.AdminDetail(ctx, req)
+	account, err := h.admin.AdminDetail(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -231,14 +170,8 @@ func (h *Handle) AdministratorsCreate(c *web.Ctx) error {
 	}
 
 	req.OperatorID = builtin.CurrentUserID(c)
-	ctx := c.Request().Context()
-
-	_, err = h.admin.AdminCreate(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.admin.AdminCreate(c.Context(), req)
+	return err
 }
 
 func (h *Handle) AdministratorsUpdate(c *web.Ctx) error {
@@ -248,14 +181,8 @@ func (h *Handle) AdministratorsUpdate(c *web.Ctx) error {
 	}
 
 	req.OperatorID = builtin.CurrentUserID(c)
-	ctx := c.Request().Context()
-
-	_, err = h.admin.AdminEdit(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.admin.AdminEdit(c.Context(), req)
+	return err
 }
 
 func (h *Handle) AdministratorsDelete(c *web.Ctx) error {
@@ -270,14 +197,8 @@ func (h *Handle) AdministratorsDelete(c *web.Ctx) error {
 	}
 
 	req.OperatorID = builtin.CurrentUserID(c)
-	ctx := c.Request().Context()
-
-	_, err = h.admin.AdminDelete(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.admin.AdminDelete(c.Context(), req)
+	return err
 }
 
 func (h *Handle) AdministratorsBulkDelete(c *web.Ctx) error {
@@ -292,14 +213,8 @@ func (h *Handle) AdministratorsBulkDelete(c *web.Ctx) error {
 	}
 
 	req.OperatorID = builtin.CurrentUserID(c)
-	ctx := c.Request().Context()
-
-	_, err = h.admin.AdminDelete(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.admin.AdminDelete(c.Context(), req)
+	return err
 }
 
 // AdministratorRolesDrawer 返回管理员角色分配的 Jet 表单。
@@ -309,15 +224,11 @@ func (h *Handle) AdministratorRolesDrawer(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.administratorRolesDrawerData(c, req.UserID)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.administratorRolesDrawerData(c, req.UserID)
 }
 
 func (h *Handle) administratorRolesDrawerData(c *web.Ctx, userID uint64) (*admindto.AdministratorRolesDrawerView, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	account, err := h.admin.AdminDetail(ctx, &admindto.AdminDetailReq{Id: userID})
 	if err != nil {
 		return nil, err
@@ -345,15 +256,11 @@ func (h *Handle) AdministratorMenusDrawer(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.administratorMenusDrawerData(c, req.UserID, nil)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.administratorMenusDrawerData(c, req.UserID, nil)
 }
 
 func (h *Handle) administratorMenusDrawerData(c *web.Ctx, userID uint64, directOverride []uint64) (*admindto.AdministratorMenusDrawerView, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	account, err := h.admin.AdminDetail(ctx, &admindto.AdminDetailReq{Id: userID})
 	if err != nil {
 		return nil, err

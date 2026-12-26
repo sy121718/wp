@@ -3,6 +3,7 @@ package feature
 import (
 	"context"
 	"fmt"
+	adminenums "go_wp/internal/module/admin/enums"
 	"net/http"
 	"net/url"
 	"strings"
@@ -30,7 +31,7 @@ func newLoginEngine(t *testing.T, db *gorm.DB) (*web.Router, *adminmodel.AdminMo
 	handle := adminhttp.NewHandle(adminservice.NewService(db))
 	engine := web.New(nil)
 	view.InstallOnRouter(engine)
-	engine.JSON().Scene("admin").POST("/api/admin/login", handle.AdminLogin)
+	engine.JSON().Scene("admin").POST("/api/admin/login", handle.AdminLogin).OnSuccess(adminenums.MsgSuccess)
 	return engine, adminmodel.NewAdminModel(db)
 }
 
@@ -171,13 +172,13 @@ func TestAdminLoginSuccessReturnsCSRFToken(t *testing.T) {
 	handle := adminhttp.NewHandle(adminservice.NewService(db))
 	engine := web.New(nil)
 	view.InstallOnRouter(engine)
-	engine.JSON().Scene("admin").POST("/api/admin/login", handle.AdminLogin)
+	engine.JSON().Scene("admin").POST("/api/admin/login", handle.AdminLogin).OnSuccess(adminenums.MsgSuccess)
 
 	engine.JSON().Scene("admin").POST("/api/admin/logout",
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 		handle.AdminLogout,
-	)
+	).OnSuccess(adminenums.MsgLogoutSuccess)
 
 	const (
 		username = "csrf_feature_user"

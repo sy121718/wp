@@ -37,7 +37,7 @@ func TestWave3BHandleUpdatePreserves409Conflict(t *testing.T) {
 	r.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	pageview.InstallOnRouter(r)
-	r.Group("/api").POST("/contenttemplate/update", NewHandle(&wave3bUpdateConflictStub{}).Update)
+	r.Group("/api").POST("/contenttemplate/update", NewHandle(&wave3bUpdateConflictStub{}).Update).JSON().OnSuccess(contenttemplateenums.MsgUpdateSuccess)
 
 	body := bytes.NewBufferString(`{"id":"tpl-1","draftDocument":{"root":[]},"expectedVersion":2}`)
 	req := httptest.NewRequest(http.MethodPost, "/api/contenttemplate/update", body)
@@ -84,12 +84,12 @@ func TestWave3BContentTemplatesHTMLFixes(t *testing.T) {
 	r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	r.GET("/test-list", func(c *web.Ctx) {
 		c.HTML(http.StatusOK, "admin/contenttemplate/content_templates.html", map[string]any{
-			"csrf_token":      "tok",
-			"lang":            "zh-CN",
-			"t":               templates.TranslateFunc("zh-CN"),
-			"langs":           templates.LanguageOptions("zh-CN"),
-			"lang_redirect":   "/admin/content-templates",
-			"canAccess": func(string, ...string) bool { return true },
+			"csrf_token":    "tok",
+			"lang":          "zh-CN",
+			"t":             templates.TranslateFunc("zh-CN"),
+			"langs":         templates.LanguageOptions("zh-CN"),
+			"lang_redirect": "/admin/content-templates",
+			"canAccess":     func(string, ...string) bool { return true },
 			"resource": func(u, m string) *pageview.Resource {
 				if m == "GET" || m == "POST" {
 					return &pageview.Resource{URL: u, Title: u}
