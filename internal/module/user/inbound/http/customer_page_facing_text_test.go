@@ -13,6 +13,7 @@ import (
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
+	"go_wp/public/lang"
 
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -48,10 +49,10 @@ func TestCustomerErrMsgCarriesFactThenTranslates(t *testing.T) {
 		t.Fatal("命中业务错误时结论不应为空 —— 空结论会让模板的 HasErr 判成假、提示条整条消失")
 	}
 
-	if got := customerErrText(customerFacingLangCtx(t, "zh-CN"), errors.New(userenums.ErrCustomerStatusInvalid)); got != "账号状态取值不合法" {
+	if got := customerNoticeText(customerFacingLangCtx(t, "zh-CN"), errors.New(userenums.ErrCustomerStatusInvalid)); got != "账号状态取值不合法" {
 		t.Errorf("zh-CN 页面出口应给译文，实际 %q（裸 key 说明少了取词那一层）", got)
 	}
-	if got := customerErrText(customerFacingLangCtx(t, "en-US"), errors.New(userenums.ErrCustomerStatusInvalid)); got != "EN-STATUS-INVALID" {
+	if got := customerNoticeText(customerFacingLangCtx(t, "en-US"), errors.New(userenums.ErrCustomerStatusInvalid)); got != "EN-STATUS-INVALID" {
 		t.Errorf("en-US 页面出口应给英文译文，实际 %q", got)
 	}
 
@@ -72,10 +73,10 @@ func TestCustomerErrMsgFallsBackToInternalFact(t *testing.T) {
 	if fact.Key != response.InternalKey {
 		t.Errorf("非业务错误应落归口 key，实际 %q", fact.Key)
 	}
-	if got := customerErrText(c, errors.New(raw)); got != "EN-INTERNAL" {
+	if got := customerNoticeText(c, errors.New(raw)); got != "EN-INTERNAL" {
 		t.Errorf("归口文案应按当前语言取词，实际 %q", got)
 	}
-	if got := customerErrText(c, errors.New(raw)); got == raw {
+	if got := customerNoticeText(c, errors.New(raw)); got == raw {
 		t.Error("数据库原文不得进页面（只进日志）")
 	}
 
@@ -83,7 +84,7 @@ func TestCustomerErrMsgFallsBackToInternalFact(t *testing.T) {
 		t.Errorf("nil error 应给空结论，实际 %+v", msg)
 	}
 	// 无错误时 MsgText 交共享归口文案是共享出口的行为；这里只断言不返回内部原文。
-	if got := customerErrText(c, nil); strings.Contains(got, "SQLSTATE") {
+	if got := customerNoticeText(c, nil); strings.Contains(got, "SQLSTATE") {
 		t.Errorf("nil error 不得产出内部原文，实际 %q", got)
 	}
 }
@@ -125,4 +126,34 @@ func TestCustomerNoticeResolvesEnumKeyByLanguage(t *testing.T) {
 	if got := renderWrite("en-US", userenums.MsgCustomerDisabled); !strings.Contains(got, "账号已停用") {
 		t.Errorf("词条缺失时应落中文兜底，实际 %q", got)
 	}
+}
+
+func customerNoticeText(c *web.Ctx, err error) string {
+	return response.MsgText(c, customerErrMsg(c, err))
+}
+
+func useCustomerFailureMessages(t *testing.T) {
+	t.Helper()
+	seed, err := lang.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	data := map[string]map[string]string{}
+	codes := map[string]int{}
+	for _, key := range []string{
+		userenums.KeyCustomerFilterRfmUnavailable, userenums.KeyCustomerFilterSegmentUnavailable, userenums.KeyCustomerFilterTierTruncated, userenums.KeyCustomerFilterTierUnavailable,
+		userenums.KeyCustomerCohortUnavailable, userenums.KeyCustomerCapabilityMissing, userenums.KeyCustomerRfmUnavailable, userenums.KeyCustomerFilterActUnavailable, userenums.KeyCustomerProjectInvalid,
+	} {
+		data[key] = map[string]string{}
+		for _, locale := range []string{lang.LangZhCN, lang.LangEnUS} {
+			entry, ok := seed.Lookup(locale, key)
+			if !ok || entry.Value == "" || entry.HTTPCode != response.ErrorStatus(userenums.Err(key)) {
+				t.Fatalf("客户错误词条与状态码不一致 %s %s", locale, key)
+			}
+			data[key][locale] = entry.Value
+			codes[key] = entry.HTTPCode
+		}
+	}
+	i18n.InjectForTest(data, codes)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 }

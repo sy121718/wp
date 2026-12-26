@@ -845,8 +845,8 @@
     {
       "key": "custCohUnavail",
       "value": "Cohort retention is temporarily unavailable (data not wired up).",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "admin/user/customer_cohort.html: 端口缺席时的说明"
     },
@@ -1133,40 +1133,40 @@
     {
       "key": "custFiltActNA",
       "value": "Activity filtering is not available right now (data not wired). Use other filters for now.",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "admin/user/customers.html"
     },
     {
       "key": "custFiltRfmNA",
       "value": "RFM segment filtering is unavailable right now (data not connected). Use other filters.",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "Customer list: RFM segment dimension failed (user_page.go)"
     },
     {
       "key": "custFiltSegNA",
       "value": "Spending segment filtering is unavailable right now (data not connected). Use other filters.",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "Customer list: spending segment dimension failed (user_page.go)"
     },
     {
       "key": "custFiltTierCut",
       "value": "This membership tier exceeds the filtering limit and cannot be used as a filter. Narrow it with other conditions.",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 422,
       "category": "admin",
       "remark": "Customer list: tier dimension hit the paging cap, whole dimension fails (user_page.go)"
     },
     {
       "key": "custFiltTierNA",
       "value": "Membership tier filtering is unavailable right now. Use other filters.",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "Customer list: membership tier dimension failed (user_page.go)"
     },
@@ -1268,9 +1268,9 @@
     },
     {
       "key": "custListNoCap",
-      "value": "The customer-management capability is not wired in (an assembly problem), so only the page shell is shown. Ask a developer to confirm the user module's admin contract is injected — the page itself is fine.",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "value": "Customer management is temporarily unavailable. Please try again later.",
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "admin/customers.html"
     },
@@ -1677,7 +1677,7 @@
     {
       "key": "custProjBad",
       "value": "Project does not exist or is not accessible.",
-      "scope": "admin_ui",
+      "scope": "response",
       "httpCode": 403,
       "category": "admin",
       "remark": "internal/module/user/inbound/http/customer_cohort_handle.go"
@@ -1949,8 +1949,8 @@
     {
       "key": "custRfmUnavail",
       "value": "RFM analysis is unavailable right now (data not connected). Try again later.",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "Customer RFM detail: data unavailable (user_page.go)"
     },

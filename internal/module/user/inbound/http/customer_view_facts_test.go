@@ -106,7 +106,7 @@ func TestCustomerListStatusToneComesFromTemplate(t *testing.T) {
 			body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
 				customerListPageData(&userdto.CustomerListResp{
 					List: []*userdto.CustomerResp{item}, Total: 1,
-				}, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
+				}, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20)))
 
 			want := `<span class="badge ` + tc.want + `">` + tc.label
 			if !strings.Contains(body, want) {
@@ -118,7 +118,7 @@ func TestCustomerListStatusToneComesFromTemplate(t *testing.T) {
 
 func TestCustomerCounterToneComesFromTemplate(t *testing.T) {
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(customerListSample(), userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
+		customerListPageData(customerListSample(), userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20)))
 
 	cases := []struct{ url, tone string }{
 		{"/admin/customers", "mute"},
@@ -204,7 +204,7 @@ func TestCustomerDisplayNameFallbackIsRenderedByTemplate(t *testing.T) {
 			listBody := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
 				customerListPageData(&userdto.CustomerListResp{
 					List: []*userdto.CustomerResp{item}, Total: 1,
-				}, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
+				}, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20)))
 			if want := `class="row-title-link" href="/admin/customers/detail?id=42">` + tc.want + `</a>`; !strings.Contains(listBody, want) {
 				t.Errorf("列表页的展示名应为 %q（三级回退在模板里）", tc.want)
 			}

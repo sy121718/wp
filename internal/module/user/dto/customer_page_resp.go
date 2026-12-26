@@ -53,15 +53,10 @@ type CohortColumnResp struct {
 
 // CustomerCohortPageResp 是客户概览 / 群组留存页的渲染数据。
 type CustomerCohortPageResp struct {
-	Title           string
 	Path            string
 	Range           any
 	SelectedProject string
 	ShowSeeAll      bool
-
-	ErrKey      string
-	ErrFallback string
-	HasErr      bool
 
 	CohortReady bool
 
@@ -128,7 +123,6 @@ type CustomerRfmAnalysis struct {
 	Range           CustomerOverviewRangeResp
 	SelectedProject string
 	Segment         string
-	ErrKey          string
 	Rows            []CustomerRfmRowResp
 	RfmReady        bool
 	Customers       int64
@@ -217,12 +211,6 @@ type CustomersListPageResp struct {
 	FilterFrom        string
 	FilterTo          string
 	FilterKeyword     string
-
-	ErrKey      string
-	ErrFallback string
-	HasErr      bool
-
-	CapabilityMissing bool
 	BackPath          string
 
 	Pagination pagination.Page
@@ -363,13 +351,8 @@ type CustomerActivityDistResp struct {
 // CustomerActivityPageResp 是「活跃流失」分析页的渲染数据。
 // 口径：观察点 = 区间末日；距末单 ≤60 天为活跃；月度活跃 = 观察当月与上一自然月都下过单。
 type CustomerActivityPageResp struct {
-	Title string
 	Path  string
 	Range CustomerOverviewRangeResp
-
-	ErrKey      string
-	ErrFallback string
-	HasErr      bool
 
 	Ready           bool
 	ObservationDate string

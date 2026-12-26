@@ -39,21 +39,24 @@ func (h *CustomerHandle) CustomerRfmPage(c *web.Ctx) (any, error) {
 	rng := userservice.CustomerOverviewRange(query.Range, query.From, query.To, time.Now())
 	out := &userdto.CustomerRfmAnalysis{Range: rng, Segment: userservice.CustomerPageRfmSegment(query.Segment)}
 	if h.rfm == nil || h.projects == nil {
-		out.ErrKey = userenums.KeyCustomerRfmUnavailable
-		return out, nil
+		return nil, userenums.Err(userenums.KeyCustomerRfmUnavailable)
 	}
-	id, msg := h.search.AuthorizedProject(ctx, query.Project)
+	id, err := h.search.AuthorizedProject(ctx, query.Project)
+	if err != nil {
+		return nil, err
+	}
 	out.SelectedProject = id
 	if id == "" {
-		out.ErrKey = msg.Key
 		return out, nil
 	}
 	res, err := h.rfm.CustomerRfmByRange(ctx, &orderdto.CustomerRfmReq{
 		ProjectID: id, From: rng.From, To: rng.To, Segment: out.Segment, Page: query.Page, Limit: query.Limit,
 	})
-	if err != nil || res == nil {
-		out.ErrKey = userenums.KeyCustomerRfmUnavailable
-		return out, nil
+	if err != nil {
+		return nil, err
+	}
+	if res == nil {
+		return nil, userenums.Err(userenums.KeyCustomerRfmUnavailable)
 	}
 	out.Pagination = res.Pagination
 	out.Customers = res.Customers

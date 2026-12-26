@@ -107,6 +107,7 @@ func TestCustomerCohortPageFutureMonthIsBlank(t *testing.T) {
 }
 
 func TestCustomerCohortPageWithoutPortShowsNotice(t *testing.T) {
+	useCustomerFailureMessages(t)
 	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/cohort", h.CustomerCohortPage)
@@ -116,16 +117,16 @@ func TestCustomerCohortPageWithoutPortShowsNotice(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/cohort", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("响应 %d（端口缺席不该 500）", rec.Code)
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "data-ui-error") {
+		t.Fatalf("响应 %d", rec.Code)
 	}
 	body := rec.Body.String()
 	if !strings.Contains(body, "群组留存暂时不可用") {
 		t.Error("端口缺席时应显示「暂时不可用」的说明")
 	}
 
-	if !strings.Contains(body, "<table") {
-		t.Error("端口缺席时表头仍应保留")
+	if strings.Contains(body, "<table") {
+		t.Error("失败页不应渲染统计表格")
 	}
 	if strings.Contains(body, "100.0%") {
 		t.Error("端口缺席时不该出现任何留存数字")

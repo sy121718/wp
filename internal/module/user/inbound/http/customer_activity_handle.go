@@ -1,12 +1,9 @@
 package userhttp
 
 import (
-	userservice "go_wp/internal/module/user/service"
 	"net/http"
-	"time"
 
 	orderdto "go_wp/internal/module/order/dto"
-	projectcontract "go_wp/internal/module/project/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
@@ -17,55 +14,37 @@ import (
 
 const customerActivityPath = "/admin/customers/activity"
 
-var customerActivityTitleLabel = userLabel{userenums.KeyCustomerActivityTitle, "活跃流失"}
-
 // CustomerActivityPage 渲染客户活跃流失分析页：活跃 / 非活跃 + 生命周期 + 流失分层。
 func (h *CustomerHandle) CustomerActivityPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return h.customerActivityData(c, query), nil
-}
-
-// customerActivityData 取区间、工程与订单侧的活跃事实，组装成页面结构。
-func (h *CustomerHandle) customerActivityData(c *web.Ctx, query *userdto.CustomerRangePageQuery) *userdto.CustomerActivityPageResp {
 	ctx := c.Request().Context()
-	rng := userservice.CustomerOverviewRange(query.Range, query.From, query.To, time.Now())
-
-	var projects []projectcontract.ProjectResp
-	if h.projects != nil {
-		if list, perr := h.projects.List(ctx); perr == nil {
-			projects = list
-		}
+	rng, selected, err := h.customerOverviewScope(c, query)
+	if err != nil {
+		return nil, err
 	}
-	selected := projectcontract.PickSelected(query.Project, projects)
-
 	view := &userdto.CustomerActivityPageResp{
-		Title: customerLabelText(c, customerActivityTitleLabel),
 		Path:  customerActivityPath,
 		Range: rng,
 	}
 	if h.activity == nil {
-		msg := customerUnavailableLabel.msg()
-		view.ErrKey, view.ErrFallback, view.HasErr = msg.Key, msg.Fallback, true
-		return view
+		return nil, userenums.Err(userenums.KeyCustomerCapabilityMissing)
 	}
 	if selected == "" {
-		return view
+		return view, nil
 	}
 	res, err := h.activity.CustomerActivityByRange(ctx, &orderdto.CustomerActivityReq{
 		ProjectID: selected, From: rng.From, To: rng.To,
 	})
 	if err != nil {
-		msg := customerErrMsg(c, err)
-		view.ErrKey, view.ErrFallback, view.HasErr = msg.Key, msg.Fallback, true
-		return view
+		return nil, err
 	}
 	if res != nil {
 		fillCustomerActivityPage(view, res)
 	}
-	return view
+	return view, nil
 }
 
 // fillCustomerActivityPage 把订单侧的活跃事实换算成页面结构（含各分层占比）。

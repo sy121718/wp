@@ -37,7 +37,6 @@ type CustomerSelection struct {
 	ProjectID string
 	Request   userdto.CustomerListReq
 	List      *userdto.CustomerListResp
-	Issue     facing.Msg
 }
 
 func customerPageSegment(v string) string {
@@ -79,28 +78,28 @@ func customerPageChurn(v string) string {
 }
 
 // activityCustomerIDs 把活跃度 / 流失筛选解析成 user_id 集合（走订单模块的活跃口径）。
-func (s *CustomerSearch) activityCustomerIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, facing.Msg) {
+func (s *CustomerSearch) activityCustomerIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, error) {
 	if f.Activity == "" && f.Churn == "" {
-		return nil, facing.Msg{}
+		return nil, nil
 	}
 	if s.Orders.ActivityIDs == nil || s.Projects == nil {
-		return nil, facing.Msg{Key: userenums.KeyCustomerFilterActUnavailable}
+		return nil, userenums.Err(userenums.KeyCustomerFilterActUnavailable)
 	}
 	if projectID == "" {
-		return []int64{}, facing.Msg{}
+		return []int64{}, nil
 	}
 	from, to := f.SegmentFrom, f.SegmentTo
 	ids, total, err := s.Orders.ActivityIDs(ctx, projectID, from, to, f.Activity, f.Churn, customerSegmentFilterLimit)
 	if err != nil {
-		return nil, facing.Msg{Key: userenums.KeyCustomerFilterActUnavailable}
+		return nil, err
 	}
 	if total > int64(len(ids)) {
-		return nil, facing.Msg{Key: userenums.KeyCustomerFilterActUnavailable}
+		return nil, userenums.Err(userenums.KeyCustomerFilterActUnavailable)
 	}
 	if ids == nil {
-		return []int64{}, facing.Msg{}
+		return []int64{}, nil
 	}
-	return ids, facing.Msg{}
+	return ids, nil
 }
 
 // CustomerPageRfmSegment 校验并返回合法的 RFM 分段名（空串表示不限）。
@@ -143,28 +142,28 @@ func customerPageMinOrders(v string) int {
 	return n
 }
 
-func (s *CustomerSearch) segmentCustomerIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, facing.Msg) {
+func (s *CustomerSearch) segmentCustomerIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, error) {
 	if f.Segment == "" && f.MinOrders == 0 {
-		return nil, facing.Msg{}
+		return nil, nil
 	}
 	if s.Orders.SegmentIDs == nil || s.Projects == nil {
-		return nil, facing.Msg{Key: userenums.KeyCustomerFilterSegmentUnavailable}
+		return nil, userenums.Err(userenums.KeyCustomerFilterSegmentUnavailable)
 	}
 	if projectID == "" {
-		return []int64{}, facing.Msg{}
+		return []int64{}, nil
 	}
 	from, to := f.SegmentFrom, f.SegmentTo
 	ids, total, err := s.Orders.SegmentIDs(ctx, projectID, from, to, f.Segment, f.MinOrders, customerSegmentFilterLimit)
 	if err != nil {
-		return nil, facing.Msg{Key: userenums.KeyCustomerFilterSegmentUnavailable}
+		return nil, err
 	}
 	if total > int64(len(ids)) {
-		return nil, facing.Msg{Key: userenums.KeyCustomerFilterSegmentUnavailable}
+		return nil, userenums.Err(userenums.KeyCustomerFilterSegmentUnavailable)
 	}
 	if ids == nil {
-		return []int64{}, facing.Msg{}
+		return []int64{}, nil
 	}
-	return ids, facing.Msg{}
+	return ids, nil
 }
 
 const customerSegmentFilterLimit = 500
@@ -262,28 +261,28 @@ func customerPageFilterOf(query *userdto.CustomersPageQuery) userdto.CustomerFil
 		TierIDs:        tierIDValues,
 	}
 }
-func (s *CustomerSearch) rfmSegmentIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, facing.Msg) {
+func (s *CustomerSearch) rfmSegmentIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, error) {
 	if f.RfmSegment == "" {
-		return nil, facing.Msg{}
+		return nil, nil
 	}
 	if s.Orders.RfmSegmentIDs == nil || s.Projects == nil {
-		return nil, facing.Msg{Key: userenums.KeyCustomerFilterRfmUnavailable}
+		return nil, userenums.Err(userenums.KeyCustomerFilterRfmUnavailable)
 	}
 	if projectID == "" {
-		return []int64{}, facing.Msg{}
+		return []int64{}, nil
 	}
 	from, to := f.SegmentFrom, f.SegmentTo
 	ids, total, err := s.Orders.RfmSegmentIDs(ctx, projectID, from, to, f.RfmSegment, customerSegmentFilterLimit)
 	if err != nil {
-		return nil, facing.Msg{Key: userenums.KeyCustomerFilterRfmUnavailable}
+		return nil, err
 	}
 	if total > int64(len(ids)) {
-		return nil, facing.Msg{Key: userenums.KeyCustomerFilterRfmUnavailable}
+		return nil, userenums.Err(userenums.KeyCustomerFilterRfmUnavailable)
 	}
 	if ids == nil {
 		ids = []int64{}
 	}
-	return ids, facing.Msg{}
+	return ids, nil
 }
 
 func intersectCustomerIDs(a, b []int64) []int64 {
@@ -314,16 +313,16 @@ const (
 	membershipFilterMaxPages = 5
 )
 
-func (s *CustomerSearch) tierCustomerIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, facing.Msg) {
+func (s *CustomerSearch) tierCustomerIDs(ctx context.Context, projectID string, f userdto.CustomerFilter) ([]int64, error) {
 	tierIDs := utils.MergePositive(f.TierID, f.TierIDs)
 	if len(tierIDs) == 0 {
-		return nil, facing.Msg{}
+		return nil, nil
 	}
 	if s.Assignments == nil || s.Projects == nil {
-		return nil, facing.Msg{Key: userenums.KeyCustomerFilterTierUnavailable}
+		return nil, userenums.Err(userenums.KeyCustomerFilterTierUnavailable)
 	}
 	if projectID == "" {
-		return []int64{}, facing.Msg{}
+		return []int64{}, nil
 	}
 	ids := make([]int64, 0, membershipFilterPageSize)
 	for page := 1; page <= membershipFilterMaxPages; page++ {
@@ -338,44 +337,44 @@ func (s *CustomerSearch) tierCustomerIDs(ctx context.Context, projectID string, 
 		}
 		rows, err := s.Assignments.ListAssignments(ctx, req)
 		if err != nil {
-			return nil, facing.Msg{Key: userenums.KeyCustomerFilterTierUnavailable}
+			return nil, err
 		}
 		for _, row := range rows {
 			ids = append(ids, int64(row.UserID))
 		}
 		if len(rows) < membershipFilterPageSize {
-			return ids, facing.Msg{}
+			return ids, nil
 		}
 	}
 
-	return nil, facing.Msg{Key: userenums.KeyCustomerFilterTierTruncated}
+	return nil, userenums.Err(userenums.KeyCustomerFilterTierTruncated)
 }
 
 // AuthorizedProject 校验显式传入的工程；只有未指定时才能选择首个可用工程。
-func (s *CustomerSearch) AuthorizedProject(ctx context.Context, raw string) (string, facing.Msg) {
+func (s *CustomerSearch) AuthorizedProject(ctx context.Context, raw string) (string, error) {
 	wanted := strings.TrimSpace(raw)
 	if s.Projects == nil {
 		if wanted != "" {
-			return "", facing.Msg{Key: userenums.KeyCustomerProjectInvalid}
+			return "", userenums.Err(userenums.KeyCustomerProjectInvalid)
 		}
-		return "", facing.Msg{}
+		return "", nil
 	}
 	list, perr := s.Projects.List(ctx)
 	if perr != nil {
-		return "", facing.Msg{Key: userenums.KeyCustomerCapabilityMissing}
+		return "", perr
 	}
 	if wanted == "" {
 		if len(list) == 0 {
-			return "", facing.Msg{}
+			return "", nil
 		}
-		return list[0].ID, facing.Msg{}
+		return list[0].ID, nil
 	}
 	for _, p := range list {
 		if p.ID == wanted {
-			return p.ID, facing.Msg{}
+			return p.ID, nil
 		}
 	}
-	return "", facing.Msg{Key: userenums.KeyCustomerProjectInvalid}
+	return "", userenums.Err(userenums.KeyCustomerProjectInvalid)
 }
 
 // selection 只在开始查询时读取一次工程和跨域筛选集合。nil 表示不限客户，非 nil 空集合表示没有命中。
@@ -384,13 +383,9 @@ func (s *CustomerSearch) selection(ctx context.Context, query *userdto.Customers
 	result := &CustomerSelection{Filter: f}
 	needsProject := f.Project != "" || f.Segment != "" || f.MinOrders != 0 || f.RfmSegment != "" || len(f.TierIDs) > 0 || f.Activity != "" || f.Churn != ""
 	if needsProject || s.IncludeTiers {
-		project, msg := s.AuthorizedProject(ctx, f.Project)
-		if msg.Key == userenums.KeyCustomerProjectInvalid {
-			return nil, facing.WithStatus(userenums.Err(msg.Key), http.StatusForbidden)
-		}
-		if needsProject && !msg.Empty() {
-			result.Issue = msg
-			return result, nil
+		project, err := s.AuthorizedProject(ctx, f.Project)
+		if err != nil && needsProject {
+			return nil, err
 		}
 		result.ProjectID = project
 		if needsProject {
@@ -398,16 +393,14 @@ func (s *CustomerSearch) selection(ctx context.Context, query *userdto.Customers
 		}
 	}
 	if s.Customers == nil {
-		result.Issue = facing.Msg{Key: userenums.KeyCustomerCapabilityMissing}
-		return result, nil
+		return nil, userenums.Err(userenums.KeyCustomerCapabilityMissing)
 	}
 	f.SegmentFrom, f.SegmentTo = customerSegmentWindow(f, time.Now())
 	var ids []int64
-	for _, resolve := range []func(context.Context, string, userdto.CustomerFilter) ([]int64, facing.Msg){s.segmentCustomerIDs, s.rfmSegmentIDs, s.tierCustomerIDs, s.activityCustomerIDs} {
-		matches, msg := resolve(ctx, result.ProjectID, f)
-		if !msg.Empty() {
-			result.Issue = msg
-			return result, nil
+	for _, resolve := range []func(context.Context, string, userdto.CustomerFilter) ([]int64, error){s.segmentCustomerIDs, s.rfmSegmentIDs, s.tierCustomerIDs, s.activityCustomerIDs} {
+		matches, err := resolve(ctx, result.ProjectID, f)
+		if err != nil {
+			return nil, err
 		}
 		ids = intersectCustomerIDs(ids, matches)
 	}
@@ -422,7 +415,7 @@ func (s *CustomerSearch) selection(ctx context.Context, query *userdto.Customers
 
 func (s *CustomerSearch) Prepare(ctx context.Context, query *userdto.CustomersPageQuery) (*CustomerSelection, error) {
 	result, err := s.selection(ctx, query)
-	if err != nil || !result.Issue.Empty() {
+	if err != nil {
 		return result, err
 	}
 	result.List, err = s.Customers.ListCustomers(ctx, &result.Request)
@@ -457,9 +450,6 @@ func (s *CustomerSearch) Export(ctx context.Context, query *userdto.CustomerExpo
 	result, err := s.selection(ctx, &query.CustomersPageQuery)
 	if err != nil {
 		return nil, err
-	}
-	if !result.Issue.Empty() {
-		return nil, userenums.Err(result.Issue.Key)
 	}
 	req := result.Request
 	req.UserIDs = intersectCustomerIDs(req.UserIDs, selected)

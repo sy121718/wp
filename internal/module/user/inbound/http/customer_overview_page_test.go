@@ -11,7 +11,6 @@ import (
 
 	orderdto "go_wp/internal/module/order/dto"
 	userdto "go_wp/internal/module/user/dto"
-	"go_wp/pkg/facing"
 )
 
 type fakeGrowthReader struct {
@@ -147,9 +146,8 @@ func TestCustomerRangeQueryCarriesExplicitRange(t *testing.T) {
 
 func TestCustomerOverviewPageDataWithoutGrowth(t *testing.T) {
 	data := customerOverviewPageData(
-		"客户概览",
 		userdto.CustomerOverviewRangeResp{Key: "month", From: "2026-10-01", To: "2026-10-05"},
-		nil, nil, nil, nil, facing.Msg{Key: customerUnavailableLabel.key, Fallback: customerUnavailableLabel.fallback})
+		nil, nil, nil, nil)
 	if data.GrowthReady != false {
 		t.Error("没拿到数据时 GrowthReady 必须是 false（模板据此渲染空态而不是一片 0）")
 	}
@@ -162,12 +160,11 @@ func TestCustomerOverviewPageDataWithoutGrowth(t *testing.T) {
 
 func TestCustomerOverviewPageDataCarriesGrowth(t *testing.T) {
 	data := customerOverviewPageData(
-		"客户概览",
 		userdto.CustomerOverviewRangeResp{Key: "month", From: "2026-10-01", To: "2026-10-05"},
 		&orderdto.CustomerGrowthResp{
 			OrderingCustomers: 8, NewCustomers: 3, ReturningCustomers: 5,
 			Repurchasers: 4, NewRepurchasers: 1, RepurchaseRateLabel: "50.0%",
-		}, nil, nil, nil, facing.Msg{})
+		}, nil, nil, nil)
 	if data.GrowthReady != true {
 		t.Fatal("拿到数据时 GrowthReady 应为 true")
 	}
@@ -200,18 +197,15 @@ func TestCustomerOverviewPageAsksForSelectedProject(t *testing.T) {
 	}
 }
 
-func TestCustomerOverviewPageWithoutPortShowsNotice(t *testing.T) {
+func TestCustomerOverviewPageWithoutPortReturnsUnavailable(t *testing.T) {
 	h := NewCustomerHandle(nil, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/overview", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("响应 %d（端口缺席不该 500）", rec.Code)
-	}
 	body := rec.Body.String()
-	if !strings.Contains(body, customerUnavailableLabel.fallback) {
-		t.Error("端口缺席时应显示「能力未装配」的说明")
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(body, "data-ui-error") {
+		t.Fatalf("端口缺席应返回 503 错误页，响应 %d", rec.Code)
 	}
 	if strings.Contains(body, "stat-value") {
 		t.Error("端口缺席时不应渲染 KPI 卡 —— 那会显示成 0，被读成真实统计")

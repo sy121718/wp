@@ -168,7 +168,11 @@ func Err(key string) error {
 	switch key {
 	case ErrNotLoggedIn, ErrBadCredentials, ErrSessionExpired:
 		status = http.StatusUnauthorized
-	case ErrAccountLocked, ErrAccountDisabled, ErrAccountPending, ErrPasswordLoginUnavailable:
+	case KeyCustomerCapabilityMissing, KeyCustomerCohortUnavailable, KeyCustomerRfmUnavailable, KeyCustomerFilterActUnavailable, KeyCustomerFilterSegmentUnavailable, KeyCustomerFilterRfmUnavailable, KeyCustomerFilterTierUnavailable:
+		status = http.StatusServiceUnavailable
+	case KeyCustomerFilterTierTruncated:
+		status = http.StatusUnprocessableEntity
+	case KeyCustomerProjectInvalid, ErrAccountLocked, ErrAccountDisabled, ErrAccountPending, ErrPasswordLoginUnavailable:
 		status = http.StatusForbidden
 	case ErrUserNotFound, ErrSessionNotFound:
 		status = http.StatusNotFound

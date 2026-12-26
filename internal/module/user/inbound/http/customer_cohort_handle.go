@@ -2,7 +2,6 @@ package userhttp
 
 import (
 	orderdto "go_wp/internal/module/order/dto"
-	projectcontract "go_wp/internal/module/project/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	userservice "go_wp/internal/module/user/service"
@@ -17,51 +16,27 @@ import (
 
 const customerCohortPath = "/admin/customers/cohort"
 
-var customerCohortTitleLabel = userLabel{userenums.KeyCustomerCohortTitle, "群组留存"}
-
-var customerCohortUnavailableLabel = userLabel{
-	userenums.KeyCustomerCohortUnavailable,
-	"群组留存暂时不可用（数据没接上）。",
-}
-
 func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	rng := userservice.CustomerOverviewRange(query.Range, query.From, query.To, time.Now())
-
-	var projects []projectcontract.ProjectResp
-	if h.projects != nil {
-		if list, perr := h.projects.List(ctx); perr == nil {
-			projects = list
-		}
+	rng, selected, err := h.customerOverviewScope(c, query)
+	if err != nil {
+		return nil, err
 	}
-	selected := projectcontract.PickSelected(query.Project, projects)
-
+	if h.cohort == nil {
+		return nil, userenums.Err(userenums.KeyCustomerCohortUnavailable)
+	}
 	var res *orderdto.CustomerCohortResp
-	var errMsg facing.Msg
-	switch {
-	case h.cohort == nil:
-		errMsg = customerCohortUnavailableLabel.msg()
-	case selected == "":
-
-		errMsg = facing.Msg{}
-	default:
-		got, err := h.cohort.CustomerCohortByRange(ctx, &orderdto.CustomerCohortReq{
-			ProjectID: selected,
-			From:      rng.From,
-			To:        rng.To,
-		})
+	if selected != "" {
+		res, err = h.cohort.CustomerCohortByRange(ctx, &orderdto.CustomerCohortReq{ProjectID: selected, From: rng.From, To: rng.To})
 		if err != nil {
-			errMsg = customerErrMsg(c, err)
-		} else {
-			res = got
+			return nil, err
 		}
 	}
-
-	view := customerOverviewPageData(customerLabelText(c, customerCohortTitleLabel), rng, nil, nil, nil, nil, errMsg)
+	view := customerOverviewPageData(rng, nil, nil, nil, nil)
 	view.Path = customerCohortPath
 	view.CohortReady = res != nil
 
@@ -89,8 +64,6 @@ const (
 	customerOverviewPath = "/admin/customers/overview"
 )
 
-var customerOverviewTitleLabel = userLabel{userenums.KeyCustomerOverviewTitle, "客户概览"}
-
 // customerChangeOf 比较本期与上一周期：上一周期基数为 0 时不给环比。
 func customerChangeOf(cur, prev int64) userdto.CustomerChange {
 	if prev == 0 {
@@ -99,17 +72,12 @@ func customerChangeOf(cur, prev int64) userdto.CustomerChange {
 	return userdto.CustomerChange{HasPrev: true, Pct: float64(cur-prev) * 100 / float64(prev)}
 }
 
-func customerOverviewPageData(title string, rng userdto.CustomerOverviewRangeResp, growth *orderdto.CustomerGrowthResp,
-	prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp, rfm *orderdto.CustomerRfmResp,
-	errMsg facing.Msg) *userdto.CustomerCohortPageResp {
+func customerOverviewPageData(rng userdto.CustomerOverviewRangeResp, growth *orderdto.CustomerGrowthResp,
+	prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp, rfm *orderdto.CustomerRfmResp) *userdto.CustomerCohortPageResp {
 
 	view := &userdto.CustomerCohortPageResp{
-		Title:       title,
 		Path:        customerOverviewPath,
 		Range:       rng,
-		ErrKey:      errMsg.Key,
-		ErrFallback: errMsg.Fallback,
-		HasErr:      !errMsg.Empty(),
 		GrowthReady: growth != nil,
 
 		Rows: []any{},
@@ -189,24 +157,17 @@ func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusBadRequest)
 	}
-	return h.customerOverviewView(c, query), nil
-}
-
-func (h *CustomerHandle) customerOverviewView(c *web.Ctx, query *userdto.CustomerRangePageQuery) *userdto.CustomerCohortPageResp {
-	rng, selected, scopeErr := h.customerOverviewScope(c, query)
-	var growth, prev *orderdto.CustomerGrowthResp
-	var trend *orderdto.CustomerGrowthTrendResp
-	var errMsg facing.Msg
-	if !scopeErr.Empty() {
-		errMsg = scopeErr
-	} else {
-		// RFM 分层已迁入 co-rfm 非默认页签按需加载（CustomerRfmPanelFragment），
-		// 主概览页不再同步调用 CustomerRfmByRange。
-		growth, prev, trend, errMsg = h.customerOverviewFacts(c, selected, rng)
+	rng, selected, err := h.customerOverviewScope(c, query)
+	if err != nil {
+		return nil, err
 	}
-	view := customerOverviewPageData(customerLabelText(c, customerOverviewTitleLabel), rng, growth, prev, trend, nil, errMsg)
+	growth, prev, trend, err := h.customerOverviewFacts(c, selected, rng)
+	if err != nil {
+		return nil, err
+	}
+	view := customerOverviewPageData(rng, growth, prev, trend, nil)
 	view.SelectedProject = selected
-	return view
+	return view, nil
 }
 
 // CustomerRfmPanelFragment 渲染客户概览「RFM 分层」按需片段（非默认页签首次激活时请求）。
@@ -224,13 +185,9 @@ func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) (any, error) {
 }
 
 func (h *CustomerHandle) customerRfmPanelData(c *web.Ctx, query *userdto.CustomerRangePageQuery) (*userdto.CustomerCohortPageResp, error) {
-	rng, selected, scopeErr := h.customerOverviewScope(c, query)
-	if !scopeErr.Empty() {
-		status := http.StatusInternalServerError
-		if scopeErr.Key == userenums.KeyCustomerProjectInvalid {
-			status = http.StatusForbidden
-		}
-		return nil, facing.WithStatus(facing.NewMessage(scopeErr.Key, scopeErr.Fallback), status)
+	rng, selected, err := h.customerOverviewScope(c, query)
+	if err != nil {
+		return nil, err
 	}
 	view := &userdto.CustomerCohortPageResp{
 		Range:           rng,
@@ -252,28 +209,28 @@ func (h *CustomerHandle) customerRfmPanelData(c *web.Ctx, query *userdto.Custome
 
 // customerOverviewScope 取区间与经授权校验的选中工程。
 func (h *CustomerHandle) customerOverviewScope(c *web.Ctx, query *userdto.CustomerRangePageQuery) (
-	userdto.CustomerOverviewRangeResp, string, facing.Msg) {
+	userdto.CustomerOverviewRangeResp, string, error) {
 	rng := userservice.CustomerOverviewRange(query.Range, query.From, query.To, time.Now())
-	selected, errMsg := h.search.AuthorizedProject(c.Request().Context(), query.Project)
-	return rng, selected, errMsg
+	selected, err := h.search.AuthorizedProject(c.Request().Context(), query.Project)
+	return rng, selected, err
 }
 
 // customerOverviewFacts 取当期的客户增长、上期对比与趋势事实（RFM 已迁入按需页签）。
 func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 	rng userdto.CustomerOverviewRangeResp) (
-	growth, prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp, errMsg facing.Msg) {
+	growth, prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp, err error) {
 	ctx := c.Request().Context()
 	if h.growth == nil {
-		return nil, nil, nil, customerUnavailableLabel.msg()
+		return nil, nil, nil, userenums.Err(userenums.KeyCustomerCapabilityMissing)
 	}
 	if selected == "" {
-		return nil, nil, nil, facing.Msg{}
+		return nil, nil, nil, nil
 	}
 	res, err := h.growth.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{
 		ProjectID: selected, From: rng.From, To: rng.To,
 	})
 	if err != nil {
-		return nil, nil, nil, customerErrMsg(c, err)
+		return nil, nil, nil, err
 	}
 	growth = res
 	// 环比：等长且紧邻的上一周期。
@@ -289,7 +246,7 @@ func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 	}); terr == nil {
 		trend = t
 	}
-	return growth, prev, trend, facing.Msg{}
+	return growth, prev, trend, nil
 }
 
 // customerRfmScoreSeries 把 R / F / M 三维度各分值的客户数排成折线序列（分值 1 → 5 升序）。

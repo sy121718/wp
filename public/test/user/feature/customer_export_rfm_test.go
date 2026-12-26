@@ -6,31 +6,25 @@ import (
 	"encoding/csv"
 	"fmt"
 	"github.com/xuri/excelize/v2"
-	orderdto "go_wp/internal/module/order/dto"
+	ordermodel "go_wp/internal/module/order/model"
+	orderservice "go_wp/internal/module/order/service"
 	projectservice "go_wp/internal/module/project/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/jsonx"
-	"go_wp/pkg/pagination"
 	"net/http"
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 )
-
-type customerScores struct{ items []orderdto.CustomerRfmItem }
-
-func (s customerScores) CustomerRfmByRange(_ context.Context, req *orderdto.CustomerRfmReq) (*orderdto.CustomerRfmResp, error) {
-	n := int64(len(s.items))
-	return &orderdto.CustomerRfmResp{ProjectID: req.ProjectID, From: req.From, To: req.To, Items: s.items, Customers: n, Total: n, Potential: n, Pagination: pagination.NewPage(n, 1, len(s.items))}, nil
-}
-func (s customerScores) CustomerRfmSegmentIDsByRange(context.Context, *orderdto.CustomerRfmSegmentIDsReq) (*orderdto.CustomerRfmSegmentIDsResp, error) {
-	return &orderdto.CustomerRfmSegmentIDsResp{UserIDs: []int64{s.items[0].UserID}, Total: 1}, nil
-}
 
 func TestCustomerExportAndRFMBatch(t *testing.T) {
 	e := newCustomerE2EEnv(t)
-	scores := customerScores{}
+	users := userservice.NewService(e.db, nil, "测试站")
+	scores := orderservice.NewService(orderservice.ServiceDeps{DB: e.db})
+	scores.Link(orderservice.OrderLinkDeps{Customers: users})
+	at := time.Date(2026, 9, 12, 13, 0, 0, 0, time.UTC)
 	ids := make([]string, 121)
 	for i := range ids {
 		name := fmt.Sprintf("batch%03d", i)
@@ -41,15 +35,15 @@ func TestCustomerExportAndRFMBatch(t *testing.T) {
 			}
 		}
 		ids[i] = strconv.FormatUint(row.ID, 10)
-		scores.items = append(scores.items, orderdto.CustomerRfmItem{UserID: int64(row.ID), Segment: "potential"})
+		e.mkE2EOrder(t, "rfm-"+name, ordermodel.OrderStatusPaid, row.ID, 12000, at)
 	}
-	page := userhttp.NewCustomerHandle(userservice.NewService(e.db, nil, "测试站"), userhttp.CustomerPageWiring{Projects: projectservice.NewService(e.db), Ports: userhttp.CustomerPagePorts{Rfm: scores}})
+	page := userhttp.NewCustomerHandle(users, userhttp.CustomerPageWiring{Projects: projectservice.NewService(e.db), Ports: userhttp.CustomerPagePorts{Rfm: scores}})
 	e.engine.Group("").Page().GET("/admin/customers/rfm", page.CustomerRfmPage)
 	if err := e.engine.Group("/admin/customers").BindViews(); err != nil {
 		t.Fatal(err)
 	}
 	e.engine.Group("").Stream().GET("/scoped-export", page.CustomersExport)
-	rfm := e.get(t, "/admin/customers/rfm?project="+e.project+"&limit=200")
+	rfm := e.get(t, "/admin/customers/rfm?project="+e.project+"&limit=200&from=2026-09-01&to=2026-09-30")
 	if rfm.Code != 200 {
 		t.Fatalf("RFM 返回 %d", rfm.Code)
 	}

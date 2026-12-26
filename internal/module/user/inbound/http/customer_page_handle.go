@@ -10,7 +10,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -32,18 +31,10 @@ func customerErrFactOf(f pageview.ErrFact) facing.Msg {
 	return facing.Msg{Key: f.Key, Fallback: f.Fallback}
 }
 
-func customerErrText(c *web.Ctx, err error) string {
-	return response.MsgText(c, customerErrMsg(c, err))
-}
-
 type userLabel struct{ key, fallback string }
 
 func (l userLabel) msg() facing.Msg {
 	return facing.Msg{Key: l.key, Fallback: l.fallback}
-}
-
-func customerLabelText(c *web.Ctx, l userLabel) string {
-	return response.MsgText(c, l.msg())
 }
 
 func customerMsgFirst(values ...facing.Msg) facing.Msg {
@@ -60,9 +51,6 @@ const (
 )
 
 var (
-	customerUnavailableLabel = userLabel{userenums.KeyCustomerCapabilityMissing,
-		"客户管理能力未装配（装配缺陷），本页只显示列表框架。"}
-
 	customerInvalidIDLabel = userLabel{userenums.KeyCustomerFormInvalidID,
 		"客户编号不合法，请回到列表页重新操作。"}
 
@@ -96,8 +84,8 @@ func (h *CustomerHandle) CustomersPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	list, issue := selection.List, selection.Issue
-	view := customerListPageData(list, selection.Filter, selection.Request.Page, selection.Request.Limit, issue, h.svc == nil)
+	list := selection.List
+	view := customerListPageData(list, selection.Filter, selection.Request.Page, selection.Request.Limit)
 	view.TierOptions = h.membershipTierOptions(ctx, selection.ProjectID)
 	view.BackPath = customerListPath
 	if list != nil {
@@ -119,19 +107,14 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (any, error) {
 	}
 
 	if h.svc == nil {
-		return customerDetailPageData(
-			customerListURL(query),
-			nil, nil, "", nil, false, false, customerUnavailableLabel.msg()), nil
+		return nil, userenums.Err(userenums.KeyCustomerCapabilityMissing)
 	}
-
 	detail, err := h.svc.GetCustomer(ctx, id)
-	if err != nil || detail == nil {
-		msg := customerErrMsg(c, err)
-		if msg.Empty() {
-			msg = facing.Msg{Key: userenums.MsgUserMissing, Fallback: "用户不存在"}
-		}
-		c.SetScene(userCustomerErrScene)
-		return nil, facing.WithStatus(facing.NewMessage(msg.Key, msg.Fallback), http.StatusBadRequest)
+	if err != nil {
+		return nil, err
+	}
+	if detail == nil {
+		return nil, userenums.Err(userenums.ErrUserNotFound)
 	}
 
 	var projects []projectcontract.ProjectResp
@@ -175,7 +158,7 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (any, error) {
 }
 
 func customerListPageData(list *userdto.CustomerListResp, filter userdto.CustomerFilter,
-	page, limit int, pageErr facing.Msg, capabilityMissing bool) *userdto.CustomersListPageResp {
+	page, limit int) *userdto.CustomersListPageResp {
 	rows := make([]userdto.CustomerListRowResp, 0)
 	counters := userdto.CustomerCounters{}
 	if list != nil {
@@ -211,11 +194,6 @@ func customerListPageData(list *userdto.CustomerListResp, filter userdto.Custome
 		FilterTiers:       customerTierQueryValues(utils.MergePositive(filter.TierID, filter.TierIDs)),
 
 		TierOptions: []userdto.MembershipTierOptionResp{},
-		ErrKey:      pageErr.Key,
-		ErrFallback: pageErr.Fallback,
-		HasErr:      !pageErr.Empty(),
-
-		CapabilityMissing: capabilityMissing,
 	}
 }
 

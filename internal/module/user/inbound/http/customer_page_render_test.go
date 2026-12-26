@@ -238,7 +238,7 @@ func customerFormBody(_ *testing.T, form url.Values) string {
 func TestCustomersListTemplateRenders(t *testing.T) {
 	data := customerListPageData(customerListSample(), userdto.CustomerFilter{
 		Keyword: "alice", Status: userenums.StatusAll,
-	}, 1, 20, facing.Msg{}, false)
+	}, 1, 20)
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(data))
 
 	for _, want := range []string{
@@ -272,7 +272,7 @@ func TestCustomersListTemplateHidesStatusActionForPending(t *testing.T) {
 		Counters: userdto.CustomerCounters{Total: 1, Pending: 1, Unverified: 1}}
 
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(list, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
+		customerListPageData(list, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20)))
 
 	if strings.Contains(body, "/api/customer/status") {
 		t.Errorf("待激活账号不应渲染停用按钮")
@@ -298,7 +298,7 @@ func TestCustomersListTemplateRendersUnlockForLocked(t *testing.T) {
 		Counters: userdto.CustomerCounters{Total: 1, Active: 1, Locked: 1}}
 
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(list, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
+		customerListPageData(list, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20)))
 
 	for _, want := range []string{"/api/customer/unlock", "已锁定", "2026-09-20 09:00"} {
 		if !strings.Contains(body, want) {
@@ -309,26 +309,24 @@ func TestCustomersListTemplateRendersUnlockForLocked(t *testing.T) {
 
 func TestCustomersListTemplateEmptyState(t *testing.T) {
 	plain := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(nil, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false)))
+		customerListPageData(nil, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20)))
 	if !strings.Contains(plain, "还没有客户") {
 		t.Errorf("无筛选的空列表应当说明「还没有客户」")
 	}
 
 	filtered := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(nil, userdto.CustomerFilter{Status: userenums.StatusDisabled}, 1, 20, facing.Msg{}, false)))
+		customerListPageData(nil, userdto.CustomerFilter{Status: userenums.StatusDisabled}, 1, 20)))
 	if !strings.Contains(filtered, "该筛选条件下暂时没有账号") {
 		t.Errorf("带筛选的空列表应当说明「该筛选条件下暂时没有账号」")
 	}
 }
 
-func TestCustomersListTemplateCapabilityMissing(t *testing.T) {
-	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(
-		customerListPageData(nil, userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20,
-			customerUnavailableLabel.msg(), true)))
-	for _, want := range []string{customerUnavailableLabel.fallback, "装配问题"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("能力未装配时应渲染 %q", want)
-		}
+func TestCustomersPageMissingServiceReturnsUnavailable(t *testing.T) {
+	engine := newCustomerTestEngine(NewCustomerHandle(nil, CustomerPageWiring{}))
+	rec := httptest.NewRecorder()
+	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers", nil))
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "data-ui-error") {
+		t.Fatalf("客户列表未装配应返回 503 错误页，响应 %d", rec.Code)
 	}
 }
 
@@ -576,7 +574,7 @@ func TestCustomersBulkUnlockDistinguishesNoop(t *testing.T) {
 
 func TestCustomersCounterTabsAreClickableFilters(t *testing.T) {
 	data := customerListPageData(customerListSample(),
-		userdto.CustomerFilter{Status: userenums.StatusActive}, 1, 20, facing.Msg{}, false)
+		userdto.CustomerFilter{Status: userenums.StatusActive}, 1, 20)
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", customerTestLayoutData(data))
 
 	for _, want := range []string{"aria-current=\"true\"", "✓"} {
@@ -661,7 +659,7 @@ func TestCustomersLabelsGoThroughI18n(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	listData := customerTestLayoutData(customerListPageData(customerListSample(),
-		userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false))
+		userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20))
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", listData)
 	for _, want := range []string{"Active", "Email verified"} {
 		if !strings.Contains(body, want) {
@@ -702,7 +700,7 @@ func TestCustomerTemplatesRenderNoRawLabels(t *testing.T) {
 }
 
 func TestCustomersUnlockOnlyBulkPermission(t *testing.T) {
-	data := customerTestLayoutData(customerListPageData(customerListSample(), userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20, facing.Msg{}, false))
+	data := customerTestLayoutData(customerListPageData(customerListSample(), userdto.CustomerFilter{Status: userenums.StatusAll}, 1, 20))
 	data["canAccess"] = func(path string, methods ...string) bool { return path == "/api/customer/bulk-unlock" }
 	body := renderCustomerAdminTemplate(t, "admin/user/customers.html", data)
 	if strings.Contains(body, "/api/customer/bulk-status") || !strings.Contains(body, `method="post" action="/api/customer/bulk-unlock"`) {

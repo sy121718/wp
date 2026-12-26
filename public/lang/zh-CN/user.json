@@ -845,8 +845,8 @@
     {
       "key": "custCohUnavail",
       "value": "群组留存暂时不可用（数据没接上）。",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "admin/user/customer_cohort.html: 端口缺席时的说明"
     },
@@ -1133,40 +1133,40 @@
     {
       "key": "custFiltActNA",
       "value": "按活跃度筛选暂时不可用（数据没接上），请先用其它条件。",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "admin/user/customers.html"
     },
     {
       "key": "custFiltRfmNA",
       "value": "按 RFM 分段筛选暂时不可用（数据没接上），请先用其它条件。",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "客户列表 RFM 分段维度整维失败（user_page.go）"
     },
     {
       "key": "custFiltSegNA",
       "value": "按消费分段筛选暂时不可用（数据没接上），请先用其它条件。",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "客户列表消费分段维度整维失败（user_page.go）"
     },
     {
       "key": "custFiltTierCut",
       "value": "该会员等级的人数超过筛选上限，无法作为筛选项使用。请配合其它条件一起筛。",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 422,
       "category": "admin",
       "remark": "客户列表会员等级维度达到翻页上限后整维作失败（user_page.go）"
     },
     {
       "key": "custFiltTierNA",
       "value": "按会员等级筛选暂时不可用（会员模块没接上），请先用其它条件。",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "客户列表会员等级维度整维失败（user_page.go）"
     },
@@ -1268,9 +1268,9 @@
     },
     {
       "key": "custListNoCap",
-      "value": "客户管理能力没有接进来（装配问题），下面只有页面框架。请联系开发确认用户模块的后台契约是否已注入 —— 页面本身没有问题。",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "value": "客户管理服务暂时不可用，请稍后重试。",
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "admin/customers.html"
     },
@@ -1677,7 +1677,7 @@
     {
       "key": "custProjBad",
       "value": "工程不存在或无权访问。",
-      "scope": "admin_ui",
+      "scope": "response",
       "httpCode": 403,
       "category": "admin",
       "remark": "internal/module/user/inbound/http/customer_cohort_handle.go"
@@ -1949,8 +1949,8 @@
     {
       "key": "custRfmUnavail",
       "value": "RFM 分析暂时不可用（数据没接上），请稍后再试。",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "客户 RFM 明细取数不可用（user_page.go）"
     },

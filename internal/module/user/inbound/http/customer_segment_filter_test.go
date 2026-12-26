@@ -102,25 +102,26 @@ func TestCustomersPageSegmentFailureDoesNotFallBackToListAll(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers?segment=new", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("响应 %d（取数失败不该 500）", rec.Code)
+	if rec.Code != http.StatusInternalServerError || !strings.Contains(rec.Body.String(), "data-ui-error") {
+		t.Fatalf("响应 %d", rec.Code)
 	}
 	if users.lastListRe != nil {
 		t.Error("分段没取到就不该查列表 —— 查出来的是「全部客户」，而页面上写着「新客」")
 	}
-	if !strings.Contains(rec.Body.String(), "按消费分段筛选暂时不可用") {
-		t.Error("应显示「分段筛选不可用」的提示，而不是把失败吞掉")
+	if strings.Contains(rec.Body.String(), context.DeadlineExceeded.Error()) || strings.Contains(rec.Body.String(), "alice@example.com") {
+		t.Error("查询失败不应暴露内部错误或客户资料")
 	}
 }
 
 func TestCustomersPageSegmentWithoutPortShowsNotice(t *testing.T) {
+	useCustomerFailureMessages(t)
 	users := &fakeCustomerAdmin{list: customerListSample()}
 	h := NewCustomerHandle(users, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers?segment=returning", nil))
-	if rec.Code != http.StatusOK {
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "data-ui-error") {
 		t.Fatalf("响应 %d", rec.Code)
 	}
 	if users.lastListRe != nil {
@@ -394,13 +395,14 @@ func TestCustomersPageRfmUnknownFallsBack(t *testing.T) {
 }
 
 func TestCustomersPageRfmWithoutPortShowsNotice(t *testing.T) {
+	useCustomerFailureMessages(t)
 	admin := &fakeCustomerAdmin{list: customerListSample()}
 	h := NewCustomerHandle(admin, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers?rfm=vip", nil))
-	if rec.Code != http.StatusOK {
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "data-ui-error") {
 		t.Fatalf("响应 %d", rec.Code)
 	}
 	if !strings.Contains(rec.Body.String(), "按 RFM 分段筛选暂时不可用") {
@@ -486,6 +488,7 @@ func TestCustomersPageTierPageSizeReachesModuleLimit(t *testing.T) {
 }
 
 func TestCustomersPageTierOverflowIsNotSilentlyPartial(t *testing.T) {
+	useCustomerFailureMessages(t)
 	rows := make([]*membershipdto.AssignmentResp, 200)
 	for i := range rows {
 		rows[i] = &membershipdto.AssignmentResp{UserID: uint64(1000 + i)}
@@ -497,7 +500,7 @@ func TestCustomersPageTierOverflowIsNotSilentlyPartial(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers?tier=9", nil))
-	if rec.Code != http.StatusOK {
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "data-ui-error") {
 		t.Fatalf("响应 %d", rec.Code)
 	}
 	if assignments.calls != 5 {
@@ -512,13 +515,14 @@ func TestCustomersPageTierOverflowIsNotSilentlyPartial(t *testing.T) {
 }
 
 func TestCustomersPageTierWithoutPortShowsNotice(t *testing.T) {
+	useCustomerFailureMessages(t)
 	admin := &fakeCustomerAdmin{list: customerListSample()}
 	h := NewCustomerHandle(admin, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers?tier=7", nil))
-	if rec.Code != http.StatusOK {
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "data-ui-error") {
 		t.Fatalf("响应 %d", rec.Code)
 	}
 	if !strings.Contains(rec.Body.String(), "按会员等级筛选暂时不可用") {

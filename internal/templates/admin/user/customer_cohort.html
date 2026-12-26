@@ -3,6 +3,7 @@
 {* 行 = 群（首单所在自然月），列 = 相对月序号（0 = 首单当月），格 = 该月有购买的人占本群的比例。 *}
 {* 口径与每一格的取值全在订单模块，本页只编排与展示。 *}
 {{extends "../layout.html"}}
+{{block pageTitle()}}{{t("custCohTitle", "群组留存")}}{{end}}
 {{block body()}}
 {{rows := .Rows}}
 <div class="stack fill-page customers-page">
@@ -35,10 +36,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    {{if .HasErr}}
-                    {* 查询失败：表头仍然保留（用户能看见这一页有哪些列），原因放进正文。 *}
-                    <tr><td colspan="{{.Colspan}}" class="cell-wrap">{{ t(.ErrKey, .ErrFallback) }}</td></tr>
-                    {{else if !.CohortReady}}
+                    {{if !.CohortReady}}
                     <tr><td colspan="{{.Colspan}}" class="cell-wrap" t="custCohEmpty">这段时间里没有新客户：可能是还没有站点工程，也可能确实没有新客户在这里下过单。换个时间段试试。</td></tr>
                     {{else if len(rows) == 0}}
                     <tr><td colspan="{{.Colspan}}" class="cell-wrap" t="custCohNoRows">这段时间里没有新客户：没有人的第一单落在这里。</td></tr>

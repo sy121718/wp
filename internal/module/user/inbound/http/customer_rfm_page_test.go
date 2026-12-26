@@ -208,6 +208,7 @@ func TestCustomerRfmPageUnknownSegmentFallsBack(t *testing.T) {
 }
 
 func TestCustomerRfmPageWithoutPortShowsNotice(t *testing.T) {
+	useCustomerFailureMessages(t)
 	h := NewCustomerHandle(&fakeCustomerAdmin{}, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{}})
 	engine := newCustomerTestEngine(h)
 	engine.Group("").Page().GET("/admin/customers/rfm", h.CustomerRfmPage)
@@ -217,16 +218,16 @@ func TestCustomerRfmPageWithoutPortShowsNotice(t *testing.T) {
 
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/rfm", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("响应 %d（端口缺席不该 500）", rec.Code)
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "data-ui-error") {
+		t.Fatalf("响应 %d", rec.Code)
 	}
 	body := rec.Body.String()
 	if !strings.Contains(body, "RFM 分析暂时不可用") {
 		t.Error("端口缺席时应显示「暂时不可用」的说明")
 	}
 
-	if !strings.Contains(body, "<table") {
-		t.Error("端口缺席时表头仍应保留（空态吃掉表头会让用户看不到有哪些列）")
+	if strings.Contains(body, "<table") {
+		t.Error("失败页不应渲染统计表格")
 	}
 	if strings.Contains(body, "这个分段在这段时间里没有客户") {
 		t.Error("端口缺席不等于「该分段没有客户」—— 那是两种不同的空，文案不能共用")
