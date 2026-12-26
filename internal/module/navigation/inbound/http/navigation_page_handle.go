@@ -117,7 +117,18 @@ func (h *Handle) NavigationEditPage(c *web.Ctx) (any, error) {
 		panelID = *item.PanelBlockID
 	}
 	blocks, panelAvail := h.loadPanelBlockOptions(ctx, projectID)
-	projects, sites, siteID := h.loadProjectSitesAndSelection(ctx, projectID, item.SiteID, query.SiteID)
+	projects, err := h.projects.List(ctx)
+	if err != nil {
+		return nil, err
+	}
+	sites, err := h.listProjectSites(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	siteID := strings.TrimSpace(item.SiteID)
+	if siteID == "" {
+		siteID = strings.TrimSpace(query.SiteID)
+	}
 
 	return &navigationdto.NavigationEditPageResp{
 		Projects:       projects,
@@ -150,16 +161,6 @@ func (h *Handle) loadPanelBlockOptions(ctx context.Context, projectID string) ([
 	return blocks, true
 }
 
-func (h *Handle) loadProjectSitesAndSelection(ctx context.Context, projectID, preferredSiteID, fallbackSiteID string) ([]projectcontract.ProjectResp, []projectcontract.SiteResp, string) {
-	projects, _ := h.projects.List(ctx)
-	sites := h.listProjectSites(ctx, projectID)
-	siteID := strings.TrimSpace(preferredSiteID)
-	if siteID == "" {
-		siteID = strings.TrimSpace(fallbackSiteID)
-	}
-	return projects, sites, siteID
-}
-
 func (h *Handle) loadNavigationTree(ctx context.Context, projectID, siteID, kind string) ([]*navigationdto.NavigationNode, error) {
 	if siteID != "" {
 		if bySite, ok := h.svc.(interface {
@@ -178,7 +179,11 @@ func (h *Handle) buildNavigationsData(c *web.Ctx, query *navigationdto.Navigatio
 		return nil, err
 	}
 	selected := projectcontract.PickSelected(query.Project, projects)
-	sites, selectedSiteID := h.resolveSelectedSite(ctx, selected, query.SiteID)
+	sites, err := h.listProjectSites(ctx, selected)
+	if err != nil {
+		return nil, err
+	}
+	selectedSiteID := h.resolveSelectedSite(sites, query.SiteID)
 	kind := normalizeNavKind(query.Kind)
 	rows := make([]navigationdto.NavigationMenuRow, 0, 8)
 	var groups []navigationcontract.SourceGroup
@@ -222,33 +227,25 @@ func (h *Handle) buildNavigationsData(c *web.Ctx, query *navigationdto.Navigatio
 	}, nil
 }
 
-func (h *Handle) listProjectSites(ctx context.Context, projectID string) []projectcontract.SiteResp {
-	if h.sites == nil || strings.TrimSpace(projectID) == "" {
-		return nil
+func (h *Handle) listProjectSites(ctx context.Context, projectID string) ([]projectcontract.SiteResp, error) {
+	if h.sites == nil || projectID == "" {
+		return nil, nil
 	}
-	sites, err := h.sites.ListSites(ctx, projectID)
-	if err != nil {
-		logger.Scene("page").With("projectId", projectID).With("err", err).Warn("站点列表读取失败，导航页不显示站点筛选")
-		return nil
-	}
-	return sites
+	// 筛选范围无法确认时不能回退到整个工程的树。
+	return h.sites.ListSites(ctx, projectID)
 }
 
-func (h *Handle) resolveSelectedSite(ctx context.Context, projectID, rawSiteID string) ([]projectcontract.SiteResp, string) {
-	sites := h.listProjectSites(ctx, projectID)
+func (h *Handle) resolveSelectedSite(sites []projectcontract.SiteResp, rawSiteID string) string {
 	want := strings.TrimSpace(rawSiteID)
-	if want == "" {
-		return sites, ""
+	if want == "" || h.sites == nil {
+		return want
 	}
-	if h.sites == nil {
-		return sites, want
-	}
-	for i := range sites {
-		if sites[i].ID == want {
-			return sites, sites[i].ID
+	for _, site := range sites {
+		if site.ID == want {
+			return want
 		}
 	}
-	return sites, ""
+	return ""
 }
 
 func normalizeMenuFocus(raw string) string {

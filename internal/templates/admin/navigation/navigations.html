@@ -15,14 +15,8 @@
 {{canBulkDelete := canAccess("/api/navigation/delete-bulk", "POST")}}
 {{canBulk := canBulkDelete && len(.Rows) > 0}}
 {{hasActions := canUpdate || canDelete}}
-{{loadError := .["LoadError"]}}
 <div class="stack">
-    {{if loadError}}
-    <section class="card list-card">
-        <div x-alert tone="danger" live="assertive"><p>{{loadError}}</p></div>
-        <div x-empty><p class="empty-title" t="uiLoadFailTitle">这一页的数据没能读出来</p></div>
-    </section>
-    {{else if len(.Projects) == 0}}
+    {{if len(.Projects) == 0}}
     <section class="card list-card">
         <div x-empty>
             <p class="empty-title" t="navNoProjectTtl">还没有站点工程</p>

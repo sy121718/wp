@@ -11,6 +11,7 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationmodel "go_wp/internal/module/navigation/model"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/facing"
 )
 
@@ -122,5 +123,36 @@ func TestHasSiblingSortOrderAndSameParent(t *testing.T) {
 	}
 	if !sameParentPtr(nil, new(string)) {
 		t.Fatal("nil 与空串应视作同一顶层父级")
+	}
+}
+
+type failingNavigationSites struct {
+	projectcontract.SiteReader
+	err   error
+	calls int
+}
+
+func (s *failingNavigationSites) GetDefaultSite(context.Context, string) (*projectcontract.SiteResp, error) {
+	s.calls++
+	return nil, s.err
+}
+func (s *failingNavigationSites) GetSite(context.Context, string, string) (*projectcontract.SiteResp, error) {
+	return nil, s.err
+}
+func TestNavigationSiteReadFailureStopsTreeAndWrite(t *testing.T) {
+	sites := &failingNavigationSites{err: errors.New("站点读取异常")}
+	service := &Service{sites: sites}
+	project := uuid.NewString()
+	if _, err := service.Tree(t.Context(), project, kindHeader); !errors.Is(err, sites.err) || sites.calls != 1 {
+		t.Fatalf("站点读取异常不应退回全工程，调用 %d 次，错误 %v", sites.calls, err)
+	}
+	for _, siteID := range []string{"", uuid.NewString()} {
+		if _, err := service.validateSiteOwnership(t.Context(), project, siteID); !errors.Is(err, sites.err) {
+			t.Errorf("校验站点时应保留读取错误 %v", err)
+		}
+	}
+	sites.err = nil
+	if _, err := service.Tree(t.Context(), project, kindHeader); err == nil {
+		t.Fatal("默认站点空结果不应退回全工程")
 	}
 }

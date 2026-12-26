@@ -163,28 +163,25 @@ func (s *Service) withMenuWriteTx(ctx context.Context, projectID string, fn func
 
 var _ navigationcontract.NavigationService = (*Service)(nil)
 
-func (s *Service) resolveSiteID(ctx context.Context, projectID, explicit string) string {
-	if id := strings.TrimSpace(explicit); id != "" {
-		return id
+// 未装配站点读口时保留工程级读取。已装配时默认站点失败不可放宽查询范围。
+func (s *Service) defaultSiteID(ctx context.Context, projectID string) (string, error) {
+	if s.sites == nil {
+		return "", nil
 	}
-	if s == nil || s.sites == nil {
-		return ""
+	site, err := s.sites.GetDefaultSite(ctx, strings.TrimSpace(projectID))
+	if err != nil {
+		return "", err
 	}
-	projectID = strings.TrimSpace(projectID)
-	if projectID == "" {
-		return ""
+	if site == nil || strings.TrimSpace(site.ID) == "" {
+		return "", errors.New("导航默认站点返回空结果")
 	}
-	site, err := s.sites.GetDefaultSite(ctx, projectID)
-	if err != nil || site == nil {
-		return ""
-	}
-	return strings.TrimSpace(site.ID)
+	return strings.TrimSpace(site.ID), nil
 }
 
 func (s *Service) validateSiteOwnership(ctx context.Context, projectID, explicit string) (string, error) {
 	raw := strings.TrimSpace(explicit)
 	if raw == "" {
-		return s.resolveSiteID(ctx, projectID, ""), nil
+		return s.defaultSiteID(ctx, projectID)
 	}
 	parsed, err := uuid.Parse(raw)
 	if err != nil {
@@ -193,7 +190,10 @@ func (s *Service) validateSiteOwnership(ctx context.Context, projectID, explicit
 	canonical := parsed.String()
 	if s != nil && s.sites != nil {
 		site, serr := s.sites.GetSite(ctx, projectID, canonical)
-		if serr != nil || site == nil {
+		if serr != nil {
+			return "", serr
+		}
+		if site == nil {
 			return "", navigationenums.Err(navigationenums.ErrInvalidParam)
 		}
 	}

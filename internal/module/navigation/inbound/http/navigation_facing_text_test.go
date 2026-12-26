@@ -14,7 +14,6 @@ import (
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
-	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -115,13 +114,6 @@ func callNavigationHTML(t *testing.T, engine *web.Router, route struct{ name, me
 	return rec.Code, rec.Body.String()
 }
 
-func navigationLangCtx(acceptLang string) *web.Ctx {
-	c := webtest.Context(nil, httptest.NewRecorder())
-	c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/navigations", nil))
-	c.Request().Header.Set("Accept-Language", acceptLang)
-	return c
-}
-
 func injectNavigationEntries(t *testing.T, entries map[string]map[string]string) {
 	t.Helper()
 	previous := make(map[string]map[string]string, len(entries))
@@ -182,8 +174,8 @@ func TestNavigationJSONErrorNormalizesDetailProtocol(t *testing.T) {
 
 	for _, lang := range []struct{ accept, want string }{
 
-		{"zh-CN", "词条-已被他人修改: 产品详情页"},
-		{"en-US", "entry-stale: 产品详情页"},
+		{"zh-CN", "词条-已被他人修改"},
+		{"en-US", "entry-stale"},
 	} {
 		code, body := callNavigationJSON(t, engine, navigationErrRoutes[2], lang.accept)
 		if code != http.StatusConflict {
@@ -192,17 +184,22 @@ func TestNavigationJSONErrorNormalizesDetailProtocol(t *testing.T) {
 		if body.Message != lang.want {
 			t.Errorf("[%s] 响应文案应为 %q，实际 %q", lang.accept, lang.want, body.Message)
 		}
-		if strings.Contains(body.Message, navigationenums.ErrStaleVersion) {
-			t.Errorf("[%s] 响应里出现了裸 key：%q", lang.accept, body.Message)
+		data, ok := body.Data.(map[string]any)
+		if !ok {
+			t.Fatalf("缺少明细: %+v", body)
 		}
-	}
-
-	page := response.MsgText(navigationLangCtx("zh-CN"), navigationErrMsg(navigationLangCtx("zh-CN"), err))
-	if page != "词条-已被他人修改：产品详情页" {
-		t.Errorf("页面出口应保留全角分隔符的整句，实际 %q", page)
-	}
-	if en := response.MsgText(navigationLangCtx("en-US"), navigationErrMsg(navigationLangCtx("en-US"), err)); en != "entry-stale: 产品详情页" {
-		t.Errorf("英文页面出口应为 %q，实际 %q", "entry-stale: 产品详情页", en)
+		items, ok := data["items"].([]any)
+		if !ok || len(items) != 1 {
+			t.Fatalf("明细数量不正确: %+v", data)
+		}
+		item, ok := items[0].(map[string]any)
+		if !ok || item["name"] != "产品详情页" || item["message"] != lang.want {
+			t.Fatalf("定位或译文错误: %+v", item)
+		}
+		code, html := callNavigationHTML(t, engine, navigationErrRoutes[1], lang.accept)
+		if code != http.StatusConflict || !strings.Contains(html, lang.want) || !strings.Contains(html, "产品详情页") || strings.Contains(html, navigationenums.ErrStaleVersion) {
+			t.Fatalf("界面错误应按语言提供受控明细 %d %s", code, html)
+		}
 	}
 }
 

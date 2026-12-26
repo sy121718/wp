@@ -65,8 +65,6 @@ type NavigationsPageResp struct {
 	SourceGroups []NavigationSourceGroup
 
 	MenuID string
-
-	LoadError string
 }
 
 // NavigationsNewPageResp 是新建菜单项整页的渲染数据。
@@ -106,7 +104,6 @@ type NavigationEditEcho struct {
 type NavigationEditFormResp struct {
 	CSRFToken          string
 	NavEditEcho        any
-	NavEditError       string
 	NavEditPanelAvail  bool
 	NavEditPanelBlocks any
 }
@@ -135,16 +132,6 @@ type NavigationTranslationGroup struct {
 	Kind  string
 	Title string
 	Rows  []NavigationTranslationRow
-
-	LoadFailed bool
-
-	LoadError NavigationLoadError
-}
-
-// NavigationLoadError 是译文分组读取失败的错误事实（key + 兜底），由模板取词。
-type NavigationLoadError struct {
-	Key      string
-	Fallback string
 }
 
 // NavigationTranslationsPageResp 是导航译文工作台整页的渲染数据。
@@ -159,12 +146,11 @@ type NavigationTranslationsPageResp struct {
 	Langs        []TranslationLangOption
 	Groups       []NavigationTranslationGroup
 
-	LoadDegraded bool
-	RowCount     int
-	Done         int
-	Saved        bool
-	SavedNote    string
-	Errors       []string
+	RowCount  int
+	Done      int
+	Saved     bool
+	SavedNote string
+	Errors    []string
 
 	SuccessURL string
 
@@ -190,19 +176,6 @@ func (d *NavigationTranslationsPageResp) Filter(keyword string) {
 		d.Groups[i].Rows = selected
 		d.VisibleCount -= len(rows) - len(selected)
 	}
-}
-
-// AnyGroupFailed 回答「是否有分组读取失败」。
-func (d *NavigationTranslationsPageResp) AnyGroupFailed() bool {
-	if d == nil {
-		return false
-	}
-	for i := range d.Groups {
-		if d.Groups[i].LoadFailed {
-			return true
-		}
-	}
-	return false
 }
 
 // NoteHashKind 记录同一译文哈希在哪些导航位置出现。

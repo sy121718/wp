@@ -85,14 +85,20 @@ func TestNavigationMenuCompiledIntoArtifact(t *testing.T) {
 }
 
 func TestNavigationMenuIsolatedByProject(t *testing.T) {
-	_, pages, navSvc, projectID := newNavigationEnv(t)
+	db, pages, navSvc, projectID := newNavigationEnv(t)
 	ctx := context.Background()
 	addNavItem(t, navSvc, projectID, "首页", "/", nil, "self")
-
-	otherProjectID := "00000000-0000-0000-0000-0000000000ff"
-	html, err := pages.CompilePreview(ctx, []byte(navDocument), otherProjectID, "/", "", false)
+	other, err := projectservice.NewService(db).Create(ctx, &projectdto.CreateReq{Name: "隔离工程"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	addNavItem(t, navSvc, other.ID, "独立站点", "/other", nil, "self")
+	html, err := pages.CompilePreview(ctx, []byte(navDocument), other.ID, "/", "", false)
 	if err != nil {
 		t.Fatalf("预览编译失败: %v", err)
+	}
+	if !strings.Contains(string(html), ">独立站点<") {
+		t.Errorf("目标工程菜单缺失")
 	}
 	if strings.Contains(string(html), ">首页<") {
 		t.Errorf("跨工程菜单泄漏\n%s", html)

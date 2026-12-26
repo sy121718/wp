@@ -38,8 +38,10 @@ func (s *pagePresentationNavigationStub) SourceGroups(_ context.Context, _ strin
 }
 
 type pagePresentationProjectStub struct {
+	projectcontract.SiteReader
 	projectcontract.ProjectService
 	listErr error
+	siteErr error
 }
 
 func (s *pagePresentationProjectStub) List(_ context.Context) ([]projectcontract.ProjectResp, error) {
@@ -145,6 +147,7 @@ func newNavigationsPageTestRouter(t *testing.T,
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	h := NewHandle(nav, projects, nil)
+	h.sites, _ = projects.(projectcontract.SiteReader)
 	router.Group("").GET("/admin/navigations", h.NavigationsPage)
 	if err := router.Group("/admin/navigations").BindViews(); err != nil {
 		t.Fatal(err)
@@ -285,7 +288,7 @@ func TestNavigationsPageFacingErrorTextResolvesPerRequestLanguage(t *testing.T) 
 			absent: []string{navigationenums.ErrStaleVersion, "uiInternalErr"},
 		},
 		{
-			name:       "key+定位 / 词条在场 en-US → 英文 + 半角定位",
+			name:       "key+定位 / 词条在场 en-US → 英文 + 受控定位",
 			acceptLang: "en-US",
 			entries: map[string]map[string]string{
 				navigationenums.ErrStaleVersion: {"zh-CN": "该菜单项已被其他窗口修改，请刷新后重试", "en-US": "This menu item was changed in another window; refresh and try again"},
@@ -364,4 +367,19 @@ func optionLabel(t *testing.T, body, value string) string {
 		t.Fatalf("value=%q 的下拉项没有闭合", value)
 	}
 	return rest[:j]
+}
+
+func (s *pagePresentationProjectStub) ListSites(context.Context, string) ([]projectcontract.SiteResp, error) {
+	return nil, s.siteErr
+}
+
+func TestNavigationSiteFailureDoesNotExpandScope(t *testing.T) {
+	svc := &pagePresentationNavigationStub{tree: []*navigationdto.NavigationNode{{Title: "工程下其他站点的菜单"}}}
+	router := newNavigationsPageTestRouter(t, svc, &pagePresentationProjectStub{siteErr: errors.New("SQLSTATE 42P01")})
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest("GET", "/admin/navigations?project=project-1&siteId=site-1", nil))
+	body := rec.Body.String()
+	if rec.Code != 500 || !strings.Contains(body, "data-ui-error") || strings.Contains(body, "SQLSTATE") || strings.Contains(body, "工程下其他站点的菜单") {
+		t.Fatalf("读取站点失败必须终止列表查询: %d %s", rec.Code, body)
+	}
 }

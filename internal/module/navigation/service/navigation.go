@@ -718,7 +718,7 @@ func (s *Service) TreeByID(ctx context.Context, projectID, navigationID string) 
 }
 
 func (s *Service) Tree(ctx context.Context, projectID, kind string) (nodes []*navigationdto.NavigationNode, err error) {
-	return s.TreeBySite(ctx, projectID, s.resolveSiteID(ctx, projectID, ""), kind)
+	return s.TreeBySite(ctx, projectID, "", kind)
 }
 
 func (s *Service) TreeBySite(ctx context.Context, projectID, siteID, kind string) (nodes []*navigationdto.NavigationNode, err error) {
@@ -732,7 +732,10 @@ func (s *Service) TreeBySite(ctx context.Context, projectID, siteID, kind string
 		return nil, navigationenums.Err(navigationenums.ErrInvalidKind)
 	}
 	if siteID == "" {
-		siteID = s.resolveSiteID(ctx, projectID, "")
+		siteID, err = s.defaultSiteID(ctx, projectID)
+		if err != nil {
+			return nil, err
+		}
 	}
 	rows, err := s.m.ListBySite(ctx, projectID, siteID, kind)
 	if err != nil {

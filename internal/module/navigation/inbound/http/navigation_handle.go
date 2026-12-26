@@ -14,7 +14,6 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
-	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -143,8 +142,8 @@ func navigationErrorStatus(err error) int {
 	if status, ok := facing.StatusOf(err); ok {
 		return status
 	}
-	fact, business := navigationFact(err)
-	if !business {
+	fact, ok := facing.FactOf(err)
+	if !ok || !fact.Business {
 		return http.StatusInternalServerError
 	}
 
@@ -157,76 +156,12 @@ const navigationErrScene = "navigation"
 
 const navigationInternalKey = navigationenums.InternalKey
 
-const navigationInternalFallback = "操作失败，请稍后重试（细节只进日志）"
-
-func navigationDetailSep(c *web.Ctx) string {
-	if strings.HasPrefix(response.RequestLanguage(c), "zh") {
-		return "："
-	}
-	return ": "
-}
-
-func navigationFact(err error) (facing.Fact, bool) {
-	fact, ok := facing.FactOf(err)
-	if !ok || !fact.Business {
-		return facing.Fact{}, false
-	}
-
-	if fact.Fallback == "" || fact.Fallback == fact.Key {
-		key, _, _ := strings.Cut(fact.Key, "|")
-		if key == navigationenums.NoPublicPath {
-			fact.Fallback = "（暂无公开路径，先发布后再添加）"
-		}
-	}
-	return fact, true
-}
-
-// navigationFailure 保留错误事实：有明细时交受控整句，其余交原始事实。
 func navigationFailure(c *web.Ctx, err error) error {
-	fact, business := navigationFact(err)
-	if !business {
-		logger.Scene(navigationErrScene).
-			With("user_id", builtin.CurrentUserID(c)).
-			Error(err, "navigation 接口内部错误")
-		return facing.New(navigationInternalKey)
-	}
-	if fact.Tail == "" {
+	if fact, ok := facing.FactOf(err); ok && fact.Business {
 		return err
 	}
-	sep := ": "
-	if pageview.IsFragment(c) {
-		sep = navigationDetailSep(c)
-	}
-	return facing.NewText(navigationBaseText(c, fact) + sep + fact.Tail)
-}
-
-// navigationBaseText 取词条整句：带位置参数的 key 与普通 key 各走既有通道。
-func navigationBaseText(c *web.Ctx, fact facing.Fact) string {
-	if key, param, hasParam := strings.Cut(fact.Key, "|"); hasParam {
-		return response.MsgText(c, facing.Msg{Key: key, Fallback: fact.Fallback}.WithArgs(param))
-	}
-	return response.ArgsText(c, fact.Key, fact.Fallback, nil)
-}
-
-func navigationErrMsg(c *web.Ctx, err error) facing.Msg {
-	fact, business := navigationFact(err)
-	if !business {
-		return facing.Msg{Key: navigationInternalKey, Fallback: navigationInternalFallback}
-	}
-	return navigationFactMsg(c, fact)
-}
-
-func navigationFactMsg(c *web.Ctx, fact facing.Fact) facing.Msg {
-	if key, param, hasParam := strings.Cut(fact.Key, "|"); hasParam {
-		return facing.Msg{Key: key, Fallback: fact.Fallback}.WithArgs(param)
-	}
-	if fact.Tail != "" {
-		return facing.Msg{
-			Fallback: response.ArgsText(c, fact.Key, fact.Fallback, nil) +
-				navigationDetailSep(c) + fact.Tail,
-		}
-	}
-	return facing.Msg{Key: fact.Key, Fallback: fact.Fallback}
+	logger.Scene(navigationErrScene).With("user_id", builtin.CurrentUserID(c)).Error(err, "navigation 接口内部错误")
+	return facing.New(navigationInternalKey)
 }
 
 func navTr(c *web.Ctx) func(key, fallback string) string {

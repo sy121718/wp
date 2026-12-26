@@ -1,7 +1,6 @@
 package navigationenums
 
 import (
-	"fmt"
 	"net/http"
 	"strings"
 
@@ -65,7 +64,7 @@ func ErrDetail(key, detail string) error {
 	if detail == "" {
 		return Err(key)
 	}
-	return fmt.Errorf("%w: %s", Err(key), detail)
+	return facing.WithBlockedItems(Err(key), []facing.BlockedItem{{Name: detail, ReasonKey: key}})
 }
 
 const (

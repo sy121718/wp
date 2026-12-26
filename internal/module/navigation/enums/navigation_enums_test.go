@@ -25,16 +25,18 @@ func TestErrCarriesFallbackAndKey(t *testing.T) {
 	}
 }
 
-func TestErrDetailKeepsTail(t *testing.T) {
-	fact, ok := facing.FactOf(ErrDetail(ErrStaleVersion, "产品详情页"))
+func TestErrDetailKeepsItem(t *testing.T) {
+	err := ErrDetail(ErrStaleVersion, "产品详情页")
+	fact, ok := facing.FactOf(err)
 	if !ok || !fact.Business {
 		t.Fatalf("带明细的业务错误应判为业务事实，得到 %+v / %v", fact, ok)
 	}
 	if fact.Key != ErrStaleVersion {
 		t.Errorf("Key = %q，应为 %q", fact.Key, ErrStaleVersion)
 	}
-	if fact.Tail != "产品详情页" {
-		t.Errorf("Tail = %q，应为定位信息", fact.Tail)
+	var blocked facing.BlockedError
+	if fact.Tail != "" || !errors.As(err, &blocked) || len(blocked.BlockedItems()) != 1 || blocked.BlockedItems()[0].Name != "产品详情页" || blocked.BlockedItems()[0].ReasonKey != ErrStaleVersion {
+		t.Fatal("菜单定位信息必须作为受控明细交付")
 	}
 
 	if got := ErrDetail(ErrStaleVersion, "   ").Error(); got != ErrStaleVersion {
