@@ -721,10 +721,14 @@ func TestMailContactCrudPageRendersEntryPoints(t *testing.T) {
 		`href="/admin/mail/contacts/new"`,
 		`href="/admin/mail/contacts/import"`,
 		`method="post" action="/api/mail/contact/delete"`,
-		`formaction="/api/mail/contact/tag"`,
+		`form="contacts-tag"`,
+		`id="contacts-tag" class="hidden-form" method="post" action="/api/mail/contact/tag"`,
 		`data-write-status`,
 		`method="post" action="/admin/mail/contacts/bulk-status"`,
-		`formaction="/api/mail/contact/delete"`,
+		`form="contacts-delete"`,
+		`id="contacts-delete" class="hidden-form" method="post" action="/api/mail/contact/delete"`,
+		`form="contacts-status"`,
+		`data-write-include="contacts-ids"`,
 		`id="mk-tag-options"`,
 	} {
 		if !strings.Contains(body, want) {

@@ -47,36 +47,32 @@
       {{end}}
   </template>
 
-    <form data-write data-dirty-guard method="post" action="/admin/mail/contacts/bulk-status" data-write-target="result"
-          data-write-swap="innerHTML" data-write-reload>
-      <div id="mail-contacts-bulk-result" data-write-result></div>
+    {{if canBulk}}
+    <form id="contacts-ids" method="post" data-list-bulk>
       {{csrfField()}}
-      {{if canBulk}}{{if len(.Contacts) > 0}}
+      {{if len(.Contacts) > 0}}
       <div x-bulk-bar>
         {{if canUpdateContact}}
-        <select class="form-select" name="status" t:aria-label="mlCtStTarget|目标状态" required>
+        <select form="contacts-status" class="form-select" name="status" t:aria-label="mlCtStTarget|目标状态" required>
           <option value="" t="mlCtStPick">（选择目标状态）</option>
           <option value="subscribed" t="mlMktStatusSub">已订阅</option>
           <option value="pending" t="mlMktStatusPend">待确认</option>
           <option value="unsubscribed" t="mlMktStUnsub">已退订</option>
         </select>
-        <button x-bulk-btn type="submit" class="btn btn-sm" t:confirm="mlMktBulkStAsk|把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。" t="mlMktBulkStSend">批量改状态</button>
+        <button x-bulk-btn type="submit" form="contacts-status" class="btn btn-sm" t:confirm="mlMktBulkStAsk|把选中的联系人改为所选状态？改成「退订」会同时写入抑制名单，之后不会再被群发到。" t="mlMktBulkStSend">批量改状态</button>
         {{end}}
         {{if canDeleteContact}}
-        <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" data-write-reload
-                formaction="/api/mail/contact/delete" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML"
+        <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" form="contacts-delete"
                 t:confirm="mlMktBulkDelAsk|删除选中的联系人？退订 / 投诉记录仍留在抑制名单里 —— 删掉联系人不会让他重新收到邮件。" t="uiBulkDelete">批量删除</button>
         {{end}}
         {{if canTagContact}}
-        <input class="form-input" type="text" name="add" t:aria-label="mlMktBulkTagAdd|加上标签" t:placeholder="mlBulkTagAddPh|加上标签：vip,华南">
-        <input class="form-input" type="text" name="remove" t:aria-label="mlMktBulkTagRm|去掉标签" t:placeholder="mlBulkTagDelPh|去掉标签：vip">
-        <button x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
-                formaction="/api/mail/contact/tag" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML"
+        <input class="form-input" type="text" form="contacts-tag" name="add" t:aria-label="mlMktBulkTagAdd|加上标签" t:placeholder="mlBulkTagAddPh|加上标签：vip,华南">
+        <input class="form-input" type="text" form="contacts-tag" name="remove" t:aria-label="mlMktBulkTagRm|去掉标签" t:placeholder="mlBulkTagDelPh|去掉标签：vip">
+        <button x-bulk-btn type="submit" class="btn btn-sm" form="contacts-tag"
                 t:confirm="mlMktBulkTagAsk|给选中的联系人打标签？填在「去掉」里的标签会从他们身上移除。" t="mlBulkTagApply">批量打标签</button>
         {{end}}
       </div>
       {{end}}{{end}}
-      <p class="form-hint" data-write-status role="status" hidden></p>
       <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="mlMktCtColActs|操作" t:ariaLabel="mlMktCtHeading|联系人">
 <template x-slot="head">
     <th t="mlMktCtColEmail">邮箱</th>
@@ -133,7 +129,19 @@
       </tr>
       {{end}}
       </table>
+    {{if canBulk}}
     </form>
+    <div data-write-host>
+      <div id="mail-contacts-bulk-result" data-write-result></div>
+      <p class="form-hint" data-write-status role="status" hidden></p>
+      <form x-if="canUpdateContact" id="contacts-status" class="hidden-form" method="post" action="/admin/mail/contacts/bulk-status"
+            data-write data-dirty-guard data-write-include="contacts-ids" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML" data-write-reload>{{csrfField()}}</form>
+      <form x-if="canDeleteContact" id="contacts-delete" class="hidden-form" method="post" action="/api/mail/contact/delete"
+            data-write data-dirty-guard data-write-include="contacts-ids" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML" data-write-reload>{{csrfField()}}</form>
+      <form x-if="canTagContact" id="contacts-tag" class="hidden-form" method="post" action="/api/mail/contact/tag"
+            data-write data-dirty-guard data-write-include="contacts-ids" data-write-target="#mail-contacts-bulk-result" data-write-swap="innerHTML" data-write-reload>{{csrfField()}}</form>
+    </div>
+    {{end}}
     <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
   </section>
 

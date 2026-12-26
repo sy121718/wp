@@ -443,6 +443,7 @@ func accountItemOf(e *mailmodel.MailAccountEntity) *maildto.AccountItem {
 		Name:           e.Name,
 		Purpose:        e.Purpose,
 		IsDefault:      e.IsDefault,
+		CanSetDefault:  !e.IsDefault,
 		FromEmail:      e.FromEmail,
 		Provider:       e.Provider,
 		Encryption:     e.Encryption,
@@ -458,6 +459,7 @@ func accountItemOf(e *mailmodel.MailAccountEntity) *maildto.AccountItem {
 	}
 	if e.PauseReason != nil {
 		item.PauseReason = *e.PauseReason
+		item.CanResume = canResumeAccount(e)
 	}
 	if e.WebhookToken != nil && strings.TrimSpace(*e.WebhookToken) != "" {
 		item.WebhookURL = seo.SiteBaseURL() + "/webhooks/mail/" + *e.WebhookToken
@@ -593,16 +595,31 @@ func nullable(v string) any {
 	return nil
 }
 
+func canResumeAccount(e *mailmodel.MailAccountEntity) bool {
+	return e.Status == mailmodel.AccountStatusPaused && e.PauseReason != nil && strings.TrimSpace(*e.PauseReason) != ""
+}
+
 // ResumeAccount 人工恢复被风控暂停的账号（清空暂停原因、状态置启用）。
 func (s *Service) ResumeAccount(ctx context.Context, id uint64) error {
 	if id == 0 {
 		return mailenums.Err(mailenums.ErrInvalidParam)
 	}
-	if _, err := s.m.GetAccount(ctx, id); err != nil {
+	account, err := s.m.GetAccount(ctx, id)
+	if errors.Is(err, gorm.ErrRecordNotFound) {
 		return mailenums.Err(mailenums.ErrAccountNotFound)
 	}
-	if err := s.m.ResumeAccount(ctx, id, time.Now()); err != nil {
+	if err != nil {
 		return err
+	}
+	if !canResumeAccount(account) {
+		return mailenums.Err(mailenums.ErrInvalidParam)
+	}
+	changed, err := s.m.ResumeAccount(ctx, id, time.Now())
+	if err != nil {
+		return err
+	}
+	if !changed {
+		return mailenums.Err(mailenums.ErrInvalidParam)
 	}
 	s.invalidateDefaultAccounts()
 	return nil

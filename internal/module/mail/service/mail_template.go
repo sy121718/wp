@@ -443,6 +443,7 @@ func templateItemOf(e *mailmodel.MailTemplateEntity) *maildto.TemplateItem {
 	}
 	item.Version = e.Version
 	item.IsSystem = e.IsSystem
+	item.CanDelete = !e.IsSystem
 	item.BodyCompiledHTML = e.BodyCompiledHTML
 	item.BodyCompiledText = e.BodyCompiledText
 	if e.UpdateTime != nil {

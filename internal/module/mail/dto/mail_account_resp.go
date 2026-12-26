@@ -1,24 +1,25 @@
 package maildto
 
 type AccountItem struct {
-	ID             uint64 `json:"id"`
-	Name           string `json:"name"`
-	Purpose        string `json:"purpose"`
-	IsDefault      bool   `json:"isDefault"`
-	FromName       string `json:"fromName"`
-	FromEmail      string `json:"fromEmail"`
-	ReplyTo        string `json:"replyTo"`
-	Provider       string `json:"provider"`
-	Host           string `json:"host"`
-	Port           int    `json:"port"`
-	Username       string `json:"username"`
-	Encryption     string `json:"encryption"`
-	RatePerHour    int    `json:"ratePerHour"`
-	DailyLimit     int    `json:"dailyLimit"`
-	BounceBreakPct int    `json:"bounceBreakPct"`
-	DomainGapSec   int    `json:"domainGapSec"`
-	Status         int    `json:"status"`
-	PauseReason    string `json:"pauseReason"`
+	CanSetDefault, CanResume bool   `json:"-"`
+	ID                       uint64 `json:"id"`
+	Name                     string `json:"name"`
+	Purpose                  string `json:"purpose"`
+	IsDefault                bool   `json:"isDefault"`
+	FromName                 string `json:"fromName"`
+	FromEmail                string `json:"fromEmail"`
+	ReplyTo                  string `json:"replyTo"`
+	Provider                 string `json:"provider"`
+	Host                     string `json:"host"`
+	Port                     int    `json:"port"`
+	Username                 string `json:"username"`
+	Encryption               string `json:"encryption"`
+	RatePerHour              int    `json:"ratePerHour"`
+	DailyLimit               int    `json:"dailyLimit"`
+	BounceBreakPct           int    `json:"bounceBreakPct"`
+	DomainGapSec             int    `json:"domainGapSec"`
+	Status                   int    `json:"status"`
+	PauseReason              string `json:"pauseReason"`
 	// WebhookURL 是投递商回调地址（含不可猜 token），页面复制给厂商配置。
 	SNSTopicARN    string `json:"snsTopicArn"`
 	WebhookURL     string `json:"webhookUrl"`

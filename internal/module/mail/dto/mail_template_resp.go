@@ -31,7 +31,8 @@ type TemplateItem struct {
 	Version          int64    `json:"version"`
 	UpdateTime       string   `json:"updateTime"`
 	// IsSystem 标记预置模板：可改内容，不可删除（删了会让注册验证 / 找回密码断链）。
-	IsSystem bool `json:"isSystem"`
+	IsSystem  bool `json:"isSystem"`
+	CanDelete bool `json:"-"`
 }
 
 type SendResult struct {

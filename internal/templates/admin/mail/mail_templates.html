@@ -1,13 +1,4 @@
 {* @route GET /admin/mail/templates *}
-{* admin/mail_templates.html — 邮件模板（issue #37 拆页） *}
-{* 一页一职能（评审规则 admin-ui-logic §2）：本页只回答「有哪些模板、变量对不对」。
-    拆页前它与发信账号同处「邮箱设置」页，两张表各有自己的批量 form 与分页 ——
-    改一次 SMTP 密码要越过整张模板表，配一次模板又要往下滚过整张账号表。 *}
-{* 版式遵循后台页面骨架（AGENTS.md §2）与评审规则（admin-ui-logic §7）：
-     · 正文零说明文字 —— 模板变量的报错语义进 .help 悬浮；
-     · 主行动（新建 / 覆盖模板）进列表卡头部，不再单独占一张卡；
-     · 列表是标准 .data-table + 首列勾选 + 末列 .col-actions，行内表单移到表格外用 form="<id>" 关联；
-     · 模板的唯一键是 key + locale（同一标识可有多语言版本），删除按 key + locale 走。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mlTplHeading", "邮件模板") }}{{end}}
 {{block body()}}
@@ -48,19 +39,19 @@
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.templatesEditor") }}">＋ {{ t("mlTplFormNew", "新建模板") }}</a>
       {{end}}
   </template>
-    {* 批量删除 form：勾选框提交模板行的主键 id，handler 再映射回 key + locale
-       走同一条单条删除路径（模板的唯一键是 key+locale，不是主键）。 *}
+    {{if canBulk}}
     <form data-write data-dirty-guard method="post" action="/admin/mail/templates/bulk-delete" data-write-target="result"
           data-write-swap="innerHTML" data-write-reload>
       <div data-write-result></div>
       <p class="form-hint" data-write-status role="status" hidden></p>
       {{csrfField()}}
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
-      {{if canBulk}}{{if len(.Templates) > 0}}
+      {{if len(.Templates) > 0}}
       <div x-bulk-bar>
         <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="mlTplBulkDelAsk|删除选中的邮件模板？用到它们的邮件会发不出去。" t="uiBulkDelete">批量删除</button>
       </div>
-      {{end}}{{end}}
+      {{end}}
+    {{end}}
       <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="mlTplColActions|操作" t:ariaLabel="mlTplHeading|邮件模板">
 <template x-slot="head">
     <th t="mlTplColKey">标识</th>
@@ -82,7 +73,7 @@
       </td></tr>
       {{else}}
       <tr x-for="tp in .Templates">
-        <td x-row-check :value='tp.ID'></td>
+        <td x-row-check :selectable="tp.CanDelete" :value='tp.ID'></td>
         <td t:data-label="mlTplColKey|标识"><code>{{tp.TemplateKey}}</code>{{if tp.IsSystem}} {{badge("info", t("mlTplSysBadge", "系统内置"))}}{{end}}</td>
         <td t:data-label="mlTplColLocale|语言">{{if tp.Locale == ""}}{{t("mlTplLocaleCom", "通用")}}{{else}}{{tp.Locale}}{{end}}</td>
         <td t:data-label="mlTplColName|名称">{{if canSaveTemplate}}<a class="row-title-link" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}">{{tp.Name}}</a>{{else}}{{tp.Name}}{{end}}</td>
@@ -98,14 +89,16 @@
           {{if canSaveTemplate}}
           <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templatesEditor", "templateKey", tp.TemplateKey, "locale", tp.Locale) }}" t="mlAccActionEdit">编辑</a>
           {{end}}
-          {{if canDeleteTemplate && !tp.IsSystem}}
+          {{if canDeleteTemplate && tp.CanDelete}}
           <button data-requires-js hidden type="submit" form="template-del-{{tp.ID}}" class="btn btn-sm btn-danger" t="mlActionDelete">删除</button>
           {{end}}
         </td>
       </tr>
       {{end}}
       </table>
+    {{if canBulk}}
     </form>
+    {{end}}
     {* 邮件模板表的分页条（每页 20 条；单页时不渲染）。 *}
     <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param=""></nav>
   </section>
@@ -113,7 +106,7 @@
   {* 行内表单与抽屉模板放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{if canDeleteTemplate}}
   {{range _, tp := .Templates}}
-  <form x-if="!tp.IsSystem" data-dirty-guard id="template-del-{{tp.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/template/delete"
+  <form x-if="tp.CanDelete" data-dirty-guard id="template-del-{{tp.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/template/delete"
         data-write-target="result" data-write-swap="innerHTML" data-write-reload
         t:data-confirm="mlTplAskDelete|删除该模板？用到它的邮件会发不出去。">
     <div data-write-result></div>

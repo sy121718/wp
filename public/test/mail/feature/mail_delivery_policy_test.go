@@ -224,3 +224,29 @@ func TestAutomationMarketingAndDeferredSuppression(t *testing.T) {
 		t.Fatal(row, err)
 	}
 }
+
+func TestMailResumeOnlyPausedAccount(t *testing.T) {
+	f := newAccountFixture(t)
+	ctx := t.Context()
+	account := localMailAccount(t, f, mailmodel.AccountPurposeTransactional)
+	if err := f.svc.ResumeAccount(ctx, account.ID); err == nil {
+		t.Fatal("正常账号不能恢复")
+	}
+	if err := f.m.PauseAccount(ctx, account.ID, "测试暂停", time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	row, err := f.svc.GetAccount(ctx, account.ID)
+	if err != nil || !row.CanResume {
+		t.Fatalf("暂停账号应可恢复 %v", err)
+	}
+	if err := f.svc.ResumeAccount(ctx, account.ID); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := f.m.ResumeAccount(ctx, account.ID, time.Now()); err != nil || changed {
+		t.Fatalf("并发过期恢复不能重复更新 %v", err)
+	}
+	row, err = f.svc.GetAccount(ctx, account.ID)
+	if err != nil || row.CanResume || row.Status != mailmodel.AccountStatusEnabled || row.PauseReason != "" {
+		t.Fatalf("恢复后状态错误 %+v %v", row, err)
+	}
+}

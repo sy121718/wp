@@ -93,3 +93,18 @@ func TestCampaignItemActions(t *testing.T) {
 		}
 	}
 }
+
+func TestMailActionEligibility(t *testing.T) {
+	reason := "退信过多"
+	for _, protected := range []bool{true, false} {
+		acct := accountItemOf(&mailmodel.MailAccountEntity{IsDefault: protected, Status: mailmodel.AccountStatusPaused, PauseReason: &reason})
+		tpl := templateItemOf(&mailmodel.MailTemplateEntity{IsSystem: protected})
+		if acct.CanSetDefault == protected || tpl.CanDelete == protected || !acct.CanResume {
+			t.Fatalf("默认账号和系统模板保护错误 %v", protected)
+		}
+	}
+	reason = " "
+	if accountItemOf(&mailmodel.MailAccountEntity{Status: mailmodel.AccountStatusPaused, PauseReason: &reason}).CanResume {
+		t.Fatal("无暂停原因不能显示恢复操作")
+	}
+}

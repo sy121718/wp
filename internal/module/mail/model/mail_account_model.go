@@ -914,10 +914,11 @@ func (m *MailModel) PauseAccount(ctx context.Context, id uint64, reason string, 
 }
 
 // ResumeAccount 把账号恢复为启用并清空暂停原因。
-func (m *MailModel) ResumeAccount(ctx context.Context, id uint64, at time.Time) (err error) {
-	return m.tx(ctx).Model(&MailAccountEntity{}).Where("id = ?", id).Updates(map[string]any{
+func (m *MailModel) ResumeAccount(ctx context.Context, id uint64, at time.Time) (bool, error) {
+	res := m.tx(ctx).Model(&MailAccountEntity{}).Where("id = ? AND status = ?", id, AccountStatusPaused).Updates(map[string]any{
 		"status": AccountStatusEnabled, "pause_reason": nil, "update_time": at,
-	}).Error
+	})
+	return res.RowsAffected > 0, res.Error
 }
 
 // MailProviderEventEntity 是投递商入站事件；以 (provider, provider_event_id) 唯一去重。
