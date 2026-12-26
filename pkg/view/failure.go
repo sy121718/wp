@@ -43,12 +43,27 @@ func IsFragment(c *web.Ctx) bool {
 	return c.GetBool(ctxFragment) || (c.ProtocolDeclared() && c.Protocol == web.ProtocolHTMLFragment)
 }
 
+// MachineErrors 供未发布为 OpenAPI 的 JSON 操作显式复用机器错误协议，避免登记到发现目录。
+func MachineErrors(c *web.Ctx) {
+	if c.Protocol == web.ProtocolJSON {
+		c.Set(ctxFailureWriter, FailureWriter(response.OpenAPIFailure))
+	}
+	c.Next()
+}
+
 // FailStatus 保留显式 HTTP 状态，按路由职责选择 HTML 或数据 JSON 失败出口。
 func FailStatus(c *web.Ctx, status int, scene string, err error) {
 	if errors.Is(err, response.ErrHandled) || c.Written() || c.GetBool(ctxFailureWritten) {
 		return
 	}
 	c.Set(ctxFailureWritten, true)
+	if meta, ok := web.APIMetaOf(c); ok && c.Protocol == web.ProtocolJSON {
+		if scene == "" {
+			scene = meta.Domain
+		}
+		response.OpenAPIFailure(c, status, scene, err)
+		return
+	}
 	// 原生 binder 可包装 MaxBytesError；在出口统一转为安全事实，不暴露解析上下文。
 	var bodyLimit *http.MaxBytesError
 	if errors.As(err, &bodyLimit) {

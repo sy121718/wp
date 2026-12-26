@@ -2,7 +2,6 @@ package aihttp
 
 import (
 	aidto "go_wp/internal/module/ai/dto"
-	aienums "go_wp/internal/module/ai/enums"
 	aiservice "go_wp/internal/module/ai/service"
 	"go_wp/pkg/binding"
 
@@ -29,13 +28,11 @@ func (h *ToolCallAuditHandle) List(c *web.Ctx) (any, error) {
 
 	req, err := binding.Query[aidto.ToolCallListReq](c)
 	if err != nil {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
+		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
 	filter, _ := aiservice.ToolCallFilter(req)
-	result, err := h.svc.ToolCallsOf(ctx, ownerID, filter, req.Page, req.Size)
+	result, err := h.svc.ToolCallsOf(c.Context(), ownerID, filter, req.Page, req.Size)
 	if err != nil {
 		return nil, err
 	}

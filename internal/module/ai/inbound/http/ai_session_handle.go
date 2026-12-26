@@ -68,12 +68,7 @@ func (h *Handle) SessionsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	view, err := h.loadSessionsPage(c, "", ownerID, "/admin/ai/sessions", false)
-	if err != nil {
-		return nil, err
-	}
-
-	return view, nil
+	return h.loadSessionsPage(c, "", ownerID, "/admin/ai/sessions", false)
 }
 
 // OverviewPage 渲染 AI 用量概览：只取统计与趋势，列表在会话页。
@@ -85,14 +80,13 @@ func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 
 	req, err := binding.Query[aidto.SessionListReq](c)
 	if err != nil {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
+		return nil, err
 	}
 
-	ctx := c.Request().Context()
 	filter := aiservice.SessionFilter(req, ownerID)
 	view := &aidto.SessionListPageResp{Filter: filter, Keyword: filter.Keyword, Status: filter.Status}
 
-	err = h.attachSessionUsage(ctx, view, filter, ownerID)
+	err = h.attachSessionUsage(c.Context(), view, filter, ownerID)
 	if err != nil {
 		return nil, err
 	}
@@ -102,12 +96,11 @@ func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 
 // ProvidersPage 渲染 AI 模型配置页：供应商与模型目录。
 func (h *Handle) ProvidersPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
 	view := &aidto.SessionListPageResp{}
 	view.CanViewModels = pageview.CanAccess(c, "/api/ai/provider/list", "GET")
 	view.CanViewSessions = pageview.CanAccess(c, "/api/ai/session/list", "GET")
 
-	err := h.attachProviderCards(ctx, view)
+	err := h.attachProviderCards(c.Context(), view)
 	if err != nil {
 		return nil, err
 	}
@@ -122,12 +115,7 @@ func (h *Handle) MySessionsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	view, err := h.loadSessionsPage(c, "", ownerID, "/admin/my/ai-sessions", true)
-	if err != nil {
-		return nil, err
-	}
-
-	return view, nil
+	return h.loadSessionsPage(c, "", ownerID, "/admin/my/ai-sessions", true)
 }
 
 // SessionDetailPage 按可信身份读取会话及事件。
@@ -137,12 +125,7 @@ func (h *Handle) SessionDetailPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	view, err := h.loadSessionDetailPage(c, ownerID, false)
-	if err != nil {
-		return nil, err
-	}
-
-	return view, nil
+	return h.loadSessionDetailPage(c, ownerID, false)
 }
 
 // MySessionDetailPage 渲染当前登录人的会话详情：服务端强制 CreateBy。
@@ -152,28 +135,22 @@ func (h *Handle) MySessionDetailPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	view, err := h.loadSessionDetailPage(c, ownerID, true)
-	if err != nil {
-		return nil, err
-	}
-
-	return view, nil
+	return h.loadSessionDetailPage(c, ownerID, true)
 }
 
 // loadSessionDetailPage 装配独立详情页：只读事实 + 事件时间线 + 返回列表的筛选上下文。
 func (h *Handle) loadSessionDetailPage(c *web.Ctx, ownerID int64, mineOnly bool) (*aidto.SessionDetailPageResp, error) {
 	req, err := binding.Query[aidto.SessionListReq](c)
 	if err != nil {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
+		return nil, err
 	}
 	id, idErr := sessionDetailIDOf(req.ID)
 	if idErr != nil || id == nil {
 		return nil, aienums.Err(aienums.ErrInvalidParam)
 	}
-	ctx := c.Request().Context()
 	filter := aiservice.SessionFilter(req, ownerID)
 	detailView := &aidto.SessionListPageResp{}
-	if err := h.attachSessionDetail(c, ctx, detailView, id, ownerID); err != nil {
+	if err := h.attachSessionDetail(c, c.Context(), detailView, id, ownerID); err != nil {
 		return nil, err
 	}
 	return &aidto.SessionDetailPageResp{
@@ -189,11 +166,10 @@ func (h *Handle) loadSessionsPage(c *web.Ctx, forcedTab string,
 	ownerID int64, basePath string, mineOnly bool) (*aidto.SessionListPageResp, error) {
 	req, err := binding.Query[aidto.SessionListReq](c)
 	if err != nil {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
+		return nil, err
 	}
-	ctx := c.Request().Context()
 	filter := aiservice.SessionFilter(req, ownerID)
-	result, err := h.sessionPort.ListSessionsFiltered(ctx, filter, req.Page, sessionPageSize)
+	result, err := h.sessionPort.ListSessionsFiltered(c.Context(), filter, req.Page, sessionPageSize)
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +184,6 @@ func (h *Handle) loadSessionsPage(c *web.Ctx, forcedTab string,
 func (h *Handle) sessionsPageView(c *web.Ctx, req *aidto.SessionListReq,
 	forcedTab string, filter aidto.SessionQuery, result pagination.Result[aidto.Session],
 	ownerID int64, basePath string, mineOnly bool) (*aidto.SessionListPageResp, error) {
-	ctx := c.Request().Context()
 	canModels := pageview.CanAccess(c, "/api/ai/provider/list", "GET")
 	canSessions := pageview.CanAccess(c, "/api/ai/session/list", "GET")
 	if mineOnly {
@@ -231,7 +206,7 @@ func (h *Handle) sessionsPageView(c *web.Ctx, req *aidto.SessionListReq,
 		CanViewModels:   canModels,
 		CanViewSessions: canSessions,
 	}
-	if err := h.attachSessionsBlocks(c, ctx, view, result.Items, result.Total, filter, ownerID); err != nil {
+	if err := h.attachSessionsBlocks(c, c.Context(), view, result.Items, result.Total, filter, ownerID); err != nil {
 		return nil, err
 	}
 	return view, nil
@@ -450,12 +425,10 @@ func (h *SessionHandle) List(c *web.Ctx) (any, error) {
 
 	req, err := binding.Query[aidto.SessionListReq](c)
 	if err != nil {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
+		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	result, err := h.svc.ListSessionsFiltered(ctx, aiservice.SessionFilter(req, ownerID), req.Page, req.Size)
+	result, err := h.svc.ListSessionsFiltered(c.Context(), aiservice.SessionFilter(req, ownerID), req.Page, req.Size)
 	if err != nil {
 		return nil, err
 	}
@@ -470,7 +443,7 @@ func sessionOwnerID(c *web.Ctx, mineOnly bool) (int64, error) {
 		return 0, aienums.Err(aienums.ErrUserRequired)
 	}
 	if !mineOnly {
-		if sess, err := auth.GetUserSession(c.Request().Context(), uid); err == nil && sess != nil && sess.ID == uid && sess.IsAdmin == 1 {
+		if sess, err := auth.GetUserSession(c.Context(), uid); err == nil && sess != nil && sess.ID == uid && sess.IsAdmin == 1 {
 			return 0, nil
 		}
 	}
@@ -484,19 +457,12 @@ func (h *SessionHandle) Get(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	id, err := bindID(c)
+	q, err := binding.Query[aidto.IDQuery](c)
 	if err != nil {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	detail, err := h.svc.GetSession(ctx, id, ownerID)
-	if err != nil {
-		return nil, err
-	}
-
-	return detail, nil
+	return h.svc.GetSession(c.Context(), q.ID, ownerID)
 }
 
 // Events 返回会话事件的一页。
@@ -508,12 +474,10 @@ func (h *SessionHandle) Events(c *web.Ctx) (any, error) {
 
 	req, err := binding.Query[aidto.SessionEventsReq](c)
 	if err != nil {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
+		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	rows, total, err := h.svc.ListEvents(ctx, req.ID, req.Page, req.Size, ownerID)
+	rows, total, err := h.svc.ListEvents(c.Context(), req.ID, req.Page, req.Size, ownerID)
 	if err != nil {
 		return nil, err
 	}
@@ -522,35 +486,27 @@ func (h *SessionHandle) Events(c *web.Ctx) (any, error) {
 }
 
 // Append 往会话追加一条事件。
-func (h *SessionHandle) Append(c *web.Ctx) (web.Result, error) {
+func (h *SessionHandle) Append(c *web.Ctx) (any, error) {
 	body, err := binding.JSON[aidto.AppendEventReq](c)
 	if err != nil {
 		return nil, err
 	}
 	body.UserID = userID(c)
-	res, err := h.svc.AppendEvent(c.Request().Context(), *body)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(aienums.MsgSessionAppended, res), nil
+	return h.svc.AppendEvent(c.Context(), *body)
 }
 
 // Send 往已有会话续写一条消息并等模型回复。
-func (h *SessionHandle) Send(c *web.Ctx) (web.Result, error) {
+func (h *SessionHandle) Send(c *web.Ctx) (any, error) {
 	req, err := binding.Form[aidto.SendMessageReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.UserID = userID(c)
-	result, err := h.svc.SendMessage(c.Request().Context(), *req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(aienums.MsgSessionSent, result), nil
+	return h.svc.SendMessage(c.Context(), *req)
 }
 
 // Rename 修改会话标题、来源模型或状态。
-func (h *SessionHandle) Rename(c *web.Ctx) (web.Result, error) {
+func (h *SessionHandle) Rename(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, err
@@ -561,15 +517,11 @@ func (h *SessionHandle) Rename(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	body.UserID = userID(c)
-	res, err := h.svc.RenameSession(c.Request().Context(), *body, ownerID)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(aienums.MsgSessionRenamed, res), nil
+	return h.svc.RenameSession(c.Context(), *body, ownerID)
 }
 
 // Archive 归档会话。
-func (h *SessionHandle) Archive(c *web.Ctx) (web.Result, error) {
+func (h *SessionHandle) Archive(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, err
@@ -579,11 +531,7 @@ func (h *SessionHandle) Archive(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.ArchiveSession(c.Request().Context(), body.ID, body.Version, userID(c), ownerID)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(aienums.MsgSessionRenamed, res), nil
+	return h.svc.ArchiveSession(c.Context(), body.ID, body.Version, userID(c), ownerID)
 }
 
 // FoldPlan 计算折叠方案。
@@ -598,18 +546,11 @@ func (h *SessionHandle) FoldPlan(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	plan, err := h.svc.FoldPlan(ctx, *body, ownerID)
-	if err != nil {
-		return nil, err
-	}
-
-	return plan, nil
+	return h.svc.FoldPlan(c.Context(), *body, ownerID)
 }
 
 // Fold 执行折叠。
-func (h *SessionHandle) Fold(c *web.Ctx) (web.Result, error) {
+func (h *SessionHandle) Fold(c *web.Ctx) (any, error) {
 	ownerID, err := sessionOwnerID(c, false)
 	if err != nil {
 		return nil, err
@@ -620,9 +561,5 @@ func (h *SessionHandle) Fold(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	body.UserID = userID(c)
-	res, err := h.svc.Fold(c.Request().Context(), *body, ownerID)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(aienums.MsgSessionFolded, res), nil
+	return h.svc.Fold(c.Context(), *body, ownerID)
 }

@@ -29,7 +29,7 @@ func (h *aiTaskHandle) Create(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.tasks.CreateWorkbenchTask(c.Request().Context(), uid, req)
+	return h.tasks.CreateWorkbenchTask(c.Context(), uid, req)
 }
 
 func (h *aiTaskHandle) List(c *web.Ctx) (any, error) {
@@ -41,7 +41,7 @@ func (h *aiTaskHandle) List(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.tasks.ListWithCounts(c.Request().Context(), uid, strings.TrimSpace(q.ProjectID), strings.TrimSpace(q.SiteID), strings.TrimSpace(q.Status), strings.TrimSpace(q.Archived), q.Limit)
+	return h.tasks.ListWithCounts(c.Context(), uid, strings.TrimSpace(q.ProjectID), strings.TrimSpace(q.SiteID), strings.TrimSpace(q.Status), strings.TrimSpace(q.Archived), q.Limit)
 }
 
 func (h *aiTaskHandle) Archive(c *web.Ctx) (any, error) {
@@ -57,7 +57,7 @@ func (h *aiTaskHandle) Archive(c *web.Ctx) (any, error) {
 	if req != nil && req.Archived != nil {
 		archived = *req.Archived
 	}
-	return h.tasks.SetArchived(c.Request().Context(), uid, c.Param("id"), archived)
+	return h.tasks.SetArchived(c.Context(), uid, c.Param("id"), archived)
 }
 
 func (h *aiTaskHandle) Get(c *web.Ctx) (any, error) {
@@ -65,7 +65,7 @@ func (h *aiTaskHandle) Get(c *web.Ctx) (any, error) {
 	if uid <= 0 {
 		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
-	return h.tasks.Get(c.Request().Context(), uid, c.Param("id"))
+	return h.tasks.Get(c.Context(), uid, c.Param("id"))
 }
 
 func (h *aiTaskHandle) Control(c *web.Ctx) (any, error) {
@@ -77,7 +77,7 @@ func (h *aiTaskHandle) Control(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.tasks.Control(c.Request().Context(), uid, c.Param("id"), req)
+	return h.tasks.Control(c.Context(), uid, c.Param("id"), req)
 }
 
 func (h *aiTaskHandle) SideQuestion(c *web.Ctx) (any, error) {
@@ -89,7 +89,7 @@ func (h *aiTaskHandle) SideQuestion(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.tasks.SideQuestion(c.Request().Context(), uid, c.Param("id"), req)
+	return h.tasks.SideQuestion(c.Context(), uid, c.Param("id"), req)
 }
 
 func (h *aiTaskHandle) Metrics(c *web.Ctx) (any, error) {
@@ -97,7 +97,7 @@ func (h *aiTaskHandle) Metrics(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.tasks.Metrics(c.Request().Context(), q.ProjectID, q.SiteID)
+	return h.tasks.Metrics(c.Context(), q.ProjectID, q.SiteID)
 }
 
 // EventsStream 输出单调序号事件流（支持 Last-Event-ID / afterSeq 断点补发与 snapshot 重载，T06）。
@@ -111,7 +111,7 @@ func (h *aiTaskHandle) EventsStream(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	taskID := strings.TrimSpace(c.Param("id"))
-	task, err := h.tasks.Get(c.Request().Context(), uid, taskID)
+	task, err := h.tasks.Get(c.Context(), uid, taskID)
 	if err != nil {
 		return nil, err
 	}
@@ -122,7 +122,7 @@ func (h *aiTaskHandle) EventsStream(c *web.Ctx) (web.Result, error) {
 		}
 	}
 
-	events, err := h.tasks.EventsAfter(c.Request().Context(), uid, taskID, afterSeq, 100)
+	events, err := h.tasks.EventsAfter(c.Context(), uid, taskID, afterSeq, 100)
 	if err != nil {
 		return nil, err
 	}
@@ -149,7 +149,7 @@ func (h *aiTaskHandle) EventsStream(c *web.Ctx) (web.Result, error) {
 	// 短等待心跳保持连接整洁收口（非阻塞长连可由客户端按 Last-Event-ID 续传）。
 	if q.Stream == "1" {
 		select {
-		case <-c.Request().Context().Done():
+		case <-c.Context().Done():
 		case <-time.After(50 * time.Millisecond):
 		}
 	}

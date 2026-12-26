@@ -12,6 +12,7 @@ import (
 	blockdto "go_wp/internal/module/block/dto"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -44,9 +45,10 @@ func (s *blockOpenAPIStub) Update(_ context.Context, req *blockdto.UpdateReq) (*
 func TestBlockOpenAPI_DryRunAndScope(t *testing.T) {
 	stub := &blockOpenAPIStub{}
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	setupBlockOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(blockOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "proj-1", Scopes: []string{"*"}},
-	})), stub)
+	})).JSON(), stub)
 
 	req := httptest.NewRequest(http.MethodPatch, "/api/v1/blocks/b1?dryRun=true",
 		strings.NewReader(`{"name":"Hero Updated","expectedVersion":2}`))
@@ -62,6 +64,21 @@ func TestBlockOpenAPI_DryRunAndScope(t *testing.T) {
 	}
 	if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil || !env.Data.DryRun {
 		t.Fatalf("expected DryRunResult, err=%v body=%s", err, rec.Body.String())
+	}
+
+	stub.detailFn = func(_ context.Context, req *blockdto.DetailReq) (*blockdto.BlockResp, error) {
+		if req.ProjectID != "proj-1" {
+			t.Errorf("请求未收窄 %q", req.ProjectID)
+		}
+		return &blockdto.BlockResp{ID: req.ID, ProjectID: "proj-2", Version: 2}, nil
+	}
+	patch := httptest.NewRequest(http.MethodPatch, "/api/v1/blocks/b1", strings.NewReader(`{"name":"Hero Updated","expectedVersion":2}`))
+	patch.Header.Set("Authorization", "Bearer tok")
+	patch.Header.Set("Content-Type", "application/json")
+	rejected := httptest.NewRecorder()
+	r.ServeHTTP(rejected, patch)
+	if rejected.Code != 403 || stub.updateCalls != 0 || !strings.Contains(rejected.Body.String(), `"errorKey"`) {
+		t.Fatalf("跨工程写入未拒绝：%d %s", rejected.Code, rejected.Body.String())
 	}
 
 	denied := httptest.NewRequest(http.MethodGet, "/api/v1/blocks?projectId=proj-2", nil)
@@ -85,9 +102,10 @@ func TestBlockOpenAPI_NonScopedProjectAndDryRunValidation(t *testing.T) {
 		},
 	}
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	setupBlockOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(blockOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "", Scopes: []string{"*"}},
-	})), stub)
+	})).JSON(), stub)
 
 	doPatch := func(path, body string) *httptest.ResponseRecorder {
 		req := httptest.NewRequest(http.MethodPatch, path, strings.NewReader(body))

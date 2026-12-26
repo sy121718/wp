@@ -18,7 +18,7 @@ func (h *mailOpenAPIHandle) CampaignCatalog(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, ""); err != nil {
 		return nil, err
 	}
-	return h.svc.CampaignCatalog(c.Request().Context(), q)
+	return h.svc.CampaignCatalog(c.Context(), q)
 }
 
 func (h *mailOpenAPIHandle) CampaignOptions(c *web.Ctx) (any, error) {
@@ -29,7 +29,7 @@ func (h *mailOpenAPIHandle) CampaignOptions(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, ""); err != nil {
 		return nil, err
 	}
-	return h.svc.CampaignOptions(c.Request().Context(), q)
+	return h.svc.CampaignOptions(c.Context(), q)
 }
 
 func (h *mailOpenAPIHandle) CampaignDraft(c *web.Ctx) (any, error) {
@@ -40,7 +40,7 @@ func (h *mailOpenAPIHandle) CampaignDraft(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, ""); err != nil {
 		return nil, err
 	}
-	return h.svc.CampaignDraft(c.Request().Context(), q, mw.IsDryRun(c))
+	return h.svc.CampaignDraft(c.Context(), q, mw.IsDryRun(c))
 }
 
 func (h *mailOpenAPIHandle) ReviseCampaignDraft(c *web.Ctx) (any, error) {
@@ -51,5 +51,5 @@ func (h *mailOpenAPIHandle) ReviseCampaignDraft(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, ""); err != nil {
 		return nil, err
 	}
-	return h.svc.ReviseCampaignDraft(c.Request().Context(), q, mw.IsDryRun(c))
+	return h.svc.ReviseCampaignDraft(c.Context(), q, mw.IsDryRun(c))
 }

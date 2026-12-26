@@ -81,7 +81,7 @@ func TestMediaListAndReplacePreserveDeclaredStatus(t *testing.T) {
 
 			r := web.New(nil)
 			view.InstallOnRouter(r)
-			r.Scene("media").JSON().POST("/api/media/replace", NewHandle(&statusContractMediaStub{replaceErr: tc.err}).Replace)
+			r.Scene("media").JSON().POST("/api/media/replace", NewHandle(&statusContractMediaStub{replaceErr: tc.err}).Replace).OnSuccess(mediaenums.MsgSuccess)
 			req := httptest.NewRequest(http.MethodPost, "/api/media/replace", &body)
 			req.Header.Set("Content-Type", w.FormDataContentType())
 			rec := httptest.NewRecorder()
@@ -112,9 +112,9 @@ func TestMediaUploadAndReplaceReturn413OnMaxBytesError(t *testing.T) {
 				c.Next()
 			})
 			if path == "/api/media/upload" {
-				r.Scene("media").JSON().POST(path, h.Upload)
+				r.Scene("media").JSON().POST(path, h.Upload).OnSuccess(mediaenums.MsgSuccess)
 			} else {
-				r.Scene("media").JSON().POST(path, h.Replace)
+				r.Scene("media").JSON().POST(path, h.Replace).OnSuccess(mediaenums.MsgSuccess)
 			}
 			req := httptest.NewRequest(http.MethodPost, path, &body)
 			req.Header.Set("Content-Type", w.FormDataContentType())
@@ -155,7 +155,7 @@ func TestMediaReplaceInvalidMultipart(t *testing.T) {
 			}
 			r := web.New(nil)
 			view.InstallOnRouter(r)
-			r.Scene("media").JSON().POST("/replace", NewHandle(&statusContractMediaStub{}).Replace)
+			r.Scene("media").JSON().POST("/replace", NewHandle(&statusContractMediaStub{}).Replace).OnSuccess(mediaenums.MsgSuccess)
 			req := httptest.NewRequest(http.MethodPost, "/replace?id=42", &body)
 			req.Header.Set("Content-Type", w.FormDataContentType())
 			rec := httptest.NewRecorder()

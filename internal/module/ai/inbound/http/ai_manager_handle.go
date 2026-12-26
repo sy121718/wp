@@ -12,7 +12,7 @@ func (h *aiWorkbenchHandle) Manager(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.WorkbenchManager(c.Request().Context(), userID(c), q)
+	return h.svc.WorkbenchManager(c.Context(), userID(c), q)
 }
 
 func (h *aiWorkbenchHandle) WriteMemory(c *web.Ctx) error {
@@ -20,7 +20,7 @@ func (h *aiWorkbenchHandle) WriteMemory(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.WriteMemory(c.Request().Context(), userID(c), req)
+	return h.svc.WriteMemory(c.Context(), userID(c), req)
 }
 
 func (h *aiWorkbenchHandle) RemoveMemory(c *web.Ctx) error {
@@ -28,7 +28,7 @@ func (h *aiWorkbenchHandle) RemoveMemory(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.RemoveMemory(c.Request().Context(), userID(c), req)
+	return h.svc.RemoveMemory(c.Context(), userID(c), req)
 }
 
 func (h *aiWorkbenchHandle) WriteSchedule(c *web.Ctx) error {
@@ -36,7 +36,7 @@ func (h *aiWorkbenchHandle) WriteSchedule(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.WriteSchedule(c.Request().Context(), userID(c), req)
+	return h.svc.WriteSchedule(c.Context(), userID(c), req)
 }
 
 func (h *aiWorkbenchHandle) ControlSchedule(c *web.Ctx) error {
@@ -44,7 +44,7 @@ func (h *aiWorkbenchHandle) ControlSchedule(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.daily.Control(c.Request().Context(), userID(c), req)
+	return h.daily.Control(c.Context(), userID(c), req)
 }
 
 func (h *aiWorkbenchHandle) Capabilities(c *web.Ctx) (any, error) {
@@ -53,7 +53,7 @@ func (h *aiWorkbenchHandle) Capabilities(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.WorkbenchCapabilities(c.Request().Context(), userID(c), q, h.tools)
+	return h.svc.WorkbenchCapabilities(c.Context(), userID(c), q, h.tools)
 }
 
 func (h *aiWorkbenchHandle) SwitchMemory(c *web.Ctx) error {
@@ -61,5 +61,5 @@ func (h *aiWorkbenchHandle) SwitchMemory(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.SwitchMemory(c.Request().Context(), userID(c), req)
+	return h.svc.SwitchMemory(c.Context(), userID(c), req)
 }

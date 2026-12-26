@@ -278,7 +278,7 @@ func TestHTTPIdempotencySkipsDryRun(t *testing.T) {
 	}
 }
 
-func TestOpenAPIProjectAllowedAndResolveProject(t *testing.T) {
+func TestOpenAPIProjectOwnershipAndRequestScope(t *testing.T) {
 	verifier := stubVerifier{
 		tokens: map[string]*OpenAPIIdentity{
 			"scoped":   {TokenID: 1, UserID: 42, Scopes: []string{"*"}, ProjectID: "proj-1"},
@@ -288,11 +288,15 @@ func TestOpenAPIProjectAllowedAndResolveProject(t *testing.T) {
 	r := web.New(nil)
 	r.Group("/api/v1", OpenAPIAuthMiddleware(verifier)).JSON().GET("/check", func(c *web.Ctx) {
 		pid := c.QueryValue("projectId")
-		resolved, ok := OpenAPIResolveProject(c, pid)
+		resolved := pid
+		err := OpenAPIApplyProject(c, &resolved)
+		if err != nil && (web.ErrorStatus(err) != 403 || resolved != pid) {
+			t.Fatalf("拒绝时状态或原值有误: %v %q", err, resolved)
+		}
 		c.JSON(http.StatusOK, map[string]any{
-			"allowedRaw": OpenAPIProjectAllowed(c, pid),
+			"allowedRaw": RequireOpenAPIProject(OpenAPIProjectScope(c), pid) == nil,
 			"resolved":   resolved,
-			"resolveOK":  ok,
+			"resolveOK":  err == nil,
 		})
 	})
 

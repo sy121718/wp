@@ -12,6 +12,7 @@ import (
 	seodto "go_wp/internal/module/seo/dto"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -51,11 +52,12 @@ func TestSeoOpenAPI_DryRunAndScope(t *testing.T) {
 		siteA = "11111111-1111-4111-8111-111111111111"
 	)
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	h := &seoOpenAPIHandle{}
 	g := r.Group("/api/v1/seo", mw.OpenAPIAuthMiddleware(seoOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: proj1, Scopes: []string{"*"}},
 	}))
-	g.POST("/sitemap/sync", h.SyncSitemap)
+	g.JSON().POST("/sitemap/sync", h.SyncSitemap).OpenAPI(web.APIMeta{Domain: "seo"})
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/seo/sitemap/sync?dryRun=true",
 		strings.NewReader(fmt.Sprintf(`{"projectId":"%s","siteId":"%s","url":"https://example.com/sitemap.xml"}`, proj1, siteA)))
@@ -126,11 +128,12 @@ func TestSeoOpenAPI_SyncSitemapMultiSite(t *testing.T) {
 	)
 	stub := &stubSEOOpenAPIService{}
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	h := &seoOpenAPIHandle{svc: stub}
 	g := r.Group("/api/v1/seo", mw.OpenAPIAuthMiddleware(seoOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: projectID, Scopes: []string{"*"}},
 	}))
-	g.POST("/sitemap/sync", h.SyncSitemap)
+	g.JSON().POST("/sitemap/sync", h.SyncSitemap).OpenAPI(web.APIMeta{Domain: "seo"})
 
 	cases := []struct {
 		siteID string

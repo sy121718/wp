@@ -3,14 +3,12 @@ package projecthttp
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"strings"
 
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/enums"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
@@ -33,40 +31,32 @@ func filterProjectsByScope(list []projectdto.ProjectResp, scope string) []projec
 	return filtered
 }
 
-func (h *projectOpenAPIHandle) ListProjects(c *web.Ctx) {
-	list, err := h.svc.List(c.Request().Context())
+func (h *projectOpenAPIHandle) ListProjects(c *web.Ctx) (any, error) {
+	list, err := h.svc.List(c.Context())
 	if err != nil {
-		response.OpenAPIErrorAuto(c, projectErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, filterProjectsByScope(list, mw.OpenAPIProjectScope(c)))
+	return filterProjectsByScope(list, mw.OpenAPIProjectScope(c)), nil
 }
 
-func (h *projectOpenAPIHandle) GetProject(c *web.Ctx) {
+func (h *projectOpenAPIHandle) GetProject(c *web.Ctx) (any, error) {
 	id := strings.TrimSpace(c.Param("id"))
 	if id == "" {
-		response.OpenAPIInvalidParams(c, "id is required", []response.FieldDetail{{Field: "id", Code: "required", Message: "id is required"}})
-		return
+		return nil, &response.ParamIssue{Hint: "id is required", Details: []response.FieldDetail{{Field: "id", Code: "required", Message: "id is required"}}}
 	}
-	if !mw.OpenAPIProjectAllowed(c, id) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.RequireOpenAPIProject(mw.OpenAPIProjectScope(c), id); err != nil {
+		return nil, err
 	}
-	res, err := h.svc.Detail(c.Request().Context(), &projectdto.DetailReq{ID: id})
-	if err != nil {
-		response.OpenAPIErrorAuto(c, projectErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.svc.Detail(c.Context(), &projectdto.DetailReq{ID: id})
 }
 
-func (h *projectOpenAPIHandle) execPresetTheme(ctx context.Context, req *projectdto.ThemePresetReq, scope string, dryRun bool) (any, bool, error) {
+func (h *projectOpenAPIHandle) execPresetTheme(ctx context.Context, req *projectdto.ThemePresetReq, scope string, dryRun bool) (any, error) {
 	theme, raw, err := h.svc.PreviewThemePreset(ctx, req.ID, req.Preset)
 	if err != nil {
-		return nil, true, err
+		return nil, err
 	}
-	if scope != "" && theme.ProjectID != scope {
-		return nil, false, nil
+	if err := mw.RequireOpenAPIProject(scope, theme.ProjectID); err != nil {
+		return nil, err
 	}
 	if dryRun {
 		return response.DryRunResult{
@@ -75,41 +65,30 @@ func (h *projectOpenAPIHandle) execPresetTheme(ctx context.Context, req *project
 			WouldAffectCount: 1,
 			Warnings:         themeContrastStrings(raw),
 			DiffPreview:      map[string]any{"themeId": theme.ID, "preset": req.Preset},
-		}, true, nil
+		}, nil
 	}
-	res, err := h.svc.ApplyThemePreset(ctx, req.ID, req.Preset)
-	return res, true, err
+	return h.svc.ApplyThemePreset(ctx, req.ID, req.Preset)
 }
 
-func (h *projectOpenAPIHandle) PresetTheme(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.ThemePresetReq](c)
+func (h *projectOpenAPIHandle) PresetTheme(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[projectdto.ThemePresetReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	res, allowed, err := h.execPresetTheme(c.Request().Context(), req, mw.OpenAPIProjectScope(c), mw.IsDryRun(c))
-	if !allowed {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
-	}
-	if err != nil {
-		response.OpenAPIErrorAuto(c, projectErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.execPresetTheme(c.Context(), req, mw.OpenAPIProjectScope(c), mw.IsDryRun(c))
 }
 
-func (h *projectOpenAPIHandle) execUpdateTheme(ctx context.Context, req *projectdto.ThemeUpdateReq, scope string, dryRun bool) (any, bool, error) {
+func (h *projectOpenAPIHandle) execUpdateTheme(ctx context.Context, req *projectdto.ThemeUpdateReq, scope string, dryRun bool) (any, error) {
 	theme, err := h.svc.GetTheme(ctx, req.ID)
 	if err != nil {
-		return nil, true, err
+		return nil, err
 	}
-	if scope != "" && theme.ProjectID != scope {
-		return nil, false, nil
+	if err := mw.RequireOpenAPIProject(scope, theme.ProjectID); err != nil {
+		return nil, err
 	}
 	if dryRun {
 		if _, perr := projectservice.ParseThemeSettings(req.Settings); perr != nil {
-			return nil, true, perr
+			return nil, perr
 		}
 		return response.DryRunResult{
 			DryRun:           true,
@@ -117,88 +96,63 @@ func (h *projectOpenAPIHandle) execUpdateTheme(ctx context.Context, req *project
 			WouldAffectCount: 1,
 			Warnings:         themeContrastStrings(req.Settings),
 			DiffPreview:      map[string]any{"themeId": theme.ID, "name": req.Name},
-		}, true, nil
+		}, nil
 	}
-	res, err := h.svc.UpdateTheme(ctx, req)
-	return res, true, err
+	return h.svc.UpdateTheme(ctx, req)
 }
 
-func (h *projectOpenAPIHandle) UpdateTheme(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.ThemeUpdateReq](c)
+func (h *projectOpenAPIHandle) UpdateTheme(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[projectdto.ThemeUpdateReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	res, allowed, err := h.execUpdateTheme(c.Request().Context(), req, mw.OpenAPIProjectScope(c), mw.IsDryRun(c))
-	if !allowed {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
-	}
-	if err != nil {
-		response.OpenAPIErrorAuto(c, projectErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.execUpdateTheme(c.Context(), req, mw.OpenAPIProjectScope(c), mw.IsDryRun(c))
 }
 
-func (h *projectOpenAPIHandle) ExportTheme(c *web.Ctx) {
-	query, err := binding.ParseQuery[projectdto.DetailReq](c)
+func (h *projectOpenAPIHandle) ExportTheme(c *web.Ctx) (any, error) {
+	query, err := binding.Query[projectdto.DetailReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	theme, err := h.svc.GetTheme(c.Request().Context(), query.ID)
+	theme, err := h.svc.GetTheme(c.Context(), query.ID)
 	if err != nil {
-		response.OpenAPIErrorAuto(c, projectErrScene, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIProjectAllowed(c, theme.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.RequireOpenAPIProject(mw.OpenAPIProjectScope(c), theme.ProjectID); err != nil {
+		return nil, err
 	}
-	name, settings, err := h.svc.ExportTheme(c.Request().Context(), query.ID)
+	name, settings, err := h.svc.ExportTheme(c.Context(), query.ID)
 	if err != nil {
-		response.OpenAPIErrorAuto(c, projectErrScene, err)
-		return
+		return nil, err
 	}
-	response.Success(c, map[string]any{"name": name, "settings": settings})
+	return map[string]any{"name": name, "settings": settings}, nil
 }
 
-func (h *projectOpenAPIHandle) ImportTheme(c *web.Ctx) {
-	req, err := binding.ParseJSON[projectdto.ThemeImportReq](c)
+func (h *projectOpenAPIHandle) ImportTheme(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[projectdto.ThemeImportReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	theme, err := h.svc.GetTheme(c.Request().Context(), req.ID)
+	theme, err := h.svc.GetTheme(c.Context(), req.ID)
 	if err != nil {
-		response.OpenAPIErrorAuto(c, projectErrScene, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIProjectAllowed(c, theme.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.RequireOpenAPIProject(mw.OpenAPIProjectScope(c), theme.ProjectID); err != nil {
+		return nil, err
 	}
 	if mw.IsDryRun(c) {
 		if _, perr := projectservice.ParseThemeSettings(req.Settings); perr != nil {
-			response.OpenAPIErrorAuto(c, projectErrScene, perr)
-			return
+			return nil, perr
 		}
-		response.Success(c, response.DryRunResult{
+		return response.DryRunResult{
 			DryRun:           true,
 			Summary:          fmt.Sprintf("Theme %s import validated (no write)", theme.Name),
 			WouldAffectCount: 1,
 			Warnings:         themeContrastStrings(req.Settings),
 			DiffPreview:      map[string]any{"themeId": theme.ID, "projectId": theme.ProjectID, "name": theme.Name},
-		})
-		return
+		}, nil
 	}
-	res, err := h.svc.ImportTheme(c.Request().Context(), req.ID, req.Settings)
-	if err != nil {
-		response.OpenAPIErrorAuto(c, projectErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.svc.ImportTheme(c.Context(), req.ID, req.Settings)
 }
 
 func themeContrastStrings(raw []byte) []string {

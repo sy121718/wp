@@ -2,7 +2,6 @@ package workbenchhttp
 
 import (
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/response"
 	"net/http"
 	"strings"
 
@@ -61,7 +60,7 @@ func (h *Handle) Dashboard(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	canUseAI := pageview.CanAccess(c, "/api/ai/chat", http.MethodPost)
 
 	systemDefault := "overview"
@@ -111,25 +110,18 @@ func (h *Handle) Dashboard(c *web.Ctx) (any, error) {
 }
 
 // OpenOverview 沿用后台对应权限，同时核验代调令牌的 scope。
-func (h *Handle) OpenOverview(c *web.Ctx) {
-	req, e := binding.ParseQuery[workbenchdto.MetricsQuery](c)
+func (h *Handle) OpenOverview(c *web.Ctx) (any, error) {
+	req, e := binding.Query[workbenchdto.MetricsQuery](c)
 	if e != nil {
-		response.OpenAPIBindError(c, e)
-		return
+		return nil, e
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, 403, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
 	access := workbenchservice.DashboardAccess{
 		Orders:    mw.OpenAPIRouteAllowed(c, web.APIRoute{Pattern: "/admin/orders/overview", Method: http.MethodGet}),
 		Customers: mw.OpenAPIRouteAllowed(c, web.APIRoute{Pattern: "/api/customer/list", Method: http.MethodGet}),
 		Analytics: mw.OpenAPIRouteAllowed(c, web.APIRoute{Pattern: "/api/analytics/summary", Method: http.MethodGet}),
 	}
-	data, e := h.dashboard.Metrics(c.Request().Context(), req, access)
-	if e != nil {
-		response.OpenAPIErrorAuto(c, "overview", e)
-		return
-	}
-	response.Success(c, data)
+	return h.dashboard.Metrics(c.Context(), req, access)
 }

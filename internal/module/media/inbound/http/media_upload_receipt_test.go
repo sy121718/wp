@@ -55,7 +55,7 @@ func postUploadReceipt(t *testing.T, svc mediacontract.MediaService, withFile bo
 	}
 	router := web.New(nil)
 	view.InstallOnRouter(router)
-	router.Scene("media").JSON().POST("/api/media/upload", NewHandle(svc).Upload)
+	router.Scene("media").JSON().POST("/api/media/upload", NewHandle(svc).Upload).OnSuccess(mediaenums.MsgSuccess)
 	req := httptest.NewRequest(http.MethodPost, "/api/media/upload", &body)
 	req.Header.Set("Content-Type", writer.FormDataContentType())
 	rec := httptest.NewRecorder()

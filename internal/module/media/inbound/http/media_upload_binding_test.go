@@ -3,6 +3,7 @@ package mediahttp
 import (
 	"bytes"
 	"context"
+	mediaenums "go_wp/internal/module/media/enums"
 	"io"
 	"mime/multipart"
 	"net/http"
@@ -72,7 +73,7 @@ func TestMediaUploadMultipartBinding(t *testing.T) {
 			}
 			svc := &uploadBindingMedia{err: tc.err}
 			router := web.New(nil)
-			router.JSON().POST("/upload", NewHandle(svc).Upload)
+			router.JSON().POST("/upload", NewHandle(svc).Upload).OnSuccess(mediaenums.MsgSuccess)
 			req := httptest.NewRequest(http.MethodPost, "/upload?category_id=99", &body)
 			req.Header.Set("Content-Type", writer.FormDataContentType())
 			rec := httptest.NewRecorder()
@@ -98,7 +99,7 @@ func TestMediaUploadMultipartBinding(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			svc := &uploadBindingMedia{}
 			router := web.New(nil)
-			router.JSON().POST("/upload", NewHandle(svc).Upload)
+			router.JSON().POST("/upload", NewHandle(svc).Upload).OnSuccess(mediaenums.MsgSuccess)
 			req := httptest.NewRequest(http.MethodPost, "/upload?file=sample&category_id=99", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", tc.contentType)
 			rec := httptest.NewRecorder()

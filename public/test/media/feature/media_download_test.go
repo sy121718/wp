@@ -3,6 +3,7 @@ package feature
 import (
 	"archive/zip"
 	"bytes"
+	mediaenums "go_wp/internal/module/media/enums"
 	"image"
 	"image/color"
 	"image/png"
@@ -45,7 +46,7 @@ func newDownloadRouter(t *testing.T) (*web.Router, *gorm.DB) {
 	{
 		g.GET("/download", handle.Download)
 		g.GET("/download/batch", handle.DownloadBatch)
-		g.POST("/variants/generate", handle.GenerateVariants)
+		g.POST("/variants/generate", handle.GenerateVariants).JSON().OnSuccess(mediaenums.MsgSuccess)
 	}
 	return router, db
 }

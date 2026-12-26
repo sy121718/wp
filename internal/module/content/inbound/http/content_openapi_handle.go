@@ -3,13 +3,11 @@ package contenthttp
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"strings"
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/enums"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
@@ -19,48 +17,33 @@ type contentOpenAPIHandle struct {
 	svc contentcontract.ContentService
 }
 
-func (h *contentOpenAPIHandle) ListArticles(c *web.Ctx) {
-	req, err := binding.ParseQuery[contentdto.ListReq](c)
+func (h *contentOpenAPIHandle) ListArticles(c *web.Ctx) (any, error) {
+	req, err := binding.Query[contentdto.ListReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
 	if strings.TrimSpace(req.EntityType) == "" {
 		req.EntityType = contentcontract.EntityTypeArticle
 	}
-	items, err := h.svc.List(c.Request().Context(), req)
-	if err != nil {
-		response.OpenAPIErrorAuto(c, "content", err)
-		return
-	}
-	response.Success(c, items)
+	return h.svc.List(c.Context(), req)
 }
 
-func (h *contentOpenAPIHandle) GetArticle(c *web.Ctx) {
+func (h *contentOpenAPIHandle) GetArticle(c *web.Ctx) (any, error) {
 	id := strings.TrimSpace(c.Param("id"))
 	if id == "" {
-		response.OpenAPIInvalidParams(c, "id is required", []response.FieldDetail{{Field: "id", Code: "required", Message: "id is required"}})
-		return
+		return nil, &response.ParamIssue{Hint: "id is required", Details: []response.FieldDetail{{Field: "id", Code: "required", Message: "id is required"}}}
 	}
-	q, err := binding.ParseQuery[contentdto.OpenAPIProjectQuery](c)
+	q, err := binding.Query[contentdto.OpenAPIProjectQuery](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &q.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &q.ProjectID); err != nil {
+		return nil, err
 	}
-	item, err := h.svc.Get(c.Request().Context(), &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
-	if err != nil {
-		response.OpenAPIErrorAuto(c, "content", err)
-		return
-	}
-	response.Success(c, item)
+	return h.svc.Get(c.Context(), &contentdto.GetReq{ProjectID: q.ProjectID, ID: id})
 }
 
 func (h *contentOpenAPIHandle) execCreateArticle(ctx context.Context, req *contentdto.OpenAPIArticleCreateReq, dryRun bool) (any, error) {
@@ -81,22 +64,15 @@ func (h *contentOpenAPIHandle) execCreateArticle(ctx context.Context, req *conte
 	})
 }
 
-func (h *contentOpenAPIHandle) CreateArticle(c *web.Ctx) {
-	req, err := binding.ParseJSON[contentdto.OpenAPIArticleCreateReq](c)
+func (h *contentOpenAPIHandle) CreateArticle(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[contentdto.OpenAPIArticleCreateReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.execCreateArticle(c.Request().Context(), req, mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, "content", err)
-		return
-	}
-	response.Success(c, res)
+	return h.execCreateArticle(c.Context(), req, mw.IsDryRun(c))
 }
 
 func (h *contentOpenAPIHandle) execUpdateArticle(ctx context.Context, id string, req *contentdto.OpenAPIArticlePatchReq, dryRun bool) (any, error) {
@@ -117,22 +93,15 @@ func (h *contentOpenAPIHandle) execUpdateArticle(ctx context.Context, id string,
 	})
 }
 
-func (h *contentOpenAPIHandle) UpdateArticle(c *web.Ctx) {
-	req, err := binding.ParseJSON[contentdto.OpenAPIArticlePatchReq](c)
+func (h *contentOpenAPIHandle) UpdateArticle(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[contentdto.OpenAPIArticlePatchReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.execUpdateArticle(c.Request().Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, "content", err)
-		return
-	}
-	response.Success(c, res)
+	return h.execUpdateArticle(c.Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
 }
 
 func (h *contentOpenAPIHandle) execDeleteArticle(ctx context.Context, projectID, id string, dryRun bool) (any, error) {
@@ -154,38 +123,24 @@ func (h *contentOpenAPIHandle) execDeleteArticle(ctx context.Context, projectID,
 	return map[string]any{"id": id, "deleted": true}, nil
 }
 
-func (h *contentOpenAPIHandle) DeleteArticle(c *web.Ctx) {
-	q, err := binding.ParseQuery[contentdto.OpenAPIProjectQuery](c)
+func (h *contentOpenAPIHandle) DeleteArticle(c *web.Ctx) (any, error) {
+	q, err := binding.Query[contentdto.OpenAPIProjectQuery](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &q.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &q.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.execDeleteArticle(c.Request().Context(), q.ProjectID, strings.TrimSpace(c.Param("id")), mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, "content", err)
-		return
-	}
-	response.Success(c, res)
+	return h.execDeleteArticle(c.Context(), q.ProjectID, strings.TrimSpace(c.Param("id")), mw.IsDryRun(c))
 }
 
-func (h *contentOpenAPIHandle) ListArticleCategories(c *web.Ctx) {
-	q, err := binding.ParseQuery[contentdto.OpenAPIProjectQuery](c)
+func (h *contentOpenAPIHandle) ListArticleCategories(c *web.Ctx) (any, error) {
+	q, err := binding.Query[contentdto.OpenAPIProjectQuery](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &q.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &q.ProjectID); err != nil {
+		return nil, err
 	}
-	items, err := h.svc.ListAllArticleCategories(c.Request().Context(), q.ProjectID)
-	if err != nil {
-		response.OpenAPIErrorAuto(c, "content", err)
-		return
-	}
-	response.Success(c, items)
+	return h.svc.ListAllArticleCategories(c.Context(), q.ProjectID)
 }

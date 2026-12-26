@@ -3,6 +3,7 @@ package feature
 import (
 	"bytes"
 	"context"
+	mediaenums "go_wp/internal/module/media/enums"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -38,7 +39,7 @@ func TestMediaAbsoluteURLLifecycle(t *testing.T) {
 	router := web.New(nil)
 	view.InstallOnRouter(router)
 	g := router.Group("").Scene("media").JSON()
-	g.POST("/api/media/upload", handle.Upload)
+	g.POST("/api/media/upload", handle.Upload).JSON().OnSuccess(mediaenums.MsgSuccess)
 	g.GET("/api/media/list", handle.List)
 	g.GET("/api/media/detail", handle.Detail)
 	var body bytes.Buffer

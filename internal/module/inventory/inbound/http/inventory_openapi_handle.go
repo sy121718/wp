@@ -18,7 +18,7 @@ func (h *inventoryOpenAPIHandle) WarehouseCatalog(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.WarehouseCatalog(c.Request().Context(), q)
+	return h.svc.WarehouseCatalog(c.Context(), q)
 }
 
 func (h *inventoryOpenAPIHandle) StockCatalog(c *web.Ctx) (any, error) {
@@ -29,7 +29,7 @@ func (h *inventoryOpenAPIHandle) StockCatalog(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.StockCatalog(c.Request().Context(), q)
+	return h.svc.StockCatalog(c.Context(), q)
 }
 
 func (h *inventoryOpenAPIHandle) StockAlert(c *web.Ctx) (any, error) {
@@ -40,7 +40,7 @@ func (h *inventoryOpenAPIHandle) StockAlert(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.StockAlert(c.Request().Context(), q.ProjectID)
+	return h.svc.StockAlert(c.Context(), q.ProjectID)
 }
 
 func (h *inventoryOpenAPIHandle) CreateSelfWarehouse(c *web.Ctx) (any, error) {
@@ -51,7 +51,7 @@ func (h *inventoryOpenAPIHandle) CreateSelfWarehouse(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.CreateSelfWarehouse(c.Request().Context(), q, mw.IsDryRun(c))
+	return h.svc.CreateSelfWarehouse(c.Context(), q, mw.IsDryRun(c))
 }
 
 func (h *inventoryOpenAPIHandle) RenameWarehouse(c *web.Ctx) (any, error) {
@@ -62,7 +62,7 @@ func (h *inventoryOpenAPIHandle) RenameWarehouse(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.RenameWarehouse(c.Request().Context(), q, mw.IsDryRun(c))
+	return h.svc.RenameWarehouse(c.Context(), q, mw.IsDryRun(c))
 }
 
 func (h *inventoryOpenAPIHandle) RequestTransfer(c *web.Ctx) (any, error) {
@@ -73,5 +73,5 @@ func (h *inventoryOpenAPIHandle) RequestTransfer(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.RequestTransfer(c.Request().Context(), q, mw.IsDryRun(c))
+	return h.svc.RequestTransfer(c.Context(), q, mw.IsDryRun(c))
 }

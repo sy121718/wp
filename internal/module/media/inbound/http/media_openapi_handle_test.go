@@ -2,6 +2,7 @@ package mediahttp
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -12,19 +13,21 @@ import (
 	json "go_wp/pkg/jsonx"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
 type mediaOpenAPIStub struct {
 	mediacontract.MediaService
-	deleteCalls int
+	deleteCalls   int
+	referencesErr error
 }
 
 func (s *mediaOpenAPIStub) Detail(_ context.Context, req *mediadto.DetailReq) (*mediadto.AttachmentResp, error) {
 	return &mediadto.AttachmentResp{ID: req.ID, FileName: "hero.webp"}, nil
 }
 func (s *mediaOpenAPIStub) References(_ context.Context, _ uint64) ([]mediadto.AttachmentRefResp, error) {
-	return []mediadto.AttachmentRefResp{{Kind: "page", ID: "home"}}, nil
+	return []mediadto.AttachmentRefResp{{Kind: "page", ID: "home"}}, s.referencesErr
 }
 func (s *mediaOpenAPIStub) Delete(_ context.Context, _ *mediadto.DeleteReq) error {
 	s.deleteCalls++
@@ -34,7 +37,8 @@ func (s *mediaOpenAPIStub) Delete(_ context.Context, _ *mediadto.DeleteReq) erro
 func TestMediaOpenAPI_DryRunAndValidation(t *testing.T) {
 	stub := &mediaOpenAPIStub{}
 	r := web.New(nil)
-	setupMediaOpenAPI(r.Group("/api/v1"), stub)
+	pageview.InstallOnRouter(r)
+	setupMediaOpenAPI(r.Group("/api/v1").JSON(), stub)
 
 	t.Run("dryRun delete includes reference warnings", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodDelete, "/api/v1/media/42?dryRun=true", nil)
@@ -51,6 +55,16 @@ func TestMediaOpenAPI_DryRunAndValidation(t *testing.T) {
 		}
 		if !env.Data.DryRun || len(env.Data.Warnings) == 0 {
 			t.Fatalf("expected DryRun warning, got %+v", env.Data)
+		}
+	})
+
+	t.Run("引用查询失败时不能给出成功预演", func(t *testing.T) {
+		stub.referencesErr = errors.New("private database diagnostic")
+		t.Cleanup(func() { stub.referencesErr = nil })
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, httptest.NewRequest(http.MethodDelete, "/api/v1/media/42?dryRun=true", nil))
+		if rec.Code != 500 || stub.deleteCalls != 0 || strings.Contains(rec.Body.String(), "private") || strings.Contains(rec.Body.String(), "referenceCount") || !strings.Contains(rec.Body.String(), response.InternalKey) {
+			t.Fatalf("HTTP %d %s", rec.Code, rec.Body.String())
 		}
 	})
 
@@ -85,8 +99,9 @@ func TestMediaOpenAPIDeleteScope(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			stub := &mediaOpenAPIStub{}
 			r := web.New(nil)
+			pageview.InstallOnRouter(r)
 			auth := mw.OpenAPIAuthMiddleware(mediaTokenStub{identity: mw.OpenAPIIdentity{UserID: 42, ProjectID: tc.project, Scopes: []string{tc.scope}}})
-			setupMediaOpenAPI(r.Group("/api/v1", auth), stub)
+			setupMediaOpenAPI(r.Group("/api/v1", auth).JSON(), stub)
 			req := httptest.NewRequest(http.MethodDelete, "/api/v1/media/9007199254740993", nil)
 			req.Header.Set("Authorization", "Bearer test")
 			rec := httptest.NewRecorder()

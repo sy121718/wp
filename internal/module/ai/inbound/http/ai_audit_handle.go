@@ -18,12 +18,7 @@ func (h *Handle) AuditPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	view, err := h.loadAudit(c, ownerID, "/admin/ai/audit", false)
-	if err != nil {
-		return nil, err
-	}
-
-	return view, nil
+	return h.loadAudit(c, ownerID, "/admin/ai/audit", false)
 }
 
 // MyAuditPage 渲染当前登录人的工具调用流水。
@@ -33,18 +28,13 @@ func (h *Handle) MyAuditPage(c *web.Ctx) (any, error) {
 		return nil, aienums.Err(aienums.ErrUserRequired)
 	}
 
-	view, err := h.loadAudit(c, uid, "/admin/my/ai-audit", true)
-	if err != nil {
-		return nil, err
-	}
-
-	return view, nil
+	return h.loadAudit(c, uid, "/admin/my/ai-audit", true)
 }
 
 func (h *Handle) loadAudit(c *web.Ctx, ownerID int64, basePath string, mineOnly bool) (*aidto.ToolCallAuditView, error) {
 	req, err := binding.Query[aidto.ToolCallListReq](c)
 	if err != nil {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
+		return nil, err
 	}
 	view, err := h.auditViewOf(c, req, ownerID, basePath, mineOnly)
 	if err != nil {
@@ -58,7 +48,7 @@ func (h *Handle) auditViewOf(c *web.Ctx, req *aidto.ToolCallListReq,
 	ownerID int64, basePath string, mineOnly bool) (*aidto.ToolCallAuditView, error) {
 	// 页面与 JSON 出口共用同一份筛选转换。
 	filter, hasFilter := aiservice.ToolCallFilter(req)
-	result, err := h.sessions.ToolCallsOf(c.Request().Context(), ownerID, filter, req.Page, req.Size)
+	result, err := h.sessions.ToolCallsOf(c.Context(), ownerID, filter, req.Page, req.Size)
 	if err != nil {
 		return nil, err
 	}

@@ -3,13 +3,11 @@ package pagehttp
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"strings"
 
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/enums"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
@@ -19,40 +17,26 @@ type pageOpenAPIHandle struct {
 	svc *pageservice.Service
 }
 
-func (h *pageOpenAPIHandle) ListPages(c *web.Ctx) {
-	req, err := binding.ParseQuery[pagedto.ListReq](c)
+func (h *pageOpenAPIHandle) ListPages(c *web.Ctx) (any, error) {
+	req, err := binding.Query[pagedto.ListReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.svc.List(c.Request().Context(), req)
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.svc.List(c.Context(), req)
 }
 
-func (h *pageOpenAPIHandle) GetPage(c *web.Ctx) {
-	q, err := binding.ParseQuery[pagedto.OpenAPIPageProjectQuery](c)
+func (h *pageOpenAPIHandle) GetPage(c *web.Ctx) (any, error) {
+	q, err := binding.Query[pagedto.OpenAPIPageProjectQuery](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &q.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &q.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.svc.Detail(c.Request().Context(), &pagedto.DetailReq{ProjectID: q.ProjectID, ID: strings.TrimSpace(c.Param("id"))})
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.svc.Detail(c.Context(), &pagedto.DetailReq{ProjectID: q.ProjectID, ID: strings.TrimSpace(c.Param("id"))})
 }
 
 func (h *pageOpenAPIHandle) execCreatePage(ctx context.Context, req *pagedto.CreateReq, dryRun bool) (any, error) {
@@ -78,58 +62,37 @@ func (h *pageOpenAPIHandle) execCreatePage(ctx context.Context, req *pagedto.Cre
 	return h.svc.Create(ctx, req)
 }
 
-func (h *pageOpenAPIHandle) ValidateCandidate(c *web.Ctx) {
-	req, err := binding.ParseJSON[pagedto.ValidateCandidateReq](c)
+func (h *pageOpenAPIHandle) ValidateCandidate(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[pagedto.ValidateCandidateReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.svc.ValidateCandidate(c.Request().Context(), req)
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.svc.ValidateCandidate(c.Context(), req)
 }
 
-func (h *pageOpenAPIHandle) ApplySelectionCandidate(c *web.Ctx) {
-	req, err := binding.ParseJSON[pagedto.SelectionPatchReq](c)
+func (h *pageOpenAPIHandle) ApplySelectionCandidate(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[pagedto.SelectionPatchReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.svc.ApplySelectionCandidate(c.Request().Context(), req)
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.svc.ApplySelectionCandidate(c.Context(), req)
 }
 
-func (h *pageOpenAPIHandle) CreatePage(c *web.Ctx) {
-	req, err := binding.ParseJSON[pagedto.CreateReq](c)
+func (h *pageOpenAPIHandle) CreatePage(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[pagedto.CreateReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.execCreatePage(c.Request().Context(), req, mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.execCreatePage(c.Context(), req, mw.IsDryRun(c))
 }
 
 func (h *pageOpenAPIHandle) execUpdatePage(ctx context.Context, id string, req *pagedto.OpenAPIPagePatchReq, dryRun bool) (any, error) {
@@ -171,22 +134,15 @@ func (h *pageOpenAPIHandle) execUpdatePage(ctx context.Context, id string, req *
 	})
 }
 
-func (h *pageOpenAPIHandle) UpdatePage(c *web.Ctx) {
-	req, err := binding.ParseJSON[pagedto.OpenAPIPagePatchReq](c)
+func (h *pageOpenAPIHandle) UpdatePage(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[pagedto.OpenAPIPagePatchReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.execUpdatePage(c.Request().Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.execUpdatePage(c.Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
 }
 
 func (h *pageOpenAPIHandle) execDeletePage(ctx context.Context, projectID, id string, dryRun bool) (any, error) {
@@ -210,22 +166,15 @@ func (h *pageOpenAPIHandle) execDeletePage(ctx context.Context, projectID, id st
 	return map[string]any{"id": id, "deleted": true}, nil
 }
 
-func (h *pageOpenAPIHandle) DeletePage(c *web.Ctx) {
-	q, err := binding.ParseQuery[pagedto.OpenAPIPageProjectQuery](c)
+func (h *pageOpenAPIHandle) DeletePage(c *web.Ctx) (any, error) {
+	q, err := binding.Query[pagedto.OpenAPIPageProjectQuery](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &q.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &q.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.execDeletePage(c.Request().Context(), q.ProjectID, strings.TrimSpace(c.Param("id")), mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.execDeletePage(c.Context(), q.ProjectID, strings.TrimSpace(c.Param("id")), mw.IsDryRun(c))
 }
 
 func (h *pageOpenAPIHandle) execBuildPage(ctx context.Context, id string, req *pagedto.OpenAPIPageBuildReq, dryRun bool) (any, error) {
@@ -246,22 +195,15 @@ func (h *pageOpenAPIHandle) execBuildPage(ctx context.Context, id string, req *p
 	return h.svc.Build(ctx, &pagedto.BuildReq{ID: id, ExpectedVersion: req.ExpectedVersion, Lang: req.Lang})
 }
 
-func (h *pageOpenAPIHandle) BuildPage(c *web.Ctx) {
-	req, err := binding.ParseJSON[pagedto.OpenAPIPageBuildReq](c)
+func (h *pageOpenAPIHandle) BuildPage(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[pagedto.OpenAPIPageBuildReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.execBuildPage(c.Request().Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.execBuildPage(c.Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
 }
 
 func (h *pageOpenAPIHandle) execPublishPage(ctx context.Context, id string, req *pagedto.OpenAPIPagePublishReq, dryRun bool) (any, error) {
@@ -285,22 +227,15 @@ func (h *pageOpenAPIHandle) execPublishPage(ctx context.Context, id string, req 
 	return h.svc.Publish(ctx, &pagedto.PublishReq{ID: id, Lang: req.Lang, AllLangs: req.AllLangs})
 }
 
-func (h *pageOpenAPIHandle) PublishPage(c *web.Ctx) {
-	req, err := binding.ParseJSON[pagedto.OpenAPIPagePublishReq](c)
+func (h *pageOpenAPIHandle) PublishPage(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[pagedto.OpenAPIPagePublishReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.execPublishPage(c.Request().Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.execPublishPage(c.Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
 }
 
 func (h *pageOpenAPIHandle) execRollbackPage(ctx context.Context, id string, req *pagedto.OpenAPIPageRollbackReq, dryRun bool) (any, error) {
@@ -320,110 +255,68 @@ func (h *pageOpenAPIHandle) execRollbackPage(ctx context.Context, id string, req
 	return h.svc.Rollback(ctx, &pagedto.RollbackReq{ID: id, TargetHash: req.TargetHash, Lang: req.Lang})
 }
 
-func (h *pageOpenAPIHandle) RollbackPage(c *web.Ctx) {
-	req, err := binding.ParseJSON[pagedto.OpenAPIPageRollbackReq](c)
+func (h *pageOpenAPIHandle) RollbackPage(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[pagedto.OpenAPIPageRollbackReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.execRollbackPage(c.Request().Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.execRollbackPage(c.Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
 }
 
-func (h *pageOpenAPIHandle) SEOPatrol(c *web.Ctx) {
-	req, err := binding.ParseQuery[pagedto.SEOPatrolReq](c)
+func (h *pageOpenAPIHandle) SEOPatrol(c *web.Ctx) (any, error) {
+	req, err := binding.Query[pagedto.SEOPatrolReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.svc.SEOPatrol(c.Request().Context(), req)
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.svc.SEOPatrol(c.Context(), req)
 }
 
-func (h *pageOpenAPIHandle) InsertNode(c *web.Ctx) {
-	req, err := binding.ParseJSON[pagedto.NodeInsertReq](c)
+func (h *pageOpenAPIHandle) InsertNode(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[pagedto.NodeInsertReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.svc.InsertNode(c.Request().Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.svc.InsertNode(c.Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
 }
 
-func (h *pageOpenAPIHandle) PatchNode(c *web.Ctx) {
-	req, err := binding.ParseJSON[pagedto.NodePatchReq](c)
+func (h *pageOpenAPIHandle) PatchNode(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[pagedto.NodePatchReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.svc.PatchNode(c.Request().Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.svc.PatchNode(c.Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
 }
 
-func (h *pageOpenAPIHandle) MoveNode(c *web.Ctx) {
-	req, err := binding.ParseJSON[pagedto.NodeMoveReq](c)
+func (h *pageOpenAPIHandle) MoveNode(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[pagedto.NodeMoveReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.svc.MoveNode(c.Request().Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.svc.MoveNode(c.Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
 }
 
-func (h *pageOpenAPIHandle) DeleteNode(c *web.Ctx) {
-	req, err := binding.ParseJSON[pagedto.NodeDeleteReq](c)
+func (h *pageOpenAPIHandle) DeleteNode(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[pagedto.NodeDeleteReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	if !mw.OpenAPIApplyProject(c, &req.ProjectID) {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		return
+	if err := mw.OpenAPIApplyProject(c, &req.ProjectID); err != nil {
+		return nil, err
 	}
-	res, err := h.svc.DeleteNode(c.Request().Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
-	if err != nil {
-		response.OpenAPIErrorAuto(c, pageErrScene, err)
-		return
-	}
-	response.Success(c, res)
+	return h.svc.DeleteNode(c.Context(), strings.TrimSpace(c.Param("id")), req, mw.IsDryRun(c))
 }

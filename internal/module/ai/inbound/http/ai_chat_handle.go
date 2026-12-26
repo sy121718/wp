@@ -17,12 +17,5 @@ func (h *Handle) Chat(c *web.Ctx) (any, error) {
 
 	req.UserID = userID(c)
 	req.SessionID = 0
-	ctx := c.Request().Context()
-
-	result, err := h.svc.Chat(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return result, nil
+	return h.svc.Chat(c.Context(), req)
 }

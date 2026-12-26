@@ -26,7 +26,7 @@ func (h *aiWorkbenchHandle) FabAskStream(c *web.Ctx) {
 		writeFabStreamError(c, fabMsgText(c, errKey))
 		return
 	}
-	providerKey, model, err := h.svc.ResolveWorkbenchModel(c.Request().Context(), ask.form.ProviderKey, ask.form.Model)
+	providerKey, model, err := h.svc.ResolveWorkbenchModel(c.Context(), ask.form.ProviderKey, ask.form.Model)
 	if err != nil {
 		writeFabStreamError(c, response.FailureText(c, aiErrScene, err))
 		return
@@ -37,7 +37,7 @@ func (h *aiWorkbenchHandle) FabAskStream(c *web.Ctx) {
 
 // fabAskOf 绑定并归一悬浮提问表单：失败时回错误词条 key，由调用方按 SSE 出口写回。
 func fabAskOf(c *web.Ctx) (*fabAsk, string) {
-	form, err := binding.ParseForm[aidto.FabAskFormReq](c)
+	form, err := binding.Form[aidto.FabAskFormReq](c)
 	if err != nil {
 		var maxBytesErr *http.MaxBytesError
 		if errors.As(err, &maxBytesErr) {
@@ -73,12 +73,12 @@ type fabAsk struct {
 // streamFabAnswer 建立 SSE 响应并转发流式事件，最后补一条 done 提示。
 func (h *aiWorkbenchHandle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey, model string, flush func(aidto.FabStreamChunk) bool) {
 	uid := userID(c)
-	req, access, err := h.svc.FabInput(c.Request().Context(), uid, ask.form, ask.input)
+	req, access, err := h.svc.FabInput(c.Context(), uid, ask.form, ask.input)
 	if err != nil {
 		flush(aidto.FabStreamChunk{Kind: "error", Text: response.FailureText(c, aiErrScene, err)})
 		return
 	}
-	ctx := aiservice.WithWorkbenchAccess(c.Request().Context(), access)
+	ctx := aiservice.WithWorkbenchAccess(c.Context(), access)
 	ctx = aiservice.WithOverview(ctx, uid, ask.form.ProjectID, ask.form.SiteID)
 	streamCtx, cancel := context.WithCancel(aiservice.WithToolModel(ctx, providerKey, model))
 	defer cancel()
@@ -150,7 +150,7 @@ func (h *aiWorkbenchHandle) FabHistory(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.FabHistory(c.Request().Context(), userID(c), req, h.sessions)
+	return h.svc.FabHistory(c.Context(), userID(c), req, h.sessions)
 }
 
 func writeFabStreamError(c *web.Ctx, text string) {

@@ -124,10 +124,15 @@ func OpenAPIInvalidParams(c *web.Ctx, hint string, details []FieldDetail) {
 	OpenAPIError(c, http.StatusBadRequest, enums.ErrInvalidParams, hint, details)
 }
 
-// OpenAPIBindError 只在没有声明状态时将普通绑定失败归为参数错误。
-func OpenAPIBindError(c *web.Ctx, err error) {
-	openAPIFailure(c, "openapi", err, true)
+// ParamIssue 只接收显式声明的协议提示和字段说明，解析器原文不进入 hint。
+type ParamIssue struct {
+	Hint    string
+	Details []FieldDetail
 }
+
+func (*ParamIssue) Error() string            { return enums.ErrInvalidParams }
+func (*ParamIssue) Facing() (string, string) { return enums.ErrInvalidParams, "" }
+func (*ParamIssue) HTTPStatus() int          { return http.StatusBadRequest }
 
 // FieldDetailsFromType 按 DTO 类型生成「必填字段」的空 details 说明，供发现端点标注参数。
 // 只在文档侧使用，不参与请求判定。
@@ -169,21 +174,20 @@ func jsonFieldName(f reflect.StructField) string {
 	return name
 }
 
-// OpenAPIErrorAuto 是 Open API v1 的业务错误统一出口：按错误事实取状态码与 key，
-// 响应带结构化 errorKey 与字段级 details（validator 错误时自动填充）。
-func OpenAPIErrorAuto(c *web.Ctx, scene string, err error) {
-	openAPIFailure(c, scene, err, false)
-}
-
-func openAPIFailure(c *web.Ctx, scene string, err error, binding bool) {
+// OpenAPIFailure 为已声明的机器接口保留错误键、提示和字段明细。
+func OpenAPIFailure(c *web.Ctx, status int, scene string, err error) {
 	var bodyLimit *http.MaxBytesError
 	if errors.As(err, &bodyLimit) {
 		OpenAPIError(c, http.StatusRequestEntityTooLarge, enums.ErrRequestEntityTooLarge, "", nil)
 		return
 	}
+	var issue *ParamIssue
+	if errors.As(err, &issue) {
+		OpenAPIError(c, status, enums.ErrInvalidParams, issue.Hint, issue.Details)
+		return
+	}
 	details := FieldDetailsOf(err)
-	status := web.ErrorStatus(err)
-	if _, declared := facing.StatusOf(err); !declared && (binding || len(details) > 0) {
+	if _, declared := facing.StatusOf(err); !declared && len(details) > 0 {
 		status = http.StatusBadRequest
 	}
 	// 错误文本、取词参数和绑定器诊断都不能作为机器键或 hint 发给调用方。

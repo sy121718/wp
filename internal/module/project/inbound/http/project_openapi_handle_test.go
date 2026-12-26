@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	mw "go_wp/pkg/middleware"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -24,15 +25,12 @@ func (v projectOpenAPIVerifier) RoutePerms(path, method string) []string {
 
 func TestProjectOpenAPI_ValidationAndScope(t *testing.T) {
 	r := web.New(nil)
-	setupProjectOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(projectOpenAPIVerifier{
-		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "11111111-1111-1111-1111-111111111111", Scopes: []string{"*"}},
-	})), nil)
-	// Direct handle mount because setupProjectOpenAPI guards svc != nil.
+	pageview.InstallOnRouter(r)
 	h := &projectOpenAPIHandle{}
 	g := r.Group("/api/v1", mw.OpenAPIAuthMiddleware(projectOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "11111111-1111-1111-1111-111111111111", Scopes: []string{"*"}},
 	}))
-	g.GET("/projects/{id}", h.GetProject)
+	g.JSON().GET("/projects/{id}", h.GetProject).OpenAPI(web.APIMeta{Domain: "project"})
 
 	t.Run("cross project blocked with 403", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodGet, "/api/v1/projects/22222222-2222-2222-2222-222222222222", nil)

@@ -18,7 +18,7 @@ func (h *discountOpenAPIHandle) ListDiscountRules(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.ListDiscountRules(c.Request().Context(), q.ProjectID)
+	return h.svc.ListDiscountRules(c.Context(), q.ProjectID)
 }
 
 func (h *discountOpenAPIHandle) DiscountDraft(c *web.Ctx) (any, error) {
@@ -29,7 +29,7 @@ func (h *discountOpenAPIHandle) DiscountDraft(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.DiscountDraft(c.Request().Context(), q, mw.IsDryRun(c))
+	return h.svc.DiscountDraft(c.Context(), q, mw.IsDryRun(c))
 }
 
 func (h *discountOpenAPIHandle) RenameDiscountDraft(c *web.Ctx) (any, error) {
@@ -40,5 +40,5 @@ func (h *discountOpenAPIHandle) RenameDiscountDraft(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.RenameDiscountDraft(c.Request().Context(), q, mw.IsDryRun(c))
+	return h.svc.RenameDiscountDraft(c.Context(), q, mw.IsDryRun(c))
 }

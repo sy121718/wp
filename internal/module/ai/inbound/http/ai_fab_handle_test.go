@@ -18,7 +18,7 @@ func fabForm(t *testing.T, fields map[string]string) *aidto.FabAskFormReq {
 	t.Helper()
 	c := webtest.Context(nil, nil)
 	c.SetRequest(httptestNewForm(fields))
-	form, err := binding.ParseForm[aidto.FabAskFormReq](c)
+	form, err := binding.Form[aidto.FabAskFormReq](c)
 	if err != nil {
 		t.Fatalf("解析表单失败：%v", err)
 	}
@@ -61,7 +61,7 @@ func TestFabTextResolvesKeysToMessages(t *testing.T) {
 func TestFabQuoteLimit(t *testing.T) {
 	c := webtest.Context(nil, nil)
 	c.SetRequest(httptestNewForm(map[string]string{"input": "问题", "quote": strings.Repeat("字", 2001)}))
-	if _, err := binding.ParseForm[aidto.FabAskFormReq](c); err == nil {
+	if _, err := binding.Form[aidto.FabAskFormReq](c); err == nil {
 		t.Fatal("不应接受超过两千字的页面选区")
 	}
 }

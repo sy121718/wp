@@ -3,6 +3,7 @@ package feature
 import (
 	"bytes"
 	"context"
+	mediaenums "go_wp/internal/module/media/enums"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -56,7 +57,7 @@ func TestMediaQueueUploadAndRevocation(t *testing.T) {
 	view.InstallOnRouter(r)
 	r.Use(func(c *web.Ctx) { c.Set("user_id", int64(101)); c.Next() })
 	r.Use(mw.CSRFMiddleware(mediaQueueCSRF{}), mw.CasbinMiddleware())
-	r.Scene("media").JSON().POST(path, mw.AllowUploadBody, mediahttp.NewHandle(svc).Upload)
+	r.Scene("media").JSON().POST(path, mw.AllowUploadBody, mediahttp.NewHandle(svc).Upload).OnSuccess(mediaenums.MsgSuccess)
 	send := func(name, token string, width int, want int) []byte {
 		t.Helper()
 		var b bytes.Buffer

@@ -1,10 +1,8 @@
 package mediahttp
 
 import (
+	mediaenums "go_wp/internal/module/media/enums"
 	"net/http"
-
-	"go_wp/pkg/enums"
-	"go_wp/pkg/response"
 
 	mediacontract "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
@@ -64,7 +62,7 @@ func setupMediaOpenAPI(api *web.Router, svc mediacontract.MediaService) {
 		return
 	}
 	h := &mediaOpenAPIHandle{svc: svc}
-	g := api.Group("/media", denyProjectBoundToken)
+	g := api.Group("/media", mw.RequireGlobalToken)
 	g.GET("", h.ListMedia).OpenAPI(web.APIMeta{Domain: "media", ActingAs: []web.APITarget{{Path: "/api/media/list", Method: "GET"}}, Summary: "分页检索媒体库附件", Query: mediadto.ListReq{}})
 	g.GET("/{id}", h.GetMedia).OpenAPI(web.APIMeta{Domain: "media", ActingAs: []web.APITarget{{Path: "/api/media/detail", Method: "GET"}}, Summary: "读取单个媒体附件详情"})
 	g.POST("/upload", mw.AllowUploadBody, h.UploadMedia).OpenAPI(web.APIMeta{Domain: "media", ActingAs: []web.APITarget{{Path: "/api/media/upload", Method: "POST"}}, Summary: "上传媒体文件（multipart form，支持 ?dryRun=true 校验不落盘）", SupportsDryRun: true, RequiresIdem: true})
@@ -80,13 +78,13 @@ func setupMediaRoutes(g *web.Router, svc *mediaservice.Service) {
 	}
 	handle := NewHandle(svc)
 	group := g.Group("/media", mw.SessionAuthMiddleware()).Scene("media").JSON()
-	group.POST("/upload", mw.AllowUploadBody, handle.Upload)
+	group.POST("/upload", mw.AllowUploadBody, handle.Upload).OnSuccess(mediaenums.MsgSuccess)
 	group.GET("/list", handle.List)
 	group.GET("/detail", handle.Detail)
-	group.POST("/delete", handle.Delete)
+	group.POST("/delete", handle.Delete).OnSuccess(mediaenums.MsgSuccess)
 	group.POST("/update", handle.UpdateAttachment)
 
-	group.POST("/replace", mw.AllowUploadBody, handle.Replace)
+	group.POST("/replace", mw.AllowUploadBody, handle.Replace).OnSuccess(mediaenums.MsgSuccess)
 	group.GET("/references", handle.References)
 	group.GET("/category/tree", handle.CategoryTree)
 	group.POST("/category/create", handle.CategoryCreate)
@@ -95,7 +93,7 @@ func setupMediaRoutes(g *web.Router, svc *mediaservice.Service) {
 
 	group.GET("/download", mw.NoWriteTimeout, handle.Download)
 	group.GET("/download/batch", mw.NoWriteTimeout, handle.DownloadBatch)
-	group.POST("/variants/generate", handle.GenerateVariants)
+	group.POST("/variants/generate", handle.GenerateVariants).OnSuccess(mediaenums.MsgSuccess)
 }
 
 // setupMediaPages 把媒体页挂到后台页面组上；它只由 Setup 调用。
@@ -134,15 +132,4 @@ func (m *MediaModule) RegisterTaskHandlers() {
 // Tasks 交出 media 的后台循环。
 func (m *MediaModule) Tasks() []lifecycle.BackgroundTask {
 	return m.tasks
-}
-
-// denyProjectBoundToken：媒体库是跨工程共享资源（附件表无工程归属），
-// 绑定了单个工程的令牌不得读写，否则工程级令牌隔离在 media 域失效。
-func denyProjectBoundToken(c *web.Ctx) {
-	if mw.OpenAPIProjectScope(c) != "" {
-		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
-		c.Abort()
-		return
-	}
-	c.Next()
 }

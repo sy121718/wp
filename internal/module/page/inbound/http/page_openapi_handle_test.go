@@ -10,6 +10,7 @@ import (
 
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -24,13 +25,14 @@ func (v pageOpenAPIVerifier) RoutePerms(path, method string) []string {
 
 func TestPageOpenAPI_ValidationScopeAndDryRun(t *testing.T) {
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	h := &pageOpenAPIHandle{}
 	g := r.Group("/api/v1/pages", mw.OpenAPIAuthMiddleware(pageOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "proj-1", Scopes: []string{"*"}},
 	}))
-	g.POST("", h.CreatePage)
-	g.POST("/{id}/publish", h.PublishPage)
-	g.POST("/{id}/nodes/insert", h.InsertNode)
+	g.JSON().POST("", h.CreatePage).OpenAPI(web.APIMeta{Domain: "page"})
+	g.JSON().POST("/{id}/publish", h.PublishPage).OpenAPI(web.APIMeta{Domain: "page"})
+	g.JSON().POST("/{id}/nodes/insert", h.InsertNode).OpenAPI(web.APIMeta{Domain: "page"})
 
 	t.Run("dryRun create and publish return preview", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/pages?dryRun=true",

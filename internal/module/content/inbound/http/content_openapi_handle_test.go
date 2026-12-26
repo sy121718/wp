@@ -12,6 +12,7 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -49,9 +50,10 @@ func TestContentOpenAPI(t *testing.T) {
 	otherID := "22222222-2222-2222-2222-222222222222"
 	stub := &contentOpenAPIStub{}
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	setupContentOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(contentOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: projID, Scopes: []string{"*"}},
-	})), stub)
+	})).JSON(), stub)
 
 	t.Run("dryRun create and delete skip persistence", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/articles?dryRun=true",

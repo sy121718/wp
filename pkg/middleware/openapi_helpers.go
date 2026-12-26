@@ -1,8 +1,10 @@
 package middleware
 
 import (
-	"go_wp/pkg/enums"
+	"net/http"
 	"strings"
+
+	"go_wp/pkg/enums"
 
 	"go_wp/pkg/web"
 )
@@ -13,47 +15,47 @@ func OpenAPICasbinRoutePerms(path, method string) []string {
 	return casbinRouteCodes(path, method)
 }
 
-// OpenAPIProjectAllowed 判断令牌绑定的工程范围是否允许访问指定工程。
-//
-// 令牌未绑定工程（project_id 为空）表示按用户实时权限跨工程访问；
-// 绑定了工程时必须严格匹配该工程（空 projectID 不再放行，防止省略参数绕过隔离）。
-func OpenAPIProjectAllowed(c *web.Ctx, projectID string) bool {
-	scope := OpenAPIProjectScope(c)
-	if scope == "" {
-		return true
+// RequireOpenAPIProject 核验实际归属。绑定工程的令牌不能访问归属缺失的实体。
+func RequireOpenAPIProject(scope, actual string) error {
+	if scope != "" && strings.TrimSpace(actual) != scope {
+		return enums.AuthError(enums.ErrPermissionDenied)
 	}
-	return strings.TrimSpace(projectID) == scope
+	return nil
 }
 
-// OpenAPIResolveProject 合并校验请求工程号与令牌工程范围：
-// 令牌未绑定工程时原样返回 requested；已绑定工程且 requested 为空时收窄为 scope；
-// 已绑定工程且 requested 指向其他工程时返回 false。
-func OpenAPIResolveProject(c *web.Ctx, requested string) (string, bool) {
-	scope := OpenAPIProjectScope(c)
-	req := strings.TrimSpace(requested)
-	if scope == "" {
-		return req, true
+// OpenAPIResolveProject 合并请求条件与已认证令牌的工程范围。只有请求条件可以省略工程号。
+func OpenAPIResolveProject(scope, requested string) (string, error) {
+	requested = strings.TrimSpace(requested)
+	if requested == "" {
+		return scope, nil
 	}
-	if req == "" {
-		return scope, true
+	if err := RequireOpenAPIProject(scope, requested); err != nil {
+		return "", err
 	}
-	if req != scope {
-		return "", false
-	}
-	return scope, true
+	return requested, nil
 }
 
-// OpenAPIApplyProject 原地收窄或校验请求 DTO 的 projectID 字段。
-func OpenAPIApplyProject(c *web.Ctx, projectID *string) bool {
+// OpenAPIApplyProject 在查询前收窄请求 DTO 的工程条件，拒绝时不改动原值。
+func OpenAPIApplyProject(c *web.Ctx, projectID *string) error {
+	scope := OpenAPIProjectScope(c)
 	if projectID == nil {
-		return OpenAPIProjectScope(c) == ""
+		return RequireOpenAPIProject(scope, "")
 	}
-	resolved, ok := OpenAPIResolveProject(c, *projectID)
-	if !ok {
-		return false
+	resolved, err := OpenAPIResolveProject(scope, *projectID)
+	if err != nil {
+		return err
 	}
 	*projectID = resolved
-	return true
+	return nil
+}
+
+// RequireGlobalToken 拦截工程令牌对全局资源的读写。
+func RequireGlobalToken(c *web.Ctx) {
+	if OpenAPIProjectScope(c) != "" {
+		openAPIAuthFail(c, http.StatusForbidden, enums.ErrPermissionDenied)
+		return
+	}
+	c.Next()
 }
 
 // RequireDelegateScope 仅用于必须按指定范围代调的入口。全局业务传空工程，

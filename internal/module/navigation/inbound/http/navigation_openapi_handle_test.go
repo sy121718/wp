@@ -10,6 +10,7 @@ import (
 	navigationcontract "go_wp/internal/module/navigation/contract"
 	navigationdto "go_wp/internal/module/navigation/dto"
 	mw "go_wp/pkg/middleware"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -35,9 +36,10 @@ func (s *navOpenAPIStub) Create(_ context.Context, req *navigationdto.CreateReq)
 func TestNavigationOpenAPI_DryRunAndScope(t *testing.T) {
 	stub := &navOpenAPIStub{}
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	setupNavigationOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(navOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "proj-1", Scopes: []string{"*"}},
-	})), stub)
+	})).JSON(), stub)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/navigations?dryRun=true",
 		strings.NewReader(`{"projectId":"proj-1","title":"Blog","path":"/blog","kind":"header"}`))

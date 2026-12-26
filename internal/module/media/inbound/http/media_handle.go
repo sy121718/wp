@@ -79,10 +79,10 @@ func humanSize(size int64) string {
 // MediaEditPage 渲染单个附件的编辑页：只读事实 + 一个保存表单。
 func (h *Handle) MediaEditPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[mediadto.MediaEditQuery](c)
-	if err != nil || req.ID == 0 {
-		return nil, mediaenums.Err(mediaenums.MsgBadRequest)
+	if err != nil {
+		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	att, derr := h.svc.Detail(ctx, &mediadto.DetailReq{ID: req.ID})
 	if derr != nil {
@@ -123,23 +123,16 @@ func mediaCategoryOptions(nodes []mediadto.CategoryTreeNode, depth int) []mediad
 func (h *Handle) MediaEditSave(c *web.Ctx) error {
 	form, err := binding.Form[mediadto.MediaEditForm](c)
 	if err != nil {
-		return mediaenums.Err(mediaenums.MsgBadRequest)
+		return err
 	}
 
 	fileName := strings.TrimSpace(form.FileName)
 	categoryID := form.CategoryID
 	alt, title, description := form.Alt, form.Title, form.Description
-	ctx := c.Request().Context()
-
-	uerr := h.svc.UpdateAttachment(ctx, &mediadto.AttachmentUpdateReq{
+	return h.svc.UpdateAttachment(c.Context(), &mediadto.AttachmentUpdateReq{
 		ID: form.ID, FileName: &fileName, CategoryID: &categoryID,
 		Alt: &alt, Title: &title, Description: &description,
 	})
-	if uerr != nil {
-		return uerr
-	}
-
-	return nil
 }
 
 // MediaEditDelete 是编辑页的删除动作：页面写请求走表单绑定与 Action 出口，
@@ -149,7 +142,7 @@ func (h *Handle) MediaEditDelete(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.Delete(c.Request().Context(), &mediadto.DeleteReq{IDs: []string{form.ID}})
+	return h.svc.Delete(c.Context(), &mediadto.DeleteReq{IDs: []string{form.ID}})
 }
 
 // mediaLibJsVer 用媒体脚本的修改时间作为版本戳，提示浏览器刷新缓存。
@@ -175,7 +168,7 @@ func multipartError(err error, invalidKey string) error {
 	return mediaenums.Err(invalidKey)
 }
 
-func (h *Handle) Upload(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Upload(c *web.Ctx) (any, error) {
 	var form mediadto.UploadReq
 	if err := c.FormMultipart(&form); err != nil {
 		return nil, multipartError(err, mediaenums.ErrUploadEmpty)
@@ -183,11 +176,7 @@ func (h *Handle) Upload(c *web.Ctx) (web.Result, error) {
 	if form.File == nil {
 		return nil, mediaenums.Err(mediaenums.ErrUploadEmpty)
 	}
-	att, err := h.svc.Upload(c.Request().Context(), form.File, form.CategoryIDValue())
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(mediaenums.MsgSuccess, att), nil
+	return h.svc.Upload(c.Context(), form.File, form.CategoryIDValue())
 }
 
 func (h *Handle) List(c *web.Ctx) (any, error) {
@@ -196,14 +185,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	resp, err := h.svc.List(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return resp, nil
+	return h.svc.List(c.Context(), req)
 }
 
 func (h *Handle) Detail(c *web.Ctx) (any, error) {
@@ -212,29 +194,19 @@ func (h *Handle) Detail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	att, err := h.svc.Detail(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return att, nil
+	return h.svc.Detail(c.Context(), req)
 }
 
-func (h *Handle) Delete(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Delete(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[mediadto.DeleteReq](c)
 	if err != nil {
 		return nil, err
 	}
 
-	if err := h.svc.Delete(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(mediaenums.MsgSuccess, nil), nil
+	return nil, h.svc.Delete(c.Context(), req)
 }
 
-func (h *Handle) Replace(c *web.Ctx) (web.Result, error) {
+func (h *Handle) Replace(c *web.Ctx) (any, error) {
 	var form mediadto.ReplaceReq
 	if err := c.FormMultipart(&form); err != nil {
 		return nil, multipartError(err, mediaenums.MsgBadRequest)
@@ -245,33 +217,20 @@ func (h *Handle) Replace(c *web.Ctx) (web.Result, error) {
 	if form.File == nil {
 		return nil, mediaenums.Err(mediaenums.ErrUploadEmpty)
 	}
-	att, err := h.svc.Replace(c.Request().Context(), form.ID, form.File)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(mediaenums.MsgSuccess, att), nil
+	return h.svc.Replace(c.Context(), form.ID, form.File)
 }
 
 func (h *Handle) References(c *web.Ctx) (any, error) {
 	query, err := binding.Query[mediadto.ReferencesQuery](c)
 	if err != nil {
-		return nil, mediaenums.Err(mediaenums.MsgBadRequest)
-	}
-
-	ctx := c.Request().Context()
-
-	refs, err := h.svc.References(ctx, query.ID)
-	if err != nil {
 		return nil, err
 	}
 
-	return refs, nil
+	return h.svc.References(c.Context(), query.ID)
 }
 
 func (h *Handle) CategoryTree(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-
-	return h.svc.CategoryTree(ctx)
+	return h.svc.CategoryTree(c.Context())
 }
 
 func (h *Handle) CategoryCreate(c *web.Ctx) (any, error) {
@@ -280,14 +239,7 @@ func (h *Handle) CategoryCreate(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	res, err := h.svc.CreateCategory(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.svc.CreateCategory(c.Context(), req)
 }
 
 func (h *Handle) CategoryUpdate(c *web.Ctx) (any, error) {
@@ -296,14 +248,7 @@ func (h *Handle) CategoryUpdate(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.UpdateCategory(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return nil, nil
+	return nil, h.svc.UpdateCategory(c.Context(), req)
 }
 
 func (h *Handle) CategoryDelete(c *web.Ctx) (any, error) {
@@ -312,14 +257,7 @@ func (h *Handle) CategoryDelete(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.DeleteCategory(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return nil, nil
+	return nil, h.svc.DeleteCategory(c.Context(), req)
 }
 
 func (h *Handle) UpdateAttachment(c *web.Ctx) (any, error) {
@@ -328,35 +266,24 @@ func (h *Handle) UpdateAttachment(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.UpdateAttachment(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return nil, nil
+	return nil, h.svc.UpdateAttachment(c.Context(), req)
 }
 
-func (h *Handle) GenerateVariants(c *web.Ctx) (web.Result, error) {
+func (h *Handle) GenerateVariants(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[mediadto.VariantsGenerateReq](c)
 	if err != nil {
 		return nil, err
 	}
-	variants, err := h.svc.GenerateVariants(c.Request().Context(), req.ID)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(mediaenums.MsgSuccess, variants), nil
+	return h.svc.GenerateVariants(c.Context(), req.ID)
 }
 
 func (h *Handle) Download(c *web.Ctx) (web.Result, error) {
 	query, err := binding.Query[mediadto.DownloadQuery](c)
 	if err != nil {
-		return nil, mediaenums.Err(mediaenums.MsgBadRequest)
+		return nil, err
 	}
 
-	plan, err := h.svc.BuildDownloadPlan(c.Request().Context(), query.ID, response.RequestLanguage(c))
+	plan, err := h.svc.BuildDownloadPlan(c.Context(), query.ID, response.RequestLanguage(c))
 	if err != nil {
 		return nil, err
 	}
@@ -367,13 +294,13 @@ func (h *Handle) Download(c *web.Ctx) (web.Result, error) {
 func (h *Handle) DownloadBatch(c *web.Ctx) (web.Result, error) {
 	query, err := binding.Query[mediadto.DownloadBatchQuery](c)
 	if err != nil {
-		return nil, mediaenums.Err(mediaenums.ErrDownloadEmpty)
+		return nil, err
 	}
 	ids := parseIDList(query.IDs)
 	if len(ids) == 0 {
 		return nil, mediaenums.Err(mediaenums.ErrDownloadEmpty)
 	}
-	plan, err := h.svc.BuildBatchDownloadPlan(c.Request().Context(), ids, response.RequestLanguage(c))
+	plan, err := h.svc.BuildBatchDownloadPlan(c.Context(), ids, response.RequestLanguage(c))
 	if err != nil {
 		return nil, err
 	}

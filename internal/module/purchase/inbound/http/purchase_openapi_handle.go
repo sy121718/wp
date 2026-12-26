@@ -18,7 +18,7 @@ func (h *purchaseOpenAPIHandle) SourceCatalog(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.SourceCatalog(c.Request().Context(), q)
+	return h.svc.SourceCatalog(c.Context(), q)
 }
 
 func (h *purchaseOpenAPIHandle) OrderCatalog(c *web.Ctx) (any, error) {
@@ -29,7 +29,7 @@ func (h *purchaseOpenAPIHandle) OrderCatalog(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.OrderCatalog(c.Request().Context(), q)
+	return h.svc.OrderCatalog(c.Context(), q)
 }
 
 func (h *purchaseOpenAPIHandle) PurchaseDraft(c *web.Ctx) (any, error) {
@@ -40,7 +40,7 @@ func (h *purchaseOpenAPIHandle) PurchaseDraft(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.PurchaseDraft(c.Request().Context(), q, mw.IsDryRun(c))
+	return h.svc.PurchaseDraft(c.Context(), q, mw.IsDryRun(c))
 }
 
 func (h *purchaseOpenAPIHandle) RevisePurchaseDraft(c *web.Ctx) (any, error) {
@@ -51,5 +51,5 @@ func (h *purchaseOpenAPIHandle) RevisePurchaseDraft(c *web.Ctx) (any, error) {
 	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
 		return nil, err
 	}
-	return h.svc.RevisePurchaseDraft(c.Request().Context(), q, mw.IsDryRun(c))
+	return h.svc.RevisePurchaseDraft(c.Context(), q, mw.IsDryRun(c))
 }

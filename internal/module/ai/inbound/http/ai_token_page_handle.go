@@ -45,7 +45,7 @@ func (h *Handle) renderTokens(c *web.Ctx, mineOnly bool) (web.Result, error) {
 }
 
 func (h *Handle) tokenPageData(c *web.Ctx, mineOnly bool) (*aidto.McpPageResp, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	if h.tokens == nil {
 		return nil, aienums.Err(aienums.ErrInternal)
 	}

@@ -2,6 +2,7 @@ package mediahttp
 
 import (
 	"context"
+	mediaenums "go_wp/internal/module/media/enums"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -54,7 +55,7 @@ func TestMediaDeleteBinding(t *testing.T) {
 			svc := &deleteProbeMedia{}
 			router := web.New(nil)
 			view.InstallOnRouter(router)
-			router.Scene("media").JSON().POST("/delete", NewHandle(svc).Delete)
+			router.Scene("media").JSON().POST("/delete", NewHandle(svc).Delete).OnSuccess(mediaenums.MsgSuccess)
 			req := httptest.NewRequest(http.MethodPost, "/delete", strings.NewReader(tc.body))
 			req.Header.Set("Content-Type", "application/json")
 			rec := httptest.NewRecorder()

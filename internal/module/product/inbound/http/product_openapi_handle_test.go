@@ -13,6 +13,7 @@ import (
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -41,9 +42,10 @@ func (s *productOpenAPIStub) ApplyPricing(_ context.Context, _ *productdto.Prici
 func TestProductOpenAPI_BulkPricingDryRunAndScope(t *testing.T) {
 	stub := &productOpenAPIStub{}
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	setupProductOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(productOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "proj-1", Scopes: []string{"*"}},
-	})), stub)
+	})).JSON(), stub)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/products/variants/bulk-price?dryRun=true",
 		strings.NewReader(`{"projectId":"proj-1","ruleType":"percent"}`))
@@ -91,10 +93,11 @@ func TestProductOpenAPIActingAsSKUPrice(t *testing.T) {
 	grant("/api/product/pricing/apply", "product:pricing_apply")
 	stub := &productOpenAPIStub{}
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	auth := mw.OpenAPIAuthMiddleware(productOpenAPIVerifier{id: &mw.OpenAPIIdentity{
 		UserID: 32, Kind: "acting_as", Scopes: []string{"*"}, Delegate: mw.AuthzTarget{Obj: "/api/ai/chat", Act: "POST"},
 	}})
-	setupProductOpenAPI(r.Group("/api/v1", auth, mw.CasbinMiddleware()), stub)
+	setupProductOpenAPI(r.Group("/api/v1", auth, mw.CasbinMiddleware()).JSON(), stub)
 	check := func(status, calls int) {
 		t.Helper()
 		req := httptest.NewRequest("POST", "/api/v1/products/variants/bulk-price?dryRun=true", strings.NewReader(`{"projectId":"proj-1","prices":[{"sku":"A","expected":"12.00","price":"13.00"}]}`))

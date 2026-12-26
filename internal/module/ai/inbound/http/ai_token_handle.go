@@ -32,7 +32,7 @@ func isTokenSuperAdmin(c *web.Ctx) bool {
 	if uid == 0 {
 		return false
 	}
-	session, err := auth.GetUserSession(c.Request().Context(), uid)
+	session, err := auth.GetUserSession(c.Context(), uid)
 	return err == nil && session != nil && session.IsAdmin == 1
 }
 
@@ -44,16 +44,14 @@ func (h *TokenHandle) List(c *web.Ctx) (any, error) {
 
 	req, err := binding.Query[aidto.TokenListReq](c)
 	if err != nil {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
+		return nil, err
 	}
 
 	req.UserID = userID(c)
 	if !isTokenSuperAdmin(c) {
 		req.All = false
 	}
-	ctx := c.Request().Context()
-
-	rows, err := h.svc.List(ctx, req)
+	rows, err := h.svc.List(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -66,17 +64,12 @@ func (h *TokenHandle) Create(c *web.Ctx) (any, error) {
 	if h.svc == nil {
 		return nil, aienums.Err(aienums.ErrInternal)
 	}
-	c.SetHeader("Cache-Control", "no-store")
 	body, err := binding.Form[aidto.TokenCreateReq](c)
-	if err != nil {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
-	}
-	body.UserID = userID(c)
-	data, err := h.createFragmentData(c, body)
 	if err != nil {
 		return nil, err
 	}
-	return data, nil
+	body.UserID = userID(c)
+	return h.createFragmentData(c, body)
 }
 
 // createFragmentData 签发令牌并把片段要用的键一次性备齐（handler 只留绑定与出口）。
@@ -104,11 +97,11 @@ func (h *TokenHandle) createFragmentData(c *web.Ctx, body *aidto.TokenCreateReq)
 // mineOnly 来自发起表单的 ?mine=1：在「我的令牌」页生成后要留在本人视图，
 // 否则片段会把全站令牌列表换回来，看起来像是权限被放开了。
 func (h *TokenHandle) createWithRows(c *web.Ctx, body *aidto.TokenCreateReq, mineOnly bool) (*aidto.TokenCreateResp, []aidto.TokenItem, error) {
-	res, err := h.svc.Create(c.Request().Context(), body)
+	res, err := h.svc.Create(c.Context(), body)
 	if err != nil {
 		return nil, nil, err
 	}
-	rows, err := h.svc.List(c.Request().Context(), &aidto.TokenListReq{All: !mineOnly, UserID: userID(c)})
+	rows, err := h.svc.List(c.Context(), &aidto.TokenListReq{All: !mineOnly, UserID: userID(c)})
 	if err != nil {
 		return nil, nil, err
 	}
@@ -134,13 +127,11 @@ func (h *TokenHandle) revokeWithOwner(c *web.Ctx, ownerID int64) (any, error) {
 	if h.svc == nil {
 		return nil, aienums.Err(aienums.ErrInternal)
 	}
-	c.SetHeader("Cache-Control", "no-store")
 	body, err := binding.Form[aidto.TokenRevokeReq](c)
 	if err != nil {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
+		return nil, err
 	}
-	ctx := c.Request().Context()
-	item, err := h.svc.RevokeWithFact(ctx, body.ID, ownerID)
+	item, err := h.svc.RevokeWithFact(c.Context(), body.ID, ownerID)
 	if err != nil {
 		return nil, err
 	}
@@ -155,10 +146,9 @@ func (h *TokenHandle) PurgeRevoked(c *web.Ctx) (web.Result, error) {
 	if h.svc == nil {
 		return nil, aienums.Err(aienums.ErrInternal)
 	}
-	c.SetHeader("Cache-Control", "no-store")
 	body, err := binding.Form[aidto.TokenPurgeReq](c)
 	if err != nil {
-		return nil, aienums.Err(aienums.ErrInvalidParam)
+		return nil, err
 	}
 	data, err := h.purgeFragmentData(c, body)
 	if err != nil {
@@ -174,10 +164,10 @@ func (h *TokenHandle) purgeFragmentData(c *web.Ctx, body *aidto.TokenPurgeReq) (
 	if body.All && !isTokenSuperAdmin(c) {
 		body.All = false
 	}
-	if _, err := h.svc.PurgeRevoked(c.Request().Context(), body); err != nil {
+	if _, err := h.svc.PurgeRevoked(c.Context(), body); err != nil {
 		return nil, err
 	}
-	rows, err := h.svc.List(c.Request().Context(), &aidto.TokenListReq{All: body.All, UserID: userID(c)})
+	rows, err := h.svc.List(c.Context(), &aidto.TokenListReq{All: body.All, UserID: userID(c)})
 	if err != nil {
 		return nil, err
 	}

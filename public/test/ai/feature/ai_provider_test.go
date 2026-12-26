@@ -377,7 +377,7 @@ func newAIProviderEngine(t *testing.T) (*web.Router, *aiservice.Service) {
 	e.JSON().GET("/api/ai/provider/models/list", h.ListModels)
 	e.Group("").Fragment().POST("/api/ai/provider/models/save", h.SaveModels)
 	e.Group("").Fragment().POST("/api/ai/provider/models/restore", h.RestoreDefaultModels)
-	e.JSON().POST("/api/ai/provider/models/fetch", h.FetchAvailableModels)
+	e.JSON().POST("/api/ai/provider/models/fetch", h.FetchAvailableModels).OnSuccess(aienums.MsgModelsFetched)
 	return e, svc
 }
 

@@ -4,12 +4,14 @@ import (
 	"context"
 	admincontract "go_wp/internal/module/admin/contract"
 	aicontract "go_wp/internal/module/ai/contract"
+	aienums "go_wp/internal/module/ai/enums"
 	aitasks "go_wp/internal/module/ai/inbound/tasks"
 	aiservice "go_wp/internal/module/ai/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"net/http"
 )
@@ -122,7 +124,7 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	frag.POST("/provider/status", handle.SetProviderStatus)
 	frag.POST("/provider/models/save", handle.SaveModels)
 	frag.POST("/provider/models/restore", handle.RestoreDefaultModels)
-	gJSON.POST("/provider/models/fetch", handle.FetchAvailableModels)
+	gJSON.POST("/provider/models/fetch", handle.FetchAvailableModels).OnSuccess(aienums.MsgModelsFetched)
 
 	// 候选与追加各有独立权限点：前者会解密密钥打远端 /models，后者会改写目录。
 	frag.POST("/provider/models/candidates", handle.ModelCandidates)
@@ -132,10 +134,10 @@ func setupAIRoutes(p *platform.Platform, svc *aiservice.Service, sessionSvc *ais
 	gJSON.GET("/session/get", sessionHandle.Get)
 	gJSON.GET("/session/events", sessionHandle.Events)
 	gJSON.POST("/session/fold/plan", sessionHandle.FoldPlan)
-	gJSON.POST("/session/append", sessionHandle.Append)
-	gJSON.POST("/session/rename", sessionHandle.Rename)
-	gJSON.POST("/session/archive", sessionHandle.Archive)
-	gJSON.POST("/session/fold", sessionHandle.Fold)
+	gJSON.POST("/session/append", sessionHandle.Append).OnSuccess(aienums.MsgSessionAppended)
+	gJSON.POST("/session/rename", sessionHandle.Rename).OnSuccess(aienums.MsgSessionRenamed)
+	gJSON.POST("/session/archive", sessionHandle.Archive).OnSuccess(aienums.MsgSessionRenamed)
+	gJSON.POST("/session/fold", sessionHandle.Fold).OnSuccess(aienums.MsgSessionFolded)
 	RegisterSessionSendRoute(g, sessionHandle)
 
 	gJSON.POST("/chat", handle.Chat)
@@ -158,7 +160,7 @@ func RegisterSessionSendRoute(g *web.Router, h *SessionHandle) {
 	if g == nil || h == nil {
 		return
 	}
-	g.JSON().POST("/session/send", h.Send)
+	g.JSON().POST("/session/send", h.Send).OnSuccess(aienums.MsgSessionSent)
 }
 
 // setupAIPages 挂载 AI 的后台页面与页面级字节流端点。
@@ -181,7 +183,7 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	// 老地址：532 迁移把「AI 模型」菜单并进了 /admin/ai/sessions?tab=models，
 	// 这条留着只为旧书签不 404，渲染的是同一个页面（不发 302）。
 	adminPages.GET("/ai/providers", mw.PageAuthz("/api/ai/provider/list"), h.ProvidersPage).Name("admin.ai.aiProviders")
-	adminPages.Group("").JSON().GET("/ai/provider/models/lookup", mw.CasbinMiddlewareForPathAs("/api/ai/provider/list", http.MethodGet), h.LookupModel).Name("admin.ai.providerModelLookup")
+	adminPages.JSON().GET("/ai/provider/models/lookup", mw.CasbinMiddlewareForPathAs("/api/ai/provider/list", http.MethodGet), h.LookupModel).Name("admin.ai.providerModelLookup")
 
 	// 供应商与模型的写操作只有 /api 一条入口：页面侧不再保留转发路由。
 	adminPages.GET("/ai/sessions", mw.PageAuthz("/api/ai/session/list"), h.SessionsPage).Name("admin.ai.aiSessions")
@@ -206,13 +208,13 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 
 	if pendingSvc != nil {
 		ah := &aiActionHandle{pending: pendingSvc}
-		actions := adminPages.Group("").JSON()
+		actions := adminPages.Group("", pageview.MachineErrors).JSON()
 		actions.POST("/ai/actions/{actionId}/confirm", mw.CasbinMiddlewareForPath("/api/ai/chat"), ah.ConfirmAction).Name("admin.ai.actionConfirm")
 		actions.POST("/ai/actions/{actionId}/cancel", mw.CasbinMiddlewareForPath("/api/ai/chat"), ah.CancelAction).Name("admin.ai.actionCancel")
 	}
 	if taskSvc != nil {
 		th := &aiTaskHandle{tasks: taskSvc}
-		tg := adminPages.Group("").JSON()
+		tg := adminPages.JSON()
 		tg.POST("/ai/workbench/tasks", mw.CasbinMiddlewareForPath("/api/ai/chat"), th.Create).Name("admin.ai.workbenchTasksCreate")
 		tg.GET("/ai/workbench/tasks", mw.CasbinMiddlewareForPathAs("/api/ai/session/list", http.MethodGet), th.List).Name("admin.ai.workbenchTasksList")
 		tg.GET("/ai/workbench/tasks/metrics", mw.CasbinMiddlewareForPathAs("/api/ai/session/list", http.MethodGet), th.Metrics).Name("admin.ai.workbenchTasksMetrics")
@@ -243,7 +245,7 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 		// 支持多模态图片 data URI，需放行上传体上限（BUG-375）。
 		adminPages.POST("/ai/ask/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.AllowUploadBody, mw.NoWriteTimeout, wh.FabAskStream).Name("admin.ai.aiAskStream")
 
-		wg := adminPages.Group("").JSON()
+		wg := adminPages.JSON()
 		wg.GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.FabHistory).Name("admin.ai.aiFabHistory")
 		wg.GET("/ai/workbench/bootstrap", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Bootstrap).Name("admin.ai.workbenchBootstrap")
 		wg.GET("/ai/workbench/context", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.Context).Name("admin.ai.workbenchContext")

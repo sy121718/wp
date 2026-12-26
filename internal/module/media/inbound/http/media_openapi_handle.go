@@ -3,6 +3,7 @@ package mediahttp
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"strconv"
 	"strings"
 
@@ -18,50 +19,41 @@ type mediaOpenAPIHandle struct {
 	svc mediacontract.MediaService
 }
 
-func parseMediaIDParam(c *web.Ctx) (uint64, bool) {
+func parseMediaIDParam(c *web.Ctx) (uint64, error) {
 	id, err := strconv.ParseUint(strings.TrimSpace(c.Param("id")), 10, 64)
 	if err != nil || id == 0 {
-		response.OpenAPIInvalidParams(c, "invalid media id", []response.FieldDetail{{Field: "id", Code: "invalid", Message: "valid positive integer id is required"}})
-		return 0, false
+		return 0, &response.ParamIssue{Hint: "invalid media id", Details: []response.FieldDetail{{Field: "id", Code: "invalid", Message: "valid positive integer id is required"}}}
 	}
-	return id, true
+	return id, nil
 }
 
-func (h *mediaOpenAPIHandle) ListMedia(c *web.Ctx) {
-	req, err := binding.ParseQuery[mediadto.ListReq](c)
+func (h *mediaOpenAPIHandle) ListMedia(c *web.Ctx) (any, error) {
+	req, err := binding.Query[mediadto.ListReq](c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
 	}
-	resp, err := h.svc.List(c.Request().Context(), req)
-	if err != nil {
-		response.OpenAPIErrorAuto(c, "media", err)
-		return
-	}
-	response.Success(c, resp)
+	return h.svc.List(c.Context(), req)
 }
 
-func (h *mediaOpenAPIHandle) GetMedia(c *web.Ctx) {
-	id, ok := parseMediaIDParam(c)
-	if !ok {
-		return
-	}
-	att, err := h.svc.Detail(c.Request().Context(), &mediadto.DetailReq{ID: id})
+func (h *mediaOpenAPIHandle) GetMedia(c *web.Ctx) (any, error) {
+	id, err := parseMediaIDParam(c)
 	if err != nil {
-		response.OpenAPIErrorAuto(c, "media", err)
-		return
+		return nil, err
 	}
-	response.Success(c, att)
+	return h.svc.Detail(c.Context(), &mediadto.DetailReq{ID: id})
 }
 
-func (h *mediaOpenAPIHandle) UploadMedia(c *web.Ctx) {
+func (h *mediaOpenAPIHandle) UploadMedia(c *web.Ctx) (any, error) {
 	var form mediadto.UploadReq
-	if err := c.FormMultipart(&form); err != nil || form.File == nil {
-		response.OpenAPIInvalidParams(c, "file is required", []response.FieldDetail{{Field: "file", Code: "required", Message: "multipart file is required"}})
-		return
+	err := c.FormMultipart(&form)
+	if err != nil && web.ErrorStatus(err) == http.StatusRequestEntityTooLarge {
+		return nil, err
+	}
+	if err != nil || form.File == nil {
+		return nil, &response.ParamIssue{Hint: "file is required", Details: []response.FieldDetail{{Field: "file", Code: "required", Message: "multipart file is required"}}}
 	}
 	if mw.IsDryRun(c) {
-		response.Success(c, response.DryRunResult{
+		return response.DryRunResult{
 			DryRun:           true,
 			Summary:          fmt.Sprintf("Validated upload %s (%d bytes), no file written", form.File.Filename, form.File.Size),
 			WouldAffectCount: 1,
@@ -71,34 +63,26 @@ func (h *mediaOpenAPIHandle) UploadMedia(c *web.Ctx) {
 				"categoryId":  form.CategoryIDValue(),
 				"contentType": form.File.Header.Get("Content-Type"),
 			},
-		})
-		return
+		}, nil
 	}
-	att, err := h.svc.Upload(c.Request().Context(), form.File, form.CategoryIDValue())
-	if err != nil {
-		response.OpenAPIErrorAuto(c, "media", err)
-		return
-	}
-	response.Success(c, att)
+	return h.svc.Upload(c.Context(), form.File, form.CategoryIDValue())
 }
 
-func (h *mediaOpenAPIHandle) UpdateMedia(c *web.Ctx) {
-	id, ok := parseMediaIDParam(c)
-	if !ok {
-		return
-	}
-	req, err := binding.ParseJSON[mediadto.OpenAPIMediaUpdateReq](c)
+func (h *mediaOpenAPIHandle) UpdateMedia(c *web.Ctx) (any, error) {
+	id, err := parseMediaIDParam(c)
 	if err != nil {
-		response.OpenAPIBindError(c, err)
-		return
+		return nil, err
+	}
+	req, err := binding.JSON[mediadto.OpenAPIMediaUpdateReq](c)
+	if err != nil {
+		return nil, err
 	}
 	if mw.IsDryRun(c) {
-		cur, derr := h.svc.Detail(c.Request().Context(), &mediadto.DetailReq{ID: id})
+		cur, derr := h.svc.Detail(c.Context(), &mediadto.DetailReq{ID: id})
 		if derr != nil {
-			response.OpenAPIErrorAuto(c, "media", derr)
-			return
+			return nil, derr
 		}
-		response.Success(c, response.DryRunResult{
+		return response.DryRunResult{
 			DryRun:           true,
 			Summary:          fmt.Sprintf("Would update metadata for media #%d (%s)", cur.ID, cur.FileName),
 			WouldAffectCount: 1,
@@ -111,22 +95,15 @@ func (h *mediaOpenAPIHandle) UpdateMedia(c *web.Ctx) {
 					"fileName": req.FileName, "categoryId": req.CategoryID, "alt": req.Alt, "title": req.Title, "description": req.Description,
 				},
 			},
-		})
-		return
+		}, nil
 	}
-	if err := h.svc.UpdateAttachment(c.Request().Context(), &mediadto.AttachmentUpdateReq{
+	if err := h.svc.UpdateAttachment(c.Context(), &mediadto.AttachmentUpdateReq{
 		ID: id, FileName: req.FileName, CategoryID: req.CategoryID,
 		Alt: req.Alt, Title: req.Title, Description: req.Description,
 	}); err != nil {
-		response.OpenAPIErrorAuto(c, "media", err)
-		return
+		return nil, err
 	}
-	att, err := h.svc.Detail(c.Request().Context(), &mediadto.DetailReq{ID: id})
-	if err != nil {
-		response.OpenAPIErrorAuto(c, "media", err)
-		return
-	}
-	response.Success(c, att)
+	return h.svc.Detail(c.Context(), &mediadto.DetailReq{ID: id})
 }
 
 func (h *mediaOpenAPIHandle) execDeleteMedia(ctx context.Context, id uint64, dryRun bool) (any, error) {
@@ -135,7 +112,10 @@ func (h *mediaOpenAPIHandle) execDeleteMedia(ctx context.Context, id uint64, dry
 		if err != nil {
 			return nil, err
 		}
-		refs, _ := h.svc.References(ctx, id)
+		refs, err := h.svc.References(ctx, id)
+		if err != nil {
+			return nil, err
+		}
 		var warnings []string
 		if len(refs) > 0 {
 			warnings = append(warnings, fmt.Sprintf("%d reference(s) still point to this attachment", len(refs)))
@@ -154,28 +134,18 @@ func (h *mediaOpenAPIHandle) execDeleteMedia(ctx context.Context, id uint64, dry
 	return map[string]any{"id": strconv.FormatUint(id, 10), "deleted": true}, nil
 }
 
-func (h *mediaOpenAPIHandle) DeleteMedia(c *web.Ctx) {
-	id, ok := parseMediaIDParam(c)
-	if !ok {
-		return
-	}
-	res, err := h.execDeleteMedia(c.Request().Context(), id, mw.IsDryRun(c))
+func (h *mediaOpenAPIHandle) DeleteMedia(c *web.Ctx) (any, error) {
+	id, err := parseMediaIDParam(c)
 	if err != nil {
-		response.OpenAPIErrorAuto(c, "media", err)
-		return
+		return nil, err
 	}
-	response.Success(c, res)
+	return h.execDeleteMedia(c.Context(), id, mw.IsDryRun(c))
 }
 
-func (h *mediaOpenAPIHandle) MediaReferences(c *web.Ctx) {
-	id, ok := parseMediaIDParam(c)
-	if !ok {
-		return
-	}
-	refs, err := h.svc.References(c.Request().Context(), id)
+func (h *mediaOpenAPIHandle) MediaReferences(c *web.Ctx) (any, error) {
+	id, err := parseMediaIDParam(c)
 	if err != nil {
-		response.OpenAPIErrorAuto(c, "media", err)
-		return
+		return nil, err
 	}
-	response.Success(c, refs)
+	return h.svc.References(c.Context(), id)
 }

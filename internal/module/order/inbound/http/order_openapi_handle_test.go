@@ -13,6 +13,7 @@ import (
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -41,9 +42,10 @@ func (s *orderOpenAPIStub) CancelOrder(_ context.Context, _ *orderdto.CancelOrde
 func TestOrderOpenAPI_DryRunAndScope(t *testing.T) {
 	stub := &orderOpenAPIStub{}
 	r := web.New(nil)
+	pageview.InstallOnRouter(r)
 	setupOrderOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(orderOpenAPIVerifier{
 		id: &mw.OpenAPIIdentity{UserID: 1, ProjectID: "proj-1", Scopes: []string{"*"}},
-	})), stub)
+	})).JSON(), stub)
 
 	req := httptest.NewRequest(http.MethodPost, "/api/v1/orders/100/cancel?dryRun=true",
 		strings.NewReader(`{"projectId":"proj-1","reason":"customer asked"}`))
@@ -107,7 +109,8 @@ func TestOrderOpenAPIAutoReceiveRequiresReceivePermission(t *testing.T) {
 	identity := &mw.OpenAPIIdentity{UserID: 51, Scopes: []string{"*"}}
 	stub := &returnApprovalStub{}
 	r := web.New(nil)
-	setupOrderOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(orderOpenAPIVerifier{id: identity}), mw.CasbinMiddleware()), stub)
+	pageview.InstallOnRouter(r)
+	setupOrderOpenAPI(r.Group("/api/v1", mw.OpenAPIAuthMiddleware(orderOpenAPIVerifier{id: identity}), mw.CasbinMiddleware()).JSON(), stub)
 	call := func(body string, want int) {
 		t.Helper()
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/aftersales/7/resolve", strings.NewReader(body))

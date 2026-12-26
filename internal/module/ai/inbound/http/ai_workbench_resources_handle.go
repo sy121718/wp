@@ -12,7 +12,7 @@ func (h *aiWorkbenchHandle) PublicSearch(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.PublicSources(c.Request().Context(), req.Query)
+	return h.svc.PublicSources(c.Context(), req.Query)
 }
 
 func (h *aiWorkbenchHandle) ImportFile(c *web.Ctx) (any, error) {
@@ -21,7 +21,7 @@ func (h *aiWorkbenchHandle) ImportFile(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ImportFile(c.Request().Context(), req)
+	return h.svc.ImportFile(c.Context(), req)
 }
 
 func (h *aiWorkbenchHandle) ExportFile(c *web.Ctx) (web.Result, error) {

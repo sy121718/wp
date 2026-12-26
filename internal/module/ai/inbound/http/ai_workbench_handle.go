@@ -34,7 +34,7 @@ func (h *aiWorkbenchHandle) Bootstrap(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.tasks.WorkbenchBootstrap(c.Request().Context(), userID(c), q, h.tools)
+	return h.tasks.WorkbenchBootstrap(c.Context(), userID(c), q, h.tools)
 }
 
 func (h *aiWorkbenchHandle) Context(c *web.Ctx) (any, error) {
@@ -51,9 +51,9 @@ func (h *aiWorkbenchHandle) Context(c *web.Ctx) (any, error) {
 	}
 	var win int64
 	if h.svc != nil && (strings.TrimSpace(q.ProviderKey) != "" || strings.TrimSpace(q.Model) != "") {
-		win = h.svc.ContextWindowOf(c.Request().Context(), q.ProviderKey, q.Model)
+		win = h.svc.ContextWindowOf(c.Context(), q.ProviderKey, q.Model)
 	}
-	return h.sessions.ContextStatus(c.Request().Context(), q.SessionID, uid, q.ProviderKey, q.Model, win)
+	return h.sessions.ContextStatus(c.Context(), q.SessionID, uid, q.ProviderKey, q.Model, win)
 }
 
 func (h *aiWorkbenchHandle) Compact(c *web.Ctx) (any, error) {
@@ -70,9 +70,9 @@ func (h *aiWorkbenchHandle) Compact(c *web.Ctx) (any, error) {
 	}
 	var win int64
 	if h.svc != nil && (strings.TrimSpace(req.ProviderKey) != "" || strings.TrimSpace(req.Model) != "") {
-		win = h.svc.ContextWindowOf(c.Request().Context(), req.ProviderKey, req.Model)
+		win = h.svc.ContextWindowOf(c.Context(), req.ProviderKey, req.Model)
 	}
-	return h.sessions.AutoCompactSession(c.Request().Context(), req.SessionID, uid, req.ProviderKey, req.Model, "manual", aiservice.DefaultKeepRecent, win)
+	return h.sessions.AutoCompactSession(c.Context(), req.SessionID, uid, req.ProviderKey, req.Model, "manual", aiservice.DefaultKeepRecent, win)
 }
 
 func (h *aiWorkbenchHandle) TaskTurns(c *web.Ctx) (any, error) {
@@ -80,7 +80,7 @@ func (h *aiWorkbenchHandle) TaskTurns(c *web.Ctx) (any, error) {
 	if uid <= 0 {
 		return nil, enums.AuthError(enums.ErrInvalidToken)
 	}
-	return h.tasks.TaskTurns(c.Request().Context(), uid, c.Param("id"), h.sessions)
+	return h.tasks.TaskTurns(c.Context(), uid, c.Param("id"), h.sessions)
 }
 
 // Rewind 回退当前会话最后一轮对话（append-only 隐藏，不删审计行）。
@@ -98,15 +98,15 @@ func (h *aiWorkbenchHandle) Rewind(c *web.Ctx) (any, error) {
 	}
 	sessionID := req.SessionID
 	if sessionID <= 0 && strings.TrimSpace(req.TaskID) != "" && h.tasks != nil {
-		if task, gerr := h.tasks.Get(c.Request().Context(), uid, strings.TrimSpace(req.TaskID)); gerr == nil && task != nil {
+		if task, gerr := h.tasks.Get(c.Context(), uid, strings.TrimSpace(req.TaskID)); gerr == nil && task != nil {
 			sessionID = task.SessionID
 		}
 	}
 	var win int64
 	if h.svc != nil && (strings.TrimSpace(req.ProviderKey) != "" || strings.TrimSpace(req.Model) != "") {
-		win = h.svc.ContextWindowOf(c.Request().Context(), req.ProviderKey, req.Model)
+		win = h.svc.ContextWindowOf(c.Context(), req.ProviderKey, req.Model)
 	}
-	return h.sessions.RewindLastTurn(c.Request().Context(), sessionID, uid, req.ProviderKey, req.Model, win)
+	return h.sessions.RewindLastTurn(c.Context(), sessionID, uid, req.ProviderKey, req.Model, win)
 }
 
 // Export 导出当前会话的完整 JSON（任务、会话、上下文、遥测、全部事件、模型调用与工具调用流水），供复盘分析。
@@ -125,7 +125,7 @@ func (h *aiWorkbenchHandle) Export(c *web.Ctx) {
 		c.Writer().WriteHeader(http.StatusServiceUnavailable)
 		return
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	var task *aidto.TaskResp
 	sessionID := q.SessionID
 	if strings.TrimSpace(q.TaskID) != "" && h.tasks != nil {
@@ -178,7 +178,7 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabEmptyInput}))
 		return
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	if h.sessions == nil || h.svc == nil || h.tasks == nil {
 		writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabNoModel}))
 		return

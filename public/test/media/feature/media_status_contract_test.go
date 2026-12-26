@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	mediaenums "go_wp/internal/module/media/enums"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -38,11 +39,11 @@ func newMediaStatusRouter(t *testing.T) (*web.Router, *gorm.DB) {
 		// 关注点是状态码而不是授权），但**路径与 handler 必须一条不少** —— 漏注册
 		// 会让请求打到 Gin 的 NoRoute，拿到一个看起来像业务 404 的「404 page not found」。
 		g.GET("/detail", handle.Detail)
-		g.POST("/delete", handle.Delete)
+		g.POST("/delete", handle.Delete).JSON().OnSuccess(mediaenums.MsgSuccess)
 		g.GET("/references", handle.References)
 		g.GET("/download", handle.Download)
 		g.GET("/download/batch", handle.DownloadBatch)
-		g.POST("/variants/generate", handle.GenerateVariants)
+		g.POST("/variants/generate", handle.GenerateVariants).JSON().OnSuccess(mediaenums.MsgSuccess)
 	}
 	return router, db
 }
