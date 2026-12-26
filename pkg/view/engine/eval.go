@@ -407,11 +407,14 @@ RESTART:
 		value = value.Elem()
 		goto RESTART
 	case reflect.Struct:
-		value = value.FieldByName(fields[lef])
-		if !value.IsValid() {
-			left.errorf("identifier %q is not available in the current scope", fields[lef])
+		field, err := visibleStructField(value, fields[lef])
+		if err != nil {
+			left.error(err)
 		}
-		value.Set(right)
+		if !field.CanSet() {
+			left.errorf("identifier %q is not writable in the current scope", fields[lef])
+		}
+		field.Set(right)
 	case reflect.Map:
 		value.SetMapIndex(reflect.ValueOf(&fields[lef]).Elem(), right)
 	}
@@ -1659,72 +1662,44 @@ func (st *Runtime) evaluateArgs(fnType reflect.Type, args CallArgs, pipedArg *re
 	}
 
 	argValues := make([]reflect.Value, numArgs)
-	slot := 0 // index in argument values (evaluated expressions combined with piped argument if applicable)
-
-	if !args.HasPipeSlot && pipedArg != nil {
-		in := fnType.In(slot)
-		if !(*pipedArg).IsValid() {
-			return nil, fmt.Errorf("piped first argument for %s is not a valid value", fnType)
+	// 普通参数、可变参数和管道都按最终位置校验。可变参数始终接收元素类型，
+	// 包括只有可变参数的函数从管道取得第一个实参的情况。
+	implicitPipe := !args.HasPipeSlot && pipedArg != nil
+	for slot := range argValues {
+		var in reflect.Type
+		if slot < numArgsRequired {
+			in = fnType.In(slot)
+		} else {
+			in = fnType.In(numArgsRequired).Elem()
 		}
-		if !(*pipedArg).Type().AssignableTo(in) {
-			*pipedArg = (*pipedArg).Convert(in)
+		i := slot
+		if implicitPipe {
+			i--
 		}
-		argValues[slot] = *pipedArg
-		slot++
-	}
-
-	i := 0 // index in parsed argument expression list
-
-	for slot < numArgsRequired {
-		in := fnType.In(slot)
 		var term reflect.Value
-		if args.Exprs[i].Type() == NodeUnderscore {
+		if i < 0 || args.Exprs[i].Type() == NodeUnderscore {
+			if pipedArg == nil || (i < 0 && !pipedArg.IsValid()) {
+				return nil, fmt.Errorf("piped argument for position %d in %s is not a valid value", slot, fnType)
+			}
 			term = *pipedArg
 		} else {
 			term = st.evalPrimaryExpressionGroup(args.Exprs[i])
 		}
 		if !term.IsValid() {
-			// 缺键/空值在插值上下文渲染为空串，作为实参时同样按 nil 传入：
-			// 形参是 interface 才能接收，其余类型仍报错（保留类型错误可见性）。
+			// 缺键可传给接口形参。显式 nil 和不接受 nil 的形参仍报错。
 			if in.Kind() != reflect.Interface || args.Exprs[i].Type() == NodeNil {
 				return nil, fmt.Errorf("argument for position %d in %s is not a valid value", slot, fnType)
 			}
 			term = reflect.Zero(in)
 		}
 		if !term.Type().AssignableTo(in) {
+			if !term.CanConvert(in) {
+				return nil, fmt.Errorf("argument for position %d in %s cannot convert %s to %s", slot, fnType, term.Type(), in)
+			}
 			term = term.Convert(in)
 		}
 		argValues[slot] = term
-		i++
-		slot++
 	}
-
-	if isVariadic {
-		in := fnType.In(numArgsRequired).Elem()
-		for i < len(args.Exprs) {
-			var term reflect.Value
-			if args.Exprs[i].Type() == NodeUnderscore {
-				term = *pipedArg
-			} else {
-				term = st.evalPrimaryExpressionGroup(args.Exprs[i])
-			}
-			if !term.IsValid() {
-				// 缺键/空值在插值上下文渲染为空串，作为实参时同样按 nil 传入：
-				// 形参是 interface 才能接收，其余类型仍报错（保留类型错误可见性）。
-				if in.Kind() != reflect.Interface || args.Exprs[i].Type() == NodeNil {
-					return nil, fmt.Errorf("argument for position %d in %s is not a valid value", slot, fnType)
-				}
-				term = reflect.Zero(in)
-			}
-			if !term.Type().AssignableTo(in) {
-				term = term.Convert(in)
-			}
-			argValues[slot] = term
-			i++
-			slot++
-		}
-	}
-
 	return argValues, nil
 }
 
@@ -1974,35 +1949,14 @@ func resolveIndex(v, index reflect.Value, indexAsStr string) (reflect.Value, err
 		if !indexIsStr {
 			return reflect.Value{}, fmt.Errorf("can't use %s (%s, not string) as field name in struct type %s", index, indexAsValue().Type(), v.Type())
 		}
-		typ := v.Type()
-		key := indexAsStr
-
-		// Fast path: use the lock-free struct field index cache.
-		var cache map[string][]int
-		if raw, ok := cachedStructsFieldIndex.Load(typ); ok {
-			cache = raw.(map[string][]int)
-		} else {
-			built := make(map[string][]int)
-			buildCache(typ, built, nil)
-			actual, _ := cachedStructsFieldIndex.LoadOrStore(typ, built)
-			cache = actual.(map[string][]int)
+		field, err := visibleStructField(v, indexAsStr)
+		if err != nil {
+			return reflect.Value{}, err
 		}
-
-		if id, ok := cache[key]; ok {
-			field := v.FieldByIndex(id)
-			return indirectEface(field), nil
+		if !field.IsValid() {
+			return reflect.Value{}, fmt.Errorf("can't use %s as field name in struct type %s", indexAsStr, v.Type())
 		}
-
-		// Slow path: use reflect directly
-		tField, ok := typ.FieldByName(key)
-		if ok {
-			field := v.FieldByIndex(tField.Index)
-			if tField.PkgPath != "" { // field is unexported
-				return reflect.Value{}, fmt.Errorf("%s is an unexported field of struct type %s", indexAsStr, v.Type())
-			}
-			return indirectEface(field), nil
-		}
-		return reflect.Value{}, fmt.Errorf("can't use %s as field name in struct type %s", indexAsStr, v.Type())
+		return indirectEface(field), nil
 	case reflect.Map:
 		// If it's a map, attempt to use the field name as a key.
 		indexVal := indexAsValue()
@@ -2050,27 +2004,27 @@ func indexArg(index reflect.Value, cap int) (int, error) {
 	return int(x), nil
 }
 
-func buildCache(typ reflect.Type, cache map[string][]int, parent []int) {
-	numFields := typ.NumField()
-	max := len(parent) + 1
-
-	for i := 0; i < numFields; i++ {
-
-		index := make([]int, max)
-		copy(index, parent)
-		index[len(parent)] = i
-
-		field := typ.Field(i)
-		if field.PkgPath != "" {
-			// field is unexported, skip
-			continue
-		}
-		if field.Anonymous {
-			typ := field.Type
-			if typ.Kind() == reflect.Struct {
-				buildCache(typ, cache, index)
+// visibleStructField 与 Go 的字段选择规则一致：浅层遮蔽深层，同层歧义不可见。
+// 字段不存在时返回无效值，供选项按名称逐项探测。路径穿过空指针时返回明确错误。
+func visibleStructField(v reflect.Value, name string) (reflect.Value, error) {
+	typ := v.Type()
+	raw, ok := cachedStructsFieldIndex.Load(typ)
+	if !ok {
+		fields := make(map[string][]int)
+		for _, f := range reflect.VisibleFields(typ) {
+			if f.IsExported() {
+				fields[f.Name] = f.Index
 			}
 		}
-		cache[field.Name] = index
+		raw, _ = cachedStructsFieldIndex.LoadOrStore(typ, fields)
 	}
+	id, ok := raw.(map[string][]int)[name]
+	if !ok {
+		return reflect.Value{}, nil
+	}
+	field, err := v.FieldByIndexErr(id)
+	if err != nil {
+		return reflect.Value{}, fmt.Errorf("cannot access %s.%s: %w", typ, name, err)
+	}
+	return field, nil
 }

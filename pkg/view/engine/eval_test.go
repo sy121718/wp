@@ -1200,3 +1200,37 @@ func BenchmarkFieldAccess(b *testing.B) {
 		b.Error(err.Error())
 	}
 }
+
+func TestArgumentConversionErrorsKeepLocation(t *testing.T) {
+	set := NewSet(NewInMemLoader())
+	set.AddGlobal("fixedArg", func([]string) string { return "" })
+	set.AddGlobal("manyArgs", func(prefix string, args ...[]string) string { return prefix })
+	set.AddGlobal("onlyArgs", func(args ...string) string { return strings.Join(args, ",") })
+	set.AddGlobal("pair", func([2]int) string { return "" })
+	data := map[string]any{"Bad": []any{}, "Short": []int{1}}
+	for _, tc := range []struct{ expr, position string }{
+		{`fixedArg(.Bad)`, "0"},
+		{`manyArgs("ok", .Bad)`, "1"},
+		{`.Bad | fixedArg`, "0"},
+		{`.Bad | manyArgs("ok", _)`, "1"},
+		{`.Bad | onlyArgs`, "0"},
+		{`pair(.Short)`, "0"},
+	} {
+		tpl, err := set.Parse("args.html", "\n{{"+tc.expr+"}}")
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = tpl.Execute(io.Discard, nil, data)
+		if err == nil || !strings.Contains(err.Error(), "args.html\":2") || !strings.Contains(err.Error(), "position "+tc.position) || !strings.Contains(err.Error(), "cannot convert") {
+			t.Errorf("%s 应标出模板行号与参数位置，实际 %v", tc.expr, err)
+		}
+	}
+	tpl, err := set.Parse("pipe.html", `{{"one" | onlyArgs("two")}}`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out strings.Builder
+	if err := tpl.Execute(&out, nil, nil); err != nil || out.String() != "one,two" {
+		t.Errorf("可变参数管道输出 %q %v", out.String(), err)
+	}
+}

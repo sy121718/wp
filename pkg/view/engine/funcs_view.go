@@ -181,7 +181,10 @@ func newFilterOptsFunc() Func {
 
 func firstStructFieldString(v reflect.Value, names ...string) string {
 	for _, name := range names {
-		f := v.FieldByName(name)
+		f, err := visibleStructField(v, name)
+		if err != nil {
+			panic(err)
+		}
 		if f.IsValid() {
 			s := strings.TrimSpace(valueString(f))
 			if s != "" {
