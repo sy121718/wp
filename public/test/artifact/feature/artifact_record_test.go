@@ -24,10 +24,11 @@ func newArtifactService(t *testing.T) *artifactservice.Service {
 	db := support.NewMigratedPGTestDB(t)
 
 	support.SeedProjectRow(t, db, artifactTestProjectID, "产物测试站点")
+	siteID := support.SeedDefaultSiteRow(t, db, artifactTestProjectID)
 	if err := db.Exec(
-		`INSERT INTO pages (id, project_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
-		 VALUES (?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, NOW(), NOW())`,
-		artifactTestPageID, artifactTestProjectID, "pages/"+artifactTestPageID+"/draft.json",
+		`INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path, draft_document, draft_version, stale, create_time, update_time)
+		 VALUES (?, ?, ?, 'home', 'none', ?, '{}'::jsonb, 1, false, NOW(), NOW())`,
+		artifactTestPageID, artifactTestProjectID, siteID, "pages/"+artifactTestPageID+"/draft.json",
 	).Error; err != nil {
 		t.Fatalf("准备页面行失败：%v", err)
 	}

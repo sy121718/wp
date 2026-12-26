@@ -40,10 +40,8 @@ func artifactDetailResult(c *web.Ctx, res *artifactdto.ArtifactResp, err error) 
 	case err == nil && res != nil:
 		return web.OKMsg(artifactenums.MsgArtifactFound, res), nil
 
-	case err != nil && err.Error() == artifactenums.ErrArtifactNotFound:
-		return nil, facing.WithStatus(facing.New(artifactenums.ErrArtifactNotFound), http.StatusNotFound)
-	case err != nil && err.Error() == artifactenums.ErrInvalidParam:
-		return nil, facing.WithStatus(facing.New(artifactenums.ErrInvalidParam), http.StatusBadRequest)
+	case facing.KeyOf(err) == artifactenums.ErrArtifactNotFound, facing.KeyOf(err) == artifactenums.ErrInvalidParam:
+		return nil, err
 	default:
 		logger.Scene("artifact").With("path", c.Request().URL.Path).Error(err, "产物详情查询失败")
 		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)

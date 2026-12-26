@@ -25,17 +25,8 @@ func blueprintErr(err error) error {
 	if _, ok := facing.StatusOf(err); ok {
 		return err
 	}
-	switch err.Error() {
-	case blueprintenums.ErrNotFound:
-		return facing.WithStatus(err, http.StatusNotFound)
-	case blueprintenums.ErrDraftClash:
-		return facing.WithStatus(err, http.StatusConflict)
-	case blueprintenums.ErrInvalidParam, blueprintenums.ErrInvalidKind, blueprintenums.ErrDataInvalid:
-		return facing.WithStatus(err, http.StatusBadRequest)
-	default:
-		logger.Scene("blueprint").Error(err, "blueprint 接口内部错误")
-		return facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
-	}
+	logger.Scene("blueprint").Error(err, "blueprint 接口内部错误")
+	return facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 }
 
 func (h *Handle) Create(c *web.Ctx) (web.Result, error) {

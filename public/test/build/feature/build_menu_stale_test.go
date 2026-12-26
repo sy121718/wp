@@ -23,6 +23,7 @@ type menuFixture struct {
 	db        *gorm.DB
 	svc       *buildservice.Service
 	projectID string
+	siteID    string
 }
 
 func newMenuFixture(t *testing.T) *menuFixture {
@@ -33,7 +34,7 @@ func newMenuFixture(t *testing.T) *menuFixture {
 	}
 	projectID := uuid.NewString()
 	support.SeedProjectRow(t, db, projectID, "menu_stale 测试站点")
-	return &menuFixture{db: db, svc: buildservice.NewService(db), projectID: projectID}
+	return &menuFixture{db: db, siteID: support.SeedDefaultSiteRow(t, db, projectID), svc: buildservice.NewService(db), projectID: projectID}
 }
 
 func (f *menuFixture) inScope(t *testing.T, fn func(tx *gorm.DB) error) error {
@@ -93,19 +94,19 @@ func (f *menuFixture) seedSourceRow(t *testing.T, sourceType string) string {
 	switch sourceType {
 	case buildmodel.SourceTypePage:
 
-		sql = `INSERT INTO pages (id, project_id, kind, content_target_type, draft_path,
+		sql = `INSERT INTO pages (id, project_id, site_id, kind, content_target_type, draft_path,
 			draft_document, create_time, update_time)
-			VALUES (?, ?, 'notFound', 'none', '/seed/' || ?, '{}'::jsonb, now(), now())`
+			VALUES (?, ?, ?, 'notFound', 'none', '/seed/' || ?, '{}'::jsonb, now(), now())`
 	case buildmodel.SourceTypePresentation:
-		sql = `INSERT INTO presentation_instances (id, project_id, entity_type, entity_id, url_path,
+		sql = `INSERT INTO presentation_instances (id, project_id, site_id, entity_type, entity_id, url_path,
 			template_id, create_time, update_time)
-			VALUES (?, ?, 'product', ?, ?, ?, now(), now())`
+			VALUES (?, ?, ?, 'product', ?, ?, ?, now(), now())`
 	default:
 		t.Fatalf("未知的来源类型 %q", sourceType)
 	}
 	var err error
 	if sourceType == buildmodel.SourceTypePage {
-		err = f.db.Exec(sql, id, f.projectID, id).Error
+		err = f.db.Exec(sql, id, f.projectID, f.siteID, id).Error
 	} else {
 		var templateID string
 		if e := f.db.Raw("SELECT id FROM content_templates WHERE project_id = ? LIMIT 1", f.projectID).
@@ -117,12 +118,12 @@ func (f *menuFixture) seedSourceRow(t *testing.T, sourceType string) string {
 
 			if e := f.db.Exec(`INSERT INTO content_templates (id, project_id, name, entity_type, draft_document,
 				create_time, update_time)
-				VALUES (?, ?, 'menu_stale 测试模板', 'page', '{}'::jsonb, now(), now())`,
+				VALUES (?, ?, 'menu_stale 测试模板', 'product', '{}'::jsonb, now(), now())`,
 				templateID, f.projectID).Error; e != nil {
 				t.Fatalf("准备模板行失败: %v", e)
 			}
 		}
-		err = f.db.Exec(sql, id, f.projectID, uuid.NewString(), "/menu-stale/"+id, templateID).Error
+		err = f.db.Exec(sql, id, f.projectID, f.siteID, uuid.NewString(), "/menu-stale/"+id, templateID).Error
 	}
 	if err != nil {
 		t.Fatalf("准备 %s 来源行失败: %v", sourceType, err)

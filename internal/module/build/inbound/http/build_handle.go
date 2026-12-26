@@ -37,17 +37,8 @@ func buildErr(err error) error {
 	if _, ok := facing.StatusOf(err); ok {
 		return err
 	}
-	switch err.Error() {
-	case buildenums.ErrJobNotFound:
-		return facing.WithStatus(err, http.StatusNotFound)
-	case buildenums.ErrJobPending:
-		return facing.WithStatus(err, http.StatusConflict)
-	case buildenums.ErrInvalidParam, buildenums.ErrInvalidSource, buildenums.ErrInvalidMenuKind:
-		return facing.WithStatus(err, http.StatusBadRequest)
-	default:
-		logger.Scene("build").Error(err, "build 接口内部错误")
-		return facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
-	}
+	logger.Scene("build").Error(err, "build 接口内部错误")
+	return facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
 }
 
 func (h *Handle) Queue(c *web.Ctx) (web.Result, error) {
@@ -57,7 +48,7 @@ func (h *Handle) Queue(c *web.Ctx) (web.Result, error) {
 	}
 	projectID, ok := requireProjectUUID(req.ProjectID)
 	if !ok {
-		return nil, facing.WithStatus(buildenums.Err(buildenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, buildenums.Err(buildenums.ErrInvalidParam)
 	}
 	res, err := h.svc.Stats(c.Request().Context(), projectID)
 	if err != nil {
@@ -74,7 +65,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 
 	projectID, ok := requireProjectUUID(req.ProjectID)
 	if !ok {
-		return nil, facing.WithStatus(buildenums.Err(buildenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, buildenums.Err(buildenums.ErrInvalidParam)
 	}
 	req.ProjectID = projectID
 	ctx := c.Request().Context()
@@ -94,7 +85,7 @@ func (h *Handle) Retry(c *web.Ctx) (web.Result, error) {
 	}
 	projectID, ok := requireProjectUUID(req.ProjectID)
 	if !ok || strings.TrimSpace(req.ID) == "" {
-		return nil, facing.WithStatus(buildenums.Err(buildenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, buildenums.Err(buildenums.ErrInvalidParam)
 	}
 
 	if err := h.svc.Retry(c.Request().Context(), projectID, req.ID); err != nil {

@@ -26,8 +26,17 @@ const (
 	MsgDeactivated = "MsgDeactivated"
 )
 
-func Err(key string) error { return facing.New(key) }
+func Err(key string) error {
+	err := facing.New(key)
+	switch key {
+	case ErrInvalidParam, ErrProjectRequired:
+		return facing.WithStatus(err, http.StatusBadRequest)
+	case ErrInternal:
+		return facing.WithStatus(err, http.StatusInternalServerError)
+	}
+	return err
+}
 
 func ErrProjectMissing() error {
-	return facing.WithStatus(Err(ErrProjectRequired), http.StatusBadRequest)
+	return Err(ErrProjectRequired)
 }

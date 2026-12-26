@@ -1,6 +1,10 @@
 package artifactenums
 
-import "go_wp/pkg/facing"
+import (
+	"net/http"
+
+	"go_wp/pkg/facing"
+)
 
 const (
 	ErrArtifactNotFound = "ErrArtifactMiss"
@@ -19,4 +23,13 @@ const (
 	MsgArtifactFound = "MsgArtifactSeen"
 )
 
-func Err(key string) error { return facing.New(key) }
+func Err(key string) error {
+	err := facing.New(key)
+	switch key {
+	case ErrInvalidParam:
+		return facing.WithStatus(err, http.StatusBadRequest)
+	case ErrArtifactNotFound:
+		return facing.WithStatus(err, http.StatusNotFound)
+	}
+	return err
+}

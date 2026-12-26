@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"sort"
 	"strings"
@@ -370,7 +371,7 @@ func (s *Service) GarbageCollectContentObjects(ctx context.Context, req *artifac
 		hashes = append(hashes, row.ContentHash)
 	}
 	if !dryRun && s.externalRefs == nil && s.externalRefsTx == nil {
-		return nil, fmt.Errorf("%s: 外部引用核查端口未装配，拒绝实际删除", artifactenums.ErrContentRefQueryFailed)
+		return nil, fmt.Errorf("外部引用核查端口未装配，拒绝实际删除: %w", artifactenums.Err(artifactenums.ErrContentRefQueryFailed))
 	}
 	keptExternal, eerr := s.externalKept(ctx, hashes)
 	if eerr != nil {
@@ -404,7 +405,7 @@ func (s *Service) GarbageCollectContentObjects(ctx context.Context, req *artifac
 		keptExternal[h] = true
 	}
 	if derr != nil {
-		if strings.Contains(derr.Error(), artifactenums.ErrContentRefQueryFailed) {
+		if facing.KeyOf(derr) == artifactenums.ErrContentRefQueryFailed {
 			return nil, derr
 		}
 		for _, row := range rows {
@@ -512,7 +513,7 @@ func (s *Service) externalKept(ctx context.Context, hashes []string) (kept map[s
 		err = s.model.Transaction(ctx, func(tx *gorm.DB) error {
 			referenced, rerr := s.externalRefsTx(ctx, tx, hashes)
 			if rerr != nil {
-				return fmt.Errorf("%s: %w", artifactenums.ErrContentRefQueryFailed, rerr)
+				return fmt.Errorf("%w: %w", artifactenums.Err(artifactenums.ErrContentRefQueryFailed), rerr)
 			}
 			for _, h := range referenced {
 				kept[h] = true
@@ -529,7 +530,7 @@ func (s *Service) externalKept(ctx context.Context, hashes []string) (kept map[s
 	}
 	referenced, err := s.externalRefs(ctx, hashes)
 	if err != nil {
-		return nil, fmt.Errorf("%s: %w", artifactenums.ErrContentRefQueryFailed, err)
+		return nil, fmt.Errorf("%w: %w", artifactenums.Err(artifactenums.ErrContentRefQueryFailed), err)
 	}
 	for _, h := range referenced {
 		kept[h] = true
@@ -557,7 +558,7 @@ func (s *Service) deleteOrphansWithRecheck(ctx context.Context, hashes []string,
 			}
 			referenced, rerr := s.externalRefsTx(ctx, tx, locked)
 			if rerr != nil {
-				return fmt.Errorf("%s: %w", artifactenums.ErrContentRefQueryFailed, rerr)
+				return fmt.Errorf("%w: %w", artifactenums.Err(artifactenums.ErrContentRefQueryFailed), rerr)
 			}
 			for _, h := range referenced {
 				recheckedExternal[h] = true
@@ -586,7 +587,7 @@ func (s *Service) deleteOrphansWithRecheck(ctx context.Context, hashes []string,
 	if s.externalRefs != nil {
 		referenced, rerr := s.externalRefs(ctx, hashes)
 		if rerr != nil {
-			return nil, recheckedExternal, fmt.Errorf("%s: %w", artifactenums.ErrContentRefQueryFailed, rerr)
+			return nil, recheckedExternal, fmt.Errorf("%w: %w", artifactenums.Err(artifactenums.ErrContentRefQueryFailed), rerr)
 		}
 		for _, h := range referenced {
 			recheckedExternal[h] = true

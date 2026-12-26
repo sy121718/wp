@@ -38,7 +38,7 @@ func TestValidateDocumentRejectsMalformed(t *testing.T) {
 			t.Errorf("%s: 应被拒绝", name)
 			continue
 		}
-		if !errors.Is(err, errors.New(blueprintenums.ErrDataInvalid)) && err.Error() != blueprintenums.ErrDataInvalid {
+		if !errors.Is(err, blueprintenums.Err(blueprintenums.ErrDataInvalid)) {
 			t.Errorf("%s: 错误应为 ErrDataInvalid，实际 %v", name, err)
 		}
 	}

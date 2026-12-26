@@ -35,5 +35,5 @@ func Err(key string) error {
 }
 
 func DraftVersionConflict() error {
-	return facing.WithStatus(Err(ErrDraftClash), http.StatusConflict)
+	return Err(ErrDraftClash)
 }

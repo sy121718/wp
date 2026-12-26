@@ -7,7 +7,6 @@ import (
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
 	"io"
-	"net/http"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -20,7 +19,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubdto "go_wp/internal/module/publication/dto"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 
 	"go_wp/internal/builder/publish"
 	pubenums "go_wp/internal/module/publication/enums"
@@ -599,14 +597,14 @@ func NewSEOAuditService(db *gorm.DB, sites projectcontract.SiteReader) *SEOAudit
 
 func (s *SEOAuditService) RunSEOAudit(ctx context.Context, req *pubdto.SeoAuditReq) (AuditResult, error) {
 	if req == nil || req.Project == "" || req.SiteID == "" {
-		return AuditResult{}, facing.WithStatus(pubenums.Err(pubenums.ErrInvalidParam), http.StatusBadRequest)
+		return AuditResult{}, pubenums.Err(pubenums.ErrInvalidParam)
 	}
 	site, err := s.sites.GetSite(ctx, req.Project, req.SiteID)
 	if err != nil {
 		return AuditResult{}, err
 	}
 	if site == nil || site.ProjectID != req.Project || site.ID != req.SiteID {
-		return AuditResult{}, facing.WithStatus(pubenums.Err(enums.ErrNotFound), http.StatusNotFound)
+		return AuditResult{}, enums.Err(enums.ErrNotFound)
 	}
 	dir, err := publish.SpaceRoot(publish.ActiveRoot(), site.ID)
 	if err != nil {
