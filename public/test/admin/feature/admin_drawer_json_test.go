@@ -56,7 +56,7 @@ func newDrawerEngine(t *testing.T, db *gorm.DB) *web.Router {
 	engine.Use(view.UseSuccess(view.NewSuccessWriter()))
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { view.FailScene(c, "template", err) }))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	admin := engine.Group("/admin")
+	admin := engine.Group("/admin", web.NoStore)
 	admin.GET("/administrators/roles/drawer", h.AdministratorRolesDrawer).Fragment()
 	admin.GET("/administrators/menus/drawer", h.AdministratorMenusDrawer).Fragment()
 	admin.GET("/roles/permissions/drawer", h.RolePermissionsDrawer).Fragment()

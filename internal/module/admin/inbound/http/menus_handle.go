@@ -52,7 +52,6 @@ func (h *Handle) MenuDelete(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) MenusPage(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 
 	req, err := binding.Query[admindto.MenuPageListReq](c)
 	if err != nil {
@@ -68,7 +67,6 @@ func (h *Handle) MenusPage(c *web.Ctx) (web.Result, error) {
 }
 
 func (h *Handle) MenusNewDrawer(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 
 	data, err := h.menu.MenuFormData(c.Context(), 0)
 	if err != nil {
@@ -79,7 +77,6 @@ func (h *Handle) MenusNewDrawer(c *web.Ctx) (web.Result, error) {
 }
 
 func (h *Handle) MenusEditDrawer(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 
 	req, err := binding.Query[admindto.MenuDetailReq](c)
 	if err != nil {

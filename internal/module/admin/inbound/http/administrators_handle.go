@@ -219,7 +219,6 @@ func (h *Handle) AdministratorsBulkDelete(c *web.Ctx) error {
 
 // AdministratorRolesDrawer 返回管理员角色分配的 Jet 表单。
 func (h *Handle) AdministratorRolesDrawer(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[admindto.AdminRoleListReq](c)
 	if err != nil {
 		return nil, err
@@ -251,7 +250,6 @@ func (h *Handle) administratorRolesDrawerData(c *web.Ctx, userID uint64) (*admin
 
 // AdministratorMenusDrawer 返回管理员直接授权与角色继承事实的 Jet 表单。
 func (h *Handle) AdministratorMenusDrawer(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[admindto.AdminMenuListReq](c)
 	if err != nil {
 		return nil, err

@@ -199,10 +199,11 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.POST("/administrators/bulk-delete", mw.CasbinMiddlewareForPath("/api/admin/delete"), builtin.DataRuleContextMiddleware(), h.AdministratorsBulkDelete).Name("admin.system.administratorsBulkDelete")
 
-	adminPages.Fragment().Scene("admin.drawer").GET("/administrators/roles/drawer", mw.CasbinMiddlewareForPath("/api/admin/role/list"),
+	privatePages := adminPages.Group("", web.NoStore)
+	privatePages.Fragment().Scene("admin.drawer").GET("/administrators/roles/drawer", mw.CasbinMiddlewareForPath("/api/admin/role/list"),
 		builtin.DataRuleContextMiddleware(), h.AdministratorRolesDrawer).Name("admin.system.administratorsRolesDrawer")
 
-	adminPages.Fragment().Scene("admin.drawer").GET("/administrators/menus/drawer", mw.CasbinMiddlewareForPath("/api/admin/menu/list"),
+	privatePages.Fragment().Scene("admin.drawer").GET("/administrators/menus/drawer", mw.CasbinMiddlewareForPath("/api/admin/menu/list"),
 		builtin.DataRuleContextMiddleware(), h.AdministratorMenusDrawer).Name("admin.system.administratorsMenusDrawer")
 
 	adminPages.GET("/roles",
@@ -225,12 +226,12 @@ func setupAdminPages(adminPages *web.Router, h *Handle) {
 
 	adminPages.POST("/roles/bulk-delete", mw.CasbinMiddlewareForPath("/api/role/delete"), h.RolesBulkDelete).Name("admin.system.rolesBulkDelete")
 
-	adminPages.Fragment().Scene("admin.rolePermissions").GET("/roles/permissions/drawer", mw.CasbinMiddlewareForPath("/api/role/menu/list"),
+	privatePages.Fragment().Scene("admin.rolePermissions").GET("/roles/permissions/drawer", mw.CasbinMiddlewareForPath("/api/role/menu/list"),
 		h.RolePermissionsDrawer).Name("admin.system.rolesPermissionsDrawer")
 
-	mw.GuardPage(adminPages.GET("/menus", h.MenusPage).Page().Name("admin.system.menus"), "/api/menu/tree")
-	mw.GuardPageAs(adminPages.GET("/menus/new", h.MenusNewDrawer).Fragment().Name("admin.system.menusNew"), "/api/menu/create", http.MethodPost)
-	mw.GuardPageAs(adminPages.GET("/menus/edit", h.MenusEditDrawer).Fragment().Name("admin.system.menusEdit"), "/api/menu/update", http.MethodPost)
+	mw.GuardPage(privatePages.GET("/menus", h.MenusPage).Page().Name("admin.system.menus"), "/api/menu/tree")
+	mw.GuardPageAs(privatePages.GET("/menus/new", h.MenusNewDrawer).Fragment().Name("admin.system.menusNew"), "/api/menu/create", http.MethodPost)
+	mw.GuardPageAs(privatePages.GET("/menus/edit", h.MenusEditDrawer).Fragment().Name("admin.system.menusEdit"), "/api/menu/update", http.MethodPost)
 	forms := adminPages.Group("")
 	mw.GuardFragment(forms.POST("/menus/create", h.MenusCreate).Name("admin.system.menusCreate"), "/api/menu/create")
 	mw.GuardFragment(forms.POST("/menus/update", h.MenusUpdate).Name("admin.system.menusUpdate"), "/api/menu/update")

@@ -22,7 +22,7 @@ func setupI18nTestRoutes(pages *web.Router, dict sysconfigcontract.DictReader, m
 	pages = pages.Scene("i18n")
 	pages.GET("/i18n", mw.PageAuthz("/api/i18n/list"), h.I18nEntriesPage)
 	pages.GET("/i18n/new", mw.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryNewPage)
-	pages.GET("/i18n/edit", mw.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryEditPage)
+	pages.GET("/i18n/edit", web.NoStore, mw.CasbinMiddlewareForPathAs("/api/i18n/save", "POST"), h.I18nEntryEditPage)
 	if err := pages.Group("/i18n").BindViews(); err != nil {
 		panic(err)
 	}

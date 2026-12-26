@@ -64,21 +64,13 @@ func (h *Handle) AuditLogsExport(c *web.Ctx) (web.Result, error) {
 	}
 	if err := writeAuditExport(c.Writer(), format, cols, items); err != nil {
 		if !c.Written() {
-			clearAuditDownloadHeaders(c.Writer())
+			export.ClearDownloadHeaders(c.Writer())
 			return nil, err
 		}
 		logger.Scene("admin").Error(err, "导出操作日志响应写入失败")
 		return nil, response.ErrHandled
 	}
 	return nil, response.ErrHandled
-}
-
-func clearAuditDownloadHeaders(w http.ResponseWriter) {
-	h := w.Header()
-	h.Del("Content-Type")
-	h.Del("Content-Disposition")
-	h.Del("Cache-Control")
-	h.Del("X-Content-Type-Options")
 }
 
 func writeAuditExport(w http.ResponseWriter, format string, cols []export.Column[admindto.AuditLogItem], items []admindto.AuditLogItem) error {

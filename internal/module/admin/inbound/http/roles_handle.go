@@ -241,7 +241,6 @@ func (h *Handle) rolePermissionsDrawerData(c *web.Ctx, roleID uint64) (*admindto
 
 // RolePermissionsDrawer 返回角色权限树的 Jet 表单。
 func (h *Handle) RolePermissionsDrawer(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[admindto.RoleMenuListReq](c)
 	if err != nil {
 		return nil, err
