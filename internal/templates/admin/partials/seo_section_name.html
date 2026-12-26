@@ -1,12 +1,14 @@
 {* admin/partials/seo_section_name.html — 维度名（8 个维度）；未知 key 原样输出。 *}
 {{block seoSectionName(key=(.key ?? ""))}}
-{{if key == "title"}}{{t("seoSecTitle", "标题标签")}}
-{{else if key == "meta"}}{{t("seoSecMeta", "元描述")}}
-{{else if key == "headings"}}{{t("seoSecHeads", "标题结构")}}
-{{else if key == "content"}}{{t("seoSecText", "内容质量")}}
-{{else if key == "keywords"}}{{t("seoSecKws", "关键词优化")}}
-{{else if key == "links"}}{{t("seoSecLinks", "内外链")}}
-{{else if key == "images"}}{{t("seoSecImages", "图片优化")}}
-{{else if key == "tech"}}{{t("seoSecTech", "页面技术")}}
-{{else}}{{key}}{{end}}
+<template x-switch="key">
+    <template x-case="title" t="seoSecTitle">标题标签</template>
+    <template x-case="meta" t="seoSecMeta">元描述</template>
+    <template x-case="headings" t="seoSecHeads">标题结构</template>
+    <template x-case="content" t="seoSecText">内容质量</template>
+    <template x-case="keywords" t="seoSecKws">关键词优化</template>
+    <template x-case="links" t="seoSecLinks">内外链</template>
+    <template x-case="images" t="seoSecImages">图片优化</template>
+    <template x-case="tech" t="seoSecTech">页面技术</template>
+    <template x-default>{{key}}</template>
+</template>
 {{end}}

@@ -354,7 +354,7 @@ func TestEmptyStateShortTagThroughRealLoader(t *testing.T) {
 func TestPagerBarShortTagThroughRealLoader(t *testing.T) {
 	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
-	tpl, err := set.Parse("pager_bar_short_tag_probe", `{{pagerBar(.Pagination, .["req_path"])}}`)
+	tpl, err := set.Parse("pagination_directive_probe", `<nav x-pagination :page='(.Pagination ?? nil)' :path='(.["req_path"] ?? "")'></nav>`)
 	if err != nil {
 		t.Fatalf("解析分页短标签失败: %v", err)
 	}

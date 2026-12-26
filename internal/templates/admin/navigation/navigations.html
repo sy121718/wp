@@ -82,7 +82,7 @@
 
                 {{if len(.Rows) == 0}}
                 <tr><td x-empty-cell>
-                    {{emptyState(t("navEmpty", "这个位置还没有菜单项。"))}}
+                    <div x-empty><p class="empty-title" t="navEmpty">这个位置还没有菜单项。</p></div>
                 </td></tr>
                 {{else}}
                 {{range _, r := .Rows}}

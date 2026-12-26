@@ -55,9 +55,11 @@
                             {{if j.AISummary}}<span x-badge tone="info" t="imStatOn">已启用</span>{{else}}<span x-badge tone="mute" t="imStatOff">已停用</span>{{end}}
                         </td>
                         <td t:data-label="imRptLastRun|最近执行">
-                            {{if j.LastStatus == "ok"}}<span x-badge tone="success" t="imLogOk">成功</span>
-                            {{else if j.LastStatus == "failed"}}<span x-badge tone="danger" t="imLogFail">失败</span>
-                            {{else}}—{{end}}
+                            <template x-switch="j.LastStatus">
+                                <span x-case="ok" x-badge tone="success" t="imLogOk">成功</span>
+                                <span x-case="failed" x-badge tone="danger" t="imLogFail">失败</span>
+                                <template x-default>—</template>
+                            </template>
                             <div x-if="!j.LastRunTime.IsZero()" class="form-hint">{{dateTime(j.LastRunTime)}}</div>
                             <div x-if='j.LastError != ""' class="form-hint">{{j.LastError}}</div>
                         </td>
@@ -113,7 +115,7 @@
                     <th t="imLogColStat">投递结果</th>
                     <th t="imLogColErr">失败原因</th></template>
                     {{if len(.Logs) == 0}}
-                    <tr x-empty-row :cols='7' t:title="imLogEmpty|暂无投递记录。" :selectable='false'></tr>
+                    <tr x-empty-row t:title="imLogEmpty|暂无投递记录。"></tr>
                     {{else}}
                     <tr x-for="l in .Logs">
                         <td class="text-mute text-sm" t:data-label="imLogColTime|发送时间">{{dateTime(l.CreatedAt)}}</td>
@@ -136,7 +138,7 @@
                 </table>
                 {{if .Total > 0}}
                 <template x-slot="footer">
-                    {{pagerBar(.Pagination, queryURL("/admin/imbot/reports", "project", selectedProject))}}
+                    <nav x-pagination :page=".Pagination" :path='queryURL("/admin/imbot/reports", "project", selectedProject)'></nav>
                 </template>
                 {{end}}
             </section>

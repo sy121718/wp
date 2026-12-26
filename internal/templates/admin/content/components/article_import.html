@@ -4,15 +4,17 @@
 <p class="hint">{{t("artImpResultNum", "转换结果：{count} 个组件", map("count", .NodeCount))}}</p>
 <div class="action-row">
     {{range _, typ := .Types}}
-    <span x-badge tone="mute">{{if typ.Type == "core.heading"}}{{t("artNodeHeading", "标题")}}
-    {{else if typ.Type == "core.text"}}{{t("artNodeText", "正文")}}
-    {{else if typ.Type == "core.list"}}{{t("artNodeList", "列表")}}
-    {{else if typ.Type == "core.quote"}}{{t("artNodeQuote", "引用")}}
-    {{else if typ.Type == "core.image"}}{{t("artNodeImage", "图片")}}
-    {{else if typ.Type == "core.divider"}}{{t("artNodeDivider", "分隔线")}}
-    {{else if typ.Type == "core.table"}}{{t("artNodeTable", "表格")}}
-    {{else if typ.Type == "core.container"}}{{t("artImpContainer", "容器")}}
-    {{else}}{{typ.Type}}{{end}} × {{typ.Count}}</span>
+    <span x-badge tone="mute"><template x-switch="typ.Type">
+        <template x-case="core.heading" t="artNodeHeading">标题</template>
+        <template x-case="core.text" t="artNodeText">正文</template>
+        <template x-case="core.list" t="artNodeList">列表</template>
+        <template x-case="core.quote" t="artNodeQuote">引用</template>
+        <template x-case="core.image" t="artNodeImage">图片</template>
+        <template x-case="core.divider" t="artNodeDivider">分隔线</template>
+        <template x-case="core.table" t="artNodeTable">表格</template>
+        <template x-case="core.container" t="artImpContainer">容器</template>
+        <template x-default>{{typ.Type}}</template>
+    </template> × {{typ.Count}}</span>
     {{end}}
 </div>
 {{if .Lossless}}
@@ -20,10 +22,12 @@
 {{else}}
 <p><span x-badge tone="warn" t="artImpLossy">有损转换：下面这些内容在导入时发生了降级</span></p>
 <ul class="hint">
-    <li x-for="w in .Warnings"><code>{{w.Tag}}</code> · {{if w.Action == "unwrap"}}{{t("artImpActUnwrap", "去壳保留内容")}}
-    {{else if w.Action == "drop"}}{{t("artImpActDrop", "已丢弃")}}
-    {{else if w.Action == "trim"}}{{t("artImpActTrim", "已裁剪")}}
-    {{else if w.Action == "placeholder"}}{{t("artImpActionPh", "占位（不可还原）")}}
-    {{else}}{{w.Action}}{{end}} —— {{w.Detail}}</li>
+    <li x-for="w in .Warnings"><code>{{w.Tag}}</code> · <template x-switch="w.Action">
+        <template x-case="unwrap" t="artImpActUnwrap">去壳保留内容</template>
+        <template x-case="drop" t="artImpActDrop">已丢弃</template>
+        <template x-case="trim" t="artImpActTrim">已裁剪</template>
+        <template x-case="placeholder" t="artImpActionPh">占位（不可还原）</template>
+        <template x-default>{{w.Action}}</template>
+    </template> —— {{w.Detail}}</li>
 </ul>
 {{end}}

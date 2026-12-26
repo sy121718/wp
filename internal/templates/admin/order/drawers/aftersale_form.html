@@ -44,7 +44,7 @@
     <div id="as-lookup-results" class="stack" aria-live="polite">
         {{range _, o := .Matches}}
         <button type="button" class="btn" data-drawer-src="/admin/returns/new?project={{project}}&amp;orderId={{o.ID}}">{{o.OrderNo}} · {{o.CustomerName}} · {{money(o.Total, currencyPrefix(o.Currency))}}</button>
-        {{else}}{{if .Keyword}}{{emptyState(t("owNoOrders", "没有符合条件的订单"))}}{{end}}{{end}}
+        {{else}}{{if .Keyword}}<div x-empty><p class="empty-title" t="owNoOrders">没有符合条件的订单</p></div>{{end}}{{end}}
     </div>
 </div>
 {{end}}

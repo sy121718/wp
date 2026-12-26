@@ -4,8 +4,13 @@
 {* @route GET /admin/traffic/search/pages *}
 {* @route GET /admin/traffic/search/countries *}
 {* @route GET /admin/traffic/search/devices *}
-{{dimLabel := t("trfHdrQuery", "查询")}}
-{{if .Kind == "page"}}{{dimLabel = t("trfHdrPage", "页面")}}{{else if .Kind == "country"}}{{dimLabel = t("trfHdrCountry", "国家/地区")}}{{else if .Kind == "device"}}{{dimLabel = t("trfHdrDevice", "设备")}}{{end}}
+{{dimLabel := ""}}
+<template x-switch=".Kind">
+    <template x-case="page">{{dimLabel = t("trfHdrPage", "页面")}}</template>
+    <template x-case="country">{{dimLabel = t("trfHdrCountry", "国家/地区")}}</template>
+    <template x-case="device">{{dimLabel = t("trfHdrDevice", "设备")}}</template>
+    <template x-default>{{dimLabel = t("trfHdrQuery", "查询")}}</template>
+</template>
 <h2>
     <template x-switch=".Kind">
         <template x-case="query" t="trfTopQ">热门查询</template>

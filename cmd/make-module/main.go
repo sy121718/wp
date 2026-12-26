@@ -850,7 +850,7 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
             <tbody>
             {{if len(.Items) == 0}}
             <tr><td colspan="4" class="cell-wrap">
-                {{emptyState(t("__NAME__Empty", "还没有记录"))}}
+                <div x-empty><p class="empty-title" t="__NAME__Empty">还没有记录</p></div>
             </td></tr>
             {{else}}
             {{range _, r := .Items}}
@@ -872,7 +872,7 @@ const listTpl = `{* admin/__NAME__/__NAME___list.html — __NAME__ 列表页（T
             </tbody>
         </table>
         </div>
-        {{pagerBar(.Pagination, "/admin/__NAME__")}}
+        <nav x-pagination :page=".Pagination" path="/admin/__NAME__"></nav>
         {{range _, r := .Items}}
         <form data-write id="__NAME__-del-{{r.ID}}" class="hidden-form" method="post" action="/admin/__NAME__/delete"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>

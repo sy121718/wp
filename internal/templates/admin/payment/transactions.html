@@ -34,7 +34,7 @@
     <th t="payAmount">金额</th>
 </template>
 
-            <tr x-if="len(.Transactions) == 0"><td x-empty-cell>{{emptyState(t("payNoTx", "这个工程还没有支付流水"))}}</td></tr>
+            <tr x-if="len(.Transactions) == 0"><td x-empty-cell><div x-empty><p class="empty-title" t="payNoTx">这个工程还没有支付流水</p></div></td></tr>
             <tr x-for="row in .Transactions">
                 <td t:data-label="payTime|时间">{{formatTime(row.CreateTime)}}</td>
                 <td t:data-label="payOrder|订单号"><code>{{row.OrderNo}}</code></td>
@@ -65,7 +65,7 @@
                 </td>
             </tr>
         </table>
-{{pagerBar(.Pagination, queryURL("/admin/payments/transactions", "project", .Query.ProjectID, "order", .Query.OrderNo, "code", .Query.Code, "status", .Query.Status))}}
+<nav x-pagination :page=".Pagination" :path='queryURL("/admin/payments/transactions", "project", .Query.ProjectID, "order", .Query.OrderNo, "code", .Query.Code, "status", .Query.Status)'></nav>
 </section>
 </div>
 {{end}}

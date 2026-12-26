@@ -11,7 +11,7 @@
     {{yield systemTabs(act="diagnostics")}}
 
     {{if len(.Sections) == 0}}
-    {{ emptyState(t("diagEmpty", "暂无指标")) }}
+    <div x-empty><p class="empty-title" t="diagEmpty">暂无指标</p></div>
     {{end}}
 
     <div class="stat-grid">

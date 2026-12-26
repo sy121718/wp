@@ -78,8 +78,7 @@ func TestSafeURLWiring(t *testing.T) {
 	}
 }
 
-// 接入点：createdLink 的 href 走 safeURL，危险协议落成 "#"；
-// pagerBar 的 reqPath 同样走 safeURL，分页产物里不能出现危险 scheme。
+// x-pagination 的 path 同样走 safeURL，分页产物里不能出现危险 scheme。
 func TestSafeURLWiringPartialShortTags(t *testing.T) {
 	out := executeShortTag(t, shortTagSet(t,
 		`{{createdLink("x", "javascript:alert(1)", "打开")}}`), nil)
@@ -88,12 +87,12 @@ func TestSafeURLWiringPartialShortTags(t *testing.T) {
 	}
 
 	page := pagination.NewPage(120, 5, 20)
-	out = executeShortTag(t, shortTagSet(t, `{{pagerBar(.Pagination, .["req_path"])}}`), map[string]any{
+	out = executeShortTag(t, shortTagSet(t, `<nav x-pagination :page=".Pagination" :path='.["req_path"]'></nav>`), map[string]any{
 		"Pagination": page,
 		"req_path":   "javascript:alert(1)",
 	})
 	if strings.Contains(out, "javascript:") {
-		t.Fatalf("pagerBar 未拦截危险协议：%q", out)
+		t.Fatalf("x-pagination 未拦截危险协议：%q", out)
 	}
 }
 

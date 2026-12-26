@@ -92,7 +92,10 @@
                            时间 / 实体 / 动作 / 字段 / 旧值 / 新值 / 来源 / 操作人）。 *}
                         {{if len(.Rows) == 0}}
                         <tr><td x-empty-cell>
-                {{emptyState(t("mdNoChanges", "没有符合条件的变更记录"), resetHref, t("mdActionReset", "重置"))}}
+                <div x-empty>
+                    <p class="empty-title" t="mdNoChanges">没有符合条件的变更记录</p>
+                    <div class="empty-actions"><a class="btn" :href="resetHref" t="mdActionReset">重置</a></div>
+                </div>
                         </td></tr>
                         {{else}}
                         <tr x-for="r in .Rows">
@@ -125,7 +128,7 @@
                         </tr>
                         {{end}}
                         </table>
-                {{pagerBar(.Pagination, .["req_path"])}}
+                <nav x-pagination :page=".Pagination" :path='.["req_path"]'></nav>
             </div>
 
             {* ===== 面板二：按实体汇总（谁被改得最多 → 点进去看它的时间线） ===== *}
@@ -144,7 +147,7 @@
                            实体 / 变更条数 / 最后一次动作 / 最后变更字段 / 最后变更时间 / 最后操作人）。 *}
                         {{if len(.Entities) == 0}}
                         <tr><td x-empty-cell>
-                {{emptyState(t("mdNoEntities", "没有任何变更记录"))}}
+                <div x-empty><p class="empty-title" t="mdNoEntities">没有任何变更记录</p></div>
                         </td></tr>
                         {{else}}
                         <tr x-for="e in .Entities">

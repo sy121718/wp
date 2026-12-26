@@ -30,7 +30,7 @@
 {{range _, l := .Lists}}
 <tr class="pref-row">
 <td class="pref-cell">{{l.Name}}</td>
-<td class="pref-cell"><label><input type="checkbox" name="listIds" value="{{l.ListID}}" {{if l.Status == "active"}}checked{{end}}> {{t("mailPrefOn", "接收")}}</label></td>
+<td class="pref-cell"><label><input type="checkbox" name="listIds" value="{{l.ListID}}" :checked='l.Status == "active"'> {{t("mailPrefOn", "接收")}}</label></td>
 </tr>
 {{end}}
 </tbody>

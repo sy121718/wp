@@ -54,7 +54,7 @@
 
                 {{if len(.Rows) == 0}}
                 <tr><td x-empty-cell>
-                    {{emptyState(t("pgImpactNone", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。"))}}
+                    <div x-empty><p class="empty-title" t="pgImpactNone">当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。</p></div>
                 </td></tr>
                 {{else}}
                 <tr x-for="p in .Rows">

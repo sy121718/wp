@@ -67,7 +67,7 @@
     <th></th>
 </template>
 
-                    <tr x-if="len(rows) == 0"><td x-empty-cell>{{emptyState(t("l10nEmpty", "没有匹配的内容实体"))}}</td></tr>
+                    <tr x-if="len(rows) == 0"><td x-empty-cell><div x-empty><p class="empty-title" t="l10nEmpty">没有匹配的内容实体</p></div></td></tr>
                     <tr x-for="r in rows">
                         <td class="cell-wrap" t:data-label="l10nColEntity|实体"><strong>{{r.Title}}</strong></td>
                         <td class="cell-wrap" t:data-label="l10nColPath|路径">{{r.Path}}</td>
@@ -93,7 +93,7 @@
                         </td>
                     </tr>
                 </table>
-        {{pagerBar(.Pagination, .ReqPath)}}
+        <nav x-pagination :page=".Pagination" :path=".ReqPath"></nav>
     </section>
 
     <template x-if=".AIAvailable" id="tpl-l10n-ai">

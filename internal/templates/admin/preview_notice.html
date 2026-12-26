@@ -1,16 +1,12 @@
 {* 独立预览文档，文章按原因取词，商品使用已有的提示词条与兜底。 *}
 {{message := ""}}
-{{if .Key == "artPrevNeedSave"}}
-    {{message = t("artPrevNeedSave", "保存这篇文章后，这里会显示它的详情页真实形态。")}}
-{{else if .Key == "artPreviewNA"}}
-    {{message = t("artPreviewNA", "预览不可用：发布能力未装配。")}}
-{{else if .Key == "artPreviewFail"}}
-    {{message = t("artPreviewFail", "预览渲染失败（多半是这篇文章还没有可用的详情页模板）。")}}
-{{else if .Key == "artPreviewEmpty"}}
-    {{message = t("artPreviewEmpty", "还没有可渲染的详情页：先给 article 类型建一套内容模板。")}}
-{{else}}
-    {{message = t(.Key, .Fallback)}}
-{{end}}
+<template x-switch=".Key">
+    <template x-case="artPrevNeedSave">{{message = t("artPrevNeedSave", "保存这篇文章后，这里会显示它的详情页真实形态。")}}</template>
+    <template x-case="artPreviewNA">{{message = t("artPreviewNA", "预览不可用：发布能力未装配。")}}</template>
+    <template x-case="artPreviewFail">{{message = t("artPreviewFail", "预览渲染失败（多半是这篇文章还没有可用的详情页模板）。")}}</template>
+    <template x-case="artPreviewEmpty">{{message = t("artPreviewEmpty", "还没有可渲染的详情页：先给 article 类型建一套内容模板。")}}</template>
+    <template x-default>{{message = t(.Key, .Fallback)}}</template>
+</template>
 <!doctype html>
 <html lang="{{ .Lang }}">
 <head>

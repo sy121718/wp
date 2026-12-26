@@ -51,7 +51,7 @@
 <template x-slot="head"><th t="lcVisitor">访客</th>
                 <th t="lcAssignTo">负责客服</th></template>
                 {{if len(.Conversations.Items) == 0}}
-                <tr x-empty-row :cols='2' t:title="lcEmptyList|暂无客户咨询记录" :selectable='false'></tr>
+                <tr x-empty-row t:title="lcEmptyList|暂无客户咨询记录"></tr>
                 {{else}}
                 <tr x-for="c in .Conversations.Items">
                     <td t:data-label="lcVisitor|访客">

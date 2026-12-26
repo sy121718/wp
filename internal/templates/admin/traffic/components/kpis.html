@@ -7,7 +7,7 @@
 <div class="stack">
     <div class="action-row">
         {{if m.RangeStart != ""}}
-        <span class="badge">{{t("trfWinAlign", "对比窗口")}}: <strong>{{m.RangeStart}}</strong> — <strong>{{m.RangeEnd}}</strong></span>
+        <span x-badge tone="mute">{{t("trfWinAlign", "对比窗口")}}: <strong>{{m.RangeStart}}</strong> — <strong>{{m.RangeEnd}}</strong></span>
         {{end}}
         {{if h.Known}}
             <template x-switch="h.Grade">
@@ -20,10 +20,10 @@
             <span x-badge tone="mute" t="trfHlthLack">健康分待积累</span>
         {{end}}
         {{if cmp.HasSiteVsGA4}}
-        <span class="badge">{{t("trfCmpRatio", "本站浏览 / GA4 浏览")}}: <strong>{{fixed(cmp.SiteToGA4Ratio, 2)}}x</strong> ({{if cmp.ViewsDiff > 0}}+{{end}}{{cmp.ViewsDiff}})</span>
+        <span x-badge tone="mute">{{t("trfCmpRatio", "本站浏览 / GA4 浏览")}}: <strong>{{fixed(cmp.SiteToGA4Ratio, 2)}}x</strong> ({{if cmp.ViewsDiff > 0}}+{{end}}{{cmp.ViewsDiff}})</span>
         {{end}}
         {{if cmp.HasSearchShare}}
-        <span class="badge">{{t("trfCmpShare", "GSC 点击 / 本站访客")}}: <strong>{{percent(cmp.ClickVisitorShare, 1)}}</strong></span>
+        <span x-badge tone="mute">{{t("trfCmpShare", "GSC 点击 / 本站访客")}}: <strong>{{percent(cmp.ClickVisitorShare, 1)}}</strong></span>
         {{end}}
     </div>
 

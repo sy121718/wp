@@ -94,7 +94,7 @@
             <tr x-empty-row t:title="crtAdvEmpty|还没有购物车快照。"></tr>
             {{end}}
             </table>
-    {{pagerBar(.Pagination, "/admin/cart/abandoned")}}
+    <nav x-pagination :page=".Pagination" path="/admin/cart/abandoned"></nav>
     </section>
 </div>
 

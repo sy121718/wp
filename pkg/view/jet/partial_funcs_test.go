@@ -28,11 +28,12 @@ func realPartialSource(t *testing.T, name string) string {
 
 func shortTagSet(t *testing.T, page string) *jet.Set {
 	t.Helper()
-	set := memSet(t, map[string]string{
+	set := memHTMLSet(t, map[string]string{
 		emptyStatePartialPath:                   realPartialSource(t, emptyStatePartialPath),
 		"admin/partials/empty_state_shell.html": realPartialSource(t, "admin/partials/empty_state_shell.html"),
 		csrfFieldPartialPath:                    realPartialSource(t, csrfFieldPartialPath),
-		paginationPartialPath:                   realPartialSource(t, paginationPartialPath),
+		"admin/partials/pagination.html":        realPartialSource(t, "admin/partials/pagination.html"),
+		"admin/partials/pager_control.html":     realPartialSource(t, "admin/partials/pager_control.html"),
 		createdLinkPartialPath:                  realPartialSource(t, createdLinkPartialPath),
 		statSparkPartialPath:                    realPartialSource(t, statSparkPartialPath),
 		"probe/page.html":                       page,
@@ -116,9 +117,9 @@ func TestCSRFShortTagRendersFromContext(t *testing.T) {
 	}
 }
 
-func TestPagerBarShortTag(t *testing.T) {
+func TestPaginationDirective(t *testing.T) {
 	page := pagination.NewPage(120, 5, 20)
-	out := executeShortTag(t, shortTagSet(t, `{{pagerBar(.Pagination, .["req_path"])}}`), map[string]any{
+	out := executeShortTag(t, shortTagSet(t, `<nav x-pagination :page=".Pagination" :path='.["req_path"]'></nav>`), map[string]any{
 		"Pagination": page,
 		"req_path":   "/admin/x?page=5",
 	})
@@ -130,13 +131,13 @@ func TestPagerBarShortTag(t *testing.T) {
 		`<span class="pagination-btn is-active">5</span>`,
 	} {
 		if !strings.Contains(out, want) {
-			t.Fatalf("分页短标签产物缺少 %q：\n%s", want, out)
+			t.Fatalf("分页指令产物缺少 %q：\n%s", want, out)
 		}
 	}
 }
 
-func TestPagerBarShortTagMissingFactRendersNothing(t *testing.T) {
-	out := executeShortTag(t, shortTagSet(t, `{{pagerBar(.Pagination, .["req_path"])}}`), map[string]any{})
+func TestPaginationDirectiveMissingFactRendersNothing(t *testing.T) {
+	out := executeShortTag(t, shortTagSet(t, `<nav x-pagination :page='(.Pagination ?? nil)' :path='(.["req_path"] ?? "")'></nav>`), map[string]any{})
 	if strings.TrimSpace(out) != "" {
 		t.Fatalf("没有分页事实时不应输出任何字节：%q", out)
 	}

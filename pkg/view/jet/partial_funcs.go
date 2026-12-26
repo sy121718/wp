@@ -24,7 +24,6 @@ const (
 	enumBadgePartialPath       = "admin/partials/enum_badge.html"
 	emptyStatePartialPath      = "admin/partials/empty_state.html"
 	csrfFieldPartialPath       = "admin/partials/csrf_field.html"
-	paginationPartialPath      = "admin/partials/pagination.html"
 	createdLinkPartialPath     = "admin/partials/created_link.html"
 	statSparkPartialPath       = "admin/partials/stat_spark.html"
 )
@@ -85,27 +84,6 @@ func emptyStateGlobal(set *jet.Set) jet.Func {
 			data["actionLabel"] = v.Interface()
 		}
 		return reflect.ValueOf(renderPartial(set, emptyStatePartialPath, data))
-	}
-}
-
-// pagerBarGlobal 是 {{ pagerBar(page, reqPath) }} 的入口：把分页事实交给
-// ui.NewPagination 后委托 admin/partials/pagination.html 渲染。
-//
-// 参数可能来自缺键的页面数据（.["Pagination"]），按可选参数取值；
-// 缺省时构造器给零值（片段 Present=false，不输出任何字节）。
-func pagerBarGlobal(set *jet.Set) jet.Func {
-	return func(a jet.Arguments) reflect.Value {
-		var page any
-		if v := a.GetOptional(0); v.IsValid() {
-			page = v.Interface()
-		}
-		var reqPath string
-		if v := a.GetOptional(1); v.IsValid() {
-			// reqPath 会被拼进分页链接的 href，页面数据可能来自不可信来源，
-			// 统一过 safeURL 白名单后再交 NewPagination。
-			reqPath = safeURL(v.Interface())
-		}
-		return reflect.ValueOf(renderPartial(set, paginationPartialPath, ui.NewPagination(page, reqPath)))
 	}
 }
 

@@ -2,7 +2,7 @@
 {* admin/l10n/components/ai_progress.html — AI 预译进度事实片段。 *}
 {* 计数口径由 service 算好（AIProgress）：这里只做显示分支与取词，不做聚合与排序。 *}
 {{if .Total == 0}}
-{{emptyState(t("l10nAiIdle", "当前没有 AI 预译作业"))}}
+<div x-empty><p class="empty-title" t="l10nAiIdle">当前没有 AI 预译作业</p></div>
 {{else}}
 <div class="l10n-progress-facts">
     <div class="form-hint">{{ t("l10nAiSum", "已完成 / 总数") }}：<strong>{{.Finished}}</strong> / {{.Total}}</div>

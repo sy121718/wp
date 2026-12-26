@@ -265,7 +265,7 @@
                             —
                         {{end}}
                     </td>
-                    <td t:data-label="pBrand|品牌">{{p.BrandName != "" ? p.BrandName : "—"}}</td>
+                    <td t:data-label="pBrand|品牌">{{textOr(p.BrandName, "—")}}</td>
                     <td t:data-label="pTagsTitle|标签">
                         {{if len(p.TagIDs) > 3}}
                             {{t("pListTagCount", "{n} 个", map("n", len(p.TagIDs)))}}

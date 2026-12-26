@@ -137,7 +137,7 @@
                     {{else}}
                     <tr>
                         <td x-empty-cell>
-                            {{emptyState(t("aiSessEmpty", "还没有任何会话。"))}}
+                            <div x-empty><p class="empty-title" t="aiSessEmpty">还没有任何会话。</p></div>
                         </td>
                     </tr>
                     {{end}}
@@ -151,7 +151,7 @@
 
     {* 没有会话权限：直接访问 URL 时给一句说明比空白页清楚。 *}
     <section x-if="!canViewSessions" class="card list-card">
-        {{emptyState(t("aiNoAccess", "你没有任何 AI 功能的访问权限，请联系管理员。"))}}
+        <div x-empty><p class="empty-title" t="aiNoAccess">你没有任何 AI 功能的访问权限，请联系管理员。</p></div>
     </section>
 </div>
 {{end}}

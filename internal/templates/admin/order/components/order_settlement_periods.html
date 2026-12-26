@@ -49,7 +49,7 @@
 </template>
 {{range _, p := .Periods}}
                 <tr>
-                    <th scope="row">{{p.Bucket.Format("2006-01-02")}}</th>
+                    <th scope="row">{{date(p.Bucket)}}</th>
                     <td t:data-label="owDoneCount|完结单数">{{p.Orders}}</td>
                     <td t:data-label="owNetSales|净销售额">{{money(p.Revenue, cur)}}</td>
                     <td t:data-label="owAov|平均客单价">{{money(p.AOV, cur)}}</td>

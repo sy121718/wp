@@ -1,0 +1,182 @@
+package architecture
+
+import (
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+)
+
+var (
+	reLegacyPagerBar        = regexp.MustCompile(`\bpagerBar\s*\(`)
+	reLegacyEmptyRowArgs    = regexp.MustCompile(`<tr[^>]*\bx-empty-row\b[^>]*\b(?::?(?:cols|selectable))\s*=`)
+	reLegacyImportDirective = regexp.MustCompile(`\{\{\s*import\s+"([^"]+)"\s*\}\}`)
+	reLegacyBlockDecl       = regexp.MustCompile(`\{\{\s*block\s+([a-zA-Z_]\w*)\s*\(`)
+	reLegacyCSRFInput       = regexp.MustCompile(`name\s*=\s*["']csrf_token["']`)
+	reLegacyTableOpen       = regexp.MustCompile(`<table[^>]*\bx-table\b`)
+	reLegacyTableClose      = regexp.MustCompile(`</table>`)
+)
+
+func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(importTarget string) []string) []string {
+	var errs []string
+	slash := filepath.ToSlash(relPath)
+
+	if reLegacyPagerBar.MatchString(content) {
+		errs = append(errs, slash+": 已退役的 pagerBar(...) 调用，请改用 <nav x-pagination>")
+	}
+	if strings.Contains(content, "list_tools.html") || strings.Contains(content, "select_field.html") {
+		errs = append(errs, slash+": 引用了已删除的废弃公共部件 list_tools.html / select_field.html")
+	}
+	if strings.HasPrefix(slash, "pkg/view/ui/templates/") && !strings.HasSuffix(slash, "/csrf_field.html") {
+		if reLegacyCSRFInput.MatchString(content) {
+			errs = append(errs, slash+": 公共 UI 模板禁止手写 name=\"csrf_token\"，请使用 {{csrfField()}} 或 <input x-csrf type=\"hidden\">")
+		}
+	}
+	// 检查 x-table 作用域内的 x-empty-row 不得传无效 cols/selectable。
+	if reLegacyEmptyRowArgs.MatchString(content) {
+		depth := 0
+		lines := strings.Split(content, "\n")
+		for _, line := range lines {
+			if reLegacyTableOpen.MatchString(line) {
+				depth++
+			}
+			if depth > 0 && reLegacyEmptyRowArgs.MatchString(line) {
+				errs = append(errs, slash+": x-table 内 x-empty-row 自动继承列跨度，禁止传 cols/selectable")
+			}
+			if depth > 0 && reLegacyTableClose.MatchString(line) {
+				depth--
+			}
+		}
+	}
+	// 检查 internal/templates 下未使用的 {{import "..."}}（导入的 block 名在当前文件未出现）。
+	if strings.HasPrefix(slash, "internal/templates/") && resolveBlocks != nil {
+		for _, m := range reLegacyImportDirective.FindAllStringSubmatch(content, -1) {
+			target := m[1]
+			blocks := resolveBlocks(target)
+			if len(blocks) == 0 {
+				continue
+			}
+			used := false
+			for _, b := range blocks {
+				if strings.Contains(content, b+"(") {
+					used = true
+					break
+				}
+			}
+			if !used {
+				errs = append(errs, slash+": 未使用的 {{import \""+target+"\"}}")
+			}
+		}
+	}
+	return errs
+}
+
+func TestTemplateLegacyMigrationGate(t *testing.T) {
+	root := repoRoot(t)
+	for _, retired := range []string{
+		"pkg/view/ui/templates/admin/partials/list_tools.html",
+		"pkg/view/ui/templates/admin/partials/select_field.html",
+	} {
+		if _, err := os.Stat(filepath.Join(root, retired)); err == nil {
+			t.Errorf("已退役公共部件复活：%s", retired)
+		}
+	}
+
+	blockCache := map[string][]string{}
+	loadBlocks := func(abs string) []string {
+		if cached, ok := blockCache[abs]; ok {
+			return cached
+		}
+		raw, err := os.ReadFile(abs)
+		if err != nil {
+			blockCache[abs] = nil
+			return nil
+		}
+		var names []string
+		for _, m := range reLegacyBlockDecl.FindAllStringSubmatch(string(raw), -1) {
+			names = append(names, m[1])
+		}
+		blockCache[abs] = names
+		return names
+	}
+
+	for _, base := range []string{"internal/templates", "pkg/view/ui/templates"} {
+		err := filepath.WalkDir(filepath.Join(root, base), func(path string, d os.DirEntry, err error) error {
+			if err != nil {
+				return err
+			}
+			if d.IsDir() {
+				if d.Name() == "testdata" {
+					return filepath.SkipDir
+				}
+				return nil
+			}
+			ext := filepath.Ext(path)
+			if ext != ".html" && ext != ".jet" {
+				return nil
+			}
+			raw, rerr := os.ReadFile(path)
+			if rerr != nil {
+				return rerr
+			}
+			rel, _ := filepath.Rel(root, path)
+			dir := filepath.Dir(path)
+			resolve := func(target string) []string {
+				candidates := []string{
+					filepath.Join(dir, target),
+					filepath.Join(root, "pkg/view/ui/templates/admin/partials", filepath.Base(target)),
+				}
+				for _, c := range candidates {
+					if names := loadBlocks(c); len(names) > 0 {
+						return names
+					}
+				}
+				return nil
+			}
+			for _, msg := range scanTemplateLegacyViolations(rel, string(raw), resolve) {
+				t.Error(msg)
+			}
+			return nil
+		})
+		if err != nil {
+			t.Fatalf("扫描 %s 失败: %v", base, err)
+		}
+	}
+}
+
+func TestTemplateLegacyMigrationGateSamples(t *testing.T) {
+	resolve := func(target string) []string {
+		if target == "../partials/media_field.html" {
+			return []string{"mediaField"}
+		}
+		return nil
+	}
+	cases := []struct {
+		name    string
+		path    string
+		src     string
+		wantHit bool
+	}{
+		{"pagerBar 拦截", "internal/templates/admin/demo.html", `{{pagerBar(.Pagination, "/admin/x")}}`, true},
+		{"x-pagination 放行", "internal/templates/admin/demo.html", `<nav x-pagination :page=".Pagination" path="/admin/x"></nav>`, false},
+		{"废弃部件引用拦截", "internal/templates/admin/demo.html", `{{import "../partials/list_tools.html"}}`, true},
+		{"x-table 内 empty-row 冗余参数拦截", "internal/templates/admin/demo.html", "<table x-table>\n<tr x-empty-row :cols='3'></tr>\n</table>", true},
+		{"普通 table empty-row cols 放行", "internal/templates/admin/demo.html", "<table>\n<tr x-empty-row :cols='3'></tr>\n</table>", false},
+		{"未使用 import 拦截", "internal/templates/admin/demo.html", `{{import "../partials/media_field.html"}}<div>ok</div>`, true},
+		{"已使用 import 放行", "internal/templates/admin/demo.html", `{{import "../partials/media_field.html"}}{{yield mediaField(field="a")}}`, false},
+		{"公共 UI 手写 csrf 拦截", "pkg/view/ui/templates/admin/partials/foo.html", `<input type="hidden" name="csrf_token" value="x">`, true},
+		{"csrf_field 自身放行", "pkg/view/ui/templates/admin/partials/csrf_field.html", `<input type="hidden" name="csrf_token" value="x">`, false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			got := scanTemplateLegacyViolations(tc.path, tc.src, resolve)
+			if tc.wantHit && len(got) == 0 {
+				t.Fatalf("期望拦截 %q，但未命中", tc.src)
+			}
+			if !tc.wantHit && len(got) > 0 {
+				t.Fatalf("期望放行 %q，但误报：%v", tc.src, got)
+			}
+		})
+	}
+}

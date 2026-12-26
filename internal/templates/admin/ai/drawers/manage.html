@@ -41,7 +41,7 @@
             <div class="aim-top">
                 <span class="aim-tag">{{yield memoryGroup(category=item.Category)}}</span>
                 <strong>{{item.MemoryKey}}</strong>
-                <small>{{item.UpdateTime.Format("2006-01-02 15:04")}}</small>
+                <small>{{dateTime(item.UpdateTime)}}</small>
             </div>
             <p class="aim-text">{{item.Content}}</p>
             <div class="aim-commands">
@@ -80,8 +80,8 @@
             </div>
             <p class="aim-text">{{item.Goal}}</p>
             <div class="aim-meta">
-                <span x-if='item.Enabled && item.Frequency != "page_live"'>{{t("aiPlanNext","下次运行")}} {{item.NextRun.Format("2006-01-02 15:04")}}</span>
-                <span x-if="item.StartedAt">{{t("aiPlanLast","上次启动")}} {{item.StartedAt.Format("2006-01-02 15:04")}}</span>
+                <span x-if='item.Enabled && item.Frequency != "page_live"'>{{t("aiPlanNext","下次运行")}} {{dateTime(item.NextRun)}}</span>
+                <span x-if="item.StartedAt">{{t("aiPlanLast","上次启动")}} {{dateTime(item.StartedAt)}}</span>
                 <span>{{item.ProviderKey}} / {{item.ModelID}}</span>
             </div>
             <div class="aim-commands">

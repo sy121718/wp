@@ -110,7 +110,7 @@ func TestScaffoldCreatesCompilableModule(t *testing.T) {
 	}
 	for _, want := range []string{
 		`{{import "../partials/list_shell.html"}}`,
-		`{{emptyState(`, `{{pagerBar(`, `{{csrfField()}}`,
+		`<div x-empty>`, `<nav x-pagination`, `{{csrfField()}}`,
 		`data-write`, `method="post" action="/admin/demo/delete"`, `data-write-target="result" data-write-swap="innerHTML"`,
 		`name="projectId"`, `data-drawer-src="/admin/demo/form?projectId=`,
 	} {

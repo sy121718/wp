@@ -107,18 +107,11 @@
     {* 抽屉表单：字段容器用通用的 .form-row（等宽自动列数 + 窄屏堆叠），不写页面级 CSS。
         无工程时不渲染：表单的 projectId 会是空值，提交必然失败（入口条件同上）。 *}
     <template id="tpl-theme-create">
-        <form data-drawer-fragment data-write method="post" :action='sprintf("/admin/themes/create?project=%s", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
-            {{csrfField()}}
+        <form x-drawer method="post" id="theme-create-form" :action='sprintf("/admin/themes/create?project=%s", selectedProject)' t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消">
             <input type="hidden" name="projectId" :value="selectedProject">
-            <div data-write-status role="alert" hidden></div>
             <div class="form-row">
                 <input x-field t:label="themeNameLabel|主题名称" class="form-input" id="theme-create-name" type="text" name="name" t:placeholder="themeNameHint|主题名称，如：春季促销版" required>
             </div>
-            <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
-                <button type="submit" class="btn btn-primary" t="uiActionSave">保存</button>
-            </div>
-            <div data-write-result hidden></div>
         </form>
     </template>
     {{end}}{{end}}

@@ -8,12 +8,14 @@
             <template x-slot="head"><th t="oeOvItem">项目</th><th t="oeOvValue">金额</th></template>
                 <tr x-for="it in .ProfitWaterfall">
                     <td t:data-label="oeOvItem|项目">
-                        {{if it.Label == "owNetSales"}}{{ t("owNetSales", "净销售额") }}
-                        {{else if it.Label == "oeWfCost"}}{{ t("oeWfCost", "出库成本") }}
-                        {{else if it.Label == "oeWfShip"}}{{ t("oeWfShip", "实际运费") }}
-                        {{else if it.Label == "oeWfFee"}}{{ t("oeWfFee", "手续费及其他") }}
-                        {{else if it.Label == "oeWfProfit"}}{{ t("oeWfProfit", "利润") }}
-                        {{else}}—{{end}}
+                        <template x-switch="it.Label">
+                            <template x-case="owNetSales" t="owNetSales">净销售额</template>
+                            <template x-case="oeWfCost" t="oeWfCost">出库成本</template>
+                            <template x-case="oeWfShip" t="oeWfShip">实际运费</template>
+                            <template x-case="oeWfFee" t="oeWfFee">手续费及其他</template>
+                            <template x-case="oeWfProfit" t="oeWfProfit">利润</template>
+                            <template x-default>—</template>
+                        </template>
                     </td>
                     <td t:data-label="oeOvValue|金额"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="{{ classList("hbar-fill", "hbar-fill--danger", it.Value < 0, "hbar-fill--ok", it.Label == "oeWfProfit" && it.Value > 0) }}" x="0" y="0" width="{{ fixed(it.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ money(it.Value, cur) }}</span></span></td>
                 </tr>

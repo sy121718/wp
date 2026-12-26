@@ -96,7 +96,7 @@
                 <td t:data-label="pPubLang|语言与线上路径">
                     <div class="cell-stack">
                         <div x-for="l in r.Langs">
-                            <span x-badge tone="mute">{{l.Lang != "" ? l.Lang : "—"}}</span>
+                            <span x-badge tone="mute">{{textOr(l.Lang, "—")}}</span>
                             {{if l.Online}}
                                 {{if l.OnlinePath}}<a :href="l.OnlinePath" target="_blank" rel="noopener noreferrer"><code>{{l.OnlinePath}}</code></a>{{else}}<span class="move-meta" t="pPubPathUnknown">线上路径未登记</span>{{end}}
                             {{else}}

@@ -426,7 +426,7 @@ func TestSlotMigratedPagesParse(t *testing.T) {
 	}
 }
 
-// 支付流水页分页统一走 {{pagerBar(.Pagination, ...)}}：翻页链接携带筛选条件，
+// 支付流水页分页统一走 <nav x-pagination>：翻页链接携带筛选条件，
 // 无数据时不渲染分页条与多余空 <footer>。
 func TestTransactionsFooterSlotCarriesPagerButtons(t *testing.T) {
 	set := newAdminTitleSet(t)
