@@ -52,7 +52,7 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 			ProjectID:   proj,
 			ProjectName: "测试工程",
 			Rows: []presentationcontract.SiteFormReceipt{
-				{ID: 12, PagePath: "/contact", Instance: "form-1", Status: "unread", Fields: map[string]string{"name": "张三"}},
+				{ID: 12, PagePath: "/contact", Instance: "form-1", Status: "unread", StatusTargets: []string{"read", "handled"}, Fields: map[string]string{"name": "张三"}},
 			},
 		},
 	}
@@ -91,6 +91,8 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	for _, want := range []string{
 		`data-check-all`,
 		`method="post" action="/admin/pages/form-inbox/status"`,
+		`form="inbox-st-12-read"`, `id="inbox-st-12-read"`, `name="status" value="read"`,
+		`form="inbox-st-12-handled"`, `id="inbox-st-12-handled"`, `name="status" value="handled"`,
 		`method="post" action="/admin/pages/form-inbox/bulk-status"`,
 		`method="post" action="/admin/pages/form-inbox/bulk-delete"`, `data-write-include="inbox-bulk-form:ids"`,
 		`标记已处理`,

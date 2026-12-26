@@ -78,27 +78,25 @@
     <th t="formInboxSt">状态</th>
 </template>
                 {{range _, row := box.Rows}}
-                    {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
                     <tr>
                         <td x-row-check :value='row.ID' :selectable='canBulk'></td>
                         <td x-if='box.PageID == ""'><code>{{row.PagePath}}</code><div class="text-mute text-sm">{{row.Instance}}</div></td>
                         <td>{{dateTime(row.CreatedAt)}}</td>
                         <td class="cell-wrap"><dl>{{range name, value := row.Fields}}<dt>{{name}}</dt><dd>{{value}}</dd>{{end}}</dl></td>
                         <td>
-                            <template x-switch="st">
+                            <template x-switch="row.Status">
                                 <template x-case="handled"><span x-badge tone="success" t="formStHandled">已处理</span></template>
                                 <template x-case="read"><span x-badge tone="info" t="formStRead">已读</span></template>
                                 <template x-default><span x-badge tone="warn" t="formStUnread">未读</span></template>
                             </template>
                         </td>
                         <td x-row-actions>
-                            {{if st != "read" && st != "handled"}}
-                            <button type="submit" form="inbox-st-{{row.ID}}-read" class="btn btn-sm" t="formMarkRead">标为已读</button>
-                            {{end}}
-                            {{if st != "handled"}}
-                            <button type="submit" form="inbox-st-{{row.ID}}-handled" class="btn btn-sm btn-primary" t="formMarkDone">已处理</button>
-                            {{else}}
-                            <button type="submit" form="inbox-st-{{row.ID}}-unread" class="btn btn-sm btn-ghost" t="formMarkNew">重标未读</button>
+                            {{range _, target := row.StatusTargets}}
+                            <template x-switch="target">
+                                <template x-case="read"><button type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm" t="formMarkRead">标为已读</button></template>
+                                <template x-case="handled"><button type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm btn-primary" t="formMarkDone">已处理</button></template>
+                                <template x-case="unread"><button type="submit" form="inbox-st-{{row.ID}}-{{target}}" class="btn btn-sm btn-ghost" t="formMarkNew">重标未读</button></template>
+                            </template>
                             {{end}}
                         </td>
                     </tr>
@@ -119,31 +117,13 @@
 
     {{if hasActions}}
     {{range _, row := box.Rows}}
-        {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
-        <form x-if='st != "read" && st != "handled"' id="inbox-st-{{row.ID}}-read" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-for="target in row.StatusTargets" id="inbox-st-{{row.ID}}-{{target}}" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="box.ProjectID">
             <input type="hidden" name="id" :value="row.ID">
-            <input type="hidden" name="status" value="read">
+            <input type="hidden" name="status" :value="target">
             <div data-write-result hidden></div>
         </form>
-        {{if st != "handled"}}
-        <form id="inbox-st-{{row.ID}}-handled" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
-            <input type="hidden" name="projectId" :value="box.ProjectID">
-            <input type="hidden" name="id" :value="row.ID">
-            <input type="hidden" name="status" value="handled">
-            <div data-write-result hidden></div>
-        </form>
-        {{else}}
-        <form id="inbox-st-{{row.ID}}-unread" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-            {{csrfField()}}
-            <input type="hidden" name="projectId" :value="box.ProjectID">
-            <input type="hidden" name="id" :value="row.ID">
-            <input type="hidden" name="status" value="unread">
-            <div data-write-result hidden></div>
-        </form>
-        {{end}}
     {{end}}
     {{end}}
 </div>

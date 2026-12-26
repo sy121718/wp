@@ -178,6 +178,14 @@ func decodeSubmissionRows(rows []*presentationmodel.FormSubmissionEntity) ([]pre
 			Status:    st,
 			CreatedAt: row.CreateTime,
 		}
+		switch st {
+		case "unread":
+			receipt.StatusTargets = []string{"read", "handled"}
+		case "read":
+			receipt.StatusTargets = []string{"handled"}
+		case "handled":
+			receipt.StatusTargets = []string{"unread"}
+		}
 		if err := json.Unmarshal(row.Payload, &receipt.Fields); err != nil {
 			return nil, err
 		}

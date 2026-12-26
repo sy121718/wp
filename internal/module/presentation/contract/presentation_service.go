@@ -97,12 +97,13 @@ type SiteFormInbox struct {
 
 // SiteFormReceipt 保存一次提交时的真实字段、值与处理状态。
 type SiteFormReceipt struct {
-	ID        int64
-	PagePath  string
-	Instance  string
-	Status    string
-	CreatedAt time.Time
-	Fields    map[string]string
+	StatusTargets []string `json:"-"`
+	ID            int64
+	PagePath      string
+	Instance      string
+	Status        string
+	CreatedAt     time.Time
+	Fields        map[string]string
 }
 
 // PublishedFormPages 从真实页面记录定位工程、站点及其当前已发布路径。
