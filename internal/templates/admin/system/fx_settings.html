@@ -141,7 +141,7 @@
                         </template>
                     </td>
                     <td x-row-actions>
-                        {{if l.Status == "pending_review"}}
+                        {{if l.CanResolve}}
                         <button type="submit" form="fx-approve-{{ l.ID }}" class="btn btn-sm btn-primary" t="fxApprove">确认入表</button>
                         <button type="submit" form="fx-ignore-{{ l.ID }}" class="btn btn-sm btn-ghost" t="fxIgnore">忽略</button>
                         {{else}}—{{end}}
@@ -151,7 +151,7 @@
                 </table>
         {{if hasLogActions}}
         {{range _, l := .SyncLogs}}
-        {{if l.Status == "pending_review"}}
+        {{if l.CanResolve}}
         <form data-write id="fx-approve-{{ l.ID }}" method="post" action="/admin/system/fx/pending" class="hidden-form"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}

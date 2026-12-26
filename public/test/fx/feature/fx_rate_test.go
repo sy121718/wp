@@ -231,3 +231,60 @@ func TestResolvePendingIsIdempotent(t *testing.T) {
 		t.Fatalf("已处理的待确认不应出现在待办区，实际 %d", len(again))
 	}
 }
+
+func TestResolvePendingConcurrentApprovalAndIgnore(t *testing.T) {
+	prov := &stubProvider{name: "ecb", rate: "7.10"}
+	svc, db, pid := newFXFixture(t, prov)
+	ctx := t.Context()
+	day := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	if err := svc.SyncOnce(ctx, pid, day); err != nil {
+		t.Fatal(err)
+	}
+	prov.rate = "15.00"
+	if err := svc.SyncOnce(ctx, pid, day.AddDate(0, 0, 1)); err != nil {
+		t.Fatal(err)
+	}
+	req := &fxcontract.ListSyncLogsReq{ProjectID: pid, Status: fxenums.SyncStatusPendingReview}
+	pending, err := svc.ListSyncLogs(ctx, req)
+	if err != nil || len(pending) != 1 || !pending[0].CanResolve {
+		t.Fatalf("待确认日志资格错误：%v %v", pending, err)
+	}
+	id := pending[0].ID
+	start := make(chan struct{})
+	results := make(chan error, 4)
+	for i := range 4 {
+		go func() {
+			<-start
+			results <- svc.ResolvePending(ctx, &fxcontract.ResolvePendingReq{ProjectID: pid, LogID: id, Approve: i%2 == 0, OperatorName: "管理员"})
+		}()
+	}
+	close(start)
+	success := 0
+	for range 4 {
+		if err := <-results; err == nil {
+			success++
+		} else if !errors.Is(err, fxenums.Err(fxenums.ErrSyncFailed)) {
+			t.Errorf("意外错误 %v", err)
+		}
+	}
+	if success != 1 {
+		t.Fatalf("并发处理成功 %d 次", success)
+	}
+	logs, err := svc.ListSyncLogs(ctx, &fxcontract.ListSyncLogsReq{ProjectID: pid})
+	if err != nil || len(logs) != 2 {
+		t.Fatalf("处理后应仅有初次同步和结果行 %v %v", logs, err)
+	}
+	wantRates := int64(1)
+	for _, log := range logs {
+		if log.CanResolve || log.ID == id {
+			t.Errorf("处理后仍有可操作日志 %+v", log)
+		}
+		if log.Status == fxenums.SyncStatusApproved {
+			wantRates++
+		}
+	}
+	var count int64
+	if err := db.Table("currency_rates").Where("base_code = ? AND quote_code = ?", "CNY", "USD").Count(&count).Error; err != nil || count != wantRates {
+		t.Fatalf("汇率行 %d，预期 %d：%v", count, wantRates, err)
+	}
+}

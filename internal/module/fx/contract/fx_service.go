@@ -103,6 +103,7 @@ type SaveSettingsReq struct {
 }
 
 type SyncLog struct {
+	CanResolve   bool `json:"-"`
 	ID           string
 	BaseCode     string
 	QuoteCode    string

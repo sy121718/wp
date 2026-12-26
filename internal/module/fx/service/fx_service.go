@@ -366,13 +366,20 @@ func (s *Service) ListSyncLogs(ctx context.Context, req *fxcontract.ListSyncLogs
 	out := make([]*fxcontract.SyncLog, 0, len(rows))
 	for _, r := range rows {
 		out = append(out, &fxcontract.SyncLog{
-			ID: r.ID, BaseCode: r.BaseCode, QuoteCode: r.QuoteCode,
+			CanResolve: canResolveSyncLog(r, projectID),
+			ID:         r.ID, BaseCode: r.BaseCode, QuoteCode: r.QuoteCode,
 			Rate: ptrStr(r.Rate), PreviousRate: ptrStr(r.PreviousRate), DeviationPct: ptrStr(r.DeviationPct),
 			SyncDay: r.SyncDay.Format("2006-01-02"), Status: r.Status, Message: r.Message,
 			RateID: ptrInt64(r.RateID), CreateTime: r.CreateTime.Format(time.RFC3339),
 		})
 	}
 	return out, nil
+}
+
+// 列表已排除有结果行的待确认日志，写入时仍要复核是否已被处理。
+func canResolveSyncLog(log *fxmodel.SyncLogEntity, projectID string) bool {
+	owner := strings.TrimSpace(ptrStr(log.ProjectID))
+	return log.Status == fxenums.SyncStatusPendingReview && (owner == "" || owner == projectID)
 }
 
 func (s *Service) ResolvePending(ctx context.Context, req *fxcontract.ResolvePendingReq) error {
@@ -391,14 +398,7 @@ func (s *Service) ResolvePending(ctx context.Context, req *fxcontract.ResolvePen
 		}
 		return err
 	}
-	// 防止跨工程审批/忽略：日志归属具体工程时必须携带一致的非空工程 ID（空 projectId 不得绕过归属校验）。
-	if pending.ProjectID != nil && strings.TrimSpace(*pending.ProjectID) != "" {
-		owner := strings.TrimSpace(*pending.ProjectID)
-		if reqPID == "" || reqPID != owner {
-			return fxenums.Err(fxenums.ErrSyncFailed)
-		}
-	}
-	if pending.Status != fxenums.SyncStatusPendingReview {
+	if !canResolveSyncLog(pending, reqPID) {
 		return fxenums.Err(fxenums.ErrSyncFailed)
 	}
 	// 已被处理过就不再处理（结果行的部分唯一索引是最后一道防线）。
