@@ -8,6 +8,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/builder"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/utils"
 )
 
 type themeFormWriter interface {
@@ -203,7 +204,7 @@ func themeMobileToolbarFromForm(form *projectdto.ThemeSettingsFormReq, current b
 		ThemeToggle: strings.TrimSpace(form.MobileToolbarThemeToggle),
 	}
 	if strings.TrimSpace(form.MobileToolbarFields) != "1" {
-		out.Items = firstNonEmpty(strings.TrimSpace(form.MobileToolbarItems), current.Items)
+		out.Items = utils.FirstNonEmpty(strings.TrimSpace(form.MobileToolbarItems), current.Items)
 		out.Custom = current.Custom
 		return out, nil
 	}
@@ -273,15 +274,6 @@ func themeButtonFromForm(form *projectdto.ThemeSettingsFormReq) builder.ThemeBut
 		BorderColor:     strings.TrimSpace(form.ButtonBorderColor),
 		Shadow:          strings.TrimSpace(form.ButtonShadow),
 	}
-}
-
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return strings.TrimSpace(v)
-		}
-	}
-	return ""
 }
 
 func boolPtrOf(v bool) *bool { return &v }

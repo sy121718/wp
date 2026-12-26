@@ -188,7 +188,7 @@ func customerDayStart(raw string) (*time.Time, error) {
 		return nil, nil
 	}
 
-	day, err := time.ParseInLocation(customerDayLayout, v, sitetz.Location())
+	day, err := sitetz.ParseDay(v)
 	if err != nil {
 		return nil, err
 	}

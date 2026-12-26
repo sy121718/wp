@@ -7,6 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	webhookenums "go_wp/internal/module/webhook/enums"
+	"go_wp/pkg/pagination"
 )
 
 type WebhookEndpointEntity struct {
@@ -181,15 +182,15 @@ func (f deliveryFilter) apply(q *gorm.DB) *gorm.DB {
 	return q
 }
 
-func (m *WebhookModel) ListDeliveries(ctx context.Context, endpointID uint64, eventType, status string, offset, limit int) (list []*WebhookDeliveryEntity, err error) {
-	f := deliveryFilter{EndpointID: endpointID, EventType: eventType, Status: status}
-	err = f.apply(m.tx(ctx).Model(&WebhookDeliveryEntity{})).
-		Order("create_time DESC, id DESC").Offset(offset).Limit(limit).Find(&list).Error
-	return list, err
-}
-
-func (m *WebhookModel) CountDeliveries(ctx context.Context, endpointID uint64, eventType, status string) (n int64, err error) {
-	f := deliveryFilter{EndpointID: endpointID, EventType: eventType, Status: status}
-	err = f.apply(m.tx(ctx).Model(&WebhookDeliveryEntity{})).Count(&n).Error
-	return n, err
+func (m *WebhookModel) ListDeliveriesPage(ctx context.Context, endpointID uint64, eventType, status string, resolve pagination.Range) (list []*WebhookDeliveryEntity, total int64, err error) {
+	q := deliveryFilter{EndpointID: endpointID, EventType: eventType, Status: status}.apply(m.tx(ctx).Model(&WebhookDeliveryEntity{}))
+	if err = q.Count(&total).Error; err != nil {
+		return nil, 0, err
+	}
+	offset, limit := resolve(total)
+	if total == 0 || limit <= 0 {
+		return list, total, nil
+	}
+	err = q.Order("create_time DESC, id DESC").Offset(offset).Limit(limit).Find(&list).Error
+	return list, total, err
 }

@@ -243,14 +243,16 @@ func (s *Service) ListCouponRedemptions(ctx context.Context, req *orderdto.Coupo
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
+	limit := req.Limit
+	if limit <= 0 || limit > 200 {
+		limit = 20
+	}
 	list, total, lerr := s.coupons.ListRedemptions(ctx, ordermodel.CouponRedemptionFilter{
 		ProjectID: req.ProjectID,
 		CouponID:  req.CouponID,
 		Code:      normalizeCouponCode(req.Code),
 		OrderID:   req.OrderID,
-		Offset:    req.Offset,
-		Limit:     req.Limit,
-	})
+	}, pagination.ByOffset(req.Offset, limit))
 	if lerr != nil {
 		return nil, lerr
 	}

@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
+	"fmt"
 	"strconv"
 	"strings"
 	"time"
@@ -106,7 +107,7 @@ func (s *Service) Login(ctx context.Context, req *userdto.LoginReq, meta Session
 			remain = time.Minute
 		}
 
-		return nil, errors.New(userenums.ErrAccountLocked + "|" + remain.String())
+		return nil, fmt.Errorf("%w|%s", userenums.Err(userenums.ErrAccountLocked), remain.String())
 	}
 
 	if user.Status == usermodel.UserStatusPending {
@@ -156,7 +157,7 @@ func (s *Service) Login(ctx context.Context, req *userdto.LoginReq, meta Session
 			if remain < time.Minute {
 				remain = time.Minute
 			}
-			return errors.New(userenums.ErrAccountLocked + "|" + remain.String())
+			return fmt.Errorf("%w|%s", userenums.Err(userenums.ErrAccountLocked), remain.String())
 		}
 		if uerr := s.m.ResetLoginFailureTx(ctx, tx, fresh.ID); uerr != nil {
 			return uerr

@@ -18,6 +18,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/web/bulkids"
 )
 
@@ -68,7 +69,7 @@ var _ contenttemplatecontract.TemplateExistenceTxReader = (*Service)(nil)
 
 // MissingTemplateIDsTx 在调用方事务内复核这些模板仍存在，返回缺失的 id。
 func (s *Service) MissingTemplateIDsTx(ctx context.Context, tx *gorm.DB, projectID string, templateIDs []string) ([]string, error) {
-	ids := cleanIDList(templateIDs)
+	ids := utils.MergeTrimmed("", templateIDs)
 	if len(ids) == 0 {
 		return nil, nil
 	}
@@ -362,18 +363,4 @@ func normalizeDeleteIDs(raw []string) ([]string, error) {
 		return nil, &bulkids.IDsError{Count: len(ids), Max: bulkids.MaxIDs}
 	}
 	return ids, nil
-}
-
-func cleanIDList(raw []string) []string {
-	out := make([]string, 0, len(raw))
-	seen := make(map[string]bool, len(raw))
-	for _, item := range raw {
-		text := strings.TrimSpace(item)
-		if text == "" || seen[text] {
-			continue
-		}
-		seen[text] = true
-		out = append(out, text)
-	}
-	return out
 }

@@ -264,7 +264,7 @@ func (s *SessionService) ListEvents(ctx context.Context, sessionID int64, page, 
 		}
 	}
 	page, size = pagination.NormalizePageOrDefault(page, size, 50, 200)
-	rows, total, err := s.model.ListEventsDesc(ctx, sessionID, pagination.PageOffset(page, size), size)
+	rows, total, err := s.model.ListEventsDesc(ctx, sessionID, pagination.ByPage(page, size))
 	if err != nil {
 		return nil, 0, err
 	}

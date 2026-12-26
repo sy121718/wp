@@ -22,6 +22,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/seo"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/money"
 )
 
@@ -33,7 +34,7 @@ var _ core.CollectionPager = (*Service)(nil)
 
 func (s *Service) resolveCollection(ctx context.Context, source string, filter map[string]string, offset, limit int) (items []map[string]any, total int, err error) {
 	if source != productcontract.CollectionSourceProduct {
-		return nil, 0, fmt.Errorf("%s: %q", productenums.ErrCollectionSourceInvalid, source)
+		return nil, 0, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionSourceInvalid), source)
 	}
 	f, err := parseCollectionFilter(filter)
 	if err != nil {
@@ -43,7 +44,7 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 	f.ProjectID = core.BuildProjectID(ctx)
 	if relatedID := strings.TrimSpace(filter[productcontract.CollectionFilterRelatedTo]); relatedID != "" {
 		if !isUUID(relatedID) {
-			return nil, 0, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, productcontract.CollectionFilterRelatedTo)
+			return nil, 0, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), productcontract.CollectionFilterRelatedTo)
 		}
 		target, gerr := s.m.Get(ctx, relatedID, f.ProjectID)
 		if gerr != nil {
@@ -265,7 +266,7 @@ func parseCollectionFilter(filter map[string]string) (f productmodel.CollectionF
 	sort.Strings(keys)
 	for _, k := range keys {
 		if !productcontract.IsCollectionFilterKey(k) {
-			return f, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, k)
+			return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 		}
 		v := strings.TrimSpace(filter[k])
 		if v == "" {
@@ -277,11 +278,11 @@ func parseCollectionFilter(filter map[string]string) (f productmodel.CollectionF
 			values := splitCSV(v)
 			for _, value := range values {
 				if !optionKeyRe.MatchString(value) {
-					return f, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, k)
+					return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 				}
 			}
 			if !optionKeyRe.MatchString(attrKey) || len(values) == 0 {
-				return f, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, k)
+				return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 			}
 			if f.Options == nil {
 				f.Options = map[string][]string{}
@@ -300,17 +301,17 @@ func parseCollectionFilter(filter map[string]string) (f productmodel.CollectionF
 			f.IDs = ids
 		case productcontract.CollectionFilterCategoryID:
 			if !isUUID(v) {
-				return f, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, k)
+				return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 			}
 			f.CategoryID = v
 		case productcontract.CollectionFilterBrandID:
 			if !isUUID(v) {
-				return f, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, k)
+				return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 			}
 			f.BrandID = v
 		case productcontract.CollectionFilterTagID:
 			if !isUUID(v) {
-				return f, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, k)
+				return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 			}
 			f.TagID = v
 		case productcontract.CollectionFilterCategoryIDs:
@@ -353,14 +354,14 @@ func parseCollectionFilter(filter map[string]string) (f productmodel.CollectionF
 
 			rating, rerr := strconv.ParseFloat(strings.TrimSpace(v), 64)
 			if rerr != nil || rating < 0 || rating > 5 {
-				return f, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, k)
+				return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 			}
 			f.MinRating = &rating
 		case productcontract.CollectionFilterMinPrice, productcontract.CollectionFilterMaxPrice:
 
 			amount, perr := strconv.ParseFloat(strings.TrimSpace(v), 64)
 			if perr != nil || amount < 0 {
-				return f, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, k)
+				return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 			}
 			if k == productcontract.CollectionFilterMinPrice {
 				f.MinPrice = &amount
@@ -374,7 +375,7 @@ func parseCollectionFilter(filter map[string]string) (f productmodel.CollectionF
 			case "false", "0":
 				f.OnSale = false
 			default:
-				return f, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, k)
+				return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 			}
 		}
 	}
@@ -396,7 +397,7 @@ func parseIDList(key, raw string) ([]string, error) {
 	ids := splitCSV(raw)
 	for _, id := range ids {
 		if !isUUID(id) {
-			return nil, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, key)
+			return nil, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), key)
 		}
 	}
 	return ids, nil
@@ -409,13 +410,13 @@ func parseMultiMode(key, raw string) (all bool, err error) {
 	case productcontract.CollectionTagModeAny:
 		return false, nil
 	default:
-		return false, fmt.Errorf("%s: %q", productenums.ErrCollectionFilterInvalid, key)
+		return false, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), key)
 	}
 }
 
 func validatePriceRange(f productmodel.CollectionFilter) error {
 	if f.MinPrice != nil && f.MaxPrice != nil && *f.MinPrice > *f.MaxPrice {
-		return fmt.Errorf("%s: minPrice 大于 maxPrice", productenums.ErrCollectionFilterInvalid)
+		return fmt.Errorf("%w: minPrice 大于 maxPrice", productenums.Err(productenums.ErrCollectionFilterInvalid))
 	}
 	return nil
 }
@@ -448,7 +449,7 @@ func collectionItem(p *productmodel.ProductEntity, values map[string]string) map
 	}
 	item["id"] = p.ID
 	item["slug"] = p.Slug
-	item["images"] = imageURLsAny(p)
+	item["images"] = utils.AnySlice(imageURLs(p))
 
 	item["createdAt"] = p.CreatedAt.UnixMilli()
 
@@ -460,15 +461,6 @@ func collectionItem(p *productmodel.ProductEntity, values map[string]string) map
 		item["ratingValue"] = avg
 	}
 	return item
-}
-
-func imageURLsAny(p *productmodel.ProductEntity) []any {
-	urls := imageURLs(p)
-	out := make([]any, 0, len(urls))
-	for _, u := range urls {
-		out = append(out, u)
-	}
-	return out
 }
 
 var (
@@ -603,8 +595,8 @@ func productFieldValues(p *productmodel.ProductEntity, variants []*productmodel.
 		"subtitle":    p.Subtitle,
 		"description": descriptionHTML(p.Description),
 
-		"seoTitle":       firstNonEmpty(p.SEOTitle, p.Name),
-		"seoDescription": firstNonEmpty(p.SEODescription, p.Subtitle),
+		"seoTitle":       utils.FirstNonEmpty(p.SEOTitle, p.Name),
+		"seoDescription": utils.FirstNonEmpty(p.SEODescription, p.Subtitle),
 		"imageAlts":      imageAltsJSON(p, loc),
 		"slug":           p.Slug,
 		"unit":           p.Unit,

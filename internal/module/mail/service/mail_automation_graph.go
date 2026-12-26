@@ -444,13 +444,13 @@ func graphErr(key, tmpl string, kv ...string) *GraphError {
 func graphInvalidError(err error) error {
 	var ge *GraphError
 	if errors.As(err, &ge) {
-		return errors.New(mailenums.ErrAutomationGraphInvalid + ": " + ge.Detail())
+		return fmt.Errorf("%w: %s", mailenums.Err(mailenums.ErrAutomationGraphInvalid), ge.Detail())
 	}
 	return mailenums.Err(mailenums.ErrAutomationGraphInvalid)
 }
 
 func graphInvalidRequestError(reason string) error {
-	return errors.New(mailenums.ErrAutomationGraphInvalid + ": " +
+	return fmt.Errorf("%w: %s", mailenums.Err(mailenums.ErrAutomationGraphInvalid),
 		i18n.ErrorDetail(mailenums.DetailGraphRequestNotJSON, "reason", reason))
 }
 

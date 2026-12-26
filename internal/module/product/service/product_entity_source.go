@@ -15,6 +15,7 @@ import (
 	productmodel "go_wp/internal/module/product/model"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/l10n"
+	"go_wp/pkg/utils"
 )
 
 // 商品实体字段源：实体类型注册、解析器与多语言字段翻译。
@@ -53,8 +54,8 @@ func (s *Service) ResolverFor(ctx context.Context, entityType, entityID string) 
 
 	projectID := strings.TrimSpace(core.BuildProjectID(ctx))
 	if projectID == "" {
-		return nil, fmt.Errorf("%s: 构建上下文缺少工程 id（core.WithBuildProjectID），无法按工程隔离读取实体字段源",
-			productenums.ErrMissingProjectContext)
+		return nil, fmt.Errorf("%w: 构建上下文缺少工程 id（core.WithBuildProjectID），无法按工程隔离读取实体字段源",
+			productenums.Err(productenums.ErrMissingProjectContext))
 	}
 	switch entityType {
 	case productcontract.EntityTypeCategory:
@@ -152,13 +153,13 @@ func mapNotFound(err error) error {
 func (r *entityResolver) ResolveString(field string) (string, error) {
 	entityType, name, ok := splitEntityField(field)
 	if !ok {
-		return "", fmt.Errorf("%s: %q（期望 entityType.field）", productenums.ErrInvalidField, field)
+		return "", fmt.Errorf("%w: %q（期望 entityType.field）", productenums.Err(productenums.ErrInvalidField), field)
 	}
 	if entityType != r.entityType {
 		return "", fmt.Errorf("绑定字段 %q 类型 %q 与当前实体 %q 不符", field, entityType, r.entityType)
 	}
 	if !productcontract.IsValidField(entityType, name) {
-		return "", fmt.Errorf("%s: %q", productenums.ErrInvalidField, name)
+		return "", fmt.Errorf("%w: %q", productenums.Err(productenums.ErrInvalidField), name)
 	}
 	return r.values[name], nil
 }
@@ -186,8 +187,8 @@ func (s *Service) categoryValues(ctx context.Context, lang string, e *productmod
 		"slug":           e.Slug,
 		"description":    e.Description,
 		"image":          e.Image,
-		"seoTitle":       firstNonEmpty(e.SEOTitle, e.Name),
-		"seoDescription": firstNonEmpty(e.SEODescription, e.Description),
+		"seoTitle":       utils.FirstNonEmpty(e.SEOTitle, e.Name),
+		"seoDescription": utils.FirstNonEmpty(e.SEODescription, e.Description),
 	}
 	return s.translateFields(ctx, lang, productcontract.EntityTypeCategory, values)
 }
@@ -198,8 +199,8 @@ func (s *Service) brandValues(ctx context.Context, lang string, e *productmodel.
 		"slug":           e.Slug,
 		"logo":           e.Logo,
 		"description":    e.Description,
-		"seoTitle":       firstNonEmpty(e.SEOTitle, e.Name),
-		"seoDescription": firstNonEmpty(e.SEODescription, e.Description),
+		"seoTitle":       utils.FirstNonEmpty(e.SEOTitle, e.Name),
+		"seoDescription": utils.FirstNonEmpty(e.SEODescription, e.Description),
 	}
 	return s.translateFields(ctx, lang, productcontract.EntityTypeBrand, values)
 }

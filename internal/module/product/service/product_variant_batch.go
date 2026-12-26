@@ -436,6 +436,7 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 			continue
 		}
 		f := facts[v.ProductID]
+		price, _ := money.YuanFloatToCentsChecked(v.Price)
 		snapshot := &productcontract.VariantSnapshot{
 			VariantID:    v.ID,
 			ProductID:    v.ProductID,
@@ -443,7 +444,7 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 			ProductName:  nameOf[v.ProductID],
 			VariantLabel: variantOptionLabel(v.OptionValues),
 			SKU:          v.SKUCode,
-			Price:        yuanToCents(v.Price),
+			Price:        price,
 			CostPrice:    costOf(costs, v.ID),
 			Enabled:      v.Enabled,
 			Published:    published[v.ProductID],
@@ -496,14 +497,6 @@ func variantOptionLabel(raw json.RawMessage) string {
 	return strings.Join(vals, " / ")
 }
 
-func yuanToCents(yuan float64) int64 {
-	cents, ok := money.YuanFloatToCentsChecked(yuan)
-	if !ok {
-		return 0
-	}
-	return cents
-}
-
 func costOf(costs map[string]int64, variantID string) *int64 {
 	cents, ok := costs[variantID]
 	if !ok {
@@ -530,7 +523,8 @@ func (s *Service) variantWarehouseCosts(ctx context.Context, projectID string, r
 		if c.CostPrice == nil {
 			continue
 		}
-		out[c.VariantID] = yuanToCents(*c.CostPrice)
+		cost, _ := money.YuanFloatToCentsChecked(*c.CostPrice)
+		out[c.VariantID] = cost
 	}
 	return out
 }
@@ -671,7 +665,8 @@ func (s *Service) CheckoutSnapshotsTx(ctx context.Context, tx *gorm.DB, projectI
 	out := make(map[string]*productcontract.VariantSnapshot, len(rows))
 	for i := range rows {
 		v := &rows[i]
-		out[v.ID] = &productcontract.VariantSnapshot{VariantID: v.ID, ProductID: v.ProductID, SKU: v.SKUCode, Price: yuanToCents(v.Price), SKULines: snapshotLines(v)}
+		price, _ := money.YuanFloatToCentsChecked(v.Price)
+		out[v.ID] = &productcontract.VariantSnapshot{VariantID: v.ID, ProductID: v.ProductID, SKU: v.SKUCode, Price: price, SKULines: snapshotLines(v)}
 	}
 	return out, nil
 }

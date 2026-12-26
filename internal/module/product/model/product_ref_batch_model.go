@@ -8,6 +8,7 @@ import (
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"go_wp/pkg/database"
 	"go_wp/pkg/rls"
 )
 
@@ -111,7 +112,7 @@ func (m *Model) ProductRefsByCategoryIDs(ctx context.Context, categoryIDs, proje
 		if err := tx.WithContext(ctx).Model(&ProductEntity{}).
 			Select("id, project_id, sku_code, category_ids, primary_category_id").
 			Where("project_id = ? AND (jsonb_exists_any(category_ids, ?::text[]) OR primary_category_id IN ?)",
-				pid, textArrayParam(ids), ids).
+				pid, database.TextArray(ids), ids).
 			Find(&rows).Error; err != nil {
 			return err
 		}
@@ -170,7 +171,7 @@ func (m *Model) ProductRefsByAttributeIDs(ctx context.Context, attributeIDs, pro
 		rows := make([]refBatchRow, 0)
 		if err := tx.WithContext(ctx).Model(&ProductEntity{}).
 			Select("id, project_id, sku_code, attribute_ids").
-			Where("project_id = ? AND jsonb_exists_any(attribute_ids, ?::text[])", pid, textArrayParam(ids)).
+			Where("project_id = ? AND jsonb_exists_any(attribute_ids, ?::text[])", pid, database.TextArray(ids)).
 			Find(&rows).Error; err != nil {
 			return err
 		}
@@ -198,7 +199,7 @@ func (m *Model) ProductRefsByRelatedIDs(ctx context.Context, productIDs, project
 		rows := make([]refBatchRow, 0)
 		if err := tx.WithContext(ctx).Model(&ProductEntity{}).
 			Select("id, project_id, sku_code, related_ids").
-			Where("project_id = ? AND jsonb_exists_any(related_ids, ?::text[])", pid, textArrayParam(ids)).
+			Where("project_id = ? AND jsonb_exists_any(related_ids, ?::text[])", pid, database.TextArray(ids)).
 			Find(&rows).Error; err != nil {
 			return err
 		}
@@ -222,7 +223,7 @@ func (m *Model) ListRelatedReferrersTx(ctx context.Context, tx *gorm.DB, project
 	}
 	err := tx.WithContext(ctx).Model(&ProductEntity{}).
 		Select("id, project_id, name, related_ids").
-		Where("project_id = ? AND jsonb_exists_any(related_ids, ?::text[])", projectID, textArrayParam(ids)).
+		Where("project_id = ? AND jsonb_exists_any(related_ids, ?::text[])", projectID, database.TextArray(ids)).
 		Order("id ASC").
 		Clauses(clause.Locking{Strength: "UPDATE"}).
 		Find(&rows).Error
@@ -246,7 +247,7 @@ func (m *Model) ProductRefsByTagIDs(ctx context.Context, tagIDs, projectIDs []st
 		rows := make([]refBatchRow, 0)
 		if err := tx.WithContext(ctx).Model(&ProductEntity{}).
 			Select("id, project_id, sku_code, tag_ids").
-			Where("project_id = ? AND jsonb_exists_any(tag_ids, ?::text[])", pid, textArrayParam(ids)).
+			Where("project_id = ? AND jsonb_exists_any(tag_ids, ?::text[])", pid, database.TextArray(ids)).
 			Find(&rows).Error; err != nil {
 			return err
 		}

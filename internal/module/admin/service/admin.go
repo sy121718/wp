@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/captcha"
 	"go_wp/pkg/casbin"
+	"go_wp/pkg/crypto"
 	"go_wp/pkg/database"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -171,7 +172,7 @@ func (s *Service) AdminCreate(ctx context.Context, req *admindto.AdminCreateReq)
 		return nil, adminenums.Err(adminenums.ErrUsernameExists)
 	}
 
-	hashed, err := bcrypt.GenerateFromPassword([]byte(req.Password), bcrypt.DefaultCost)
+	hashed, err := crypto.HashPasswordContext(ctx, req.Password, bcrypt.DefaultCost)
 	if err != nil {
 		return nil, err
 	}
@@ -493,10 +494,9 @@ func (s *Service) AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, c
 		logger.Scene("admin").With("username", req.Username).With("reason", "账号已锁定").Warn("登录失败")
 
 		// 423 Locked 是这条错误自己的事实：账号存在、凭证也许没错，只是此刻被锁住。
-		// 用 errors.New + WithStatus 而不是 fmt.Errorf("%s|%s")：后者只是个普通
-		// fmt 错误，状态只能靠出口默认成 400，把「锁多久」和「参数错了」混成同一档。
+		// 用 fmt.Errorf("%w|%s", adminenums.Err(...), ...) 保留错误事实、HTTP 状态与锁定时长。
 		return nil, facing.WithStatus(
-			errors.New(adminenums.ErrAccountLocked+"|"+
+			fmt.Errorf("%w|%s", adminenums.Err(adminenums.ErrAccountLocked),
 				time.Until(*entity.LockedUntilTime).Round(time.Minute).String()),
 			http.StatusLocked,
 		)
@@ -507,7 +507,10 @@ func (s *Service) AdminLogin(ctx context.Context, req *admindto.AdminLoginReq, c
 		return nil, adminenums.Err(adminenums.ErrAccountDisabled)
 	}
 
-	if err := bcrypt.CompareHashAndPassword([]byte(entity.Password), []byte(req.Password)); err != nil {
+	if err := crypto.ComparePasswordContext(ctx, []byte(entity.Password), []byte(req.Password)); err != nil {
+		if ctx != nil && ctx.Err() != nil && !errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+			return nil, err
+		}
 		logger.Scene("admin").With("username", req.Username).With("reason", "密码错误").Warn("登录失败")
 		if ferr := s.am.IncrementLoginFailure(ctx, entity.ID, loginFailureLockThreshold, loginFailureLockDuration); ferr != nil {
 			logger.Scene("admin").Error(ferr, "记录登录失败状态失败")
@@ -596,7 +599,7 @@ func (s *Service) AdminProfile(ctx context.Context, userID uint64) (*admindto.Ad
 		return nil, err
 	}
 	if entity == nil {
-		return nil, fmt.Errorf(adminenums.ErrUserNotFound)
+		return nil, adminenums.Err(adminenums.ErrUserNotFound)
 	}
 
 	name := ""

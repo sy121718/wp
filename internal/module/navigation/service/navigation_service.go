@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/sitetz"
 )
 
 const (
@@ -281,7 +282,7 @@ func parseExpectedUpdatedAt(raw *string) (*time.Time, error) {
 		return nil, nil
 	}
 	for _, layout := range []string{time.RFC3339Nano, utils.LayoutSecond} {
-		if t, perr := time.ParseInLocation(layout, s, time.Local); perr == nil {
+		if t, perr := time.ParseInLocation(layout, s, sitetz.Location()); perr == nil {
 			return &t, nil
 		}
 	}

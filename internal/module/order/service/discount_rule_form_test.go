@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	orderdto "go_wp/internal/module/order/dto"
+	"go_wp/pkg/utils/money"
 )
 
 func TestParseYuanToCentsAndFormat(t *testing.T) {
@@ -32,18 +33,18 @@ func TestParseYuanToCentsAndFormat(t *testing.T) {
 	}
 
 	for _, tc := range cases {
-		got, ok := parseYuanToCents(tc.raw)
+		got, ok := money.ParseYuanToCents(tc.raw)
 		if ok != tc.ok {
-			t.Fatalf("parseYuanToCents(%q) ok=%v, want %v", tc.raw, ok, tc.ok)
+			t.Fatalf("money.ParseYuanToCents(%q) ok=%v, want %v", tc.raw, ok, tc.ok)
 		}
 		if !tc.ok {
 			continue
 		}
 		if got != tc.want {
-			t.Fatalf("parseYuanToCents(%q) = %d, want %d", tc.raw, got, tc.want)
+			t.Fatalf("money.ParseYuanToCents(%q) = %d, want %d", tc.raw, got, tc.want)
 		}
-		if text := formatCentsToYuan(got); text != tc.wantText {
-			t.Fatalf("formatCentsToYuan(%d) = %q, want %q", got, text, tc.wantText)
+		if text := money.CentsToYuanText(got); text != tc.wantText {
+			t.Fatalf("money.CentsToYuanText(%d) = %q, want %q", got, text, tc.wantText)
 		}
 	}
 }

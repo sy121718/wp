@@ -16,12 +16,11 @@ import (
 	"sync/atomic"
 	"time"
 
-	"golang.org/x/crypto/bcrypt"
-
 	"go_wp/pkg/auth"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	localcache "go_wp/pkg/cache"
+	"go_wp/pkg/crypto"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/sitehttps"
 )
@@ -445,7 +444,7 @@ func accessUnlockHandler(c *web.Ctx) {
 		serveUnlockFailure(c, guard, back, true)
 		return
 	}
-	if bcrypt.CompareHashAndPassword([]byte(guard.PasswordHash), []byte(password)) != nil {
+	if crypto.ComparePasswordContext(c.Context(), []byte(guard.PasswordHash), []byte(password)) != nil {
 		serveUnlockFailure(c, guard, back, true)
 		return
 	}

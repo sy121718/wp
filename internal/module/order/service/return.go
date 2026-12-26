@@ -18,6 +18,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/money"
 )
 
 const (
@@ -493,7 +494,7 @@ func (s *Service) attachReturnWarehouses(ctx context.Context, projectID string, 
 }
 
 func yuanText(cents int64) string {
-	return centsToYuanLabel(cents) + " 元"
+	return money.FormatCentsFixed(cents) + " 元"
 }
 
 func (s *Service) ReturnableOfOrder(ctx context.Context, req *orderdto.VisitorOrderDetailReq) (res *orderdto.ReturnableResp, err error) {

@@ -24,7 +24,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/rls"
-	"go_wp/pkg/utils/money"
+	"go_wp/pkg/utils"
 )
 
 // 订单创建：请求校验、草稿聚合、库存预占与会员/优惠分摊。
@@ -253,10 +253,6 @@ func defaultString(v, fallback string) string {
 		return fallback
 	}
 	return v
-}
-
-func centsToYuanLabel(cents int64) string {
-	return money.FormatCentsFixed(cents)
 }
 
 func marshalAttribution(a *orderdto.Attribution) (json.RawMessage, error) {
@@ -629,8 +625,8 @@ func guestAccountInputFromOrder(req *orderdto.CreateOrderReq, siteName string) *
 		strings.TrimSpace(bill.Zip) == "" {
 		bill = req.Shipping
 	}
-	name := firstNonEmpty(bill.Name, req.CustomerName, req.Shipping.Name)
-	phone := firstNonEmpty(bill.Phone, req.CustomerPhone, req.Shipping.Phone)
+	name := utils.FirstNonEmpty(bill.Name, req.CustomerName, req.Shipping.Name)
+	phone := utils.FirstNonEmpty(bill.Phone, req.CustomerPhone, req.Shipping.Phone)
 	return &usercontract.GuestAccountInput{
 		Email:      strings.TrimSpace(req.CustomerEmail),
 		Name:       name,
@@ -645,15 +641,6 @@ func guestAccountInputFromOrder(req *orderdto.CreateOrderReq, siteName string) *
 		Locale:     strings.TrimSpace(req.Locale),
 		RegisterIP: strings.TrimSpace(req.IPAddress),
 	}
-}
-
-func firstNonEmpty(vals ...string) string {
-	for _, v := range vals {
-		if s := strings.TrimSpace(v); s != "" {
-			return s
-		}
-	}
-	return ""
 }
 
 func orderCurrencyOf(req *orderdto.CreateOrderReq) string {

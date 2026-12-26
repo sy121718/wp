@@ -15,6 +15,7 @@ import (
 
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/money"
 )
 
 // 阶段 E：订单概览与商品概览。
@@ -706,7 +707,7 @@ func settlementWaterfall(total orderdto.SettlementPeriod) []*orderdto.OverviewRa
 			v = -v
 		}
 		out = append(out, &orderdto.OverviewRankRow{
-			Label: it.label, Value: it.value, ValueText: centsText(it.value),
+			Label: it.label, Value: it.value, ValueText: money.FormatCentsFixed(it.value),
 			SharePct: utils.ShareBarWidth(float64(v), float64(maxAbs)),
 		})
 	}
@@ -831,7 +832,7 @@ func rankByProfit(rows []*ordermodel.OrderOverviewRow, limit int) []*orderdto.Ov
 	for _, r := range sorted {
 		out = append(out, &orderdto.OverviewRankRow{
 			Label: r.OrderNo, Sub: utils.NewJSONTime(r.CreateTime).Time().Format("2006-01-02"),
-			Value: r.ProfitAmount, ValueText: centsText(r.ProfitAmount), OrderID: r.OrderID,
+			Value: r.ProfitAmount, ValueText: money.FormatCentsFixed(r.ProfitAmount), OrderID: r.OrderID,
 		})
 	}
 	return out
@@ -846,7 +847,7 @@ func lossOrders(rows []*ordermodel.OrderOverviewRow) []*orderdto.OverviewRankRow
 		}
 		out = append(out, &orderdto.OverviewRankRow{
 			Label: r.OrderNo, Sub: utils.NewJSONTime(r.CreateTime).Time().Format("2006-01-02"),
-			Value: r.ProfitAmount, ValueText: centsText(r.ProfitAmount), OrderID: r.OrderID,
+			Value: r.ProfitAmount, ValueText: money.FormatCentsFixed(r.ProfitAmount), OrderID: r.OrderID,
 		})
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].Value < out[j].Value })

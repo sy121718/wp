@@ -2,35 +2,14 @@ package productmodel
 
 import (
 	"context"
-	"database/sql/driver"
-	"strconv"
-	"strings"
 	"time"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 
+	"go_wp/pkg/database"
 	"go_wp/pkg/rls"
 )
-
-type textArrayParam []string
-
-func (a textArrayParam) Value() (driver.Value, error) {
-	return encodePGTextArray(a), nil
-}
-
-func encodePGTextArray(ids []string) string {
-	var b strings.Builder
-	b.WriteByte('{')
-	for i, id := range ids {
-		if i > 0 {
-			b.WriteByte(',')
-		}
-		b.WriteString(strconv.Quote(id))
-	}
-	b.WriteByte('}')
-	return b.String()
-}
 
 func (m *Model) LockProductsTx(ctx context.Context, tx *gorm.DB, ids []string, projectID string) (locked []string, err error) {
 	if tx == nil || len(ids) == 0 || projectID == "" {
@@ -103,12 +82,12 @@ func (m *Model) RemoveTagsFromProductsTx(tx *gorm.DB, tagIDs []string, projectID
 		return 0, nil
 	}
 	upd := tx.Model(&ProductEntity{}).
-		Where("jsonb_exists_any(tag_ids, ?::text[])", textArrayParam(tagIDs))
+		Where("jsonb_exists_any(tag_ids, ?::text[])", database.TextArray(tagIDs))
 	if projectID != "" {
 		upd = upd.Where("project_id = ?", projectID)
 	}
 	res := upd.UpdateColumns(map[string]any{
-		"tag_ids":     gorm.Expr("tag_ids - ?::text[]", textArrayParam(tagIDs)),
+		"tag_ids":     gorm.Expr("tag_ids - ?::text[]", database.TextArray(tagIDs)),
 		"update_time": now,
 	})
 	return res.RowsAffected, res.Error

@@ -12,6 +12,7 @@ import (
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/money"
 )
 
 func (s *Service) CustomerOrderSummaryOf(ctx context.Context, req *orderdto.CustomerOrderSummaryReq) (res *orderdto.CustomerOrderSummaryResp, err error) {
@@ -29,7 +30,7 @@ func (s *Service) CustomerOrderSummaryOf(ctx context.Context, req *orderdto.Cust
 		OrderCount:       row.OrderCount,
 		PaidOrderCount:   row.PaidOrderCount,
 		TotalAmount:      row.TotalAmount,
-		TotalAmountLabel: centsToYuanLabel(row.TotalAmount),
+		TotalAmountLabel: money.FormatCentsFixed(row.TotalAmount),
 	}
 
 	if row.LastOrderID != nil && row.LastOrderTime != nil {

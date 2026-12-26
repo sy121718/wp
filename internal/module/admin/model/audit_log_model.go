@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils/sitetz"
 	"go_wp/pkg/rls"
 
 	"gorm.io/gorm"
@@ -302,7 +303,7 @@ func parseAuditDate(raw string) time.Time {
 	if s == "" {
 		return time.Time{}
 	}
-	t, err := time.ParseInLocation("2006-01-02", s, time.Local)
+	t, err := sitetz.ParseDay(s)
 	if err != nil {
 		return time.Time{}
 	}

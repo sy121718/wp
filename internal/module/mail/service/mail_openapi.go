@@ -22,16 +22,16 @@ func (s *Service) CampaignCatalog(ctx context.Context, q *maildto.CampaignCatalo
 func (s *Service) CampaignOptions(ctx context.Context, q *maildto.CampaignCatalogQuery) (*maildto.CampaignOptions, error) {
 	const size = 20
 	page := max(1, q.Page)
-	offset := pagination.PageOffset(page, size)
-	accounts, na, err := s.m.CampaignAccounts(ctx, offset, size)
+	resolve := pagination.ByPage(page, size)
+	accounts, na, err := s.m.CampaignAccounts(ctx, resolve)
 	if err != nil {
 		return nil, err
 	}
-	templates, nt, err := s.m.CampaignTemplates(ctx, offset, size)
+	templates, nt, err := s.m.CampaignTemplates(ctx, resolve)
 	if err != nil {
 		return nil, err
 	}
-	segments, ns, err := s.m.CampaignSegments(ctx, offset, size)
+	segments, ns, err := s.m.CampaignSegments(ctx, resolve)
 	if err != nil {
 		return nil, err
 	}

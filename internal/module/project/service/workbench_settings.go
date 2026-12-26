@@ -13,6 +13,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/crypto"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -29,7 +30,7 @@ func WorkbenchSettings(ctx context.Context, projects workbenchSettingsReader, re
 			err := projectenums.Err(projectenums.ErrPanelPassword)
 			return nil, facing.WithFields(err, map[string]facing.Msg{"accessPassword": {Key: projectenums.ErrPanelPassword}})
 		}
-		hash, err := bcrypt.GenerateFromPassword([]byte(req.AccessPassword), bcrypt.DefaultCost)
+		hash, err := crypto.HashPasswordContext(ctx, req.AccessPassword, bcrypt.DefaultCost)
 		if err != nil {
 			return nil, err
 		}

@@ -9,6 +9,7 @@ import (
 	"maps"
 	"sort"
 	"strings"
+	"go_wp/pkg/utils/sitetz"
 	"time"
 
 	"github.com/google/uuid"
@@ -508,7 +509,7 @@ func parseFilterDay(raw string) (time.Time, error) {
 	if raw == "" {
 		return time.Time{}, nil
 	}
-	day, err := time.ParseInLocation("2006-01-02", raw, time.Local)
+	day, err := sitetz.ParseDay(raw)
 	if err != nil {
 		return time.Time{}, contentenums.Err(contentenums.ErrInvalidParam)
 	}

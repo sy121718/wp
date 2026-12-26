@@ -513,7 +513,7 @@ func (m *Model) collectionQuery(tx *gorm.DB, ctx context.Context, f CollectionFi
 	}
 	if f.IDs != nil {
 
-		q = q.Where("products.id = ANY((?::text[])::uuid[])", textArrayParam(f.IDs))
+		q = q.Where("products.id = ANY((?::text[])::uuid[])", database.TextArray(f.IDs))
 	}
 	if f.Keyword != "" {
 		pattern := literalKeywordPattern(f.Keyword)

@@ -15,6 +15,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/money"
 	"gorm.io/gorm"
 	"math"
 	"sort"
@@ -664,13 +665,12 @@ func (s *Service) ProductPriceAdjustments(ctx context.Context, projectID, produc
 	return out, nil
 }
 
-func pricingCentsOf(amount float64) int64 { return pricingCentsRound(amount) }
-
-func pricingCentsRound(amount float64) int64 {
-	if amount >= 0 {
-		return int64(amount*100 + 0.5)
+func pricingCentsOf(amount float64) int64 {
+	cents, ok := money.YuanFloatToCentsChecked(amount)
+	if !ok {
+		return 0
 	}
-	return int64(amount*100 - 0.5)
+	return cents
 }
 
 const (

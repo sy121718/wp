@@ -110,7 +110,7 @@ func (s *Service) ExportOrders(ctx context.Context, project string, query *order
 			rows = append(rows, orderdto.OrderExportRow{
 				OrderResp: o, SubtotalMajor: float64(o.Subtotal) / 100, DiscountMajor: float64(o.DiscountTotal) / 100,
 				ShippingMajor: float64(o.ShippingTotal) / 100, TotalMajor: float64(o.Total) / 100,
-				PaymentName: firstNonEmpty(o.PaymentMethodTitle, o.PaymentMethod), CreatedAt: o.CreateTime.String(),
+				PaymentName: utils.FirstNonEmpty(o.PaymentMethodTitle, o.PaymentMethod), CreatedAt: o.CreateTime.String(),
 			})
 		}
 		if len(page.List) < req.Limit || int64(len(rows)) >= page.Total {

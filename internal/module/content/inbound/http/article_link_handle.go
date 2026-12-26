@@ -7,6 +7,7 @@ import (
 	contentdto "go_wp/internal/module/content/dto"
 	"go_wp/pkg/binding"
 	seoscore "go_wp/pkg/seo/scoring"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
 
@@ -59,7 +60,7 @@ func articleLinkSuggestions(ctx context.Context, h *Handle, projectID string,
 				}
 				cands = append(cands, seoscore.LinkCandidate{
 					ID:           id,
-					Title:        firstNonEmptyString(contentText(r.Data, "title"), r.Slug),
+					Title:        utils.FirstNonEmpty(contentText(r.Data, "title"), r.Slug),
 					URL:          path,
 					FocusKeyword: contentText(r.Data, "focusKeyword"),
 				})
@@ -90,15 +91,6 @@ func (h *Handle) linkSuggestProjectID(ctx context.Context, formProjectID string)
 		return "", false
 	}
 	return list[0].ID, true
-}
-
-func firstNonEmptyString(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return strings.TrimSpace(v)
-		}
-	}
-	return ""
 }
 
 func contentText(data map[string]any, key string) string {

@@ -2,8 +2,6 @@ package projectdto
 
 import (
 	"errors"
-	"fmt"
-	"strconv"
 	"strings"
 
 	"go_wp/pkg/utils/money"
@@ -77,7 +75,7 @@ func FormatCentsAsYuan(cents int64) string {
 	if cents <= 0 {
 		return ""
 	}
-	return strconv.FormatInt(cents/100, 10) + "." + fmt.Sprintf("%02d", cents%100)
+	return money.FormatCentsFixed(cents)
 }
 
 func isASCIIDigits(s string) bool {

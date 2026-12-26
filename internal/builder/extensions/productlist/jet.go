@@ -12,8 +12,8 @@ import (
 	"go_wp/internal/builder/commerceport"
 	"go_wp/internal/builder/productkit"
 	"go_wp/pkg/builder/core"
-
 	"go_wp/pkg/builder/source"
+	"go_wp/pkg/pagination"
 )
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
@@ -321,7 +321,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	total := 0
 	var err error
 	if pagedFetch {
-		items, total, err = resolveProductsPage(ctx, source, filter, (page-1)*pageSize, pageSize)
+		items, total, err = resolveProductsPage(ctx, source, filter, pagination.PageOffset(page, pageSize), pageSize)
 	} else {
 		items, err = resolveProducts(ctx, source, filter)
 	}
@@ -335,7 +335,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 			fallbackProps.FilterCategoryIDs = strings.Join(cats, ",")
 			fallbackFilter := collectionFilter(&fallbackProps)
 			if pagedFetch {
-				items, total, err = resolveProductsPage(ctx, source, fallbackFilter, (page-1)*pageSize, pageSize)
+				items, total, err = resolveProductsPage(ctx, source, fallbackFilter, pagination.PageOffset(page, pageSize), pageSize)
 			} else {
 				items, err = resolveProducts(ctx, source, fallbackFilter)
 			}
@@ -355,7 +355,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		}
 
 		if pageSize > 0 {
-			start := (page - 1) * pageSize
+			start := pagination.PageOffset(page, pageSize)
 			switch {
 			case start >= fetched:
 				items = items[:0]
@@ -403,7 +403,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		}
 
 		if total > 0 {
-			view.TotalPages = (total + pageSize - 1) / pageSize
+			view.TotalPages = pagination.NewPage(int64(total), page, pageSize).Pages
 			view.PageItems, view.Gaps = pageItems(lc, page, view.TotalPages)
 		}
 	}
@@ -491,8 +491,8 @@ func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, 
 	view.PageSize = EffectivePageSize(p)
 	view.TotalItems = len(items)
 	if view.PageSize > 0 {
-		view.TotalPages = (len(items) + view.PageSize - 1) / view.PageSize
-		start := (view.Page - 1) * view.PageSize
+		view.TotalPages = pagination.NewPage(int64(len(items)), view.Page, view.PageSize).Pages
+		start := pagination.PageOffset(view.Page, view.PageSize)
 		if start >= len(items) {
 			items = nil
 		} else {

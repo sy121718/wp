@@ -10,6 +10,7 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/money"
 )
 
 func (s *Service) SoldQuantityByRange(ctx context.Context, req *orderdto.OrderSoldQuantityReq) (res *orderdto.OrderSoldQuantityResp, err error) {
@@ -92,7 +93,7 @@ func (s *Service) TopProducts(ctx context.Context, req *orderdto.OrderTopProduct
 			SKU:         row.SKU,
 			Quantity:    row.Quantity,
 			Amount:      row.Amount,
-			AmountLabel: centsToYuanLabel(row.Amount),
+			AmountLabel: money.FormatCentsFixed(row.Amount),
 		})
 	}
 	return &orderdto.OrderTopProductsResp{
@@ -128,7 +129,7 @@ func (s *Service) SummaryByRange(ctx context.Context, req *orderdto.OrderRangeSu
 		OrderCount:     row.OrderCount,
 		PaidOrderCount: row.PaidOrderCount,
 		NetSales:       row.NetSales,
-		NetSalesLabel:  centsToYuanLabel(row.NetSales),
+		NetSalesLabel:  money.FormatCentsFixed(row.NetSales),
 	}, nil
 }
 
@@ -203,7 +204,7 @@ func fillDailyPoints(from, to time.Time, rows []ordermodel.OrderDailyPoint) []or
 			OrderCount:     row.OrderCount,
 			PaidOrderCount: row.PaidOrderCount,
 			NetSales:       row.NetSales,
-			NetSalesLabel:  centsToYuanLabel(row.NetSales),
+			NetSalesLabel:  money.FormatCentsFixed(row.NetSales),
 		})
 	}
 	return points
@@ -246,7 +247,7 @@ func fillHourlyPoints(from, to time.Time, rows []ordermodel.OrderDailyPoint) []o
 			OrderCount:     row.OrderCount,
 			PaidOrderCount: row.PaidOrderCount,
 			NetSales:       row.NetSales,
-			NetSalesLabel:  centsToYuanLabel(row.NetSales),
+			NetSalesLabel:  money.FormatCentsFixed(row.NetSales),
 		})
 	}
 	return points

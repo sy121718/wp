@@ -10,6 +10,7 @@ import (
 	ordermodel "go_wp/internal/module/order/model"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/money"
 )
 
 // SettlementSummary 计算共享的冻结结算与独立售后流水报表。
@@ -54,9 +55,9 @@ func buildSettlementPeriodBars(periods []orderdto.SettlementPeriod) []utils.BarC
 		bars = append(bars, utils.BarChartPoint{
 			Label:         p.Bucket.Format("2006-01-02"),
 			Value:         float64(p.Revenue),
-			ValueText:     centsText(p.Revenue),
+			ValueText:     money.FormatCentsFixed(p.Revenue),
 			Secondary:     float64(np),
-			SecondaryText: centsText(p.NetProfit),
+			SecondaryText: money.FormatCentsFixed(p.NetProfit),
 		})
 	}
 	return utils.LayoutBarChart(bars)
@@ -117,7 +118,7 @@ func (s *Service) CompletedWorkbench(ctx context.Context, projectID string, q *o
 	if projectID == "" {
 		return &orderdto.CompletedWorkbenchView{Pagination: pagination.NewPage(0, 1, limit), Settlement: summary, Page: page, Limit: limit}, nil
 	}
-	rows, total, err := s.orders.SettlementOrders(ctx, projectID, ordermodel.OrderStatusCompleted, from, to, pagination.PageOffset(page, limit), limit)
+	rows, total, err := s.orders.SettlementOrders(ctx, projectID, ordermodel.OrderStatusCompleted, from, to, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}

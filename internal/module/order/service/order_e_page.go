@@ -256,20 +256,6 @@ func (s *Service) fillOrderCorrection(ctx context.Context, out *orderdto.OrderEB
 	return nil
 }
 
-// centsText 分转「元」的两位文本（概览页金额展示用；更正输入框一律用整数分）。
-func centsText(cents int64) string {
-	sign := ""
-	if cents < 0 {
-		sign, cents = "-", -cents
-	}
-	whole := strconv.FormatInt(cents/100, 10)
-	frac := cents % 100
-	if frac < 10 {
-		return sign + whole + ".0" + strconv.FormatInt(frac, 10)
-	}
-	return sign + whole + "." + strconv.FormatInt(frac, 10)
-}
-
 // OrderSettingsPageData 读订单设置与入口收口链接（承运商 / 优惠码）。
 func (s *Service) OrderSettingsPageData(ctx context.Context, projectID string) (*orderdto.OrderSettingsPageResp, error) {
 	pid, err := s.settingsProjectID(ctx, projectID)

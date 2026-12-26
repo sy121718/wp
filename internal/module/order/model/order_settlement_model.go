@@ -6,6 +6,7 @@ import (
 
 	"gorm.io/gorm"
 
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/rls"
 )
 
@@ -68,13 +69,17 @@ type SettlementDetailRow struct {
 }
 
 // SettlementOrders 分页读取时间窗内的冻结订单。
-func (m *OrderModel) SettlementOrders(ctx context.Context, projectID, status string, from, to time.Time, offset, limit int) ([]SettlementDetailRow, int64, error) {
+func (m *OrderModel) SettlementOrders(ctx context.Context, projectID, status string, from, to time.Time, resolve pagination.Range) ([]SettlementDetailRow, int64, error) {
 	var rows []SettlementDetailRow
 	var total int64
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := settledOrders(tx, projectID, status, from, to)
 		if err := q.Count(&total).Error; err != nil {
 			return err
+		}
+		offset, limit := resolve(total)
+		if total == 0 || limit <= 0 {
+			return nil
 		}
 		return q.Select(workbenchOrderColumns + ", o.completed_at, " + settlementRevenue + " AS revenue, o.cost_total AS outbound_cost, o.ship_cost_total AS shipping_cost, o.profit_amount AS profit").
 			Order("o.completed_at DESC, o.id DESC").Offset(offset).Limit(limit).Scan(&rows).Error

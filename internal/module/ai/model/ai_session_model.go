@@ -295,10 +295,14 @@ func (m *SessionModel) ListFailedRounds(ctx context.Context, sessionID int64, li
 	return rows, err
 }
 
-func (m *SessionModel) ListEventsDesc(ctx context.Context, sessionID int64, offset, limit int) (rows []AIEventEntity, total int64, err error) {
+func (m *SessionModel) ListEventsDesc(ctx context.Context, sessionID int64, resolve pagination.Range) (rows []AIEventEntity, total int64, err error) {
 	q := m.events(ctx).Where("session_id = ?", sessionID)
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
+	}
+	offset, limit := resolve(total)
+	if total == 0 || limit <= 0 {
+		return rows, total, nil
 	}
 	err = q.Order("seq DESC").Offset(offset).Limit(limit).Find(&rows).Error
 	return rows, total, err

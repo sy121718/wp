@@ -15,6 +15,7 @@ import (
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/seo"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/money"
 	"strings"
 	"time"
 )
@@ -64,7 +65,7 @@ func (s *Service) PublicVariants(ctx context.Context, req *productdto.PublicVari
 		if !published[v.ProductID] {
 			continue
 		}
-		price := yuanToCents(v.Price)
+		price, _ := money.YuanFloatToCentsChecked(v.Price)
 		byID[v.ID] = productdto.PublicVariantResp{ID: v.ID, Known: true, Enabled: v.Enabled, Price: &price}
 		publicIDs = append(publicIDs, v.ID)
 	}
@@ -144,9 +145,10 @@ func (s *Service) PublicProductOptions(ctx context.Context, req *productdto.Publ
 		result.Options = append(result.Options, option)
 	}
 	for _, variant := range variants {
-		fact := productdto.PublicProductVariantOptionResp{ID: variant.ID, SKU: variant.SKUCode, Options: map[string]string{}, Price: yuanToCents(variant.Price)}
+		price, _ := money.YuanFloatToCentsChecked(variant.Price)
+		fact := productdto.PublicProductVariantOptionResp{ID: variant.ID, SKU: variant.SKUCode, Options: map[string]string{}, Price: price}
 		if variant.ComparePrice != nil {
-			value := yuanToCents(*variant.ComparePrice)
+			value, _ := money.YuanFloatToCentsChecked(*variant.ComparePrice)
 			fact.ComparePrice = &value
 		}
 		if len(variant.OptionValues) != 0 {
@@ -293,13 +295,13 @@ func (s *Service) loadPublicCatalogPage(ctx context.Context, req *productdto.Pub
 
 		summary := summarizeVariantPrices(byProduct[row.ID], true)
 		if summary.MinVariant != nil {
-			price := yuanToCents(summary.MinPrice)
+			price, _ := money.YuanFloatToCentsChecked(summary.MinPrice)
 			item.Price = &price
 			if summary.MinVariant.ComparePrice != nil {
-				compare := yuanToCents(*summary.MinVariant.ComparePrice)
+				compare, _ := money.YuanFloatToCentsChecked(*summary.MinVariant.ComparePrice)
 				item.ComparePrice = &compare
 			}
-			maxPrice := yuanToCents(summary.MaxPrice)
+			maxPrice, _ := money.YuanFloatToCentsChecked(summary.MaxPrice)
 			item.MaxPrice = &maxPrice
 		}
 		out.Items = append(out.Items, item)

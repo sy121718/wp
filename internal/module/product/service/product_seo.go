@@ -11,6 +11,7 @@ import (
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/seo/scoring"
+	"go_wp/pkg/utils"
 	"net/http"
 	"regexp"
 	"strings"
@@ -69,7 +70,7 @@ func SeoScore(ctx context.Context, r ProductReadPort, insts SeoInstancePathReade
 	out := &SeoScoreFacts{
 		EntityType: string(kind), EntityID: input.SelfID, ProjectID: projectID,
 		Total: score.Total, Title: scoring.EntityTitle(input.Input),
-		Description: firstNonEmpty(input.Input.SEODescription, input.Input.Description),
+		Description: utils.FirstNonEmpty(input.Input.SEODescription, input.Input.Description),
 		URL:         input.Input.URL, Coverage: coverage,
 		Sections:   make([]SeoScoreSection, 0, len(score.Sections)),
 		Duplicates: []SeoTitleDuplicate{},
@@ -114,7 +115,7 @@ func SeoScoreInputOf(ctx context.Context, r ProductReadPort, insts SeoInstancePa
 		}
 		entityType = productcontract.EntityTypeCategory
 		in = &scoring.EntityPageInput{Kind: kind, Name: node.Name, Description: StripEntityTags(node.Description),
-			SEOTitle: firstNonEmpty(node.SEOTitle, node.Name), SEODescription: firstNonEmpty(StripEntityTags(node.SEODescription), StripEntityTags(node.Description)), Slug: node.Slug,
+			SEOTitle: utils.FirstNonEmpty(node.SEOTitle, node.Name), SEODescription: utils.FirstNonEmpty(StripEntityTags(node.SEODescription), StripEntityTags(node.Description)), Slug: node.Slug,
 			Images: singleImage(node.Image, "hero"), ChildNames: children, Locale: lang}
 	case scoring.KindBrand:
 		brand, err := r.GetBrand(ctx, &productdto.GetBrandReq{ID: id, ProjectID: projectID})
@@ -126,7 +127,7 @@ func SeoScoreInputOf(ctx context.Context, r ProductReadPort, insts SeoInstancePa
 		}
 		entityType = productcontract.EntityTypeBrand
 		in = &scoring.EntityPageInput{Kind: kind, Name: brand.Name, Description: StripEntityTags(brand.Description),
-			SEOTitle: firstNonEmpty(brand.SEOTitle, brand.Name), SEODescription: firstNonEmpty(StripEntityTags(brand.SEODescription), StripEntityTags(brand.Description)), Slug: brand.Slug,
+			SEOTitle: utils.FirstNonEmpty(brand.SEOTitle, brand.Name), SEODescription: utils.FirstNonEmpty(StripEntityTags(brand.SEODescription), StripEntityTags(brand.Description)), Slug: brand.Slug,
 			Images: singleImage(brand.Logo, "hero"), Locale: lang}
 	case scoring.KindProduct:
 		detail, err := r.Get(ctx, &productdto.GetReq{ID: id, ProjectID: projectID})
@@ -138,7 +139,7 @@ func SeoScoreInputOf(ctx context.Context, r ProductReadPort, insts SeoInstancePa
 		}
 		entityType = productcontract.EntityTypeProduct
 		in = &scoring.EntityPageInput{Kind: kind, Name: detail.Name, Subtitle: detail.Subtitle,
-			Description: EntityPlainText(detail.Description), SEOTitle: firstNonEmpty(detail.SEOTitle, detail.Name), SEODescription: firstNonEmpty(detail.SEODescription, detail.Subtitle),
+			Description: EntityPlainText(detail.Description), SEOTitle: utils.FirstNonEmpty(detail.SEOTitle, detail.Name), SEODescription: utils.FirstNonEmpty(detail.SEODescription, detail.Subtitle),
 			Slug: detail.Slug, Images: ProductPageImages(detail), SpecNames: VariationSpecNames(detail),
 			ChildNames: ProductCategoryNames(detail), Locale: lang}
 	default:
@@ -148,7 +149,7 @@ func SeoScoreInputOf(ctx context.Context, r ProductReadPort, insts SeoInstancePa
 	if err != nil {
 		return SeoScoreInputResult{Err: err}
 	}
-	in.URL = firstNonEmpty(path, slashSlug(in.Slug))
+	in.URL = utils.FirstNonEmpty(path, slashSlug(in.Slug))
 	in.HasCanonical, in.HasSchema = published, published
 	return SeoScoreInputResult{Input: in, SelfID: id}
 }

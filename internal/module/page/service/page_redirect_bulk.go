@@ -14,6 +14,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/utils"
 )
 
 // redirectBulkBlockedError 是重定向整批删除被拒绝时的事实：主消息一句，
@@ -148,7 +149,7 @@ func (s *Service) BulkDeleteRedirect(ctx context.Context, req *pagedto.RedirectB
 	for _, intent := range intents {
 		if werr := s.withdrawProjectDeactivatedLinks(ctx, projectID, intent.ReceiptID); werr != nil {
 			s.keepPublishReceiptPending(intent.ReceiptID, "重定向已删除，撤链失败")
-			logger.Scene("page").With("path", firstNonEmptyPath(intent.Paths)).
+			logger.Scene("page").With("path", utils.FirstNonEmpty(intent.Paths...)).
 				Error(werr, "重定向已删除但撤链失败（回执保持 pending 交收敛重放）")
 			continue
 		}

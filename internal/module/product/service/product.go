@@ -23,10 +23,6 @@ import (
 	"time"
 )
 
-func firstNonEmpty(values ...string) string {
-	return utils.FirstNonEmpty(values...)
-}
-
 func (s *Service) Create(ctx context.Context, req *productdto.CreateReq) (res *productdto.ProductResp, err error) {
 	if req == nil || strings.TrimSpace(req.Name) == "" {
 		return nil, productenums.Err(productenums.ErrNameRequired)

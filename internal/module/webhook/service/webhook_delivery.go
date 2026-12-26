@@ -31,11 +31,7 @@ func (s *Service) ListDeliveries(ctx context.Context, req *webhookdto.DeliveryLi
 		req = &webhookdto.DeliveryListReq{}
 	}
 	page, size := normalizePage(req.Page, req.PageSize)
-	total, cerr := s.m.CountDeliveries(ctx, req.EndpointID, req.EventType, req.Status)
-	if cerr != nil {
-		return nil, cerr
-	}
-	rows, lerr := s.m.ListDeliveries(ctx, req.EndpointID, req.EventType, req.Status, pagination.PageOffset(page, size), size)
+	rows, total, lerr := s.m.ListDeliveriesPage(ctx, req.EndpointID, req.EventType, req.Status, pagination.ByPage(page, size))
 	if lerr != nil {
 		return nil, lerr
 	}

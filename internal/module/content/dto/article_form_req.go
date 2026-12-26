@@ -115,16 +115,6 @@ func (r *ArticleFormReq) Normalize() {
 	r.TargetSitesPresent = strings.TrimSpace(r.TargetSitesPresent)
 }
 
-// firstNonEmpty 取第一个非空值：SEO 字段留空时回退到业务默认。
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if v != "" {
-			return v
-		}
-	}
-	return ""
-}
-
 // Data 把表单投影成内容实体的数据字段。
 func (r *ArticleFormReq) Data() map[string]any {
 	out := map[string]any{
@@ -139,9 +129,9 @@ func (r *ArticleFormReq) Data() map[string]any {
 		"excerpt":          r.Excerpt,
 		"featuredImage":    r.FeaturedImage,
 		"featuredImageAlt": r.FeaturedImageAlt,
-		"seoTitle":         firstNonEmpty(r.SEOTitle, r.Title),
-		"seoDescription":   firstNonEmpty(r.SEODescription, r.Excerpt),
-		"focusKeyword":     firstNonEmpty(r.FocusKeyword, seo.AutoFocusKeyword(r.Title, r.Body)),
+		"seoTitle":         utils.FirstNonEmpty(r.SEOTitle, r.Title),
+		"seoDescription":   utils.FirstNonEmpty(r.SEODescription, r.Excerpt),
+		"focusKeyword":     utils.FirstNonEmpty(r.FocusKeyword, seo.AutoFocusKeyword(r.Title, r.Body)),
 	}
 	if r.BodyMode != "" {
 		out["bodyMode"] = r.BodyMode

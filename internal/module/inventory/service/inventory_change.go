@@ -25,6 +25,7 @@ import (
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/sitetz"
 	"go_wp/pkg/web/bulkids"
 )
 
@@ -1008,7 +1009,7 @@ func parseMovementTime(raw string, endOfDay bool) (out *time.Time, err error) {
 		return nil, nil
 	}
 	for _, layout := range []string{utils.LayoutDay, utils.LayoutSecond, "2006-01-02T15:04", "2006-01-02T15:04:05"} {
-		t, terr := time.ParseInLocation(layout, value, time.Local)
+		t, terr := time.ParseInLocation(layout, value, sitetz.Location())
 		if terr != nil {
 			continue
 		}

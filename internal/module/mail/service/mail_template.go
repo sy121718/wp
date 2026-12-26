@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	htmltemplate "html/template"
 	"strings"
 	"text/template"
@@ -34,16 +35,16 @@ func (s *Service) UpsertTemplate(ctx context.Context, req *maildto.SaveTemplateR
 	if len(req.BodyJSON) > 0 {
 		var tree TemplateTree
 		if uerr := json.Unmarshal(req.BodyJSON, &tree); uerr != nil {
-			return nil, errors.New(mailenums.ErrTemplateSyntax + ": " + uerr.Error())
+			return nil, fmt.Errorf("%w: %s", mailenums.Err(mailenums.ErrTemplateSyntax), uerr.Error())
 		}
 		// 商品卡片块在编译前按 contract 读口展开为卡片 HTML（未接线时展开为空，不阻断保存）。
 		s.ExpandProductCards(ctx, &tree)
 		html, text, cerr := CompileTemplate(s.renderer, tree)
 		if cerr != nil {
-			return nil, errors.New(mailenums.ErrTemplateSyntax + ": " + cerr.Error())
+			return nil, fmt.Errorf("%w: %s", mailenums.Err(mailenums.ErrTemplateSyntax), cerr.Error())
 		}
 		if uerr := json.Unmarshal(req.BodyJSON, &bodyJSON); uerr != nil {
-			return nil, errors.New(mailenums.ErrTemplateSyntax + ": " + uerr.Error())
+			return nil, fmt.Errorf("%w: %s", mailenums.Err(mailenums.ErrTemplateSyntax), uerr.Error())
 		}
 		compiledHTML, compiledText = html, text
 	}
@@ -53,7 +54,7 @@ func (s *Service) UpsertTemplate(ctx context.Context, req *maildto.SaveTemplateR
 		checkHTML, checkText = compiledHTML, compiledText
 	}
 	if _, _, _, rerr := RenderTemplate(req.Subject, checkHTML, checkText, map[string]any{}); rerr != nil && !isMissingKeyErr(rerr) {
-		return nil, errors.New(mailenums.ErrTemplateSyntax + ": " + rerr.Error())
+		return nil, fmt.Errorf("%w: %s", mailenums.Err(mailenums.ErrTemplateSyntax), rerr.Error())
 	}
 	fields := map[string]any{
 		"name":               strings.TrimSpace(req.Name),

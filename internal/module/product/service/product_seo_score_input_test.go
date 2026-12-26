@@ -12,6 +12,7 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/seo/scoring"
+	"go_wp/pkg/utils"
 )
 
 const seoTestProjectID = "proj-1"
@@ -491,10 +492,10 @@ func TestProductPageImagesSkipsBlankSources(t *testing.T) {
 }
 
 func TestFirstNonEmptyTextAndSlashSlug(t *testing.T) {
-	if got := firstNonEmpty("", "  ", " x "); got != "x" {
+	if got := utils.FirstNonEmpty("", "  ", " x "); got != "x" {
 		t.Fatalf("取第一个非空值并 trim，实际 %q", got)
 	}
-	if got := firstNonEmpty("", "  "); got != "" {
+	if got := utils.FirstNonEmpty("", "  "); got != "" {
 		t.Fatalf("全空时返回空串，实际 %q", got)
 	}
 	if got := slashSlug("  water "); got != "/water" {

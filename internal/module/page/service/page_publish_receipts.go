@@ -951,13 +951,13 @@ func (s *Service) registerDeactivationIntent(ctx context.Context, projectID, pag
 	ids := s.pathIdentities(ctx, projectID, pageID, cleaned)
 	path := strings.TrimSpace(primaryPath)
 	if path == "" {
-		path = firstNonEmptyPath(cleaned)
+		path = utils.FirstNonEmpty(cleaned...)
 	}
 	id, rerr := s.routes.BeginPublishReceipt(ctx, &pubcontract.BeginPublishReceiptReq{
 		ProjectID: projectID, SiteID: siteID, Path: path, PageID: pageID,
 		Action:        pubcontract.ReceiptActionDeactivate,
 		OldPaths:      cleaned,
-		OldPath:       firstNonEmptyPath(cleaned),
+		OldPath:       utils.FirstNonEmpty(cleaned...),
 		PathArtifacts: ids,
 	})
 	if rerr != nil {
@@ -1059,15 +1059,6 @@ func normalizeOldPaths(paths []string) []string {
 		out = append(out, v)
 	}
 	return out
-}
-
-func firstNonEmptyPath(paths []string) string {
-	for _, p := range paths {
-		if v := strings.TrimSpace(p); v != "" {
-			return v
-		}
-	}
-	return ""
 }
 
 func deactivationPathsUnchanged(registered []string, current []string) error {

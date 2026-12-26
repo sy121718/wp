@@ -2,6 +2,7 @@ package adminservice
 
 import (
 	"context"
+	"errors"
 	"strings"
 
 	"golang.org/x/crypto/bcrypt"
@@ -12,6 +13,7 @@ import (
 	adminenums "go_wp/internal/module/admin/enums"
 	adminmodel "go_wp/internal/module/admin/model"
 	"go_wp/pkg/auth"
+	"go_wp/pkg/crypto"
 	"go_wp/pkg/logger"
 )
 
@@ -190,13 +192,16 @@ func (s *Service) UpdateAdminPassword(ctx context.Context, userID uint64, req *a
 			return adminenums.Err(adminenums.ErrAdminNotFound)
 		}
 		// 旧密码先校验，随后才判新旧相同：不把「新密码是否等于旧密码」变成探测手段。
-		if bcrypt.CompareHashAndPassword([]byte(locked[0].Password), []byte(req.OldPassword)) != nil {
+		if err := crypto.ComparePasswordContext(ctx, []byte(locked[0].Password), []byte(req.OldPassword)); err != nil {
+			if ctx != nil && ctx.Err() != nil && !errors.Is(err, bcrypt.ErrMismatchedHashAndPassword) {
+				return err
+			}
 			return adminenums.Err(adminenums.ErrOldPasswordWrong)
 		}
 		if req.NewPassword == req.OldPassword {
 			return adminenums.Err(adminenums.ErrPasswordSame)
 		}
-		hashed, err := bcrypt.GenerateFromPassword([]byte(req.NewPassword), bcrypt.DefaultCost)
+		hashed, err := crypto.HashPasswordContext(ctx, req.NewPassword, bcrypt.DefaultCost)
 		if err != nil {
 			return err
 		}

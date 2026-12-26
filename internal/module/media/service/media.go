@@ -23,6 +23,7 @@ import (
 	mediadto "go_wp/internal/module/media/dto"
 	mediaenums "go_wp/internal/module/media/enums"
 	mediamodel "go_wp/internal/module/media/model"
+	"go_wp/pkg/utils"
 	"go_wp/pkg/database"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
@@ -1009,7 +1010,7 @@ const (
 
 func (s *Service) BuildBatchDownloadPlan(ctx context.Context, ids []uint64, langs ...string) (plan *mediadto.DownloadPlan, err error) {
 	lang := mediaDownloadLang(langs)
-	ids = normalizeIDs(ids)
+	ids = utils.MergePositive(0, ids)
 	if len(ids) == 0 {
 		return nil, mediaenums.Err(mediaenums.ErrDownloadEmpty)
 	}
@@ -1053,22 +1054,6 @@ func (s *Service) BuildBatchDownloadPlan(ctx context.Context, ids []uint64, lang
 		return nil, mediaenums.Err(mediaenums.ErrDownloadEmpty)
 	}
 	return plan, nil
-}
-
-func normalizeIDs(ids []uint64) []uint64 {
-	seen := make(map[uint64]struct{}, len(ids))
-	out := make([]uint64, 0, len(ids))
-	for _, id := range ids {
-		if id == 0 {
-			continue
-		}
-		if _, dup := seen[id]; dup {
-			continue
-		}
-		seen[id] = struct{}{}
-		out = append(out, id)
-	}
-	return out
 }
 
 func (s *Service) References(ctx context.Context, id uint64) (res []mediadto.AttachmentRefResp, err error) {

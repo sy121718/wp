@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"go_wp/pkg/database"
+	"go_wp/pkg/utils"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/rls"
 
@@ -165,7 +166,7 @@ func (m *Model) CountArticlesByCategoryID(ctx context.Context, projectID string)
 // CountArticleCategoryRefsTx 在调用方工程作用域事务内一次性统计候选分类 ID 各自被引用的文章数。
 func (m *Model) CountArticleCategoryRefsTx(ctx context.Context, tx *gorm.DB, projectID string, catIDs []string) (map[string]int64, error) {
 	out := make(map[string]int64)
-	ids := dedupNonEmptyStrings(catIDs)
+	ids := utils.MergeTrimmed("", catIDs)
 	if len(ids) == 0 || strings.TrimSpace(projectID) == "" {
 		return out, nil
 	}
@@ -228,23 +229,6 @@ func (m *Model) CountArticleCategoryRefsTx(ctx context.Context, tx *gorm.DB, pro
 		}
 	}
 	return out, nil
-}
-
-func dedupNonEmptyStrings(raw []string) []string {
-	seen := make(map[string]struct{}, len(raw))
-	out := make([]string, 0, len(raw))
-	for _, item := range raw {
-		v := strings.TrimSpace(item)
-		if v == "" {
-			continue
-		}
-		if _, dup := seen[v]; dup {
-			continue
-		}
-		seen[v] = struct{}{}
-		out = append(out, v)
-	}
-	return out
 }
 
 // ArticleListFilter 是文章（及同构内容类型）列表的筛选事实。

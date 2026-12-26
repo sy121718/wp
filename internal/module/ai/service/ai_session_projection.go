@@ -13,6 +13,7 @@ import (
 	"go_wp/pkg/uispec"
 	"gorm.io/gorm"
 	"slices"
+	"go_wp/pkg/pagination"
 	"strings"
 )
 
@@ -274,7 +275,7 @@ func (s *SessionService) RecentDialogue(ctx context.Context, key string, limit i
 		return nil, nil
 	}
 
-	rows, _, err := s.model.ListEventsDesc(ctx, sess.ID, 0, limit*4)
+	rows, _, err := s.model.ListEventsDesc(ctx, sess.ID, pagination.ByOffset(0, limit*4))
 	if err != nil {
 		return nil, err
 	}

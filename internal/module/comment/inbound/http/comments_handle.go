@@ -13,6 +13,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
 
+	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
 
@@ -127,7 +128,7 @@ func commentRowOf(entityLabels map[string]commentEntityLabel,
 		Body:             item.Body,
 		EntityType:       item.EntityType,
 		EntityKey:        entity.Key,
-		EntityLabel:      firstNonEmpty(entity.Label, item.EntityType),
+		EntityLabel:      utils.FirstNonEmpty(entity.Label, item.EntityType),
 		EntityID:         item.EntityID,
 		UserID:           item.UserID,
 		AuthorName:       item.AuthorName,
@@ -203,13 +204,4 @@ func commentEntityLabelMap(svc commentcontract.CommentService) map[string]commen
 		out[et.Type] = commentEntityLabel{Key: et.Key, Label: et.Label}
 	}
 	return out
-}
-
-func firstNonEmpty(values ...string) string {
-	for _, v := range values {
-		if strings.TrimSpace(v) != "" {
-			return v
-		}
-	}
-	return ""
 }

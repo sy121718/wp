@@ -2,7 +2,6 @@ package adminservice
 
 import (
 	"context"
-	"strconv"
 	"strings"
 	"time"
 
@@ -118,7 +117,7 @@ func (s *Service) AuditReport(ctx context.Context, q *admindto.AuditReportQuery)
 	f.Operator = strings.TrimSpace(f.Operator)
 	f.DateFrom = strings.TrimSpace(f.DateFrom)
 	f.DateTo = strings.TrimSpace(f.DateTo)
-	page, _ := strconv.Atoi(strings.TrimSpace(f.Page))
+	page, _ := pagination.ParsePageParams(f.Page, "")
 	if page <= 0 {
 		f.Page = ""
 	}

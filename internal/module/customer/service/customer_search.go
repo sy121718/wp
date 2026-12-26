@@ -220,7 +220,7 @@ func customerPageDayStart(raw string) *time.Time {
 		return nil
 	}
 
-	day, err := time.ParseInLocation("2006-01-02", v, sitetz.Location())
+	day, err := sitetz.ParseDay(v)
 	if err != nil {
 		return nil
 	}

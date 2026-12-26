@@ -135,7 +135,7 @@ func validateRuleConfig(domain string, cfg datarule.RuleConfig) (datarule.RuleCo
 	omitFields := make([]string, 0, len(cfg.OmitFields))
 	for _, field := range cfg.OmitFields {
 		if _, ok := allowed[field]; !ok {
-			return datarule.RuleConfig{}, fmt.Errorf("%s: %s", adminenums.ErrRuleFieldNotAllowed, field)
+			return datarule.RuleConfig{}, fmt.Errorf("%w: %s", adminenums.Err(adminenums.ErrRuleFieldNotAllowed), field)
 		}
 		omitFields = append(omitFields, field)
 	}
@@ -145,19 +145,19 @@ func validateRuleConfig(domain string, cfg datarule.RuleConfig) (datarule.RuleCo
 
 		logic := strings.TrimSpace(group.Logic)
 		if logic != datarule.LogicAnd && logic != datarule.LogicOr {
-			return datarule.RuleConfig{}, fmt.Errorf("%s: %s", adminenums.ErrRuleLogicNotAllowed, group.Logic)
+			return datarule.RuleConfig{}, fmt.Errorf("%w: %s", adminenums.Err(adminenums.ErrRuleLogicNotAllowed), group.Logic)
 		}
 
 		conditions := make([]datarule.Condition, 0, len(group.Conditions))
 		for _, condition := range group.Conditions {
 			field, ok := allowed[condition.Field]
 			if !ok {
-				return datarule.RuleConfig{}, fmt.Errorf("%s: %s", adminenums.ErrRuleFieldNotAllowed, condition.Field)
+				return datarule.RuleConfig{}, fmt.Errorf("%w: %s", adminenums.Err(adminenums.ErrRuleFieldNotAllowed), condition.Field)
 			}
 
 			op := strings.TrimSpace(condition.Op)
 			if strings.ToUpper(op) != op || !containsOperator(field.Operators, op) {
-				return datarule.RuleConfig{}, fmt.Errorf("%s: %s.%s", adminenums.ErrRuleOpNotAllowed, field.Field, condition.Op)
+				return datarule.RuleConfig{}, fmt.Errorf("%w: %s.%s", adminenums.Err(adminenums.ErrRuleOpNotAllowed), field.Field, condition.Op)
 			}
 			conditions = append(conditions, datarule.Condition{
 				Field: field.Field,

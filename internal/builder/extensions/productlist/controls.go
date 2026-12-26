@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/pagination"
 )
 
 func buildFilterSections(p *Props, ctx *core.RenderContext, lc linkContext, view *View) []FilterSection {
@@ -617,34 +618,24 @@ func pageOverride(page int) url.Values {
 }
 
 func pageItems(lc linkContext, page, totalPages int) ([]ControlOption, []bool) {
-	if totalPages <= 1 {
+	win := pagination.Window(page, totalPages)
+	if len(win) == 0 {
 		return nil, nil
 	}
-
-	set := map[int]bool{1: true, totalPages: true}
-	for p := page - pageWindowSpan; p <= page+pageWindowSpan; p++ {
-		if p >= 1 && p <= totalPages {
-			set[p] = true
+	items := make([]ControlOption, 0, len(win))
+	gaps := make([]bool, 0, len(win))
+	pendingGap := false
+	for _, it := range win {
+		if it.Gap {
+			pendingGap = true
+			continue
 		}
-	}
-	pages := make([]int, 0, len(set))
-	for p := range set {
-		pages = append(pages, p)
-	}
-	sort.Ints(pages)
-	items := make([]ControlOption, 0, len(pages))
-	gaps := make([]bool, 0, len(pages))
-	prev := 0
-	for _, p := range pages {
-
-		gaps = append(gaps, prev != 0 && p-prev > 1)
-		items = append(items, controlOption(lc, strconv.Itoa(p), p == page, pageOverride(p)))
-		prev = p
+		gaps = append(gaps, pendingGap)
+		pendingGap = false
+		items = append(items, controlOption(lc, strconv.Itoa(it.Page), it.Page == page, pageOverride(it.Page)))
 	}
 	return items, gaps
 }
-
-const pageWindowSpan = 2
 
 func parseOptionPairs(raw string) map[string][]string {
 	out := map[string][]string{}

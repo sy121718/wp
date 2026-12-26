@@ -463,7 +463,7 @@ func (s *Service) GarbageCollectContentObjects(ctx context.Context, req *artifac
 		logger.Scene("artifact").With("orphans", res.Orphans).With("scanned", res.Scanned).
 			With("deleted", res.Deleted).With("skippedExternal", res.SkippedExtern).
 			With("failed", res.Failed).With("failedRate", res.FailedRate).
-			Error(fmt.Errorf("%s: %d/%d", artifactenums.ErrContentObjectDeleteNotApplied, res.Failed, res.Scanned),
+			Error(fmt.Errorf("%w: %d/%d", artifactenums.Err(artifactenums.ErrContentObjectDeleteNotApplied), res.Failed, res.Scanned),
 				"内容对象回收存在失败（失败率告警）")
 	} else if res.Deleted > 0 {
 		logger.Scene("artifact").With("orphans", res.Orphans).With("scanned", res.Scanned).

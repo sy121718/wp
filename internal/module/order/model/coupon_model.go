@@ -386,7 +386,7 @@ func (m *CouponModel) IncrementUsedTx(ctx context.Context, tx *gorm.DB, couponID
 	return res.RowsAffected > 0, nil
 }
 
-func (m *CouponModel) ListRedemptions(ctx context.Context, f CouponRedemptionFilter) (list []*CouponRedemptionEntity, total int64, err error) {
+func (m *CouponModel) ListRedemptions(ctx context.Context, f CouponRedemptionFilter, resolve pagination.Range) (list []*CouponRedemptionEntity, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
 		q := tx.Model(&CouponRedemptionEntity{}).Where("project_id = ?", f.ProjectID)
 		if f.CouponID != 0 {
@@ -401,11 +401,11 @@ func (m *CouponModel) ListRedemptions(ctx context.Context, f CouponRedemptionFil
 		if cerr := q.Count(&total).Error; cerr != nil {
 			return cerr
 		}
-		limit := f.Limit
-		if limit <= 0 || limit > 200 {
-			limit = 20
+		offset, limit := resolve(total)
+		if total == 0 || limit <= 0 {
+			return nil
 		}
-		return q.Order("id DESC").Offset(f.Offset).Limit(limit).Find(&list).Error
+		return q.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
 	})
 	return list, total, err
 }

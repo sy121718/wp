@@ -1510,24 +1510,28 @@ type CampaignChoiceRow struct {
 	Name string
 }
 
-func campaignChoices(q *gorm.DB, offset, limit int) (rows []CampaignChoiceRow, total int64, err error) {
-	if err = q.Count(&total).Error; err != nil || total <= int64(offset) {
+func campaignChoices(q *gorm.DB, resolve pagination.Range) (rows []CampaignChoiceRow, total int64, err error) {
+	if err = q.Count(&total).Error; err != nil || total == 0 {
+		return
+	}
+	offset, limit := resolve(total)
+	if limit <= 0 || total <= int64(offset) {
 		return
 	}
 	err = q.Select("id, name").Order("id").Offset(offset).Limit(limit).Scan(&rows).Error
 	return
 }
 
-func (m *MailModel) CampaignAccounts(ctx context.Context, offset, limit int) ([]CampaignChoiceRow, int64, error) {
-	return campaignChoices(m.tx(ctx).Model(&MailAccountEntity{}).Where("status = ? AND purpose = ?", AccountStatusEnabled, AccountPurposeMarketing), offset, limit)
+func (m *MailModel) CampaignAccounts(ctx context.Context, resolve pagination.Range) ([]CampaignChoiceRow, int64, error) {
+	return campaignChoices(m.tx(ctx).Model(&MailAccountEntity{}).Where("status = ? AND purpose = ?", AccountStatusEnabled, AccountPurposeMarketing), resolve)
 }
 
-func (m *MailModel) CampaignTemplates(ctx context.Context, offset, limit int) ([]CampaignChoiceRow, int64, error) {
-	return campaignChoices(m.tx(ctx).Model(&MailTemplateEntity{}).Where("status = ? AND NOT is_system", TemplateStatusEnabled), offset, limit)
+func (m *MailModel) CampaignTemplates(ctx context.Context, resolve pagination.Range) ([]CampaignChoiceRow, int64, error) {
+	return campaignChoices(m.tx(ctx).Model(&MailTemplateEntity{}).Where("status = ? AND NOT is_system", TemplateStatusEnabled), resolve)
 }
 
-func (m *MailModel) CampaignSegments(ctx context.Context, offset, limit int) ([]CampaignChoiceRow, int64, error) {
-	return campaignChoices(m.tx(ctx).Model(&MailSegmentEntity{}).Where("status = ?", SegmentStatusActive), offset, limit)
+func (m *MailModel) CampaignSegments(ctx context.Context, resolve pagination.Range) ([]CampaignChoiceRow, int64, error) {
+	return campaignChoices(m.tx(ctx).Model(&MailSegmentEntity{}).Where("status = ?", SegmentStatusActive), resolve)
 }
 
 // LockCampaignChoicesTx 在草稿写入事务内重新核验可用资源，禁用、删除、非营销资源均不允许。

@@ -2,11 +2,11 @@ package mailservice
 
 import (
 	"context"
-	"math"
 	"strings"
 
 	mailcontract "go_wp/internal/module/mail/contract"
 	maildto "go_wp/internal/module/mail/dto"
+	"go_wp/pkg/utils/money"
 )
 
 // ExpandProductCards 在编译前把 product_card 块就地替换为 raw 卡片 HTML。
@@ -48,10 +48,14 @@ func renderProductCardHTML(ctx context.Context, port mailcontract.ProductCardPor
 	if ferr != nil || !found {
 		return ""
 	}
+	priceCents, ok := money.YuanFloatToCentsChecked(facts.Price)
+	if !ok {
+		return ""
+	}
 	// HTML 由 Jet 片段渲染（Go 不拼界面 HTML）；这里只交事实。
 	out, err := renderer.ProductCard(maildto.TemplateProductCardView{
 		Title:      facts.Title,
-		PriceCents: int64(math.Round(facts.Price * 100)),
+		PriceCents: priceCents,
 		Currency:   facts.Currency,
 		ImageURL:   facts.ImageURL,
 		URL:        facts.URL,

@@ -22,6 +22,7 @@ import (
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/utils"
 )
 
 func buildLang(requested string) string {
@@ -866,7 +867,7 @@ func (s *Service) retireLocalesGuarded(ctx context.Context, projectID string, la
 		if len(paths) == 0 {
 			continue
 		}
-		in, rerr := s.registerDeactivationIntent(ctx, projectID, pageID, firstNonEmptyPath(paths), paths)
+		in, rerr := s.registerDeactivationIntent(ctx, projectID, pageID, utils.FirstNonEmpty(paths...), paths)
 		if rerr != nil {
 			cleanup()
 			return 0, rerr

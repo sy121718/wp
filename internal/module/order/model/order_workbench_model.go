@@ -3,11 +3,11 @@ package model
 import (
 	"context"
 	"go_wp/pkg/pagination"
-	"strings"
 	"time"
 
 	"gorm.io/gorm"
 
+	"go_wp/pkg/database"
 	"go_wp/pkg/rls"
 )
 
@@ -33,7 +33,7 @@ const workbenchOrderColumns = `o.id, o.order_no, o.status, o.customer_name, o.sh
 // LookupWorkbenchOrders 在工程内按订单号及客户、收件信息匹配订单。
 func (m *OrderModel) LookupWorkbenchOrders(ctx context.Context, projectID, keyword string, limit int) ([]WorkbenchOrderRow, error) {
 	var rows []WorkbenchOrderRow
-	like := "%" + strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(keyword) + "%"
+	like := "%" + database.EscapeLikePattern(keyword) + "%"
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Table(OrderEntity{}.TableName()+" AS o").Select(workbenchOrderColumns+", o.customer_email").
 			Where("o.project_id = ?", projectID).

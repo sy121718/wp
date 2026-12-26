@@ -293,14 +293,14 @@ func (s *Service) BuildDiscountRuleDrawer(ctx context.Context, projectID, editID
 		for _, cn := range view.Editing.Conditions {
 			vals := cn.Values
 			if cn.Amount != nil && cn.Amount.Valid {
-				vals = []string{formatCentsToYuan(cn.Amount.Cents)}
+				vals = []string{money.CentsToYuanText(cn.Amount.Cents)}
 			}
 			view.CondRows = append(view.CondRows, orderdto.DiscountCondRowResp{Kind: cn.Kind, Values: strings.Join(vals, ",")})
 		}
 		for _, a := range view.Editing.Actions {
 			valText := strconv.FormatInt(a.Value, 10)
 			if isMoneyActionKind(a.Kind) {
-				valText = formatCentsToYuan(a.Value)
+				valText = money.CentsToYuanText(a.Value)
 			}
 			row := orderdto.DiscountActRowResp{Kind: a.Kind, Value: valText}
 			if a.Kind == "bogo" {
@@ -377,15 +377,6 @@ func isMoneyActionKind(kind string) bool {
 	return kind == "fixed" || kind == "set_price"
 }
 
-// parseYuanToCents 委托共享十进制无浮点换算。
-func parseYuanToCents(raw string) (int64, bool) {
-	return money.ParseYuanToCents(raw)
-}
-
-func formatCentsToYuan(cents int64) string {
-	return money.CentsToYuanText(cents)
-}
-
 func parseDiscountFormConditions(kinds, values []string) ([]orderdto.DiscountRuleConditionReq, error) {
 	out := make([]orderdto.DiscountRuleConditionReq, 0, len(kinds))
 	for i, kind := range kinds {
@@ -405,7 +396,7 @@ func parseDiscountFormConditions(kinds, values []string) ([]orderdto.DiscountRul
 			if len(vals) != 1 {
 				return nil, orderenums.Err(orderenums.ErrInvalidParam)
 			}
-			cents, ok := parseYuanToCents(vals[0])
+			cents, ok := money.ParseYuanToCents(vals[0])
 			if !ok {
 				return nil, orderenums.Err(orderenums.ErrInvalidParam)
 			}
@@ -429,7 +420,7 @@ func parseDiscountFormActions(kinds, vals, buys, gets, pcts []string) ([]orderdt
 			rawVal = strings.TrimSpace(vals[i])
 		}
 		if isMoneyActionKind(kind) {
-			cents, ok := parseYuanToCents(rawVal)
+			cents, ok := money.ParseYuanToCents(rawVal)
 			if !ok {
 				return nil, orderenums.Err(orderenums.ErrInvalidParam)
 			}
