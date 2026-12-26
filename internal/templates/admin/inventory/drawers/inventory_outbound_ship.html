@@ -1,7 +1,8 @@
 {* @route GET /admin/inventory/outbound/ship-form *}
 {* admin/inventory/drawers/inventory_outbound_ship.html — 发包宽抽屉（drawer_shell + form_field）：商品型号/口味与实际出库 SKU 分列，选实发仓与实发数量，物流凭证必填。 *}
 {{o := .Outbound}}
-<form x-drawer method="post" id="outbound-ship-form" action="/admin/inventory/outbound/ship" enctype="multipart/form-data" t:saveLabel="odShipSubmit|确认发包" t:cancelLabel="commonCancel|取消" :allowed="true">
+{{if o.CanShip}}
+<form x-drawer method="post" id="outbound-ship-form" action="/admin/inventory/outbound/ship" enctype="multipart/form-data" t:saveLabel="odShipSubmit|确认发包" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/inventory/outbound/ship", "POST")'>
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="id" :value="o.ID">
     <dl x-data-list>
@@ -47,3 +48,6 @@
             </div>
     </div>
 </form>
+{{else}}
+<div data-drawer-fragment data-drawer-readonly role="alert" t="ErrOutStatusBad">出库单状态不允许此操作</div>
+{{end}}

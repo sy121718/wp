@@ -20,16 +20,16 @@
         </div>
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.inventory.transfers", "projectId", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            <button x-drawer-trigger x-if='tr.Status == "requested"' type="button" class="btn btn-primary" size="wide"
+            <button x-drawer-trigger x-if='tr.Actions.CanReview' type="button" class="btn btn-primary" size="wide"
                     :src='queryURL("/admin/inventory/transfers/action/approve", "projectId", selectedProject, "id", tr.ID)'
                     t:label="invTrApprove|同意"></button>
-            <button x-drawer-trigger x-if='tr.Status == "requested"' type="button" class="btn btn-danger" size="wide"
+            <button x-drawer-trigger x-if='tr.Actions.CanReview' type="button" class="btn btn-danger" size="wide"
                     :src='queryURL("/admin/inventory/transfers/action/reject", "projectId", selectedProject, "id", tr.ID)'
                     t:label="invTrReject|驳回"></button>
-            <button x-drawer-trigger x-if='tr.Status == "pending"' type="button" class="btn btn-primary" size="wide"
+            <button x-drawer-trigger x-if='tr.Actions.CanShip' type="button" class="btn btn-primary" size="wide"
                     :src='queryURL("/admin/inventory/transfers/action/ship", "projectId", selectedProject, "id", tr.ID)'
                     t:label="invTrShip|出货"></button>
-            <button x-drawer-trigger x-if='tr.Status == "in_transit"' type="button" class="btn btn-primary" size="wide"
+            <button x-drawer-trigger x-if='tr.Actions.CanReceive' type="button" class="btn btn-primary" size="wide"
                     :src='queryURL("/admin/inventory/transfers/action/receive", "projectId", selectedProject, "id", tr.ID)'
                     t:label="invTrReceive|签收"></button>
         </div>

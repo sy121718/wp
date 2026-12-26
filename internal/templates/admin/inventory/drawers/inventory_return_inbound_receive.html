@@ -1,7 +1,8 @@
 {* @route GET /admin/inventory/return-inbound/receive-form *}
 {* admin/inventory/drawers/inventory_return_inbound_receive.html — 退货验货宽抽屉（drawer_shell）：逐行选良品回库（选落仓）或报废。 *}
 {{o := .Inbound}}
-<form x-drawer method="post" id="return-inbound-receive-form" action="/admin/inventory/return-inbound/receive" enctype="multipart/form-data" t:saveLabel="odRetSubmit|确认验货" t:cancelLabel="commonCancel|取消" :allowed="true">
+{{if o.CanReceive}}
+<form x-drawer method="post" id="return-inbound-receive-form" action="/admin/inventory/return-inbound/receive" enctype="multipart/form-data" t:saveLabel="odRetSubmit|确认验货" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/inventory/return-inbound/receive", "POST")'>
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="id" :value="o.ID">
     <table x-table class="data-table">
@@ -39,3 +40,6 @@
             </div>
     </div>
 </form>
+{{else}}
+<div data-drawer-fragment data-drawer-readonly role="alert" t="ErrRetInState">退货入库单状态不允许此操作</div>
+{{end}}

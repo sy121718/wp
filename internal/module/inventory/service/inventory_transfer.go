@@ -231,7 +231,7 @@ func (s *Service) ShipTransfer(ctx context.Context, req *inventorydto.TransferSh
 		if lerr != nil {
 			return mapTransferNotFound(lerr)
 		}
-		if e.Status != TransferStatusPending {
+		if !transferActions(e.Status).CanShip {
 			return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
 		}
 		items, ierr := s.m.ListTransferItemsTx(ctx, tx, projectID, e.ID)
@@ -293,7 +293,7 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 		if lerr != nil {
 			return mapTransferNotFound(lerr)
 		}
-		if e.Status != TransferStatusInTransit {
+		if !transferActions(e.Status).CanReceive {
 			return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
 		}
 		// 签收人定目标仓：发起时没定、或审批时改过，都以签收这次为准。
@@ -433,7 +433,7 @@ func (s *Service) approveTransferTx(ctx context.Context, tx *gorm.DB, projectID,
 	if lerr != nil {
 		return mapTransferNotFound(lerr)
 	}
-	if e.Status != TransferStatusRequested {
+	if !transferActions(e.Status).CanReview {
 		return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
 	}
 	items, ierr := s.m.ListTransferItemsTx(ctx, tx, projectID, e.ID)
@@ -491,7 +491,7 @@ func (s *Service) RejectTransfer(ctx context.Context, req *inventorydto.Transfer
 		if lerr != nil {
 			return mapTransferNotFound(lerr)
 		}
-		if e.Status != TransferStatusRequested {
+		if !transferActions(e.Status).CanReview {
 			return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
 		}
 		e.Status = TransferStatusRejected
@@ -555,7 +555,7 @@ func (s *Service) cancelTransferTx(ctx context.Context, tx *gorm.DB, projectID, 
 		return mapTransferNotFound(lerr)
 	}
 
-	if e.Status != TransferStatusPending && e.Status != TransferStatusRequested {
+	if !transferActions(e.Status).CanCancel {
 		return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
 	}
 	e.Status = TransferStatusCancelled
@@ -805,7 +805,8 @@ func (s *Service) transferResp(ctx context.Context, projectID, id string) (
 		return nil, aerr
 	}
 	row := &inventorydto.TransferRowResp{
-		ID: e.ID, TransferNo: e.TransferNo, Status: e.Status,
+		Actions: transferActions(e.Status),
+		ID:      e.ID, TransferNo: e.TransferNo, Status: e.Status,
 		Remark:          e.Remark,
 		FromWarehouseID: e.FromWarehouseID, ToWarehouseID: derefWarehouseID(e.ToWarehouseID),
 		CreateTime: e.CreateTime.Format(time.RFC3339),
@@ -945,12 +946,22 @@ func transferPageArgs(page, size int) (outPage, outSize int) {
 	return outPage, outSize
 }
 
+func transferActions(status string) inventorydto.TransferActions {
+	return inventorydto.TransferActions{
+		CanReview:  status == TransferStatusRequested,
+		CanCancel:  status == TransferStatusRequested || status == TransferStatusPending,
+		CanShip:    status == TransferStatusPending,
+		CanReceive: status == TransferStatusInTransit,
+	}
+}
+
 func toTransferRowResp(r *inventorymodel.TransferListRow) *inventorydto.TransferRowResp {
 	if r == nil {
 		return nil
 	}
 	out := &inventorydto.TransferRowResp{
-		ID: r.ID, TransferNo: r.TransferNo, Status: r.Status,
+		Actions: transferActions(r.Status),
+		ID:      r.ID, TransferNo: r.TransferNo, Status: r.Status,
 		Remark:          r.Remark,
 		FromWarehouseID: r.FromWarehouseID, FromCode: r.FromCode, FromName: r.FromName,
 		ToWarehouseID: derefWarehouseID(r.ToWarehouseID), ToCode: r.ToCode, ToName: r.ToName,

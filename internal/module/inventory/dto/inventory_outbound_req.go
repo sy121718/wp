@@ -23,22 +23,23 @@ type OutboundOrderIDReq struct {
 
 // OutboundOrderResp 是出库单的页面视图。
 type OutboundOrderResp struct {
-	ID               string
-	Code             string
-	SourceRef        string
-	Status           string
-	ReceiverName     string
-	ReceiverPhone    string
-	ReceiverAddress  string
-	CarrierName      string
-	TrackingNo       string
-	ShippingCostText string
-	HasVoucher       bool
-	WeightText       string
-	Remark           string
-	FrozenAt         string
-	Items            []*OutboundItemResp
-	CreateTime       string
+	CanShip, CanReceive bool `json:"-"`
+	ID                  string
+	Code                string
+	SourceRef           string
+	Status              string
+	ReceiverName        string
+	ReceiverPhone       string
+	ReceiverAddress     string
+	CarrierName         string
+	TrackingNo          string
+	ShippingCostText    string
+	HasVoucher          bool
+	WeightText          string
+	Remark              string
+	FrozenAt            string
+	Items               []*OutboundItemResp
+	CreateTime          string
 }
 
 // OutboundItemResp 是出库单明细视图：商品型号 / 口味 与 实际出库 SKU 分列。

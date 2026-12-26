@@ -52,7 +52,7 @@
                     {{if e.Status == "shipped"}}<span x-badge tone="success" t="odStatusShipped">已发包</span>{{else}}<span x-badge tone="warning" t="odStatusPending">待处理</span>{{end}}
                 </td>
                 <td x-row-actions>
-                    {{if e.Status == "pending"}}
+                    {{if e.CanShip}}
                     {{if canShip}}
                     <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
                             :src='queryURL("/admin/inventory/outbound/ship-form", "projectId", selectedProject, "id", e.ID)'

@@ -54,7 +54,7 @@ func (s *transferPageRenderStub) GetTransfer(_ context.Context, req *inventorydt
 	s.selected = req.ProjectID
 	return &inventorydto.TransferDetailResp{Transfer: &inventorydto.TransferResp{
 		TransferRowResp: inventorydto.TransferRowResp{
-			ID: "1", TransferNo: "TR-0001", Status: "requested", FromCode: "SZ", ToCode: "SH", TotalQuantity: 2,
+			ID: "1", TransferNo: "TR-0001", Status: "requested", Actions: inventorydto.TransferActions{CanReview: true, CanCancel: true}, FromCode: "SZ", ToCode: "SH", TotalQuantity: 2,
 		},
 	}}, nil
 }
@@ -116,7 +116,7 @@ func TestTransfersPageApproveLinksToActionPage(t *testing.T) {
 	stub := &transferPageRenderStub{
 		total: 1,
 		rows: []*inventorydto.TransferRowResp{{
-			ID: "1", TransferNo: "TR-0001", Status: "requested",
+			ID: "1", TransferNo: "TR-0001", Status: "requested", Actions: inventorydto.TransferActions{CanReview: true, CanCancel: true},
 			FromCode: "SZ", ToCode: "SH", TotalQuantity: 2, ItemCount: 1,
 		}},
 	}

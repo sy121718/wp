@@ -78,7 +78,8 @@ func (s *Service) buildOutboundResp(ctx context.Context, projectID string,
 		return nil, err
 	}
 	resp := &inventorydto.OutboundOrderResp{
-		ID: e.ID, Code: e.Code, SourceRef: e.SourceRef, Status: e.Status,
+		CanShip: e.Status == outboundStatusPending,
+		ID:      e.ID, Code: e.Code, SourceRef: e.SourceRef, Status: e.Status,
 		ReceiverName: e.ReceiverName, ReceiverPhone: e.ReceiverPhone,
 		ReceiverAddress: receiverAddress(e), CarrierName: e.CarrierName, TrackingNo: e.TrackingNo,
 		Remark: e.Remark, HasVoucher: len(e.VoucherAttachments) > 2,
@@ -121,7 +122,8 @@ func (s *Service) buildReturnInboundResp(ctx context.Context, projectID string,
 		return nil, err
 	}
 	resp := &inventorydto.OutboundOrderResp{
-		ID: e.ID, Code: e.Code, SourceRef: e.SourceRef, Status: e.Status, Remark: e.Remark,
+		CanReceive: e.Status == returnInboundStatusPending,
+		ID:         e.ID, Code: e.Code, SourceRef: e.SourceRef, Status: e.Status, Remark: e.Remark,
 		HasVoucher: len(e.VoucherAttachments) > 2,
 		Items:      make([]*inventorydto.OutboundItemResp, 0, len(items)),
 	}

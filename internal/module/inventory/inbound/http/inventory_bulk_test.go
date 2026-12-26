@@ -155,7 +155,7 @@ func TestInventoryBulkHandlers(t *testing.T) {
 
 func TestInventoryBulkTemplatesRenderCheckboxesAndBar(t *testing.T) {
 	stub := &transferPageRenderStub{
-		rows:  []*inventorydto.TransferRowResp{{ID: "tr-1", TransferNo: "TR-001", Status: "requested", FromCode: "A", ToCode: "B"}},
+		rows:  []*inventorydto.TransferRowResp{{ID: "tr-1", TransferNo: "TR-001", Status: "requested", Actions: inventorydto.TransferActions{CanReview: true, CanCancel: true}, FromCode: "A", ToCode: "B"}},
 		total: 1,
 	}
 	router := newTransferPageRenderRouter(t, stub)

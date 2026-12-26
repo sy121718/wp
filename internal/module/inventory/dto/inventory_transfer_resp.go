@@ -2,9 +2,14 @@ package inventorydto
 
 import "go_wp/pkg/pagination"
 
+type TransferActions struct {
+	CanReview, CanCancel, CanShip, CanReceive bool
+}
+
 type TransferRowResp struct {
-	ID         string `json:"id"`
-	TransferNo string `json:"transferNo"`
+	Actions    TransferActions `json:"-"`
+	ID         string          `json:"id"`
+	TransferNo string          `json:"transferNo"`
 
 	Status          string `json:"status"`
 	Remark          string `json:"remark"`

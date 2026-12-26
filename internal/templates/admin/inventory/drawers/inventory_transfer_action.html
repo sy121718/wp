@@ -4,7 +4,7 @@
 {* @route GET /admin/inventory/transfers/action/receive *}
 {* admin/inventory/drawers/inventory_transfer_action.html — 调拨单审批 / 驳回 / 出货 / 签收抽屉片段（单根 data-drawer-fragment）。 *}
 {{tr := .Transfer}}
-{{if .Action == "approve"}}
+{{if .Action == "approve" && tr.Actions.CanReview}}
 <form x-drawer method="post" class="perm-drawer" id="tr-approve-form" action="/api/inventory/transfer/approve"
       t:saveLabel="invTrApprSubmit|确认同意" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
@@ -16,7 +16,7 @@
         </select>
     <input x-field t:label="invTrRemark|备注" class="form-input" id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off">
 </form>
-{{else if .Action == "reject"}}
+{{else if .Action == "reject" && tr.Actions.CanReview}}
 <form data-drawer-fragment class="perm-drawer" data-write method="post" action="/api/inventory/transfer/reject" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
@@ -31,7 +31,7 @@
         {{end}}
     </div>
 </form>
-{{else if .Action == "ship"}}
+{{else if .Action == "ship" && tr.Actions.CanShip}}
 <form x-drawer method="post" class="perm-drawer" id="tr-ship-form" action="/api/inventory/transfer/ship"
       t:saveLabel="invTrShipSubmit|确认出货" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
@@ -48,7 +48,7 @@
     </div>
     <input x-field t:label="invTrRemark|备注" class="form-input" id="tr-ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
 </form>
-{{else}}
+{{else if .Action == "receive" && tr.Actions.CanReceive}}
 <form x-drawer method="post" class="perm-drawer" id="tr-receive-form" action="/api/inventory/transfer/receive"
       t:saveLabel="invTrRecvSubmit|确认签收" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
@@ -75,4 +75,6 @@
     </div>
     <input x-field t:label="invTrRemark|备注" class="form-input" id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off">
 </form>
+{{else}}
+<div data-drawer-fragment data-drawer-readonly role="alert" t="ErrTrfStatusBad">调拨单当前状态不允许这个操作</div>
 {{end}}

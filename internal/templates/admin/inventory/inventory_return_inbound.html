@@ -48,7 +48,7 @@
                     {{if e.Status == "received"}}<span x-badge tone="success" t="odStReceived">已验收</span>{{else}}<span x-badge tone="warning" t="odStatusPending">待处理</span>{{end}}
                 </td>
                 <td x-row-actions>
-                    {{if e.Status == "pending"}}
+                    {{if e.CanReceive}}
                     {{if canReceive}}
                     <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-primary"
                             :src='queryURL("/admin/inventory/return-inbound/receive-form", "projectId", selectedProject, "id", e.ID)'
