@@ -25,9 +25,9 @@ func (e *IDsError) Error() string {
 
 func (e *IDsError) Unwrap() error { return ErrTooMany }
 
-// Facing 只交词条与数量参数，文案由 JSON 出口按请求语言生成。
+// Facing 交付词条、数量参数和缺词兜底，文案由 JSON 出口按请求语言生成。
 func (e *IDsError) Facing() (string, string) {
-	return fmt.Sprintf("%s|%d|%d", MsgTooMany, e.Max, e.Count), ""
+	return fmt.Sprintf("%s|%d|%d", MsgTooMany, e.Max, e.Count), TooManyTemplate
 }
 
 func (e *IDsError) HTTPStatus() int { return http.StatusBadRequest }

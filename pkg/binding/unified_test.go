@@ -13,7 +13,6 @@ import (
 
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
 )
@@ -233,7 +232,7 @@ func TestFormPresenceOnceAndBodyOnly(t *testing.T) {
 				c.Request().Body = http.MaxBytesReader(rec, c.Request().Body, 4)
 				r, err = tc.bind(c)
 				var limit *http.MaxBytesError
-				if !errors.As(err, &limit) || limit.Limit != 4 || response.ErrorStatus(err) != http.StatusRequestEntityTooLarge || len(r.steps) != 0 {
+				if !errors.As(err, &limit) || limit.Limit != 4 || web.ErrorStatus(err) != http.StatusRequestEntityTooLarge || len(r.steps) != 0 {
 					t.Fatalf("超限应在校验前返回 413 原因，步骤 %v, err=%v", r.steps, err)
 				}
 			})
@@ -249,7 +248,7 @@ func TestFormPresenceBeforeConversionAndParseFormRawError(t *testing.T) {
 		return c
 	}
 	_, err := Form[orderedForm](ctx())
-	if err == nil || response.ErrorStatus(err) != http.StatusBadRequest || !errors.Is(err, errWrongBody) {
+	if err == nil || web.ErrorStatus(err) != http.StatusBadRequest || !errors.Is(err, errWrongBody) {
 		t.Fatalf("类型转换前未拒绝字段: %v", err)
 	}
 	_, err = ParseForm[orderedForm](ctx())

@@ -13,7 +13,6 @@ import (
 	mediahttp "go_wp/internal/module/media/inbound/http"
 	mediamodel "go_wp/internal/module/media/model"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"gorm.io/gorm"
@@ -111,7 +110,7 @@ func TestMediaNotFoundReturns404(t *testing.T) {
 
 // TestMediaDeleteReferencedReturns409 仍被引用的附件 → 409，不是 404。
 //
-// 这是本轮最容易回归的一条：pkg/response.ErrorStatus 的第二档会把「业务事实但无
+// 这是本轮最容易回归的一条：pkg/web.ErrorStatus 的第二档会把「业务事实但无
 // 状态」判成 400，所以 ErrAttachmentReferenced 必须在 enums 里显式声明 409。
 func TestMediaDeleteReferencedReturns409(t *testing.T) {
 	router, db := newMediaStatusRouter(t)
@@ -286,7 +285,7 @@ func TestMediaDeleteConcurrentReferences(t *testing.T) {
 		if delErr == nil && n == 0 && len(rows) == 0 {
 			continue
 		}
-		if response.ErrorStatus(delErr) == http.StatusConflict && n == 2 && len(rows) == 2 {
+		if web.ErrorStatus(delErr) == http.StatusConflict && n == 2 && len(rows) == 2 {
 			continue
 		}
 		t.Fatalf("并发删除和引用必须互斥：新增引用 %d，剩余附件 %d，删除错误 %v", n, len(rows), delErr)

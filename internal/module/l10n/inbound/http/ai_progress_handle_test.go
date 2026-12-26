@@ -10,9 +10,11 @@ import (
 	"time"
 
 	l10nservice "go_wp/internal/module/l10n/service"
+	projectenums "go_wp/internal/module/project/enums"
 	"go_wp/pkg/jsonx"
 	"go_wp/pkg/realtime"
 	"go_wp/pkg/task"
+	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
 )
 
@@ -193,5 +195,27 @@ func TestPublishProgressOutsideTransactionIsImmediate(t *testing.T) {
 		}
 	case <-time.After(2 * time.Second):
 		t.Fatal("事务外调用应当立即广播")
+	}
+}
+
+func TestAIProgressPanelPreservesProjectResolutionFailure(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		err  error
+		want int
+	}{
+		{"没有工程身份", nil, http.StatusBadRequest},
+		{"没有指定工程", projectenums.Err(projectenums.ErrProjectRequired), http.StatusBadRequest},
+		{"工程不存在", projectenums.Err(projectenums.ErrProjectNotFound), http.StatusNotFound},
+		{"工程查询失败", errors.New("private project details"), http.StatusInternalServerError},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			h := newProgressHandle(nil, func(context.Context, string) (string, error) { return "", tc.err }, nil)
+			c := webtest.Context(httptest.NewRequest(http.MethodGet, "/progress", nil), httptest.NewRecorder())
+			_, err := h.AIProgressPanel(c)
+			if web.ErrorStatus(err) != tc.want || tc.err != nil && !errors.Is(err, tc.err) {
+				t.Fatalf("工程身份错误未保留：%v，期望 %d", err, tc.want)
+			}
+		})
 	}
 }

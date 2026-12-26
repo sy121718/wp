@@ -105,7 +105,7 @@ func StatusOf(key string) int {
 	case ErrMissingPageID, ErrMissingBlockID, ErrTemplateParamRequired,
 		ErrPreviewParamsRequired, ErrPreviewParamsIncomplete, ErrPreviewEntityIDRequired,
 		ErrDraftDecodeFailed, ErrDraftDocumentEmpty, ErrTemplateDocumentEmpty,
-		ErrSaveParamsIncomplete, ErrInstanceSaveRejected:
+		ErrSaveParamsIncomplete:
 		return http.StatusBadRequest
 	case ErrPageNotFound, ErrBlockNotFound, ErrTemplateNotFound, ErrInstanceNotFound:
 		return http.StatusNotFound
@@ -114,7 +114,9 @@ func StatusOf(key string) int {
 	case ErrInstanceEditNotAssembled, ErrContentTemplateEditNotAssembled,
 		ErrContentTemplatePreviewNotAssembled, ErrStructureTemplatePreviewNotAssembled:
 		return http.StatusServiceUnavailable
-	case ErrInstanceNoDocument:
+	case ErrInstanceNoDocument, ErrInstanceSaveRejected, ErrPreviewDocumentInvalid, MsgCompileFailed,
+		ErrPreviewActionTargetUnavailable, ErrStructureTemplateFieldBinding, ErrPreviewFieldBindingUnsupported,
+		ErrTemplateProjectScope, ErrTemplateEntityTypeMismatch, ErrTemplateFieldBindingInvalid:
 		return http.StatusUnprocessableEntity
 	case ErrDraftEncodeFailed, ErrBlockEncodeFailed, ErrTemplateEncodeFailed,
 		ErrEditorMetaEncodeFailed, ErrComponentSchemaBuildFailed, ErrComponentSchemaEncodeFailed:
@@ -129,4 +131,14 @@ func Err(key string) error {
 		return facing.WithStatus(err, status)
 	}
 	return err
+}
+
+// PreviewProblem 保留编译器允许公开的诊断，文本已按请求语言取词。
+func PreviewProblem(message string) error {
+	return facing.WithStatus(facing.NewText(message), StatusOf(MsgCompileFailed))
+}
+
+// MissingPreviewEntity 的实体类型由调用方按请求语言填入提示。
+func MissingPreviewEntity(message string) error {
+	return facing.WithStatus(facing.NewText(message), StatusOf(ErrPreviewEntityIDRequired))
 }

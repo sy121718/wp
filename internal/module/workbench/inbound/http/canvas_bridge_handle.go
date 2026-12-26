@@ -162,7 +162,7 @@ func (h *Handle) renderPreview(c *web.Ctx, document json.RawMessage, projectID, 
 	case workbenchservice.PreviewCompileRejected:
 		return previewCompileRejectedErr(c, document, kind, err)
 	default:
-		return facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
+		return response.ErrInternal
 	}
 }
 
@@ -229,12 +229,12 @@ func renderEditorBridge(html string, tr func(key, fallback string) string) (stri
 // workbenchCompileFallback 是预览编译失败的中文兜底句。
 const workbenchCompileFallback = "预览编译失败"
 
-func workbenchFacingText(c *web.Ctx, key string) string {
-	// 走统一消息出口：词库命中就用译文；缺词时 response 会记一条可定位的
-	// logMissingMessage（key / lang / 调用处 / 路径）并交回归口文案。
-	// 这里不能自己调 TranslateFunc 把兜底传空串 —— 那会把「缺词」变成页面上
-	// 的空消息槽，既不可读也没有任何线索能查是哪条词缺了。
-	return response.MsgText(c, facing.Msg{Key: key})
+// compileRejection 只接收服务分类后的公开键，未识别的诊断不出日志。
+func compileRejection(key string) error {
+	if key != "" {
+		return workbenchenums.Err(key)
+	}
+	return facing.WithFallback(workbenchenums.Err(workbenchenums.MsgCompileFailed), workbenchCompileFallback)
 }
 
 func workbenchCompileFallbackText(c *web.Ctx) string {
@@ -253,11 +253,7 @@ func previewCompileRejectedErr(c *web.Ctx, document json.RawMessage, kind workbe
 		// TODO(编码明细出口)：这里把「前缀 + problem」拼成一句，违反「编码明细只在出口
 		// 逐段取词」。等 MsgCompileFailed 词条改成带 %s 的形态后，改成 key+"|"+problem，
 		// 由 pkg/response 的 translate 逐段取词。
-		return facing.WithStatus(facing.NewText(workbenchCompileFallbackText(c)+"："+problem), http.StatusUnprocessableEntity)
+		return workbenchenums.PreviewProblem(workbenchCompileFallbackText(c) + "：" + problem)
 	}
-	if key != "" {
-		return facing.WithStatus(facing.New(key), http.StatusUnprocessableEntity)
-	}
-
-	return facing.WithStatus(facing.NewMessage(workbenchenums.MsgCompileFailed, workbenchCompileFallback), http.StatusUnprocessableEntity)
+	return compileRejection(key)
 }

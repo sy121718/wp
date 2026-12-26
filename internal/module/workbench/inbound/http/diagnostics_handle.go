@@ -1,13 +1,10 @@
 package workbenchhttp
 
 import (
-	"net/http"
-
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 )
@@ -19,11 +16,11 @@ import (
 func (h *Handle) Diagnostics(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[workbenchdto.DiagnosticsReq](c)
 	if err != nil {
-		return nil, workbenchenums.Err(workbenchenums.ErrDraftDecodeFailed)
+		return nil, err
 	}
 	page, err := diagnosticsPageOf(req.Document)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return diagnosticsViewOf(builder.DiagnosePage(page)), nil
 }
@@ -35,7 +32,7 @@ func diagnosticsPageOf(raw json.RawMessage) (*builder.Page, error) {
 	}
 	page, err := builder.ParsePage(json.RawMessage(raw))
 	if err != nil || page == nil {
-		return nil, facing.New(workbenchenums.ErrDraftDecodeFailed)
+		return nil, workbenchenums.Err(workbenchenums.ErrDraftDecodeFailed)
 	}
 	return page, nil
 }

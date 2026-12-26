@@ -36,30 +36,41 @@ func ResolveSuccess(c *web.Ctx, key, fallback string, args ...string) string {
 	return "操作成功"
 }
 
-func statusMessage(c *web.Ctx, status int) string {
-	var key string
+func statusMessageKey(status int) string {
 	switch status {
 	case http.StatusBadRequest, http.StatusUnprocessableEntity:
-		key = enums.ErrInvalidParams
+		return enums.ErrInvalidParams
 	case http.StatusUnauthorized:
-		key = enums.ErrUnauthorized
+		return enums.ErrUnauthorized
 	case http.StatusForbidden:
-		key = enums.ErrPermissionDenied
+		return enums.ErrPermissionDenied
 	case http.StatusNotFound:
-		key = enums.ErrNotFound
+		return enums.ErrNotFound
 	case http.StatusConflict:
-		key = "httpConflict"
+		return "httpConflict"
 	case http.StatusRequestEntityTooLarge:
-		key = enums.ErrRequestEntityTooLarge
+		return enums.ErrRequestEntityTooLarge
 	case http.StatusTooManyRequests:
-		key = enums.ErrRateLimited
+		return enums.ErrRateLimited
 	default:
+		return InternalKey
+	}
+}
+
+func statusMessage(c *web.Ctx, status int) string {
+	key := statusMessageKey(status)
+	if key == InternalKey {
 		return InternalText(c)
 	}
 	if out := resolveText(c, "http", facing.Msg{Key: key, Fallback: web.FallbackMessage(status)}); out != "" {
 		return out
 	}
 	return web.FallbackMessage(status)
+}
+
+// FailureText 供已写入响应头的流式协议提取安全错误消息，与界面失败出口使用同一份错误事实。
+func FailureText(c *web.Ctx, scene string, err error) string {
+	return ResolveFailure(c, web.ErrorStatus(err), scene, err).Message
 }
 
 // ResolveFailure 供整页、片段和操作回执复用。未知错误仅按状态取词，禁止把诊断文本交给界面。

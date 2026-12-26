@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+
+	"go_wp/pkg/facing"
 )
 
 // 本文件的用例是 S0 的「契约证明」：在尚未切换任何既有路由之前，
@@ -261,5 +263,36 @@ func TestViewWithoutRendererFails(t *testing.T) {
 	rec := serve(r, http.MethodGet, "/page", nil, "")
 	if rec.Code != http.StatusInternalServerError {
 		t.Fatalf("未注入渲染端口时应 500（而不是空 200），得到 %d", rec.Code)
+	}
+}
+
+func TestRouterFailureWithoutRendererUsesErrorStatus(t *testing.T) {
+	private := errors.New("private database diagnostic")
+	for _, tc := range []struct {
+		name   string
+		err    error
+		status int
+	}{
+		{"超限优先", fmt.Errorf("private: %w", facing.WithStatus(&http.MaxBytesError{Limit: 1}, 400)), 413},
+		{"业务错误", facing.New("ErrNoStatus"), 400},
+		{"显式冲突", fmt.Errorf("private: %w", facing.WithStatus(private, 409)), 409},
+		{"显式服务错误", facing.WithStatus(facing.New("ErrService"), 503), 503},
+		{"未知错误", private, 500},
+		{"拒绝成功码", facing.WithStatus(facing.New("ErrInvalid"), 200), 500},
+		{"拒绝重定向", facing.WithStatus(private, 302), 500},
+		{"拒绝越界状态", facing.WithStatus(private, 600), 500},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			r := New(nil)
+			r.JSON().GET("/data", func(*Ctx) (any, error) { return nil, tc.err })
+			r.POST("/action", func(*Ctx) error { return tc.err })
+			for path, method := range map[string]string{"/data": http.MethodGet, "/action": http.MethodPost} {
+				rec := serve(r, method, path, nil, "")
+				body := rec.Body.String()
+				if rec.Code != tc.status || !strings.Contains(body, fmt.Sprintf(`"code":%d`, tc.status)) || !strings.Contains(body, FallbackMessage(tc.status)) || strings.Contains(body, "private") || strings.Contains(body, "ErrNoStatus") {
+					t.Errorf("%s HTTP %d %s", path, rec.Code, body)
+				}
+			}
+		})
 	}
 }

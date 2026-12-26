@@ -7,6 +7,7 @@ import (
 )
 
 const (
+	ErrCustomerInvalidID                = "custFormBadId"
 	KeyCustomerCohortUnavailable        = "custCohUnavail"
 	KeyCustomerCapabilityMissing        = "custListNoCap"
 	KeyCustomerFilterRfmUnavailable     = "custFiltRfmNA"

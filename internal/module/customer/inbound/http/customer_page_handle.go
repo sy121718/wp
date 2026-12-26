@@ -2,7 +2,6 @@ package customerhttp
 
 import (
 	"context"
-	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
@@ -51,9 +50,6 @@ const (
 )
 
 var (
-	customerInvalidIDLabel = userLabel{"custFormBadId",
-		"客户编号不合法，请回到列表页重新操作。"}
-
 	customerOrdersUnavailableLabel = userLabel{"custOrdUnavail",
 		"订单摘要不可用：订单模块未装配（装配缺陷），客户资料本身不受影响。"}
 )
@@ -62,7 +58,7 @@ var (
 func (h *CustomerHandle) CustomersPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[customerdto.CustomersPageQuery](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	ctx := c.Request().Context()
 	selection, err := h.search.Prepare(ctx, query)
@@ -83,12 +79,12 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	query, err := binding.Query[customerdto.CustomerDetailPageQuery](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	id := customerQueryID(query.ID)
 	if id == 0 {
 		c.SetScene(userCustomerErrScene)
-		return nil, facing.WithStatus(facing.NewMessage(customerInvalidIDLabel.key, customerInvalidIDLabel.fallback), http.StatusBadRequest)
+		return nil, facing.NewMessage(customerenums.ErrCustomerInvalidID, "客户编号不合法，请回到列表页重新操作。")
 	}
 
 	if h.svc == nil {
@@ -575,15 +571,15 @@ func (h *CustomerHandle) BulkCustomerStatus(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerBulkForm](c)
 	if err != nil {
-		return nil, userenums.Err(userenums.ErrInvalidParam)
+		return nil, err
 	}
 	ids, err := form.CustomerBulkIDs()
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	status, err := form.CustomerBulkStatusValue()
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	if err := h.svc.BulkSetCustomerStatus(c.Request().Context(), &usercontract.CustomerBulkStatusReq{
 		IDs: ids, Status: &status,
@@ -597,11 +593,11 @@ func (h *CustomerHandle) BulkCustomerUnlock(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerBulkForm](c)
 	if err != nil {
-		return nil, userenums.Err(userenums.ErrInvalidParam)
+		return nil, err
 	}
 	ids, err := form.CustomerBulkIDs()
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	if err := h.svc.BulkUnlockCustomers(c.Request().Context(), &usercontract.CustomerBulkUnlockReq{IDs: ids}); err != nil {
 		return nil, err

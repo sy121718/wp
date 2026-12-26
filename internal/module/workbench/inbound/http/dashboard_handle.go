@@ -12,7 +12,6 @@ import (
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -60,7 +59,7 @@ func resolveHomeTab(explicitTab, taskID, personalPref, systemDefault, lastTab st
 func (h *Handle) Dashboard(c *web.Ctx) (any, error) {
 	q, err := binding.Query[workbenchdto.DashboardQueryReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	ctx := c.Request().Context()
 	canUseAI := pageview.CanAccess(c, "/api/ai/chat", http.MethodPost)

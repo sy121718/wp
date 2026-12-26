@@ -2,15 +2,12 @@ package workbenchhttp
 
 import (
 	"context"
-	"net/http"
 	"strings"
 
 	workbenchdto "go_wp/internal/module/workbench/dto"
-	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder/editor"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
@@ -20,7 +17,7 @@ import (
 func (h *Handle) InspectorPanel(c *web.Ctx) (any, error) {
 	req, err := binding.Form[workbenchdto.InspectorPanelReq](c)
 	if err != nil {
-		return nil, workbenchenums.Err(workbenchenums.ErrPreviewParamsIncomplete)
+		return nil, err
 	}
 	nodeID := strings.TrimSpace(req.NodeID)
 	node, err := editor.FindDocNode(json.RawMessage(req.Document), nodeID)
@@ -31,7 +28,7 @@ func (h *Handle) InspectorPanel(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	sections, err := h.svc.InspectorSections(ctx, node, strings.TrimSpace(req.Tab), strings.TrimSpace(req.ProjectID), req.Device)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
+		return nil, response.ErrInternal
 	}
 
 	resp := &workbenchdto.InspectorPanelResp{

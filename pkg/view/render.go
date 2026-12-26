@@ -4,7 +4,6 @@ import (
 	"errors"
 	"strings"
 
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -54,7 +53,7 @@ func Fail(c *web.Ctx, err error) {
 }
 
 func FailScene(c *web.Ctx, scene string, err error) {
-	FailStatus(c, response.ErrorStatus(err), scene, err)
+	FailStatus(c, web.ErrorStatus(err), scene, err)
 }
 
 func sceneOf(tpl string) string {

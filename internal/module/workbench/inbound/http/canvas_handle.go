@@ -2,7 +2,6 @@ package workbenchhttp
 
 import (
 	"bytes"
-	"net/http"
 	"net/url"
 	"strings"
 	"sync"
@@ -17,7 +16,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
@@ -54,7 +52,7 @@ func (h *Handle) Workbench(c *web.Ctx) (any, error) {
 	}
 	documentJSON, meta, fail := h.pageCanvasFacts(c, page)
 	if fail != nil {
-		return nil, facing.WithStatus(fail, http.StatusInternalServerError)
+		return nil, fail
 	}
 
 	langs, defaultLang, currentLang, err := h.canvasLangFacts(c, page.ProjectID, req.Lang)
@@ -183,7 +181,7 @@ func (h *Handle) workbenchTemplate(c *web.Ctx, templateID string, req *workbench
 	} else if entityID == "" {
 		entityMsg := response.FillText(c, workbenchenums.ErrPreviewEntityIDRequired,
 			workbenchShortFallbacks[workbenchenums.ErrPreviewEntityIDRequired], map[string]string{"type": entityType})
-		return nil, facing.WithStatus(facing.NewText(entityMsg), http.StatusBadRequest)
+		return nil, workbenchenums.MissingPreviewEntity(entityMsg)
 	}
 
 	if !noEntity && h.templatePreview == nil {
@@ -320,14 +318,15 @@ func (h *Handle) pageCanvasFacts(c *web.Ctx, page *pagecontract.PageResp) ([]byt
 	documentJSON, err := canvasDocument(page.DraftDocument)
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).Error(err, "草稿文档序列化失败")
-		return nil, workbenchdto.CanvasMeta{}, facing.New(workbenchenums.ErrDraftEncodeFailed)
+		return nil, workbenchdto.CanvasMeta{}, workbenchenums.Err(workbenchenums.ErrDraftEncodeFailed)
 	}
 	meta := h.canvasMeta(c, EditTargetPage, page.ID, page.ProjectID)
 	meta.DraftPath = page.DraftPath
 	meta.Version = new(page.DraftVersion)
 	settings, err := h.svc.ThemeSettingsOf(c.Request().Context(), page)
 	if err != nil {
-		return nil, workbenchdto.CanvasMeta{}, err
+		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).Error(err, "画布主题设置读取失败")
+		return nil, workbenchdto.CanvasMeta{}, response.ErrInternal
 	}
 	meta.ThemeID = new(page.ThemeID)
 	meta.ThemeSettings = &settings

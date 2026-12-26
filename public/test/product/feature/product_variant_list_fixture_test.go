@@ -3,7 +3,6 @@ package feature
 import (
 	"bytes"
 	"context"
-	"go_wp/pkg/response"
 	"net/http"
 	"net/http/httptest"
 	"sort"
@@ -275,7 +274,7 @@ func TestVariantListCompositionAndPricingGuard(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := f.products.SaveVariantList(ctx, &productdto.SaveVariantListReq{ProductID: p.ID, ProjectID: f.projectID, Rows: []productdto.VariantWriteRowReq{{VariantID: items[0].ID, SKUCode: items[0].SKUCode}}})
-	if err == nil || response.ErrorStatus(err) != 409 || len(f.variantsOf(t, p.ID)) != 2 {
+	if err == nil || web.ErrorStatus(err) != 409 || len(f.variantsOf(t, p.ID)) != 2 {
 		t.Fatalf("应拒绝删除已调价变体: %v", err)
 	}
 }

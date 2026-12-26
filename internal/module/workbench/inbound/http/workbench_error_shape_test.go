@@ -1,6 +1,11 @@
 package workbenchhttp
 
 import (
+	"context"
+	"errors"
+	projectcontract "go_wp/internal/module/project/contract"
+	workbenchservice "go_wp/internal/module/workbench/service"
+	"go_wp/internal/templates"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -8,7 +13,7 @@ import (
 	"go_wp/public/lang"
 	"net/http"
 	"net/http/httptest"
-	"regexp"
+	"net/url"
 	"strings"
 	"testing"
 
@@ -52,39 +57,31 @@ func TestPageInternalTextIsControlledText(t *testing.T) {
 	}
 }
 
+type inspectorProjectFailure struct{ projectcontract.ProjectReader }
+
+func (inspectorProjectFailure) DefaultLocale(context.Context, string) (string, error) {
+	return "", errors.New("private: project database failure")
+}
+
 func TestInspectorHandleInternalErrorExitsAreControlled(t *testing.T) {
-	src := pageLogicSource(t)
-	text := string(src)
-	start := strings.Index(text, "func (h *Handle) InspectorPanel")
-	end := strings.Index(text, "func (h *Handle) OutlineTree")
-	if start < 0 || end < start {
-		t.Fatal("检查器方法不在 workbench_page.go 里，守卫扫不到出口")
+	handle := &Handle{svc: workbenchservice.New(nil, inspectorProjectFailure{}, nil, nil, nil)}
+	router := web.New(nil)
+	pageview.InstallOnRouter(router)
+	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	router.Use(func(c *web.Ctx) { pageview.AttachScope(c); c.Next() })
+	router.Group("").Fragment().POST("/workbench/inspector", handle.InspectorPanel)
+	if err := router.Group("/workbench").BindViews(); err != nil {
+		t.Fatal(err)
 	}
-	text = text[start:end]
-
-	var code strings.Builder
-	for _, line := range strings.Split(text, "\n") {
-		if idx := strings.Index(line, "//"); idx >= 0 {
-			line = line[:idx]
-		}
-		code.WriteString(line)
-		code.WriteString("\n")
+	form := url.Values{"projectId": {"project"}, "nodeId": {"n"}, "document": {`{"root":[{"id":"n","type":"core.heading"}]}`}}
+	req := httptest.NewRequest(http.MethodPost, "/workbench/inspector", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, req)
+	body := rec.Body.String()
+	if rec.Code != 500 || strings.Contains(body, "private") || strings.Contains(body, response.InternalKey) || !strings.Contains(body, internalErrorZhText(t)) {
+		t.Fatalf("HTTP %d %s", rec.Code, body)
 	}
-	src2 := code.String()
-	re := regexp.MustCompile(`facing\.WithStatus\(facing\.New\(([^)]*)\),\s*http\.StatusInternalServerError\)`)
-	exits := re.FindAllStringSubmatch(src2, -1)
-	if len(exits) == 0 {
-		t.Fatal("未扫到任何 500 出口（写法变了？这条守卫已失效）")
-	}
-	for _, m := range exits {
-		if !strings.Contains(m[1], "InternalKey") {
-			t.Errorf("500 出口的实参没有走归口取词：%q", m[1])
-		}
-	}
-	if strings.Contains(src2, "uiInternalErr") {
-		t.Error("inspector_handle.go 不得再出现 MsgInternalError（裸 key 不能进响应）")
-	}
-
 }
 
 func TestInstanceSaveNotAssembledReturnsJSON(t *testing.T) {

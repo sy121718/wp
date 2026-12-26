@@ -11,10 +11,8 @@ import (
 	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/l10n"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -39,68 +37,48 @@ type Handle struct {
 func (h *Handle) TranslationsPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 
-	data, err := h.listData(c, *req)
-	if err != nil {
-		return nil, facing.WithStatus(err, response.ErrorStatus(err))
-	}
-
-	return data, nil
+	return h.listData(c, *req)
 }
 
 // TranslationsListJSON 是列表的数据出口（MCP/外部消费者）。
 func (h *Handle) TranslationsListJSON(c *web.Ctx) (any, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 
-	data, err := h.listData(c, *req)
-	if err != nil {
-		return nil, facing.WithStatus(err, response.ErrorStatus(err))
-	}
-
-	return data, nil
+	return h.listData(c, *req)
 }
 
 // TranslationsEditorPage 渲染某实体某语种的槽位对照工作台。
 func (h *Handle) TranslationsEditorPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
 		return nil, l10nenums.Err(l10nenums.ErrInvalidParam)
 	}
 
-	data, err := h.editorData(c, *req)
-	if err != nil {
-		return nil, facing.WithStatus(err, response.ErrorStatus(err))
-	}
-
-	return data, nil
+	return h.editorData(c, *req)
 }
 
 // TranslationsSlotList 是工作台的局部片段出口（保存后原地刷新）。
 func (h *Handle) TranslationsSlotList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 
 	if strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.EntityType) == "" || strings.TrimSpace(req.EntityID) == "" {
 		return nil, l10nenums.Err(l10nenums.ErrInvalidParam)
 	}
 
-	data, err := h.editorData(c, *req)
-	if err != nil {
-		return nil, facing.WithStatus(err, response.ErrorStatus(err))
-	}
-
-	return data, nil
+	return h.editorData(c, *req)
 }
 
 // TranslationsWrite 是槽位写入口：mode=draft 存草稿，mode=approve 存并审核生效，
@@ -109,7 +87,7 @@ func (h *Handle) TranslationsWrite(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[l10ndto.SlotReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return h.writeSlot(c, *req)
 }
@@ -120,7 +98,7 @@ func (h *Handle) TranslationsBatchWrite(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[l10ndto.BatchSaveReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return h.writeBatch(c, *req)
 }
@@ -130,14 +108,14 @@ func (h *Handle) writeBatch(c *web.Ctx, req l10ndto.BatchSaveReq) (any, error) {
 	req.Normalize()
 	ctx := c.Request().Context()
 	if _, err := h.svc.SaveBatch(ctx, &req); err != nil {
-		return nil, facing.WithStatus(err, response.ErrorStatus(err))
+		return nil, err
 	}
 	data, err := h.editorData(c, l10ndto.ListReq{
 		ProjectID: req.ProjectID, EntityType: req.EntityType, EntityID: req.EntityID,
 		Lang: req.Lang, Limit: 200,
 	})
 	if err != nil {
-		return nil, facing.WithStatus(err, response.ErrorStatus(err))
+		return nil, err
 	}
 	return data, nil
 }
@@ -145,11 +123,11 @@ func (h *Handle) writeBatch(c *web.Ctx, req l10ndto.BatchSaveReq) (any, error) {
 // writeSlot 落一次槽位写入并回刷整块槽位区。
 func (h *Handle) writeSlot(c *web.Ctx, req l10ndto.SlotReq) (any, error) {
 	if err := h.applySlot(c, req); err != nil {
-		return nil, facing.WithStatus(err, response.ErrorStatus(err))
+		return nil, err
 	}
 	data, err := h.editorData(c, listReqOf(req))
 	if err != nil {
-		return nil, facing.WithStatus(err, response.ErrorStatus(err))
+		return nil, err
 	}
 	return data, nil
 }
@@ -207,7 +185,7 @@ func listReqOf(req l10ndto.SlotReq) l10ndto.ListReq {
 func (h *Handle) TranslationsExport(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Query[l10ndto.ListReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return nil, h.writeExport(c, *req)
 }
@@ -218,7 +196,7 @@ func (h *Handle) writeExport(c *web.Ctx, req l10ndto.ListReq) error {
 	}
 	data, err := h.editorData(c, req)
 	if err != nil {
-		return facing.WithStatus(err, response.ErrorStatus(err))
+		return err
 	}
 	if strings.EqualFold(strings.TrimSpace(req.Format), "csv") {
 		h.attachment(c, "localization-", "csv", exportCSV(data))
@@ -249,7 +227,7 @@ func (h *Handle) TranslationsImport(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[l10ndto.ImportReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	return h.writeImport(c, *req)
 }
@@ -257,11 +235,11 @@ func (h *Handle) TranslationsImport(c *web.Ctx) (any, error) {
 func (h *Handle) writeImport(c *web.Ctx, req l10ndto.ImportReq) (any, error) {
 	pairs, err := parseImport(strings.TrimSpace(req.Format), req.Payload)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	written, err := h.saveImportedSlots(c, req, pairs)
 	if err != nil {
-		return nil, facing.WithStatus(err, response.ErrorStatus(err))
+		return nil, err
 	}
 	return l10ndto.ImportResult{Count: written}, nil
 }

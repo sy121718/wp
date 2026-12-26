@@ -10,10 +10,10 @@ import (
 	"strings"
 	"testing"
 
-	bulkids "go_wp/pkg/web/bulkids"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/web"
+	bulkids "go_wp/pkg/web/bulkids"
 )
 
 func facingCtx(t *testing.T, lang string) *web.Ctx {
@@ -110,5 +110,14 @@ func TestBulkIDsFactHasNoParameterTail(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	if got := MessageOf(facingCtx(t, "zh-CN"), "view", err); got != "一次最多操作 200 项，当前 201 项，请分批进行" {
 		t.Fatalf("消息必须精确匹配且无参数尾巴: %q", got)
+	}
+}
+
+func TestBulkIDsMessageWithoutCatalog(t *testing.T) {
+	i18n.InjectForTest(map[string]map[string]string{}, nil)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+	err := fmt.Errorf("SQLSTATE: %w", &bulkids.IDsError{Max: 200, Count: 201})
+	if got := MessageOf(facingCtx(t, "zh-CN"), "view", err); got != "一次最多操作 200 项，当前 201 项，请分批进行" || web.ErrorStatus(err) != http.StatusBadRequest {
+		t.Fatalf("缺词时应保留 400 并用真实数量填入兜底，实际 %q", got)
 	}
 }

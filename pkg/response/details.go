@@ -11,6 +11,7 @@ import (
 
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/i18n"
 	"go_wp/pkg/web"
 )
 
@@ -123,28 +124,9 @@ func OpenAPIInvalidParams(c *web.Ctx, hint string, details []FieldDetail) {
 	OpenAPIError(c, http.StatusBadRequest, enums.ErrInvalidParams, hint, details)
 }
 
-// OpenAPIBindError 是 Open API v1 请求绑定或基础校验失败的统一出口：请求体超限返回 413，
-// 自定义 Validate 业务错误保留真实状态码，其余一律返回 400 与字段级 details。
+// OpenAPIBindError 只在没有声明状态时将普通绑定失败归为参数错误。
 func OpenAPIBindError(c *web.Ctx, err error) {
-	var bodyLimit *http.MaxBytesError
-	if errors.As(err, &bodyLimit) {
-		OpenAPIError(c, http.StatusRequestEntityTooLarge, enums.ErrRequestEntityTooLarge, "", nil)
-		return
-	}
-	details := FieldDetailsOf(err)
-	if fact, ok := facing.FactOf(err); ok && fact.Business {
-		status := ErrorStatus(err)
-		if status == http.StatusInternalServerError {
-			status = http.StatusBadRequest
-		}
-		key := strings.TrimSpace(strings.SplitN(fact.Key, "|", 2)[0])
-		if key == "" {
-			key = enums.ErrInvalidParams
-		}
-		OpenAPIError(c, status, key, "", details)
-		return
-	}
-	OpenAPIInvalidParams(c, err.Error(), details)
+	openAPIFailure(c, "openapi", err, true)
 }
 
 // FieldDetailsFromType 按 DTO 类型生成「必填字段」的空 details 说明，供发现端点标注参数。
@@ -190,21 +172,26 @@ func jsonFieldName(f reflect.StructField) string {
 // OpenAPIErrorAuto 是 Open API v1 的业务错误统一出口：按错误事实取状态码与 key，
 // 响应带结构化 errorKey 与字段级 details（validator 错误时自动填充）。
 func OpenAPIErrorAuto(c *web.Ctx, scene string, err error) {
-	status := ErrorStatus(err)
-	details := FieldDetailsOf(err)
-	key := InternalKey
-	if fact, ok := facing.FactOf(err); ok && fact.Business {
-		key = strings.TrimSpace(strings.SplitN(fact.Key, "|", 2)[0])
-		if key == "" {
-			key = InternalKey
-		}
-		if status == http.StatusInternalServerError {
-			status = http.StatusBadRequest
-		}
-	} else if len(details) > 0 {
-		OpenAPIInvalidParams(c, "", details)
+	openAPIFailure(c, scene, err, false)
+}
+
+func openAPIFailure(c *web.Ctx, scene string, err error, binding bool) {
+	var bodyLimit *http.MaxBytesError
+	if errors.As(err, &bodyLimit) {
+		OpenAPIError(c, http.StatusRequestEntityTooLarge, enums.ErrRequestEntityTooLarge, "", nil)
 		return
-	} else {
+	}
+	details := FieldDetailsOf(err)
+	status := web.ErrorStatus(err)
+	if _, declared := facing.StatusOf(err); !declared && (binding || len(details) > 0) {
+		status = http.StatusBadRequest
+	}
+	// 错误文本、取词参数和绑定器诊断都不能作为机器键或 hint 发给调用方。
+	key := statusMessageKey(status)
+	var source facing.Source
+	if errors.As(err, &source) && i18n.ValidKey(facing.KeyOf(err)) {
+		key = facing.KeyOf(err)
+	} else if status >= 500 && err != nil {
 		if scene == "" {
 			scene = "http"
 		}

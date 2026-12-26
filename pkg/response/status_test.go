@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/facing"
+	"go_wp/pkg/web"
 )
 
 func TestErrorStatusUsesDeclaredStatus(t *testing.T) {
@@ -30,9 +31,21 @@ func TestErrorStatusUsesDeclaredStatus(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			if got := ErrorStatus(tt.err); got != tt.want {
+			if got := web.ErrorStatus(tt.err); got != tt.want {
 				t.Fatalf("ErrorStatus = %d，want %d", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestInternalFailureDeclarations(t *testing.T) {
+	if errors.Is(ErrInternal, ErrUnavailable) {
+		t.Fatal("内部错误与临时不可用应为不同错误")
+	}
+	for err, status := range map[error]int{ErrInternal: 500, ErrUnavailable: 503} {
+		wrapped := errors.Join(errors.New("private context"), err)
+		if web.ErrorStatus(wrapped) != status || facing.KeyOf(wrapped) != InternalKey || !errors.Is(wrapped, err) {
+			t.Fatalf("错误声明丢失：%v", wrapped)
+		}
 	}
 }

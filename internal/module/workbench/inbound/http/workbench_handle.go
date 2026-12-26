@@ -1,7 +1,6 @@
 package workbenchhttp
 
 import (
-	"net/http"
 	"strings"
 
 	"errors"
@@ -20,7 +19,7 @@ import (
 
 func (h *Handle) InspectorNavigationCreate(c *web.Ctx) (any, error) {
 	if h == nil || h.svc == nil || h.svc.NavigationPicker() == nil {
-		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
+		return nil, response.ErrUnavailable
 	}
 
 	// 检查器发起的是 urlencoded 表单（editor-app/host.js），只读 body、不合并 query。
@@ -72,12 +71,11 @@ func (h *Handle) SEOScore(c *web.Ctx) (web.Result, error) {
 	}
 	document := json.RawMessage(req.DraftDocument)
 	if len(document) == 0 {
-		return nil, facing.WithStatus(workbenchShortError(workbenchenums.ErrDraftDocumentEmpty), http.StatusBadRequest)
+		return nil, workbenchShortError(workbenchenums.ErrDraftDocumentEmpty)
 	}
 	res, err := seoscore.ScoreDocument(document, req.URL, requestScoreLang(c))
 	if err != nil {
-		response.BadRequestForPage(c, "seo_score", err)
-		return nil, nil
+		return nil, workbenchShortError(workbenchenums.ErrDraftDecodeFailed)
 	}
 	return web.OK(res), nil
 }
@@ -139,7 +137,7 @@ var workbenchShortFallbacks = map[string]string{
 // workbenchShortError 把受控短句的 key + 中文兜底交给统一失败出口取词。
 func workbenchShortError(key string) error {
 	if fallback, ok := workbenchShortFallbacks[key]; ok {
-		return facing.NewMessage(key, fallback)
+		return facing.WithFallback(workbenchenums.Err(key), fallback)
 	}
-	return facing.New(response.InternalKey)
+	return response.ErrInternal
 }

@@ -18,7 +18,6 @@ import (
 	inventoryhttp "go_wp/internal/module/inventory/inbound/http"
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -784,7 +783,7 @@ func TestInventoryReasonStatusBatchPreservesSortAndRejectsMixed(t *testing.T) {
 		{builtin, 409}, {"9223372036854775807", 404}, {ids[0], 400}, {"0" + ids[0], 400},
 	} {
 		err := f.inventory.BulkUpdateReasonStatus(ctx, &inventorydto.BulkReasonStatusReq{ProjectID: f.projectID, IDs: []string{ids[0], tc.id}, Status: "disabled"})
-		if err == nil || response.ErrorStatus(err) != tc.status {
+		if err == nil || web.ErrorStatus(err) != tc.status {
 			t.Fatalf("混选 %s 应返回 %d，实际 %v", tc.id, tc.status, err)
 		}
 		if tc.status != 400 {

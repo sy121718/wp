@@ -389,7 +389,7 @@ func (c *Ctx) complete(result Result, err error) Result {
 		c.hooks.errorHandler(c, c.Scene(), err)
 		return nil
 	}
-	status := errorStatusOf(err)
+	status := ErrorStatus(err)
 	return Err(status, FallbackMessage(status))
 }
 

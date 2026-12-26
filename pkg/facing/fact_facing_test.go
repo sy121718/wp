@@ -72,3 +72,22 @@ func TestBusinessErrFactStillRejectsPlainError(t *testing.T) {
 		t.Errorf("数据库原文不该被当成业务错误透出")
 	}
 }
+
+func TestWithFallbackKeepsFailureFacts(t *testing.T) {
+	base := facing.WithStatus(facing.New("ErrLocale|en"), 409)
+	wrapped := fmt.Errorf("private: %w", facing.WithFields(base, map[string]facing.Msg{"lang": {Key: "ErrLang"}}))
+	err := facing.WithFallback(wrapped, "语言 %s")
+	var fields facing.FieldError
+	fact, ok := facing.FactOf(err)
+	if !ok || fact.Key != "ErrLocale|en" || fact.Fallback != "语言 %s" || !errors.Is(err, base) || !errors.As(err, &fields) || fields.FieldMessages()["lang"].Key != "ErrLang" {
+		t.Fatalf("事实丢失：%+v", fact)
+	}
+	if status, _ := facing.StatusOf(err); status != 409 {
+		t.Fatal(status)
+	}
+	for _, original := range []error{nil, err, errors.New("private"), errors.New("ErrFake"), facing.NewMessage("ErrLang", "已有兜底")} {
+		if facing.WithFallback(original, "覆盖") != original {
+			t.Errorf("不应改写 %v", original)
+		}
+	}
+}

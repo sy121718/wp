@@ -1,14 +1,11 @@
 package l10nhttp
 
 import (
-	"net/http"
 	"strings"
 
 	l10ndto "go_wp/internal/module/l10n/dto"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -17,11 +14,11 @@ func (h *Handle) TranslationsAI(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[l10ndto.AIReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	res, err := h.runAI(c, *req)
 	if err != nil {
-		return nil, facing.WithStatus(err, response.ErrorStatus(err))
+		return nil, err
 	}
 	return res, nil
 }
@@ -78,7 +75,7 @@ func (h *Handle) TranslationsSettings(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[l10ndto.SettingsReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	ctx := c.Request().Context()
 	setting, err := h.svc.SaveSettings(ctx, l10nservice.SettingsInput{
@@ -88,7 +85,7 @@ func (h *Handle) TranslationsSettings(c *web.Ctx) (any, error) {
 		ExpectedVersion: req.ExpectedVersion,
 	})
 	if err != nil {
-		return nil, facing.WithStatus(err, response.ErrorStatus(err))
+		return nil, err
 	}
 	return l10ndto.SettingView{
 		ProjectID: setting.ProjectID, AutoTranslate: setting.AutoTranslate,

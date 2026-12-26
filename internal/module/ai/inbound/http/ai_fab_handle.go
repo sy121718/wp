@@ -28,7 +28,7 @@ func (h *aiWorkbenchHandle) FabAskStream(c *web.Ctx) {
 	}
 	providerKey, model, err := h.svc.ResolveWorkbenchModel(c.Request().Context(), ask.form.ProviderKey, ask.form.Model)
 	if err != nil {
-		writeFabStreamError(c, response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message)
+		writeFabStreamError(c, response.FailureText(c, aiErrScene, err))
 		return
 	}
 	flush := fabStreamFlusher(c)
@@ -75,7 +75,7 @@ func (h *aiWorkbenchHandle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey
 	uid := userID(c)
 	req, access, err := h.svc.FabInput(c.Request().Context(), uid, ask.form, ask.input)
 	if err != nil {
-		flush(aidto.FabStreamChunk{Kind: "error", Text: response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message})
+		flush(aidto.FabStreamChunk{Kind: "error", Text: response.FailureText(c, aiErrScene, err)})
 		return
 	}
 	ctx := aiservice.WithWorkbenchAccess(c.Request().Context(), access)

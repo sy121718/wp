@@ -1,13 +1,11 @@
 package workbenchhttp
 
 import (
-	"net/http"
 	"strings"
 
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
@@ -20,7 +18,7 @@ import (
 func (h *Handle) ArticleSearch(c *web.Ctx) (any, error) {
 	if h == nil || h.svc == nil || !h.svc.ArticlesReady() {
 		// 读口没接上属于装配缺失：明确 503，不回空列表让作者以为库里没文章。
-		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
+		return nil, response.ErrUnavailable
 	}
 
 	req, err := binding.JSON[workbenchdto.ArticleSearchReq](c)

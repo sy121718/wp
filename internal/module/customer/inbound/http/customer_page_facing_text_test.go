@@ -147,7 +147,7 @@ func useCustomerFailureMessages(t *testing.T) {
 		data[key] = map[string]string{}
 		for _, locale := range []string{lang.LangZhCN, lang.LangEnUS} {
 			entry, ok := seed.Lookup(locale, key)
-			if !ok || entry.Value == "" || entry.HTTPCode != response.ErrorStatus(customerenums.Err(key)) {
+			if !ok || entry.Value == "" || entry.HTTPCode != web.ErrorStatus(customerenums.Err(key)) {
 				t.Fatalf("客户错误词条与状态码不一致 %s %s", locale, key)
 			}
 			data[key][locale] = entry.Value

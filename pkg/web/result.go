@@ -276,14 +276,16 @@ func writeJSON(c *Ctx, status int, body any) error {
 	return err
 }
 
-// errorStatusOf 从错误事实里取 HTTP 状态：先看 facing 声明的状态，业务事实按参数错，
-// 其余按内部错误。
-func errorStatusOf(err error) int {
+// ErrorStatus 优先识别请求体超限，再读错误声明。没有声明的业务错误按参数错误处理，其他错误归为内部故障。
+func ErrorStatus(err error) int {
 	var limit *http.MaxBytesError
 	if errors.As(err, &limit) {
 		return http.StatusRequestEntityTooLarge
 	}
-	if status, ok := facing.StatusOf(err); ok && status > 0 {
+	if status, ok := facing.StatusOf(err); ok {
+		if status < 400 || status > 599 {
+			return http.StatusInternalServerError
+		}
 		return status
 	}
 	if fact, ok := facing.FactOf(err); ok && fact.Business {

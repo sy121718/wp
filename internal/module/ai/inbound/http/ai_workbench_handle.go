@@ -47,7 +47,7 @@ func (h *aiWorkbenchHandle) Context(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if h.sessions == nil {
-		return nil, facing.WithStatus(facing.New(aienums.ErrSessionChatUnavailable), http.StatusServiceUnavailable)
+		return nil, aienums.WorkbenchUnavailable()
 	}
 	var win int64
 	if h.svc != nil && (strings.TrimSpace(q.ProviderKey) != "" || strings.TrimSpace(q.Model) != "") {
@@ -66,7 +66,7 @@ func (h *aiWorkbenchHandle) Compact(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if h.sessions == nil {
-		return nil, facing.WithStatus(facing.New(aienums.ErrSessionChatUnavailable), http.StatusServiceUnavailable)
+		return nil, aienums.WorkbenchUnavailable()
 	}
 	var win int64
 	if h.svc != nil && (strings.TrimSpace(req.ProviderKey) != "" || strings.TrimSpace(req.Model) != "") {
@@ -94,7 +94,7 @@ func (h *aiWorkbenchHandle) Rewind(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if h.sessions == nil {
-		return nil, facing.WithStatus(facing.New(aienums.ErrSessionChatUnavailable), http.StatusServiceUnavailable)
+		return nil, aienums.WorkbenchUnavailable()
 	}
 	sessionID := req.SessionID
 	if sessionID <= 0 && strings.TrimSpace(req.TaskID) != "" && h.tasks != nil {
@@ -186,7 +186,7 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 
 	providerKey, model, err := h.svc.ResolveWorkbenchModel(ctx, req.ProviderKey, req.Model)
 	if err != nil {
-		writeWorkbenchStreamError(c, response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message)
+		writeWorkbenchStreamError(c, response.FailureText(c, aiErrScene, err))
 		return
 	}
 
@@ -202,13 +202,13 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 	taskID := strings.TrimSpace(req.TaskID)
 	sessionID, err := h.tasks.WorkbenchSession(ctx, uid, req)
 	if err != nil {
-		writeWorkbenchStreamError(c, response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message)
+		writeWorkbenchStreamError(c, response.FailureText(c, aiErrScene, err))
 		return
 	}
 
 	turn, err := h.svc.WorkbenchInput(ctx, uid, req)
 	if err != nil {
-		writeWorkbenchStreamError(c, response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message)
+		writeWorkbenchStreamError(c, response.FailureText(c, aiErrScene, err))
 		return
 	}
 	ctx = aiservice.WithWorkbenchAccess(ctx, turn.Access)
@@ -249,7 +249,7 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 
 	ctx, err = h.tasks.BeginTurn(ctx, uid, taskID, sessionID)
 	if err != nil {
-		writeWorkbenchStreamError(c, response.ResolveFailure(c, response.ErrorStatus(err), aiErrScene, err).Message)
+		writeWorkbenchStreamError(c, response.FailureText(c, aiErrScene, err))
 		return
 	}
 	flush := workbenchStreamFlusher(c)

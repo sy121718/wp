@@ -8,13 +8,12 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	l10ndto "go_wp/internal/module/l10n/dto"
+	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/realtime"
 	"go_wp/pkg/web"
 )
-
 
 // errNoProgressIdentity 表示请求上下文里没有可信的实时身份（会话或工程）。
 // 文本只进 SSE 的 401 响应体，不进任何界面（realtime 的 SSE handler 有自己固定的提示语）。
@@ -52,19 +51,22 @@ func (h *progressHandle) AIProgressPanel(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[l10ndto.AIProgressReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
 
 	projectID, err := h.projects(ctx, req.ProjectID)
-	if err != nil || projectID == "" {
-		return nil, facing.WithStatus(errNoProgressIdentity, http.StatusBadRequest)
+	if err != nil {
+		return nil, err
+	}
+	if projectID == "" {
+		return nil, l10nenums.BadRequest()
 	}
 
 	progress, err := h.svc.Progress(ctx, projectID)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
+		return nil, err
 	}
 
 	return aiProgressView{

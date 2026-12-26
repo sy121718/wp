@@ -133,13 +133,8 @@ func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationcontract.Previ
 
 		logger.Scene("content_template").With("path", c.Request().URL.Path).Error(err, "模板编译失败")
 
-		message := workbenchCompileFallbackText(c)
-		if key, ok := workbenchservice.TemplatePreviewFacingKey(err.Error()); ok {
-			if text := workbenchFacingText(c, key); text != "" {
-				message = text
-			}
-		}
-		return facing.WithStatus(facing.NewText(message), http.StatusUnprocessableEntity)
+		key, _ := workbenchservice.TemplatePreviewFacingKey(err.Error())
+		return compileRejection(key)
 	}
 	html := res.HTML
 	if withEditorBridge {
@@ -225,7 +220,7 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbench
 // InstanceSave 保存实例的独立文档。
 func (h *Handle) InstanceSave(c *web.Ctx) (web.Result, error) {
 	if h.instances == nil {
-		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
+		return nil, response.ErrUnavailable
 	}
 	body, err := binding.JSON[presentationcontract.WorkbenchSaveReq](c)
 	if err != nil {
@@ -255,21 +250,18 @@ func instanceSaveError(c *web.Ctx, err error) error {
 	case presentationenums.ErrDraftClash:
 		return response.WithErrorKey(presentationenums.DraftVersionConflict())
 	case presentationenums.ErrDetachConfirmRequired:
-		conflict := facing.WithStatus(workbenchShortError(workbenchenums.ErrDetachConfirmRequired), http.StatusConflict)
+		conflict := workbenchShortError(workbenchenums.ErrDetachConfirmRequired)
 		return response.WithErrorKey(conflict)
 	}
 	logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).Error(err, "实例文档保存失败")
-	public := facing.NewMessage(workbenchenums.MsgCompileFailed, workbenchCompileFallback)
-	if key, ok := workbenchservice.InstanceSaveFacingKey(err.Error()); ok {
-		public = facing.New(key)
-	}
-	return facing.WithStatus(public, http.StatusUnprocessableEntity)
+	key, _ := workbenchservice.InstanceSaveFacingKey(err.Error())
+	return compileRejection(key)
 }
 
 // InstanceReapply 在编辑器内把独立文档实例切回「跟随云模板」模式。
 func (h *Handle) InstanceReapply(c *web.Ctx) (web.Result, error) {
 	if h.instances == nil {
-		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
+		return nil, response.ErrUnavailable
 	}
 	req, err := binding.JSON[presentationcontract.ReapplyPresetReq](c)
 	if err != nil {

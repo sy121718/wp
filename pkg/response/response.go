@@ -138,32 +138,20 @@ func ErrorAuto(c *web.Ctx, code int, scene string, err error) {
 		writeResponse(c, code, Response{Code: code, Message: businessText(c, scene, fact)})
 		return
 	}
-	if err != nil {
+	// 没有公开消息时只能信任错误链自身的状态，不采信调用方传入的裸 code。
+	status := web.ErrorStatus(err)
+	if err != nil && status >= http.StatusInternalServerError {
 		if scene == "" {
 			scene = "http"
 		}
 		logInternalError(c, scene, "handler 内部错误", err)
 	}
 
-	ErrorWithMessage(c, http.StatusInternalServerError, InternalKey)
-}
-
-func ErrorStatus(err error) int {
-	var bodyLimit *http.MaxBytesError
-	if errors.As(err, &bodyLimit) {
-		return http.StatusRequestEntityTooLarge
-	}
-	if status, ok := facing.StatusOf(err); ok {
-		return status
-	}
-	if fact, ok := facing.FactOf(err); ok && fact.Business {
-		return http.StatusBadRequest
-	}
-	return http.StatusInternalServerError
+	writeResponse(c, status, Response{Code: status, Message: statusMessage(c, status)})
 }
 
 func ErrorStatusAuto(c *web.Ctx, scene string, err error) {
-	ErrorAuto(c, ErrorStatus(err), scene, err)
+	ErrorAuto(c, web.ErrorStatus(err), scene, err)
 }
 
 func blockedDataOf(c *web.Ctx, scene string, err error) (map[string]any, bool) {

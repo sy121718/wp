@@ -72,7 +72,8 @@ func TestNormalizeLimitAppliesAfterDedup(t *testing.T) {
 		t.Fatalf("错误应带 Count/Max，实际 %+v", typed)
 	}
 
-	if text := err.Error(); text == "" || text == TooManyTemplate {
-		t.Fatalf("错误文本应是填好两个数字的成品句，实际 %q", text)
+	key, fallback := typed.Facing()
+	if key != MsgTooMany+"|"+strconv.Itoa(MaxIDs)+"|"+strconv.Itoa(MaxIDs+1) || fallback != TooManyTemplate || err.Error() != key {
+		t.Fatalf("超限应保留带参数的词条和缺词模板，实际 %q %q", key, fallback)
 	}
 }

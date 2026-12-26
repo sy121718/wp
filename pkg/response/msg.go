@@ -14,6 +14,18 @@ const (
 	InternalFallback = "系统内部错误，请稍后重试"
 )
 
+// 两种故障共用安全提示，调用方不能通过它们附带内部诊断或修改状态。
+type internalFailure int
+
+const (
+	ErrInternal    internalFailure = http.StatusInternalServerError
+	ErrUnavailable internalFailure = http.StatusServiceUnavailable
+)
+
+func (internalFailure) Error() string            { return InternalKey }
+func (internalFailure) Facing() (string, string) { return InternalKey, "" }
+func (e internalFailure) HTTPStatus() int        { return int(e) }
+
 // RequestText 为需要逐项取词的数据出口绑定请求语言，沿用消息出口的兜底与参数校验。
 func RequestText(c *web.Ctx) func(key, fallback string) string {
 	return func(key, fallback string) string { return ArgsText(c, key, fallback, nil) }
@@ -128,20 +140,4 @@ func lookupTextOrEmpty(c *web.Ctx, key, fallback string) (string, bool) {
 		return fallback, true
 	}
 	return "", false
-}
-
-// BadRequestForPage 是页面参数错误出口：日志带场景与内部错误，对外只给归口文案。
-func BadRequestForPage(c *web.Ctx, scene string, err error) {
-	if err != nil {
-		LogInternalErrorf(c, scene, "后台页面参数校验失败", err)
-	}
-	ErrorWithMessage(c, http.StatusBadRequest, InternalKey)
-}
-
-// InternalErrorForPage 是页面处理错误出口：日志带场景与内部错误，对外只给归口文案。
-func InternalErrorForPage(c *web.Ctx, scene string, err error) {
-	if err != nil {
-		LogInternalErrorf(c, scene, "后台页面处理失败", err)
-	}
-	ErrorWithMessage(c, http.StatusInternalServerError, InternalKey)
 }

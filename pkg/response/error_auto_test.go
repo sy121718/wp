@@ -544,3 +544,38 @@ func TestErrorAutoExplicitFlatKey(t *testing.T) {
 		}
 	}
 }
+
+func TestErrorAutoNonBusinessDeclaredStatus(t *testing.T) {
+	private := errors.New("private driver diagnostic")
+	for _, tc := range []struct {
+		name string
+		err  error
+		want int
+	}{
+		{"未声明状态", private, 500},
+		{"显式参数失败", facing.WithStatus(private, 400), 400},
+		{"包装后的限流", fmt.Errorf("private: %w", facing.WithStatus(private, 429)), 429},
+		{"暂不可用", facing.WithStatus(private, 503), 503},
+		{"成功码不是错误状态", facing.WithStatus(private, 200), 500},
+		{"越界状态", facing.WithStatus(private, 600), 500},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			c, w := internalProbeCtx(t)
+			ErrorAuto(c, 409, "test", tc.err)
+			body := w.Body.String()
+			if w.Code != tc.want || !strings.Contains(body, fmt.Sprintf(`"code":%d`, tc.want)) || strings.Contains(body, "private") || strings.Contains(body, `"data":`) || decodeMessage(t, body) != statusMessage(c, tc.want) || decodeMessage(t, body) == "" {
+				t.Fatalf("状态 %d，响应 %s", w.Code, body)
+			}
+		})
+	}
+}
+
+func TestFailureTextForStreams(t *testing.T) {
+	c, _ := internalProbeCtx(t)
+	if got := FailureText(c, "stream", fmt.Errorf("private: %w", facing.NewText("已取词的公开消息"))); got != "已取词的公开消息" {
+		t.Fatal(got)
+	}
+	if got := FailureText(c, "stream", errors.New("private")); got != InternalText(c) {
+		t.Fatal(got)
+	}
+}

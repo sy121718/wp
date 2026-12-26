@@ -13,7 +13,9 @@ import (
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/builder/core"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/public/lang"
 )
@@ -321,4 +323,38 @@ func tailOf(s string, n int) string {
 		return s
 	}
 	return s[len(s)-n:]
+}
+
+func TestWorkbenchCompileRejectionsDeclareStatus(t *testing.T) {
+	for _, key := range append([]string{"", workbenchenums.ErrPreviewActionTargetUnavailable}, workbenchFacingKeys...) {
+		err := compileRejection(key)
+		if status, _ := facing.StatusOf(err); status != 422 {
+			t.Errorf("编译错误 %q 状态 %d", key, status)
+		}
+		if key == "" {
+			key = workbenchenums.MsgCompileFailed
+		}
+		if facing.KeyOf(err) != key {
+			t.Errorf("编译错误键 %q 不匹配 %v", key, err)
+		}
+	}
+}
+
+func TestSEOScoreMalformedDraftKeepsJSONProtocol(t *testing.T) {
+	const key = workbenchenums.ErrDraftDecodeFailed
+	want := seededFacingText(t, key)
+	i18n.InjectForTest(map[string]map[string]string{key: {lang.LangZhCN: want}}, nil)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+
+	router := web.New(nil)
+	pageview.InstallOnRouter(router)
+	router.Group("").Scene(workbenchErrScene).JSON().POST("/workbench/seo-score", new(Handle).SEOScore)
+	rec := httptest.NewRecorder()
+	req := httptest.NewRequest(http.MethodPost, "/workbench/seo-score?lang=zh-CN", strings.NewReader("draftDocument=private"))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	router.ServeHTTP(rec, req)
+	body := rec.Body.String()
+	if rec.Code != 400 || !strings.Contains(rec.Header().Get("Content-Type"), "application/json") || !strings.Contains(body, `"code":400`) || strings.Contains(body, "private") || strings.Contains(body, "invalid character") || !strings.Contains(body, want) {
+		t.Errorf("HTTP %d %s", rec.Code, body)
+	}
 }

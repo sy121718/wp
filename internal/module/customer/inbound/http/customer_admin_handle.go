@@ -1,7 +1,6 @@
 package customerhttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -13,7 +12,6 @@ import (
 	usercontract "go_wp/internal/module/user/contract"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/sitetz"
 	"go_wp/pkg/web"
@@ -104,7 +102,7 @@ func (h *CustomerHandle) CreateCustomer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerCreateForm](c)
 	if err != nil {
-		return nil, userenums.Err(userenums.ErrInvalidParam)
+		return nil, err
 	}
 	form.Normalize()
 	ctx := c.Request().Context()
@@ -136,11 +134,11 @@ func (h *CustomerHandle) SetCustomerStatus(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerStatusForm](c)
 	if err != nil {
-		return nil, userenums.Err(userenums.ErrInvalidParam)
+		return nil, err
 	}
 	id, status, err := form.CustomerStatusValues()
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	res, err := h.svc.SetCustomerStatus(c.Request().Context(), &usercontract.CustomerStatusReq{CustomerID: id, Status: status})
 	if err != nil {
@@ -153,11 +151,11 @@ func (h *CustomerHandle) UnlockCustomer(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[customerdto.CustomerUnlockForm](c)
 	if err != nil {
-		return nil, userenums.Err(userenums.ErrInvalidParam)
+		return nil, err
 	}
 	id, err := form.CustomerUnlockValue()
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	res, err := h.svc.UnlockCustomer(c.Request().Context(), &usercontract.CustomerUnlockReq{CustomerID: id})
 	if err != nil {
