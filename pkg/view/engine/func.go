@@ -57,6 +57,21 @@ func (a *Arguments) IsSet(argumentIndex int) bool {
 
 // Get gets an argument by index.
 func (a *Arguments) Get(argumentIndex int) reflect.Value {
+	return a.get(argumentIndex, false)
+}
+
+// GetOptional 对可选参数的路径只求值一次，缺少 map 键或遇到 nil 链时返回空值。
+// 未定义的变量、结构体字段错误、越界与调用失败仍然报告模板错误。
+func (a *Arguments) GetOptional(argumentIndex int) reflect.Value {
+	// 普通传参与两种管道都可能收到 any 包装的带类型 nil，统一按动态值判断。
+	value := a.get(argumentIndex, true)
+	if !notNil(indirectInterface(value)) {
+		return reflect.Value{}
+	}
+	return value
+}
+
+func (a *Arguments) get(argumentIndex int, optional bool) reflect.Value {
 	if argumentIndex < 0 {
 		return reflect.Value{}
 	}
@@ -76,6 +91,10 @@ func (a *Arguments) Get(argumentIndex int) reflect.Value {
 		case NodeUnderscore:
 			return *a.pipedVal
 		default:
+			if optional {
+				value, _ := a.runtime.evalOptionalOperand(e, false)
+				return value
+			}
 			return a.runtime.evalPrimaryExpressionGroup(e)
 		}
 	}

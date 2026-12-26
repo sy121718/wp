@@ -632,7 +632,7 @@ func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
 				}
 			}
 
-			if isTrue(st.evalPrimaryExpressionGroup(node.Expression)) {
+			if st.evalCondition(node.Expression) {
 				returnValue = st.executeList(node.List)
 			} else if node.ElseList != nil {
 				returnValue = st.executeList(node.ElseList)
@@ -655,13 +655,13 @@ func (st *Runtime) executeList(list *ListNode) (returnValue reflect.Value) {
 				if len(node.Set.Left) > 1 {
 					valVarSlot = 1
 				}
-				expression = st.evalPrimaryExpressionGroup(node.Set.Right[0])
+				expression, _ = st.evalOptionalOperand(node.Set.Right[0], false)
 				if node.Set.Let {
 					isLet = true
 					st.newScope()
 				}
 			} else {
-				expression = st.evalPrimaryExpressionGroup(node.Expression)
+				expression, _ = st.evalOptionalOperand(node.Expression, false)
 			}
 
 			ranger, cleanup, err := getRanger(expression)
@@ -869,18 +869,18 @@ func (st *Runtime) evalPrimaryExpressionGroup(node Expression) reflect.Value {
 	case NodeLogicalExpr:
 		return st.evalLogicalExpression(node.(*LogicalExprNode))
 	case NodeNotExpr:
-		return reflect.ValueOf(!isTrue(st.evalPrimaryExpressionGroup(node.(*NotExprNode).Expr)))
+		return reflect.ValueOf(!st.evalCondition(node.(*NotExprNode).Expr))
 	case NodeCoalesceExpr:
 		node := node.(*CoalesceNode)
 		for _, operand := range node.Operands {
-			if value, ok := st.evalCoalesceOperand(operand); ok {
+			if value, ok := st.evalOptionalOperand(operand, true); ok {
 				return value
 			}
 		}
 		return reflect.Value{}
 	case NodeTernaryExpr:
 		node := node.(*TernaryExprNode)
-		if isTrue(st.evalPrimaryExpressionGroup(node.Boolean)) {
+		if st.evalCondition(node.Boolean) {
 			return st.evalPrimaryExpressionGroup(node.Left)
 		}
 		return st.evalPrimaryExpressionGroup(node.Right)
@@ -959,81 +959,38 @@ func notNil(v reflect.Value) bool {
 	}
 }
 
-// isMissingMapKey 判断 base 是否为非 nil 的 map 且给定的键在 map 中不存在。
-func isMissingMapKey(base, key reflect.Value, keyStr string) bool {
-	v, isNil := indirect(base)
-	if isNil || !v.IsValid() || v.Kind() != reflect.Map {
-		return false
-	}
-	var kv reflect.Value
-	if keyStr != "" {
-		kv = reflect.ValueOf(keyStr)
-	} else {
-		kv = indirectInterface(key)
-	}
-	if !kv.IsValid() {
-		return true
-	}
-	mapKeyType := v.Type().Key()
-	if kv.Type().AssignableTo(mapKeyType) {
-		return !v.MapIndex(kv).IsValid()
-	}
-	if kv.Type().ConvertibleTo(mapKeyType) {
-		return !v.MapIndex(kv.Convert(mapKeyType)).IsValid()
-	}
-	return false
+func (st *Runtime) evalCondition(expr Expression) bool {
+	value, ok := st.evalOptionalOperand(expr, false)
+	return ok && isTrue(value)
 }
 
-// evalCoalesceOperand 为 `a ?? b` 求值单个操作数：
-//   - 未定义变量、nil 指针/接口链、map 缺键均视为空值（返回 false，继续向右回落）；
+// evalOptionalOperand 供 ??、条件判断、集合操作及可选参数共用，只有 ?? 允许未定义的变量。
+//   - nil 指针/接口链、map 缺键均视为空值；
 //   - 强类型 struct 访问不存在的字段、非空切片越界、函数调用错误仍正常报错，不掩盖拼写错误；
 //   - 空字符串 ""、数字 0、布尔 false 均为有效非空值（保持 `??` 的 nullish 语义）。
-func (st *Runtime) evalCoalesceOperand(operand Expression) (reflect.Value, bool) {
+func (st *Runtime) evalOptionalOperand(operand Expression, coalesce bool) (reflect.Value, bool) {
 	switch n := operand.(type) {
 	case *IdentifierNode:
 		val, err := st.resolve(n.Ident)
-		if err != nil || !notNil(val) {
-			return reflect.Value{}, false
+		if err != nil && !coalesce {
+			n.error(err)
 		}
-		return val, true
+		return val, err == nil && notNil(val)
 	case *FieldNode:
-		cur := st.context
-		for _, ident := range n.Ident {
-			if !notNil(cur) || isMissingMapKey(cur, reflect.Value{}, ident) {
-				return reflect.Value{}, false
-			}
-			next, err := resolveIndex(cur, reflect.Value{}, ident)
-			if err != nil {
-				n.error(err)
-			}
-			cur = next
-		}
-		return cur, notNil(cur)
+		return st.evalOptionalFields(n, st.context, n.Ident)
 	case *ChainNode:
-		cur, ok := st.evalCoalesceOperand(n.Node)
+		cur, ok := st.evalOptionalOperand(n.Node, coalesce)
 		if !ok {
 			return reflect.Value{}, false
 		}
-		for _, ident := range n.Field {
-			if !notNil(cur) || isMissingMapKey(cur, reflect.Value{}, ident) {
-				return reflect.Value{}, false
-			}
-			next, err := resolveIndex(cur, reflect.Value{}, ident)
-			if err != nil {
-				n.error(err)
-			}
-			cur = next
-		}
-		return cur, notNil(cur)
+		return st.evalOptionalFields(n, cur, n.Field)
 	case *IndexExprNode:
-		base, ok := st.evalCoalesceOperand(n.Base)
-		if !ok || !notNil(base) {
+		base, ok := st.evalOptionalOperand(n.Base, coalesce)
+		// 普通下标访问 nil 切片仍属越界。?? 和安全链保留原有空值短路。
+		if !ok && (coalesce || n.Safe || base.Kind() != reflect.Slice) {
 			return reflect.Value{}, false
 		}
 		idx := st.evalPrimaryExpressionGroup(n.Index)
-		if isMissingMapKey(base, idx, "") {
-			return reflect.Value{}, false
-		}
 		resolved, err := resolveIndex(base, idx, "")
 		if err != nil {
 			n.error(err)
@@ -1043,6 +1000,21 @@ func (st *Runtime) evalCoalesceOperand(operand Expression) (reflect.Value, bool)
 		val := st.evalPrimaryExpressionGroup(operand)
 		return val, notNil(val)
 	}
+}
+
+// resolveIndex 本身会先查方法，缺少 map 键时返回无效值，无需重复查 map。
+func (st *Runtime) evalOptionalFields(node Expression, cur reflect.Value, fields []string) (reflect.Value, bool) {
+	for _, ident := range fields {
+		if !notNil(cur) {
+			return reflect.Value{}, false
+		}
+		next, err := resolveIndex(cur, reflect.Value{}, ident)
+		if err != nil {
+			node.error(err)
+		}
+		cur = next
+	}
+	return cur, notNil(cur)
 }
 
 func (st *Runtime) isSet(node Node) (ok bool) {
@@ -1181,11 +1153,11 @@ func (st *Runtime) evalNumericComparativeExpression(node *NumericComparativeExpr
 }
 
 func (st *Runtime) evalLogicalExpression(node *LogicalExprNode) reflect.Value {
-	truthy := isTrue(st.evalPrimaryExpressionGroup(node.Left))
+	truthy := st.evalCondition(node.Left)
 	if node.Operator.typ == itemAnd {
-		truthy = truthy && isTrue(st.evalPrimaryExpressionGroup(node.Right))
+		truthy = truthy && st.evalCondition(node.Right)
 	} else {
-		truthy = truthy || isTrue(st.evalPrimaryExpressionGroup(node.Right))
+		truthy = truthy || st.evalCondition(node.Right)
 	}
 	return reflect.ValueOf(truthy)
 }
@@ -1964,7 +1936,7 @@ func resolveIndex(v, index reflect.Value, indexAsStr string) (reflect.Value, err
 			return reflect.Value{}, fmt.Errorf("can't use %s (%s) as key for map of type %s", indexAsStr, indexVal.Type(), v.Type())
 		}
 		index = indexVal.Convert(v.Type().Key()) // noop in most cases, but not expensive
-		return indirectEface(v.MapIndex(indexVal)), nil
+		return indirectEface(v.MapIndex(index)), nil
 	case reflect.Ptr:
 		etyp := v.Type().Elem()
 		if etyp.Kind() == reflect.Struct && indexIsStr {

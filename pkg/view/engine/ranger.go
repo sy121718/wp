@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"errors"
 	"fmt"
 	"reflect"
 	"sync"
@@ -155,28 +154,26 @@ var (
 )
 
 func getRanger(v reflect.Value) (r Ranger, cleanup func(), err error) {
-	if !v.IsValid() {
-		return nil, nil, errors.New("can't range over invalid value")
-	}
-	t := v.Type()
-	if t.Implements(rangerType) {
-		return v.Interface().(Ranger), func() { /* no cleanup needed */ }, nil
-	}
-	if seq, ok := newSeqRanger(v); ok {
-		return seq, func() { /* 已一次性收集，无需清理 */ }, nil
-	}
-
-	v, isNil := indirect(v)
-	if isNil {
-		return nil, nil, fmt.Errorf("cannot range over nil pointer/interface (%s)", t)
+	// 缺失集合和 nil 走原有的空集合分支，保留 range else 和作用域恢复。
+	// nil 通道不能直接 Recv，否则渲染请求会永久等待。
+	data, _ := indirect(v)
+	if !notNil(data) {
+		data = reflect.ValueOf([]any(nil))
+	} else {
+		if v.Type().Implements(rangerType) {
+			return v.Interface().(Ranger), func() {}, nil
+		}
+		if seq, ok := newSeqRanger(v); ok {
+			return seq, func() {}, nil
+		}
 	}
 
-	pool, ok := poolsByKind[v.Kind()]
+	pool, ok := poolsByKind[data.Kind()]
 	if !ok {
-		return nil, nil, fmt.Errorf("value %v (type %s) is not rangeable", v, t)
+		return nil, nil, fmt.Errorf("value %v (type %s) is not rangeable", v, v.Type())
 	}
 
 	pr := pool.Get().(pooledRanger)
-	pr.Setup(v)
+	pr.Setup(data)
 	return pr, func() { pool.Put(pr) }, nil
 }

@@ -76,12 +76,9 @@ func init() {
 		"len": reflect.ValueOf(Func(func(a Arguments) reflect.Value {
 			a.RequireNumOfArguments("len", 1, 1)
 
-			expression := a.Get(0)
-			if !expression.IsValid() {
-				a.Panicf("len(): argument is not a valid value")
-			}
-			if expression.Kind() == reflect.Ptr || expression.Kind() == reflect.Interface {
-				expression = expression.Elem()
+			expression, _ := indirect(a.GetOptional(0))
+			if !notNil(expression) {
+				return reflect.ValueOf(0)
 			}
 
 			switch expression.Kind() {
@@ -91,6 +88,9 @@ func init() {
 				return reflect.ValueOf(expression.NumField())
 			}
 
+			if len(a.args.Exprs) > 0 {
+				a.args.Exprs[0].errorf("len(): invalid value type %s", expression.Type())
+			}
 			a.Panicf("len(): invalid value type %s", expression.Type())
 			return reflect.Value{}
 		})),

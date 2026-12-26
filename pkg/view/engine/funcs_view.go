@@ -96,14 +96,15 @@ type FilterOptionView struct {
 func newOptMatchFunc() Func {
 	return Func(func(a Arguments) reflect.Value {
 		a.RequireNumOfArguments("optMatch", 2, 2)
-		if !a.IsSet(0) || !a.IsSet(1) {
-			return valueBoolFALSE
-		}
-		cand := valueString(a.Get(1))
-		cur := indirectValue(a.Get(0))
+		cur := indirectValue(a.GetOptional(0))
 		if !cur.IsValid() {
 			return valueBoolFALSE
 		}
+		candidate := a.GetOptional(1)
+		if !candidate.IsValid() {
+			return valueBoolFALSE
+		}
+		cand := valueString(candidate)
 		switch cur.Kind() {
 		case reflect.Slice, reflect.Array:
 			for i := 0; i < cur.Len(); i++ {
@@ -126,25 +127,19 @@ func newOptMatchFunc() Func {
 func newFilterOptsFunc() Func {
 	return Func(func(a Arguments) reflect.Value {
 		a.RequireNumOfArguments("filterOpts", 1, 2)
-		if !a.IsSet(0) {
-			return reflect.ValueOf([]FilterOptionView(nil))
-		}
-		optsVal := indirectValue(a.Get(0))
+		optsVal := indirectValue(a.GetOptional(0))
 		if !optsVal.IsValid() || (optsVal.Kind() != reflect.Slice && optsVal.Kind() != reflect.Array) {
 			return reflect.ValueOf([]FilterOptionView(nil))
 		}
 		selectedSet := make(map[string]struct{})
-		if a.NumOfArguments() > 1 && a.IsSet(1) {
-			sel := indirectValue(a.Get(1))
-			if sel.IsValid() {
-				switch sel.Kind() {
-				case reflect.Slice, reflect.Array:
-					for i := 0; i < sel.Len(); i++ {
-						selectedSet[valueString(sel.Index(i))] = struct{}{}
-					}
-				default:
-					selectedSet[valueString(sel)] = struct{}{}
+		if sel := indirectValue(a.GetOptional(1)); sel.IsValid() {
+			switch sel.Kind() {
+			case reflect.Slice, reflect.Array:
+				for i := 0; i < sel.Len(); i++ {
+					selectedSet[valueString(sel.Index(i))] = struct{}{}
 				}
+			default:
+				selectedSet[valueString(sel)] = struct{}{}
 			}
 		}
 
