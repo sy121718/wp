@@ -87,7 +87,7 @@ func (s *Service) OrderDetailBlocks(ctx context.Context, projectID string, order
 		return nil, perr
 	}
 	out.Packages = packages
-	if slices.Contains(shippingWorkbenchStatuses, head.Status) {
+	if !out.Frozen && slices.Contains(shippingWorkbenchStatuses, head.Status) {
 		remaining, err := s.DispatchItems(ctx, pid, orderID)
 		if err != nil {
 			return nil, err

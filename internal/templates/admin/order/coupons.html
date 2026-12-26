@@ -178,12 +178,12 @@
                     {{if canDetail}}
                     <a class="btn btn-sm btn-ghost" :href="detailURL" t="cpnRedemptions">核销记录</a>
                     {{end}}
-                    {{if canUpdate}}
-                    {{if cp.Status == 1}}
-                    <button data-requires-js hidden type="submit" form="coupon-toggle-{{cp.ID}}" name="status" value="0" class="btn btn-sm"
+                    {{if canUpdate && cp.CanToggle}}
+                    {{if cp.NextStatus == 0}}
+                    <button data-requires-js hidden type="submit" form="coupon-toggle-{{cp.ID}}" name="status" :value="cp.NextStatus" class="btn btn-sm"
                             t:data-confirm="cpnOffAsk|停用这张优惠码？停用后前台不再接受使用，已核销的记录保留。" t="cpnFormDisabled">停用</button>
                     {{else}}
-                    <button data-requires-js hidden type="submit" form="coupon-toggle-{{cp.ID}}" name="status" value="1" class="btn btn-sm"
+                    <button data-requires-js hidden type="submit" form="coupon-toggle-{{cp.ID}}" name="status" :value="cp.NextStatus" class="btn btn-sm"
                             t:data-confirm="cpnOnAsk|启用这张优惠码？启用后前台可以开始使用。" t="cpnFormEnabled">启用</button>
                     {{end}}
                     {{end}}
@@ -214,7 +214,7 @@
     <div id="cp-inline-write-host" data-write-host>
     <p data-write-status role="status" hidden></p>
     {{range _, cp := coupons}}
-    {{if canUpdate}}
+    {{if canUpdate && cp.CanToggle}}
     <form data-dirty-guard id="coupon-toggle-{{cp.ID}}" class="hidden-form" data-write
           method="post" action="/api/order/coupon/update" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}

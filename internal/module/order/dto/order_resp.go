@@ -187,8 +187,10 @@ type CouponResp struct {
 	StartsAt      *utils.JSONTime `json:"startsAt"`
 	EndsAt        *utils.JSONTime `json:"endsAt"`
 
-	TimeZone string `json:"timeZone"`
-	Status   int    `json:"status"`
+	TimeZone   string `json:"timeZone"`
+	Status     int    `json:"status"`
+	CanToggle  bool   `json:"-"`
+	NextStatus int    `json:"-"`
 
 	State string `json:"state"`
 

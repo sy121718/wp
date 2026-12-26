@@ -348,7 +348,7 @@ func (h *Handle) OrderCarriersBulkStatus(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(orderenums.OkCarrierSaved, "承运商已保存。"), nil
 }
 
-// OrderCarriersBulkDelete 批量删除未被历史发货单引用的承运商（有引用的自动跳过）。
+// OrderCarriersBulkDelete 批量删除承运商，任一承运商被历史发货单引用时拒绝整批。
 func (h *Handle) OrderCarriersBulkDelete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierBulkDeleteReq](c)

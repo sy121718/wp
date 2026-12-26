@@ -8,7 +8,7 @@
 
    新建 / 编辑走抽屉片段（GET /admin/order-carriers/{new,form}）+ 写入口
    /admin/order-carriers/{create,update,delete}；列表内的停用 / 启用直接用
-   /api/order/carrier/update，成功后原位刷新（data-write-reload）。
+   /admin/order-carriers/bulk-status，成功后原位刷新（data-write-reload）。
    跟踪页模板里只允许 {tracking_no} 一个占位符 —— 别的占位符会让页面上原样显示
    `{order_no}`，比「没有跟踪页」更让人困惑。前端给一行预览（填运单号后的样子）。 *}
 {{extends "../layout.html"}}
@@ -94,11 +94,11 @@
                     <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
                             :src='queryURL("/admin/order-carriers/form", "project", selectedProject, "id", c.ID)'
                             :title="c.Name" t="uiActionEdit">编辑</button>
-                    {{if disabled}}
-                    <button type="submit" form="carrier-toggle-{{c.ID}}" name="status" value="active" class="btn btn-sm"
+                    {{if c.NextStatus == "active"}}
+                    <button type="submit" form="carrier-toggle-{{c.ID}}" name="status" :value="c.NextStatus" class="btn btn-sm"
                             t:data-confirm="carrierOnAsk|启用这家承运商？启用后发货表单里就能选到它。" t="carrierEnable">启用</button>
-                    {{else}}
-                    <button type="submit" form="carrier-toggle-{{c.ID}}" name="status" value="disabled" class="btn btn-sm"
+                    {{else if c.NextStatus == "disabled"}}
+                    <button type="submit" form="carrier-toggle-{{c.ID}}" name="status" :value="c.NextStatus" class="btn btn-sm"
                             t:data-confirm="carrierOffAsk|停用这家承运商？停用后发货表单里不再出现它，已发出的单不受影响。" t="carrierDisable">停用</button>
                     {{end}}
                     {* 删除只对没人用过的承运商可行：有历史发货单引用时 service 会拒绝并提示「改停用」。 *}
@@ -126,12 +126,12 @@
 
     {* 停用 / 启用的隐藏表单（表格外，按钮用 form="<id>" 关联）。 *}
     {{range _, c := carriers}}
-    <form data-dirty-guard id="carrier-toggle-{{c.ID}}" class="hidden-form" data-write
-          method="post" action="/api/order/carrier/update" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-reload>
+    <form x-if='c.NextStatus != ""' data-dirty-guard id="carrier-toggle-{{c.ID}}" class="hidden-form" data-write
+          method="post" action="/admin/order-carriers/bulk-status" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-reload>
         <div data-write-result role="status"></div>
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="selectedProject">
-        <input type="hidden" name="id" :value="c.ID">
+        <input type="hidden" name="ids" :value="c.ID">
     </form>
     <form data-dirty-guard id="carrier-del-{{c.ID}}" class="hidden-form" data-write
           method="post" action="/admin/order-carriers/delete" data-write-target="#carrier-write-result" data-write-swap="innerHTML" data-write-reload

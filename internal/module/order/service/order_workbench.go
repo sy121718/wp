@@ -108,6 +108,33 @@ func orderActions(status string, frozen, activeReturn bool) orderdto.OrderAction
 	}
 }
 
+// QuickOrderAction 复用工作台状态规则。备注抽屉仍允许所有未冻结订单，详情入口仅在常用阶段展示。
+func QuickOrderAction(head *orderdto.OrderResp, action string) (*orderdto.OrderQuickActionView, error) {
+	if head == nil {
+		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
+	}
+	actions := orderActions(head.Status, head.FrozenAt != nil, false)
+	allowed := false
+	switch action {
+	case "pay":
+		allowed = actions.CanPay
+	case "cancel":
+		allowed = actions.CanCancel
+	case "address":
+		allowed = actions.CanChangeAddress
+	case "note":
+		allowed = head.FrozenAt == nil
+	}
+	if !allowed {
+		return nil, orderenums.Err(orderenums.ErrStatusTransition)
+	}
+	return &orderdto.OrderQuickActionView{
+		Action: action, OrderID: head.ID, OrderNo: head.OrderNo, AdminNote: head.AdminNote, ProjectID: head.ProjectID,
+		Shipping: orderdto.OrderAddress{Name: head.ShipName, Phone: head.ShipPhone, Country: head.ShipCountry, Province: head.ShipProvince,
+			City: head.ShipCity, District: head.ShipDistrict, Address: head.ShipAddress, Zip: head.ShipZip},
+	}, nil
+}
+
 // PendingWorkbench 加载待处理分页、超期状态和商品摘要。
 func (s *Service) PendingWorkbench(ctx context.Context, projectID, filter string, page int) (*orderdto.PendingWorkbenchView, error) {
 	const limit = 20
@@ -292,7 +319,7 @@ func (s *Service) SaveShippingAddress(ctx context.Context, req *orderdto.OrderSh
 		if row == nil {
 			return orderenums.Err(orderenums.ErrOrderNotFound)
 		}
-		if row.Status != ordermodel.OrderStatusPaid || row.FrozenAt != nil {
+		if !orderActions(row.Status, row.FrozenAt != nil, false).CanChangeAddress {
 			return orderenums.Err(orderenums.ErrStatusTransition)
 		}
 		now := time.Now().UTC()
@@ -323,7 +350,7 @@ func (s *Service) fillPackageProgress(ctx context.Context, projectID string, row
 				row.ShippedPackages++
 			}
 		}
-		if slices.Contains(shippingWorkbenchStatuses, row.Status) {
+		if !row.Frozen && slices.Contains(shippingWorkbenchStatuses, row.Status) {
 			allocated, err := s.allItemsAllocatedTx(ctx, tx, &ordermodel.OrderEntity{ID: row.ID, ProjectID: projectID})
 			if err != nil {
 				return err

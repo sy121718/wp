@@ -13,14 +13,6 @@ func TestT61AdminTemplatesUseClassList(t *testing.T) {
 		want  []string
 	}{
 		{
-			"admin/order/aftersales.html",
-			`class="btn btn-sm{{if`,
-			[]string{
-				`:class='classList("btn btn-sm", "btn-primary", q.Status == "")'`,
-				`:class='classList("btn btn-sm", "btn-primary", q.Status == "requested")'`,
-			},
-		},
-		{
 			"admin/order/order_pending.html",
 			`class="btn btn-sm{{if`,
 			[]string{
@@ -55,5 +47,17 @@ func TestT61AdminTemplatesUseClassList(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestAftersaleStatusSingleSelection(t *testing.T) {
+	body := readTemplateFile(t, "admin/order/aftersales.html")
+	if strings.Count(body, `name="status"`) != 1 || strings.Contains(body, `class="btn btn-sm{{if`) {
+		t.Fatal("售后筛选必须由同一个控件提交状态")
+	}
+	for _, want := range []string{`<select x-segmented name="status"`, `:selected='q.Status == "requested"'`, `value="rejected" selected`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("售后状态筛选缺少 %s", want)
+		}
 	}
 }

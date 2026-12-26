@@ -63,8 +63,8 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 	proj := "11111111-1111-1111-1111-111111111111"
 	stub := &orderCarrierBulkStub{
 		carriers: []*orderdto.CarrierResp{
-			{ID: "c1", Code: "SF", Name: "顺丰", Status: "active"},
-			{ID: "c2", Code: "YTO", Name: "圆通", Status: "disabled"},
+			{ID: "c1", Code: "SF", Name: "顺丰", Status: "active", NextStatus: "disabled"},
+			{ID: "c2", Code: "YTO", Name: "圆通", Status: "disabled", NextStatus: "active"},
 		},
 	}
 

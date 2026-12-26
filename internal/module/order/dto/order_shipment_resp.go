@@ -36,6 +36,7 @@ type CarrierResp struct {
 	Name                string `json:"name"`
 	TrackingURLTemplate string `json:"trackingUrlTemplate"`
 	Status              string `json:"status"`
+	NextStatus          string `json:"-"`
 	Sort                int    `json:"sort"`
 }
 

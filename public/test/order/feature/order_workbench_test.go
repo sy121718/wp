@@ -133,6 +133,12 @@ func TestWorkbenchPathPermissionsAndLookup(t *testing.T) {
 	}
 	user = 912
 	workbenchGet(t, e, "/admin/returns?"+pid, 200)
+	for _, status := range []string{"requested", "rejected", "approved", "received", "completed", "cancelled"} {
+		filtered := workbenchGet(t, e, "/admin/returns?"+pid+"&status="+status+"&serviceType=gift&serviceType=exchange", 200)
+		if !strings.Contains(filtered, `name="status" value="`+status+`" checked`) || strings.Contains(filtered, `type="hidden" name="status"`) || strings.Contains(filtered, `form="as-filters"`) {
+			t.Errorf("售后筛选没有唯一保留 %s", status)
+		}
+	}
 	body := workbenchGet(t, e, "/admin/returns/order-lookup?"+pid+"&q=buyer", 200)
 	if !strings.Contains(body, pending.OrderNo) || !strings.Contains(body, completed.OrderNo) {
 		t.Fatalf("查单结果不全：%s", body)

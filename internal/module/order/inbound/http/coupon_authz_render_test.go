@@ -97,7 +97,8 @@ func TestCouponsPageAuthzAndColumnCounts(t *testing.T) {
 		DiscountType:  "fixed",
 		DiscountValue: 1000,
 		Status:        1,
-		State:         "enabled",
+		CanToggle:     true, NextStatus: 0,
+		State: "enabled",
 	}}
 
 	const (
@@ -237,7 +238,7 @@ func TestShipFormFragmentEchoesCSRFToken(t *testing.T) {
 
 func TestCouponToggleOnlySubmitsStatusForItsRow(t *testing.T) {
 	body := renderCouponsForAuthz(t, "/admin/coupons", map[string]bool{"POST /api/order/coupon/update": true}, &couponAuthzStubService{
-		coupons: []*orderdto.CouponResp{{ID: 501, Status: 1}, {ID: 502, Status: 0}},
+		coupons: []*orderdto.CouponResp{{ID: 501, Status: 1, CanToggle: true, NextStatus: 0}, {ID: 502, Status: 0, CanToggle: true, NextStatus: 1}},
 	})
 	for _, want := range []string{`form="coupon-toggle-501" name="status" value="0"`, `form="coupon-toggle-502" name="status" value="1"`, `type="hidden" name="ids" value="501"`, `type="hidden" name="ids" value="502"`, `data-confirm="停用这张优惠码？`, `data-confirm="启用这张优惠码？`} {
 		if !strings.Contains(body, want) {

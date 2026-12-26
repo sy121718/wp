@@ -317,8 +317,16 @@ func toCarrierResp(e *ordermodel.OrderCarrierEntity) *orderdto.CarrierResp {
 	if e == nil {
 		return nil
 	}
+	var nextStatus string
+	switch e.Status {
+	case "active":
+		nextStatus = "disabled"
+	case "disabled":
+		nextStatus = "active"
+	}
 	return &orderdto.CarrierResp{
-		ID: e.ID, Code: e.Code, Name: e.Name,
+		NextStatus: nextStatus,
+		ID:         e.ID, Code: e.Code, Name: e.Name,
 		TrackingURLTemplate: e.TrackingURLTemplate,
 		Status:              e.Status, Sort: e.Sort,
 	}

@@ -66,6 +66,7 @@ func (h *WorkbenchHandle) pendingWorkbenchData(c *web.Ctx, q *orderdto.PendingWo
 	data.CanDispatch, data.CanReplace = data.CanFinish, data.CanFinish
 	data.CanBulkFinish = routeAllowed(c, "/admin/orders/bulk-finish", http.MethodPost)
 	data.CanAftersale = routeAllowed(c, "/admin/returns", http.MethodGet)
+	data.CanStartAftersale = routeAllowed(c, "/admin/returns/new", http.MethodGet) && routeAllowed(c, "/admin/returns/create", http.MethodPost)
 	data.CanPay = routeAllowed(c, "/api/order/status", http.MethodPost)
 	data.CanCancel = routeAllowed(c, "/api/order/cancel", http.MethodPost)
 	data.CanAddress = routeAllowed(c, "/admin/orders/shipping-address", http.MethodPost)
@@ -299,15 +300,7 @@ func (h *Handle) quickOrderActionData(c *web.Ctx, q *orderdto.OrderActionPageQue
 	if err != nil {
 		return nil, err
 	}
-	head := order.Head
-	if head.FrozenAt != nil || (q.Action == "address" && head.Status != "paid") || (q.Action == "pay" && head.Status != "pending") || (q.Action == "cancel" && head.Status != "pending" && head.Status != "paid") {
-		return nil, orderenums.Err(orderenums.ErrStatusTransition)
-	}
-	return &orderdto.OrderQuickActionView{
-		Action: q.Action, OrderID: head.ID, OrderNo: head.OrderNo, AdminNote: head.AdminNote, ProjectID: q.Project,
-		Shipping: orderdto.OrderAddress{Name: head.ShipName, Phone: head.ShipPhone, Country: head.ShipCountry, Province: head.ShipProvince,
-			City: head.ShipCity, District: head.ShipDistrict, Address: head.ShipAddress, Zip: head.ShipZip},
-	}, nil
+	return orderservice.QuickOrderAction(order.Head, q.Action)
 }
 
 var quickOrderActionRoutes = map[string]string{"pay": "/api/order/status", "cancel": "/api/order/cancel", "note": "/api/order/note", "address": "/admin/orders/shipping-address"}

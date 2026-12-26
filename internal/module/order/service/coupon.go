@@ -333,9 +333,15 @@ func toCouponResp(e *ordermodel.CouponEntity, now time.Time) *orderdto.CouponRes
 	}
 
 	state := couponState(e, now)
+	nextStatus := ordermodel.CouponStatusDisabled
+	if e.Status == ordermodel.CouponStatusDisabled {
+		nextStatus = ordermodel.CouponStatusEnabled
+	}
 	return &orderdto.CouponResp{
-		TimeZone: couponWindowLocation.String(),
-		ID:       e.ID, ProjectID: e.ProjectID,
+		CanToggle:  e.Status == ordermodel.CouponStatusEnabled || e.Status == ordermodel.CouponStatusDisabled,
+		NextStatus: nextStatus,
+		TimeZone:   couponWindowLocation.String(),
+		ID:         e.ID, ProjectID: e.ProjectID,
 		Code: e.Code, Name: e.Name,
 		DiscountType: e.DiscountType, DiscountValue: e.DiscountValue,
 		MinSubtotal:  e.MinSubtotal,

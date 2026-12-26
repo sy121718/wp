@@ -26,64 +26,63 @@
             <a class="btn btn-ghost" :href="listHref" t="owBack">返回列表</a>
             {{if .Order && .Blocks}}
             {{p := .SelectedProject}}{{id := .Order.Head.ID}}{{actions := .Blocks.Actions}}
-            {{if !.Order.Head.FrozenAt}}
-                {{canOrderUpdate := canAccess("/api/order/update", "POST")}}
-                {{if actions.CanPay && canAccess("/api/order/status", "POST")}}
-                <button type="button" class="btn btn-sm"
-                        data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="/admin/orders/quick-action?project={{p}}&amp;orderId={{id}}&amp;action=pay"
-                        t:data-drawer-title="owConfirmPay|确认付款"
-                        t="owConfirmPay">确认付款</button>
-                {{end}}
-                {{if actions.CanCancel && canAccess("/api/order/cancel", "POST")}}
-                <button type="button" class="btn btn-sm"
-                        data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="/admin/orders/quick-action?project={{p}}&amp;orderId={{id}}&amp;action=cancel"
-                        t:data-drawer-title="owCancelOrder|取消订单"
-                        t="owCancelOrder">取消订单</button>
-                {{end}}
-                {{if actions.CanDispatch && canOrderUpdate}}
-                <button x-drawer-trigger type="button" class="btn btn-sm" size="wide"
-                        :src='queryURL("/admin/orders/dispatch-form", "project", p, "orderId", id)'
-                        t:title="owDispatch|分包推仓" t="owDispatch">分包推仓</button>
-                {{end}}
-                {{if .Blocks && .Blocks.CanContinue && canOrderUpdate}}
-                <button x-drawer-trigger type="button" class="btn btn-sm" size="wide"
-                        :src='queryURL("/admin/orders/dispatch-form", "project", p, "orderId", id)'
-                        t:title="owMorePackages|继续分包" t="owMorePackages">继续分包</button>
-                {{end}}
-                {{if actions.CanChangeAddress && .AddressAllowed}}
-                <button type="button" class="btn btn-sm"
-                        data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="/admin/orders/quick-action?project={{p}}&amp;orderId={{id}}&amp;action=address"
-                        t:data-drawer-title="owEditShip|改收货地址"
-                        t="owEditShip">改收货地址</button>
-                {{end}}
-                {{if actions.CanReplace && canOrderUpdate}}
-                <button x-drawer-trigger type="button" class="btn btn-sm" size="wide"
-                        :src='queryURL("/admin/orders/replace-form", "project", p, "orderId", id)'
-                        t:title="owReplace|凭证换品" t="owReplace">凭证换品</button>
-                {{end}}
-                {{if actions.CanFinish && canOrderUpdate}}
-                <button x-drawer-trigger type="button" class="btn btn-sm" size="wide"
-                        :src='queryURL("/admin/orders/finish-form", "project", p, "orderId", id)'
-                        t:title="owFinish|确认完结" t="owFinish">确认完结</button>
-                {{end}}
-                {{if .AftersaleAllowed && actions.CanStartAftersale}}
-                <button type="button" class="btn btn-sm"
-                        data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="/admin/returns/new?project={{p}}&amp;orderId={{id}}"
-                        t:data-drawer-title="owToAftersale|转售后"
-                        t="owToAftersale">转售后</button>
-                {{end}}
-                {{if actions.CanNote && canAccess("/api/order/note", "POST")}}
-                <button type="button" class="btn btn-sm"
-                        data-drawer-open data-drawer-size="wide"
-                        data-drawer-src="/admin/orders/quick-action?project={{p}}&amp;orderId={{id}}&amp;action=note"
-                        t:data-drawer-title="owAdminNote|后台备注"
-                        t="owAdminNote">后台备注</button>
-                {{end}}
-            {{else if actions.CanAdjustCompleted}}
+            {{canOrderUpdate := canAccess("/api/order/update", "POST")}}
+            {{if actions.CanPay && canAccess("/api/order/status", "POST")}}
+            <button type="button" class="btn btn-sm"
+                    data-drawer-open data-drawer-size="wide"
+                    data-drawer-src="/admin/orders/quick-action?project={{p}}&amp;orderId={{id}}&amp;action=pay"
+                    t:data-drawer-title="owConfirmPay|确认付款"
+                    t="owConfirmPay">确认付款</button>
+            {{end}}
+            {{if actions.CanCancel && canAccess("/api/order/cancel", "POST")}}
+            <button type="button" class="btn btn-sm"
+                    data-drawer-open data-drawer-size="wide"
+                    data-drawer-src="/admin/orders/quick-action?project={{p}}&amp;orderId={{id}}&amp;action=cancel"
+                    t:data-drawer-title="owCancelOrder|取消订单"
+                    t="owCancelOrder">取消订单</button>
+            {{end}}
+            {{if actions.CanDispatch && canOrderUpdate}}
+            <button x-drawer-trigger type="button" class="btn btn-sm" size="wide"
+                    :src='queryURL("/admin/orders/dispatch-form", "project", p, "orderId", id)'
+                    t:title="owDispatch|分包推仓" t="owDispatch">分包推仓</button>
+            {{end}}
+            {{if .Blocks && .Blocks.CanContinue && canOrderUpdate}}
+            <button x-drawer-trigger type="button" class="btn btn-sm" size="wide"
+                    :src='queryURL("/admin/orders/dispatch-form", "project", p, "orderId", id)'
+                    t:title="owMorePackages|继续分包" t="owMorePackages">继续分包</button>
+            {{end}}
+            {{if actions.CanChangeAddress && .AddressAllowed}}
+            <button type="button" class="btn btn-sm"
+                    data-drawer-open data-drawer-size="wide"
+                    data-drawer-src="/admin/orders/quick-action?project={{p}}&amp;orderId={{id}}&amp;action=address"
+                    t:data-drawer-title="owEditShip|改收货地址"
+                    t="owEditShip">改收货地址</button>
+            {{end}}
+            {{if actions.CanReplace && canOrderUpdate}}
+            <button x-drawer-trigger type="button" class="btn btn-sm" size="wide"
+                    :src='queryURL("/admin/orders/replace-form", "project", p, "orderId", id)'
+                    t:title="owReplace|凭证换品" t="owReplace">凭证换品</button>
+            {{end}}
+            {{if actions.CanFinish && canOrderUpdate}}
+            <button x-drawer-trigger type="button" class="btn btn-sm" size="wide"
+                    :src='queryURL("/admin/orders/finish-form", "project", p, "orderId", id)'
+                    t:title="owFinish|确认完结" t="owFinish">确认完结</button>
+            {{end}}
+            {{if .AftersaleAllowed && actions.CanStartAftersale}}
+            <button type="button" class="btn btn-sm"
+                    data-drawer-open data-drawer-size="wide"
+                    data-drawer-src="/admin/returns/new?project={{p}}&amp;orderId={{id}}"
+                    t:data-drawer-title="owToAftersale|转售后"
+                    t="owToAftersale">转售后</button>
+            {{end}}
+            {{if actions.CanNote && canAccess("/api/order/note", "POST")}}
+            <button type="button" class="btn btn-sm"
+                    data-drawer-open data-drawer-size="wide"
+                    data-drawer-src="/admin/orders/quick-action?project={{p}}&amp;orderId={{id}}&amp;action=note"
+                    t:data-drawer-title="owAdminNote|后台备注"
+                    t="owAdminNote">后台备注</button>
+            {{end}}
+            {{if actions.CanAdjustCompleted}}
                 {{if .AftersaleAllowed}}
                 <button type="button" class="btn btn-sm"
                         data-drawer-open data-drawer-size="wide"
