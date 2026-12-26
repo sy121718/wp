@@ -3,6 +3,7 @@ package inventoryhttp
 import (
 	"context"
 	inventorydto "go_wp/internal/module/inventory/dto"
+	inventoryenums "go_wp/internal/module/inventory/enums"
 	"net/http"
 
 	"go_wp/pkg/platform"
@@ -30,26 +31,26 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 
 	g := api.Scene(inventoryErrScene).Group("/inventory")
 
-	g.JSON().GET("/warehouse/list", handle.ListWarehouses)
-	g.JSON().GET("/warehouse/get", handle.GetWarehouse)
-	g.JSON().POST("/warehouse/create", handle.CreateWarehouse)
-	g.JSON().POST("/warehouse/update", handle.UpdateWarehouse)
-	g.JSON().POST("/warehouse/delete", handle.DeleteWarehouse)
+	g.JSON().GET("/warehouse/list", handle.ListWarehouses).OnSuccess(inventoryenums.MsgListSuccess)
+	g.JSON().GET("/warehouse/get", handle.GetWarehouse).OnSuccess(inventoryenums.MsgDetailSuccess)
+	g.JSON().POST("/warehouse/create", handle.CreateWarehouse).OnSuccess(inventoryenums.MsgCreateSuccess)
+	g.JSON().POST("/warehouse/update", handle.UpdateWarehouse).OnSuccess(inventoryenums.MsgUpdateSuccess)
+	g.JSON().POST("/warehouse/delete", handle.DeleteWarehouse).OnSuccess(inventoryenums.MsgDeleteSuccess)
 
-	g.JSON().GET("/stock/list", handle.ListStocks)
-	g.JSON().GET("/stock/sku", handle.ListStocksBySKU)
-	g.JSON().GET("/stock/get", handle.GetStock)
-	g.JSON().POST("/stock/ensure", handle.EnsureStock)
+	g.JSON().GET("/stock/list", handle.ListStocks).OnSuccess(inventoryenums.MsgListSuccess)
+	g.JSON().GET("/stock/sku", handle.ListStocksBySKU).OnSuccess(inventoryenums.MsgListSuccess)
+	g.JSON().GET("/stock/get", handle.GetStock).OnSuccess(inventoryenums.MsgDetailSuccess)
+	g.JSON().POST("/stock/ensure", handle.EnsureStock).OnSuccess(inventoryenums.MsgCreateSuccess)
 
 	g.JSON().GET("/stock/alert", handle.StockAlert)
 
-	g.JSON().POST("/stock/change", handle.ChangeStock)
-	g.JSON().POST("/stock/deduct", handle.DeductStock)
-	g.JSON().GET("/movement/list", handle.ListMovements)
-	g.JSON().GET("/reason/list", handle.ListReasons)
-	g.JSON().POST("/reason/create", handle.CreateReason)
-	g.JSON().POST("/reason/update", handle.UpdateReason)
-	g.JSON().POST("/reason/delete", handle.DeleteReason)
+	g.JSON().POST("/stock/change", handle.ChangeStock).OnSuccess(inventoryenums.MsgChangeSuccess)
+	g.JSON().POST("/stock/deduct", handle.DeductStock).OnSuccess(inventoryenums.MsgDeductSuccess)
+	g.JSON().GET("/movement/list", handle.ListMovements).OnSuccess(inventoryenums.MsgListSuccess)
+	g.JSON().GET("/reason/list", handle.ListReasons).OnSuccess(inventoryenums.MsgListSuccess)
+	g.JSON().POST("/reason/create", handle.CreateReason).OnSuccess(inventoryenums.MsgCreateSuccess)
+	g.JSON().POST("/reason/update", handle.UpdateReason).OnSuccess(inventoryenums.MsgUpdateSuccess)
+	g.JSON().POST("/reason/delete", handle.DeleteReason).OnSuccess(inventoryenums.MsgDeleteSuccess)
 
 	transferPages := NewHandle(svc, InventoryPagePorts{Projects: project, Transfers: svc.(inventoryTransferContract)})
 	tg := api.Scene(inventoryErrScene).Group("/inventory/transfer")
@@ -57,7 +58,7 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 	tg.JSON().GET("/get", transferPages.InventoryTransferDetail)
 
 	tg.JSON().GET("/stock-options", transferPages.InventoryTransferStockOptions)
-	tg.Fragment().POST("/create", transferPages.CreateTransfer)
+	tg.SuccessFragment().POST("/create", transferPages.CreateTransfer)
 	tg.POST("/approve", transferPages.ApproveTransfer)
 	tg.POST("/reject", transferPages.RejectTransfer)
 	tg.POST("/ship", transferPages.ShipTransfer)
@@ -159,7 +160,7 @@ func setupInventoryBatchImportPages(pages *web.Router, inventoryPages *Handle) {
 	pages.GET("/inventory/skus/batch-import/new",
 		mw.PageAuthzAs("/api/inventory/stock/change", "POST"),
 		inventoryPages.InventoryStockImportForm).Fragment().Name("admin.inventory.skusBatchImportNew")
-	// 预览只读查询（GET + ParseQuery）；提交才写库（POST + ParseJSON）。
+	// 预览只读查询（GET + Query）；提交才写库（POST + JSON）。
 	pages.Fragment().GET("/inventory/skus/batch-import/template",
 		mw.PageAuthzAs("/api/inventory/stock/list", "GET"),
 		inventoryPages.InventoryStockImportTemplate).Name("admin.inventory.skusBatchImportTemplate")

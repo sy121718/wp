@@ -17,7 +17,7 @@ func (h *Handle) InventoryStockDetailPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -30,7 +30,7 @@ func (h *Handle) InventoryStockDetailPage(c *web.Ctx) (any, error) {
 			SelectedProject: selected,
 			ReturnURL:       safepath.LocalReturnPath(query.ReturnURL),
 			StockRows:       []inventorydto.StockByWarehouseRowResp{},
-			ListQuery:       binding.ListQuery(c, inventoryStockBackKeys...),
+			ListQuery:       query.ListQuery,
 		}, nil
 	}
 	warehouses, err := h.listWarehouses(c, selected)
@@ -80,7 +80,7 @@ func (h *Handle) InventoryStockDetailPage(c *web.Ctx) (any, error) {
 		Warehouses:      warehouses,
 		SelectedSKU:     sku,
 		StockRows:       stockRows,
-		ListQuery:       binding.ListQuery(c, inventoryStockBackKeys...),
+		ListQuery:       query.ListQuery,
 	}
 	return data, nil
 }
@@ -91,7 +91,7 @@ func (h *Handle) InventoryAdjustPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -120,7 +120,7 @@ func (h *Handle) InventoryAdjustPage(c *web.Ctx) (any, error) {
 		SelectedVariant:   strings.TrimSpace(query.VariantID),
 		SelectedWarehouse: strings.TrimSpace(query.WarehouseID),
 		SelectedDirection: strings.TrimSpace(query.Direction),
-		ListQuery:         binding.ListQuery(c, inventoryStockBackKeys...),
+		ListQuery:         query.ListQuery,
 	}, nil
 }
 

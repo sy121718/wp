@@ -4,6 +4,7 @@ import (
 	"context"
 	correctioncontract "go_wp/internal/module/correction/contract"
 	inventorycontract "go_wp/internal/module/inventory/contract"
+	orderenums "go_wp/internal/module/order/enums"
 	"net/http"
 	"time"
 
@@ -44,12 +45,12 @@ func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
 	g.JSON().GET("/item/list", h.ListItems)
 	g.JSON().GET("/log/list", h.ListLogs)
 
-	g.JSON().POST("/create", h.CreateOrder)
+	g.JSON().POST("/create", h.CreateOrder).OnSuccess(orderenums.MsgCreateSuccess)
 	g.Fragment().POST("/status", h.ChangeStatus)
 	g.Fragment().POST("/cancel", h.CancelOrder)
-	g.Fragment().POST("/refund", h.RefundOrder)
+	g.SuccessFragment().POST("/refund", h.RefundOrder).OnSuccess(orderenums.OkRefunded, "订单已退款。")
 
-	g.Fragment().POST("/note", h.UpdateOrderNote)
+	g.SuccessFragment().POST("/note", h.UpdateOrderNote).OnSuccess(orderenums.OkNoteSaved, "后台备注已保存。")
 
 	cg := g.Group("/coupon")
 	cg.JSON().GET("/list", h.ListCoupons)
@@ -58,7 +59,7 @@ func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
 	cg.JSON().GET("/redemption/list", h.ListCouponRedemptions)
 
 	cg.JSON().GET("/count-audit", h.AuditCouponCounts)
-	cg.Fragment().POST("/create", h.CreateCoupon)
+	cg.SuccessFragment().POST("/create", h.CreateCoupon).OnSuccess(orderenums.OkCouponCreated, "优惠码已创建。")
 	cg.Fragment().POST("/update", h.UpdateCoupon)
 	cg.Fragment().POST("/delete", h.DeleteCoupon)
 
@@ -66,12 +67,12 @@ func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
 	sg.JSON().GET("/list", h.ListShipments)
 	sg.JSON().GET("/pending", h.ListPendingShip)
 	sg.JSON().GET("/form", h.ShipForm)
-	sg.Fragment().POST("/create", h.ShipOrder)
+	sg.SuccessFragment().POST("/create", h.ShipOrder).OnSuccess(orderenums.OkShipped, "已发货，库存已按明细扣减。")
 
 	carg := g.Group("/carrier")
 	carg.JSON().GET("/list", h.ListCarriers)
-	carg.Fragment().POST("/create", h.CreateCarrier)
-	carg.Fragment().POST("/update", h.UpdateCarrier)
+	carg.SuccessFragment().POST("/create", h.CreateCarrier).OnSuccess(orderenums.OkCarrierSaved, "承运商已保存。")
+	carg.SuccessFragment().POST("/update", h.UpdateCarrier).OnSuccess(orderenums.OkCarrierSaved, "承运商已保存。")
 
 	g.JSON().GET("/currency/rate", h.GetCurrencyRate)
 	g.JSON().POST("/currency/rate", h.SetCurrencyRate)
@@ -81,7 +82,7 @@ func setupOrderRoutes(api *web.Router, svc ordercontract.OrderService) {
 	rgp.JSON().GET("/get", h.GetReturn)
 	rgp.Fragment().POST("/approve", h.ApproveReturn)
 	rgp.Fragment().POST("/reject", h.RejectReturn)
-	rgp.Fragment().POST("/receive", h.ReceiveReturn)
+	rgp.SuccessFragment().POST("/receive", h.ReceiveReturn).OnSuccess(orderenums.OkReturnReceived, "退货已收货，库存与退款已处理。")
 }
 
 // setupOrderPublicRoutes 挂订单访客面入口，只由 Setup 调用。
@@ -105,7 +106,7 @@ func setupOrderPublicRoutes(router *web.Router, svc ordercontract.VisitorOrderPo
 func RequireVisitorOrderUser() web.Middleware {
 	return func(c *web.Ctx) {
 		c.SetHeader("Cache-Control", "no-store")
-		if actor.VisitorID(c.Request().Context()) == 0 {
+		if actor.VisitorID(c.Context()) == 0 {
 			pageview.FailScene(c, "user", userenums.Err(userenums.ErrNotLoggedIn))
 			c.Abort()
 			return
@@ -307,8 +308,8 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 	// 删除复用 carrier/update 的权限码（同属承运商维护）：没有历史发货单引用才允许删。
 	pages.POST("/order-carriers/delete", mw.CasbinMiddlewareForPath("/api/order/carrier/update"),
 		shipPages.OrderCarrierDeletePage).Name("admin.order.carriersDelete")
-	pages.Fragment().POST("/order-carriers/bulk-status", mw.CasbinMiddlewareForPath("/api/order/carrier/update"),
-		shipPages.OrderCarriersBulkStatus).Name("admin.order.carriersBulkStatus")
+	pages.SuccessFragment().POST("/order-carriers/bulk-status", mw.CasbinMiddlewareForPath("/api/order/carrier/update"),
+		shipPages.OrderCarriersBulkStatus).OnSuccess(orderenums.OkCarrierSaved, "承运商已保存。").Name("admin.order.carriersBulkStatus")
 	pages.POST("/order-carriers/bulk-delete", mw.CasbinMiddlewareForPath("/api/order/carrier/update"),
 		shipPages.OrderCarriersBulkDelete).Name("admin.order.carriersBulkDelete")
 

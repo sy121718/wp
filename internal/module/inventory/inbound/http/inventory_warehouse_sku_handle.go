@@ -24,15 +24,11 @@ func (h *Handle) InventoryStockSKUsPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.stockSKUsData(c, query)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.stockSKUsData(c, query)
 }
 
 func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) (*inventorydto.StockSKUListPageResp, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -65,7 +61,7 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 		FilterStatus:     filter.Status,
 		FilterProductID:  filter.ProductID,
 		StatusOptions:    stockStatusOptions(),
-		ListQuery:        binding.ListQuery(c, inventorySKUBackKeys...),
+		ListQuery:        query.ListQuery,
 		Pagination:       pg,
 	}
 	resp.HasFilter = hasFilter
@@ -74,7 +70,7 @@ func (h *Handle) stockSKUsData(c *web.Ctx, query *inventorydto.StockSKUPageReq) 
 
 // stockSKUFormPage 取工程、仓库上下文，供仓库 SKU 新建 / 编辑页共用。
 func (h *Handle) stockSKUFormPage(c *web.Ctx) (*inventorydto.StockSKUFormPageResp, string, string, string, string, error) {
-	projects, err := h.projects.List(c.Request().Context())
+	projects, err := h.projects.List(c.Context())
 	if err != nil {
 		return nil, "", "", "", "", err
 	}
@@ -96,7 +92,7 @@ func (h *Handle) stockSKUFormPage(c *web.Ctx) (*inventorydto.StockSKUFormPageRes
 		SelectedProject: selected,
 		Warehouses:      warehouses,
 		StatusOptions:   stockStatusOptions(),
-		ListQuery:       binding.ListQuery(c, inventorySKUBackKeys...),
+		ListQuery:       query.ListQuery,
 	}, selected, strings.TrimSpace(query.ID), whSingle, strings.TrimSpace(query.SKU), nil
 }
 
@@ -119,8 +115,7 @@ func (h *Handle) InventoryStockSKUEditPage(c *web.Ctx) (any, error) {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	// 按主键精确查询单行，避免默认分页上限与模糊 Keyword 匹配导致编辑抽屉误报 404。
-	ctx := c.Request().Context()
-	rows, err := h.svc.ListStockSKURows(ctx, &inventorydto.ListWarehouseSKUReq{
+	rows, err := h.svc.ListStockSKURows(c.Context(), &inventorydto.ListWarehouseSKUReq{
 		ProjectID: selected, ID: id, WarehouseID: warehouseID,
 	})
 	if err != nil {
@@ -146,13 +141,8 @@ func (h *Handle) InventoryStockCreate(c *web.Ctx) error {
 	req := form.CreateReq()
 	req.OperatorID, req.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	_, err = h.svc.CreateStock(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.CreateStock(c.Context(), req)
+	return err
 }
 
 func (h *Handle) InventoryStockUpdate(c *web.Ctx) error {
@@ -161,13 +151,8 @@ func (h *Handle) InventoryStockUpdate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.UpdateStock(ctx, form.UpdateReq())
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.UpdateStock(c.Context(), form.UpdateReq())
+	return err
 }
 
 func (h *Handle) InventoryStockStatus(c *web.Ctx) error {
@@ -176,29 +161,19 @@ func (h *Handle) InventoryStockStatus(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.UpdateStockStatus(ctx, form.StatusReq())
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.UpdateStockStatus(c.Context(), form.StatusReq())
+	return err
 }
 
 // InventoryStockBulkAlertThreshold 批量设置选中仓库库存行对应 SKU 的低库存预警阈值。
 func (h *Handle) InventoryStockBulkAlertThreshold(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.BulkStockAlertThresholdReq](c)
 	if err != nil {
-		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-	_, err = h.svc.BulkUpdateStockAlertThreshold(ctx, form)
-	if err != nil {
 		return err
 	}
 
-	return nil
+	_, err = h.svc.BulkUpdateStockAlertThreshold(c.Context(), form)
+	return err
 }
 
 // stockStatusOptions 只交值与顺序；标签由模板按请求语言取词。

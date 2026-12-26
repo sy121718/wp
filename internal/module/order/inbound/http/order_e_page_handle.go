@@ -38,12 +38,7 @@ func (h *Handle) OrderSettingsPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	view, err := h.settingsData(ctx, q.Project)
-	if err != nil {
-		return nil, err
-	}
-	return view, nil
+	return h.settingsData(c.Context(), q.Project)
 }
 
 // OrderOverviewPage 渲染订单概览页。
@@ -52,8 +47,7 @@ func (h *Handle) OrderOverviewPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	view, err := h.overviewData(ctx, q)
+	view, err := h.overviewData(c.Context(), q)
 	if err != nil {
 		return nil, err
 	}
@@ -83,8 +77,7 @@ func (h *Handle) orderOverviewTab(c *web.Ctx, tab string) (*orderdto.OrderOvervi
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	view, err := h.overviewTabData(ctx, tab, q)
+	view, err := h.overviewTabData(c.Context(), tab, q)
 	if err != nil {
 		return nil, err
 	}
@@ -97,12 +90,7 @@ func (h *Handle) ProductOverviewPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	view, err := h.productOverviewData(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-	return view, nil
+	return h.productOverviewData(c.Context(), q)
 }
 
 // ProductOverviewSplit 只渲染「商品排行 + 维度表现」两块，供页内排序 / 维度切换的局部刷新用。
@@ -111,12 +99,7 @@ func (h *Handle) ProductOverviewSplit(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	view, err := h.productOverviewData(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-	return view, nil
+	return h.productOverviewData(c.Context(), q)
 }
 
 // settingsData 装配设置页（工程列表 + 设置现值）。
@@ -247,7 +230,7 @@ func (h *Handle) productOverviewData(ctx context.Context, q *orderdto.OverviewQu
 func (h *Handle) OrderNotifySettingsSave(c *web.Ctx) error {
 	form, err := binding.Form[orderdto.OrderNotifySettingsFormReq](c)
 	if err != nil {
-		return orderenums.Err(orderenums.ErrInvalidParam)
+		return err
 	}
 
 	in := &orderdto.OrderNotifySettingsResp{
@@ -257,12 +240,6 @@ func (h *Handle) OrderNotifySettingsSave(c *web.Ctx) error {
 		RefundedTemplate: form.RefundedTemplate, NoteTemplate: form.NoteTemplate,
 	}
 
-	ctx := c.Request().Context()
-	err = h.svc.SaveOrderNotifySettings(ctx, strings.TrimSpace(form.ProjectID), in,
+	return h.svc.SaveOrderNotifySettings(c.Context(), strings.TrimSpace(form.ProjectID), in,
 		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
 }

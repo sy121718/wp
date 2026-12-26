@@ -9,13 +9,13 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	"go_wp/internal/module/inventory/enums"
-	"go_wp/pkg/response"
 	bulkids "go_wp/pkg/web/bulkids"
 )
 
@@ -67,7 +67,7 @@ func TestInventoryReasonsBulkStatus(t *testing.T) {
 				v.Add("ids", fmt.Sprint(i))
 			}
 			return v
-		}(), "", 0, response.InternalFallback},
+		}(), "", 0, fmt.Sprintf(bulkids.TooManyTemplate, strconv.Itoa(bulkids.MaxIDs), strconv.Itoa(bulkids.MaxIDs+1))},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			spy := &reasonUpdateSpy{failID: tc.failID}

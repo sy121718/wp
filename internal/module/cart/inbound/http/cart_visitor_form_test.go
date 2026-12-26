@@ -17,7 +17,7 @@ func TestCheckoutFormReqBinding(t *testing.T) {
 		c := webtest.Context(nil, httptest.NewRecorder())
 		c.SetRequest(httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body)))
 		c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		r, err := binding.ParseForm[cartdto.CheckoutFormReq](c)
+		r, err := binding.Form[cartdto.CheckoutFormReq](c)
 		if err != nil {
 			t.Fatal(err)
 		}

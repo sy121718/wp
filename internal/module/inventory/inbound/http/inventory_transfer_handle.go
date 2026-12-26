@@ -7,7 +7,6 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
@@ -24,16 +23,12 @@ func (h *Handle) InventoryTransfersPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.transfersData(c, query)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.transfersData(c, query)
 }
 
 func (h *Handle) transfersData(c *web.Ctx,
 	query *inventorydto.ListTransferReq) (*inventorydto.TransferListPageResp, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -62,7 +57,7 @@ func (h *Handle) transfersData(c *web.Ctx,
 		FilterStatuses:  filter.Statuses,
 		Keyword:         filter.Keyword,
 		StatusOptions:   transferStatusOptions(),
-		ListQuery:       binding.ListQuery(c, inventoryTransferBackKeys...),
+		ListQuery:       query.ListQuery,
 		Pagination:      pg,
 	}
 	resp.HasFilter = hasFilter
@@ -72,7 +67,10 @@ func (h *Handle) transfersData(c *web.Ctx,
 // InventoryTransferDetailPage 渲染调拨单详情页（只读事实 + 状态）。
 func (h *Handle) InventoryTransferDetailPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[inventorydto.GetTransferReq](c)
-	if err != nil || strings.TrimSpace(req.ID) == "" {
+	if err != nil {
+		return nil, err
+	}
+	if strings.TrimSpace(req.ID) == "" {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	projects, selected, err := h.transferPageBasics(c, req.ProjectID)
@@ -80,8 +78,7 @@ func (h *Handle) InventoryTransferDetailPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	req.ProjectID = selected
-	ctx := c.Request().Context()
-	detail, err := h.transfers.GetTransfer(ctx, req)
+	detail, err := h.transfers.GetTransfer(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -93,7 +90,7 @@ func (h *Handle) InventoryTransferDetailPage(c *web.Ctx) (any, error) {
 		RequestAttachments: detail.RequestAttachments,
 		ShipAttachments:    detail.ShipAttachments,
 		ReceiveAttachments: detail.ReceiveAttachments,
-		ListQuery:          binding.ListQuery(c, inventoryTransferBackKeys...),
+		ListQuery:          req.ListQuery,
 	}, nil
 }
 
@@ -111,7 +108,7 @@ func (h *Handle) InventoryTransferNewPage(c *web.Ctx) (any, error) {
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		Warehouses:      warehouses,
-		ListQuery:       binding.ListQuery(c, inventoryTransferBackKeys...),
+		ListQuery:       query.ListQuery,
 	}, nil
 }
 
@@ -119,7 +116,10 @@ func (h *Handle) InventoryTransferNewPage(c *web.Ctx) (any, error) {
 func (h *Handle) transferActionPage(action string) func(*web.Ctx) (any, error) {
 	return func(c *web.Ctx) (any, error) {
 		req, err := binding.Query[inventorydto.GetTransferReq](c)
-		if err != nil || strings.TrimSpace(req.ID) == "" {
+		if err != nil {
+			return nil, err
+		}
+		if strings.TrimSpace(req.ID) == "" {
 			return nil, enums.Err(enums.ErrInvalidParams)
 		}
 		projects, selected, warehouses, err := h.transferPageWarehouses(c, req.ProjectID)
@@ -127,8 +127,7 @@ func (h *Handle) transferActionPage(action string) func(*web.Ctx) (any, error) {
 			return nil, err
 		}
 		req.ProjectID = selected
-		ctx := c.Request().Context()
-		detail, err := h.transfers.GetTransfer(ctx, req)
+		detail, err := h.transfers.GetTransfer(c.Context(), req)
 		if err != nil {
 			return nil, err
 		}
@@ -139,7 +138,7 @@ func (h *Handle) transferActionPage(action string) func(*web.Ctx) (any, error) {
 			Action:          action,
 			Transfer:        detail.Transfer,
 			HasTransfer:     detail.Transfer != nil,
-			ListQuery:       binding.ListQuery(c, inventoryTransferBackKeys...),
+			ListQuery:       req.ListQuery,
 		}, nil
 	}
 }
@@ -147,7 +146,7 @@ func (h *Handle) transferActionPage(action string) func(*web.Ctx) (any, error) {
 // transferPageBasics 取工程上下文与当前工程。
 func (h *Handle) transferPageBasics(c *web.Ctx, projectID string) (
 	projects []projectcontract.ProjectResp, selected string, err error) {
-	projects, err = h.projects.List(c.Request().Context())
+	projects, err = h.projects.List(c.Context())
 	if err != nil {
 		return nil, "", err
 	}
@@ -179,32 +178,20 @@ func (h *Handle) InventoryTransferDetail(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-	res, err := h.transfers.GetTransfer(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return res, nil
+	return h.transfers.GetTransfer(c.Context(), req)
 }
 
-func (h *Handle) CreateTransfer(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *Handle) CreateTransfer(c *web.Ctx) error {
 	// 明细行是真正的结构化输入：明确 JSON 请求（builder 收集行），输出仍是 Jet 片段。
 	req, err := binding.JSON[inventorydto.CreateTransferReq](c)
 	if err != nil {
-		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		return err
 	}
 
 	req.OperatorID, req.OperatorName = transferOperatorOf(c)
 
-	ctx := c.Request().Context()
-	_, err = h.transfers.CreateTransfer(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return web.Success(), nil
+	_, err = h.transfers.CreateTransfer(c.Context(), req)
+	return err
 }
 
 func (h *Handle) ShipTransfer(c *web.Ctx) error {
@@ -215,13 +202,8 @@ func (h *Handle) ShipTransfer(c *web.Ctx) error {
 
 	transferShipOperator(c, req)
 
-	ctx := c.Request().Context()
-	_, err = h.transfers.ShipTransfer(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.transfers.ShipTransfer(c.Context(), req)
+	return err
 }
 
 func (h *Handle) ReceiveTransfer(c *web.Ctx) error {
@@ -232,13 +214,8 @@ func (h *Handle) ReceiveTransfer(c *web.Ctx) error {
 
 	transferReceiveOperator(c, req)
 
-	ctx := c.Request().Context()
-	_, err = h.transfers.ReceiveTransfer(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.transfers.ReceiveTransfer(c.Context(), req)
+	return err
 }
 
 func (h *Handle) InventoryTransferStockOptions(c *web.Ctx) (any, error) {
@@ -247,13 +224,7 @@ func (h *Handle) InventoryTransferStockOptions(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-	list, err := h.transfers.ListTransferStockOptions(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return list, nil
+	return h.transfers.ListTransferStockOptions(c.Context(), req)
 }
 
 func (h *Handle) ApproveTransfer(c *web.Ctx) error {
@@ -264,13 +235,8 @@ func (h *Handle) ApproveTransfer(c *web.Ctx) error {
 
 	transferApproveOperator(c, req)
 
-	ctx := c.Request().Context()
-	_, err = h.transfers.ApproveTransfer(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.transfers.ApproveTransfer(c.Context(), req)
+	return err
 }
 
 func (h *Handle) RejectTransfer(c *web.Ctx) error {
@@ -281,13 +247,8 @@ func (h *Handle) RejectTransfer(c *web.Ctx) error {
 
 	transferRejectOperator(c, req)
 
-	ctx := c.Request().Context()
-	_, err = h.transfers.RejectTransfer(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.transfers.RejectTransfer(c.Context(), req)
+	return err
 }
 
 func (h *Handle) CancelTransfer(c *web.Ctx) error {
@@ -296,47 +257,30 @@ func (h *Handle) CancelTransfer(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.transfers.CancelTransfer(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.transfers.CancelTransfer(c.Context(), req)
+	return err
 }
 
 // InventoryTransfersBulkApprove 批量审批通过调拨单。
 func (h *Handle) InventoryTransfersBulkApprove(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.TransferBulkReq](c)
 	if err != nil {
-		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		return err
 	}
 
 	form.OperatorID, form.OperatorName = transferOperatorOf(c)
 
-	ctx := c.Request().Context()
-	err = h.transfers.BulkApproveTransfers(ctx, form)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.transfers.BulkApproveTransfers(c.Context(), form)
 }
 
 // InventoryTransfersBulkCancel 批量取消调拨单。
 func (h *Handle) InventoryTransfersBulkCancel(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.TransferBulkReq](c)
 	if err != nil {
-		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-	err = h.transfers.BulkCancelTransfers(ctx, form)
-	if err != nil {
 		return err
 	}
 
-	return nil
+	return h.transfers.BulkCancelTransfers(c.Context(), form)
 }
 
 func transferOperatorOf(c *web.Ctx) (int64, string) {
@@ -394,11 +338,5 @@ func (h *Handle) InventoryTransferListJSON(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-	list, err := h.transfers.ListTransfers(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return list, nil
+	return h.transfers.ListTransfers(c.Context(), req)
 }

@@ -1,6 +1,7 @@
 package feature
 
 import (
+	orderenums "go_wp/internal/module/order/enums"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -29,7 +30,7 @@ func returnFormEngine(h *orderhttp.Handle) *web.Router {
 	engine.Use(func(c *web.Ctx) { c.Set("user_id", int64(51)); text.AttachScope(c); c.Next() })
 	engine.Group("").Fragment().POST("/api/order/return/approve", h.ApproveReturn)
 	engine.Group("").Fragment().POST("/api/order/return/reject", h.RejectReturn)
-	engine.Group("").Fragment().POST("/api/order/return/receive", h.ReceiveReturn)
+	engine.Group("").SuccessFragment().POST("/api/order/return/receive", h.ReceiveReturn).OnSuccess(orderenums.OkReturnReceived, "退货已收货，库存与退款已处理。")
 	return engine
 }
 

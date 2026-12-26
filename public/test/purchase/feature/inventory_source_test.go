@@ -782,12 +782,12 @@ func newSourceAPIEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 	pageview.InstallOnRouter(engine)
 	handle := purchasehttp.NewHandle(f.purchase)
 	api := engine.Group("").Scene("purchase").JSON()
-	api.GET("/api/inventory/source/list", handle.ListSources)
-	api.GET("/api/inventory/source/get", handle.GetSource)
-	api.GET("/api/inventory/source/summary", handle.SourceSummary)
-	api.POST("/api/inventory/source/create", handle.CreateSource)
-	api.POST("/api/inventory/source/update", handle.UpdateSource)
-	api.POST("/api/inventory/source/delete", handle.DeleteSource)
+	api.GET("/api/inventory/source/list", handle.ListSources).JSON().OnSuccess(purchaseenums.MsgListSuccess)
+	api.GET("/api/inventory/source/get", handle.GetSource).JSON().OnSuccess(purchaseenums.MsgDetailSuccess)
+	api.GET("/api/inventory/source/summary", handle.SourceSummary).JSON().OnSuccess(purchaseenums.MsgListSuccess)
+	api.POST("/api/inventory/source/create", handle.CreateSource).JSON().OnSuccess(purchaseenums.MsgCreateSuccess)
+	api.POST("/api/inventory/source/update", handle.UpdateSource).JSON().OnSuccess(purchaseenums.MsgUpdateSuccess)
+	api.POST("/api/inventory/source/delete", handle.DeleteSource).JSON().OnSuccess(purchaseenums.MsgDeleteSuccess)
 	return engine, f
 }
 

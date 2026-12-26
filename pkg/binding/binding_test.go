@@ -18,33 +18,33 @@ type sampleReq struct {
 
 type listReq struct {
 	Name      string `form:"name"`
-	ListQuery string `listquery:"name,page"`
+	ListQuery string `form:"-" json:"-" listquery:"name,page"`
 }
 
-// Parse* 三个入口都把错误交回调用方（包内不写响应），这里同时固化这一点。
-func TestParseJSONRejectsBadBody(t *testing.T) {
+// 绑定入口都把错误交回调用方（包内不写响应），这里同时固化这一点。
+func TestJSONRejectsBadBody(t *testing.T) {
 	c, rec := newContext(http.MethodPost, "/x", "{not json")
-	if _, err := ParseJSON[sampleReq](c); err == nil {
+	if _, err := JSON[sampleReq](c); err == nil {
 		t.Fatal("非法 JSON 必须报错")
 	}
 	if rec.Body.Len() != 0 {
-		t.Fatalf("ParseJSON 不该写响应，实际 %s", rec.Body.String())
+		t.Fatalf("JSON 不该写响应，实际 %s", rec.Body.String())
 	}
 }
 
 // 显式 JSON 入口不接受表单体：协议由端点声明，不按 Content-Type 猜。
-func TestParseJSONRejectsFormBody(t *testing.T) {
+func TestJSONRejectsFormBody(t *testing.T) {
 	c, _ := newContext(http.MethodPost, "/x", "name=abc&page=3")
 	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	if _, err := ParseJSON[sampleReq](c); err == nil {
-		t.Fatal("ParseJSON 不该接受表单体")
+	if _, err := JSON[sampleReq](c); err == nil {
+		t.Fatal("JSON 不该接受表单体")
 	}
 }
 
 // 查询入口只读查询串，并按 listquery tag 回填 ListQuery。
-func TestParseQueryReadsOnlyQueryString(t *testing.T) {
+func TestQueryReadsOnlyQueryString(t *testing.T) {
 	c, _ := newContext(http.MethodGet, "/x?name=abc&page=3&untagged=zzz", "")
-	req, err := ParseQuery[listReq](c)
+	req, err := Query[listReq](c)
 	if err != nil {
 		t.Fatalf("合法查询串应绑定成功: %v", err)
 	}
@@ -57,7 +57,7 @@ func TestParseQueryReadsOnlyQueryString(t *testing.T) {
 
 	c, _ = newContext(http.MethodPost, "/x?name=q", "name=body&page=9")
 	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req, err = ParseQuery[listReq](c)
+	req, err = Query[listReq](c)
 	if err != nil {
 		t.Fatalf("查询串绑定应成功: %v", err)
 	}
@@ -67,10 +67,10 @@ func TestParseQueryReadsOnlyQueryString(t *testing.T) {
 }
 
 // 表单入口只读 body，不合并查询串；切片接收全部重复值。
-func TestParseFormBindsRepeatedBodyValues(t *testing.T) {
+func TestFormBindsRepeatedBodyValues(t *testing.T) {
 	c, _ := newContext(http.MethodPost, "/x?name=from-query", "page=2&extra=a&extra=b")
 	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req, err := ParseForm[sampleReq](c)
+	req, err := Form[sampleReq](c)
 	if err != nil {
 		t.Fatalf("合法表单应绑定成功: %v", err)
 	}
@@ -82,13 +82,13 @@ func TestParseFormBindsRepeatedBodyValues(t *testing.T) {
 	}
 }
 
-func TestParseFormReadsMultiValueBody(t *testing.T) {
+func TestFormReadsMultiValueBody(t *testing.T) {
 	type multiReq struct {
 		TagIDs []string `form:"tagIds"`
 	}
 	c, _ := newContext(http.MethodPost, "/x", "tagIds=t1&tagIds=t2&tagIds=t3")
 	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	req, err := ParseForm[multiReq](c)
+	req, err := Form[multiReq](c)
 	if err != nil {
 		t.Fatalf("多值表单应能绑定: %v", err)
 	}
@@ -97,11 +97,11 @@ func TestParseFormReadsMultiValueBody(t *testing.T) {
 	}
 }
 
-func TestParseFormKeepsPartialValuesOnError(t *testing.T) {
+func TestFormKeepsPartialValuesOnError(t *testing.T) {
 	c, rec := newContext(http.MethodPost, "/x", "name=abc")
 	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
 
-	req, err := ParseForm[requiredNameReq](c)
+	req, err := Form[requiredNameReq](c)
 	if err == nil {
 		t.Fatal("缺必填项应报错（由调用方决定怎么渲染，包内不写响应）")
 	}
@@ -109,7 +109,7 @@ func TestParseFormKeepsPartialValuesOnError(t *testing.T) {
 		t.Fatalf("失败时也要回已绑上的字段，实际 %+v", req)
 	}
 	if rec.Body.Len() != 0 {
-		t.Fatalf("ParseForm 不该写响应，实际 %s", rec.Body.String())
+		t.Fatalf("Form 不该写响应，实际 %s", rec.Body.String())
 	}
 }
 
@@ -124,4 +124,30 @@ func newContext(method, target, body string) (*web.Ctx, *httptest.ResponseRecord
 	req := httptest.NewRequest(method, target, strings.NewReader(body))
 	c.SetRequest(req)
 	return c, rec
+}
+
+func TestListQueryIsDerivedOnlyFromAllowedQueryKeys(t *testing.T) {
+	target := "/x?ListQuery=forged&listQuery=forged&name=+a%26b+&name=other&page=%20&unexpected=x"
+	c, _ := newContext(http.MethodGet, target, "")
+	got, err := Query[listReq](c)
+	if err != nil || got.ListQuery != "name=a%26b" {
+		t.Fatalf("列表筛选应仅保留白名单内首个值并转义：%+v %v", got, err)
+	}
+	c, _ = newContext(http.MethodGet, "/x?ListQuery=forged&listQuery=forged", "")
+	got, err = Query[listReq](c)
+	if err != nil || got.ListQuery != "" {
+		t.Fatalf("不能接收直接提交的筛选串：%+v %v", got, err)
+	}
+	c, _ = newContext(http.MethodPost, target, "name=test&ListQuery=forged")
+	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	got, err = Form[listReq](c)
+	if err != nil || got.ListQuery != "" {
+		t.Fatalf("表单不能回填筛选串：%+v %v", got, err)
+	}
+	c, _ = newContext(http.MethodPost, target, `{"name":"test","ListQuery":"forged"}`)
+	c.Request().Header.Set("Content-Type", "application/json")
+	got, err = JSON[listReq](c)
+	if err != nil || got.ListQuery != "" {
+		t.Fatalf("JSON 不能回填筛选串：%+v %v", got, err)
+	}
 }

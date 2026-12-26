@@ -415,7 +415,7 @@ func (h *Handle) Create(c *web.Ctx) {
 	}
 }
 
-// 声明协议的入口必须能确定协议与 DTO：显式泛型入口 ParseJSON/ParseForm，
+// 声明协议的入口必须能确定协议与 DTO：显式泛型入口 JSON/Form，
 // 以及底座上显式的 BindJSONInto（两者协议都由名字给，生成器都要认；
 // 未收口的直接调用不算协议不确定，只是入口还没统一）。
 func TestExplicitBindersResolveProtocol(t *testing.T) {
@@ -429,8 +429,8 @@ import (
  "go_wp/pkg/web"
 )
 type Handle struct{}
-func (h *Handle) Explicit(c *web.Ctx) { wire.ParseJSON[req.SaveReq](c) }
-func (h *Handle) ExplicitForm(c *web.Ctx) { wire.ParseForm[req.SaveReq](c) }
+func (h *Handle) Explicit(c *web.Ctx) { wire.JSON[req.SaveReq](c) }
+func (h *Handle) ExplicitForm(c *web.Ctx) { wire.Form[req.SaveReq](c) }
 func (h *Handle) Direct(c *web.Ctx) {
  var req req.SaveReq
  if err := c.BindJSONInto(&req); err != nil {
@@ -540,19 +540,27 @@ func (h *Handle) Update(c *web.Ctx) {
 // 入口先按请求字段分叉（有 ids 走批量、否则单条）时，同一 METHOD+PATH 有两个输入形状：
 // 主契约是单条 DTO，变体是批量 DTO。只有两条分支都能确定解析且 DTO 不同才产出变体。
 func TestEntryForkProducesVariantContract(t *testing.T) {
-	root := writeSources(t, map[string]string{
-		"dto/request.go": "package dto\n" +
-			"type SingleReq struct { ID string `form:\"id\"` }\n" +
-			"type BulkReq struct { IDs []string `form:\"ids\"`; Status string `form:\"status\"` }\n",
-		"http/handle.go": `package examplehttp
+	for name, condition := range map[string]string{
+		"本地探测": "if probeIDs(c) != nil",
+		"共享入口": `bulk, err := b.HasFormField(c, "ids")
+   if err != nil { return }
+   if bulk`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			root := writeSources(t, map[string]string{
+				"dto/request.go": "package dto\n" +
+					"type SingleReq struct { ID string `form:\"id\"` }\n" +
+					"type BulkReq struct { IDs []string `form:\"ids\"`; Status string `form:\"status\"` }\n",
+				"http/handle.go": `package examplehttp
 import (
  req "example/internal/dto"
  "go_wp/pkg/web"
+ b "go_wp/pkg/binding"
 )
 func probeIDs(c *web.Ctx) []string { return c.Request().PostForm["ids"] }
 type Handle struct{}
 func (h *Handle) Update(c *web.Ctx) {
-	if probeIDs(c) != nil {
+	` + condition + ` {
 		h.bulk(c)
 		return
 	}
@@ -564,30 +572,32 @@ func (h *Handle) bulk(c *web.Ctx) {
 	if err := c.BindFormInto(&in); err != nil { return }
 }
 `,
-	})
-	index, err := scanSources(root, "example/internal")
-	if err != nil {
-		t.Fatal(err)
-	}
-	ep := buildContracts([]route{
-		{Method: "POST", Path: "/update", Handler: "example/internal/http.(*Handle).Update-fm"},
-	}, index)["POST /update"]
-	if ep.Reason != "" || ep.Protocol != "form" || ep.DTO != "example/internal/dto.SingleReq" {
-		t.Fatalf("主契约应是单条 DTO：%+v", ep)
-	}
-	if len(ep.Variants) != 1 {
-		t.Fatalf("分叉入口应产出一条变体：%+v", ep.Variants)
-	}
-	v := ep.Variants[0]
-	if v.DTO != "example/internal/dto.BulkReq" || v.Protocol != "form" {
-		t.Fatalf("变体应是批量 DTO：%+v", v)
-	}
-	names := map[string]bool{}
-	for _, f := range v.Fields {
-		names[f.Name] = true
-	}
-	if !names["ids"] || !names["status"] {
-		t.Fatalf("变体字段应来自批量 DTO：%+v", v.Fields)
+			})
+			index, err := scanSources(root, "example/internal")
+			if err != nil {
+				t.Fatal(err)
+			}
+			ep := buildContracts([]route{
+				{Method: "POST", Path: "/update", Handler: "example/internal/http.(*Handle).Update-fm"},
+			}, index)["POST /update"]
+			if ep.Reason != "" || ep.Protocol != "form" || ep.DTO != "example/internal/dto.SingleReq" {
+				t.Fatalf("主契约应是单条 DTO：%+v", ep)
+			}
+			if len(ep.Variants) != 1 {
+				t.Fatalf("分叉入口应产出一条变体：%+v", ep.Variants)
+			}
+			v := ep.Variants[0]
+			if v.DTO != "example/internal/dto.BulkReq" || v.Protocol != "form" {
+				t.Fatalf("变体应是批量 DTO：%+v", v)
+			}
+			names := map[string]bool{}
+			for _, f := range v.Fields {
+				names[f.Name] = true
+			}
+			if !names["ids"] || !names["status"] {
+				t.Fatalf("变体字段应来自批量 DTO：%+v", v.Fields)
+			}
+		})
 	}
 }
 

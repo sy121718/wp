@@ -14,16 +14,12 @@ func (h *Handle) DiscountRulesPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
 	}
-	view, err := h.svc.BuildDiscountRulesPage(ctx, projects, q)
-	if err != nil {
-		return nil, err
-	}
-	return view, nil
+	return h.svc.BuildDiscountRulesPage(ctx, projects, q)
 }
 
 // DiscountRuleDrawer 渲染新建/编辑折扣规则抽屉片段。
@@ -32,12 +28,7 @@ func (h *Handle) DiscountRuleDrawer(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	view, err := h.svc.BuildDiscountRuleDrawer(ctx, q.Project, q.ID)
-	if err != nil {
-		return nil, err
-	}
-	return view, nil
+	return h.svc.BuildDiscountRuleDrawer(c.Context(), q.Project, q.ID)
 }
 
 // DiscountRuleSave 保存一条折扣规则（新建或更新）。
@@ -47,13 +38,7 @@ func (h *Handle) DiscountRuleSave(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = h.svc.SaveDiscountRuleFromForm(ctx, form)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.SaveDiscountRuleFromForm(c.Context(), form)
 }
 
 // DiscountRuleDelete 删除一条折扣规则。
@@ -63,11 +48,5 @@ func (h *Handle) DiscountRuleDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = h.svc.DeleteDiscountRule(ctx, strings.TrimSpace(form.ProjectID), strings.TrimSpace(form.ID))
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.DeleteDiscountRule(c.Context(), strings.TrimSpace(form.ProjectID), strings.TrimSpace(form.ID))
 }

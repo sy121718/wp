@@ -41,7 +41,7 @@ func (h *Handle) OrdersExport(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	format, cols, selected, rows, err := h.prepareOrdersExport(c.Request().Context(), query)
+	format, cols, selected, rows, err := h.prepareOrdersExport(c.Context(), query)
 	if err != nil {
 		return nil, err
 	}

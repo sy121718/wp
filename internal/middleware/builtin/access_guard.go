@@ -403,7 +403,7 @@ func AccessUnlockHandler() web.Middleware {
 func accessUnlockHandler(c *web.Ctx) {
 	// 解锁页是标准表单；绑定失败与「路径不合法」走同一条受控失败渲染，
 	// 不改成 JSON 400。
-	form, err := binding.ParseForm[accessUnlockForm](c)
+	form, err := binding.Form[accessUnlockForm](c)
 	if err != nil {
 		serveUnlockFailure(c, nil, "/", false)
 		return

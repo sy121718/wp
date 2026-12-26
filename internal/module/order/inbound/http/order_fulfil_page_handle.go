@@ -25,8 +25,7 @@ func (h *Handle) OrderDispatchForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	items, err := h.svc.DispatchItems(ctx, data.SelectedProject, data.Order.Head.ID)
+	items, err := h.svc.DispatchItems(c.Context(), data.SelectedProject, data.Order.Head.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -43,11 +42,7 @@ func (h *Handle) OrderFinishForm(c *web.Ctx) (any, error) {
 	if strings.TrimSpace(q.OrderID) == "" {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	data, err := h.fulfilDrawerData(c, q)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.fulfilDrawerData(c, q)
 }
 
 // OrderPostAdjustmentForm 完结后调整单抽屉（晚到退款 / 费用）。
@@ -59,11 +54,7 @@ func (h *Handle) OrderPostAdjustmentForm(c *web.Ctx) (any, error) {
 	if strings.TrimSpace(q.OrderID) == "" {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	data, err := h.fulfilDrawerData(c, q)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.fulfilDrawerData(c, q)
 }
 
 // OrderReplaceItemForm 凭证换品抽屉：列出订单行供选择、填写新 SKU / 数量 / 凭证。
@@ -75,11 +66,7 @@ func (h *Handle) OrderReplaceItemForm(c *web.Ctx) (any, error) {
 	if strings.TrimSpace(q.OrderID) == "" {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	data, err := h.fulfilDrawerData(c, q)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.fulfilDrawerData(c, q)
 }
 
 // fulfilDrawerData 取订单详情作为抽屉数据（含预估利润）。
@@ -89,13 +76,13 @@ func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) 
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	orderID := orderQueryID(q.OrderID)
-	detail, err := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{ProjectID: projectID, OrderID: orderID})
+	detail, err := h.svc.GetOrder(c.Context(), &orderdto.GetOrderReq{ProjectID: projectID, OrderID: orderID})
 	if err != nil {
 		return nil, err
 	}
 	estimateText := ""
 	if routeAllowed(c, "/admin/orders/profit", "GET") {
-		estimate, err := h.svc.EstimateProfit(c.Request().Context(), projectID, orderID)
+		estimate, err := h.svc.EstimateProfit(c.Context(), projectID, orderID)
 		if err != nil {
 			logger.Scene(orderErrScene).With("project_id", projectID).With("order_id", orderID).Error(err, "预估利润计算失败")
 		} else {

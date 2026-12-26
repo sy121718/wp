@@ -30,7 +30,7 @@ type endpointSchema struct {
 	Handler  string `json:"handler"`
 	Protocol string `json:"protocol"`
 	// Encodings 是同一协议下真实接受的请求体编码（urlencoded / multipart）。
-	// 目前只有显式表单入口 ParseForm 会按 Content-Type 在两种表单编码间分派；
+	// 目前只有显式表单入口 Form 会按 Content-Type 在两种表单编码间分派；
 	// 缺省时按 Protocol 的默认编码理解（form=urlencoded、multipart=multipart）。
 	Encodings []string      `json:"encodings,omitempty"`
 	Reason    string        `json:"reason,omitempty"`
@@ -267,20 +267,42 @@ func buildContracts(routes []route, index sourceIndex) map[string]endpointSchema
 	return out
 }
 
-// variantBindings 找「入口按请求字段分叉」的第二条输入形状。
-//
-// 要识别的形状（写成代码就是）：
-//
-//	if probe(c) != nil {          // probe 探测某个字段是否存在
-//	    h.bulkBranch(c)           // 提前 return 的分支，自己绑定另一个 DTO
-//	    return
-//	}
-//	... 主流��继续绑定主 DTO ...
-//
-// 只认这一种**可静态证明**的形状：分叉条件是「探针函数返回非 nil」，
-// 分支体是整包委托且提前 return。识别不出、或两条分支解析出同一个 DTO，
-// 就不产出变体——宁可不报，也不猜。探针名字不写死，任何返回可比对值的
-// 本地函数（本例是 orderBulkFormIDs）都行。
+// formVariantCondition 只识别明确的表单存在性探测，不能把普通布尔条件误判成输入分叉。
+func formVariantCondition(cond ast.Expr, src *funcSource) bool {
+	if id, ok := cond.(*ast.Ident); ok && id.Obj != nil {
+		a, ok := id.Obj.Decl.(*ast.AssignStmt)
+		if !ok || len(a.Lhs) != 2 || len(a.Rhs) != 1 {
+			return false
+		}
+		first, ok := a.Lhs[0].(*ast.Ident)
+		if !ok || first.Obj != id.Obj {
+			return false
+		}
+		call, ok := a.Rhs[0].(*ast.CallExpr)
+		if !ok || !takesContext(call, src) {
+			return false
+		}
+		sel, ok := call.Fun.(*ast.SelectorExpr)
+		if !ok || sel.Sel.Name != "HasFormField" {
+			return false
+		}
+		pkg, ok := sel.X.(*ast.Ident)
+		return ok && pkg.Obj == nil && src.imports[pkg.Name] == "go_wp/pkg/binding"
+	}
+	// 本地字段探针也可返回切片。只接受显式的非 nil 检查。
+	binary, ok := cond.(*ast.BinaryExpr)
+	if !ok || binary.Op != token.NEQ {
+		return false
+	}
+	nilValue, ok := binary.Y.(*ast.Ident)
+	if !ok || nilValue.Name != "nil" {
+		return false
+	}
+	call, ok := binary.X.(*ast.CallExpr)
+	return ok && takesContext(call, src)
+}
+
+// variantBindings 在表单字段分叉和提前返回都成立时，登记委托分支的独立 DTO。
 func variantBindings(identity string, mainB bodyBinding, index sourceIndex) []variantSchema {
 	src, ok := index.funcs[identity]
 	if !ok || src.body == nil {
@@ -295,13 +317,7 @@ func variantBindings(identity string, mainB bodyBinding, index sourceIndex) []va
 		if !okIf {
 			return true
 		}
-		// 条件必须是 `probe(c) != nil`：左值是对 web.Ctx 形参的调用。
-		binary, okBin := ifStmt.Cond.(*ast.BinaryExpr)
-		if !okBin || binary.Op != token.NEQ {
-			return true
-		}
-		call, okCall := binary.X.(*ast.CallExpr)
-		if !okCall || !takesContext(call, src) {
+		if !formVariantCondition(ifStmt.Cond, src) {
 			return true
 		}
 		// 分支体必须以 return 结束（提前退出），否则它只是条件处理、不是输入形状分叉。
@@ -588,7 +604,7 @@ func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 		switch node := n.(type) {
 		case *ast.FuncLit:
 			return false
-		case *ast.CallExpr: // pkg/binding 的泛型入口 ParseForm[T](c) / ParseJSON[T](c) / ParseQuery[T](c)：
+		case *ast.CallExpr: // pkg/binding 的泛型入口 Form[T](c) / JSON[T](c) / Query[T](c)：
 			// 协议由函数名给，DTO 是类型实参。
 			// 它们不是 web.Ctx 的方法调用，必须先于下面的方法锁判定识别。
 			if bind, okBind := bindingGenericDTO(node, pkg, imports); okBind {
@@ -617,7 +633,7 @@ func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 			protocol := ""
 			switch method.Sel.Name {
 			case "Form", "BindFormInto":
-				// 与 pkg/binding.Form / ParseForm 同一协议：同一端点接受 urlencoded 与 multipart。
+				// 与 pkg/binding.Form 同一协议：同一端点接受 urlencoded 与 multipart。
 				protocol, encodings = "form", []string{"urlencoded", "multipart"}
 			case "BindJSONInto", "BindJSON":
 				protocol = "json"
@@ -1476,7 +1492,7 @@ func chainedBinderProtocol(src *funcSource, index sourceIndex, depth int) bodyBi
 		return bodyBinding{}
 	}
 	protocols := map[string]bool{}
-	// 编码是协议的一部分：ParseForm 同时接受 urlencoded 与 multipart。
+	// 编码是协议的一部分：Form 同时接受 urlencoded 与 multipart。
 	// 只把 "form" 沿链传出去会让契约丢掉 encodings，模板侧按单一编码对账。
 	encodings := map[string][]string{}
 	if protocol := skeletonJSONProtocol(src); protocol != "" {
@@ -1546,7 +1562,7 @@ func chainedBinderProtocol(src *funcSource, index sourceIndex, depth int) bodyBi
 //
 // 骨架体里可能先出现无关的泛型调用（warm[R]()），把它当 binder 会把输出类型
 // 认成输入 DTO。只有被调方自身能解析出确定的输入协议时才算。
-// isPkgBindingGeneric 识别 pkg/binding 的泛型入口（binding.ParseForm[T] 等）。
+// isPkgBindingGeneric 识别 pkg/binding 的泛型入口（binding.Form[T] 等）。
 func isPkgBindingGeneric(fun ast.Expr, src *funcSource) bool {
 	sel, ok := fun.(*ast.SelectorExpr)
 	if !ok {
@@ -1557,7 +1573,7 @@ func isPkgBindingGeneric(fun ast.Expr, src *funcSource) bool {
 		return false
 	}
 	switch sel.Sel.Name {
-	case "Form", "JSON", "Query", "ParseForm", "ParseJSON", "ParseQuery":
+	case "Form", "JSON", "Query":
 		return true
 	}
 	return false
@@ -1567,7 +1583,7 @@ func isBinderGenericCall(call *ast.CallExpr, src *funcSource, index sourceIndex)
 	var name string
 	switch fun := call.Fun.(type) {
 	case *ast.IndexExpr:
-		// pkg/binding 的泛型入口（binding.ParseForm[T]）本身就是 binder：
+		// pkg/binding 的泛型入口（binding.Form[T]）本身就是 binder：
 		// 泛型骨架体里用它绑定，被绑定的类型参数就是它的类型实参。
 		if isPkgBindingGeneric(fun.X, src) {
 			return true
@@ -1637,10 +1653,10 @@ func delegatedUnknownDepth(name string, index sourceIndex, depth int) (string, b
 	return "", false
 }
 
-// skeletonJSONProtocol 识别骨架体里的 `binding.ParseJSON[T](c)` 调用。
+// skeletonJSONProtocol 识别骨架体里的 `binding.JSON[T](c)` 调用。
 //
 // 这条调用把「显式 JSON 绑定」收在泛型骨架里：nativeBinding 看到的是泛型接收者
-// binding.ParseJSON[T]，识别不出协议；这里按导入路径确认它就是 pkg/binding 的 JSON 口。
+// binding.JSON[T]，识别不出协议；这里按导入路径确认它就是 pkg/binding 的 JSON 口。
 func skeletonJSONProtocol(src *funcSource) string {
 	if src == nil {
 		return ""
@@ -1665,7 +1681,7 @@ func skeletonJSONProtocol(src *funcSource) string {
 		default:
 			return true
 		}
-		if sel == nil || (sel.Sel.Name != "JSON" && sel.Sel.Name != "ParseJSON") {
+		if sel == nil || sel.Sel.Name != "JSON" {
 			return true
 		}
 		if ident, okIdent := sel.X.(*ast.Ident); okIdent && src.imports[ident.Name] == "go_wp/pkg/binding" {
@@ -1784,9 +1800,9 @@ func directGenericBinder(name string, index sourceIndex) bodyBinding {
 
 // bindingGenericDTO 识别 pkg/binding 的泛型绑定入口。
 //
-//	binding.ParseForm[T](c)  —— 显式普通表单（FormPost，只读 body）
-//	binding.ParseJSON[T](c)  —— 显式 JSON
-//	binding.ParseQuery[T](c) —— 显式查询串
+//	binding.Form[T](c)  —— 显式普通表单（FormPost，只读 body）
+//	binding.JSON[T](c)  —— 显式 JSON
+//	binding.Query[T](c) —— 显式查询串
 //
 // 三个入口各自给一份确定协议，函数名即协议；不存在「按 Content-Type 自适应、
 // 由调用方猜协议」的入口。
@@ -1808,14 +1824,14 @@ func bindingGenericDTO(call *ast.CallExpr, pkg string, imports map[string]string
 		return bodyBinding{Protocol: "unknown", Reason: "pkg/binding 泛型调用的类型实参不是具名类型"}, true
 	}
 	switch sel.Sel.Name {
-	case "Form", "ParseForm":
+	case "Form":
 		// 显式表单入口按 Content-Type 在 FormPost 与 FormMultipart 之间分派：
 		// 两种表单编码都是它真实接受的输入，契约必须把这一点写出来，
 		// 否则模板侧只按 urlencoded 对账，multipart 提交会被误判为协议不符。
 		return bodyBinding{DTO: dto, Protocol: "form", Encodings: []string{"urlencoded", "multipart"}}, true
-	case "JSON", "ParseJSON":
+	case "JSON":
 		return bodyBinding{DTO: dto, Protocol: "json"}, true
-	case "Query", "ParseQuery":
+	case "Query":
 		return bodyBinding{DTO: dto, Protocol: "query"}, true
 	default:
 		return bodyBinding{}, false

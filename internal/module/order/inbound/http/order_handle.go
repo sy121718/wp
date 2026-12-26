@@ -92,7 +92,7 @@ func operatorFromContext(c *web.Ctx) (id uint64, name string) {
 }
 
 // CreateOrder 创建订单（JSON 数据出口）。
-func (h *Handle) CreateOrder(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CreateOrder(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[orderdto.CreateOrderReq](c)
 	if err != nil {
 		return nil, err
@@ -104,11 +104,7 @@ func (h *Handle) CreateOrder(c *web.Ctx) (web.Result, error) {
 		req.CreateBy = id
 	}
 
-	res, err := h.svc.CreateAPIOrder(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(orderenums.MsgCreateSuccess, res), nil
+	return h.svc.CreateAPIOrder(c.Context(), req)
 }
 
 // GetOrder 取一条订单（JSON 数据出口）。
@@ -120,7 +116,7 @@ func (h *Handle) GetOrder(c *web.Ctx) (any, error) {
 	if req.OrderID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	return h.svc.GetOrder(c.Request().Context(), req)
+	return h.svc.GetOrder(c.Context(), req)
 }
 
 // ListOrders 列出订单（JSON 数据出口）。
@@ -129,18 +125,17 @@ func (h *Handle) ListOrders(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListOrders(c.Request().Context(), req)
+	return h.svc.ListOrders(c.Context(), req)
 }
 
 // ChangeStatus 流转订单状态（HTML 片段出口）。
 func (h *Handle) ChangeStatus(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
-	if orderBulkFormIDs(c) != nil {
-		return h.orderStatusBulk(c)
-	}
 	form, err := binding.Form[orderdto.OrderStatusForm](c)
 	if err != nil {
 		return nil, err
+	}
+	if form.OrderIDs != nil {
+		return web.Done(h.changeStatusBatch(c, form))
 	}
 	if form.OrderID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
@@ -152,20 +147,19 @@ func (h *Handle) ChangeStatus(c *web.Ctx) (web.Result, error) {
 	}
 	req.OperatorID, req.OperatorName = operatorFromContext(c)
 	req.OperatorType = "admin"
-	if err := h.svc.ChangeStatus(c.Request().Context(), req); err != nil {
+	if err := h.svc.ChangeStatus(c.Context(), req); err != nil {
 		return nil, err
 	}
 	return web.SuccessMessage(orderenums.OkStatusChanged, "订单状态已流转。"), nil
 }
 
 func (h *Handle) CancelOrder(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
-	if orderBulkFormIDs(c) != nil {
-		return h.orderCancelBulk(c)
-	}
 	form, err := binding.Form[orderdto.OrderCancelForm](c)
 	if err != nil {
 		return nil, err
+	}
+	if form.OrderIDs != nil {
+		return web.Done(h.cancelOrderBatch(c, form))
 	}
 	if form.OrderID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
@@ -173,22 +167,19 @@ func (h *Handle) CancelOrder(c *web.Ctx) (web.Result, error) {
 	req := &orderdto.CancelOrderReq{OrderID: form.OrderID, Reason: form.Reason}
 	req.OperatorID, req.OperatorName = operatorFromContext(c)
 	req.OperatorType = "admin"
-	if _, err := h.svc.CancelOrder(c.Request().Context(), req); err != nil {
+	if _, err := h.svc.CancelOrder(c.Context(), req); err != nil {
 		return nil, err
 	}
 	return web.SuccessMessage(orderenums.OkCancelled, "订单已取消，未发货部分库存已归还。"), nil
 }
 
-func (h *Handle) RefundOrder(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RefundOrder(c *web.Ctx) error {
 	form, err := binding.Form[orderdto.OrderRefundForm](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	id, name := operatorFromContext(c)
-	if err := h.svc.RefundOrder(c.Request().Context(), &orderdto.RefundOrderReq{OrderID: form.OrderID, Reason: form.Reason, TransactionID: form.TransactionID, Original: form.Original, OperatorID: id, OperatorName: name, OperatorType: "admin"}); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(orderenums.OkRefunded, "订单已退款。"), nil
+	return h.svc.RefundOrder(c.Context(), &orderdto.RefundOrderReq{OrderID: form.OrderID, Reason: form.Reason, TransactionID: form.TransactionID, Original: form.Original, OperatorID: id, OperatorName: name, OperatorType: "admin"})
 }
 
 func (h *Handle) ListItems(c *web.Ctx) (any, error) {
@@ -199,8 +190,7 @@ func (h *Handle) ListItems(c *web.Ctx) (any, error) {
 	if req.OrderID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.GetOrder(ctx, req)
+	res, err := h.svc.GetOrder(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -216,8 +206,7 @@ func (h *Handle) ListLogs(c *web.Ctx) (any, error) {
 	if req.OrderID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.GetOrder(ctx, req)
+	res, err := h.svc.GetOrder(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -225,24 +214,21 @@ func (h *Handle) ListLogs(c *web.Ctx) (any, error) {
 }
 
 // UpdateOrderNote 保存后台备注（HTML 片段出口）。
-func (h *Handle) UpdateOrderNote(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *Handle) UpdateOrderNote(c *web.Ctx) error {
 	form, err := binding.Form[orderdto.OrderNoteForm](c)
 	if err != nil {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		return err
 	}
 	if form.OrderID == 0 {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	req := &orderdto.UpdateOrderNoteReq{OrderID: form.OrderID, AdminNote: form.AdminNote}
 	id, name := operatorFromContext(c)
 	req.OperatorType = "admin"
 	req.OperatorID = id
 	req.OperatorName = name
-	if _, err := h.svc.UpdateOrderNote(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(orderenums.OkNoteSaved, "后台备注已保存。"), nil
+	_, err = h.svc.UpdateOrderNote(c.Context(), req)
+	return err
 }
 
 // ---------------------------------------------------------------- 订单列表页
@@ -262,7 +248,7 @@ func (h *Handle) MyOrdersPage(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageResp, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	query, err := binding.Query[orderdto.OrderListPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -338,7 +324,7 @@ func (h *Handle) ordersPage(c *web.Ctx, mineOnly bool) (*orderdto.OrderListPageR
 		Page:         page,
 		Limit:        limit,
 	}
-	view.ListQuery = binding.ListQuery(c, "keyword", "paymentMethod", "createdVia", "productId")
+	view.ListQuery = query.ListQuery
 	view.HasFilter = orderservice.HasOrderFilter(filter)
 
 	view.Pagination = data.Pagination
@@ -354,11 +340,11 @@ func (h *Handle) myOrderIDs(c *web.Ctx) ([]uint64, error) {
 	if uid == 0 {
 		return []uint64{}, nil
 	}
-	roles, err := actor.RoleCodes(c.Request().Context(), strconv.FormatUint(uid, 10))
+	roles, err := actor.RoleCodes(c.Context(), strconv.FormatUint(uid, 10))
 	if err != nil {
 		return nil, err
 	}
-	keys, err := h.assignments.VisibleRecordIDs(c.Request().Context(), "order", uid, roles)
+	keys, err := h.assignments.VisibleRecordIDs(c.Context(), "order", uid, roles)
 	if err != nil {
 		return nil, err
 	}
@@ -373,8 +359,6 @@ func (h *Handle) myOrderIDs(c *web.Ctx) ([]uint64, error) {
 
 func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.OrderPageFilter,
 	page, limit int, ids []uint64) (*orderdto.OrderListPageResp, error) {
-	ctx := c.Request().Context()
-
 	out := &orderdto.OrderListPageResp{
 		Counts:     countsFilled(nil, orderStatusValues),
 		FilterFrom: filter.From,
@@ -383,7 +367,7 @@ func (h *Handle) ordersPageData(c *web.Ctx, selected string, filter orderdto.Ord
 	if selected == "" {
 		return out, nil
 	}
-	list, lerr := h.svc.ListOrders(ctx, &orderdto.ListOrderReq{
+	list, lerr := h.svc.ListOrders(c.Context(), &orderdto.ListOrderReq{
 		ProjectID:     selected,
 		Status:        filter.Status,
 		Keyword:       filter.Keyword,
@@ -461,7 +445,7 @@ func countryLabelFn(c *web.Ctx, dict sysconfigcontract.DictReader) func(string) 
 	if c == nil || dict == nil {
 		return nil
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	lang := response.RequestLanguage(c)
 	return func(code string) string {
 		code = strings.TrimSpace(code)
@@ -520,40 +504,12 @@ func orderNormalizeBulkIDs(c *web.Ctx, ids []string) ([]string, error) {
 	return normalized, nil
 }
 
-func orderBulkFormIDs(c *web.Ctx) []string {
-	if c.Request() == nil {
-		return nil
-	}
-	if err := c.Request().ParseMultipartForm(1 << 20); err != nil {
-		if perr := c.Request().ParseForm(); perr != nil {
-			return nil
-		}
-	}
-	vals, ok := c.Request().PostForm["ids"]
-	if !ok {
-		return nil
-	}
-	return orderdto.OrderBulkIDs(vals)
-}
-
 // orderLogWriteError 记录写失败的内部原因，对外只给声明词条。
 func orderLogWriteError(c *web.Ctx, err error, message string) {
 	logger.Scene(orderErrScene).With("user_id", c.GetInt64("user_id")).Error(err, message)
 }
 
 // ------------------------------------------------------------ 批量写
-
-// orderStatusBulk 是勾选多张订单的批量流转。
-func (h *Handle) orderStatusBulk(c *web.Ctx) (web.Result, error) {
-	form, err := binding.Form[orderdto.OrderStatusForm](c)
-	if err != nil {
-		return nil, err
-	}
-	if err := h.changeStatusBatch(c, form); err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
-}
 
 func (h *Handle) changeStatusBatch(c *web.Ctx, form *orderdto.OrderStatusForm) error {
 	ids, err := orderNormalizeBulkIDs(c, form.OrderIDs)
@@ -564,7 +520,7 @@ func (h *Handle) changeStatusBatch(c *web.Ctx, form *orderdto.OrderStatusForm) e
 	if err != nil {
 		return err
 	}
-	if err := h.svc.ChangeStatusBatch(c.Request().Context(), reqs); err != nil {
+	if err := h.svc.ChangeStatusBatch(c.Context(), reqs); err != nil {
 		return orderBulkRejected(c, err, "批量流转订单失败", ids[0])
 	}
 	return nil
@@ -598,18 +554,6 @@ func orderChangeStatusReqs(ids []string, to, remark string, operatorID uint64,
 	return reqs
 }
 
-// orderCancelBulk 是勾选多张订单的批量取消：备注即取消原因。
-func (h *Handle) orderCancelBulk(c *web.Ctx) (web.Result, error) {
-	form, err := binding.Form[orderdto.OrderCancelForm](c)
-	if err != nil {
-		return nil, err
-	}
-	if err := h.cancelOrderBatch(c, form); err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
-}
-
 func (h *Handle) cancelOrderBatch(c *web.Ctx, form *orderdto.OrderCancelForm) error {
 	ids, err := orderNormalizeBulkIDs(c, form.OrderIDs)
 	if err != nil {
@@ -619,7 +563,7 @@ func (h *Handle) cancelOrderBatch(c *web.Ctx, form *orderdto.OrderCancelForm) er
 	if err != nil {
 		return err
 	}
-	if err := h.svc.CancelOrderBatch(c.Request().Context(), reqs); err != nil {
+	if err := h.svc.CancelOrderBatch(c.Context(), reqs); err != nil {
 		return orderBulkRejected(c, err, "批量取消订单失败", ids[0])
 	}
 	return nil

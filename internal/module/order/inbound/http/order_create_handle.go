@@ -52,12 +52,11 @@ func orderCreatedBackURL(projectID string, res *orderdto.CreateOrderResp) string
 }
 
 func (h *Handle) OrderCreateSubmit(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	// 代客建单是普通表单写：显式表单入口只读 body，失败交本域 HTML 出口；
 	// 扁平地址前缀与明细行的装配由 DTO 的 Normalize 显式完成。
 	form, err := binding.Form[orderdto.AdminOrderCreateFormReq](c)
 	if err != nil {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		return nil, err
 	}
 	form.Normalize()
 	req, fieldErrs := orderCreateReqFromForm(form)
@@ -69,7 +68,7 @@ func (h *Handle) OrderCreateSubmit(c *web.Ctx) (any, error) {
 	req.UserAgent = c.Request().UserAgent()
 	req.CreateBy = builtin.CurrentUserID(c)
 
-	res, err := h.svc.CreateAdminOrder(c.Request().Context(), req)
+	res, err := h.svc.CreateAdminOrder(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}
@@ -79,7 +78,7 @@ func (h *Handle) OrderCreateSubmit(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) orderCreatePageView(c *web.Ctx, form orderdto.OrderNewFormResp) (*orderdto.OrderNewPageResp, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	projects, loadErr := h.projects.List(ctx)
 	if loadErr != nil {
@@ -132,7 +131,7 @@ func (h *Handle) countryList(c *web.Ctx) []sysconfigcontract.CountryOption {
 	if h.dict == nil {
 		return nil
 	}
-	opts, err := h.dict.ListCountryOptions(c.Request().Context(), response.RequestLanguage(c))
+	opts, err := h.dict.ListCountryOptions(c.Context(), response.RequestLanguage(c))
 	if err != nil {
 		return nil
 	}
@@ -143,7 +142,7 @@ func (h *Handle) currencyList(c *web.Ctx) []sysconfigcontract.DictOption {
 	if h.dict == nil {
 		return nil
 	}
-	opts, err := h.dict.ListDictOptions(c.Request().Context(), currencyDictType)
+	opts, err := h.dict.ListDictOptions(c.Context(), currencyDictType)
 	if err != nil {
 		return nil
 	}
@@ -225,7 +224,7 @@ func (h *Handle) candidateViews(c *web.Ctx, projectID string,
 		}
 		if len(ids) > 0 {
 
-			if quantities, err := h.availability.VariantAvailabilities(c.Request().Context(), projectID, ids); err == nil {
+			if quantities, err := h.availability.VariantAvailabilities(c.Context(), projectID, ids); err == nil {
 				avail = quantities
 			}
 		}

@@ -22,7 +22,7 @@ func (h *CartAdminHandle) projectList(c *web.Ctx) []projectcontract.ProjectResp 
 	if h.projects == nil {
 		return nil
 	}
-	list, err := h.projects.List(c.Request().Context())
+	list, err := h.projects.List(c.Context())
 	if err != nil {
 		return nil
 	}
@@ -39,45 +39,34 @@ func (h *CartAdminHandle) AbandonedCartsPage(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.Respond(h.svc.AbandonedCartsPageData(c.Request().Context(), h.projectList(c), q))
+	return c.Respond(h.svc.AbandonedCartsPageData(c.Context(), h.projectList(c), q))
 }
 
 // CartSettingsSave 保存购物车/弃购设置（追踪开关、判定分钟）。
-func (h *CartAdminHandle) CartSettingsSave(c *web.Ctx) (web.Result, error) {
+func (h *CartAdminHandle) CartSettingsSave(c *web.Ctx) error {
 	form, err := binding.Form[cartdto.CartSettingsFormReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	err = h.svc.SaveCartSettingsFromForm(c.Request().Context(), form, currentOperatorID(c), builtin.OperatorName(c))
-	if err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+	return h.svc.SaveCartSettingsFromForm(c.Context(), form, currentOperatorID(c), builtin.OperatorName(c))
 }
 
 // RecoveryCoupon 为一条弃购快照生成召回优惠券（已有券码时幂等返回）。
-func (h *CartAdminHandle) RecoveryCoupon(c *web.Ctx) (web.Result, error) {
+func (h *CartAdminHandle) RecoveryCoupon(c *web.Ctx) error {
 	form, err := binding.Form[cartdto.CartRecoveryCouponReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	_, err = h.svc.CreateRecoveryCoupon(c.Request().Context(), strings.TrimSpace(form.ProjectID),
+	_, err = h.svc.CreateRecoveryCoupon(c.Context(), strings.TrimSpace(form.ProjectID),
 		strings.TrimSpace(form.SnapshotID), uint64(builtin.CurrentUserID(c)), builtin.OperatorName(c))
-	if err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+	return err
 }
 
 // RecoveryEmail 给一条弃购快照发送挽回邮件。
-func (h *CartAdminHandle) RecoveryEmail(c *web.Ctx) (web.Result, error) {
+func (h *CartAdminHandle) RecoveryEmail(c *web.Ctx) error {
 	form, err := binding.Form[cartdto.CartRecoveryCouponReq](c)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	err = h.svc.SendRecoveryEmailFromForm(c.Request().Context(), form, uint64(builtin.CurrentUserID(c)), h.projectList(c))
-	if err != nil {
-		return nil, err
-	}
-	return web.Success(), nil
+	return h.svc.SendRecoveryEmailFromForm(c.Context(), form, uint64(builtin.CurrentUserID(c)), h.projectList(c))
 }

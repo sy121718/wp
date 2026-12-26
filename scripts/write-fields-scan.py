@@ -135,7 +135,8 @@ def static_named_routes():
     routes = {}
     group_decl = re.compile(r'\b([A-Za-z_]\w*)\s*:=\s*([A-Za-z_]\w*)\.Group\(\s*"([^"]*)"')
     call_head = re.compile(r'\b([A-Za-z_]\w*)(?:\.[A-Za-z_]\w*\([^)]*\))*\.(POST|PUT|PATCH|DELETE)\(')
-    name_tail = re.compile(r'^\s*\.Name\(\s*"([^"]+)"\s*\)')
+    success_tail = re.compile(r'\s*\.\s*OnSuccess\s*\(')
+    name_tail = re.compile(r'\s*\.\s*Name\(\s*"([^"]+)"\s*\)')
     path_arg = re.compile(r'^\s*"([^"]*)"')
     for router_file in sorted(Path('.').glob('internal/module/*/inbound/http/*_router.go')):
         try:
@@ -156,7 +157,13 @@ def static_named_routes():
             end_idx = _skip_parens(src, m.end() - 1)
             if end_idx < 0:
                 continue
-            nm = name_tail.match(src[end_idx:])
+            # 只允许固定成功消息夹在注册与命名之间，消息参数可以有嵌套调用。
+            success = success_tail.match(src, end_idx)
+            if success:
+                end_idx = _skip_parens(src, success.end() - 1)
+                if end_idx < 0:
+                    continue
+            nm = name_tail.match(src, end_idx)
             if not nm:
                 continue
             full_path = _join_route_path(prefixes[var_name], pm.group(1))
@@ -1021,7 +1028,7 @@ def check_endpoint(rel, method, urls, attrs, submitted, published_names):
         encoding = attrs.get('hx-encoding') or attrs.get('enctype') or ''
         actual = 'json' if attrs.get('data-write-builder') else ('multipart' if encoding == 'multipart/form-data' else 'form')
         # 契约写的是端点的真实协议；encodings 写的是同一协议下它真实接受的**编码**。
-        # 显式表单入口（ParseForm）两种表单编码都收，所以 form 端点声明了
+        # 显式表单入口（Form）两种表单编码都收，所以 form 端点声明了
         # encodings=[urlencoded,multipart] 时，multipart 提交同样成立；反过来
         # 只声明 urlencoded 的端点（原生 FormPost）不接受 multipart，不能放过。
         accepted_encodings = spec.get('encodings') or []

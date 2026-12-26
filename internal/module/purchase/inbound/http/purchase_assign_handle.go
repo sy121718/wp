@@ -35,11 +35,11 @@ func (h *Handle) myPurchaseIDs(c *web.Ctx) ([]string, error) {
 	if uid == 0 {
 		return []string{}, nil
 	}
-	roles, err := actor.RoleCodes(c.Request().Context(), strconv.FormatUint(uid, 10))
+	roles, err := actor.RoleCodes(c.Context(), strconv.FormatUint(uid, 10))
 	if err != nil {
 		return nil, err
 	}
-	return h.assignments.VisibleRecordIDs(c.Request().Context(), purchaseAssignModule, uid, roles)
+	return h.assignments.VisibleRecordIDs(c.Context(), purchaseAssignModule, uid, roles)
 }
 
 // PurchaseAssignForm 渲染采购单分配抽屉。
@@ -55,7 +55,7 @@ func (h *Handle) PurchaseAssignForm(c *web.Ctx) (any, error) {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	_, err = h.svc.GetPurchaseOrder(ctx, &purchasedto.GetPurchaseOrderReq{
 		ID: recordID, ProjectID: projectID,
@@ -91,7 +91,7 @@ func (h *Handle) PurchaseAssignForm(c *web.Ctx) (any, error) {
 func (h *Handle) PurchaseAssignSave(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseAssignFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+		return err
 	}
 
 	projectID := strings.TrimSpace(form.ProjectID)
@@ -100,7 +100,7 @@ func (h *Handle) PurchaseAssignSave(c *web.Ctx) error {
 		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 
 	_, err = h.svc.GetPurchaseOrder(ctx, &purchasedto.GetPurchaseOrderReq{
 		ID: recordID, ProjectID: projectID,
@@ -109,12 +109,7 @@ func (h *Handle) PurchaseAssignSave(c *web.Ctx) error {
 		return err
 	}
 
-	err = h.assignments.Replace(ctx, purchaseAssignModule,
+	return h.assignments.Replace(ctx, purchaseAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
 		builtin.CurrentUserID(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
 }

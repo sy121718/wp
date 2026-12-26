@@ -62,7 +62,7 @@ func (h *Handle) MyCouponsPage(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (*orderdto.CouponListPageResp, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	query, err := binding.Query[orderdto.CouponPageQuery](c)
 	if err != nil {
 		return nil, err
@@ -170,8 +170,7 @@ func (h *Handle) CouponEditDrawer(c *web.Ctx) (any, error) {
 	if err := h.checkCouponFormProject(c, projectID); err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	cp, err := h.svc.GetCoupon(ctx, id)
+	cp, err := h.svc.GetCoupon(c.Context(), id)
 	if err != nil {
 		// service 交的是 facing 错误（Error() 返回裸 key），匹配走 errors.Is；
 		// 拿 err.Error() 和 key 做字符串比较会在包装或换文案时静默失效。
@@ -192,7 +191,7 @@ func (h *Handle) CouponEditDrawer(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) checkCouponFormProject(c *web.Ctx, projectID string) error {
-	exists, err := h.couponProjects.Exists(c.Request().Context(), projectID)
+	exists, err := h.couponProjects.Exists(c.Context(), projectID)
 	if err != nil {
 		return err
 	}
@@ -232,7 +231,7 @@ func (h *Handle) CouponDetailPage(c *web.Ctx) (any, error) {
 	if projectID == "" || couponID == 0 {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	filter := orderdto.CouponPageFilter{
 		Status:  strings.TrimSpace(query.Status),
 		Keyword: strings.TrimSpace(query.Keyword),
@@ -302,7 +301,7 @@ func (h *Handle) ListCoupons(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListCoupons(c.Request().Context(), req)
+	return h.svc.ListCoupons(c.Context(), req)
 }
 
 // GetCoupon 取一条优惠码（JSON 数据出口）。
@@ -315,34 +314,34 @@ func (h *Handle) GetCoupon(c *web.Ctx) (any, error) {
 	if id == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	return h.svc.GetCoupon(c.Request().Context(), id)
+	return h.svc.GetCoupon(c.Context(), id)
 }
 
 // CreateCoupon 新建优惠码（HTML 片段出口）。
-func (h *Handle) CreateCoupon(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *Handle) CreateCoupon(c *web.Ctx) error {
 	req, err := binding.Form[orderdto.CouponSaveReq](c)
 	if err != nil {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		return err
 	}
 	req.StartsAt = couponTimeInputValue(req.StartsAt)
 	req.EndsAt = couponTimeInputValue(req.EndsAt)
 	applyCouponOperator(c, req)
-	if _, err := h.svc.CreateCoupon(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.SuccessMessage(orderenums.OkCouponCreated, "优惠码已创建。"), nil
+	_, err = h.svc.CreateCoupon(c.Context(), req)
+	return err
 }
 
 // UpdateCoupon 更新优惠码或批量启停（HTML 片段出口）。
 func (h *Handle) UpdateCoupon(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
-	if orderBulkFormIDs(c) != nil {
-		return h.couponToggleBulk(c)
+	bulk, err := binding.HasFormField(c, "ids")
+	if err != nil {
+		return nil, err
+	}
+	if bulk {
+		return web.Done(h.couponToggleBulk(c))
 	}
 	req, err := binding.Form[orderdto.CouponSaveReq](c)
 	if err != nil {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		return nil, err
 	}
 	if req.ID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
@@ -350,7 +349,7 @@ func (h *Handle) UpdateCoupon(c *web.Ctx) (web.Result, error) {
 	req.StartsAt = couponTimeInputValue(req.StartsAt)
 	req.EndsAt = couponTimeInputValue(req.EndsAt)
 	applyCouponOperator(c, req)
-	if _, err := h.svc.UpdateCoupon(c.Request().Context(), req); err != nil {
+	if _, err := h.svc.UpdateCoupon(c.Context(), req); err != nil {
 		return nil, err
 	}
 	return web.SuccessMessage(orderenums.OkCouponUpdated, "优惠码已更新。"), nil
@@ -358,18 +357,21 @@ func (h *Handle) UpdateCoupon(c *web.Ctx) (web.Result, error) {
 
 // DeleteCoupon 删除优惠码或批量删除（HTML 片段出口）。
 func (h *Handle) DeleteCoupon(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
-	if orderBulkFormIDs(c) != nil {
-		return h.couponDeleteBulk(c)
+	bulk, err := binding.HasFormField(c, "ids")
+	if err != nil {
+		return nil, err
+	}
+	if bulk {
+		return web.Done(h.couponDeleteBulk(c))
 	}
 	form, err := binding.Form[orderdto.CouponDeleteForm](c)
 	if err != nil {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		return nil, err
 	}
 	if form.ID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	if err := h.svc.DeleteCoupon(c.Request().Context(), form.ID); err != nil {
+	if err := h.svc.DeleteCoupon(c.Context(), form.ID); err != nil {
 		return nil, err
 	}
 	return web.SuccessMessage(orderenums.OkCouponDeleted, "优惠码已删除。"), nil
@@ -381,7 +383,7 @@ func (h *Handle) ValidateCoupon(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ValidateCoupon(c.Request().Context(), req)
+	return h.svc.ValidateCoupon(c.Context(), req)
 }
 
 // ListCouponRedemptions 列出优惠码使用记录（JSON 数据出口）。
@@ -390,7 +392,7 @@ func (h *Handle) ListCouponRedemptions(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.ListCouponRedemptions(c.Request().Context(), req)
+	return h.svc.ListCouponRedemptions(c.Context(), req)
 }
 
 // AuditCouponCounts 审计优惠码计数（JSON 数据出口）。
@@ -399,7 +401,7 @@ func (h *Handle) AuditCouponCounts(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.AuditCouponCounts(c.Request().Context(), req)
+	return h.svc.AuditCouponCounts(c.Context(), req)
 }
 
 func applyCouponOperator(c *web.Ctx, req *orderdto.CouponSaveReq) {
@@ -424,37 +426,35 @@ func couponTimeInputValue(raw string) string {
 
 // couponDeleteBulk 是勾选多张优惠码的批量删除：表单原样交给 service 一次调用，
 // 整批同一事务；失败只回一句公共文案，逐条原因走 BlockedItems 的数据出口。
-func (h *Handle) couponDeleteBulk(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *Handle) couponDeleteBulk(c *web.Ctx) error {
 	form, err := binding.Form[orderdto.CouponBulkDeleteReq](c)
 	if err != nil {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		return err
 	}
-	if _, err := h.svc.DeleteCoupons(c.Request().Context(), form); err != nil {
+	if _, err := h.svc.DeleteCoupons(c.Context(), form); err != nil {
 		orderLogWriteError(c, err, "批量删除优惠码失败")
-		return nil, err
+		return err
 	}
 	// 普通写成功只回公共一句：批量要么全成、要么全败，不展示逐条回执。
-	return web.Success(), nil
+	return nil
 }
 
 // couponToggleBulk 是勾选多张优惠码的批量启停：一次调用只改 status，
 // 不整行覆盖名称、门槛、时间窗等其它字段。
-func (h *Handle) couponToggleBulk(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
+func (h *Handle) couponToggleBulk(c *web.Ctx) error {
 	form, err := binding.Form[orderdto.CouponBulkStatusForm](c)
 	if err != nil {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		return err
 	}
 	req, ok := couponToggleReq(c, form)
 	if !ok {
-		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	if _, err := h.svc.SetCouponsStatus(c.Request().Context(), req); err != nil {
+	if _, err := h.svc.SetCouponsStatus(c.Context(), req); err != nil {
 		orderLogWriteError(c, err, "批量启停优惠码失败")
-		return nil, err
+		return err
 	}
-	return web.Success(), nil
+	return nil
 }
 
 // couponToggleReq 把表单投影成 service 入参：目标状态只接受 "0"/"1"，

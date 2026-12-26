@@ -17,11 +17,7 @@ func (h *Handle) OrderDetailPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.orderDetailData(c, query)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.orderDetailData(c, query)
 }
 
 func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuery) (*orderdto.OrderDetailPageResp, error) {
@@ -36,10 +32,10 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 		OrderStatusLabels: orderAllStatusLabelFacts(nil),
 		CreatedViaFacts:   statusLabelFacts(createdViaValues, orderenums.CreatedViaLabel),
 		CountryLabel:      countryLabelFunc(c, h.dict),
-		ListQuery:         binding.ListQuery(c, "project", "keyword", "paymentMethod", "createdVia", "sourceSiteId", "status", "productId", "to", "page", "limit"),
+		ListQuery:         query.ListQuery,
 	}
 
-	det, loadErr := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{
+	det, loadErr := h.svc.GetOrder(c.Context(), &orderdto.GetOrderReq{
 		ProjectID: projectID,
 		OrderID:   orderID,
 	})
@@ -53,17 +49,17 @@ func (h *Handle) orderDetailData(c *web.Ctx, query *orderdto.OrderDetailPageQuer
 		return nil, orderenums.Err(orderenums.ErrActionDenied)
 	}
 	view.Order = det
-	if hist, herr := h.svc.CustomerOrderHistory(c.Request().Context(), projectID, det.Head); herr == nil {
+	if hist, herr := h.svc.CustomerOrderHistory(c.Context(), projectID, det.Head); herr == nil {
 		view.CustomerHistory = hist
 	}
 	profitAllowed := routeAllowed(c, "/admin/orders/profit", http.MethodGet)
 	if !profitAllowed {
 		clearDetailFinance(det)
 	}
-	if dd, derr := h.svc.OrderDiscountDetails(c.Request().Context(), projectID, orderID); derr == nil {
+	if dd, derr := h.svc.OrderDiscountDetails(c.Context(), projectID, orderID); derr == nil {
 		view.DiscountDetails = dd
 	}
-	view.Blocks, loadErr = h.svc.OrderDetailBlocks(c.Request().Context(), projectID, orderID, profitAllowed)
+	view.Blocks, loadErr = h.svc.OrderDetailBlocks(c.Context(), projectID, orderID, profitAllowed)
 	if loadErr != nil {
 		return nil, loadErr
 	}
@@ -115,7 +111,7 @@ func (h *Handle) OrderProfitFragment(c *web.Ctx) (any, error) {
 	if projectID == "" || orderID == 0 {
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	view, head, err := h.svc.OrderProfitView(c.Request().Context(), projectID, orderID)
+	view, head, err := h.svc.OrderProfitView(c.Context(), projectID, orderID)
 	if err != nil {
 		return nil, err
 	}

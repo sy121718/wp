@@ -140,34 +140,6 @@ func TestUnifiedJSONAndQueryRunValidateAndWrapErrors(t *testing.T) {
 	}
 }
 
-func TestParseEntrancesSetNoStoreAndRunValidate(t *testing.T) {
-	c, rec := newContext(http.MethodPost, "/x", `{"title":"forbidden"}`)
-	c.Request().Header.Set("Content-Type", "application/json")
-	_, err := ParseJSON[unifiedJSONDTO](c)
-	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
-		t.Fatalf("ParseJSON 必须设置 Cache-Control: no-store，实际 %q", cc)
-	}
-	if fact, ok := facing.FactOf(err); !ok || fact.Key != "test.forbiddenTitle" {
-		t.Fatalf("ParseJSON 必须执行 Validate()，实际 err=%v", err)
-	}
-
-	c, rec = newContext(http.MethodPost, "/x", "name=ok&count=-1")
-	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	_, err = ParseForm[unifiedFormDTO](c)
-	if cc := rec.Header().Get("Cache-Control"); cc != "no-store" {
-		t.Fatalf("ParseForm 必须设置 Cache-Control: no-store，实际 %q", cc)
-	}
-	if st, ok := facing.StatusOf(err); !ok || st != http.StatusUnprocessableEntity {
-		t.Fatalf("ParseForm 必须执行 Validate()，实际 st=%d ok=%v err=%v", st, ok, err)
-	}
-
-	c, _ = newContext(http.MethodGet, "/x?page=-2", "")
-	_, err = ParseQuery[unifiedQueryDTO](c)
-	if fact, ok := facing.FactOf(err); !ok || fact.Key != "test.badPage" {
-		t.Fatalf("ParseQuery 必须执行 Validate()，实际 err=%v", err)
-	}
-}
-
 var errWrongBody = errors.New("字段只应来自表单正文")
 
 type orderedForm struct {
@@ -210,38 +182,29 @@ func TestFormPresenceOnceAndBodyOnly(t *testing.T) {
 			}
 			body, contentType = buf.String(), w.FormDataContentType()
 		}
-		for _, tc := range []struct {
-			name, order string
-			bind        func(*web.Ctx) (*orderedForm, error)
-		}{
-			{"Form", "presence:0,validate:3", Form[orderedForm]},
-			{"ParseForm", "presence:3,validate:3", ParseForm[orderedForm]},
-		} {
-			t.Run(fmt.Sprintf("%s/multipart=%v", tc.name, multipartBody), func(t *testing.T) {
-				c, _ := newContext(http.MethodPost, "/?fromQuery=1&count=7", body)
-				c.Request().Header.Set("Content-Type", contentType)
-				r, err := tc.bind(c)
-				if err != nil || strings.Join(r.steps, ",") != tc.order {
-					t.Fatalf("绑定顺序 %v, err=%v", r.steps, err)
-				}
-				if multipartBody && (r.File == nil || r.File.Filename != "demo.txt" || r.File.Size != 4) {
-					t.Fatalf("文件未绑定 %+v", r.File)
-				}
-				c, rec := newContext(http.MethodPost, "/", body)
-				c.Request().Header.Set("Content-Type", contentType)
-				c.Request().Body = http.MaxBytesReader(rec, c.Request().Body, 4)
-				r, err = tc.bind(c)
-				var limit *http.MaxBytesError
-				if !errors.As(err, &limit) || limit.Limit != 4 || web.ErrorStatus(err) != http.StatusRequestEntityTooLarge || len(r.steps) != 0 {
-					t.Fatalf("超限应在校验前返回 413 原因，步骤 %v, err=%v", r.steps, err)
-				}
-			})
-		}
+		t.Run(fmt.Sprintf("multipart=%v", multipartBody), func(t *testing.T) {
+			c, _ := newContext(http.MethodPost, "/?fromQuery=1&count=7", body)
+			c.Request().Header.Set("Content-Type", contentType)
+			r, err := Form[orderedForm](c)
+			if err != nil || strings.Join(r.steps, ",") != "presence:0,validate:3" {
+				t.Fatalf("绑定顺序 %v, err=%v", r.steps, err)
+			}
+			if multipartBody && (r.File == nil || r.File.Filename != "demo.txt" || r.File.Size != 4) {
+				t.Fatalf("文件未绑定 %+v", r.File)
+			}
+			c, rec := newContext(http.MethodPost, "/", body)
+			c.Request().Header.Set("Content-Type", contentType)
+			c.Request().Body = http.MaxBytesReader(rec, c.Request().Body, 4)
+			r, err = Form[orderedForm](c)
+			var limit *http.MaxBytesError
+			if !errors.As(err, &limit) || limit.Limit != 4 || web.ErrorStatus(err) != http.StatusRequestEntityTooLarge || len(r.steps) != 0 {
+				t.Fatalf("超限应在校验前返回 413 原因，步骤 %v, err=%v", r.steps, err)
+			}
+		})
 	}
 }
 
-// 字段内容非法时，主入口优先返回存在性事实，ParseForm 保留底层类型转换错误。
-func TestFormPresenceBeforeConversionAndParseFormRawError(t *testing.T) {
+func TestFormPresenceBeforeConversion(t *testing.T) {
 	ctx := func() *web.Ctx {
 		c, _ := newContext(http.MethodPost, "/", "count=invalid")
 		c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
@@ -251,8 +214,8 @@ func TestFormPresenceBeforeConversionAndParseFormRawError(t *testing.T) {
 	if err == nil || web.ErrorStatus(err) != http.StatusBadRequest || !errors.Is(err, errWrongBody) {
 		t.Fatalf("类型转换前未拒绝字段: %v", err)
 	}
-	_, err = ParseForm[orderedForm](ctx())
-	if err == nil || errors.As(err, new(*bindError)) || errors.Is(err, errWrongBody) || !strings.Contains(err.Error(), "invalid") {
-		t.Fatalf("期望原始类型转换错误: %v", err)
+	var fields *bindError
+	if !errors.As(err, &fields) || strings.Contains(err.Error(), "invalid") {
+		t.Fatalf("原始参数错误不可直接对外显示：%v", err)
 	}
 }

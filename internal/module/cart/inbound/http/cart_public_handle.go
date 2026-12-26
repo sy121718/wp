@@ -30,7 +30,7 @@ func checkoutCtxWithMeta(c *web.Ctx, req *cartdto.CartCheckoutReq) context.Conte
 }
 
 func cartCtx(c *web.Ctx) context.Context {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	if _, siteID, domain, _, ok := builtin.SiteScopeFromCtx(c); ok {
 		return cartservice.WithSiteScope(ctx, siteID, domain)
 	}
@@ -66,12 +66,7 @@ func (h *CartPublicHandle) View(c *web.Ctx) (any, error) {
 	fillCartVisitor(c, &req.Cookie, &req.VisitorKey, &req.UserID)
 	ctx := cartCtx(c)
 
-	data, err := h.svc.View(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.View(ctx, req)
 }
 
 func (h *CartPublicHandle) Add(c *web.Ctx) (web.Result, error) {
@@ -188,7 +183,7 @@ func fillCartVisitor(c *web.Ctx, cookie, visitor *string, userID **uint64) {
 	*cookie = requestCookie(c, cartcontract.CartCookieName)
 	*visitor = requestCookie(c, "gw_vis")
 	*userID = nil
-	if id := actor.VisitorID(c.Request().Context()); id != 0 {
+	if id := actor.VisitorID(c.Context()); id != 0 {
 		*userID = &id
 	}
 }
@@ -216,7 +211,7 @@ func checkoutRequestMetadata(c *web.Ctx, req *cartdto.CartCheckoutReq) {
 	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
 	req.Tracking = cartdto.TrackCookies{Current: requestCookie(c, "gw_src"), First: requestCookie(c, "gw_first"), Session: requestCookie(c, "gw_sess"), Trail: requestCookie(c, "gw_trail"), Visitor: requestCookie(c, "gw_vis")}
 	req.UserID = nil
-	if id := actor.VisitorID(c.Request().Context()); id != 0 {
+	if id := actor.VisitorID(c.Context()); id != 0 {
 		req.UserID = &id
 	}
 	req.IPAddress = c.ClientIP()

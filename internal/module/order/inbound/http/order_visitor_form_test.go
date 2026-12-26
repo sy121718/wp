@@ -17,7 +17,7 @@ func TestReturnFormReqBinding(t *testing.T) {
 		c := webtest.Context(nil, httptest.NewRecorder())
 		c.SetRequest(httptest.NewRequest(http.MethodPost, "/", strings.NewReader(body)))
 		c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-		r, err := binding.ParseForm[orderdto.ReturnFormReq](c)
+		r, err := binding.Form[orderdto.ReturnFormReq](c)
 		if err != nil {
 			t.Fatal(err)
 		}

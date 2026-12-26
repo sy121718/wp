@@ -85,6 +85,7 @@ type SourceSummaryReq struct {
 }
 
 type SourceListQueryReq struct {
+	ListQuery    string `form:"-" json:"-" listquery:"project,type,relatedParty,status,keyword,page,limit"`
 	ProjectID    string `form:"project"`
 	ID           string `form:"id"`
 	Type         string `form:"type"`

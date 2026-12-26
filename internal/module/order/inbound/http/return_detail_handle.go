@@ -25,11 +25,7 @@ func (h *Handle) ReturnDetailPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	view, err := h.returnDetailData(c, query)
-	if err != nil {
-		return nil, err
-	}
-	return view, nil
+	return h.returnDetailData(c, query)
 }
 
 func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQuery) (*orderdto.ReturnDetailPageResp, error) {
@@ -47,7 +43,7 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 	}
 	listQuery := returnFilterQuery(projectID, filter)
 
-	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
+	det, loadErr := h.svc.GetReturn(c.Context(), returnID)
 	if loadErr != nil {
 		return nil, loadErr
 	}
@@ -81,11 +77,7 @@ func (h *Handle) ReturnActionPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	view, err := h.returnActionData(c, query)
-	if err != nil {
-		return nil, err
-	}
-	return view, nil
+	return h.returnActionData(c, query)
 }
 
 func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQuery) (*orderdto.ReturnActionPageResp, error) {
@@ -107,7 +99,7 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 		ProductID: strings.TrimSpace(query.ProductID),
 	}
 
-	det, loadErr := h.svc.GetReturn(c.Request().Context(), returnID)
+	det, loadErr := h.svc.GetReturn(c.Context(), returnID)
 	if loadErr != nil {
 		return nil, loadErr
 	}
@@ -125,7 +117,7 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 		SelectedProject:    projectID,
 		Detail:             det,
 		ReturnStatusLabels: returnStatusPageFacts(returnStatusValues, filter.Status, nil, det),
-		Warehouses:         toReturnWarehouses(h.enabledWarehouses(c.Request().Context(), projectID)),
+		Warehouses:         toReturnWarehouses(h.enabledWarehouses(c.Context(), projectID)),
 		ListHref:           returnDetailHref(projectID, filter, returnID),
 	}
 

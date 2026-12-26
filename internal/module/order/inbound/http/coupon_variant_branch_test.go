@@ -17,7 +17,7 @@ import (
 
 // 优惠码端点按「有没有 ids 字段」在入口分叉成两种输入形状。
 //
-// 契约里给它们登记了 variants。此前只用 `orderBulkFormIDs` + 手工 ShouldBindWith
+// 契约里给它们登记了 variants。此前只用预读表单与手工绑定
 // 证明「能识别出哪一支」—— 那证明不了请求真的会进入对应处理器方法。
 // 这里用 spy 包住 service，从 HTTP 请求真的走一遍 `h.UpdateCoupon` /
 // `h.DeleteCoupon`，断言**被调用的是哪一个 service 方法**：
@@ -167,5 +167,19 @@ func TestCouponUpdateBulkWithBadStatusRejects(t *testing.T) {
 	}
 	if len(spy.bulkStatus) != 0 || len(spy.updateCalls) != 0 {
 		t.Fatalf("非法输入不该触达任何 service 方法：bulk=%v update=%v", spy.bulkStatus, spy.updateCalls)
+	}
+}
+
+func TestCouponFormVariantRejectsOversizedInputBeforeWrites(t *testing.T) {
+	for _, action := range []string{"update", "delete"} {
+		spy := new(couponSpy)
+		rec := httptest.NewRecorder()
+		req := httptest.NewRequest(http.MethodPost, "/api/order/coupon/"+action, strings.NewReader("id=1&ids=2&status=0"))
+		req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		req.Body = http.MaxBytesReader(rec, req.Body, 5)
+		couponWriteEngine(spy).ServeHTTP(rec, req)
+		if rec.Code != http.StatusRequestEntityTooLarge || rec.Header().Get("Cache-Control") != "no-store" || len(spy.updateCalls)+len(spy.deleteCalls)+len(spy.bulkDeletes)+len(spy.bulkStatus) != 0 {
+			t.Fatalf("%s 超限不得写入，响应 %d %s", action, rec.Code, rec.Body.String())
+		}
 	}
 }

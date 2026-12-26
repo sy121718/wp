@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	orderenums "go_wp/internal/module/order/enums"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -42,7 +43,7 @@ func couponWriteEngine(t *testing.T, f *orderFixture) *web.Router {
 		c.Set("username", "qa.coupon")
 		c.Next()
 	})
-	engine.Group("").Fragment().POST("/api/order/coupon/create", h.CreateCoupon)
+	engine.Group("").SuccessFragment().POST("/api/order/coupon/create", h.CreateCoupon).OnSuccess(orderenums.OkCouponCreated, "优惠码已创建。")
 	engine.Group("").Fragment().POST("/api/order/coupon/update", h.UpdateCoupon)
 	engine.Group("").Fragment().POST("/api/order/coupon/delete", h.DeleteCoupon)
 	return engine

@@ -42,7 +42,7 @@ func TestAdminOrderCreateFormAssemblesAddresses(t *testing.T) {
 		"billCountry":  {"us"},
 	})
 	if err != nil {
-		t.Fatalf("ParseForm 报错: %v", err)
+		t.Fatalf("Form 报错: %v", err)
 	}
 	if form.Shipping.Name != "李四" || form.Shipping.Phone != "13900000000" ||
 		form.Shipping.Country != "CN" || form.Shipping.City != "深圳市" {
@@ -59,7 +59,7 @@ func TestAdminOrderCreateFormPairsItemsInOrder(t *testing.T) {
 		"quantity":  {"1", "2"},
 	})
 	if err != nil {
-		t.Fatalf("ParseForm 报错: %v", err)
+		t.Fatalf("Form 报错: %v", err)
 	}
 	if len(form.Items) != 2 {
 		t.Fatalf("应收 2 行，实际 %+v（字段 %+v/%+v）", form.Items, form.VariantID, form.Quantity)
@@ -78,7 +78,7 @@ func TestAdminOrderCreateFormSkipsEmptyRows(t *testing.T) {
 		"quantity":  {"5", "3"},
 	})
 	if err != nil {
-		t.Fatalf("ParseForm 报错: %v", err)
+		t.Fatalf("Form 报错: %v", err)
 	}
 	if len(form.Items) != 1 || form.Items[0].VariantID != "v1" || form.Items[0].Quantity != 3 {
 		t.Fatalf("空变体行应被跳过，实际 %+v", form.Items)
@@ -91,14 +91,14 @@ func TestAdminOrderCreateFormCheckboxMeansKeyPresent(t *testing.T) {
 		"sameBilling":           {"1"},
 	})
 	if err != nil {
-		t.Fatalf("ParseForm 报错: %v", err)
+		t.Fatalf("Form 报错: %v", err)
 	}
 	if !form.ProvisionAccount() || !form.CopyShippingToBilling() {
 		t.Fatalf("键存在应判为真: %+v", form)
 	}
 	empty, err := bindAdminCreate(t, url.Values{"customerEmail": {"a@b.c"}})
 	if err != nil {
-		t.Fatalf("ParseForm 报错: %v", err)
+		t.Fatalf("Form 报错: %v", err)
 	}
 	if empty.ProvisionAccount() || empty.CopyShippingToBilling() {
 		t.Fatalf("缺键应判为假: %+v", empty)

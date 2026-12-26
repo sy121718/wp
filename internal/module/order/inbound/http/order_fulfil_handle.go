@@ -28,7 +28,7 @@ func (h *orderFulfilHandle) DispatchPackages(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.DispatchPackageLines(c.Request().Context(), form, builtin.CurrentUserID(c), builtin.OperatorName(c))
+	return h.svc.DispatchPackageLines(c.Context(), form, builtin.CurrentUserID(c), builtin.OperatorName(c))
 }
 
 // ReplaceOrderItem 凭证换品（表单）。
@@ -37,7 +37,7 @@ func (h *orderFulfilHandle) ReplaceOrderItem(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.ReplaceOrderItem(c.Request().Context(), form, builtin.CurrentUserID(c), builtin.OperatorName(c))
+	return h.svc.ReplaceOrderItem(c.Context(), form, builtin.CurrentUserID(c), builtin.OperatorName(c))
 }
 
 // FinishOrder 人工完结并冻结（表单）。
@@ -49,13 +49,7 @@ func (h *orderFulfilHandle) FinishOrder(c *web.Ctx) error {
 
 	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	err = h.svc.FinishOrder(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.FinishOrder(c.Context(), req)
 }
 
 // CreatePostAdjustment 完结后调整单（表单）。
@@ -68,11 +62,5 @@ func (h *orderFulfilHandle) CreatePostAdjustment(c *web.Ctx) error {
 	req.OperatorID, req.OperatorName = builtin.CurrentUserID(c), builtin.OperatorName(c)
 	req.Kind = "fee"
 
-	ctx := c.Request().Context()
-	err = h.svc.CreatePostAdjustment(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.CreatePostAdjustment(c.Context(), req)
 }

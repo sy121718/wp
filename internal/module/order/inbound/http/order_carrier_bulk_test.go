@@ -88,7 +88,7 @@ func TestOrderCarriersBulkHandlersAndTemplate(t *testing.T) {
 	if err := e.Group("/admin/order-carriers").BindViews(); err != nil {
 		t.Fatal(err)
 	}
-	e.Group("").Fragment().POST("/admin/order-carriers/bulk-status", h.OrderCarriersBulkStatus)
+	e.Group("").SuccessFragment().POST("/admin/order-carriers/bulk-status", h.OrderCarriersBulkStatus).OnSuccess(orderenums.OkCarrierSaved, "承运商已保存。")
 	e.POST("/admin/order-carriers/bulk-delete", h.OrderCarriersBulkDelete)
 
 	recPage := httptest.NewRecorder()

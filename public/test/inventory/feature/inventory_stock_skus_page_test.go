@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	inventoryenums "go_wp/internal/module/inventory/enums"
 	pageview "go_wp/pkg/view"
 	"net/http/httptest"
 	"net/url"
@@ -214,8 +215,8 @@ func TestInventoryStockActorFromSession(t *testing.T) {
 	group.Use(func(c *web.Ctx) { c.Set("user_id", int64(123)); c.Set("username", "仓管"); c.Next() })
 	h := inventoryhttp.NewHandle(f.inventory)
 	group.POST("/create", h.InventoryStockCreate)
-	group.Group("").JSON().POST("/change", h.ChangeStock)
-	group.Group("").JSON().POST("/deduct", h.DeductStock)
+	group.Group("").JSON().POST("/change", h.ChangeStock).OnSuccess(inventoryenums.MsgChangeSuccess)
+	group.Group("").JSON().POST("/deduct", h.DeductStock).OnSuccess(inventoryenums.MsgDeductSuccess)
 	rec := postForm(router, "/actor/create", url.Values{"projectId": {f.projectID}, "warehouseId": {wh.ID}, "skuCode": {"ACTOR"}, "quantity": {"3"}, "trackQuantity": {"1"}, "operatorId": {"666"}, "operatorName": {"其他人"}})
 	if rec.Code != 200 {
 		t.Fatalf("创建失败 %d %s", rec.Code, rec.Body.String())

@@ -17,7 +17,7 @@ func (h *Handle) InventoryReasonsPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -25,7 +25,7 @@ func (h *Handle) InventoryReasonsPage(c *web.Ctx) (any, error) {
 	selected := projectcontract.PickSelected(query.Project, projects)
 	data := &inventorydto.ReasonsPageResp{
 		Projects: utils.AnySlice(projects), SelectedProject: selected,
-		ListQuery: binding.ListQuery(c, inventoryReasonBackKeys...),
+		ListQuery: query.ListQuery,
 	}
 	if selected != "" {
 		reasons, err := h.svc.ListReasons(ctx, &inventorydto.ListReasonReq{ProjectID: selected, IncludeDisabled: true})
@@ -42,13 +42,13 @@ func (h *Handle) reasonFormPage(c *web.Ctx) (*inventorydto.ReasonFormPageResp, s
 	if err != nil {
 		return nil, "", err
 	}
-	projects, err := h.projects.List(c.Request().Context())
+	projects, err := h.projects.List(c.Context())
 	if err != nil {
 		return nil, "", err
 	}
 	return &inventorydto.ReasonFormPageResp{
 		SelectedProject: projectcontract.PickSelected(query.Project, projects),
-		ListQuery:       binding.ListQuery(c, inventoryReasonBackKeys...),
+		ListQuery:       query.ListQuery,
 	}, strings.TrimSpace(query.ID), nil
 }
 
@@ -69,8 +69,7 @@ func (h *Handle) InventoryReasonEditPage(c *web.Ctx) (any, error) {
 	if id == "" {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	ctx := c.Request().Context()
-	row, err := h.svc.EditableReason(ctx, data.SelectedProject, id)
+	row, err := h.svc.EditableReason(c.Context(), data.SelectedProject, id)
 	if err != nil {
 		return nil, err
 	}
@@ -84,13 +83,8 @@ func (h *Handle) InventoryReasonCreate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.CreateReason(ctx, form.CreateReq())
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.CreateReason(c.Context(), form.CreateReq())
+	return err
 }
 
 func (h *Handle) InventoryReasonUpdate(c *web.Ctx) error {
@@ -99,13 +93,8 @@ func (h *Handle) InventoryReasonUpdate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.UpdateReason(ctx, form.UpdateReq())
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.UpdateReason(c.Context(), form.UpdateReq())
+	return err
 }
 
 func (h *Handle) InventoryReasonDelete(c *web.Ctx) error {
@@ -114,13 +103,7 @@ func (h *Handle) InventoryReasonDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = h.svc.DeleteReason(ctx, form.DeleteReq())
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.DeleteReason(c.Context(), form.DeleteReq())
 }
 
 func (h *Handle) InventoryReasonsBulkStatus(c *web.Ctx) error {
@@ -134,13 +117,7 @@ func (h *Handle) InventoryReasonsBulkStatus(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = h.svc.BulkUpdateReasonStatus(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.BulkUpdateReasonStatus(c.Context(), req)
 }
 
 func (h *Handle) InventoryReasonsBulkDelete(c *web.Ctx) error {
@@ -154,22 +131,15 @@ func (h *Handle) InventoryReasonsBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = h.svc.BulkDeleteReasons(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.BulkDeleteReasons(c.Context(), req)
 }
 
 func (h *Handle) listReasons(c *web.Ctx, projectID string) (out []inventorydto.ReasonRowResp, err error) {
-	ctx := c.Request().Context()
 	out = []inventorydto.ReasonRowResp{}
 	if projectID == "" {
 		return out, nil
 	}
-	rows, err := h.svc.ListReasons(ctx, &inventorydto.ListReasonReq{
+	rows, err := h.svc.ListReasons(c.Context(), &inventorydto.ListReasonReq{
 		ProjectID: projectID, IncludeDisabled: true,
 	})
 	if err != nil {

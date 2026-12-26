@@ -29,6 +29,29 @@ class WriteFieldsScanTest(unittest.TestCase):
             return subprocess.run([sys.executable, str(SCANNER), str(root / 'contracts.json'), *(str(root / r) for r in roots)],
                                   cwd=root if from_fixture else None, text=True, capture_output=True)
 
+    def test_named_write_route_with_success_message(self):
+        contracts = {'POST /admin/demo/save': contract('id')}
+        route = 'internal/module/demo/inbound/http/demo_router.go'
+        form = '<form method="post" action="{{ route("admin.demo.save", "project", pid) }}"><input name="id"></form>'
+        for tail, allowed in [
+            ('.OnSuccess(label(key, nested(")")), "已保存 (示例)")', True),
+            ('.OnSuccess(\n    words.Label(key),\n    `已保存 )`,\n)', True),
+            ('.Unknown(label(key))', False),
+            ('.OnSuccess(key).Unknown()', False),
+            ('.OnSuccess(label(key)', False),
+        ]:
+            with self.subTest(tail=tail):
+                source = ('pages.SuccessFragment().POST("/demo/save", guard(")"), h.Save)'
+                          + tail + '.Name("admin.demo.save")')
+                result = self.run_fixture(contracts, {route: source, 'templates/demo.html': form},
+                                          from_fixture=True, roots=('templates',))
+                output = result.stdout + result.stderr
+                if allowed:
+                    self.assertEqual(result.returncode, 0, output)
+                else:
+                    self.assertNotEqual(result.returncode, 0, output)
+                    self.assertIn('未检查动态或非本站端点', output)
+
     def assert_ok(self, contracts, templates):
         result = self.run_fixture(contracts, templates)
         self.assertEqual(result.returncode, 0, result.stdout + result.stderr)

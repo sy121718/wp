@@ -95,7 +95,7 @@ func TestPublishedCommerceWriteFields(t *testing.T) {
 							t.Fatalf("结算实例 %s 重复提交 %s", id, name)
 						}
 					}
-					req, err := binding.ParseForm[cartdto.CheckoutFormReq](c)
+					req, err := binding.Form[cartdto.CheckoutFormReq](c)
 					if err != nil || req.ProjectID != project || req.RequestID == "" {
 						t.Fatalf("结算实例 %s 真实 binder 拒绝或缺少定位头：%v", id, err)
 					}
@@ -110,7 +110,7 @@ func TestPublishedCommerceWriteFields(t *testing.T) {
 					if !ok || v.Has("items") {
 						t.Fatalf("退货样本 %s 不是原生明细", id)
 					}
-					req, err := binding.ParseForm[orderdto.ReturnFormReq](c)
+					req, err := binding.Form[orderdto.ReturnFormReq](c)
 					if err != nil || req.ProjectID != project || req.OrderID != 42 || req.RequestID == "" || req.Reason != "尺码" || !slices.Equal(req.ItemIDs, items.ids) || !slices.Equal(req.Quantities, items.qty) {
 						t.Fatalf("退货样本 %s 原生请求 %q 未按所选明细配对绑定：%v", id, sample.Body, err)
 					}

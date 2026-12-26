@@ -1,13 +1,5 @@
 package orderdto
 
-import (
-	"strings"
-)
-
-// 表单请求：后台普通界面提交唯一入口是 HTMX 4，标准表单编码。
-// 结构体上同时保留 form / json 标签是因为数据 API 仍按同一份字段名提供 JSON 载荷；
-// 界面侧只由 FormPost 绑定，不自动猜测协议。
-
 // OrderStatusForm 是订单状态流转的请求：单张用 orderId，批量用 ids（同一端点两种形状）。
 type OrderStatusForm struct {
 	OrderID  uint64   `form:"orderId" json:"orderId"`
@@ -36,17 +28,6 @@ type OrderRefundForm struct {
 type OrderNoteForm struct {
 	OrderID   uint64 `form:"orderId" json:"orderId"`
 	AdminNote string `form:"adminNote" json:"adminNote"`
-}
-
-// OrderBulkIDs 归一化订单 ID：去空白、丢空串。
-func OrderBulkIDs(raw []string) []string {
-	out := make([]string, 0, len(raw))
-	for _, v := range raw {
-		if v = strings.TrimSpace(v); v != "" {
-			out = append(out, v)
-		}
-	}
-	return out
 }
 
 // ReturnReviewForm 是退货审核（通过 / 驳回共用同一组字段）：单条用 returnId，批量用 ids。

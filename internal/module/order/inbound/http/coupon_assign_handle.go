@@ -28,11 +28,11 @@ func (h *Handle) myCouponIDs(c *web.Ctx) ([]uint64, error) {
 	if uid == 0 {
 		return []uint64{}, nil
 	}
-	roles, err := actor.RoleCodes(c.Request().Context(), strconv.FormatUint(uid, 10))
+	roles, err := actor.RoleCodes(c.Context(), strconv.FormatUint(uid, 10))
 	if err != nil {
 		return nil, err
 	}
-	keys, err := h.assignments.VisibleRecordIDs(c.Request().Context(), couponAssignModule, uid, roles)
+	keys, err := h.assignments.VisibleRecordIDs(c.Context(), couponAssignModule, uid, roles)
 	if err != nil {
 		return nil, err
 	}
@@ -56,7 +56,7 @@ func (h *Handle) CouponAssignForm(c *web.Ctx) (any, error) {
 	if projectID == "" || couponID == 0 {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	cp, err := h.svc.GetCoupon(ctx, couponID)
 	if err != nil {
 		return nil, err
@@ -96,7 +96,7 @@ func (h *Handle) CouponAssignSave(c *web.Ctx) error {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	cp, err := h.svc.GetCoupon(ctx, couponID)
 	if err != nil {
 		return err
@@ -105,12 +105,7 @@ func (h *Handle) CouponAssignSave(c *web.Ctx) error {
 		return orderenums.Err(orderenums.ErrCouponNotFound)
 	}
 
-	err = h.assignments.Replace(ctx, couponAssignModule,
+	return h.assignments.Replace(ctx, couponAssignModule,
 		strconv.FormatUint(couponID, 10), assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes),
 		builtin.CurrentUserID(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
 }

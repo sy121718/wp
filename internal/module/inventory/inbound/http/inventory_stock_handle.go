@@ -15,13 +15,8 @@ func (h *Handle) InventoryStockChange(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.ChangeStock(ctx, form.ChangeReq(builtin.CurrentUserIDText(c), builtin.OperatorName(c)))
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.ChangeStock(c.Context(), form.ChangeReq(builtin.CurrentUserIDText(c), builtin.OperatorName(c)))
+	return err
 }
 
 func (h *Handle) InventoryExternalSKUUpdate(c *web.Ctx) error {
@@ -30,13 +25,8 @@ func (h *Handle) InventoryExternalSKUUpdate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.BindExternalSKU(ctx, form.BindReq())
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.BindExternalSKU(c.Context(), form.BindReq())
+	return err
 }
 
 func (h *Handle) InventoryStockTrackingUpdate(c *web.Ctx) error {
@@ -45,13 +35,8 @@ func (h *Handle) InventoryStockTrackingUpdate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.UpdateStockTracking(ctx, form.TrackingReq())
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.UpdateStockTracking(c.Context(), form.TrackingReq())
+	return err
 }
 
 func (h *Handle) loadVariantOptions(ctx context.Context, projectID string) (out []inventorydto.VariantOptionResp, err error) {
@@ -78,5 +63,5 @@ func (h *Handle) StockAlert(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.StockAlert(c.Request().Context(), query.ProjectID)
+	return h.svc.StockAlert(c.Context(), query.ProjectID)
 }

@@ -667,8 +667,8 @@ func TestInventoryChangeHTTPAndAdminPage(t *testing.T) {
 
 	api := web.New(nil)
 	handle := inventoryhttp.NewHandle(f.inventory)
-	api.POST("/api/inventory/stock/change", handle.ChangeStock)
-	api.GET("/api/inventory/movement/list", handle.ListMovements)
+	api.POST("/api/inventory/stock/change", handle.ChangeStock).JSON().OnSuccess(inventoryenums.MsgChangeSuccess)
+	api.GET("/api/inventory/movement/list", handle.ListMovements).JSON().OnSuccess(inventoryenums.MsgListSuccess)
 	payload, _ := json.Marshal(&inventorydto.ChangeStockReq{
 		ProjectID: f.projectID, Direction: inventoryenums.DirectionIn, ReasonCode: "purchase_in",
 		Lines: []inventorydto.StockChangeLineReq{{

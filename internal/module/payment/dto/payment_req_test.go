@@ -15,7 +15,7 @@ func TestReturnQueryOnlyModelsRef(t *testing.T) {
 	c := webtest.Context(nil, httptest.NewRecorder())
 	c.SetRequest(httptest.NewRequest(http.MethodGet, "/api/site/payments/return/p/c?ref=ord-1&sign_verify=sig&id=T1&status=paid", nil))
 
-	q, err := binding.ParseQuery[ReturnQuery](c)
+	q, err := binding.Query[ReturnQuery](c)
 	if err != nil {
 		t.Fatalf("绑定回跳查询失败: %v", err)
 	}

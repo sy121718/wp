@@ -25,7 +25,7 @@ const (
 
 // selectProject 解析工程列表与当前工程：查询参数为空时取第一个工程。
 func (h *Handle) selectProject(c *web.Ctx, projectID string) (projects []projectcontract.ProjectResp, selected string, err error) {
-	projects, err = h.projects.List(c.Request().Context())
+	projects, err = h.projects.List(c.Context())
 	if err != nil {
 		return nil, "", err
 	}
@@ -34,22 +34,12 @@ func (h *Handle) selectProject(c *web.Ctx, projectID string) (projects []project
 }
 
 func (h *Handle) PurchasesPage(c *web.Ctx) (any, error) {
-	data, err := h.purchasesPage(c, false)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.purchasesPage(c, false)
 }
 
 // MyPurchasesPage 渲染分配给我的采购单。
 func (h *Handle) MyPurchasesPage(c *web.Ctx) (any, error) {
-	data, err := h.purchasesPage(c, true)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.purchasesPage(c, true)
 }
 
 func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) (*purchasedto.PurchasesPageResp, error) {
@@ -75,12 +65,12 @@ func (h *Handle) purchasesPage(c *web.Ctx, mineOnly bool) (*purchasedto.Purchase
 		FilterSources:   sources,
 		FilterKeyword:   strings.TrimSpace(q.Keyword),
 		StatusOptions:   purchaseStatusOptions(),
-		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
+		ListQuery:       q.ListQuery,
 	}
 	if selected == "" {
 		return d, nil
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	d.Sources, err = h.sourceOptions(ctx, selected, "")
 	if err != nil {
 		return nil, err
@@ -115,7 +105,7 @@ func (h *Handle) PurchaseNewPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	sources, err := h.sourceOptions(ctx, selected, "")
 	if err != nil {
 		return nil, err
@@ -136,7 +126,7 @@ func (h *Handle) PurchaseNewPage(c *web.Ctx) (any, error) {
 		Warehouses:      warehouses,
 		VariantOptions:  variants,
 		DraftLines:      purchasedto.PrefillDraftLines(strings.TrimSpace(q.SKUCode), strings.TrimSpace(q.Qty)),
-		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
+		ListQuery:       q.ListQuery,
 	}
 
 	return d, nil
@@ -153,15 +143,8 @@ func (h *Handle) PurchaseDetailPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	d, err := h.svc.PurchaseDetailPage(ctx, q.ID, selected, projects,
-		binding.ListQuery(c, purchaseOrderBackKeys...))
-	if err != nil {
-		return nil, err
-	}
-
-	return d, nil
+	return h.svc.PurchaseDetailPage(c.Context(), q.ID, selected, projects,
+		q.ListQuery)
 }
 
 // PurchaseFinanceFragment 渲染采购单「账单与付款」按需片段（pd-finance 页签首次激活时请求）。
@@ -177,14 +160,7 @@ func (h *Handle) PurchaseFinanceFragment(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	panel, err := h.svc.OrderFinancePanel(ctx, selected, q.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	return panel, nil
+	return h.svc.OrderFinancePanel(c.Context(), selected, q.ID)
 }
 
 // PurchaseReturnsFragment 渲染采购单「退货与附件」按需片段（pd-extra 页签首次激活时请求）。
@@ -199,14 +175,7 @@ func (h *Handle) PurchaseReturnsFragment(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	panel, err := h.svc.OrderReturnsPanel(ctx, selected, q.ID)
-	if err != nil {
-		return nil, err
-	}
-
-	return panel, nil
+	return h.svc.OrderReturnsPanel(c.Context(), selected, q.ID)
 }
 
 func (h *Handle) PurchaseReceiptPage(c *web.Ctx) (any, error) {
@@ -220,16 +189,9 @@ func (h *Handle) PurchaseReceiptPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	d, err := h.svc.PurchaseReceiptPage(ctx, q.ID, selected, projects,
-		binding.ListQuery(c, purchaseOrderBackKeys...))
-	if err != nil {
-		return nil, err
-	}
-
 	// 收货抽屉：宽抽屉装下逐行数量 / 到货价 + 落仓与凭证。
-	return d, nil
+	return h.svc.PurchaseReceiptPage(c.Context(), q.ID, selected, projects,
+		q.ListQuery)
 }
 
 func (h *Handle) PurchaseProductionPage(c *web.Ctx) (any, error) {
@@ -243,7 +205,7 @@ func (h *Handle) PurchaseProductionPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	sources, err := h.sourceOptions(ctx, selected, purchaseenums.SourceTypeInternal)
 	if err != nil {
 		return nil, err
@@ -264,37 +226,29 @@ func (h *Handle) PurchaseProductionPage(c *web.Ctx) (any, error) {
 		Warehouses:      warehouses,
 		VariantOptions:  variants,
 		RequestID:       uuid.NewString(),
-		ListQuery:       binding.ListQuery(c, purchaseOrderBackKeys...),
+		ListQuery:       q.ListQuery,
 	}, nil
 }
 
 func (h *Handle) PurchaseCreate(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseCreateFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
-	}
-
-	req := form.CreateReq(mw.GetUsername(c))
-	ctx := c.Request().Context()
-
-	_, err = h.svc.CreatePurchaseOrder(ctx, req)
-	if err != nil {
 		return err
 	}
 
-	return nil
+	req := form.CreateReq(mw.GetUsername(c))
+	_, err = h.svc.CreatePurchaseOrder(c.Context(), req)
+	return err
 }
 
 func (h *Handle) PurchaseUpdate(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseCreateFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+		return err
 	}
 
 	req := form.CreateReq(mw.GetUsername(c))
-	ctx := c.Request().Context()
-
-	_, err = h.svc.UpdatePurchaseOrder(ctx, &purchasedto.UpdatePurchaseOrderReq{
+	_, err = h.svc.UpdatePurchaseOrder(c.Context(), &purchasedto.UpdatePurchaseOrderReq{
 		ID:           strings.TrimSpace(form.ID),
 		ProjectID:    req.ProjectID,
 		SourceID:     &req.SourceID,
@@ -307,11 +261,7 @@ func (h *Handle) PurchaseUpdate(c *web.Ctx) error {
 		ReplaceLines: true,
 		Lines:        req.Lines,
 	})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return err
 }
 
 func (h *Handle) PurchaseReceipt(c *web.Ctx) error {
@@ -320,127 +270,77 @@ func (h *Handle) PurchaseReceipt(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.svc.SubmitReceipt(ctx, form, mw.GetUsername(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.SubmitReceipt(c.Context(), form, mw.GetUsername(c))
 }
 
 func (h *Handle) PurchaseProduction(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.ProductionFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-
-	_, err = h.svc.RegisterProductionInbound(ctx, form.ProductionReq(mw.GetUsername(c)))
-	if err != nil {
 		return err
 	}
 
-	return nil
+	_, err = h.svc.RegisterProductionInbound(c.Context(), form.ProductionReq(mw.GetUsername(c)))
+	return err
 }
 
 func (h *Handle) PurchaseFinish(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-
-	_, err = h.svc.FinishPurchaseOrder(ctx, form.StatusReq())
-	if err != nil {
 		return err
 	}
 
-	return nil
+	_, err = h.svc.FinishPurchaseOrder(c.Context(), form.StatusReq())
+	return err
 }
 
 func (h *Handle) PurchaseCancel(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-
-	_, err = h.svc.CancelPurchaseOrder(ctx, form.StatusReq())
-	if err != nil {
 		return err
 	}
 
-	return nil
+	_, err = h.svc.CancelPurchaseOrder(c.Context(), form.StatusReq())
+	return err
 }
 
 // PurchaseBulkCancel 批量取消采购单（列表页批量栏提交）。
 func (h *Handle) PurchaseBulkCancel(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseBulkCancelReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-
-	err = h.svc.BulkCancelPurchaseOrders(ctx, form)
-	if err != nil {
 		return err
 	}
 
-	return nil
+	return h.svc.BulkCancelPurchaseOrders(c.Context(), form)
 }
 
 func (h *Handle) PurchasePlace(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-
-	_, err = h.svc.PlacePurchaseOrder(ctx, form.StatusReq())
-	if err != nil {
 		return err
 	}
 
-	return nil
+	_, err = h.svc.PlacePurchaseOrder(c.Context(), form.StatusReq())
+	return err
 }
 
 func (h *Handle) PurchaseException(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-
-	_, err = h.svc.MarkPurchaseOrderException(ctx, form.StatusReq())
-	if err != nil {
 		return err
 	}
 
-	return nil
+	_, err = h.svc.MarkPurchaseOrderException(c.Context(), form.StatusReq())
+	return err
 }
 
 func (h *Handle) PurchaseResume(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseStatusFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-
-	_, err = h.svc.ResumePurchaseOrder(ctx, form.StatusReq())
-	if err != nil {
 		return err
 	}
 
-	return nil
+	_, err = h.svc.ResumePurchaseOrder(c.Context(), form.StatusReq())
+	return err
 }
 
 func (h *Handle) sourceOptions(ctx context.Context, projectID, sourceType string) (out []purchasedto.SourceOptionViewResp, err error) {
@@ -535,14 +435,7 @@ func (h *Handle) PurchaseReturnForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	data, err := h.svc.PurchaseReturnPage(ctx, q, q.ProjectID)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.svc.PurchaseReturnPage(c.Context(), q, q.ProjectID)
 }
 
 // PurchaseReturn 提交采购退货（质量退回走这里，录错走更正）。
@@ -552,15 +445,9 @@ func (h *Handle) PurchaseReturn(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	_, err = h.svc.SubmitPurchaseReturn(ctx, form,
+	_, err = h.svc.SubmitPurchaseReturn(c.Context(), form,
 		builtin.CurrentUserIDText(c), builtin.OperatorName(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return err
 }
 
 func firstStringOrEmpty(vals []string) string {

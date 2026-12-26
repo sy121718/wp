@@ -49,9 +49,9 @@ func (m *PaymentModule) Setup() {
 	methodsChain = append(methodsChain, limit, h.Methods)
 	g.JSON().GET("/checkout/payment-methods", methodsChain...)
 	g.JSON().POST("/payments/webhook/:projectId/:channelCode", limit, h.Webhook)
-	g.Group("").Page().GET("/payments/return/:projectId/:channelCode", limit, h.Return)
-	g.Group("").Page().GET("/payments/mock/:projectId/:channelCode", limit, h.MockCashier)
-	g.Group("").Page().POST("/payments/mock/complete", limit, h.MockComplete)
+	g.Page().GET("/payments/return/:projectId/:channelCode", limit, h.Return)
+	g.Page().GET("/payments/mock/:projectId/:channelCode", limit, h.MockCashier)
+	g.Page().POST("/payments/mock/complete", limit, h.MockComplete)
 	g.JSON().POST("/payments/external/report", limit, h.Report)
 	if p.AdminPages != nil {
 		setupAdmin(p.AdminPages, h)
@@ -61,12 +61,12 @@ func (m *PaymentModule) Setup() {
 func setupAdmin(group *web.Router, h *paymentHandle) {
 	group = group.Scene("payment")
 	group.GET("/payments/settings", mw.PageAuthz("/admin/payments/settings"), h.page("settings"))
-	group.Group("").Fragment().GET("/payments/settings/form", mw.PageAuthz("/admin/payments/settings"), h.page("form"))
+	group.Fragment().GET("/payments/settings/form", mw.PageAuthz("/admin/payments/settings"), h.page("form"))
 	group.GET("/payments/transactions", mw.PageAuthz("/admin/payments/transactions"), h.page("transactions"))
 	group.GET("/payments/webhooks", mw.PageAuthz("/admin/payments/webhooks"), h.page("webhooks"))
 	// 只读详情抽屉：复用各自列表页的鉴权对象，不新造权限码。
-	group.Group("").Fragment().GET("/payments/transactions/detail", mw.PageAuthz("/admin/payments/transactions"), h.detail("transaction"))
-	group.Group("").Fragment().GET("/payments/webhooks/detail", mw.PageAuthz("/admin/payments/webhooks"), h.detail("webhook"))
+	group.Fragment().GET("/payments/transactions/detail", mw.PageAuthz("/admin/payments/transactions"), h.detail("transaction"))
+	group.Fragment().GET("/payments/webhooks/detail", mw.PageAuthz("/admin/payments/webhooks"), h.detail("webhook"))
 	group.POST("/payments/settings/save", mw.CasbinMiddlewareForPath("/admin/payments/settings/save"), h.Save)
 	group.POST("/payments/settings/test", mw.CasbinMiddlewareForPath("/admin/payments/settings/test"), h.Test)
 }

@@ -9,7 +9,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	purchasecontract "go_wp/internal/module/purchase/contract"
 	purchasedto "go_wp/internal/module/purchase/dto"
-	purchaseenums "go_wp/internal/module/purchase/enums"
 	purchaseservice "go_wp/internal/module/purchase/service"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
@@ -36,7 +35,7 @@ type purchaseFinanceService interface {
 
 func (h *purchaseFinanceHandle) projectsOf(c *web.Ctx, projectID string) (
 	[]projectcontract.ProjectResp, string, error) {
-	list, err := h.projects.List(c.Request().Context())
+	list, err := h.projects.List(c.Context())
 	if err != nil {
 		return nil, "", err
 	}
@@ -50,12 +49,7 @@ func (h *purchaseFinanceHandle) PurchaseBillForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	data, err := h.financeDrawerData(c, q)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.financeDrawerData(c, q)
 }
 
 // PurchasePaymentForm 渲染登记付款抽屉。
@@ -65,18 +59,13 @@ func (h *purchaseFinanceHandle) PurchasePaymentForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	data, err := h.financeDrawerData(c, q)
-	if err != nil {
-		return nil, err
-	}
-
-	return data, nil
+	return h.financeDrawerData(c, q)
 }
 
 // financeDrawerData 组装记账单 / 登记付款抽屉的数据：
 // 供应商只读名称（id 走 hidden）、未结账单下拉、币种与支付方式选择器；明确传播查询错误。
 func (h *purchaseFinanceHandle) financeDrawerData(c *web.Ctx, q *purchasedto.FinanceDrawerQuery) (*purchasedto.FinanceDrawerPageResp, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	out := &purchasedto.FinanceDrawerPageResp{
 		SelectedProject: q.Project, SourceID: q.SourceID, OrderID: q.OrderID, BillID: q.BillID,
 	}
@@ -131,9 +120,7 @@ func (h *purchaseFinanceHandle) PurchaseSettingsPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	ctx := c.Request().Context()
-
-	settings, err := h.svc.GetPurchaseSettings(ctx, selected)
+	settings, err := h.svc.GetPurchaseSettings(c.Context(), selected)
 	if err != nil {
 		return nil, err
 	}
@@ -147,7 +134,7 @@ func (h *purchaseFinanceHandle) PurchaseSettingsPage(c *web.Ctx) (any, error) {
 func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseSettingsForm](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+		return err
 	}
 
 	in := &purchaseservice.PurchaseSettings{
@@ -158,67 +145,48 @@ func (h *purchaseFinanceHandle) PurchaseSettingsSave(c *web.Ctx) error {
 		CodePrefix:            strings.TrimSpace(form.CodePrefix),
 		RequireReceiptVoucher: form.RequireReceiptVoucher == "1",
 	}
-	ctx := c.Request().Context()
-
-	err = h.svc.SavePurchaseSettings(ctx, strings.TrimSpace(form.ProjectID), in,
+	return h.svc.SavePurchaseSettings(c.Context(), strings.TrimSpace(form.ProjectID), in,
 		strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), builtin.OperatorName(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
 }
 
 // RecordBill 记采购账单。
 func (h *purchaseFinanceHandle) RecordBill(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.BillForm](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+		return err
 	}
 
 	orderIDs := []string{}
 	if oid := strings.TrimSpace(form.OrderID); oid != "" {
 		orderIDs = append(orderIDs, oid)
 	}
-	ctx := c.Request().Context()
-
-	_, err = h.svc.RecordBill(ctx, &purchaseservice.BillReq{
+	_, err = h.svc.RecordBill(c.Context(), &purchaseservice.BillReq{
 		ProjectID: form.ProjectID, BillNo: form.BillNo, SourceID: form.SourceID,
 		Currency: form.Currency, Amount: form.Amount, OrderIDs: orderIDs,
 		AttachmentIDs: form.AttachmentIDs, Remark: form.Remark,
 		OperatorID: strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), OperatorName: builtin.OperatorName(c),
 	})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return err
 }
 
 // RecordPayment 登记采购付款。
 func (h *purchaseFinanceHandle) RecordPayment(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PaymentForm](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+		return err
 	}
 
 	orderIDs := []string{}
 	if oid := strings.TrimSpace(form.OrderID); oid != "" {
 		orderIDs = append(orderIDs, oid)
 	}
-	ctx := c.Request().Context()
-
-	_, err = h.svc.RecordPayment(ctx, &purchaseservice.PaymentReq{
+	_, err = h.svc.RecordPayment(c.Context(), &purchaseservice.PaymentReq{
 		ProjectID: form.ProjectID, PaymentNo: form.PaymentNo, SourceID: form.SourceID,
 		BillID: form.BillID, OrderIDs: orderIDs, Currency: form.Currency, Amount: form.Amount,
 		BillAppliedAmount: form.BillAppliedAmount, Method: form.Method, AttachmentIDs: form.AttachmentIDs, Remark: form.Remark,
 		OperatorID: strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10), OperatorName: builtin.OperatorName(c),
 	})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return err
 }
 
 func atoiDefault(raw string, fallback int) int {

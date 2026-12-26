@@ -53,155 +53,108 @@ func NewHandle(svc purchasecontract.PurchaseService, pages ...PurchasePagePorts)
 	return h
 }
 
-func (h *Handle) CreateSource(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CreateSource(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[purchasedto.CreateSourceReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.OperatorID = operatorFromContext(c)
-	res, err := h.svc.CreateSource(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgCreateSuccess, res), nil
+	return h.svc.CreateSource(c.Context(), req)
 }
 
-func (h *Handle) UpdateSource(c *web.Ctx) (web.Result, error) {
+func (h *Handle) UpdateSource(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[purchasedto.UpdateSourceReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.OperatorID = operatorFromContext(c)
-	res, err := h.svc.UpdateSource(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgUpdateSuccess, res), nil
+	return h.svc.UpdateSource(c.Context(), req)
 }
 
-func (h *Handle) GetSource(c *web.Ctx) (web.Result, error) {
+func (h *Handle) GetSource(c *web.Ctx) (any, error) {
 	req, err := binding.Query[purchasedto.GetSourceReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.GetSource(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgDetailSuccess, res), nil
+	return h.svc.GetSource(c.Context(), req)
 }
 
-func (h *Handle) ListSources(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListSources(c *web.Ctx) (any, error) {
 	req, err := binding.Query[purchasedto.ListSourceReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListSources(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgListSuccess, list), nil
+	return h.svc.ListSources(c.Context(), req)
 }
 
-func (h *Handle) DeleteSource(c *web.Ctx) (web.Result, error) {
+func (h *Handle) DeleteSource(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[purchasedto.DeleteSourceReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.OperatorID = operatorFromContext(c)
-	if err := h.svc.DeleteSource(c.Request().Context(), req); err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgDeleteSuccess, nil), nil
+	return nil, h.svc.DeleteSource(c.Context(), req)
 }
 
-func (h *Handle) SourceSummary(c *web.Ctx) (web.Result, error) {
+func (h *Handle) SourceSummary(c *web.Ctx) (any, error) {
 	req, err := binding.Query[purchasedto.SourceSummaryReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.SourceSummary(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgListSuccess, res), nil
+	return h.svc.SourceSummary(c.Context(), req)
 }
 
-func (h *Handle) CreatePurchaseOrder(c *web.Ctx) (web.Result, error) {
+func (h *Handle) CreatePurchaseOrder(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[purchasedto.CreatePurchaseOrderReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.OperatorID = operatorFromContext(c)
-	res, err := h.svc.CreatePurchaseOrder(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgCreateSuccess, res), nil
+	return h.svc.CreatePurchaseOrder(c.Context(), req)
 }
 
-func (h *Handle) UpdatePurchaseOrder(c *web.Ctx) (web.Result, error) {
+func (h *Handle) UpdatePurchaseOrder(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[purchasedto.UpdatePurchaseOrderReq](c)
 	if err != nil {
 		return nil, err
 	}
 	op := operatorFromContext(c)
 	req.OperatorID = &op
-	res, err := h.svc.UpdatePurchaseOrder(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgUpdateSuccess, res), nil
+	return h.svc.UpdatePurchaseOrder(c.Context(), req)
 }
 
-func (h *Handle) GetPurchaseOrder(c *web.Ctx) (web.Result, error) {
+func (h *Handle) GetPurchaseOrder(c *web.Ctx) (any, error) {
 	req, err := binding.Query[purchasedto.GetPurchaseOrderReq](c)
 	if err != nil {
 		return nil, err
 	}
-	res, err := h.svc.GetPurchaseOrder(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgDetailSuccess, res), nil
+	return h.svc.GetPurchaseOrder(c.Context(), req)
 }
 
-func (h *Handle) ListPurchaseOrders(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListPurchaseOrders(c *web.Ctx) (any, error) {
 	req, err := binding.Query[purchasedto.ListPurchaseOrderReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListPurchaseOrders(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgListSuccess, list), nil
+	return h.svc.ListPurchaseOrders(c.Context(), req)
 }
 
-func (h *Handle) RegisterReceipt(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RegisterReceipt(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[purchasedto.RegisterReceiptReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.OperatorID = operatorFromContext(c)
-	res, err := h.svc.RegisterReceipt(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgReceiptSuccess, res), nil
+	return h.svc.RegisterReceipt(c.Context(), req)
 }
 
-func (h *Handle) RegisterProductionInbound(c *web.Ctx) (web.Result, error) {
+func (h *Handle) RegisterProductionInbound(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[purchasedto.ProductionInboundReq](c)
 	if err != nil {
 		return nil, err
 	}
 	req.OperatorID = operatorFromContext(c)
-	res, err := h.svc.RegisterProductionInbound(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgReceiptSuccess, res), nil
+	return h.svc.RegisterProductionInbound(c.Context(), req)
 }
 
 // setupPurchaseRoutes 挂采购 API：服务由应用启动层构造（库表、工程、库存批次端口、
@@ -215,32 +168,28 @@ func setupPurchaseRoutes(api *web.Router, svc purchasecontract.PurchaseService) 
 
 	g := api.Scene(purchaseErrScene).Group("/inventory")
 
-	g.JSON().GET("/source/list", handle.ListSources)
-	g.JSON().GET("/source/get", handle.GetSource)
-	g.JSON().GET("/source/summary", handle.SourceSummary)
-	g.JSON().POST("/source/create", handle.CreateSource)
-	g.JSON().POST("/source/update", handle.UpdateSource)
-	g.JSON().POST("/source/delete", handle.DeleteSource)
+	g.JSON().GET("/source/list", handle.ListSources).OnSuccess(purchaseenums.MsgListSuccess)
+	g.JSON().GET("/source/get", handle.GetSource).OnSuccess(purchaseenums.MsgDetailSuccess)
+	g.JSON().GET("/source/summary", handle.SourceSummary).OnSuccess(purchaseenums.MsgListSuccess)
+	g.JSON().POST("/source/create", handle.CreateSource).OnSuccess(purchaseenums.MsgCreateSuccess)
+	g.JSON().POST("/source/update", handle.UpdateSource).OnSuccess(purchaseenums.MsgUpdateSuccess)
+	g.JSON().POST("/source/delete", handle.DeleteSource).OnSuccess(purchaseenums.MsgDeleteSuccess)
 
-	g.JSON().GET("/purchase/list", handle.ListPurchaseOrders)
-	g.JSON().GET("/purchase/get", handle.GetPurchaseOrder)
-	g.JSON().GET("/purchase/history", handle.ListPurchaseHistory)
-	g.JSON().POST("/purchase/create", handle.CreatePurchaseOrder)
-	g.JSON().POST("/purchase/update", handle.UpdatePurchaseOrder)
-	g.JSON().POST("/purchase/receipt", handle.RegisterReceipt)
-	g.JSON().POST("/purchase/production", handle.RegisterProductionInbound)
+	g.JSON().GET("/purchase/list", handle.ListPurchaseOrders).OnSuccess(purchaseenums.MsgListSuccess)
+	g.JSON().GET("/purchase/get", handle.GetPurchaseOrder).OnSuccess(purchaseenums.MsgDetailSuccess)
+	g.JSON().GET("/purchase/history", handle.ListPurchaseHistory).OnSuccess(purchaseenums.MsgListSuccess)
+	g.JSON().POST("/purchase/create", handle.CreatePurchaseOrder).OnSuccess(purchaseenums.MsgCreateSuccess)
+	g.JSON().POST("/purchase/update", handle.UpdatePurchaseOrder).OnSuccess(purchaseenums.MsgUpdateSuccess)
+	g.JSON().POST("/purchase/receipt", handle.RegisterReceipt).OnSuccess(purchaseenums.MsgReceiptSuccess)
+	g.JSON().POST("/purchase/production", handle.RegisterProductionInbound).OnSuccess(purchaseenums.MsgReceiptSuccess)
 }
 
-func (h *Handle) ListPurchaseHistory(c *web.Ctx) (web.Result, error) {
+func (h *Handle) ListPurchaseHistory(c *web.Ctx) (any, error) {
 	req, err := binding.Query[purchasedto.ListPurchaseHistoryReq](c)
 	if err != nil {
 		return nil, err
 	}
-	list, err := h.svc.ListPurchaseHistory(c.Request().Context(), req)
-	if err != nil {
-		return nil, err
-	}
-	return web.OKMsg(purchaseenums.MsgListSuccess, list), nil
+	return h.svc.ListPurchaseHistory(c.Context(), req)
 }
 
 // PurchaseDeps 是 purchase 模块唯一的装配依赖声明。

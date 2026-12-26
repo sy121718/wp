@@ -44,13 +44,8 @@ func (h *PublicHandle) VisitorList(c *web.Ctx) (any, error) {
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return nil, response.ErrHandled
 	}
-	req.UserID = actor.VisitorID(c.Request().Context())
-	ctx := c.Request().Context()
-	data, err := h.svc.ListVisitorOrders(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	req.UserID = actor.VisitorID(c.Context())
+	return h.svc.ListVisitorOrders(c.Context(), req)
 }
 func (h *PublicHandle) VisitorDetail(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.VisitorOrderDetailReq](c)
@@ -60,13 +55,8 @@ func (h *PublicHandle) VisitorDetail(c *web.Ctx) (any, error) {
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return nil, response.ErrHandled
 	}
-	req.UserID = actor.VisitorID(c.Request().Context())
-	ctx := c.Request().Context()
-	data, err := h.svc.GetVisitorOrder(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	req.UserID = actor.VisitorID(c.Context())
+	return h.svc.GetVisitorOrder(c.Context(), req)
 }
 func (h *PublicHandle) VisitorReturnable(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.VisitorOrderDetailReq](c)
@@ -76,13 +66,8 @@ func (h *PublicHandle) VisitorReturnable(c *web.Ctx) (any, error) {
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return nil, response.ErrHandled
 	}
-	req.UserID = actor.VisitorID(c.Request().Context())
-	ctx := c.Request().Context()
-	data, err := h.svc.ReturnableOfOrder(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	req.UserID = actor.VisitorID(c.Context())
+	return h.svc.ReturnableOfOrder(c.Context(), req)
 }
 func (h *PublicHandle) VisitorReturns(c *web.Ctx) (any, error) {
 	req, err := binding.Query[orderdto.VisitorReturnListReq](c)
@@ -92,13 +77,8 @@ func (h *PublicHandle) VisitorReturns(c *web.Ctx) (any, error) {
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return nil, response.ErrHandled
 	}
-	req.UserID = actor.VisitorID(c.Request().Context())
-	ctx := c.Request().Context()
-	data, err := h.svc.ListVisitorReturns(ctx, req)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	req.UserID = actor.VisitorID(c.Context())
+	return h.svc.ListVisitorReturns(c.Context(), req)
 }
 
 func returnFromForm(r *orderdto.ReturnFormReq) (*orderdto.ReturnRequestReq, error) {
@@ -129,9 +109,9 @@ func (h *PublicHandle) VisitorRequestReturn(c *web.Ctx) (web.Result, error) {
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return nil, response.ErrHandled
 	}
-	req.UserID = actor.VisitorID(c.Request().Context())
+	req.UserID = actor.VisitorID(c.Context())
 	req.IPAddress = c.ClientIP()
-	data, err := h.svc.RequestReturn(c.Request().Context(), req)
+	data, err := h.svc.RequestReturn(c.Context(), req)
 	if err != nil {
 		return nil, err
 	}

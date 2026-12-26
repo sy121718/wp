@@ -20,14 +20,6 @@ const (
 	sourceStatusFilterAll = "all"
 )
 
-func fillSourceOptions(d *purchasedto.SourcesPageResp, c *web.Ctx) *purchasedto.SourcesPageResp {
-	d.Title = purchaseenums.MsgInventorySourcesTitle
-	d.TypeOptions, d.StatusOptions = sourceTypeOptions(), sourceStatusOptions()
-	d.RelatedOptions, d.FilterStatusAll = sourceRelatedOptions(), sourceStatusFilterAll
-	d.ListQuery = binding.ListQuery(c, purchaseSourceBackKeys...)
-	return d
-}
-
 func (h *Handle) SourcesPage(c *web.Ctx) (any, error) {
 	q, err := binding.Query[purchasedto.SourceListQueryReq](c)
 	if err != nil {
@@ -38,7 +30,10 @@ func (h *Handle) SourcesPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	fillSourceOptions(d, c)
+	d.Title = purchaseenums.MsgInventorySourcesTitle
+	d.TypeOptions, d.StatusOptions = sourceTypeOptions(), sourceStatusOptions()
+	d.RelatedOptions, d.FilterStatusAll = sourceRelatedOptions(), sourceStatusFilterAll
+	d.ListQuery = q.ListQuery
 
 	return d, nil
 }
@@ -49,7 +44,7 @@ func (h *Handle) sourceFormPage(c *web.Ctx, edit bool) (*purchasedto.SourceFormP
 	if err != nil {
 		return nil, err
 	}
-	projects, loadErr := h.projects.List(c.Request().Context())
+	projects, loadErr := h.projects.List(c.Context())
 	if loadErr != nil {
 		return nil, loadErr
 	}
@@ -62,19 +57,14 @@ func (h *Handle) sourceFormPage(c *web.Ctx, edit bool) (*purchasedto.SourceFormP
 		TypeOptions:     sourceTypeOptions(),
 		RelatedOptions:  sourceRelatedOptions(),
 		StatusOptions:   sourceStatusOptions(),
-		ListQuery:       binding.ListQuery(c, purchaseSourceBackKeys...),
+		ListQuery:       q.ListQuery,
 	}
 	return d, nil
 }
 
 // SourceNewPage 渲染货源新建页。
 func (h *Handle) SourceNewPage(c *web.Ctx) (any, error) {
-	d, err := h.sourceFormPage(c, false)
-	if err != nil {
-		return nil, err
-	}
-
-	return d, nil
+	return h.sourceFormPage(c, false)
 }
 
 // SourceEditPage 渲染货源编辑页：货源事实由 service 读取，只交业务字段。
@@ -89,9 +79,7 @@ func (h *Handle) SourceEditPage(c *web.Ctx) (any, error) {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 
-	ctx := c.Request().Context()
-
-	src, err := h.svc.GetSource(ctx, &purchasedto.GetSourceReq{
+	src, err := h.svc.GetSource(c.Context(), &purchasedto.GetSourceReq{
 		ID: id, ProjectID: d.SelectedProject,
 	})
 	if err != nil {
@@ -106,7 +94,7 @@ func (h *Handle) SourceEditPage(c *web.Ctx) (any, error) {
 }
 
 func (h *Handle) sourcesPageFacts(c *web.Ctx, q *purchasedto.SourceListQueryReq) (*purchasedto.SourcesPageResp, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, selected, err := h.selectProject(c, q.ProjectID)
 	if err != nil {
 		return nil, err
@@ -151,7 +139,7 @@ func (h *Handle) sourcesPageFacts(c *web.Ctx, q *purchasedto.SourceListQueryReq)
 func (h *Handle) SourceCreate(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.SourceFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+		return err
 	}
 
 	req, err := form.CreateReq()
@@ -160,20 +148,14 @@ func (h *Handle) SourceCreate(c *web.Ctx) error {
 	}
 
 	req.OperatorID = operatorFromContext(c)
-	ctx := c.Request().Context()
-
-	_, err = h.svc.CreateSource(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.CreateSource(c.Context(), req)
+	return err
 }
 
 func (h *Handle) SourceUpdate(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.SourceFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
+		return err
 	}
 
 	req, err := form.UpdateReq()
@@ -182,32 +164,19 @@ func (h *Handle) SourceUpdate(c *web.Ctx) error {
 	}
 
 	req.OperatorID = operatorFromContext(c)
-	ctx := c.Request().Context()
-
-	_, err = h.svc.UpdateSource(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.UpdateSource(c.Context(), req)
+	return err
 }
 
 func (h *Handle) SourceDelete(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.SourceDeleteFormReq](c)
 	if err != nil {
-		return purchaseenums.Err(purchaseenums.ErrInvalidParam)
-	}
-
-	ctx := c.Request().Context()
-
-	err = h.svc.DeleteSource(ctx, &purchasedto.DeleteSourceReq{
-		ID: form.ID, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
-	})
-	if err != nil {
 		return err
 	}
 
-	return nil
+	return h.svc.DeleteSource(c.Context(), &purchasedto.DeleteSourceReq{
+		ID: form.ID, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
+	})
 }
 
 func (h *Handle) SourcesBulkDelete(c *web.Ctx) error {
@@ -216,7 +185,7 @@ func (h *Handle) SourcesBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	return h.svc.BulkDeleteSources(c.Request().Context(), &purchasedto.BulkDeleteSourceReq{
+	return h.svc.BulkDeleteSources(c.Context(), &purchasedto.BulkDeleteSourceReq{
 		IDs: form.IDs, ProjectID: form.ProjectID, OperatorID: operatorFromContext(c),
 	})
 }

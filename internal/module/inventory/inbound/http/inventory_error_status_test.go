@@ -50,8 +50,8 @@ func TestInventoryJSONServiceErrorStatus(t *testing.T) {
 			h := NewHandle(svc, InventoryPagePorts{})
 			r := web.New(nil)
 			view.InstallOnRouter(r)
-			r.Scene(inventoryErrScene).GET("/warehouse", h.GetWarehouse).JSON()
-			r.Scene(inventoryErrScene).POST("/delete", h.DeleteWarehouse).JSON()
+			r.Scene(inventoryErrScene).GET("/warehouse", h.GetWarehouse).JSON().OnSuccess(inventoryenums.MsgDetailSuccess)
+			r.Scene(inventoryErrScene).POST("/delete", h.DeleteWarehouse).JSON().OnSuccess(inventoryenums.MsgDeleteSuccess)
 			req := httptest.NewRequest(tc.method, tc.path, strings.NewReader(tc.body))
 			if tc.method == http.MethodPost {
 				req.Header.Set("Content-Type", "application/json")

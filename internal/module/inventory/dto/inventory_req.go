@@ -311,6 +311,7 @@ type ListMovementReq struct {
 }
 
 type MovementPageReq struct {
+	ListQuery    string   `form:"-" json:"-" listquery:"project,sku,warehouseId,direction,reasonCode,timeFrom,timeTo,page,limit"`
 	ProjectID    string   `form:"project"`
 	SKUCode      string   `form:"sku"`
 	WarehouseID  string   `form:"-"`
@@ -403,6 +404,7 @@ type StockAlertQueryReq struct {
 
 // StockPageQuery 是库存首页的筛选与分页：键名与页面链接一致。
 type StockPageQuery struct {
+	ListQuery   string `form:"-" json:"-" listquery:"project,sku,variantId,warehouseId,direction,reasonCode,timeFrom,timeTo,page,limit"`
 	Project     string `form:"project"`
 	SKUCode     string `form:"sku"`
 	VariantID   string `form:"variantId"`
@@ -418,6 +420,7 @@ type StockPageQuery struct {
 
 // ProjectPageQuery 是仅按工程筛选的页面查询。
 type ProjectPageQuery struct {
-	Project string `form:"project"`
-	ID      string `form:"id"`
+	ListQuery string `form:"-" json:"-" listquery:"project"`
+	Project   string `form:"project"`
+	ID        string `form:"id"`
 }

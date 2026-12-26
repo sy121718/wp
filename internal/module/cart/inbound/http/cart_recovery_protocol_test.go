@@ -24,8 +24,8 @@ func TestCartRecoveryFragmentProtocol(t *testing.T) {
 
 	h := &CartAdminHandle{}
 	g := router.Group("/admin").Fragment()
-	g.POST("/cart/abandoned/coupon", h.RecoveryCoupon)
-	g.POST("/cart/abandoned/email", h.RecoveryEmail)
+	g.SuccessFragment().POST("/cart/abandoned/coupon", h.RecoveryCoupon)
+	g.SuccessFragment().POST("/cart/abandoned/email", h.RecoveryEmail)
 	if err := g.BindViews(); err != nil {
 		t.Fatal(err)
 	}

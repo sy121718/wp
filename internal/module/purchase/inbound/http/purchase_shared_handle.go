@@ -8,11 +8,6 @@ import (
 
 const purchaseErrScene = "purchase"
 
-var (
-	purchaseSourceBackKeys = []string{"project", "type", "relatedParty", "status", "keyword", "page", "limit"}
-	purchaseOrderBackKeys  = []string{"project", "status", "sourceId", "keyword", "page", "limit"}
-)
-
 func operatorFromContext(c *web.Ctx) (id string) {
 	if name := strings.TrimSpace(mw.GetUsername(c)); name != "" {
 		return name

@@ -27,7 +27,7 @@ func bound(vals url.Values) (*orderdto.ShipOrderReq, error) {
 	c := webtest.Context(nil, httptest.NewRecorder())
 	c.SetRequest(httptest.NewRequest("POST", "/", strings.NewReader(vals.Encode())))
 	c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	form, err := binding.ParseForm[orderdto.ShipOrderFormReq](c)
+	form, err := binding.Form[orderdto.ShipOrderFormReq](c)
 	if err != nil {
 		return nil, err
 	}

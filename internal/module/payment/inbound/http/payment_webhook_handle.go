@@ -28,15 +28,13 @@ func enforcePaymentSiteProject(c *web.Ctx, projectID *string) bool {
 func (h *paymentHandle) Methods(c *web.Ctx) (any, error) {
 	q, err := binding.Query[paymentdto.AvailableQuery](c)
 	if err != nil {
-		return nil, paymentenums.Err(paymentenums.Invalid)
+		return nil, err
 	}
 
 	if !enforcePaymentSiteProject(c, &q.ProjectID) {
 		return nil, nil
 	}
-	ctx := c.Request().Context()
-
-	data, err := h.service.ListAvailableChannels(ctx, q)
+	data, err := h.service.ListAvailableChannels(c.Context(), q)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +58,7 @@ func (h *paymentHandle) receive(c *web.Ctx, direction string) (web.Result, error
 	if err != nil {
 		return nil, err
 	}
-	ack, err := h.service.HandleWebhook(c.Request().Context(), target.ProjectID, target.ChannelCode, &outbound.RawWebhookReq{Body: raw, Header: c.Request().Header, Direction: direction})
+	ack, err := h.service.HandleWebhook(c.Context(), target.ProjectID, target.ChannelCode, &outbound.RawWebhookReq{Body: raw, Header: c.Request().Header, Direction: direction})
 	if err != nil {
 		return nil, err
 	}
@@ -89,7 +87,7 @@ func (h *paymentHandle) Return(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	// 网关回跳的验签参数（如 sign_verify）由驱动按原始查询串核对，这里只绑定 ref。
-	result, err := h.service.Return(c.Request().Context(), c.Param("projectId"), c.Param("channelCode"), query.Ref, c.Request().URL.Query())
+	result, err := h.service.Return(c.Context(), c.Param("projectId"), c.Param("channelCode"), query.Ref, c.Request().URL.Query())
 	if err != nil {
 		return nil, err
 	}
@@ -102,7 +100,7 @@ func (h *paymentHandle) MockCashier(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	result, err := h.service.MockCashier(c.Request().Context(), c.Param("projectId"), c.Param("channelCode"), query.Ref)
+	result, err := h.service.MockCashier(c.Context(), c.Param("projectId"), c.Param("channelCode"), query.Ref)
 	if err != nil {
 		return nil, err
 	}
@@ -110,12 +108,11 @@ func (h *paymentHandle) MockCashier(c *web.Ctx) (web.Result, error) {
 }
 
 func (h *paymentHandle) MockComplete(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[paymentdto.MockCompleteReq](c)
 	if err != nil {
 		return nil, err
 	}
-	result, err := h.service.CompleteMockPayment(c.Request().Context(), form)
+	result, err := h.service.CompleteMockPayment(c.Context(), form)
 	if err != nil {
 		return nil, err
 	}

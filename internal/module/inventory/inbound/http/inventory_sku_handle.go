@@ -7,7 +7,6 @@ import (
 	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
-	inventoryenums "go_wp/internal/module/inventory/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/utils"
@@ -24,7 +23,7 @@ type skuCatalogHandle struct {
 // skuCatalogProjects 取工程上下文。
 func (h *skuCatalogHandle) skuCatalogProjects(c *web.Ctx, projectID string) (
 	[]projectcontract.ProjectResp, string, error) {
-	list, err := h.projects.List(c.Request().Context())
+	list, err := h.projects.List(c.Context())
 	if err != nil {
 		return nil, "", err
 	}
@@ -46,20 +45,15 @@ func (h *skuCatalogHandle) CostRevalForm(c *web.Ctx) (any, error) {
 func (h *skuCatalogHandle) CostRevalSubmit(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.CostRevalForm](c)
 	if err != nil {
-		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.RevalueCost(ctx, &inventorycontract.CostRevaluationReq{
+	_, err = h.svc.RevalueCost(c.Context(), &inventorycontract.CostRevaluationReq{
 		ProjectID: form.ProjectID, WarehouseID: form.WarehouseID, SKUCode: form.SKUCode,
 		AfterCost: form.AfterCost, Reason: form.Reason, AttachmentIDs: form.AttachmentIDs,
 		OperatorID: operatorIDStr(c), OperatorName: builtin.OperatorName(c),
 	})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return err
 }
 
 // InventoryAlertsPage 渲染库存预警三 Tab 清单页。
@@ -72,16 +66,12 @@ func (h *skuCatalogHandle) InventoryAlertsPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	view, err := h.alertsData(c, list, selected)
-	if err != nil {
-		return nil, err
-	}
-	return view, nil
+	return h.alertsData(c, list, selected)
 }
 
 // alertsData 取三类预警分组（数据聚合在 service，控制器只组装视图事实）。
 func (h *skuCatalogHandle) alertsData(c *web.Ctx, list []projectcontract.ProjectResp, selected string) (*inventorydto.InventoryAlertsPageResp, error) {
-	out, low, over, err := h.svc.AlertsByLevel(c.Request().Context(), selected)
+	out, low, over, err := h.svc.AlertsByLevel(c.Context(), selected)
 	if err != nil {
 		return nil, err
 	}
@@ -109,8 +99,7 @@ func (h *skuCatalogHandle) InventorySettingsPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	settings, err := h.svc.GetInventorySettings(ctx, selected)
+	settings, err := h.svc.GetInventorySettings(c.Context(), selected)
 	if err != nil {
 		return nil, err
 	}
@@ -126,7 +115,7 @@ func (h *skuCatalogHandle) InventorySettingsSave(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	return h.svc.SaveInventorySettings(c.Request().Context(), form.ProjectID, &form.InventorySettingsReq, operatorIDStr(c), builtin.OperatorName(c))
+	return h.svc.SaveInventorySettings(c.Context(), form.ProjectID, &form.InventorySettingsReq, operatorIDStr(c), builtin.OperatorName(c))
 }
 
 func operatorIDStr(c *web.Ctx) string {

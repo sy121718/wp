@@ -15,8 +15,7 @@ import (
 
 // InventoryWarehousesPage 渲染仓库管理页。
 func (h *Handle) InventoryWarehousesPage(c *web.Ctx) (any, error) {
-	ctx := c.Request().Context()
-	projects, err := h.projects.List(ctx)
+	projects, err := h.projects.List(c.Context())
 	if err != nil {
 		return nil, err
 	}
@@ -35,14 +34,14 @@ func (h *Handle) InventoryWarehousesPage(c *web.Ctx) (any, error) {
 		Warehouses:      warehouses,
 		WarehouseTypes:  warehouseTypeOptions(),
 
-		ListQuery: binding.ListQuery(c, inventoryWarehouseBackKeys...),
+		ListQuery: query.ListQuery,
 	}
 	return resp, nil
 }
 
 // warehouseFormPage 取工程上下文，供仓库新建 / 编辑页共用。
 func (h *Handle) warehouseFormPage(c *web.Ctx) (*inventorydto.WarehouseFormPageResp, string, string, error) {
-	projects, err := h.projects.List(c.Request().Context())
+	projects, err := h.projects.List(c.Context())
 	if err != nil {
 		return nil, "", "", err
 	}
@@ -55,7 +54,7 @@ func (h *Handle) warehouseFormPage(c *web.Ctx) (*inventorydto.WarehouseFormPageR
 		Projects:        projectOptions(projects),
 		SelectedProject: selected,
 		WarehouseTypes:  warehouseTypeOptions(),
-		ListQuery:       binding.ListQuery(c, inventoryWarehouseBackKeys...),
+		ListQuery:       query.ListQuery,
 	}, selected, strings.TrimSpace(query.ID), nil
 }
 
@@ -77,8 +76,7 @@ func (h *Handle) InventoryWarehouseEditPage(c *web.Ctx) (any, error) {
 	if id == "" {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	ctx := c.Request().Context()
-	wh, err := h.svc.GetWarehouse(ctx, &inventorydto.GetWarehouseReq{
+	wh, err := h.svc.GetWarehouse(c.Context(), &inventorydto.GetWarehouseReq{
 		ID: id, ProjectID: selected,
 	})
 	if err != nil {
@@ -97,13 +95,8 @@ func (h *Handle) InventoryWarehouseCreate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.CreateWarehouse(ctx, form.CreateReq())
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.CreateWarehouse(c.Context(), form.CreateReq())
+	return err
 }
 
 func (h *Handle) InventoryWarehouseUpdate(c *web.Ctx) error {
@@ -112,13 +105,8 @@ func (h *Handle) InventoryWarehouseUpdate(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	_, err = h.svc.UpdateWarehouse(ctx, form.UpdateReq())
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.UpdateWarehouse(c.Context(), form.UpdateReq())
+	return err
 }
 
 func (h *Handle) InventoryWarehouseDefault(c *web.Ctx) error {
@@ -127,15 +115,10 @@ func (h *Handle) InventoryWarehouseDefault(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
 	yes := true
 	req := &inventorydto.UpdateWarehouseReq{ProjectID: form.ProjectID, ID: form.ID, IsDefault: &yes}
-	_, err = h.svc.UpdateWarehouse(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.UpdateWarehouse(c.Context(), req)
+	return err
 }
 
 func (h *Handle) InventoryWarehouseDelete(c *web.Ctx) error {
@@ -144,13 +127,7 @@ func (h *Handle) InventoryWarehouseDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = h.svc.DeleteWarehouse(ctx, &inventorydto.DeleteWarehouseReq{ID: form.ID, ProjectID: form.ProjectID})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.DeleteWarehouse(c.Context(), &inventorydto.DeleteWarehouseReq{ID: form.ID, ProjectID: form.ProjectID})
 }
 
 func (h *Handle) InventoryWarehousesBulkDelete(c *web.Ctx) error {
@@ -164,22 +141,15 @@ func (h *Handle) InventoryWarehousesBulkDelete(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-	err = h.svc.BulkDeleteWarehouses(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.BulkDeleteWarehouses(c.Context(), req)
 }
 
 func (h *Handle) listWarehouses(c *web.Ctx, projectID string) (out []inventorydto.WarehouseRowResp, err error) {
-	ctx := c.Request().Context()
 	out = []inventorydto.WarehouseRowResp{}
 	if projectID == "" {
 		return out, nil
 	}
-	rows, err := h.svc.ListWarehouses(ctx, &inventorydto.ListWarehouseReq{ProjectID: projectID})
+	rows, err := h.svc.ListWarehouses(c.Context(), &inventorydto.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return nil, err
 	}

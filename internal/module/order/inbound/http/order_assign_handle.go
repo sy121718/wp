@@ -27,7 +27,7 @@ func (h *Handle) OrderAssignForm(c *web.Ctx) (any, error) {
 	if projectID == "" || orderID == 0 {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	det, err := h.svc.GetOrder(ctx, &orderdto.GetOrderReq{
 		ProjectID: projectID, OrderID: orderID,
 	})
@@ -70,7 +70,7 @@ func (h *Handle) OrderAssignSave(c *web.Ctx) error {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	det, err := h.svc.GetOrder(ctx, &orderdto.GetOrderReq{
 		ProjectID: projectID, OrderID: orderID,
 	})
@@ -81,11 +81,6 @@ func (h *Handle) OrderAssignSave(c *web.Ctx) error {
 		return orderenums.Err(orderenums.ErrOrderNotFound)
 	}
 
-	err = h.assignments.Replace(ctx, orderAssignModule,
+	return h.assignments.Replace(ctx, orderAssignModule,
 		recordID, assignment.SubjectsFrom(form.AdminIDs, form.RoleCodes), builtin.CurrentUserID(c))
-	if err != nil {
-		return err
-	}
-
-	return nil
 }

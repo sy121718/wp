@@ -41,12 +41,7 @@ func (h *Handle) InventoryStockImportPreview(c *web.Ctx) (any, error) {
 	if attachmentID == 0 {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
-	ctx := c.Request().Context()
-	res, err := h.svc.ParseStockImportAttachment(ctx, query.ProjectID, query.WarehouseID, attachmentID)
-	if err != nil {
-		return nil, err
-	}
-	return res, nil
+	return h.svc.ParseStockImportAttachment(c.Context(), query.ProjectID, query.WarehouseID, attachmentID)
 }
 
 // InventoryStockImportCommit 提交整批校准：任一行失败整批回滚。
@@ -60,11 +55,6 @@ func (h *Handle) InventoryStockImportCommit(c *web.Ctx) error {
 	req.OperatorID = builtin.CurrentUserIDText(c)
 	req.OperatorName = builtin.OperatorName(c)
 
-	ctx := c.Request().Context()
-	_, err = h.svc.CommitStockImport(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.CommitStockImport(c.Context(), req)
+	return err
 }

@@ -26,7 +26,7 @@ func (h *paymentHandle) render(c *web.Ctx, kind string) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.pageData(c.Request().Context(), q, kind)
+	data, err := h.pageData(c.Context(), q, kind)
 	if err != nil {
 		return nil, err
 	}
@@ -52,7 +52,7 @@ func (h *paymentHandle) detail(kind string) web.ResultHandler {
 		if err != nil {
 			return nil, err
 		}
-		data, err := h.service.Detail(c.Request().Context(), q.ProjectID, kind, q.ID)
+		data, err := h.service.Detail(c.Context(), q.ProjectID, kind, q.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -68,14 +68,7 @@ func (h *paymentHandle) Save(c *web.Ctx) error {
 
 	in.OperatorID = strconv.FormatUint(builtin.CurrentUserID(c), 10)
 	in.OperatorName = builtin.OperatorName(c)
-	ctx := c.Request().Context()
-
-	err = h.service.SaveChannel(ctx, in)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.service.SaveChannel(c.Context(), in)
 }
 
 func (h *paymentHandle) Test(c *web.Ctx) error {
@@ -84,12 +77,5 @@ func (h *paymentHandle) Test(c *web.Ctx) error {
 		return err
 	}
 
-	ctx := c.Request().Context()
-
-	err = h.service.TestConnection(ctx, r.ProjectID, r.Code)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.service.TestConnection(c.Context(), r.ProjectID, r.Code)
 }

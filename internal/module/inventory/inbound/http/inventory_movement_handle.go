@@ -20,15 +20,11 @@ func (h *Handle) InventoryMovementsPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	data, err := h.movementsData(c, query)
-	if err != nil {
-		return nil, err
-	}
-	return data, nil
+	return h.movementsData(c, query)
 }
 
 func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) (*inventorydto.InventoryPageResp, error) {
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	projects, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -72,7 +68,7 @@ func (h *Handle) movementsData(c *web.Ctx, query *inventorydto.MovementPageReq) 
 		FilterReasons:    filter.ReasonCodes,
 		FilterTimeFrom:   filter.TimeFrom,
 		FilterTimeTo:     filter.TimeTo,
-		ListQuery:        binding.ListQuery(c, inventoryMovementsBackKeys...),
+		ListQuery:        query.ListQuery,
 		Pagination:       pg,
 	}
 	resp.HasFilter = hasFilter

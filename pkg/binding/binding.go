@@ -111,72 +111,26 @@ func inputFields(err error, req any, tag string) map[string]facing.Msg {
 
 // JSON 绑定并校验 JSON 请求体（自动设 Cache-Control: no-store 与执行 Validate，并将绑定错包装为 400 参数事实）。
 func JSON[T any](c *web.Ctx) (*T, error) {
-	req, err := parseJSONRaw[T](c)
-	if err != nil {
-		return req, wrapBindErr(err, req, "json")
-	}
-	return req, nil
-}
-
-// ParseJSON 是显式 JSON 绑定入口：与 JSON[T] 同样设置 Cache-Control: no-store 并执行 Validate，
-// 供需要显式错误处理的调用点使用（不包装原始绑定错）。
-func ParseJSON[T any](c *web.Ctx) (*T, error) {
-	return parseJSONRaw[T](c)
-}
-
-func parseJSONRaw[T any](c *web.Ctx) (*T, error) {
 	if c == nil {
-		var req T
-		return &req, web.ErrEmptyJSONBody
+		req := new(T)
+		return req, wrapBindErr(web.ErrEmptyJSONBody, req, "json")
 	}
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := c.BindJSON[T]()
-	if err != nil {
-		return req, err
-	}
-	if v, ok := any(req).(Validator); ok {
-		if err := v.Validate(); err != nil {
-			return req, err
-		}
-	}
-	return req, nil
+	return req, validateBound(req, err, "json")
 }
 
 // Query 绑定并校验查询串（只读 URL query，自动执行 Validate，并将绑定错包装为 400 参数事实）。
 func Query[T any](c *web.Ctx) (*T, error) {
-	req, err := parseQueryRaw[T](c)
-	if err != nil {
-		return req, wrapBindErr(err, req, "query")
-	}
-	return req, nil
-}
-
-// ParseQuery 与 Query[T] 执行同一套校验，返回原始绑定错误供协议入口显式处理。
-func ParseQuery[T any](c *web.Ctx) (*T, error) {
-	return parseQueryRaw[T](c)
-}
-
-func parseQueryRaw[T any](c *web.Ctx) (*T, error) {
 	if c == nil || c.Request() == nil || c.Request().URL == nil {
-		var req T
-		return &req, errors.New("binding: 缺少请求")
+		req := new(T)
+		return req, wrapBindErr(errors.New("binding: 缺少请求"), req, "query")
 	}
 	req, err := c.BindQuery[T]()
-	if err != nil {
-		return req, err
+	if err == nil {
+		err = validate.Validate(req)
 	}
-	applyListQuery(c, req)
-	// 查询串与表单同一套基础校验：枚举、范围这类判据在绑定期收敛，
-	// 不能把非法值放进去让 service 事后猜。
-	if err := validate.Validate(req); err != nil {
-		return req, err
-	}
-	if v, ok := any(req).(Validator); ok {
-		if err := v.Validate(); err != nil {
-			return req, err
-		}
-	}
-	return req, nil
+	return req, validateBound(req, err, "query")
 }
 
 // ErrFormContentType 表示请求声明的编码不是表单。
@@ -184,117 +138,50 @@ func parseQueryRaw[T any](c *web.Ctx) (*T, error) {
 // 单独给一个可判定的错误：调用方统一回 400 即可，不需要解析错误文案。
 var ErrFormContentType = errors.New("binding: 表单端点只接受 application/x-www-form-urlencoded 或 multipart/form-data")
 
+// HasFormField 用于同一路由按字段存在性选择不同 DTO；解析失败必须在分支之前返回。
+func HasFormField(c *web.Ctx, name string) (bool, error) {
+	if c == nil {
+		return false, wrapBindErr(ErrFormContentType, nil, "form")
+	}
+	c.SetHeader("Cache-Control", "no-store")
+	present, err := c.HasFormField(name)
+	if errors.Is(err, web.ErrFormContentType) {
+		err = ErrFormContentType
+	}
+	return present, wrapBindErr(err, nil, "form")
+}
+
 // Form 是显式表单绑定与校验统一入口：只读 body、自动设 Cache-Control: no-store、
 // 自动执行 ValidatePresence / 字段转换 / binding tag 校验 / DTO Validate()，并将原始绑定错包装为 400 参数事实。
 func Form[T any](c *web.Ctx) (*T, error) {
-	req, err := parseFormRaw[T](c, true)
-	return req, wrapBindErr(err, req, "form")
-}
-
-// ParseForm 保留原始绑定错误，字段转换完成后再做存在性检查。
-func ParseForm[T any](c *web.Ctx) (*T, error) {
-	return parseFormRaw[T](c, false)
-}
-
-func parseFormRaw[T any](c *web.Ctx, presenceFirst bool) (*T, error) {
 	req := new(T)
 	if c == nil {
-		return req, ErrFormContentType
+		return req, wrapBindErr(ErrFormContentType, req, "form")
 	}
 	c.SetHeader("Cache-Control", "no-store")
-	p, _ := any(req).(PresenceValidator)
 	var err error
-	if presenceFirst && p != nil {
+	if p, ok := any(req).(PresenceValidator); ok {
 		err = c.BindFormInto(req, p.ValidatePresence)
 	} else {
 		err = c.BindFormInto(req)
 	}
-	if err != nil {
-		// 只有「编码不符」换成可判定的 ErrFormContentType；缺 boundary 等解析失败原样透出。
-		if errors.Is(err, web.ErrFormContentType) {
-			return req, ErrFormContentType
-		}
-		return req, err
+	if errors.Is(err, web.ErrFormContentType) {
+		err = ErrFormContentType
 	}
-	// 必填与基础校验在绑定之后立刻执行。
-	if !presenceFirst && p != nil {
-		if err := p.ValidatePresence(bodyValues(c)); err != nil {
-			return req, err
-		}
+	if err == nil {
+		err = validate.Validate(req)
 	}
-	if err := validate.Validate(req); err != nil {
-		return req, err
-	}
-	if v, ok := any(req).(Validator); ok {
-		if err := v.Validate(); err != nil {
-			return req, err
-		}
-	}
-	return req, nil
+	return req, validateBound(req, err, "form")
 }
 
-// bodyValues 返回请求体里的表单值：urlencoded 用 PostForm，
-// multipart 解析后值在 MultipartForm.Value，PostForm 不会自动合并。
-// 两者都只来自 body，不混入查询串。
-func bodyValues(c *web.Ctx) url.Values {
-	if c == nil || c.Request() == nil {
-		return url.Values{}
-	}
-	if c.Request().MultipartForm != nil {
-		return url.Values(c.Request().MultipartForm.Value)
-	}
-	return c.Request().PostForm
-}
-
-func listQueryTag(req any) []string {
-	t := reflect.TypeOf(req)
-	if t == nil {
-		return nil
-	}
-	if t.Kind() == reflect.Pointer {
-		t = t.Elem()
-	}
-	if t.Kind() != reflect.Struct {
-		return nil
-	}
-	f, ok := t.FieldByName("ListQuery")
-	if !ok {
-		return nil
-	}
-	return splitKeys(f.Tag.Get("listquery"))
-}
-
-func applyListQuery(c *web.Ctx, req any) {
-	keys := listQueryTag(req)
-	if len(keys) == 0 {
-		return
-	}
-	rv := reflect.ValueOf(req)
-	if rv.Kind() == reflect.Pointer {
-		if rv.IsNil() {
-			return
-		}
-		rv = rv.Elem()
-	}
-	if rv.Kind() != reflect.Struct {
-		return
-	}
-	f := rv.FieldByName("ListQuery")
-	if !f.IsValid() || f.Kind() != reflect.String || !f.CanSet() {
-		return
-	}
-	f.SetString(ListQuery(c, keys...))
-}
-
-func splitKeys(raw string) []string {
-	parts := strings.Split(raw, ",")
-	out := make([]string, 0, len(parts))
-	for _, p := range parts {
-		if k := strings.TrimSpace(p); k != "" {
-			out = append(out, k)
+// 各协议完成解码与字段约束后只执行一次 DTO 校验，错误链保留底层原因。
+func validateBound(req any, err error, tag string) error {
+	if err == nil {
+		if v, ok := req.(Validator); ok {
+			err = v.Validate()
 		}
 	}
-	return out
+	return wrapBindErr(err, req, tag)
 }
 
 // PresenceValidator 由 DTO 实现，声明「哪些字段必须有值」。

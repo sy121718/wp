@@ -41,7 +41,7 @@ func (h *inventoryOutboundHandle) loadList(c *web.Ctx, outbound bool) (*inventor
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
+	ctx := c.Context()
 	list, err := h.projects.List(ctx)
 	if err != nil {
 		return nil, err
@@ -93,8 +93,7 @@ func (h *inventoryOutboundHandle) OutboundShipForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	detail, err := h.svc.GetOutboundOrder(ctx, q)
+	detail, err := h.svc.GetOutboundOrder(c.Context(), q)
 	if err != nil {
 		return nil, err
 	}
@@ -110,8 +109,7 @@ func (h *inventoryOutboundHandle) OutboundDetailForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	detail, err := h.svc.GetOutboundOrder(ctx, q)
+	detail, err := h.svc.GetOutboundOrder(c.Context(), q)
 	if err != nil {
 		return nil, err
 	}
@@ -126,30 +124,20 @@ func (h *inventoryOutboundHandle) ReturnInboundDetailForm(c *web.Ctx) (any, erro
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	detail, err := h.svc.GetReturnInboundOrder(ctx, q)
-	if err != nil {
-		return nil, err
-	}
-	return detail, nil
+	return h.svc.GetReturnInboundOrder(c.Context(), q)
 }
 
 // ShipOutbound 提交发包（必带凭证）。
 func (h *inventoryOutboundHandle) ShipOutbound(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.ShipOutboundReq](c)
 	if err != nil {
-		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		return err
 	}
 
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)
 
-	ctx := c.Request().Context()
-	_, err = h.svc.ShipOutbound(ctx, form)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.ShipOutbound(c.Context(), form)
+	return err
 }
 
 // ReturnInboundReceiveForm 渲染退货验货宽抽屉。
@@ -158,8 +146,7 @@ func (h *inventoryOutboundHandle) ReturnInboundReceiveForm(c *web.Ctx) (any, err
 	if err != nil {
 		return nil, err
 	}
-	ctx := c.Request().Context()
-	detail, err := h.svc.GetReturnInboundOrder(ctx, q)
+	detail, err := h.svc.GetReturnInboundOrder(c.Context(), q)
 	if err != nil {
 		return nil, err
 	}
@@ -171,19 +158,17 @@ func (h *inventoryOutboundHandle) ReturnInboundReceiveForm(c *web.Ctx) (any, err
 // ReceiveReturnInbound 提交退货验货。
 func (h *inventoryOutboundHandle) ReceiveReturnInbound(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.ReceiveReturnInboundReq](c)
-	if err != nil || len(form.LineItemID) == 0 {
+	if err != nil {
+		return err
+	}
+	if len(form.LineItemID) == 0 {
 		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
 
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)
 
-	ctx := c.Request().Context()
-	_, err = h.svc.ReceiveReturnInbound(ctx, form)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	_, err = h.svc.ReceiveReturnInbound(c.Context(), form)
+	return err
 }
 
 // parseIDList 解析逗号分隔的整数 ID（抽屉里的凭证输入）。
@@ -212,7 +197,7 @@ func parseIDList(raw string) []int64 {
 
 // warehouses 读可落仓列表（发包选实发仓、退货选落仓），供抽屉渲染下拉。
 func (h *inventoryOutboundHandle) warehouses(c *web.Ctx, projectID string) []*inventorydto.WarehouseResp {
-	list, err := h.svc.ListWarehouses(c.Request().Context(), &inventorydto.ListWarehouseReq{ProjectID: projectID})
+	list, err := h.svc.ListWarehouses(c.Context(), &inventorydto.ListWarehouseReq{ProjectID: projectID})
 	if err != nil {
 		return nil
 	}
