@@ -158,24 +158,11 @@ func (h *WorkbenchHandle) aftersaleWorkbenchData(c *web.Ctx, q *orderdto.Aftersa
 		return nil, err
 	}
 	selected := projectcontract.PickSelected(q.Project, projects)
-	var data *orderdto.AftersaleWorkbenchView
-	if selected == "" {
-		data = &orderdto.AftersaleWorkbenchView{
-			Counts: map[string]int64{
-				"requested": 0,
-				"approved":  0,
-				"received":  0,
-			},
-			Query: *q,
-		}
-	} else {
-		data, err = h.svc.AftersaleWorkbench(ctx, selected, q)
-		if err != nil {
-			return nil, err
-		}
+	data, err := h.svc.AftersaleWorkbench(ctx, selected, q)
+	if err != nil {
+		return nil, err
 	}
 	data.Projects = projects
-	data.HasFilter = data.Query.HasFilter()
 	return data, nil
 }
 

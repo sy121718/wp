@@ -64,12 +64,8 @@
         {{if len(r.Items) == 0}}
         <p class="hint" t="retItemsEmpty">这张退货单没有明细行 —— 正常提交不会出现这种情况，请人工核查。</p>
         {{else}}
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead>
-            <tr><th t="retColProduct">商品</th><th t="retColVariant">规格</th><th>SKU</th><th t="retColUnitPrice">单价</th><th t="retColQuantity">申请数量</th><th t="retColRecvdQty">已入库数量</th><th t="retColLineRfd">行退款额</th><th t="retReturnable">可退数量</th></tr>
-            </thead>
-            <tbody>
+        <table x-table>
+            <template x-slot="head"><th t="retColProduct">商品</th><th t="retColVariant">规格</th><th>SKU</th><th t="retColUnitPrice">单价</th><th t="retColQuantity">申请数量</th><th t="retColRecvdQty">已入库数量</th><th t="retColLineRfd">行退款额</th><th t="retReturnable">可退数量</th></template>
             <tr x-for="it in r.Items">
                 <td t:data-label="retColProduct|商品">{{it.ProductName}}</td>
                 <td t:data-label="retColVariant|规格">{{it.VariantLabel}}</td>
@@ -80,9 +76,7 @@
                 <td t:data-label="retColLineRfd|行退款额">{{it.RefundLabel}}</td>
                 <td t:data-label="retReturnable|可退数量">{{it.Returnable}}</td>
             </tr>
-            </tbody>
         </table>
-        </div>
         {{end}}
     </section>
 

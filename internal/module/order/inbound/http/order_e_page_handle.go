@@ -2,7 +2,6 @@ package orderhttp
 
 import (
 	"context"
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -13,7 +12,6 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -249,7 +247,7 @@ func (h *Handle) productOverviewData(ctx context.Context, q *orderdto.OverviewQu
 func (h *Handle) OrderNotifySettingsSave(c *web.Ctx) error {
 	form, err := binding.Form[orderdto.OrderNotifySettingsFormReq](c)
 	if err != nil {
-		return facing.WithStatus(orderenums.Err(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
 	in := &orderdto.OrderNotifySettingsResp{

@@ -6,11 +6,9 @@
     <div x-dot-bars t:title="oeOvSlow|滞销榜（销量最低）">
         <li x-for="r in .SlowProducts" data-bar-item :data-label="r.Label" :data-value="r.Value">{{r.Label}}</li>
     </div>
-    <table class="data-table">
-        <thead><tr><th t="oeOvProduct">商品</th><th t="oeOvUnits">销量</th></tr></thead>
-        <tbody>
+    <table x-table class="data-table">
+        <template x-slot="head"><th t="oeOvProduct">商品</th><th t="oeOvUnits">销量</th></template>
         <tr x-for="r in .SlowProducts"><td t:data-label="oeOvProduct|商品">{{r.Label}}</td><td t:data-label="oeOvUnits|销量">{{r.Value}}</td></tr>
-        </tbody>
     </table>
     {{end}}
 </section>

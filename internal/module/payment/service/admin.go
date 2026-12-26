@@ -107,30 +107,22 @@ func (s *Service) Admin(ctx context.Context, q *paymentdto.AdminQuery, projects 
 		return s.adminSettings(ctx, out, kind == "form")
 	}
 	err := s.store.Transaction(ctx, q.ProjectID, func(tx *gorm.DB) error {
-		load := func(page int) error {
-			var err error
-			offset := pagination.PageOffset(page, 25)
-			if kind == "transactions" {
-				rows, total, lerr := s.store.ListTransactionsTx(tx, q.ProjectID, q.OrderNo, q.Code, q.Status, offset, 25)
-				out.Total, err = total, lerr
-				out.Transactions = make([]TransactionView, 0, len(rows))
-				for _, row := range rows {
-					out.Transactions = append(out.Transactions, newTransactionView(row))
-				}
-			} else {
-				out.Logs, out.Total, err = s.store.ListWebhookLogsTx(tx, q.ProjectID, q.OrderNo, q.Driver, offset, 25)
+		resolve := pagination.ByPage(q.Page, 25)
+		var err error
+		if kind == "transactions" {
+			rows, total, lerr := s.store.ListTransactionsTx(tx, q.ProjectID, q.OrderNo, q.Code, q.Status, resolve)
+			out.Total, err = total, lerr
+			out.Transactions = make([]TransactionView, 0, len(rows))
+			for _, row := range rows {
+				out.Transactions = append(out.Transactions, newTransactionView(row))
 			}
-			return err
+		} else {
+			out.Logs, out.Total, err = s.store.ListWebhookLogsTx(tx, q.ProjectID, q.OrderNo, q.Driver, resolve)
 		}
-		if err := load(q.Page); err != nil {
+		if err != nil {
 			return err
 		}
 		p := pagination.NewPage(out.Total, q.Page, 25)
-		if out.Total > 0 && q.Page != p.Page {
-			if err := load(p.Page); err != nil {
-				return err
-			}
-		}
 		out.Pagination = p
 		q.Page = p.Page
 		out.Previous, out.Next = p.PrevPage, p.NextPage

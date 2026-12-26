@@ -140,14 +140,14 @@ type OrderService interface {
 
 	RefundOrder(ctx context.Context, req *orderdto.RefundOrderReq) (err error)
 
-	// DispatchPackages 运营分包推单：按包裹拆分发件，订单转 ready_to_ship（不扣库存）。
-	DispatchPackages(ctx context.Context, req *orderdto.DispatchPackagesReq) (res *orderdto.DispatchPackagesResp, err error)
+	// DispatchPackageLines 按运营提交的订单行分包推单。
+	DispatchPackageLines(ctx context.Context, form *orderdto.DispatchPackagesForm, operatorID uint64, operatorName string) error
 	// SyncFulfillment 仓库发包后订单侧刷新履约进度。
 	SyncFulfillment(ctx context.Context, projectID string, orderID uint64) error
 	// RefundNoReturn 退款不退货：金额 + 必填原因。
 	RefundNoReturn(ctx context.Context, req *orderdto.RefundNoReturnReq) error
 	// ReplaceOrderItem 凭证换品：释放旧预占、预占新品、保留原购记录。
-	ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceItemReq) error
+	ReplaceOrderItem(ctx context.Context, form *orderdto.ReplaceItemForm, operatorID uint64, operatorName string) error
 	// FinishOrder 人工完结：计算利润并冻结（无解冻/反完结）。
 	FinishOrder(ctx context.Context, req *orderdto.FinishOrderReq) error
 	// EstimateProfit 未完结订单估算利润（显式标预估）。

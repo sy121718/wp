@@ -12,7 +12,6 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
@@ -25,7 +24,7 @@ type orderOpenAPIHandle struct {
 func parseOrderUintID(raw string) (uint64, error) {
 	id, err := strconv.ParseUint(strings.TrimSpace(raw), 10, 64)
 	if err != nil || id == 0 {
-		return 0, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return 0, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	return id, nil
 }
@@ -116,7 +115,7 @@ func (h *orderOpenAPIHandle) execShipOrder(ctx context.Context, rawID string, re
 		return nil, allowed, err
 	}
 	if len(req.Lines) == 0 {
-		return nil, true, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, true, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if dryRun {
 		return response.DryRunResult{

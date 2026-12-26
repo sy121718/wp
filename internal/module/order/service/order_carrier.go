@@ -362,36 +362,15 @@ func (s *Service) ListPendingShip(ctx context.Context, req *orderdto.PendingShip
 	if perr != nil {
 		return nil, perr
 	}
-	limit, offset := resolveListOffset(req.Page, req.Offset, req.Limit, pendingShipPageDefault)
-	if limit > pendingShipPageMax {
-		limit = pendingShipPageMax
-		if req.Page > 0 {
-			offset = pagination.PageOffset(req.Page, limit)
-		}
-	}
+	limit, offset := pagination.NormalizeLimitOffset(req.Limit, req.Offset, pendingShipPageDefault, pendingShipPageMax)
+	_, resolve := orderListRange(req.Page, offset, limit)
 	orders, total, lerr := s.orders.ListPendingShipPage(ctx, ordermodel.PendingShipFilter{
 		ProjectID: projectID, Keyword: strings.TrimSpace(req.Keyword),
-		Offset: offset, Limit: limit,
-	})
+	}, resolve)
 	if lerr != nil {
 		return nil, lerr
 	}
-	page := req.Page
-	if page > 0 {
-		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
-			page = clamped
-			if total > 0 {
-				orders, total, lerr = s.orders.ListPendingShipPage(ctx, ordermodel.PendingShipFilter{
-					ProjectID: projectID, Keyword: strings.TrimSpace(req.Keyword),
-					Offset: pagination.PageOffset(page, limit), Limit: limit,
-				})
-				if lerr != nil {
-					return nil, lerr
-				}
-			}
-		}
-	}
-
+	page := pagination.ClampPage(req.Page, limit, total)
 	rows := make([]*orderdto.PendingShipRow, 0, len(orders))
 	probes := make([]pendingShipProbeLine, 0, len(orders)*2)
 	ids := make([]uint64, 0, len(orders))
@@ -552,7 +531,7 @@ func (s *Service) shipAvailabilityByLine(ctx context.Context, projectID string,
 			if !resolved {
 				resolved = true
 				ref, err := s.inventory.ResolveWarehouse(ctx, projectID, "")
-				if err != nil && err.Error() != inventoryenums.ErrWarehouseDefaultMissing {
+				if err != nil && facing.KeyOf(err) != inventoryenums.ErrWarehouseDefaultMissing {
 					return nil, err
 				}
 				if ref != nil {

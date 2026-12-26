@@ -190,13 +190,11 @@ func (s *Service) ListCoupons(ctx context.Context, req *orderdto.CouponListReq) 
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
-	limit, offset := resolveListOffset(req.Page, req.Offset, req.Limit, 20)
+	limit, resolve := orderListRange(req.Page, req.Offset, req.Limit)
 	f := ordermodel.CouponFilter{
 		ProjectID: req.ProjectID,
 		Keyword:   req.Keyword,
 		IDs:       req.IDs,
-		Offset:    offset,
-		Limit:     limit,
 	}
 	enabled, disabled, notExpired, expired, exhausted := ordermodel.CouponStatusEnabled, ordermodel.CouponStatusDisabled, false, true, true
 	switch strings.ToLower(strings.TrimSpace(req.Status)) {
@@ -212,26 +210,14 @@ func (s *Service) ListCoupons(ctx context.Context, req *orderdto.CouponListReq) 
 	default:
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	list, total, lerr := s.coupons.List(ctx, f)
+	list, total, lerr := s.coupons.List(ctx, f, resolve)
 	if lerr != nil {
 		return nil, lerr
 	}
-	page := req.Page
-	if page > 0 {
-		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
-			page = clamped
-			if total > 0 {
-				f.Offset = pagination.PageOffset(page, limit)
-				if list, total, lerr = s.coupons.List(ctx, f); lerr != nil {
-					return nil, lerr
-				}
-			}
-		}
-	}
 	now := time.Now()
-	res = &orderdto.CouponListResp{Pagination: pagination.NewPage(total, page, limit), List: make([]*orderdto.CouponResp, 0, len(list)), Total: total}
+	res = &orderdto.CouponListResp{Pagination: pagination.NewPage(total, req.Page, limit), List: make([]*orderdto.CouponResp, 0, len(list)), Total: total}
 	if req.Page > 0 {
-		res.Page, res.Limit = page, limit
+		res.Page, res.Limit = res.Pagination.Page, limit
 	}
 	for _, e := range list {
 		res.List = append(res.List, toCouponResp(e, now))

@@ -9,11 +9,9 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/web"
 
-	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
@@ -145,7 +143,7 @@ func (h *Handle) CouponNewDrawer(c *web.Ctx) (any, error) {
 	// 抽屉不做整页重定向：缺工程按参数事实失败，由抽屉的错误区显示。
 	projectID := strings.TrimSpace(query.Project)
 	if projectID == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	if err := h.checkCouponFormProject(c, projectID); err != nil {
 		return nil, err
@@ -167,7 +165,7 @@ func (h *Handle) CouponEditDrawer(c *web.Ctx) (any, error) {
 	id := orderQueryID(rawID)
 	projectID := strings.TrimSpace(query.Project)
 	if id == 0 || strconv.FormatUint(id, 10) != rawID || projectID == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	if err := h.checkCouponFormProject(c, projectID); err != nil {
 		return nil, err
@@ -178,12 +176,12 @@ func (h *Handle) CouponEditDrawer(c *web.Ctx) (any, error) {
 		// service 交的是 facing 错误（Error() 返回裸 key），匹配走 errors.Is；
 		// 拿 err.Error() 和 key 做字符串比较会在包装或换文案时静默失效。
 		if errors.Is(err, orderenums.Err(orderenums.ErrCouponNotFound)) {
-			return nil, facing.WithStatus(facing.New(orderenums.ErrCouponNotFound), http.StatusNotFound)
+			return nil, orderenums.Err(orderenums.ErrCouponNotFound)
 		}
 		return nil, err
 	}
 	if cp == nil || cp.ID != id || cp.ProjectID != projectID {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrCouponNotFound), http.StatusNotFound)
+		return nil, orderenums.Err(orderenums.ErrCouponNotFound)
 	}
 
 	return &orderdto.CouponFormPageResp{
@@ -199,7 +197,7 @@ func (h *Handle) checkCouponFormProject(c *web.Ctx, projectID string) error {
 		return err
 	}
 	if !exists {
-		return facing.WithStatus(facing.New(orderenums.ErrCouponNotFound), http.StatusNotFound)
+		return orderenums.Err(orderenums.ErrCouponNotFound)
 	}
 	return nil
 }
@@ -232,7 +230,7 @@ func (h *Handle) CouponDetailPage(c *web.Ctx) (any, error) {
 	projectID := strings.TrimSpace(query.Project)
 	couponID := orderQueryID(query.ID)
 	if projectID == "" || couponID == 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Request().Context()
 	filter := orderdto.CouponPageFilter{
@@ -315,7 +313,7 @@ func (h *Handle) GetCoupon(c *web.Ctx) (any, error) {
 	}
 	id := orderQueryID(query.CouponID)
 	if id == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	return h.svc.GetCoupon(c.Request().Context(), id)
 }
@@ -325,7 +323,7 @@ func (h *Handle) CreateCoupon(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CouponSaveReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	req.StartsAt = couponTimeInputValue(req.StartsAt)
 	req.EndsAt = couponTimeInputValue(req.EndsAt)
@@ -344,10 +342,10 @@ func (h *Handle) UpdateCoupon(c *web.Ctx) (web.Result, error) {
 	}
 	req, err := binding.Form[orderdto.CouponSaveReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if req.ID == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	req.StartsAt = couponTimeInputValue(req.StartsAt)
 	req.EndsAt = couponTimeInputValue(req.EndsAt)
@@ -366,10 +364,10 @@ func (h *Handle) DeleteCoupon(c *web.Ctx) (web.Result, error) {
 	}
 	form, err := binding.Form[orderdto.CouponDeleteForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if form.ID == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if err := h.svc.DeleteCoupon(c.Request().Context(), form.ID); err != nil {
 		return nil, err
@@ -430,7 +428,7 @@ func (h *Handle) couponDeleteBulk(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[orderdto.CouponBulkDeleteReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if _, err := h.svc.DeleteCoupons(c.Request().Context(), form); err != nil {
 		orderLogWriteError(c, err, "批量删除优惠码失败")
@@ -446,11 +444,11 @@ func (h *Handle) couponToggleBulk(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[orderdto.CouponBulkStatusForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	req, ok := couponToggleReq(c, form)
 	if !ok {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if _, err := h.svc.SetCouponsStatus(c.Request().Context(), req); err != nil {
 		orderLogWriteError(c, err, "批量启停优惠码失败")

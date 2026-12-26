@@ -140,16 +140,13 @@
                 <section class="card card-body" id="ord-sec-ship">
                     <h2 class="card-title" t="ordNewShipping">收货地址</h2>
                     <div class="form-grid">
-                        <div class="form-field">
-                            <label class="form-label" for="order-new-ship-country" t="ordNewCountry">国家 / 地区</label>
-                            <select x-if=".ShipCountries" class="form-select" id="order-new-ship-country" name="shipCountry" autocomplete="country">
+                        <select x-field t:label="ordNewCountry|国家 / 地区" x-if=".ShipCountries" class="form-select" id="order-new-ship-country" name="shipCountry" autocomplete="country">
                                 {{range .ShipCountries}}
                                 <option :value=".Code" :selected=".Selected">
                                     {{if .Code == ""}}{{t("ordNoCountry", "（不填写）")}}{{else}}{{.Label}}{{end}}
                                 </option>
                                 {{end}}
                             </select>
-                        </div>
                         <input x-field t:label="ordNewShipName|收货人" class="form-input" type="text" id="order-new-ship-name" name="shipName" :value='formValue(.Echo, "shipName", .Form.Ship.Name)' autocomplete="off">
                         <input x-field t:label="ordNewShipPhone|收货人电话" class="form-input" type="text" id="order-new-ship-phone" name="shipPhone" :value='formValue(.Echo, "shipPhone", .Form.Ship.Phone)' autocomplete="off">
                         <input x-field t:label="ordNewProvince|省" class="form-input" type="text" id="order-new-ship-province" name="shipProvince" :value='formValue(.Echo, "shipProvince", .Form.Ship.Province)' autocomplete="off">
@@ -167,16 +164,13 @@
                         <span t="ordSameBill">同收货地址（勾选后下面的账单地址不适用，服务端按收货地址落库）</span>
                     </label>
                     <div class="form-grid" data-show-if-field="sameBilling" data-show-if-value="" :hidden='formChecked(.Echo, "sameBilling", .Form.SameBilling)'>
-                        <div class="form-field">
-                            <label class="form-label" for="order-new-bill-country" t="ordNewCountry">国家 / 地区</label>
-                            <select x-if=".BillCountries" class="form-select" id="order-new-bill-country" name="billCountry" autocomplete="country">
+                        <select x-field t:label="ordNewCountry|国家 / 地区" x-if=".BillCountries" class="form-select" id="order-new-bill-country" name="billCountry" autocomplete="country">
                                 {{range .BillCountries}}
                                 <option :value=".Code" :selected=".Selected">
                                     {{if .Code == ""}}{{t("ordNoCountry", "（不填写）")}}{{else}}{{.Label}}{{end}}
                                 </option>
                                 {{end}}
                             </select>
-                        </div>
                         <input x-field t:label="ordNewBillName|账单联系人" class="form-input" type="text" id="order-new-bill-name" name="billName" :value='formValue(.Echo, "billName", .Form.Bill.Name)' autocomplete="off">
                         <input x-field t:label="ordNewBillPhone|账单电话" class="form-input" type="text" id="order-new-bill-phone" name="billPhone" :value='formValue(.Echo, "billPhone", .Form.Bill.Phone)' autocomplete="off">
                         <input x-field t:label="ordNewProvince|省" class="form-input" type="text" id="order-new-bill-province" name="billProvince" :value='formValue(.Echo, "billProvince", .Form.Bill.Province)' autocomplete="off">
@@ -192,16 +186,13 @@
                 <section class="card card-body" id="ord-sec-amount">
                     <h2 class="card-title" t="ordNewAmount">金额与优惠</h2>
                     <div class="form-stack">
-                        <div class="form-field">
-                            <label class="form-label" for="order-new-currency" t="ordNewCurrency">订单币种</label>
-                            <select x-if=".CurrencyOptions" class="form-select" id="order-new-currency" name="currency">
+                        <select x-field t:label="ordNewCurrency|订单币种" x-if=".CurrencyOptions" class="form-select" id="order-new-currency" name="currency">
                                 {{range .CurrencyOptions}}
                                 <option :value=".Code" :selected=".Selected">
                                     {{if .IsDefault}}{{t("ordNewCurrDef", "用站点默认币")}}（{{.Label}}）{{else}}{{.Label}}{{end}}
                                 </option>
                                 {{end}}
                             </select>
-                        </div>
                         <input x-field t:label="ordNewShipYuan|运费（元）" t:help="ordShipYuanHint|按「元」填写，最多两位小数；服务端十进制换算成分，不经浮点。" class="form-input" type="text" id="order-new-shipping-total" name="shippingTotal" inputmode="decimal" :value='formValue(.Echo, "shippingTotal", .Form.ShippingTotal)' t:placeholder="ordPhShipYuan|如 15 或 15.50；留空按 0" autocomplete="off">
                         <input x-field t:label="ordNewCoupon|优惠码" class="form-input" type="text" id="order-new-coupon" name="couponCode" :value='formValue(.Echo, "couponCode", .Form.CouponCode)' t:placeholder="ordNewPhCoupon|可选；填了以服务端试算为准" autocomplete="off">
                     </div>

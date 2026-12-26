@@ -1,7 +1,6 @@
 package orderhttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -11,7 +10,6 @@ import (
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -27,7 +25,7 @@ func (h *Handle) OrderAssignForm(c *web.Ctx) (any, error) {
 	projectID := strings.TrimSpace(query.ProjectID)
 	orderID := orderQueryID(query.OrderID)
 	if projectID == "" || orderID == 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Request().Context()
 	det, err := h.svc.GetOrder(ctx, &orderdto.GetOrderReq{
@@ -37,7 +35,7 @@ func (h *Handle) OrderAssignForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if det == nil || det.Head == nil {
-		return nil, facing.WithStatus(orderenums.Err(orderenums.ErrOrderNotFound), http.StatusNotFound)
+		return nil, orderenums.Err(orderenums.ErrOrderNotFound)
 	}
 
 	view := &assignment.FormView{
@@ -69,7 +67,7 @@ func (h *Handle) OrderAssignSave(c *web.Ctx) error {
 	recordID := strings.TrimSpace(form.RecordID)
 	orderID, perr := strconv.ParseUint(recordID, 10, 64)
 	if projectID == "" || perr != nil || orderID == 0 {
-		return facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()

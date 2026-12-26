@@ -1,7 +1,6 @@
 package orderhttp
 
 import (
-	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
@@ -10,7 +9,6 @@ import (
 	orderenums "go_wp/internal/module/order/enums"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -38,7 +36,7 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 	projectID := strings.TrimSpace(query.Project)
 	returnID := orderQueryID(query.ReturnID)
 	if projectID == "" || returnID == 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 
 	filter := orderdto.ReturnPageFilter{
@@ -94,12 +92,12 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 	action := strings.TrimSpace(query.Action)
 	titleKey, ok := returnActionTitles[action]
 	if !ok {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	projectID := strings.TrimSpace(query.Project)
 	returnID := orderQueryID(query.ReturnID)
 	if projectID == "" || returnID == 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 
 	filter := orderdto.ReturnPageFilter{
@@ -118,7 +116,7 @@ func (h *Handle) returnActionData(c *web.Ctx, query *orderdto.ReturnActionPageQu
 	}
 
 	if det.Return.Unified {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 
 	view := &orderdto.ReturnActionPageResp{

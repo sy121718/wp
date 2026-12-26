@@ -127,21 +127,16 @@ const ErrOriginalRefundPending = "payRefundWait"
 const ErrOriginalRefundFailed = "payRefundFailed"
 
 func Err(key string) error {
-	if key == ErrOriginalRefundPending {
-		return facing.WithStatus(facing.New(key), http.StatusConflict)
-	}
-	if key == ErrOriginalRefundFailed {
-		return facing.WithStatus(facing.New(key), http.StatusBadGateway)
-	}
-	err := error(facing.New(key))
-	if key == ErrReturnRequestConflict {
+	err := facing.New(key)
+	switch key {
+	case ErrInvalidParam, BulkCancelReasonRequired, BulkReturnRejectReasonRequired:
+		return facing.WithStatus(err, http.StatusBadRequest)
+	case ErrOriginalRefundPending, ErrReturnRequestConflict, ErrOrderFrozen, ErrStatusTransition:
 		return facing.WithStatus(err, http.StatusConflict)
-	}
-	if key == ErrOrderNotFound || key == ErrReturnNotFound || key == ErrCouponNotFound || key == ErrCarrierNotFound {
+	case ErrOriginalRefundFailed:
+		return facing.WithStatus(err, http.StatusBadGateway)
+	case ErrOrderNotFound, ErrReturnNotFound, ErrCouponNotFound, ErrCarrierNotFound:
 		return facing.WithStatus(err, http.StatusNotFound)
-	}
-	if key == ErrOrderFrozen || key == ErrStatusTransition {
-		return facing.WithStatus(err, http.StatusConflict)
 	}
 	return err
 }

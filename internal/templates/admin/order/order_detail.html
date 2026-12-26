@@ -152,10 +152,8 @@
         {{if len(.Order.Items) == 0}}
         <p class="hint" t="ordItemsEmpty">这一单没有订单项 —— 正常下单不会出现这种情况，请人工核查。</p>
         {{else}}
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide orders-page-table">
-            <thead>
-                <tr>
+        <table x-table class="data-table data-table-wide orders-page-table">
+            <template x-slot="head">
                     <th t="ordColProduct">商品</th>
                     <th t="ordColVariant">规格</th>
                     <th>SKU</th>
@@ -165,9 +163,7 @@
                     <th t="ordLineDiscount">优惠</th>
                     <th t="ordColLineTax">税</th>
                     <th t="ordColLineTotal">行合计</th>
-                </tr>
-            </thead>
-            <tbody>
+                </template>
             <tr x-for="it in .Order.Items">
                 <td t:data-label="ordColProduct|商品">{{it.ProductName}}</td>
                 <td t:data-label="ordColVariant|规格">{{it.VariantLabel}}</td>
@@ -179,9 +175,7 @@
                 <td t:data-label="ordColLineTax|税">{{money(it.LineTax, cur)}}</td>
                 <td t:data-label="ordColLineTotal|行合计">{{money(it.LineTotal, cur)}}</td>
             </tr>
-            </tbody>
         </table>
-        </div>
         {{end}}
     </section>
 
@@ -189,16 +183,12 @@
         <div class="card-header">
             <h2 t="odDiscTitle">折扣明细</h2>
         </div>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead>
-                    <tr>
+        <table x-table class="data-table">
+            <template x-slot="head">
                         <th t="odDiscRule">规则</th>
                         <th t="odDiscKind">类型</th>
                         <th t="odDiscAmount">金额</th>
-                    </tr>
-                </thead>
-                <tbody>
+                    </template>
                     <tr x-for="dd in .DiscountDetails">
                         <td t:data-label="odDiscRule|规则">{{dd.RuleName}}</td>
                         <td t:data-label="odDiscKind|类型">
@@ -212,9 +202,7 @@
                         </td>
                         <td t:data-label="odDiscAmount|金额">{{money(dd.Amount, cur)}}</td>
                     </tr>
-                </tbody>
-            </table>
-        </div>
+        </table>
     </section>
 
     {{a := .Order.Head.Attribution}}
@@ -251,21 +239,15 @@
         {{if len(a.Trail) == 0}}
         <p class="hint" t="ordAttrEmpty">没有记录到页面轨迹。</p>
         {{else}}
-        <div class="table-wrap" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead>
-            <tr><th t="ordAttrTime">时间</th><th t="ordAttrPage">页面</th><th t="ordAttrURL">地址</th><th t="ordAttrSec">停留（秒）</th></tr>
-            </thead>
-            <tbody>
+        <table x-table wrap-cls="table-wrap">
+            <template x-slot="head"><th t="ordAttrTime">时间</th><th t="ordAttrPage">页面</th><th t="ordAttrURL">地址</th><th t="ordAttrSec">停留（秒）</th></template>
             <tr x-for="p in a.Trail">
                 <td t:data-label="ordAttrTime|时间">{{p.At}}</td>
                 <td t:data-label="ordAttrPage|页面">{{textOr(p.Title, "—")}}</td>
                 <td class="text-mono" t:data-label="ordAttrURL|地址">{{p.URL}}</td>
                 <td t:data-label="ordAttrSec|停留（秒）">{{p.Seconds}}</td>
             </tr>
-            </tbody>
         </table>
-        </div>
         {{end}}
     </section>
 
@@ -280,21 +262,15 @@
         {{if len(.CustomerHistory.RecentOrders) == 0}}
         <p class="hint" t="ordCustEmpty">没有找到该客户的其他订单。</p>
         {{else}}
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table">
-            <thead>
-            <tr><th t="ordColOrderNo">订单号</th><th t="odColStatus">状态</th><th t="oeOvValue">金额</th><th t="ordColTime">时间</th></tr>
-            </thead>
-            <tbody>
+        <table x-table class="data-table">
+            <template x-slot="head"><th t="ordColOrderNo">订单号</th><th t="odColStatus">状态</th><th t="oeOvValue">金额</th><th t="ordColTime">时间</th></template>
             <tr x-for="r in .CustomerHistory.RecentOrders">
                 <td t:data-label="ordColOrderNo|订单号"><a class="row-title-link" href="{{ route("admin.order.detail", "project", selProj, "orderId", r.ID) }}">{{r.OrderNo}}</a></td>
                 <td t:data-label="odColStatus|状态">{{rsl := statusLabels[r.Status]}}{{if rsl.Key}}{{t(rsl.Key, rsl.Fallback)}}{{else}}{{r.Status}}{{end}}</td>
                 <td t:data-label="oeOvValue|金额">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
                 <td t:data-label="ordColTime|时间">{{dateTime(r.CreateTime)}}</td>
             </tr>
-            </tbody>
         </table>
-        </div>
         {{end}}
     </section>
 
@@ -305,12 +281,8 @@
         {{if len(.Order.Logs) == 0}}
         <p class="hint" t="ordLogsEmpty">这一单还没有任何流转记录。</p>
         {{else}}
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide orders-page-table">
-            <thead>
-            <tr><th t="ordColTime">时间</th><th t="ordLogsColFrom">从</th><th t="ordLogsColTo">到</th><th t="ordLogsOperType">操作人类型</th><th t="ordLogsColOper">操作人</th><th t="ordLogsRemark">备注</th></tr>
-            </thead>
-            <tbody>
+        <table x-table class="data-table data-table-wide orders-page-table">
+            <template x-slot="head"><th t="ordColTime">时间</th><th t="ordLogsColFrom">从</th><th t="ordLogsColTo">到</th><th t="ordLogsOperType">操作人类型</th><th t="ordLogsColOper">操作人</th><th t="ordLogsRemark">备注</th></template>
             <tr x-for="lg in .Order.Logs">
                 <td t:data-label="ordColTime|时间">{{dateTime(lg.CreateTime)}}</td>
                 <td t:data-label="ordLogsColFrom|从">
@@ -337,9 +309,7 @@
                 <td t:data-label="ordLogsColOper|操作人">{{lg.OperatorName}}</td>
                 <td t:data-label="ordLogsRemark|备注">{{lg.Remark}}</td>
             </tr>
-            </tbody>
         </table>
-        </div>
         {{end}}
     </section>
 
@@ -366,10 +336,8 @@
         {{if len(b.Packages) == 0}}
         <p class="hint" t="oePkgEmpty">这一单还没有分包。</p>
         {{else}}
-        <div class="table-wrap table-scroll" tabindex="0">
-        <table class="data-table data-table-wide">
-            <thead><tr><th t="odDispatchPkg">包裹序号</th><th t="odColSku">实际出库 SKU</th><th t="odShipping">数量</th><th t="odCarrier">承运商</th><th t="odTracking">运单号</th><th t="odColRef">订单引用</th></tr></thead>
-            <tbody>
+        <table x-table>
+            <template x-slot="head"><th t="odDispatchPkg">包裹序号</th><th t="odColSku">实际出库 SKU</th><th t="odShipping">数量</th><th t="odCarrier">承运商</th><th t="odTracking">运单号</th><th t="odColRef">订单引用</th></template>
             {{range _, p := b.Packages}}
             <tr x-for="l in p.Lines">
                 <td t:data-label="odDispatchPkg|包裹序号">{{p.PackageNo}}</td>
@@ -380,9 +348,7 @@
                 <td t:data-label="odColRef|订单引用"><code>{{p.SourceRef}}</code></td>
             </tr>
             {{end}}
-            </tbody>
         </table>
-        </div>
         {{end}}
     </section>
 
@@ -391,9 +357,8 @@
         {{if b.Profit}}
         <h2 class="card-title" t="oeFeeTitle">费用与退款</h2>
         {{if len(b.Fees) == 0}}<p class="hint" t="oeFeeEmpty">这一单还没有费用记录。</p>{{else}}
-        <table class="data-table">
-            <thead><tr><th t="oeFeeKind">类型</th><th t="oeOvValue">金额</th><th t="odRemark">备注</th><th t="ordLogsColOper">操作人</th><th t="ordColTime">时间</th></tr></thead>
-            <tbody>
+        <table x-table class="data-table">
+            <template x-slot="head"><th t="oeFeeKind">类型</th><th t="oeOvValue">金额</th><th t="odRemark">备注</th><th t="ordLogsColOper">操作人</th><th t="ordColTime">时间</th></template>
             <tr x-for="f in b.Fees">
                 <td t:data-label="oeFeeKind|类型">
                     <template x-switch="f.Kind">
@@ -408,15 +373,13 @@
                 <td t:data-label="ordLogsColOper|操作人">{{f.OperatorName}}</td>
                 <td t:data-label="ordColTime|时间">{{f.CreateTime}}</td>
             </tr>
-            </tbody>
         </table>
         {{end}}
         {{end}}
         <h2 class="card-title" t="oeRetTitle">售后（退货）</h2>
         {{if len(b.Returns) == 0}}<p class="hint" t="oeRetEmpty">这一单没有售后记录。</p>{{else}}
-        <table class="data-table">
-            <thead><tr><th t="oeRetNo">退货单号</th><th t="odColStatus">状态</th><th t="odRefundAmount">退款金额</th><th t="oeFeeReason">原因</th><th t="ordColTime">时间</th></tr></thead>
-            <tbody>
+        <table x-table class="data-table">
+            <template x-slot="head"><th t="oeRetNo">退货单号</th><th t="odColStatus">状态</th><th t="odRefundAmount">退款金额</th><th t="oeFeeReason">原因</th><th t="ordColTime">时间</th></template>
             <tr x-for="r in b.Returns">
                 <td t:data-label="oeRetNo|退货单号"><code>{{r.ReturnNo}}</code></td>
                 <td t:data-label="odColStatus|状态">{{t(r.StatusKey, r.StatusFallback)}}</td>
@@ -424,7 +387,6 @@
                 <td t:data-label="oeFeeReason|原因">{{r.Reason}}</td>
                 <td t:data-label="ordColTime|时间">{{r.CreateTime}}</td>
             </tr>
-            </tbody>
         </table>
         {{end}}
     </section>
@@ -440,9 +402,8 @@
         <h2 class="card-title" t="oeAdjTitle">完结后调整单</h2>
         <p class="page-sub" t="oeAdjHint">晚到的退款 / 费用按独立记账日入账，不改原订单冻结利润。</p>
         {{if len(b.PostAdjustments) == 0}}<p class="hint" t="oeAdjEmpty">还没有调整单。</p>{{else}}
-        <table class="data-table">
-            <thead><tr><th t="oeFeeKind">类型</th><th t="oeOvValue">金额</th><th t="oeAdjDay">记账日</th><th t="oeFeeReason">原因</th><th t="ordLogsColOper">操作人</th></tr></thead>
-            <tbody>
+        <table x-table class="data-table">
+            <template x-slot="head"><th t="oeFeeKind">类型</th><th t="oeOvValue">金额</th><th t="oeAdjDay">记账日</th><th t="oeFeeReason">原因</th><th t="ordLogsColOper">操作人</th></template>
             <tr x-for="a in b.PostAdjustments">
                 <td t:data-label="oeFeeKind|类型">
                     <template x-switch="a.Kind">
@@ -458,7 +419,6 @@
                 <td t:data-label="oeFeeReason|原因">{{a.Reason}}</td>
                 <td t:data-label="ordLogsColOper|操作人">{{a.OperatorName}}</td>
             </tr>
-            </tbody>
         </table>
         {{end}}
     </section>

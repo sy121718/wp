@@ -1,7 +1,9 @@
 package orderhttp
 
 import (
+	orderenums "go_wp/internal/module/order/enums"
 	"net/http"
+	"strconv"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -98,8 +100,29 @@ func (h *PublicHandle) VisitorReturns(c *web.Ctx) (any, error) {
 	}
 	return data, nil
 }
+
+func returnFromForm(r *orderdto.ReturnFormReq) (*orderdto.ReturnRequestReq, error) {
+	if r.Items == nil {
+		if len(r.ItemIDs) != len(r.Quantities) {
+			return nil, orderenums.Err(orderenums.ErrInvalidParam)
+		}
+		for i, raw := range r.ItemIDs {
+			id, idErr := strconv.ParseUint(raw, 10, 64)
+			quantity, qtyErr := strconv.Atoi(r.Quantities[i])
+			if idErr != nil || qtyErr != nil {
+				return nil, orderenums.Err(orderenums.ErrInvalidParam)
+			}
+			r.Items = append(r.Items, orderdto.ReturnItemReq{OrderItemID: id, Quantity: quantity})
+		}
+	}
+	return &r.ReturnRequestReq, nil
+}
 func (h *PublicHandle) VisitorRequestReturn(c *web.Ctx) (web.Result, error) {
-	req, err := binding.Form[orderdto.ReturnRequestReq](c)
+	form, err := binding.Form[orderdto.ReturnFormReq](c)
+	if err != nil {
+		return nil, err
+	}
+	req, err := returnFromForm(form)
 	if err != nil {
 		return nil, err
 	}

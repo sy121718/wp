@@ -3,6 +3,7 @@ package model
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
@@ -79,8 +80,6 @@ type CouponFilter struct {
 	Expired *bool
 
 	Exhausted *bool
-	Offset    int
-	Limit     int
 }
 
 type CouponRedemptionFilter struct {
@@ -240,14 +239,14 @@ func (m *CouponModel) UpdateStatusTx(ctx context.Context, tx *gorm.DB, projectID
 	return res.RowsAffected, res.Error
 }
 
-func (m *CouponModel) List(ctx context.Context, f CouponFilter) (list []*CouponEntity, total int64, err error) {
+func (m *CouponModel) List(ctx context.Context, f CouponFilter, resolve pagination.Range) (list []*CouponEntity, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
-		return m.listLocked(tx, f, &list, &total)
+		return m.listLocked(tx, f, resolve, &list, &total)
 	})
 	return list, total, err
 }
 
-func (m *CouponModel) listLocked(tx *gorm.DB, f CouponFilter, list *[]*CouponEntity, total *int64) error {
+func (m *CouponModel) listLocked(tx *gorm.DB, f CouponFilter, resolve pagination.Range, list *[]*CouponEntity, total *int64) error {
 	q := tx.Model(&CouponEntity{}).Where("project_id = ?", f.ProjectID)
 	if f.IDs != nil {
 		if len(f.IDs) == 0 {
@@ -280,11 +279,8 @@ func (m *CouponModel) listLocked(tx *gorm.DB, f CouponFilter, list *[]*CouponEnt
 	if err := q.Count(total).Error; err != nil {
 		return err
 	}
-	limit := f.Limit
-	if limit <= 0 || limit > 200 {
-		limit = 20
-	}
-	return q.Order("id DESC").Offset(f.Offset).Limit(limit).Find(list).Error
+	offset, limit := resolve(*total)
+	return q.Order("id DESC").Offset(offset).Limit(limit).Find(list).Error
 }
 
 func (m *CouponModel) UpdateFields(ctx context.Context, projectID string, id uint64, fields map[string]any) (err error) {

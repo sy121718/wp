@@ -274,13 +274,12 @@ func (s *Service) ListVisitorReturns(ctx context.Context, req *orderdto.VisitorR
 		}
 	}
 	uid := req.UserID
+	_, resolve := orderListRange(0, req.Offset, req.Limit)
 	list, total, lerr := s.returns.List(ctx, ordermodel.ReturnFilter{
 		ProjectID: req.ProjectID,
 		OrderID:   req.OrderID,
 		UserID:    &uid,
-		Offset:    req.Offset,
-		Limit:     req.Limit,
-	})
+	}, resolve)
 	if lerr != nil {
 		return nil, lerr
 	}
@@ -371,7 +370,7 @@ func (s *Service) newReturnNo(ctx context.Context, projectID string) (no string,
 		}
 		no = fmt.Sprintf("RTR%s%08X", time.Now().Format("20060102"),
 			uint32(buf[0])<<24|uint32(buf[1])<<16|uint32(buf[2])<<8|uint32(buf[3]))
-		list, _, lerr := s.returns.List(ctx, ordermodel.ReturnFilter{ProjectID: projectID, Keyword: no, Limit: 1})
+		list, _, lerr := s.returns.List(ctx, ordermodel.ReturnFilter{ProjectID: projectID, Keyword: no}, pagination.ByOffset(0, 1))
 		if lerr != nil {
 			return "", lerr
 		}
@@ -533,31 +532,17 @@ func (s *Service) ListReturns(ctx context.Context, req *orderdto.ReturnListReq) 
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, orderenums.Err(orderenums.ErrProjectRequired)
 	}
-	limit, offset := resolveListOffset(req.Page, req.Offset, req.Limit, 20)
+	limit, resolve := orderListRange(req.Page, req.Offset, req.Limit)
 	filter := ordermodel.ReturnFilter{
 		ProjectID: req.ProjectID,
 		Status:    strings.TrimSpace(req.Status),
 		Keyword:   req.Keyword,
 		OrderID:   req.OrderID,
 		ProductID: strings.TrimSpace(req.ProductID),
-		Offset:    offset,
-		Limit:     limit,
 	}
-	list, total, lerr := s.returns.List(ctx, filter)
+	list, total, lerr := s.returns.List(ctx, filter, resolve)
 	if lerr != nil {
 		return nil, lerr
-	}
-	page := req.Page
-	if page > 0 {
-		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
-			page = clamped
-			if total > 0 {
-				filter.Offset = pagination.PageOffset(page, limit)
-				if list, total, lerr = s.returns.List(ctx, filter); lerr != nil {
-					return nil, lerr
-				}
-			}
-		}
 	}
 	counts, cerr := s.returns.CountByStatus(ctx, req.ProjectID)
 	if cerr != nil {
@@ -568,11 +553,11 @@ func (s *Service) ListReturns(ctx context.Context, req *orderdto.ReturnListReq) 
 		return nil, ierr
 	}
 	byReturn := groupReturnItems(items)
-	res = &orderdto.ReturnListResp{Pagination: pagination.NewPage(total, page, limit),
+	res = &orderdto.ReturnListResp{Pagination: pagination.NewPage(total, req.Page, limit),
 		List: make([]*orderdto.ReturnResp, 0, len(list)), Total: total, Counts: counts,
 	}
 	if req.Page > 0 {
-		res.Page, res.Limit = page, limit
+		res.Page, res.Limit = res.Pagination.Page, limit
 	}
 	for _, e := range list {
 		res.List = append(res.List, toReturnResp(e, byReturn[e.ID], nil))

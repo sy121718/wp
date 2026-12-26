@@ -25,12 +25,10 @@
 
     {* 明细行用三个**不带动态下标**的平行键（lines[][orderItemId] /
        lines[][quantity] / lines[][warehouseId]）：同一个键按控件出现顺序保留
-       多个值，BindForm 按顺序配对。每行必须同时提交这三个控件（两个 hidden
+       多个值，发货表单按顺序配对。每行必须同时提交这三个控件（两个 hidden
        常驻提交），删掉其中一个会让数组长度不一致、整单被拒 —— 不会串行发货。 *}
-    <div class="table-wrap">
-    <table class="data-table">
-        <thead>
-        <tr>
+    <table x-table class="data-table" wrap-cls="table-wrap">
+        <template x-slot="head">
             <th t="shipColProduct">商品</th>
             <th>SKU</th>
             <th t="shipColQuantity">订单数量</th>
@@ -38,9 +36,7 @@
             <th t="shipColRemain">剩余</th>
             <th t="shipNowQty">本次</th>
             <th t="shipColWh">发货仓</th>
-        </tr>
-        </thead>
-        <tbody>
+        </template>
         <tr x-for="l in form.Lines">
             <td t:data-label="shipColProduct|商品">{{l.ProductName}}<span x-if='l.VariantLabel != ""' class="move-meta">{{l.VariantLabel}}</span></td>
             <td data-label="SKU"><code>{{l.SKU}}</code></td>
@@ -58,9 +54,7 @@
                 {{textOr(l.WarehouseName, t("shipMissingWh", "（下单时没定仓，需指定）"))}}
             </td>
         </tr>
-        </tbody>
     </table>
-    </div>
 
     <div class="form-grid">
         <select x-field t:label="shipCarrier|承运商" class="form-select" id="ship-carrier" name="carrierId">

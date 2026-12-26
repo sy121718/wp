@@ -1,6 +1,7 @@
 package model
 
 import (
+	"go_wp/pkg/pagination"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 	"time"
@@ -62,7 +63,7 @@ func (s *Store) ReservedRefundsTx(tx *gorm.DB, project string, order uint64) (in
 }
 
 // ListTransactionsTx 按工程和筛选条件读取支付流水。
-func (s *Store) ListTransactionsTx(tx *gorm.DB, project, order, channel, status string, offset, limit int) ([]Transaction, int64, error) {
+func (s *Store) ListTransactionsTx(tx *gorm.DB, project, order, channel, status string, resolve pagination.Range) ([]Transaction, int64, error) {
 	var rows []Transaction
 	var total int64
 	q := tx.Model(&Transaction{}).Where("project_id = ?", project)
@@ -78,6 +79,7 @@ func (s *Store) ListTransactionsTx(tx *gorm.DB, project, order, channel, status 
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
+	offset, limit := resolve(total)
 	err := q.Order("create_time DESC, id DESC").Offset(offset).Limit(limit).Find(&rows).Error
 	return rows, total, err
 }

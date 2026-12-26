@@ -71,11 +71,6 @@ type AftersaleWorkbenchQuery struct {
 	Page      int    `form:"page" binding:"omitempty,min=1"`
 }
 
-// HasFilter 判断售后工作台当前是否启用了任意筛选条件。
-func (q AftersaleWorkbenchQuery) HasFilter() bool {
-	return q.Status != "" || len(q.ServiceTypes) > 0 || q.ServiceType != "" || q.Stage != "" || q.Keyword != "" || q.OrderID > 0 || q.ProductID != ""
-}
-
 // AftersaleWorkbenchView 是客服可见售后列表和分页数据。
 type AftersaleWorkbenchView struct {
 	SelectedProject string

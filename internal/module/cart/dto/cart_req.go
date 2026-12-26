@@ -1,8 +1,6 @@
 package cartdto
 
 import (
-	"net/url"
-
 	ordercontract "go_wp/internal/module/order/contract"
 )
 
@@ -71,8 +69,22 @@ type CartCheckoutReq struct {
 	UserAgent string  `json:"-" form:"-"`
 }
 
-func (r *CartCheckoutReq) BindForm(v url.Values) error {
-	r.Shipping = ordercontract.OrderAddress{Name: v.Get("shipName"), Phone: v.Get("shipPhone"), Country: v.Get("country"), Province: v.Get("province"), City: v.Get("city"), District: v.Get("district"), Address: v.Get("address"), Zip: v.Get("zip")}
-	r.Billing = ordercontract.OrderAddress{Name: v.Get("billName"), Phone: v.Get("billPhone"), Country: v.Get("billCountry"), Province: v.Get("billProvince"), City: v.Get("billCity"), District: v.Get("billDistrict"), Address: v.Get("billAddress"), Zip: v.Get("billZip")}
-	return nil
+type CheckoutFormReq struct {
+	CartCheckoutReq
+	ShipName     string `form:"shipName"`
+	ShipPhone    string `form:"shipPhone"`
+	Country      string `form:"country"`
+	Province     string `form:"province"`
+	City         string `form:"city"`
+	District     string `form:"district"`
+	Address      string `form:"address"`
+	Zip          string `form:"zip"`
+	BillName     string `form:"billName"`
+	BillPhone    string `form:"billPhone"`
+	BillCountry  string `form:"billCountry"`
+	BillProvince string `form:"billProvince"`
+	BillCity     string `form:"billCity"`
+	BillDistrict string `form:"billDistrict"`
+	BillAddress  string `form:"billAddress"`
+	BillZip      string `form:"billZip"`
 }

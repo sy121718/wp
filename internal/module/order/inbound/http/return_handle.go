@@ -99,7 +99,7 @@ func (h *Handle) ApproveReturn(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if form.ReturnID == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if form.AutoReceive {
 		if status, key := mw.CasbinDecide(c, returnReceivePath, http.MethodPost); status != 0 {
@@ -130,7 +130,7 @@ func (h *Handle) RejectReturn(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if form.ReturnID == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	req := &orderdto.ReturnReviewReq{ReturnID: form.ReturnID, Remark: form.Remark}
 	applyReturnOperator(c, req)
@@ -176,7 +176,7 @@ func (h *Handle) GetReturn(c *web.Ctx) (any, error) {
 	}
 	id := orderQueryID(query.ReturnID)
 	if id == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	return h.svc.GetReturn(c.Request().Context(), id)
 }
@@ -244,7 +244,7 @@ func returnRejectReqs(c *web.Ctx, form *orderdto.ReturnReviewForm,
 	ids []string) ([]*orderdto.ReturnReviewReq, error) {
 	remark := strings.TrimSpace(form.Remark)
 	if remark == "" {
-		return nil, facing.WithStatus(facing.New(orderenums.BulkReturnRejectReasonRequired), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.BulkReturnRejectReasonRequired)
 	}
 	operatorID, operatorName := operatorFromContext(c)
 	return returnReviewReqs(ids, remark, operatorID, operatorName), nil

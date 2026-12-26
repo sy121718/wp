@@ -9,14 +9,6 @@ import (
 )
 
 // AdminOrderCreateFormReq 是后台代客建单表单的线上形状：字段名与模板控件逐字一致。
-//
-// 为什么单独一份而不是直接绑 CreateOrderReq：模板的地址字段是扁平键
-// （shipName / billCity …），明细是 variantId / quantity 两个平行数组，而
-// CreateOrderReq 的地址是嵌套 OrderAddress、明细是 []OrderItemReq。gin 不折叠
-// 扁平前缀，也不把平行数组配对成结构；这些装配放在本类型的 BindForm 里完成。
-//
-// 业务校验（邮箱格式、至少一行明细）与取词仍在控制器里沿用 orderCreateReqFromForm：
-// 字段级错误要按请求语言取词，dto 层不做取词，也不复制第二份校验。
 type AdminOrderCreateFormReq struct {
 	ProjectID        string `form:"project"`
 	CandidateKeyword string `form:"candidateKeyword"`
@@ -62,7 +54,7 @@ type AdminOrderCreateFormReq struct {
 	VariantID []string `form:"variantId"`
 	Quantity  []string `form:"quantity"`
 
-	// 以下由 BindForm 从上面的扁平字段装配，不属于线上字段名。
+	// 以下由 Normalize 从上面的扁平字段装配，不属于线上字段名。
 	Shipping     OrderAddress   `form:"-"`
 	Billing      OrderAddress   `form:"-"`
 	Items        []OrderItemReq `form:"-"`

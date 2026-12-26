@@ -1,7 +1,6 @@
 package orderhttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -11,7 +10,6 @@ import (
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
@@ -56,7 +54,7 @@ func (h *Handle) CouponAssignForm(c *web.Ctx) (any, error) {
 	projectID := strings.TrimSpace(query.ProjectID)
 	couponID := orderQueryID(query.RecordID)
 	if projectID == "" || couponID == 0 {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Request().Context()
 	cp, err := h.svc.GetCoupon(ctx, couponID)
@@ -64,7 +62,7 @@ func (h *Handle) CouponAssignForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if cp == nil || cp.ProjectID != projectID {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrCouponNotFound), http.StatusNotFound)
+		return nil, orderenums.Err(orderenums.ErrCouponNotFound)
 	}
 	recordID := strconv.FormatUint(couponID, 10)
 	view := &assignment.FormView{
@@ -95,7 +93,7 @@ func (h *Handle) CouponAssignSave(c *web.Ctx) error {
 	projectID := strings.TrimSpace(form.ProjectID)
 	couponID := orderQueryID(form.RecordID)
 	if projectID == "" || couponID == 0 {
-		return facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -104,7 +102,7 @@ func (h *Handle) CouponAssignSave(c *web.Ctx) error {
 		return err
 	}
 	if cp == nil || cp.ProjectID != projectID {
-		return facing.WithStatus(facing.New(orderenums.ErrCouponNotFound), http.StatusNotFound)
+		return orderenums.Err(orderenums.ErrCouponNotFound)
 	}
 
 	err = h.assignments.Replace(ctx, couponAssignModule,

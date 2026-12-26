@@ -35,11 +35,11 @@ func TestPublishedCommerceWriteFields(t *testing.T) {
 	for _, kind := range []string{"checkout", "returns"} {
 		t.Run(kind, func(t *testing.T) {
 			const project = "10000000-0000-4000-8000-000000000001"
-			owner, dto := "orders_widget", reflect.TypeFor[orderdto.ReturnRequestReq]()
+			owner, dto := "orders_widget", reflect.TypeFor[orderdto.ReturnFormReq]()
 			nodes := []*core.Node{probeNode("orders", "core.orderList", `{}`)}
 			wantCheckout := map[string][]string{}
 			if kind == "checkout" {
-				owner, dto, nodes = "checkoutform", reflect.TypeFor[cartdto.CartCheckoutReq](), nil
+				owner, dto, nodes = "checkoutform", reflect.TypeFor[cartdto.CheckoutFormReq](), nil
 				for _, id := range []string{"all", "required", "default"} {
 					props := checkoutform.Props{CollectBilling: id == "all"}
 					want := []string{"projectId", "locale", "requestId", "couponCode", "cancelUrl", "paymentMethod", "paymentSession", "paymentToken", "returnUrl"}
@@ -95,23 +95,23 @@ func TestPublishedCommerceWriteFields(t *testing.T) {
 							t.Fatalf("结算实例 %s 重复提交 %s", id, name)
 						}
 					}
-					req, err := binding.ParseForm[cartdto.CartCheckoutReq](c)
+					req, err := binding.ParseForm[cartdto.CheckoutFormReq](c)
 					if err != nil || req.ProjectID != project || req.RequestID == "" {
 						t.Fatalf("结算实例 %s 真实 binder 拒绝或缺少定位头：%v", id, err)
 					}
 					if id == "all" {
-						if req.Shipping.Country != "US" || req.Billing.Country != "JP" || req.Shipping.Name != "样本-shipName" || req.Billing.Name != "样本-billName" || req.Remark != "样本-remark" {
+						if req.Country != "US" || req.BillCountry != "JP" || req.ShipName != "样本-shipName" || req.BillName != "样本-billName" || req.Remark != "样本-remark" {
 							t.Fatal("发布表单中的收货、账单和备注没有由真实表单钩子分别绑定")
 						}
 					}
 				} else {
-					want := map[string][]orderdto.ReturnItemReq{"none": {}, "both": {{OrderItemID: 71, Quantity: 2}, {OrderItemID: 83, Quantity: 3}}, "second": {{OrderItemID: 83, Quantity: 3}}}
+					want := map[string]struct{ ids, qty []string }{"none": {}, "both": {[]string{"71", "83"}, []string{"2", "3"}}, "second": {[]string{"83"}, []string{"3"}}}
 					items, ok := want[id]
 					if !ok || v.Has("items") {
 						t.Fatalf("退货样本 %s 不是原生明细", id)
 					}
-					req, err := binding.ParseForm[orderdto.ReturnRequestReq](c)
-					if err != nil || req.ProjectID != project || req.OrderID != 42 || req.RequestID == "" || req.Reason != "尺码" || !slices.Equal(req.Items, items) {
+					req, err := binding.ParseForm[orderdto.ReturnFormReq](c)
+					if err != nil || req.ProjectID != project || req.OrderID != 42 || req.RequestID == "" || req.Reason != "尺码" || !slices.Equal(req.ItemIDs, items.ids) || !slices.Equal(req.Quantities, items.qty) {
 						t.Fatalf("退货样本 %s 原生请求 %q 未按所选明细配对绑定：%v", id, sample.Body, err)
 					}
 					for key, vals := range v {

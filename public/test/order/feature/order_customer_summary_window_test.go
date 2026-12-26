@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"strings"
 	"sync"
 	"testing"
@@ -185,8 +186,8 @@ func TestOrderListIssuesCountAndFind(t *testing.T) {
 	uid := userA
 	cl.reset()
 	if _, _, err := m.List(context.Background(), ordermodel.OrderFilter{
-		ProjectID: summaryProjectA, UserID: &uid, Limit: 1,
-	}); err != nil {
+		ProjectID: summaryProjectA, UserID: &uid,
+	}, pagination.ByOffset(0, 1)); err != nil {
 		t.Fatalf("列表查询失败: %v", err)
 	}
 	if got := cl.count(); got != 2 {

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strconv"
 	"strings"
 	"time"
 
@@ -23,6 +24,74 @@ const orderStatusReadyToShip = ordermodel.OrderStatusReadyToShip
 const orderStatusPartialShipped = ordermodel.OrderStatusPartialShipped
 
 const orderStatusReshipping = ordermodel.OrderStatusReshipping
+
+// 订单与凭据使用数据库的有符号大整数，件数和包号要能放入 int。
+// 空白与非数字沿用未填写语义，超范围数字拒绝整次请求，防止截断后命中其他记录。
+func fulfilNumber(raw string, bits int) (uint64, error) {
+	n, err := strconv.ParseUint(strings.TrimSpace(raw), 10, bits)
+	if errors.Is(err, strconv.ErrRange) {
+		return 0, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	if err != nil {
+		return 0, nil
+	}
+	return n, nil
+}
+
+// packagePlan 保留包裹首次出现顺序与同包行序，未填件数跳过，未填包号归入第一包。
+func packagePlan(form *orderdto.DispatchPackagesForm) ([]orderdto.PackagePlanReq, error) {
+	if form == nil {
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
+	}
+	packages := make([]orderdto.PackagePlanReq, 0)
+	indexes := make(map[int]int)
+	for i, item := range form.LineItemID {
+		id, err := fulfilNumber(item, 63)
+		if err != nil {
+			return nil, err
+		}
+		if id == 0 || i >= len(form.LineQuantity) {
+			continue
+		}
+		quantity, err := fulfilNumber(form.LineQuantity[i], strconv.IntSize-1)
+		if err != nil {
+			return nil, err
+		}
+		if quantity == 0 {
+			continue
+		}
+		number := 1
+		if i < len(form.LinePackage) {
+			pkg, err := fulfilNumber(form.LinePackage[i], strconv.IntSize-1)
+			if err != nil {
+				return nil, err
+			}
+			if pkg > 0 {
+				number = int(pkg)
+			}
+		}
+		index, ok := indexes[number]
+		if !ok {
+			index = len(packages)
+			indexes[number] = index
+			packages = append(packages, orderdto.PackagePlanReq{PackageNo: number})
+		}
+		packages[index].Lines = append(packages[index].Lines, orderdto.PackagePlanLine{OrderItemID: id, Quantity: int(quantity)})
+	}
+	return packages, nil
+}
+
+func (s *Service) DispatchPackageLines(ctx context.Context, form *orderdto.DispatchPackagesForm, operatorID uint64, operatorName string) error {
+	packages, err := packagePlan(form)
+	if err != nil {
+		return err
+	}
+	_, err = s.DispatchPackages(ctx, &orderdto.DispatchPackagesReq{
+		ProjectID: form.ProjectID, OrderID: form.OrderID, Packages: packages,
+		OperatorID: operatorID, OperatorName: operatorName,
+	})
+	return err
+}
 
 // DispatchPackages 运营分包推单：拆成 1..N 包并建出库单，订单转 ready_to_ship（不扣库存）。
 func (s *Service) DispatchPackages(ctx context.Context, req *orderdto.DispatchPackagesReq) (*orderdto.DispatchPackagesResp, error) {
@@ -298,12 +367,34 @@ func (s *Service) RefundNoReturn(ctx context.Context, req *orderdto.RefundNoRetu
 	})
 }
 
+func replacementVouchers(values []string) ([]int64, error) {
+	var ids []int64
+	for _, value := range values {
+		for part := range strings.SplitSeq(value, ",") {
+			id, err := fulfilNumber(part, 63)
+			if err != nil {
+				return nil, err
+			}
+			if id > 0 {
+				ids = append(ids, int64(id))
+			}
+		}
+	}
+	return ids, nil
+}
+
 // ReplaceOrderItem 凭证换品：释放旧预占、预占新品、保留原购记录（追加）。
-func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceItemReq) error {
-	if req == nil || req.OrderID == 0 || req.OrderItemID == 0 {
+func (s *Service) ReplaceOrderItem(ctx context.Context, form *orderdto.ReplaceItemForm, operatorID uint64, operatorName string) error {
+	if form == nil || form.OrderID == 0 || form.OrderItemID == 0 {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	if len(req.AttachmentIDs) == 0 || strings.TrimSpace(req.Reason) == "" {
+	req := *form
+	req.Reason = strings.TrimSpace(req.Reason)
+	attachments, err := replacementVouchers(req.VoucherIDs)
+	if err != nil {
+		return err
+	}
+	if len(attachments) == 0 || req.Reason == "" {
 		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	pid, err := s.resolveOrderProject(ctx, req.OrderID, req.ProjectID)
@@ -424,8 +515,8 @@ func (s *Service) ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceIte
 			OldProductID: stringPtr(old.ProductID), OldVariantID: stringPtr(old.VariantID), OldSKUCode: old.SKU,
 			NewProductID: newProductID, NewVariantID: newVariantID, NewSKUCode: newCode,
 			Quantity: req.Quantity, Reason: req.Reason,
-			VoucherAttachmentIDs: attachmentJSON(req.AttachmentIDs),
-			OperatorID:           operatorIDText(req.OperatorID), OperatorName: req.OperatorName, CreateTime: now,
+			VoucherAttachmentIDs: attachmentJSON(attachments),
+			OperatorID:           operatorIDText(operatorID), OperatorName: operatorName, CreateTime: now,
 		}); rerr != nil {
 			return rerr
 		}

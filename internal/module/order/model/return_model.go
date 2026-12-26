@@ -3,6 +3,7 @@ package model
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
@@ -96,8 +97,6 @@ type ReturnFilter struct {
 	ProductID string
 
 	UserID *uint64
-	Offset int
-	Limit  int
 }
 
 type ReturnModel struct{ db *gorm.DB }
@@ -196,14 +195,14 @@ func (m *ReturnModel) GetByRequestID(ctx context.Context, projectID, requestID s
 	return e, nil
 }
 
-func (m *ReturnModel) List(ctx context.Context, f ReturnFilter) (list []*ReturnEntity, total int64, err error) {
+func (m *ReturnModel) List(ctx context.Context, f ReturnFilter, resolve pagination.Range) (list []*ReturnEntity, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
-		return m.listLocked(tx, f, &list, &total)
+		return m.listLocked(tx, f, resolve, &list, &total)
 	})
 	return list, total, err
 }
 
-func (m *ReturnModel) listLocked(tx *gorm.DB, f ReturnFilter, list *[]*ReturnEntity, total *int64) error {
+func (m *ReturnModel) listLocked(tx *gorm.DB, f ReturnFilter, resolve pagination.Range, list *[]*ReturnEntity, total *int64) error {
 	q := tx.Model(&ReturnEntity{}).Where("project_id = ?", f.ProjectID)
 	if f.Status != "" {
 		q = q.Where("status = ?", f.Status)
@@ -232,11 +231,8 @@ func (m *ReturnModel) listLocked(tx *gorm.DB, f ReturnFilter, list *[]*ReturnEnt
 	if err := q.Count(total).Error; err != nil {
 		return err
 	}
-	limit := f.Limit
-	if limit <= 0 || limit > 200 {
-		limit = 20
-	}
-	return q.Order("id DESC").Offset(f.Offset).Limit(limit).Find(list).Error
+	offset, limit := resolve(*total)
+	return q.Order("id DESC").Offset(offset).Limit(limit).Find(list).Error
 }
 
 func (m *ReturnModel) CountByStatus(ctx context.Context, projectID string) (counts map[string]int64, err error) {

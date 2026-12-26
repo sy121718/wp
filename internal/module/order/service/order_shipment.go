@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"go_wp/pkg/facing"
 	"strings"
 	"time"
 
@@ -285,7 +286,7 @@ func (s *Service) shipWarehouseOf(ctx context.Context, projectID string, item *o
 	requested = strings.TrimSpace(requested)
 	ref, rerr := s.inventory.ResolveWarehouse(ctx, projectID, requested)
 	if rerr != nil {
-		if rerr.Error() == inventoryenums.ErrWarehouseDefaultMissing {
+		if facing.KeyOf(rerr) == inventoryenums.ErrWarehouseDefaultMissing {
 			return "", false, orderenums.Err(orderenums.ErrShipWarehouseRequired)
 		}
 		return "", false, rerr

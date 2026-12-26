@@ -4,10 +4,8 @@
 <div class="stack">
     <section class="card card-body">
         <h2 class="card-title" t="oeOvWf">利润瀑布（已结算）</h2>
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead><tr><th t="oeOvItem">项目</th><th t="oeOvValue">金额</th></tr></thead>
-                <tbody>
+        <table x-table class="data-table">
+            <template x-slot="head"><th t="oeOvItem">项目</th><th t="oeOvValue">金额</th></template>
                 <tr x-for="it in .ProfitWaterfall">
                     <td t:data-label="oeOvItem|项目">
                         {{if it.Label == "owNetSales"}}{{ t("owNetSales", "净销售额") }}
@@ -19,9 +17,7 @@
                     </td>
                     <td t:data-label="oeOvValue|金额"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="{{ classList("hbar-fill", "hbar-fill--danger", it.Value < 0, "hbar-fill--ok", it.Label == "oeWfProfit" && it.Value > 0) }}" x="0" y="0" width="{{ fixed(it.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ money(it.Value, cur) }}</span></span></td>
                 </tr>
-                </tbody>
-            </table>
-        </div>
+        </table>
     </section>
 
     <div class="grid-split">
@@ -31,11 +27,9 @@
             <div x-spending-donut t:title="oeOvByPay|支付方式拆解" :total='money(.SettledRevenue, cur)'>
                 <li x-for="r in .ByPayment" data-donut-item :data-label="r.Label" :data-value="r.Sales"><span class="wb-donut-swatch"></span><span>{{r.Label}}</span><span>{{ money(r.Sales, cur) }}</span></li>
             </div>
-            <table class="data-table">
-                <thead><tr><th t="oeOvPay">支付方式</th><th t="oeOvOrders">订单数</th><th t="oeOvSales">销售额</th></tr></thead>
-                <tbody>
+            <table x-table class="data-table">
+                <template x-slot="head"><th t="oeOvPay">支付方式</th><th t="oeOvOrders">订单数</th><th t="oeOvSales">销售额</th></template>
                 <tr x-for="r in .ByPayment"><td t:data-label="oeOvPay|支付方式">{{r.Label}}</td><td t:data-label="oeOvOrders|订单数">{{r.Orders}}</td><td t:data-label="oeOvSales|销售额"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ money(r.Sales, cur) }}</span></span></td></tr>
-                </tbody>
             </table>
             {{end}}
         </section>
@@ -48,9 +42,8 @@
                 <li data-donut-item :data-label="srcLbl" :data-value="r.Sales"><span class="wb-donut-swatch"></span><span>{{srcLbl}}</span><span>{{ money(r.Sales, cur) }}</span></li>
                 {{end}}
             </div>
-            <table class="data-table">
-                <thead><tr><th t="oeOvSource">来源</th><th t="oeOvOrders">订单数</th><th t="oeOvSales">销售额</th></tr></thead>
-                <tbody>
+            <table x-table class="data-table">
+                <template x-slot="head"><th t="oeOvSource">来源</th><th t="oeOvOrders">订单数</th><th t="oeOvSales">销售额</th></template>
                 <tr x-for="r in .BySource">
                     <td t:data-label="oeOvSource|来源">
                         <template x-switch="r.Key">
@@ -71,7 +64,6 @@
                         </span>
                     </td>
                 </tr>
-                </tbody>
             </table>
             {{end}}
         </section>

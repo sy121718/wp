@@ -2,6 +2,7 @@ package orderservice
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"strings"
 
 	orderdto "go_wp/internal/module/order/dto"
@@ -15,7 +16,7 @@ func (s *Service) CustomerOrderHistory(ctx context.Context, projectID string, he
 	if head == nil {
 		return nil, nil
 	}
-	f := ordermodel.OrderFilter{ProjectID: projectID, Limit: 6}
+	f := ordermodel.OrderFilter{ProjectID: projectID}
 	matchedBy := ""
 	if head.UserID != nil && *head.UserID > 0 {
 		uid := *head.UserID
@@ -27,7 +28,7 @@ func (s *Service) CustomerOrderHistory(ctx context.Context, projectID string, he
 	} else {
 		return nil, nil
 	}
-	rows, total, err := s.orders.List(ctx, f)
+	rows, total, err := s.orders.List(ctx, f, pagination.ByOffset(0, 6))
 	if err != nil {
 		return nil, err
 	}

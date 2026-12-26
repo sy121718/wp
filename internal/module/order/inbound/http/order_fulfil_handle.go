@@ -16,8 +16,8 @@ type orderFulfilHandle struct {
 
 // orderFulfilService 是本 handle 需要的能力子集。
 type orderFulfilService interface {
-	DispatchPackages(ctx context.Context, req *orderdto.DispatchPackagesReq) (*orderdto.DispatchPackagesResp, error)
-	ReplaceOrderItem(ctx context.Context, req *orderdto.ReplaceItemReq) error
+	DispatchPackageLines(ctx context.Context, form *orderdto.DispatchPackagesForm, operatorID uint64, operatorName string) error
+	ReplaceOrderItem(ctx context.Context, form *orderdto.ReplaceItemForm, operatorID uint64, operatorName string) error
 	FinishOrder(ctx context.Context, req *orderdto.FinishOrderReq) error
 	CreatePostAdjustment(ctx context.Context, req *orderdto.PostAdjustmentReq) error
 }
@@ -28,18 +28,7 @@ func (h *orderFulfilHandle) DispatchPackages(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-
-	req := form.ToReq()
-	req.OperatorID = builtin.CurrentUserID(c)
-	req.OperatorName = builtin.OperatorName(c)
-
-	ctx := c.Request().Context()
-	_, err = h.svc.DispatchPackages(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.DispatchPackageLines(c.Request().Context(), form, builtin.CurrentUserID(c), builtin.OperatorName(c))
 }
 
 // ReplaceOrderItem 凭证换品（表单）。
@@ -48,18 +37,7 @@ func (h *orderFulfilHandle) ReplaceOrderItem(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-
-	req := form.ToReq()
-	req.OperatorID = builtin.CurrentUserID(c)
-	req.OperatorName = builtin.OperatorName(c)
-
-	ctx := c.Request().Context()
-	err = h.svc.ReplaceOrderItem(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.ReplaceOrderItem(c.Request().Context(), form, builtin.CurrentUserID(c), builtin.OperatorName(c))
 }
 
 // FinishOrder 人工完结并冻结（表单）。

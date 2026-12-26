@@ -2,6 +2,7 @@ package model_test
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"strings"
 	"testing"
 	"time"
@@ -100,8 +101,7 @@ func TestOrderListSourceSiteFilter(t *testing.T) {
 			list, total, err := m.List(ctx, ordermodel.OrderFilter{
 				ProjectID:    projectID,
 				SourceSiteID: tc.sourceSiteID,
-				Limit:        20,
-			})
+			}, pagination.ByOffset(0, 20))
 			if err != nil {
 				t.Fatalf("List 失败：%v", err)
 			}
@@ -133,9 +133,7 @@ func TestOrderListSourceSiteFilter(t *testing.T) {
 	page1, total, err := m.List(ctx, ordermodel.OrderFilter{
 		ProjectID:    projectID,
 		SourceSiteID: siteA,
-		Offset:       0,
-		Limit:        1,
-	})
+	}, pagination.ByOffset(0, 1))
 	if err != nil {
 		t.Fatalf("分页第 1 页失败：%v", err)
 	}
@@ -145,9 +143,7 @@ func TestOrderListSourceSiteFilter(t *testing.T) {
 	page2, total2, err := m.List(ctx, ordermodel.OrderFilter{
 		ProjectID:    projectID,
 		SourceSiteID: siteA,
-		Offset:       1,
-		Limit:        1,
-	})
+	}, pagination.ByOffset(1, 1))
 	if err != nil {
 		t.Fatalf("分页第 2 页失败：%v", err)
 	}

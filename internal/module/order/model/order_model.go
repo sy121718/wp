@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
@@ -147,9 +148,7 @@ type OrderFilter struct {
 	CreatedFrom *time.Time
 	CreatedTo   *time.Time
 	// IDs 非 nil 时只查这些订单；空切片表示没有任何可见订单。
-	IDs    []uint64
-	Offset int
-	Limit  int
+	IDs []uint64
 }
 
 type OrderModel struct{ db *gorm.DB }
@@ -291,9 +290,9 @@ func (m *OrderModel) GetByRequestID(ctx context.Context, projectID string, reque
 	return e, nil
 }
 
-func (m *OrderModel) List(ctx context.Context, f OrderFilter) (list []*OrderEntity, total int64, err error) {
+func (m *OrderModel) List(ctx context.Context, f OrderFilter, resolve pagination.Range) (list []*OrderEntity, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
-		return m.listLocked(tx, f, &list, &total)
+		return m.listLocked(tx, f, resolve, &list, &total)
 	})
 	return list, total, err
 }
@@ -317,7 +316,7 @@ func filterOrderSourceSite(q *gorm.DB, sourceSiteID string) *gorm.DB {
 	return q
 }
 
-func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity, total *int64) error {
+func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, resolve pagination.Range, list *[]*OrderEntity, total *int64) error {
 	q := tx.Model(&OrderEntity{}).Where("project_id = ?", f.ProjectID)
 	if f.IDs != nil {
 		if len(f.IDs) == 0 {
@@ -371,11 +370,8 @@ func (m *OrderModel) listLocked(tx *gorm.DB, f OrderFilter, list *[]*OrderEntity
 	if err := q.Count(total).Error; err != nil {
 		return err
 	}
-	limit := f.Limit
-	if limit <= 0 || limit > 200 {
-		limit = 20
-	}
-	return q.Omit("attribution").Order("id DESC").Offset(f.Offset).Limit(limit).Find(list).Error
+	offset, limit := resolve(*total)
+	return q.Omit("attribution").Order("id DESC").Offset(offset).Limit(limit).Find(list).Error
 }
 
 func (m *OrderModel) UpdateFields(ctx context.Context, projectID string, id uint64, fields map[string]any) (err error) {
@@ -420,11 +416,9 @@ func (m *OrderModel) ListPendingCreatedBefore(ctx context.Context, projectID str
 type PendingShipFilter struct {
 	ProjectID string
 	Keyword   string
-	Offset    int
-	Limit     int
 }
 
-func (m *OrderModel) ListPendingShipPage(ctx context.Context, f PendingShipFilter) (list []*OrderEntity, total int64, err error) {
+func (m *OrderModel) ListPendingShipPage(ctx context.Context, f PendingShipFilter, resolve pagination.Range) (list []*OrderEntity, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&OrderEntity{}).
 			Where("project_id = ? AND status IN ?", f.ProjectID, []string{OrderStatusPaid, OrderStatusPartialShipped})
@@ -436,12 +430,9 @@ func (m *OrderModel) ListPendingShipPage(ctx context.Context, f PendingShipFilte
 		if cerr := q.Count(&total).Error; cerr != nil {
 			return cerr
 		}
-		limit := f.Limit
-		if limit <= 0 || limit > 200 {
-			limit = 20
-		}
+		offset, limit := resolve(total)
 		return q.Omit("attribution").Order("create_time ASC").
-			Offset(f.Offset).Limit(limit).Find(&list).Error
+			Offset(offset).Limit(limit).Find(&list).Error
 	})
 	return list, total, err
 }

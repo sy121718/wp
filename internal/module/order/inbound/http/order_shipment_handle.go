@@ -1,7 +1,6 @@
 package orderhttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -11,7 +10,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -22,29 +20,49 @@ const (
 
 // ------------------------------------------------------------ 发货数据接口
 
-// ShipOrder 发货（HTML 片段出口）。
+// ShipOrder 发货成功后返回操作回执。
 func (h *Handle) ShipOrder(c *web.Ctx) (web.Result, error) {
-	req, err := shipOrderForm(c)
+	form, err := binding.Form[orderdto.ShipOrderFormReq](c)
 	if err != nil {
 		return nil, err
 	}
+	req, err := shipmentFromForm(form)
+	if err != nil {
+		return nil, err
+	}
+	id, name := operatorFromContext(c)
+	req.OperatorID, req.OperatorName = int64(id), name
 	if _, err := h.svc.ShipOrder(c.Request().Context(), req); err != nil {
 		return nil, err
 	}
 	return web.SuccessMessage(orderenums.OkShipped, "已发货，库存已按明细扣减。"), nil
 }
 
-// shipOrderForm 绑定发货表单：普通字段与三个平行行数组都走显式表单入口，
-// 行数组由 ShipOrderReq.BindForm 按出现顺序配对成 []ShipLineReq；
-// 操作人身份只从会话取。
-func shipOrderForm(c *web.Ctx) (*orderdto.ShipOrderReq, error) {
-	req, err := binding.Form[orderdto.ShipOrderReq](c)
-	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+func shipmentFromForm(r *orderdto.ShipOrderFormReq) (*orderdto.ShipOrderReq, error) {
+	if len(r.LineItemIDs) != len(r.LineQuantities) || len(r.LineItemIDs) != len(r.LineWarehouseIDs) {
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
-	id, name := operatorFromContext(c)
-	req.OperatorID, req.OperatorName = int64(id), name
-	return req, nil
+	lines := make([]orderdto.ShipLineReq, 0, len(r.LineItemIDs))
+	for i, rawID := range r.LineItemIDs {
+		itemID, err := strconv.ParseUint(strings.TrimSpace(rawID), 10, 64)
+		if err != nil || itemID == 0 {
+			continue
+		}
+		// 空串与非法值都当"这行没填数量"，不在这里报错，也不在这里判 0。
+		quantity, qerr := strconv.Atoi(strings.TrimSpace(r.LineQuantities[i]))
+		if qerr != nil {
+			continue
+		}
+		lines = append(lines, orderdto.ShipLineReq{
+			OrderItemID: itemID,
+			WarehouseID: strings.TrimSpace(r.LineWarehouseIDs[i]),
+			Quantity:    quantity,
+		})
+	}
+	if len(lines) > 0 {
+		r.Lines = lines
+	}
+	return &r.ShipOrderReq, nil
 }
 
 // ListShipments 列出发货单（JSON 数据出口）。
@@ -88,7 +106,7 @@ func (h *Handle) CreateCarrier(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierCreateReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if _, err := h.svc.CreateCarrier(c.Request().Context(), req); err != nil {
 		return nil, err
@@ -101,7 +119,7 @@ func (h *Handle) UpdateCarrier(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierUpdateReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if _, err := h.svc.UpdateCarrier(c.Request().Context(), req); err != nil {
 		return nil, err
@@ -123,7 +141,7 @@ func (h *Handle) SetCurrencyRate(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.SetRateReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	// 操作人身份只从会话取，不接受客户端绑定。
 	req.OperatorID = strconv.FormatInt(int64(builtin.CurrentUserID(c)), 10)
@@ -193,7 +211,7 @@ func (h *Handle) carrierFormDrawer(c *web.Ctx, edit bool) (*orderdto.CarrierForm
 	}
 	id := strings.TrimSpace(query.ID)
 	if edit && id == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	ctx := c.Request().Context()
 	projects, err := h.projects.List(ctx)
@@ -204,7 +222,7 @@ func (h *Handle) carrierFormDrawer(c *web.Ctx, edit bool) (*orderdto.CarrierForm
 	// 不用 302（后端不发重定向，导航只由发起模板声明）。
 	selected := projectcontract.PickSelected(query.Project, projects)
 	if selected == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	data := &orderdto.CarrierFormPageResp{
 		Projects:        projects,
@@ -235,7 +253,7 @@ func (h *Handle) OrderCarrierCreatePage(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierFormReq](c)
 	if err != nil {
-		return facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -255,7 +273,7 @@ func (h *Handle) OrderCarrierUpdatePage(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierFormReq](c)
 	if err != nil {
-		return facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
 	code, name := req.Code, req.Name
@@ -278,7 +296,7 @@ func (h *Handle) OrderCarrierDeletePage(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierDeleteReq](c)
 	if err != nil {
-		return facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -295,7 +313,7 @@ func (h *Handle) OrderCarriersBulkStatus(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierBulkStatusReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if _, err := h.svc.BulkUpdateCarrierStatus(c.Request().Context(), req); err != nil {
 		return nil, err
@@ -308,7 +326,7 @@ func (h *Handle) OrderCarriersBulkDelete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[orderdto.CarrierBulkDeleteReq](c)
 	if err != nil {
-		return facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return orderenums.Err(orderenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()

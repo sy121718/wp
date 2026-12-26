@@ -119,7 +119,7 @@ func (h *Handle) GetOrder(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if req.OrderID == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	return h.svc.GetOrder(c.Request().Context(), req)
 }
@@ -144,7 +144,7 @@ func (h *Handle) ChangeStatus(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if form.OrderID == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	req := &orderdto.ChangeStatusReq{
 		OrderID:  form.OrderID,
@@ -169,7 +169,7 @@ func (h *Handle) CancelOrder(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if form.OrderID == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	req := &orderdto.CancelOrderReq{OrderID: form.OrderID, Reason: form.Reason}
 	req.OperatorID, req.OperatorName = operatorFromContext(c)
@@ -198,7 +198,7 @@ func (h *Handle) ListItems(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if req.OrderID == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	ctx := c.Request().Context()
 	res, err := h.svc.GetOrder(ctx, req)
@@ -215,7 +215,7 @@ func (h *Handle) ListLogs(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if req.OrderID == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	ctx := c.Request().Context()
 	res, err := h.svc.GetOrder(ctx, req)
@@ -230,10 +230,10 @@ func (h *Handle) UpdateOrderNote(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[orderdto.OrderNoteForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	if form.OrderID == 0 {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	req := &orderdto.UpdateOrderNoteReq{OrderID: form.OrderID, AdminNote: form.AdminNote}
 	id, name := operatorFromContext(c)
@@ -484,8 +484,8 @@ func orderQueryID(raw string) uint64 {
 	return id
 }
 
-func orderFacingText(raw string) string {
-	msg := strings.TrimSpace(raw)
+func orderFailureKey(err error) string {
+	msg := facing.KeyOf(err)
 	if msg == "" {
 		return ""
 	}
@@ -502,7 +502,7 @@ func orderFacingText(raw string) string {
 func orderBulkRejected(c *web.Ctx, err error, message, firstID string) error {
 	orderLogWriteError(c, err, message)
 	reasonKey := orderenums.ErrInternal
-	if key := orderFacingText(err.Error()); key != "" {
+	if key := orderFailureKey(err); key != "" {
 		reasonKey = key
 	}
 	return facing.WithStatus(&orderBulkRejectedError{items: []facing.BlockedItem{{
@@ -587,7 +587,7 @@ func orderStatusBulkReqs(c *web.Ctx, form *orderdto.OrderStatusForm,
 	ids []string) ([]*orderdto.ChangeStatusReq, error) {
 	to := strings.TrimSpace(form.ToStatus)
 	if to == "" {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	operatorID, operatorName := operatorFromContext(c)
 	return orderChangeStatusReqs(ids, to, form.Remark, operatorID, operatorName), nil
@@ -646,7 +646,7 @@ func orderCancelBulkReqs(c *web.Ctx, form *orderdto.OrderCancelForm,
 		reason = strings.TrimSpace(form.Reason)
 	}
 	if reason == "" {
-		return nil, facing.WithStatus(facing.New(orderenums.BulkCancelReasonRequired), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.BulkCancelReasonRequired)
 	}
 	operatorID, operatorName := operatorFromContext(c)
 	reqs := make([]*orderdto.CancelOrderReq, 0, len(ids))

@@ -2,6 +2,7 @@ package model
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
@@ -44,7 +45,7 @@ func (m *OrderModel) LookupWorkbenchOrders(ctx context.Context, projectID, keywo
 }
 
 // PendingWorkbenchOrders 按明确的状态条件分页读取未冻结订单。
-func (m *OrderModel) PendingWorkbenchOrders(ctx context.Context, projectID string, statuses, activeReturnStatuses []string, offset, limit int) ([]WorkbenchOrderRow, int64, error) {
+func (m *OrderModel) PendingWorkbenchOrders(ctx context.Context, projectID string, statuses, activeReturnStatuses []string, resolve pagination.Range) ([]WorkbenchOrderRow, int64, error) {
 	var rows []WorkbenchOrderRow
 	var total int64
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
@@ -53,6 +54,7 @@ func (m *OrderModel) PendingWorkbenchOrders(ctx context.Context, projectID strin
 		if err := q.Count(&total).Error; err != nil {
 			return err
 		}
+		offset, limit := resolve(total)
 		return q.Select(workbenchOrderColumns+", EXISTS (?) AS aftersale_active", returnsForOrder(tx, activeReturnStatuses)).
 			Order("o.id DESC").Offset(offset).Limit(limit).Scan(&rows).Error
 	})

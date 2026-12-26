@@ -1,13 +1,11 @@
 package orderhttp
 
 import (
-	"net/http"
 	"strings"
 
 	orderdto "go_wp/internal/module/order/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/web"
 )
@@ -21,7 +19,7 @@ func (h *Handle) OrderDispatchForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if strings.TrimSpace(q.OrderID) == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	data, err := h.fulfilDrawerData(c, q)
 	if err != nil {
@@ -43,7 +41,7 @@ func (h *Handle) OrderFinishForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if strings.TrimSpace(q.OrderID) == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	data, err := h.fulfilDrawerData(c, q)
 	if err != nil {
@@ -59,7 +57,7 @@ func (h *Handle) OrderPostAdjustmentForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if strings.TrimSpace(q.OrderID) == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	data, err := h.fulfilDrawerData(c, q)
 	if err != nil {
@@ -75,7 +73,7 @@ func (h *Handle) OrderReplaceItemForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if strings.TrimSpace(q.OrderID) == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	data, err := h.fulfilDrawerData(c, q)
 	if err != nil {
@@ -88,7 +86,7 @@ func (h *Handle) OrderReplaceItemForm(c *web.Ctx) (any, error) {
 func (h *Handle) fulfilDrawerData(c *web.Ctx, q *orderdto.OrderActionPageQuery) (*orderdto.OrderFulfilDrawerResp, error) {
 	projectID := strings.TrimSpace(q.Project)
 	if projectID == "" {
-		return nil, facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return nil, enums.Err(enums.ErrInvalidParams)
 	}
 	orderID := orderQueryID(q.OrderID)
 	detail, err := h.svc.GetOrder(c.Request().Context(), &orderdto.GetOrderReq{ProjectID: projectID, OrderID: orderID})

@@ -59,7 +59,7 @@ func (h *Handle) OrderCreateSubmit(c *web.Ctx) (any, error) {
 	// 扁平地址前缀与明细行的装配由 DTO 的 Normalize 显式完成。
 	form, err := binding.Form[orderdto.AdminOrderCreateFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	form.Normalize()
 	req, fieldErrs := orderCreateReqFromForm(form)

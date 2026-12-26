@@ -1,6 +1,7 @@
 package model
 
 import (
+	"go_wp/pkg/pagination"
 	"gorm.io/gorm"
 	"time"
 )
@@ -31,7 +32,7 @@ func (s *Store) WebhookLogByIDTx(tx *gorm.DB, project, id string) (WebhookLog, e
 }
 
 // ListWebhookLogsTx 读取工程内的脱敏回调日志。
-func (s *Store) ListWebhookLogsTx(tx *gorm.DB, project, order, driver string, offset, limit int) ([]WebhookLog, int64, error) {
+func (s *Store) ListWebhookLogsTx(tx *gorm.DB, project, order, driver string, resolve pagination.Range) ([]WebhookLog, int64, error) {
 	var rows []WebhookLog
 	var total int64
 	q := tx.Model(&WebhookLog{}).Where("project_id = ?", project)
@@ -44,6 +45,7 @@ func (s *Store) ListWebhookLogsTx(tx *gorm.DB, project, order, driver string, of
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
+	offset, limit := resolve(total)
 	err := q.Order("create_time DESC, id DESC").Offset(offset).Limit(limit).Find(&rows).Error
 	return rows, total, err
 }

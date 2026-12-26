@@ -10,6 +10,7 @@ import (
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
 	cartservice "go_wp/internal/module/cart/service"
+	ordercontract "go_wp/internal/module/order/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/view"
@@ -152,15 +153,22 @@ func (h *CartPublicHandle) Clear(c *web.Ctx) (web.Result, error) {
 	return respondCartMutation(c, "clear", data), nil
 }
 
+func checkoutFromForm(r *cartdto.CheckoutFormReq) *cartdto.CartCheckoutReq {
+	r.Shipping = ordercontract.OrderAddress{Name: r.ShipName, Phone: r.ShipPhone, Country: r.Country, Province: r.Province, City: r.City, District: r.District, Address: r.Address, Zip: r.Zip}
+	r.Billing = ordercontract.OrderAddress{Name: r.BillName, Phone: r.BillPhone, Country: r.BillCountry, Province: r.BillProvince, City: r.BillCity, District: r.BillDistrict, Address: r.BillAddress, Zip: r.BillZip}
+	return &r.CartCheckoutReq
+}
+
 func (h *CartPublicHandle) Checkout(c *web.Ctx) (web.Result, error) {
 	if isShowcaseOnly(c) {
 		return nil, cartForbiddenErr()
 	}
 
-	req, err := binding.Form[cartdto.CartCheckoutReq](c)
+	form, err := binding.Form[cartdto.CheckoutFormReq](c)
 	if err != nil {
 		return nil, err
 	}
+	req := checkoutFromForm(form)
 
 	err = enforceCartSiteProject(c, &req.ProjectID)
 	if err != nil {

@@ -2,6 +2,7 @@ package cartmodel
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
@@ -76,7 +77,7 @@ func (m *Model) MarkStatus(ctx context.Context, projectID, siteID, visitorKey, s
 }
 
 // ListSnapshots 按展示状态筛选快照并分页；cutoff 之前仍为 active 的即「已弃购」。
-func (m *Model) ListSnapshots(ctx context.Context, projectID, status string, cutoff time.Time, offset, limit int) (rows []*SnapshotEntity, total int64, err error) {
+func (m *Model) ListSnapshots(ctx context.Context, projectID, status string, cutoff time.Time, resolve pagination.Range) (rows []*SnapshotEntity, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		q := tx.WithContext(ctx).Model(&SnapshotEntity{}).Where("project_id = ?", projectID)
 		switch status {
@@ -92,6 +93,7 @@ func (m *Model) ListSnapshots(ctx context.Context, projectID, status string, cut
 		if cerr := q.Count(&total).Error; cerr != nil {
 			return cerr
 		}
+		offset, limit := resolve(total)
 		return q.Order("last_active_at DESC").Offset(offset).Limit(limit).Find(&rows).Error
 	})
 	return rows, total, err

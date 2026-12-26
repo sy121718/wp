@@ -101,18 +101,10 @@ func recoveryActions(row *cartdto.AbandonedCartRow, snap *cartmodel.SnapshotEnti
 }
 
 func (s *Service) listAbandonedCarts(ctx context.Context, projectID, status string, page, limit int, settings *cartdto.CartSettingsResp, cutoff time.Time) (*cartdto.AbandonedCartListResp, error) {
-	out := &cartdto.AbandonedCartListResp{Rows: []*cartdto.AbandonedCartRow{}, Page: page, Limit: limit, Status: status}
+	page, limit = pagination.NormalizePageParams(page, limit, defaultAbandonedPageSize, maxAbandonedPageSize)
+	out := &cartdto.AbandonedCartListResp{Rows: []*cartdto.AbandonedCartRow{}, Page: 1, Limit: limit, Status: status}
 	if s == nil || s.snapshots == nil || strings.TrimSpace(projectID) == "" {
 		return out, nil
-	}
-	if page < 1 {
-		page = 1
-	}
-	if limit < 1 {
-		limit = defaultAbandonedPageSize
-	}
-	if limit > maxAbandonedPageSize {
-		limit = maxAbandonedPageSize
 	}
 	status = strings.TrimSpace(status)
 	switch status {
@@ -120,19 +112,11 @@ func (s *Service) listAbandonedCarts(ctx context.Context, projectID, status stri
 	default:
 		status = ""
 	}
-	rows, total, err := s.snapshots.ListSnapshots(ctx, projectID, status, cutoff, pagination.PageOffset(page, limit), limit)
+	rows, total, err := s.snapshots.ListSnapshots(ctx, projectID, status, cutoff, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
-	if effective := pagination.ClampPage(page, limit, total); effective != page {
-		page = effective
-		if total > 0 {
-			rows, _, err = s.snapshots.ListSnapshots(ctx, projectID, status, cutoff, pagination.PageOffset(page, limit), limit)
-			if err != nil {
-				return nil, err
-			}
-		}
-	}
+	page = pagination.ClampPage(page, limit, total)
 	out.Total, out.Page, out.Limit, out.Status = total, page, limit, status
 	for _, r := range rows {
 		if r == nil {

@@ -49,9 +49,9 @@ func (s *Service) LookupWorkbenchOrders(ctx context.Context, projectID, keyword 
 	return s.workbenchOrderData(ctx, projectID, rows)
 }
 
-// PendingWorkbenchOrders 返回未冻结订单分页和脱敏商品摘要。
-func (s *Service) PendingWorkbenchOrders(ctx context.Context, projectID, filter string, offset, limit int) ([]orderdto.WorkbenchOrder, int64, error) {
-	rows, total, err := s.orders.PendingWorkbenchOrders(ctx, projectID, pendingWorkbenchStatusFilter(filter), activeReturnStatuses, offset, limit)
+// pendingWorkbenchOrders 返回未冻结订单分页和脱敏商品摘要。
+func (s *Service) pendingWorkbenchOrders(ctx context.Context, projectID, filter string, resolve pagination.Range) ([]orderdto.WorkbenchOrder, int64, error) {
+	rows, total, err := s.orders.PendingWorkbenchOrders(ctx, projectID, pendingWorkbenchStatusFilter(filter), activeReturnStatuses, resolve)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -142,17 +142,11 @@ func (s *Service) PendingWorkbench(ctx context.Context, projectID, filter string
 	if projectID == "" {
 		return &orderdto.PendingWorkbenchView{Pagination: pagination.NewPage(0, 1, limit), Status: filter, Page: 1, Limit: limit}, nil
 	}
-	rows, total, err := s.PendingWorkbenchOrders(ctx, projectID, filter, pagination.PageOffset(page, limit), limit)
+	rows, total, err := s.pendingWorkbenchOrders(ctx, projectID, filter, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
-	if clamped := pagination.ClampPage(page, limit, total); clamped != page {
-		page = clamped
-		rows, total, err = s.PendingWorkbenchOrders(ctx, projectID, filter, pagination.PageOffset(page, limit), limit)
-		if err != nil {
-			return nil, err
-		}
-	}
+	page = pagination.ClampPage(page, limit, total)
 	settings, err := s.GetOrderSettings(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -263,24 +257,23 @@ func (s *Service) AftersaleWorkbench(ctx context.Context, projectID string, quer
 	qCopy := *query
 	qCopy.ServiceType = singleType
 	qCopy.ServiceTypes = serviceTypes
+	qCopy.Keyword = strings.TrimSpace(qCopy.Keyword)
+	qCopy.ProductID = strings.TrimSpace(qCopy.ProductID)
+	qCopy.Status = strings.TrimSpace(qCopy.Status)
+	qCopy.Stage = strings.TrimSpace(qCopy.Stage)
+	hasFilter := qCopy.Status != "" || len(serviceTypes) > 0 || qCopy.Stage != "" || qCopy.Keyword != "" || qCopy.OrderID > 0 || qCopy.ProductID != ""
 	if projectID == "" {
-		return &orderdto.AftersaleWorkbenchView{Query: qCopy, Page: pagination.NewPage(0, 1, limit), Counts: map[string]int64{
+		qCopy.Page = 1
+		return &orderdto.AftersaleWorkbenchView{HasFilter: hasFilter, Query: qCopy, Page: pagination.NewPage(0, 1, limit), Counts: map[string]int64{
 			ordermodel.ReturnStatusRequested: 0, ordermodel.ReturnStatusApproved: 0, ordermodel.ReturnStatusReceived: 0,
 		}}, nil
 	}
-	filter := ordermodel.ReturnFilter{ProjectID: projectID, Status: query.Status, ServiceType: singleType, ServiceTypes: serviceTypes, OrderStage: query.Stage, Keyword: query.Keyword, OrderID: query.OrderID, ProductID: strings.TrimSpace(query.ProductID), Limit: limit, Offset: pagination.PageOffset(page, limit)}
-	rows, total, err := s.returns.List(ctx, filter)
+	filter := ordermodel.ReturnFilter{ProjectID: projectID, Status: qCopy.Status, ServiceType: singleType, ServiceTypes: serviceTypes, OrderStage: qCopy.Stage, Keyword: qCopy.Keyword, OrderID: qCopy.OrderID, ProductID: qCopy.ProductID}
+	rows, total, err := s.returns.List(ctx, filter, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
 	pg := pagination.NewPage(total, page, limit)
-	if pg.Page != page && total > 0 {
-		filter.Offset = pagination.PageOffset(pg.Page, limit)
-		rows, _, err = s.returns.List(ctx, filter)
-		if err != nil {
-			return nil, err
-		}
-	}
 	qCopy.Page = pg.Page
 	counts, err := s.returns.CountByStatus(ctx, projectID)
 	if err != nil {
@@ -289,7 +282,7 @@ func (s *Service) AftersaleWorkbench(ctx context.Context, projectID string, quer
 	for _, status := range []string{ordermodel.ReturnStatusRequested, ordermodel.ReturnStatusApproved, ordermodel.ReturnStatusReceived, ordermodel.ReturnStatusCompleted, ordermodel.ReturnStatusCancelled} {
 		counts[status] += 0
 	}
-	out := &orderdto.AftersaleWorkbenchView{SelectedProject: projectID, Query: qCopy, Counts: counts}
+	out := &orderdto.AftersaleWorkbenchView{HasFilter: hasFilter, SelectedProject: projectID, Query: qCopy, Counts: counts}
 	out.Page = pg
 	for _, r := range rows {
 		canCancel, canRefund, err := s.aftersaleActions(ctx, r)

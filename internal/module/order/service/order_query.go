@@ -70,18 +70,13 @@ func (s *Service) detailOf(ctx context.Context, head *ordermodel.OrderEntity) (r
 	return res, nil
 }
 
-func resolveListOffset(page, offset, limit, defaultLimit int) (normLimit, resOffset int) {
-	normLimit = limit
-	if normLimit <= 0 {
-		normLimit = defaultLimit
-	}
+// 页码用于交互查询；偏移量用于导出和访客接口，越界时应返回空列表。
+func orderListRange(page, offset, limit int) (int, pagination.Range) {
+	_, limit = pagination.NormalizePageOrDefault(page, limit, 20, 200)
 	if page > 0 {
-		return normLimit, pagination.PageOffset(page, normLimit)
+		return limit, pagination.ByPage(page, limit)
 	}
-	if offset < 0 {
-		return normLimit, 0
-	}
-	return normLimit, offset
+	return limit, pagination.ByOffset(offset, limit)
 }
 
 // ExportOrders 只按偏移量读取，整页恰好到达总数时不再请求下一页。
@@ -153,7 +148,7 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 			singleStatus = statusRaw
 		}
 	}
-	limit, offset := resolveListOffset(req.Page, req.Offset, req.Limit, 20)
+	limit, resolve := orderListRange(req.Page, req.Offset, req.Limit)
 	filter := ordermodel.OrderFilter{
 		ProjectID:     req.ProjectID,
 		Status:        singleStatus,
@@ -167,37 +162,23 @@ func (s *Service) ListOrders(ctx context.Context, req *orderdto.ListOrderReq) (r
 		CreatedFrom:   from,
 		CreatedTo:     to,
 		IDs:           req.IDs,
-		Offset:        offset,
-		Limit:         limit,
 	}
-	list, total, err := s.orders.List(ctx, filter)
+	list, total, err := s.orders.List(ctx, filter, resolve)
 	if err != nil {
 		return nil, err
-	}
-	page := req.Page
-	if page > 0 {
-		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
-			page = clamped
-			if total > 0 {
-				filter.Offset = pagination.PageOffset(page, limit)
-				if list, total, err = s.orders.List(ctx, filter); err != nil {
-					return nil, err
-				}
-			}
-		}
 	}
 	countsAll, counts, err := s.orders.CountStatusBuckets(ctx, req.ProjectID, req.IDs, filter.SourceSiteID)
 	if err != nil {
 		return nil, err
 	}
-	res = &orderdto.OrderListResp{Pagination: pagination.NewPage(total, page, limit),
+	res = &orderdto.OrderListResp{Pagination: pagination.NewPage(total, req.Page, limit),
 		List:      make([]*orderdto.OrderResp, 0, len(list)),
 		Total:     total,
 		Counts:    counts,
 		CountsAll: countsAll,
 	}
 	if req.Page > 0 {
-		res.Page, res.Limit = page, limit
+		res.Page, res.Limit = res.Pagination.Page, limit
 	}
 	if from != nil {
 		res.From = from.Format(utils.LayoutDay)
@@ -265,13 +246,12 @@ func (s *Service) ListVisitorOrders(ctx context.Context, req *orderdto.VisitorOr
 		return nil, orderenums.Err(orderenums.ErrInvalidParam)
 	}
 	uid := req.UserID
+	_, resolve := orderListRange(0, req.Offset, req.Limit)
 	list, total, err := s.orders.List(ctx, ordermodel.OrderFilter{
 		ProjectID: req.ProjectID,
 		Status:    req.Status,
 		UserID:    &uid,
-		Offset:    req.Offset,
-		Limit:     req.Limit,
-	})
+	}, resolve)
 	if err != nil {
 		return nil, err
 	}

@@ -1,9 +1,6 @@
 package orderdto
 
-import (
-	"strings"
-	"time"
-)
+import "time"
 
 // PackagePlanLine 是分包方案里某包裹的订单行 × 件数。
 type PackagePlanLine struct {
@@ -57,48 +54,12 @@ type ReplaceItemForm struct {
 	VoucherIDs   []string `form:"attachmentIds"`
 }
 
-// ToReq 把表单转成换品请求。
-func (f *ReplaceItemForm) ToReq() *ReplaceItemReq {
-	if f == nil {
-		return nil
-	}
-	out := &ReplaceItemReq{
-		ProjectID: f.ProjectID, OrderID: f.OrderID, OrderItemID: f.OrderItemID,
-		NewProductID: strings.TrimSpace(f.NewProductID), NewVariantID: strings.TrimSpace(f.NewVariantID),
-		NewSKUCode: strings.TrimSpace(f.NewSKUCode), Quantity: f.Quantity, Reason: strings.TrimSpace(f.Reason),
-	}
-	for _, raw := range f.VoucherIDs {
-		for _, part := range strings.Split(raw, ",") {
-			if id := atoiU64(part); id > 0 {
-				out.AttachmentIDs = append(out.AttachmentIDs, int64(id))
-			}
-		}
-	}
-	return out
-}
-
 // RefundNoReturnReq 是退款不退货：金额 + 必填原因。
 type RefundNoReturnReq struct {
 	ProjectID string  `form:"projectId"`
 	OrderID   uint64  `form:"orderId" binding:"required"`
 	Amount    float64 `form:"amount"`
 	Reason    string  `form:"reason" binding:"required"`
-
-	OperatorID   uint64 `form:"-" json:"-"`
-	OperatorName string `form:"-" json:"-"`
-}
-
-// ReplaceItemReq 是凭证换品：释放旧预占、预占新品、保留原购记录。
-type ReplaceItemReq struct {
-	ProjectID     string  `form:"projectId"`
-	OrderID       uint64  `form:"orderId" binding:"required"`
-	OrderItemID   uint64  `form:"orderItemId" binding:"required"`
-	NewProductID  string  `form:"newProductId"`
-	NewVariantID  string  `form:"newVariantId"`
-	NewSKUCode    string  `form:"newSkuCode"`
-	Quantity      int     `form:"quantity"`
-	Reason        string  `form:"reason" binding:"required"`
-	AttachmentIDs []int64 `form:"attachmentIds"`
 
 	OperatorID   uint64 `form:"-" json:"-"`
 	OperatorName string `form:"-" json:"-"`
@@ -138,63 +99,4 @@ type OrderSettingsReq struct {
 	OrderNoPrefix       string
 	AutoFinishEnabled   bool
 	AutoFinishDays      int
-}
-
-// ToReq 把平行数组按包裹序号归并成请求。
-func (f *DispatchPackagesForm) ToReq() *DispatchPackagesReq {
-	type key struct{ pkg int }
-	byPkg := map[int][]PackagePlanLine{}
-	order := []int{}
-	for i, itemID := range f.LineItemID {
-		id := atoiU64(itemID)
-		if id == 0 {
-			continue
-		}
-		qty := atoiInt(strAt(f.LineQuantity, i))
-		if qty <= 0 {
-			continue
-		}
-		pkg := atoiInt(strAt(f.LinePackage, i))
-		if pkg <= 0 {
-			pkg = 1
-		}
-		if _, ok := byPkg[pkg]; !ok {
-			order = append(order, pkg)
-		}
-		byPkg[pkg] = append(byPkg[pkg], PackagePlanLine{OrderItemID: id, Quantity: qty})
-	}
-	packages := make([]PackagePlanReq, 0, len(order))
-	for _, pkg := range order {
-		packages = append(packages, PackagePlanReq{PackageNo: pkg, Lines: byPkg[pkg]})
-	}
-	return &DispatchPackagesReq{ProjectID: f.ProjectID, OrderID: f.OrderID, Packages: packages}
-}
-
-func strAt(arr []string, i int) string {
-	if i < len(arr) {
-		return arr[i]
-	}
-	return ""
-}
-
-func atoiInt(raw string) int {
-	n := 0
-	for _, r := range strings.TrimSpace(raw) {
-		if r < '0' || r > '9' {
-			return 0
-		}
-		n = n*10 + int(r-'0')
-	}
-	return n
-}
-
-func atoiU64(raw string) uint64 {
-	var n uint64
-	for _, r := range strings.TrimSpace(raw) {
-		if r < '0' || r > '9' {
-			return 0
-		}
-		n = n*10 + uint64(r-'0')
-	}
-	return n
 }
