@@ -33,18 +33,6 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = auth.Close() })
-	// 该夹具不走 routers 装配，需接入同一页面事实端口，令牌仍由真实会话签发。
-	pageview.SetAdminPort(pageview.AdminPort{
-		CanAccess: func(*web.Ctx, string, string) bool { return true },
-		CSRFToken: func(c *web.Ctx) string {
-			token, err := builtin.EnsureCSRFToken(c)
-			if err != nil {
-				t.Errorf("签发浏览器 CSRF 令牌失败：%v", err)
-			}
-			return token
-		},
-	})
-	t.Cleanup(restoreDefaultProductAdminPort)
 	engine, f := newCreateFlowEngine(t, builtin.CSRFMiddleware(), func(c *web.Ctx) {
 		if c.Request().Method == "POST" && c.GetHeader("X-Product-Test-Delay") == "1" {
 			time.Sleep(350 * time.Millisecond)
@@ -54,6 +42,24 @@ func TestProductHTMLRealBrowser(t *testing.T) {
 	if engine == nil {
 		t.Fatal("商品浏览器专项必须使用真实 PostgreSQL")
 	}
+	// 该夹具不走 routers 装配，需接入同一页面事实端口，令牌仍由真实会话签发。
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(*web.Ctx, string, string) bool { return true },
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if _, ok := engine.LookupRoute(method, path); !ok {
+				return nil
+			}
+			return &pageview.Resource{Title: path}
+		},
+		CSRFToken: func(c *web.Ctx) string {
+			token, err := builtin.EnsureCSRFToken(c)
+			if err != nil {
+				t.Errorf("签发浏览器 CSRF 令牌失败：%v", err)
+			}
+			return token
+		},
+	})
+	t.Cleanup(restoreDefaultProductAdminPort)
 	inventory := inventoryservice.NewService(f.db, f.projects, "", nil)
 	f.svc.SetInventoryService(inventory)
 	inventory.Link(inventoryservice.InventoryLinkDeps{VariantWarehouseStocks: f.svc})

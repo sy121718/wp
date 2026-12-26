@@ -52,12 +52,12 @@ func TestProductBrandsPaginationLinkBytes(t *testing.T) {
 		t.Fatalf("翻页链接元素字节不对\n期望含: %s\n实际: %s", want, clip(nav, 600))
 	}
 	second := getWholePage(t, engine, paginationTarget(t, nav, 2))
-	if got := strings.Count(second, `name="ids"`); got != total-20 {
+	if got := productListRows(t, second); got != total-20 {
 		t.Fatalf("跟随品牌第2页链接应有%d行，实际%d行", total-20, got)
 	}
 
 	custom := getWholePage(t, engine, "/admin/product-brands?keyword=pg-links&size=7")
-	if got := strings.Count(custom, `name="ids"`); got != 7 {
+	if got := productListRows(t, custom); got != 7 {
 		t.Fatalf("size=7应读取7行，实际%d行", got)
 	}
 	customTarget := paginationTarget(t, paginationSection(custom), 2)
@@ -66,7 +66,7 @@ func TestProductBrandsPaginationLinkBytes(t *testing.T) {
 		t.Fatalf("自定义分页丢失size或筛选条件：%q %v", customTarget, err)
 	}
 	customSecond := getWholePage(t, engine, customTarget)
-	if got := strings.Count(customSecond, `name="ids"`); got != 7 || !strings.Contains(paginationSection(customSecond), "第 8-14 条") {
+	if got := productListRows(t, customSecond); got != 7 || !strings.Contains(paginationSection(customSecond), "第 8-14 条") {
 		t.Fatalf("跟随size=7链接应读取第8-14条，实际%d行：%s", got, clip(paginationSection(customSecond), 500))
 	}
 }
@@ -106,7 +106,7 @@ func TestProductAttributesPaginationLinkBytes(t *testing.T) {
 		t.Fatalf("翻页链接元素字节不对\n期望含: %s\n实际: %s", want, clip(nav, 600))
 	}
 	second := getWholePage(t, engine, paginationTarget(t, nav, 2))
-	if got := strings.Count(second, `name="ids"`); got != 1 || strings.Contains(second, "pg-attr-link-excluded") {
+	if got := productListRows(t, second); got != 1 || strings.Contains(second, "pg-attr-link-excluded") {
 		t.Fatalf("跟随属性第2页链接应只读取1个参与变体属性组，实际%d行：%s", got, clip(second, 600))
 	}
 }

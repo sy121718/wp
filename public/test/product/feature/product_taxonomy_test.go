@@ -429,7 +429,7 @@ func newTaxonomyPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 		},
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			switch method + " " + path {
-			case "POST /api/product/category/create", "POST /api/product/category/delete",
+			case "POST /api/product/category/create", "POST /api/product/category/delete", "POST /api/product/category/update", "GET /admin/product-categories/edit",
 				"POST /api/product/brand/create", "POST /api/product/brand/delete",
 				"POST /api/product/update", "GET /admin/product-categories/new", "GET /admin/product-brands/new":
 				return true
@@ -437,7 +437,7 @@ func newTaxonomyPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 			return false
 		},
 	})
-	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+	t.Cleanup(restoreDefaultProductAdminPort)
 	pageview.InstallOnRouter(engine)
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
@@ -445,6 +445,7 @@ func newTaxonomyPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.svc, Reader: f.svc})
 
 	engine.GET("/admin/product-categories", handle.ProductCategoriesPage).Name("admin.product.categories")
+	engine.GET("/admin/product-categories/edit", handle.ProductCategoryEditPage).Name("admin.product.categoriesEdit")
 	engine.GET("/admin/product-categories/new", handle.ProductCategoryNewPage).Name("admin.product.categoriesNew")
 	engine.GET("/admin/product-brands/new", handle.ProductBrandNewPage).Name("admin.product.brandsNew")
 
@@ -460,6 +461,9 @@ func newTaxonomyPageEngine(t *testing.T) (*web.Router, *attrFixture) {
 			t.Fatal(err)
 		}
 	}
+	prev, strict := text.RoutePort()
+	text.SetRoutePort(engine.URL, false)
+	t.Cleanup(func() { text.SetRoutePort(prev, strict) })
 	return engine, f
 }
 

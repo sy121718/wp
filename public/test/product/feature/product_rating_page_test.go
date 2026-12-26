@@ -30,7 +30,16 @@ func newProductsPageEngine(t *testing.T) (*web.Router, *detailFixture) {
 	// 写成功走共享成功出口（生产 assembly 同款接线）。
 	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { pageview.FailScene(c, "template", err) }))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	grantProductPerms(engine)
+	pageview.SetAdminPort(pageview.AdminPort{
+		CanAccess: func(_ *web.Ctx, path, method string) bool { _, ok := engine.LookupRoute(method, path); return ok },
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			if _, ok := engine.LookupRoute(method, path); !ok {
+				return nil
+			}
+			return &pageview.Resource{Title: "商品评分"}
+		},
+	})
+	t.Cleanup(restoreDefaultProductAdminPort)
 	handle := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products})
 	api := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, DetailDeps: productservice.DetailTemplateDeps{}})
 

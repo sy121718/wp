@@ -18,21 +18,29 @@ with sync_playwright() as pw:
     page = ctx.new_page()
     page.set_default_timeout(6000)
     page.goto(origin+'/admin')
-    page.locator('.page-actions').get_by_role('link',name='商品管理',exact=True).click()
+    with page.expect_navigation():
+        page.get_by_role('button',name='商品',exact=True).click()
+    if not page.locator('#products-filter-keyword').count():
+        page.locator('.subnav').get_by_role('link',name='商品管理',exact=True).click()
+    projects = page.locator('.list-card-actions .page-context')
+    if projects.count():
+        projects.locator('.wbs-trigger').click()
+        with page.expect_navigation():
+            page.get_by_role('option',name='商品运营验收工程',exact=True).click()
     expect(page.get_by_text('还没有商品',exact=True)).to_be_visible()
     saved, failures = {}, []
 
     def find_and_edit(name):
         page.get_by_role('link',name=re.compile('返回列表')).click()
         page.get_by_placeholder('商品名称',exact=True).fill(name)
-        page.get_by_role('button',name='筛选',exact=True).click()
+        page.get_by_placeholder('商品名称',exact=True).press('Enter')
         row = page.get_by_role('row').filter(has=page.get_by_role('link',name=name,exact=True))
         expect(row).to_have_count(1)
         expect(row.get_by_text('草稿',exact=True)).to_be_visible()
         row.get_by_role('link',name='编辑',exact=True).click()
         expect(page.locator('#product-edit-name')).to_have_value(name)
 
-    for section, name in [('.empty-actions','青瓷材料包空态'), ('.page-actions','青瓷材料包页首')]:
+    for section, name in [('.empty-actions','青瓷材料包空态'), ('.list-card-actions','青瓷材料包页首')]:
         entry = page.locator(section).get_by_role('link',name=re.compile('新建商品'))
         expect(entry).to_be_visible()
         with page.expect_navigation() as opened:
@@ -51,7 +59,7 @@ with sync_playwright() as pw:
             with ctx.expect_page() as opened_tab:
                 warehouse_link.click()
             warehouses = opened_tab.value
-            warehouses.locator('.page-actions').get_by_role('button',name=re.compile('新建仓库')).click()
+            warehouses.locator('.list-card-actions').get_by_role('button',name=re.compile('新建仓库')).click()
             wh_form = warehouses.locator('form:visible').filter(has=warehouses.locator('input[name=code]'))
             wh_form.locator('[name=code]').fill('QA')
             wh_form.locator('[name=name]').fill('运营首仓')
@@ -74,7 +82,9 @@ with sync_playwright() as pw:
         with page.expect_response(lambda r: urlsplit(r.url).path=='/api/product/update' and r.request.method=='POST') as updated:
             page.get_by_role('button',name='保存',exact=True).click()
         assert updated.value.ok, (section,updated.value.status)
-        expect(page.locator('#product-edit-result [role=status]')).to_be_visible()
+        assert updated.value.headers.get('x-ui-action') == '1'
+        expect(page.locator('.wb-toast.is-success[role=status]')).to_be_visible()
+        expect(page.locator('#product-edit-result')).to_be_empty()
         find_and_edit(name)
         expect(page.get_by_label('副标题',exact=True)).to_have_value(subtitle)
         saved[name] = subtitle

@@ -298,7 +298,10 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 const badRatingDelete = ratingPage.waitForResponse(response => response.url() === `${origin}/api/product/rating/delete`);
                 await clickRatingDelete();
                 assert.equal((await badRatingDelete).status(), 404);
-                await ratingPage.waitForSelector(`${ratingPanel} > [data-write-status] [data-ui-error]`);
+                await ratingPage.waitForSelector(`${ratingDelete} [data-write-status] [data-ui-error]`, {visible:true});
+                assert.deepEqual(await ratingPage.$$eval(`${ratingDelete} [data-write-status]`, boxes =>
+                    boxes.map(box => !!box.querySelector('[data-ui-error]'))), [true,false]);
+                assert.equal(await ratingPage.$(`${ratingPanel} > [data-write-status] [data-ui-error]`), null);
                 await ratingPage.waitForSelector(`${ratingDeleteButton}:not([disabled])`);
                 assert.equal(await ratingPage.$$eval(`${ratingPanel} tbody tr`, rows => rows.length), 2);
                 await ratingPage.$eval(`${ratingDelete} [name=id]`, (node, id) => { node.value = id; }, firstRatingID);
@@ -373,11 +376,11 @@ test('商品创建、主体编辑与列表删除的真实 HTML 链路', async t 
                 await page.click(bulkButton);
                 await confirmAction(page);
                 assert.equal((await rejectedBulk).status(), 409);
-                // Action 批量拒绝必须显示本次拒绝的逐条事实（[role="list"] / [role="listitem"]）。
+                // Action 批量拒绝必须显示本次拒绝的逐条事实（列表中的原生 li）。
                 await page.waitForSelector('#products-bulk-del [data-write-status][role="alert"][data-tone="error"]:not([hidden])');
                 assert.match(await page.$eval('#products-bulk-del [data-write-status]', node => node.textContent), /批量操作被拒绝/);
-                assert.equal(await page.$$eval('#products-bulk-del [data-write-status] [role="listitem"]', nodes => nodes.length), 1);
-                assert.match(await page.$eval('#products-bulk-del [data-write-status] [role="listitem"]', node => node.textContent), /11111111-1111-4111-8111-111111111111/);
+                assert.equal(await page.$$eval('#products-bulk-del [data-write-status] [role="list"] > li', nodes => nodes.length), 1);
+                assert.match(await page.$eval('#products-bulk-del [data-write-status] [role="list"] > li', node => node.textContent), /11111111-1111-4111-8111-111111111111/);
                 assert.equal(await page.$$eval('[data-check-item]:checked', nodes => nodes.length), 2);
                 assert.equal(await page.$$eval('[data-write-host] > [data-write-status]:not([hidden])', nodes => nodes.length), 0);
                 await page.$eval('[data-check-item][value="11111111-1111-4111-8111-111111111111"]', (node, id) => { node.value = id; }, checks[1]);

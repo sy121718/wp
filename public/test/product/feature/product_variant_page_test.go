@@ -99,17 +99,33 @@ func TestProductsPageRendersVariantGeneratePanel(t *testing.T) {
 	color := mkVariationAttr(t, f, "颜色", "color", []string{"red", "blue"})
 	product := mkVariationProduct(t, f, "面板商品", "panel-product", []string{color.ID}, nil)
 
-	body := getProductEditPage(engine, f.projectID, product.ID)
-	for _, want := range []string{
-		"按属性生成变体", "data-generate-selected", "属性与变体",
-		`data-attr-val="` + color.ID + `"`,
-		`value="` + color.Values[0].ID + `"`,
-		`value="` + color.Values[1].ID + `"`,
-		"参与变体",
-	} {
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == http.MethodPost && path == "/api/product/variant/generate"
+	}})
+	t.Cleanup(restoreDefaultProductAdminPort)
+	body := getWholePage(t, engine, "/admin/products/edit?project="+f.projectID+"&product="+product.ID)
+	for _, want := range []string{"按属性生成变体", "属性与变体", "参与变体", "data-variant-gen-dialog"} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("页面缺少 %q", want)
 		}
+	}
+	checked := map[string]bool{}
+	generate := false
+	for node := range productDOM(t, body).Descendants() {
+		a := productAttrs(node)
+		if _, ok := a["data-generate-selected"]; ok && node.Data == "button" && a["type"] == "button" {
+			generate = true
+		}
+		if node.Data == "input" && a["type"] == "checkbox" && a["data-attr-val"] == color.ID {
+			_, selected := a["checked"]
+			checked[a["value"]] = selected
+		}
+		if node.Data == "form" && (a["action"] == "/api/product/variant/save" || a["action"] == "/api/product/variant/create") {
+			t.Fatalf("只允许生成时不应输出表单 %s", a["action"])
+		}
+	}
+	if !generate || len(checked) != 2 || !checked[color.Values[0].ID] || !checked[color.Values[1].ID] {
+		t.Fatalf("生成按钮或已选颜色不完整，按钮=%t，勾选=%v", generate, checked)
 	}
 }
 
@@ -194,17 +210,34 @@ func TestProductEditVariantsUseJSONWriteBase(t *testing.T) {
 	attr := mkVariationAttr(t, f, "颜色", "color", []string{"red"})
 	product := mkVariationProduct(t, f, "基座商品", "base-product", []string{attr.ID}, nil)
 
-	body := getProductEditPage(engine, f.projectID, product.ID)
-	for _, want := range []string{
-		`method="post" action="/api/product/variant/save"`,
-		`data-write-builder="product-variant-rows"`,
-		`data-write-reload`,
-		`action="/api/product/variant/create"`,
-		`data-preview-url="/api/product/variant/preview"`,
-	} {
-		if !strings.Contains(body, want) {
-			t.Fatalf("变体区缺少基座声明 %q", want)
+	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return method == http.MethodPost && (path == "/api/product/variant/save" || path == "/api/product/variant/create")
+	}})
+	t.Cleanup(restoreDefaultProductAdminPort)
+	body := getWholePage(t, engine, "/admin/products/edit?project="+f.projectID+"&product="+product.ID)
+	var save, create, preview bool
+	for node := range productDOM(t, body).Descendants() {
+		a := productAttrs(node)
+		if node.Data == "section" && a["id"] == "pd-variants" {
+			preview = a["data-preview-url"] == "/api/product/variant/preview" && a["data-project"] == f.projectID && a["data-product"] == product.ID
 		}
+		if node.Data != "form" || a["method"] != "post" {
+			continue
+		}
+		switch a["action"] {
+		case "/api/product/variant/save":
+			_, write := a["data-write"]
+			_, reload := a["data-write-reload"]
+			save = write && reload && a["id"] == "product-variants-form" && a["data-write-builder"] == "product-variant-rows"
+		case "/api/product/variant/create":
+			create = a["id"] == "variant-create-form"
+		}
+	}
+	if !save || !create || !preview {
+		t.Fatalf("变体提交或预览声明不完整，保存=%t，新建=%t，预览=%t", save, create, preview)
+	}
+	if strings.Contains(body, "data-generate-selected") {
+		t.Fatal("未授权生成时不应展示生成按钮")
 	}
 	for _, bad := range []string{
 		`action="/admin/products/variant/save"`,
