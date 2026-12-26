@@ -31,7 +31,7 @@
 {{canBulkPublish := canAccess("/api/presentation/create", "POST")}}
 {{canBulkUnpublish := canAccess("/api/presentation/delete", "POST")}}
 {{canComments := canAccess("/api/comment/list")}}
-{{canBulk := canUpdate || canDelete || canBulkPublish || canBulkUnpublish}}
+{{canBulk := !.Empty && (canUpdate || canDelete || canBulkPublish || canBulkUnpublish)}}
 {{canExport := canAccess("/api/content/export", "GET")}}
 {{hasActions := canUpdate || canDelete || canComments}}
 <div class="stack articles-page" data-write-host>
@@ -120,18 +120,13 @@
         {{end}}
         {* 空数据也渲染 <table>/<thead>：用户得先看见「这个列表有哪些列」才谈得上认知，
            也才能判断「是不是筛选条件太窄」。空态落在 tbody 的整行里（colspan = 列数）。 *}
-        {* 勾选框与批量动作同属一个 form（<form> 包 <table> 是合法的）：提交时浏览器直接带上
-           所有勾中的 ids，不需要在提交前注入隐藏域。批量条默认 hidden，选中后才显形。
-           action 上带本次筛选（FilterQuery 是 Go 预编码的 query 串，不含问号）：问号留在模板里，
-           路径本身是静态的（写端点与字段契约才能按 METHOD+PATH 对账）；回跳由 shell.BackPath
-           从这次请求的 query 读回，翻页与筛选不会丢。 *}
-        <form data-write id="articles-bulk-ids" method="post" action='{{safeURL(sprintf("/admin/articles/bulk-delete?%s", (.FilterQuery ?? "")))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        {* 批量选择只提供表单数据，每个写操作按自己的授权声明提交地址。 *}
+        {{if canBulk}}
+        <form id="articles-bulk-ids" method="post" data-list-bulk>
         {{csrfField()}}
         <input type="hidden" name="projectId" :value="projectID">
         <div id="articles-bulk-result" data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
-        {{if canBulk && !.Empty}}
         <div x-bulk-bar>
             {{if canUpdate}}
             <select class="form-select" name="categoryId" form="articles-bulk-cat" t:aria-label="pBulkCatTarget|目标分类">
@@ -143,17 +138,15 @@
             <button x-bulk-btn type="submit" form="articles-bulk-cat" class="btn btn-sm" t="pBulkCat">批量改分类</button>
             {{end}}
             {{if canBulkPublish}}
-            <button x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
-                    formaction="/admin/articles/bulk-publish" data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
+            <button x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-publish"
                     t:confirm="artBulkPubAsk|发布选中的文章？已发布的会重新构建上线。" t="artBulkPub">批量发布</button>
             {{end}}
             {{if canBulkUnpublish}}
-            <button x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
-                    formaction="/admin/articles/bulk-unpublish" data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
+            <button x-bulk-btn type="submit" class="btn btn-sm" form="articles-bulk-unpublish"
                     t:confirm="artBulkDraftAsk|将选中的文章转为草稿并下线其已发布页面？" t="artBulkDraft">批量转草稿</button>
             {{end}}
             {{if canDelete}}
-            <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="artsBulkDelAsk|删除选中的文章？引用它们的页面会在下次构建时失去内容。" danger></button>
+            <button x-bulk-btn type="submit" form="articles-bulk-delete" t:label="uiBulkDelete|批量删除" t:confirm="artsBulkDelAsk|删除选中的文章？引用它们的页面会在下次构建时失去内容。" danger></button>
             {{end}}
         </div>
         {{end}}
@@ -217,7 +210,7 @@
                 </tr>
                 {{end}}
         </table>
-        </form>
+        {{if canBulk}}</form>{{end}}
 
         {* 分页条（审计 02-L P1-14）：服务端分页，总数来自内容契约的 Count（真源），
            模板沿用当前筛选，分页目标由业务层提供。
@@ -228,6 +221,15 @@
 
     </section>
 
+    <form x-if="!.Empty && canBulkUnpublish" data-write id="articles-bulk-unpublish" class="hidden-form" method="post" action="/admin/articles/bulk-unpublish"
+          data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
+          data-write-include="articles-bulk-ids" data-write-reload>{{csrfField()}}</form>
+    <form x-if="!.Empty && canBulkPublish" data-write id="articles-bulk-publish" class="hidden-form" method="post" action="/admin/articles/bulk-publish"
+          data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
+          data-write-include="articles-bulk-ids" data-write-reload>{{csrfField()}}</form>
+    <form x-if="!.Empty && canDelete" data-write id="articles-bulk-delete" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/articles/bulk-delete?%s", (.FilterQuery ?? "")))}}'
+          data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
+          data-write-include="articles-bulk-ids" data-write-reload>{{csrfField()}}</form>
     <form x-if="!.Empty && canUpdate" data-write id="articles-bulk-cat" class="hidden-form" method="post"
           action='{{safeURL(sprintf("/admin/articles/bulk-category?%s", (.FilterQuery ?? "")))}}'
           data-write-target="result" data-write-swap="innerHTML"
