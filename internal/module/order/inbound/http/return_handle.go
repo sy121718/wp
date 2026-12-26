@@ -12,6 +12,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
+	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
@@ -120,6 +121,8 @@ func toReturnWarehouses(in []*inventorycontract.WarehouseResp) []orderdto.Return
 
 // ------------------------------------------------------------ 退货审核写端点
 
+const returnReceivePath = "/api/order/return/receive"
+
 // ApproveReturn 通过退货申请（HTML 片段出口）。
 func (h *Handle) ApproveReturn(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
@@ -132,6 +135,11 @@ func (h *Handle) ApproveReturn(c *web.Ctx) (web.Result, error) {
 	}
 	if form.ReturnID == 0 {
 		return nil, facing.WithStatus(facing.New(orderenums.ErrInvalidParam), http.StatusBadRequest)
+	}
+	if form.AutoReceive {
+		if status, key := mw.CasbinDecide(c, returnReceivePath, http.MethodPost); status != 0 {
+			return nil, facing.WithStatus(facing.New(key), status)
+		}
 	}
 	req := &orderdto.ReturnReviewReq{
 		ReturnID:      form.ReturnID,

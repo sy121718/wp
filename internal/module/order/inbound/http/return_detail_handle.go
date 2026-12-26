@@ -69,19 +69,9 @@ func (h *Handle) returnDetailData(c *web.Ctx, query *orderdto.ReturnDetailPageQu
 		view.LoadErr = returnFacingError(c, loadErr)
 		return view, nil
 	}
-	if det == nil || det.Return == nil {
+	if det == nil || det.Return == nil || det.Return.Unified {
 		return view, nil
 	}
-	if det.Return.Unified {
-		view.CanRefund = det.Return.CanRefund && routeAllowed(c, "/admin/returns/refund", http.MethodPost)
-		view.CanCancel = det.Return.CanCancel && routeAllowed(c, "/admin/returns/cancel", http.MethodPost)
-		return view, nil
-	}
-	status := det.Return.Status
-	view.CanApprove = status == "requested"
-	view.CanReject = status == "requested"
-	view.CanReceive = status == "approved"
-	view.CanRetryRefund = status == "received"
 	view.ApproveURL = returnActionHref("approve", projectID, filter, returnID)
 	view.RejectURL = returnActionHref("reject", projectID, filter, returnID)
 	view.ReceiveURL = returnActionHref("receive", projectID, filter, returnID)

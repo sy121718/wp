@@ -299,6 +299,10 @@ func (h *orderOpenAPIHandle) ResolveAftersale(c *web.Ctx) {
 		response.OpenAPIBindError(c, err)
 		return
 	}
+	if req.Action == "approve" && req.AutoReceive && !mw.IsDryRun(c) && !mw.OpenAPIRouteAllowed(c, web.APIRoute{Method: http.MethodPost, Pattern: returnReceivePath}) {
+		response.OpenAPIError(c, http.StatusForbidden, enums.ErrPermissionDenied, "", nil)
+		return
+	}
 	opID, opName := operatorFromContext(c)
 	res, allowed, err := h.execResolveAftersale(c.Request().Context(), c.Param("id"), req, mw.OpenAPIProjectScope(c), opID, opName, mw.IsDryRun(c))
 	if !allowed {

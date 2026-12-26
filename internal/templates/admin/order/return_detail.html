@@ -20,20 +20,15 @@
             {{if .Detail}}{{if .Detail.Order}}
             <a class="btn btn-ghost" href="{{ route("admin.order.detail", "project", .SelectedProject, "orderId", .Detail.Return.OrderID) }}" t="retDtlViewOrder">查看订单</a>
             {{end}}{{end}}
-            {{if .CanRefund}}{{yield aftersaleAction(project=.SelectedProject, id=.Detail.Return.ID, refund=true)}}{{end}}
-            {{if .CanCancel}}{{yield aftersaleAction(project=.SelectedProject, id=.Detail.Return.ID, refund=false)}}{{end}}
-            {{if .CanApprove}}{{if canAccess("/api/order/return/approve", "POST")}}
-            <a class="btn btn-primary" :href=".ApproveURL" t="retActApprove">同意退货</a>
-            {{end}}{{end}}
-            {{if .CanReject}}{{if canAccess("/api/order/return/reject", "POST")}}
-            <a class="btn btn-danger" :href=".RejectURL" t="retActionReject">拒绝申请</a>
-            {{end}}{{end}}
-            {{if .CanReceive}}{{if canAccess("/api/order/return/receive", "POST")}}
-            <a class="btn btn-primary" :href=".ReceiveURL" t="retActReceive">确认收货并退货（先入库、后退款）</a>
-            {{end}}{{end}}
-            {{if .CanRetryRefund}}{{if canAccess("/api/order/return/receive", "POST")}}
-            <a class="btn btn-primary" :href=".RetryRefundURL" t="retActRetryRfd">补退款</a>
-            {{end}}{{end}}
+            {{if .Detail && .Detail.Return}}
+            {{rt := .Detail.Return}}
+            {{if rt.CanRefund}}{{yield aftersaleAction(project=.SelectedProject, id=rt.ID, refund=true)}}{{end}}
+            {{if rt.CanCancel}}{{yield aftersaleAction(project=.SelectedProject, id=rt.ID, refund=false)}}{{end}}
+            <a x-if='rt.CanApprove && canAccess("/api/order/return/approve", "POST")' class="btn btn-primary" :href=".ApproveURL" t="retActApprove">同意退货</a>
+            <a x-if='rt.CanReject && canAccess("/api/order/return/reject", "POST")' class="btn btn-danger" :href=".RejectURL" t="retActionReject">拒绝申请</a>
+            <a x-if='rt.CanReceive && canAccess("/api/order/return/receive", "POST")' class="btn btn-primary" :href=".ReceiveURL" t="retActReceive">确认收货并退货（先入库、后退款）</a>
+            <a x-if='rt.CanRetryRefund && canAccess("/api/order/return/receive", "POST")' class="btn btn-primary" :href=".RetryRefundURL" t="retActRetryRfd">补退款</a>
+            {{end}}
         </div>
     </header>
 

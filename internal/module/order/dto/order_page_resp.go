@@ -289,12 +289,6 @@ type ReturnDetailPageResp struct {
 
 	LoadErr string
 
-	CanApprove     bool
-	CanReject      bool
-	CanReceive     bool
-	CanRetryRefund bool
-	CanRefund      bool
-	CanCancel      bool
 	ApproveURL     string
 	RejectURL      string
 	ReceiveURL     string

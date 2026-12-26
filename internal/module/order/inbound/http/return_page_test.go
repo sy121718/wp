@@ -39,16 +39,18 @@ func (w returnWarehouseFixture) ListWarehouses(context.Context, *inventorycontra
 }
 
 func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
+	receiveAllowed := true
 	rec := httptest.NewRecorder()
 	cap := &returnPageCapture{delegate: templates.NewJetHTMLRender(adminTemplatesDir(t), true)}
 	view.SetAdminPort(view.AdminPort{
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
-			return method == http.MethodPost && path == "/api/order/return/approve"
+			return method == http.MethodPost && (path == "/api/order/return/approve" || receiveAllowed && path == returnReceivePath)
 		},
 	})
 	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 	svc := &returnLabelsService{detail: returnStatusSampleDetail("requested", "paid")}
 	svc.detail.Return.ProjectID = "p1"
+	svc.detail.Return.CanApprove = true
 	warehouses := returnWarehouseFixture{rows: []*inventorycontract.WarehouseResp{{ID: "wh-1", Name: "主仓", Code: "HQ", IsDefault: true}}}
 	r := web.New(nil)
 	view.InstallOnRouter(r)
@@ -61,6 +63,18 @@ func TestReturnApprovalRendersWarehouseCodeAndDefault(t *testing.T) {
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&returnId=1&project=p1", nil))
 	if cap.err != nil || rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), `<option value="wh-1">主仓（HQ） · 默认仓</option>`) {
 		t.Fatalf("非空仓库必须渲染真实编码与默认仓标记：status=%d，error=%v", rec.Code, cap.err)
+	}
+	receiveAllowed = false
+	rec = httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/returns/action?action=approve&returnId=1&project=p1", nil))
+	body := rec.Body.String()
+	if rec.Code != http.StatusOK || !strings.Contains(body, `action="/api/order/return/approve"`) {
+		t.Fatalf("仅审核权限应保留同意操作 %d", rec.Code)
+	}
+	for _, field := range []string{"warehouseId", "autoReceive", "transactionId"} {
+		if strings.Contains(body, `name="`+field+`"`) {
+			t.Errorf("仅审核权限不应显示收货字段 %s", field)
+		}
 	}
 }
 

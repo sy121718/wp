@@ -31,7 +31,7 @@
     {{r := .Detail.Return}}
     <section class="card card-body">
         {{if action == "approve"}}
-            {{if r.Status == "requested"}}
+            {{if r.CanApprove}}
                 {{if canAccess("/api/order/return/approve", "POST")}}
                 <form data-write data-dirty-guard method="post" action="/api/order/return/approve" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <input type="hidden" name="returnId" :value="r.ID">
@@ -39,6 +39,7 @@
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <div class="form-grid">
                         <input x-field t:label="retReviewNotePh|审核意见（可选，客户可见）" class="form-input" id="return-approve-remark" type="text" name="remark" autocomplete="off">
+                        {{if canAccess("/api/order/return/receive", "POST")}}
                         <select x-field t:label="retDtlWarehouse|原发货仓" class="form-select" id="return-approve-warehouse" name="warehouseId">
                                 <option value="" t="retWarehouseDef">入库仓库（默认仓）</option>
                                 <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}{{if w.Code}}（{{w.Code}}）{{end}}{{if w.IsDefault}}{{t("retFormDefWh", " · 默认仓")}}{{end}}</option>
@@ -47,6 +48,7 @@
                         <div class="form-field">
                             <label class="checkbox"><input type="checkbox" name="autoReceive" value="1"> {{t("retAutoRecvMini", "同意并立即完成入库 + 退款")}}</label>
                         </div>
+                        {{end}}
                     </div>
                     <div class="form-actions">
                         <a class="btn btn-ghost" :href="detailHref" t="uiActionCancel">取消</a>
@@ -60,7 +62,7 @@
             <p class="hint" t="retNotRequested">当前状态不能审核：只有待审核的退货单可以同意或拒绝。</p>
             {{end}}
         {{else if action == "reject"}}
-            {{if r.Status == "requested"}}
+            {{if r.CanReject}}
                 {{if canAccess("/api/order/return/reject", "POST")}}
                 <form data-write data-dirty-guard method="post" action="/api/order/return/reject" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <input type="hidden" name="returnId" :value="r.ID">
@@ -81,7 +83,7 @@
             <p class="hint" t="retNotRequested">当前状态不能审核：只有待审核的退货单可以同意或拒绝。</p>
             {{end}}
         {{else if action == "receive"}}
-            {{if r.Status == "approved"}}
+            {{if r.CanReceive}}
                 {{if canAccess("/api/order/return/receive", "POST")}}
                 <form data-write data-dirty-guard method="post" action="/api/order/return/receive" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <input type="hidden" name="returnId" :value="r.ID">
@@ -108,7 +110,7 @@
             <p class="hint" t="retNotApproved">当前状态不能收货：只有已同意、等待收货的退货单可以确认收货。</p>
             {{end}}
         {{else}}
-            {{if r.Status == "received"}}
+            {{if r.CanRetryRefund}}
                 {{if canAccess("/api/order/return/receive", "POST")}}
                 <form data-write data-dirty-guard method="post" action="/api/order/return/receive" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     <input type="hidden" name="returnId" :value="r.ID">

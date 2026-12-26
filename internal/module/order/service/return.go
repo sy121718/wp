@@ -425,6 +425,12 @@ func toReturnResp(e *ordermodel.ReturnEntity, items []*ordermodel.ReturnItemEnti
 		UpdateTime:    utils.NewJSONTime(e.UpdateTime),
 		Items:         make([]*orderdto.ReturnItemResp, 0, len(items)),
 	}
+	if !res.Unified {
+		res.CanApprove = e.Status == ordermodel.ReturnStatusRequested
+		res.CanReject = e.Status == ordermodel.ReturnStatusRequested
+		res.CanReceive = e.Status == ordermodel.ReturnStatusApproved
+		res.CanRetryRefund = e.Status == ordermodel.ReturnStatusReceived
+	}
 	for _, it := range items {
 		line := &orderdto.ReturnItemResp{
 			OrderItemID: it.OrderItemID,

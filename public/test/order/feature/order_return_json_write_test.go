@@ -11,6 +11,7 @@ import (
 	orderdto "go_wp/internal/module/order/dto"
 	orderhttp "go_wp/internal/module/order/inbound/http"
 	"go_wp/internal/templates"
+	"go_wp/pkg/casbin"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -25,7 +26,7 @@ func returnFormEngine(h *orderhttp.Handle) *web.Router {
 	// 生产装配在基础层挂失败出口、共享成功出口与请求取词；缺了它们片段渲染为空或成功路径 500。
 	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Use(func(c *web.Ctx) { c.Set("user_id", int64(51)); text.AttachScope(c); c.Next() })
 	engine.Group("").Fragment().POST("/api/order/return/approve", h.ApproveReturn)
 	engine.Group("").Fragment().POST("/api/order/return/reject", h.RejectReturn)
 	engine.Group("").Fragment().POST("/api/order/return/receive", h.ReceiveReturn)
@@ -123,11 +124,35 @@ func TestReturnSingleFormSemantics(t *testing.T) {
 		t.Fatalf("拒绝后状态应为 rejected，实际 %s", got)
 	}
 
-	// ③ autoReceive 是 checkbox：勾上（value=1）一步到底。
+	// ③ 只有审核权限时可单独批准，但不能顺带入库和退款。
+	enforcer, err := casbin.NewMemoryEnforcerForTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(casbin.InstallEnforcerForTest(enforcer))
+	grant := func(ok bool, err error) {
+		t.Helper()
+		if !ok || err != nil {
+			t.Fatalf("授权失败 %v", err)
+		}
+	}
+	grant(enforcer.AddRoleForUser("51", "reviewer"))
+	grant(enforcer.AddNamedGroupingPolicy("g2", "reviewer", "active"))
+	grant(enforcer.AddPolicy("reviewer", "/api/order/return/approve", "POST", "order:return_approve"))
+	approval := f.requestReturn(t, orderID, userID, itemID, 2)
+	rec = returnFormPost(engine, "/api/order/return/approve", url.Values{"returnId": {strconv.FormatUint(approval.ID, 10)}})
+	if rec.Code != http.StatusOK || f.returnStatusOf(t, approval.ID) != "approved" {
+		t.Fatalf("纯批准不应要求收货权限 %d %s", rec.Code, rec.Body.String())
+	}
 	orderID2, userID2, itemID2 := f.paidOrder(t, "return-single-auto@example.com", vid, 2)
 	stockAfterOrder2 := f.stockOf(t, vid)
 	reservedAfterOrder2 := f.reservedOf(t, vid)
 	ret2 := f.requestReturn(t, orderID2, userID2, itemID2, 2)
+	rec = returnFormPost(engine, "/api/order/return/approve", url.Values{"returnId": {strconv.FormatUint(ret2.ID, 10)}, "autoReceive": {"1"}})
+	if rec.Code != http.StatusForbidden || f.returnStatusOf(t, ret2.ID) != "requested" {
+		t.Fatalf("缺收货权限应整次拒绝 %d %s", rec.Code, rec.Body.String())
+	}
+	grant(enforcer.AddPolicy("reviewer", "/api/order/return/receive", "POST", "order:return_receive"))
 	rec = returnFormPost(engine, "/api/order/return/approve", url.Values{
 		"returnId":    {strconv.FormatUint(ret2.ID, 10)},
 		"remark":      {"同意"},
@@ -150,11 +175,11 @@ func TestReturnSingleFormSemantics(t *testing.T) {
 	}
 
 	// ④ 重复收货幂等：库存不会再变。
+	stockBeforeRetry := f.stockOf(t, vid)
 	rec = returnFormPost(engine, "/api/order/return/receive", url.Values{
 		"returnId": {strconv.FormatUint(ret2.ID, 10)},
 	})
-	stockBeforeRetry := f.stockOf(t, vid)
-	if got := f.stockOf(t, vid); got != stockBeforeRetry {
+	if got := f.stockOf(t, vid); rec.Code != http.StatusOK || got != stockBeforeRetry {
 		t.Fatalf("重复点收货把库存又加了一遍：%d → %d（响应 %d）", stockBeforeRetry, got, rec.Code)
 	}
 
