@@ -165,45 +165,10 @@ func TestPaginationPartialBoundaries(t *testing.T) {
 	}
 }
 
-func TestBadgePartialExecutesPropsStruct(t *testing.T) {
-	html := renderPropsPartial(t, "admin/partials/badge.html", pageviewui.NewBadge("warning", "库存读取失败"))
-	if want := `<span class="badge badge-warning">库存读取失败</span>`; !strings.Contains(html, want) {
-		t.Fatalf("徽标输出应为 %q，实际 %q", want, html)
-	}
-
-	// 文案含 HTML 特殊字符时由模板统一转义（片段不拼 HTML）。
-	escaped := renderPropsPartial(t, "admin/partials/badge.html", pageviewui.NewBadge("mute", `a & b <c>`))
-	if !strings.Contains(escaped, `a &amp; b &lt;c&gt;`) {
-		t.Fatalf("徽标文案应被转义，实际 %q", escaped)
-	}
-}
-
-func TestBadgePartialDoesNotTranslate(t *testing.T) {
-	// 片段不取词：执行期 t 被换成一个「一旦调用就失败」的闭包，渲染仍必须成功，
-	// 且 label 原样上屏 —— 证明片段只是输出已取好词的文本。
+func TestNativeBadgeRendersAndEscapes(t *testing.T) {
 	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	injectGlobals(set)
-	tpl, err := set.GetTemplate("admin/partials/badge.html")
-	if err != nil {
-		t.Fatalf("编译片段失败: %v", err)
-	}
-	vars := jet.VarMap{}
-	vars.Set("t", func(key, fallback string) string {
-		panic("badge 片段不应调用取词函数，key=" + key)
-	})
-	var buf strings.Builder
-	if err := tpl.Execute(&buf, vars, pageviewui.NewBadge("success", "已启用")); err != nil {
-		t.Fatalf("渲染失败（片段不该取词）: %v", err)
-	}
-	if got := buf.String(); !strings.Contains(got, "已启用") || strings.Contains(got, "启用") && strings.Contains(got, "success") == false {
-		t.Fatalf("label 应原样上屏，得到 %q", got)
-	}
-}
-
-func TestBadgeShortTagRendersAndEscapes(t *testing.T) {
-	set := jet.NewSet(newAdminLoader(t), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
-	injectGlobals(set)
-	tpl, err := set.Parse("badge_short_tag_test", `{{badge("mute", .)}}`)
+	tpl, err := set.Parse("badge_short_tag_test", `<span x-badge tone="mute">{{.}}</span>`)
 	if err != nil {
 		t.Fatalf("解析短标签失败: %v", err)
 	}
@@ -213,7 +178,7 @@ func TestBadgeShortTagRendersAndEscapes(t *testing.T) {
 	}
 	want := `<span class="badge badge-mute">a &amp; b &lt;c&gt;</span>`
 	if got := strings.TrimSpace(buf.String()); got != want {
-		t.Fatalf("badge 短标签输出不符:\ngot:  %q\nwant: %q", got, want)
+		t.Fatalf("x-badge 输出不符:\ngot:  %q\nwant: %q", got, want)
 	}
 }
 

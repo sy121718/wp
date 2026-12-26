@@ -18,7 +18,6 @@ import (
 var createdLinkAttrPattern = regexp.MustCompile(`^data-[a-z0-9-]+$`)
 
 const (
-	badgePartialPath           = "admin/partials/badge.html"
 	taskStatusBadgePartialPath = "admin/partials/task_status_badge.html"
 	aiJobBadgePartialPath      = "admin/partials/ai_job_badge.html"
 	severityBadgePartialPath   = "admin/partials/severity_badge.html"
@@ -70,7 +69,7 @@ func renderPartial(set *jet.Set, tplPath string, data any) jet.Renderer {
 
 // emptyStateGlobal 是 {{ emptyState(title) }} / {{ emptyState(title, href, label) }} 的入口。
 //
-// 入参是已取好词的文案（与 badge 一致，片段不取词）；缺省参数按零值处理，
+// 入参是已取好词的文案（片段不取词）；缺省参数按零值处理，
 // 最终仍由 admin/partials/empty_state.html 渲染，Go 不拼 HTML。
 func emptyStateGlobal(set *jet.Set) jet.Func {
 	return func(a jet.Arguments) reflect.Value {
@@ -146,12 +145,6 @@ func csrfFieldGlobal(set *jet.Set) jet.Func {
 			data = ctx.Interface()
 		}
 		return reflect.ValueOf(renderPartial(set, csrfFieldPartialPath, data))
-	}
-}
-
-func badgeGlobal(set *jet.Set) func(tone, label any) jet.Renderer {
-	return func(tone, label any) jet.Renderer {
-		return renderPartial(set, badgePartialPath, ui.NewBadge(stringify(tone), stringify(label)))
 	}
 }
 

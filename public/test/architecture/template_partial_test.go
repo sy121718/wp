@@ -15,7 +15,7 @@ const emptyStatePartial = "pkg/view/ui/templates/admin/partials/empty_state_shel
 // 后台徽标统一由公共部件输出。
 const badgeBudget = 0
 
-const badgePartial = "pkg/view/ui/templates/admin/partials/badge.html"
+const badgePartial = "pkg/view/ui/templates/admin/partials/badge_shell.html"
 
 func TestEmptyStateMarkupStaysInPartial(t *testing.T) {
 	partial, err := os.ReadFile(filepath.Join(repoRoot(t), emptyStatePartial))
@@ -65,8 +65,8 @@ func TestBadgeMarkupStaysInPartial(t *testing.T) {
 	if err != nil {
 		t.Fatalf("徽标片段读不到: %v", err)
 	}
-	if !strings.Contains(string(partial), `<span class="badge badge-{{.Tone}}">{{.Label}}</span>`) {
-		t.Fatal("徽标片段必须是唯一形态：<span class=\"badge badge-{{.Tone}}\">{{.Label}}</span>（T9 起入参是 ui.BadgeProps）")
+	if !strings.Contains(string(partial), `<span class="badge badge-{{tone}}"`) {
+		t.Fatal("徽标外壳必须由调用方指定 tone")
 	}
 
 	count := 0
@@ -89,7 +89,7 @@ func TestBadgeMarkupStaysInPartial(t *testing.T) {
 	}
 	if count != badgeBudget {
 		t.Fatalf("手写徽标 %d 处，预算 %d 处：\n"+
-			"· 多出来 = 新写了一处徽标 → 改用 {{badge(\"tone\", …)}}\n"+
+			"· 多出来 = 新写了一处徽标 → 改用 <span x-badge tone=\"mute\">…</span>\n"+
 			"· 变少 = 已经收口 → 把本文件的 badgeBudget 改成 %d（预算只减不增）",
 			count, badgeBudget, count)
 	}

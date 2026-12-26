@@ -555,10 +555,10 @@ func TestDataListShellRendersSemanticDLAndRichItem(t *testing.T) {
 	caller := `{{import "shell.html"}}` +
 		`{{yield dataListOpen(density="compact", bordered=true)}}` +
 		`{{yield dataListItem(label="订单号", value="ORD-1001")}}` +
-		`{{yield dataListItemOpen(label="状态", wide=true)}}{{badge("success", "已付款")}}{{yield dataListItemClose()}}` +
+		`{{yield dataListItemOpen(label="状态", wide=true)}}<span x-badge tone="success">已付款</span>{{yield dataListItemClose()}}` +
 		`{{yield dataListClose()}}`
 	html := renderShellFiles(t, "admin/partials/data_list_shell.html", caller, map[string]any{}, map[string]string{
-		"admin/partials/badge.html": layeredTemplateSource(t, "admin/partials/badge.html"),
+		"admin/partials/badge_shell.html": layeredTemplateSource(t, "admin/partials/badge_shell.html"),
 	})
 	assertContainsAll(t, "data_list_shell", html, []string{
 		`<dl class="kv kv--compact kv--bordered">`,

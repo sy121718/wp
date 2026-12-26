@@ -21,7 +21,7 @@ func TestUIMountCoversPublicPartials(t *testing.T) {
 	for _, key := range []string{
 		"admin/partials/sidebar.html",
 		"admin/partials/nav-nodes.html",
-		"admin/partials/badge.html",
+		"admin/partials/badge_shell.html",
 		"admin/partials/task_status_badge.html",
 		"admin/partials/ai_job_badge.html",
 		"admin/partials/severity_badge.html",
@@ -51,7 +51,7 @@ func TestUIMountCoversPublicPartials(t *testing.T) {
 // TestUIMountRejectsDuplicateLogicalKeys 守住「每个逻辑键只有一个实体属主」。
 func TestUIMountRejectsDuplicateLogicalKeys(t *testing.T) {
 	dup := fstest.MapFS{
-		"admin/partials/badge.html": &fstest.MapFile{Data: []byte("<span></span>")},
+		"admin/partials/badge_shell.html": &fstest.MapFile{Data: []byte("<span></span>")},
 	}
 	_, err := newUICompositeFS(dup)
 	if err == nil {

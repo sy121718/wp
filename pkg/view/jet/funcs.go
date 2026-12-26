@@ -58,7 +58,6 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("formatTime", formatTime)
 	set.AddGlobal("truncateWidth", truncateWidth)
 	set.AddGlobal("icon", iconGlobal())
-	set.AddGlobal("badge", badgeGlobal(set))
 	set.AddGlobal("taskBadge", taskBadgeGlobal(set))
 	set.AddGlobal("aiJobBadge", aiJobBadgeGlobal(set))
 	set.AddGlobal("severityBadge", severityBadgeGlobal(set))
