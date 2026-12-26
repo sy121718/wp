@@ -10,7 +10,7 @@ import (
 
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
-	pubcontract "go_wp/internal/module/publication/contract"
+
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
@@ -41,7 +41,10 @@ func (s *Service) BulkDeleteRedirect(ctx context.Context, req *pagedto.RedirectB
 	if projectID == "" {
 		return ErrInvalidParam
 	}
-	siteID := strings.TrimSpace(req.SiteID)
+	siteID, err := s.redirectWriteSite(ctx, projectID, req.SiteID)
+	if err != nil {
+		return err
+	}
 	if s.publication == nil || s.routes == nil {
 		return ErrRedirectUnavailable
 	}
@@ -60,19 +63,7 @@ func (s *Service) BulkDeleteRedirect(ctx context.Context, req *pagedto.RedirectB
 			return aerr
 		}
 		// 先一次性批量查齐全部目标路径归属，再逐条复核；任一条不合格，整批一条都不删。
-		var ownersByPath map[string]*pubcontract.RouteOwnerResp
-		var oerr error
-		if siteID != "" {
-			if rs, ok := s.routes.(interface {
-				RouteOwnersForSiteTx(ctx context.Context, tx *gorm.DB, projectID, siteID string, paths []string) (map[string]*pubcontract.RouteOwnerResp, error)
-			}); ok && rs != nil {
-				ownersByPath, oerr = rs.RouteOwnersForSiteTx(ctx, tx, projectID, siteID, paths)
-			} else {
-				ownersByPath, oerr = s.routes.RouteOwnersTx(ctx, tx, projectID, paths)
-			}
-		} else {
-			ownersByPath, oerr = s.routes.RouteOwnersTx(ctx, tx, projectID, paths)
-		}
+		ownersByPath, oerr := s.routes.RouteOwnersForSiteTx(ctx, tx, projectID, siteID, paths)
 		if oerr != nil {
 			return oerr
 		}
@@ -84,7 +75,7 @@ func (s *Service) BulkDeleteRedirect(ctx context.Context, req *pagedto.RedirectB
 				})
 				continue
 			}
-			if siteID != "" && strings.TrimSpace(owner.SiteID) != "" && strings.TrimSpace(owner.SiteID) != siteID {
+			if owner.SiteID != siteID {
 				blocked = append(blocked, facing.BlockedItem{
 					ID: path, ReasonKey: pageenums.ErrRedirectNotFound,
 				})
@@ -101,11 +92,7 @@ func (s *Service) BulkDeleteRedirect(ctx context.Context, req *pagedto.RedirectB
 		}
 
 		for _, path := range paths {
-			rowSiteID := siteID
-			if owner := ownersByPath[path]; owner != nil && strings.TrimSpace(owner.SiteID) != "" {
-				rowSiteID = strings.TrimSpace(owner.SiteID)
-			}
-			intent, ierr := s.registerProjectDeactivationIntent(ctx, projectID, rowSiteID, path)
+			intent, ierr := s.registerProjectDeactivationIntent(ctx, projectID, siteID, path)
 			if ierr != nil {
 				return ierr
 			}
@@ -132,18 +119,7 @@ func (s *Service) BulkDeleteRedirect(ctx context.Context, req *pagedto.RedirectB
 				if oerr := s.verifyProjectRedirectOwner(ctx, tx, projectID, intent.SiteID, path, intent.PathArtifacts[path]); oerr != nil {
 					return oerr
 				}
-				owner := ownersByPath[path]
-				deleteSiteID := siteID
-				if owner != nil && strings.TrimSpace(owner.SiteID) != "" {
-					deleteSiteID = strings.TrimSpace(owner.SiteID)
-				}
-				var n int64
-				var derr error
-				if deleteSiteID != "" {
-					n, derr = s.model.DeleteRedirectRouteForSiteTx(ctx, tx, projectID, deleteSiteID, path)
-				} else {
-					n, derr = s.model.DeleteRedirectRouteTx(ctx, tx, projectID, path)
-				}
+				n, derr := s.model.DeleteRedirectRouteForSiteTx(ctx, tx, projectID, siteID, path)
 				if derr != nil {
 					return derr
 				}

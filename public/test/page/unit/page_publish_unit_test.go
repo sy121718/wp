@@ -311,13 +311,13 @@ func TestPageUpdateURLWithRedirect301(t *testing.T) {
 	if _, err := svc.UpdateURL(ctx, &pagedto.UpdateURLReq{ID: created.ID, NewPath: "/r-new", WithRedirect: true}); err != nil {
 		t.Fatalf("带重定向的 URL 更新失败: %v", err)
 	}
-	if target := activeRedirectTarget(t, "/r-old"); target != "/r-new" {
+	if target := activeRedirectTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/r-old"); target != "/r-new" {
 		t.Errorf("旧路径 FS 301 应指向新路径: %q", target)
 	}
 	if kind := routeKind(t, db, projectID, "/r-old"); kind != "redirect" {
 		t.Errorf("旧路径 DB 行应为 redirect: %s", kind)
 	}
-	if activeKind(t, "/r-new") != "page" {
+	if activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/r-new") != "page" {
 		t.Errorf("新路径应激活 page 产物")
 	}
 }

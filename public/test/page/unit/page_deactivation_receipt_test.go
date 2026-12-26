@@ -183,7 +183,7 @@ func TestDeleteWithRedirectFailsClosedWithoutPathLock(t *testing.T) {
 	}
 	pageID := createPage(t, svc, projectID, "/del/lock", pageDocument).ID
 	buildAndPublish(t, svc, pageID)
-	if kind := activeKind(t, "/del/lock"); kind != "page" {
+	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/del/lock"); kind != "page" {
 		t.Fatalf("前置失败：发布后访问面应有页面链接，实际 %q", kind)
 	}
 
@@ -195,7 +195,7 @@ func TestDeleteWithRedirectFailsClosedWithoutPathLock(t *testing.T) {
 		t.Logf("删除返回错误（允许：撤链失败也会保 pending）：%v", derr)
 	}
 
-	if kind := activeKind(t, "/del/lock"); kind != "page" {
+	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/del/lock"); kind != "page" {
 		t.Fatalf("路径锁关闭时访问面链接不得被撤掉，实际 %q", kind)
 	}
 
@@ -223,7 +223,7 @@ func TestDeleteWithRedirectFailsClosedWithoutPathLock(t *testing.T) {
 	if rec2.ReceiptState != pubmodel.ReceiptCommitted {
 		t.Fatalf("锁恢复后重放应收口为 committed，实际 %q", rec2.ReceiptState)
 	}
-	if kind := activeKind(t, "/del/lock"); kind != "" && kind != "none" {
+	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/del/lock"); kind != "" && kind != "none" {
 		t.Fatalf("重放后访问面链接应被撤掉，实际 %q", kind)
 	}
 }

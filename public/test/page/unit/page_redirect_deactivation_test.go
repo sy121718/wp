@@ -39,7 +39,7 @@ func TestDeleteRedirectRegistersProjectReceipt(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("新增重定向失败: %v", err)
 	}
-	if kind := activeKind(t, "/promo/autumn"); kind != "redirect" {
+	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/promo/autumn"); kind != "redirect" {
 		t.Fatalf("新增后访问面应为 redirect: %s", kind)
 	}
 
@@ -49,7 +49,7 @@ func TestDeleteRedirectRegistersProjectReceipt(t *testing.T) {
 	if kind := routeKind(t, db, projectID, "/promo/autumn"); kind != "" {
 		t.Fatalf("删除后路由行应消失: %s", kind)
 	}
-	if kind := activeKind(t, "/promo/autumn"); kind != "none" {
+	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/promo/autumn"); kind != "none" {
 		t.Fatalf("删除后访问面激活应解除: %s", kind)
 	}
 	state, committed := projectReceiptStateOf(t, db, projectID, "/promo/autumn")
@@ -85,7 +85,7 @@ func TestDeleteRedirectRejectsTakenOverLink(t *testing.T) {
 	if kind := routeKind(t, db, projectID, "/promo/winter"); kind != "active" {
 		t.Fatalf("复验失败不得删行，路由行应保持 active: %s", kind)
 	}
-	if kind := activeKind(t, "/promo/winter"); kind != "redirect" {
+	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/promo/winter"); kind != "redirect" {
 		t.Fatalf("复验失败不得撤链，访问面应保持 redirect: %s", kind)
 	}
 

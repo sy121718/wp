@@ -5,6 +5,7 @@ import (
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
+	projectcontract "go_wp/internal/module/project/contract"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -16,6 +17,7 @@ type redirectCreateStub struct {
 	pagecontract.PageService
 	createErr error
 	listErr   error
+	list      *pagedto.RedirectListResp
 	created   int
 	listed    string
 }
@@ -29,6 +31,9 @@ func (s *redirectCreateStub) ListRedirects(_ context.Context, req *pagedto.Redir
 	s.listed = req.ProjectID
 	if s.listErr != nil {
 		return nil, s.listErr
+	}
+	if s.list != nil {
+		return s.list, nil
 	}
 	return &pagedto.RedirectListResp{
 		ProjectID: "p1", Projects: []pagedto.RedirectProjectOptionResp{{ID: "p1", Name: "官网"}},
@@ -77,5 +82,20 @@ func TestRedirectCreatePageFailureRendersError(t *testing.T) {
 	}
 	if strings.Contains(body, "ErrRedirTaken") || strings.Contains(body, "admin.redirect.err") {
 		t.Fatalf("错误响应泄漏内部 key：%s", body)
+	}
+}
+
+func TestRedirectDrawerRejectsAmbiguousPath(t *testing.T) {
+	stub := &redirectCreateStub{list: &pagedto.RedirectListResp{
+		ProjectID: "p1",
+		Sites:     []projectcontract.SiteResp{{ID: "a"}, {ID: "b"}},
+		Items:     []pagedto.RedirectItemResp{{SiteID: "a", SourcePath: "/old"}, {SiteID: "b", SourcePath: "/old"}},
+	}}
+	router := newPageErrEngine(t)
+	router.GET("/admin/page-redirects/form", NewHandle(stub).RedirectFormDrawer).JSON()
+	rec := httptest.NewRecorder()
+	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/page-redirects/form?project=p1&path=/old", nil))
+	if rec.Code != http.StatusBadRequest && rec.Code != http.StatusUnprocessableEntity {
+		t.Fatalf("未拒绝双站同路径编辑请求，得到 %d %s", rec.Code, rec.Body.String())
 	}
 }

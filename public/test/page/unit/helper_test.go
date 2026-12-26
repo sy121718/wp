@@ -82,6 +82,7 @@ func newPageServiceWithRouter(t *testing.T, wrap func(pubcontract.PublicationSer
 
 	pages := pageservice.NewService(db, artifacts, routes, projects, blocks, nil, navSvc, nil)
 	pages.Link(pageservice.PageLinkDeps{
+		Sites:          projectservice.NewSiteService(db, nil),
 		ArtifactOwners: func(context.Context) ([]string, error) { return nil, nil },
 	})
 	return db, pages, projects, project.ID

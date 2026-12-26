@@ -52,6 +52,16 @@ func parseRedirectStatus(code int) (int, error) {
 	return code, nil
 }
 
+func redirectToggleTarget(enabled bool, target string) string {
+	if enabled {
+		return "0"
+	}
+	if strings.TrimSpace(target) == "" {
+		return ""
+	}
+	return "1"
+}
+
 func parseRedirectEnabled(raw string, fallback bool) bool {
 	s := strings.ToLower(strings.TrimSpace(raw))
 	switch s {
@@ -116,6 +126,25 @@ func (s *Service) ListRedirects(ctx context.Context, req *pagedto.RedirectListRe
 		return res, nil
 	}
 
+	if s.sites == nil {
+		return nil, ErrRedirectUnavailable
+	}
+	res.Sites, err = s.sites.ListSites(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	siteID := strings.TrimSpace(req.SiteID)
+	for _, site := range res.Sites {
+		if site.IsDefault || res.DefaultSiteID == "" {
+			res.DefaultSiteID = site.ID
+		}
+		if site.ID == siteID {
+			res.SelectedSiteID = site.ID
+		}
+	}
+	if siteID != res.SelectedSiteID {
+		return nil, ErrInvalidParam
+	}
 	records, order, err := s.redirectRecords(ctx, projectID)
 	if err != nil {
 		return nil, err
@@ -125,6 +154,9 @@ func (s *Service) ListRedirects(ctx context.Context, req *pagedto.RedirectListRe
 		return nil, err
 	}
 	for _, source := range order {
+		if siteID != "" && records[source].siteID != siteID {
+			continue
+		}
 		item := buildRedirectItem(records, source, ownerLabels)
 		res.Total++
 		if item.Effective {
@@ -161,12 +193,7 @@ func (s *Service) resolveRedirectTargetAndOwner(ctx context.Context, projectID, 
 			return "", nil, err
 		}
 	}
-	var owner *pagemodel.PageRouteEntity
-	if sid := strings.TrimSpace(siteID); sid != "" {
-		owner, err = s.model.GetActiveRouteByPathForSite(ctx, projectID, sid, tail)
-	} else {
-		owner, err = s.model.GetActiveRouteByPath(ctx, projectID, tail)
-	}
+	owner, err := s.model.GetActiveRouteByPathForSite(ctx, projectID, siteID, tail)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return tail, nil, nil
@@ -174,6 +201,32 @@ func (s *Service) resolveRedirectTargetAndOwner(ctx context.Context, projectID, 
 		return "", nil, err
 	}
 	return tail, owner, nil
+}
+
+// 单站点工程可由唯一站点确定写入范围，多站点必须明确指定，不能据路径任选站点。
+func (s *Service) redirectWriteSite(ctx context.Context, projectID, raw string) (string, error) {
+	if s.sites == nil {
+		return "", ErrRedirectUnavailable
+	}
+	siteID := strings.TrimSpace(raw)
+	if siteID != "" {
+		site, err := s.sites.GetSite(ctx, projectID, siteID)
+		if err != nil {
+			return "", err
+		}
+		if site == nil || site.ID != siteID {
+			return "", ErrInvalidParam
+		}
+		return siteID, nil
+	}
+	sites, err := s.sites.ListSites(ctx, projectID)
+	if err != nil {
+		return "", err
+	}
+	if len(sites) != 1 || sites[0].ID == "" {
+		return "", ErrInvalidParam
+	}
+	return sites[0].ID, nil
 }
 
 func (s *Service) CreateRedirect(ctx context.Context, req *pagedto.RedirectCreateReq) (res *pagedto.RedirectItemResp, err error) {
@@ -197,7 +250,10 @@ func (s *Service) CreateRedirect(ctx context.Context, req *pagedto.RedirectCreat
 	if err != nil || source == "/" {
 		return nil, ErrInvalidPath
 	}
-	siteID := strings.TrimSpace(req.SiteID)
+	siteID, err := s.redirectWriteSite(ctx, projectID, req.SiteID)
+	if err != nil {
+		return nil, err
+	}
 	occupied, err := s.routes.IsPathOccupied(ctx, &pubcontract.IsOccupiedReq{ProjectID: projectID, SiteID: siteID, Path: source})
 	if err != nil {
 		return nil, err
@@ -226,17 +282,8 @@ func (s *Service) CreateRedirect(ctx context.Context, req *pagedto.RedirectCreat
 		RedirectStatus: statusCode,
 	}
 	if owner != nil {
-		if row.SiteID == "" {
-			row.SiteID = owner.SiteID
-		}
 		row.PageID = owner.PageID
 		row.PresentationID = owner.PresentationID
-	}
-	if row.SiteID == "" {
-		row.SiteID = s.defaultSiteIDOf(ctx, projectID)
-	}
-	if row.SiteID == "" {
-		return nil, ErrInvalidParam
 	}
 	if row.PageID != nil || row.PresentationID != nil {
 		redirectReq := &pubcontract.RedirectReq{ProjectID: projectID, SiteID: row.SiteID, OldPath: source}
@@ -260,15 +307,17 @@ func (s *Service) CreateRedirect(ctx context.Context, req *pagedto.RedirectCreat
 	logger.Scene("page").With("source", source).With("target", tail).With("status", statusCode).Info("重定向已新增")
 
 	return &pagedto.RedirectItemResp{
-		SourcePath: source,
-		TargetPath: tail,
-		StatusCode: statusCode,
-		Effective:  enabled,
-		Enabled:    enabled,
-		External:   isExternalRedirectURL(tail),
-		OwnerKind:  ownerKindOf(row),
-		OwnerID:    ownerIDOf(row),
-		UpdatedAt:  now.Local().Format(utils.LayoutSecond),
+		SourcePath:  source,
+		TargetPath:  tail,
+		StatusCode:  statusCode,
+		Effective:   enabled,
+		Enabled:     enabled,
+		SiteID:      row.SiteID,
+		NextEnabled: redirectToggleTarget(enabled, tail),
+		External:    isExternalRedirectURL(tail),
+		OwnerKind:   ownerKindOf(row),
+		OwnerID:     ownerIDOf(row),
+		UpdatedAt:   now.Local().Format(utils.LayoutSecond),
 	}, nil
 }
 
@@ -277,12 +326,7 @@ func (s *Service) activateRedirectOrCleanup(ctx context.Context, projectID, site
 	if werr == nil {
 		return nil
 	}
-	var derr error
-	if sid := strings.TrimSpace(siteID); sid != "" {
-		_, derr = s.model.DeleteRedirectRouteForSite(ctx, projectID, sid, source)
-	} else {
-		_, derr = s.model.DeleteRedirectRoute(ctx, projectID, source)
-	}
+	_, derr := s.model.DeleteRedirectRouteForSite(ctx, projectID, siteID, source)
 	if derr != nil {
 		logger.Scene("page").With("path", source).Error(derr, "重定向回滚失败：占用行残留，需人工清理")
 	}
@@ -310,22 +354,16 @@ func (s *Service) UpdateRedirect(ctx context.Context, req *pagedto.RedirectUpdat
 	if err != nil || newSource == "/" {
 		return nil, ErrInvalidPath
 	}
-	reqSiteID := strings.TrimSpace(req.SiteID)
-	var existing *pagemodel.PageRouteEntity
-	if reqSiteID != "" {
-		existing, err = s.model.GetRedirectRouteForSite(ctx, projectID, reqSiteID, oldSource)
-	} else {
-		existing, err = s.model.GetRedirectRoute(ctx, projectID, oldSource)
+	effectiveSiteID, err := s.redirectWriteSite(ctx, projectID, req.SiteID)
+	if err != nil {
+		return nil, err
 	}
+	existing, err := s.model.GetRedirectRouteForSite(ctx, projectID, effectiveSiteID, oldSource)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrRedirectNotFound
 		}
 		return nil, err
-	}
-	effectiveSiteID := strings.TrimSpace(existing.SiteID)
-	if effectiveSiteID == "" {
-		effectiveSiteID = reqSiteID
 	}
 	if newSource != oldSource {
 		occupied, oerr := s.routes.IsPathOccupied(ctx, &pubcontract.IsOccupiedReq{ProjectID: projectID, SiteID: effectiveSiteID, Path: newSource})
@@ -346,13 +384,9 @@ func (s *Service) UpdateRedirect(ctx context.Context, req *pagedto.RedirectUpdat
 	}
 	enabled := parseRedirectEnabled(req.Enabled, existing.Enabled)
 	now := time.Now().UTC()
-	siteID := effectiveSiteID
-	if siteID == "" && owner != nil {
-		siteID = strings.TrimSpace(owner.SiteID)
-	}
 	updatedRow := &pagemodel.PageRouteEntity{
 		ProjectID:      projectID,
-		SiteID:         siteID,
+		SiteID:         effectiveSiteID,
 		Path:           newSource,
 		RouteKind:      pagemodel.RouteKindRedirect,
 		UpdatedAt:      now,
@@ -364,11 +398,7 @@ func (s *Service) UpdateRedirect(ctx context.Context, req *pagedto.RedirectUpdat
 		updatedRow.PageID = owner.PageID
 		updatedRow.PresentationID = owner.PresentationID
 	}
-	if effectiveSiteID != "" {
-		err = s.model.UpdateRedirectRouteForSite(ctx, projectID, effectiveSiteID, oldSource, updatedRow)
-	} else {
-		err = s.model.UpdateRedirectRoute(ctx, projectID, oldSource, updatedRow)
-	}
+	err = s.model.UpdateRedirectRouteForSite(ctx, projectID, effectiveSiteID, oldSource, updatedRow)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrRedirectNotFound
@@ -383,28 +413,30 @@ func (s *Service) UpdateRedirect(ctx context.Context, req *pagedto.RedirectUpdat
 		}
 	}
 	if enabled {
-		if werr := s.writeRedirectArtifactWithStatus(siteID, newSource, tail, statusCode); werr != nil {
+		if werr := s.writeRedirectArtifactWithStatus(effectiveSiteID, newSource, tail, statusCode); werr != nil {
 			return nil, werr
 		}
 	} else if derr := s.deactivateRedirectPath(effectiveSiteID, newSource); derr != nil {
 		return nil, derr
 	}
 	return &pagedto.RedirectItemResp{
-		SourcePath: newSource,
-		TargetPath: tail,
-		StatusCode: statusCode,
-		Effective:  enabled,
-		Enabled:    enabled,
-		External:   isExternalRedirectURL(tail),
-		OwnerKind:  ownerKindOf(updatedRow),
-		OwnerID:    ownerIDOf(updatedRow),
-		UpdatedAt:  now.Local().Format(utils.LayoutSecond),
+		SourcePath:  newSource,
+		TargetPath:  tail,
+		StatusCode:  statusCode,
+		Effective:   enabled,
+		Enabled:     enabled,
+		SiteID:      effectiveSiteID,
+		NextEnabled: redirectToggleTarget(enabled, tail),
+		External:    isExternalRedirectURL(tail),
+		OwnerKind:   ownerKindOf(updatedRow),
+		OwnerID:     ownerIDOf(updatedRow),
+		UpdatedAt:   now.Local().Format(utils.LayoutSecond),
 	}, nil
 }
 
 // ToggleRedirect 切换单条重定向的启用与停用状态（保留路由记录以便重新启用）。
 func (s *Service) ToggleRedirect(ctx context.Context, req *pagedto.RedirectToggleReq) (*pagedto.RedirectItemResp, error) {
-	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
+	if req == nil || strings.TrimSpace(req.ProjectID) == "" || (req.Enabled != "1" && req.Enabled != "0") {
 		return nil, ErrInvalidParam
 	}
 	if s.publication == nil || s.store == nil {
@@ -415,22 +447,16 @@ func (s *Service) ToggleRedirect(ctx context.Context, req *pagedto.RedirectToggl
 	if err != nil || path == "/" {
 		return nil, ErrInvalidPath
 	}
-	reqSiteID := strings.TrimSpace(req.SiteID)
-	var row *pagemodel.PageRouteEntity
-	if reqSiteID != "" {
-		row, err = s.model.GetRedirectRouteForSite(ctx, projectID, reqSiteID, path)
-	} else {
-		row, err = s.model.GetRedirectRoute(ctx, projectID, path)
+	effectiveSiteID, err := s.redirectWriteSite(ctx, projectID, req.SiteID)
+	if err != nil {
+		return nil, err
 	}
+	row, err := s.model.GetRedirectRouteForSite(ctx, projectID, effectiveSiteID, path)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
 			return nil, ErrRedirectNotFound
 		}
 		return nil, err
-	}
-	effectiveSiteID := strings.TrimSpace(row.SiteID)
-	if effectiveSiteID == "" {
-		effectiveSiteID = reqSiteID
 	}
 	target := strings.TrimSpace(row.RedirectTarget)
 	statusCode := row.RedirectStatus
@@ -450,16 +476,11 @@ func (s *Service) ToggleRedirect(ctx context.Context, req *pagedto.RedirectToggl
 		}
 	}
 	_ = lockPath
-	enabled := parseRedirectEnabled(req.Enabled, !row.Enabled)
+	enabled := req.Enabled == "1"
 	if enabled && target == "" {
 		return nil, ErrRedirectTargetMiss
 	}
-	var updated bool
-	if effectiveSiteID != "" {
-		updated, err = s.model.SetRedirectEnabledForSite(ctx, projectID, effectiveSiteID, path, enabled)
-	} else {
-		updated, err = s.model.SetRedirectEnabled(ctx, projectID, path, enabled)
-	}
+	updated, err := s.model.SetRedirectEnabledForSite(ctx, projectID, effectiveSiteID, path, enabled)
 	if err != nil {
 		return nil, err
 	}
@@ -476,15 +497,17 @@ func (s *Service) ToggleRedirect(ctx context.Context, req *pagedto.RedirectToggl
 		}
 	}
 	return &pagedto.RedirectItemResp{
-		SourcePath: path,
-		TargetPath: target,
-		StatusCode: statusCode,
-		Effective:  enabled,
-		Enabled:    enabled,
-		External:   isExternalRedirectURL(target),
-		OwnerKind:  ownerKindOf(row),
-		OwnerID:    ownerIDOf(row),
-		UpdatedAt:  time.Now().Local().Format(utils.LayoutSecond),
+		SourcePath:  path,
+		TargetPath:  target,
+		StatusCode:  statusCode,
+		Effective:   enabled,
+		Enabled:     enabled,
+		SiteID:      effectiveSiteID,
+		NextEnabled: redirectToggleTarget(enabled, target),
+		External:    isExternalRedirectURL(target),
+		OwnerKind:   ownerKindOf(row),
+		OwnerID:     ownerIDOf(row),
+		UpdatedAt:   time.Now().Local().Format(utils.LayoutSecond),
 	}, nil
 }
 
@@ -512,7 +535,7 @@ func (s *Service) DeleteRedirect(ctx context.Context, req *pagedto.RedirectDelet
 	if req == nil {
 		return ErrInvalidParam
 	}
-	if s.publication == nil {
+	if s.publication == nil || s.routes == nil {
 		return ErrRedirectUnavailable
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
@@ -524,17 +547,14 @@ func (s *Service) DeleteRedirect(ctx context.Context, req *pagedto.RedirectDelet
 		return ErrInvalidPath
 	}
 
-	reqSiteID := strings.TrimSpace(req.SiteID)
+	effectiveSiteID, err := s.redirectWriteSite(ctx, projectID, req.SiteID)
+	if err != nil {
+		return err
+	}
 	var owner *pubcontract.RouteOwnerResp
 	oerr := s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		var row *pubcontract.RouteOwnerResp
 		var rerr error
-		if reqSiteID != "" {
-			row, rerr = s.routes.RouteOwnerForSiteTx(ctx, tx, projectID, reqSiteID, path)
-		} else {
-			row, rerr = s.routes.RouteOwnerTx(ctx, tx, projectID, path)
-		}
-		owner = row
+		owner, rerr = s.routes.RouteOwnerForSiteTx(ctx, tx, projectID, effectiveSiteID, path)
 		return rerr
 	})
 	if oerr != nil {
@@ -546,16 +566,8 @@ func (s *Service) DeleteRedirect(ctx context.Context, req *pagedto.RedirectDelet
 	if owner == nil || owner.RouteKind != publisherRouteKindRedirect {
 		return ErrRedirectConflict
 	}
-	effectiveSiteID := strings.TrimSpace(owner.SiteID)
-	if effectiveSiteID == "" {
-		effectiveSiteID = reqSiteID
-	}
-
-	if s.routes == nil {
-		return ErrRedirectUnavailable
-	}
-	if effectiveSiteID == "" {
-		return ErrInvalidParam
+	if owner.SiteID != effectiveSiteID {
+		return ErrRedirectConflict
 	}
 	intent, rerr := s.registerProjectDeactivationIntent(ctx, projectID, effectiveSiteID, path)
 	if rerr != nil {
@@ -572,13 +584,7 @@ func (s *Service) DeleteRedirect(ctx context.Context, req *pagedto.RedirectDelet
 			if oerr := s.verifyProjectRedirectOwner(ctx, tx, projectID, effectiveSiteID, path, intent.PathArtifacts[path]); oerr != nil {
 				return oerr
 			}
-			var n int64
-			var derr error
-			if effectiveSiteID != "" {
-				n, derr = s.model.DeleteRedirectRouteForSiteTx(ctx, tx, projectID, effectiveSiteID, path)
-			} else {
-				n, derr = s.model.DeleteRedirectRouteTx(ctx, tx, projectID, path)
-			}
+			n, derr := s.model.DeleteRedirectRouteForSiteTx(ctx, tx, projectID, effectiveSiteID, path)
 			if derr != nil {
 				return derr
 			}
@@ -647,20 +653,16 @@ func (s *Service) MergeRedirectChain(ctx context.Context, req *pagedto.RedirectM
 	if err != nil {
 		return nil, ErrInvalidPath
 	}
-	records, order, err := s.redirectRecords(ctx, projectID)
+	siteID, err := s.redirectWriteSite(ctx, projectID, req.SiteID)
 	if err != nil {
 		return nil, err
 	}
-	wantSiteID := strings.TrimSpace(req.SiteID)
-	var recKey string
-	var rec *redirectRecord
-	for _, k := range order {
-		if r := records[k]; r != nil && r.sourcePath == path && (wantSiteID == "" || r.siteID == wantSiteID) {
-			recKey = k
-			rec = r
-			break
-		}
+	records, _, err := s.redirectRecords(ctx, projectID)
+	if err != nil {
+		return nil, err
 	}
+	recKey := redirectRecordKey(siteID, path)
+	rec := records[recKey]
 	if rec == nil {
 		return nil, ErrRedirectNotFound
 	}
@@ -804,15 +806,17 @@ func buildRedirectItem(recs map[string]*redirectRecord, key string, ownerLabels 
 		return pagedto.RedirectItemResp{SourcePath: key}
 	}
 	item := pagedto.RedirectItemResp{
-		SourcePath: rec.sourcePath,
-		TargetPath: rec.targetPath,
-		StatusCode: rec.statusCode,
-		Effective:  rec.effective,
-		Enabled:    rec.enabled,
-		External:   isExternalRedirectURL(rec.targetPath),
-		OwnerKind:  rec.ownerKind,
-		OwnerID:    rec.ownerID,
-		UpdatedAt:  rec.updatedAt.Local().Format(utils.LayoutSecond),
+		SourcePath:  rec.sourcePath,
+		SiteID:      rec.siteID,
+		NextEnabled: redirectToggleTarget(rec.enabled, rec.targetPath),
+		TargetPath:  rec.targetPath,
+		StatusCode:  rec.statusCode,
+		Effective:   rec.effective,
+		Enabled:     rec.enabled,
+		External:    isExternalRedirectURL(rec.targetPath),
+		OwnerKind:   rec.ownerKind,
+		OwnerID:     rec.ownerID,
+		UpdatedAt:   rec.updatedAt.Local().Format(utils.LayoutSecond),
 	}
 	if rec.ownerKind == redirectOwnerPage && ownerLabels != nil {
 		item.OwnerTitle = ownerLabels[rec.ownerID]

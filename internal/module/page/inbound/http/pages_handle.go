@@ -734,8 +734,7 @@ func pageBulkIDsMsg(c *web.Ctx, err error) pageMsg {
 }
 
 type Handle struct {
-	svc   pagecontract.PageService
-	sites projectcontract.SiteReader
+	svc pagecontract.PageService
 }
 
 func NewHandle(svc pagecontract.PageService) *Handle {

@@ -60,10 +60,10 @@ func TestUpdateURLRefusesRenameWhenOldPathTakenByRedirect(t *testing.T) {
 	if kind := routeOccupiedAt(t, db, projectID, "/owner/old"); kind != "redirect" {
 		t.Fatalf("前置失败：/owner/old 应是 intruder 的 redirect 占用，实际 %q", kind)
 	}
-	if kind := activeKind(t, "/owner/old"); kind != "redirect" {
+	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/owner/old"); kind != "redirect" {
 		t.Fatalf("前置失败：访问面应已是重定向，实际 %q", kind)
 	}
-	foreignLinkTarget := activeLinkTarget(t, "/owner/old")
+	foreignLinkTarget := activeLinkTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/owner/old")
 
 	_, err := svc.UpdateURL(ctx, &pagedto.UpdateURLReq{ID: page.ID, NewPath: "/owner/new", WithRedirect: false})
 	if err == nil {
@@ -74,10 +74,10 @@ func TestUpdateURLRefusesRenameWhenOldPathTakenByRedirect(t *testing.T) {
 		t.Fatalf("期望在迁移一步被拒（ErrLiveRouteRen），实际 %v", err)
 	}
 
-	if !activeLinkExists(t, "/owner/old") {
+	if !activeLinkExists(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/owner/old") {
 		t.Fatal("旧路径已归他人：本次处置不得删除那条链接")
 	}
-	if got := activeLinkTarget(t, "/owner/old"); got != foreignLinkTarget {
+	if got := activeLinkTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/owner/old"); got != foreignLinkTarget {
 		t.Fatalf("别人的链接被改指向了：期望仍是 %q，实际 %q", foreignLinkTarget, got)
 	}
 

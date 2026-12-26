@@ -2,6 +2,10 @@ package unit
 
 import (
 	"context"
+	"errors"
+	pageservice "go_wp/internal/module/page/service"
+	projectdto "go_wp/internal/module/project/dto"
+	projectservice "go_wp/internal/module/project/service"
 	"testing"
 
 	pagedto "go_wp/internal/module/page/dto"
@@ -28,7 +32,7 @@ func TestRedirectAdminCreateListDelete(t *testing.T) {
 		t.Fatalf("归属者应为目标页面: %+v", created)
 	}
 
-	if got := activeRedirectTarget(t, "/promo/spring"); got != "/landing" {
+	if got := activeRedirectTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/promo/spring"); got != "/landing" {
 		t.Fatalf("访问面 301 应指向 /landing: %q", got)
 	}
 	if kind := routeKind(t, db, projectID, "/promo/spring"); kind != "redirect" {
@@ -66,7 +70,7 @@ func TestRedirectAdminCreateListDelete(t *testing.T) {
 	if kind := routeKind(t, db, projectID, "/promo/spring"); kind != "" {
 		t.Fatalf("删除后路由行应消失: %s", kind)
 	}
-	if kind := activeKind(t, "/promo/spring"); kind != "none" {
+	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/promo/spring"); kind != "none" {
 		t.Fatalf("删除后访问面激活应解除: %s", kind)
 	}
 	after, err := svc.ListRedirects(ctx, &pagedto.RedirectListReq{ProjectID: projectID})
@@ -121,7 +125,7 @@ func TestRedirectAdminCreateValidation(t *testing.T) {
 		if kind := routeKind(t, db, projectID, p); kind != "" {
 			t.Fatalf("失败的新增不应留下路由行 %s: %s", p, kind)
 		}
-		if kind := activeKind(t, p); kind != "none" {
+		if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+p); kind != "none" {
 			t.Fatalf("失败的新增不应留下激活链接 %s: %s", p, kind)
 		}
 	}
@@ -139,7 +143,7 @@ func TestRedirectAdminDetectsLoop(t *testing.T) {
 		t.Fatalf("新增重定向失败: %v", err)
 	}
 
-	forceRedirectTarget(t, "/ring", "/ring")
+	forceRedirectTarget(t, defaultSiteIDOf(t, projectID), "/ring", "/ring")
 
 	res, err := svc.ListRedirects(ctx, &pagedto.RedirectListReq{ProjectID: projectID})
 	if err != nil {
@@ -170,8 +174,8 @@ func TestRedirectAdminMultiHopChainMerged(t *testing.T) {
 		t.Fatalf("第二次改 URL 失败: %v", err)
 	}
 	// UpdateURL 默认会自动直达新终点；手工把 /chain-a 改回指向 /chain-b 以模拟多跳链供合并检查。
-	forceRedirectTarget(t, "/chain-a", "/chain-b")
-	if got := activeRedirectTarget(t, "/chain-a"); got != "/chain-b" {
+	forceRedirectTarget(t, defaultSiteIDOf(t, projectID), "/chain-a", "/chain-b")
+	if got := activeRedirectTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/chain-a"); got != "/chain-b" {
 		t.Fatalf("第一条应指向中间路径: %q", got)
 	}
 
@@ -199,7 +203,7 @@ func TestRedirectAdminMultiHopChainMerged(t *testing.T) {
 	if merged.TargetPath != "/chain-c" || merged.MultiHop {
 		t.Fatalf("合并结果错误: %+v", merged)
 	}
-	if got := activeRedirectTarget(t, "/chain-a"); got != "/chain-c" {
+	if got := activeRedirectTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/chain-a"); got != "/chain-c" {
 		t.Fatalf("合并后应直达链尾: %q", got)
 	}
 
@@ -216,10 +220,13 @@ func TestRedirectAdminMultiHopChainMerged(t *testing.T) {
 	}
 }
 
-func forceRedirectTarget(t *testing.T, path, target string) {
+func forceRedirectTarget(t *testing.T, siteID, path, target string) {
 	t.Helper()
 	store := &publish.LocalStore{Root: publish.DefaultArtifactRoot()}
-	pub := &publish.LocalPublicationStore{ActiveRoot: publish.ActiveRoot()}
+	pub, err := publish.PublicationStoreForSpace(publish.ActiveRoot(), siteID)
+	if err != nil {
+		t.Fatal(err)
+	}
 	ra, err := publish.NewRedirectArtifact(target, 301)
 	if err != nil {
 		t.Fatalf("构造重定向产物失败: %v", err)
@@ -238,7 +245,7 @@ func TestRedirectAdminRootExternal302UpdateAndToggle(t *testing.T) {
 	ctx := context.Background()
 
 	rootItem, err := svc.CreateRedirect(ctx, &pagedto.RedirectCreateReq{
-		ProjectID: projectID, SourcePath: "/go-home", TargetPath: "/", StatusCode: 302,
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), SourcePath: "/go-home", TargetPath: "/", StatusCode: 302,
 	})
 	if err != nil {
 		t.Fatalf("创建指向根路径的重定向失败: %v", err)
@@ -248,7 +255,7 @@ func TestRedirectAdminRootExternal302UpdateAndToggle(t *testing.T) {
 	}
 
 	extItem, err := svc.CreateRedirect(ctx, &pagedto.RedirectCreateReq{
-		ProjectID: projectID, SourcePath: "/go-ext", TargetPath: "https://example.com/docs", StatusCode: 301,
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), SourcePath: "/go-ext", TargetPath: "https://example.com/docs", StatusCode: 301,
 	})
 	if err != nil {
 		t.Fatalf("创建外链重定向失败: %v", err)
@@ -258,7 +265,7 @@ func TestRedirectAdminRootExternal302UpdateAndToggle(t *testing.T) {
 	}
 
 	updated, err := svc.UpdateRedirect(ctx, &pagedto.RedirectUpdateReq{
-		ProjectID: projectID, OldSourcePath: "/go-ext", SourcePath: "/go-ext-v2",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), OldSourcePath: "/go-ext", SourcePath: "/go-ext-v2",
 		TargetPath: "https://example.org/", StatusCode: 302, Enabled: "1",
 	})
 	if err != nil {
@@ -269,28 +276,78 @@ func TestRedirectAdminRootExternal302UpdateAndToggle(t *testing.T) {
 	}
 
 	toggled, err := svc.ToggleRedirect(ctx, &pagedto.RedirectToggleReq{
-		ProjectID: projectID, Path: "/go-ext-v2", Enabled: "0",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Path: "/go-ext-v2", Enabled: "0",
 	})
 	if err != nil {
 		t.Fatalf("停用重定向失败: %v", err)
 	}
-	if toggled.Enabled || toggled.Effective {
+	if toggled.Enabled || toggled.Effective || toggled.NextEnabled != "1" {
 		t.Fatalf("停用后不应仍生效: %+v", toggled)
 	}
-	if kind := activeKind(t, "/go-ext-v2"); kind != "none" {
+	if kind := activeKind(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/go-ext-v2"); kind != "none" {
 		t.Fatalf("停用后访问面链接应下线，实际: %s", kind)
 	}
 
 	reEnabled, err := svc.ToggleRedirect(ctx, &pagedto.RedirectToggleReq{
-		ProjectID: projectID, Path: "/go-ext-v2", Enabled: "1",
+		ProjectID: projectID, SiteID: defaultSiteIDOf(t, projectID), Path: "/go-ext-v2", Enabled: "1",
 	})
 	if err != nil {
 		t.Fatalf("重新启用重定向失败: %v", err)
 	}
-	if !reEnabled.Enabled || !reEnabled.Effective {
+	if !reEnabled.Enabled || !reEnabled.Effective || reEnabled.NextEnabled != "0" {
 		t.Fatalf("重新启用后应恢复生效: %+v", reEnabled)
 	}
-	if got := activeRedirectTarget(t, "/go-ext-v2"); got != "https://example.org/" {
+	if got := activeRedirectTarget(t, "spaces/"+defaultSiteIDOf(t, projectID)+"/go-ext-v2"); got != "https://example.org/" {
 		t.Fatalf("重新启用后目标不符: %q", got)
+	}
+}
+
+func TestRedirectAdminTwoSitesRequireScope(t *testing.T) {
+	db, svc, _, projectID := newPageService(t)
+	ctx := context.Background()
+	siteA := defaultSiteIDOf(t, projectID)
+	b, err := projectservice.NewSiteService(db, nil).CreateSite(ctx, &projectdto.SiteCreateReq{
+		ProjectID: projectID, Code: "redirect-b", Name: "站点B", PrimaryDomain: "redirect-b.example", DefaultLang: "zh-CN", EnabledLangs: []string{"zh-CN"},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	const source = "/old"
+	for id, target := range map[string]string{siteA: "https://example.org/a", b.ID: "https://example.org/b"} {
+		if _, err := svc.CreateRedirect(ctx, &pagedto.RedirectCreateReq{ProjectID: projectID, SiteID: id, SourcePath: source, TargetPath: target, Enabled: "1"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	check := func(name string, err error) {
+		t.Helper()
+		if !errors.Is(err, pageservice.ErrInvalidParam) {
+			t.Fatalf("%s 未拒绝缺少站点的请求，得到 %v", name, err)
+		}
+	}
+	_, err = svc.ToggleRedirect(ctx, &pagedto.RedirectToggleReq{ProjectID: projectID, Path: source, Enabled: "0"})
+	check("启停", err)
+	_, err = svc.UpdateRedirect(ctx, &pagedto.RedirectUpdateReq{ProjectID: projectID, OldSourcePath: source, SourcePath: source, TargetPath: "https://example.org/other"})
+	check("编辑", err)
+	_, err = svc.MergeRedirectChain(ctx, &pagedto.RedirectMergeReq{ProjectID: projectID, Path: source})
+	check("合并", err)
+	check("删除", svc.DeleteRedirect(ctx, &pagedto.RedirectDeleteReq{ProjectID: projectID, Path: source}))
+	bulk := &pagedto.RedirectBulkDeleteReq{ProjectID: projectID, Paths: []string{source}}
+	check("批量删除", svc.BulkDeleteRedirect(ctx, bulk))
+	if got := activeRedirectTarget(t, "spaces/"+siteA+source); got != "https://example.org/a" {
+		t.Fatalf("缺站点写入改动了 A 站，得到 %s", got)
+	}
+	bulk.SiteID = siteA
+	if err := svc.BulkDeleteRedirect(ctx, bulk); err != nil {
+		t.Fatal(err)
+	}
+	if got := activeKind(t, "spaces/"+siteA+source); got != "none" {
+		t.Fatalf("A 站未删除，得到 %s", got)
+	}
+	if got := activeRedirectTarget(t, "spaces/"+b.ID+source); got != "https://example.org/b" {
+		t.Fatalf("B 站误改，得到 %s", got)
+	}
+	res, err := svc.ListRedirects(ctx, &pagedto.RedirectListReq{ProjectID: projectID})
+	if err != nil || len(res.Items) != 1 || res.Items[0].SiteID != b.ID || res.Items[0].NextEnabled != "0" {
+		t.Fatalf("删除后剩余站点或启停目标错误，得到 %+v, %v", res, err)
 	}
 }

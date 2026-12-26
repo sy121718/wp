@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	pagedto "go_wp/internal/module/page/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	publish "go_wp/pkg/publish"
@@ -175,5 +176,16 @@ func TestScheduleSiteFilesRefreshUsesPerSiteSpaceRoot(t *testing.T) {
 	if len(fallbackRoutes.scheduled) != 1 || fallbackRoutes.scheduled[0] != publish.ActiveRoot() {
 		t.Fatalf("s.sites == nil 时应退回 publish.ActiveRoot() 调度，实际 scheduled=%v refreshed=%v",
 			fallbackRoutes.scheduled, fallbackRoutes.refreshed)
+	}
+}
+
+func TestRedirectSiteLookupFailure(t *testing.T) {
+	failed := errors.New("获取站点失败")
+	svc := &Service{sites: stubSitesReader{err: failed}}
+	if _, err := svc.ListRedirects(context.Background(), &pagedto.RedirectListReq{ProjectID: "p1"}); !errors.Is(err, failed) {
+		t.Fatalf("站点查询失败未传递，得到 %v", err)
+	}
+	if _, err := svc.redirectWriteSite(context.Background(), "p1", ""); !errors.Is(err, failed) {
+		t.Fatalf("未阻止缺少站点的写入，得到 %v", err)
 	}
 }

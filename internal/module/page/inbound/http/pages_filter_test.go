@@ -385,10 +385,12 @@ func TestPagesListActionsOneOpenEntry(t *testing.T) {
 		h, pages, _ := newFilterPagesHandle(t, oneProject())
 		pages.rows = []pagedto.PageResp{published}
 		body := renderPagesList(t, h, "").Body.String()
-		if !strings.Contains(body, "打开页面") {
-			t.Fatalf("没有「打开页面」入口：%s", body)
+		_, rows, ok := strings.Cut(body, "<tbody>")
+		rows, _, closed := strings.Cut(rows, "</tbody>")
+		if !ok || !closed || strings.Count(rows, ">打开页面</a>") != 1 {
+			t.Fatalf("页面行必须有且仅有一个打开页面入口：%s", rows)
 		}
-		if strings.Contains(body, "预览") || strings.Contains(body, ">线上<") {
+		if strings.Contains(rows, "预览") || strings.Contains(rows, ">线上<") {
 			t.Error("旧的「预览」「线上」按钮名仍出现在操作列")
 		}
 	})

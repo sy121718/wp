@@ -91,11 +91,12 @@
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.translationMisses", "project", selectedProject) }}" t="pgListTrMisses">缺译报告</a>
             {{end}}
         </template>
-        <form data-write method="post" action='{{safeURL(sprintf("/admin/pages/bulk-delete?project=%s", (selectedProject)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        {{if canBulk}}
+        <form data-write method="post"{{if canDelete}} action='{{safeURL(sprintf("/admin/pages/bulk-delete?project=%s", (selectedProject)))}}'{{else}} action='{{safeURL(sprintf("/admin/pages/bulk-publish?project=%s", (selectedProject)))}}'{{end}} data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <div id="page-bulk-result" data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            {{if canBulk && len(.Pages) > 0}}
+            {{if len(.Pages) > 0}}
             <div x-bulk-bar>
                 {{if canPublish}}
                 <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" data-write-reload
@@ -107,6 +108,7 @@
                 {{end}}
             </div>
             {{end}}
+        {{end}}
         <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="pgListActions|操作" t:ariaLabel="pgListTableAria|页面列表">
 <template x-slot="head">
     <th t="pgListColPath">路径</th>
@@ -197,7 +199,7 @@
                 </tr>
                 {{end}}
                 </table>
-        </form>
+        {{if canBulk}}</form>{{end}}
         {{if isset(.Pagination)}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
         {{end}}

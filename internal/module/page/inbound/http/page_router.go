@@ -65,7 +65,6 @@ func setupPageRoutes(api *web.Router, adminPages, workbenchPages *web.Router,
 	if adminPages != nil {
 		adminPages = adminPages.Scene(pageErrScene)
 		adminHandle.sites = sites
-		handle.sites = sites
 		adminPages.GET("/pages", mw.PageAuthz("/api/page/list"), adminHandle.PagesList).Name("admin.page.index")
 
 		adminPages.GET("/pages/new",

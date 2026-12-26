@@ -1,7 +1,6 @@
 package pagehttp
 
 import (
-	"context"
 	"errors"
 	"strings"
 
@@ -9,12 +8,11 @@ import (
 	pagedto "go_wp/internal/module/page/dto"
 	pageenums "go_wp/internal/module/page/enums"
 	pageservice "go_wp/internal/module/page/service"
-	projectcontract "go_wp/internal/module/project/contract"
+
 	"go_wp/pkg/binding"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/web"
 )
-
 
 func (h *Handle) RedirectPage(c *web.Ctx) (any, error) {
 	filter, err := binding.Query[pagedto.RedirectListReq](c)
@@ -29,30 +27,7 @@ func (h *Handle) RedirectPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	view := redirectPageDataWithFilter(c, res, filter, "")
-	view.Sites, _ = h.redirectSitesAndSelected(ctx, view.SelectedProject, filter.SiteID)
-	view.SelectedSiteID = strings.TrimSpace(filter.SiteID)
-
-	return view, nil
-}
-
-func (h *Handle) redirectSitesAndSelected(ctx context.Context, projectID, want string) ([]projectcontract.SiteResp, string) {
-	want = strings.TrimSpace(want)
-	if h.sites == nil || strings.TrimSpace(projectID) == "" {
-		return nil, want
-	}
-	sites, err := h.sites.ListSites(ctx, projectID)
-	if err != nil {
-		return nil, want
-	}
-	if want != "" {
-		for i := range sites {
-			if sites[i].ID == want {
-				return sites, sites[i].ID
-			}
-		}
-	}
-	return sites, defaultSiteIDFromList(sites)
+	return redirectPageDataWithFilter(c, res, filter, ""), nil
 }
 
 // RedirectNewPage 渲染重定向新建页：工程上下文来自列表筛选。
@@ -69,10 +44,14 @@ func (h *Handle) RedirectNewPage(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	out := redirectNewResp(res)
-	out.Sites, out.SelectedSiteID = h.redirectSitesAndSelected(ctx, out.SelectedProject, req.SiteID)
+	return redirectNewResp(res), nil
+}
 
-	return out, nil
+func redirectFormSite(res *pagedto.RedirectListResp) string {
+	if res.SelectedSiteID != "" {
+		return res.SelectedSiteID
+	}
+	return res.DefaultSiteID
 }
 
 func redirectNewResp(res *pagedto.RedirectListResp) *pagedto.RedirectNewPageResp {
@@ -80,7 +59,8 @@ func redirectNewResp(res *pagedto.RedirectListResp) *pagedto.RedirectNewPageResp
 		return &pagedto.RedirectNewPageResp{}
 	}
 	return &pagedto.RedirectNewPageResp{
-		Projects:        res.Projects,
+		Projects: res.Projects,
+		Sites:    res.Sites, SelectedSiteID: redirectFormSite(res),
 		SelectedProject: strings.TrimSpace(res.ProjectID),
 	}
 }
@@ -94,14 +74,18 @@ func (h *Handle) RedirectFormDrawer(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 
-	res, err := h.svc.ListRedirects(ctx, &pagedto.RedirectListReq{ProjectID: q.ProjectID})
+	res, err := h.svc.ListRedirects(ctx, &pagedto.RedirectListReq{ProjectID: q.ProjectID, SiteID: q.SiteID})
 	if err != nil {
 		return nil, err
 	}
 
+	if strings.TrimSpace(q.Path) != "" && res != nil && len(res.Sites) > 1 && res.SelectedSiteID == "" {
+		return nil, pageservice.ErrInvalidParam
+	}
 	out := buildRedirectFormDrawer(res, q.Path)
-	out.Sites, out.SelectedSiteID = h.redirectSitesAndSelected(ctx, out.SelectedProject, q.SiteID)
-
+	if strings.TrimSpace(q.Path) != "" && out.IsNew {
+		return nil, pageservice.ErrRedirectNotFound
+	}
 	return out, nil
 }
 
@@ -111,6 +95,7 @@ func buildRedirectFormDrawer(res *pagedto.RedirectListResp, rawPath string) *pag
 		return out
 	}
 	out.Projects = res.Projects
+	out.Sites, out.SelectedSiteID = res.Sites, redirectFormSite(res)
 	out.SelectedProject = strings.TrimSpace(res.ProjectID)
 	want := strings.TrimSpace(rawPath)
 	if want == "" {
@@ -119,6 +104,7 @@ func buildRedirectFormDrawer(res *pagedto.RedirectListResp, rawPath string) *pag
 	for _, it := range res.Items {
 		if it.SourcePath == want {
 			out.IsNew = false
+			out.SelectedSiteID = it.SiteID
 			out.SourcePath = it.SourcePath
 			out.TargetPath = it.TargetPath
 			out.StatusCode = it.StatusCode
@@ -259,6 +245,7 @@ func redirectPageData(c *web.Ctx, res *pagedto.RedirectListResp, errKey string) 
 	}
 	if res != nil {
 		view.Projects = res.Projects
+		view.Sites, view.SelectedSiteID = res.Sites, res.SelectedSiteID
 		view.SelectedProject = res.ProjectID
 		view.Items = res.Items
 		view.Total = res.Total
