@@ -74,7 +74,8 @@ type parsedAttr struct {
 }
 
 type parentOptionCtx struct {
-	kind      string // "segmented" | "multiselect" | "select"
+	kind      string // segmented、multiselect、select、links 或原生 native
+	urlExpr   string
 	nameExpr  string
 	valueExpr string
 }
@@ -191,6 +192,18 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 			i = next
 			continue
 		}
+		if optCtx != nil && optCtx.kind == "links" {
+			if lowerTag != "a" {
+				return "", p.syntaxErr(i, "筛选链接组只接受直接子项 <a value=...>")
+			}
+			rendered, next, err := p.expandBoundOption(i, openEnd, end, attrs, selfClosing, optCtx)
+			if err != nil {
+				return "", err
+			}
+			out.WriteString(rendered)
+			i = next
+			continue
+		}
 		// 只接管显式标记的原生元素。未标记的表单和控件保留浏览器行为。
 		var native, wrapper *compiledSugarComponent
 		for _, a := range attrs {
@@ -275,7 +288,16 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 		}
 
 		// 处理绑定选项容器内部的 <option> 子项自动展开
-		if lowerTag == "option" && optCtx != nil && (optCtx.kind == "segmented" || optCtx.kind == "multiselect" || optCtx.kind == "select") {
+		if lowerTag == "option" && optCtx != nil && optCtx.kind == "native" {
+			rendered, next, err := p.expandHTMLSugarElement(i, openEnd, end, tagName, lowerTag, attrs, selfClosing, optCtx, true)
+			if err != nil {
+				return "", err
+			}
+			out.WriteString(rendered)
+			i = next
+			continue
+		}
+		if lowerTag == "option" && optCtx != nil {
 			rendered, nextPos, err := p.expandBoundOption(i, openEnd, end, attrs, selfClosing, optCtx)
 			if err != nil {
 				return "", err
@@ -361,6 +383,11 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 	var innerTLine int
 	var hasInnerT bool
 	var attrBuf strings.Builder
+	var selectExpr, optionExpr, prefix, suffix string
+	nativeOption := optCtx != nil && optCtx.kind == "native" && lowerTag == "option"
+	if lowerTag == "select" {
+		optCtx = nil
+	}
 
 	seenAttr := make(map[string]string, len(attrs))
 	claimAttr := func(canon, rawName string, line int) error {
@@ -375,6 +402,17 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 		if a.rawName == "" {
 			attrBuf.WriteString(a.rawText)
 			continue
+		}
+		if nativeOption {
+			switch strings.ToLower(a.rawName) {
+			case "selected", ":selected", "t:selected":
+				return "", 0, p.lineErr(a.line, "<select :value> 的选项不能重复声明 selected")
+			case "value":
+				if !a.hasValue || strings.Contains(a.rawValue, "{{") {
+					return "", 0, p.lineErr(a.line, "请显式声明 option value 或 :value")
+				}
+				optionExpr = strconv.Quote(html.UnescapeString(a.rawValue))
+			}
 		}
 		leadingNL := preserveNewlinesOnly(a.rawText[:strings.Index(a.rawText, a.rawName)])
 		switch {
@@ -430,6 +468,13 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 			space := leadingSpaceOrNewlines(a.rawText, a.rawName)
 			lowerAttr := strings.ToLower(targetAttr)
 			switch {
+			case lowerTag == "select" && lowerAttr == "value":
+				selectExpr = a.rawValue
+				whole = true
+			case nativeOption && lowerAttr == "value":
+				prefix, suffix = "{{if __optionValue := ("+a.rawValue+"); true}}", "{{end}}"
+				optionExpr = "__optionValue"
+				fmt.Fprintf(&attrBuf, `%svalue="{{ __optionValue }}"`, space)
 			case htmlSafeURLAttrs[lowerAttr]:
 				fmt.Fprintf(&attrBuf, `%s%s="{{ safeURL((%s)) }}"`, space, targetAttr, a.rawValue)
 			case htmlBoolAttrs[lowerAttr]:
@@ -445,6 +490,21 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 		}
 	}
 
+	// 选中值先于子项循环求值。动态选项值每行只算一次，原生属性和正文照常展开。
+	if selectExpr != "" {
+		if selfClosing || hasInnerT {
+			return "", 0, p.syntaxErr(tagStart, "<select :value> 需要选项正文")
+		}
+		prefix, suffix = "{{if __selectValue := ("+selectExpr+"); true}}", "{{end}}"
+		optCtx = &parentOptionCtx{kind: "native", valueExpr: "__selectValue"}
+	}
+	if nativeOption {
+		if optionExpr == "" || selfClosing {
+			return "", 0, p.syntaxErr(tagStart, "<select :value> 需要完整的 <option value=...> 或 <option :value=...>")
+		}
+		fmt.Fprintf(&attrBuf, "{{if optMatch(%s, %s)}} selected{{end}}", optCtx.valueExpr, optionExpr)
+		optCtx = nil
+	}
 	isVoid := selfClosing || htmlVoidElements[lowerTag]
 	if isVoid && hasInnerT {
 		return "", 0, p.lineErr(innerTLine, `<%s t=%q> 自闭合或空元素不能使用标签体取词，请改用 t:属性="key|兜底"`, tagName, innerTKey)
@@ -456,7 +516,7 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 	}
 	openTagOrig := p.src[tagStart:openEnd]
 	builtOpen := "<" + tagName + attrBuf.String() + closeBracket
-	builtOpen = alignNewlineCount(builtOpen, strings.Count(openTagOrig, "\n"))
+	builtOpen = alignNewlineCount(prefix+builtOpen, strings.Count(openTagOrig, "\n"))
 
 	if isVoid && sc.guard.BodyBlock != "" {
 		return "", 0, p.syntaxErr(tagStart, "<%s> 需要正文", tagName)
@@ -491,17 +551,28 @@ func (p *sugarParser) expandHTMLSugarElement(tagStart, openEnd, limit int, tagNa
 		}
 	}
 
-	return sc.wrap(builtOpen+innerRendered+rawClose, xIfExpr), closeEnd, nil
+	return sc.wrap(builtOpen+innerRendered+rawClose+suffix, xIfExpr), closeEnd, nil
 }
 
-// expandBoundOption 在绑定选项容器（segmented / multiselect / select）内部展开 `<option>` 子标签。
+// expandBoundOption 把筛选容器的直接子项展开为公共模板调用。
 func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, attrs []parsedAttr, selfClosing bool, optCtx *parentOptionCtx) (string, int, error) {
-	if selfClosing {
-		return "", 0, p.syntaxErr(tagStart, "<option> 不能自闭合，请提供选项显示文本")
+	tag := "option"
+	if optCtx.kind == "links" {
+		tag = "a"
 	}
-	bodyEnd, closeEnd, found := p.findMatchingElementEnd(openEnd, limit, "option")
+	if selfClosing {
+		return "", 0, p.syntaxErr(tagStart, "<%s> 不能自闭合，请提供选项显示文本", tag)
+	}
+	bodyEnd, closeEnd, found := p.findMatchingElementEnd(openEnd, limit, tag)
 	if !found {
-		return "", 0, p.syntaxErr(tagStart, "<option> 缺少闭合标签 </option>")
+		return "", 0, p.syntaxErr(tagStart, "<%s> 缺少闭合标签 </%s>", tag, tag)
+	}
+	sc, attrs, err := p.elementScope(tag, attrs)
+	if err != nil {
+		return "", 0, err
+	}
+	if sc.guard.Condition != "" {
+		return "", 0, p.syntaxErr(tagStart, "<%s> 筛选选项不支持额外守卫", tag)
 	}
 
 	allowed := map[string]struct{}{
@@ -510,17 +581,31 @@ func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, attrs []pa
 	if optCtx.kind == "select" {
 		allowed["disabled"] = struct{}{}
 	}
-	props, xIfExpr, innerTKey, innerTLine, err := p.extractStrictProps("<option>", attrs, allowed, nil, nil, true)
+	if tag == "a" {
+		allowed = map[string]struct{}{"value": {}}
+	}
+	for i, a := range attrs {
+		if a.rawName == "value" {
+			if !a.hasValue || strings.Contains(a.rawValue, "{{") {
+				return "", 0, p.lineErr(a.line, "<%s> 请显式提供 value 或 :value", tag)
+			}
+			attrs[i].rawValue = html.UnescapeString(a.rawValue)
+		}
+	}
+	props, xIfExpr, innerTKey, innerTLine, err := p.extractStrictProps("<"+tag+">", attrs, allowed, nil, nil, true)
 	if err != nil {
 		return "", 0, err
 	}
 	valExpr, ok := props["value"]
 	if !ok {
+		if tag == "a" {
+			return "", 0, p.syntaxErr(tagStart, "筛选链接 <a> 缺少 value 或 :value")
+		}
 		valExpr = `""`
 	}
 
 	rawBody := p.src[openEnd:bodyEnd]
-	var labelExpr string
+	var labelExpr, content string
 	if lbl, hasLbl := props["label"]; hasLbl {
 		if innerTKey != "" {
 			return "", 0, p.lineErr(innerTLine, "<option> 不能同时使用 label 与 t 属性")
@@ -529,23 +614,36 @@ func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, attrs []pa
 	} else if innerTKey != "" {
 		labelExpr, err = bodyTranslation(innerTKey, rawBody)
 		if err != nil {
-			return "", 0, p.lineErr(innerTLine, `<option t=%q> %v`, innerTKey, err)
+			return "", 0, p.lineErr(innerTLine, `<%s t=%q> %v`, tag, innerTKey, err)
 		}
 	} else if trimmed := strings.TrimSpace(rawBody); strings.HasPrefix(trimmed, "{{") && strings.HasSuffix(trimmed, "}}") && strings.Count(trimmed, "{{") == 1 {
 		labelExpr = strings.TrimSpace(trimmed[2 : len(trimmed)-2])
+	} else if strings.Contains(rawBody, "{{") || strings.Contains(rawBody, "<template") {
+		content, err = p.transformRange(openEnd, bodyEnd, "", nil)
+		if err != nil {
+			return "", 0, err
+		}
+		labelExpr = `""`
 	} else {
-		labelExpr = fmt.Sprintf("%q", strings.TrimSpace(rawBody))
+		labelExpr = strconv.Quote(html.UnescapeString(trimmed))
 	}
 
+	var binding string
 	checkedExpr := "false"
 	if selected, ok := props["selected"]; ok {
 		checkedExpr = selected
-	} else if optCtx.valueExpr != "" {
+	} else if optCtx.valueExpr != "" && tag != "a" {
+		if strings.HasPrefix(strings.TrimSpace(valExpr), "(") {
+			binding = "{{if __optionValue := " + valExpr + "; true}}"
+			valExpr = "__optionValue"
+		}
 		checkedExpr = fmt.Sprintf("optMatch(%s, %s)", optCtx.valueExpr, valExpr)
 	}
 
 	var code string
 	switch optCtx.kind {
+	case "links":
+		code = fmt.Sprintf("{{yield filterLink(url=%s, name=%s, current=%s, value=%s, label=%s)}}", optCtx.urlExpr, optCtx.nameExpr, optCtx.valueExpr, valExpr, labelExpr)
 	case "segmented":
 		code = fmt.Sprintf("{{yield segmentedOpt(name=%s, value=%s, label=%s, checked=%s)}}", optCtx.nameExpr, valExpr, labelExpr, checkedExpr)
 	case "multiselect":
@@ -557,9 +655,13 @@ func (p *sugarParser) expandBoundOption(tagStart, openEnd, limit int, attrs []pa
 		}
 		code = fmt.Sprintf("{{yield selectFilterOpt(value=%s, label=%s, selected=%s, disabled=%s)}}", valExpr, labelExpr, checkedExpr, disabledExpr)
 	}
-	if xIfExpr != "" {
-		code = fmt.Sprintf("{{if (%s)}}%s{{end}}", xIfExpr, code)
+	if content != "" {
+		code = strings.TrimSuffix(code, ")}}") + ", hasContent=true) content}}" + content + "{{end}}"
 	}
+	if binding != "" {
+		code = binding + code + "{{end}}"
+	}
+	code = sc.wrap(code, xIfExpr)
 	totalNL := strings.Count(p.src[tagStart:closeEnd], "\n")
 	return alignJetActionNewlines(code, totalNL), closeEnd, nil
 }
@@ -786,6 +888,9 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		for _, a := range attrs {
 			if a.rawName == spec.Tag {
 				continue
+			}
+			if spec.OptionKind == "links" && (!a.hasValue || strings.Contains(a.rawValue, "{{")) {
+				return "", 0, p.lineErr(a.line, "%s 属性 %s 需要静态值或 : 表达式", spec.Tag, a.rawName)
 			}
 			if spec.FixedAttr != "" && strings.EqualFold(strings.TrimPrefix(a.rawName, ":"), spec.FixedAttr) {
 				// 固定布尔属性允许省略值、空值或属性名本身，且必须静态声明。
@@ -1053,6 +1158,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		scopeStart = "{{if " + name + " := " + expr + "; true}}"
 		scopeEnd = "{{end}}"
 	}
+	openProps, closeProps, bindings, ends := cc.bindPairProps(props)
 	var beforeOpen, afterOpen, beforeClose strings.Builder
 	var beforeOpenNL, afterOpenNL, beforeCloseNL int
 	var bodyStr string
@@ -1092,7 +1198,7 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		if !selfClosing {
 			var cerr error
 			children, cerr = p.transformRange(bodyRawStart, bodyRawEnd, tagName, &parentOptionCtx{
-				kind: spec.OptionKind, nameExpr: nameExpr, valueExpr: valExpr,
+				kind: spec.OptionKind, nameExpr: nameExpr, valueExpr: valExpr, urlExpr: props["url"],
 			})
 			if cerr != nil {
 				return "", 0, cerr
@@ -1145,7 +1251,6 @@ func (p *sugarParser) expandComponentElement(tagStart, openEnd, limit int, tagNa
 		}
 	}
 
-	openProps, closeProps, bindings, ends := cc.bindPairProps(props)
 	openSeq := bindings + beforeOpen.String() + scopeStart + callOpen(spec.Block, props, openProps) + afterOpen.String() + spec.OpenSuffix
 	openCall := alignJetActionNewlines(openSeq, openNL+beforeOpenNL+afterOpenNL)
 	if spec.CloseDefaults != nil {

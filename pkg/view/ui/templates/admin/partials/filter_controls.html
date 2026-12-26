@@ -14,11 +14,19 @@
     </div>
 </div>{{end}}
 
+{{block filterLinksOpen(ariaLabel)}}<div class="filter-row" role="group" aria-label="{{ariaLabel}}">{{end}}
+{{block filterLink(url, name, value, current, label, hasContent=false)}}
+    {{active := optMatch(current, value)}}
+    <a :href="queryURL(url, name, value)" :class='classList("btn btn-sm", "btn-primary", active)'
+       :aria-current='active ? "page" : "false"'>{{if hasContent}}{{yield content}}{{else}}{{label}}{{end}}</a>
+{{end}}
+{{block filterLinksClose()}}</div>{{end}}
+
 {{block segmentedOpen(label="", ariaLabel="")}}<div class="filter-field">
     {{if label != ""}}<span class="filter-axis-label">{{label}}</span>{{end}}
     <div class="wb-seg" role="radiogroup" data-wb-seg="1"{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{else if label != ""}} aria-label="{{label}}"{{end}}>{{end}}
 
-{{block segmentedOpt(name, value, label, checked=false)}}<label class="wb-seg-item"><input type="radio" class="sr-only" name="{{name}}" value="{{value}}"{{if checked}} checked{{end}}><span>{{label}}</span></label>{{end}}
+{{block segmentedOpt(name, value, label, checked=false, hasContent=false)}}<label class="wb-seg-item"><input type="radio" class="sr-only" name="{{name}}" value="{{value}}"{{if checked}} checked{{end}}><span>{{if hasContent}}{{yield content}}{{else}}{{label}}{{end}}</span></label>{{end}}
 
 {{block segmentedClose()}}</div>
 </div>{{end}}
@@ -27,7 +35,7 @@
     {{if label != ""}}<label for="{{id}}">{{label}}</label>{{end}}
     <select class="form-select" id="{{id}}" name="{{name}}" data-wb-search="{{searchable}}" data-wb-search-threshold="{{threshold}}"{{if ariaLabel != ""}} aria-label="{{ariaLabel}}"{{end}}{{yield content}}>{{end}}
 
-{{block selectFilterOpt(value, label, selected=false, disabled=false)}}<option value="{{value}}"{{if selected}} selected{{end}}{{if disabled}} disabled{{end}}>{{label}}</option>{{end}}
+{{block selectFilterOpt(value, label, selected=false, disabled=false, hasContent=false)}}<option value="{{value}}"{{if selected}} selected{{end}}{{if disabled}} disabled{{end}}>{{if hasContent}}{{yield content}}{{else}}{{label}}{{end}}</option>{{end}}
 
 {{block selectFilterClose()}}</select>
 </div>{{end}}
@@ -45,7 +53,7 @@
             </div>
             <div class="wbms-list" role="listbox" aria-multiselectable="true">{{end}}
 
-{{block multiFilterOpt(name, value, label, checked=false)}}<label class="wbms-option" data-wbms-option><input type="checkbox" name="{{name}}" value="{{value}}"{{if checked}} checked{{end}}><span class="wbms-option-label">{{label}}</span></label>{{end}}
+{{block multiFilterOpt(name, value, label, checked=false, hasContent=false)}}<label class="wbms-option" data-wbms-option><input type="checkbox" name="{{name}}" value="{{value}}"{{if checked}} checked{{end}}><span class="wbms-option-label">{{if hasContent}}{{yield content}}{{else}}{{label}}{{end}}</span></label>{{end}}
 
 {{block multiFilterClose()}}<div class="wbs-empty" data-wbms-empty hidden>{{ t("uiFltEmptyHint", "没有匹配项") }}</div>
             </div>

@@ -121,6 +121,17 @@ func adminSugarComponents() []engine.SugarComponent {
 			Props:    []string{"href", "active"},
 			Required: []string{"href"},
 		},
+		{
+			Tag: "x-filter-links", Element: "div",
+			Import: "/admin/partials/filter_controls.html",
+			Kind:   engine.SugarPair,
+			Block:  "filterLinksOpen", CloseBlock: "filterLinksClose",
+			Props:       []string{"ariaLabel"},
+			OptionKind:  "links",
+			OptionProps: []string{"name", "url", "value"},
+			Required:    []string{"name", "url", "ariaLabel"},
+			Defaults:    map[string]string{"value": `""`},
+		},
 		// 特殊语义组件：直接子 <option> 自动展开为 segmentedOpt / multiFilterOpt / selectFilterOpt
 		{
 			Tag: "x-segmented", Element: "select",

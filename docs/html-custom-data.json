@@ -144,6 +144,11 @@
           "valueSet": "v"
         },
         {
+          "name": "x-filter-links",
+          "description": "/admin/partials/filter_controls.html · filterLinksOpen。必填 aria-label、name、url。可选 value。url 提供基础地址，name 指定查询参数，value 指定当前项。直接子级 a 用 value 或 :value 声明选项，可用 t 取词",
+          "valueSet": "v"
+        },
+        {
           "name": "x-forecast-band",
           "description": "/ui/forecast_band.jet · forecastBand。可选 actual、forecast、low、high、label、unit、class-name",
           "valueSet": "v"
@@ -340,7 +345,7 @@
         },
         {
           "name": "x-multiselect",
-          "description": "/admin/partials/filter_controls.html · multiFilterOpen。multiple=\"multiple\"。必填 name。可选 id、label、placeholder、search-placeholder、searchable、threshold、debounce、value、options",
+          "description": "/admin/partials/filter_controls.html · multiFilterOpen。multiple=\"multiple\"。必填 name。可选 id、label、placeholder、search-placeholder、searchable、threshold、debounce、value、options。用 :value 统一匹配手写 option 或 :options，支持数字与字符串值，多选传值列表",
           "valueSet": "v"
         },
         {
@@ -350,12 +355,12 @@
         },
         {
           "name": "x-segmented",
-          "description": "/admin/partials/filter_controls.html · segmentedOpen。可选 label、aria-label、name、value、options",
+          "description": "/admin/partials/filter_controls.html · segmentedOpen。可选 label、aria-label、name、value、options。用 :value 统一匹配手写 option 或 :options，支持数字与字符串值，多选传值列表",
           "valueSet": "v"
         },
         {
           "name": "x-select",
-          "description": "/admin/partials/filter_controls.html · selectFilterOpen。必填 name。可选 id、label、aria-label、searchable、threshold、value、options",
+          "description": "/admin/partials/filter_controls.html · selectFilterOpen。必填 name。可选 id、label、aria-label、searchable、threshold、value、options。用 :value 统一匹配手写 option 或 :options，支持数字与字符串值，多选传值列表",
           "valueSet": "v"
         }
       ]

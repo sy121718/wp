@@ -117,10 +117,9 @@ type SugarComponent struct {
 	BoolProps []string
 	// AutoIDPrefix 非空时，若未传入 id 属性，则自动补 id="<AutoIDPrefix>" + name。
 	AutoIDPrefix string
-	// OptionKind 非空时启用 <option> 子项自动绑定（"segmented" | "multiselect" | "select"），
-	// 并支持 :options 通过 filterOpts 自动展开。
+	// OptionKind 绑定筛选选项。links 绑定 <a>，其余绑定 <option> 并可通过 :options 生成选项。
 	OptionKind string
-	// OptionSelfEmpty 当 OptionKind == "multiselect" 时空选中态用 nil，其余用 ""。
+	// OptionNilEmpty 当 OptionKind == "multiselect" 时空选中态用 nil，其余用 ""。
 	OptionNilEmpty bool
 	// OptionChildAfter 为 true 时先展开子 <option> 再展开 :options（如 select x-select）。
 	OptionChildAfter bool
@@ -191,7 +190,7 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 		if d.DualMode && (strings.TrimSpace(d.OpenBlock) == "" || strings.TrimSpace(d.CloseBlock) == "") {
 			return nil, fmt.Errorf("sugar: 双态组件 <%s> 必须同时提供 OpenBlock 与 CloseBlock", d.Tag)
 		}
-		if d.OptionKind != "" && d.OptionKind != "segmented" && d.OptionKind != "multiselect" && d.OptionKind != "select" {
+		if d.OptionKind != "" && d.OptionKind != "segmented" && d.OptionKind != "multiselect" && d.OptionKind != "select" && d.OptionKind != "links" {
 			return nil, fmt.Errorf("sugar: 组件 <%s> 的 OptionKind %q 不受支持", d.Tag, d.OptionKind)
 		}
 
@@ -302,6 +301,12 @@ func NewSugarRegistry(defs []SugarComponent, directives ...ElementDirective) (*S
 			cc.slotOrder = append(cc.slotOrder, sl.Name)
 		}
 		cc.bindProps = append([]string(nil), d.SharedProps...)
+		// 父级参数在子项循环外绑定，避免重复求值或受子项局部变量遮蔽。
+		for _, key := range d.OptionProps {
+			if key != "options" {
+				cc.bindProps = append(cc.bindProps, key)
+			}
+		}
 		for _, key := range d.BindProps {
 			if _, ok := cc.openProps[key]; !ok {
 				return nil, fmt.Errorf("%s 绑定的属性 %s 未声明", d.Tag, key)

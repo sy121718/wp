@@ -170,6 +170,10 @@ func describe(spec engine.SugarComponent) string {
 		parts = append(parts, "panel 对应面板 ID，正文可写文本、t 取词或子元素")
 	case "x-tab-panel":
 		parts = append(parts, "panel 与按钮一致，由最近的 x-tabs 指定初始选择")
+	case "x-filter-links":
+		parts = append(parts, "url 提供基础地址，name 指定查询参数，value 指定当前项。直接子级 a 用 value 或 :value 声明选项，可用 t 取词")
+	case "x-segmented", "x-select", "x-multiselect":
+		parts = append(parts, "用 :value 统一匹配手写 option 或 :options，支持数字与字符串值，多选传值列表")
 	case "x-filter-field":
 		parts = append(parts, "筛选栏使用 filter-field 容器和可见标签。已有容器时用 sr-only 仅生成无障碍标签，保留原生控件")
 	case "x-field":
