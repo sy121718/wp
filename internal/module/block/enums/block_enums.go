@@ -59,7 +59,8 @@ func Err(key string) error {
 		return facing.WithStatus(err, http.StatusNotFound)
 	case ErrBlockDuplicate, ErrBlockInUse, ErrBlockVersionConflict:
 		return facing.WithStatus(err, http.StatusConflict)
-	case ErrBlockParamRequired, ErrBlockPresetInvalid, ErrBlockPresetUnavailable:
+	case ErrBlockProjectRequired, ErrBlockNameRequired, ErrBlockInvalidDoc, ErrBlockInvalidKind, ErrBlockInvalidCategory, ErrBlockInvalidReuseMode,
+		ErrBlockParamRequired, ErrBlockPresetInvalid, ErrBlockPresetUnavailable:
 		return facing.WithStatus(err, http.StatusBadRequest)
 	}
 	return err

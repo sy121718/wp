@@ -3,20 +3,17 @@ package i18nhttp
 import (
 	"context"
 	"errors"
-	i18nservice "go_wp/internal/module/i18n/service"
-	"net/http"
 	"strings"
-
-	"go_wp/pkg/web"
 
 	"go_wp/internal/middleware/builtin"
 	i18ndto "go_wp/internal/module/i18n/dto"
 	i18nenums "go_wp/internal/module/i18n/enums"
+	i18nservice "go_wp/internal/module/i18n/service"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/web"
 )
 
 const (
@@ -59,7 +56,7 @@ func (h *Handle) markI18nStale(c *web.Ctx, keys ...string) {
 func (h *Handle) I18nEntriesPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[i18ndto.I18nListReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
@@ -104,7 +101,7 @@ func (h *Handle) I18nEntryEditPage(c *web.Ctx) (any, error) {
 	entry, err := i18n.GetEntry(ctx, req.Key, req.Lang)
 	if err != nil {
 		if errors.Is(err, i18n.ErrEntryNotFound) {
-			return nil, facing.WithStatus(i18nenums.BadRequest(), http.StatusNotFound)
+			return nil, i18nenums.Err(i18nenums.ErrI18nEntryMissing)
 		}
 		return nil, err
 	}
@@ -133,10 +130,7 @@ func (h *Handle) I18nEntryWrite(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[i18ndto.I18nWriteReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
-	}
-	if err := req.Validate(); err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	if write := i18nWriteActions[req.Action]; write != nil {
 		return write(h, c, *req)
@@ -157,7 +151,7 @@ func (h *Handle) i18nWriteUpsert(c *web.Ctx, req i18ndto.I18nWriteReq) (web.Resu
 	}
 	if err != nil {
 		if errors.Is(err, i18n.ErrEntryNotFound) {
-			return nil, facing.WithStatus(i18nenums.BadRequest(), http.StatusNotFound)
+			return nil, i18nenums.Err(i18nenums.ErrI18nEntryMissing)
 		}
 		return nil, err
 	}
@@ -172,7 +166,7 @@ func (h *Handle) i18nWriteRestoreDefault(c *web.Ctx, req i18ndto.I18nWriteReq) (
 		case errors.Is(err, i18n.ErrI18nDefaultMissing):
 			return nil, i18nenums.BadRequest()
 		case errors.Is(err, i18n.ErrEntryNotFound):
-			return nil, facing.WithStatus(i18nenums.BadRequest(), http.StatusNotFound)
+			return nil, i18nenums.Err(i18nenums.ErrI18nEntryMissing)
 		default:
 			return nil, err
 		}

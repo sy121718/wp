@@ -6,7 +6,6 @@ import (
 
 	"go_wp/internal/middleware/builtin"
 	cartdto "go_wp/internal/module/cart/dto"
-	cartenums "go_wp/internal/module/cart/enums"
 	cartservice "go_wp/internal/module/cart/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
@@ -47,7 +46,7 @@ func (h *CartAdminHandle) AbandonedCartsPage(c *web.Ctx) (web.Result, error) {
 func (h *CartAdminHandle) CartSettingsSave(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[cartdto.CartSettingsFormReq](c)
 	if err != nil {
-		return nil, cartenums.Err(cartenums.ErrInvalidParam)
+		return nil, err
 	}
 	err = h.svc.SaveCartSettingsFromForm(c.Request().Context(), form, currentOperatorID(c), builtin.OperatorName(c))
 	if err != nil {
@@ -60,7 +59,7 @@ func (h *CartAdminHandle) CartSettingsSave(c *web.Ctx) (web.Result, error) {
 func (h *CartAdminHandle) RecoveryCoupon(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[cartdto.CartRecoveryCouponReq](c)
 	if err != nil {
-		return nil, cartenums.Err(cartenums.ErrInvalidParam)
+		return nil, err
 	}
 	_, err = h.svc.CreateRecoveryCoupon(c.Request().Context(), strings.TrimSpace(form.ProjectID),
 		strings.TrimSpace(form.SnapshotID), uint64(builtin.CurrentUserID(c)), builtin.OperatorName(c))
@@ -74,7 +73,7 @@ func (h *CartAdminHandle) RecoveryCoupon(c *web.Ctx) (web.Result, error) {
 func (h *CartAdminHandle) RecoveryEmail(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[cartdto.CartRecoveryCouponReq](c)
 	if err != nil {
-		return nil, cartenums.Err(cartenums.ErrInvalidParam)
+		return nil, err
 	}
 	err = h.svc.SendRecoveryEmailFromForm(c.Request().Context(), form, uint64(builtin.CurrentUserID(c)), h.projectList(c))
 	if err != nil {

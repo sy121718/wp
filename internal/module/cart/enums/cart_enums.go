@@ -83,3 +83,8 @@ func Err(key string) error {
 	}
 	return facing.WithStatus(facing.New(key), status)
 }
+
+// SiteForbidden 拒绝超出站点授权范围的访客请求，沿用公开参数错误键，避免暴露工程归属。
+func SiteForbidden() error {
+	return facing.WithStatus(facing.New(ErrInvalidParam), http.StatusForbidden)
+}

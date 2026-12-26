@@ -6,24 +6,23 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/google/uuid"
-
 	"go_wp/internal/middleware/builtin"
 	livechatdto "go_wp/internal/module/livechat/dto"
 	livechatenums "go_wp/internal/module/livechat/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/realtime"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/sitehttps"
+
+	"github.com/google/uuid"
 )
 
 func resolveLivechatSiteProject(c *web.Ctx, raw string) (string, error) {
 	pid := strings.TrimSpace(raw)
 	if trustedProjectID, _, _, _, ok := builtin.SiteScopeFromCtx(c); ok && trustedProjectID != "" {
 		if pid != "" && pid != trustedProjectID {
-			return "", facing.WithStatus(livechatenums.Err(livechatenums.ErrLcBadParam), http.StatusForbidden)
+			return "", livechatenums.SiteForbidden()
 		}
 		return trustedProjectID, nil
 	}

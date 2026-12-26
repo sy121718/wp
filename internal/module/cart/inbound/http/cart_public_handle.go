@@ -12,7 +12,6 @@ import (
 	cartservice "go_wp/internal/module/cart/service"
 	ordercontract "go_wp/internal/module/order/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
@@ -43,14 +42,10 @@ func isShowcaseOnly(c *web.Ctx) bool {
 	return ok && salesMode == "showcase"
 }
 
-func cartForbiddenErr() error {
-	return facing.WithStatus(facing.New(cartenums.ErrInvalidParam), http.StatusForbidden)
-}
-
 func enforceCartSiteProject(c *web.Ctx, projectID *string) error {
 	if trustedProjectID, _, _, _, ok := builtin.SiteScopeFromCtx(c); ok && trustedProjectID != "" {
 		if strings.TrimSpace(*projectID) != "" && *projectID != trustedProjectID {
-			return cartForbiddenErr()
+			return cartenums.SiteForbidden()
 		}
 		*projectID = trustedProjectID
 	}
@@ -81,7 +76,7 @@ func (h *CartPublicHandle) View(c *web.Ctx) (any, error) {
 
 func (h *CartPublicHandle) Add(c *web.Ctx) (web.Result, error) {
 	if isShowcaseOnly(c) {
-		return nil, cartForbiddenErr()
+		return nil, cartenums.SiteForbidden()
 	}
 
 	req, err := binding.Form[cartdto.CartAddReq](c)
@@ -107,7 +102,7 @@ func (h *CartPublicHandle) Add(c *web.Ctx) (web.Result, error) {
 
 func (h *CartPublicHandle) SetQuantity(c *web.Ctx) (web.Result, error) {
 	if isShowcaseOnly(c) {
-		return nil, cartForbiddenErr()
+		return nil, cartenums.SiteForbidden()
 	}
 
 	req, err := binding.Form[cartdto.CartSetQuantityReq](c)
@@ -161,7 +156,7 @@ func checkoutFromForm(r *cartdto.CheckoutFormReq) *cartdto.CartCheckoutReq {
 
 func (h *CartPublicHandle) Checkout(c *web.Ctx) (web.Result, error) {
 	if isShowcaseOnly(c) {
-		return nil, cartForbiddenErr()
+		return nil, cartenums.SiteForbidden()
 	}
 
 	form, err := binding.Form[cartdto.CheckoutFormReq](c)

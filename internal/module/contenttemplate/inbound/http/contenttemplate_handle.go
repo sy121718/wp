@@ -2,9 +2,6 @@ package contenttemplatehttp
 
 import (
 	"context"
-	"go_wp/pkg/assignment"
-	"go_wp/pkg/binding"
-	"net/http"
 	"strings"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -12,7 +9,8 @@ import (
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/facing"
+	"go_wp/pkg/assignment"
+	"go_wp/pkg/binding"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 )
@@ -66,7 +64,7 @@ func (h *Handle) Activate(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[contenttemplatedto.ActivateReq](c)
 	if err != nil {
-		return facing.WithStatus(err, http.StatusBadRequest)
+		return err
 	}
 
 	ctx := c.Request().Context()
@@ -122,7 +120,7 @@ func (h *Handle) UpdateConditionsForm(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[contenttemplatedto.UpdateConditionsReq](c)
 	if err != nil {
-		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+		return err
 	}
 
 	ctx := c.Request().Context()
@@ -196,7 +194,7 @@ func (h *Handle) CreateTemplate(c *web.Ctx) error {
 func (h *Handle) CreateArticleTemplate(c *web.Ctx) error {
 	req, err := binding.Form[contenttemplatedto.ArticleTemplateCreateReq](c)
 	if err != nil {
-		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+		return err
 	}
 
 	name := strings.TrimSpace(req.Name)

@@ -3,6 +3,11 @@ package contenttemplatehttp
 import (
 	"context"
 	"fmt"
+	"net/http"
+	"net/url"
+	"sort"
+	"strings"
+
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
@@ -13,10 +18,6 @@ import (
 	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
-	"net/http"
-	"net/url"
-	"sort"
-	"strings"
 )
 
 const contentTemplatesListPath = "/admin/content-templates"
@@ -24,8 +25,7 @@ const contentTemplatesListPath = "/admin/content-templates"
 const (
 	contentTemplateErrScene = "content_template"
 
-	contentTemplateMissingIDText     = "缺少模板 id"
-	contentTemplateSampleMissingText = "缺少预览样例实体"
+	contentTemplateMissingIDText = "缺少模板 id"
 )
 
 var contentTemplateErrInternalFallback = pageview.InternalMsg().Fallback
@@ -73,18 +73,9 @@ var contentTemplateImpactUnavailableMsg = facing.Msg{
 	Fallback: "引用反查能力未装配：本页无法列出引用这套模板的页面与实例，删除前请人工确认。",
 }
 
-var (
-	contentTemplateMissingIDMsg     = contentTemplateMsg{Fallback: contentTemplateMissingIDText}
-	contentTemplateSampleMissingMsg = contentTemplateMsg{Fallback: contentTemplateSampleMissingText}
-)
-
 var contentTemplateImpactUnparsableMsg = facing.Msg{
 	Key:      contenttemplateenums.ImpactUnparsable,
 	Fallback: "有 %s 份文档无法解析，影响面可能不完整（这些文档仍可能引用本模板）。",
-}
-
-func contentTemplateMsgErr(msg contentTemplateMsg) error {
-	return facing.WithStatus(facing.NewMessage(msg.Key, msg.Fallback), http.StatusBadRequest)
 }
 
 func (h *Handle) ContentTemplatesPage(c *web.Ctx) (any, error) {
@@ -239,7 +230,7 @@ func (h *Handle) ContentTemplateEditPage(c *web.Ctx) (web.Result, error) {
 	}
 	templateID := strings.TrimSpace(req.ID)
 	if templateID == "" {
-		return nil, contentTemplateMsgErr(contentTemplateMissingIDMsg)
+		return nil, facing.NewMessage(contenttemplateenums.ErrInvalidParam, contentTemplateMissingIDText)
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
 	if projectID == "" {
@@ -261,10 +252,7 @@ func (h *Handle) ContentTemplateEditPage(c *web.Ctx) (web.Result, error) {
 			return nil, serr
 		}
 		if hint.Key != "" {
-			return nil, contentTemplateMsgErr(hint)
-		}
-		if sampleID == "" {
-			return nil, contentTemplateMsgErr(contentTemplateSampleMissingMsg)
+			return nil, facing.NewMessage(hint.Key, hint.Fallback)
 		}
 		entityID = sampleID
 	}

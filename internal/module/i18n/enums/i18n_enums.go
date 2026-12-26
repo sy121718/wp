@@ -87,6 +87,6 @@ func MissingI18nEntries(missing []I18nEntryRef) error {
 			ReasonKey: ErrI18nEntryMissing,
 		})
 	}
-	base := facing.WithStatus(facing.New(ErrI18nEntryMissing), http.StatusNotFound)
+	base := Err(ErrI18nEntryMissing)
 	return errors.Join(base, &i18nMissingEntriesError{items: items})
 }

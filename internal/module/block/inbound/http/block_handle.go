@@ -2,16 +2,11 @@ package blockhttp
 
 import (
 	"context"
-	"errors"
-	"net/http"
 
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
-	blockenums "go_wp/internal/module/block/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/web"
 )
 
@@ -49,12 +44,7 @@ func (h *Handle) List(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 
-	res, err := h.svc.List(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(facing.New(blockErrorMessage(err)), blockErrorStatus(err))
-	}
-
-	return res, nil
+	return h.svc.List(ctx, req)
 }
 
 func (h *Handle) Detail(c *web.Ctx) (any, error) {
@@ -65,12 +55,7 @@ func (h *Handle) Detail(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 
-	res, err := h.svc.Detail(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(facing.New(blockErrorMessage(err)), blockErrorStatus(err))
-	}
-
-	return res, nil
+	return h.svc.Detail(ctx, req)
 }
 
 // Create 接收标准表单：普通字段由页面控件提交，成功后由 Jet 模板头声明返回包含下一步链接的片段。
@@ -78,12 +63,12 @@ func (h *Handle) Create(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.CreateForm](c)
 	if err != nil {
-		return nil, blockenums.Err(blockenums.ErrBlockParamRequired)
+		return nil, err
 	}
 
 	req, err := form.CreateRequest()
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()
@@ -103,55 +88,41 @@ func (h *Handle) Update(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.JSON[blockdto.UpdateReq](c)
 	if err != nil {
-		return blockenums.Err(blockenums.ErrBlockParamRequired)
+		return err
 	}
 
 	ctx := c.Request().Context()
 
 	_, err = h.svc.Update(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return err
 }
 
 func (h *Handle) Delete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.DeleteForm](c)
 	if err != nil {
-		return blockenums.Err(blockenums.ErrBlockParamRequired)
+		return err
 	}
 
 	ctx := c.Request().Context()
 
-	err = h.svc.Delete(ctx, &blockdto.DeleteReq{ID: form.ID})
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.Delete(ctx, &blockdto.DeleteReq{ID: form.ID})
 }
 
 func (h *Handle) BulkDelete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.BulkDeleteForm](c)
 	if err != nil {
-		return blockenums.Err(blockenums.ErrBlockParamRequired)
+		return err
 	}
 
 	req, err := form.DeleteRequest()
 	if err != nil {
-		return facing.WithStatus(err, http.StatusBadRequest)
+		return err
 	}
 	ctx := c.Request().Context()
 
-	err = h.svc.BulkDelete(ctx, req)
-	if err != nil {
-		return err
-	}
-
-	return nil
+	return h.svc.BulkDelete(ctx, req)
 }
 
 func (h *Handle) CloneAST(c *web.Ctx) (any, error) {
@@ -162,43 +133,5 @@ func (h *Handle) CloneAST(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 
-	res, err := h.svc.CloneAST(ctx, req)
-	if err != nil {
-		return nil, facing.WithStatus(facing.New(blockErrorMessage(err)), blockErrorStatus(err))
-	}
-
-	return res, nil
-}
-
-func blockErrorStatus(err error) int {
-
-	if status, ok := facing.StatusOf(err); ok {
-		return status
-	}
-	switch {
-	case errors.Is(err, blockcontract.ErrNotFound), errors.Is(err, blockcontract.ErrProjectNotFound):
-		return http.StatusNotFound
-	case errors.Is(err, blockcontract.ErrDuplicate):
-		return http.StatusConflict
-	case errors.Is(err, blockcontract.ErrBlockInUse):
-
-		return http.StatusConflict
-	case errors.Is(err, blockcontract.ErrParamRequired),
-		errors.Is(err, blockcontract.ErrNameRequired),
-		errors.Is(err, blockcontract.ErrInvalidDoc),
-		errors.Is(err, blockcontract.ErrInvalidKind),
-		errors.Is(err, blockcontract.ErrInvalidCategory),
-		errors.Is(err, blockcontract.ErrInvalidReuseMode):
-		return http.StatusBadRequest
-	default:
-		return http.StatusInternalServerError
-	}
-}
-
-func blockErrorMessage(err error) string {
-	if blockErrorStatus(err) == http.StatusInternalServerError {
-		logger.Scene("block").Error(err, "block 接口内部错误")
-		return blockenums.MsgInternalError
-	}
-	return err.Error()
+	return h.svc.CloneAST(ctx, req)
 }

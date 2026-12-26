@@ -2,12 +2,12 @@ package blockhttp
 
 import (
 	"context"
+	"errors"
 	"strconv"
 	"strings"
 	"time"
 	"unicode/utf8"
 
-	"errors"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
@@ -136,7 +136,7 @@ func (h *Handle) BlockEditSave(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.BlockEditForm](c)
 	if err != nil {
-		return blockenums.Err(blockenums.ErrBlockParamRequired)
+		return err
 	}
 
 	version, perr := strconv.ParseUint(strings.TrimSpace(form.ExpectedVersion), 10, 64)
@@ -194,7 +194,7 @@ func (h *Handle) SaveBlockContent(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.JSON[blockdto.SaveContentReq](c)
 	if err != nil {
-		return nil, blockenums.Err(blockenums.ErrBlockParamRequired)
+		return nil, err
 	}
 
 	ctx := c.Request().Context()

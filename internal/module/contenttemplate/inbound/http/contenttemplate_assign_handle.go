@@ -88,7 +88,7 @@ func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) (any, error) {
 func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) error {
 	form, err := binding.Form[contenttemplatedto.ContentTemplateAssignFormReq](c)
 	if err != nil {
-		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
+		return err
 	}
 
 	projectID := strings.TrimSpace(form.ProjectID)
