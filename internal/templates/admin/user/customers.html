@@ -1,10 +1,4 @@
 {* @route GET /admin/customers *}
-{* admin/customers.html — 客户管理：客户列表 + 组合筛选 + 停用启用 / 解除锁定 *}
-{* 版式：筛选独立成筛选卡（计数徽章 + 条件表单）；
-    列表进 .table-scroll，空数据用 .empty-state；
-    状态列的解释挂在表头 .help，不逐行铺说明。 *}
-{* Jet 方言：extends 相对本目录；range 用 range 关键字；range 内访问外层值先在 block 顶部存变量。 *}
-{* 筛选使用 GET，写操作经 JSON 基座提交，成功刷新保留当前页面 query。 *}
 {{extends "../layout.html"}}
 {{import "../partials/list_export.html"}}
 {{import "components/customer_badges.html"}}
@@ -19,7 +13,6 @@
 {{hasActions := canStatus || canUnlock}}
 
 {{rows := .Rows}}
-{* 写动作表单的 action：上下文（筛选 / 翻页）随 query 一起提交，服务端经 shell.BackPath 读回。 *}
 {{fKeyword := .FilterKeyword}}
 {{fStatus := .FilterStatus}}
 {{fVerified := .FilterVerified}}
@@ -36,9 +29,6 @@
 {{tiers := .TierOptions}}
 {{advanced := fMinOrders != "" || fRfm != "" || fActivity != "" || fChurn != "" || fSegmentFrom != "" || fSegmentTo != "" || fFrom != "" || fTo != ""}}
 <div class="stack customers-page" data-write-host>
-    {* 提示条只剩一个来源：本页自己的取数 / 筛选失败。写动作的结论走 shell.RenderJump
-       渲染整页提示，不再经 ?err= / ?ok= / ?done= 回带 —— 前缀「上一次操作未完成：」随之退役
-       （它描述的正是那条已被删除的通道），文案本身已是完整句子。 *}
     {{if .HasErr}}
     <div x-alert tone="warning" live="assertive"><template x-switch=".ErrKey">
         <template x-case="custFiltSegNA"><span t="custFiltSegNA">按消费分段筛选暂时不可用（数据没接上），请先用其它条件。</span></template>
@@ -170,23 +160,17 @@
         {{end}}
         {{end}}
 
-        {* 空数据也渲染 <table>/<thead>：先让用户看见这个列表有哪些列，才谈得上判断「是不是筛错了」。
-           空态整行落在 tbody 里（colspan 随 canBulk/hasActions 动态计算）。 *}
-        {* 批量动作与勾选框同属一个 form：<form> 包 <table> 是合法的，
-           提交时浏览器直接带上所有勾中的 ids（admin.js 只做计数与显隐，不注入字段）。
-           行内写操作表单必须留在 </form> 之后 —— HTML 不允许 form 嵌套。 *}
+        {* 勾选框属于批量表单，行内表单放在批量表单外，避免嵌套。 *}
         {{if canBulk}}
         <form data-write method="post" action="/api/customer/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
  <div id="customers-bulk-result" data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
  <noscript><p t="custWriteNoJs">修改客户状态和解除锁定需要 JavaScript。</p></noscript>
             {{csrfField()}}
-            {* 状态字段仅进 JSON 请求体，刷新仍使用当前筛选 URL。 *}
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
             {{if len(rows) > 0}}
             <div x-bulk-bar>
-                {* 目标状态靠按钮的 name/value 带（requestSubmit(submitter) 会保留它）；
-                    解除锁定用 formaction 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
+                {* 提交按钮携带目标状态，解除锁定用 formaction 切换端点。 *}
                 {{if canBulkStatus}}
                 <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="1" t:confirm="custBulkOnAsk|批量启用选中的客户？" t="custBulkEnable">批量启用</button>
                 <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="0" t:confirm="custBulkOffAsk|批量停用选中的客户？" t="custBulkDisable">批量停用</button>
@@ -228,9 +212,6 @@
                 <tr x-for="r in rows">
                     <td x-row-check :value='r.ID'></td>
                     <td t:data-label="custColCustomer|客户">
-                    {* 展示名三级回退（展示名 → 昵称 → 登录名）在模板里做：三个原值都由服务端给，挑哪一个、
-                       都空时显示什么属于展示判断（都空落「—」）。判空走 trimSpace —— "   " 也算没填，
-                       否则空白串挡住整条回退链；被挑中的值原样显示（同移走前的 customerDisplayLabel）。 *}
                     {{displayName := r.DisplayName}}
                     {{if trimSpace(displayName) == ""}}{{displayName = r.Nickname}}{{end}}
                     {{if trimSpace(displayName) == ""}}{{displayName = r.Username}}{{end}}

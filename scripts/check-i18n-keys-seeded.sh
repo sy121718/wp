@@ -252,7 +252,10 @@ for root in (templates, ui_templates):
     for path in walk(root, ('_words.html',)):
         src = source_without_comments(open(path, encoding='utf-8').read())
         for group, attrs in re.findall(r'id="(words-[a-z-]+)"([^>]*)>', src):
-            for attr, key in re.findall(r'data-([a-z0-9-]+)="\{\{\s*t\("([A-Za-z0-9]+)"', attrs):
+            # 原生属性和 Jet 取词指令最终写入同一 dataset，按同一规则校验。
+            bindings = re.findall(r'\sdata-([a-z0-9-]+)="\{\{\s*t\("([A-Za-z0-9]+)"', attrs)
+            bindings.extend(re.findall(r"""\st:data-([a-z0-9-]+)=["']([A-Za-z0-9]+)\|""", attrs))
+            for attr, key in bindings:
                 field = re.sub(r'-([a-z])', lambda m: m[1].upper(), attr)
                 if field != key:
                     invalid.append(f'{group}: data-{attr} 与词条 {key} 不一致')

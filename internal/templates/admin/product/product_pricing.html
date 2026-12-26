@@ -1,11 +1,4 @@
 {* @route GET /admin/product-pricing *}
-{* admin/product_pricing.html — 定价工具：四种规则 + 尾数处理，预览并应用调价（issue #13）。
-   调价留痕是独立页 /admin/product-pricing/history，本页只做一次改价。 *}
-{* 多端适配（硬规则）：表单行用 .form-inline（flex + wrap，宽度 min(100%,220px)），
-   窄屏折行不撑破卡片；预览表横向滚动，触屏可左右滑；
-   控件全是原生 input/select/button + label —— 鼠标点选、触屏点按、
-   键盘（Tab 进组、回车提交）都可用。 *}
-{* Jet 方言：range 用 range 关键字；extends 相对本目录；range 内访问外层值先存变量。 *}
 {{extends "../layout.html"}}
 {{import "components/pricing_rule_name.html"}}
 {{block pageStyles()}}
@@ -27,30 +20,19 @@
         </div>
     </header>
 
-    {* 应用调价的结论行：成功由 ui/write-base.js 存 flash、整页刷新后在这里显示一次
-       （刷新是为了让下方留痕台账与变体价格跟着变）。 *}
     <p class="form-hint badge" role="status" hidden></p>
 
     {* ===== 主区：改价表单 + 试算预览（预览是提交的直接结果，同卡紧邻） ===== *}
     {{canPreview := canAccess("/api/product/pricing/preview", "POST")}}
     {{canApply := canAccess("/api/product/pricing/apply", "POST")}}
     <section x-if="canPreview || canApply" class="card card-body">
-        <h2>{{ t("prApplyTitle", "按规则改价") }}
-                    </h2>
+        <h2 t="prApplyTitle">按规则改价</h2>
         <form data-write data-dirty-guard method="post" action='{{safeURL(canPreview ? "/api/product/pricing/preview" : "/api/product/pricing/apply")}}' data-write-target="result" data-write-swap="innerHTML" data-pricing-form class="form-stack">
             <div id="pricing-apply-result" data-write-result></div>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
-            {* 「规则 + 参数 + 尾数」三件套与商品列表的批量改价抽屉共用同一个片段：
-               字段名与取词只有一份（分叉会让抽屉提交的参数被判成缺参数）。
-               范围 / 目标 / 筛选条件只属于本页 —— 抽屉的作用范围恒为「勾选的商品」。 *}
+            {* 与商品列表的批量改价抽屉共用规则字段，范围和筛选条件由本页提供。 *}
             {{include "components/pricing_rule_fields.html"}}
-            {* 行标签用 label 元素而不是把 .hint 当标签：.hint 是「说明文字」类，它做标签时
-               读屏只能靠包裹关系猜，脚本也定位不到 —— 这里给 for 指向该行的主控件
-               （「范围」= scope 下拉；「筛选集」是一行五个输入，for 给第一个）。
-               注：同表单的「规则 / 尾数」两行标签在 partials/pricing_rule_fields.html 里，
-               已同批改成同一形态（label.form-label + for/id，id 前缀 pricing-），
-               商品列表批量改价抽屉复用该片段，两处渲染一致。 *}
             <div class="form-inline">
                 <label class="form-label" for="pricing-scope" t="prApplyScope">范围</label>
                 <select class="form-select" id="pricing-scope" name="scope" t:aria-label="prScopeAria|作用范围">

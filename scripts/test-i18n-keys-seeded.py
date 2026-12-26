@@ -101,6 +101,13 @@ class ShortKeyGateTest(unittest.TestCase):
         self.assertEqual(code, 0, out)
         files[path] = files[path].replace('data-pick-file', 'data-pickfile')
         self.assertNotEqual(self.run_gate('', seeds, extra_files=files)[0], 0)
+        files[path] = '<meta id="words-picker" t:data-pick-file="pickFile|选择文件">'
+        code, out = self.run_gate('', seeds, extra_files=files)
+        self.assertEqual(code, 0, out)
+        files[path] = files[path].replace('data-pick-file', 'data-pickfile')
+        code, out = self.run_gate('', seeds, extra_files=files)
+        self.assertNotEqual(code, 0)
+        self.assertIn('data-pickfile 与词条 pickFile 不一致', out)
 
     def test_mail_dictionary_is_scoped_to_its_page(self):
         seeds = {'wait': {'zh-CN': '等待', 'en-US': 'Wait'}}

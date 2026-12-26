@@ -1,10 +1,4 @@
 {* @route GET /admin/customers/detail *}
-{* admin/customer_detail.html — 客户详情：资料 + 登录事实 + 订单摘要 + 停用启用 / 解除锁定 *}
-{* 版式遵循列表页/详情页标准骨架（评审规则见 ~/.dsh/skills/admin-ui-logic §2.1 / §2.2 / §7）：
-     · 正文零说明文字 —— IP 口径、停用与锁定的区别、累计消费口径三段进 .help 悬浮；
-     · 原「只有标题 + 返回链接」的壳卡已删除，标题进 .page-head，返回链接进 .page-actions；
-     · .kv 的每对「标签 + 值」包进 .kv-item，网格才对得上（裸 dt/dd 会被拆成两格）。 *}
-{* Jet 方言：extends 相对本目录；range 用 range 关键字；可能缺键的 map 用 ["key"] 索引访问。 *}
 {{extends "../layout.html"}}
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{ t("custDtlHeading", "客户详情") }}{{end}}
@@ -18,9 +12,6 @@
         </div>
     </header>
 
-    {* 提示条只剩一个来源：本页自己的取数失败（工程列表 / 订单摘要）。写动作的结论走
-       shell.RenderJump 渲染整页提示，不再经 ?err= / ?ok= 回带 —— 前缀「上一次操作未完成：」
-       随之退役（它描述的正是那条已被删除的通道）。 *}
     {{if .HasErr}}
     <div x-alert tone="warning" live="assertive">{{ t(.ErrKey, .ErrFallback) }}</div>
     {{end}}
@@ -31,9 +22,6 @@
 
     <noscript><p t="custWriteNoJs">修改客户状态和解除锁定需要 JavaScript。</p></noscript>
     {{if .HasDetail}}
-    {* 展示名三级回退与时刻格式化在这里做，状态 / 邮箱验证的徽章走 customer_badges.html
-       （与列表页共用同一份档位映射，一处改两页生效）。
-       判空走 trimSpace（"   " 也算没填，否则挡住回退链），被挑中的值原样显示（同移走前的 customerDisplayLabel）。 *}
 
     {{displayName := .DisplayName}}
     {{if trimSpace(displayName) == ""}}{{displayName = .Nickname}}{{end}}
@@ -57,8 +45,7 @@
     </section>
 
     <section class="card card-body">
-        <h2>{{ t("custOrdHeading", "订单摘要") }}
-                    </h2>
+        <h2 t="custOrdHeading">订单摘要</h2>
         {* 工程上下文：多工程才渲染下拉；只有一个工程时它是唯一选项，下拉是纯占位 ——
            改成静态徽章，既省掉一个交互控件，又保留「这一屏统计的是哪个工程」这个信息。 *}
         {{if .HasProjects}}
@@ -103,16 +90,8 @@
         {{end}}
     </section>
 
-    {* 会员等级（BIZ-3 展示侧）：只读展示 —— 指定等级 / 解除锁定在「会员归属」页（各自的权限点）。
-       降级形态（模块未接入 / 没选工程 / 读不出来）由服务端收敛成 HasMembershipNotice +
-       MembershipNoticeKey/Fallback 三个键：模板不猜原因、不取词前拼句子。
-       渲染键由 Go 侧恒设（缺键会让 Jet 中断整页 → 500 → htmx 不 swap）。 *}
     <section class="card card-body">
-        <h2>{{ t("custMbrHeading", "会员等级") }}
-                    </h2>
-        {* 三档由服务端收敛：HasMembershipNotice = 有降级说明；否则看 HasMembership。
-           两个键都由 Go 侧恒设（applyCustomerMembership），所以直接参与 if 判断是安全的；
-           取词走 t(key, 兜底) —— 服务端只交事实，不再在 Go 里拼句子。 *}
+        <h2 t="custMbrHeading">会员等级</h2>
         {{if .HasMembershipNotice}}
         {{noticeFallback := t("uiInternalErr", "系统内部错误，请稍后重试")}}
         {{if .MembershipNoticeFallback && .MembershipNoticeFallback != .MembershipNoticeKey}}{{noticeFallback = .MembershipNoticeFallback}}{{end}}
@@ -133,8 +112,7 @@
     </section>
 
     <section x-if="canStatus || canUnlock" class="card card-body">
-        <h2>{{ t("custDtlActsHead", "操作") }}
-                    </h2>
+        <h2 t="custDtlActsHead">操作</h2>
         {{if canStatus}}
         {{if .Actionable}}
         <form data-write method="post" action="/api/customer/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
@@ -143,15 +121,10 @@
             {{csrfField()}}
             <input type="hidden" name="customerId" :value=".ID">
             <input type="hidden" name="status" :value=".NextStatus">
-            {* 动词与后缀两段都走词条：原先前半句是服务端硬编码中文（「停用」），
-               英文界面上与 i18n 的 account_suffix 拼起来就是「Disable这个账号」式中英混排。
-               现在中英各自成句（zh「停用」+「这个账号」/ en "Disable" + " this account"）。 *}
             <button data-requires-js hidden type="submit" class="btn btn-primary">{{if .NextStatus == 0}}{{ t("custActionOff", "停用") }}{{else}}{{ t("custActionOn", "启用") }}{{end}}{{ t("custActionAcc", "这个账号") }}</button>
         </form>
         {{else}}
         <p class="hint">
-            {* 状态说明（待激活）与「这个状态改不了」的兜底：两者都由服务端给 key + 中文兜底，
-               模板只取词 —— 写死中文就等于英文界面永远中文。 *}
             {{if isset(.PendingHintKey)}}{{ t(.PendingHintKey, .PendingHintFallback) }}{{else}}{{ t("custDtlStLocked", "这个账号的状态当前不能在这里修改。") }}{{end}}
         </p>
         {{end}}

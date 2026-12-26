@@ -132,7 +132,7 @@
 
     function failureText(state: WriteState, kind: 'error' | 'network' | 'timeout'): string {
         return state.error || attr(state, 'data-msg-failed') ||
-            document.querySelector('[data-request-progress]')?.getAttribute('data-msg-' + kind) || (uiWords?.uiRequestError || '请求失败，请重试');
+            document.querySelector('[data-request-progress]')?.getAttribute('data-msg-' + kind) || (uiWords?.uiRequestFail || '请求失败');
     }
 
     function statusCurrent(state: WriteState): boolean {
