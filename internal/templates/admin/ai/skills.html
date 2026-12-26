@@ -84,10 +84,10 @@
                                 {{csrfField()}}
                                 <input type="hidden" name="project" :value="sel">
                                 <input type="hidden" name="skill" :value="s.Key">
-                                <input type="hidden" name="enabled" value="{{if s.Enabled}}false{{else}}true{{end}}">
+                                <input type="hidden" name="enabled" :value="s.NextEnabled">
                                 <div data-write-result hidden></div>
                                 <p class="form-hint" data-write-status role="status" hidden></p>
-                                <button type="submit" class="btn btn-ghost">{{if s.Enabled}}{{t("skDisable", "停用")}}{{else}}{{t("skEnable", "启用")}}{{end}}</button>
+                                <button type="submit" class="btn btn-ghost">{{if s.NextEnabled}}{{t("skEnable", "启用")}}{{else}}{{t("skDisable", "停用")}}{{end}}</button>
                             </form>
                         </td>
                     </tr>

@@ -13,6 +13,7 @@ type SkillRow struct {
 	Description string
 	Version     string
 	Enabled     bool
+	NextEnabled bool
 }
 
 // SkillRunRow 是最近运行的一行。

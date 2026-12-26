@@ -64,6 +64,9 @@ func TestNativeKnowledgeSkill(t *testing.T) {
 	}
 	enabled := map[string]bool{}
 	for _, row := range page.Skills {
+		if row.NextEnabled == row.Enabled {
+			t.Fatalf("技能切换目标不能等于当前状态：%+v", row)
+		}
 		enabled[row.Key] = row.Enabled
 	}
 	if len(enabled) != 8 || !enabled["knowledge_search"] || !enabled["page_design"] || !enabled["on_page_seo_checker"] {

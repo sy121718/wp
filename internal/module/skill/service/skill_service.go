@@ -120,9 +120,10 @@ func (s *Service) Page(ctx context.Context, projectID string) (*skilldto.SkillPa
 		return nil, err
 	}
 	for _, pkg := range packages {
+		enabled := skillEnabled(bindings, pkg.SkillKey)
 		resp.Skills = append(resp.Skills, skilldto.SkillRow{
 			Key: pkg.SkillKey, Name: pkg.Name, Description: manifestDescription(pkg.Manifest),
-			Version: pkg.Version, Enabled: skillEnabled(bindings, pkg.SkillKey),
+			Version: pkg.Version, Enabled: enabled, NextEnabled: !enabled,
 		})
 	}
 	runs, err := s.m.ListRuns(ctx, selected, runListLimit)
