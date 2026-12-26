@@ -212,7 +212,7 @@ func registerProductListPages(pages *web.Router, h *ProductHandle) {
 		h.ProductAssignSave).Name("admin.product.assign")
 	pages.GET("/products/seo", mw.PageAuthzAs("/api/product/seo-score", http.MethodPost), h.ProductSEOPage).Name("admin.product.seo")
 	pages.GET("/products/rating", mw.PageAuthz("/api/product/get"), h.ProductRatingPage).Name("admin.product.rating")
-	pages.GET("/products/preview-frame", mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), h.ProductPreviewFrame).Name("admin.product.previewFrame")
+	pages.GET("/products/preview-frame", web.NoStore, mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), h.ProductPreviewFrame).Name("admin.product.previewFrame")
 }
 
 func registerProductTemplatePages(pages *web.Router, h *ProductHandle, sites projectcontract.SiteReader) {
@@ -240,7 +240,7 @@ func registerProductTaxonomyPages(pages *web.Router, h *ProductHandle) {
 		mw.PageAuthzAs("/api/product/brand/create", http.MethodPost), h.ProductBrandNewPage).Name("admin.product.brandsNew")
 	pages.GET("/product-brands/edit",
 		mw.PageAuthzAs("/api/product/brand/update", http.MethodPost), h.ProductBrandEditPage).Name("admin.product.brandsEdit")
-	pages.GET("/product-taxonomy/preview",
+	pages.GET("/product-taxonomy/preview", web.NoStore,
 		mw.PageAuthzAs("/api/presentation/preview", http.MethodPost), h.TaxonomyLandingPreview).Name("admin.product.taxonomyPreview")
 	pages.POST("/product-taxonomy/apply-template",
 		mw.CasbinMiddlewareForPath("/api/presentation/rebuild"), h.TaxonomyLandingApplyTemplate).Name("admin.product.taxonomyApply")
@@ -283,7 +283,7 @@ func registerProductSettingsPages(pages *web.Router, h *ProductHandle) {
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.SynthesizeVariants).Name("admin.product.variantsSynthesize")
 	pages.POST("/products/settings/template-bind",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.ProductSettingsTemplateBind).Name("admin.product.settingsTemplateBind")
-	pages.GET("/products/settings/template-preview",
+	pages.GET("/products/settings/template-preview", web.NoStore,
 		mw.PageAuthzAs("/api/presentation/preview", http.MethodPost),
 		h.ProductTemplatePreviewFrame).Name("admin.product.settingsTemplatePreview")
 }

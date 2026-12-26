@@ -74,7 +74,6 @@ func (h *ProductHandle) resolveTaxonomyLandingSite(ctx context.Context, projectI
 
 // TaxonomyLandingPreview 实时预览分类/品牌/标签归档落地页（真前台编译结果）。
 func (h *ProductHandle) TaxonomyLandingPreview(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[productdto.TaxonomyLandingQueryReq](c)
 	if err != nil {
 		return nil, err

@@ -491,7 +491,7 @@ func newDetailTemplatePageEngine(t *testing.T) (*web.Router, *detailFixture) {
 		t.Fatal(err)
 	}
 	engine.JSON().POST("/admin/products/template/preview", handle.ProductDetailTemplatePreview)
-	engine.GET("/admin/products/preview-frame", handle.ProductPreviewFrame)
+	engine.GET("/admin/products/preview-frame", web.NoStore, handle.ProductPreviewFrame)
 	engine.Group("").Scene("product").POST("/api/product/detail-template/create", api.CreateDetailTemplate)
 	engine.Group("").Scene("product").POST("/api/product/detail-template/publish", api.PublishDetailTemplate)
 	engine.Group("").Scene("product").POST("/api/product/detail-template/apply", api.ApplyDetailTemplate)

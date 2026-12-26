@@ -57,7 +57,7 @@ func TestProductPreviewFailureIsJSONWithoutNavigation(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			h := producthttp.NewProductHandle(producthttp.ProductHandleDeps{Service: f.products, Reader: f.products, Templates: f.templates, Instances: tc.port})
 			engine := web.New(nil)
-			engine.GET("/admin/products/preview-frame", h.ProductPreviewFrame)
+			engine.GET("/admin/products/preview-frame", web.NoStore, h.ProductPreviewFrame)
 			engine.JSON().POST("/admin/products/template/preview", h.ProductDetailTemplatePreview)
 			for _, method := range []string{http.MethodGet, http.MethodPost} {
 				var req *http.Request

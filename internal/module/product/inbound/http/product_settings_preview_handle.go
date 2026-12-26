@@ -14,7 +14,6 @@ const ProductSettingsPreviewNoticeTemplate = "admin/preview_notice.html"
 // ProductTemplatePreviewFrame 渲染「前端模板绑定」的预览帧：按槽位角色 + 模板 id
 // 用工程内样例商品编译一次模板，成功直接交 HTML；失败/缺样例交独立提示文档。
 func (h *ProductHandle) ProductTemplatePreviewFrame(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[productdto.ProductTemplatePreviewReq](c)
 	if err != nil {
 		return nil, err

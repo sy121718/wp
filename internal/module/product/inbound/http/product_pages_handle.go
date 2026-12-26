@@ -338,7 +338,6 @@ func (h *ProductHandle) PreviewVariant(c *web.Ctx) (any, error) {
 
 // ProductPreviewFrame 渲染已保存商品的预览帧。
 func (h *ProductHandle) ProductPreviewFrame(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[productdto.ProductPreviewFrameReq](c)
 	if err != nil {
 		return nil, err
