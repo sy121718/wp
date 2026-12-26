@@ -20,8 +20,8 @@
     </header>
 
     <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/orders/settings">
-        <select x-filter-field sr-only t:label="ordFieldProject|站点工程" class="form-select" id="oe-set-project" name="project" data-auto-submit>
-            <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+        <select x-filter-field sr-only t:label="ordFieldProject|站点工程" class="form-select" id="oe-set-project" name="project" data-auto-submit :value="selectedProject">
+            <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
         </select>
     </form>
 
@@ -101,37 +101,37 @@
                 <h2 class="card-title" t="oeNotifyTitle">订单通知模板</h2>
                 <p class="page-sub" t="oeNotifyDesc">每个订单状态选一封邮件模板；留空表示该状态不发邮件。</p>
                 <div class="form-grid">
-                    <select x-field t:label="oeNotifyPending|待处理" class="form-select" id="oe-notify-pending" name="pendingTemplate">
+                    <select x-field t:label="oeNotifyPending|待处理" class="form-select" id="oe-notify-pending" name="pendingTemplate" :value='ns ? ns.PendingTemplate : ""'>
                             <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key" :selected="o.Key == ns.PendingTemplate">{{o.Name}}（{{o.Key}}）</option>
+                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
                         </select>
-                    <select x-field t:label="oeNotifyPaid|已付款" class="form-select" id="oe-notify-paid" name="paidTemplate">
+                    <select x-field t:label="oeNotifyPaid|已付款" class="form-select" id="oe-notify-paid" name="paidTemplate" :value='ns ? ns.PaidTemplate : ""'>
                             <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key" :selected="o.Key == ns.PaidTemplate">{{o.Name}}（{{o.Key}}）</option>
+                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
                         </select>
-                    <select x-field t:label="oeNotifyProc|处理中" class="form-select" id="oe-notify-proc" name="processingTemplate">
+                    <select x-field t:label="oeNotifyProc|处理中" class="form-select" id="oe-notify-proc" name="processingTemplate" :value='ns ? ns.ProcessingTemplate : ""'>
                             <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key" :selected="o.Key == ns.ProcessingTemplate">{{o.Name}}（{{o.Key}}）</option>
+                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
                         </select>
-                    <select x-field t:label="oeNotifyShipped|已发货" class="form-select" id="oe-notify-shipped" name="shippedTemplate">
+                    <select x-field t:label="oeNotifyShipped|已发货" class="form-select" id="oe-notify-shipped" name="shippedTemplate" :value='ns ? ns.ShippedTemplate : ""'>
                             <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key" :selected="o.Key == ns.ShippedTemplate">{{o.Name}}（{{o.Key}}）</option>
+                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
                         </select>
-                    <select x-field t:label="oeNotifyDone|已完成" class="form-select" id="oe-notify-done" name="completedTemplate">
+                    <select x-field t:label="oeNotifyDone|已完成" class="form-select" id="oe-notify-done" name="completedTemplate" :value='ns ? ns.CompletedTemplate : ""'>
                             <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key" :selected="o.Key == ns.CompletedTemplate">{{o.Name}}（{{o.Key}}）</option>
+                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
                         </select>
-                    <select x-field t:label="oeNotifyCancel|已取消" class="form-select" id="oe-notify-cancel" name="cancelledTemplate">
+                    <select x-field t:label="oeNotifyCancel|已取消" class="form-select" id="oe-notify-cancel" name="cancelledTemplate" :value='ns ? ns.CancelledTemplate : ""'>
                             <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key" :selected="o.Key == ns.CancelledTemplate">{{o.Name}}（{{o.Key}}）</option>
+                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
                         </select>
-                    <select x-field t:label="oeNotifyRefund|已退款" class="form-select" id="oe-notify-refund" name="refundedTemplate">
+                    <select x-field t:label="oeNotifyRefund|已退款" class="form-select" id="oe-notify-refund" name="refundedTemplate" :value='ns ? ns.RefundedTemplate : ""'>
                             <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key" :selected="o.Key == ns.RefundedTemplate">{{o.Name}}（{{o.Key}}）</option>
+                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
                         </select>
-                    <select x-field t:label="oeNotifyNote|客户留言" class="form-select" id="oe-notify-note" name="noteTemplate">
+                    <select x-field t:label="oeNotifyNote|客户留言" class="form-select" id="oe-notify-note" name="noteTemplate" :value='ns ? ns.NoteTemplate : ""'>
                             <option value="" t="oeNotifyNone">不发邮件</option>
-                            <option x-for="o in .TemplateOptions" :value="o.Key" :selected="o.Key == ns.NoteTemplate">{{o.Name}}（{{o.Key}}）</option>
+                            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
                         </select>
                 </div>
                 <div x-if="canSaveNotify" class="form-actions">

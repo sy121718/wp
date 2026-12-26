@@ -1,18 +1,19 @@
 {* admin/system/components/system_tabs.html — 系统设置跨模块统一标签栏（路由式，保持各自模块权限与表单边界）。
    active 可选：settings | google | dataforseo | extensions | fx | diagnostics *}
+{{import "../../partials/hub_tab.html"}}
 {{block systemTabs(act="")}}
 <nav class="system-hub-tabs" t:aria-label="sysTitle|系统设置">
     {{if canAccess("/api/sysconfig/get", "GET")}}
-    <a class="system-hub-tab{{if act == "settings"}} is-active{{end}}" href="/admin/system"{{if act == "settings"}} aria-current="page"{{end}} t="sysTabCore">通用设置</a>
-    <a class="system-hub-tab{{if act == "google"}} is-active{{end}}" href="/admin/system/google"{{if act == "google"}} aria-current="page"{{end}} t="seoGoogle">Google 授权</a>
-    <a class="system-hub-tab{{if act == "dataforseo"}} is-active{{end}}" href="/admin/system/dataforseo"{{if act == "dataforseo"}} aria-current="page"{{end}} t="seoDfs">DataForSEO</a>
-    <a class="system-hub-tab{{if act == "extensions"}} is-active{{end}}" href="/admin/system/extensions"{{if act == "extensions"}} aria-current="page"{{end}} t="seoDbExt">数据库扩展</a>
+    {{yield hubTab(href="/admin/system", label=t("sysTabCore", "通用设置"), active=(act == "settings"))}}
+    {{yield hubTab(href="/admin/system/google", label=t("seoGoogle", "Google 授权"), active=(act == "google"))}}
+    {{yield hubTab(href="/admin/system/dataforseo", label=t("seoDfs", "DataForSEO"), active=(act == "dataforseo"))}}
+    {{yield hubTab(href="/admin/system/extensions", label=t("seoDbExt", "数据库扩展"), active=(act == "extensions"))}}
     {{end}}
     {{if canAccess("/api/fx/settings/get", "GET")}}
-    <a class="system-hub-tab{{if act == "fx"}} is-active{{end}}" href="/admin/system/fx"{{if act == "fx"}} aria-current="page"{{end}} t="fxTitle">币种与汇率</a>
+    {{yield hubTab(href="/admin/system/fx", label=t("fxTitle", "币种与汇率"), active=(act == "fx"))}}
     {{end}}
     {{if canAccess("/admin/system/diagnostics", "GET")}}
-    <a class="system-hub-tab{{if act == "diagnostics"}} is-active{{end}}" href="/admin/system/diagnostics"{{if act == "diagnostics"}} aria-current="page"{{end}} t="diagTitle">运行诊断</a>
+    {{yield hubTab(href="/admin/system/diagnostics", label=t("diagTitle", "运行诊断"), active=(act == "diagnostics"))}}
     {{end}}
 </nav>
 {{end}}

@@ -25,15 +25,15 @@
     <section x-list-filter>
             <form method="get" :action="base" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="project" :value="selectedProject">
-                <select x-filter-field t:label="cpnColStatus|状态" class="form-select" id="coupons-filter-status" name="status">
+                <select x-filter-field t:label="cpnColStatus|状态" class="form-select" id="coupons-filter-status" name="status" :value=".FilterStatus">
                         <option value="" t="cpnStatusAllOpt">（状态：全部）</option>
                         {* 白名单外的 status 必须原样回显：service 会以「参数不合法」拒绝这次筛选（页顶有提示），
                            若控件退回「（状态：全部）」而空态写着「这个状态下没有优惠码」，用户既不知道
                            筛了什么、也不知道该清掉什么。合法值由 controller 归一成白名单里的写法再回显。 *}
                         {{if .FilterStatus != "" && !.FilterStatusValid}}
-                        <option :value=".FilterStatus" selected>{{t("cpnUnknownLead", "（未知状态：")}}{{.FilterStatus}}{{t("cpnUnknownTail", "）")}}</option>
+                        <option :value=".FilterStatus">{{t("cpnUnknownLead", "（未知状态：")}}{{.FilterStatus}}{{t("cpnUnknownTail", "）")}}</option>
                         {{end}}
-                        <option x-for="v in .StatusValues" :value="v" :selected="v == .FilterStatus">{{f := .StateLabels[v]}}{{t(f.Key, f.Fallback)}}</option>
+                        <option x-for="v in .StatusValues" :value="v">{{f := .StateLabels[v]}}{{t(f.Key, f.Fallback)}}</option>
                     </select>
                 <input x-search type="search" class="form-input" id="coupons-filter-keyword" name="keyword" :value=".FilterKeyword" t:placeholder="cpnPhKwShort|券码 / 名称" t:label="uiFieldKeyword|关键词">
                 <a x-filter-reset :href="resetURL" :active="hasFilter"></a>
@@ -45,8 +45,8 @@
     <template x-slot="actions">
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" :action="base">
-            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="coupons-project" name="project" data-auto-submit>
-                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="coupons-project" name="project" data-auto-submit :value="selectedProject">
+                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>
         {{end}}

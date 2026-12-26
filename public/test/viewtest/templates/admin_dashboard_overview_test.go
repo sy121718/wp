@@ -4,6 +4,8 @@ import (
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/pkg/i18n"
 	pageview "go_wp/pkg/view"
+	"golang.org/x/net/html"
+	"net/url"
 	"strings"
 	"testing"
 )
@@ -68,6 +70,30 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 		t.Fatalf("渲染失败：%v", err)
 	}
 
+	doc, err := html.Parse(strings.NewReader(out))
+	if err != nil {
+		t.Fatal(err)
+	}
+	wantGranularity := map[string]string{"hour": "小时", "day": "天", "week": "周", "month": "月"}
+	for _, link := range peAll(doc, func(n *html.Node) bool {
+		return peEl(n, "a") && peClass(n, "gran-btn") && peClass(n.Parent, "gran-bar")
+	}) {
+		u, err := url.Parse(peAttr(link, "href"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		key := u.Query().Get("granularity")
+		label, ok := wantGranularity[key]
+		if !ok || u.Path != "/admin" || u.Query().Get("range") != "week" || strings.TrimSpace(peText(link)) != label ||
+			peClass(link, "is-active") != (key == "day") || (peAttr(link, "aria-current") == "true") != (key == "day") {
+			t.Fatalf("趋势粒度链接或选中状态错误：%q %v", peText(link), link.Attr)
+		}
+		delete(wantGranularity, key)
+	}
+	if len(wantGranularity) != 0 {
+		t.Fatalf("趋势粒度缺少 %v", wantGranularity)
+	}
+
 	for _, want := range []string{
 
 		"订单数", "销售额", "¥1234.50", "¥102.88", "售出件数",
@@ -81,13 +107,6 @@ func TestDashboardRendersOverviewBlocks(t *testing.T) {
 
 		"data-home-tabs", "经营概览",
 		"趋势（按天）", "排行榜（当前区间）", "热销商品", "热门页面", "TEO 香水 50ml", "TEO-50-01", "09-29",
-
-		"gran-bar", "小时", ">天<", ">周<", ">月<",
-		`class="gran-btn is-active"`,
-
-		`range=week&amp;granularity=day`,
-
-		"granularity=hour", "granularity=week", "granularity=month",
 
 		"date-filter", "data-wb-daterange", "name=\"range\"",
 

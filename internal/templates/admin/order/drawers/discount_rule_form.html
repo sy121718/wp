@@ -10,9 +10,9 @@
     <div class="form-grid">
         <input x-field :label='t("discName", "名称")' wide class="form-input" id="disc-name" type="text" name="name" value="{{if e}}{{e.Name}}{{end}}" maxlength="120" required>
         <input x-field :label='t("discPriority", "优先级")' :help='t("discPrioHint", "数字越小越先匹配（默认 100）。")' class="form-input" id="disc-priority" type="number" name="priority" min="1" max="100000" value="{{if e}}{{e.Priority}}{{else}}100{{end}}">
-        <select x-field t:label="discStatus|状态" class="form-select" id="disc-status" name="status">
-                <option value="1" :selected="!e || e.Status == 1" t="discOn">启用</option>
-                <option value="0" :selected="e && e.Status == 0" t="discOff">停用</option>
+        <select x-field t:label="discStatus|状态" class="form-select" id="disc-status" name="status" :value="e ? e.Status : 1">
+                <option value="1" t="discOn">启用</option>
+                <option value="0" t="discOff">停用</option>
             </select>
         <input x-field :label='t("discStart", "开始时间")' class="form-input" id="disc-start" type="datetime-local" name="startsAt" value="{{if e}}{{e.StartsAt}}{{end}}">
         <input x-field :label='t("discEnd", "结束时间")' class="form-input" id="disc-end" type="datetime-local" name="endsAt" value="{{if e}}{{e.EndsAt}}{{end}}">
@@ -29,9 +29,9 @@
         </div>
         <div class="stack" data-dr-list="cond">
             <div x-for="c in .CondRows" class="form-row" data-dr-row="cond">
-                <select class="form-select" name="condKind" data-dr-kind="cond">
+                <select class="form-select" name="condKind" data-dr-kind="cond" :value="c.Kind">
                     <option value="" t="discNone">（不用）</option>
-                    <option x-for="o in condOpts" :value="o.Value" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}" :selected="o.Value == c.Kind">{{ t(o.LabelKey, o.LabelFallback) }}</option>
+                    <option x-for="o in condOpts" :value="o.Value" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}">{{ t(o.LabelKey, o.LabelFallback) }}</option>
                 </select>
                 <input class="form-input" type="text" name="condValues" data-dr-val :value='c.Values' t:placeholder="drPhDefault|选择条件类型后按提示填写">
                 <button type="button" class="btn btn-sm btn-ghost" data-dr-remove t="discDel">删除</button>
@@ -56,9 +56,9 @@
         </div>
         <div class="stack" data-dr-list="act">
             <div x-for="a in .ActRows" class="form-row" data-dr-row="act">
-                <select class="form-select" name="actKind" data-dr-kind="act">
+                <select class="form-select" name="actKind" data-dr-kind="act" :value="a.Kind">
                     <option value="" t="discNone">（不用）</option>
-                    <option x-for="o in actOpts" :value="o.Value" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}" :selected="o.Value == a.Kind">{{ t(o.LabelKey, o.LabelFallback) }}</option>
+                    <option x-for="o in actOpts" :value="o.Value" data-ph="{{ t(o.PlaceholderKey, o.PlaceholderText) }}">{{ t(o.LabelKey, o.LabelFallback) }}</option>
                 </select>
                 <input class="form-input" type="text" name="actValue" data-dr-val :value='a.Value' t:placeholder="drPhActVal|折扣% / 金额（元）">
                 <span class="action-row" data-dr-bogo hidden>

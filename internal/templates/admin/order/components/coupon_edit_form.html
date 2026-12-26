@@ -22,13 +22,13 @@
                         <input x-field t:label="cpnEditPhName|名称" type="text" class="form-input" :id='sprintf("coupon-%s-name", id)' name="name" :value="cp.Name" maxlength="120" autocomplete="off">
                     </div>
                     <div class="form-row">
-                        <select x-field t:label="cpnColDiscount|折扣" class="form-select" :id='sprintf("coupon-%s-discount-type", id)' name="discountType" required>
-                                <option value="percent" :selected='cp.DiscountType == "percent"' t="cpnTypePercent">按比例（折扣力度 1..100）</option>
-                                <option value="fixed" :selected='cp.DiscountType == "fixed"' t="cpnTypeFixed">固定金额（单位：分）</option>
+                        <select x-field t:label="cpnColDiscount|折扣" class="form-select" :id='sprintf("coupon-%s-discount-type", id)' name="discountType" required :value="cp.DiscountType">
+                                <option value="percent" t="cpnTypePercent">按比例（折扣力度 1..100）</option>
+                                <option value="fixed" t="cpnTypeFixed">固定金额（单位：分）</option>
                             </select>
-                        <select x-field t:label="cpnColStatus|状态" class="form-select" :id='sprintf("coupon-%s-status", id)' name="status">
-                                <option value="1" :selected="cp.Status == 1" t="cpnFormEnabled">启用</option>
-                                <option value="0" :selected="cp.Status == 0" t="cpnFormDisabled">停用</option>
+                        <select x-field t:label="cpnColStatus|状态" class="form-select" :id='sprintf("coupon-%s-status", id)' name="status" :value="cp.Status">
+                                <option value="1" t="cpnFormEnabled">启用</option>
+                                <option value="0" t="cpnFormDisabled">停用</option>
                             </select>
                         <input x-field t:label="cpnEditMinHint|使用门槛（分）" type="number" class="form-input" :id='sprintf("coupon-%s-min-subtotal", id)' name="minSubtotal" :value="cp.MinSubtotal" inputmode="numeric" step="1" min="0">
                     </div>

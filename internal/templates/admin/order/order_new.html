@@ -9,7 +9,7 @@
      · **明细行是并行数组**（variantId / quantity，按 DOM 顺序对齐）：每行都必须提交这两个
        字段 —— 给某一行加 disabled 会让后面的行整体错位一格。增删行由
        `ui/order_lines.js` 克隆 `<template data-order-line-template>` 完成，页面不重载。
-     · **选品不做整页检索**：候选变体一次性渲染进 `<select>`，控件在选项 ≥ 8 个时自带
+     · **选品不做整页检索**：候选变体一次性渲染进 `<select :value="selectedProject">`，控件在选项 ≥ 8 个时自带
        键盘可用的搜索（`ui/select.js`），不再用 GET 表单刷新整页。
      · **账单地址默认同收货**（`sameBilling` 默认勾选，账单地址块折叠）；取消勾选才展开，
        展开后才参与提交（`ui/showif.js` 未命中时给块内输入挂 disabled）。
@@ -27,7 +27,7 @@
         <div class="page-actions">
             <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/orders/new">
                 <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="order-new-project" name="project" data-auto-submit>
-                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
             <a class="btn btn-ghost" href="{{ route("admin.order.index", "project", selectedProject) }}" t="ordNewActBack">返回订单列表</a>
@@ -87,9 +87,9 @@
                             <tbody data-order-lines>
                             <tr x-for="row in rows" data-order-line>
                                 <td t:data-label="ordNewColVar|变体（商品 · SKU）">
-                                    <select class="form-select" name="variantId" t:aria-label="ordNewColVar|变体（商品 · SKU）">
+                                    <select class="form-select" name="variantId" t:aria-label="ordNewColVar|变体（商品 · SKU）" :value="row.VariantID">
                                         <option value="" t="ordNewOptChoose">请选择 SKU</option>
-                                        <option x-for="o in candidates" :value="o.ID" :selected="o.ID == row.VariantID">
+                                        <option x-for="o in candidates" :value="o.ID">
                                             {{o.ProductName}} · {{o.SKUCode}} · ¥{{fixed(o.Price, 2)}}
                                             {{if o.HasAvailable}}（{{t("ordNewOptAvail", "可用 {n}", map("n", o.Available))}}）{{end}}
                                         </option>

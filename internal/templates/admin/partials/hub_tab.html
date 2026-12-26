@@ -1,0 +1,5 @@
+{* 跨页面导航保留各自的路由和权限，只共享链接与当前项的呈现。 *}
+{{block hubTab(href, label, active)}}
+    <a :href="href" :class='classList("system-hub-tab", "is-active", active)'
+       {{if active}}aria-current="page"{{end}}>{{label}}</a>
+{{end}}
