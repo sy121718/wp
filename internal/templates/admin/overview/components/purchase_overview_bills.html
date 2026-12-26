@@ -4,8 +4,8 @@
 {{canRecordPayment := canAccess("/api/inventory/purchase/update", "POST")}}
 {{hasActions := canRecordPayment}}
 <section class="card card-body">
-    <h2 class="card-title">{{ t("poOvTabBills", "未结与逾期账单") }}</h2>
-    <table x-table class="data-table" :actions="hasActions" :actionsLabel='t("commonActions", "操作")'>
+    <h2 class="card-title" t="poOvTabBills">未结与逾期账单</h2>
+    <table x-table class="data-table" :actions="hasActions" t:actionsLabel="commonActions|操作">
 <template x-slot="head">
     <th t="poBillNo">账单号</th>
     <th t="supplier">供应商</th>
@@ -22,18 +22,17 @@
             {{if len(.UnpaidBills) == 0}}
             <tr><td x-empty-cell>{{ t("poBillEmpty", "没有未结账单。") }}</td></tr>
             {{else}}
-            {{range _, b := .UnpaidBills}}
-            <tr>
-                <td data-label="{{ t("poBillNo", "账单号") }}"><code>{{ b.BillNo }}</code></td>
-                <td data-label="{{ t("supplier", "供应商") }}">{{ if b.SourceName }}{{ b.SourceName }}{{ else }}—{{ end }}</td>
-                <td data-label="{{ t("purchaseOrderNo", "采购单号") }}">{{ if b.OrderID }}{{ b.OrderID }}{{ else }}—{{ end }}</td>
-                <td data-label="{{ t("billAmount", "账单金额") }}">{{ b.Currency }} {{ fixed(b.Amount, 2) }}</td>
-                <td data-label="{{ t("poBillPaid", "已付") }}">{{ b.Currency }} {{ fixed(b.PaidAmount, 2) }}</td>
-                <td data-label="{{ t("poBillUnpaid", "未结") }}">{{ b.Currency }} {{ fixed(b.UnpaidAmount, 2) }}</td>
-                <td data-label="{{ t("poBillBooked", "入账日") }}">{{ b.BookedAt }}</td>
-                <td data-label="{{ t("poBillDue", "到期日") }}">{{ if b.DueAt }}{{ b.DueAt }}{{ else }}—{{ end }}</td>
-                <td data-label="{{ t("poBillOverdue", "逾期天数") }}">{{ if b.OverdueDays > 0 }}{{ b.OverdueDays }}{{ else }}—{{ end }}</td>
-                <td data-label="{{ t("poBillState", "状态") }}">
+            <tr x-for="b in .UnpaidBills">
+                <td t:data-label="poBillNo|账单号"><code>{{ b.BillNo }}</code></td>
+                <td t:data-label="supplier|供应商">{{ if b.SourceName }}{{ b.SourceName }}{{ else }}—{{ end }}</td>
+                <td t:data-label="purchaseOrderNo|采购单号">{{ if b.OrderID }}{{ b.OrderID }}{{ else }}—{{ end }}</td>
+                <td t:data-label="billAmount|账单金额">{{ b.Currency }} {{ fixed(b.Amount, 2) }}</td>
+                <td t:data-label="poBillPaid|已付">{{ b.Currency }} {{ fixed(b.PaidAmount, 2) }}</td>
+                <td t:data-label="poBillUnpaid|未结">{{ b.Currency }} {{ fixed(b.UnpaidAmount, 2) }}</td>
+                <td t:data-label="poBillBooked|入账日">{{ b.BookedAt }}</td>
+                <td t:data-label="poBillDue|到期日">{{ if b.DueAt }}{{ b.DueAt }}{{ else }}—{{ end }}</td>
+                <td t:data-label="poBillOverdue|逾期天数">{{ if b.OverdueDays > 0 }}{{ b.OverdueDays }}{{ else }}—{{ end }}</td>
+                <td t:data-label="poBillState|状态">
                     <template x-switch="b.Status">
                         <template x-case="overdue"><span x-badge tone="danger" t="poBillOdTag">逾期</span></template>
                         <template x-case="partial"><span x-badge tone="warn" t="poBillPartial">部分已付</span></template>
@@ -46,7 +45,6 @@
                             t:title="poPayDrawer|登记付款" t="poPayDrawer">登记付款</button>
                 </td>
             </tr>
-            {{end}}
             {{end}}
             </table>
 </section>

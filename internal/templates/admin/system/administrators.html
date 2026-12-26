@@ -20,8 +20,8 @@
     <div data-write-status role="alert" hidden></div>
     <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/administrators" data-auto-filter>
-        <input x-search type="search" class="form-input" id="adm-filter-name" name="name" :value="fn" :placeholder='t("admPhName", "姓名")' :aria-label='t("admPhName", "姓名")'>
-        <input x-search type="search" class="form-input" id="adm-filter-email" name="email" :value="fe" :placeholder='t("admPhEmail", "邮箱")' :aria-label='t("admPhEmail", "邮箱")'>
+        <input x-search type="search" class="form-input" id="adm-filter-name" name="name" :value="fn" t:placeholder="admPhName|姓名" t:aria-label="admPhName|姓名">
+        <input x-search type="search" class="form-input" id="adm-filter-email" name="email" :value="fe" t:placeholder="admPhEmail|邮箱" t:aria-label="admPhEmail|邮箱">
         <a x-filter-reset :href='route("admin.system.administrators")' :active='(fn != "" || fe != "")'></a>
     </form>
     </section>
@@ -40,10 +40,10 @@
         <div data-write-result hidden></div>
         {{if canBulk}}{{if len(.Rows) > 0}}
         <div x-bulk-bar>
-            <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("admConfirmDel", "确认删除？")' danger></button>
+            <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="admConfirmDel|确认删除？" danger></button>
         </div>
         {{end}}{{end}}
-        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("admColActions", "操作")'>
+        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="admColActions|操作">
 <template x-slot="head">
     <th>ID</th>
     <th t="admColUsername">用户名</th>
@@ -56,19 +56,16 @@
                 {{if len(.Rows) == 0}}
                 <tr><td x-empty-cell>
                     <div x-empty>
-                        <p class="empty-title">{{ t("admEmptyTitle", "还没有管理员") }}</p>
-                        {{if canCreate}}
-                        <div class="empty-actions">
+                        <p class="empty-title" t="admEmptyTitle">还没有管理员</p>
+                        <div x-if="canCreate" class="empty-actions">
                             <button x-drawer-trigger type="button" class="btn btn-primary"
                                     :src='route("admin.system.administratorsNew")'
                                     t:title="admActionCreate|新建管理员">＋ <span t="admActionCreate">新建管理员</span></button>
                         </div>
-                        {{end}}
                     </div>
                 </td></tr>
                 {{else}}
-                {{range _, a := .Rows}}
-                <tr data-filter-text='{{a.ID}} {{a.Username}} {{a.Name ?? ""}} {{a.Email ?? ""}} {{a.Phone ?? ""}}'>
+                <tr x-for="a in .Rows" data-filter-text='{{a.ID}} {{a.Username}} {{a.Name ?? ""}} {{a.Email ?? ""}} {{a.Phone ?? ""}}'>
                 <td x-row-check :value='a.ID'></td>
                 <td class="text-mute" data-label="ID">{{a.ID}}</td>
                 <td t:data-label="admColUsername|用户名">
@@ -109,11 +106,10 @@
                             t="admActionEdit">编辑</button>
                     {{end}}
                     {{if canDelete}}
-                    <button type="submit" form="admin-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("admActionDelete", "删除")}}</button>
+                    <button type="submit" form="admin-del-{{a.ID}}" class="btn btn-sm btn-danger" t="admActionDelete">删除</button>
                     {{end}}
                 </td>
                 </tr>
-                {{end}}
                 {{end}}
                 </table>
         </form>
@@ -121,14 +117,12 @@
     </section>
 
     {{range _, a := .Rows}}
-    {{if canDelete}}
-    <form data-write id="admin-del-{{a.ID}}" method="post" action="/admin/administrators/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
-          data-confirm="{{t("admConfirmDel", "确认删除？")}}">
+    <form x-if="canDelete" data-write id="admin-del-{{a.ID}}" method="post" action="/admin/administrators/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
+          t:data-confirm="admConfirmDel|确认删除？">
         {{csrfField()}}
-        <input type="hidden" name="id" value="{{a.ID}}">
+        <input type="hidden" name="id" :value="a.ID">
         <div data-write-result hidden></div>
     </form>
-    {{end}}
     {{end}}
 </div>
 {{end}}

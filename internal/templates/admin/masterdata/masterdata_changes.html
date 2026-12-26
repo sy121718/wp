@@ -18,14 +18,12 @@
 {{showEntities := .ViewMode == "entities"}}
 <div class="stack masterdata-page">
     {{yield auditTabs(act="masterdata")}}
-    {{if isset(.FilterSpecific)}}{{if .FilterSpecific}}{{if isset(.Current)}}{{if .Current}}
-    <p class="stat-note">
+    {{if isset(.FilterSpecific)}}{{if .FilterSpecific}}{{if isset(.Current)}}<p x-if=".Current" class="stat-note">
         {{if .Current.EntityTypeKey}}{{ t(.Current.EntityTypeKey, .Current.EntityTypeFallback) }}{{else}}{{.Current.EntityTypeFallback}}{{end}}{{ t("mdCurParenOpen", "（") }}{{.Current.EntityType}}{{ t("mdCurParenClose", "）") }}·
-        {{ t("mdCurEntityID", "实体 id ") }}<code title="{{.Current.EntityID}}">{{truncateWidth(.Current.EntityID, 8)}}</code> ·
+        {{ t("mdCurEntityID", "实体 id ") }}<code :title=".Current.EntityID">{{truncateWidth(.Current.EntityID, 8)}}</code> ·
         {{ t("mdCurSnapshot", "名称快照 ") }}<strong>{{.Current.EntityLabel}}</strong> ·
         {{ t("mdCurTotalPre", "共 ") }}{{.Current.Total}}{{ t("mdCurTotalPost", " 条变更记录") }}
-    </p>
-    {{end}}{{end}}{{end}}{{end}}
+    </p>{{end}}{{end}}{{end}}
 
     {{if isset(.Err)}}{{if .Err != ""}}
     {* 前缀按来源分：装载失败时是「整页数据没取到」，说成「部分」会让人以为还有一部分可看。 *}
@@ -34,9 +32,9 @@
 
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/masterdata/changes" data-auto-filter>
-            <input type="hidden" name="project" value="{{selectedProject}}">
+            <input type="hidden" name="project" :value="selectedProject">
                 <div class="filter-field">
-                    <span class="filter-axis-label">{{ t("mdColTime", "时间") }}</span>
+                    <span class="filter-axis-label" t="mdColTime">时间</span>
                     <div x-date-range>
                         <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="md-from" name="since" :value=".FilterSince">
                         <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
@@ -45,50 +43,46 @@
                         <input type="hidden" name="preset" value="custom" data-wb-preset-value>
                     </div>
                 </div>
-                <select x-multiselect multiple name="entityType" id="md-entity-type" :label='t("mdColEntity", "实体")' :placeholder='t("mdEntityAll", "（实体类型：全部）")'>
+                <select x-multiselect multiple name="entityType" id="md-entity-type" t:label="mdColEntity|实体" t:placeholder="mdEntityAll|（实体类型：全部）">
                     {{range _, opt := .EntityTypes}}
                     {{optLabel := opt.LabelFallb}}{{if opt.LabelKey}}{{optLabel = t(opt.LabelKey, opt.LabelFallb)}}{{end}}
                     <option :value="opt.Value" :selected="(isset(.FilterEntityTypes) && has(.FilterEntityTypes, opt.Value))">{{optLabel}}</option>
                     {{end}}
                 </select>
-                <input x-filter-field t:label="mdLabelEntityId|实体 id" class="form-input" id="md-entity-id" type="text" name="entityId" :value='.FilterEntityID' :placeholder='t("mdPhEntityId", "uuid")' autocomplete="off">
-                <input x-filter-field t:label="mdColField|字段" class="form-input" id="md-field" type="text" name="field" :value='.FilterField' :placeholder='t("mdPhField", "price / status")' autocomplete="off">
-                <select x-multiselect multiple name="action" id="md-action" :label='t("mdColAction", "动作")' :placeholder='t("mdActionAll", "（动作：全部）")'>
+                <input x-filter-field t:label="mdLabelEntityId|实体 id" class="form-input" id="md-entity-id" type="text" name="entityId" :value='.FilterEntityID' t:placeholder="mdPhEntityId|uuid" autocomplete="off">
+                <input x-filter-field t:label="mdColField|字段" class="form-input" id="md-field" type="text" name="field" :value='.FilterField' t:placeholder="mdPhField|price / status" autocomplete="off">
+                <select x-multiselect multiple name="action" id="md-action" t:label="mdColAction|动作" t:placeholder="mdActionAll|（动作：全部）">
                     {{range _, a := .Actions}}
                     {{actLabel := a.LabelFallb}}{{if a.LabelKey}}{{actLabel = t(a.LabelKey, a.LabelFallb)}}{{end}}
                     <option :value="a.Value" :selected="(isset(.FilterActions) && has(.FilterActions, a.Value))">{{actLabel}}</option>
                     {{end}}
                 </select>
-                <input x-search type="search" class="form-input" id="md-keyword" name="keyword" :value=".FilterKeyword" :label='t("mdLabelKeyword", "实体名")' :placeholder='t("mdPhKeyword", "关键词")' :aria-label='t("mdLabelKeyword", "实体名")'>
-                <input x-filter-field t:label="mdColOperator|操作人" class="form-input" id="md-operator" type="text" name="operatorId" :value='.FilterOperatorID' :placeholder='t("mdPhOperator", "用户名")' autocomplete="off">
+                <input x-search type="search" class="form-input" id="md-keyword" name="keyword" :value=".FilterKeyword" t:label="mdLabelKeyword|实体名" t:placeholder="mdPhKeyword|关键词" t:aria-label="mdLabelKeyword|实体名">
+                <input x-filter-field t:label="mdColOperator|操作人" class="form-input" id="md-operator" type="text" name="operatorId" :value='.FilterOperatorID' t:placeholder="mdPhOperator|用户名" autocomplete="off">
                 <a x-filter-reset :href='("/admin/masterdata/changes?project=" + selectedProject)' :active="(.HasFilter ?? false)"></a>
         </form>
     </section>
 
     <section x-list-card>
     <template x-slot="actions">
-        {{if len(.Projects) > 1}}
-        <form class="page-context" method="get" action="/admin/masterdata/changes">
+        <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/masterdata/changes">
             <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="md-project" name="project" data-auto-submit>
-                {{range _, p := .Projects}}
-                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
+                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
             </select>
         </form>
-        {{end}}
     </template>
 
         <div class="tabs" data-tabs>
-            <div class="tab-list" role="tablist" aria-label="{{ t("mdViewLabel", "视图") }}">
+            <div class="tab-list" role="tablist" t:aria-label="mdViewLabel|视图">
                 <button type="button" class="tab" role="tab" id="md-tab-records" aria-controls="md-panel-records"
-                        aria-selected="{{if showEntities}}false{{else}}true{{end}}" tabindex="{{if showEntities}}-1{{else}}0{{end}}">{{ t("mdViewRecords", "逐条记录") }}</button>
+                        aria-selected="{{if showEntities}}false{{else}}true{{end}}" tabindex="{{if showEntities}}-1{{else}}0{{end}}" t="mdViewRecords">逐条记录</button>
                 <button type="button" class="tab" role="tab" id="md-tab-entities" aria-controls="md-panel-entities"
-                        aria-selected="{{if showEntities}}true{{else}}false{{end}}" tabindex="{{if showEntities}}0{{else}}-1{{end}}">{{ t("mdViewEntities", "按实体汇总") }}</button>
+                        aria-selected="{{if showEntities}}true{{else}}false{{end}}" tabindex="{{if showEntities}}0{{else}}-1{{end}}" t="mdViewEntities">按实体汇总</button>
             </div>
 
             {* ===== 面板一：逐条记录（默认） ===== *}
-            <div class="tab-panel" role="tabpanel" id="md-panel-records" aria-labelledby="md-tab-records" {{if showEntities}}hidden{{end}}>
-                <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" :ariaLabel='t("mdRowsAria", "字段级变更记录")'>
+            <div class="tab-panel" role="tabpanel" id="md-panel-records" aria-labelledby="md-tab-records" :hidden="showEntities">
+                <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" t:ariaLabel="mdRowsAria|字段级变更记录">
 <template x-slot="head">
     <th t="mdColTime">时间</th>
     <th t="mdColEntity">实体</th>
@@ -113,13 +107,12 @@
                 {{end}}
                         </td></tr>
                         {{else}}
-                        {{range _, r := .Rows}}
-                        <tr>
-                            <td data-label="{{ t("mdColTime", "时间") }}">{{r.Time}}</td>
+                        <tr x-for="r in .Rows">
+                            <td t:data-label="mdColTime|时间">{{r.Time}}</td>
                             <td t:data-label="mdColEntity|实体">
                                 {{if r.EntityTypeKey}}{{ t(r.EntityTypeKey, r.EntityTypeFallback) }}{{else}}{{r.EntityTypeFallback}}{{end}}
                                 · <strong>{{r.EntityLabel}}</strong>
-                                <code class="masterdata-meta" title="{{r.EntityID}}">{{truncateWidth(r.EntityID, 8)}}</code>
+                                <code class="masterdata-meta" :title="r.EntityID">{{truncateWidth(r.EntityID, 8)}}</code>
                             </td>
                             <td t:data-label="mdColAction|动作">
                                 {{if r.ActionKey}}{{ t(r.ActionKey, r.ActionFallback) }}{{else}}{{r.ActionFallback}}{{end}}
@@ -127,8 +120,8 @@
                             <td t:data-label="mdColField|字段">
                                 {{if r.FieldKey}}{{ t(r.FieldKey, r.FieldFallback) }}{{else}}{{r.FieldFallback}} <code class="masterdata-meta">{{r.Field}}</code>{{end}}
                             </td>
-                            <td data-label="{{ t("mdColOld", "旧值") }}"><span title="{{r.OldValue}}">{{truncateWidth(r.OldValue, 24)}}</span></td>
-                            <td data-label="{{ t("mdColNew", "新值") }}"><span title="{{r.NewValue}}">{{truncateWidth(r.NewValue, 24)}}</span></td>
+                            <td t:data-label="mdColOld|旧值"><span :title="r.OldValue">{{truncateWidth(r.OldValue, 24)}}</span></td>
+                            <td t:data-label="mdColNew|新值"><span :title="r.NewValue">{{truncateWidth(r.NewValue, 24)}}</span></td>
                             <td t:data-label="mdColOrigin|来源">
                                 <template x-switch="r.Origin">
                                     <template x-case="product"><span x-badge tone="mute" t="mdOriginProduct">商品</span></template>
@@ -140,17 +133,16 @@
                                     <template x-default><span x-badge tone="mute">{{r.Origin}}</span></template>
                                 </template>
                             </td>
-                            <td data-label="{{ t("mdColOperator", "操作人") }}">{{r.OperatorID}}</td>
+                            <td t:data-label="mdColOperator|操作人">{{r.OperatorID}}</td>
                         </tr>
-                        {{end}}
                         {{end}}
                         </table>
                 {{pagerBar(.Pagination, .["req_path"])}}
             </div>
 
             {* ===== 面板二：按实体汇总（谁被改得最多 → 点进去看它的时间线） ===== *}
-            <div class="tab-panel" role="tabpanel" id="md-panel-entities" aria-labelledby="md-tab-entities" {{if !showEntities}}hidden{{end}}>
-                <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" :ariaLabel='t("mdEntitiesAria", "按实体汇总")'>
+            <div class="tab-panel" role="tabpanel" id="md-panel-entities" aria-labelledby="md-tab-entities" :hidden="!showEntities">
+                <table x-table class="data-table data-table-wide is-fixed is-stacked with-labels" t:ariaLabel="mdEntitiesAria|按实体汇总">
 <template x-slot="head">
     <th t="mdColEntity">实体</th>
     <th t="mdCol2Changes">变更条数</th>
@@ -171,25 +163,21 @@
                 {{end}}
                         </td></tr>
                         {{else}}
-                        {{range _, e := .Entities}}
-                        <tr>
+                        <tr x-for="e in .Entities">
                             <td t:data-label="mdColEntity|实体">
                                 {{if e.EntityTypeKey}}{{ t(e.EntityTypeKey, e.EntityTypeFallback) }}{{else}}{{e.EntityTypeFallback}}{{end}}
-                                · <a class="row-title-link" href="{{ safeURL((e.URL)) }}" title="{{t("mdActionHistory", "查看历史")}}"><strong>{{e.EntityLabel}}</strong></a>
-                                <code class="masterdata-meta" title="{{e.EntityID}}">{{truncateWidth(e.EntityID, 8)}}</code>
+                                · <a class="row-title-link" :href="e.URL" t:title="mdActionHistory|查看历史"><strong>{{e.EntityLabel}}</strong></a>
+                                <code class="masterdata-meta" :title="e.EntityID">{{truncateWidth(e.EntityID, 8)}}</code>
                             </td>
-                            <td data-label="{{ t("mdCol2Changes", "变更条数") }}">{{e.ChangeCount}}</td>
-                            <td data-label="{{ t("md2LastAction", "最后一次动作") }}">{{if e.LastActionKey}}{{ t(e.LastActionKey, e.LastActionFallback) }}{{else}}{{e.LastActionFallback}}{{end}}</td>
-                            <td data-label="{{ t("mdCol2LastField", "最后变更字段") }}">{{if e.LastFieldKey}}{{ t(e.LastFieldKey, e.LastFieldFallback) }}{{else}}{{e.LastFieldFallback}}{{end}} <span class="masterdata-meta">{{e.LastField}}</span></td>
-                            <td data-label="{{ t("mdCol2LastTime", "最后变更时间") }}">{{e.LastAt}}</td>
-                            <td data-label="{{ t("md2LastOperator", "最后操作人") }}">{{e.LastOperatorID}}</td>
+                            <td t:data-label="mdCol2Changes|变更条数">{{e.ChangeCount}}</td>
+                            <td t:data-label="md2LastAction|最后一次动作">{{if e.LastActionKey}}{{ t(e.LastActionKey, e.LastActionFallback) }}{{else}}{{e.LastActionFallback}}{{end}}</td>
+                            <td t:data-label="mdCol2LastField|最后变更字段">{{if e.LastFieldKey}}{{ t(e.LastFieldKey, e.LastFieldFallback) }}{{else}}{{e.LastFieldFallback}}{{end}} <span class="masterdata-meta">{{e.LastField}}</span></td>
+                            <td t:data-label="mdCol2LastTime|最后变更时间">{{e.LastAt}}</td>
+                            <td t:data-label="md2LastOperator|最后操作人">{{e.LastOperatorID}}</td>
                         </tr>
                         {{end}}
-                        {{end}}
                         </table>
-                {{if .EntityTruncated}}
-                <p class="hint">{{ t("mdTruncatedPre", "共 ") }}{{.EntityTotal}}{{ t("mdTruncatedMid", " 个实体，本页列出前 ") }}{{.EntityShown}}{{ t("mdTruncatedPost", " 个 —— 用上面的筛选条件收窄范围。") }}</p>
-                {{end}}
+                <p x-if=".EntityTruncated" class="hint">{{ t("mdTruncatedPre", "共 ") }}{{.EntityTotal}}{{ t("mdTruncatedMid", " 个实体，本页列出前 ") }}{{.EntityShown}}{{ t("mdTruncatedPost", " 个 —— 用上面的筛选条件收窄范围。") }}</p>
             </div>
         </div>
     </section>

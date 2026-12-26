@@ -228,7 +228,7 @@
     },
     {
       "key": "blkBulkDelAsk",
-      "value": "Delete the selected blocks? Global blocks still referenced by pages must be unreferenced first; the rest are deleted as usual.",
+      "value": "Delete the selected blocks? If a page still uses any selected global block, no blocks will be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

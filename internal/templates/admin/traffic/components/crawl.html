@@ -5,9 +5,9 @@
 <section class="card card-body" id="crawl-panel"{{if .Running}}
          :data-read-src='(.HasRun ? queryURL("/admin/traffic/index/crawl", "project", .ProjectID, "run", .SelectedRun.ID) : queryURL("/admin/traffic/index/crawl", "project", .ProjectID))'
          data-read-trigger="poll" data-read-interval="2000" data-read-target="this" data-read-swap="outerHTML"{{end}}>
-    <h2>{{t("trfCrawlRuns", "抓取批次")}}</h2>
+    <h2 t="trfCrawlRuns">抓取批次</h2>
     {{if .Runs}}
-    <table x-table class="data-table" :actions="hasActions" :actionsLabel='t("uiColActions", "操作")' :ariaLabel='t("trfCrawlRuns", "抓取批次")'>
+    <table x-table class="data-table" :actions="hasActions" t:actionsLabel="uiColActions|操作" t:ariaLabel="trfCrawlRuns|抓取批次">
 <template x-slot="head">
     <th t="trfCrawlStarted">开始</th>
     <th t="trfCrawlStatus">状态</th>
@@ -16,27 +16,25 @@
     <th t="trfCrawlFind">规则命中</th>
 </template>
 
-                {{range _, r := .Runs}}
-                <tr>
-                    <td data-label="{{t("trfCrawlStarted", "开始")}}">{{r.StartedAt}}</td>
-                    <td data-label="{{t("trfCrawlStatus", "状态")}}">{{taskBadge(r.Status)}}</td>
+                <tr x-for="r in .Runs">
+                    <td t:data-label="trfCrawlStarted|开始">{{r.StartedAt}}</td>
+                    <td t:data-label="trfCrawlStatus|状态">{{taskBadge(r.Status)}}</td>
                     <td data-label="URL"><a class="row-title-link" href="{{ route("admin.seo.trafficIndexing", "project", pid, "run", r.ID) }}"
                            :data-read-src='queryURL("/admin/traffic/index/crawl", "project", pid, "run", r.ID)'
                            data-read-target="#crawl-panel" data-read-swap="outerHTML"><code>{{r.StartURL}}</code></a></td>
-                    <td data-label="{{t("trfCrawlPages", "页面")}}">{{r.PagesFetched}}</td>
-                    <td data-label="{{t("trfCrawlFind", "规则命中")}}">{{r.FindingsCount}}</td>
+                    <td t:data-label="trfCrawlPages|页面">{{r.PagesFetched}}</td>
+                    <td t:data-label="trfCrawlFind|规则命中">{{r.FindingsCount}}</td>
                     <td x-row-actions>
                         {{if r.Status == "queued" || r.Status == "running"}}
                         <form x-action method="post" action="/admin/traffic/index/crawl/cancel"
                               t:confirm="trfCrawlCnlAsk|中止此次站点抓取任务？已抓取的数据将保留，其余链接不再继续。" reload>
-                            <input type="hidden" name="project" value="{{pid}}">
-                            <input type="hidden" name="run_id" value="{{r.ID}}">
-                            <button type="submit" class="btn btn-ghost">{{t("trfCrawlCancel", "取消")}}</button>
+                            <input type="hidden" name="project" :value="pid">
+                            <input type="hidden" name="run_id" :value="r.ID">
+                            <button type="submit" class="btn btn-ghost" t="trfCrawlCancel">取消</button>
                         </form>
                         {{end}}
                     </td>
                 </tr>
-                {{end}}
             </table>
     {{else}}
     <div x-empty><p class="empty-title" t="trfCrawlNone">还没有抓取批次</p></div>

@@ -38,23 +38,21 @@
     {{else}}{{ref = fill(t("blkRefCountPgs", "{count} 个页面引用"), "count", b.RefCount)}}{{end}}
 {{end}}
 <tr data-filter-text="{{b.Name}} {{kind}} {{reuse}} {{ref}}">
-    {{if canBulk}}<td class="col-check"><input type="checkbox" name="ids" value="{{b.ID}}" data-check-item aria-label="{{t("uiSelectListRow", "选择该行")}}"></td>{{end}}
+    <td x-if="canBulk" class="col-check"><input type="checkbox" name="ids" :value="b.ID" data-check-item t:aria-label="uiSelectListRow|选择该行"></td>
     <td>{{if canViewMeta}}<a class="row-title-link" href="{{route("admin.block.blocksEdit", "project", b.ProjectID, "id", b.ID)}}">{{b.Name}}</a>{{else}}{{b.Name}}{{end}}</td>
     <td><span x-badge tone="mute">{{kind}}</span></td>
     <td>{{reuse}}</td>
     <td class="text-mute text-sm">{{dateTime(b.UpdatedAt)}}</td>
     <td class="text-mute text-sm">{{ref}}</td>
-    {{if hasActions}}
-    <td class="col-actions">
+    <td x-if="hasActions" class="col-actions">
         {{if canUpdate}}
-        <a class="btn btn-sm" href="{{route("admin.block.blocksEdit", "project", b.ProjectID, "id", b.ID)}}">{{t("blkActMeta", "属性")}}</a>
-        <a class="btn btn-sm btn-ghost" href="{{safeURL(sprintf("/workbench?block=%s", b.ID))}}">{{t("blkActVisual", "可视化编辑")}}</a>
+        <a class="btn btn-sm" href="{{route("admin.block.blocksEdit", "project", b.ProjectID, "id", b.ID)}}" t="blkActMeta">属性</a>
+        <a class="btn btn-sm btn-ghost" href="{{safeURL(sprintf("/workbench?block=%s", b.ID))}}" t="blkActVisual">可视化编辑</a>
         {{end}}
         {{if canDelete}}
         {* 删除表单在表格外（HTML 不允许 form 嵌套），按钮用 form 属性挂过去。 *}
-        <button type="submit" form="block-del-{{b.ID}}" class="btn btn-sm btn-danger">{{t("blkActionDelete", "删除")}}</button>
+        <button type="submit" form="block-del-{{b.ID}}" class="btn btn-sm btn-danger" t="blkActionDelete">删除</button>
         {{end}}
     </td>
-    {{end}}
 </tr>
 {{end}}

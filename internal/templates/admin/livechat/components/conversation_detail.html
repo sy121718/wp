@@ -7,7 +7,7 @@
 {* admin/livechat/components/conversation_detail.html — 在线客服会话详情与回复面板片段。 *}
 {{if .Conversation}}
 {{conv := .Conversation}}
-<section class="card card-body stack" data-livechat-conv-id="{{conv.ID}}"
+<section class="card card-body stack" :data-livechat-conv-id="conv.ID"
          :data-livechat-src='queryURL("/api/livechat/conversations/detail", "projectId", .ProjectID, "id", conv.ID)'>
     <header class="card-header">
         <div>
@@ -24,49 +24,41 @@
             {{else if conv.Status == "closed"}}{{badge("mute", t("lcCloseBtn", "结束会话"))}}
             {{else}}{{badge("info", t("lcBotAuto", "AI 托管中"))}}{{end}}
 
-            {{if .CanTakeover}}
-            <form data-write method="post" action="/api/livechat/takeover" class="form-inline"
+            <form x-if=".CanTakeover" data-write method="post" action="/api/livechat/takeover" class="form-inline"
                   data-write-target="#livechat-detail" data-write-swap="innerHTML">
                 <input x-csrf type="hidden">
-                <input type="hidden" name="projectId" value="{{.ProjectID}}">
-                <input type="hidden" name="conversationId" value="{{conv.ID}}">
-                <button type="submit" class="btn btn-sm btn-primary">{{ t("lcTakeover", "人工接管") }}</button>
+                <input type="hidden" name="projectId" :value=".ProjectID">
+                <input type="hidden" name="conversationId" :value="conv.ID">
+                <button type="submit" class="btn btn-sm btn-primary" t="lcTakeover">人工接管</button>
                 <p class="form-hint" data-write-status role="status" hidden></p>
             </form>
-            {{end}}
 
-            {{if .CanRelease}}
-            <form data-write method="post" action="/api/livechat/release" class="form-inline"
+            <form x-if=".CanRelease" data-write method="post" action="/api/livechat/release" class="form-inline"
                   data-write-target="#livechat-detail" data-write-swap="innerHTML">
                 <input x-csrf type="hidden">
-                <input type="hidden" name="projectId" value="{{.ProjectID}}">
-                <input type="hidden" name="conversationId" value="{{conv.ID}}">
-                <button type="submit" class="btn btn-sm">{{ t("lcAgentAi", "交回 AI") }}</button>
+                <input type="hidden" name="projectId" :value=".ProjectID">
+                <input type="hidden" name="conversationId" :value="conv.ID">
+                <button type="submit" class="btn btn-sm" t="lcAgentAi">交回 AI</button>
                 <p class="form-hint" data-write-status role="status" hidden></p>
             </form>
-            {{end}}
 
-            {{if .CanClose}}
-            <form data-write method="post" action="/api/livechat/close" class="form-inline"
+            <form x-if=".CanClose" data-write method="post" action="/api/livechat/close" class="form-inline"
                   data-write-target="#livechat-detail" data-write-swap="innerHTML">
                 <input x-csrf type="hidden">
-                <input type="hidden" name="projectId" value="{{.ProjectID}}">
-                <input type="hidden" name="conversationId" value="{{conv.ID}}">
-                <button type="submit" class="btn btn-sm btn-danger">{{ t("lcCloseBtn", "结束会话") }}</button>
+                <input type="hidden" name="projectId" :value=".ProjectID">
+                <input type="hidden" name="conversationId" :value="conv.ID">
+                <button type="submit" class="btn btn-sm btn-danger" t="lcCloseBtn">结束会话</button>
                 <p class="form-hint" data-write-status role="status" hidden></p>
             </form>
-            {{end}}
 
-            {{if .CanDissolveRoom}}
-            <form data-write method="post" action="/api/livechat/dissolve-room" class="form-inline"
+            <form x-if=".CanDissolveRoom" data-write method="post" action="/api/livechat/dissolve-room" class="form-inline"
                   data-write-target="#livechat-detail" data-write-swap="innerHTML">
                 <input x-csrf type="hidden">
-                <input type="hidden" name="projectId" value="{{.ProjectID}}">
-                <input type="hidden" name="conversationId" value="{{conv.ID}}">
-                <button type="submit" class="btn btn-sm">{{ t("lcDissolveBtn", "解散专属群") }}</button>
+                <input type="hidden" name="projectId" :value=".ProjectID">
+                <input type="hidden" name="conversationId" :value="conv.ID">
+                <button type="submit" class="btn btn-sm" t="lcDissolveBtn">解散专属群</button>
                 <p class="form-hint" data-write-status role="status" hidden></p>
             </form>
-            {{end}}
         </div>
     </header>
 
@@ -91,21 +83,19 @@
         {{end}}
     </div>
 
-    {{if .CanReply}}
-    <form data-write method="post" action="/api/livechat/reply" class="form-stack"
+    <form x-if=".CanReply" data-write method="post" action="/api/livechat/reply" class="form-stack"
           data-write-target="#livechat-detail" data-write-swap="innerHTML">
         <input x-csrf type="hidden">
-        <input type="hidden" name="projectId" value="{{.ProjectID}}">
-        <input type="hidden" name="conversationId" value="{{conv.ID}}">
+        <input type="hidden" name="projectId" :value=".ProjectID">
+        <input type="hidden" name="conversationId" :value="conv.ID">
         <textarea class="form-textarea" name="content" rows="2" required maxlength="4000"
-                  placeholder="{{ t("lcMsgPh", "输入回复内容并发送给访客...") }}"></textarea>
+                  t:placeholder="lcMsgPh|输入回复内容并发送给访客..."></textarea>
         <div class="action-row">
-            <button type="submit" class="btn btn-sm btn-primary">{{ t("lcSendBtn", "发送回复") }}</button>
+            <button type="submit" class="btn btn-sm btn-primary" t="lcSendBtn">发送回复</button>
         </div>
         <p class="form-hint" data-write-status role="status" hidden></p>
     </form>
-    {{end}}
 </section>
 {{else}}
-<section class="card card-body"><p class="form-hint">{{ t("lcPickConv", "请从左侧选择一个客户会话查看对话详情并回复") }}</p></section>
+<section class="card card-body"><p class="form-hint" t="lcPickConv">请从左侧选择一个客户会话查看对话详情并回复</p></section>
 {{end}}

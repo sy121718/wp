@@ -1,7 +1,7 @@
 {* @route GET /admin/inventory/purchases/detail/returns *}
 {* 采购单退货与附件面板片段：按需加载（pd-extra 页签激活时请求）。 *}
 <section class="card card-body">
-    <h2 class="card-title">{{ t("pdReturnsTitle", "退货记录") }}</h2>
+    <h2 class="card-title" t="pdReturnsTitle">退货记录</h2>
     {{if !isset(.Returns) || len(.Returns) == 0}}
     <div x-empty><p class="empty-title" t="pdReturnsEmpty">这张采购单还没有退货记录。</p></div>
     {{else}}
@@ -13,20 +13,18 @@
             <th t="purColOperator">操作人</th>
             <th t="retCreatedAt">退货时间</th>
         </template>
-        {{range _, r := .Returns}}
-        <tr>
-            <td data-label="{{ t("retNo", "退货单号") }}"><code>{{r.ReturnNo}}</code></td>
-            <td data-label="{{ t("retReason", "原因") }}">{{if r.Reason}}{{r.Reason}}{{else}}—{{end}}</td>
-            <td data-label="{{ t("billAmount", "金额") }}">{{if r.BaseCurrency}}{{r.BaseCurrency}}{{else}}{{r.Currency}}{{end}} {{ fixed(r.BaseTotal, 2) }}</td>
-            <td data-label="{{ t("purColOperator", "操作人") }}">{{if r.OperatorName}}{{r.OperatorName}}{{else}}—{{end}}</td>
-            <td data-label="{{ t("retCreatedAt", "退货时间") }}">{{r.CreateTime}}</td>
+        <tr x-for="r in .Returns">
+            <td t:data-label="retNo|退货单号"><code>{{r.ReturnNo}}</code></td>
+            <td t:data-label="retReason|原因">{{if r.Reason}}{{r.Reason}}{{else}}—{{end}}</td>
+            <td t:data-label="billAmount|金额">{{if r.BaseCurrency}}{{r.BaseCurrency}}{{else}}{{r.Currency}}{{end}} {{ fixed(r.BaseTotal, 2) }}</td>
+            <td t:data-label="purColOperator|操作人">{{if r.OperatorName}}{{r.OperatorName}}{{else}}—{{end}}</td>
+            <td t:data-label="retCreatedAt|退货时间">{{r.CreateTime}}</td>
         </tr>
-        {{end}}
     </table>
     {{end}}
 </section>
 <section class="card card-body">
-    <h2 class="card-title">{{ t("pdAttachTitle", "凭证与附件") }}</h2>
-    <p class="page-sub">{{ t("pdAttachHint", "记账单、付款与退货的凭证都在媒体库；这里只汇总本单已挂的张数。") }}</p>
+    <h2 class="card-title" t="pdAttachTitle">凭证与附件</h2>
+    <p class="page-sub" t="pdAttachHint">记账单、付款与退货的凭证都在媒体库；这里只汇总本单已挂的张数。</p>
     <p class="stat-value">{{ if isset(.AttachmentCount) }}{{ .AttachmentCount }}{{ else }}0{{ end }}</p>
 </section>

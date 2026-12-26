@@ -24,99 +24,91 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((backURL)) }}">{{t("navHeading", "导航菜单")}}</a>
+            <a class="btn btn-ghost" :href="backURL" t="navHeading">导航菜单</a>
         </div>
     </header>
 
 {{if isset(.L10n) && .L10n.Langs}}
 {{curLang := .L10n.Lang}}
 {{if len(.L10n.Langs) > 1}}
-<div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
-    <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
+<div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
+    <span class="form-hint" t="l10nEditingLang">编辑语种</span>
     {{range _, code := .L10n.Langs}}
     <a class="btn btn-sm{{if code == curLang}} btn-primary{{end}}" href="{{ route("admin.navigation.navigationsEdit", "id", f.ID, "project", f.ProjectID, "kind", f.Kind, "lang", code) }}">{{code}}</a>
     {{end}}
 </div>
 {{else}}
-<div class="action-row" role="group" aria-label="{{ t("l10nEditingLang", "编辑语种") }}">
-    <span class="form-hint">{{ t("l10nEditingLang", "编辑语种") }}</span>
+<div class="action-row" role="group" t:aria-label="l10nEditingLang|编辑语种">
+    <span class="form-hint" t="l10nEditingLang">编辑语种</span>
     <span x-badge tone="mute">{{curLang}}</span>
 </div>
 {{end}}
 {{end}}
 {{if isset(.L10n) && .L10n.Localized}}
-<p class="form-hint" role="status">{{ t("l10nEditLocked", "当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。") }}</p>
+<p class="form-hint" role="status" t="l10nEditLocked">当前在非主语言下编辑：主表单已锁定，只编辑下方译文槽位。</p>
 <div id="l10n-slots">{{include "../l10n/components/slot_list.html" .L10n}}</div>
 {{end}}
 
-    <form x-write method="post" id="nav-edit-form" :action='updateAction' reload :inert="isset(.L10n) && .L10n.Localized" :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("navSave", "保存")' :allowed="true">
-        <h2>{{t("navEditHeading", "编辑菜单项")}}</h2>
-        <input type="hidden" name="projectId" value="{{f.ProjectID}}">
-        {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
-        <input type="hidden" name="kind" value="{{f.Kind}}">
-        <input type="hidden" name="id" value="{{f.ID}}">
-        <input type="hidden" name="expectedUpdatedAt" value="{{f.UpdatedAt}}">
-        <input type="hidden" name="panelBlockId" value="{{f.PanelBlockID}}">
-        <input type="hidden" name="panelWidth" value="{{f.PanelWidth}}">
+    <form x-write method="post" id="nav-edit-form" :action='updateAction' reload :inert="isset(.L10n) && .L10n.Localized" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="navSave|保存" :allowed="true">
+        <h2 t="navEditHeading">编辑菜单项</h2>
+        <input type="hidden" name="projectId" :value="f.ProjectID">
+        <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
+        <input type="hidden" name="kind" :value="f.Kind">
+        <input type="hidden" name="id" :value="f.ID">
+        <input type="hidden" name="expectedUpdatedAt" :value="f.UpdatedAt">
+        <input type="hidden" name="panelBlockId" :value="f.PanelBlockID">
+        <input type="hidden" name="panelWidth" :value="f.PanelWidth">
         <div class="form-grid">
-            {{if siteID != ""}}
-            <div class="form-field">
-                <span class="form-label">{{t("siteFilterLabel", "站点")}}</span>
+            <div x-if='siteID != ""' class="form-field">
+                <span class="form-label" t="siteFilterLabel">站点</span>
                 <p class="form-hint">{{siteLabel}}</p>
             </div>
-            {{end}}
-            <input x-field :label='t("navFieldTitle", "菜单文字")' class="form-input" type="text" id="nav-edit-title" name="title" :value='f.Title' required>
-            <input x-field :label='t("navFieldPath", "链接")' class="form-input" type="text" id="nav-edit-path" name="path" :value='f.Path' required>
-            <select x-field :label='t("navFieldTarget", "打开方式")' x-options :current="f.Target" id="nav-edit-target" name="target" class="form-select">
+            <input x-field t:label="navFieldTitle|菜单文字" class="form-input" type="text" id="nav-edit-title" name="title" :value='f.Title' required>
+            <input x-field t:label="navFieldPath|链接" class="form-input" type="text" id="nav-edit-path" name="path" :value='f.Path' required>
+            <select x-field t:label="navFieldTarget|打开方式" x-options :current="f.Target" id="nav-edit-target" name="target" class="form-select">
                 <option x-choice value="self" t="navTargetSelf">当前窗口</option>
                 <option x-choice value="blank" t="navTargetBlank">新标签页</option>
             </select>
         </div>
     </form>
 
-    {{if .PanelAvail}}
-    <section class="card card-body">
-        <h2>{{t("navPanelLabel", "悬浮面板（超级菜单）")}}</h2>
-        <form x-write method="post" id="nav-edit-panel-form" :action='sprintf("/admin/navigations/panel?project=%s&kind=%s&menu=%s", f.ProjectID, f.Kind, f.ID)' reload bare :saveLabel='t("navPanelSave", "保存面板")' :allowed="true">
-            <input type="hidden" name="projectId" value="{{f.ProjectID}}">
-            {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
-            <input type="hidden" name="kind" value="{{f.Kind}}">
-            <input type="hidden" name="id" value="{{f.ID}}">
-            <input type="hidden" name="expectedUpdatedAt" value="{{f.UpdatedAt}}">
-            <input type="hidden" name="title" value="{{f.Title}}">
-            <input type="hidden" name="path" value="{{f.Path}}">
-            <input type="hidden" name="target" value="{{f.Target}}">
+    <section x-if=".PanelAvail" class="card card-body">
+        <h2 t="navPanelLabel">悬浮面板（超级菜单）</h2>
+        <form x-write method="post" id="nav-edit-panel-form" :action='sprintf("/admin/navigations/panel?project=%s&kind=%s&menu=%s", f.ProjectID, f.Kind, f.ID)' reload bare t:saveLabel="navPanelSave|保存面板" :allowed="true">
+            <input type="hidden" name="projectId" :value="f.ProjectID">
+            <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
+            <input type="hidden" name="kind" :value="f.Kind">
+            <input type="hidden" name="id" :value="f.ID">
+            <input type="hidden" name="expectedUpdatedAt" :value="f.UpdatedAt">
+            <input type="hidden" name="title" :value="f.Title">
+            <input type="hidden" name="path" :value="f.Path">
+            <input type="hidden" name="target" :value="f.Target">
             <div class="form-grid">
-                <select x-field :label='t("navPanelLabel", "悬浮面板（超级菜单）")' class="form-select" id="nav-edit-panel-block" name="panelBlockId">
-                        <option value="">{{t("navPanelNone", "（无面板）")}}</option>
-                        {{range _, b := .PanelBlocks}}
-                        <option value="{{b.ID}}"{{if b.ID == f.PanelBlockID}} selected{{end}}>{{b.Name}}</option>
-                        {{end}}
+                <select x-field t:label="navPanelLabel|悬浮面板（超级菜单）" class="form-select" id="nav-edit-panel-block" name="panelBlockId">
+                        <option value="" t="navPanelNone">（无面板）</option>
+                        <option x-for="b in .PanelBlocks" :value="b.ID" :selected="b.ID == f.PanelBlockID">{{b.Name}}</option>
                     </select>
-                <select x-field :label='t("navPanelWidth", "面板宽度")' class="form-select" id="nav-edit-panel-width" name="panelWidth">
-                        <option value="auto"{{if f.PanelWidth != "full"}} selected{{end}}>{{t("navWidthAuto", "宽度：跟随内容")}}</option>
-                        <option value="full"{{if f.PanelWidth == "full"}} selected{{end}}>{{t("navWidthFull", "宽度：通栏")}}</option>
+                <select x-field t:label="navPanelWidth|面板宽度" class="form-select" id="nav-edit-panel-width" name="panelWidth">
+                        <option value="auto" :selected='f.PanelWidth != "full"' t="navWidthAuto">宽度：跟随内容</option>
+                        <option value="full" :selected='f.PanelWidth == "full"' t="navWidthFull">宽度：通栏</option>
                     </select>
             </div>
             </form>
-        {{if canAccess("/api/block/create", "POST")}}
-        <form id="nav-edit-panel-create" data-write method="post" action='{{safeURL(sprintf("/admin/navigations/panel/create?project=%s&kind=%s&menu=%s", (f.ProjectID), (f.Kind), (f.ID)))}}'
+        <form x-if='canAccess("/api/block/create", "POST")' id="nav-edit-panel-create" data-write method="post" action='{{safeURL(sprintf("/admin/navigations/panel/create?project=%s&kind=%s&menu=%s", (f.ProjectID), (f.Kind), (f.ID)))}}'
               data-write-target="result" data-write-swap="innerHTML" data-write-nav="[data-nav-next]">
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{f.ProjectID}}">
-            {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
-            <input type="hidden" name="kind" value="{{f.Kind}}">
-            <input type="hidden" name="title" value="{{f.Title}}">
-            <input type="hidden" name="id" value="{{f.ID}}">
+            <input type="hidden" name="projectId" :value="f.ProjectID">
+            <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
+            <input type="hidden" name="kind" :value="f.Kind">
+            <input type="hidden" name="title" :value="f.Title">
+            <input type="hidden" name="id" :value="f.ID">
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            <button data-requires-js hidden type="submit" class="btn btn-sm">{{t("navPanelCreate", "新建面板块并编辑")}}</button>
+            <button data-requires-js hidden type="submit" class="btn btn-sm" t="navPanelCreate">新建面板块并编辑</button>
         </form>
-        {{end}}
         {{if f.PanelBlockID != ""}}
-        <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench/block/preview?id=%s&editor=1", (f.PanelBlockID))) }}" target="_blank" rel="noopener">{{t("navPanelPreview", "预览面板")}}</a>
+        <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench/block/preview?id=%s&editor=1", (f.PanelBlockID))) }}" target="_blank" rel="noopener" t="navPanelPreview">预览面板</a>
         {{end}}
     </section>
-    {{end}}
 </div>
 {{end}}

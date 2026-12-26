@@ -14,18 +14,16 @@
     <form class="filter-fields" method="get" action="/admin/cart/abandoned" data-auto-filter>
         {{if len(.Projects) > 1}}
         <select x-filter-field t:label="crtAdvProject|站点工程" class="form-select" id="cart-adv-project" name="project">
-                {{range _, p := .Projects}}
-                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
+                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
             </select>
         {{else}}
-        <input type="hidden" name="project" value="{{selectedProject}}">
+        <input type="hidden" name="project" :value="selectedProject">
         {{end}}
         <select x-filter-field t:label="crtAdvStatus|状态" class="form-select" id="cart-adv-status" name="status">
-                <option value="">{{ t("crtAdvAll", "全部") }}</option>
-                <option value="abandoned"{{if .Status == "abandoned"}} selected{{end}}>{{ t("crtAdvAbandoned", "已弃购") }}</option>
-                <option value="active"{{if .Status == "active"}} selected{{end}}>{{ t("crtAdvActive", "进行中") }}</option>
-                <option value="completed"{{if .Status == "completed"}} selected{{end}}>{{ t("crtAdvCompleted", "已下单") }}</option>
+                <option value="" t="crtAdvAll">全部</option>
+                <option value="abandoned" :selected='.Status == "abandoned"' t="crtAdvAbandoned">已弃购</option>
+                <option value="active" :selected='.Status == "active"' t="crtAdvActive">进行中</option>
+                <option value="completed" :selected='.Status == "completed"' t="crtAdvCompleted">已下单</option>
             </select>
         <a x-filter-reset :href='sprintf("/admin/cart/abandoned?project=%s", selectedProject)' :active='(.Status != "")'></a>
     </form>
@@ -37,11 +35,11 @@
         {{if canSettings}}
         <button type="button" class="btn btn-sm btn-ghost"
                 data-drawer-open="#tpl-cart-settings" data-drawer-size="wide"
-                data-drawer-title="{{ t("crtSetTitle", "弃购设置") }}">{{ t("crtSetTitle", "弃购设置") }}</button>
+                t:data-drawer-title="crtSetTitle|弃购设置" t="crtSetTitle">弃购设置</button>
         {{end}}
     </template>
 
-    <table x-table class="data-table" :actions="hasActions" :actionsLabel='t("crtRcvCol", "挽回")'>
+    <table x-table class="data-table" :actions="hasActions" t:actionsLabel="crtRcvCol|挽回">
 <template x-slot="head">
     <th t="crtAdvVisitor">访客</th>
     <th t="crtAdvEmail">邮箱</th>
@@ -55,8 +53,8 @@
             {{range _, r := .Rows}}
             {{recoverable := (r.Status == "abandoned" || r.Status == "active")}}
             <tr>
-                <td data-label="{{ t("crtAdvVisitor", "访客") }}"><code>{{r.VisitorKey}}</code></td>
-                <td data-label="{{ t("crtAdvEmail", "邮箱") }}">{{if r.Email}}{{r.Email}}{{else}}—{{end}}</td>
+                <td t:data-label="crtAdvVisitor|访客"><code>{{r.VisitorKey}}</code></td>
+                <td t:data-label="crtAdvEmail|邮箱">{{if r.Email}}{{r.Email}}{{else}}—{{end}}</td>
                 <td t:data-label="crtAdvStatus|状态">
                     <template x-switch="r.Status">
                         <template x-case="abandoned"><span x-badge tone="warn" t="crtAdvAbandoned">已弃购</span></template>
@@ -64,15 +62,15 @@
                         <template x-default><span x-badge tone="mute" t="crtAdvActive">进行中</span></template>
                     </template>
                 </td>
-                <td data-label="{{ t("crtAdvItems", "商品") }}">{{r.LineCount}} {{ t("crtAdvKinds", "种") }} · {{r.ItemCount}} {{ t("crtAdvPieces", "件") }}</td>
-                <td data-label="{{ t("crtAdvTotal", "金额") }}">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
-                <td data-label="{{ t("crtAdvLast", "最后活跃") }}">{{dateTime(r.LastActiveAt)}}</td>
+                <td t:data-label="crtAdvItems|商品">{{r.LineCount}} {{ t("crtAdvKinds", "种") }} · {{r.ItemCount}} {{ t("crtAdvPieces", "件") }}</td>
+                <td t:data-label="crtAdvTotal|金额">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
+                <td t:data-label="crtAdvLast|最后活跃">{{dateTime(r.LastActiveAt)}}</td>
                 <td x-row-actions>
                     <div class="action-row">
                         {{if r.RecoveryCouponCode}}<code>{{r.RecoveryCouponCode}}</code>{{else if canCoupon && recoverable && st.RecoveryEnabled && st.RecoveryCouponEnabled}}
                         <form x-action method="post" action="/admin/cart/abandoned/coupon" reload>
-                            <input type="hidden" name="projectId" value="{{selectedProject}}">
-                            <input type="hidden" name="snapshotId" value="{{r.ID}}">
+                            <input type="hidden" name="projectId" :value="selectedProject">
+                            <input type="hidden" name="snapshotId" :value="r.ID">
                             <button class="btn btn-sm" type="submit" t="crtRcvCoupon">生成召回券</button>
                         </form>
                         {{end}}
@@ -81,12 +79,12 @@
                         <span class="hint">{{ t("crtRcvSent", "已发邮件") }} {{dateTime(r.RecoveryEmailSentAt)}}</span>
                         {{else if canEmail && r.Email}}
                         <form x-action method="post" action="/admin/cart/abandoned/email" reload>
-                            <input type="hidden" name="projectId" value="{{selectedProject}}">
-                            <input type="hidden" name="snapshotId" value="{{r.ID}}">
+                            <input type="hidden" name="projectId" :value="selectedProject">
+                            <input type="hidden" name="snapshotId" :value="r.ID">
                             <button class="btn btn-sm" type="submit" t="crtRcvEmail">发挽回邮件</button>
                         </form>
                         {{else if !r.Email}}
-                        <span class="hint">{{ t("crtNoEmail", "未留邮箱") }}</span>
+                        <span class="hint" t="crtNoEmail">未留邮箱</span>
                         {{end}}
                         {{else if !r.RecoveryCouponCode}}—{{end}}
                     </div>
@@ -101,38 +99,34 @@
     </section>
 </div>
 
-{{if canSettings}}
-<template id="tpl-cart-settings">
-    <form x-drawer method="post" id="cart-settings-form" action="/admin/cart/abandoned/settings/save" :saveLabel='t("commonSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")'>
-    <input type="hidden" name="projectId" value="{{selectedProject}}">
+<template x-if="canSettings" id="tpl-cart-settings">
+    <form x-drawer method="post" id="cart-settings-form" action="/admin/cart/abandoned/settings/save" t:saveLabel="commonSave|保存" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="projectId" :value="selectedProject">
     <div class="form-grid">
         <div class="form-field form-field--wide">
-            <label class="checkbox"><input type="checkbox" name="trackingEnabled" value="1" {{if st.TrackingEnabled}}checked{{end}}> {{ t("crtSetTrack", "启用购物车快照追踪（用于统计弃购）") }}</label>
-            <p class="hint">{{ t("crtSetTrackHint", "关闭后不再写入新的购物车快照；已有快照保留。") }}</p>
+            <label class="checkbox"><input type="checkbox" name="trackingEnabled" value="1" :checked="st.TrackingEnabled"> {{ t("crtSetTrack", "启用购物车快照追踪（用于统计弃购）") }}</label>
+            <p class="hint" t="crtSetTrackHint">关闭后不再写入新的购物车快照；已有快照保留。</p>
         </div>
-        <input x-field :label='t("crtSetMinutes", "判定弃购时长（分钟）")' :help='t("crtSetMinHint", "购物车最后活跃超过该分钟数仍未下单即视为弃购（5–10080）。")' class="form-input" id="crt-adv-min" type="number" name="abandonAfterMinutes" min="5" max="10080" :value='st.AbandonAfterMinutes' required>
+        <input x-field t:label="crtSetMinutes|判定弃购时长（分钟）" t:help="crtSetMinHint|购物车最后活跃超过该分钟数仍未下单即视为弃购（5–10080）。" class="form-input" id="crt-adv-min" type="number" name="abandonAfterMinutes" min="5" max="10080" :value='st.AbandonAfterMinutes' required>
         <div class="form-field form-field--wide">
-            <label class="checkbox"><input type="checkbox" name="recoveryEnabled" value="1" {{if st.RecoveryEnabled}}checked{{end}}> {{ t("crtSetRecOn", "允许对弃购购物车发起挽回") }}</label>
+            <label class="checkbox"><input type="checkbox" name="recoveryEnabled" value="1" :checked="st.RecoveryEnabled"> {{ t("crtSetRecOn", "允许对弃购购物车发起挽回") }}</label>
         </div>
         <div class="form-field form-field--wide">
-            <label class="checkbox"><input type="checkbox" name="recoveryCouponEnabled" value="1" {{if st.RecoveryCouponEnabled}}checked{{end}}> {{ t("crtSetRecCoupon", "允许生成召回优惠券") }}</label>
+            <label class="checkbox"><input type="checkbox" name="recoveryCouponEnabled" value="1" :checked="st.RecoveryCouponEnabled"> {{ t("crtSetRecCoupon", "允许生成召回优惠券") }}</label>
         </div>
-        <select x-field :label='t("crtSetRecType", "召回券类型")' class="form-select" id="crt-rec-type" name="recoveryCouponType">
-                <option value="fixed"{{if st.RecoveryCouponType != "percent"}} selected{{end}}>{{ t("crtSetRecFixed", "固定金额减免（分）") }}</option>
-                <option value="percent"{{if st.RecoveryCouponType == "percent"}} selected{{end}}>{{ t("crtSetRecPct", "按百分比折扣") }}</option>
+        <select x-field t:label="crtSetRecType|召回券类型" class="form-select" id="crt-rec-type" name="recoveryCouponType">
+                <option value="fixed" :selected='st.RecoveryCouponType != "percent"' t="crtSetRecFixed">固定金额减免（分）</option>
+                <option value="percent" :selected='st.RecoveryCouponType == "percent"' t="crtSetRecPct">按百分比折扣</option>
             </select>
-        <input x-field :label='t("crtSetRecAmount", "券面额")' class="form-input" id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" :value='st.RecoveryCouponAmount'>
-        <input x-field :label='t("crtSetRecDays", "有效期（天）")' class="form-input" id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" :value='st.RecoveryCouponExpireDays' required>
+        <input x-field t:label="crtSetRecAmount|券面额" class="form-input" id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" :value='st.RecoveryCouponAmount'>
+        <input x-field t:label="crtSetRecDays|有效期（天）" class="form-input" id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" :value='st.RecoveryCouponExpireDays' required>
         <div class="form-field form-field--wide">
-            <label class="checkbox"><input type="checkbox" name="recoveryEmailEnabled" value="1" {{if st.RecoveryEmailEnabled}}checked{{end}}> {{ t("crtSetRecEmail", "允许发挽回邮件") }}</label>
+            <label class="checkbox"><input type="checkbox" name="recoveryEmailEnabled" value="1" :checked="st.RecoveryEmailEnabled"> {{ t("crtSetRecEmail", "允许发挽回邮件") }}</label>
         </div>
-        <select x-field :label='t("crtSetRecTpl", "挽回邮件模板")' wide :help='t("crtSetTplHint", "发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。")' class="form-select" id="crt-rec-tpl" name="recoveryEmailTemplateKey">
-                {{range _, o := .TemplateOptions}}
-                <option value="{{o.Key}}"{{if o.Key == st.RecoveryEmailTemplateKey}} selected{{end}}>{{o.Name}}（{{o.Key}}）</option>
-                {{end}}
+        <select x-field t:label="crtSetRecTpl|挽回邮件模板" wide t:help="crtSetTplHint|发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。" class="form-select" id="crt-rec-tpl" name="recoveryEmailTemplateKey">
+                <option x-for="o in .TemplateOptions" :value="o.Key" :selected="o.Key == st.RecoveryEmailTemplateKey">{{o.Name}}（{{o.Key}}）</option>
             </select>
     </div>
     </form>
 </template>
-{{end}}
 {{end}}

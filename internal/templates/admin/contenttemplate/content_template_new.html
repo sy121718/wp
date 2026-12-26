@@ -9,46 +9,46 @@
         <div class="page-actions"><a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{t("tplBackToList", "返回列表")}}</a></div>
     </header>
 
-    <form x-write method="post" id="ct-template-create-form" action="/admin/content-templates/create" :next='cancel' :cancelHref='cancel' :cancelLabel='t("uiActCancel", "取消")' :saveLabel='t("tplNewBtn", "新建模板")' :allowed="true">
-        <input type="hidden" name="project" value="{{.SelectedProject}}">
-        <input x-field :label='t("tplNameLabel", "新模板名")' class="form-input" type="text" id="ct-template-name" name="name" maxlength="100" required autocomplete="off">
-        <select x-field :label='t("tplTypeLabel", "模板类型")' class="form-select" id="ct-template-type" name="entityType" required>
-            <optgroup label="{{t("tplCatStruct", "外壳与弹窗")}}">
-                <option value="header">{{t("tplEntityHeader", "页眉（结构模板）")}}</option>
-                <option value="footer">{{t("tplEntityFooter", "页脚（结构模板）")}}</option>
-                <option value="announcement">{{t("tplEntAnn", "公告条（结构模板）")}}</option>
-                <option value="popup">{{t("tplEntPopup", "全站弹窗")}}</option>
+    <form x-write method="post" id="ct-template-create-form" action="/admin/content-templates/create" :next='cancel' :cancelHref='cancel' t:cancelLabel="uiActCancel|取消" t:saveLabel="tplNewBtn|新建模板" :allowed="true">
+        <input type="hidden" name="project" :value=".SelectedProject">
+        <input x-field t:label="tplNameLabel|新模板名" class="form-input" type="text" id="ct-template-name" name="name" maxlength="100" required autocomplete="off">
+        <select x-field t:label="tplTypeLabel|模板类型" class="form-select" id="ct-template-type" name="entityType" required>
+            <optgroup t:label="tplCatStruct|外壳与弹窗">
+                <option value="header" t="tplEntityHeader">页眉（结构模板）</option>
+                <option value="footer" t="tplEntityFooter">页脚（结构模板）</option>
+                <option value="announcement" t="tplEntAnn">公告条（结构模板）</option>
+                <option value="popup" t="tplEntPopup">全站弹窗</option>
             </optgroup>
-            <optgroup label="{{t("tplCatProd", "商品模板")}}">
-                <option value="product">{{t("tplEntityProd", "商品模板")}}</option>
-                <option value="product_category">{{t("tplEntityCat", "分类归档")}}</option>
-                <option value="product_brand">{{t("tplEntityBrand", "品牌归档")}}</option>
-                <option value="product_tag">{{t("tplEntityTag", "标签归档")}}</option>
+            <optgroup t:label="tplCatProd|商品模板">
+                <option value="product" t="tplEntityProd">商品模板</option>
+                <option value="product_category" t="tplEntityCat">分类归档</option>
+                <option value="product_brand" t="tplEntityBrand">品牌归档</option>
+                <option value="product_tag" t="tplEntityTag">标签归档</option>
             </optgroup>
-            <optgroup label="{{t("tplCatArt", "文章模板")}}">
-                <option value="article" selected>{{t("tplEntityArt", "文章模板")}}</option>
-                <option value="article_category">{{t("ctEntArtCat", "文章分类")}}</option>
+            <optgroup t:label="tplCatArt|文章模板">
+                <option value="article" selected t="tplEntityArt">文章模板</option>
+                <option value="article_category" t="ctEntArtCat">文章分类</option>
             </optgroup>
-            <optgroup label="{{t("tplCatCom", "电商与系统页")}}">
-                <option value="commerce">{{t("tplEntCom", "电商核心页")}}</option>
-                <option value="system">{{t("tplEntSys", "系统功能页")}}</option>
+            <optgroup t:label="tplCatCom|电商与系统页">
+                <option value="commerce" t="tplEntCom">电商核心页</option>
+                <option value="system" t="tplEntSys">系统功能页</option>
             </optgroup>
         </select>
-        <select x-field :label='t("tplRoleField", "模板角色")' class="form-select" id="ct-template-role" name="templateRole">
-            <option value="" selected>{{t("tplRoleAuto", "自动（按模板类型默认）")}}</option>
-            <option value="detail">{{t("tplRoleDetail", "详情页")}}</option>
-            <option value="archive">{{t("tplRoleArchive", "归档页")}}</option>
-            <option value="cart">{{t("tplRoleCart", "购物车页")}}</option>
-            <option value="checkout">{{t("tplRoleChk", "结账页")}}</option>
-            <option value="orders">{{t("tplRoleOrders", "订单中心")}}</option>
-            <option value="account">{{t("tplRoleAcct", "会员中心")}}</option>
-            <option value="404">{{t("tplRole404", "404 页面")}}</option>
-            <option value="search">{{t("tplRoleSearch", "搜索结果页")}}</option>
+        <select x-field t:label="tplRoleField|模板角色" class="form-select" id="ct-template-role" name="templateRole">
+            <option value="" selected t="tplRoleAuto">自动（按模板类型默认）</option>
+            <option value="detail" t="tplRoleDetail">详情页</option>
+            <option value="archive" t="tplRoleArchive">归档页</option>
+            <option value="cart" t="tplRoleCart">购物车页</option>
+            <option value="checkout" t="tplRoleChk">结账页</option>
+            <option value="orders" t="tplRoleOrders">订单中心</option>
+            <option value="account" t="tplRoleAcct">会员中心</option>
+            <option value="404" t="tplRole404">404 页面</option>
+            <option value="search" t="tplRoleSearch">搜索结果页</option>
         </select>
         <div class="form-group">
             <label class="form-check">
                 <input type="checkbox" name="fromFields" value="true">
-                <span>{{t("tplFromFields", "按实体字段白名单自动生成双栏绑定骨架")}}</span>
+                <span t="tplFromFields">按实体字段白名单自动生成双栏绑定骨架</span>
             </label>
         </div>
     </form>

@@ -13,34 +13,34 @@
 
     <section x-card t:title="uiKitParts|插槽部件" t:hint="uiKitPartsHint|cardShell / tabsShell / modalShell">
     <template x-slot="header">{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</template>
-    <template x-slot="actions"><a class="btn btn-sm btn-ghost" href="/admin/dev/ui-kit">{{t("uiKitParts", "插槽部件")}}</a></template>
+    <template x-slot="actions"><a class="btn btn-sm btn-ghost" href="/admin/dev/ui-kit" t="uiKitParts">插槽部件</a></template>
     <div x-tabs id="uikit-tabs" active="uikit-panel-a">
     <div x-tab-list>
     <button x-tab type="button" panel="uikit-panel-a" t="uiKitTabA">面板 A</button>
     <button x-tab type="button" panel="uikit-panel-b" t="uiKitTabB">面板 B</button>
     </div>
     <div x-tab-panel panel="uikit-panel-a">
-    <p class="muted">{{ t("uiKitTabBody", "点按钮或按左右方向键切换，焦点留在标签上。") }}</p>
+    <p class="muted" t="uiKitTabBody">点按钮或按左右方向键切换，焦点留在标签上。</p>
     </div>
     <div x-tab-panel panel="uikit-panel-b">
-    <p class="muted">{{ t("uiKitTabBody", "点按钮或按左右方向键切换，焦点留在标签上。") }}</p>
+    <p class="muted" t="uiKitTabBody">点按钮或按左右方向键切换，焦点留在标签上。</p>
     </div>
     </div>
     <div class="form-row">
-        <button type="button" class="btn" data-modal-open="uikit-modal">{{ t("uiKitModalOpen", "打开示例弹窗") }}</button>
-        <button type="button" class="btn" data-toggle-target="#uikit-detail" aria-expanded="false">{{ t("uiKitToggle", "展开明细") }}</button>
-        <button type="button" class="btn" data-copy="#uikit-copy-value" :data-copy-done='t("uiKitCopied", "已复制")'>{{ t("uiKitCopy", "复制编号") }}</button>
+        <button type="button" class="btn" data-modal-open="uikit-modal" t="uiKitModalOpen">打开示例弹窗</button>
+        <button type="button" class="btn" data-toggle-target="#uikit-detail" aria-expanded="false" t="uiKitToggle">展开明细</button>
+        <button type="button" class="btn" data-copy="#uikit-copy-value" t:data-copy-done="uiKitCopied|已复制" t="uiKitCopy">复制编号</button>
         <input class="form-input" id="uikit-copy-value" readonly value="UI-KIT-DEMO-0042">
     </div>
     <div id="uikit-detail" hidden>
-        <p class="muted">{{ t("uiKitToggle", "展开明细") }}</p>
+        <p class="muted" t="uiKitToggle">展开明细</p>
     </div>
-    <template x-slot="footer"><button type="button" class="btn btn-sm" data-modal-open="uikit-modal">{{t("uiKitModalOpen", "打开示例弹窗")}}</button></template>
+    <template x-slot="footer"><button type="button" class="btn btn-sm" data-modal-open="uikit-modal" t="uiKitModalOpen">打开示例弹窗</button></template>
     </section>
 
     <section x-list-card t:title="uiKitParts|插槽部件">
-    <template x-slot="actions"><a class="btn btn-sm" href="/admin/dev/ui-kit">{{t("uiKitTitle", "组件陈列")}}</a></template>
-    <template x-slot="toolbar"><button type="button" class="list-tool-btn" data-toggle-target="#uikit-detail" aria-expanded="false">{{t("uiKitToggle", "展开明细")}}</button></template>
+    <template x-slot="actions"><a class="btn btn-sm" href="/admin/dev/ui-kit" t="uiKitTitle">组件陈列</a></template>
+    <template x-slot="toolbar"><button type="button" class="list-tool-btn" data-toggle-target="#uikit-detail" aria-expanded="false" t="uiKitToggle">展开明细</button></template>
     <div class="table-wrap" tabindex="0">
         <table class="data-table">
             <thead>
@@ -54,12 +54,12 @@
             </tbody>
         </table>
     </div>
-    <template x-slot="footer"><span class="text-mute text-sm">{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</span></template>
+    <template x-slot="footer"><span class="text-mute text-sm" t="uiKitHint">开发环境专用：部件骨架与微控件的真实渲染示例。</span></template>
     </section>
 
-    <section x-card :title='t("uiKitControls", "声明式微控件")'>
+    <section x-card t:title="uiKitControls|声明式微控件">
     <form class="stack" data-dirty-guard>
-        <label class="form-label" for="uikit-note">{{ t("uiKitDirty", "未保存改动守卫") }}</label>
+        <label class="form-label" for="uikit-note" t="uiKitDirty">未保存改动守卫</label>
         <input class="form-input" id="uikit-note" name="note" value="">
         <div class="form-row">
             <label class="form-check"><input class="form-checkbox" type="checkbox" name="demo" value="1"> A</label>
@@ -69,20 +69,20 @@
     </form>
     </section>
 
-    <section x-card :title='t("uiKitStream", "SSE 实时区")'>
-    <div class="stack" data-sse-zone="{{.StreamURL}}" data-sse-event="progress" data-sse-state="connecting">
+    <section x-card t:title="uiKitStream|SSE 实时区">
+    <div class="stack" :data-sse-zone=".StreamURL" data-sse-event="progress" data-sse-state="connecting">
         <div class="progress" data-sse-progress role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
             <div class="progress-bar" data-sse-progress-fill></div>
         </div>
-        <p class="muted" data-sse-progress-label>{{ t("uiKitStreamHint", "收到进度帧时更新百分比与标签。") }}</p>
+        <p class="muted" data-sse-progress-label t="uiKitStreamHint">收到进度帧时更新百分比与标签。</p>
     </div>
     </section>
 
-    <section x-card :title='t("uiKitAlert", "语义提示")'>
+    <section x-card t:title="uiKitAlert|语义提示">
     <div class="stack">
-        <div x-alert tone="info" :title='t("uiKitAlert", "语义提示")'>
-        <p>{{ t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。") }}</p>
-        <template x-slot="actions"><a class="btn btn-sm" href="/admin/dev/ui-kit">{{t("uiKitTitle", "组件陈列")}}</a></template>
+        <div x-alert tone="info" t:title="uiKitAlert|语义提示">
+        <p t="uiKitHint">开发环境专用：部件骨架与微控件的真实渲染示例。</p>
+        <template x-slot="actions"><a class="btn btn-sm" href="/admin/dev/ui-kit" t="uiKitTitle">组件陈列</a></template>
         </div>
         <div x-alert tone="success" title="OK" live="polite">
         <p>info / success / warning / danger</p>
@@ -90,15 +90,15 @@
     </div>
     </section>
 
-    <section x-card :title='t("uiKitStat", "指标概览")'>
+    <section x-card t:title="uiKitStat|指标概览">
     <div x-stat-grid cols="three">
-        <div x-stat :label='t("uiKitStat", "指标概览")' value="1,284" delta="+12.4%" deltaTone="up" :note='t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")'></div>
-        <div x-stat :label='t("uiKitParts", "插槽部件")' value="54" delta="0%" deltaTone="flat"></div>
-        <div x-stat :label='t("uiKitDataList", "详情键值")' value="99.9%" delta="-0.2%" deltaTone="down" href="/admin/dev/ui-kit"></div>
+        <div x-stat t:label="uiKitStat|指标概览" value="1,284" delta="+12.4%" deltaTone="up" t:note="uiKitHint|开发环境专用：部件骨架与微控件的真实渲染示例。"></div>
+        <div x-stat t:label="uiKitParts|插槽部件" value="54" delta="0%" deltaTone="flat"></div>
+        <div x-stat t:label="uiKitDataList|详情键值" value="99.9%" delta="-0.2%" deltaTone="down" href="/admin/dev/ui-kit"></div>
     </div>
     </section>
 
-    <section x-card :title='t("uiKitDataList", "详情键值")'>
+    <section x-card t:title="uiKitDataList|详情键值">
     <dl x-data-list density="compact" bordered>
         <div x-data-item label="stat_shell" value="statGridOpen / statCard"></div>
         <div x-data-cell label="alert_shell">
@@ -108,20 +108,20 @@
     </dl>
     </section>
 
-    <section x-card :title='t("uiKitDropdown", "操作菜单")'>
+    <section x-card t:title="uiKitDropdown|操作菜单">
     <div class="form-row">
-        <div x-dropdown id="uikit-dropdown" :label='t("uiKitDropdown", "操作菜单")'>
-            <a x-dropdown-link :label='t("uiKitParts", "插槽部件")' href="/admin/dev/ui-kit"></a>
+        <div x-dropdown id="uikit-dropdown" t:label="uiKitDropdown|操作菜单">
+            <a x-dropdown-link t:label="uiKitParts|插槽部件" href="/admin/dev/ui-kit"></a>
             <div x-dropdown-separator></div>
-            <button x-dropdown-item type="button" :label='t("uiKitTitle", "组件陈列")' danger></button>
+            <button x-dropdown-item type="button" t:label="uiKitTitle|组件陈列" danger></button>
         </div>
-        <span x-popover id="uikit-popover" :label='t("uiKitPopover", "轻量浮层")' :title='t("uiKitPopover", "轻量浮层")'>
-            <p>{{ t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。") }}</p>
+        <span x-popover id="uikit-popover" t:label="uiKitPopover|轻量浮层" t:title="uiKitPopover|轻量浮层">
+            <p t="uiKitHint">开发环境专用：部件骨架与微控件的真实渲染示例。</p>
         </span>
     </div>
     </section>
 
-    <section x-card :title='t("uiKitSkeleton", "加载骨架")'>
+    <section x-card t:title="uiKitSkeleton|加载骨架">
     <div class="stack">
         <div x-skeleton :lines='3'></div>
     </div>
@@ -130,8 +130,8 @@
 
 <dialog x-modal id="uikit-modal" t:title="uiKitParts|插槽部件">
 <template x-slot="header">{{t("uiKitPartsHint", "cardShell / tabsShell / modalShell")}}</template>
-<p class="muted">{{ t("uiKitPartsHint", "cardShell / tabsShell / modalShell") }}</p>
+<p class="muted" t="uiKitPartsHint">cardShell / tabsShell / modalShell</p>
 <template x-slot="footer">{{t("uiKitHint", "开发环境专用：部件骨架与微控件的真实渲染示例。")}}</template>
-<template x-slot="foot"><button type="button" class="btn" data-modal-close>{{ t("wbActionClose", "关闭") }}</button></template>
+<template x-slot="foot"><button type="button" class="btn" data-modal-close t="wbActionClose">关闭</button></template>
 </dialog>
 {{end}}

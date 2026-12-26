@@ -7,18 +7,18 @@
 <section x-list-filter>
 <form method="get" action="/admin/payments/webhooks" class="filter-fields" id="payment-filters" data-auto-filter>
     {{if len(.Projects) > 1}}
-    <select x-filter-field t:label="payProject|工程" class="form-select" id="payment-wh-project" name="project">{{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == .Query.ProjectID}}selected{{end}}>{{p.Name}}</option>{{end}}</select>
+    <select x-filter-field t:label="payProject|工程" class="form-select" id="payment-wh-project" name="project"><option x-for="p in .Projects" :value="p.ID" :selected="p.ID == .Query.ProjectID">{{p.Name}}</option></select>
     {{else}}
-    <input type="hidden" name="project" value="{{.Query.ProjectID}}">
+    <input type="hidden" name="project" :value=".Query.ProjectID">
     {{end}}
-    <input x-search type="search" class="form-input" id="payment-wh-order" name="order" :value=".Query.OrderNo" :label='t("payOrder", "订单号")'>
-    <input x-search type="search" class="form-input" id="payment-wh-driver" name="driver" :value=".Query.Driver" :label='t("payChannel", "通道")'>
+    <input x-search type="search" class="form-input" id="payment-wh-order" name="order" :value=".Query.OrderNo" t:label="payOrder|订单号">
+    <input x-search type="search" class="form-input" id="payment-wh-driver" name="driver" :value=".Query.Driver" t:label="payChannel|通道">
     <a x-filter-reset :href='queryURL("/admin/payments/webhooks", "project", .Query.ProjectID)' :active='(.Query.OrderNo != "" || .Query.Driver != "")'></a>
 </form>
 </section>
 
-<section x-list-card :title='t("payLogs", "回调日志")'>
-<table x-table class="data-table" :actions="true" :actionsLabel='t("payDetail", "详情")' :ariaLabel='t("payLogs", "回调日志")'>
+<section x-list-card t:title="payLogs|回调日志">
+<table x-table class="data-table" :actions="true" t:actionsLabel="payDetail|详情" t:ariaLabel="payLogs|回调日志">
 <template x-slot="head">
     <th t="payTime">时间</th>
     <th t="payOrder">订单号</th>
@@ -28,14 +28,11 @@
     <th t="payLatency">耗时（毫秒）</th>
 </template>
 
-            {{if len(.Logs) == 0}}
-            <tr><td x-empty-cell>{{emptyState(t("payNoLogs", "这个工程还没有回调日志"))}}</td></tr>
-            {{end}}
-            {{range _, row := .Logs}}
-            <tr>
-                <td data-label="{{t("payTime", "时间")}}">{{formatTime(row.CreateTime)}}</td>
-                <td data-label="{{t("payOrder", "订单号")}}"><code>{{row.OrderNo}}</code></td>
-                <td data-label="{{t("payChannel", "通道")}}">{{row.Driver}}</td>
+            <tr x-if="len(.Logs) == 0"><td x-empty-cell>{{emptyState(t("payNoLogs", "这个工程还没有回调日志"))}}</td></tr>
+            <tr x-for="row in .Logs">
+                <td t:data-label="payTime|时间">{{formatTime(row.CreateTime)}}</td>
+                <td t:data-label="payOrder|订单号"><code>{{row.OrderNo}}</code></td>
+                <td t:data-label="payChannel|通道">{{row.Driver}}</td>
                 <td t:data-label="payDirection|方向">
                     <template x-switch="row.Direction">
                         <template x-case="webhook">{{t("payDirWebhook", "回调")}}</template>
@@ -45,7 +42,7 @@
                         <template x-default>{{row.Direction}}</template>
                     </template>
                 </td>
-                <td data-label="{{t("payStatus", "状态")}}">
+                <td t:data-label="payStatus|状态">
                     {* 只有网关打进来的回调 / 上报才有「验签」；主动调用看 HTTP 状态，回跳单看是否成功返回。 *}
                     {{if row.Direction == "webhook" || row.Direction == "external_report"}}
                     {{if row.Verified}}{{badge("success", t("payVerified", "验签通过"))}}{{else}}{{badge("danger", t("payBadSignature", "验签失败"))}}{{end}}
@@ -56,14 +53,13 @@
                     {{end}}
                     <span class="hint">HTTP {{row.HTTPStatus}}</span>
                 </td>
-                <td data-label="{{t("payLatency", "耗时（毫秒）")}}">{{row.LatencyMS}}</td>
+                <td t:data-label="payLatency|耗时（毫秒）">{{row.LatencyMS}}</td>
                 <td x-row-actions>
                     <button x-drawer-trigger class="btn btn-sm btn-ghost" type="button" size="wide"
                             :src='queryURL("/admin/payments/webhooks/detail", "project", .Query.ProjectID, "id", row.ID)'
                             t:title="payDetail|详情" t="payDetail">详情</button>
                 </td>
             </tr>
-            {{end}}
         </table>
 {{pagerBar(.Pagination, queryURL("/admin/payments/webhooks", "project", .Query.ProjectID, "order", .Query.OrderNo, "driver", .Query.Driver))}}
 </section>

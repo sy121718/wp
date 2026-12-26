@@ -185,7 +185,10 @@ func TestWriteResultNavMarkersAreOnAnchor(t *testing.T) {
 	for _, tc := range []struct{ name, marker string }{
 		{"order_write_result.html", "data-order-next"},
 	} {
-		src := adminTemplateSource(t, tc.name)
+		src, err := viewjet.ExpandAdminSugar(adminTemplatePath(t, tc.name), adminTemplateSource(t, tc.name))
+		if err != nil {
+			t.Fatal(err)
+		}
 		if !strings.Contains(src, "<a "+tc.marker+" href=") {
 			t.Errorf("%s 的 %s 没有落在 a[href] 上", tc.name, tc.marker)
 		}

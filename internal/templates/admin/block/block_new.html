@@ -8,35 +8,35 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ route("admin.block.blocks", "project", selectedProject) }}">{{t("blkHeading", "全局块")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.block.blocks", "project", selectedProject) }}" t="blkHeading">全局块</a>
         </div>
     </header>
 
-    <form x-write method="post" id="block-new-form" action="/api/block/create" nav="[data-block-created-link]" :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("blkCreate", "新建并编辑")' :allowed="true">
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
+    <form x-write method="post" id="block-new-form" action="/api/block/create" nav="[data-block-created-link]" :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="blkCreate|新建并编辑" :allowed="true">
+        <input type="hidden" name="projectId" :value="selectedProject">
         <div class="form-grid">
-            <input x-field :label='t("blkColName", "名称")' class="form-input" type="text" id="block-new-name" name="name" :placeholder='t("blkNameHint", "块名称，如：站点页眉")' required>
-            <select x-field :label='t("blkColKind", "类型")' name="kind" class="form-select" id="block-new-kind">
-                <option value="block">{{t("blkKindBlock", "区块")}}</option>
-                <option value="header">{{t("blkKindHeader", "页眉")}}</option>
-                <option value="footer">{{t("blkKindFooter", "页脚")}}</option>
-                <option value="announcement">{{t("blkKindAnn", "公告栏")}}</option>
-                <option value="sidebar">{{t("blkKindSidebar", "侧边栏")}}</option>
-                <option value="breadcrumb">{{t("blkKindCrumb", "面包屑")}}</option>
-                <option value="drawer">{{t("blkKindDrawer", "抽屉导航")}}</option>
-                <option value="search">{{t("blkKindSearch", "搜索框")}}</option>
-                <option value="cta">{{t("blkKindCta", "CTA 段")}}</option>
-                <option value="trust">{{t("blkKindTrust", "信任徽章")}}</option>
-                <option value="brands">{{t("blkKindBrands", "品牌墙")}}</option>
-                <option value="contact">{{t("blkKindContact", "联系方式")}}</option>
-                <option value="about">{{t("blkKindAbout", "关于我们")}}</option>
-                <option value="banner">{{t("blkKindBanner", "横幅")}}</option>
-                <option value="grid">{{t("blkKindGrid", "多栏布局")}}</option>
-                <option value="snippet">{{t("blkKindSnippet", "片段模板")}}</option>
+            <input x-field t:label="blkColName|名称" class="form-input" type="text" id="block-new-name" name="name" t:placeholder="blkNameHint|块名称，如：站点页眉" required>
+            <select x-field t:label="blkColKind|类型" name="kind" class="form-select" id="block-new-kind">
+                <option value="block" t="blkKindBlock">区块</option>
+                <option value="header" t="blkKindHeader">页眉</option>
+                <option value="footer" t="blkKindFooter">页脚</option>
+                <option value="announcement" t="blkKindAnn">公告栏</option>
+                <option value="sidebar" t="blkKindSidebar">侧边栏</option>
+                <option value="breadcrumb" t="blkKindCrumb">面包屑</option>
+                <option value="drawer" t="blkKindDrawer">抽屉导航</option>
+                <option value="search" t="blkKindSearch">搜索框</option>
+                <option value="cta" t="blkKindCta">CTA 段</option>
+                <option value="trust" t="blkKindTrust">信任徽章</option>
+                <option value="brands" t="blkKindBrands">品牌墙</option>
+                <option value="contact" t="blkKindContact">联系方式</option>
+                <option value="about" t="blkKindAbout">关于我们</option>
+                <option value="banner" t="blkKindBanner">横幅</option>
+                <option value="grid" t="blkKindGrid">多栏布局</option>
+                <option value="snippet" t="blkKindSnippet">片段模板</option>
             </select>
-            <select x-field :label='t("blkColReuse", "复用方式")' name="reuseMode" class="form-select" id="block-new-reuse">
-                <option value="global">{{t("blkReuseGlobal", "全局引用（改一处，引用页一起更新）")}}</option>
-                <option value="template">{{t("blkReuseTpl", "一次性复制（插入即独立，互不影响）")}}</option>
+            <select x-field t:label="blkColReuse|复用方式" name="reuseMode" class="form-select" id="block-new-reuse">
+                <option value="global" t="blkReuseGlobal">全局引用（改一处，引用页一起更新）</option>
+                <option value="template" t="blkReuseTpl">一次性复制（插入即独立，互不影响）</option>
             </select>
         </div>
     </form>

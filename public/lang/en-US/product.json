@@ -412,7 +412,7 @@
     },
     {
       "key": "attrBulkConfirm",
-      "value": "Delete the selected attribute groups and all their values? Ones referenced by products are refused; the rest are deleted as usual.",
+      "value": "Delete the selected attribute groups and all their values? If a product uses any of these groups, no groups or values will be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -620,7 +620,7 @@
     },
     {
       "key": "brandBulkAsk",
-      "value": "Delete the selected brands? Ones referenced by products are refused; the rest are deleted as usual.",
+      "value": "Delete the selected brands? If any brand is used by a product, no brands will be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -828,7 +828,7 @@
     },
     {
       "key": "catBulkConfirm",
-      "value": "Delete the selected categories? Ones with children or referenced by products are skipped; the rest are deleted.",
+      "value": "Delete the selected categories? If any has subcategories or is used by a product, no categories will be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

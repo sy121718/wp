@@ -1,6 +1,6 @@
 {* @route GET /admin/content-templates/assign-form *}
 {{import "../../partials/assign_fields.html"}}
 <form x-drawer method="post" id="content-template-assign-form" action="/admin/content-templates/assign"
-      :save-label='t("asnSave", "保存分配")'>
+      t:save-label="asnSave|保存分配">
     {{yield projectAssignFields()}}
 </form>

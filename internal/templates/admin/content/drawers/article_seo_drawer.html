@@ -5,22 +5,20 @@
 <div data-drawer-fragment data-drawer-readonly class="perm-drawer">
     <p class="perm-intro">
         {{ t("artSeoScoreLead", "评测覆盖四个维度：") }}
-        <strong>{{ t("artSeoBasic", "基础") }}</strong>{{ t("artSeoBaseTail", "（标题/描述/URL）、") }}
-        <strong>{{ t("artSeoScoreCnt", "内容") }}</strong>{{ t("artSeoCntTail", "（字数/段落/句长可读性）、") }}
-        <strong>{{ t("artSeoScoreKws", "关键词") }}</strong>{{ t("artSeoKwTail", "（密度/出现位置）、") }}
-        <strong>{{ t("artSeoLinks", "链接与图片") }}</strong>{{ t("artSeoLinksTail", "（内链数/锚文本/图片 alt）。") }}
+        <strong t="artSeoBasic">基础</strong>{{ t("artSeoBaseTail", "（标题/描述/URL）、") }}
+        <strong t="artSeoScoreCnt">内容</strong>{{ t("artSeoCntTail", "（字数/段落/句长可读性）、") }}
+        <strong t="artSeoScoreKws">关键词</strong>{{ t("artSeoKwTail", "（密度/出现位置）、") }}
+        <strong t="artSeoLinks">链接与图片</strong>{{ t("artSeoLinksTail", "（内链数/锚文本/图片 alt）。") }}
     </p>
-    <p class="perm-intro"><strong>{{ t("artCanonStrong", "canonical 与结构化数据不由你填") }}</strong>{{ t("artCanonTail", "：发布文章详情页时，系统会按实例的线上路径写 canonical，并按文章类型输出 JSON-LD。评测里的这两项因此恒为达标 —— 它们标出来只是说明「这页产物有这些」，不是待办。") }}</p>
+    <p class="perm-intro"><strong t="artCanonStrong">canonical 与结构化数据不由你填</strong>{{ t("artCanonTail", "：发布文章详情页时，系统会按实例的线上路径写 canonical，并按文章类型输出 JSON-LD。评测里的这两项因此恒为达标 —— 它们标出来只是说明「这页产物有这些」，不是待办。") }}</p>
 
-    {{if !.IsNew && canAccess("/api/content/list")}}
-    <div class="action-row" data-write-host>
+    <div x-if='!.IsNew && canAccess("/api/content/list")' class="action-row" data-write-host>
         <p data-write-status role="alert" hidden></p>
-        <button type="submit" form="article-score-form" class="btn">{{ t("artRescore", "重新评分") }}</button>
+        <button type="submit" form="article-score-form" class="btn" t="artRescore">重新评分</button>
     </div>
-    {{end}}
     <div id="article-seo-score">{{include "../../partials/seo_score.html"}}</div>
 
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
     </div>
 </div>

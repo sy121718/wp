@@ -37,27 +37,25 @@
 
     <section class="card card-body">
         <div class="page-head">
-            <h2 class="card-title">{{ t("purColDoc", "单据") }}</h2>
-            {{if .Match}}
-            <div class="form-actions" role="group" aria-label="{{ t("threeWay", "三单对照") }}">
+            <h2 class="card-title" t="purColDoc">单据</h2>
+            <div x-if=".Match" class="form-actions" role="group" t:aria-label="threeWay|三单对照">
                 <span x-badge tone="mute">{{ sprintf("%s %s", t("threeOrdered", "订购数"), .Match.OrderedQty) }}</span>
                 <span x-badge tone="info">{{ sprintf("%s %s", t("threeReceived", "到货数"), .Match.ReceivedQty) }}</span>
                 <span x-badge tone="warning">{{ sprintf("%s %s", t("threeBilled", "账单数"), .Match.BilledQty) }}</span>
-                {{if .Match.OverTolerance}}<span x-badge tone="danger" t="threeOverTol">超容差</span>{{end}}
+                <span x-if=".Match.OverTolerance" x-badge tone="danger" t="threeOverTol">超容差</span>
             </div>
-            {{end}}
         </div>
         <dl x-data-list>
-            <div x-data-cell :label='t("purColCode", "采购单号")'><code>{{o.Code}}</code></div>
-            <div x-data-item :label='t("purColSource", "货源")' :value="o.SourceName"></div>
-            <div x-data-item :label='t("purColWarehouse", "收货仓")' :value="o.WarehouseName"></div>
-            <div x-data-cell :label='t("purColProgress", "收货进度")'>{{ t("purColReceived", "已入库") }} {{o.ReceivedQuantity}} / {{o.TotalQuantity}} · {{ t("purOutstanding", "未入库") }} {{o.OutstandingQuantity}} · {{o.ProgressPercent}}%</div>
-            <div x-data-item :label='t("purColOrderedAt", "下单时间")' :value="o.OrderedAt"></div>
+            <div x-data-cell t:label="purColCode|采购单号"><code>{{o.Code}}</code></div>
+            <div x-data-item t:label="purColSource|货源" :value="o.SourceName"></div>
+            <div x-data-item t:label="purColWarehouse|收货仓" :value="o.WarehouseName"></div>
+            <div x-data-cell t:label="purColProgress|收货进度">{{ t("purColReceived", "已入库") }} {{o.ReceivedQuantity}} / {{o.TotalQuantity}} · {{ t("purOutstanding", "未入库") }} {{o.OutstandingQuantity}} · {{o.ProgressPercent}}%</div>
+            <div x-data-item t:label="purColOrderedAt|下单时间" :value="o.OrderedAt"></div>
             {{if o.HasFees}}
-            <div x-data-cell :label='t("poFeesTitle", "整单费用")'>{{ t("poFeeShip", "整单运费") }} {{fixed(o.ShippingFee, 2)}} · {{ t("poFeeTax", "整单税费") }} {{fixed(o.TaxFee, 2)}} · {{ t("poFeeOther", "其他费用") }} {{fixed(o.OtherFee, 2)}}</div>
+            <div x-data-cell t:label="poFeesTitle|整单费用">{{ t("poFeeShip", "整单运费") }} {{fixed(o.ShippingFee, 2)}} · {{ t("poFeeTax", "整单税费") }} {{fixed(o.TaxFee, 2)}} · {{ t("poFeeOther", "其他费用") }} {{fixed(o.OtherFee, 2)}}</div>
             {{end}}
-            <div x-data-item :label='t("purColOperator", "操作人")' :value='o.OperatorID != "" ? o.OperatorID : "—"'></div>
-            <div x-data-item :label='t("purPhRemark", "备注")' :value='o.Remark != "" ? o.Remark : "—"' wide></div>
+            <div x-data-item t:label="purColOperator|操作人" :value='o.OperatorID != "" ? o.OperatorID : "—"'></div>
+            <div x-data-item t:label="purPhRemark|备注" :value='o.Remark != "" ? o.Remark : "—"' wide></div>
         </dl>
     </section>
 
@@ -72,7 +70,7 @@
 
     <section class="card list-card">
         <div class="card-header">
-            <span class="card-title">{{ t("purColQty", "采购数量") }}</span>
+            <span class="card-title" t="purColQty">采购数量</span>
         </div>
         <table x-table class="data-table data-table-wide">
 <template x-slot="head">
@@ -88,58 +86,56 @@
                     <div x-empty><p class="empty-title" t="purRcptNoLines">这张采购单没有采购行。</p></div>
                 </td></tr>
                 {{else}}
-                {{range _, l := o.Lines}}
-                <tr>
+                <tr x-for="l in o.Lines">
                     <td data-label="SKU"><code>{{l.SKUCode}}</code></td>
-                    <td data-label="{{ t("purColQty", "采购数量") }}">{{l.Quantity}}</td>
-                    <td data-label="{{ t("purColReceived", "已入库") }}">{{l.ReceivedQuantity}}</td>
-                    <td data-label="{{ t("purOutstanding", "未入库") }}"><span x-badge :tone='l.OutstandingQuantity > 0 ? "warn" : "ok"'>{{l.OutstandingQuantity}}</span></td>
-                    <td data-label="{{ t("purColUnitPrice", "单价") }}">{{fixed(l.UnitPrice, 2)}}</td>
+                    <td t:data-label="purColQty|采购数量">{{l.Quantity}}</td>
+                    <td t:data-label="purColReceived|已入库">{{l.ReceivedQuantity}}</td>
+                    <td t:data-label="purOutstanding|未入库"><span x-badge :tone='l.OutstandingQuantity > 0 ? "warn" : "ok"'>{{l.OutstandingQuantity}}</span></td>
+                    <td t:data-label="purColUnitPrice|单价">{{fixed(l.UnitPrice, 2)}}</td>
                 </tr>
-                {{end}}
                 {{end}}
                 </table>
     </section>
 
     <section class="card card-body">
-        <h2 class="card-title">{{ t("uiColActions", "操作") }}</h2>
+        <h2 class="card-title" t="uiColActions">操作</h2>
         {{canUpdatePO := canAccess("/api/inventory/purchase/update", "POST")}}
         {{canReceiptPO := canAccess("/api/inventory/purchase/receipt", "POST")}}
         {{hasAction := (canUpdatePO && (.CanPlace || .CanFinish || .CanCancel || .CanException || .CanResume)) || (canReceiptPO && .CanReceipt)}}
         {{if !hasAction}}
-        <p class="hint">{{ t("purDetailTail", "这张单据已进入终态，没有可执行的动作。") }}</p>
+        <p class="hint" t="purDetailTail">这张单据已进入终态，没有可执行的动作。</p>
         {{else}}
         <div class="form-actions">
             <form x-action method="post" x-if=".CanPlace" :action='sprintf("/admin/inventory/purchases/place?%s", .ListQuery)'
                   t:confirm="purPlaceConfirm|下单？下单后行就锁定，收货按这张单进行。" reload>
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
+                <input type="hidden" name="projectId" :value="selectedProject">
+                <input type="hidden" name="id" :value="o.ID">
                 <button type="submit" class="btn btn-primary" t="purPlace">下单</button>
             </form>
             <button x-drawer-trigger type="button" x-if=".CanReceipt" :src='queryURL("/admin/inventory/purchases/receipt", "project", selectedProject, "id", o.ID)'
                     class="btn btn-primary" size="wide" t:label="purReceiptOpen|登记入库"></button>
             <form x-action method="post" x-if=".CanResume" :action='sprintf("/admin/inventory/purchases/resume?%s", .ListQuery)'
                   t:confirm="purResumeAsk|解除异常？解除后按已到数量重新判定单据状态，收货入口恢复。" reload>
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
+                <input type="hidden" name="projectId" :value="selectedProject">
+                <input type="hidden" name="id" :value="o.ID">
                 <button type="submit" class="btn" t="purResume">解除异常</button>
             </form>
             <form x-action method="post" x-if=".CanException" :action='sprintf("/admin/inventory/purchases/exception?%s", .ListQuery)'
                   t:confirm="purExceptAsk|标记异常？标记后暂停收货，直到解除异常。" reload>
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
+                <input type="hidden" name="projectId" :value="selectedProject">
+                <input type="hidden" name="id" :value="o.ID">
                 <button type="submit" class="btn btn-ghost" t="purException">标记异常</button>
             </form>
             <form x-action method="post" x-if=".CanFinish" :action='sprintf("/admin/inventory/purchases/finish?%s", .ListQuery)'
                   t:confirm="purFinishAsk|提前关单？剩下的不再等，单据进入已完成终态。" reload>
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
+                <input type="hidden" name="projectId" :value="selectedProject">
+                <input type="hidden" name="id" :value="o.ID">
                 <button type="submit" class="btn btn-ghost" t="purFinish">提前关单</button>
             </form>
             <form x-action method="post" x-if=".CanCancel" :action='sprintf("/admin/inventory/purchases/cancel?%s", .ListQuery)'
                   t:confirm="purCancelAsk|取消这张采购单？已入库的货仍留在仓库里。" reload>
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <input type="hidden" name="id" value="{{o.ID}}">
+                <input type="hidden" name="projectId" :value="selectedProject">
+                <input type="hidden" name="id" :value="o.ID">
                 <button type="submit" class="btn btn-danger" t="purCancel">取消单据</button>
             </form>
         </div>
@@ -158,17 +154,15 @@
     </div>
 
     {{if .Frozen}}
-    {{if canAccess("/admin/corrections/apply", "POST") && canAccess("/api/inventory/purchase/update", "POST")}}
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("corrTitle", "更正") }}</h2>
-        <p class="page-sub">{{ t("corrFrozenHint", "单据已完结冻结，录错请走更正；更正会留版本快照，不改变库存成本。") }}</p>
+    <section x-if='canAccess("/admin/corrections/apply", "POST") && canAccess("/api/inventory/purchase/update", "POST")' class="card card-body">
+        <h2 class="card-title" t="corrTitle">更正</h2>
+        <p class="page-sub" t="corrFrozenHint">单据已完结冻结，录错请走更正；更正会留版本快照，不改变库存成本。</p>
         <div class="form-actions">
             <button type="button" class="btn btn-sm" data-drawer-open="#tpl-corr-{{o.ID}}" data-drawer-size="wide"
-                    data-drawer-title="{{ t("corrTitle", "更正") }}">{{ t("corrTitle", "更正") }}</button>
+                    t:data-drawer-title="corrTitle|更正" t="corrTitle">更正</button>
         </div>
         {{yield correctionDrawer(docType="purchase_order", docID=o.ID, projectID=selectedProject, fields=.CorrectionFields)}}
     </section>
-    {{end}}
     {{yield correctionHistory(versions=.Versions)}}
     {{end}}
 </div>

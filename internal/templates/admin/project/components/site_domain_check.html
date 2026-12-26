@@ -3,7 +3,7 @@
 {{ck := .Check}}
 <div class="sites-dns-result" role="region" aria-live="polite">
     <div class="sites-dns-row">
-        <span class="sites-dns-label">{{t("sitesChkPoint", "解析指向")}}</span>
+        <span class="sites-dns-label" t="sitesChkPoint">解析指向</span>
         <div class="sites-dns-val">
             {{if ck.LookupErr}}
                 <span x-badge tone="danger" t="sitesChkFail">解析失败</span>
@@ -19,26 +19,20 @@
             {{end}}
         </div>
     </div>
-    {{if ck.CNAME}}
-    <div class="sites-dns-row">
+    <div x-if="ck.CNAME" class="sites-dns-row">
         <span class="sites-dns-label">CNAME</span>
         <div class="sites-dns-val"><code>{{ck.CNAME}}</code></div>
     </div>
-    {{end}}
-    {{if len(ck.ResolvedIPs) > 0}}
-    <div class="sites-dns-row">
-        <span class="sites-dns-label">{{t("sitesChkDomIP", "域名解析 IP")}}</span>
+    <div x-if="len(ck.ResolvedIPs) > 0" class="sites-dns-row">
+        <span class="sites-dns-label" t="sitesChkDomIP">域名解析 IP</span>
         <div class="sites-dns-val">{{range i, ip := ck.ResolvedIPs}}{{if i > 0}} · {{end}}<code>{{ip}}</code>{{end}}</div>
     </div>
-    {{end}}
-    {{if len(ck.ServerIPs) > 0}}
-    <div class="sites-dns-row">
-        <span class="sites-dns-label">{{t("sitesChkSrvIP", "本机参考 IP")}}</span>
+    <div x-if="len(ck.ServerIPs) > 0" class="sites-dns-row">
+        <span class="sites-dns-label" t="sitesChkSrvIP">本机参考 IP</span>
         <div class="sites-dns-val">{{range i, ip := ck.ServerIPs}}{{if i > 0}} · {{end}}<code>{{ip}}</code>{{end}}</div>
     </div>
-    {{end}}
     <div class="sites-dns-row">
-        <span class="sites-dns-label">{{t("sitesChkTxt", "TXT 归属验证")}}</span>
+        <span class="sites-dns-label" t="sitesChkTxt">TXT 归属验证</span>
         <div class="sites-dns-val">
             {{if ck.TXTMatched}}
                 <span x-badge tone="success" t="sitesChkTxtOk">已匹配</span>

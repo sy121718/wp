@@ -70,19 +70,19 @@
                 {{end}}
                             </div>
             <form method="get" action="/admin/customers" class="filter-fields" data-auto-filter>
-                {{if .FilterProject}}<input type="hidden" name="project" value="{{.FilterProject}}">{{end}}
-                <input x-search type="search" class="form-input" id="customers-filter-keyword" name="keyword" :value="fKeyword" :placeholder='t("custPhKeywShort", "邮箱 / 用户名 / 昵称 / 展示名")' :label='t("uiFieldKeyword", "关键词")'>
+                <input x-if=".FilterProject" type="hidden" name="project" :value=".FilterProject">
+                <input x-search type="search" class="form-input" id="customers-filter-keyword" name="keyword" :value="fKeyword" t:placeholder="custPhKeywShort|邮箱 / 用户名 / 昵称 / 展示名" t:label="uiFieldKeyword|关键词">
                 {* 状态 / 邮箱 / 锁定由上方徽章筛选，这里只用隐藏域带回，避免 GET 提交丢掉徽章维度。 *}
                 <input type="hidden" name="status" value="{{if fStatus >= 0}}{{fStatus}}{{end}}">
                 <input type="hidden" name="emailVerified" value="{{if fVerified > 0}}{{fVerified}}{{end}}">
                 <input type="hidden" name="locked" value="{{if .FilterLocked}}1{{end}}">
-                <select x-segmented name="segment" :label='t("custFieldSeg", "消费分段")'>
+                <select x-segmented name="segment" t:label="custFieldSeg|消费分段">
                     <option value="" t="custSegmentAll" :selected='(fSegment == "")'>全部客户</option>
                     <option value="new" t="custSegmentNew" :selected='(fSegment == "new")'>新客</option>
                     <option value="returning" t="custSegReturn" :selected='(fSegment == "returning")'>回头客</option>
                     <option value="repurchasing" t="custSegRebuy" :selected='(fSegment == "repurchasing")'>复购客户</option>
                 </select>
-                <select x-multiselect multiple name="tier" id="customers-filter-tier" :label='t("custFieldTier", "会员等级")' :placeholder='t("custTierNone", "不限等级")'>
+                <select x-multiselect multiple name="tier" id="customers-filter-tier" t:label="custFieldTier|会员等级" t:placeholder="custTierNone|不限等级">
                     {{range _, tier := tiers}}
                     <option :value="tier.ID" :selected="((isset(.FilterTiers) && has(.FilterTiers, tier.ID)) || fTier == tier.ID)">{{tier.Name}}</option>
                     {{end}}
@@ -92,29 +92,29 @@
                 {* 高级筛选折叠：低频维度（复购次数 / RFM / 下单时间 / 注册时间）默认收起。
                    折叠块里的控件仍属于同一个 GET 表单 —— 收起不等于不提交：
                    只要值还在，提交时照样带上，避免「筛选条件看起来没了但列表还是筛过的」。 *}
-                <details class="disclosure filter-disclosure"{{if advanced}} open{{end}}>
-                    <summary class="card-header">{{ t("custFilterMore", "高级筛选") }}</summary>
+                <details class="disclosure filter-disclosure" :open="advanced">
+                    <summary class="card-header" t="custFilterMore">高级筛选</summary>
                     <div class="filter-fields">
                         <select x-filter-field t:label="custMinOrders|复购次数" class="form-select" id="customers-filter-minOrders" name="minOrders">
-                                <option value=""{{if fMinOrders == ""}} selected{{end}}>{{ t("custMinOrdAny", "不限次数") }}</option>
-                                <option value="2"{{if fMinOrders == "2"}} selected{{end}}>{{ t("custMinOrders2", "下过 ≥2 单") }}</option>
-                                <option value="3"{{if fMinOrders == "3"}} selected{{end}}>{{ t("custMinOrders3", "下过 ≥3 单") }}</option>
-                                <option value="5"{{if fMinOrders == "5"}} selected{{end}}>{{ t("custMinOrders5", "下过 ≥5 单") }}</option>
-                                <option value="10"{{if fMinOrders == "10"}} selected{{end}}>{{ t("custMinOrders10", "下过 ≥10 单") }}</option>
+                                <option value="" :selected='fMinOrders == ""' t="custMinOrdAny">不限次数</option>
+                                <option value="2" :selected='fMinOrders == "2"' t="custMinOrders2">下过 ≥2 单</option>
+                                <option value="3" :selected='fMinOrders == "3"' t="custMinOrders3">下过 ≥3 单</option>
+                                <option value="5" :selected='fMinOrders == "5"' t="custMinOrders5">下过 ≥5 单</option>
+                                <option value="10" :selected='fMinOrders == "10"' t="custMinOrders10">下过 ≥10 单</option>
                             </select>
-                        <select x-segmented name="rfm" :label='t("custFieldRfm", "RFM 分段")'>
+                        <select x-segmented name="rfm" t:label="custFieldRfm|RFM 分段">
                             <option value="" t="custRfmAll" :selected='(fRfm == "")'>不限分段</option>
                             <option value="vip" t="custRfmVip" :selected='(fRfm == "vip")'>高价值</option>
                             <option value="potential" t="custRfmPromis" :selected='(fRfm == "potential")'>潜力</option>
                             <option value="low_value" t="custRfmLow" :selected='(fRfm == "low_value")'>一般</option>
                         </select>
-                        <select x-segmented name="activity" :label='t("custFieldAct", "活跃度")'>
+                        <select x-segmented name="activity" t:label="custFieldAct|活跃度">
                             <option value="" t="custActAll" :selected='(fActivity == "")'>不限</option>
                             <option value="active" t="custActActive" :selected='(fActivity == "active")'>活跃客户</option>
                             <option value="inactive" t="custActInactive" :selected='(fActivity == "inactive")'>非活跃客户</option>
                             <option value="monthly" t="custActMonthly" :selected='(fActivity == "monthly")'>月度活跃</option>
                         </select>
-                        <select x-segmented name="churn" :label='t("custFieldChurn", "流失分层")'>
+                        <select x-segmented name="churn" t:label="custFieldChurn|流失分层">
                             <option value="" t="custActAll" :selected='(fChurn == "")'>不限</option>
                             <option value="yellow" t="custChurnYellow" :selected='(fChurn == "yellow")'>60 天 ~ 3 个月</option>
                             <option value="orange" t="custChurnOrange" :selected='(fChurn == "orange")'>3 ~ 6 个月</option>
@@ -122,7 +122,7 @@
                             <option value="black" t="custChurnBlack" :selected='(fChurn == "black")'>9 个月以上</option>
                         </select>
                         <div class="filter-field">
-                            <span class="filter-axis-label">{{ t("custOrderWindow", "下单时间") }}</span>
+                            <span class="filter-axis-label" t="custOrderWindow">下单时间</span>
                             <div x-date-range>
                                 <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="seg-from" name="segmentFrom" :value="fSegmentFrom">
                                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
@@ -132,7 +132,7 @@
                             </div>
                         </div>
                         <div class="filter-field">
-                            <span class="filter-axis-label">{{ t("custRegWindow", "注册时间") }}</span>
+                            <span class="filter-axis-label" t="custRegWindow">注册时间</span>
                             <div x-date-range>
                                 <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="reg-from" name="registeredFrom" :value="fFrom">
                                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
@@ -179,7 +179,7 @@
         <form data-write method="post" action="/api/customer/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
  <div id="customers-bulk-result" data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
- <noscript><p>{{t("custWriteNoJs", "修改客户状态和解除锁定需要 JavaScript。")}}</p></noscript>
+ <noscript><p t="custWriteNoJs">修改客户状态和解除锁定需要 JavaScript。</p></noscript>
             {{csrfField()}}
             {* 状态字段仅进 JSON 请求体，刷新仍使用当前筛选 URL。 *}
             {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
@@ -188,18 +188,18 @@
                 {* 目标状态靠按钮的 name/value 带（requestSubmit(submitter) 会保留它）；
                     解除锁定用 formaction 改投另一个端点，勾选状态与筛选字段照旧带上。 *}
                 {{if canBulkStatus}}
-                <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="1" :confirm='t("custBulkOnAsk", "批量启用选中的客户？")' t="custBulkEnable">批量启用</button>
-                <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="0" :confirm='t("custBulkOffAsk", "批量停用选中的客户？")' t="custBulkDisable">批量停用</button>
+                <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="1" t:confirm="custBulkOnAsk|批量启用选中的客户？" t="custBulkEnable">批量启用</button>
+                <button x-bulk-btn type="submit" class="btn btn-sm" name="status" value="0" t:confirm="custBulkOffAsk|批量停用选中的客户？" t="custBulkDisable">批量停用</button>
                 {{end}}
                 {{if canBulkUnlock}}
                 <button x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
                         formaction="/api/customer/bulk-unlock" data-write-target="#customers-bulk-result" data-write-swap="innerHTML"
-                        :confirm='t("custBulkUnlAsk", "批量解除锁定选中的客户？")' t="custBulkUnl">批量解除锁定</button>
+                        t:confirm="custBulkUnlAsk|批量解除锁定选中的客户？" t="custBulkUnl">批量解除锁定</button>
                 {{end}}
             </div>
             {{end}}
         {{end}}
-            <table x-table class="data-table data-table-wide customers-page-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("custColActions", "操作")' :ariaLabel='t("custListAria", "客户列表")'>
+            <table x-table class="data-table data-table-wide customers-page-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="custColActions|操作" t:ariaLabel="custListAria|客户列表">
 <template x-slot="head">
     <th t="custColCustomer">客户</th>
     <th t="custColEmail">邮箱</th>
@@ -214,23 +214,20 @@
                 <tr><td x-empty-cell>
         <div x-empty>
             {{if .FilterActive}}
-            <p class="empty-title">{{ t("custFilterNone", "该筛选条件下暂时没有账号") }}</p>
+            <p class="empty-title" t="custFilterNone">该筛选条件下暂时没有账号</p>
             {{else}}
-            <p class="empty-title">{{ t("custEmptyHead", "还没有客户") }}</p>
+            <p class="empty-title" t="custEmptyHead">还没有客户</p>
             {{end}}
             {* 主行动只在真的带着筛选时才给：无筛选时「重置」指向本页自己（href == 当前 URL），
                点了 URL 与页面逐字不变 —— 那是死按钮，比没有按钮更让人怀疑页面坏了。
                与上面 desc 的两个分叉同一个判据（handler 算好的 FilterActive）。 *}
-            {{if .FilterActive}}
-            <div class="empty-actions"><a class="btn" href="{{ route("admin.user.customers") }}">{{ t("custFilterReset", "重置") }}</a></div>
-            {{end}}
+            <div x-if=".FilterActive" class="empty-actions"><a class="btn" href="{{ route("admin.user.customers") }}" t="custFilterReset">重置</a></div>
         </div>
                 </td></tr>
                 {{else}}
-                {{range _, r := rows}}
-                <tr>
+                <tr x-for="r in rows">
                     <td x-row-check :value='r.ID'></td>
-                    <td data-label="{{t("custColCustomer", "客户")}}">
+                    <td t:data-label="custColCustomer|客户">
                     {* 展示名三级回退（展示名 → 昵称 → 登录名）在模板里做：三个原值都由服务端给，挑哪一个、
                        都空时显示什么属于展示判断（都空落「—」）。判空走 trimSpace —— "   " 也算没填，
                        否则空白串挡住整条回退链；被挑中的值原样显示（同移走前的 customerDisplayLabel）。 *}
@@ -241,7 +238,7 @@
                     <a class="row-title-link" href="{{ route("admin.user.customersDetail", "id", r.ID) }}">{{displayName}}</a>
                     <div class="hint">{{t("custFieldUser", "登录名")}} {{r.Username}}</div>
                 </td>
-                <td data-label="{{t("custColEmail", "邮箱")}}">
+                <td t:data-label="custColEmail|邮箱">
                     {{r.Email}}
                     <div class="hint">
                         {* 邮箱验证徽章的 key 与兜底都由服务端给（userenums.EmailVerifiedLabel），
@@ -251,19 +248,17 @@
                         {{yield customerVerifyBadge(verified=r.EmailVerified, labelKey=r.EmailVerifiedKey, labelFallback=r.EmailVerifiedFallback)}}
                     </div>
                 </td>
-                <td data-label="{{t("custColStatus", "状态")}}">
+                <td t:data-label="custColStatus|状态">
                     {* 状态档与标签在 customer_badges.html 的 customerStatusBadge（详情页同一份）：
                        服务端只给状态值与「标签 key + 兜底」，未知取值落 mute。 *}
                     {{yield customerStatusBadge(status=r.Status, labelKey=r.StatusLabelKey, labelFallback=r.StatusLabelFallback)}}
-                    {{if r.Locked}}
-                    <div class="hint"><span x-badge tone="warn" t="custStLocked">已锁定</span>{{t("custLockedUntil", " 至 ")}}{{dateTime(r.LockedUntil)}}</div>
-                    {{end}}
+                    <div x-if="r.Locked" class="hint"><span x-badge tone="warn" t="custStLocked">已锁定</span>{{t("custLockedUntil", " 至 ")}}{{dateTime(r.LockedUntil)}}</div>
                 </td>
-                <td data-label="{{t("custLastLogin", "最近登录")}}">
+                <td t:data-label="custLastLogin|最近登录">
                     {{lastLogin := dateTime(r.LastLoginTime)}}{{if lastLogin == ""}}{{lastLogin = "—"}}{{end}}{{lastLogin}}
                     <div class="hint">{{r.LastLoginIP}}{{if r.LastLoginLocation}} · {{r.LastLoginLocation}}{{end}}</div>
                 </td>
-                <td data-label="{{t("custColRegAt", "注册时间")}}">
+                <td t:data-label="custColRegAt|注册时间">
                     {{registeredAt := dateTime(r.RegisteredAt)}}{{if registeredAt == ""}}{{registeredAt = "—"}}{{end}}{{registeredAt}}
                     <div class="hint">{{r.RegisterIP}}{{if r.RegisterLocation}} · {{r.RegisterLocation}}{{end}}</div>
                 </td>
@@ -272,11 +267,10 @@
                     <button data-requires-js hidden type="submit" form="customer-status-{{r.ID}}" class="btn btn-sm">{{if r.NextStatus == 0}}{{t("custActionOff", "停用")}}{{else}}{{t("custActionOn", "启用")}}{{end}}</button>
                     {{end}}
                     {{if canUnlock && r.Locked}}
-                    <button data-requires-js hidden type="submit" form="customer-unlock-{{r.ID}}" class="btn btn-sm">{{t("custUnlock", "解除锁定")}}</button>
+                    <button data-requires-js hidden type="submit" form="customer-unlock-{{r.ID}}" class="btn btn-sm" t="custUnlock">解除锁定</button>
                     {{end}}
                 </td>
             </tr>
-            {{end}}
             {{end}}
             </table>
         {{if canBulk}}
@@ -286,21 +280,19 @@
            按钮用 form="<id>" 关联；失败显示在可见卡片回执区，成功刷新当前 URL。 *}
         {{if hasActions}}
         {{range _, r := rows}}
-        {{if canStatus && r.Actionable}}
-        <form id="customer-status-{{r.ID}}" class="hidden-form" data-write method="post" action="/api/customer/status"
+        <form x-if="canStatus && r.Actionable" id="customer-status-{{r.ID}}" class="hidden-form" data-write method="post" action="/api/customer/status"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
             {{csrfField()}}
-            <input type="hidden" name="customerId" value="{{r.ID}}">
-            <input type="hidden" name="status" value="{{r.NextStatus}}">
+            <input type="hidden" name="customerId" :value="r.ID">
+            <input type="hidden" name="status" :value="r.NextStatus">
         </form>
-        {{end}}
         {{if canUnlock && r.Locked}}
         <form id="customer-unlock-{{r.ID}}" class="hidden-form" data-write method="post" action="/api/customer/unlock"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
             {{csrfField()}}
-            <input type="hidden" name="customerId" value="{{r.ID}}">
+            <input type="hidden" name="customerId" :value="r.ID">
         </form>
         {{end}}
         {{end}}

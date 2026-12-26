@@ -10,23 +10,19 @@
         {{if .FinishedAt}} → {{.FinishedAt}}{{end}}
     </p>
 
-    {{if .FindingCount > 0}}
-    <div class="action-row">
-        {{if canAccess("/admin/ai/tasks/from-report", "POST")}}
-        <form data-write method="post" action="/admin/ai/tasks/from-report"
+    <div x-if=".FindingCount > 0" class="action-row">
+        <form x-if='canAccess("/admin/ai/tasks/from-report", "POST")' data-write method="post" action="/admin/ai/tasks/from-report"
               data-write-target="result" data-write-swap="innerHTML">
             {{csrfField()}}
-            <input type="hidden" name="project" value="{{.ProjectID}}">
-            <input type="hidden" name="run_id" value="{{.ID}}">
+            <input type="hidden" name="project" :value=".ProjectID">
+            <input type="hidden" name="run_id" :value=".ID">
             <div data-write-result aria-live="polite"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <button class="btn" type="submit">{{t("aiTaskCreate", "从结果创建任务")}}（{{.FindingCount}}）</button>
         </form>
-        {{end}}
-        {{if .TaskCount}}<span class="form-hint">{{t("aiTaskCreated", "已创建任务")}} {{.TaskCount}}</span>{{end}}
-        <a class="btn btn-ghost" href="{{ route("admin.seo.aiTasks", "project", .ProjectID) }}">{{t("aiTasksOpen", "任务中心")}}</a>
+        <span x-if=".TaskCount" class="form-hint">{{t("aiTaskCreated", "已创建任务")}} {{.TaskCount}}</span>
+        <a class="btn btn-ghost" href="{{ route("admin.seo.aiTasks", "project", .ProjectID) }}" t="aiTasksOpen">任务中心</a>
     </div>
-    {{end}}
 
     {{if .HasResult}}
     {{yield reportOutput(output=.Output, emptyMessage=t("rptNoRows", "没有符合条件的结果"))}}
@@ -40,9 +36,9 @@
         {{if .Output.Provenance.ObservedAt}} · {{t("rptObserved", "采集时间")}} {{.Output.Provenance.ObservedAt}}{{end}}
     </p>
     {{else if .Running}}
-    <p class="form-hint">{{t("rptRunning", "报告运行中")}}</p>
+    <p class="form-hint" t="rptRunning">报告运行中</p>
     {{else}}
-    {{if .Error}}<p role="alert"><span x-badge tone="danger" t="rptRunFailed">报告运行失败</span></p>{{end}}
+    <p x-if=".Error" role="alert"><span x-badge tone="danger" t="rptRunFailed">报告运行失败</span></p>
     <div x-empty><p class="empty-title" t="rptNoResult">报告没有结果</p></div>
     {{end}}
 </div>

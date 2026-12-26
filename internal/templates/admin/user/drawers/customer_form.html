@@ -2,13 +2,13 @@
 {* admin/user/drawers/customer_form.html — 新建客户的右抽屉。
    抽屉片段只有一个根表单（drawer_shell 提供），字段全在这里；
    成功后整页刷新（data-write-reload），回执里的**一次性口令**走独立的成功片段。 *}
-<form x-drawer method="post" id="customer-create-form" action="/api/customer/create" close="[data-drawer]" :saveLabel='t("custCreateSave", "创建客户")' :cancelLabel='t("uiActionCancel", "取消")'>
+<form x-drawer method="post" id="customer-create-form" action="/api/customer/create" close="[data-drawer]" t:saveLabel="custCreateSave|创建客户" t:cancelLabel="uiActionCancel|取消">
     <div class="form-grid">
-        <input x-field :label='t("admFieldEmail", "邮箱")' wide :help='t("custMailHint", "邮箱是账号的唯一标识，也是客户登录用的账号。")' class="form-input" type="email" id="customer-create-email" name="email" required maxlength="100" autocomplete="off">
-        <input x-field :label='t("admFieldLogin", "用户名")' :help='t("custUserHint", "留空则按邮箱前缀生成；重名会自动加序号。")' class="form-input" id="customer-create-username" name="username" maxlength="60" autocomplete="off">
-        <input x-field :label='t("admColName", "姓名")' class="form-input" id="customer-create-name" name="displayName" maxlength="250">
-        <input x-field :label='t("admFieldPhone", "手机号")' class="form-input" id="customer-create-phone" name="phone" maxlength="40" inputmode="tel" autocomplete="off">
-        <input x-field :label='t("custPwdLabel", "初始密码")' :help='t("custPwdHint", "留空由系统生成 16 位口令，创建结果显示一次。")' class="form-input" type="password" id="customer-create-password" name="password" minlength="8" maxlength="72" autocomplete="new-password">
-        <textarea x-field :label='t("admFieldRemark", "备注")' wide class="form-input" id="customer-create-remark" name="remark" rows="3" maxlength="500"></textarea>
+        <input x-field t:label="admFieldEmail|邮箱" wide t:help="custMailHint|邮箱是账号的唯一标识，也是客户登录用的账号。" class="form-input" type="email" id="customer-create-email" name="email" required maxlength="100" autocomplete="off">
+        <input x-field t:label="admFieldLogin|用户名" t:help="custUserHint|留空则按邮箱前缀生成；重名会自动加序号。" class="form-input" id="customer-create-username" name="username" maxlength="60" autocomplete="off">
+        <input x-field t:label="admColName|姓名" class="form-input" id="customer-create-name" name="displayName" maxlength="250">
+        <input x-field t:label="admFieldPhone|手机号" class="form-input" id="customer-create-phone" name="phone" maxlength="40" inputmode="tel" autocomplete="off">
+        <input x-field t:label="custPwdLabel|初始密码" t:help="custPwdHint|留空由系统生成 16 位口令，创建结果显示一次。" class="form-input" type="password" id="customer-create-password" name="password" minlength="8" maxlength="72" autocomplete="new-password">
+        <textarea x-field t:label="admFieldRemark|备注" wide class="form-input" id="customer-create-remark" name="remark" rows="3" maxlength="500"></textarea>
     </div>
 </form>

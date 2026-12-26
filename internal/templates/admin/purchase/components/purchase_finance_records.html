@@ -5,9 +5,8 @@
 {{sourceID := .SourceID}}
 {{canFinanceWrite := canAccess("/api/inventory/purchase/update", "POST")}}
 <section class="card card-body">
-    <h2 class="card-title">{{ t("poFinance", "账单与付款") }}</h2>
-    {{if canFinanceWrite}}
-    <div class="form-actions">
+    <h2 class="card-title" t="poFinance">账单与付款</h2>
+    <div x-if="canFinanceWrite" class="form-actions">
         <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
                 :src='queryURL("/admin/inventory/purchases/return-form", "projectId", selectedProject, "orderId", orderID)'
                 t:title="retTitle|采购退货" t="retTitle">采购退货</button>
@@ -18,7 +17,6 @@
                 :src='queryURL("/admin/inventory/purchases/payment-form", "project", selectedProject, "sourceId", sourceID, "orderId", orderID)'
                 t:title="poRecordPay|登记付款" t="poRecordPay">登记付款</button>
     </div>
-    {{end}}
     {{if len(.Bills) == 0 && len(.Payments) == 0}}
     <div x-empty><p class="empty-title" t="poFinanceEmpty">这张采购单还没有账单或付款记录。</p></div>
     {{end}}
@@ -31,15 +29,13 @@
             <th t="poDueAt">到期日</th>
             <th t="purPhRemark">备注</th>
         </template>
-        {{range _, b := .Bills}}
-        <tr>
-            <td data-label="{{ t("billNo", "账单号") }}"><code>{{ b.BillNo }}</code></td>
-            <td data-label="{{ t("billAmount", "金额") }}">{{ b.Currency }} {{ b.Amount }} ({{ b.BaseAmount }})</td>
-            <td data-label="{{ t("poBookedAt", "记账日") }}">{{ b.BookedAt }}</td>
-            <td data-label="{{ t("poDueAt", "到期日") }}">{{if b.DueAt}}{{ b.DueAt }}{{else}}—{{end}}</td>
-            <td class="cell-wrap" data-label="{{ t("purPhRemark", "备注") }}">{{if b.Remark}}{{ b.Remark }}{{else}}—{{end}}</td>
+        <tr x-for="b in .Bills">
+            <td t:data-label="billNo|账单号"><code>{{ b.BillNo }}</code></td>
+            <td t:data-label="billAmount|金额">{{ b.Currency }} {{ b.Amount }} ({{ b.BaseAmount }})</td>
+            <td t:data-label="poBookedAt|记账日">{{ b.BookedAt }}</td>
+            <td t:data-label="poDueAt|到期日">{{if b.DueAt}}{{ b.DueAt }}{{else}}—{{end}}</td>
+            <td class="cell-wrap" t:data-label="purPhRemark|备注">{{if b.Remark}}{{ b.Remark }}{{else}}—{{end}}</td>
         </tr>
-        {{end}}
     </table>
     {{end}}
     {{if len(.Payments) > 0}}
@@ -51,15 +47,13 @@
             <th t="poPaidAt">付款日</th>
             <th t="purPhRemark">备注</th>
         </template>
-        {{range _, p := .Payments}}
-        <tr>
-            <td data-label="{{ t("poPayNo", "付款单号") }}"><code>{{ p.PaymentNo }}</code></td>
-            <td data-label="{{ t("payMethod", "支付方式") }}">{{ p.Method }}</td>
-            <td data-label="{{ t("billAmount", "金额") }}">{{ p.Currency }} {{ p.Amount }} ({{ p.BaseAmount }})</td>
-            <td data-label="{{ t("poPaidAt", "付款日") }}">{{ p.PaidAt }}</td>
-            <td class="cell-wrap" data-label="{{ t("purPhRemark", "备注") }}">{{if p.Remark}}{{ p.Remark }}{{else}}—{{end}}</td>
+        <tr x-for="p in .Payments">
+            <td t:data-label="poPayNo|付款单号"><code>{{ p.PaymentNo }}</code></td>
+            <td t:data-label="payMethod|支付方式">{{ p.Method }}</td>
+            <td t:data-label="billAmount|金额">{{ p.Currency }} {{ p.Amount }} ({{ p.BaseAmount }})</td>
+            <td t:data-label="poPaidAt|付款日">{{ p.PaidAt }}</td>
+            <td class="cell-wrap" t:data-label="purPhRemark|备注">{{if p.Remark}}{{ p.Remark }}{{else}}—{{end}}</td>
         </tr>
-        {{end}}
     </table>
     {{end}}
 </section>

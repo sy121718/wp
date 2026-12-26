@@ -16,26 +16,26 @@
             <span class="page-sub">{{t("artVersionPre", "版本 v")}}{{form.Revision}}{{t("artVerMiddle", "，最近更新 ")}}{{form.UpdatedAt}} · <code>{{form.Slug}}</code></span>
         </div>
         <div class="page-actions">
-            <a class="btn" href="{{ safeURL((listURL)) }}">{{t("artBackToList", "← 返回列表")}}</a>
-            <a class="btn" href="{{ queryURL("/admin/articles/edit", "projectId", .ProjectID, "id", form.ID) }}">{{t("artsEdit", "编辑")}}</a>
+            <a class="btn" :href="listURL" t="artBackToList">← 返回列表</a>
+            <a class="btn" href="{{ queryURL("/admin/articles/edit", "projectId", .ProjectID, "id", form.ID) }}" t="artsEdit">编辑</a>
             {{if .["Published"]}}
-            <a class="btn" href="#article-publication">{{t("artViewOnline", "查看线上")}}</a>
+            <a class="btn" href="#article-publication" t="artViewOnline">查看线上</a>
             {{end}}
             {{if .TemplateID != ""}}
-            <a class="btn" href="{{ queryURL("/workbench", "template", .TemplateID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID) }}">{{t("artEditTemplate", "编辑详情页模板")}}</a>
+            <a class="btn" href="{{ queryURL("/workbench", "template", .TemplateID, "entityType", "article", "entityId", form.ID, "projectId", form.ProjectID) }}" t="artEditTemplate">编辑详情页模板</a>
             {{end}}
             {{if .InstanceExists && canRebuild}}
             <form method="post" action="/admin/articles/rebuild" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                <input type="hidden" name="projectId" value="{{.ProjectID}}">
-                {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
+                <input type="hidden" name="projectId" :value=".ProjectID">
+                <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
                 <div data-write-result></div><div data-write-status role="status" hidden></div>
                 {{csrfField()}}
-                <input type="hidden" name="id" value="{{form.ID}}">
-                <button class="btn" type="submit">{{t("artRepublish", "重新发布")}}</button>
+                <input type="hidden" name="id" :value="form.ID">
+                <button class="btn" type="submit" t="artRepublish">重新发布</button>
             </form>
             {{else if !.InstanceExists && .["PublishConfigured"] && canPublish}}
             {{if .["HasTemplates"]}}
-            <button type="submit" form="article-publish-form" class="btn btn-primary">{{t("artPublishSend", "发布")}}</button>
+            <button type="submit" form="article-publish-form" class="btn btn-primary" t="artPublishSend">发布</button>
             {{end}}
             {{end}}
         </div>
@@ -43,34 +43,28 @@
 
 
     <section class="card card-body">
-        <h2>{{t("pRowDetail", "详情")}}</h2>
+        <h2 t="pRowDetail">详情</h2>
         <dl x-data-list>
-            <div x-data-item :label='t("artsColTitle", "标题")' :value="form.Title"></div>
-            <div x-data-cell :label='t("artsColSlug", "路径")'><span class="text-mono">{{form.Slug}}</span></div>
-            <div x-data-item :label='t("artsColExcerpt", "摘要")' :value="form.Excerpt" wide></div>
+            <div x-data-item t:label="artsColTitle|标题" :value="form.Title"></div>
+            <div x-data-cell t:label="artsColSlug|路径"><span class="text-mono">{{form.Slug}}</span></div>
+            <div x-data-item t:label="artsColExcerpt|摘要" :value="form.Excerpt" wide></div>
         </dl>
-        {{if form.FeaturedImage != ""}}
-        <img src="{{ safeURL((form.FeaturedImage)) }}" alt="{{form.FeaturedImageAlt}}" class="article-cover-img">
-        {{end}}
+        <img x-if='form.FeaturedImage != ""' :src="form.FeaturedImage" :alt="form.FeaturedImageAlt" class="article-cover-img">
     </section>
 
     <section class="card card-body" id="article-publication">
-        <h2>{{t("artSourceDetail", "原文章详情页")}}</h2>
-        {{if len(.Projects) > 1}}
-        <form method="get" action="/admin/articles/detail">
-            <input type="hidden" name="id" value="{{form.ID}}">
-            <label class="form-label" for="article-scope">{{t("artProjectLabel", "站点工程")}}</label>
+        <h2 t="artSourceDetail">原文章详情页</h2>
+        <form x-if="len(.Projects) > 1" method="get" action="/admin/articles/detail">
+            <input type="hidden" name="id" :value="form.ID">
+            <label class="form-label" for="article-scope" t="artProjectLabel">站点工程</label>
             <select id="article-scope" name="projectId" class="form-select" required>
                 <option value="">—</option>
-                {{range _, p := .Projects}}
-                <option value="{{p.ID}}"{{if p.ID == .ProjectID}} selected{{end}}>{{p.Name}}</option>
-                {{end}}
+                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == .ProjectID">{{p.Name}}</option>
             </select>
-            <button class="btn" type="submit">{{t("artShowSite", "查看该工程的发布状态")}}</button>
+            <button class="btn" type="submit" t="artShowSite">查看该工程的发布状态</button>
         </form>
-        {{end}}
         {{if .Published}}
-        {{range _, pub := .Publications}}<p class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public href="{{ safeURL((pub.Path)) }}" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>{{end}}
+        <p x-for="pub in .Publications" class="page-sub">{{t("artPubPathLabel", "线上路径：")}} {{pub.Lang}} <a data-article-public :href="pub.Path" target="_blank" rel="noopener" class="text-mono">{{pub.Path}}</a></p>
         <p>
             <span x-if='.["Stale"]' x-badge tone="warn" t="artStale">内容有更新，产物待重建</span>
             <span x-if='!.["Stale"]' x-badge tone="success" t="artUpToDate">已是最新</span>
@@ -78,66 +72,60 @@
         {{if .HasTemplates}}
         {{curTpl := .CurrentTemplateID}}
         <p class="page-sub">{{if .RenderMode == "document"}}<span x-badge tone="info" t="artDocMode">独立文档</span>{{t("artDocModeHint", "本页已是独立文档：编辑器里的改动只影响这篇文章。")}}{{else}}<span x-badge tone="mute" t="artTplMode">跟随模板</span>{{end}}</p>
-        {{if canRebuild}}
-        <form method="post" action="/admin/articles/switch-template" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canRebuild" method="post" action="/admin/articles/switch-template" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
             {{csrfField()}}
-            <input type="hidden" name="id" value="{{form.ID}}">
-            <input type="hidden" name="projectId" value="{{.ProjectID}}">
-            {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
-            <label class="form-label" for="article-switch-template">{{t("artSwitchTpl", "详情模板")}}</label>
+            <input type="hidden" name="id" :value="form.ID">
+            <input type="hidden" name="projectId" :value=".ProjectID">
+            <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
+            <label class="form-label" for="article-switch-template" t="artSwitchTpl">详情模板</label>
             <select class="form-select" id="article-switch-template" name="templateId">
-                <option value="">{{t("artFollowTpl", "跟随默认模板")}}</option>
-                {{range _, tpl := .Templates}}<option value="{{tpl.ID}}" {{if tpl.ID == curTpl}}selected{{end}}>{{tpl.Name}}（v{{tpl.Version}}）</option>{{end}}
+                <option value="" t="artFollowTpl">跟随默认模板</option>
+                <option x-for="tpl in .Templates" :value="tpl.ID" :selected="tpl.ID == curTpl">{{tpl.Name}}（v{{tpl.Version}}）</option>
             </select>
-            <p class="form-hint">{{t("artSwitchHint", "切换即按所选模板重新发布；选「跟随默认模板」回到文章设置里的默认模板，独立文档中的改动会被放弃。")}}</p>
-            <button class="btn" type="submit">{{t("artSwitchSend", "切换模板并重新发布")}}</button>
+            <p class="form-hint" t="artSwitchHint">切换即按所选模板重新发布；选「跟随默认模板」回到文章设置里的默认模板，独立文档中的改动会被放弃。</p>
+            <button class="btn" type="submit" t="artSwitchSend">切换模板并重新发布</button>
         </form>
         {{end}}
-        {{end}}
-        {{if canUpdateURL}}
-        <form method="post" action="/admin/articles/url" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canUpdateURL" method="post" action="/admin/articles/url" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
-            <input type="hidden" name="projectId" value="{{.ProjectID}}">
-            {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
+            <input type="hidden" name="projectId" :value=".ProjectID">
+            <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
             {{csrfField()}}
-            <input type="hidden" name="id" value="{{form.ID}}">
+            <input type="hidden" name="id" :value="form.ID">
             <div class="field-label-row">
-                <label class="form-label" for="article-url-path">{{t("artPathLabel", "修改访问路径")}}</label>
+                <label class="form-label" for="article-url-path" t="artPathLabel">修改访问路径</label>
             </div>
             <input class="form-input" id="article-url-path" type="text" name="newPath" :value='.URLPath' required>
             <label class="checkbox">
-                <input type="checkbox" name="withRedirect" value="1"{{if .Published}} checked{{end}}>
+                <input type="checkbox" name="withRedirect" value="1" :checked=".Published">
                 {{t("artKeepRedirect", "旧链接保留 301 跳转（不勾则旧链接直接失效）")}}
             </label>
-            <button class="btn" type="submit">{{t("artPathSubmit", "改 URL")}}</button>
+            <button class="btn" type="submit" t="artPathSubmit">改 URL</button>
         </form>
-        {{end}}
         {{else if .PublishConfigured}}
-        <p class="page-sub" data-article-unpublished>{{t("artNotLive", "原文章详情页尚未发布。独立页面有自己的草稿和公开地址。")}}</p>
-        {{if .InstanceExists}}<p>{{t("artRetryDetail", "已有详情实例，但还没有可访问的产物。请重新发布。")}}</p>
+        <p class="page-sub" data-article-unpublished t="artNotLive">原文章详情页尚未发布。独立页面有自己的草稿和公开地址。</p>
+        {{if .InstanceExists}}<p t="artRetryDetail">已有详情实例，但还没有可访问的产物。请重新发布。</p>
         {{else if .HasTemplates && canPublish}}
-        <h3>{{t("artPublishHead", "发布")}}</h3>
+        <h3 t="artPublishHead">发布</h3>
         <form method="post" action="/admin/articles/publish" id="article-publish-form" data-write data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div><div data-write-status role="status" hidden></div>
             {{csrfField()}}
-            <input type="hidden" name="id" value="{{form.ID}}">
-            <input type="hidden" name="projectId" value="{{.ProjectID}}">
-            {{if siteID != ""}}<input type="hidden" name="siteId" value="{{siteID}}">{{end}}
-            {{range _, p := .Projects}}{{if p.ID==.ProjectID}}<p class="form-hint">{{t("artProjectLabel", "站点工程")}}：{{p.Name}}</p>{{end}}{{end}}
-            <label class="form-label" for="article-publish-url">{{t("artUrlPathLabel", "访问路径")}}</label>
+            <input type="hidden" name="id" :value="form.ID">
+            <input type="hidden" name="projectId" :value=".ProjectID">
+            <input x-if='siteID != ""' type="hidden" name="siteId" :value="siteID">
+            {{range _, p := .Projects}}<p x-if="p.ID==.ProjectID" class="form-hint">{{t("artProjectLabel", "站点工程")}}：{{p.Name}}</p>{{end}}
+            <label class="form-label" for="article-publish-url" t="artUrlPathLabel">访问路径</label>
             <input class="form-input" id="article-publish-url" type="text" name="urlPath" :value='.DefaultURLPath' required>
-            <label class="form-label" for="article-publish-template">{{t("artTemplateLbl", "详情模板")}}</label>
+            <label class="form-label" for="article-publish-template" t="artTemplateLbl">详情模板</label>
             <select class="form-select" id="article-publish-template" name="templateId">
-                {{range _, tpl := .Templates}}
-                <option value="{{tpl.ID}}">{{tpl.Name}}（v{{tpl.Version}}）</option>
-                {{end}}
+                <option x-for="tpl in .Templates" :value="tpl.ID">{{tpl.Name}}（v{{tpl.Version}}）</option>
             </select>
-            <button type="submit" class="btn btn-primary">{{t("artPublishSend", "发布")}}</button>
+            <button type="submit" class="btn btn-primary" t="artPublishSend">发布</button>
         </form>
         {{else if .ProjectID}}
-        <p class="empty-title">{{t("artNoDetail", "这个工程还没有可用的文章详情模板。")}}</p>
-        {{else if len(.Projects)==0}}<a class="btn" href="{{ route("admin.page.index") }}">{{t("artPickSite", "先到页面管理创建工程")}}</a>
+        <p class="empty-title" t="artNoDetail">这个工程还没有可用的文章详情模板。</p>
+        {{else if len(.Projects)==0}}<a class="btn" href="{{ route("admin.page.index") }}" t="artPickSite">先到页面管理创建工程</a>
         {{end}}
         {{else if !.EditUnavailable}}
         <div x-alert tone="warning" live="assertive">{{t(.PublishHint.Key, .PublishHint.Fallback)}}</div>
@@ -146,15 +134,15 @@
 
     {{previewURL := route("admin.content.previewFrame", "id", form.ID, "projectId", .ProjectID)}}
     <section class="card card-body">
-        <h2 class="card-title">{{t("artPrevRealHead", "详情页预览")}}</h2>
-        <div class="preview-thumb" data-preview-thumb data-preview-height="1600" data-preview-zoom="{{t("artPrevRealHead", "详情页预览")}}" role="button" tabindex="0">
+        <h2 class="card-title" t="artPrevRealHead">详情页预览</h2>
+        <div class="preview-thumb" data-preview-thumb data-preview-height="1600" t:data-preview-zoom="artPrevRealHead|详情页预览" role="button" tabindex="0">
             <iframe id="article-preview-frame" name="article-preview-frame" sandbox="allow-same-origin"
                     src="{{ safeURL(previewURL) }}"
-                    title="{{t("artPrevRealHead", "详情页预览")}}"></iframe>
+                    t:title="artPrevRealHead|详情页预览"></iframe>
         </div>
         <div class="action-row">
-            <a class="btn btn-ghost" href="{{ safeURL(previewURL) }}" target="article-preview-frame">{{t("artPrevRefresh", "刷新预览")}}</a>
-            <a class="btn btn-ghost" href="{{ safeURL(previewURL) }}" target="_blank" rel="noopener">{{t("artPrevOpenFull", "新标签打开（1:1）")}}</a>
+            <a class="btn btn-ghost" href="{{ safeURL(previewURL) }}" target="article-preview-frame" t="artPrevRefresh">刷新预览</a>
+            <a class="btn btn-ghost" href="{{ safeURL(previewURL) }}" target="_blank" rel="noopener" t="artPrevOpenFull">新标签打开（1:1）</a>
         </div>
     </section>
 

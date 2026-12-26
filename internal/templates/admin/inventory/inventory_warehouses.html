@@ -15,32 +15,28 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
+        <p class="page-sub" t="uiLoadFailTitle">这一页的数据没能读出来</p>
     </section>
     {{else}}
 
     <section x-list-card>
             <template x-slot="actions">
                 <button x-drawer-trigger type="button" :src='queryURL("/admin/inventory/warehouses/new", "project", selectedProject)' class="btn btn-sm btn-primary" size="wide"></button>
-                {{if len(.Projects) > 1}}
-                <form class="page-context form-inline" method="get" action="/admin/inventory/warehouses">
+                <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/warehouses">
                     <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="wh-project" name="project" data-auto-submit>
-                        {{range _, p := .Projects}}
-                        <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                        {{end}}
+                        <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                     </select>
                 </form>
-                {{end}}
             </template>
         {{if canBulk}}
         <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouses/bulk-delete?%s", (.ListQuery))) }}" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result role="status"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
             {{if len(.Warehouses) > 0}}
             <div x-bulk-bar>
-                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:confirm="whBulkDelAsk|删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。">批量删除</button>
+                <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t="uiBulkDelete" t:confirm="whBulkDelAsk|删除选中的仓库？只要包含默认仓或仍有非零库存的仓库，整批都不会删除。">批量删除</button>
             </div>
             {{end}}
         {{end}}
@@ -50,10 +46,9 @@
                 <th data-col-key="code" t="invLabelCode">短码</th>
             </template>
             {{if len(.Warehouses) == 0}}
-            <tr x-empty-row :title='t("invEmptyHeading", "还没有仓库")'></tr>
+            <tr x-empty-row t:title="invEmptyHeading|还没有仓库"></tr>
             {{else}}
-            {{range _, w := .Warehouses}}
-            <tr>
+            <tr x-for="w in .Warehouses">
                 <td x-row-check :value="w.ID"></td>
                 {* 名称 + 短码 + 默认徽标排一行；类型 / 状态 / 优先级排第二行的紧凑单元格。 *}
                 <td>
@@ -85,11 +80,10 @@
                     {{end}}
                     {{if canDelete}}
                     <button data-requires-js hidden type="submit" form="wh-del-{{w.ID}}" class="btn btn-sm btn-danger"
-                            data-confirm="{{ t("invDelConfirm", "删除该仓库？默认仓或仓内仍有非零库存时会被拒绝。") }}" data-confirm-danger t="invActionDelete">删除</button>
+                            t:data-confirm="invDelConfirm|删除该仓库？默认仓或仓内仍有非零库存时会被拒绝。" data-confirm-danger t="invActionDelete">删除</button>
                     {{end}}
                 </td>
             </tr>
-            {{end}}
             {{end}}
         </table>
         {{if canBulk}}
@@ -97,23 +91,19 @@
         {{end}}
         {{range _, w := .Warehouses}}
         {{if canUpdate}}
-        {{if not w.IsDefault}}
-        <form data-write id="wh-default-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/default?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="not w.IsDefault" data-write id="wh-default-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/default?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{w.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="w.ID">
             <div data-write-result></div>
         </form>
         {{end}}
-        {{end}}
-        {{if canDelete}}
-        <form data-write id="wh-del-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/delete?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if="canDelete" data-write id="wh-del-{{w.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/warehouse/delete?%s", (.ListQuery))) }}" class="hidden-form" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{w.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="w.ID">
             <div data-write-result></div>
         </form>
-        {{end}}
         {{end}}
     </section>
 </div>

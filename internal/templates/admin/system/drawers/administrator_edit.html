@@ -1,14 +1,14 @@
 {* @route GET /admin/administrators/edit *}
 {* admin/system/drawers/administrator_edit.html — 管理员编辑抽屉：角色与菜单授权是独立抽屉，不在这里展开成整棵树。 *}
 {{a := .Account}}
-<form x-drawer method="post" id="admin-edit-form" action="/admin/administrators/update" reload close="[data-drawer]" :saveLabel='t("admActionSave", "保存修改")' :cancelLabel='t("uiActionCancel", "取消")'>
-        <input type="hidden" name="id" value="{{a.ID}}">
+<form x-drawer method="post" id="admin-edit-form" action="/admin/administrators/update" reload close="[data-drawer]" t:saveLabel="admActionSave|保存修改" t:cancelLabel="uiActionCancel|取消">
+        <input type="hidden" name="id" :value="a.ID">
         <div class="form-grid">
-            <input x-field :label='t("admFieldLogin", "用户名")' class="form-input" id="admin-edit-username" type="text" name="username" required maxlength="50" :value='a.Username' autocomplete="off">
-            <input x-field :label='t("admFieldName", "姓名")' class="form-input" id="admin-edit-name" type="text" name="name" maxlength="50" :value='a.Name' autocomplete="off" :placeholder='t("admNamePh", "留空则用用户名")'>
-            <input x-field :label='t("admFieldEmail", "邮箱")' class="form-input" id="admin-edit-email" type="email" name="email" maxlength="100" :value='a.Email' autocomplete="off">
-            <input x-field :label='t("admFieldPhone", "手机号")' class="form-input" id="admin-edit-phone" type="text" name="phone" maxlength="20" :value='a.Phone' autocomplete="off">
-            <input x-field :label='t("admFieldRemark", "备注")' wide class="form-input" id="admin-edit-remark" type="text" name="remark" maxlength="200" :value='a.Remark' autocomplete="off">
+            <input x-field t:label="admFieldLogin|用户名" class="form-input" id="admin-edit-username" type="text" name="username" required maxlength="50" :value='a.Username' autocomplete="off">
+            <input x-field t:label="admFieldName|姓名" class="form-input" id="admin-edit-name" type="text" name="name" maxlength="50" :value='a.Name' autocomplete="off" t:placeholder="admNamePh|留空则用用户名">
+            <input x-field t:label="admFieldEmail|邮箱" class="form-input" id="admin-edit-email" type="email" name="email" maxlength="100" :value='a.Email' autocomplete="off">
+            <input x-field t:label="admFieldPhone|手机号" class="form-input" id="admin-edit-phone" type="text" name="phone" maxlength="20" :value='a.Phone' autocomplete="off">
+            <input x-field t:label="admFieldRemark|备注" wide class="form-input" id="admin-edit-remark" type="text" name="remark" maxlength="200" :value='a.Remark' autocomplete="off">
         </div>
     
 </form>

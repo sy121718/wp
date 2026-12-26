@@ -13,9 +13,9 @@
 
     <div class="stack">
         <div class="ai-tab-toolbar">
-            <h2 class="card-title">{{t("aiTitle", "模型")}}</h2>
+            <h2 class="card-title" t="aiTitle">模型</h2>
             {{if canManage}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-ai-provider-create" data-drawer-title="{{t("aiCreateTitle", "新建供应商")}}">＋ {{t("aiCreateTitle", "新建供应商")}}</button>
+            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-ai-provider-create" t:data-drawer-title="aiCreateTitle|新建供应商">＋ {{t("aiCreateTitle", "新建供应商")}}</button>
             {{end}}
         </div>
 
@@ -26,7 +26,7 @@
             {{include "components/provider_card.html" card}}
             {{end}}
         </div>
-        <section class="card list-card" data-ai-provider-empty{{if len(.ProviderCards) > 0}} hidden{{end}}>
+        <section class="card list-card" data-ai-provider-empty :hidden="len(.ProviderCards) > 0">
             {{emptyState(t("aiEmpty", "还没有配置任何 AI 供应商。"))}}
         </section>
     </div>

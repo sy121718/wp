@@ -10,7 +10,7 @@
 {{canSave := canAccess("/api/ai/provider/save", "POST")}}
 {{canToggle := canAccess("/api/ai/provider/status", "POST")}}
 {{canDelete := canAccess("/api/ai/provider/delete", "POST")}}
-<div id="ai-provider-{{p.ID}}" data-ai-provider="{{p.ID}}">
+<div id="ai-provider-{{p.ID}}" :data-ai-provider="p.ID">
 <details class="card ai-provider">
     <summary class="card-header ai-provider-head">
         <span x-badge :tone='(p.Status == 1) ? "ok" : "warn"'>{{if p.Status == 1}}{{t("aiStatusEnabled", "启用")}}{{else}}{{t("aiStDisabled", "停用")}}{{end}}</span>
@@ -22,45 +22,43 @@
             {{end}}
             {{if canDelete}}
             <button type="submit" form="ai-del-{{p.ID}}" class="btn btn-sm btn-danger"
-                    data-confirm="{{t("aiConfirmDelete", "删除该供应商？它下面的模型目录会一并删除。")}}">{{t("uiActionDelete", "删除")}}</button>
+                    t:data-confirm="aiConfirmDelete|删除该供应商？它下面的模型目录会一并删除。" t="uiActionDelete">删除</button>
             {{end}}
         </span>
     </summary>
 
     <div class="stack ai-provider-body">
 
-        {{if canSave}}
-        <form method="post" action="/api/ai/provider/save" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="outerHTML" data-write>
+        <form x-if="canSave" method="post" action="/api/ai/provider/save" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="outerHTML" data-write>
             {{csrfField()}}
             {* 字段名必须与 SaveProviderReq.ID 的 form tag（id）一致：服务端靠 req.ID == 0
                区分新建与更新，名字对不上会把一次编辑当成新建。 *}
-            <input type="hidden" name="id" value="{{p.ID}}">
-            <input type="hidden" id="ai-provider-version-{{p.ID}}" name="version" value="{{p.Version}}">
+            <input type="hidden" name="id" :value="p.ID">
+            <input type="hidden" id="ai-provider-version-{{p.ID}}" name="version" :value="p.Version">
             <div class="form-grid">
-                <input x-field :label='t("aiFieldDispName", "显示名称")' class="form-input" :id='sprintf("ai-prov-name-%s", p.ID)' type="text" name="displayName" :value='p.DisplayName' required autocomplete="off">
-                <select x-field :label='t("aiFieldStatus", "状态")' class="form-select" :id='sprintf("ai-prov-status-%s", p.ID)' name="status">
-                    <option value="1" {{if p.Status == 1}}selected{{end}}>{{t("aiStatusEnabled", "启用")}}</option>
-                    <option value="0" {{if p.Status == 0}}selected{{end}}>{{t("aiStDisabled", "停用")}}</option>
+                <input x-field t:label="aiFieldDispName|显示名称" class="form-input" :id='sprintf("ai-prov-name-%s", p.ID)' type="text" name="displayName" :value='p.DisplayName' required autocomplete="off">
+                <select x-field t:label="aiFieldStatus|状态" class="form-select" :id='sprintf("ai-prov-status-%s", p.ID)' name="status">
+                    <option value="1" :selected="p.Status == 1" t="aiStatusEnabled">启用</option>
+                    <option value="0" :selected="p.Status == 0" t="aiStDisabled">停用</option>
                 </select>
-                <input x-field :label='t("aiFieldSort", "排序")' class="form-input" :id='sprintf("ai-prov-sort-%s", p.ID)' type="number" name="sort" :value='p.Sort' inputmode="numeric" step="1">
+                <input x-field t:label="aiFieldSort|排序" class="form-input" :id='sprintf("ai-prov-sort-%s", p.ID)' type="number" name="sort" :value='p.Sort' inputmode="numeric" step="1">
             </div>
-            <input x-field :label='t("aiFieldApiKey", "API 密钥")' type="password" class="form-input" :id='sprintf("ai-prov-key-%s", p.ID)' name="apiKey" autocomplete="new-password"
+            <input x-field t:label="aiFieldApiKey|API 密钥" type="password" class="form-input" :id='sprintf("ai-prov-key-%s", p.ID)' name="apiKey" autocomplete="new-password"
                    :placeholder='p.HasAPIKey ? t("aiPhApiKeySet", "已配置 —— 输入新值可替换") : t("aiPhApiKeyNew", "填写后加密存储，页面只回是否已配置")'>
             <details class="section-fold">
-                <summary>{{t("aiSectionCustom", "自定义设置")}}</summary>
+                <summary t="aiSectionCustom">自定义设置</summary>
                 <div class="form-grid">
-                    <input x-field :label='t("aiFieldBaseUrl", "API 地址")' class="form-input" :id='sprintf("ai-prov-url-%s", p.ID)' type="text" name="baseUrl" :value='p.BaseURL' :placeholder='t("aiPhBaseUrl", "提供商默认")' autocomplete="off">
-                    <select x-field :label='t("aiFieldProtocol", "API 协议")' class="form-select" :id='sprintf("ai-prov-proto-%s", p.ID)' name="protocol">
-                        {{range _, o := .ProtocolOptions}}<option value="{{o.Value}}" {{if o.Value == p.Protocol}}selected{{end}}>{{o.Label}}</option>{{end}}
+                    <input x-field t:label="aiFieldBaseUrl|API 地址" class="form-input" :id='sprintf("ai-prov-url-%s", p.ID)' type="text" name="baseUrl" :value='p.BaseURL' t:placeholder="aiPhBaseUrl|提供商默认" autocomplete="off">
+                    <select x-field t:label="aiFieldProtocol|API 协议" class="form-select" :id='sprintf("ai-prov-proto-%s", p.ID)' name="protocol">
+                        <option x-for="o in .ProtocolOptions" :value="o.Value" :selected="o.Value == p.Protocol">{{o.Label}}</option>
                     </select>
                 </div>
             </details>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="action-row">
-                <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("aiSaveProvider", "保存供应商")}}</button>
+                <button data-requires-js hidden type="submit" class="btn btn-primary" t="aiSaveProvider">保存供应商</button>
             </div>
         </form>
-        {{end}}
 
         {{include "provider_models.html" .}}
     </div>
@@ -72,8 +70,8 @@
       method="post" action="/api/ai/provider/status" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="outerHTML">
     {{csrfField()}}
     {* SetStatusReq.ID 的 form tag 是 id *}
-    <input type="hidden" name="id" value="{{p.ID}}">
-    <input type="hidden" id="ai-toggle-version-{{p.ID}}" name="version" value="{{p.Version}}">
+    <input type="hidden" name="id" :value="p.ID">
+    <input type="hidden" id="ai-toggle-version-{{p.ID}}" name="version" :value="p.Version">
     <input type="hidden" name="status" value="{{if p.Status == 1}}0{{else}}1{{end}}">
 </form>
 {{end}}
@@ -82,7 +80,7 @@
 <form id="ai-del-{{p.ID}}" class="hidden-form" data-write
       method="post" action="/api/ai/provider/delete" data-write-target="#ai-provider-{{p.ID}}" data-write-swap="delete">
     {{csrfField()}}
-    <input type="hidden" name="id" value="{{p.ID}}">
+    <input type="hidden" name="id" :value="p.ID">
 </form>
 {{end}}
 </div>

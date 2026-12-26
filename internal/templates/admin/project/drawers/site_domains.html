@@ -19,8 +19,7 @@
         {{if len(s.Domains) == 0}}
         <div x-empty><p class="empty-title" t="sitesNoDom">尚未绑定域名</p></div>
         {{else}}
-        {{range idx, d := s.Domains}}
-        <div class="sites-domain-card">
+        <div x-for="idx, d in s.Domains" class="sites-domain-card">
             <div class="sites-domain-row">
                 <div class="sites-domain-info">
                     <code class="sites-domain-name">{{d.Domain}}</code>
@@ -37,84 +36,75 @@
                         <template x-case="external"><span x-badge tone="info" t="sitesCertExt">外部托管</span></template>
                         <template x-default><span x-badge tone="mute" t="sitesCertUnm">未签发</span></template>
                     </template>
-                    {{if d.CertExpiresAt}}<span class="text-mute text-sm" title="{{t("sitesCertExpTip", "证书到期时间")}}">{{dateTimeSecond(d.CertExpiresAt)}}</span>{{end}}
+                    <span x-if="d.CertExpiresAt" class="text-mute text-sm" t:title="sitesCertExpTip|证书到期时间">{{dateTimeSecond(d.CertExpiresAt)}}</span>
                 </div>
                 <div class="sites-domain-actions">
                     {{if canVerifyDomain}}
                     <form data-write method="post" action="/admin/sites/domains/check" data-write-target="#domain-check-{{idx}}" data-write-swap="innerHTML">
-                        <input type="hidden" name="projectId" value="{{d.ProjectID}}">
-                        <input type="hidden" name="siteId" value="{{d.SiteID}}">
-                        <input type="hidden" name="domain" value="{{d.Domain}}">
+                        <input type="hidden" name="projectId" :value="d.ProjectID">
+                        <input type="hidden" name="siteId" :value="d.SiteID">
+                        <input type="hidden" name="domain" :value="d.Domain">
                         {{csrfField()}}
                         <p class="form-hint" data-write-status role="status" hidden></p>
-                        <button class="btn btn-sm" type="submit">{{t("sitesCheckDns", "检测解析")}}</button>
+                        <button class="btn btn-sm" type="submit" t="sitesCheckDns">检测解析</button>
                     </form>
-                    {{if d.VerifyStatus != "verified"}}
-                    <form data-write method="post" action="/admin/sites/domains/verify" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                        <input type="hidden" name="projectId" value="{{d.ProjectID}}">
-                        <input type="hidden" name="siteId" value="{{d.SiteID}}">
-                        <input type="hidden" name="domain" value="{{d.Domain}}">
-                        {{csrfField()}}
-                        <div data-write-result hidden></div>
-                        <p class="form-hint" data-write-status role="status" hidden></p>
-                        <button class="btn btn-sm btn-primary" type="submit">{{t("sitesVerifyDns", "验证 DNS")}}</button>
-                    </form>
-                    {{end}}
-                    {{end}}
-                    {{if canUnbindDomain}}
-                    <form data-write method="post" action="/admin/sites/domains/unbind" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-                        <input type="hidden" name="projectId" value="{{d.ProjectID}}">
-                        <input type="hidden" name="siteId" value="{{d.SiteID}}">
-                        <input type="hidden" name="domain" value="{{d.Domain}}">
+                    <form x-if='d.VerifyStatus != "verified"' data-write method="post" action="/admin/sites/domains/verify" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+                        <input type="hidden" name="projectId" :value="d.ProjectID">
+                        <input type="hidden" name="siteId" :value="d.SiteID">
+                        <input type="hidden" name="domain" :value="d.Domain">
                         {{csrfField()}}
                         <div data-write-result hidden></div>
                         <p class="form-hint" data-write-status role="status" hidden></p>
-                        <button class="btn btn-sm btn-ghost text-danger" type="submit">{{t("sitesUnbind", "解绑")}}</button>
+                        <button class="btn btn-sm btn-primary" type="submit" t="sitesVerifyDns">验证 DNS</button>
                     </form>
                     {{end}}
+                    <form x-if="canUnbindDomain" data-write method="post" action="/admin/sites/domains/unbind" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+                        <input type="hidden" name="projectId" :value="d.ProjectID">
+                        <input type="hidden" name="siteId" :value="d.SiteID">
+                        <input type="hidden" name="domain" :value="d.Domain">
+                        {{csrfField()}}
+                        <div data-write-result hidden></div>
+                        <p class="form-hint" data-write-status role="status" hidden></p>
+                        <button class="btn btn-sm btn-ghost text-danger" type="submit" t="sitesUnbind">解绑</button>
+                    </form>
                 </div>
             </div>
-            {{if d.VerifyStatus != "verified" && d.VerifyToken}}
-            <div class="sites-dns-guide">
-                <div class="sites-dns-guide-title">{{t("sitesTxtGuide", "请在 DNS 服务商添加以下 TXT 记录后再点「检测解析」或「验证 DNS」：")}}</div>
+            <div x-if='d.VerifyStatus != "verified" && d.VerifyToken' class="sites-dns-guide">
+                <div class="sites-dns-guide-title" t="sitesTxtGuide">请在 DNS 服务商添加以下 TXT 记录后再点「检测解析」或「验证 DNS」：</div>
                 <div class="sites-dns-row">
-                    <span class="sites-dns-label">{{t("sitesTxtHost", "主机记录")}}</span>
+                    <span class="sites-dns-label" t="sitesTxtHost">主机记录</span>
                     <div class="sites-dns-val">
                         <code id="txt-host-{{idx}}">_gowp-challenge.{{d.Domain}}</code>
-                        <button type="button" class="btn btn-sm btn-ghost" data-copy="#txt-host-{{idx}}" data-copy-done="{{t("uiCopied", "已复制")}}">{{t("uiCopy", "复制")}}</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-copy="#txt-host-{{idx}}" t:data-copy-done="uiCopied|已复制" t="uiCopy">复制</button>
                     </div>
                 </div>
                 <div class="sites-dns-row">
-                    <span class="sites-dns-label">{{t("sitesTxtVal", "记录值")}}</span>
+                    <span class="sites-dns-label" t="sitesTxtVal">记录值</span>
                     <div class="sites-dns-val">
                         <code id="txt-val-{{idx}}">{{d.VerifyToken}}</code>
-                        <button type="button" class="btn btn-sm btn-ghost" data-copy="#txt-val-{{idx}}" data-copy-done="{{t("uiCopied", "已复制")}}">{{t("uiCopy", "复制")}}</button>
+                        <button type="button" class="btn btn-sm btn-ghost" data-copy="#txt-val-{{idx}}" t:data-copy-done="uiCopied|已复制" t="uiCopy">复制</button>
                     </div>
                 </div>
             </div>
-            {{end}}
             <div id="domain-check-{{idx}}"></div>
         </div>
         {{end}}
-        {{end}}
     </div>
 
-    {{if canBindDomain}}
-    <form data-write class="stack sites-drawer-bind" method="post" action="/admin/sites/domains/bind" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
-        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
-        <input type="hidden" name="siteId" value="{{s.ID}}">
+    <form x-if="canBindDomain" data-write class="stack sites-drawer-bind" method="post" action="/admin/sites/domains/bind" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <input type="hidden" name="projectId" :value="s.ProjectID">
+        <input type="hidden" name="siteId" :value="s.ID">
         {{csrfField()}}
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        <input x-field :label='t("sitesBind", "绑定新域名")' class="form-input" id="site-bind-domain" type="text" name="domain" :placeholder='t("sitesBindPh", "输入域名，如 shop.example.com")' required autocomplete="off">
+        <input x-field t:label="sitesBind|绑定新域名" class="form-input" id="site-bind-domain" type="text" name="domain" t:placeholder="sitesBindPh|输入域名，如 shop.example.com" required autocomplete="off">
         <label class="sites-bind-primary">
             <input type="checkbox" name="isPrimary" value="1">
-            <span>{{t("sitesPriDom", "设为主域名")}}</span>
+            <span t="sitesPriDom">设为主域名</span>
         </label>
         <div class="form-actions">
-            <button type="button" class="btn" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
-            <button type="submit" class="btn btn-primary">{{t("sitesBindBtn", "绑定域名")}}</button>
+            <button type="button" class="btn" data-drawer-close t="uiActionCancel">取消</button>
+            <button type="submit" class="btn btn-primary" t="sitesBindBtn">绑定域名</button>
         </div>
     </form>
-    {{end}}
 </div>

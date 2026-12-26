@@ -6,7 +6,7 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ route("admin.seo.aiTasks", "project", job.ProjectID) }}">{{t("aiJobBack", "返回任务")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.seo.aiTasks", "project", job.ProjectID) }}" t="aiJobBack">返回任务</a>
         </div>
     </header>
 
@@ -18,25 +18,23 @@
             · {{t("aiJobCost", "费用")}} {{job.CostAmount}} {{job.Currency}}
             {{if job.WaitingReason}} · {{t("aiJobWaiting", "等待原因")}} {{job.WaitingReason}}{{end}}
         </p>
-        {{if canAccess("/admin/ai/tasks/control", "POST")}}
-        <form data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
+        <form x-if='canAccess("/admin/ai/tasks/control", "POST")' data-write method="post" action="/admin/ai/tasks/control" data-write-target="result"
               data-write-swap="innerHTML" data-write-reload class="action-row">
             {{csrfField()}}
-            <input type="hidden" name="project" value="{{job.ProjectID}}">
-            <input type="hidden" name="job_id" value="{{job.ID}}">
+            <input type="hidden" name="project" :value="job.ProjectID">
+            <input type="hidden" name="job_id" :value="job.ID">
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            {{if job.CanStart}}<button type="submit" name="action" value="start" class="btn btn-primary">{{t("aiJobStart", "开始")}}</button>{{end}}
-            {{if job.CanPause}}<button type="submit" name="action" value="pause" class="btn btn-ghost">{{t("aiJobPause", "暂停")}}</button>{{end}}
-            {{if job.CanResume}}<button type="submit" name="action" value="resume" class="btn btn-primary">{{t("aiJobResume", "恢复")}}</button>{{end}}
-            {{if job.CanCancel}}<button type="submit" name="action" value="cancel" class="btn btn-ghost">{{t("aiJobCancel", "取消")}}</button>{{end}}
+            <button x-if="job.CanStart" type="submit" name="action" value="start" class="btn btn-primary" t="aiJobStart">开始</button>
+            <button x-if="job.CanPause" type="submit" name="action" value="pause" class="btn btn-ghost" t="aiJobPause">暂停</button>
+            <button x-if="job.CanResume" type="submit" name="action" value="resume" class="btn btn-primary" t="aiJobResume">恢复</button>
+            <button x-if="job.CanCancel" type="submit" name="action" value="cancel" class="btn btn-ghost" t="aiJobCancel">取消</button>
         </form>
-        {{end}}
     </section>
 
     <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("aiJobNodes", "角色节点")}}</span></div>
-        <table x-table class="data-table" :ariaLabel='t("aiJobNodes", "角色节点")'>
+        <div class="card-header"><span class="card-title" t="aiJobNodes">角色节点</span></div>
+        <table x-table class="data-table" t:ariaLabel="aiJobNodes|角色节点">
 <template x-slot="head">
     <th t="aiJobNodeKey">节点</th>
     <th t="aiJobNodeRole">角色</th>
@@ -50,9 +48,9 @@
 
                     {{range _, node := .Nodes}}
                     <tr>
-                        <td data-label="{{t("aiJobNodeKey", "节点")}}"><code>{{node.Key}}</code>{{if node.DependsOn}}<div class="form-hint">← {{node.DependsOn}}</div>{{end}}</td>
-                        <td data-label="{{t("aiJobNodeRole", "角色")}}">{{if node.Title}}{{node.Title}}{{else}}{{node.Role}}{{end}}</td>
-                        <td data-label="{{t("aiTaskStatus", "状态")}}">
+                        <td t:data-label="aiJobNodeKey|节点"><code>{{node.Key}}</code><div x-if="node.DependsOn" class="form-hint">← {{node.DependsOn}}</div></td>
+                        <td t:data-label="aiJobNodeRole|角色">{{if node.Title}}{{node.Title}}{{else}}{{node.Role}}{{end}}</td>
+                        <td t:data-label="aiTaskStatus|状态">
                             <template x-switch="node.State">
                                 <template x-case="pending">{{badge("mute", t("aiNodeWait", "待领取"))}}</template>
                                 <template x-case="running">{{badge("info", t("aiJobRunning", "运行中"))}}</template>
@@ -61,11 +59,11 @@
                                 <template x-default>{{badge("mute", t("aiJobCancelled", "已取消"))}}</template>
                             </template>
                         </td>
-                        <td data-label="{{t("aiNodeTries", "尝试")}}">{{node.Attempts}}</td>
-                        <td data-label="{{t("aiJobNodeResult", "结果")}}"><code>{{node.Result}}</code></td>
-                        <td data-label="{{t("aiNodeProof", "证据")}}"><code>{{node.Evidence}}</code></td>
-                        <td data-label="{{t("aiJobNodeError", "失败原因")}}">{{if node.Error}}{{node.Error}}{{else}}—{{end}}</td>
-                        <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{node.StartedAt}}{{if node.FinishedAt}}<div class="form-hint">{{node.FinishedAt}}</div>{{end}}</td>
+                        <td t:data-label="aiNodeTries|尝试">{{node.Attempts}}</td>
+                        <td t:data-label="aiJobNodeResult|结果"><code>{{node.Result}}</code></td>
+                        <td t:data-label="aiNodeProof|证据"><code>{{node.Evidence}}</code></td>
+                        <td t:data-label="aiJobNodeError|失败原因">{{if node.Error}}{{node.Error}}{{else}}—{{end}}</td>
+                        <td t:data-label="aiTaskCreatedAt|创建">{{node.StartedAt}}<div x-if="node.FinishedAt" class="form-hint">{{node.FinishedAt}}</div></td>
                     </tr>
                     {{else}}
                     <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiJobNoNodes">没有节点</p></div></td></tr>
@@ -74,8 +72,8 @@
     </section>
 
     <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("aiJobToolCalls", "工具调用")}}</span></div>
-        <table x-table class="data-table" :ariaLabel='t("aiJobToolCalls", "工具调用")'>
+        <div class="card-header"><span class="card-title" t="aiJobToolCalls">工具调用</span></div>
+        <table x-table class="data-table" t:ariaLabel="aiJobToolCalls|工具调用">
 <template x-slot="head">
     <th t="aiToolOp">操作</th>
     <th t="aiReviewTarget">对象</th>
@@ -88,9 +86,9 @@
 
                     {{range _, call := .ToolCalls}}
                     <tr>
-                        <td data-label="{{t("aiToolOp", "操作")}}"><code>{{call.Operation}}</code></td>
-                        <td data-label="{{t("aiReviewTarget", "对象")}}">{{call.Target}}</td>
-                        <td data-label="{{t("aiTaskStatus", "状态")}}">
+                        <td t:data-label="aiToolOp|操作"><code>{{call.Operation}}</code></td>
+                        <td t:data-label="aiReviewTarget|对象">{{call.Target}}</td>
+                        <td t:data-label="aiTaskStatus|状态">
                             <template x-switch="call.Status">
                                 <template x-case="started">{{badge("info", t("aiToolStarted", "已发起"))}}</template>
                                 <template x-case="succeeded">{{badge("success", t("aiToolSucceeded", "成功"))}}</template>
@@ -99,10 +97,10 @@
                                 <template x-default>{{call.Status}}</template>
                             </template>
                         </td>
-                        <td data-label="{{t("aiNodeTries", "尝试")}}">{{call.Attempt}}</td>
-                        <td data-label="{{t("aiToolRead", "读回")}}"><code>{{call.Readback}}</code></td>
-                        <td data-label="{{t("aiJobNodeError", "失败原因")}}">{{if call.Error}}{{call.Error}}{{else}}—{{end}}</td>
-                        <td data-label="{{t("aiTaskCreatedAt", "创建")}}">{{call.CreatedAt}}</td>
+                        <td t:data-label="aiNodeTries|尝试">{{call.Attempt}}</td>
+                        <td t:data-label="aiToolRead|读回"><code>{{call.Readback}}</code></td>
+                        <td t:data-label="aiJobNodeError|失败原因">{{if call.Error}}{{call.Error}}{{else}}—{{end}}</td>
+                        <td t:data-label="aiTaskCreatedAt|创建">{{call.CreatedAt}}</td>
                     </tr>
                     {{else}}
                     <tr><td x-empty-cell><div x-empty><p class="empty-title" t="aiToolNone">没有工具调用</p></div></td></tr>
@@ -111,8 +109,8 @@
     </section>
 
     <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("aiJobEvents", "事件")}}</span></div>
-        <table x-table class="data-table" :ariaLabel='t("aiJobEvents", "事件")'>
+        <div class="card-header"><span class="card-title" t="aiJobEvents">事件</span></div>
+        <table x-table class="data-table" t:ariaLabel="aiJobEvents|事件">
 <template x-slot="head">
     <th t="aiJobEventSeq">序号</th>
     <th t="aiJobEventKind">事件</th>
@@ -134,8 +132,8 @@
     </section>
 
     <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("aiJobApprovals", "审批")}}</span></div>
-        <table x-table class="data-table" :ariaLabel='t("aiJobApprovals", "审批")'>
+        <div class="card-header"><span class="card-title" t="aiJobApprovals">审批</span></div>
+        <table x-table class="data-table" t:ariaLabel="aiJobApprovals|审批">
 <template x-slot="head">
     <th t="aiOperation">操作</th>
     <th t="aiReviewTarget">对象</th>
@@ -166,8 +164,8 @@
     </section>
 
     <section class="card list-card">
-        <div class="card-header"><span class="card-title">{{t("aiJobVerdicts", "复核结论")}}</span></div>
-        <table x-table class="data-table" :ariaLabel='t("aiJobVerdicts", "复核结论")'>
+        <div class="card-header"><span class="card-title" t="aiJobVerdicts">复核结论</span></div>
+        <table x-table class="data-table" t:ariaLabel="aiJobVerdicts|复核结论">
 <template x-slot="head">
     <th t="aiReviewVerdict">结论</th>
     <th t="aiReviewActors">writer / reviewer</th>

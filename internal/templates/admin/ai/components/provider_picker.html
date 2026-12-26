@@ -14,17 +14,17 @@
         data-modal-autofocus="#ai-picker-search">
         <div class="wb-modal-inner">
             <header class="wb-modal-head">
-                <strong id="ai-picker-title">{{t("aiPickTitle", "选择要添加的模型")}}</strong>
-                <button type="button" class="wb-modal-x" data-modal-close :aria-label='t("aiPickClose", "关闭")'>×</button>
+                <strong id="ai-picker-title" t="aiPickTitle">选择要添加的模型</strong>
+                <button type="button" class="wb-modal-x" data-modal-close t:aria-label="aiPickClose|关闭">×</button>
             </header>
             {{canAppend := canAccess("/api/ai/provider/models/append", "POST")}}
             {{if canAppend}}
             <form data-write method="post" action="/api/ai/provider/models/append"
                   data-write-target="#ai-models-{{.Provider.ID}}" data-write-swap="outerHTML"
                   data-write-regions="{{if canAccess("/api/ai/provider/save", "POST")}}ai-provider-version-{{.Provider.ID}} {{end}}{{if canAccess("/api/ai/provider/status", "POST")}}ai-toggle-version-{{.Provider.ID}} {{end}}ai-picker-host">
-                <input type="hidden" name="csrf_token" value="{{.csrf_token}}">
-                <input type="hidden" name="providerId" value="{{.Provider.ID}}">
-                <input type="hidden" name="version" value="{{.Provider.Version}}">
+                <input type="hidden" name="csrf_token" :value=".csrf_token">
+                <input type="hidden" name="providerId" :value=".Provider.ID">
+                <input type="hidden" name="version" :value=".Provider.Version">
                 <div class="wb-modal-body">
 
                     {* 筛选用 admin.js 的 data-filter-input / data-filter-text：它的事件委托挂在 document 上，
@@ -32,33 +32,33 @@
                        加载时只 querySelectorAll 一次、逐个 addEventListener，克隆出来的弹窗绑不上 ——
                        摆一个按不动的全选框比不摆更糟。真需要时再按委托重写那套。 *}
                     <div class="ai-picker-bar">
-                        <input class="form-input" type="search" id="ai-picker-search" data-filter-input :placeholder='t("aiPickSearch", "搜索模型")' autocomplete="off">
+                        <input class="form-input" type="search" id="ai-picker-search" data-filter-input t:placeholder="aiPickSearch|搜索模型" autocomplete="off">
                     </div>
 
-                    <p class="form-hint" data-picker-empty hidden>{{t("aiPickEmpty", "该提供商没有返回可添加的模型。")}}</p>
+                    <p class="form-hint" data-picker-empty hidden t="aiPickEmpty">该提供商没有返回可添加的模型。</p>
 
                     <div data-picker-rows>
                     {{if .Candidates}}
                     {{range _, id := .Candidates}}
-                    <label class="var-value ai-picker-row" data-filter-text="{{id}}">
-                        <input type="checkbox" name="modelIds" value="{{id}}" data-check-item{{if has(.Existing, id)}} disabled{{end}}>
+                    <label class="var-value ai-picker-row" :data-filter-text="id">
+                        <input type="checkbox" name="modelIds" :value="id" data-check-item :disabled="has(.Existing, id)">
                         <code>{{id}}</code>
                         {{if isset(.CandidateSpecs) && isset(.CandidateSpecs[id])}}
                         {{spec := .CandidateSpecs[id]}}
-                        {{if spec.ContextWindow > 0}}<span x-badge tone="info">{{if spec.ContextWindow >= 1000000}}{{spec.ContextWindow / 1000000}}M{{else}}{{spec.ContextWindow / 1000}}K{{end}}</span>{{end}}
-                        {{if has(spec.InputTypes, "image")}}<span x-badge tone="ok">{{t("aiInputImage", "图片")}}</span>{{end}}
+                        <span x-if="spec.ContextWindow > 0" x-badge tone="info">{{if spec.ContextWindow >= 1000000}}{{spec.ContextWindow / 1000000}}M{{else}}{{spec.ContextWindow / 1000}}K{{end}}</span>
+                        <span x-if='has(spec.InputTypes, "image")' x-badge tone="ok" t="aiInputImage">图片</span>
                         {{end}}
-                        {{if has(.Existing, id)}}<span x-badge tone="mute" t="aiPickInCatalog">已在目录</span>{{end}}
+                        <span x-if="has(.Existing, id)" x-badge tone="mute" t="aiPickInCatalog">已在目录</span>
                     </label>
                     {{end}}
                     {{end}}
                     </div>
 
-                    <p class="form-hint" data-filter-empty hidden>{{t("aiPickNoMatch", "没有匹配的模型。")}}</p>
+                    <p class="form-hint" data-filter-empty hidden t="aiPickNoMatch">没有匹配的模型。</p>
                 </div>
                 <footer class="wb-modal-foot">
-                    <button type="button" class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "取消")}}</button>
-                    <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{t("aiPickSubmit", "添加所选")}}</button>
+                    <button type="button" class="btn btn-ghost" data-modal-close t="uiActionCancel">取消</button>
+                    <button type="submit" data-requires-js hidden disabled class="btn btn-primary" t="aiPickSubmit">添加所选</button>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                 </footer>
             </form>
@@ -66,8 +66,8 @@
             {* 没有追加权限就把提交入口整个收掉：留着按不动的按钮比不摆更糟，
                而且服务器端才是真正的鉴权点（/api/ai/provider/models/append 路由）。 *}
             <footer class="wb-modal-foot">
-                <button type="button" class="btn btn-ghost" data-modal-close>{{t("uiActionCancel", "关闭")}}</button>
-                <p class="form-hint">{{t("aiPickNoPerm", "没有追加模型的权限。")}}</p>
+                <button type="button" class="btn btn-ghost" data-modal-close t="uiActionCancel">关闭</button>
+                <p class="form-hint" t="aiPickNoPerm">没有追加模型的权限。</p>
             </footer>
             {{end}}
         </div>

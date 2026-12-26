@@ -10,11 +10,9 @@
 {{d := .D}}
 <div class="stack">
   <header class="page-head">
-    {{if d.Explain != ""}}
-    <div class="page-head-nav">
+    <div x-if='d.Explain != ""' class="page-head-nav">
       <span class="page-sub"><strong>{{if d.Explanation.Key}}{{t(d.Explanation.Key, d.Explanation.Fallback, d.Explanation.Args)}}{{else}}{{d.Explanation.Fallback}}{{end}}</strong></span>
     </div>
-    {{end}}
     <div class="page-actions">
       <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}">← {{ t("mlRunUIBack", "返回列表") }}</a>
     </div>
@@ -26,24 +24,24 @@
   {* 基本信息是键值汇总（行数固定、不分页），不是滚动列表 → 用 .card-body 的整块内边距，
      撑满视口的滚动区留给下面的时间线。 *}
   <section class="card card-body">
-    <h2>{{ t("mlRunBasicHead", "基本信息") }}</h2>
+    <h2 t="mlRunBasicHead">基本信息</h2>
     <dl x-data-list density="compact" bordered>
-      <div x-data-cell :label='t("mlRunUIRowCt", "联系人")'>{{d.Email}}{{if d.Name != ""}}（{{d.Name}}）{{end}}</div>
-      <div x-data-item :label='t("mlRunUIRowAuto", "流程")' :value='d.AutomationName'></div>
-      <div x-data-cell :label='t("mlRunUIRowSt", "状态")'>
+      <div x-data-cell t:label="mlRunUIRowCt|联系人">{{d.Email}}{{if d.Name != ""}}（{{d.Name}}）{{end}}</div>
+      <div x-data-item t:label="mlRunUIRowAuto|流程" :value='d.AutomationName'></div>
+      <div x-data-cell t:label="mlRunUIRowSt|状态">
         {{if d.Run.Status == "failed"}}{{badge("warning", d.Run.Status)}}
         {{else if d.Run.Status == "completed"}}{{badge("success", d.Run.Status)}}
         {{else}}{{badge("mute", d.Run.Status)}}{{end}}
       </div>
-      <div x-data-cell :label='t("mlRunUIRowNode", "当前 / 下一节点")'>{{if d.Run.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.CurrentNode}}{{end}}</div>
-      <div x-data-cell :label='t("mlRunNextAt", "下次继续")'>{{if d.Run.NextRunAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.NextRunAt}}{{end}}</div>
-      <div x-data-cell :label='t("mlRunUIRowTrig", "由什么触发")'>{{if d.Run.TriggerEvent == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.TriggerEvent}}{{end}}</div>
-      <div x-data-cell :label='t("mlRunUIRowSpan", "开始 / 结束")'>
+      <div x-data-cell t:label="mlRunUIRowNode|当前 / 下一节点">{{if d.Run.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.CurrentNode}}{{end}}</div>
+      <div x-data-cell t:label="mlRunNextAt|下次继续">{{if d.Run.NextRunAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.NextRunAt}}{{end}}</div>
+      <div x-data-cell t:label="mlRunUIRowTrig|由什么触发">{{if d.Run.TriggerEvent == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.TriggerEvent}}{{end}}</div>
+      <div x-data-cell t:label="mlRunUIRowSpan|开始 / 结束">
         {{if d.Run.StartedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.StartedAt}}{{end}}
         →
         {{if d.Run.FinishedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.FinishedAt}}{{end}}
       </div>
-      <div x-data-cell :label='t("mlRunUIRowError", "错误")'>
+      <div x-data-cell t:label="mlRunUIRowError|错误">
         {{if d.Run.ErrorMessage == ""}}
           <span class="text-mute">—</span>
         {{else if d.Run.Failure.Key}}
@@ -52,12 +50,12 @@
           {{d.Run.Failure.Fallback}}
         {{end}}
       </div>
-      <div x-data-cell :label='t("mlRunUIRowProg", "进度")'>{{ t("mlRunProgDone", "已执行") }} {{d.DoneNodes}}{{ t("mlRunProgMid", " / 流程共") }} {{d.TotalNodes}}{{ t("mlRunProgTail", " 个节点") }}</div>
+      <div x-data-cell t:label="mlRunUIRowProg|进度">{{ t("mlRunProgDone", "已执行") }} {{d.DoneNodes}}{{ t("mlRunProgMid", " / 流程共") }} {{d.TotalNodes}}{{ t("mlRunProgTail", " 个节点") }}</div>
     </dl>
   </section>
 
-  <section x-list-card :title='t("mlRunTimeHead", "节点时间线")'>
-    <table x-table class="data-table" :ariaLabel='t("mlRunTimeHead", "节点时间线")'>
+  <section x-list-card t:title="mlRunTimeHead|节点时间线">
+    <table x-table class="data-table" t:ariaLabel="mlRunTimeHead|节点时间线">
       <template x-slot="head">
         <th t="mlRunUIColTime">时间</th>
         <th t="mlRunUIColNode">节点</th>
@@ -68,22 +66,21 @@
       {{if len(.D.Timeline) == 0}}
       <tr><td x-empty-cell>
     <div x-empty>
-      <p class="empty-title">{{ t("mlRunTimeEmpty", "还没有执行记录") }}</p>
+      <p class="empty-title" t="mlRunTimeEmpty">还没有执行记录</p>
       {* 空态动作：这个空态只有一种成因（任务还没跑到 / 挂起中），用户能做的就是等一下再看，
          所以给「刷新」而不是「返回列表」——返回是页头已有的动作，重复它等于没给下一步。
          href="" 由浏览器解析为当前文档 URL（含 ?id=），即原地重载，不需要任何 JS。 *}
       <div class="empty-actions">
-        <a class="btn" href="">{{ t("mlRunTimeTry", "刷新") }}</a>
+        <a class="btn" href="" t="mlRunTimeTry">刷新</a>
       </div>
     </div>
       </td></tr>
       {{else}}
-      {{range _, l := .D.Timeline}}
-      <tr>
-        <td class="text-mute text-sm" data-label="{{ t("mlRunUIColTime", "时间") }}">{{l.CreateTime}}</td>
-        <td data-label="{{ t("mlRunUIColNode", "节点") }}">{{l.NodeKey}}</td>
-        <td class="text-sm" data-label="{{ t("mlRunUIColType", "类型") }}">{{l.NodeType}}</td>
-        <td data-label="{{ t("mlRunUIResult", "结果") }}">
+      <tr x-for="l in .D.Timeline">
+        <td class="text-mute text-sm" t:data-label="mlRunUIColTime|时间">{{l.CreateTime}}</td>
+        <td t:data-label="mlRunUIColNode|节点">{{l.NodeKey}}</td>
+        <td class="text-sm" t:data-label="mlRunUIColType|类型">{{l.NodeType}}</td>
+        <td t:data-label="mlRunUIResult|结果">
           {{if l.Status == "failed"}}{{badge("warning", l.Status)}}
           {{else if l.Status == "ok"}}{{badge("success", l.Status)}}
           {{else}}{{badge("mute", l.Status)}}{{end}}
@@ -100,7 +97,6 @@
           {{end}}
         </td>
       </tr>
-      {{end}}
       {{end}}
     </table>
   </section>

@@ -29,11 +29,9 @@
             <table class="data-table cohort-table">
                 <thead>
                     <tr>
-                        <th>{{ t("custCohColCoh", "首单月份") }}</th>
-                        <th class="col-num">{{ t("custCohColSize", "人数") }}</th>
-                        {{range _, c := .Columns}}
-                        <th class="col-num">{{if c.Index == 0}}{{ t("custCohColFirst", "首月") }}{{else}}+{{c.Index}}{{ t("custCohMonthSfx", "月") }}{{end}}</th>
-                        {{end}}
+                        <th t="custCohColCoh">首单月份</th>
+                        <th class="col-num" t="custCohColSize">人数</th>
+                        <th x-for="c in .Columns" class="col-num">{{if c.Index == 0}}{{ t("custCohColFirst", "首月") }}{{else}}+{{c.Index}}{{ t("custCohMonthSfx", "月") }}{{end}}</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -41,14 +39,13 @@
                     {* 查询失败：表头仍然保留（用户能看见这一页有哪些列），原因放进正文。 *}
                     <tr><td colspan="{{.Colspan}}" class="cell-wrap">{{ t(.ErrKey, .ErrFallback) }}</td></tr>
                     {{else if !.CohortReady}}
-                    <tr><td colspan="{{.Colspan}}" class="cell-wrap">{{ t("custCohEmpty", "这段时间里没有新客户：可能是还没有站点工程，也可能确实没有新客户在这里下过单。换个时间段试试。") }}</td></tr>
+                    <tr><td colspan="{{.Colspan}}" class="cell-wrap" t="custCohEmpty">这段时间里没有新客户：可能是还没有站点工程，也可能确实没有新客户在这里下过单。换个时间段试试。</td></tr>
                     {{else if len(rows) == 0}}
-                    <tr><td colspan="{{.Colspan}}" class="cell-wrap">{{ t("custCohNoRows", "这段时间里没有新客户：没有人的第一单落在这里。") }}</td></tr>
+                    <tr><td colspan="{{.Colspan}}" class="cell-wrap" t="custCohNoRows">这段时间里没有新客户：没有人的第一单落在这里。</td></tr>
                     {{end}}
-                    {{range _, r := rows}}
-                    <tr>
-                        <td data-label="{{ t("custCohColCoh", "首单月份") }}">{{r.CohortMonth}}</td>
-                        <td class="col-num" data-label="{{ t("custCohColSize", "人数") }}">{{r.CohortSize}}</td>
+                    <tr x-for="r in rows">
+                        <td t:data-label="custCohColCoh|首单月份">{{r.CohortMonth}}</td>
+                        <td class="col-num" t:data-label="custCohColSize|人数">{{r.CohortSize}}</td>
                         {{range _, c := r.Cells}}
                         {* 未到达的月份留空：0% 会被读成「这个月一个人都没回来」，那是另一回事。 *}
                         {{if c.Reached}}
@@ -57,20 +54,17 @@
                         {{else if c.RetentionRatePct >= 20}}{{heatClass = " cohort-heat-3"}}
                         {{else if c.RetentionRatePct >= 10}}{{heatClass = " cohort-heat-2"}}
                         {{else if c.RetentionRatePct > 0}}{{heatClass = " cohort-heat-1"}}{{end}}
-                        <td class="col-num{{heatClass}}" title="{{c.Month}}" data-label="{{c.Month}}">{{ fixed(c.RetentionRatePct, 1) }}%<div class="text-mute text-sm">{{c.ActiveCustomers}}</div></td>
+                        <td class="col-num{{heatClass}}" :title="c.Month" :data-label="c.Month">{{ fixed(c.RetentionRatePct, 1) }}%<div class="text-mute text-sm">{{c.ActiveCustomers}}</div></td>
                         {{else}}
-                        <td class="col-num text-mute" title="{{c.Month}}" data-label="{{c.Month}}">—</td>
+                        <td class="col-num text-mute" :title="c.Month" :data-label="c.Month">—</td>
                         {{end}}
                         {{end}}
                     </tr>
-                    {{end}}
                 </tbody>
             </table>
         </div>
     </section>
 
-    {{if .CohortReady}}
-    <p class="text-mute text-sm">{{ t("custCohScope", "区间：") }}{{.Range.From}} ~ {{.Range.To}} · {{ t("custCohTotals", "群数") }} {{.Cohorts}} · {{ t("custCohCustNum", "新客户合计") }} {{.Customers}}</p>
-    {{end}}
+    <p x-if=".CohortReady" class="text-mute text-sm">{{ t("custCohScope", "区间：") }}{{.Range.From}} ~ {{.Range.To}} · {{ t("custCohTotals", "群数") }} {{.Cohorts}} · {{ t("custCohCustNum", "新客户合计") }} {{.Customers}}</p>
 </div>
 {{end}}

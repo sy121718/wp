@@ -23,30 +23,30 @@
 <div class="stack">
     <section x-list-filter>
     <form method="get" action="/admin/i18n" class="filter-fields" data-auto-filter>
-        <input x-search type="search" class="form-input" id="i18n-keyword" name="keyword" :value=".Keyword" :placeholder='t("lngPhKeyword", "key 或内容关键词")' :aria-label='t("lngPhKeyword", "key 或内容关键词")'>
-        <select x-multiselect multiple name="category" id="i18n-cat" :label='t("lngLblCategory", "分类")' :placeholder='t("lngOptAllCats", "全部分类")'>
+        <input x-search type="search" class="form-input" id="i18n-keyword" name="keyword" :value=".Keyword" t:placeholder="lngPhKeyword|key 或内容关键词" t:aria-label="lngPhKeyword|key 或内容关键词">
+        <select x-multiselect multiple name="category" id="i18n-cat" t:label="lngLblCategory|分类" t:placeholder="lngOptAllCats|全部分类">
             {{range _, cat := cats}}
             <option :value="cat" :selected="((isset(.CatFilters) && has(.CatFilters, cat)) || cat == catFilter)">{{cat}}</option>
             {{end}}
         </select>
-        <select x-multiselect multiple name="scope" id="i18n-scope" :label='t("lngLblScope", "作用域")' :placeholder='t("lngOptAllScopes", "全部作用域")'>
+        <select x-multiselect multiple name="scope" id="i18n-scope" t:label="lngLblScope|作用域" t:placeholder="lngOptAllScopes|全部作用域">
             {{if isset(.Scopes)}}{{range _, s := .Scopes}}
             <option :value="s" :selected="((isset(.ScopeFilters) && has(.ScopeFilters, s)) || s == scopeFilter)">{{s}}</option>
             {{end}}{{end}}
         </select>
-        <select x-multiselect multiple name="missing" id="i18n-missing" :label='t("lngLblMissing", "缺译语言")' :placeholder='t("lngOptNoMissing", "不限缺译")'>
+        <select x-multiselect multiple name="missing" id="i18n-missing" t:label="lngLblMissing|缺译语言" t:placeholder="lngOptNoMissing|不限缺译">
             {{range _, l := langs}}
             <option :value="l" :selected="((isset(.MissingLangs) && has(.MissingLangs, l)) || l == missingLang)">{{l}}</option>
             {{end}}
         </select>
-        <label class="form-check"><input type="checkbox" name="customized" value="1"{{if onlyCustomized}} checked{{end}}> {{ t("lngOnlyEdited", "仅看已改") }}</label>
+        <label class="form-check"><input type="checkbox" name="customized" value="1" :checked="onlyCustomized"> {{ t("lngOnlyEdited", "仅看已改") }}</label>
         <a x-filter-reset href="/admin/i18n" :active="(.HasFilter ?? false)"></a>
     </form>
     </section>
 
     <section x-list-card>
     <template x-slot="actions">
-        {{if canManage}}<a class="btn btn-sm btn-primary" href="/admin/i18n/new">{{ t("uiActionCreate", "新建") }}</a>{{end}}
+        <a x-if="canManage" class="btn btn-sm btn-primary" href="/admin/i18n/new" t="uiActionCreate">新建</a>
     </template>
 
         {* 批量删除表单放表格外，单元格里的 checkbox 用 form 属性关联，避免与行内保存表单嵌套。 *}
@@ -54,7 +54,7 @@
         <div data-write-host data-bulk-scope>
         <form id="i18n-bulk" class="hidden-form" method="post" action="/api/i18n/save"
               data-write-target="#i18n-write-result" data-write-swap="innerHTML"
-              data-write="bulk" data-write-reload data-confirm="{{t("uiDelConfirm", "确定要删除吗？")}}">
+              data-write="bulk" data-write-reload t:data-confirm="uiDelConfirm|确定要删除吗？">
             <input type="hidden" name="action" value="bulkDelete">
         </form>
         <p class="form-hint" data-write-status role="alert" hidden></p>
@@ -68,10 +68,10 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th>{{if canManage}}<input type="checkbox" data-check-all aria-label="{{ t("uiSelectAllRows", "全选") }}"> {{end}}key</th>
+                        <th><input x-if="canManage" type="checkbox" data-check-all t:aria-label="uiSelectAllRows|全选">key</th>
                         <th t="lngLblScope">作用域</th>
                         <th t="lngLblCategory">分类</th>
-                        {{range _, l := langs}}<th>{{l}}</th>{{end}}
+                        <th x-for="l in langs">{{l}}</th>
                         <th t="lngLblUpdatedAt">更新时间</th>
                     </tr>
                 </thead>
@@ -79,9 +79,9 @@
                     {{if len(rows) == 0}}
                     <tr><td colspan="{{colCount}}" class="cell-wrap">
                         <div x-empty>
-                            <p class="empty-title">{{ t("lngListEmptyTtl", "没有匹配的词条") }}</p>
+                            <p class="empty-title" t="lngListEmptyTtl">没有匹配的词条</p>
                             {{if (.HasFilter ?? false)}}
-                            <div class="empty-actions"><a class="btn" href="/admin/i18n">{{ t("uiActionReset", "重置") }}</a></div>
+                            <div class="empty-actions"><a class="btn" href="/admin/i18n" t="uiActionReset">重置</a></div>
                             {{end}}
                         </div>
                     </td></tr>
@@ -103,33 +103,31 @@
                             {{end}}
                             {{if row.Customized}} <span x-badge tone="warn" t="lngEditedTag">已改</span>{{end}}
                         </td>
-                        <td data-label="{{ t("lngLblScope", "作用域") }}"><code>{{row.Scope}}</code></td>
-                        <td data-label="{{ t("lngLblCategory", "分类") }}">{{row.Category}}</td>
-                        {{range j, cell := row.Cells}}
-                        <td class="cell-wrap">
+                        <td t:data-label="lngLblScope|作用域"><code>{{row.Scope}}</code></td>
+                        <td t:data-label="lngLblCategory|分类">{{row.Category}}</td>
+                        <td x-for="j, cell in row.Cells" class="cell-wrap">
                             <div class="cell-head">
-                                {{if canManage && !cell.Missing}}<input type="checkbox" form="i18n-bulk" name="ids" value="{{row.Key}}|{{cell.Lang}}" data-check-item aria-label="{{ t("uiSelectListRow", "选择该行") }}">{{end}}
-                                {{if cell.Missing}}<span x-badge tone="warn" t="lngCellMissing">缺译</span>{{end}}
+                                <input x-if="canManage && !cell.Missing" type="checkbox" form="i18n-bulk" name="ids" value="{{row.Key}}|{{cell.Lang}}" data-check-item t:aria-label="uiSelectListRow|选择该行">
+                                <span x-if="cell.Missing" x-badge tone="warn" t="lngCellMissing">缺译</span>
                                 {{if cell.Customized && cell.HasDefault}}<span x-badge tone="info" t="lngEditedTag">已改</span>{{end}}
                             </div>
                             {{if canManage}}
                             <form method="post" action="/api/i18n/save" data-write-target="#i18n-write-result" data-write-swap="innerHTML"
                                   data-write="save" data-write-reload>
                                 <input type="hidden" name="action" value="{{if cell.Missing}}create{{else}}update{{end}}">
-                                <input type="hidden" name="key" value="{{row.Key}}">
-                                <input type="hidden" name="lang" value="{{cell.Lang}}">
-                                <input type="text" class="form-input" name="value" value="{{cell.Value}}" placeholder="{{cell.DefaultValue}}" autocomplete="off" aria-label="{{row.Key}} {{cell.Lang}}">
-                                <button type="submit" class="btn btn-sm">{{ t("uiActionSave", "保存") }}</button>
+                                <input type="hidden" name="key" :value="row.Key">
+                                <input type="hidden" name="lang" :value="cell.Lang">
+                                <input type="text" class="form-input" name="value" :value="cell.Value" :placeholder="cell.DefaultValue" autocomplete="off" aria-label="{{row.Key}} {{cell.Lang}}">
+                                <button type="submit" class="btn btn-sm" t="uiActionSave">保存</button>
                             </form>
                             {{if cell.Customized}}{{if cell.HasDefault}}
-                            <button data-requires-js hidden type="submit" form="i18n-restore-{{i}}-{{j}}" class="btn btn-sm btn-ghost">{{ t("lngRestore", "恢复默认") }}</button>
+                            <button data-requires-js hidden type="submit" form="i18n-restore-{{i}}-{{j}}" class="btn btn-sm btn-ghost" t="lngRestore">恢复默认</button>
                             {{end}}{{end}}
                             {{else}}
                             <span>{{if cell.Value != ""}}{{cell.Value}}{{else}}{{cell.DefaultValue}}{{end}}</span>
                             {{end}}
                         </td>
-                        {{end}}
-                        <td data-label="{{ t("lngLblUpdatedAt", "更新时间") }}">{{row.UpdateTime}}</td>
+                        <td t:data-label="lngLblUpdatedAt|更新时间">{{row.UpdateTime}}</td>
                     </tr>
                     {{end}}
                     {{end}}
@@ -143,10 +141,10 @@
         {{range j, cell := row.Cells}}{{if cell.Customized}}{{if cell.HasDefault}}
         <form id="i18n-restore-{{i}}-{{j}}" class="hidden-form" method="post" action="/api/i18n/save"
               data-write-target="#i18n-write-result" data-write-swap="innerHTML"
-              data-confirm="{{t("lngRestoreAsk", "恢复为该词条的出厂译文？运营改动会丢失。")}}" data-write="restore" data-write-reload>
+              t:data-confirm="lngRestoreAsk|恢复为该词条的出厂译文？运营改动会丢失。" data-write="restore" data-write-reload>
             <input type="hidden" name="action" value="restoreDefault">
-            <input type="hidden" name="key" value="{{row.Key}}">
-            <input type="hidden" name="lang" value="{{cell.Lang}}">
+            <input type="hidden" name="key" :value="row.Key">
+            <input type="hidden" name="lang" :value="cell.Lang">
         </form>
         {{end}}{{end}}{{end}}
         {{end}}{{end}}

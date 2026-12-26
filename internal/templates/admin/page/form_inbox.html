@@ -18,23 +18,21 @@
     <section x-list-filter>
     <form class="filter-fields" action="/admin/pages/form-inbox" method="get" data-auto-filter>
         {{if box.PageID != ""}}
-            <input type="hidden" name="pageId" value="{{box.PageID}}">
-            <input type="hidden" name="locale" value="{{box.Locale}}">
+            <input type="hidden" name="pageId" :value="box.PageID">
+            <input type="hidden" name="locale" :value="box.Locale">
             {{if hasForms}}
-            <select x-filter-field t:label="formInstance|发布表单实例" id="inbox-form" class="form-select" name="instance">{{range _, instance := box.Forms}}<option value="{{instance}}"{{if instance == box.Instance}} selected{{end}}>{{instance}}</option>{{end}}</select>
+            <select x-filter-field t:label="formInstance|发布表单实例" id="inbox-form" class="form-select" name="instance"><option x-for="instance in box.Forms" :value="instance" :selected="instance == box.Instance">{{instance}}</option></select>
             {{end}}
         {{else if hasProjects}}
             {{if len(box.Projects) > 1}}
             <select x-filter-field t:label="pgListFilterPrj|站点工程" id="inbox-project" class="form-select" name="project">
-                    {{range _, prj := box.Projects}}
-                    <option value="{{prj.ID}}"{{if prj.ID == box.ProjectID}} selected{{end}}>{{prj.Name}}</option>
-                    {{end}}
+                    <option x-for="prj in box.Projects" :value="prj.ID" :selected="prj.ID == box.ProjectID">{{prj.Name}}</option>
                 </select>
             {{else}}
-            <input type="hidden" name="project" value="{{box.ProjectID}}">
+            <input type="hidden" name="project" :value="box.ProjectID">
             {{end}}
         {{end}}
-        <select x-segmented name="status" :label='t("formInboxSt", "状态")' :ariaLabel='t("formInboxSt", "状态")'>
+        <select x-segmented name="status" t:label="formInboxSt|状态" t:ariaLabel="formInboxSt|状态">
             <option value="" t="formStAll" :selected='curStatus == ""'>全部状态</option>
             <option value="unread" t="formStUnread" :selected='curStatus == "unread"'>未读</option>
             <option value="read" t="formStRead" :selected='curStatus == "read"'>已读</option>
@@ -50,31 +48,31 @@
     <template x-slot="actions">
         <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
         {{if canExport}}
-        <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}">{{t("formExportCsv", "导出 CSV")}}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}" t="formExportCsv">导出 CSV</a>
         {{end}}
-        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}">{{t("pgListListHead", "页面列表")}}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}" t="pgListListHead">页面列表</a>
     </template>
         <form id="inbox-bulk-form"{{if canUpdate}} data-write method="post" action="/admin/pages/form-inbox/bulk-status" data-write-target="result" data-write-swap="innerHTML" data-write-reload {{end}}>
         {{if canUpdate}}
         {{csrfField()}}
-        <input type="hidden" name="projectId" value="{{box.ProjectID}}">
+        <input type="hidden" name="projectId" :value="box.ProjectID">
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{end}}
         {{if canBulk && len(box.Rows) > 0}}
         <div x-bulk-bar>
             {{if canUpdate}}
-            <button x-bulk-btn type="submit" name="status" value="handled" class="btn btn-sm btn-primary" :confirm='t("formBulkDoneAsk", "把选中的表单收件标记为已处理？")' t="formBulkDone">标记已处理</button>
-            <button x-bulk-btn type="submit" name="status" value="read" class="btn btn-sm" :confirm='t("formBulkReadAsk", "把选中的表单收件标记为已读？")' t="formBulkRead">标记已读</button>
+            <button x-bulk-btn type="submit" name="status" value="handled" class="btn btn-sm btn-primary" t:confirm="formBulkDoneAsk|把选中的表单收件标记为已处理？" t="formBulkDone">标记已处理</button>
+            <button x-bulk-btn type="submit" name="status" value="read" class="btn btn-sm" t:confirm="formBulkReadAsk|把选中的表单收件标记为已读？" t="formBulkRead">标记已读</button>
             {{end}}
             {{if canDelete}}
             <button x-bulk-btn type="submit" form="inbox-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
             {{end}}
         </div>
         {{end}}
-        <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' :actionsLabel='t("formColAct", "操作")' :ariaLabel='t("formInbox", "表单收件")'>
+        <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="formColAct|操作" t:ariaLabel="formInbox|表单收件">
 <template x-slot="head">
-    {{if box.PageID == ""}}<th t="formSourceCol">来源页面</th>{{end}}
+    <th x-if='box.PageID == ""' t="formSourceCol">来源页面</th>
     <th t="formReceivedAt">收件时间</th>
     <th t="formAnswers">提交内容</th>
     <th t="formInboxSt">状态</th>
@@ -83,9 +81,7 @@
                     {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
                     <tr>
                         <td x-row-check :value='row.ID' :selectable='canBulk'></td>
-                        {{if box.PageID == ""}}
-                        <td><code>{{row.PagePath}}</code><div class="text-mute text-sm">{{row.Instance}}</div></td>
-                        {{end}}
+                        <td x-if='box.PageID == ""'><code>{{row.PagePath}}</code><div class="text-mute text-sm">{{row.Instance}}</div></td>
                         <td>{{dateTime(row.CreatedAt)}}</td>
                         <td class="cell-wrap"><dl>{{range name, value := row.Fields}}<dt>{{name}}</dt><dd>{{value}}</dd>{{end}}</dl></td>
                         <td>
@@ -97,12 +93,12 @@
                         </td>
                         <td x-row-actions>
                             {{if st != "read" && st != "handled"}}
-                            <button type="submit" form="inbox-st-{{row.ID}}-read" class="btn btn-sm">{{t("formMarkRead", "标为已读")}}</button>
+                            <button type="submit" form="inbox-st-{{row.ID}}-read" class="btn btn-sm" t="formMarkRead">标为已读</button>
                             {{end}}
                             {{if st != "handled"}}
-                            <button type="submit" form="inbox-st-{{row.ID}}-handled" class="btn btn-sm btn-primary">{{t("formMarkDone", "已处理")}}</button>
+                            <button type="submit" form="inbox-st-{{row.ID}}-handled" class="btn btn-sm btn-primary" t="formMarkDone">已处理</button>
                             {{else}}
-                            <button type="submit" form="inbox-st-{{row.ID}}-unread" class="btn btn-sm btn-ghost">{{t("formMarkNew", "重标未读")}}</button>
+                            <button type="submit" form="inbox-st-{{row.ID}}-unread" class="btn btn-sm btn-ghost" t="formMarkNew">重标未读</button>
                             {{end}}
                         </td>
                     </tr>
@@ -114,40 +110,36 @@
         <nav x-pagination :page='box.Pagination' :path='.["req_path"]'></nav>
     </section>
 
-    {{if canDelete && len(box.Rows) > 0}}
-    <form id="inbox-bulk-del" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-include="inbox-bulk-form:ids" data-write-reload
-          data-confirm="{{t("formBulkDelAsk", "删除选中的表单提交记录？此操作不可恢复。")}}">
+    <form x-if="canDelete && len(box.Rows) > 0" id="inbox-bulk-del" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-include="inbox-bulk-form:ids" data-write-reload
+          t:data-confirm="formBulkDelAsk|删除选中的表单提交记录？此操作不可恢复。">
         {{csrfField()}}
-        <input type="hidden" name="projectId" value="{{box.ProjectID}}">
+        <input type="hidden" name="projectId" :value="box.ProjectID">
         <div data-write-result></div>
     </form>
-    {{end}}
 
     {{if hasActions}}
     {{range _, row := box.Rows}}
         {{st := "unread"}}{{if isset(row.Status) && row.Status != ""}}{{st = row.Status}}{{end}}
-        {{if st != "read" && st != "handled"}}
-        <form id="inbox-st-{{row.ID}}-read" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form x-if='st != "read" && st != "handled"' id="inbox-st-{{row.ID}}-read" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{box.ProjectID}}">
-            <input type="hidden" name="id" value="{{row.ID}}">
+            <input type="hidden" name="projectId" :value="box.ProjectID">
+            <input type="hidden" name="id" :value="row.ID">
             <input type="hidden" name="status" value="read">
             <div data-write-result hidden></div>
         </form>
-        {{end}}
         {{if st != "handled"}}
         <form id="inbox-st-{{row.ID}}-handled" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{box.ProjectID}}">
-            <input type="hidden" name="id" value="{{row.ID}}">
+            <input type="hidden" name="projectId" :value="box.ProjectID">
+            <input type="hidden" name="id" :value="row.ID">
             <input type="hidden" name="status" value="handled">
             <div data-write-result hidden></div>
         </form>
         {{else}}
         <form id="inbox-st-{{row.ID}}-unread" class="hidden-form" data-write method="post" action="/admin/pages/form-inbox/status" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{box.ProjectID}}">
-            <input type="hidden" name="id" value="{{row.ID}}">
+            <input type="hidden" name="projectId" :value="box.ProjectID">
+            <input type="hidden" name="id" :value="row.ID">
             <input type="hidden" name="status" value="unread">
             <div data-write-result hidden></div>
         </form>

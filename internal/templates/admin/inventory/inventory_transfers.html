@@ -11,13 +11,13 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub">{{t("uiLoadFailTitle", "这一页的数据没能读出来")}}</p>
+        <p class="page-sub" t="uiLoadFailTitle">这一页的数据没能读出来</p>
     </section>
     {{else}}
     <section x-list-filter>
             <form method="get" action="/admin/inventory/transfers" class="filter-fields" data-auto-filter>
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                <select x-multiselect multiple name="status" id="tr-status" :label='t("invTrColStatus", "状态")' :placeholder='t("invFilterAll", "（全部）")'>
+                <input type="hidden" name="projectId" :value="selectedProject">
+                <select x-multiselect multiple name="status" id="tr-status" t:label="invTrColStatus|状态" t:placeholder="invFilterAll|（全部）">
                     {{range _, o := .StatusOptions}}
                     {{if o.Value != ""}}
                     <option :value="o.Value" :selected="(isset(.FilterStatuses) && has(.FilterStatuses, o.Value))">
@@ -34,7 +34,7 @@
                     {{end}}
                     {{end}}
                 </select>
-                <input x-search type="search" class="form-input" id="tr-keyword" name="keyword" :value=".Keyword" :label='t("invFltKeyword", "关键词")' :placeholder='t("invTrFilterKwPh", "单号或备注")' :aria-label='t("invFltKeyword", "关键词")'>
+                <input x-search type="search" class="form-input" id="tr-keyword" name="keyword" :value=".Keyword" t:label="invFltKeyword|关键词" t:placeholder="invTrFilterKwPh|单号或备注" t:aria-label="invFltKeyword|关键词">
                 <a x-filter-reset :href='route("admin.inventory.transfers", "projectId", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
     </section>
@@ -51,21 +51,17 @@
                         :src='queryURL("/admin/inventory/transfers/new", "projectId", selectedProject)'
                         t:title="invTrCreate|发起调拨申请">＋ <span t="invTrCreate">发起调拨申请</span></button>
                 {{end}}
-                {{if len(.Projects) > 1}}
-                <form class="page-context form-inline" method="get" action="/admin/inventory/transfers">
+                <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/transfers">
                     <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="tr-project" name="projectId" data-auto-submit>
-                        {{range _, p := .Projects}}
-                        <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                        {{end}}
+                        <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                     </select>
                 </form>
-                {{end}}
             </template>
         {{if canBulk}}
         <form id="transfers-bulk-form" data-write method="post" action="/admin/inventory/transfers/bulk-approve"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <input type="hidden" name="projectId" :value="selectedProject">
         {{if len(rows) > 0}}
         <div x-bulk-bar>
             {{if canApprove}}
@@ -89,16 +85,15 @@
                 <th t="invTrColReject">驳回原因</th>
             </template>
             {{if len(rows) == 0}}
-            <tr x-empty-row :title='t("invTrNilHeading", "还没有调拨单")'></tr>
+            <tr x-empty-row t:title="invTrNilHeading|还没有调拨单"></tr>
             {{else}}
-            {{range _, r := rows}}
-            <tr>
+            <tr x-for="r in rows">
                 <td x-row-check :value="r.ID"></td>
-                <td data-label="{{t("invTrColNo", "单号")}}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.inventory.transfersDetail", "projectId", selectedProject, "id", r.ID) }}"><code>{{r.TransferNo}}</code></a>{{else}}<code>{{r.TransferNo}}</code>{{end}}</td>
-                <td data-label="{{t("invTrColRoute", "仓库")}}">
+                <td t:data-label="invTrColNo|单号">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.inventory.transfersDetail", "projectId", selectedProject, "id", r.ID) }}"><code>{{r.TransferNo}}</code></a>{{else}}<code>{{r.TransferNo}}</code>{{end}}</td>
+                <td t:data-label="invTrColRoute|仓库">
                     <code>{{r.FromCode}}</code> → <code>{{r.ToCode}}</code>
                 </td>
-                <td data-label="{{t("invTrColStatus", "状态")}}">
+                <td t:data-label="invTrColStatus|状态">
                     <template x-switch="r.Status">
                         <template x-case="completed"><span x-badge tone="success" t="invTrCompleted">已完成</span></template>
                         <template x-case="in_transit"><span x-badge tone="info" t="invTrInTransit">在途</span></template>
@@ -107,14 +102,14 @@
                         <template x-case="rejected"><span x-badge tone="danger" t="invTrRejected">已驳回</span></template>
                         <template x-default><span x-badge tone="mute" t="invTrCancelled">已取消</span></template>
                     </template>
-                    {{if r.ApprovedName != ""}}<span class="move-meta">{{r.ApprovedName}}</span>{{end}}
+                    <span x-if='r.ApprovedName != ""' class="move-meta">{{r.ApprovedName}}</span>
                 </td>
-                <td data-label="{{t("invTrColItems", "品类数")}}">{{r.ItemCount}}</td>
-                <td data-label="{{t("invTrColSumQty", "总数量")}}">{{r.TotalQuantity}}</td>
-                <td data-label="{{t("invTrCreatedAt", "创建时间")}}">{{r.CreateTime}}</td>
-                <td data-label="{{t("invTrColReject", "驳回原因")}}">{{if r.RejectedReason != ""}}{{r.RejectedReason}}{{else}}—{{end}}</td>
+                <td t:data-label="invTrColItems|品类数">{{r.ItemCount}}</td>
+                <td t:data-label="invTrColSumQty|总数量">{{r.TotalQuantity}}</td>
+                <td t:data-label="invTrCreatedAt|创建时间">{{r.CreateTime}}</td>
+                <td t:data-label="invTrColReject|驳回原因">{{if r.RejectedReason != ""}}{{r.RejectedReason}}{{else}}—{{end}}</td>
                 <td x-row-actions>
-                    <a class="btn btn-sm" href="{{ route("admin.inventory.transfersDetail", "projectId", selectedProject, "id", r.ID) }}">{{t("ordActionView", "查看详情")}}</a>
+                    <a class="btn btn-sm" href="{{ route("admin.inventory.transfersDetail", "projectId", selectedProject, "id", r.ID) }}" t="ordActionView">查看详情</a>
                     <button x-drawer-trigger x-if='r.Status == "requested"' type="button" class="btn btn-sm btn-primary" size="wide"
                             :src='queryURL("/admin/inventory/transfers/action/approve", "projectId", selectedProject, "id", r.ID)'
                             t:label="invTrApprove|同意"></button>
@@ -130,23 +125,20 @@
                 </td>
             </tr>
             {{end}}
-            {{end}}
         </table>
         {{if canBulk}}
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
         {{end}}
-        {{if canCancel}}
-        <form id="transfers-bulk-cancel" class="hidden-form" data-write method="post" action="/admin/inventory/transfers/bulk-cancel"
+        <form x-if="canCancel" id="transfers-bulk-cancel" class="hidden-form" data-write method="post" action="/admin/inventory/transfers/bulk-cancel"
               data-write-include="transfers-bulk-form"
               data-write-target="result" data-write-swap="innerHTML"
-              data-confirm="{{ t("invTrBulkCanCf", "确认批量取消所选调拨单？任一单据不可取消时，整批保留原状态。") }}"
+              t:data-confirm="invTrBulkCanCf|确认批量取消所选调拨单？任一单据不可取消时，整批保留原状态。"
               data-write-reload>
             <div data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
         </form>
-        {{end}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size"></nav>
     </section>
     {{end}}

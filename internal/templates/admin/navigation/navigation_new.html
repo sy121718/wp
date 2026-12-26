@@ -15,44 +15,37 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((backURL)) }}">{{t("navHeading", "导航菜单")}}</a>
+            <a class="btn btn-ghost" :href="backURL" t="navHeading">导航菜单</a>
         </div>
     </header>
 
-    <form x-write method="post" id="nav-new-form" action="/api/navigation/create" :next='backURL' :cancelHref='backURL' :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("navAdd", "添加")' :allowed="true">
-        <h2>{{t("navAddHeading", "添加菜单项")}}</h2>
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
-        <input type="hidden" name="kind" value="{{kind}}">
-        {{if (!isset(.Sites) || len(.Sites) == 0) && selectedSiteID != ""}}
-        <input type="hidden" name="siteId" value="{{selectedSiteID}}">
-        {{end}}
+    <form x-write method="post" id="nav-new-form" action="/api/navigation/create" :next='backURL' :cancelHref='backURL' t:cancelLabel="uiActionCancel|取消" t:saveLabel="navAdd|添加" :allowed="true">
+        <h2 t="navAddHeading">添加菜单项</h2>
+        <input type="hidden" name="projectId" :value="selectedProject">
+        <input type="hidden" name="kind" :value="kind">
+        <input x-if='(!isset(.Sites) || len(.Sites) == 0) && selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
         <div class="form-grid">
             {{if isset(.Sites) && len(.Sites) > 0}}
-            <select x-field :label='t("siteFilterLabel", "站点")' id="nav-new-site" name="siteId" class="form-select">
-                {{range _, s := .Sites}}
-                <option value="{{s.ID}}"{{if selectedSiteID != "" ? (s.ID == selectedSiteID) : s.IsDefault}} selected{{end}}>{{s.Name}} ({{s.Code}})</option>
-                {{end}}
+            <select x-field t:label="siteFilterLabel|站点" id="nav-new-site" name="siteId" class="form-select">
+                <option x-for="s in .Sites" :value="s.ID" :selected='selectedSiteID != "" ? (s.ID == selectedSiteID) : s.IsDefault'>{{s.Name}} ({{s.Code}})</option>
             </select>
             {{end}}
-            <input x-field :label='t("navFieldTitle", "菜单文字")' class="form-input" type="text" id="nav-new-title" name="title" :placeholder='t("navTitleHint", "菜单文字，如：关于我们")' required>
-            <input x-field :label='t("navFieldPath", "链接")' class="form-input" type="text" id="nav-new-path" name="path" :placeholder='t("navPathHint", "链接，如 /about")' required>
-            <select x-field :label='t("navFieldTarget", "打开方式")' id="nav-new-target" name="target" class="form-select">
-                <option value="self">{{t("navTargetSelf", "当前窗口")}}</option>
-                <option value="blank">{{t("navTargetBlank", "新标签页")}}</option>
+            <input x-field t:label="navFieldTitle|菜单文字" class="form-input" type="text" id="nav-new-title" name="title" t:placeholder="navTitleHint|菜单文字，如：关于我们" required>
+            <input x-field t:label="navFieldPath|链接" class="form-input" type="text" id="nav-new-path" name="path" t:placeholder="navPathHint|链接，如 /about" required>
+            <select x-field t:label="navFieldTarget|打开方式" id="nav-new-target" name="target" class="form-select">
+                <option value="self" t="navTargetSelf">当前窗口</option>
+                <option value="blank" t="navTargetBlank">新标签页</option>
             </select>
-            <select x-field :label='t("navFieldParent", "层级")' id="nav-new-parent" name="parentId" class="form-select">
-                <option value="">{{t("navParentNone", "作为顶级项")}}</option>
-                {{range _, r := .ParentOptions}}
-                <option value="{{r.ID}}">{{t("navParentPrefix", "放到「")}}{{r.Title}}{{t("navParentSuffix", "」下")}}</option>
-                {{end}}
+            <select x-field t:label="navFieldParent|层级" id="nav-new-parent" name="parentId" class="form-select">
+                <option value="" t="navParentNone">作为顶级项</option>
+                <option x-for="r in .ParentOptions" :value="r.ID">{{t("navParentPrefix", "放到「")}}{{r.Title}}{{t("navParentSuffix", "」下")}}</option>
             </select>
         </div>
-        <noscript><p class="form-hint">{{t("navWriteNoJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
+        <noscript><p class="form-hint" t="navWriteNoJs">本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。</p></noscript>
     </form>
 
-    {{if isset(.SourceGroups)}}{{if len(.SourceGroups) > 0}}
-    <section class="card card-body">
-        <h2>{{t("navSourceHead", "从已有内容添加")}}</h2>
+    {{if isset(.SourceGroups)}}<section x-if="len(.SourceGroups) > 0" class="card card-body">
+        <h2 t="navSourceHead">从已有内容添加</h2>
         {{range _, g := .SourceGroups}}
         {{sourceLabel := g.Type}}
         <template x-switch="g.Type">
@@ -66,28 +59,25 @@
             <summary class="nav-source-summary">{{sourceLabel}}（{{len(g.Items)}}）</summary>
             <form id="nav-add-source-{{g.Type}}" method="post" data-write
                   action="/api/navigation/sources" data-write-target="result" data-write-swap="innerHTML" class="form-stack">
-                <input type="hidden" name="projectId" value="{{selectedProject}}">
-                {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
-                <input type="hidden" name="kind" value="{{kind}}">
-                <input type="hidden" name="sourceType" value="{{g.Type}}">
+                <input type="hidden" name="projectId" :value="selectedProject">
+                <input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
+                <input type="hidden" name="kind" :value="kind">
+                <input type="hidden" name="sourceType" :value="g.Type">
                 <div data-write-result></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 {{range _, it := g.Items}}
                 <label class="nav-source-item">
-                    <input type="checkbox" name="ids" value="{{it.ID}}" {{if it.URL == ""}}disabled{{end}}>
+                    <input type="checkbox" name="ids" :value="it.ID" :disabled='it.URL == ""'>
                     <span class="nav-source-title">{{it.Title}}</span>
-                    {{if it.URL == ""}}<em>{{t("navNoPublicPath", "（暂无公开路径，先发布后再添加）")}}</em>{{else}}<code>{{it.URL}}</code>{{end}}
+                    {{if it.URL == ""}}<em t="navNoPublicPath">（暂无公开路径，先发布后再添加）</em>{{else}}<code>{{it.URL}}</code>{{end}}
                 </label>
                 {{end}}
-                {{if canAccess("/api/navigation/sources", "POST")}}
-                <div class="action-row">
-                    <button data-requires-js hidden type="submit" class="btn btn-primary"{{if !g.Usable}} disabled title="{{t("navAddToMenuOff", "本组没有可加入的内容：都还没有公开路径，先发布后再添加。")}}"{{end}}>{{t("navAddToMenu", "加入菜单")}}</button>
+                <div x-if='canAccess("/api/navigation/sources", "POST")' class="action-row">
+                    <button data-requires-js hidden type="submit" class="btn btn-primary"{{if !g.Usable}} disabled t:title="navAddToMenuOff|本组没有可加入的内容：都还没有公开路径，先发布后再添加。"{{end}} t="navAddToMenu">加入菜单</button>
                 </div>
-                {{end}}
             </form>
         </details>
         {{end}}
-    </section>
-    {{end}}{{end}}
+    </section>{{end}}
 </div>
 {{end}}

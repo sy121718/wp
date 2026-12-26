@@ -10,10 +10,10 @@
             <span class="page-sub">{{t("pgListColProj", "所属工程")}}：{{.ProjectName}}</span>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ route("admin.page.index", "project", selectedProject) }}">{{t("pgListListHead", "页面列表")}}</a>
-            <a class="btn" href="{{ safeURL(sprintf("/workbench?id=%s", (.ID))) }}">{{t("pgListActEdit", "编辑")}}</a>
-            <a class="btn btn-ghost" href="{{ safeURL((.ActivePath != "" ? (.ActivePath) : sprintf("/workbench/preview?id=%s", (.ID)))) }}" target="_blank" rel="noopener">{{t("pgListActOpen", "打开页面")}}</a>
-            <a class="btn btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "page", "entityId", .ID) }}">{{t("pgListActionTrs", "多语言")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.page.index", "project", selectedProject) }}" t="pgListListHead">页面列表</a>
+            <a class="btn" href="{{ safeURL(sprintf("/workbench?id=%s", (.ID))) }}" t="pgListActEdit">编辑</a>
+            <a class="btn btn-ghost" href="{{ safeURL((.ActivePath != "" ? (.ActivePath) : sprintf("/workbench/preview?id=%s", (.ID)))) }}" target="_blank" rel="noopener" t="pgListActOpen">打开页面</a>
+            <a class="btn btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "page", "entityId", .ID) }}" t="pgListActionTrs">多语言</a>
         </div>
     </header>
 
@@ -22,10 +22,10 @@
     {{end}}{{end}}
 
     <section class="card card-body">
-        <h2 class="card-title">{{t("pRowDetail", "详情")}}</h2>
+        <h2 class="card-title" t="pRowDetail">详情</h2>
         <dl x-data-list>
-            <div x-data-cell :label='t("pgListColPath", "路径")'><span class="text-mono">{{.DraftPath}}</span></div>
-            <div x-data-cell :label='t("pgListColKind", "类型")'>
+            <div x-data-cell t:label="pgListColPath|路径"><span class="text-mono">{{.DraftPath}}</span></div>
+            <div x-data-cell t:label="pgListColKind|类型">
                 <template x-switch=".Kind">
                     <template x-case="home">{{t("pgKindHome", "首页")}}</template>
                     <template x-case="page">{{t("pgKindPage", "页面")}}</template>
@@ -37,21 +37,21 @@
                     <template x-default>{{.Kind}}</template>
                 </template>
             </div>
-            <div x-data-cell :label='t("pgListColVer", "草稿版本")'>v{{.Version}}</div>
-            <div x-data-item :label='t("pgListUpdatedAt", "更新时间")' :value='dateTime(.UpdatedAt)'></div>
-            <div x-data-cell :label='t("pgListColStatus", "状态")'>
+            <div x-data-cell t:label="pgListColVer|草稿版本">v{{.Version}}</div>
+            <div x-data-item t:label="pgListUpdatedAt|更新时间" :value='dateTime(.UpdatedAt)'></div>
+            <div x-data-cell t:label="pgListColStatus|状态">
                 {{if .Active}}
                 <span x-badge tone="success" t="pgListStatusPub">已发布</span>
                 <span x-if=".Stale" x-badge tone="warn" t="pgListStale">有更新未发布</span>
                 {{else if .Staged}}<span x-badge tone="info" t="pgListStaged">已暂存待发布</span>
                 {{else}}<span x-badge tone="mute" t="pgListDraft">草稿</span>{{end}}
             </div>
-            <div x-data-cell :label='t("pgListActLive", "线上")'>{{if .ActivePath != ""}}<a class="text-mono" href="{{ safeURL((.ActivePath)) }}" target="_blank" rel="noopener">{{.ActivePath}}</a>{{else}}{{t("pgImpactUnpub", "未上线")}}{{end}}</div>
+            <div x-data-cell t:label="pgListActLive|线上">{{if .ActivePath != ""}}<a class="text-mono" :href=".ActivePath" target="_blank" rel="noopener">{{.ActivePath}}</a>{{else}}{{t("pgImpactUnpub", "未上线")}}{{end}}</div>
         </dl>
     </section>
 
     <section class="card list-card">
-        <div class="list-toolbar"><strong>{{t("pgLangsTitle", "语言产出范围")}}</strong></div>
+        <div class="list-toolbar"><strong t="pgLangsTitle">语言产出范围</strong></div>
         <table x-table class="data-table">
 <template x-slot="head">
     <th t="pgLangsColLang">语言</th>
@@ -62,22 +62,20 @@
                 {{if len(.LangStates) == 0}}
                 <tr><td x-empty-cell><div x-empty><p class="empty-title" t="pgLangsEmpty">这个页面还没有可展示的语言（站点语言清单为空）。</p></div></td></tr>
                 {{else}}
-                {{range _, r := .LangStates}}
-                <tr>
-                    <td class="text-mono" data-label="{{t("pgLangsColLang", "语言")}}">{{r.Lang}}</td>
-                    <td data-label="{{t("pgLangsStatus", "状态")}}">
+                <tr x-for="r in .LangStates">
+                    <td class="text-mono" t:data-label="pgLangsColLang|语言">{{r.Lang}}</td>
+                    <td t:data-label="pgLangsStatus|状态">
                         {{langTone := "mute"}}{{if r.Excluded}}{{langTone = "warn"}}{{else if r.Published}}{{langTone = "ok"}}{{end}}
                         {{badge(langTone, t(r.StatusKey, r.StatusFallback))}}
                     </td>
-                    <td class="text-sm" data-label="{{t("pgLangsColNote", "说明")}}">{{if r.NoteKey != "" || r.NoteFallback != ""}}{{t(r.NoteKey, r.NoteFallback)}}{{else}}—{{end}}</td>
+                    <td class="text-sm" t:data-label="pgLangsColNote|说明">{{if r.NoteKey != "" || r.NoteFallback != ""}}{{t(r.NoteKey, r.NoteFallback)}}{{else}}—{{end}}</td>
                 </tr>
-                {{end}}
                 {{end}}
                 </table>
     </section>
 
     <section class="card list-card">
-        <div class="list-toolbar"><strong>{{t("pgListActLive", "线上")}}</strong></div>
+        <div class="list-toolbar"><strong t="pgListActLive">线上</strong></div>
         <table x-table class="data-table">
 <template x-slot="head">
     <th t="pgLangsColLang">语言</th>
@@ -87,12 +85,10 @@
                 {{if len(.Publications) == 0}}
                 <tr><td x-empty-cell><div x-empty><p class="empty-title" t="pgImpactUnpub">未上线</p></div></td></tr>
                 {{else}}
-                {{range _, pub := .Publications}}
-                <tr>
-                    <td class="text-mono" data-label="{{t("pgLangsColLang", "语言")}}">{{pub.Lang}}</td>
-                    <td data-label="{{t("pgListColPath", "路径")}}">{{if pub.ActivePath != ""}}<a class="text-mono" href="{{ safeURL((pub.ActivePath)) }}" target="_blank" rel="noopener">{{pub.ActivePath}}</a>{{else}}—{{end}}</td>
+                <tr x-for="pub in .Publications">
+                    <td class="text-mono" t:data-label="pgLangsColLang|语言">{{pub.Lang}}</td>
+                    <td t:data-label="pgListColPath|路径">{{if pub.ActivePath != ""}}<a class="text-mono" :href="pub.ActivePath" target="_blank" rel="noopener">{{pub.ActivePath}}</a>{{else}}—{{end}}</td>
                 </tr>
-                {{end}}
                 {{end}}
                 </table>
     </section>

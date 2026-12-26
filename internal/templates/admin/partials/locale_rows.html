@@ -15,15 +15,13 @@
    再按 hasRows 分支。 *}
 {{if isset(.Locales)}}{{hasRows = len(.Locales) > 0}}{{end}}
 {{if hasRows}}
-{{range i, l := .Locales}}
-<div class="locale-row">
-    <input class="form-input locale-lang" type="text" name="langs" value="{{l.Lang}}" maxlength="35" list="sky-locale-options" placeholder="{{ t("uiLocalePhLang", "语言码，如 zh-CN") }}" required>
-    <label class="locale-flag"><input type="radio" name="defaultIndex" value="{{i}}"{{if l.IsDefault}} checked{{end}}> {{ t("uiDefault", "默认") }}</label>
-    <label class="locale-flag"><input type="checkbox" name="enabledIndex" value="{{i}}"{{if l.Enabled}} checked{{end}}> {{ t("uiLocaleEnabled", "启用") }}</label>
+<div x-for="i, l in .Locales" class="locale-row">
+    <input class="form-input locale-lang" type="text" name="langs" :value="l.Lang" maxlength="35" list="sky-locale-options" t:placeholder="uiLocalePhLang|语言码，如 zh-CN" required>
+    <label class="locale-flag"><input type="radio" name="defaultIndex" :value="i" :checked="l.IsDefault"> {{ t("uiDefault", "默认") }}</label>
+    <label class="locale-flag"><input type="checkbox" name="enabledIndex" :value="i" :checked="l.Enabled"> {{ t("uiLocaleEnabled", "启用") }}</label>
     {{if isset(l.ActiveRoutes)}}{{if l.ActiveRoutes > 0}}{{badge("warning", sprintf(t("cfgActivePath", "已激活路径：%s 条"), l.ActiveRoutes))}}{{end}}{{end}}
-    {{if canAccess("/api/project/update", "POST")}}<button type="submit" class="btn btn-sm" form="locale-remove" name="removeIndex" value="{{i}}">{{ t("uiActionDelete", "删除") }}</button>{{end}}
+    <button x-if='canAccess("/api/project/update", "POST")' type="submit" class="btn btn-sm" form="locale-remove" name="removeIndex" :value="i" t="uiActionDelete">删除</button>
 </div>
-{{end}}
 {{else}}
-<p class="hint">{{ t("uiLocaleEmpty", "还没有语言清单。至少保留一种语言，且默认语言必须启用。") }}</p>
+<p class="hint" t="uiLocaleEmpty">还没有语言清单。至少保留一种语言，且默认语言必须启用。</p>
 {{end}}

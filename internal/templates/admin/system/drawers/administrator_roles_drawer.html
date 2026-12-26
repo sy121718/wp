@@ -4,28 +4,28 @@
     {{csrfField()}}
     <p data-write-status role="status" aria-live="polite" hidden></p>
     <div data-write-result hidden></div>
-    <input type="hidden" name="user_id" value="{{.Account.ID}}">
-    <p class="perm-intro">{{t("admRoleIntro", "勾选该管理员拥有的角色。保存按当前勾选做全量替换：没勾的会被解除绑定。角色带来的权限在「资源授权」抽屉里显示为「来自角色」且不可在那里取消。")}}</p>
+    <input type="hidden" name="user_id" :value=".Account.ID">
+    <p class="perm-intro" t="admRoleIntro">勾选该管理员拥有的角色。保存按当前勾选做全量替换：没勾的会被解除绑定。角色带来的权限在「资源授权」抽屉里显示为「来自角色」且不可在那里取消。</p>
     {{if len(.Rows) == 0}}
     <div x-empty>
-        <p class="empty-title">{{t("admRoleEmpty", "还没有可分配的角色，先去「角色管理」建一个。")}}</p>
-        <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.roles") }}">{{t("admRoleEmptyAct", "去角色管理")}}</a></div>
+        <p class="empty-title" t="admRoleEmpty">还没有可分配的角色，先去「角色管理」建一个。</p>
+        <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.roles") }}" t="admRoleEmptyAct">去角色管理</a></div>
     </div>
     {{else}}
     <div class="role-pick">
         {{range _, r := .Rows}}
         <label class="role-pick-row">
-            <input type="checkbox" class="perm-box" name="role_codes" value="{{r.Code}}"{{if r.Checked}} checked{{end}}>
+            <input type="checkbox" class="perm-box" name="role_codes" :value="r.Code" :checked="r.Checked">
             <code class="perm-code">{{r.Code}}</code>
             <span class="perm-picker-name">{{r.Name}}</span>
-            {{if r.Missing}}<span x-badge tone="warn" t="admRoleMissing">未知角色</span>{{end}}
-            {{if r.Status == 0}}<span x-badge tone="mute" t="roleStatusOff">禁用</span>{{end}}
+            <span x-if="r.Missing" x-badge tone="warn" t="admRoleMissing">未知角色</span>
+            <span x-if="r.Status == 0" x-badge tone="mute" t="roleStatusOff">禁用</span>
         </label>
         {{end}}
     </div>
     {{end}}
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
-        {{if len(.Rows) > 0 && canAccess("/api/admin/role/save", "POST")}}<button data-requires-js hidden type="submit" class="btn btn-primary">{{t("admRoleSave", "保存角色")}}</button>{{end}}
+        <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
+        <button x-if='len(.Rows) > 0 && canAccess("/api/admin/role/save", "POST")' data-requires-js hidden type="submit" class="btn btn-primary" t="admRoleSave">保存角色</button>
     </div>
 </form>

@@ -12,9 +12,9 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a x-if='canAccess("/api/ai/chat", "POST")' class="btn btn-primary btn-sm" href="/admin?tab=ai">{{t("dashTabAiWb","AI 工作台")}}</a>
-            <a x-can class="btn btn-sm" href="/admin/ai/providers">{{t("aiProviderTitle","模型供应商")}}</a>
-            <a class="btn btn-sm" href="{{ safeURL((sessionsHref)) }}">{{t("aiSessListTitle", "会话列表")}}</a>
+            <a x-if='canAccess("/api/ai/chat", "POST")' class="btn btn-primary btn-sm" href="/admin?tab=ai" t="dashTabAiWb">AI 工作台</a>
+            <a x-can class="btn btn-sm" href="/admin/ai/providers" t="aiProviderTitle">模型供应商</a>
+            <a class="btn btn-sm" :href="sessionsHref" t="aiSessListTitle">会话列表</a>
         </div>
     </header>
 
@@ -34,43 +34,37 @@
         </div>
     </section>
 
-    {{if u.HitRateReady || u.Tokens > 0}}
-    <div class="grid-split">
-        {{if u.HitRateReady}}
-        <section class="card card-body">
-            <div x-budget-gauge :value="u.HitRatePct" warn="95" danger="99" :label='t("aiStatHitRate", "前缀缓存命中率")' :sub='t("aiHitRateNote", "命中 / 上报缓存的调用输入；健康区间 95–97%")'></div>
+    <div x-if="u.HitRateReady || u.Tokens > 0" class="grid-split">
+        <section x-if="u.HitRateReady" class="card card-body">
+            <div x-budget-gauge :value="u.HitRatePct" warn="95" danger="99" t:label="aiStatHitRate|前缀缓存命中率" t:sub="aiHitRateNote|命中 / 上报缓存的调用输入；健康区间 95–97%"></div>
         </section>
-        {{end}}
-        {{if u.Tokens > 0}}
-        <section class="card card-body">
-            <div x-budget-gauge :value="u.CompactCostPct" warn="2" danger="5" :label='t("aiStatCtxCost", "摘要占用上下文")' :sub='t("aiCtxCostNote", "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁")'></div>
+        <section x-if="u.Tokens > 0" class="card card-body">
+            <div x-budget-gauge :value="u.CompactCostPct" warn="2" danger="5" t:label="aiStatCtxCost|摘要占用上下文" t:sub="aiCtxCostNote|折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁"></div>
         </section>
-        {{end}}
     </div>
-    {{end}}
 
     <div x-stat-grid cols="six">
-        <div x-stat :label='t("aiStatSessions", "会话数")' :value='u.Sessions' :href='sessionsHref'></div>
-        <div x-stat :label='t("aiStatEvents", "事件数")' :value='u.Events' :href='sessionsHref'></div>
-        <div x-stat :label='t("aiStatTokens", "累计 token")' :value='tokens(u.Tokens)' :note='t("aiTokenStatNote", "按事件正文估算，非当前上下文")' :href='sessionsHref'></div>
-        <div x-stat :label='t("aiStatHitRate", "前缀缓存命中率")' :value='u.HitRateReady ? percent(u.HitRatePct, 1) : "—"' :note='u.HitRateReady ? t("aiHitRateNote", "命中 / 上报缓存的调用输入；健康区间 95–97%") : t("aiHitRateEmpty", "供应商没有上报缓存字段，算不出命中率")' :href='sessionsHref'></div>
-        <div x-stat :label='t("aiStatCtxCost", "摘要占用上下文")' :value='u.Tokens > 0 ? percent(u.CompactCostPct, 1) : "—"' :note='t("aiCtxCostNote", "折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁")' :href='sessionsHref'></div>
-        <div x-stat :label='t("aiStatCacheHits", "上报缓存的调用")' :value='u.CachedCalls' :note='t("aiCacheHitsNote", "分母：命中率只在这些调用上成立，未上报的不计入")' :href='sessionsHref'></div>
+        <div x-stat t:label="aiStatSessions|会话数" :value='u.Sessions' :href='sessionsHref'></div>
+        <div x-stat t:label="aiStatEvents|事件数" :value='u.Events' :href='sessionsHref'></div>
+        <div x-stat t:label="aiStatTokens|累计 token" :value='tokens(u.Tokens)' t:note="aiTokenStatNote|按事件正文估算，非当前上下文" :href='sessionsHref'></div>
+        <div x-stat t:label="aiStatHitRate|前缀缓存命中率" :value='u.HitRateReady ? percent(u.HitRatePct, 1) : "—"' :note='u.HitRateReady ? t("aiHitRateNote", "命中 / 上报缓存的调用输入；健康区间 95–97%") : t("aiHitRateEmpty", "供应商没有上报缓存字段，算不出命中率")' :href='sessionsHref'></div>
+        <div x-stat t:label="aiStatCtxCost|摘要占用上下文" :value='u.Tokens > 0 ? percent(u.CompactCostPct, 1) : "—"' t:note="aiCtxCostNote|折叠摘要的 token / 全部事件 token；长期超过 2% 说明压得太频繁" :href='sessionsHref'></div>
+        <div x-stat t:label="aiStatCacheHits|上报缓存的调用" :value='u.CachedCalls' t:note="aiCacheHitsNote|分母：命中率只在这些调用上成立，未上报的不计入" :href='sessionsHref'></div>
     </div>
 
     <section class="card card-body">
-        <h2 class="card-title">{{t("aiTrendTitle", "Token 用量趋势")}}</h2>
+        <h2 class="card-title" t="aiTrendTitle">Token 用量趋势</h2>
         {{if len(.Trend.Series) == 0}}
-        <p class="form-hint">{{t("aiTrendEmpty", "这段时间还没有事件。")}}</p>
+        <p class="form-hint" t="aiTrendEmpty">这段时间还没有事件。</p>
         {{else}}
         <div class="chart-trend">
             <svg class="chart-trend-svg" viewBox="0 0 1000 200" preserveAspectRatio="none" role="img"
-                 data-trend-svg data-trend-peak="{{.Trend.Peak}}"
+                 data-trend-svg :data-trend-peak=".Trend.Peak"
                  aria-label="{{t("aiTrendTitle", "Token 用量趋势")}} {{.Trend.From}} – {{.Trend.To}}"></svg>
         </div>
         <ul class="chart-trend-legend" data-trend-legend>
             {{range i, s := .Trend.Series}}
-            <li class="chart-trend-legend-item" data-trend-series="{{i}}"
+            <li class="chart-trend-legend-item" :data-trend-series="i"
                 data-values="{{range j, v := s.Values}}{{if j}} {{end}}{{v}}{{end}}">
                 <a class="chart-trend-legend-link" href="{{ safeURL((s.ProviderKey != "" ? (queryURL(sessionsHref, "provider", s.ProviderKey, "model", s.ModelID)) : (sessionsHref))) }}">
                     <span class="chart-trend-swatch" data-tone="{{tone(i)}}"></span>

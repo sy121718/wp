@@ -26,7 +26,7 @@
     {* 新建 / 编辑各自是独立页面：列表只保留读与行内删除，不在这里展开实体表单。 *}
     <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/roles" data-auto-filter>
-        <input x-search type="search" class="form-input" id="role-filter-keyword" name="keyword" :value="fk" :placeholder='t("rolePhKeyword", "关键词：编码 / 名称 / 备注")' :aria-label='t("rolePhKeyword", "关键词：编码 / 名称 / 备注")'>
+        <input x-search type="search" class="form-input" id="role-filter-keyword" name="keyword" :value="fk" t:placeholder="rolePhKeyword|关键词：编码 / 名称 / 备注" t:aria-label="rolePhKeyword|关键词：编码 / 名称 / 备注">
         <a x-filter-reset :href='route("admin.system.roles")' :active='(fk != "")'></a>
     </form>
     </section>
@@ -50,10 +50,10 @@
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canBulk}}{{if len(.Rows) > 0}}
         <div x-bulk-bar>
-            <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("roleConfirmDel", "确认删除？")' danger></button>
+            <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="roleConfirmDel|确认删除？" danger></button>
         </div>
         {{end}}{{end}}
-        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("roleColActions", "操作")'>
+        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="roleColActions|操作">
 <template x-slot="head">
     <th t="roleColCode">编码</th>
     <th t="roleColName">名称</th>
@@ -67,21 +67,18 @@
                    + 操作列（有操作权限时）+ 勾选框列（有删除权限时）。 *}
                 <tr><td x-empty-cell>
                     <div x-empty>
-                        <p class="empty-title">{{ t("roleEmptyTitle", "还没有角色") }}</p>
-                        {{if canCreate}}
-                        <div class="empty-actions">
+                        <p class="empty-title" t="roleEmptyTitle">还没有角色</p>
+                        <div x-if="canCreate" class="empty-actions">
                             <button x-drawer-trigger type="button" class="btn btn-primary"
                                     :src='route("admin.system.rolesNew")'
                                     t:title="roleActCreate|新建角色">＋ <span t="roleActCreate">新建角色</span></button>
                         </div>
-                        {{end}}
                     </div>
                 </td></tr>
                 {{else}}
-                {{range _, r := .Rows}}
-                <tr data-filter-text="{{r.RoleCode}} {{r.RoleName}} {{r.Remark}}">
+                <tr x-for="r in .Rows" data-filter-text="{{r.RoleCode}} {{r.RoleName}} {{r.Remark}}">
                 <td x-row-check :value='r.ID'></td>
-                <td class="text-mute" data-label="{{ t("roleColCode", "编码") }}">{{r.RoleCode}}{{if r.IsSystem == 1}} <span x-badge tone="mute" t="roleBadgeSystem">系统</span>{{end}}</td>
+                <td class="text-mute" t:data-label="roleColCode|编码">{{r.RoleCode}}{{if r.IsSystem == 1}} <span x-badge tone="mute" t="roleBadgeSystem">系统</span>{{end}}</td>
                 <td t:data-label="roleColName|名称">
                     {{if canUpdate}}
                     <button x-drawer-trigger type="button" class="row-title-link"
@@ -109,11 +106,10 @@
                             t="roleActionEdit">编辑</button>
                     {{end}}
                     {{if canDelete}}
-                    <button type="submit" form="role-del-{{r.ID}}" class="btn btn-sm btn-danger">{{t("roleActDelete", "删除")}}</button>
+                    <button type="submit" form="role-del-{{r.ID}}" class="btn btn-sm btn-danger" t="roleActDelete">删除</button>
                     {{end}}
                 </td>
                 </tr>
-                {{end}}
                 {{end}}
                 </table>
         </form>
@@ -122,14 +118,12 @@
 
     {* 行内删除表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套）。 *}
     {{range _, r := .Rows}}
-    {{if canDelete}}
-    <form data-write id="role-del-{{r.ID}}" method="post" action="/admin/roles/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
-          data-confirm="{{t("roleConfirmDel", "确认删除？")}}">
+    <form x-if="canDelete" data-write id="role-del-{{r.ID}}" method="post" action="/admin/roles/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
+          t:data-confirm="roleConfirmDel|确认删除？">
         {{csrfField()}}
-        <input type="hidden" name="id" value="{{r.ID}}">
+        <input type="hidden" name="id" :value="r.ID">
         <div data-write-result hidden></div>
     </form>
-    {{end}}
     {{end}}
 </div>
 {{end}}

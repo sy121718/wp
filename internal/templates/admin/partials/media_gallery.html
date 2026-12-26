@@ -25,10 +25,10 @@
     </div>
     {* 期望的形态就是「缩略图一排，后面跟一个空的添加框」。 *}
     <div class="media-gallery-grid" data-gallery-grid>
-        <button type="button" class="media-gallery-addbox" data-gallery-addbox aria-label="{{addLabel}}">＋</button>
+        <button type="button" class="media-gallery-addbox" data-gallery-addbox :aria-label="addLabel">＋</button>
     </div>
-    {{if emptyLabel != ""}}<p class="media-gallery-empty" data-gallery-empty>{{emptyLabel}}</p>{{end}}
-    <input type="hidden" name="{{field}}" value="{{values}}" data-gallery-values>
-    <input type="hidden" name="{{altField}}" value="{{alts}}" data-gallery-alts>
+    <p x-if='emptyLabel != ""' class="media-gallery-empty" data-gallery-empty>{{emptyLabel}}</p>
+    <input type="hidden" :name="field" :value="values" data-gallery-values>
+    <input type="hidden" :name="altField" :value="alts" data-gallery-alts>
     <span class="media-gallery-hint" data-gallery-alt-placeholder hidden>{{altPlaceholder}}</span>
 </div>{{end}}

@@ -1,14 +1,13 @@
 {* @route GET /admin/inventory/reasons/new *}
 {* admin/inventory/drawers/inventory_reason_new.html — 变动原因新建抽屉（drawer_shell + form_field）。 *}
 {{selectedProject := .SelectedProject}}
-<form x-drawer method="post" id="reason-new-form" :action='sprintf("/admin/inventory/reason/create?%s", .ListQuery)' :saveLabel='t("invWhyCreate", "新建自定义原因")' :cancelLabel='t("uiActionCancel", "取消")'>
-    <input type="hidden" name="projectId" value="{{selectedProject}}">
+<form x-drawer method="post" id="reason-new-form" :action='sprintf("/admin/inventory/reason/create?%s", .ListQuery)' t:saveLabel="invWhyCreate|新建自定义原因" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="projectId" :value="selectedProject">
     <div class="form-grid">
-        <input x-field :label='t("invWhyLabelCode", "原因 code")' class="form-input" id="rs-new-code" type="text" name="code" :placeholder='t("invWhyPhCode", "如 vip_gift_out")' required autocomplete="off">
-        <input x-field :label='t("invWhyLabelName", "原因名称")' class="form-input" id="rs-new-name" type="text" name="name" :placeholder='t("invWhyPhName", "如 会员赠品出库")' required>
-        <select x-field :label='t("invMoveColDir", "方向")' class="form-select" id="rs-new-direction" name="direction" required>
-            {{range _, d := .Directions}}
-            <option value="{{d.Value}}">
+        <input x-field t:label="invWhyLabelCode|原因 code" class="form-input" id="rs-new-code" type="text" name="code" t:placeholder="invWhyPhCode|如 vip_gift_out" required autocomplete="off">
+        <input x-field t:label="invWhyLabelName|原因名称" class="form-input" id="rs-new-name" type="text" name="name" t:placeholder="invWhyPhName|如 会员赠品出库" required>
+        <select x-field t:label="invMoveColDir|方向" class="form-select" id="rs-new-direction" name="direction" required>
+            <option x-for="d in .Directions" :value="d.Value">
                 <template x-switch="d.Value">
                     <template x-case="in">{{ t("invDirectionIn", "入库") }}</template>
                     <template x-case="out">{{ t("invDirectionOut", "出库") }}</template>
@@ -16,8 +15,7 @@
                     <template x-default>{{d.Value}}</template>
                 </template>
             </option>
-            {{end}}
         </select>
-        <input x-field :label='t("invPhSort", "排序")' class="form-input" id="rs-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
+        <input x-field t:label="invPhSort|排序" class="form-input" id="rs-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
     </div>
 </form>

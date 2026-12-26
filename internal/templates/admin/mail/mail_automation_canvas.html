@@ -37,21 +37,20 @@
     "mlRunEnded", "segCmpEq", "segCmpHas", "segCmpIn", "segCmpNe", "segCmpNoHas",
     "segCmpNotIn", "segCmpWithin", "segFStatus", "segFSubAt"
 )}}
-    {{value := t(key, "")}}{{if value != "" && value != key}}<span data-mail-text="{{key}}">{{value}}</span>{{end}}
+    {{value := t(key, "")}}<span x-if='value != "" && value != key' :data-mail-text="key">{{value}}</span>
 {{end}}
 </template>
 <div class="auto-wrap">
   <div class="mail-canvas-bar">
     <div class="mail-canvas-bar-left">
-      <a href="{{ route("admin.mail.automation") }}" class="mail-canvas-back" title="{{ t("mlCanvasBack", "返回列表") }}">←</a>
-      <input type="text" id="autoName" class="form-input mail-canvas-name-input" value="{{.A.Name}}" maxlength="150"
-             aria-label="{{ t("mlCanvasFieldNm", "流程名称") }}"
-             placeholder="{{ t("mlCanvasNamePh", "输入流程名称，例如：新客复购欢迎") }}" required>
+      <a href="{{ route("admin.mail.automation") }}" class="mail-canvas-back" t:title="mlCanvasBack|返回列表">←</a>
+      <input type="text" id="autoName" class="form-input mail-canvas-name-input" :value=".A.Name" maxlength="150"
+             t:aria-label="mlCanvasFieldNm|流程名称"
+             t:placeholder="mlCanvasNamePh|输入流程名称，例如：新客复购欢迎" required>
       <label class="mail-canvas-field">
-        <span>{{ t("mlCanvasTrigger", "触发") }}</span>
+        <span t="mlCanvasTrigger">触发</span>
         <select id="autoTrigger" class="form-select">
-          {{range _, o := .Triggers}}
-          <option value="{{o.Value}}" {{if o.Value == .A.TriggerType || (.A.TriggerType == "" && o.Value == "manual")}}selected{{end}}>
+          <option x-for="o in .Triggers" :value="o.Value" :selected='o.Value == .A.TriggerType || (.A.TriggerType == "" && o.Value == "manual")'>
             <template x-switch="o.Value">
               <template x-case="manual">{{ t("mlTrigManual", "手工添加（后台选人加入）") }}</template>
               <template x-case="contact_created">{{ t("mlTrigCtCreated", "新联系人产生") }}</template>
@@ -64,14 +63,13 @@
               <template x-default>{{o.Value}}</template>
             </template>
           </option>
-          {{end}}
         </select>
       </label>
       <label class="mail-canvas-field">
-        <span>{{ t("mlCanvasFreq", "频率") }}</span>
+        <span t="mlCanvasFreq">频率</span>
         <select id="autoFrequency" class="form-select">
-          <option value="every_time" {{if .FrequencyEveryTime}}selected{{end}}>{{ t("mlFreqEachTime", "每次触发都跑") }}</option>
-          <option value="once" {{if .FrequencyOnce}}selected{{end}}>{{ t("mlFreqOnce", "每人只跑一次") }}</option>
+          <option value="every_time" :selected=".FrequencyEveryTime" t="mlFreqEachTime">每次触发都跑</option>
+          <option value="once" :selected=".FrequencyOnce" t="mlFreqOnce">每人只跑一次</option>
         </select>
       </label>
       <span class="auto-badge" id="autoVersionBadge">
@@ -89,27 +87,27 @@
     </div>
 
     <div class="mail-canvas-bar-right">
-      <button type="button" id="autoTogglePalette" class="btn btn-sm" aria-pressed="true" title="{{ t("mlPaletteHead", "添加节点") }}">{{ t("mlPaletteHead", "节点库") }}</button>
-      <button type="button" id="autoToggleSide" class="btn btn-sm" aria-pressed="false" title="{{ t("mlAutoTogSide", "展开或收起右侧节点详情") }}">{{ t("mlAutoDetail", "详情") }}</button>
+      <button type="button" id="autoTogglePalette" class="btn btn-sm" aria-pressed="true" t:title="mlPaletteHead|添加节点" t="mlPaletteHead">节点库</button>
+      <button type="button" id="autoToggleSide" class="btn btn-sm" aria-pressed="false" t:title="mlAutoTogSide|展开或收起右侧节点详情" t="mlAutoDetail">详情</button>
       <span class="mail-canvas-sep" aria-hidden="true"></span>
-      <button type="button" id="autoUndo" class="btn btn-sm" title="{{ t("mlCanvasUndo", "撤销（Ctrl+Z）") }}">↶</button>
-      <button type="button" id="autoRedo" class="btn btn-sm" title="{{ t("mlCanvasRedo", "重做（Ctrl+Shift+Z）") }}">↷</button>
+      <button type="button" id="autoUndo" class="btn btn-sm" t:title="mlCanvasUndo|撤销（Ctrl+Z）">↶</button>
+      <button type="button" id="autoRedo" class="btn btn-sm" t:title="mlCanvasRedo|重做（Ctrl+Shift+Z）">↷</button>
       <span class="mail-canvas-sep" aria-hidden="true"></span>
-      <div class="mail-canvas-zoom-group" role="group" aria-label="{{ t("mlZoom", "缩放") }}">
-        <button type="button" id="autoZoomOut" class="btn btn-sm" title="{{ t("mlZoomOut", "缩小") }}">−</button>
-        <button type="button" id="autoZoomReset" class="btn btn-sm mail-canvas-zoom-label" title="{{ t("mlZoomReset", "重置缩放") }}">100%</button>
-        <button type="button" id="autoZoomIn" class="btn btn-sm" title="{{ t("mlZoomIn", "放大") }}">+</button>
+      <div class="mail-canvas-zoom-group" role="group" t:aria-label="mlZoom|缩放">
+        <button type="button" id="autoZoomOut" class="btn btn-sm" t:title="mlZoomOut|缩小">−</button>
+        <button type="button" id="autoZoomReset" class="btn btn-sm mail-canvas-zoom-label" t:title="mlZoomReset|重置缩放">100%</button>
+        <button type="button" id="autoZoomIn" class="btn btn-sm" t:title="mlZoomIn|放大">+</button>
       </div>
-      <button type="button" id="autoFit" class="btn btn-sm" title="{{ t("mlCanvasFit", "自动整理树状布局并居中") }}">{{ t("mlCanvasFitText", "自动整理") }}</button>
-      <button type="button" id="autoSave" class="btn btn-primary btn-sm">{{ t("mlCanvasSave", "保存") }}</button>
+      <button type="button" id="autoFit" class="btn btn-sm" t:title="mlCanvasFit|自动整理树状布局并居中" t="mlCanvasFitText">自动整理</button>
+      <button type="button" id="autoSave" class="btn btn-primary btn-sm" t="mlCanvasSave">保存</button>
     </div>
   </div>
 
   <div class="mail-canvas-main">
-    <aside class="auto-palette" id="autoPalette" aria-label="{{ t("mlPaletteAria", "可添加的节点") }}">
+    <aside class="auto-palette" id="autoPalette" t:aria-label="mlPaletteAria|可添加的节点">
       <div class="mail-canvas-panel-head">
-        <span>{{ t("mlPaletteHead", "添加节点") }}</span>
-        <button type="button" id="autoClosePalette" class="mail-canvas-icon-btn" title="{{ t("mlAutoHidePal", "收起节点库") }}" aria-label="{{ t("mlAutoHidePal", "收起节点库") }}">‹</button>
+        <span t="mlPaletteHead">添加节点</span>
+        <button type="button" id="autoClosePalette" class="mail-canvas-icon-btn" t:title="mlAutoHidePal|收起节点库" t:aria-label="mlAutoHidePal|收起节点库">‹</button>
       </div>
       <div class="auto-palette-list">
         {{range _, nodeType := .NodeTypes}}
@@ -124,24 +122,24 @@
     </aside>
 
     <div class="auto-canvas" id="autoCanvas" tabindex="0" role="application"
-         aria-label="{{ t("mlCanvasAria", "流程画布：拖动画布平移，Ctrl+滚轮缩放，点击节点编辑属性") }}">
+         t:aria-label="mlCanvasAria|流程画布：拖动画布平移，Ctrl+滚轮缩放，点击节点编辑属性">
       <div class="auto-stage" id="autoStage">
         <svg class="auto-edges" id="autoEdges" aria-hidden="true"></svg>
         <div class="auto-nodes-layer" id="autoNodesLayer"></div>
         <div class="auto-ports-layer" id="autoPortsLayer"></div>
       </div>
-      <p class="auto-empty" id="autoEmpty" hidden>{{ t("mlCanvasEmpty", "这个流程还没有节点，点左上角「添加节点」开始。") }}</p>
+      <p class="auto-empty" id="autoEmpty" hidden t="mlCanvasEmpty">这个流程还没有节点，点左上角「添加节点」开始。</p>
       <p id="autoStatus" class="mail-canvas-status-pill" role="status" aria-live="polite"></p>
-      <div class="auto-mini" id="autoMiniMap" title="{{ t("mlMiniMapTitle", "缩略图：点一下把视口移过去") }}"></div>
+      <div class="auto-mini" id="autoMiniMap" t:title="mlMiniMapTitle|缩略图：点一下把视口移过去"></div>
     </div>
 
-    <button type="button" id="autoExpandPaletteTab" class="mail-edge-tab mail-edge-tab--left" hidden title="{{ t("mlAutoShowPal", "展开节点库") }}" aria-label="{{ t("mlAutoShowPal", "展开节点库") }}">{{ t("mlAutoPalBtn", "› 节点库") }}</button>
-    <button type="button" id="autoExpandSideTab" class="mail-edge-tab mail-edge-tab--right" title="{{ t("mlAutoShowSide", "展开节点详情") }}" aria-label="{{ t("mlAutoShowSide", "展开节点详情") }}">{{ t("mlAutoSideBtn", "‹ 详情") }}</button>
+    <button type="button" id="autoExpandPaletteTab" class="mail-edge-tab mail-edge-tab--left" hidden t:title="mlAutoShowPal|展开节点库" t:aria-label="mlAutoShowPal|展开节点库" t="mlAutoPalBtn">› 节点库</button>
+    <button type="button" id="autoExpandSideTab" class="mail-edge-tab mail-edge-tab--right" t:title="mlAutoShowSide|展开节点详情" t:aria-label="mlAutoShowSide|展开节点详情" t="mlAutoSideBtn">‹ 详情</button>
 
-    <aside class="auto-side" id="autoSide" data-collapsed="1" aria-label="{{ t("mlAutoDetHead", "节点详情") }}">
+    <aside class="auto-side" id="autoSide" data-collapsed="1" t:aria-label="mlAutoDetHead|节点详情">
       <div class="mail-canvas-panel-head">
-        <span id="autoSideTitle">{{ t("mlAutoDetHead", "节点详情") }}</span>
-        <button type="button" id="autoCloseSide" class="mail-canvas-icon-btn" title="{{ t("mlAutoHideSide", "收起详情面板") }}" aria-label="{{ t("mlAutoHideSide", "收起详情面板") }}">›</button>
+        <span id="autoSideTitle" t="mlAutoDetHead">节点详情</span>
+        <button type="button" id="autoCloseSide" class="mail-canvas-icon-btn" t:title="mlAutoHideSide|收起详情面板" t:aria-label="mlAutoHideSide|收起详情面板">›</button>
       </div>
       <div id="autoSideEmpty" class="auto-side-empty">
         {{ t("mlAutoEmptySide", "在画布中点击任意节点，即可在此查看和编辑该功能的详细配置。") }}
@@ -151,14 +149,14 @@
         <div id="autoStructuredParam" class="auto-structured"></div>
 
         <details class="auto-adv">
-          <summary>{{ t("mlAutoAdvSum", "高级信息（节点标识与手动连线）") }}</summary>
+          <summary t="mlAutoAdvSum">高级信息（节点标识与手动连线）</summary>
           <div class="auto-adv-body">
             <label class="auto-adv-field">
-              <span>{{ t("mlCanvasKey", "节点标识") }}</span>
+              <span t="mlCanvasKey">节点标识</span>
               <input type="text" id="fKey" class="form-input" readonly>
             </label>
             <label class="auto-adv-field">
-              <span>{{ t("mlCanvasType", "类型") }}</span>
+              <span t="mlCanvasType">类型</span>
               <input type="text" id="fType" class="form-input" readonly>
             </label>
             <div id="fOutlets"></div>
@@ -166,7 +164,7 @@
         </details>
 
         <div class="auto-form-foot">
-          <button type="button" id="autoDeleteNode" class="btn btn-sm btn-danger">{{ t("mlCanvasNodeDel", "删除此节点") }}</button>
+          <button type="button" id="autoDeleteNode" class="btn btn-sm btn-danger" t="mlCanvasNodeDel">删除此节点</button>
         </div>
       </form>
     </aside>

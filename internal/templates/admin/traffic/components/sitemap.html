@@ -1,24 +1,22 @@
 {* @route GET /admin/traffic/index/sitemap *}
 {{canSync := canAccess("/admin/traffic/index/sitemap/sync", "POST")}}
 {{hasSite := isset(.SiteID) && .SiteID != ""}}
-<h2>{{t("trfIdxSitemap", "Sitemap")}}</h2>
-{{if canSync}}
-<form id="sitemap-sync-form" data-write method="post" action="/admin/traffic/index/sitemap/sync"
+<h2 t="trfIdxSitemap">Sitemap</h2>
+<form x-if="canSync" id="sitemap-sync-form" data-write method="post" action="/admin/traffic/index/sitemap/sync"
       data-write-target="result" data-write-swap="innerHTML"
       data-write-reload class="form-stack">
     {{csrfField()}}
-    <input type="hidden" name="project" value="{{.ProjectID}}">
+    <input type="hidden" name="project" :value=".ProjectID">
     {{if hasSite}}
-    <input type="hidden" name="siteId" value="{{.SiteID}}">
+    <input type="hidden" name="siteId" :value=".SiteID">
     {{else}}
-    <p class="form-hint" role="status">{{t("trfPickSite", "请先在上方筛选栏选择具体站点后再同步 Sitemap。")}}</p>
+    <p class="form-hint" role="status" t="trfPickSite">请先在上方筛选栏选择具体站点后再同步 Sitemap。</p>
     {{end}}
     <div data-write-result aria-live="polite"></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
-    <input x-field :label='t("trfSitemapURL", "Sitemap 地址")' class="form-input" type="url" id="sitemap-source" name="url" value="{{.Source}}" maxlength="2000" required{{if !hasSite}} disabled{{end}}>
+    <input x-field t:label="trfSitemapURL|Sitemap 地址" class="form-input" type="url" id="sitemap-source" name="url" :value=".Source" maxlength="2000" required :disabled="!hasSite">
     <div x-form-actions form="sitemap-sync-form" :allowed="canSync && hasSite" t:save-label="trfSyncSitemap|同步 Sitemap"></div>
 </form>
-{{end}}
 {{if .HasSync}}
 <p class="form-hint">
     <template x-switch=".Status">
@@ -30,19 +28,19 @@
     · {{.URLCount}}
     {{if .Error}} · {{.Error}}{{end}}
 </p>
-<table x-table class="data-table" :ariaLabel='t("trfIdxSitemap", "Sitemap")'>
+<table x-table class="data-table" t:ariaLabel="trfIdxSitemap|Sitemap">
 <template x-slot="head">
     <th>URL</th>
     <th t="trfSitemapDate">最后修改</th>
 </template>
 
             {{range _, r := .URLs}}
-            <tr><td data-label="URL"><code>{{r.URL}}</code></td><td data-label="{{t("trfSitemapDate", "最后修改")}}">{{if r.Lastmod}}{{r.Lastmod}}{{else}}—{{end}}</td></tr>
+            <tr><td data-label="URL"><code>{{r.URL}}</code></td><td t:data-label="trfSitemapDate|最后修改">{{if r.Lastmod}}{{r.Lastmod}}{{else}}—{{end}}</td></tr>
             {{else}}
             <tr><td x-empty-cell><div x-empty><p class="empty-title" t="trfSitemapEmpty">Sitemap 为空</p></div></td></tr>
             {{end}}
         </table>
-{{if .URLCount > .Shown}}<p class="form-hint">{{.Shown}} / {{.URLCount}}</p>{{end}}
+<p x-if=".URLCount > .Shown" class="form-hint">{{.Shown}} / {{.URLCount}}</p>
 {{else}}
 <div x-empty><p class="empty-title" t="trfSitemapNone">尚未同步 Sitemap</p></div>
 {{end}}

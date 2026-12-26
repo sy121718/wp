@@ -43,7 +43,7 @@
     {{if .StaleImpact.Available}}
     {{if .StaleImpact.Total}}
     {{else}}
-    <p class="stat-note">{{ t("artsStaleNone", "当前没有待重建的页面：所有页面的产物都与最新内容一致。") }}</p>
+    <p class="stat-note" t="artsStaleNone">当前没有待重建的页面：所有页面的产物都与最新内容一致。</p>
     {{end}}
     {{else}}
     {* Hint 是**事实**（key + 中文兜底），取词在这里发生 —— 控制器不取词，英文后台下
@@ -55,18 +55,16 @@
     {* 关键词由服务端先筛选再分页；清除只移除筛选，保留每页条数与工程上下文。 *}
     <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/articles" data-auto-filter>
-        <input type="hidden" name="limit" value="{{limit}}">
+        <input type="hidden" name="limit" :value="limit">
         {{if len(projects) > 1}}
         <select x-filter-field t:label="artsProject|工程" class="form-select" id="article-filter-project" name="projectId">
-                {{range _, p := projects}}
-                <option value="{{p.ID}}" {{if p.ID == projectID}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
+                <option x-for="p in projects" :value="p.ID" :selected="p.ID == projectID">{{p.Name}}</option>
             </select>
         {{else}}
-        <input type="hidden" name="projectId" value="{{projectID}}">
+        <input type="hidden" name="projectId" :value="projectID">
         {{end}}
-        <input x-search type="search" class="form-input" id="article-filter-keyword" name="keyword" :value="keyword" :placeholder='t("artsFilterHint", "文章标题 / 路径")' :label='t("artsFilterLabel", "关键词")'>
-        <select x-multiselect multiple name="categoryId" id="article-filter-category" :label='t("artsColCategory", "分类")' :placeholder='t("artsCatAll", "全部分类")'>
+        <input x-search type="search" class="form-input" id="article-filter-keyword" name="keyword" :value="keyword" t:placeholder="artsFilterHint|文章标题 / 路径" t:label="artsFilterLabel|关键词">
+        <select x-multiselect multiple name="categoryId" id="article-filter-category" t:label="artsColCategory|分类" t:placeholder="artsCatAll|全部分类">
             {{if isset(.CategoryOptions)}}
             {{range _, c := catOptions}}
             {{isCatSel := has(catIDs, c.ID) || (catID != "" && c.ID == catID)}}
@@ -74,13 +72,13 @@
             {{end}}
             {{end}}
         </select>
-        <select x-segmented name="status" :label='t("artsColState", "状态")' :ariaLabel='t("artsColState", "状态")'>
+        <select x-segmented name="status" t:label="artsColState|状态" t:ariaLabel="artsColState|状态">
             <option value="" t="artTabAll" :selected='(status == "")'>全部</option>
             <option value="published" t="artTabPub" :selected='(status == "published")'>已发布</option>
             <option value="unpublished" t="artTabUnpub" :selected='(status == "unpublished")'>未发布</option>
         </select>
         <div class="filter-field">
-            <span class="filter-axis-label">{{ t("artsUpdatedAt", "更新时间") }}</span>
+            <span class="filter-axis-label" t="artsUpdatedAt">更新时间</span>
             <div x-date-range>
                 <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="article-filter-from" name="dateFrom" :value="dateFrom">
                 <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
@@ -101,7 +99,7 @@
                 src="/admin/articles/stale/drawer"
                 t:title="artsStaleHead|待重建影响面">{{ .StaleImpact.Total }}{{ t("blkImpactTail", " 个页面有更新未发布") }}</button>
         {{end}}{{end}}{{end}}
-        <a class="btn btn-sm" href="{{ route("admin.content.settings") }}">{{ t("aSetTitle", "文章设置") }}</a>
+        <a class="btn btn-sm" href="{{ route("admin.content.settings") }}" t="aSetTitle">文章设置</a>
         {{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ queryURL(route("admin.content.new"), "projectId", projectID) }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
         {{end}}
@@ -129,19 +127,17 @@
            从这次请求的 query 读回，翻页与筛选不会丢。 *}
         <form data-write id="articles-bulk-ids" method="post" action='{{safeURL(sprintf("/admin/articles/bulk-delete?%s", (.FilterQuery ?? "")))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
-        <input type="hidden" name="projectId" value="{{projectID}}">
+        <input type="hidden" name="projectId" :value="projectID">
         <div id="articles-bulk-result" data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         {* 批量条只在有数据时渲染：空表没有可勾选的行，渲染一个永远显示不出来的条只是噪声。 *}
         {{if canBulk && !.Empty}}
         <div x-bulk-bar>
             {{if canUpdate}}
-            <select class="form-select" name="categoryId" form="articles-bulk-cat" aria-label="{{ t("pBulkCatTarget", "目标分类") }}">
-                <option value="">{{ t("pBulkCatClear", "清空分类") }}</option>
+            <select class="form-select" name="categoryId" form="articles-bulk-cat" t:aria-label="pBulkCatTarget|目标分类">
+                <option value="" t="pBulkCatClear">清空分类</option>
                 {{if isset(.CategoryOptions)}}
-                {{range _, c := catOptions}}
-                <option value="{{c.ID}}">{{c.Title}}</option>
-                {{end}}
+                <option x-for="c in catOptions" :value="c.ID">{{c.Title}}</option>
                 {{end}}
             </select>
             <button x-bulk-btn type="submit" form="articles-bulk-cat" class="btn btn-sm" t="pBulkCat">批量改分类</button>
@@ -149,19 +145,19 @@
             {{if canBulkPublish}}
             <button x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
                     formaction="/admin/articles/bulk-publish" data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
-                    :confirm='t("artBulkPubAsk", "发布选中的文章？已发布的会重新构建上线。")' t="artBulkPub">批量发布</button>
+                    t:confirm="artBulkPubAsk|发布选中的文章？已发布的会重新构建上线。" t="artBulkPub">批量发布</button>
             {{end}}
             {{if canBulkUnpublish}}
             <button x-bulk-btn type="submit" class="btn btn-sm" data-write-reload
                     formaction="/admin/articles/bulk-unpublish" data-write-target="#articles-bulk-result" data-write-swap="innerHTML"
-                    :confirm='t("artBulkDraftAsk", "将选中的文章转为草稿并下线其已发布页面？")' t="artBulkDraft">批量转草稿</button>
+                    t:confirm="artBulkDraftAsk|将选中的文章转为草稿并下线其已发布页面？" t="artBulkDraft">批量转草稿</button>
             {{end}}
             {{if canDelete}}
-            <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("artsBulkDelAsk", "删除选中的文章？引用它们的页面会在下次构建时失去内容。")' danger></button>
+            <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="artsBulkDelAsk|删除选中的文章？引用它们的页面会在下次构建时失去内容。" danger></button>
             {{end}}
         </div>
         {{end}}
-        <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' :actionsLabel='t("artsColActions", "操作")' :ariaLabel='t("artsTableAria", "文章列表")'>
+        <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="artsColActions|操作" t:ariaLabel="artsTableAria|文章列表">
             <template x-slot="head">
                 <th t="artsColTitle">标题</th>
                 <th t="artsColSlug">路径</th>
@@ -175,21 +171,18 @@
                 <tr><td x-empty-cell>
                     <div x-empty>
                         {{if keyword != ""}}
-                        <p class="empty-title">{{ t("artsFilterEmpty", "没有匹配的文章。换一个关键词，或清空关键词看全部。") }}</p>
-                        <div class="empty-actions"><a class="btn" href="{{ safeURL((clearFilterURL)) }}">{{t("uiActionReset", "重置")}}</a></div>
+                        <p class="empty-title" t="artsFilterEmpty">没有匹配的文章。换一个关键词，或清空关键词看全部。</p>
+                        <div class="empty-actions"><a class="btn" :href="clearFilterURL" t="uiActionReset">重置</a></div>
                         {{else}}
-                        <p class="empty-title">{{ t("artsEmptyTitle", "还没有文章") }}</p>
-                        {{if canCreate}}
-                        <div class="empty-actions">
+                        <p class="empty-title" t="artsEmptyTitle">还没有文章</p>
+                        <div x-if="canCreate" class="empty-actions">
                             <a class="btn btn-primary" href="{{ queryURL(route("admin.content.new"), "projectId", projectID) }}">＋ {{ t("artsCreateSend", "创建并开始编辑") }}</a>
                         </div>
-                        {{end}}
                         {{end}}
                     </div>
                 </td></tr>
                 {{else}}
-                {{range _, r := rows}}
-                <tr>
+                <tr x-for="r in rows">
                     <td x-row-check :value='r.ID' :selectable='canBulk'></td>
                     <td>
                         <a class="row-title-link"
@@ -207,22 +200,21 @@
                     <td>v{{r.Revision}}</td>
                     <td class="text-mute text-sm">{{r.UpdatedAt}}</td>
                     <td x-row-actions>
-                        <a class="btn btn-sm" href="{{ route("admin.content.detail", "projectId", projectID, "id", r.ID) }}">{{ t("pRowDetail", "详情") }}</a>
+                        <a class="btn btn-sm" href="{{ route("admin.content.detail", "projectId", projectID, "id", r.ID) }}" t="pRowDetail">详情</a>
                         {{if canUpdate}}
-                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.content.edit", "id", r.ID, "projectId", r.ProjectID) }}">{{ t("artsEdit", "编辑") }}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.content.edit", "id", r.ID, "projectId", r.ProjectID) }}" t="artsEdit">编辑</a>
                         {{end}}
                         {{if canComments}}
-                        <a class="btn btn-sm btn-ghost" href="{{ safeURL(queryURL("/admin/comments", "project", projectID, "entityType", "article", "entityId", r.ID)) }}">{{ t("artsComments", "评论") }}</a>
+                        <a class="btn btn-sm btn-ghost" href="{{ safeURL(queryURL("/admin/comments", "project", projectID, "entityType", "article", "entityId", r.ID)) }}" t="artsComments">评论</a>
                         {{end}}
                         {{if r.Published}}
-                        <a class="btn btn-sm btn-ghost" href="{{ safeURL((r.PublicURL)) }}" target="_blank" rel="noopener">{{ t("artsOnline", "线上") }}</a>
+                        <a class="btn btn-sm btn-ghost" :href="r.PublicURL" target="_blank" rel="noopener" t="artsOnline">线上</a>
                         {{end}}
                         {{if canDelete}}
-                        <button type="submit" form="article-del-{{r.ID}}" class="btn btn-sm btn-danger">{{ t("artsDelete", "删除") }}</button>
+                        <button type="submit" form="article-del-{{r.ID}}" class="btn btn-sm btn-danger" t="artsDelete">删除</button>
                         {{end}}
                     </td>
                 </tr>
-                {{end}}
                 {{end}}
         </table>
         </form>
@@ -236,30 +228,26 @@
 
     </section>
 
-    {{if !.Empty && canUpdate}}
-    <form data-write id="articles-bulk-cat" class="hidden-form" method="post"
+    <form x-if="!.Empty && canUpdate" data-write id="articles-bulk-cat" class="hidden-form" method="post"
           action='{{safeURL(sprintf("/admin/articles/bulk-category?%s", (.FilterQuery ?? "")))}}'
           data-write-target="result" data-write-swap="innerHTML"
           data-write-include="articles-bulk-ids:ids" data-write-reload
-          data-confirm="{{ t("artBulkCatAsk", "把选中的文章改为所选分类？") }}">
+          t:data-confirm="artBulkCatAsk|把选中的文章改为所选分类？">
         {{csrfField()}}
-        <input type="hidden" name="projectId" value="{{projectID}}">
+        <input type="hidden" name="projectId" :value="projectID">
         <div data-write-result></div>
     </form>
-    {{end}}
 
     {* 行内删除表单放表格外：HTML 不允许 form 嵌套，塞进 <td> 会被解析器提前闭合表格。
        action 同样带本次筛选，回跳时由 shell.BackPath 读回。 *}
     {{if !.Empty && canDelete}}
-    {{range _, r := rows}}
-    <form data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" action="{{safeURL(sprintf("/admin/articles/delete?%s", (.FilterQuery ?? "")))}}" data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{ t("artsDelConfirm", "删除这篇文章？引用它的页面会在下次构建时失去内容。") }}">
+    <form x-for="r in rows" data-write id="article-del-{{r.ID}}" class="hidden-form" method="post" action="{{safeURL(sprintf("/admin/articles/delete?%s", (.FilterQuery ?? "")))}}" data-write-target="result" data-write-swap="innerHTML" data-write-reload
+          t:data-confirm="artsDelConfirm|删除这篇文章？引用它的页面会在下次构建时失去内容。">
         {{csrfField()}}
-        <input type="hidden" name="projectId" value="{{r.ProjectID}}">
-        <input type="hidden" name="id" value="{{r.ID}}">
+        <input type="hidden" name="projectId" :value="r.ProjectID">
+        <input type="hidden" name="id" :value="r.ID">
         <div data-write-result hidden></div>
     </form>
-    {{end}}
     {{end}}
 
 </div>

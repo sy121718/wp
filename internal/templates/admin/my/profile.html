@@ -7,29 +7,29 @@
 {{canSave := canAccess("/admin/my/profile/update", "POST")}}
 <div class="stack">
 
-    <form x-write method="post" id="my-profile-form" action="/admin/my/profile/update" :saveLabel='t("uiActSave", "保存")' :allowed='canSave'>
+    <form x-write method="post" id="my-profile-form" action="/admin/my/profile/update" t:saveLabel="uiActSave|保存" :allowed='canSave'>
         <div class="form-grid">
-            <input x-field :label='t("admColUsername", "用户名")' class="form-input" id="my-profile-username" value="{{p.Username}}" readonly>
-            <input x-field :label='t("admColName", "姓名")' class="form-input" id="my-profile-name" name="name" value="{{p.Name}}" maxlength="50" autocomplete="name" :readonly='!canSave'>
-            <input x-field :label='t("admColEmail", "邮箱")' type="email" class="form-input" id="my-profile-email" name="email" value="{{p.Email}}" maxlength="100" autocomplete="email" :readonly='!canSave'>
-            <input x-field :label='t("admColPhone", "手机号")' class="form-input" id="my-profile-phone" name="phone" value="{{p.Phone}}" maxlength="20" autocomplete="tel" :readonly='!canSave'>
+            <input x-field t:label="admColUsername|用户名" class="form-input" id="my-profile-username" :value="p.Username" readonly>
+            <input x-field t:label="admColName|姓名" class="form-input" id="my-profile-name" name="name" :value="p.Name" maxlength="50" autocomplete="name" :readonly='!canSave'>
+            <input x-field t:label="admColEmail|邮箱" type="email" class="form-input" id="my-profile-email" name="email" :value="p.Email" maxlength="100" autocomplete="email" :readonly='!canSave'>
+            <input x-field t:label="admColPhone|手机号" class="form-input" id="my-profile-phone" name="phone" :value="p.Phone" maxlength="20" autocomplete="tel" :readonly='!canSave'>
             <div class="form-field form-field--wide">
                 {{if canSave}}
                 {* 头像只有一个入口：媒体库。手填外链会绕过登记与引用追踪，
                    而这里真正要做的事只有「挑一张图」。 *}
-                <label class="form-label">{{t("myProfileAvatar", "头像")}}</label>
+                <label class="form-label" t="myProfileAvatar">头像</label>
                 {{yield mediaField(field="avatar", key="my-profile", value=p.Avatar,
                     pickLabel=t("uiMediaPick", "媒体库"),
                     clearLabel=t("uiMediaClear", "清除"))}}
                 {{else}}
-                <label class="form-label">{{t("myProfileAvatar", "头像")}}</label>
+                <label class="form-label" t="myProfileAvatar">头像</label>
                 {{if p.Avatar}}
                 <div class="avatar-preview">
-                    <img src="{{safeURL(p.Avatar)}}" alt="{{p.Name}}" width="56" height="56">
+                    <img src="{{safeURL(p.Avatar)}}" :alt="p.Name" width="56" height="56">
                     <code>{{p.Avatar}}</code>
                 </div>
                 {{else}}
-                <p class="hint">{{t("myAvatarNone", "还没有设置头像。")}}</p>
+                <p class="hint" t="myAvatarNone">还没有设置头像。</p>
                 {{end}}
                 {{end}}
             </div>

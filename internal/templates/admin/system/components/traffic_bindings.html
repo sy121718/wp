@@ -7,43 +7,37 @@
 {{tbGscID := (tbKey != "" ? ("seo-gsc-property-" + tbKey) : "seo-gsc-property")}}
 {{tbGa4ID := (tbKey != "" ? ("seo-ga4-property-" + tbKey) : "seo-ga4-property")}}
 {{if canSave}}
-<form id="{{tbFormID}}" data-write method="post" action="/admin/system/traffic-bindings/save"
+<form :id="tbFormID" data-write method="post" action="/admin/system/traffic-bindings/save"
       data-write-target="result" data-write-swap="innerHTML"
       data-write-reload class="form-stack">
     <div data-write-result aria-live="polite"></div>
     <p class="form-hint" data-write-status role="status" hidden></p>
     {{csrfField()}}
-    <input type="hidden" name="project" value="{{.ProjectID}}">
+    <input type="hidden" name="project" :value=".ProjectID">
 
-    <h2>{{t("seoBindings", "流量绑定")}}</h2>
-    {{if isset(.PropsLoadFailed) && .PropsLoadFailed}}
-    <p class="form-hint">{{t("seoPropsWarn", "暂未能从 Google 拉取候选资源列表，可直接手填属性标识保存。")}}</p>
-    {{end}}
+    <h2 t="seoBindings">流量绑定</h2>
+    <p x-if="isset(.PropsLoadFailed) && .PropsLoadFailed" class="form-hint" t="seoPropsWarn">暂未能从 Google 拉取候选资源列表，可直接手填属性标识保存。</p>
     <div class="form-grid">
         <div class="form-field">
-            <label class="form-label" for="{{tbGscID}}">{{t("seoGscProp", "GSC 属性")}}</label>
+            <label class="form-label" :for="tbGscID" t="seoGscProp">GSC 属性</label>
             {{if .GSCOptions}}
-            <select class="form-select" id="{{tbGscID}}" name="gsc_property">
-                <option value="">{{t("seoUnboundOpt", "（未绑定）")}}</option>
-                {{range _, o := .GSCOptions}}
-                <option value="{{o.ID}}"{{if o.ID == gscProp}} selected{{end}}>{{o.Label}}</option>
-                {{end}}
+            <select class="form-select" :id="tbGscID" name="gsc_property">
+                <option value="" t="seoUnboundOpt">（未绑定）</option>
+                <option x-for="o in .GSCOptions" :value="o.ID" :selected="o.ID == gscProp">{{o.Label}}</option>
             </select>
             {{else}}
-            <input class="form-input" id="{{tbGscID}}" name="gsc_property" value="{{.GSCProperty}}" maxlength="300" autocomplete="off" placeholder="sc-domain:example.com / https://example.com/">
+            <input class="form-input" :id="tbGscID" name="gsc_property" :value=".GSCProperty" maxlength="300" autocomplete="off" placeholder="sc-domain:example.com / https://example.com/">
             {{end}}
         </div>
         <div class="form-field">
-            <label class="form-label" for="{{tbGa4ID}}">{{t("seoGa4Prop", "GA4 属性")}}</label>
+            <label class="form-label" :for="tbGa4ID" t="seoGa4Prop">GA4 属性</label>
             {{if .GA4Options}}
-            <select class="form-select" id="{{tbGa4ID}}" name="ga4_property">
-                <option value="">{{t("seoUnboundOpt", "（未绑定）")}}</option>
-                {{range _, o := .GA4Options}}
-                <option value="{{o.ID}}"{{if o.ID == ga4Prop}} selected{{end}}>{{o.Label}}</option>
-                {{end}}
+            <select class="form-select" :id="tbGa4ID" name="ga4_property">
+                <option value="" t="seoUnboundOpt">（未绑定）</option>
+                <option x-for="o in .GA4Options" :value="o.ID" :selected="o.ID == ga4Prop">{{o.Label}}</option>
             </select>
             {{else}}
-            <input class="form-input" id="{{tbGa4ID}}" name="ga4_property" value="{{.GA4Property}}" maxlength="100" autocomplete="off" placeholder="123456789">
+            <input class="form-input" :id="tbGa4ID" name="ga4_property" :value=".GA4Property" maxlength="100" autocomplete="off" placeholder="123456789">
             {{end}}
         </div>
     </div>
@@ -52,14 +46,14 @@
 </form>
 {{else}}
 <div class="form-stack">
-    <h2>{{t("seoBindings", "流量绑定")}}</h2>
+    <h2 t="seoBindings">流量绑定</h2>
     <dl class="detail-grid">
         <div>
-            <dt>{{t("seoGscProp", "GSC 属性")}}</dt>
+            <dt t="seoGscProp">GSC 属性</dt>
             <dd>{{if gscProp != ""}}{{gscProp}}{{else}}{{t("seoUnboundOpt", "（未绑定）")}}{{end}}</dd>
         </div>
         <div>
-            <dt>{{t("seoGa4Prop", "GA4 属性")}}</dt>
+            <dt t="seoGa4Prop">GA4 属性</dt>
             <dd>{{if ga4Prop != ""}}{{ga4Prop}}{{else}}{{t("seoUnboundOpt", "（未绑定）")}}{{end}}</dd>
         </div>
     </dl>

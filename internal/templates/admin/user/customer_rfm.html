@@ -16,8 +16,8 @@
        原来那排 .range-bar 胶囊（服务端拼 URL）已删除。 *}
     <section x-list-filter>
     <form method="get" action="/admin/customers/rfm" data-auto-filter>
-        {{if .SelectedProject}}<input type="hidden" name="project" value="{{.SelectedProject}}">{{end}}
-        {{if .Segment}}<input type="hidden" name="segment" value="{{.Segment}}">{{end}}
+        <input x-if=".SelectedProject" type="hidden" name="project" :value=".SelectedProject">
+        <input x-if=".Segment" type="hidden" name="segment" :value=".Segment">
         <div x-date-range>
             <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="rf-from" name="from" :value=".Range.From">
             <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
@@ -52,9 +52,8 @@
     </section>
     {{end}}
 
-    {{if .RfmReady && isset(.ScoreRows) && len(.ScoreRows) > 0}}
-    <section class="card card-body">
-        <h2 class="card-title">{{ t("custRfmDist", "R / F / M 分段分布") }}</h2>
+    <section x-if=".RfmReady && isset(.ScoreRows) && len(.ScoreRows) > 0" class="card card-body">
+        <h2 class="card-title" t="custRfmDist">R / F / M 分段分布</h2>
         <table x-table class="data-table">
 <template x-slot="head">
     <th class="col-num" t="custRfmScore">分值</th>
@@ -64,19 +63,16 @@
     <th class="col-num" t="custRfmMFloor">M 档门槛</th>
 </template>
 
-                {{range _, r := .ScoreRows}}
-                <tr>
-                    <td class="col-num" data-label="{{ t("custRfmScore", "分值") }}">{{ r.Score }}</td>
-                    <td class="col-num" data-label="{{ t("custRfmLastOrd", "最近下单") }}">{{ r.Recency }}</td>
-                    <td class="col-num" data-label="{{ t("custRfmColFreq", "区间单数") }}">{{ r.Frequency }}</td>
-                    <td class="col-num" data-label="{{ t("custRfmMon", "消费金额") }}">{{ r.Monetary }}</td>
-                    <td class="col-num" data-label="{{ t("custRfmMFloor", "M 档门槛") }}">{{ money(r.MonetaryMin, "") }}</td>
+                <tr x-for="r in .ScoreRows">
+                    <td class="col-num" t:data-label="custRfmScore|分值">{{ r.Score }}</td>
+                    <td class="col-num" t:data-label="custRfmLastOrd|最近下单">{{ r.Recency }}</td>
+                    <td class="col-num" t:data-label="custRfmColFreq|区间单数">{{ r.Frequency }}</td>
+                    <td class="col-num" t:data-label="custRfmMon|消费金额">{{ r.Monetary }}</td>
+                    <td class="col-num" t:data-label="custRfmMFloor|M 档门槛">{{ money(r.MonetaryMin, "") }}</td>
                 </tr>
-                {{end}}
                 </table>
-        <p class="form-hint">{{ t("custRfmDistHint", "5 分最高、1 分最低，按当期客户的五分位给分（越近 / 越多单 / 金额越大越高）；M 档门槛是该档客户里最小的消费金额。") }}</p>
+        <p class="form-hint" t="custRfmDistHint">5 分最高、1 分最低，按当期客户的五分位给分（越近 / 越多单 / 金额越大越高）；M 档门槛是该档客户里最小的消费金额。</p>
     </section>
-    {{end}}
 
     <section x-list-card>
         <div class="table-scroll">
@@ -92,26 +88,24 @@
     <th t="custRfmColSeg">分段</th>
 </template>
 
-                    {{range _, r := rows}}
-                    <tr>
-                        <td data-label="{{ t("custRfmColCust", "客户") }}">
+                    <tr x-for="r in rows">
+                        <td t:data-label="custRfmColCust|客户">
                             <a href="{{ route("admin.user.customersDetail", "id", r.UserID) }}">{{if r.Name != ""}}{{r.Name}}{{else}}{{ t("custRfmUnnamed", "客户 #") }}{{r.UserID}}{{end}}</a>
-                            {{if r.Email != ""}}<div class="text-mute text-sm">{{r.Email}}</div>{{end}}
+                            <div x-if='r.Email != ""' class="text-mute text-sm">{{r.Email}}</div>
                         </td>
-                        <td data-label="{{ t("custRfmLastOrd", "最近下单") }}">{{r.LastOrderAt}}</td>
-                        <td data-label="{{ t("custRfmRecency", "距今") }}">{{r.RecencyDays}}{{ t("custRfmDaysAgo", " 天前") }}</td>
-                        <td class="col-num" data-label="{{ t("custRfmColFreq", "区间单数") }}">{{r.Frequency}}</td>
-                        <td class="col-num" data-label="{{ t("custRfmMonetary", "区间消费") }}">{{ money(r.MonetaryCents, "") }}</td>
-                        <td class="col-num" data-label="{{ t("custRfmScores", "R / F / M") }}">{{r.RScore}} / {{r.FScore}} / {{r.MScore}}</td>
-                        <td class="col-num" data-label="{{ t("custRfmColTotal", "总分") }}"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.ScorePct, 1) }}" height="8" rx="4"/></svg><span>{{r.TotalScore}}</span></span></td>
+                        <td t:data-label="custRfmLastOrd|最近下单">{{r.LastOrderAt}}</td>
+                        <td t:data-label="custRfmRecency|距今">{{r.RecencyDays}}{{ t("custRfmDaysAgo", " 天前") }}</td>
+                        <td class="col-num" t:data-label="custRfmColFreq|区间单数">{{r.Frequency}}</td>
+                        <td class="col-num" t:data-label="custRfmMonetary|区间消费">{{ money(r.MonetaryCents, "") }}</td>
+                        <td class="col-num" t:data-label="custRfmScores|R / F / M">{{r.RScore}} / {{r.FScore}} / {{r.MScore}}</td>
+                        <td class="col-num" t:data-label="custRfmColTotal|总分"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(r.ScorePct, 1) }}" height="8" rx="4"/></svg><span>{{r.TotalScore}}</span></span></td>
                         {* 分段展示名在模板里选（服务端只给分段键）：认不出的取值**原样显示**，
                            不渲染成空白 —— 口径变了而模板没跟上时，一个陌生的英文词
                            比一个空单元格更容易被发现。 *}
                         {{segment := r.Segment}}
                         {{if segment == "vip"}}{{segment = t("custRfmSegVip", "高价值")}}{{else if segment == "potential"}}{{segment = t("custRfmPossible", "潜力")}}{{else if segment == "low_value"}}{{segment = t("custRfmLowValue", "一般")}}{{end}}
-                        <td data-label="{{ t("custRfmColSeg", "分段") }}">{{segment}}</td>
+                        <td t:data-label="custRfmColSeg|分段">{{segment}}</td>
                     </tr>
-                    {{end}}
                     {{if .ErrKey != ""}}
                     {* 查询失败：仍然保留表头（用户能看见这一页有哪些列），把原因放进正文。 *}
                     <tr><td x-empty-cell>{{ t(.ErrKey, "RFM 分析暂时不可用（数据没接上），请稍后再试。") }}</td></tr>

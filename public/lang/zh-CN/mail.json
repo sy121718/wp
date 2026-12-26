@@ -4107,7 +4107,7 @@
     },
     {
       "key": "mlCampsBulkDelQ",
-      "value": "删除选中的活动？投递记录与报表会一并消失；正在发送的不会被删除。",
+      "value": "删除选中的活动及其投递记录与报表？任一活动正在发送时，整批都不会删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

@@ -1,19 +1,19 @@
 {* 管理员菜单与角色权限共用树结构；只有管理员授权展示继承禁用态。 *}
 {{block grantMenuTree(rows=(isset(.Rows) ? .Rows : nil), showInherited=(isset(.ShowInherited) && .ShowInherited))}}
 <div class="action-row gap-sm perm-toolbar">
-    <input class="form-input" type="search" data-perm-search autocomplete="off" :placeholder='t("rolePermPhFind", "搜索资源名称或路径")' :aria-label='t("rolePermPhFind", "搜索资源名称或路径")'>
+    <input class="form-input" type="search" data-perm-search autocomplete="off" t:placeholder="rolePermPhFind|搜索资源名称或路径" t:aria-label="rolePermPhFind|搜索资源名称或路径">
     <div class="action-row">
-        <button type="button" class="btn btn-sm btn-ghost" data-perm-all>{{t("rolePermActAll", "全选")}}</button>
-        <button type="button" class="btn btn-sm btn-ghost" data-perm-none>{{t("rolePermActNone", "清空")}}</button>
-        <button type="button" class="btn btn-sm btn-ghost" data-perm-expand>{{t("rolePermExpand", "展开全部")}}</button>
-        <button type="button" class="btn btn-sm btn-ghost" data-perm-collapse>{{t("rolePermFold", "折叠全部")}}</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-perm-all t="rolePermActAll">全选</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-perm-none t="rolePermActNone">清空</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-perm-expand t="rolePermExpand">展开全部</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-perm-collapse t="rolePermFold">折叠全部</button>
         <span x-selection-count :label='t("uiBulkSelected", "已选 {n} 项")'></span>
     </div>
 </div>
 {{if len(rows) == 0}}
 <div x-empty>
-    <p class="empty-title">{{t("rolePermEmpty", "没有可分配的资源。")}}</p>
-    {{if canAccess("/api/menu/tree","GET")}}<div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.menus") }}">{{t("rolePermNilAct", "去资源管理")}}</a></div>{{end}}
+    <p class="empty-title" t="rolePermEmpty">没有可分配的资源。</p>
+    <div x-if='canAccess("/api/menu/tree","GET")' class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.system.menus") }}" t="rolePermNilAct">去资源管理</a></div>
 </div>
 {{else}}
 {* 按顶层模块分组：扁平的百来行缩进列表看不出「有哪几类权限」，
@@ -27,32 +27,30 @@
     {{if n.Depth == topDepth}}
     {{if curGroup != 0}}</section>{{end}}
     {{curGroup = n.ID}}
-    <section class="perm-group" data-perm-group="{{n.ID}}">
+    <section class="perm-group" :data-perm-group="n.ID">
         <header class="perm-group-head">
             <span class="perm-group-title">{{n.Title}}</span>
             <span class="perm-group-count text-mute" data-perm-group-count aria-live="polite"></span>
-            <button type="button" class="btn btn-sm btn-ghost" data-perm-group-all>{{t("rolePermGrpAll", "本组全选")}}</button>
-            <button type="button" class="btn btn-sm btn-ghost" data-perm-group-none>{{t("rolePermGrpNone", "本组清空")}}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-perm-group-all t="rolePermGrpAll">本组全选</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-perm-group-none t="rolePermGrpNone">本组清空</button>
         </header>
     {{end}}
-    <div class="perm-node" data-perm-row="{{n.ID}}" data-depth="{{n.Depth}}" data-parent="{{n.ParentID}}">
-        {{if n.HasChildren}}<button type="button" class="perm-toggle" data-perm-toggle aria-expanded="true" :aria-label='t("rolePermToggle", "展开 / 收起子项")'><span class="caret"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}
+    <div class="perm-node" :data-perm-row="n.ID" :data-depth="n.Depth" :data-parent="n.ParentID">
+        {{if n.HasChildren}}<button type="button" class="perm-toggle" data-perm-toggle aria-expanded="true" t:aria-label="rolePermToggle|展开 / 收起子项"><span class="caret"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}
         <label class="perm-label">
-            {{if n.Grantable}}
-            <input type="checkbox" class="perm-box" name="menu_ids" value="{{n.ID}}"
-                   data-perm-node data-id="{{n.ID}}" data-parent="{{n.ParentID}}" data-depth="{{n.Depth}}"
-                   {{if n.Checked}} checked{{end}}
-                   {{if showInherited && n.Inherited}} disabled{{end}}>
-            {{end}}
+            <input x-if="n.Grantable" type="checkbox" class="perm-box" name="menu_ids" :value="n.ID"
+                   data-perm-node :data-id="n.ID" :data-parent="n.ParentID" :data-depth="n.Depth"
+                   :checked="n.Checked"
+                   :disabled="showInherited && n.Inherited">
             <span class="perm-title">{{n.Title}}</span>
-            {{if n.Grantable}}<code class="perm-code">{{n.Method}} {{n.Path}}</code>{{end}}
+            <code x-if="n.Grantable" class="perm-code">{{n.Method}} {{n.Path}}</code>
             <span class="perm-type">
                 {{if n.Type == 1}}{{t("menuTypeDir", "目录")}}
                 {{else if n.Type == 2}}{{t("menuTypeMenu", "内部路由")}}
                 {{else if n.Type == 5}}{{t("menuTypeLink", "外链")}}
                 {{else}}{{t("menuTypeUnknown", "未知")}}{{end}}
             </span>
-            {{if showInherited && n.Inherited}}<span x-badge tone="mute" t="admMenuInherit">来自角色</span>{{end}}
+            <span x-if="showInherited && n.Inherited" x-badge tone="mute" t="admMenuInherit">来自角色</span>
         </label>
     </div>
     {{end}}

@@ -6,19 +6,19 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ route("admin.page.index") }}">{{t("pgListListHead", "页面列表")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.page.index") }}" t="pgListListHead">页面列表</a>
         </div>
     </header>
 
-    <form x-write method="post" id="project-new-form" action="/admin/projects/create" cancelHref="/admin/pages" :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("pgProjNewSubmit", "创建工程")' :allowed="true">
+    <form x-write method="post" id="project-new-form" action="/admin/projects/create" cancelHref="/admin/pages" t:cancelLabel="uiActionCancel|取消" t:saveLabel="pgProjNewSubmit|创建工程" :allowed="true">
         <div class="form-grid">
-            <input x-field :label='t("blkColName", "名称")' wide class="form-input" type="text" id="project-new-name" name="name" :placeholder='t("pgListPrjNamePh", "站点工程名称，如：官网")' required>
-            <input x-field :label='t("pgProjDomain", "站点域名")' class="form-input" type="text" id="project-new-domain" name="domain" :placeholder='t("pgProjDomainPh", "https://example.com（可选）")' maxlength="200">
-            <select x-field :label='t("pgProjLang", "默认语言")' class="form-select" id="project-new-lang" name="defaultLang">
+            <input x-field t:label="blkColName|名称" wide class="form-input" type="text" id="project-new-name" name="name" t:placeholder="pgListPrjNamePh|站点工程名称，如：官网" required>
+            <input x-field t:label="pgProjDomain|站点域名" class="form-input" type="text" id="project-new-domain" name="domain" t:placeholder="pgProjDomainPh|https://example.com（可选）" maxlength="200">
+            <select x-field t:label="pgProjLang|默认语言" class="form-select" id="project-new-lang" name="defaultLang">
                 <option value="zh-CN">zh-CN</option>
                 <option value="en-US">en-US</option>
             </select>
-            <input x-field :label='t("pgProjTheme", "初始主题名称")' class="form-input" type="text" id="project-new-theme" name="themeName" :placeholder='t("pgProjThemePh", "默认主题（可留空）")' maxlength="120">
+            <input x-field t:label="pgProjTheme|初始主题名称" class="form-input" type="text" id="project-new-theme" name="themeName" t:placeholder="pgProjThemePh|默认主题（可留空）" maxlength="120">
         </div>
     </form>
 </div>

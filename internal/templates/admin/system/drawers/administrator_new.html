@@ -1,33 +1,31 @@
 {* @route GET /admin/administrators/new *}
 {* admin/system/drawers/administrator_new.html — 管理员新建抽屉：字段同原整页表单，成功即关闭并刷新列表。 *}
 
-<form x-drawer method="post" id="admin-new-form" action="/admin/administrators/create" reload close="[data-drawer]" :saveLabel='t("admCreateSubmit", "创建管理员")' :cancelLabel='t("uiActionCancel", "取消")'>
+<form x-drawer method="post" id="admin-new-form" action="/admin/administrators/create" reload close="[data-drawer]" t:saveLabel="admCreateSubmit|创建管理员" t:cancelLabel="uiActionCancel|取消">
         <div class="form-grid">
-            <input x-field :label='t("admFieldLogin", "用户名")' class="form-input" id="admin-new-username" type="text" name="username" required maxlength="50" autocomplete="off">
-            <input x-field :label='t("admFieldName", "姓名")' class="form-input" id="admin-new-name" type="text" name="name" maxlength="50" autocomplete="off" :placeholder='t("admNamePh", "留空则用用户名")'>
-            <input x-field :label='t("admFieldEmail", "邮箱")' class="form-input" id="admin-new-email" type="email" name="email" required maxlength="100" autocomplete="off">
-            <input x-field :label='t("admFieldPass", "密码（≥6位）")' class="form-input" id="admin-new-password" type="password" name="password" required minlength="6" maxlength="100" autocomplete="new-password">
-            <input x-field :label='t("admFieldPhone", "手机号")' class="form-input" id="admin-new-phone" type="text" name="phone" maxlength="20" autocomplete="off">
-            <input x-field :label='t("admFieldRemark", "备注")' wide class="form-input" id="admin-new-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+            <input x-field t:label="admFieldLogin|用户名" class="form-input" id="admin-new-username" type="text" name="username" required maxlength="50" autocomplete="off">
+            <input x-field t:label="admFieldName|姓名" class="form-input" id="admin-new-name" type="text" name="name" maxlength="50" autocomplete="off" t:placeholder="admNamePh|留空则用用户名">
+            <input x-field t:label="admFieldEmail|邮箱" class="form-input" id="admin-new-email" type="email" name="email" required maxlength="100" autocomplete="off">
+            <input x-field t:label="admFieldPass|密码（≥6位）" class="form-input" id="admin-new-password" type="password" name="password" required minlength="6" maxlength="100" autocomplete="new-password">
+            <input x-field t:label="admFieldPhone|手机号" class="form-input" id="admin-new-phone" type="text" name="phone" maxlength="20" autocomplete="off">
+            <input x-field t:label="admFieldRemark|备注" wide class="form-input" id="admin-new-remark" type="text" name="remark" maxlength="200" autocomplete="off">
         </div>
         {* 角色区块常驻：没有可选角色时整块消失，会让人以为「这个系统不分角色」，
            而不是「还没建角色」。空态给一句可执行的提示，账号照样可以先建出来。 *}
-        {{if isset(.Roles)}}
-        <fieldset class="form-field form-field--wide">
-            <legend class="form-label">{{ t("admFieldRoles", "角色") }}</legend>
+        <fieldset x-if="isset(.Roles)" class="form-field form-field--wide">
+            <legend class="form-label" t="admFieldRoles">角色</legend>
             {{if len(.Roles) > 0}}
-            <p class="hint">{{ t("admRolesHint", "现在勾上的角色会与账号一起创建；之后也能在「分配角色」里改。") }}</p>
+            <p class="hint" t="admRolesHint">现在勾上的角色会与账号一起创建；之后也能在「分配角色」里改。</p>
             <div class="checkbox-grid">
                 {{range _, role := .Roles}}
                 <label class="checkbox" for="admin-new-role-{{role.Code}}">
-                    <input type="checkbox" id="admin-new-role-{{role.Code}}" name="role_codes" value="{{role.Code}}">
+                    <input type="checkbox" id="admin-new-role-{{role.Code}}" name="role_codes" :value="role.Code">
                     <span>{{role.Name}}{{if role.Missing}}{{t("admRoleMissing", "（角色不存在）")}}{{end}}</span>
                 </label>
                 {{end}}
             </div>
             {{else}}
-            <p class="hint">{{ t("adminNoRoleHint", "还没有可分配的角色：先建账号，之后在「分配角色」里补上。") }}</p>
+            <p class="hint" t="adminNoRoleHint">还没有可分配的角色：先建账号，之后在「分配角色」里补上。</p>
             {{end}}
         </fieldset>
-        {{end}}
 </form>

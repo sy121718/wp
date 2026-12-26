@@ -1,49 +1,45 @@
 {* 页面内复用模板：结构与取词只在前端，schema 仅交字段与操作符事实。 *}
-<div class="datarule-editor" id="datarule-config-editor" data-datarule-editor data-loading="{{t("ruleEdLoading", "正在加载字段，请稍候")}}" data-domain-conflict="{{t("ruleEdDomClash", "新数据域与当前条件或屏蔽字段不匹配，请先调整配置")}}" data-load-error="{{t("ruleEdLoadFail", "字段加载失败，请重试")}}">
+<div class="datarule-editor" id="datarule-config-editor" data-datarule-editor t:data-loading="ruleEdLoading|正在加载字段，请稍候" t:data-domain-conflict="ruleEdDomClash|新数据域与当前条件或屏蔽字段不匹配，请先调整配置" t:data-load-error="ruleEdLoadFail|字段加载失败，请重试">
     <div class="form-group">
         {* 这里不是单控件的 label：下面是一组复选，写成 <span> 免得读屏把它当成某个输入的名字。 *}
-        <span class="form-label">{{t("ruleOmitFields", "屏蔽字段（查询结果中不返回这些列）")}}</span>
+        <span class="form-label" t="ruleOmitFields">屏蔽字段（查询结果中不返回这些列）</span>
         <div class="checkbox-grid" data-datarule-fields>
         {{if .Editor}}
         {{range _, f := .Editor.Fields}}
             <label class="checkbox-item" data-datarule-field>
-                <input type="checkbox" name="omit_fields" value="{{f.Field}}"{{range _, omitted := .Detail.Config.OmitFields}}{{if omitted == f.Field}} checked{{end}}{{end}}>
+                <input type="checkbox" name="omit_fields" :value="f.Field" :checked="has(.Detail.Config.OmitFields, f.Field)">
                 <span data-field-label>{{f.Label}}{{t("ruleParenOpen", "（")}}{{f.Field}}{{t("ruleParenClose", "）")}}</span>
-                <span data-field-operators hidden>{{range _, op := f.Operators}}<option value="{{op}}">{{op}}</option>{{end}}</span>
+                <span data-field-operators hidden><option x-for="op in f.Operators" :value="op">{{op}}</option></span>
             </label>
         {{end}}
         {{end}}
         </div>
     </div>
     <div class="form-group">
-        <span class="form-label">{{t("ruleConditions", "过滤条件（条件组之间为 AND，组内按所选逻辑组合）")}}</span>
+        <span class="form-label" t="ruleConditions">过滤条件（条件组之间为 AND，组内按所选逻辑组合）</span>
         <div data-datarule-groups>
-        {{range gi, g := .Detail.Config.ConditionGroups}}
-            <fieldset class="datarule-group" data-datarule-group>
+            <fieldset x-for="gi, g in .Detail.Config.ConditionGroups" class="datarule-group" data-datarule-group>
                 <div class="datarule-group-head">
                     <span class="datarule-group-title">{{t("ruleEdGroup", "条件组")}} <span data-group-index>{{gi}}</span></span>
                     <select class="form-select datarule-logic" data-group-logic name="groupLogic">
-                        <option value="AND"{{if g.Logic == "AND"}} selected{{end}}>{{t("ruleEdLogicAnd", "组内全部满足（AND）")}}</option>
-                        <option value="OR"{{if g.Logic == "OR"}} selected{{end}}>{{t("ruleEdLogicOr", "组内任一满足（OR）")}}</option>
+                        <option value="AND" :selected='g.Logic == "AND"' t="ruleEdLogicAnd">组内全部满足（AND）</option>
+                        <option value="OR" :selected='g.Logic == "OR"' t="ruleEdLogicOr">组内任一满足（OR）</option>
                     </select>
-                    <button type="button" class="btn btn-sm" data-rule-action="del-group">{{t("ruleEdDelGroup", "删除本组")}}</button>
+                    <button type="button" class="btn btn-sm" data-rule-action="del-group" t="ruleEdDelGroup">删除本组</button>
                 </div>
                 <div data-group-rows>
-                {{range ri, r := g.Conditions}}
-                    <div class="datarule-row" data-datarule-row>
-                        <input type="hidden" name="condGroup" data-cond-group data-group-value="{{gi}}">
-                        <select class="form-select" data-row-field name="condField" data-cond-field data-initial-field="{{r.Field}}"></select>
-                        <select class="form-select" data-row-op name="condOp" data-cond-op data-initial-op="{{r.Op}}"></select>
-                        <input class="form-input" type="text" data-row-value name="condValue" data-cond-value :value='r.Value' :placeholder='t("ruleEdValueHint", "条件值")' autocomplete="off">
-                        <button type="button" class="btn btn-sm" data-rule-action="del-row">{{t("ruleEdDelRow", "删除")}}</button>
+                    <div x-for="ri, r in g.Conditions" class="datarule-row" data-datarule-row>
+                        <input type="hidden" name="condGroup" data-cond-group :data-group-value="gi">
+                        <select class="form-select" data-row-field name="condField" data-cond-field :data-initial-field="r.Field"></select>
+                        <select class="form-select" data-row-op name="condOp" data-cond-op :data-initial-op="r.Op"></select>
+                        <input class="form-input" type="text" data-row-value name="condValue" data-cond-value :value='r.Value' t:placeholder="ruleEdValueHint|条件值" autocomplete="off">
+                        <button type="button" class="btn btn-sm" data-rule-action="del-row" t="ruleEdDelRow">删除</button>
                     </div>
-                {{end}}
                 </div>
-                <button type="button" class="btn btn-sm" data-rule-action="add-row">{{t("ruleEdAddRow", "+ 添加条件")}}</button>
+                <button type="button" class="btn btn-sm" data-rule-action="add-row" t="ruleEdAddRow">+ 添加条件</button>
             </fieldset>
-        {{end}}
         </div>
-        <button type="button" class="btn btn-sm" data-rule-action="add-group">{{t("ruleEdAddGroup", "+ 添加条件组")}}</button>
+        <button type="button" class="btn btn-sm" data-rule-action="add-group" t="ruleEdAddGroup">+ 添加条件组</button>
     </div>
     <p role="status" data-rule-status></p>
 </div>
@@ -52,8 +48,8 @@
    原型放在编辑器根之外：根内 querySelectorAll('[data-datarule-group]') 之类会把原型里的
    行与组当成真实数据（reindex 会给它们编号、校验会把它们的空值算进去）。 *}
 <div class="datarule-prototypes" data-datarule-prototypes hidden>
-    <div data-rule-field-placeholder><option value="">{{t("ruleEdFieldHint", "请选择字段")}}</option></div>
-    <div data-rule-op-placeholder><option value="">{{t("ruleEdFieldNeed", "请先选择字段")}}</option></div>
+    <div data-rule-field-placeholder><option value="" t="ruleEdFieldHint">请选择字段</option></div>
+    <div data-rule-op-placeholder><option value="" t="ruleEdFieldNeed">请先选择字段</option></div>
     <div data-rule-field-template><label class="checkbox-item" data-datarule-field><input type="checkbox" name="omit_fields"><span data-field-label></span><span data-field-operators hidden></span></label></div>
     <div data-rule-option-template><option></option></div>
     <div data-rule-label-template><span data-schema-label></span>{{t("ruleParenOpen", "（")}}<span data-schema-field></span>{{t("ruleParenClose", "）")}}</div>
@@ -62,19 +58,19 @@
             <input type="hidden" name="condGroup" data-cond-group>
             <select class="form-select" data-row-field></select>
             <select class="form-select" data-row-op></select>
-            <input class="form-input" type="text" data-row-value :placeholder='t("ruleEdValueHint", "条件值")' autocomplete="off">
-            <button type="button" class="btn btn-sm" data-rule-action="del-row">{{t("ruleEdDelRow", "删除")}}</button>
+            <input class="form-input" type="text" data-row-value t:placeholder="ruleEdValueHint|条件值" autocomplete="off">
+            <button type="button" class="btn btn-sm" data-rule-action="del-row" t="ruleEdDelRow">删除</button>
         </div>
     </div>
     <div data-rule-group-template>
         <fieldset class="datarule-group" data-datarule-group>
             <div class="datarule-group-head">
                 <span class="datarule-group-title">{{t("ruleEdGroup", "条件组")}} <span data-group-index></span></span>
-                <select class="form-select datarule-logic" data-group-logic><option value="AND">{{t("ruleEdLogicAnd", "组内全部满足（AND）")}}</option><option value="OR">{{t("ruleEdLogicOr", "组内任一满足（OR）")}}</option></select>
-                <button type="button" class="btn btn-sm" data-rule-action="del-group">{{t("ruleEdDelGroup", "删除本组")}}</button>
+                <select class="form-select datarule-logic" data-group-logic><option value="AND" t="ruleEdLogicAnd">组内全部满足（AND）</option><option value="OR" t="ruleEdLogicOr">组内任一满足（OR）</option></select>
+                <button type="button" class="btn btn-sm" data-rule-action="del-group" t="ruleEdDelGroup">删除本组</button>
             </div>
             <div data-group-rows></div>
-            <button type="button" class="btn btn-sm" data-rule-action="add-row">{{t("ruleEdAddRow", "+ 添加条件")}}</button>
+            <button type="button" class="btn btn-sm" data-rule-action="add-row" t="ruleEdAddRow">+ 添加条件</button>
         </fieldset>
     </div>
 </div>

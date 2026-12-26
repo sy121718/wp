@@ -13,7 +13,7 @@
 {{listTitle := t("auditTitle", "工具调用审计")}}{{if isset(.MineOnly) && .MineOnly}}{{listTitle = t("myAiAudit", "我的工具调用")}}{{end}}
 <div class="stack">
     <section x-list-filter>
-            <form class="filter-fields" method="get" action="{{ safeURL((baseHref)) }}" data-auto-filter>
+            <form class="filter-fields" method="get" :action="baseHref" data-auto-filter>
                 <div class="filter-field">
                     <div x-date-range>
                         <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ai-audit-from" name="from" :value="f.From">
@@ -23,8 +23,8 @@
                         <input type="hidden" name="preset" value="custom" data-wb-preset-value>
                     </div>
                 </div>
-                <input x-search type="search" class="form-input" id="ai-audit-tool" name="tool" :value="f.Tool" :placeholder='t("auditFilterPh", "工具名")' :aria-label='t("auditFilterTool", "工具")'>
-                <select x-multiselect multiple name="status" id="ai-audit-status" :label='t("auditStatus", "状态")' :placeholder='t("auditAllStatus", "全部状态")'>
+                <input x-search type="search" class="form-input" id="ai-audit-tool" name="tool" :value="f.Tool" t:placeholder="auditFilterPh|工具名" t:aria-label="auditFilterTool|工具">
+                <select x-multiselect multiple name="status" id="ai-audit-status" t:label="auditStatus|状态" t:placeholder="auditAllStatus|全部状态">
                     <option value="ok" t="statusOk" :selected='(isset(f.Statuses) && has(f.Statuses, "ok"))'>成功</option>
                     <option value="args_error" t="statusArgsErr" :selected='(isset(f.Statuses) && has(f.Statuses, "args_error"))'>参数错误</option>
                     <option value="forbidden" t="statusForbidden" :selected='(isset(f.Statuses) && has(f.Statuses, "forbidden"))'>无权限</option>
@@ -33,7 +33,7 @@
                 <div class="filter-field">
                     <input type="number" class="form-input" name="session" min="1" step="1"
                            value="{{if f.Session > 0}}{{f.Session}}{{end}}"
-                           placeholder="{{t("auditSession", "会话 ID")}}" aria-label="{{t("auditSession", "会话 ID")}}">
+                           t:placeholder="auditSession|会话 ID" t:aria-label="auditSession|会话 ID">
                 </div>
                 <a x-filter-reset :href="baseHref" :active="(.HasFilter ?? false)"></a>
             </form>
@@ -64,24 +64,22 @@
                     </td>
                 </tr>
                 {{else}}
-                {{range _, row := .Rows}}
-                <tr>
-                    <td class="text-mute text-sm" data-label="{{t("auditColTime", "时间")}}">{{formatTime(row.CreateTime)}}</td>
-                    <td data-label="{{t("auditColTool", "工具")}}"><code>{{row.ToolName}}</code></td>
-                    <td class="text-mute" data-label="{{t("auditColSession", "会话")}}">{{row.SessionID}}</td>
-                    <td data-label="{{t("auditColStatus", "状态")}}">
+                <tr x-for="row in .Rows">
+                    <td class="text-mute text-sm" t:data-label="auditColTime|时间">{{formatTime(row.CreateTime)}}</td>
+                    <td t:data-label="auditColTool|工具"><code>{{row.ToolName}}</code></td>
+                    <td class="text-mute" t:data-label="auditColSession|会话">{{row.SessionID}}</td>
+                    <td t:data-label="auditColStatus|状态">
                         {{if row.Status == "ok"}}{{badge("success", t("statusOk", "成功"))}}
                         {{else if row.Status == "args_error"}}{{badge("warning", t("statusArgsErr", "参数错误"))}}
                         {{else if row.Status == "forbidden"}}{{badge("danger", t("statusForbidden", "无权限"))}}
                         {{else}}{{badge("mute", t("statusFailed", "失败"))}}{{end}}
                     </td>
-                    <td class="text-mute" data-label="{{t("auditColLatency", "耗时")}}">{{row.LatencyMs}} ms</td>
-                    <td class="text-mute" data-label="{{t("auditColLen", "结果字符数")}}">{{row.ResultLen}}</td>
-                    <td data-label="{{t("auditColPruned", "模型结果已剪枝")}}">{{if row.Truncated}}{{badge("warning", t("auditYes", "已剪枝"))}}{{else}}{{badge("mute", t("auditNo", "未剪枝"))}}{{end}}</td>
-                    <td class="cell-wrap text-sm" data-label="{{t("auditColArgs", "参数摘要")}}"><code>{{row.ArgumentsSummary}}</code></td>
-                    <td class="cell-wrap text-sm" data-label="{{t("auditColResult", "结果摘要")}}"><code>{{row.ResultSummary}}</code></td>
+                    <td class="text-mute" t:data-label="auditColLatency|耗时">{{row.LatencyMs}} ms</td>
+                    <td class="text-mute" t:data-label="auditColLen|结果字符数">{{row.ResultLen}}</td>
+                    <td t:data-label="auditColPruned|模型结果已剪枝">{{if row.Truncated}}{{badge("warning", t("auditYes", "已剪枝"))}}{{else}}{{badge("mute", t("auditNo", "未剪枝"))}}{{end}}</td>
+                    <td class="cell-wrap text-sm" t:data-label="auditColArgs|参数摘要"><code>{{row.ArgumentsSummary}}</code></td>
+                    <td class="cell-wrap text-sm" t:data-label="auditColResult|结果摘要"><code>{{row.ResultSummary}}</code></td>
                 </tr>
-                {{end}}
                 {{end}}
                 </table>
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param="size"></nav>

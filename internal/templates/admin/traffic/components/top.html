@@ -29,14 +29,12 @@
         <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
     </td></tr>
     {{else}}
-    {{range _, r := .Rows}}
-    <tr>
-        <td data-label="{{dimLabel}}">{{r.Key}}</td>
-        <td data-label="{{t("trfClicks", "点击")}}">{{fixed(r.Clicks, 0)}}</td>
-        <td data-label="{{t("trfImpr", "曝光")}}">{{fixed(r.Impressions, 0)}}</td>
-        <td data-label="{{t("trfCtr", "点击率")}}">{{percent(r.CTR * 100, 1)}}</td>
-        <td data-label="{{t("trfPos", "平均排名")}}">{{fixed(r.Position, 1)}}</td>
+    <tr x-for="r in .Rows">
+        <td :data-label="dimLabel">{{r.Key}}</td>
+        <td t:data-label="trfClicks|点击">{{fixed(r.Clicks, 0)}}</td>
+        <td t:data-label="trfImpr|曝光">{{fixed(r.Impressions, 0)}}</td>
+        <td t:data-label="trfCtr|点击率">{{percent(r.CTR * 100, 1)}}</td>
+        <td t:data-label="trfPos|平均排名">{{fixed(r.Position, 1)}}</td>
     </tr>
-    {{end}}
     {{end}}
 </table>

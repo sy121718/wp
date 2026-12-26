@@ -18,21 +18,21 @@
     <section x-list-filter>
     <form method="get" action="/admin/payments/settings" class="filter-fields" data-auto-filter>
         <select x-filter-field t:label="payProject|工程" class="form-select" id="payment-settings-project" name="project">
-                {{range _, p := .Projects}}<option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>{{end}}
+                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
             </select>
         <noscript><div class="filter-actions">
-            <button class="btn btn-sm" type="submit">{{t("payFilter", "筛选")}}</button>
+            <button class="btn btn-sm" type="submit" t="payFilter">筛选</button>
         </div></noscript>
     </form>
     </section>
     {{end}}
 
     {{if selectedProject}}
-    <section x-list-card :title='t("paySet", "支付设置")'>
+    <section x-list-card t:title="paySet|支付设置">
     {{if len(.Drivers) > 0 && canAccess("/admin/payments/settings/save", "POST")}}
     <template x-slot="actions">
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-payment-drivers"
-                data-drawer-size="wide" :data-drawer-title='t("payAddDriver", "可接入的支付方式")'>＋ {{t("payAddDriver", "可接入的支付方式")}}</button>
+                data-drawer-size="wide" t:data-drawer-title="payAddDriver|可接入的支付方式">＋ {{t("payAddDriver", "可接入的支付方式")}}</button>
     </template>
     {{end}}
     {{if len(.Channels) == 0}}
@@ -41,8 +41,7 @@
     </div>
     {{else}}
     <div class="stat-grid payment-channel-grid">
-        {{range _, ch := .Channels}}
-        <article class="card stat-card payment-channel-card" data-channel="{{ch.Code}}">
+        <article x-for="ch in .Channels" class="card stat-card payment-channel-card" :data-channel="ch.Code">
             <header class="payment-channel-head">
                 <span class="payment-channel-icon" aria-hidden="true">
                     {{if ch.IconURL}}<img src="{{ safeURL(ch.IconURL) }}" alt="" width="28" height="28">{{else}}{{t("payIconFallback", "卡")}}{{end}}
@@ -51,9 +50,7 @@
                 {{if ch.Enabled}}{{badge("success", t("payEnabled", "已启用"))}}{{else}}{{badge("mute", t("payDisabled", "未启用"))}}{{end}}
             </header>
             <p class="payment-channel-code"><code>{{ch.Code}}</code> · {{if ch.Mode == "live"}}{{t("payModeLive", "生产")}}{{else}}{{t("payModeSandbox", "沙箱")}}{{end}}</p>
-            {{if ch.Driver == "mock" && ch.Enabled}}
-            <p class="hint">{{badge("warning", t("mockpay", "模拟支付"))}} {{t("payMockWarn", "模拟支付已开启，仅用于测试完整链路，正式上线前请关闭。")}}</p>
-            {{end}}
+            <p x-if='ch.Driver == "mock" && ch.Enabled' class="hint">{{badge("warning", t("mockpay", "模拟支付"))}} {{t("payMockWarn", "模拟支付已开启，仅用于测试完整链路，正式上线前请关闭。")}}</p>
             <dl class="payment-channel-facts">
                 <div>
                     <dt t="payCurrencies">支持币种</dt>
@@ -65,37 +62,32 @@
                         {{end}}
                     </dd>
                 </div>
-                <div><dt>{{t("payBps", "费率（万分比）")}}</dt><dd>{{ch.FeeRateBPS}}</dd></div>
-                <div><dt>{{t("payFixed", "固定手续费")}}</dt><dd>{{money(ch.FeeFixedCents, "")}}</dd></div>
-                <div><dt>{{t("payLimits", "金额区间")}}</dt><dd>{{money(ch.MinAmount, "")}} ~ {{if ch.MaxAmount > 0}}{{money(ch.MaxAmount, "")}}{{else}}{{t("payNoLimit", "不限")}}{{end}}</dd></div>
+                <div><dt t="payBps">费率（万分比）</dt><dd>{{ch.FeeRateBPS}}</dd></div>
+                <div><dt t="payFixed">固定手续费</dt><dd>{{money(ch.FeeFixedCents, "")}}</dd></div>
+                <div><dt t="payLimits">金额区间</dt><dd>{{money(ch.MinAmount, "")}} ~ {{if ch.MaxAmount > 0}}{{money(ch.MaxAmount, "")}}{{else}}{{t("payNoLimit", "不限")}}{{end}}</dd></div>
             </dl>
             <div class="payment-channel-actions">
                 <button x-drawer-trigger class="btn btn-sm btn-primary" type="button" size="wide"
                         :src='queryURL("/admin/payments/settings/form", "project", selectedProject, "code", ch.Code)'
                         :title='t(ch.LabelKey, ch.Title)' t="payConfigure">配置</button>
-                {{if canAccess("/admin/payments/settings/test", "POST")}}
-                <form method="post" action="/admin/payments/settings/test" data-write
+                <form x-if='canAccess("/admin/payments/settings/test", "POST")' method="post" action="/admin/payments/settings/test" data-write
                       data-write-target="result" data-write-swap="innerHTML">
                     {{csrfField()}}
-                    <input type="hidden" name="projectId" value="{{selectedProject}}">
-                    <input type="hidden" name="code" value="{{ch.Code}}">
-                    <button class="btn btn-sm" type="submit">{{t("payTest", "测试连接")}}</button>
+                    <input type="hidden" name="projectId" :value="selectedProject">
+                    <input type="hidden" name="code" :value="ch.Code">
+                    <button class="btn btn-sm" type="submit" t="payTest">测试连接</button>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                     <div data-write-result role="status"></div>
                 </form>
-                {{end}}
             </div>
         </article>
-        {{end}}
     </div>
     {{end}}
     </section>
 
-    {{if len(.Drivers) > 0 && canAccess("/admin/payments/settings/save", "POST")}}
-    <template id="tpl-payment-drivers">
+    <template x-if='len(.Drivers) > 0 && canAccess("/admin/payments/settings/save", "POST")' id="tpl-payment-drivers">
         <div class="stat-grid payment-driver-grid">
-            {{range _, driver := .Drivers}}
-            <article class="card stat-card payment-driver-card">
+            <article x-for="driver in .Drivers" class="card stat-card payment-driver-card">
                 <header class="payment-channel-head">
                     <span class="payment-channel-name">{{t(driver.LabelKey, driver.Title)}}</span>
                     <code class="payment-channel-code">{{driver.Driver}}</code>
@@ -104,10 +96,8 @@
                         :src='queryURL("/admin/payments/settings/form", "project", selectedProject, "driver", driver.Driver)'
                         :title='t(driver.LabelKey, driver.Title)' t="payConfigure">配置</button>
             </article>
-            {{end}}
         </div>
     </template>
-    {{end}}
     {{else}}
     <section class="card card-body">
         <div x-empty><p class="empty-title" t="payNilProject">还没有站点工程，请先前往页面管理创建</p></div>

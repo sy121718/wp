@@ -26,8 +26,7 @@
         {{end}}
     </div>
 
-    {{if h.Known && len(h.Factors) > 0}}
-    <p class="form-hint">
+    <p x-if="h.Known && len(h.Factors) > 0" class="form-hint">
         {{range i, f := h.Factors}}
             {{if i > 0}} · {{end}}
             <template x-switch="f">
@@ -42,21 +41,20 @@
             </template>
         {{end}}
     </p>
-    {{end}}
 
-    <h2>{{t("trfSecSite", "本站检测访问")}}</h2>
+    <h2 t="trfSecSite">本站检测访问</h2>
     <div class="stat-grid">
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("eye") }}</span>{{t("trfSitePV", "总浏览数")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{m.SiteViews}}{{if m.SiteViewsDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.SiteViewsDelta.Value >= 0, "is-down", m.SiteViewsDelta.Value < 0) }}">{{percentChange(m.SiteViewsDelta.Value, 1)}}</span>{{end}}</div>
+                <div class="stat-value">{{m.SiteViews}}<span x-if="m.SiteViewsDelta.Valid" class="{{ classList("stat-delta", "is-up", m.SiteViewsDelta.Value >= 0, "is-down", m.SiteViewsDelta.Value < 0) }}">{{percentChange(m.SiteViewsDelta.Value, 1)}}</span></div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.SiteViews, "", "c1") }}{{end}}
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("users") }}</span>{{t("trfSiteUV", "独立访客")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{m.SiteVisitors}}{{if m.SiteVisitorsDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.SiteVisitorsDelta.Value >= 0, "is-down", m.SiteVisitorsDelta.Value < 0) }}">{{percentChange(m.SiteVisitorsDelta.Value, 1)}}</span>{{end}}</div>
+                <div class="stat-value">{{m.SiteVisitors}}<span x-if="m.SiteVisitorsDelta.Valid" class="{{ classList("stat-delta", "is-up", m.SiteVisitorsDelta.Value >= 0, "is-down", m.SiteVisitorsDelta.Value < 0) }}">{{percentChange(m.SiteVisitorsDelta.Value, 1)}}</span></div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.SiteVisitors, "", "c3") }}{{end}}
             </div>
         </div>
@@ -66,46 +64,44 @@
                 <div class="stat-value">{{m.SitePathTotal}}</div>
             </div>
         </div>
-        {{if m.HasRecent}}
-        <div class="card stat-card">
+        <div x-if="m.HasRecent" class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("activity") }}</span>{{t("trfSiteRecent", "最新实时增量")}}</div>
             <div class="stat-main">
                 <div class="stat-value">{{m.RecentViews}} <span class="stat-note">PV / {{m.RecentUV}} UV</span></div>
             </div>
             <div class="stat-note">{{m.RecentStart}} — {{m.RecentEnd}}</div>
         </div>
-        {{end}}
     </div>
 
     {{if googleBound}}
-    <h2>{{t("trfSecGoogle", "Google 搜索与统计")}}</h2>
+    <h2 t="trfSecGoogle">Google 搜索与统计</h2>
     {{if m.HasGSC || m.HasGA4}}
     <div class="stat-grid">
         {{if m.HasGSC}}
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("mouse-pointer-click") }}</span>GSC {{t("trfClicks", "点击")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GSCClicks, 0)}}{{if m.GSCClicksDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GSCClicksDelta.Value >= 0, "is-down", m.GSCClicksDelta.Value < 0) }}">{{percentChange(m.GSCClicksDelta.Value, 1)}}</span>{{end}}</div>
+                <div class="stat-value">{{fixed(m.GSCClicks, 0)}}<span x-if="m.GSCClicksDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GSCClicksDelta.Value >= 0, "is-down", m.GSCClicksDelta.Value < 0) }}">{{percentChange(m.GSCClicksDelta.Value, 1)}}</span></div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.GSCClicks, "", "c1") }}{{end}}
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("search") }}</span>GSC {{t("trfImpr", "曝光")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GSCImpressions, 0)}}{{if m.GSCImprDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GSCImprDelta.Value >= 0, "is-down", m.GSCImprDelta.Value < 0) }}">{{percentChange(m.GSCImprDelta.Value, 1)}}</span>{{end}}</div>
+                <div class="stat-value">{{fixed(m.GSCImpressions, 0)}}<span x-if="m.GSCImprDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GSCImprDelta.Value >= 0, "is-down", m.GSCImprDelta.Value < 0) }}">{{percentChange(m.GSCImprDelta.Value, 1)}}</span></div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.GSCImpressions, "", "c5") }}{{end}}
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("trending-up") }}</span>GSC {{t("trfCtr", "点击率")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{percent(m.GSCCTR * 100, 1)}}{{if m.GSCCTRDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GSCCTRDelta.Value >= 0, "is-down", m.GSCCTRDelta.Value < 0) }}">{{percentChange(m.GSCCTRDelta.Value, 1)}}</span>{{end}}</div>
+                <div class="stat-value">{{percent(m.GSCCTR * 100, 1)}}<span x-if="m.GSCCTRDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GSCCTRDelta.Value >= 0, "is-down", m.GSCCTRDelta.Value < 0) }}">{{percentChange(m.GSCCTRDelta.Value, 1)}}</span></div>
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("chart-column") }}</span>GSC {{t("trfPos", "平均排名")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GSCPosition, 1)}}{{if m.GSCPositionDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GSCPositionDelta.Value >= 0, "is-down", m.GSCPositionDelta.Value < 0) }}">{{if m.GSCPositionDelta.Value > 0}}+{{end}}{{fixed(m.GSCPositionDelta.Value, 1)}}</span>{{end}}</div>
+                <div class="stat-value">{{fixed(m.GSCPosition, 1)}}<span x-if="m.GSCPositionDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GSCPositionDelta.Value >= 0, "is-down", m.GSCPositionDelta.Value < 0) }}">{{if m.GSCPositionDelta.Value > 0}}+{{end}}{{fixed(m.GSCPositionDelta.Value, 1)}}</span></div>
             </div>
         </div>
         {{end}}
@@ -114,14 +110,14 @@
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("globe") }}</span>GA4 {{t("trfSessions", "会话")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GA4Sessions, 0)}}{{if m.GA4SessionsDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GA4SessionsDelta.Value >= 0, "is-down", m.GA4SessionsDelta.Value < 0) }}">{{percentChange(m.GA4SessionsDelta.Value, 1)}}</span>{{end}}</div>
+                <div class="stat-value">{{fixed(m.GA4Sessions, 0)}}<span x-if="m.GA4SessionsDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GA4SessionsDelta.Value >= 0, "is-down", m.GA4SessionsDelta.Value < 0) }}">{{percentChange(m.GA4SessionsDelta.Value, 1)}}</span></div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.GA4Sessions, "", "c1") }}{{end}}
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("users") }}</span>GA4 {{t("trfUsers", "日均用户")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{fixed(m.GA4Users, 0)}}{{if m.GA4UsersDelta.Valid}}<span class="{{ classList("stat-delta", "is-up", m.GA4UsersDelta.Value >= 0, "is-down", m.GA4UsersDelta.Value < 0) }}">{{percentChange(m.GA4UsersDelta.Value, 1)}}</span>{{end}}</div>
+                <div class="stat-value">{{fixed(m.GA4Users, 0)}}<span x-if="m.GA4UsersDelta.Valid" class="{{ classList("stat-delta", "is-up", m.GA4UsersDelta.Value >= 0, "is-down", m.GA4UsersDelta.Value < 0) }}">{{percentChange(m.GA4UsersDelta.Value, 1)}}</span></div>
                 {{if isset(.Spark)}}{{ statSpark(.Spark.GA4Users, "", "c3") }}{{end}}
             </div>
         </div>
@@ -146,11 +142,10 @@
         {{end}}
     </div>
     {{else}}
-    <p class="form-hint">{{t("trfWaitSync", "已绑定 Google 属性，点击右上角同步数据拉取对比指标。")}}</p>
+    <p class="form-hint" t="trfWaitSync">已绑定 Google 属性，点击右上角同步数据拉取对比指标。</p>
     {{end}}
 
-    {{if .Sync}}
-    <p class="form-hint">
+    <p x-if=".Sync" class="form-hint">
         {{range i, s := .Sync}}
         {{if s.Property != ""}}
         {{if i > 0}} · {{end}}
@@ -166,6 +161,5 @@
         {{end}}
         {{end}}
     </p>
-    {{end}}
     {{end}}
 </div>

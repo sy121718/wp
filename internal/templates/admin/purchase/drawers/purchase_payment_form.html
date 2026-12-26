@@ -3,31 +3,30 @@
 {{import "../../partials/form_field.html"}}
 {{billID := .BillID}}
 {{payCurrency := ""}}
-<form x-drawer method="post" id="purchase-payment-form" action="/admin/inventory/purchases/payment" :saveLabel='t("poRecordPay", "登记付款")' :cancelLabel='t("commonCancel", "取消")' :allowed="true">
-    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
-    <input type="hidden" name="orderId" value="{{ .OrderID }}">
+<form x-drawer method="post" id="purchase-payment-form" action="/admin/inventory/purchases/payment" t:saveLabel="poRecordPay|登记付款" t:cancelLabel="commonCancel|取消" :allowed="true">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="orderId" :value=".OrderID">
     <div class="form-grid">
         {{yield fieldOpen(id="pay-source", label=t("supplier", "供应商"))}}
         <input class="form-input" id="pay-source" type="text" value="{{if .SourceName}}{{.SourceName}}{{else}}{{.SourceID}}{{end}}" readonly>
-        <input type="hidden" name="sourceId" value="{{ .SourceID }}">
+        <input type="hidden" name="sourceId" :value=".SourceID">
         {{yield fieldClose(id="pay-source")}}
-        <select x-field :label='t("payBill", "关联账单（可空）")' class="form-select" id="pay-bill" name="billId">
-            <option value="">{{ t("payBillNone", "不关联账单（定金 / 预付）") }}</option>
+        <select x-field t:label="payBill|关联账单（可空）" class="form-select" id="pay-bill" name="billId">
+            <option value="" t="payBillNone">不关联账单（定金 / 预付）</option>
             {{range _, b := .Bills}}
-            <option value="{{b.Value}}" {{if b.Value == billID}}selected{{payCurrency = b.Currency}}{{end}}>{{b.BillNo}} · {{b.Currency}} {{fixed(b.UnpaidAmount, 2)}}</option>
+            <option :value="b.Value" {{if b.Value == billID}}selected{{payCurrency = b.Currency}}{{end}}>{{b.BillNo}} · {{b.Currency}} {{fixed(b.UnpaidAmount, 2)}}</option>
             {{end}}
         </select>
         {{yield fieldOpen(id="pay-cur", label=t("poSetCur", "币种"), required=true)}}
-        <input class="form-input" id="pay-cur" type="text" name="currency" value="{{payCurrency}}" list="pay-currencies" maxlength="8" required autocomplete="off">
+        <input class="form-input" id="pay-cur" type="text" name="currency" :value="payCurrency" list="pay-currencies" maxlength="8" required autocomplete="off">
         <datalist id="pay-currencies">
-            {{range _, cur := .Currencies}}<option value="{{cur.Value}}"></option>{{end}}
+            <option x-for="cur in .Currencies" :value="cur.Value"></option>
         </datalist>
         {{yield fieldClose(id="pay-cur")}}
-        <input x-field :label='t("billAmount", "金额")' class="form-input" id="pay-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off">
-        <input x-field :label='t("payBillApply", "核销金额（账单币种，仅跨币种）")' class="form-input" id="pay-apply" type="text" name="billAppliedAmount" inputmode="decimal" autocomplete="off">
-        <select x-field :label='t("payMethod", "支付方式")' class="form-select" id="pay-method" name="method">
-            {{range _, m := .Methods}}
-            <option value="{{m.Value}}">
+        <input x-field t:label="billAmount|金额" class="form-input" id="pay-amt" type="text" name="amount" inputmode="decimal" required autocomplete="off">
+        <input x-field t:label="payBillApply|核销金额（账单币种，仅跨币种）" class="form-input" id="pay-apply" type="text" name="billAppliedAmount" inputmode="decimal" autocomplete="off">
+        <select x-field t:label="payMethod|支付方式" class="form-select" id="pay-method" name="method">
+            <option x-for="m in .Methods" :value="m.Value">
                 <template x-switch="m.Value">
                     <template x-case="bank_transfer">{{ t("payMethodBank", "银行转账") }}</template>
                     <template x-case="cash">{{ t("payMethodCash", "现金") }}</template>
@@ -35,14 +34,13 @@
                     <template x-default>{{ t("payMethodOther", "其他") }}</template>
                 </template>
             </option>
-            {{end}}
         </select>
         <div class="form-field form-field--wide">
-            <label class="form-label">{{ t("billVoucher", "凭证") }}</label>
+            <label class="form-label" t="billVoucher">凭证</label>
             <div class="attach-pick" data-attach-pick>
                 <div class="attach-grid" data-attach-grid></div>
-                <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
-                <button type="button" class="btn btn-sm" data-attach-add>{{ t("revalPick", "从媒体库选凭证") }}</button>
+                <p class="attach-empty" data-attach-empty t="invTrAttachNil">还没有选凭证</p>
+                <button type="button" class="btn btn-sm" data-attach-add t="revalPick">从媒体库选凭证</button>
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
         </div>

@@ -35,24 +35,22 @@
           data-write-target="result"
           data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <section class="card card-body">
-            <h2 class="card-title">{{ t("aSetListTitle", "文章列表") }}</h2>
-            <p class="page-sub">{{ t("aSetListDesc", "文章后台列表的默认展示口径；保存即生效并写设置审计。") }}</p>
+            <h2 class="card-title" t="aSetListTitle">文章列表</h2>
+            <p class="page-sub" t="aSetListDesc">文章后台列表的默认展示口径；保存即生效并写设置审计。</p>
             <div class="form-grid">
-                <input x-field :label='t("aSetPageSize", "每页条数（1–100）")' :help='t("aSetListHint", "文章列表未显式指定每页条数时使用。")' class="form-input" id="art-page-size" type="number" name="articlePageSize" min="1" max="100" required value="{{if .Settings}}{{.Settings.ArticlePageSize}}{{else}}20{{end}}">
+                <input x-field t:label="aSetPageSize|每页条数（1–100）" t:help="aSetListHint|文章列表未显式指定每页条数时使用。" class="form-input" id="art-page-size" type="number" name="articlePageSize" min="1" max="100" required value="{{if .Settings}}{{.Settings.ArticlePageSize}}{{else}}20{{end}}">
                 <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="allowComments" value="1" {{if !.Settings || .Settings.AllowComments}}checked{{end}}> {{ t("aSetAllowCmt", "允许文章评论") }}</label>
-                    <p class="hint">{{ t("aSetAllowCmtH", "关闭后前台文章详情页隐藏评论表单并拒绝提交新评论；开启后新评论进入审核队列。") }}</p>
+                    <label class="checkbox"><input type="checkbox" name="allowComments" value="1" :checked="!.Settings || .Settings.AllowComments"> {{ t("aSetAllowCmt", "允许文章评论") }}</label>
+                    <p class="hint" t="aSetAllowCmtH">关闭后前台文章详情页隐藏评论表单并拒绝提交新评论；开启后新评论进入审核队列。</p>
                 </div>
             </div>
-            {{if canAccess("/api/content/update", "POST")}}
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            <div x-if='canAccess("/api/content/update", "POST")' class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
             </div>
-            {{end}}
         </section>
     </form>
     </div>

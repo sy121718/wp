@@ -20,15 +20,15 @@
 {{block body()}}
 
 <div class="stack">
-    <section x-list-card :title='t("aiTokSection", "访问令牌")'>
+    <section x-list-card t:title="aiTokSection|访问令牌">
     <template x-slot="actions">
         {{if !isset(.MineOnly) || !.MineOnly}}
         <button type="button" class="btn btn-sm" data-drawer-open="#tpl-mcp-endpoint"
-                data-drawer-title="{{t("mcpAccessSet", "接入设置")}}">{{t("mcpAccessSet", "接入设置")}}</button>
+                t:data-drawer-title="mcpAccessSet|接入设置" t="mcpAccessSet">接入设置</button>
         {{end}}
         {{if canAccess("/api/ai/token/create", "POST")}}
         <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-mcp-token-create"
-                data-drawer-title="{{t("aiTokNewSection", "生成新令牌")}}">＋ {{t("aiTokNewSubmit", "生成令牌")}}</button>
+                t:data-drawer-title="aiTokNewSection|生成新令牌">＋ {{t("aiTokNewSubmit", "生成令牌")}}</button>
         {{end}}
     </template>
 
@@ -51,7 +51,7 @@
 <template id="tpl-mcp-endpoint">
     <div class="stack">
         <div class="form-group">
-            <span class="form-label">{{t("aiMcpEndpTitle", "接入地址")}}</span>
+            <span class="form-label" t="aiMcpEndpTitle">接入地址</span>
             <p><code>{{.Endpoint}}</code></p>
         </div>
     </div>
@@ -67,7 +67,7 @@
           data-write-target="#mcp-token-create-result" data-write-swap="innerHTML" data-write-regions="mcp-token-panel">
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         <input type="hidden" name="mine" value="{{if .MineOnly}}1{{else}}0{{end}}">
-        <input x-field :label='t("aiTokNewName", "用途备注")' class="form-input" id="mcp-token-name" type="text" name="name" required maxlength="80" autocomplete="off" :placeholder='t("aiTokNewNamePh", "例如：dsh 本地客户端")'>
+        <input x-field t:label="aiTokNewName|用途备注" class="form-input" id="mcp-token-name" type="text" name="name" required maxlength="80" autocomplete="off" t:placeholder="aiTokNewNamePh|例如：dsh 本地客户端">
         <div class="form-group">
             {{if .ScopeOptions}}
             {* 候选近 300 条：逐条平铺是找不到的，复用菜单模块的复选清单（分组 + 搜索 + 清空 + 计数），
@@ -77,12 +77,12 @@
                 {{yield scopePicker(groups=.ScopeGroups, pickerLabel=t("aiTokNewScopes", "选择权限点"), searchPh=t("aiTokScopeFind", "搜索权限码或权限名"))}}
             </details>
             {{else}}
-            <p class="form-hint">{{t("aiTokNoScopes", "当前没有注册任何工具，因此没有可勾选的权限点。")}}</p>
+            <p class="form-hint" t="aiTokNoScopes">当前没有注册任何工具，因此没有可勾选的权限点。</p>
             {{end}}
         </div>
-        <input x-field :label='t("aiTokNewExpires", "过期日（可空，当天有效）")' class="form-input" id="mcp-token-expires" type="date" name="expiresAt">
+        <input x-field t:label="aiTokNewExpires|过期日（可空，当天有效）" class="form-input" id="mcp-token-expires" type="date" name="expiresAt">
         <div class="action-row">
-            <button type="submit" data-requires-js hidden disabled class="btn btn-primary">{{t("aiTokNewSubmit", "生成令牌")}}</button>
+            <button type="submit" data-requires-js hidden disabled class="btn btn-primary" t="aiTokNewSubmit">生成令牌</button>
         </div>
         <div id="mcp-token-create-result"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>

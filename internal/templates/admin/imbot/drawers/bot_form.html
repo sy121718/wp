@@ -2,29 +2,29 @@
 {* @route GET /admin/imbot/bots/edit *}
 {* admin/imbot/drawers/bot_form.html — 新建/编辑 IM 机器人抽屉。 *}
 {{b := .Bot}}
-<form x-drawer method="post" id="imbot-form" action="/api/imbot/bot/save" reload :saveLabel='t("uiActionSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")'>
-    <input type="hidden" name="id" value="{{b.ID}}">
+<form x-drawer method="post" id="imbot-form" action="/api/imbot/bot/save" reload t:saveLabel="uiActionSave|保存" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="id" :value="b.ID">
     <div class="form-grid">
-        <input x-field :label='t("imBotColName", "机器人名称")' class="form-input" id="imbot-name" type="text" name="name" :value='b.Name' required maxlength="120" autocomplete="off">
+        <input x-field t:label="imBotColName|机器人名称" class="form-input" id="imbot-name" type="text" name="name" :value='b.Name' required maxlength="120" autocomplete="off">
 
-        <select x-field :label='t("imBotColPlat", "平台")' class="form-select" id="imbot-platform" name="platform" required>
-            <option value="feishu" {{if b.Platform == "feishu"}}selected{{end}}>{{ t("imPlatFs", "飞书") }}</option>
-            <option value="lark" {{if b.Platform == "lark"}}selected{{end}}>{{ t("imPlatLk", "Lark（海外版）") }}</option>
-            <option value="dingtalk" {{if b.Platform == "dingtalk"}}selected{{end}}>{{ t("imPlatDt", "钉钉") }}</option>
-            <option value="wecombot" {{if b.Platform == "wecombot"}}selected{{end}}>{{ t("imPlatWc", "企业微信智能机器人") }}</option>
+        <select x-field t:label="imBotColPlat|平台" class="form-select" id="imbot-platform" name="platform" required>
+            <option value="feishu" :selected='b.Platform == "feishu"' t="imPlatFs">飞书</option>
+            <option value="lark" :selected='b.Platform == "lark"' t="imPlatLk">Lark（海外版）</option>
+            <option value="dingtalk" :selected='b.Platform == "dingtalk"' t="imPlatDt">钉钉</option>
+            <option value="wecombot" :selected='b.Platform == "wecombot"' t="imPlatWc">企业微信智能机器人</option>
         </select>
 
-        <input x-field :label='t("imBotAppId", "App ID / Client ID / Bot ID")' class="form-input" id="imbot-appid" type="text" name="appId" :value='b.AppID' required maxlength="200" autocomplete="off">
+        <input x-field t:label="imBotAppId|App ID / Client ID / Bot ID" class="form-input" id="imbot-appid" type="text" name="appId" :value='b.AppID' required maxlength="200" autocomplete="off">
 
-        <input x-field :label='t("imBotSecret", "密钥 / Secret")' :help='t("imBotSecHint", "编辑时留空表示保留原密钥")' class="form-input" id="imbot-secret" type="password" name="appSecret" value="" :required='!(.IsEdit)' autocomplete="new-password">
+        <input x-field t:label="imBotSecret|密钥 / Secret" t:help="imBotSecHint|编辑时留空表示保留原密钥" class="form-input" id="imbot-secret" type="password" name="appSecret" value="" :required='!(.IsEdit)' autocomplete="new-password">
 
-        <input x-field :label='t("imBotBaseUrl", "接口域名（可选）")' class="form-input" id="imbot-baseurl" type="url" name="baseUrl" :value='b.BaseURL' maxlength="512" autocomplete="off">
+        <input x-field t:label="imBotBaseUrl|接口域名（可选）" class="form-input" id="imbot-baseurl" type="url" name="baseUrl" :value='b.BaseURL' maxlength="512" autocomplete="off">
 
-        <select x-field :label='t("imBotColStat", "状态")' class="form-select" id="imbot-status" name="status">
-            <option value="1" {{if b.Status == 1}}selected{{end}}>{{ t("imStatOn", "已启用") }}</option>
-            <option value="0" {{if b.Status == 0}}selected{{end}}>{{ t("imStatOff", "已停用") }}</option>
+        <select x-field t:label="imBotColStat|状态" class="form-select" id="imbot-status" name="status">
+            <option value="1" :selected="b.Status == 1" t="imStatOn">已启用</option>
+            <option value="0" :selected="b.Status == 0" t="imStatOff">已停用</option>
         </select>
 
-        <input x-field :label='t("imBotRemark", "备注")' wide class="form-input" id="imbot-remark" type="text" name="remark" :value='b.Remark' maxlength="500">
+        <input x-field t:label="imBotRemark|备注" wide class="form-input" id="imbot-remark" type="text" name="remark" :value='b.Remark' maxlength="500">
     </div>
 </form>

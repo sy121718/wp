@@ -22,61 +22,55 @@
             </span>
         </div>
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ route("admin.media.media") }}">{{t("medHeading", "媒体库")}}</a>
+            <a class="btn btn-ghost" href="{{ route("admin.media.media") }}" t="medHeading">媒体库</a>
             {{if .URL != ""}}
-            <a class="btn" href="{{ safeURL((.URL)) }}" target="_blank" rel="noopener">{{t("medViewOriginal", "查看原文件")}}</a>
+            <a class="btn" :href=".URL" target="_blank" rel="noopener" t="medViewOriginal">查看原文件</a>
             {{end}}
         </div>
     </header>
 
-    {{if .URL != ""}}
-    <section class="card card-body">
+    <section x-if='.URL != ""' class="card card-body">
         {{if fileType == "image"}}
-        <img class="media-detail-img media-detail-media" src="{{ safeURL((.URL)) }}" alt="{{.Alt}}">
+        <img class="media-detail-img media-detail-media" :src=".URL" :alt=".Alt">
         {{else if fileType == "video"}}
-        <video class="media-detail-video media-detail-media" src="{{ safeURL((.URL)) }}" controls preload="metadata"></video>
+        <video class="media-detail-video media-detail-media" :src=".URL" controls preload="metadata"></video>
         {{else if fileType == "audio"}}
-        <audio class="media-detail-audio media-detail-media" src="{{ safeURL((.URL)) }}" controls preload="metadata"></audio>
+        <audio class="media-detail-audio media-detail-media" :src=".URL" controls preload="metadata"></audio>
         {{else}}
-        <p class="text-mute">{{t("medNoPreview", "该类型不支持内嵌预览，可点右上「查看原文件」。")}}</p>
+        <p class="text-mute" t="medNoPreview">该类型不支持内嵌预览，可点右上「查看原文件」。</p>
         {{end}}
         <div class="media-detail-url">
             <input class="form-input" id="media-edit-url" type="text" readonly :value='.URL'>
-            <button type="button" class="btn" data-copy="#media-edit-url" :data-copy-done='t("medCopied", "已复制")'>{{t("medCopyLink", "复制链接")}}</button>
+            <button type="button" class="btn" data-copy="#media-edit-url" t:data-copy-done="medCopied|已复制" t="medCopyLink">复制链接</button>
         </div>
     </section>
-    {{end}}
 
-    <form x-write method="post" id="media-edit-form" action="/admin/media/edit" next="/admin/media" cancelHref="/admin/media" :cancelLabel='t("uiActionCancel", "取消")' :saveLabel='t("medActionSave", "保存")'>
-        <input type="hidden" name="id" value="{{.ID}}">
+    <form x-write method="post" id="media-edit-form" action="/admin/media/edit" next="/admin/media" cancelHref="/admin/media" t:cancelLabel="uiActionCancel|取消" t:saveLabel="medActionSave|保存">
+        <input type="hidden" name="id" :value=".ID">
         <div class="form-grid">
-            <input x-field :label='t("medColFile", "文件")' class="form-input" id="media-edit-name" name="fileName" value="{{.FileName}}" maxlength="255">
-            <select x-field :label='t("medColCategory", "分类")' class="form-select" id="media-edit-category" name="categoryId">
-                <option value="0">{{t("medUncat", "未分类")}}</option>
-                {{range _, c := .Categories}}
-                <option value="{{c.ID}}"{{if c.ID == selectedCategory}} selected{{end}}>{{if c.Depth > 0}}　{{end}}{{if c.Depth > 1}}　{{end}}{{if c.Depth > 0}}└ {{end}}{{c.Name}}</option>
-                {{end}}
+            <input x-field t:label="medColFile|文件" class="form-input" id="media-edit-name" name="fileName" :value=".FileName" maxlength="255">
+            <select x-field t:label="medColCategory|分类" class="form-select" id="media-edit-category" name="categoryId">
+                <option value="0" t="medUncat">未分类</option>
+                <option x-for="c in .Categories" :value="c.ID" :selected="c.ID == selectedCategory">{{if c.Depth > 0}}　{{end}}{{if c.Depth > 1}}　{{end}}{{if c.Depth > 0}}└ {{end}}{{c.Name}}</option>
             </select>
-            <input x-field :label='t("medAltLabel", "替代文字 (Alt)")' wide class="form-input" id="media-edit-alt" name="alt" value="{{.Alt}}" maxlength="500">
-            <input x-field :label='t("artsColTitle", "标题")' class="form-input" id="media-edit-title" name="title" value="{{.Caption}}" maxlength="500">
-            <textarea x-field :label='t("medFieldDesc", "说明")' wide class="form-textarea" id="media-edit-desc" name="description" rows="3" maxlength="2000">{{.Description}}</textarea>
+            <input x-field t:label="medAltLabel|替代文字 (Alt)" wide class="form-input" id="media-edit-alt" name="alt" :value=".Alt" maxlength="500">
+            <input x-field t:label="artsColTitle|标题" class="form-input" id="media-edit-title" name="title" :value=".Caption" maxlength="500">
+            <textarea x-field t:label="medFieldDesc|说明" wide class="form-textarea" id="media-edit-desc" name="description" rows="3" maxlength="2000">{{.Description}}</textarea>
         </div>
     </form>
 
-    {{if canAccess("/api/media/delete", "POST")}}
-    <section class="card card-body">
-        <p class="text-mute text-sm">{{t("medDeleteHint", "删除后引用该附件的页面会失去资源，操作不可撤销。")}}</p>
+    <section x-if='canAccess("/api/media/delete", "POST")' class="card card-body">
+        <p class="text-mute text-sm" t="medDeleteHint">删除后引用该附件的页面会失去资源，操作不可撤销。</p>
         <form id="media-delete-form" data-write method="post" action="/admin/media/delete"
               data-write-target="result" data-write-swap="innerHTML" data-write-next="/admin/media" class="form-stack">
             {{csrfField()}}
-            <input type="hidden" name="id" value="{{.ID}}">
+            <input type="hidden" name="id" :value=".ID">
             <div data-write-result></div>
             <div class="form-hint" data-write-status role="status" hidden></div>
             <div class="form-actions">
-                <button type="submit" class="btn btn-danger" :data-confirm='t("medDeleteAsk", "确定删除该文件？")'>{{t("medActionDelete", "删除")}}</button>
+                <button type="submit" class="btn btn-danger" t:data-confirm="medDeleteAsk|确定删除该文件？" t="medActionDelete">删除</button>
             </div>
         </form>
     </section>
-    {{end}}
 </div>
 {{end}}

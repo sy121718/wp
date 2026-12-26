@@ -19,34 +19,26 @@
 <div class="wb-seo-head">
     <span class="wb-seo-total">{{.Score.Total}}</span>
     <span class="wb-seo-grade">{{yield seoGrade(color=.Score.Grade)}}</span>
-    <span class="wb-seo-tip">{{t("seoTotalTip", "SEO 评分（0-100）")}}</span>
+    <span class="wb-seo-tip" t="seoTotalTip">SEO 评分（0-100）</span>
 </div>
-{{if .Score.ProfileReason != ""}}
-<p class="wb-seo-tip">{{t("seoModeWeight", "页型权重：")}}{{.Score.ProfileType}} · {{.Score.ProfileReason}}</p>
-{{end}}
-{{if len(.Score.Duplicates) > 0}}
-<div class="wb-seo-dup">
+<p x-if='.Score.ProfileReason != ""' class="wb-seo-tip">{{t("seoModeWeight", "页型权重：")}}{{.Score.ProfileType}} · {{.Score.ProfileReason}}</p>
+<div x-if="len(.Score.Duplicates) > 0" class="wb-seo-dup">
     <p class="badge badge-warning">{{t("seoDupLine", "重复的 title（{title}）出现在 {count} 个页面", map("title", .Score.Title, "count", len(.Score.Duplicates)))}}</p>
     <ul class="wb-seo-issues">
-        {{range _, d := .Score.Duplicates}}
-        <li>{{yield seoDupKind(kind=d.Kind)}}{{d.Page}}</li>
-        {{end}}
+        <li x-for="d in .Score.Duplicates">{{yield seoDupKind(kind=d.Kind)}}{{d.Page}}</li>
     </ul>
 </div>
-{{end}}
 {{range _, sec := .Score.Sections}}
 <div class="wb-seo-sec">
     <span class="wb-seo-dot is-{{sec.Color}}"></span>
     <span class="wb-seo-sec-name">{{yield seoSectionName(key=sec.Key)}}</span>
     <span class="wb-seo-sec-val">{{sec.Score}}/{{sec.Max}} · {{yield seoGrade(color=sec.Color)}}</span>
 </div>
-{{if len(sec.Issues) > 0}}
-<ul class="wb-seo-issues">
+<ul x-if="len(sec.Issues) > 0" class="wb-seo-issues">
     {{range _, issue := sec.Issues}}
     <li{{if issue.Target != ""}} class="is-jump" data-wb-jump="{{issue.Target}}" title="{{t("seoJumpHint", "点击定位到需要修改的位置")}}"{{end}}>{{yield seoIssueLine(key=issue.Key, actual=issue.Actual)}}</li>
     {{end}}
 </ul>
-{{end}}
 {{end}}
 <div class="wb-seo-serp">
     <div class="wb-serp-title">{{if .Score.HasSerpTitle}}{{truncateWidth(.Score.SerpTitle, 60)}}{{else}}{{t("seoTitleEmpty", "（未填写标题）")}}{{end}}</div>

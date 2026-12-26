@@ -6,77 +6,73 @@
 {{tr := .Transfer}}
 {{if .Action == "approve"}}
 <form x-drawer method="post" class="perm-drawer" id="tr-approve-form" action="/api/inventory/transfer/approve"
-      :saveLabel='t("invTrApprSubmit", "确认同意")' :cancelLabel='t("uiActionCancel", "取消")'>
-    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
-    <input type="hidden" name="id" value="{{tr.ID}}">
-    <p class="hint">{{t("invTrApprHint", "同意时会再核一次源仓可售：申请到现在这段时间里，这批货可能已被订单预占。")}}</p>
-    <select x-field :label='t("invTrApprToWh", "目标仓（可改）")' class="form-select" id="tr-approve-to" name="toWarehouseId">
-            <option value="">{{t("invTrApprKeepTo", "沿用申请时的目标仓")}}</option>
-            {{range _, w := .Warehouses}}
-            <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
-            {{end}}
+      t:saveLabel="invTrApprSubmit|确认同意" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="id" :value="tr.ID">
+    <p class="hint" t="invTrApprHint">同意时会再核一次源仓可售：申请到现在这段时间里，这批货可能已被订单预占。</p>
+    <select x-field t:label="invTrApprToWh|目标仓（可改）" class="form-select" id="tr-approve-to" name="toWarehouseId">
+            <option value="" t="invTrApprKeepTo">沿用申请时的目标仓</option>
+            <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}} ({{w.Code}})</option>
         </select>
-    <input x-field :label='t("invTrRemark", "备注")' class="form-input" id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+    <input x-field t:label="invTrRemark|备注" class="form-input" id="tr-approve-remark" type="text" name="remark" maxlength="200" autocomplete="off">
 </form>
 {{else if .Action == "reject"}}
 <form data-drawer-fragment class="perm-drawer" data-write method="post" action="/api/inventory/transfer/reject" data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
     <p class="form-hint" data-write-status role="status" hidden></p>
-    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
-    <input type="hidden" name="id" value="{{tr.ID}}">
-    <textarea x-field :label='t("invTrRejectWhy", "驳回理由")' class="form-textarea" id="tr-reject-reason" name="reason" rows="3" required maxlength="500" placeholder="{{t("trRejectWhyHint", "写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……")}}"></textarea>
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="id" :value="tr.ID">
+    <textarea x-field t:label="invTrRejectWhy|驳回理由" class="form-textarea" id="tr-reject-reason" name="reason" rows="3" required maxlength="500" t:placeholder="trRejectWhyHint|写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……"></textarea>
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
+        <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
         {{if canAccess("/api/inventory/transfer/reject", "POST")}}
-        <button type="submit" class="btn btn-danger" data-requires-js hidden disabled>{{t("invTrRejectSend", "确认驳回")}}</button>
+        <button type="submit" class="btn btn-danger" data-requires-js hidden disabled t="invTrRejectSend">确认驳回</button>
         {{end}}
     </div>
 </form>
 {{else if .Action == "ship"}}
 <form x-drawer method="post" class="perm-drawer" id="tr-ship-form" action="/api/inventory/transfer/ship"
-      :saveLabel='t("invTrShipSubmit", "确认出货")' :cancelLabel='t("uiActionCancel", "取消")'>
-    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
-    <input type="hidden" name="id" value="{{tr.ID}}">
+      t:saveLabel="invTrShipSubmit|确认出货" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="id" :value="tr.ID">
     <div class="form-group">
-        <label class="form-label req">{{t("invTrAttach", "出货凭证")}}</label>
-        <p class="hint">{{t("trShipFileHint", "至少上传一张出货凭证（交货单 / 出库单照片）。没有凭证的移库事后无法证明货是谁交出去的。")}}</p>
+        <label class="form-label req" t="invTrAttach">出货凭证</label>
+        <p class="hint" t="trShipFileHint">至少上传一张出货凭证（交货单 / 出库单照片）。没有凭证的移库事后无法证明货是谁交出去的。</p>
         <div class="attach-pick" data-attach-pick>
             <div class="attach-grid" data-attach-grid></div>
-            <p class="attach-empty" data-attach-empty>{{t("invTrAttachNil", "还没有选凭证")}}</p>
-            <button type="button" class="btn btn-sm" data-attach-add>{{t("invTrAttachAdd", "从媒体库选凭证")}}</button>
+            <p class="attach-empty" data-attach-empty t="invTrAttachNil">还没有选凭证</p>
+            <button type="button" class="btn btn-sm" data-attach-add t="invTrAttachAdd">从媒体库选凭证</button>
             <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
     </div>
-    <input x-field :label='t("invTrRemark", "备注")' class="form-input" id="tr-ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+    <input x-field t:label="invTrRemark|备注" class="form-input" id="tr-ship-remark" type="text" name="remark" maxlength="200" autocomplete="off">
 </form>
 {{else}}
 <form x-drawer method="post" class="perm-drawer" id="tr-receive-form" action="/api/inventory/transfer/receive"
-      :saveLabel='t("invTrRecvSubmit", "确认签收")' :cancelLabel='t("uiActionCancel", "取消")'>
-    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
-    <input type="hidden" name="id" value="{{tr.ID}}">
-    <select x-field :label='t("invTrToWh", "目标仓")' :help='t("trRecvToHint", "发起时没定目标仓时，就在这里定：货落到哪个仓，账就记到哪个仓。")' class="form-select" id="tr-receive-to" name="toWarehouseId" required>
+      t:saveLabel="invTrRecvSubmit|确认签收" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="id" :value="tr.ID">
+    <select x-field t:label="invTrToWh|目标仓" t:help="trRecvToHint|发起时没定目标仓时，就在这里定：货落到哪个仓，账就记到哪个仓。" class="form-select" id="tr-receive-to" name="toWarehouseId" required>
             {{if tr.ToCode}}
-            <option value="{{tr.ToWarehouseID}}" selected>{{tr.ToName}} ({{tr.ToCode}})</option>
+            <option :value="tr.ToWarehouseID" selected>{{tr.ToName}} ({{tr.ToCode}})</option>
             {{else}}
-            <option value="">{{t("trRecvToPh", "选一个落货仓")}}</option>
+            <option value="" t="trRecvToPh">选一个落货仓</option>
             {{end}}
             {{range _, w := .Warehouses}}
-            {{if w.ID != tr.FromWarehouseID && w.ID != tr.ToWarehouseID}}
-            <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
-            {{end}}
+            <option x-if="w.ID != tr.FromWarehouseID && w.ID != tr.ToWarehouseID" :value="w.ID">{{w.Name}} ({{w.Code}})</option>
             {{end}}
         </select>
     <div class="form-group">
-        <label class="form-label req">{{t("invTrAttach", "签收凭证")}}</label>
-        <p class="hint">{{t("trRecvFileHint", "至少上传一张签收凭证（签收单 / 收货人签字照片）。没有凭证的移库事后无法证明是谁签收的。")}}</p>
+        <label class="form-label req" t="invTrAttach">签收凭证</label>
+        <p class="hint" t="trRecvFileHint">至少上传一张签收凭证（签收单 / 收货人签字照片）。没有凭证的移库事后无法证明是谁签收的。</p>
         <div class="attach-pick" data-attach-pick>
             <div class="attach-grid" data-attach-grid></div>
-            <p class="attach-empty" data-attach-empty>{{t("invTrAttachNil", "还没有选凭证")}}</p>
-            <button type="button" class="btn btn-sm" data-attach-add>{{t("invTrAttachAdd", "从媒体库选凭证")}}</button>
+            <p class="attach-empty" data-attach-empty t="invTrAttachNil">还没有选凭证</p>
+            <button type="button" class="btn btn-sm" data-attach-add t="invTrAttachAdd">从媒体库选凭证</button>
             <div data-attach-values data-attach-name="attachmentIds"></div>
         </div>
     </div>
-    <input x-field :label='t("invTrRemark", "备注")' class="form-input" id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+    <input x-field t:label="invTrRemark|备注" class="form-input" id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off">
 </form>
 {{end}}

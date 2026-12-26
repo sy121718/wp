@@ -18,19 +18,15 @@
     </section>
 
     {{if .Report}}
-    {{range _, item := .Report.Items}}
-    <section class="card card-body stack">
+    <section x-for="item in .Report.Items" class="card card-body stack">
         <div class="action-row">
             <strong>{{item.Label}}</strong>
             {{if item.Ready}}{{badge("success", t("imCapsOk", "已就绪"))}}{{else}}{{badge("warn", t("imCapsTodo", "待补全"))}}{{end}}
         </div>
         <p class="form-hint">{{item.Detail}}</p>
-        {{if !item.Ready && len(item.Missing) > 0}}
-        <div class="form-hint">{{ t("imCapsMiss", "缺失权限") }}：
+        <div x-if="!item.Ready && len(item.Missing) > 0" class="form-hint">{{ t("imCapsMiss", "缺失权限") }}：
             {{range i, m := item.Missing}}{{if i > 0}}、{{end}}<code>{{m}}</code>{{end}}
         </div>
-        {{end}}
     </section>
-    {{end}}
     {{end}}
 </div>

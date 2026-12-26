@@ -3,38 +3,34 @@
 <form x-drawer method="post" class="perm-drawer" id="stock-sku-new-form"
       :action='sprintf("/admin/inventory/stock/create?%s", .ListQuery)'
       :allowed='canAccess("/api/inventory/stock/ensure", "POST")'
-      :saveLabel='t("skuCreateSubmit", "新建")' :cancelLabel='t("uiActionCancel", "取消")'>
-    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+      t:saveLabel="skuCreateSubmit|新建" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
     <div class="form-grid">
-        <select x-field :label='t("skuColWarehouse", "仓库")' class="form-select" id="sku-new-warehouse" name="warehouseId" required>
-                <option value="">{{ t("invCreateWhPh", "选择仓库") }}</option>
-                {{range _, w := .Warehouses}}
-                <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
-                {{end}}
+        <select x-field t:label="skuColWarehouse|仓库" class="form-select" id="sku-new-warehouse" name="warehouseId" required>
+                <option value="" t="invCreateWhPh">选择仓库</option>
+                <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}} ({{w.Code}})</option>
             </select>
-        <input x-field :label='t("skuSkuCode", "仓库 SKU 编码")' :help='t("skuSkuCodeHint", "同一仓里编码唯一。带不带仓码前缀都可以，服务端会归一（剥掉前缀后按「仓 + 编码」判重）。")' class="form-input" id="sku-new-code" type="text" name="skuCode" required autocomplete="off" :placeholder='t("skuSkuCodePh", "这个仓里的货号（不带仓码前缀）")'>
-        <input x-field :label='t("skuName", "商品名称")' class="form-input" id="sku-new-name" type="text" name="name" autocomplete="off" maxlength="200" :placeholder='t("skuNamePh", "运营看得懂的名字（如 红茶 500ml）")'>
-        <input x-field :label='t("skuColExtSku", "外部编码")' class="form-input" id="sku-new-external" type="text" name="externalSku" autocomplete="off" maxlength="128" :placeholder='t("skuExtSkuPh", "留空 = 该仓用我们的 SKU")'>
-        <input x-field :label='t("skuBarcode", "条码")' class="form-input" id="sku-new-barcode" type="text" name="barcode" autocomplete="off" maxlength="64">
-        <input x-field :label='t("skuImageUrl", "图片地址")' class="form-input" id="sku-new-image" type="text" name="imageUrl" autocomplete="off" maxlength="512">
-        <input x-field :label='t("skuInitialQty", "初始数量")' class="form-input" id="sku-new-qty" type="number" name="quantity" value="0" inputmode="numeric" step="1" min="0">
-        <input x-field :label='t("invAlert", "预警阈值")' :help='t("invAlertHint", "可售数量降到该值或以下时计入低库存预警；填 0 表示不按阈值预警。")' class="form-input" id="sku-new-alert" type="number" name="alertThreshold" value="0" inputmode="numeric" step="1" min="0">
+        <input x-field t:label="skuSkuCode|仓库 SKU 编码" t:help="skuSkuCodeHint|同一仓里编码唯一。带不带仓码前缀都可以，服务端会归一（剥掉前缀后按「仓 + 编码」判重）。" class="form-input" id="sku-new-code" type="text" name="skuCode" required autocomplete="off" t:placeholder="skuSkuCodePh|这个仓里的货号（不带仓码前缀）">
+        <input x-field t:label="skuName|商品名称" class="form-input" id="sku-new-name" type="text" name="name" autocomplete="off" maxlength="200" t:placeholder="skuNamePh|运营看得懂的名字（如 红茶 500ml）">
+        <input x-field t:label="skuColExtSku|外部编码" class="form-input" id="sku-new-external" type="text" name="externalSku" autocomplete="off" maxlength="128" t:placeholder="skuExtSkuPh|留空 = 该仓用我们的 SKU">
+        <input x-field t:label="skuBarcode|条码" class="form-input" id="sku-new-barcode" type="text" name="barcode" autocomplete="off" maxlength="64">
+        <input x-field t:label="skuImageUrl|图片地址" class="form-input" id="sku-new-image" type="text" name="imageUrl" autocomplete="off" maxlength="512">
+        <input x-field t:label="skuInitialQty|初始数量" class="form-input" id="sku-new-qty" type="number" name="quantity" value="0" inputmode="numeric" step="1" min="0">
+        <input x-field t:label="invAlert|预警阈值" t:help="invAlertHint|可售数量降到该值或以下时计入低库存预警；填 0 表示不按阈值预警。" class="form-input" id="sku-new-alert" type="number" name="alertThreshold" value="0" inputmode="numeric" step="1" min="0">
         <div class="form-field">
             <label class="checkbox"><input type="checkbox" name="trackQuantity" value="1" checked> {{ t("stkTrack", "按数量跟踪（不勾 = 无限库存）") }}</label>
         </div>
-        <input x-field :label='t("skuCost", "成本价")' class="form-input" id="sku-new-cost" type="text" name="costPrice" inputmode="decimal" autocomplete="off" :placeholder='t("skuCostPh", "留空 = 尚未核算（不是 0）")'>
-        <input x-field :label='t("skuColFreight", "运费")' class="form-input" id="sku-new-freight" type="text" name="freightPrice" inputmode="decimal" autocomplete="off" placeholder="70">
-        <select x-field :label='t("invColStatus", "状态")' class="form-select" id="sku-new-status" name="status">
-                {{range _, o := .StatusOptions}}
-                <option value="{{o.Value}}">
+        <input x-field t:label="skuCost|成本价" class="form-input" id="sku-new-cost" type="text" name="costPrice" inputmode="decimal" autocomplete="off" t:placeholder="skuCostPh|留空 = 尚未核算（不是 0）">
+        <input x-field t:label="skuColFreight|运费" class="form-input" id="sku-new-freight" type="text" name="freightPrice" inputmode="decimal" autocomplete="off" placeholder="70">
+        <select x-field t:label="invColStatus|状态" class="form-select" id="sku-new-status" name="status">
+                <option x-for="o in .StatusOptions" :value="o.Value">
                     <template x-switch="o.Value">
                         <template x-case="active">{{t("invStatusActive", "启用中")}}</template>
                         <template x-case="disabled">{{t("invStatusOff", "已停用")}}</template>
                         <template x-default>{{o.Value}}</template>
                     </template>
                 </option>
-                {{end}}
             </select>
-        <textarea x-field :label='t("skuRemark", "备注")' wide class="form-textarea" id="sku-new-remark" name="remark" rows="2" maxlength="500"></textarea>
+        <textarea x-field t:label="skuRemark|备注" wide class="form-textarea" id="sku-new-remark" name="remark" rows="2" maxlength="500"></textarea>
     </div>
 </form>

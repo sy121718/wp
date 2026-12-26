@@ -49,24 +49,24 @@
     {{yield systemTabs(act="settings")}}
 
     {* 顶部生效概览：一眼看出「系统设置」管哪几块全站默认值及覆盖优先级。 *}
-    <div class="settings-summary-grid" role="region" aria-label="{{ t("sysSumRegion", "全站默认值概览") }}">
+    <div class="settings-summary-grid" role="region" t:aria-label="sysSumRegion|全站默认值概览">
         <button type="button" class="settings-summary-card" data-tab-jump="sys-locale">
-            <span class="settings-summary-kicker">{{ t("sysTabLocale", "语言") }}</span>
+            <span class="settings-summary-kicker" t="sysTabLocale">语言</span>
             <span class="settings-summary-value">{{curLang}}</span>
             <span class="settings-summary-sub">{{curUrlMode}}</span>
         </button>
         <button type="button" class="settings-summary-card" data-tab-jump="sys-trade">
-            <span class="settings-summary-kicker">{{ t("sysTabTrade", "交易默认值") }}</span>
+            <span class="settings-summary-kicker" t="sysTabTrade">交易默认值</span>
             <span class="settings-summary-value">{{curCountry}} · {{curCurr}}</span>
-            <span class="settings-summary-sub">{{ t("sysSumTradeSub", "新工程默认地区与币种") }}</span>
+            <span class="settings-summary-sub" t="sysSumTradeSub">新工程默认地区与币种</span>
         </button>
         <button type="button" class="settings-summary-card" data-tab-jump="sys-appearance">
-            <span class="settings-summary-kicker">{{ t("sysTabAppear", "外观与登录页") }}</span>
+            <span class="settings-summary-kicker" t="sysTabAppear">外观与登录页</span>
             <span class="settings-summary-value">{{curPalLabel}} · {{curModeLabel}}</span>
             <span class="settings-summary-sub">{{curPre}} / {{curSty}}</span>
         </button>
         <button type="button" class="settings-summary-card" data-tab-jump="sys-cdn">
-            <span class="settings-summary-kicker">{{ t("sysTabCDN", "边缘缓存与 CDN") }}</span>
+            <span class="settings-summary-kicker" t="sysTabCDN">边缘缓存与 CDN</span>
             <span class="settings-summary-value">{{if curCfEn}}{{ t("sysCdnOn", "已启用刷新") }}{{else}}{{ t("sysCdnOff", "未启用刷新") }}{{end}}</span>
             <span class="settings-summary-sub">s-maxage: {{curCdnAge}}s</span>
         </button>
@@ -78,14 +78,10 @@
         <p data-write-status role="status" aria-live="polite" hidden></p>
         <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
         {* 乐观锁：带上读到的版本；库内已变则整批拒绝（不自动重试、不静默覆盖）。 *}
-        <input type="hidden" name="i18nVersion" value="{{.I18N.Version}}">
-        <input type="hidden" name="tradeVersion" value="{{.Trade.Version}}">
-        {{if isset(.Appearance)}}
-        <input type="hidden" name="appearanceVersion" value="{{.Appearance.Version}}">
-        {{end}}
-        {{if isset(.CDN)}}
-        <input type="hidden" name="cdnVersion" value="{{.CDN.Version}}">
-        {{end}}
+        <input type="hidden" name="i18nVersion" :value=".I18N.Version">
+        <input type="hidden" name="tradeVersion" :value=".Trade.Version">
+        <input x-if="isset(.Appearance)" type="hidden" name="appearanceVersion" :value=".Appearance.Version">
+        <input x-if="isset(.CDN)" type="hidden" name="cdnVersion" :value=".CDN.Version">
 
         <div x-tabs id="system-settings-tabs" persist active="sys-locale">
         <div x-tab-list>
@@ -98,39 +94,33 @@
         <div x-tab-panel panel="sys-locale">
         <div class="settings-panel-split">
             <section class="card card-body">
-                <h2>{{ t("sysLocaleSec", "语言") }}</h2>
-                <p class="page-sub">{{ t("sysLocaleDesc", "全站默认语言与多语言 URL 方案；工程设置可单独覆盖。") }}</p>
+                <h2 t="sysLocaleSec">语言</h2>
+                <p class="page-sub" t="sysLocaleDesc">全站默认语言与多语言 URL 方案；工程设置可单独覆盖。</p>
                 <div class="form-grid">
-                    <select x-field :label='t("sysFieldDefLang", "默认语言")' :help='t("sysLocaleHint", "访客未指定语言时使用的语言，也是词条缺译时的回退语言。")' class="form-select" id="default-lang" name="defaultLang" required>
-                            {{range _, o := .LangOptions}}
-                            <option value="{{o.Code}}"{{if o.Code == .I18N.Data["default_lang"]}} selected{{end}}>{{o.Label}}</option>
-                            {{end}}
+                    <select x-field t:label="sysFieldDefLang|默认语言" t:help="sysLocaleHint|访客未指定语言时使用的语言，也是词条缺译时的回退语言。" class="form-select" id="default-lang" name="defaultLang" required>
+                            <option x-for="o in .LangOptions" :value="o.Code" :selected='o.Code == .I18N.Data["default_lang"]'>{{o.Label}}</option>
                         </select>
-                    <select x-field :label='t("sysLangURLMode", "语言 URL 方案")' :help='t("sysUrlModeHint", "default_plain 默认语言无前缀；all_prefix 所有语言带前缀；off 关闭多语言前缀。")' class="form-select" id="lang-url-mode" name="siteLangURLMode" required>
-                            {{range _, m := .ModeOptions}}
-                            <option value="{{m}}"{{if m == .I18N.Data["site_lang_url_mode"]}} selected{{end}}>{{m}}</option>
-                            {{end}}
+                    <select x-field t:label="sysLangURLMode|语言 URL 方案" t:help="sysUrlModeHint|default_plain 默认语言无前缀；all_prefix 所有语言带前缀；off 关闭多语言前缀。" class="form-select" id="lang-url-mode" name="siteLangURLMode" required>
+                            <option x-for="m in .ModeOptions" :value="m" :selected='m == .I18N.Data["site_lang_url_mode"]'>{{m}}</option>
                         </select>
                 </div>
-                {{if canSaveSys}}
-                <div class="form-actions">
-                    <button type="submit" data-requires-js hidden class="btn btn-primary">{{ t("sysSubmit", "保存") }}</button>
+                <div x-if="canSaveSys" class="form-actions">
+                    <button type="submit" data-requires-js hidden class="btn btn-primary" t="sysSubmit">保存</button>
                 </div>
-                {{end}}
-                <noscript><p role="alert">{{ t("sysWriteNoJs", "保存设置需要启用 JavaScript。") }}</p></noscript>
+                <noscript><p role="alert" t="sysWriteNoJs">保存设置需要启用 JavaScript。</p></noscript>
             </section>
             <aside class="settings-scope-card">
-                <h3>{{ t("sysScopeTitle", "作用与生效范围") }}</h3>
+                <h3 t="sysScopeTitle">作用与生效范围</h3>
                 <ul class="settings-scope-list">
-                    <li>{{ t("sysLocScope1", "决定新工程、未配置语言站点的默认展示语言与缺译回退语言。") }}</li>
-                    <li>{{ t("sysLocScope2", "URL 方案影响静态产物路由前缀，修改后需重新发布站点才反映到访客页面。") }}</li>
-                    <li>{{ t("sysLocScope3", "单工程可在「站点管理」内单独覆盖，覆盖后优先于本页设置。") }}</li>
+                    <li t="sysLocScope1">决定新工程、未配置语言站点的默认展示语言与缺译回退语言。</li>
+                    <li t="sysLocScope2">URL 方案影响静态产物路由前缀，修改后需重新发布站点才反映到访客页面。</li>
+                    <li t="sysLocScope3">单工程可在「站点管理」内单独覆盖，覆盖后优先于本页设置。</li>
                 </ul>
                 <div class="settings-quick-links">
-                    <a x-can class="settings-quick-link" href="/admin/i18n">{{ t("sysLinkI18n", "文案词条") }}</a>
+                    <a x-can class="settings-quick-link" href="/admin/i18n" t="sysLinkI18n">文案词条</a>
                     <a x-resource class="settings-quick-link" href="/admin/sites"></a>
-                    <a x-can class="settings-quick-link" href="/admin/system/audit-logs">{{ t("sysLinkAudit", "操作与审计日志") }}</a>
-                    <a x-can class="settings-quick-link" href="/admin/traffic?view=trails">{{ t("sysLinkTraffic", "访客流量轨迹") }}</a>
+                    <a x-can class="settings-quick-link" href="/admin/system/audit-logs" t="sysLinkAudit">操作与审计日志</a>
+                    <a x-can class="settings-quick-link" href="/admin/traffic?view=trails" t="sysLinkTraffic">访客流量轨迹</a>
                 </div>
             </aside>
         </div>
@@ -139,38 +129,32 @@
         <div x-tab-panel panel="sys-trade">
         <div class="settings-panel-split">
             <section class="card card-body">
-                <h2>{{ t("sysSectionTrade", "交易默认值") }}</h2>
-                <p class="page-sub">{{ t("sysTradeDesc", "新工程未单独设置时使用的默认国家与默认货币。") }}</p>
+                <h2 t="sysSectionTrade">交易默认值</h2>
+                <p class="page-sub" t="sysTradeDesc">新工程未单独设置时使用的默认国家与默认货币。</p>
                 <div class="form-grid">
-                    <select x-field :label='t("sysDefCountry", "默认国家")' :help='t("sysCountryHint", "访客地址未填写国家时使用，也是运费与税费判断的默认国家。")' class="form-select" id="default-country" name="defaultCountry" required>
-                            {{range _, o := .CountryOptions}}
-                            <option value="{{o.Code}}"{{if o.Code == .Trade.Data["default_country"]}} selected{{end}}>{{o.Label}}</option>
-                            {{end}}
+                    <select x-field t:label="sysDefCountry|默认国家" t:help="sysCountryHint|访客地址未填写国家时使用，也是运费与税费判断的默认国家。" class="form-select" id="default-country" name="defaultCountry" required>
+                            <option x-for="o in .CountryOptions" :value="o.Code" :selected='o.Code == .Trade.Data["default_country"]'>{{o.Label}}</option>
                         </select>
-                    <select x-field :label='t("sysFieldDefCurr", "默认货币")' :help='t("sysCurrencyHint", "商品未指定币种时的展示与结算币种。")' class="form-select" id="default-currency" name="defaultCurrency" required>
-                            {{range _, o := .CurrencyOptions}}
-                            <option value="{{o.Code}}"{{if o.Code == .Trade.Data["default_currency"]}} selected{{end}}>{{o.Label}}</option>
-                            {{end}}
+                    <select x-field t:label="sysFieldDefCurr|默认货币" t:help="sysCurrencyHint|商品未指定币种时的展示与结算币种。" class="form-select" id="default-currency" name="defaultCurrency" required>
+                            <option x-for="o in .CurrencyOptions" :value="o.Code" :selected='o.Code == .Trade.Data["default_currency"]'>{{o.Label}}</option>
                         </select>
                 </div>
-                {{if canSaveSys}}
-                <div class="form-actions">
-                    <button type="submit" data-requires-js hidden class="btn btn-primary">{{ t("sysSubmit", "保存") }}</button>
+                <div x-if="canSaveSys" class="form-actions">
+                    <button type="submit" data-requires-js hidden class="btn btn-primary" t="sysSubmit">保存</button>
                 </div>
-                {{end}}
-                <noscript><p role="alert">{{ t("sysWriteNoJs", "保存设置需要启用 JavaScript。") }}</p></noscript>
+                <noscript><p role="alert" t="sysWriteNoJs">保存设置需要启用 JavaScript。</p></noscript>
             </section>
             <aside class="settings-scope-card">
-                <h3>{{ t("sysScopeTitle", "作用与生效范围") }}</h3>
+                <h3 t="sysScopeTitle">作用与生效范围</h3>
                 <ul class="settings-scope-list">
-                    <li>{{ t("sysTrdScope1", "作为运费、税费及结账地址国家下拉的初始默认值。") }}</li>
-                    <li>{{ t("sysTrdScope2", "不会改写已创建的订单与已明确指定币种的商品价格。") }}</li>
-                    <li>{{ t("sysTrdScope3", "多币种换算与汇率自动同步请在「币种与汇率」中维护。") }}</li>
+                    <li t="sysTrdScope1">作为运费、税费及结账地址国家下拉的初始默认值。</li>
+                    <li t="sysTrdScope2">不会改写已创建的订单与已明确指定币种的商品价格。</li>
+                    <li t="sysTrdScope3">多币种换算与汇率自动同步请在「币种与汇率」中维护。</li>
                 </ul>
                 <div class="settings-quick-links">
-                    <a x-can class="settings-quick-link" href="/admin/system/fx">{{ t("sysLinkFx", "币种与汇率") }}</a>
-                    <a x-can class="settings-quick-link" href="/admin/system/diagnostics">{{ t("sysLinkDiag", "运行诊断") }}</a>
-                    <a x-can class="settings-quick-link" href="/admin/system/audit-logs#audit-settings">{{ t("sysLinkSetLog", "设置变更记录") }}</a>
+                    <a x-can class="settings-quick-link" href="/admin/system/fx" t="sysLinkFx">币种与汇率</a>
+                    <a x-can class="settings-quick-link" href="/admin/system/diagnostics" t="sysLinkDiag">运行诊断</a>
+                    <a x-can class="settings-quick-link" href="/admin/system/audit-logs#audit-settings" t="sysLinkSetLog">设置变更记录</a>
                 </div>
             </aside>
         </div>
@@ -178,71 +162,71 @@
 
         <div x-tab-panel panel="sys-appearance" lazy>
         <section class="card card-body" data-appearance-panel>
-            <h2>{{ t("sysAppearSec", "外观与登录页") }}</h2>
-            <p class="page-sub">{{ t("sysAppearDesc", "全局控制后台品牌主色、新设备默认明暗模式以及登录页预设图案；点选即可实时预览，保存后全站生效。") }}</p>
+            <h2 t="sysAppearSec">外观与登录页</h2>
+            <p class="page-sub" t="sysAppearDesc">全局控制后台品牌主色、新设备默认明暗模式以及登录页预设图案；点选即可实时预览，保存后全站生效。</p>
 
             <div class="appearance-grid">
                 <div class="stack">
                     <div class="form-field">
-                        <label>{{ t("sysPalette", "全局主题色板") }}</label>
+                        <label t="sysPalette">全局主题色板</label>
                         <div class="appearance-swatches">
                             <label class="appearance-swatch{{if curPal == "mono"}} is-active{{end}}" data-palette-swatch>
-                                <input type="radio" name="themePalette" value="mono"{{if curPal == "mono"}} checked{{end}}>
+                                <input type="radio" name="themePalette" value="mono" :checked='curPal == "mono"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--mono"></span>
-                                <span>{{ t("sysPalMono", "黑白") }}</span>
+                                <span t="sysPalMono">黑白</span>
                             </label>
                             <label class="appearance-swatch{{if curPal == "olive"}} is-active{{end}}" data-palette-swatch>
-                                <input type="radio" name="themePalette" value="olive"{{if curPal == "olive"}} checked{{end}}>
+                                <input type="radio" name="themePalette" value="olive" :checked='curPal == "olive"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--olive"></span>
-                                <span>{{ t("sysPalOlive", "橄榄绿") }}</span>
+                                <span t="sysPalOlive">橄榄绿</span>
                             </label>
                             <label class="appearance-swatch{{if curPal == "cobalt"}} is-active{{end}}" data-palette-swatch>
-                                <input type="radio" name="themePalette" value="cobalt"{{if curPal == "cobalt"}} checked{{end}}>
+                                <input type="radio" name="themePalette" value="cobalt" :checked='curPal == "cobalt"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--cobalt"></span>
-                                <span>{{ t("sysPalCobalt", "钴蓝") }}</span>
+                                <span t="sysPalCobalt">钴蓝</span>
                             </label>
                             <label class="appearance-swatch{{if curPal == "amber"}} is-active{{end}}" data-palette-swatch>
-                                <input type="radio" name="themePalette" value="amber"{{if curPal == "amber"}} checked{{end}}>
+                                <input type="radio" name="themePalette" value="amber" :checked='curPal == "amber"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--amber"></span>
-                                <span>{{ t("sysPalAmber", "琥珀") }}</span>
+                                <span t="sysPalAmber">琥珀</span>
                             </label>
                             <label class="appearance-swatch{{if curPal == "violet"}} is-active{{end}}" data-palette-swatch>
-                                <input type="radio" name="themePalette" value="violet"{{if curPal == "violet"}} checked{{end}}>
+                                <input type="radio" name="themePalette" value="violet" :checked='curPal == "violet"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--violet"></span>
-                                <span>{{ t("sysPalViolet", "暮紫") }}</span>
+                                <span t="sysPalViolet">暮紫</span>
                             </label>
                             <label class="appearance-swatch{{if curPal == "custom"}} is-active{{end}}" data-palette-swatch>
-                                <input type="radio" name="themePalette" value="custom"{{if curPal == "custom"}} checked{{end}}>
+                                <input type="radio" name="themePalette" value="custom" :checked='curPal == "custom"'>
                                 <span class="appearance-swatch-dot appearance-swatch-dot--custom"></span>
-                                <span>{{ t("sysPalCustom", "自定义") }}</span>
+                                <span t="sysPalCustom">自定义</span>
                             </label>
                         </div>
-                        <div class="appearance-custom-picker" data-custom-picker-wrap{{if curPal != "custom"}} hidden{{end}}>
-                            <input type="color" class="appearance-color-input" data-custom-color-picker value="{{if curHex}}{{curHex}}{{else}}#4e6337{{end}}" aria-label="{{ t("sysCustomHex", "自定义主色") }}">
+                        <div class="appearance-custom-picker" data-custom-picker-wrap :hidden='curPal != "custom"'>
+                            <input type="color" class="appearance-color-input" data-custom-color-picker value="{{if curHex}}{{curHex}}{{else}}#4e6337{{end}}" t:aria-label="sysCustomHex|自定义主色">
                             <input type="text" class="form-input appearance-custom-hex" name="customPrimary" data-custom-color-hex value="{{if curHex}}{{curHex}}{{else}}{{end}}" placeholder="#4e6337" maxlength="7">
                         </div>
                     </div>
 
                     <div class="form-grid">
-                        <select x-field :label='t("sysThemeMode", "默认明暗模式")' class="form-select" id="appearance-mode" name="themeMode" data-appearance-mode>
-                                <option value="light"{{if curMode == "light"}} selected{{end}}>{{ t("sysModeLight", "浅色") }}</option>
-                                <option value="dark"{{if curMode == "dark"}} selected{{end}}>{{ t("sysModeDark", "深色") }}</option>
-                                <option value="system"{{if curMode == "system"}} selected{{end}}>{{ t("sysModeSys", "跟随系统") }}</option>
+                        <select x-field t:label="sysThemeMode|默认明暗模式" class="form-select" id="appearance-mode" name="themeMode" data-appearance-mode>
+                                <option value="light" :selected='curMode == "light"' t="sysModeLight">浅色</option>
+                                <option value="dark" :selected='curMode == "dark"' t="sysModeDark">深色</option>
+                                <option value="system" :selected='curMode == "system"' t="sysModeSys">跟随系统</option>
                             </select>
-                        <input x-field :label='t("sysBrandDom", "登录页角标域名")' class="form-input" id="appearance-domain" name="brandDomain" type="text" maxlength="60" value="{{curDom}}" data-appearance-domain placeholder="kilnea.com">
+                        <input x-field t:label="sysBrandDom|登录页角标域名" class="form-input" id="appearance-domain" name="brandDomain" type="text" maxlength="60" :value="curDom" data-appearance-domain placeholder="kilnea.com">
                     </div>
 
                     <div class="form-grid">
-                        <select x-field :label='t("sysLoginPre", "登录页图案")' class="form-select" id="appearance-preset" name="loginPreset" data-appearance-preset>
-                                <option value="orbit"{{if curPre == "orbit"}} selected{{end}}>{{ t("loginFxOrbit", "回旋轨道") }}</option>
-                                <option value="prism"{{if curPre == "prism"}} selected{{end}}>{{ t("loginFxPrism", "切面棱柱") }}</option>
-                                <option value="contour"{{if curPre == "contour"}} selected{{end}}>{{ t("loginFxContour", "等高线地形") }}</option>
-                                <option value="blocks"{{if curPre == "blocks"}} selected{{end}}>{{ t("loginFxBlocks", "悬浮区块") }}</option>
-                                <option value="wings"{{if curPre == "wings"}} selected{{end}}>{{ t("loginFxWings", "折纸飞翼") }}</option>
+                        <select x-field t:label="sysLoginPre|登录页图案" class="form-select" id="appearance-preset" name="loginPreset" data-appearance-preset>
+                                <option value="orbit" :selected='curPre == "orbit"' t="loginFxOrbit">回旋轨道</option>
+                                <option value="prism" :selected='curPre == "prism"' t="loginFxPrism">切面棱柱</option>
+                                <option value="contour" :selected='curPre == "contour"' t="loginFxContour">等高线地形</option>
+                                <option value="blocks" :selected='curPre == "blocks"' t="loginFxBlocks">悬浮区块</option>
+                                <option value="wings" :selected='curPre == "wings"' t="loginFxWings">折纸飞翼</option>
                             </select>
-                        <select x-field :label='t("sysLoginSty", "渲染风格")' class="form-select" id="appearance-style" name="loginStyle" data-appearance-style>
-                                <option value="dither"{{if curSty == "dither"}} selected{{end}}>Dither</option>
-                                <option value="ascii"{{if curSty == "ascii"}} selected{{end}}>ASCII</option>
+                        <select x-field t:label="sysLoginSty|渲染风格" class="form-select" id="appearance-style" name="loginStyle" data-appearance-style>
+                                <option value="dither" :selected='curSty == "dither"'>Dither</option>
+                                <option value="ascii" :selected='curSty == "ascii"'>ASCII</option>
                             </select>
                     </div>
                 </div>
@@ -250,8 +234,8 @@
                 <div class="appearance-preview-card">
                     <div class="login-visual"
                          data-login-visual
-                         data-default-preset="{{curPre}}"
-                         data-default-style="{{curSty}}">
+                         :data-default-preset="curPre"
+                         :data-default-style="curSty">
                         <div class="login-visual-frame">
                             <canvas class="login-visual-canvas" aria-hidden="true"></canvas>
                             <div class="login-visual-top">
@@ -263,75 +247,71 @@
                         </div>
                     </div>
                     <div class="appearance-preview-meta">
-                        <span>{{ t("sysLivePrev", "登录页实时预览") }}</span>
-                        <span>{{ t("sysPrevHint", "配色随主题令牌同步") }}</span>
+                        <span t="sysLivePrev">登录页实时预览</span>
+                        <span t="sysPrevHint">配色随主题令牌同步</span>
                     </div>
                 </div>
             </div>
 
-            {{if canSaveSys}}
-            <div class="form-actions">
-                <button type="submit" data-requires-js hidden class="btn btn-primary">{{ t("sysSubmit", "保存") }}</button>
+            <div x-if="canSaveSys" class="form-actions">
+                <button type="submit" data-requires-js hidden class="btn btn-primary" t="sysSubmit">保存</button>
             </div>
-            {{end}}
-            <noscript><p role="alert">{{ t("sysWriteNoJs", "保存设置需要启用 JavaScript。") }}</p></noscript>
+            <noscript><p role="alert" t="sysWriteNoJs">保存设置需要启用 JavaScript。</p></noscript>
         </section>
         </div>
 
         <div x-tab-panel panel="sys-cdn">
         <div class="settings-panel-split">
             <section class="card card-body">
-                <h2>{{ t("sysCdnSec", "边缘缓存与 Cloudflare CDN") }}</h2>
-                <p class="page-sub">{{ t("sysCdnDesc", "为公开静态 HTML 页面开启边缘 CDN 缓存，并在发布、回滚或下线后自动异步刷新 Cloudflare 缓存（保存即热生效，无需重启）。") }}</p>
+                <h2 t="sysCdnSec">边缘缓存与 Cloudflare CDN</h2>
+                <p class="page-sub" t="sysCdnDesc">为公开静态 HTML 页面开启边缘 CDN 缓存，并在发布、回滚或下线后自动异步刷新 Cloudflare 缓存（保存即热生效，无需重启）。</p>
                 <div class="form-grid">
-                    <input x-field :label='t("sysCdnEdgeAge", "边缘缓存时长（秒 / s-maxage）")' :help='t("sysCdnEdgeHint", "0 表示不下发 s-maxage（沿用 60s 浏览器缓存）；接 Cloudflare 时建议填 3600（1 小时）或 86400（1 天）。")' class="form-input" id="cdn-edge-max-age" name="cdnEdgeMaxAge" type="number" min="0" max="31536000" value="{{curCdnAge}}">
+                    <input x-field t:label="sysCdnEdgeAge|边缘缓存时长（秒 / s-maxage）" t:help="sysCdnEdgeHint|0 表示不下发 s-maxage（沿用 60s 浏览器缓存）；接 Cloudflare 时建议填 3600（1 小时）或 86400（1 天）。" class="form-input" id="cdn-edge-max-age" name="cdnEdgeMaxAge" type="number" min="0" max="31536000" :value="curCdnAge">
                     <div class="form-field">
                         <label class="checkbox" for="cdn-cf-enabled">
-                            <input type="checkbox" id="cdn-cf-enabled" name="cdnCfEnabled" value="true"{{if curCfEn}} checked{{end}}>
-                            <span>{{ t("sysCdnCfEn", "启用 Cloudflare 发布自动刷新") }}</span>
+                            <input type="checkbox" id="cdn-cf-enabled" name="cdnCfEnabled" value="true" :checked="curCfEn">
+                            <span t="sysCdnCfEn">启用 Cloudflare 发布自动刷新</span>
                         </label>
-                        <p class="hint">{{ t("sysCdnCfEnHint", "开启后，页面或商品/文章发布、回滚、改链或下线时自动聚合 URL 并分批刷新 Cloudflare 边缘节点。") }}</p>
+                        <p class="hint" t="sysCdnCfEnHint">开启后，页面或商品/文章发布、回滚、改链或下线时自动聚合 URL 并分批刷新 Cloudflare 边缘节点。</p>
                     </div>
                 </div>
                 <div class="form-grid">
                     <div class="form-field">
-                        <label for="cdn-cf-token">{{ t("sysCdnCfTok", "Cloudflare API Token") }}</label>
+                        <label for="cdn-cf-token" t="sysCdnCfTok">Cloudflare API Token</label>
                         <input class="form-input" id="cdn-cf-token" name="cdnCfApiToken" type="password" autocomplete="new-password" placeholder="{{if curCfHasTok}}{{ t("sysCdnCfTokSet", "已加密保存，留空保持不变") }}{{else}}Zone.Cache Purge Token{{end}}">
                         {{if curCfHasTok}}
                         <label class="checkbox">
                             <input type="checkbox" name="cdnCfClearToken" value="true">
-                            <span>{{ t("sysCdnCfTokClr", "清空已保存的 API Token") }}</span>
+                            <span t="sysCdnCfTokClr">清空已保存的 API Token</span>
                         </label>
                         {{end}}
                     </div>
-                    <input x-field :label='t("sysCdnCfZone", "默认 Zone ID")' class="form-input" id="cdn-cf-zone" name="cdnCfZoneId" type="text" maxlength="64" value="{{curCfZone}}" placeholder="32 位 Cloudflare Zone ID">
+                    <input x-field t:label="sysCdnCfZone|默认 Zone ID" class="form-input" id="cdn-cf-zone" name="cdnCfZoneId" type="text" maxlength="64" :value="curCfZone" placeholder="32 位 Cloudflare Zone ID">
                 </div>
-                <textarea x-field :label='t("sysCdnCfZMap", "多域名 Zone ID 映射（可选）")' :help='t("sysCdnCfZHint", "每行一条「域名=ZoneID」，支持精确匹配与父域后缀匹配；未命中的域名自动回退上方默认 Zone ID。")' class="form-textarea" id="cdn-cf-zmap" name="cdnCfZoneMap" rows="3" placeholder="shop.example.com=zone_id_a&#10;eu.example.org=zone_id_b">{{curCfZMap}}</textarea>
+                <textarea x-field t:label="sysCdnCfZMap|多域名 Zone ID 映射（可选）" t:help="sysCdnCfZHint|每行一条「域名=ZoneID」，支持精确匹配与父域后缀匹配；未命中的域名自动回退上方默认 Zone ID。" class="form-textarea" id="cdn-cf-zmap" name="cdnCfZoneMap" rows="3" placeholder="shop.example.com=zone_id_a&#10;eu.example.org=zone_id_b">{{curCfZMap}}</textarea>
                 <div class="form-grid">
-                    <select x-field :label='t("sysCdnCfScheme", "刷新 URL 协议")' class="form-select" id="cdn-cf-scheme" name="cdnCfScheme">
-                            <option value=""{{if curCfScheme == ""}} selected{{end}}>{{ t("sysCdnCfAuto", "自动推导（按站点 HTTPS 设置）") }}</option>
-                            <option value="https"{{if curCfScheme == "https"}} selected{{end}}>https</option>
-                            <option value="http"{{if curCfScheme == "http"}} selected{{end}}>http</option>
+                    <select x-field t:label="sysCdnCfScheme|刷新 URL 协议" class="form-select" id="cdn-cf-scheme" name="cdnCfScheme">
+                            <option value="" :selected='curCfScheme == ""' t="sysCdnCfAuto">自动推导（按站点 HTTPS 设置）</option>
+                            <option value="https" :selected='curCfScheme == "https"'>https</option>
+                            <option value="http" :selected='curCfScheme == "http"'>http</option>
                         </select>
-                    <input x-field :label='t("sysCdnCfDeb", "批量聚合防抖间隔")' class="form-input" id="cdn-cf-debounce" name="cdnCfDebounce" type="text" maxlength="16" value="{{curCfDeb}}" placeholder="1s">
+                    <input x-field t:label="sysCdnCfDeb|批量聚合防抖间隔" class="form-input" id="cdn-cf-debounce" name="cdnCfDebounce" type="text" maxlength="16" :value="curCfDeb" placeholder="1s">
                 </div>
-                {{if canSaveSys}}
-                <div class="form-actions">
-                    <button type="submit" data-requires-js hidden class="btn btn-primary">{{ t("sysSubmit", "保存") }}</button>
+                <div x-if="canSaveSys" class="form-actions">
+                    <button type="submit" data-requires-js hidden class="btn btn-primary" t="sysSubmit">保存</button>
                 </div>
-                {{end}}
-                <noscript><p role="alert">{{ t("sysWriteNoJs", "保存设置需要启用 JavaScript。") }}</p></noscript>
+                <noscript><p role="alert" t="sysWriteNoJs">保存设置需要启用 JavaScript。</p></noscript>
             </section>
             <aside class="settings-scope-card">
-                <h3>{{ t("sysScopeTitle", "作用与生效范围") }}</h3>
+                <h3 t="sysScopeTitle">作用与生效范围</h3>
                 <ul class="settings-scope-list">
-                    <li>{{ t("sysCdnScope1", "受保护页面（会员/密码页）固定下发 private, no-store，不会被 s-maxage 覆盖。") }}</li>
-                    <li>{{ t("sysCdnScope2", "Cloudflare Cache Rule 需排除 /admin/*、/api/*、/analytics/*、/_t/*，并选择遵守源站 Cache-Control。") }}</li>
-                    <li>{{ t("sysCdnScope3", "上线前请在 config.yaml 的 server.trusted_proxies 填入 Cloudflare 回源 IP 段，避免访客限流误伤。") }}</li>
+                    <li t="sysCdnScope1">受保护页面（会员/密码页）固定下发 private, no-store，不会被 s-maxage 覆盖。</li>
+                    <li t="sysCdnScope2">Cloudflare Cache Rule 需排除 /admin/*、/api/*、/analytics/*、/_t/*，并选择遵守源站 Cache-Control。</li>
+                    <li t="sysCdnScope3">上线前请在 config.yaml 的 server.trusted_proxies 填入 Cloudflare 回源 IP 段，避免访客限流误伤。</li>
                 </ul>
                 <div class="settings-quick-links">
                     <a x-resource class="settings-quick-link" href="/admin/sites"></a>
-                    <a x-can class="settings-quick-link" href="/admin/system/audit-logs">{{ t("sysLinkAudit", "操作与审计日志") }}</a>
+                    <a x-can class="settings-quick-link" href="/admin/system/audit-logs" t="sysLinkAudit">操作与审计日志</a>
                 </div>
             </aside>
         </div>

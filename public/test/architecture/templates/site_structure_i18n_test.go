@@ -4,15 +4,26 @@ import (
 	"regexp"
 	"sort"
 	"testing"
+
+	"go_wp/pkg/view/jet"
 )
 
 func TestBlockRowLabelsComeFromSeededKeys(t *testing.T) {
 	anyKeyRe := regexp.MustCompile(`\bt\(\s*"([^"]+)"`)
 	kindKeyRe := regexp.MustCompile(`\bt\(\s*"(blkKind[A-Z][A-Za-z0-9]*)"`)
 
-	rowSrc := adminTemplateSource(t, "block_row.html")
+	// 先按生产规则展开 t 属性与正文指令，再对账实际取词调用。
+	expanded := func(name string) string {
+		t.Helper()
+		src, err := jet.ExpandAdminSugar(adminTemplatePath(t, name), adminTemplateSource(t, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return src
+	}
+	rowSrc := expanded("block_row.html")
 	rowKind := keySetOf(kindKeyRe, rowSrc)
-	dropKind := keySetOf(kindKeyRe, adminTemplateSource(t, "block_new.html"))
+	dropKind := keySetOf(kindKeyRe, expanded("block_new.html"))
 
 	if len(rowKind) < 10 || len(dropKind) < 10 {
 		t.Fatalf("kind key 解析结果过少（行内 %d / 下拉 %d），判据已退化成空转", len(rowKind), len(dropKind))
@@ -30,7 +41,7 @@ func TestBlockRowLabelsComeFromSeededKeys(t *testing.T) {
 	for _, key := range rowKeys {
 		langs := seeded[key]
 		if langs == nil {
-			t.Errorf("block_row.html 用了 key %s，但 public/schema 里没有这条词条", key)
+			t.Errorf("block_row.html 用了 key %s，但 public/lang 里没有这条词条", key)
 			continue
 		}
 		for _, lang := range []string{"zh-CN", "en-US"} {

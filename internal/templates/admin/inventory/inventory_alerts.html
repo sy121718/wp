@@ -8,12 +8,12 @@
 <div class="stack">
     {{if (.OutCount + .LowCount + .OverCount) > 0}}
     <div x-stat-grid cols="three">
-        <div x-stat :label='t("alertsOut", "缺货")' :value=".OutCount"></div>
-        <div x-stat :label='t("alertsLow", "低库存")' :value=".LowCount"></div>
-        <div x-stat :label='t("alertsOver", "积压")' :value=".OverCount"></div>
+        <div x-stat t:label="alertsOut|缺货" :value=".OutCount"></div>
+        <div x-stat t:label="alertsLow|低库存" :value=".LowCount"></div>
+        <div x-stat t:label="alertsOver|积压" :value=".OverCount"></div>
     </div>
     <section class="card card-body">
-        <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" aria-label="{{ t("alertsTitle", "库存预警") }}">
+        <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="alertsTitle|库存预警">
             {{if .OutWidth > 0}}<rect class="stacked-seg-4" x="0" y="0" width="{{ fixed(.OutWidth, 1) }}" height="14" rx="2"/>{{end}}
             {{if .LowWidth > 0}}<rect class="stacked-seg-3" x="{{ fixed(.LowX, 1) }}" y="0" width="{{ fixed(.LowWidth, 1) }}" height="14" rx="2"/>{{end}}
             {{if .OverWidth > 0}}<rect class="stacked-seg-0" x="{{ fixed(.OverX, 1) }}" y="0" width="{{ fixed(.OverWidth, 1) }}" height="14" rx="2"/>{{end}}

@@ -1,16 +1,16 @@
 {* @route GET /admin/imbot/bots/test *}
 {* admin/imbot/drawers/bot_test.html — IM 机器人测试发送抽屉。 *}
 {{b := .Bot}}
-<form x-drawer method="post" id="imbot-test-form" action="/api/imbot/bot/test" reload :saveLabel='t("imActTest", "测试发送")' :cancelLabel='t("uiActionCancel", "取消")'>
-    <input type="hidden" name="id" value="{{b.ID}}">
+<form x-drawer method="post" id="imbot-test-form" action="/api/imbot/bot/test" reload t:saveLabel="imActTest|测试发送" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="id" :value="b.ID">
     <div class="form-grid">
-        <select x-field :label='t("imTgtType", "目标类型")' class="form-select" id="imbot-test-tgt-type" name="targetType" required>
-            <option value="user">{{ t("imTgtUser", "私聊（User ID）") }}</option>
-            <option value="chat">{{ t("imTgtChat", "群聊（Chat ID）") }}</option>
+        <select x-field t:label="imTgtType|目标类型" class="form-select" id="imbot-test-tgt-type" name="targetType" required>
+            <option value="user" t="imTgtUser">私聊（User ID）</option>
+            <option value="chat" t="imTgtChat">群聊（Chat ID）</option>
         </select>
 
-        <input x-field :label='t("imTgtId", "目标 ID")' class="form-input" id="imbot-test-tgt-id" type="text" name="targetId" required maxlength="256" autocomplete="off">
+        <input x-field t:label="imTgtId|目标 ID" class="form-input" id="imbot-test-tgt-id" type="text" name="targetId" required maxlength="256" autocomplete="off">
 
-        <textarea x-field :label='t("imTestBody", "消息内容")' wide class="form-textarea" id="imbot-test-content" name="content" rows="4" required>{{ t("imTestDefMsg", "这是一条来自 go_wp 的测试消息。") }}</textarea>
+        <textarea x-field t:label="imTestBody|消息内容" wide class="form-textarea" id="imbot-test-content" name="content" rows="4" required>{{ t("imTestDefMsg", "这是一条来自 go_wp 的测试消息。") }}</textarea>
     </div>
 </form>

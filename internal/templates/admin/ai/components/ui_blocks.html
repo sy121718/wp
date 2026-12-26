@@ -31,19 +31,18 @@
     <div class="card stat-card">
         <div class="stat-label">{{.Label}}</div>
         <div class="stat-value">{{.Value}}</div>
-        {{if .Delta != ""}}<div class="stat-note">{{.Delta}}</div>{{end}}
+        <div x-if='.Delta != ""' class="stat-note">{{.Delta}}</div>
     </div>
     {{end}}
 </div>
-{{if len(.Stat.Items) == 0}}<p class="form-hint">{{t("aiBlocksEmpty", "暂无数据")}}</p>{{end}}
+<p x-if="len(.Stat.Items) == 0" class="form-hint" t="aiBlocksEmpty">暂无数据</p>
 {{end}}
 
-{{if .Type == "table"}}
-<div class="card">
-    {{if .Title != ""}}<div class="card-header"><h3 class="card-title">{{.Title}}</h3></div>{{end}}
+<div x-if='.Type == "table"' class="card">
+    <div x-if='.Title != ""' class="card-header"><h3 class="card-title">{{.Title}}</h3></div>
     <div class="card-body">
         {{if len(.Table.Rows) > 0}}
-        <div class="table-wrap table-scroll" tabindex="0" role="region"{{if .Title != ""}} aria-label="{{.Title}}"{{end}}>
+        <div class="table-wrap table-scroll" tabindex="0" role="region"{{if .Title != ""}} :aria-label=".Title"{{end}}>
             <table class="data-table">
                 <thead>
                     <tr>{{range .Table.Columns}}<th{{if .Align == "right"}} class="col-num"{{end}}>{{.Label}}</th>{{end}}</tr>
@@ -56,55 +55,50 @@
             </table>
         </div>
         {{else}}
-        <p class="form-hint">{{t("aiBlocksEmpty", "暂无数据")}}</p>
+        <p class="form-hint" t="aiBlocksEmpty">暂无数据</p>
         {{end}}
     </div>
 </div>
-{{end}}
 
-{{if .Type == "list"}}
-<div class="card">
-    {{if .Title != ""}}<div class="card-header"><h3 class="card-title">{{.Title}}</h3></div>{{end}}
+<div x-if='.Type == "list"' class="card">
+    <div x-if='.Title != ""' class="card-header"><h3 class="card-title">{{.Title}}</h3></div>
     <div class="card-body">
         {{if len(.List.Items) > 0}}
         <table class="data-table">
             <tbody>
                 {{range .List.Items}}
                 <tr>
-                    <td>{{.Label}}{{if .Hint != ""}}<div class="stat-note">{{.Hint}}</div>{{end}}</td>
+                    <td>{{.Label}}<div x-if='.Hint != ""' class="stat-note">{{.Hint}}</div></td>
                     <td class="col-num">{{.Value}}</td>
                 </tr>
                 {{end}}
             </tbody>
         </table>
         {{else}}
-        <p class="form-hint">{{t("aiBlocksEmpty", "暂无数据")}}</p>
+        <p class="form-hint" t="aiBlocksEmpty">暂无数据</p>
         {{end}}
     </div>
 </div>
-{{end}}
 
 {{if .Type == "accordion"}}
 {{range .Accord.Groups}}
 <details class="section-fold card">
     <summary><span class="fold-title">{{.Title}}</span></summary>
     <div class="fold-body">
-        {{if .Body != ""}}<p>{{.Body}}</p>{{end}}
-        {{if len(.Items) > 0}}
-        <table class="data-table">
+        <p x-if='.Body != ""'>{{.Body}}</p>
+        <table x-if="len(.Items) > 0" class="data-table">
             <tbody>
                 {{range .Items}}
                 <tr>
-                    <td>{{.Label}}{{if .Hint != ""}}<div class="stat-note">{{.Hint}}</div>{{end}}</td>
+                    <td>{{.Label}}<div x-if='.Hint != ""' class="stat-note">{{.Hint}}</div></td>
                     <td class="col-num">{{.Value}}</td>
                 </tr>
                 {{end}}
             </tbody>
         </table>
-        {{end}}
     </div>
 </details>
 {{end}}
-{{if len(.Accord.Groups) == 0}}<p class="form-hint">{{t("aiBlocksEmpty", "暂无数据")}}</p>{{end}}
+<p x-if="len(.Accord.Groups) == 0" class="form-hint" t="aiBlocksEmpty">暂无数据</p>
 {{end}}
 {{end}}

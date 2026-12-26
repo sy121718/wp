@@ -14,9 +14,9 @@
     <div data-write-status role="alert" hidden></div>
 
     {{if !.Available}}
-    <div x-alert tone="warning" live="polite"><p>{{t("pgImpactUnavail", "本次读不到全站待重建清单（已记日志），可刷新重试；下方页面列表不受影响。")}}</p></div>
+    <div x-alert tone="warning" live="polite"><p t="pgImpactUnavail">本次读不到全站待重建清单（已记日志），可刷新重试；下方页面列表不受影响。</p></div>
     {{else if .Total == 0}}
-    <p class="stat-note">{{t("pgImpactNone", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。")}}</p>
+    <p class="stat-note" t="pgImpactNone">当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。</p>
     {{end}}
 
     {{if isset(.Projects) && len(.Projects) > 0}}
@@ -24,15 +24,13 @@
         <form class="filter-fields" method="get" action="/admin/pages/stale" data-auto-filter>
             {{if len(.Projects) > 1}}
             <select x-filter-field t:label="pgListFilterPrj|站点工程" class="form-select" id="stale-project-filter" name="project">
-                    <option value="">{{t("pgStaleAllPrj", "全部工程")}}</option>
-                    {{range _, prj := .Projects}}
-                    <option value="{{prj.ID}}"{{if prj.ID == selectedProj}} selected{{end}}>{{prj.Name}}</option>
-                    {{end}}
+                    <option value="" t="pgStaleAllPrj">全部工程</option>
+                    <option x-for="prj in .Projects" :value="prj.ID" :selected="prj.ID == selectedProj">{{prj.Name}}</option>
                 </select>
             {{else}}
-            <input type="hidden" name="project" value="{{selectedProj}}">
+            <input type="hidden" name="project" :value="selectedProj">
             {{end}}
-            <input x-search type="search" class="form-input" id="stale-keyword-filter" name="keyword" :value="filterKW" :placeholder='t("pgStaleKwPh", "路径 / 工程")' :label='t("pgFilterKwLbl", "路径关键字")'>
+            <input x-search type="search" class="form-input" id="stale-keyword-filter" name="keyword" :value="filterKW" t:placeholder="pgStaleKwPh|路径 / 工程" t:label="pgFilterKwLbl|路径关键字">
             <a x-filter-reset :href='route("admin.page.stale")' :active='(selectedProj != "" || filterKW != "")'></a>
         </form>
     </section>
@@ -40,9 +38,9 @@
 
     <section x-list-card :title='sprintf("%s（%s）", t("pgImpactHeading", "全站待重建"), .Total)'>
     <template x-slot="actions">
-        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}">{{ t("pgListListHead", "页面列表") }}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}" t="pgListListHead">页面列表</a>
         {{if canPublish && .Available && .Total > 0}}
-        <button type="submit" form="stale-rebuild-all" class="btn btn-sm btn-primary" data-requires-js hidden :data-confirm='t("pgStaleAllAsk", "立即重建当前筛选范围内全部待重建页面？")'>{{t("pgStaleAllBtn", "全部重建")}}</button>
+        <button type="submit" form="stale-rebuild-all" class="btn btn-sm btn-primary" data-requires-js hidden t:data-confirm="pgStaleAllAsk|立即重建当前筛选范围内全部待重建页面？" t="pgStaleAllBtn">全部重建</button>
         {{end}}
     </template>
         <form data-write method="post" action="/admin/pages/stale/rebuild" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
@@ -50,10 +48,10 @@
             <div data-write-result hidden></div>
             {{if canBulk}}
             <div x-bulk-bar>
-                <button x-bulk-btn type="submit" :label='t("pgStaleBulkBtn", "重建选中")' :confirm='t("pgStaleBulkAsk", "重建选中的待重建页面？")'></button>
+                <button x-bulk-btn type="submit" t:label="pgStaleBulkBtn|重建选中" t:confirm="pgStaleBulkAsk|重建选中的待重建页面？"></button>
             </div>
             {{end}}
-        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("pgListActions", "操作")' :ariaLabel='t("pgImpactHeading", "全站待重建")'>
+        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="pgListActions|操作" t:ariaLabel="pgImpactHeading|全站待重建">
 <template x-slot="head">
     <th t="pgListColPath">路径</th>
     <th t="dashColProject">所属工程</th>
@@ -65,55 +63,49 @@
                     {{if .Available}}
                     {{emptyState(t("pgImpactNone", "当前没有待重建的页面：全部站点工程的页面产物都与最新内容一致。"))}}
                     {{else}}
-                    <p class="stat-note" role="status">{{t("pgImpactNAShort", "清单本次不可用，上方提示说明了原因。")}}</p>
+                    <p class="stat-note" role="status" t="pgImpactNAShort">清单本次不可用，上方提示说明了原因。</p>
                     {{end}}
                 </td></tr>
                 {{else}}
-                {{range _, p := .Rows}}
-                <tr>
+                <tr x-for="p in .Rows">
                     <td x-row-check :value='p.ID'></td>
-                    <td data-label="{{t("pgListColPath", "路径")}}">{{if canViewDetail && isset(p.ProjectID) && p.ProjectID != ""}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}"><code>{{p.Path}}</code></a>{{else}}<code>{{p.Path}}</code>{{end}}</td>
-                    <td class="text-mute" data-label="{{t("dashColProject", "所属工程")}}">{{p.ProjectName}}</td>
-                    <td data-label="{{t("pgListColStatus", "状态")}}">
+                    <td t:data-label="pgListColPath|路径">{{if canViewDetail && isset(p.ProjectID) && p.ProjectID != ""}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", p.ProjectID, "id", p.ID) }}"><code>{{p.Path}}</code></a>{{else}}<code>{{p.Path}}</code>{{end}}</td>
+                    <td class="text-mute" t:data-label="dashColProject|所属工程">{{p.ProjectName}}</td>
+                    <td t:data-label="pgListColStatus|状态">
                         <span x-if="p.Published" x-badge tone="warn" t="pgListStale">有更新未发布</span>
                         <span x-if="!p.Published" x-badge tone="mute" t="pgImpactUnpub">未上线</span>
-                        {{if p.FailedStageKey != "" || p.FailedStageFallback != ""}}<div class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.FailedStageKey, p.FailedStageFallback)}}{{if isset(p.FailedAt)}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>{{end}}
+                        <div x-if='p.FailedStageKey != "" || p.FailedStageFallback != ""' class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.FailedStageKey, p.FailedStageFallback)}}{{if isset(p.FailedAt)}}（{{siteDateTime(p.FailedAt)}}）{{end}}</div>
                     </td>
                     <td x-row-actions>
                         {{if canPublish}}
-                        <button type="submit" form="stale-rebuild-{{p.ID}}" class="btn btn-sm btn-primary">{{t("pgStaleRowBtn", "重新构建")}}</button>
+                        <button type="submit" form="stale-rebuild-{{p.ID}}" class="btn btn-sm btn-primary" t="pgStaleRowBtn">重新构建</button>
                         {{end}}
                         {{if canEdit}}
-                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a>
+                        <a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}" t="pgListActEdit">编辑</a>
                         {{end}}
                     </td>
                 </tr>
-                {{end}}
                 {{end}}
                 </table>
         </form>
         {{if isset(.Pagination)}}
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
         {{end}}
-        {{if .Truncated}}
-        <p class="stat-note">{{t("pgImpactLead", "（清单只列了前 ")}}{{.Limit}}{{t("pgImpactTail", " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）")}}</p>
-        {{end}}
+        <p x-if=".Truncated" class="stat-note">{{t("pgImpactLead", "（清单只列了前 ")}}{{.Limit}}{{t("pgImpactTail", " 条，其余只有计数；重新构建这些页面后新内容才会出现在访问面。）")}}</p>
     </section>
 
     {{if canPublish && .Available && .Total > 0}}
     <form data-write id="stale-rebuild-all" class="hidden-form" method="post" action="/admin/pages/stale/rebuild" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
         <input type="hidden" name="all" value="1">
-        <input type="hidden" name="projectId" value="{{selectedProj}}">
+        <input type="hidden" name="projectId" :value="selectedProj">
         <div data-write-result hidden></div>
     </form>
-    {{range _, p := .Rows}}
-    <form data-write id="stale-rebuild-{{p.ID}}" class="hidden-form" method="post" action="/admin/pages/stale/rebuild" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+    <form x-for="p in .Rows" data-write id="stale-rebuild-{{p.ID}}" class="hidden-form" method="post" action="/admin/pages/stale/rebuild" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
-        <input type="hidden" name="ids" value="{{p.ID}}">
+        <input type="hidden" name="ids" :value="p.ID">
         <div data-write-result hidden></div>
     </form>
-    {{end}}
     {{end}}
 </div>
 {{end}}

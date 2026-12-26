@@ -3,13 +3,12 @@
 {{selectedProject := .SelectedProject}}
 {{orderID := .OrderID}}
 {{warehouseID := .WarehouseID}}
-<form x-drawer method="post" id="purchase-return-form" action="/admin/inventory/purchases/return" :saveLabel='t("retSubmit", "提交退货")' :cancelLabel='t("commonCancel", "取消")'>
-    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
-    <input type="hidden" name="orderId" value="{{ .OrderID }}">
-    <input type="hidden" name="warehouseId" value="{{ .WarehouseID }}">
-    {{if len(.Warehouses) > 0}}
-    <div class="form-actions">
-        <span>{{ t("prWarehouse", "收货仓") }}</span>
+<form x-drawer method="post" id="purchase-return-form" action="/admin/inventory/purchases/return" t:saveLabel="retSubmit|提交退货" t:cancelLabel="commonCancel|取消">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="orderId" :value=".OrderID">
+    <input type="hidden" name="warehouseId" :value=".WarehouseID">
+    <div x-if="len(.Warehouses) > 0" class="form-actions">
+        <span t="prWarehouse">收货仓</span>
         {{range _, w := .Warehouses}}
         {{if w.ID == warehouseID}}
         <strong>{{ w.Name }}（{{ w.Code }}）</strong>
@@ -19,8 +18,7 @@
         {{end}}
         {{end}}
     </div>
-    {{end}}
-    <p class="hint">{{ t("retHint", "采购退货按原收货成本出库并冲减应付（运费不退）；录错请走更正。") }}</p>
+    <p class="hint" t="retHint">采购退货按原收货成本出库并冲减应付（运费不退）；录错请走更正。</p>
     <table x-table class="data-table">
         <template x-slot="head">
             <th t="skuColCode">SKU 编码</th>
@@ -33,13 +31,13 @@
             <td x-empty-cell>{{t("retEmpty", "本单还没有已收的 SKU")}}</td>
         </tr>
         <tr x-for="r in .Rows">
-            <td data-label="{{ t("skuColCode", "SKU 编码") }}"><code>{{ r.SKUCode }}</code>
-                <input type="hidden" name="skuCode" value="{{ r.SKUCode }}"></td>
-            <td data-label="{{ t("retColReceived", "已收") }}">{{ r.ReceivedQty }}</td>
-            <td data-label="{{ t("retReturnable", "可退数量") }}">{{ r.ReturnableQty }}</td>
-            <td data-label="{{ t("retColCost", "原成本") }}">{{ r.BaseUnitCost }}</td>
-            <td data-label="{{ t("retColQty", "退货数量") }}"><input class="form-input" type="number" name="quantity" value="0" min="0" :max='r.ReturnableQty' step="1"></td>
+            <td t:data-label="skuColCode|SKU 编码"><code>{{ r.SKUCode }}</code>
+                <input type="hidden" name="skuCode" :value="r.SKUCode"></td>
+            <td t:data-label="retColReceived|已收">{{ r.ReceivedQty }}</td>
+            <td t:data-label="retReturnable|可退数量">{{ r.ReturnableQty }}</td>
+            <td t:data-label="retColCost|原成本">{{ r.BaseUnitCost }}</td>
+            <td t:data-label="retColQty|退货数量"><input class="form-input" type="number" name="quantity" value="0" min="0" :max='r.ReturnableQty' step="1"></td>
         </tr>
     </table>
-    <textarea x-field :label='t("retReason", "退货原因")' class="form-textarea" id="ret-reason" name="reason" rows="3" required maxlength="500"></textarea>
+    <textarea x-field t:label="retReason|退货原因" class="form-textarea" id="ret-reason" name="reason" rows="3" required maxlength="500"></textarea>
 </form>

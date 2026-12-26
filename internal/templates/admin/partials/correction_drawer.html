@@ -9,20 +9,18 @@
 {{block correctionDrawer(docType=(isset(.DocType) ? .DocType : ""), docID=(isset(.DocID) ? .DocID : ""), projectID=(isset(.ProjectID) ? .ProjectID : ""), fields=(isset(.Fields) ? .Fields : nil))}}
 {{corrFormID := sprintf("corr-form-%s", docID)}}
 <template id="tpl-corr-{{ docID }}">
-    <form x-drawer method="post" :id='corrFormID' action="/admin/corrections/apply" :saveLabel='t("corrSubmit", "提交更正")' :cancelLabel='t("commonCancel", "取消")'>
-        <input type="hidden" name="projectId" value="{{ projectID }}">
-        <input type="hidden" name="docType" value="{{ docType }}">
-        <input type="hidden" name="docId" value="{{ docID }}">
-        <p class="hint">{{ t("corrHint", "更正会记录修改前后的完整快照与原因，历史不可删除；不会解冻或撤回单据。") }}</p>
+    <form x-drawer method="post" :id='corrFormID' action="/admin/corrections/apply" t:saveLabel="corrSubmit|提交更正" t:cancelLabel="commonCancel|取消">
+        <input type="hidden" name="projectId" :value="projectID">
+        <input type="hidden" name="docType" :value="docType">
+        <input type="hidden" name="docId" :value="docID">
+        <p class="hint" t="corrHint">更正会记录修改前后的完整快照与原因，历史不可删除；不会解冻或撤回单据。</p>
         <div class="form-grid">
-            {{range _, f := fields}}
-            <div class="form-field">
+            <div x-for="f in fields" class="form-field">
                 <label class="form-label">{{ t(f.Label, t("mdColField", "字段")) }}</label>
-                <input type="hidden" name="fieldKey" value="{{ f.Key }}">
-                <input class="form-input" type="text" name="fieldValue" value="{{ f.Value }}" autocomplete="off">
+                <input type="hidden" name="fieldKey" :value="f.Key">
+                <input class="form-input" type="text" name="fieldValue" :value="f.Value" autocomplete="off">
             </div>
-            {{end}}
-            <textarea x-field :label='t("corrReason", "原因")' wide class="form-textarea" id="corr-reason" name="reason" rows="3" required maxlength="500"></textarea>
+            <textarea x-field t:label="corrReason|原因" wide class="form-textarea" id="corr-reason" name="reason" rows="3" required maxlength="500"></textarea>
         </div>
     </form>
 </template>

@@ -17,7 +17,7 @@
         </div>
 
         <div x-tab-panel panel="imbot-bots">
-            <section x-list-card :title='t("imBotListTit", "机器人列表")'>
+            <section x-list-card t:title="imBotListTit|机器人列表">
                 <template x-slot="actions">
                     {{if canSave}}
                     <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
@@ -26,7 +26,7 @@
                     {{end}}
                 </template>
 
-                <table x-table class="data-table data-table-wide" :actions="true" :actionsLabel='t("uiColActions", "操作")'>
+                <table x-table class="data-table data-table-wide" :actions="true" t:actionsLabel="uiColActions|操作">
 <template x-slot="head">
     <th t="imBotColName">机器人名称</th>
     <th t="imBotColPlat">平台</th>
@@ -36,13 +36,12 @@
     <th t="imBotColUpd">更新时间</th>
 </template>
                     {{if len(.Bots) == 0}}
-                    <tr x-empty-row :title='t("imBotEmpty", "还没有配置任何 IM 机器人。")'></tr>
+                    <tr x-empty-row t:title="imBotEmpty|还没有配置任何 IM 机器人。"></tr>
                     {{else}}
-                    {{range _, b := .Bots}}
-                    <tr>
-                        <td data-label="{{ t("imBotColName", "机器人名称") }}">
+                    <tr x-for="b in .Bots">
+                        <td t:data-label="imBotColName|机器人名称">
                             <strong>{{b.Name}}</strong>
-                            {{if b.Remark != ""}}<div class="form-hint">{{b.Remark}}</div>{{end}}
+                            <div x-if='b.Remark != ""' class="form-hint">{{b.Remark}}</div>
                         </td>
                         <td t:data-label="imBotColPlat|平台">
                             <template x-switch="b.Platform">
@@ -53,7 +52,7 @@
                                 <template x-default>{{b.Platform}}</template>
                             </template>
                         </td>
-                        <td data-label="{{ t("imBotAppId", "App ID / Client ID / Bot ID") }}"><code>{{b.AppID}}</code></td>
+                        <td t:data-label="imBotAppId|App ID / Client ID / Bot ID"><code>{{b.AppID}}</code></td>
                         <td t:data-label="imBotColConn|长连接状态">
                             <template x-switch="b.ConnState">
                                 <template x-case="connected">{{badge("success", t("imConnOk", "已连接"))}}</template>
@@ -61,12 +60,12 @@
                                 <template x-case="error">{{badge("danger", t("imConnBad", "连接异常"))}}</template>
                                 <template x-default>{{badge("mute", t("imConnOff", "未连接"))}}</template>
                             </template>
-                            {{if b.ConnError != ""}}<div class="form-hint">{{b.ConnError}}</div>{{end}}
+                            <div x-if='b.ConnError != ""' class="form-hint">{{b.ConnError}}</div>
                         </td>
-                        <td data-label="{{ t("imBotColStat", "状态") }}">
+                        <td t:data-label="imBotColStat|状态">
                             {{if b.Status == 1}}{{badge("success", t("imStatOn", "已启用"))}}{{else}}{{badge("mute", t("imStatOff", "已停用"))}}{{end}}
                         </td>
-                        <td class="text-mute text-sm" data-label="{{ t("imBotColUpd", "更新时间") }}">{{dateTime(b.UpdatedAt)}}</td>
+                        <td class="text-mute text-sm" t:data-label="imBotColUpd|更新时间">{{dateTime(b.UpdatedAt)}}</td>
                         <td x-row-actions>
                             {{if canSave}}
                             <button x-drawer-trigger type="button" class="btn btn-sm"
@@ -94,58 +93,51 @@
                             </button>
                             {{end}}
                             {{if canDel}}
-                            <button data-requires-js hidden type="submit" form="bot-del-{{b.ID}}" class="btn btn-sm btn-danger">{{ t("imActDel", "删除") }}</button>
+                            <button data-requires-js hidden type="submit" form="bot-del-{{b.ID}}" class="btn btn-sm btn-danger" t="imActDel">删除</button>
                             {{end}}
                         </td>
                     </tr>
                     {{end}}
-                    {{end}}
                 </table>
 
                 {{if canStatus}}
-                {{range _, b := .Bots}}
-                <form data-write id="bot-status-{{b.ID}}" method="post" action="/api/imbot/bot/status" class="hidden-form"
+                <form x-for="b in .Bots" data-write id="bot-status-{{b.ID}}" method="post" action="/api/imbot/bot/status" class="hidden-form"
                       data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     {{csrfField()}}
-                    <input type="hidden" name="id" value="{{b.ID}}">
+                    <input type="hidden" name="id" :value="b.ID">
                     <input type="hidden" name="status" value="{{if b.Status == 1}}0{{else}}1{{end}}">
                     <div data-write-result hidden></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                 </form>
                 {{end}}
-                {{end}}
 
                 {{if canDel}}
-                {{range _, b := .Bots}}
-                <form data-write id="bot-del-{{b.ID}}" method="post" action="/api/imbot/bot/delete" class="hidden-form"
+                <form x-for="b in .Bots" data-write id="bot-del-{{b.ID}}" method="post" action="/api/imbot/bot/delete" class="hidden-form"
                       data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     {{csrfField()}}
-                    <input type="hidden" name="id" value="{{b.ID}}">
+                    <input type="hidden" name="id" :value="b.ID">
                     <div data-write-result hidden></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                 </form>
-                {{end}}
                 {{end}}
             </section>
         </div>
 
         <div x-tab-panel panel="imbot-bindings">
-            <section x-list-card :title='t("imBindTit", "管理员 IM 绑定")'>
+            <section x-list-card t:title="imBindTit|管理员 IM 绑定">
                 <template x-slot="actions">
-                    {{if canBindCode}}
-                    <form data-write method="post" action="/api/imbot/binding/code"
+                    <form x-if="canBindCode" data-write method="post" action="/api/imbot/binding/code"
                           data-write-target="#imbot-bind-code-box" data-write-swap="innerHTML">
                         {{csrfField()}}
                         <button data-requires-js hidden type="submit" class="btn btn-sm btn-primary">＋ {{ t("imBindAdd", "绑定我的 IM") }}</button>
                         <div data-write-result hidden></div>
                         <p class="form-hint" data-write-status role="status" hidden></p>
                     </form>
-                    {{end}}
                 </template>
 
                 <div id="imbot-bind-code-box"></div>
 
-                <table x-table class="data-table data-table-wide" :actions="true" :actionsLabel='t("uiColActions", "操作")'>
+                <table x-table class="data-table data-table-wide" :actions="true" t:actionsLabel="uiColActions|操作">
 <template x-slot="head">
     <th t="imBindColAdm">后台管理员</th>
     <th t="imBindColBot">绑定机器人</th>
@@ -154,12 +146,11 @@
     <th t="imBindColTim">绑定时间</th>
 </template>
                     {{if len(.Bindings) == 0}}
-                    <tr x-empty-row :title='t("imBindEmpty", "还没有任何管理员绑定 IM 账号。")'></tr>
+                    <tr x-empty-row t:title="imBindEmpty|还没有任何管理员绑定 IM 账号。"></tr>
                     {{else}}
-                    {{range _, bd := .Bindings}}
-                    <tr>
-                        <td data-label="{{ t("imBindColAdm", "后台管理员") }}"><strong>{{bd.AdminName}}</strong></td>
-                        <td data-label="{{ t("imBindColBot", "绑定机器人") }}">{{bd.BotName}}</td>
+                    <tr x-for="bd in .Bindings">
+                        <td t:data-label="imBindColAdm|后台管理员"><strong>{{bd.AdminName}}</strong></td>
+                        <td t:data-label="imBindColBot|绑定机器人">{{bd.BotName}}</td>
                         <td t:data-label="imBotColPlat|平台">
                             <template x-switch="bd.BotPlatform">
                                 <template x-case="feishu">{{ t("imPlatFs", "飞书") }}</template>
@@ -169,31 +160,28 @@
                                 <template x-default>{{bd.BotPlatform}}</template>
                             </template>
                         </td>
-                        <td data-label="{{ t("imBindColExt", "IM 账号 ID") }}">
+                        <td t:data-label="imBindColExt|IM 账号 ID">
                             <code>{{bd.ExternalUserID}}</code>
-                            {{if bd.ExternalName != ""}}<span class="form-hint">（{{bd.ExternalName}}）</span>{{end}}
+                            <span x-if='bd.ExternalName != ""' class="form-hint">（{{bd.ExternalName}}）</span>
                         </td>
-                        <td class="text-mute text-sm" data-label="{{ t("imBindColTim", "绑定时间") }}">{{dateTime(bd.CreatedAt)}}</td>
+                        <td class="text-mute text-sm" t:data-label="imBindColTim|绑定时间">{{dateTime(bd.CreatedAt)}}</td>
                         <td x-row-actions>
                             {{if canBindDel && (.IsSuperAdmin || bd.AdminUserID == .CurrentUserID)}}
-                            <button data-requires-js hidden type="submit" form="bind-del-{{bd.ID}}" class="btn btn-sm btn-danger">{{ t("imBindUnbind", "解绑") }}</button>
+                            <button data-requires-js hidden type="submit" form="bind-del-{{bd.ID}}" class="btn btn-sm btn-danger" t="imBindUnbind">解绑</button>
                             {{end}}
                         </td>
                     </tr>
                     {{end}}
-                    {{end}}
                 </table>
 
                 {{if canBindDel}}
-                {{range _, bd := .Bindings}}
-                <form data-write id="bind-del-{{bd.ID}}" method="post" action="/api/imbot/binding/delete" class="hidden-form"
+                <form x-for="bd in .Bindings" data-write id="bind-del-{{bd.ID}}" method="post" action="/api/imbot/binding/delete" class="hidden-form"
                       data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                     {{csrfField()}}
-                    <input type="hidden" name="id" value="{{bd.ID}}">
+                    <input type="hidden" name="id" :value="bd.ID">
                     <div data-write-result hidden></div>
                     <p class="form-hint" data-write-status role="status" hidden></p>
                 </form>
-                {{end}}
                 {{end}}
             </section>
         </div>

@@ -12,8 +12,7 @@
 {{if panelURL == ""}}{{panelURL = "/admin/ai/tokens"}}{{end}}
 <div id="mcp-token-panel"{{if oob}} data-write-oob="outerHTML"{{end}}>
     <div class="card-body">
-        {{if anyRevoked || hideRevoked}}
-        <div class="card-actions">
+        <div x-if="anyRevoked || hideRevoked" class="card-actions">
             {* 隐藏只影响当前视图（必须带 panel=1 避免返回整页造成嵌套），清理是真的删行 ——
                两件事分开放，免得「我不想看见」变成「我删了」。 *}
             <button type="button" class="btn btn-sm btn-ghost"
@@ -25,29 +24,28 @@
             {* 视图参数通过隐藏域提交。 *}
             <form data-write method="post" action="/api/ai/token/purge-revoked" data-write-target="#mcp-token-panel"
                   data-write-swap="outerHTML"
-                  data-confirm="{{t("aiTokPurgeAsk", "确认删除所有已撤销令牌？此操作不可恢复。")}}">
-                <input type="hidden" name="csrf_token" value="{{csrf}}">
+                  t:data-confirm="aiTokPurgeAsk|确认删除所有已撤销令牌？此操作不可恢复。">
+                <input type="hidden" name="csrf_token" :value="csrf">
                 <input type="hidden" name="all" value="{{if mineOnly}}0{{else}}1{{end}}">
                 <input type="hidden" name="hideRevoked" value="{{if hideRevoked}}1{{else}}0{{end}}">
                 <p class="form-hint" data-write-status role="status" hidden></p>
-                <button type="submit" class="btn btn-sm btn-danger">{{t("aiTokPurgeRev", "清理已撤销")}}</button>
+                <button type="submit" class="btn btn-sm btn-danger" t="aiTokPurgeRev">清理已撤销</button>
             </form>
             {{end}}
         </div>
-        {{end}}
-        {{if anyRevoked}}<p class="form-hint">{{t("aiTokPanelHint", "撤销的令牌仍会列出来供审计；不想看时可以隐藏，确认无用后一次清掉。")}}</p>{{end}}
-        <p class="form-hint" id="mcp-token-empty"{{if tokens}} hidden{{end}}>{{t("aiTokEmpty", "还没有令牌。")}}</p>
+        <p x-if="anyRevoked" class="form-hint" t="aiTokPanelHint">撤销的令牌仍会列出来供审计；不想看时可以隐藏，确认无用后一次清掉。</p>
+        <p class="form-hint" id="mcp-token-empty" :hidden="tokens" t="aiTokEmpty">还没有令牌。</p>
 
-        <div class="table-wrap table-scroll" tabindex="0" role="region" aria-label="{{t("aiTokSection", "访问令牌")}}" id="mcp-token-table"{{if not tokens}} hidden{{end}}>
+        <div class="table-wrap table-scroll" tabindex="0" role="region" t:aria-label="aiTokSection|访问令牌" id="mcp-token-table" :hidden="not tokens">
             <table class="data-table">
                 <thead><tr>
-                    <th>{{t("aiTokColName", "用途")}}</th>
-                    <th>{{t("aiTokColPrefix", "令牌前缀")}}</th>
-                    <th>{{t("aiTokColScopes", "权限点")}}</th>
-                    <th>{{t("aiTokColStatus", "状态")}}</th>
-                    <th>{{t("aiTokLastUsed", "最近使用")}}</th>
-                    <th>{{t("aiTokColExpires", "过期")}}</th>
-                    <th><span class="sr-only">{{t("aiTokColActions", "操作")}}</span></th>
+                    <th t="aiTokColName">用途</th>
+                    <th t="aiTokColPrefix">令牌前缀</th>
+                    <th t="aiTokColScopes">权限点</th>
+                    <th t="aiTokColStatus">状态</th>
+                    <th t="aiTokLastUsed">最近使用</th>
+                    <th t="aiTokColExpires">过期</th>
+                    <th><span class="sr-only" t="aiTokColActions">操作</span></th>
                 </tr></thead>
                 <tbody id="mcp-token-rows">
                 {{range _, tok := tokens}}

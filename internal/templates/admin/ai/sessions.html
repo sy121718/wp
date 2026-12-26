@@ -17,8 +17,7 @@
 {{mineOnly := .MineOnly ?? false}}
 {{detailPath := mineOnly ? "/admin/my/ai-sessions/detail" : "/admin/ai/sessions/detail"}}
 <div class="stack">
-        {{if canViewSessions}}
-        <div class="stack">
+        <div x-if="canViewSessions" class="stack">
             <section x-list-filter>
             <form method="get" :action='(.SessionsAction ?? "") != "" ? .SessionsAction : "/admin/ai/sessions"' class="filter-fields" data-auto-filter>
                     <div class="filter-field">
@@ -51,7 +50,7 @@
                     <span x-badge tone="mute">{{t("aiSessListTotal", "共")}} {{.Total}}</span>
                     <a x-if="!mineOnly" class="btn btn-sm btn-ghost" :href='queryURL("/admin/ai/overview", "from", f.From, "to", f.To)' t="aiOverviewLink">用量概览</a>
                 </template>
-                <table x-table class="data-table" :ariaLabel='t("aiSessListTitle", "会话列表")'>
+                <table x-table class="data-table" t:ariaLabel="aiSessListTitle|会话列表">
                     <template x-slot="head">
                         <th t="aiSessColTitle">标题</th>
                         <th t="aiSessColProv">供应商</th>
@@ -68,42 +67,40 @@
                         {{range _, m := f.ModelIDs}}{{detailHref = queryURL(detailHref, "model", m)}}{{end}}
                         {{if !mineOnly}}{{range _, uid := f.CreateBys}}{{detailHref = queryURL(detailHref, "user", uid)}}{{end}}{{end}}
                         <tr>
-                            <td class="cell-wrap" data-label="{{t("aiSessColTitle", "标题")}}"><a class="row-title-link" :href="detailHref">{{r.Title}}</a><br>{{badge("mute", r.SessionKey)}}</td>
-                            <td data-label="{{t("aiSessColProv", "供应商")}}">{{if r.ProviderKey}}{{r.ProviderKey}}{{else}}—{{end}}</td>
-                            <td data-label="{{t("aiSessColModel", "模型")}}">{{if r.ModelID}}{{r.ModelID}}{{else}}—{{end}}</td>
-                            <td data-label="{{t("aiSessColStatus", "状态")}}">{{if r.Status == 1}}{{badge("success", t("aiSessStActive", "进行中"))}}{{else}}{{badge("mute", t("aiSessStArch", "已归档"))}}{{end}}</td>
-                            <td data-label="{{t("aiSessColEvents", "事件数")}}">{{r.EventCount}}</td>
+                            <td class="cell-wrap" t:data-label="aiSessColTitle|标题"><a class="row-title-link" :href="detailHref">{{r.Title}}</a><br>{{badge("mute", r.SessionKey)}}</td>
+                            <td t:data-label="aiSessColProv|供应商">{{if r.ProviderKey}}{{r.ProviderKey}}{{else}}—{{end}}</td>
+                            <td t:data-label="aiSessColModel|模型">{{if r.ModelID}}{{r.ModelID}}{{else}}—{{end}}</td>
+                            <td t:data-label="aiSessColStatus|状态">{{if r.Status == 1}}{{badge("success", t("aiSessStActive", "进行中"))}}{{else}}{{badge("mute", t("aiSessStArch", "已归档"))}}{{end}}</td>
+                            <td t:data-label="aiSessColEvents|事件数">{{r.EventCount}}</td>
                             {* token 单元格是这一页的信息入口：总量本身没多少信息量，
                                「哪家供应商 / 哪个模型消耗的」才是要回答的问题。
                                悬浮卡由 ui/hovercard.js 渲染到 fixed 图层（不能放在 .table-scroll 里
                                用绝对定位，会被容器裁掉）；触屏点一下同样能开。
                                没有拆分数据时退回纯文本 —— 一个点了没反应的按钮比没有按钮更糟。 *}
-                            <td data-label="{{t("aiSessColTokens", "上下文 token")}}">
+                            <td t:data-label="aiSessColTokens|上下文 token">
                                 {{if len(row.Usage) == 0}}
                                 <span>{{r.ContextTokens}}</span>
                                 {{else}}
                                 <span data-wb-hover>
                                     <button type="button" class="wb-hover-trigger">{{r.ContextTokens}}</button>
                                     <template class="wb-hover-panel">
-                                        <div class="card-title">{{t("aiUsageParts", "Token 消耗（按供应商 / 模型）")}}</div>
+                                        <div class="card-title" t="aiUsageParts">Token 消耗（按供应商 / 模型）</div>
                                         <table class="data-table">
                                             <thead>
                                                 <tr>
-                                                    <th>{{t("aiSessColProv", "供应商")}}</th>
-                                                    <th>{{t("aiSessColModel", "模型")}}</th>
-                                                    <th>{{t("aiSessColEvents", "事件数")}}</th>
-                                                    <th>{{t("aiSessColTokens", "上下文 token")}}</th>
+                                                    <th t="aiSessColProv">供应商</th>
+                                                    <th t="aiSessColModel">模型</th>
+                                                    <th t="aiSessColEvents">事件数</th>
+                                                    <th t="aiSessColTokens">上下文 token</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {{range _, u := row.Usage}}
-                                                <tr>
-                                                    <td data-label="{{t("aiSessColProv", "供应商")}}">{{if u.Unrecorded}}{{badge("mute", t("aiUsageNotSaved", "未记录"))}}{{else}}{{u.ProviderKey}}{{end}}</td>
-                                                    <td data-label="{{t("aiSessColModel", "模型")}}">{{if u.Unrecorded}}—{{else if u.ModelID}}{{u.ModelID}}{{else}}—{{end}}</td>
-                                                    <td data-label="{{t("aiSessColEvents", "事件数")}}">{{u.Events}}</td>
-                                                    <td data-label="{{t("aiSessColTokens", "上下文 token")}}">{{tokens(u.Tokens)}}</td>
+                                                <tr x-for="u in row.Usage">
+                                                    <td t:data-label="aiSessColProv|供应商">{{if u.Unrecorded}}{{badge("mute", t("aiUsageNotSaved", "未记录"))}}{{else}}{{u.ProviderKey}}{{end}}</td>
+                                                    <td t:data-label="aiSessColModel|模型">{{if u.Unrecorded}}—{{else if u.ModelID}}{{u.ModelID}}{{else}}—{{end}}</td>
+                                                    <td t:data-label="aiSessColEvents|事件数">{{u.Events}}</td>
+                                                    <td t:data-label="aiSessColTokens|上下文 token">{{tokens(u.Tokens)}}</td>
                                                 </tr>
-                                                {{end}}
                                             </tbody>
                                         </table>
                                         {* 聚合回答「钱花在哪家」，流水回答「哪一次特别慢 / 哪一次失败了」——
@@ -117,26 +114,24 @@
                                         <table class="data-table">
                                             <thead>
                                                 <tr>
-                                                    <th>{{t("aiCallsColTime", "时间")}}</th>
-                                                    <th>{{t("aiSessColModel", "模型")}}</th>
-                                                    <th>{{t("aiCallsColLat", "耗时")}}</th>
-                                                    <th>{{t("aiCallsTokens", "Token")}}</th>
-                                                    <th>{{t("aiCallsColSt", "状态")}}</th>
+                                                    <th t="aiCallsColTime">时间</th>
+                                                    <th t="aiSessColModel">模型</th>
+                                                    <th t="aiCallsColLat">耗时</th>
+                                                    <th t="aiCallsTokens">Token</th>
+                                                    <th t="aiCallsColSt">状态</th>
                                                 </tr>
                                             </thead>
                                             <tbody>
-                                                {{range _, c := row.Calls.Rows}}
-                                                <tr>
-                                                    <td data-label="{{t("aiCallsColTime", "时间")}}">{{dateTime(c.At)}}</td>
-                                                    <td data-label="{{t("aiSessColModel", "模型")}}">{{if c.ModelID}}{{c.ModelID}}{{else}}—{{end}}</td>
-                                                    <td data-label="{{t("aiCallsColLat", "耗时")}}">{{latency(c.LatencyMs)}}</td>
-                                                    <td data-label="{{t("aiCallsTokens", "Token")}}">{{tokens(c.Tokens)}}</td>
+                                                <tr x-for="c in row.Calls.Rows">
+                                                    <td t:data-label="aiCallsColTime|时间">{{dateTime(c.At)}}</td>
+                                                    <td t:data-label="aiSessColModel|模型">{{if c.ModelID}}{{c.ModelID}}{{else}}—{{end}}</td>
+                                                    <td t:data-label="aiCallsColLat|耗时">{{latency(c.LatencyMs)}}</td>
+                                                    <td t:data-label="aiCallsTokens|Token">{{tokens(c.Tokens)}}</td>
                                                     {* 失败那一格按错误 key 取词（缺词落「调用失败」兜底），
                                                        排查时要知道是「供应商不存在」还是「上游非 2xx」——
                                                        service 只交 key，文案在这里取。 *}
-                                                    <td data-label="{{t("aiCallsColSt", "状态")}}">{{if c.OK}}{{badge("success", t("aiCallsOk", "成功"))}}{{else}}{{badge("warning", t(c.ErrorKey, t("wbStError", "操作失败")))}}{{end}}</td>
+                                                    <td t:data-label="aiCallsColSt|状态">{{if c.OK}}{{badge("success", t("aiCallsOk", "成功"))}}{{else}}{{badge("warning", t(c.ErrorKey, t("wbStError", "操作失败")))}}{{end}}</td>
                                                 </tr>
-                                                {{end}}
                                             </tbody>
                                         </table>
                                         {{end}}
@@ -144,7 +139,7 @@
                                 </span>
                                 {{end}}
                             </td>
-                            <td data-label="{{t("aiSessUpdated", "最后更新")}}">{{r.UpdateTime}}</td>
+                            <td t:data-label="aiSessUpdated|最后更新">{{r.UpdateTime}}</td>
                         </tr>
                         {{else}}
                         <tr>
@@ -160,14 +155,11 @@
                后端只交 Pagination 事实（Total / Page / Limit）。 *}
             <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]' page-param="page" limit-param=""></nav>
         </div>
-        {{end}}
 
         {* 没有会话权限：直接访问 URL 时给一句说明比空白页清楚。 *}
-        {{if !canViewSessions}}
-        <section class="card list-card">
+        <section x-if="!canViewSessions" class="card list-card">
             {{emptyState(t("aiNoAccess", "你没有任何 AI 功能的访问权限，请联系管理员。"))}}
         </section>
-        {{end}}
     </div>
 </div>
 {{end}}

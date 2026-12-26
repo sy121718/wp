@@ -14,21 +14,21 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub">{{ t("uiLoadFailTitle", "这一页的数据没能读出来") }}</p>
+        <p class="page-sub" t="uiLoadFailTitle">这一页的数据没能读出来</p>
     </section>
     {{else}}
     <section x-list-filter>
             <form method="get" action="/admin/inventory/skus" class="filter-fields" data-auto-filter>
-                <input type="hidden" name="project" value="{{selectedProject}}">
+                <input type="hidden" name="project" :value="selectedProject">
                 {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
-                {{if filterProduct != ""}}<input type="hidden" name="productId" value="{{filterProduct}}">{{end}}
-                <select x-multiselect multiple name="warehouseId" id="sk-warehouse" :label='t("skuColWarehouse", "仓库")' :placeholder='t("invAllWhs", "（全部）")'>
+                <input x-if='filterProduct != ""' type="hidden" name="productId" :value="filterProduct">
+                <select x-multiselect multiple name="warehouseId" id="sk-warehouse" t:label="skuColWarehouse|仓库" t:placeholder="invAllWhs|（全部）">
                     {{range _, w := .Warehouses}}
                     <option :value="w.ID" :selected="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
                     {{end}}
                 </select>
-                <input x-search type="search" class="form-input" id="sk-keyword" name="keyword" :value="filterKeyword" :label='t("uiFieldKeyword", "关键词")' :placeholder='t("skuKeywordPh", "SKU / 名称 / 条码 / 外部编码")' :aria-label='t("uiFieldKeyword", "关键词")'>
-                <select x-segmented name="status" :label='t("invColStatus", "状态")' :ariaLabel='t("invColStatus", "状态")'>
+                <input x-search type="search" class="form-input" id="sk-keyword" name="keyword" :value="filterKeyword" t:label="uiFieldKeyword|关键词" t:placeholder="skuKeywordPh|SKU / 名称 / 条码 / 外部编码" t:aria-label="uiFieldKeyword|关键词">
+                <select x-segmented name="status" t:label="invColStatus|状态" t:ariaLabel="invColStatus|状态">
                     <option value="" t="invFltAllStatus" :selected='filterStatus == ""'>（全部）</option>
                     {{range _, o := .StatusOptions}}
                     {{stLabel := o.Value}}{{if o.Value == "active"}}{{stLabel = t("invStatusActive", "启用中")}}{{else if o.Value == "disabled"}}{{stLabel = t("invStatusOff", "已停用")}}{{end}}
@@ -37,9 +37,7 @@
                 </select>
                 <a x-filter-reset :href='route("admin.inventory.skus", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
             </form>
-            {{if filterProduct != ""}}
-            <p class="hint">{{ t("invProdFilterOn", "已按商品筛选") }}：<code>{{filterProduct}}</code></p>
-            {{end}}
+            <p x-if='filterProduct != ""' class="hint">{{ t("invProdFilterOn", "已按商品筛选") }}：<code>{{filterProduct}}</code></p>
     </section>
 
     {{canStockCreate := canAccess("/api/inventory/stock/ensure", "POST")}}
@@ -75,24 +73,20 @@
                         :src='queryURL("/admin/inventory/skus/batch-import/new", "project", selectedProject)'
                         t:title="impTitle|Excel 批量更新库存" t="impTitle">Excel 批量更新库存</button>
                 {{end}}
-                {{if len(.Projects) > 1}}
-                <form class="page-context form-inline" method="get" action="/admin/inventory/skus">
+                <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/skus">
                     <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="sk-project" name="project" data-auto-submit>
-                        {{range _, p := .Projects}}
-                        <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                        {{end}}
+                        <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                     </select>
                 </form>
-                {{end}}
             </template>
         {{if canBulk}}
         <form data-write method="post" action="{{ safeURL(sprintf("/admin/inventory/skus/bulk-alert-threshold?%s", (.ListQuery))) }}"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <input type="hidden" name="projectId" :value="selectedProject">
         {{if len(rows) > 0}}
         <div x-bulk-bar>
-            <input x-filter-field sr-only t:label="invColAlert|预警阈值" class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" :aria-label='t("invColAlert", "预警阈值")'>
+            <input x-filter-field sr-only t:label="invColAlert|预警阈值" class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" t:aria-label="invColAlert|预警阈值">
             <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" t="skuBulkAlert">批量设置预警</button>
         </div>
         {{end}}
@@ -109,44 +103,43 @@
                 <th t="invColStatus">状态</th>
             </template>
             {{if len(rows) == 0}}
-            <tr x-empty-row :title='t("skuEmptyHeading", "这个仓里还没有货")'></tr>
+            <tr x-empty-row t:title="skuEmptyHeading|这个仓里还没有货"></tr>
             {{else}}
-            {{range _, r := rows}}
-            <tr>
+            <tr x-for="r in rows">
                 <td x-row-check :value="r.ID"></td>
-                <td data-label="{{ t("skuColItem", "货品") }}">
+                <td t:data-label="skuColItem|货品">
                     <div class="cell-stack">
-                        {{if r.ImageURL}}<img class="cell-thumb" src="{{ safeURL((r.ImageURL)) }}" alt="" loading="lazy">{{end}}
+                        <img x-if="r.ImageURL" class="cell-thumb" :src="r.ImageURL" alt="" loading="lazy">
                         {{if r.Name}}<span class="cell-title">{{r.Name}}</span>{{end}}
                         <code>{{r.SKUCode}}</code>
                         {{if r.ExternalSKU}}<span class="move-meta">{{ t("skuColExtSku", "外部编码") }} {{r.ExternalSKU}}</span>{{end}}
                         {{if r.Barcode}}<span class="move-meta">{{r.Barcode}}</span>{{end}}
                     </div>
                 </td>
-                <td data-label="{{ t("skuColWarehouse", "仓库") }}">
+                <td t:data-label="skuColWarehouse|仓库">
                     {{r.WarehouseName}} <code>{{r.WarehouseCode}}</code>
                     {{if r.IsDefault}}<span x-badge tone="info" t="invDefWarehouse">默认仓</span>{{end}}
                 </td>
-                <td data-label="{{ t("skuColQty", "在库·可售·预占") }}">
+                <td t:data-label="skuColQty|在库·可售·预占">
                     {{if r.TrackQuantity}}{{r.QuantityText}}{{else}}∞ {{ t("stkUnlimited", "无限") }}{{end}}
                     {{if r.TrackQuantity}}<span class="move-meta">{{ t("skuColReserved", "预占") }} {{r.ReservedQuantity}} · {{ t("skuColAvailable", "可售") }} {{r.AvailableQuantity}}</span>{{end}}
                 </td>
-                <td data-label="{{ t("invColAlert", "预警阈值") }}">{{if r.AlertThreshold}}{{r.AlertThreshold}}{{else}}—{{end}}</td>
-                <td data-label="{{ t("skuColCost", "成本 / 运费") }}">
+                <td t:data-label="invColAlert|预警阈值">{{if r.AlertThreshold}}{{r.AlertThreshold}}{{else}}—{{end}}</td>
+                <td t:data-label="skuColCost|成本 / 运费">
                     {{r.CostText}}
                     {{if r.CurrencyText}}<span class="move-meta">{{r.CurrencyText}}</span>{{end}}
                     <span class="move-meta">{{ t("skuColFreight", "运费") }} {{r.FreightText}}</span>
                     {{if r.FXMissing}}<span x-badge tone="warning" t="skuFxMissing">汇率未固化</span>{{end}}
                 </td>
-                <td data-label="{{ t("skuColVariants", "被商品引用") }}">
+                <td t:data-label="skuColVariants|被商品引用">
                     {{if r.VariantCount == 0}}
                     <span x-badge tone="mute" t="skuNoVariant">暂无商品引用</span>
                     {{else}}
-                    {{range _, u := r.Variants}}<code class="move-meta">{{u.SKUCode}}</code> {{end}}
+                    <code x-for="u in r.Variants" class="move-meta">{{u.SKUCode}}</code>
                     {{if r.VariantCount > len(r.Variants)}}<span class="move-meta">{{ t("skuVariantMore", "等") }} {{r.VariantCount}} {{ t("skuVariantCount", "个变体") }}</span>{{end}}
                     {{end}}
                 </td>
-                <td data-label="{{ t("invColStatus", "状态") }}">
+                <td t:data-label="invColStatus|状态">
                     {{if r.Status == "disabled"}}<span x-badge tone="mute" t="invStatusOff">已停用</span>
                     {{else}}<span x-badge tone="success" t="invStatusActive">启用中</span>{{end}}
                 </td>
@@ -165,7 +158,6 @@
                                 </td>
             </tr>
             {{end}}
-            {{end}}
         </table>
         {{if canBulk}}
         <div data-write-result hidden></div>
@@ -175,16 +167,14 @@
         <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
 
         {{if canStockChange}}
-        {{range _, r := rows}}
-        <form data-write id="sk-toggle-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/status?%s", (.ListQuery))) }}" class="hidden-form"
+        <form x-for="r in rows" data-write id="sk-toggle-{{r.ID}}" method="post" action="{{ safeURL(sprintf("/admin/inventory/stock/status?%s", (.ListQuery))) }}" class="hidden-form"
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{r.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="r.ID">
             <input type="hidden" name="status" value="{{if r.Status == "disabled"}}active{{else}}disabled{{end}}">
             <div data-write-result></div>
         </form>
-        {{end}}
         {{end}}
     </section>
 </div>

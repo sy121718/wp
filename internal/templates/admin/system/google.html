@@ -7,80 +7,68 @@
 {{canSaveGoogle := canAccess("/api/sysconfig/system/save", "POST")}}
 <div class="stack">
     {{yield systemTabs(act="google")}}
-    {{if len(.Projects) > 1}}
-    <header class="page-head">
+    <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/system/google">
                 <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="google-project" name="project" data-auto-submit>
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == sel">{{p.Name}}</option>
                 </select>
             </form>
         </div>
     </header>
-    {{end}}
 
     <section class="card card-body">
-        <p class="hint">{{t("seoGoogleUse", "Google 授权让本站读取 Search Console 与 GA4 的真实数据；回调地址必须与 Google 控制台里登记的一致。")}}</p>
+        <p class="hint" t="seoGoogleUse">Google 授权让本站读取 Search Console 与 GA4 的真实数据；回调地址必须与 Google 控制台里登记的一致。</p>
         {* 回调地址要原样贴进 Google 控制台：给一行可复制的完整地址，别让人自己拼 scheme + host。 *}
         <p class="copy-line">
-            <span class="form-label">{{t("seoCallbackURI", "回调地址")}}</span>
+            <span class="form-label" t="seoCallbackURI">回调地址</span>
             <code id="seo-google-callback">{{ .CallbackURI }}</code>
-            <button type="button" class="btn btn-sm btn-ghost" data-copy="#seo-google-callback" :data-copy-done='t("uiCopied", "已复制")'>{{t("uiCopy", "复制")}}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-copy="#seo-google-callback" t:data-copy-done="uiCopied|已复制" t="uiCopy">复制</button>
         </p>
         <p class="form-hint">
             {{if .Configured}}{{t("seoConfigured", "已配置")}}{{else}}{{t("seoUnset", "未配置")}}{{end}}
             {{if .Connected}} · <span x-badge tone="ok" t="seoConnected">已连接</span>{{end}}
         </p>
 
-        {{if .Configured && canSaveGoogle}}
-        <div class="action-row">
-            <a class="btn btn-primary" href="{{ route("admin.seo.systemGoogleConnect") }}">{{t("seoConnect", "连接 Google")}}</a>
-            {{if .Connected}}
-            <form data-write method="post" action="/admin/system/google/disconnect"
+        <div x-if=".Configured && canSaveGoogle" class="action-row">
+            <a class="btn btn-primary" href="{{ route("admin.seo.systemGoogleConnect") }}" t="seoConnect">连接 Google</a>
+            <form x-if=".Connected" data-write method="post" action="/admin/system/google/disconnect"
                   data-write-target="result" data-write-swap="innerHTML" data-write-reload
-                  data-confirm="{{t("seoDiscAsk", "断开 Google 授权连接？断开后需要重新授权才能同步数据。")}}">
+                  t:data-confirm="seoDiscAsk|断开 Google 授权连接？断开后需要重新授权才能同步数据。">
                 {{csrfField()}}
                 <div data-write-result hidden></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
-                <button type="submit" class="btn btn-danger">{{t("seoDisconnect", "断开连接")}}</button>
+                <button type="submit" class="btn btn-danger" t="seoDisconnect">断开连接</button>
             </form>
-            {{end}}
         </div>
-        {{end}}
-        <form x-write method="post" id="seo-google-form" action="/admin/system/google/save" reload bare :saveLabel='t("uiActSave", "保存")' :allowed='canSaveGoogle'>
+        <form x-write method="post" id="seo-google-form" action="/admin/system/google/save" reload bare t:saveLabel="uiActSave|保存" :allowed='canSaveGoogle'>
 
             <div class="form-grid">
-                <input x-field :label='t("seoClientID", "客户端 ID")' class="form-input" id="seo-google-client-id" name="client_id" value="{{.ClientID}}" maxlength="200" autocomplete="off" required>
+                <input x-field t:label="seoClientID|客户端 ID" class="form-input" id="seo-google-client-id" name="client_id" :value=".ClientID" maxlength="200" autocomplete="off" required>
                 <div class="form-field">
-                    <label class="form-label" for="seo-google-client-secret">{{t("seoClientSecret", "客户端密钥")}}</label>
+                    <label class="form-label" for="seo-google-client-secret" t="seoClientSecret">客户端密钥</label>
                     <div class="input-with-action">
-                        <input type="password" class="form-input" id="seo-google-client-secret" name="client_secret" maxlength="400" autocomplete="new-password"{{if .HasSecret}} placeholder="{{t("seoSecretKeep", "已配置，留空不改")}}"{{end}} data-password-toggle="seo-google-client-secret">
-                        <button type="button" class="btn btn-sm btn-ghost" data-password-show :data-show-label='t("myPwdShow", "显示")' :data-hide-label='t("myPwdHide", "隐藏")'>{{t("myPwdShow", "显示")}}</button>
+                        <input type="password" class="form-input" id="seo-google-client-secret" name="client_secret" maxlength="400" autocomplete="new-password"{{if .HasSecret}} t:placeholder="seoSecretKeep|已配置，留空不改"{{end}} data-password-toggle="seo-google-client-secret">
+                        <button type="button" class="btn btn-sm btn-ghost" data-password-show t:data-show-label="myPwdShow|显示" t:data-hide-label="myPwdHide|隐藏" t="myPwdShow">显示</button>
                     </div>
                 </div>
             </div>
 
             </form>
 
-        {{if canSaveGoogle}}
-        <div class="conn-test">
+        <div x-if="canSaveGoogle" class="conn-test">
             <form data-write method="post" action="/admin/system/google/test"
                   data-write-target="#seo-google-test-result" data-write-swap="innerHTML">
                 {{csrfField()}}
                 <p class="form-hint" data-write-status role="status" hidden></p>
-                <button type="submit" class="btn btn-sm">{{t("seoConnTest", "测试连通性")}}</button>
+                <button type="submit" class="btn btn-sm" t="seoConnTest">测试连通性</button>
             </form>
             <div id="seo-google-test-result" role="region" aria-live="polite"></div>
         </div>
-        {{end}}
     </section>
 
-    {{if sel != ""}}
-    <section class="card card-body">
+    <section x-if='sel != ""' class="card card-body">
         {{include "components/traffic_bindings.html" .Bindings}}
     </section>
-    {{end}}
 </div>
 {{end}}

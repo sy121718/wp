@@ -11,7 +11,7 @@
     <h3>{{t(tb.TitleKey, tb.TitleFallback)}}</h3>
     <table x-table class="data-table" :ariaLabel='t(tb.TitleKey, tb.TitleFallback)'>
         <template x-slot="head">
-            {{range _, col := tb.Columns}}<th>{{t(col.LabelKey, col.LabelFallback)}}</th>{{end}}
+            <th x-for="col in tb.Columns">{{t(col.LabelKey, col.LabelFallback)}}</th>
         </template>
         {{range _, row := tb.Rows}}
         <tr>
@@ -27,12 +27,8 @@
     </table>
     {{end}}
 
-    {{if len(output.Caveats) > 0}}
-    <div class="stack">
-        <h3>{{t("rptCaveats", "口径与限制")}}</h3>
-        {{range _, c := output.Caveats}}
-        <p class="form-hint">{{t(c.Key, c.Fallback)}}</p>
-        {{end}}
+    <div x-if="len(output.Caveats) > 0" class="stack">
+        <h3 t="rptCaveats">口径与限制</h3>
+        <p x-for="c in output.Caveats" class="form-hint">{{t(c.Key, c.Fallback)}}</p>
     </div>
-    {{end}}
 {{end}}

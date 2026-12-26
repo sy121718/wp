@@ -12,18 +12,16 @@
 {{hasActions := canTranslate || canCancel}}
 <div class="stack" data-write-host>
     <div data-write-status role="alert" hidden></div>
-    {{if .Err.Key != "" || .Err.Fallback != ""}}<div x-alert tone="warning" live="assertive"><p>{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p></div>{{end}}
+    <div x-if='.Err.Key != "" || .Err.Fallback != ""' x-alert tone="warning" live="assertive"><p>{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p></div>
 
     {{if len(.Projects) > 1}}
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/page-translation-misses" data-auto-filter>
             <select x-filter-field t:label="pgMissFilterPrj|站点工程" class="form-select" id="miss-project" name="project">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}"{{if p.ID == projectID}} selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == projectID">{{p.Name}}</option>
                 </select>
             <noscript><div class="filter-actions">
-                <button type="submit" class="btn btn-sm btn-primary">{{t("pgMissFltSubmit", "查询")}}</button>
+                <button type="submit" class="btn btn-sm btn-primary" t="pgMissFltSubmit">查询</button>
             </div></noscript>
         </form>
     </section>
@@ -31,9 +29,9 @@
 
     <section x-list-card>
     <template x-slot="actions">
-        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", projectID) }}">{{t("pgMissBack", "返回页面列表")}}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", projectID) }}" t="pgMissBack">返回页面列表</a>
     </template>
-        <table x-table class="data-table" :actions="hasActions" :actionsLabel='t("pgMissActions", "操作")'>
+        <table x-table class="data-table" :actions="hasActions" t:actionsLabel="pgMissActions|操作">
 <template x-slot="head">
     <th t="pgMissColPage">页面</th>
     <th t="pgMissColLang">语言</th>
@@ -45,28 +43,24 @@
                     <td x-empty-cell><div x-empty><p class="empty-title" t="pgMissEmpty">没有缺译的页面：所有已产出的语言都取到了译文。</p></div></td>
                 </tr>
                 {{else}}
-                {{range _, r := .Rows}}
-                <tr>
-                    <td class="text-mono" data-label="{{t("pgMissColPage", "页面")}}">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", projectID, "id", r.PageID) }}">{{r.DraftPath}}</a>{{else}}{{r.DraftPath}}{{end}}</td>
-                    <td data-label="{{t("pgMissColLang", "语言")}}">{{r.Lang}}</td>
-                    <td data-label="{{t("pgMissColMisses", "缺失情况")}}"><strong>{{r.Misses}}</strong> {{t("pgMissUnit", "处取词未命中")}} <span class="text-mute">（{{t("pgMissPicks", "候选字段")}} {{r.Candidates}}）</span></td>
+                <tr x-for="r in .Rows">
+                    <td class="text-mono" t:data-label="pgMissColPage|页面">{{if canViewDetail}}<a class="row-title-link" href="{{ route("admin.page.detail", "project", projectID, "id", r.PageID) }}">{{r.DraftPath}}</a>{{else}}{{r.DraftPath}}{{end}}</td>
+                    <td t:data-label="pgMissColLang|语言">{{r.Lang}}</td>
+                    <td t:data-label="pgMissColMisses|缺失情况"><strong>{{r.Misses}}</strong> {{t("pgMissUnit", "处取词未命中")}} <span class="text-mute">（{{t("pgMissPicks", "候选字段")}} {{r.Candidates}}）</span></td>
                     <td x-row-actions>
                         {{if canTranslate}}
-                        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/translations/edit?projectId=%s&type=page&entityId=%s&lang=%s", (projectID), (r.PageID), (r.Lang))) }}">{{t("l10nGoTranslate", "去翻译")}}</a>
+                        <a class="btn btn-sm btn-primary" href="{{ safeURL(sprintf("/admin/translations/edit?projectId=%s&type=page&entityId=%s&lang=%s", (projectID), (r.PageID), (r.Lang))) }}" t="l10nGoTranslate">去翻译</a>
                         {{end}}
-                        {{if canCancel}}
-                        <form data-write method="post" action="{{ route("admin.page.translationMissCancel", "project", projectID) }}"
+                        <form x-if="canCancel" data-write method="post" action="{{ route("admin.page.translationMissCancel", "project", projectID) }}"
                               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                             <div data-write-result hidden></div>
                             {{csrfField()}}
-                            <input type="hidden" name="pageId" value="{{r.PageID}}">
-                            <input type="hidden" name="lang" value="{{r.Lang}}">
-                            <button type="submit" class="btn btn-sm btn-danger">{{t("pgMissActCancel", "取消该语言")}}</button>
+                            <input type="hidden" name="pageId" :value="r.PageID">
+                            <input type="hidden" name="lang" :value="r.Lang">
+                            <button type="submit" class="btn btn-sm btn-danger" t="pgMissActCancel">取消该语言</button>
                         </form>
-                        {{end}}
                     </td>
                 </tr>
-                {{end}}
                 {{end}}
                 </table>
     </section>

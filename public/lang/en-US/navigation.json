@@ -220,7 +220,7 @@
     },
     {
       "key": "navBulkDelAsk",
-      "value": "Delete the selected menu items? Their child items are deleted as well; the rest are processed normally.",
+      "value": "Delete the selected menu items and their submenus? If any deletion fails, no items will be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

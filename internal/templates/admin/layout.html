@@ -35,37 +35,37 @@
 </head>
 {* 侧栏初始态固定展开：有二级栏的页面直接可见，不再按 cookie 首绘收起。
    收起只发生在用户点击内容区 / Esc（未固定时），由 admin.js 在当前页维护。 *}
-<body data-list-view-list="{{ t("uiViewList", "列表") }}"
-      data-list-view-cards="{{ t("uiViewCards", "卡片") }}"
-      data-list-view-toggle-label="{{ t("uiViewToggle", "切换视图") }}"
-      data-list-view-loading="{{ t("uiViewLoading", "加载中") }}"
-      data-list-pin-group="{{ t("uiColPinGroup", "固定列") }}"
-      data-list-pin-check="{{ t("uiColPinCheck", "悬浮左侧多选") }}"
-      data-list-pin-actions="{{ t("uiColPinActions", "悬浮右侧操作") }}"
-      data-list-col-group="{{ t("uiColVisGroup", "显示列") }}"
-      data-list-density-group="{{ t("uiColDensGrp", "表格密度") }}"
-      data-list-density-comfort="{{ t("uiColDensComf", "舒适") }}"
-      data-list-density-compact="{{ t("uiColDensComp", "紧凑") }}"
-      data-list-col-reset="{{ t("uiColReset", "重置列设置") }}"
-      data-list-col-resize="{{ t("uiColResize", "调整列宽") }}"
-      data-list-filter-summary="{{ t("uiFilterSummary", "已选条件") }}"
-      data-list-filter-clear-all="{{ t("uiFltClrAll", "清空筛选") }}"
-      data-list-filter-remove="{{ t("uiFilterClear", "清除") }}"
-      data-list-filter-label="{{ t("uiFilterOpen", "筛选") }}"
-      data-list-close-label="{{ t("navActClose", "关闭") }}"
-      data-list-columns-label="{{ t("uiViewColumns", "字段显示") }}"
-      data-list-refresh-label="{{ t("uiViewRefresh", "刷新") }}"
-      data-wbs-search="{{ t("uiSelectSearch", "搜索选项…") }}"
-      data-wbs-empty="{{ t("uiSelectEmpty", "没有匹配项") }}"
-      data-wbs-none="{{ t("uiSelectNone", "未选择") }}"
-      data-wbs-remove="{{ t("uiSelectRemove", "移除") }}">
+<body t:data-list-view-list="uiViewList|列表"
+      t:data-list-view-cards="uiViewCards|卡片"
+      t:data-list-view-toggle-label="uiViewToggle|切换视图"
+      t:data-list-view-loading="uiViewLoading|加载中"
+      t:data-list-pin-group="uiColPinGroup|固定列"
+      t:data-list-pin-check="uiColPinCheck|悬浮左侧多选"
+      t:data-list-pin-actions="uiColPinActions|悬浮右侧操作"
+      t:data-list-col-group="uiColVisGroup|显示列"
+      t:data-list-density-group="uiColDensGrp|表格密度"
+      t:data-list-density-comfort="uiColDensComf|舒适"
+      t:data-list-density-compact="uiColDensComp|紧凑"
+      t:data-list-col-reset="uiColReset|重置列设置"
+      t:data-list-col-resize="uiColResize|调整列宽"
+      t:data-list-filter-summary="uiFilterSummary|已选条件"
+      t:data-list-filter-clear-all="uiFltClrAll|清空筛选"
+      t:data-list-filter-remove="uiFilterClear|清除"
+      t:data-list-filter-label="uiFilterOpen|筛选"
+      t:data-list-close-label="navActClose|关闭"
+      t:data-list-columns-label="uiViewColumns|字段显示"
+      t:data-list-refresh-label="uiViewRefresh|刷新"
+      t:data-wbs-search="uiSelectSearch|搜索选项…"
+      t:data-wbs-empty="uiSelectEmpty|没有匹配项"
+      t:data-wbs-none="uiSelectNone|未选择"
+      t:data-wbs-remove="uiSelectRemove|移除">
     {* 全局请求进度条（审计 UI-011）。data-msg-* 是失败提示的三段文案，由公共控件
        ui/request.js 读取；属性缺失时 JS 回退中文原文，与侧栏 data-label-* 同一手法。 *}
     <div class="request-progress" data-request-progress hidden aria-hidden="true"
-         data-msg-error="{{ t("hxError", "请求失败，请重试") }}"
-         data-msg-network="{{ t("hxNetwork", "网络异常，请求未送达") }}"
-         data-msg-timeout="{{ t("hxTimeout", "请求超时，请重试") }}" data-retry="{{ t("ufRetry", "重试") }}"><span></span></div>
-    <a class="skip-link" href="#adminMainContent">{{ t("skipContent", "跳到主要内容") }}</a>
+         t:data-msg-error="hxError|请求失败，请重试"
+         t:data-msg-network="hxNetwork|网络异常，请求未送达"
+         t:data-msg-timeout="hxTimeout|请求超时，请重试" t:data-retry="ufRetry|重试"><span></span></div>
+    <a class="skip-link" href="#adminMainContent" t="skipContent">跳到主要内容</a>
     <div class="admin-layout">
         {* ===== 侧栏 ===== *}
         {* ===== 侧边栏：一级图标栏 + 二级递归树（数据驱动 + 权限过滤） ===== *}
@@ -84,9 +84,9 @@
                桌面布局与无 JS 场景都不受影响。 *}
             <button type="button" class="nav-toggle" id="navToggle"
                     aria-controls="adminRail subnav" aria-expanded="false"
-                    data-label-open="{{ t("navOpen", "打开导航") }}"
-                    data-label-close="{{ t("navClose", "关闭导航") }}"
-                    aria-label="{{ t("navOpen", "打开导航") }}">☰</button>
+                    t:data-label-open="navOpen|打开导航"
+                    t:data-label-close="navClose|关闭导航"
+                    t:aria-label="navOpen|打开导航">☰</button>
             <h1 class="topbar-title">{{block topbarTitle()}}{{yield pageTitle()}}{{end}}</h1>
             <div class="topbar-actions">
                 {* ===== 语言切换：GET /admin/lang（写语言 Cookie + 302 回当前页）。
@@ -94,37 +94,34 @@
                        渲染侧已由 adminui.Prepare → injectI18n → langRedirect 收敛（只允许站内相对路径、最长 512 字节，
                        超出回落当前路径），消费端 /admin/lang 会再校验一次站内路径。
                        两道关卡各自完整。缺 t/langs 时整块不渲染，不影响页面。 *}
-                {{if .["langs"]}}
-                <form class="lang-switch" method="get" action="/admin/lang">
+                <form x-if='.["langs"]' class="lang-switch" method="get" action="/admin/lang">
                     <input type="hidden" name="redirect" value="{{ .["lang_redirect"] }}">
                     <select x-filter-field sr-only t:label="navLangLabel|语言" class="form-select form-select--sm" id="lang-select" name="lang"
-                            title="{{ t("navLangLabel", "语言") }}"
+                            t:title="navLangLabel|语言"
                             data-auto-submit>
                         {{range _, l := .["langs"]}}
-                        <option value="{{l.Code}}"{{if l.Active}} selected{{end}}>{{l.Label}}</option>
+                        <option :value="l.Code" :selected="l.Active">{{l.Label}}</option>
                         {{end}}
                     </select>
                     <noscript><button type="submit" class="lang-submit">→</button></noscript>
                 </form>
-                {{end}}
                 {* 主题切换：行为在 js/ui/theme-boot.js（aria-pressed 由控件维护）。
                    head 里那段「CSS 前设 data-theme」的防闪烁脚本不动 —— 它必须同步且靠前。 *}
                 <button type="button" class="theme-toggle btn btn-ghost btn-icon" data-theme-toggle aria-pressed="false"
-                        aria-label="{{ t("navActFlipTheme", "切换主题") }}"
-                        title="{{ t("navActFlipTheme", "切换主题") }}">{{icon("sun-moon")}}</button>
+                        t:aria-label="navActFlipTheme|切换主题"
+                        t:title="navActFlipTheme|切换主题">{{icon("sun-moon")}}</button>
                 <button type="button" class="btn btn-ghost btn-icon" data-shortcut="?"
-                        aria-label="{{ t("shortcutHelp", "打开快捷键帮助") }}"
-                        title="{{ t("scHelpTitle", "键盘快捷键") }}">?</button>
+                        t:aria-label="shortcutHelp|打开快捷键帮助"
+                        t:title="scHelpTitle|键盘快捷键">?</button>
                 {* ===== 用户菜单：身份来自会话事实（.CurrentUser），个人入口固定三项 =====
                    个人资料 / 改密是页面链接；登出走 HTML 写出口，成功去向由本模板声明。
                    折叠交互在 admin.js 的 initUserMenu。 *}
                 {{cu := .["CurrentUser"]}}
-                {{if isset(.CurrentUser)}}
-                <div class="user-menu" data-user-menu>
+                <div x-if="isset(.CurrentUser)" class="user-menu" data-user-menu>
                     <button type="button" class="user-menu-trigger" data-user-menu-toggle
-                            aria-haspopup="true" aria-expanded="false" aria-label="{{ t("myNav", "我的") }}">
+                            aria-haspopup="true" aria-expanded="false" t:aria-label="myNav|我的">
                         <span class="user-menu-avatar">
-                            {{if cu.Avatar}}<img src="{{ safeURL((cu.Avatar)) }}" alt="">{{else}}{{ icon("circle-user") }}{{end}}
+                            {{if cu.Avatar}}<img :src="cu.Avatar" alt="">{{else}}{{ icon("circle-user") }}{{end}}
                         </span>
                         <span class="user-menu-name">
                             {{if cu.Email}}{{cu.Email}}
@@ -135,9 +132,9 @@
                         <span class="user-menu-caret" aria-hidden="true"></span>
                     </button>
                     <div class="user-menu-pop" data-user-menu-pop hidden>
-                        {{if canAccess("/admin/my/profile", "GET")}}<a class="user-menu-item" href="{{ route("admin.system.myProfile") }}">{{ icon("user") }}{{ t("myCenter", "个人中心") }}</a>{{end}}
-                        {{if canAccess("/admin/my/ai-tokens", "GET")}}<a class="user-menu-item" href="{{ route("admin.ai.myAiTokens") }}">{{ icon("shield") }}{{ t("myAiTokens", "我的访问令牌") }}</a>{{end}}
-                        {{if canAccess("/admin/my/password", "GET")}}<a class="user-menu-item" href="{{ route("admin.system.myPassword") }}">{{ icon("key-round") }}{{ t("myPassword", "修改密码") }}</a>{{end}}
+                        <a x-if='canAccess("/admin/my/profile", "GET")' class="user-menu-item" href="{{ route("admin.system.myProfile") }}">{{ icon("user") }}{{ t("myCenter", "个人中心") }}</a>
+                        <a x-if='canAccess("/admin/my/ai-tokens", "GET")' class="user-menu-item" href="{{ route("admin.ai.myAiTokens") }}">{{ icon("shield") }}{{ t("myAiTokens", "我的访问令牌") }}</a>
+                        <a x-if='canAccess("/admin/my/password", "GET")' class="user-menu-item" href="{{ route("admin.system.myPassword") }}">{{ icon("key-round") }}{{ t("myPassword", "修改密码") }}</a>
                         <form class="user-menu-form" data-write method="post" action="/admin/logout"
                               data-write-target="result" data-write-swap="innerHTML"
                               data-write-next="/admin/login">
@@ -148,7 +145,6 @@
                         </form>
                     </div>
                 </div>
-                {{end}}
             </div>
         </header>
 
@@ -164,7 +160,7 @@
         <aside class="drawer" data-drawer data-write-host hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="admin-drawer-title">
             <header class="drawer-head">
                 <span class="drawer-title" id="admin-drawer-title" data-drawer-title></span>
-                <button type="button" class="drawer-close" data-drawer-close title="{{ t("navActClose", "关闭") }}" aria-label="{{ t("navActClose", "关闭") }}"><span aria-hidden="true">✕</span></button>
+                <button type="button" class="drawer-close" data-drawer-close t:title="navActClose|关闭" t:aria-label="navActClose|关闭"><span aria-hidden="true">✕</span></button>
             </header>
             <div data-write-status role="alert" hidden></div>
             <div id="admin-drawer-body" class="drawer-body" data-drawer-body></div>
@@ -175,27 +171,27 @@
 
         {{include "../partials/ui_scripts.html"}}
 <script type="application/json" id="admin-command-data">{{ if isset(.NavItemsJSON) }}{{ .NavItemsJSON | jsonScript }}{{ else }}[]{{ end }}</script>
-<dialog class="admin-command-dialog" id="admin-command-palette" aria-label="{{ t("cmdTitle", "命令面板") }}">
+<dialog class="admin-command-dialog" id="admin-command-palette" t:aria-label="cmdTitle|命令面板">
     <div class="admin-command-shell">
-        <input type="search" class="form-input admin-command-input" id="admin-command-input" autocomplete="off" spellcheck="false" placeholder="{{ t("cmdPlaceholder", "搜索页面、菜单或路径…") }}" aria-label="{{ t("cmdPlaceholder", "搜索页面、菜单或路径…") }}">
-        <div class="admin-command-list" id="admin-command-list" role="listbox" aria-label="{{ t("cmdTitle", "命令面板") }}"></div>
-        <p class="admin-command-empty" id="admin-command-empty" hidden>{{ t("cmdEmpty", "没有匹配的页面") }}</p>
-        <div class="admin-command-foot">{{ t("cmdHint", "↑↓ 选择 · Enter 打开 · Esc 关闭") }}</div>
-        <div class="admin-command-shortcuts" id="admin-command-shortcuts">{{ t("cmdShortcuts", "快捷键：Ctrl/⌘+K 命令面板 · Ctrl/⌘+S 保存 · / 聚焦搜索 · ? 帮助") }}</div>
+        <input type="search" class="form-input admin-command-input" id="admin-command-input" autocomplete="off" spellcheck="false" t:placeholder="cmdPlaceholder|搜索页面、菜单或路径…" t:aria-label="cmdPlaceholder|搜索页面、菜单或路径…">
+        <div class="admin-command-list" id="admin-command-list" role="listbox" t:aria-label="cmdTitle|命令面板"></div>
+        <p class="admin-command-empty" id="admin-command-empty" hidden t="cmdEmpty">没有匹配的页面</p>
+        <div class="admin-command-foot" t="cmdHint">↑↓ 选择 · Enter 打开 · Esc 关闭</div>
+        <div class="admin-command-shortcuts" id="admin-command-shortcuts" t="cmdShortcuts">快捷键：Ctrl/⌘+K 命令面板 · Ctrl/⌘+S 保存 · / 聚焦搜索 · ? 帮助</div>
     </div>
 </dialog>
 <dialog class="wb-modal" id="admin-shortcuts-help" aria-labelledby="admin-shortcuts-help-title">
     <div class="wb-modal-inner">
         <header class="wb-modal-head">
-            <strong id="admin-shortcuts-help-title">{{ t("scHelpTitle", "键盘快捷键") }}</strong>
-            <button type="button" class="wb-modal-x" data-shortcut-close aria-label="{{ t("navActClose", "关闭") }}"><span aria-hidden="true">×</span></button>
+            <strong id="admin-shortcuts-help-title" t="scHelpTitle">键盘快捷键</strong>
+            <button type="button" class="wb-modal-x" data-shortcut-close t:aria-label="navActClose|关闭"><span aria-hidden="true">×</span></button>
         </header>
         <div class="wb-modal-body">
             <ul class="shortcut-list">
-                <li><kbd>Ctrl/⌘ + K</kbd><span>{{ t("cmdTitle", "命令面板") }}</span></li>
-                <li><kbd>Ctrl/⌘ + S</kbd><span>{{ t("shortcutSave", "保存当前表单") }}</span></li>
-                <li><kbd>/</kbd><span>{{ t("shortcutSearch", "聚焦搜索框") }}</span></li>
-                <li><kbd>?</kbd><span>{{ t("shortcutHelp", "打开快捷键帮助") }}</span></li>
+                <li><kbd>Ctrl/⌘ + K</kbd><span t="cmdTitle">命令面板</span></li>
+                <li><kbd>Ctrl/⌘ + S</kbd><span t="shortcutSave">保存当前表单</span></li>
+                <li><kbd>/</kbd><span t="shortcutSearch">聚焦搜索框</span></li>
+                <li><kbd>?</kbd><span t="shortcutHelp">打开快捷键帮助</span></li>
             </ul>
         </div>
     </div>

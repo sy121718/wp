@@ -24,7 +24,7 @@
     <div x-alert tone="danger" live="assertive"><p>{{t(errKey, "操作未完成")}}</p></div>
     {{end}}
     {{if len(projects) == 0}}
-    <div x-alert tone="warning"><p>{{t("redirNoProject", "还没有站点工程 —— 先去页面管理建一个工程，重定向是挂在工程下的。")}}</p></div>
+    <div x-alert tone="warning"><p t="redirNoProject">还没有站点工程 —— 先去页面管理建一个工程，重定向是挂在工程下的。</p></div>
     {{end}}
 
     {{if selectedProject != ""}}
@@ -32,20 +32,18 @@
         <form class="filter-fields" method="get" action="/admin/page-redirects" data-auto-filter>
             {{if len(projects) > 1}}
             <select x-filter-field t:label="redirLblProject|站点" class="form-select" id="project-select" name="project">
-                    {{range _, p := projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                 </select>
             {{else}}
-            <input type="hidden" name="project" value="{{selectedProject}}">
+            <input type="hidden" name="project" :value="selectedProject">
             {{end}}
-            <input x-search type="search" class="form-input" id="redir-keyword" name="keyword" :value="filterKW" :label='t("redirFltKw", "关键词")' :placeholder='t("redirFltKwPh", "源路径 / 目标路径")' :aria-label='t("redirFltKw", "关键词")'>
-            <select x-segmented name="status" :label='t("redirCodeLbl", "状态码")' :ariaLabel='t("redirCodeLbl", "状态码")'>
+            <input x-search type="search" class="form-input" id="redir-keyword" name="keyword" :value="filterKW" t:label="redirFltKw|关键词" t:placeholder="redirFltKwPh|源路径 / 目标路径" t:aria-label="redirFltKw|关键词">
+            <select x-segmented name="status" t:label="redirCodeLbl|状态码" t:ariaLabel="redirCodeLbl|状态码">
                 <option value="" t="redirFltAll" :selected='filterStatus == ""'>全部</option>
                 <option value="301" :selected='filterStatus == "301"'>301</option>
                 <option value="302" :selected='filterStatus == "302"'>302</option>
             </select>
-            <select x-segmented name="enabled" :label='t("redirEnabledLbl", "状态")' :ariaLabel='t("redirEnabledLbl", "状态")'>
+            <select x-segmented name="enabled" t:label="redirEnabledLbl|状态" t:ariaLabel="redirEnabledLbl|状态">
                 <option value="" t="redirFltAll" :selected='filterEnabled == ""'>全部</option>
                 <option value="enabled" t="redirStateOn" :selected='filterEnabled == "enabled"'>启用</option>
                 <option value="disabled" t="redirStateOff" :selected='filterEnabled == "disabled"'>停用</option>
@@ -61,7 +59,7 @@
                 :src='queryURL("/admin/page-redirects/form", "project", selectedProject)'
                 t:title="redirCreateSend|新增重定向">＋ <span t="redirCreateSend">新增重定向</span></button>
         {{end}}
-        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}">{{t("redirBack", "返回后台")}}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index") }}" t="redirBack">返回后台</a>
     </template>
         <div class="card-body action-row">
             {{badge("mute", sprintf("%v %v", t("redirStatTotal", "重定向"), .Total))}}
@@ -72,25 +70,25 @@
             {{badge(tone, sprintf("%v %v", t("redirStatLoop", "成环"), .LoopCount))}}
         </div>
         {{if .MultiHopCount > 0}}
-        <div x-alert tone="warning"><p>{{t("redirChainNote", "检测到多跳链：A 到 B、B 再到 C 会让访客多跳一次，点该行的「合并」让它直达终点。")}}</p></div>
+        <div x-alert tone="warning"><p t="redirChainNote">检测到多跳链：A 到 B、B 再到 C 会让访客多跳一次，点该行的「合并」让它直达终点。</p></div>
         {{end}}
         {{if .LoopCount > 0}}
-        <div x-alert tone="danger"><p>{{t("redirLoopNotice", "有重定向处在环里（互相指向），访客会撞上「重定向次数过多」：请删除或修正其中一条。")}}</p></div>
+        <div x-alert tone="danger"><p t="redirLoopNotice">有重定向处在环里（互相指向），访客会撞上「重定向次数过多」：请删除或修正其中一条。</p></div>
         {{end}}
 
         <form data-write method="post" action='{{safeURL(sprintf("/admin/page-redirects/bulk-delete?project=%s", (selectedProject)))}}'
               data-write-target="result" data-write-swap="innerHTML" data-write-reload
-              data-confirm="{{t("redirBulkDelAsk", "删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。")}}">
+              t:data-confirm="redirBulkDelAsk|删除选中的重定向？它们指向的旧路径会直接返回 404（页面与产物不受影响，可以再手动加回来）。">
             {{csrfField()}}
-            <input type="hidden" name="project" value="{{selectedProject}}">
-            {{if selectedSiteID != ""}}<input type="hidden" name="siteId" value="{{selectedSiteID}}">{{end}}
+            <input type="hidden" name="project" :value="selectedProject">
+            <input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
             <div data-write-result hidden></div>
             {{if canBulk && len(items) > 0}}
             <div x-bulk-bar>
-                <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' danger></button>
+                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" danger></button>
             </div>
             {{end}}
-        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :ariaLabel='t("redirListAria", "重定向列表")'>
+        <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:ariaLabel="redirListAria|重定向列表">
             <template x-slot="head">
                 <th t="redirColSource">源路径</th>
                 <th t="redirColTarget">目标路径</th>
@@ -101,14 +99,14 @@
                 {{if len(items) == 0}}
                 <tr><td x-empty-cell>
                     <div x-empty>
-                        <p class="empty-title">{{t("redirEmptyTitle", "还没有重定向")}}</p>
+                        <p class="empty-title" t="redirEmptyTitle">还没有重定向</p>
                         <div class="empty-actions">
                             {{if canCreate}}
                             <button x-drawer-trigger type="button" class="btn btn-primary"
                                     :src='queryURL("/admin/page-redirects/form", "project", selectedProject)'
                                     t:title="redirCreateSend|新增重定向">＋ <span t="redirCreateSend">新增重定向</span></button>
                             {{end}}
-                            <a class="btn" href="{{ route("admin.page.index") }}">{{t("redirNilAction", "去页面管理改 URL")}}</a>
+                            <a class="btn" href="{{ route("admin.page.index") }}" t="redirNilAction">去页面管理改 URL</a>
                         </div>
                     </div>
                 </td></tr>
@@ -118,19 +116,19 @@
                 {{isExternal := it.External ?? false}}
                 <tr>
                     <td x-row-check name="paths" :value="it.SourcePath"></td>
-                    <td data-label="{{t("redirColSource", "源路径")}}"><code>{{it.SourcePath}}</code></td>
-                    <td data-label="{{t("redirColTarget", "目标路径")}}">
+                    <td t:data-label="redirColSource|源路径"><code>{{it.SourcePath}}</code></td>
+                    <td t:data-label="redirColTarget|目标路径">
                         {{if it.TargetPath != ""}}
                         {{targetHref := ""}}{{if isExternal}}{{targetHref = it.TargetPath}}{{else}}{{targetHref = sprintf("/site%s", (it.TargetPath))}}{{end}}
-                        <a href="{{ safeURL((targetHref)) }}" target="_blank" rel="noopener"><code>{{it.TargetPath}}</code></a>
+                        <a :href="targetHref" target="_blank" rel="noopener"><code>{{it.TargetPath}}</code></a>
                         {{if it.MultiHop}}
                         <span x-badge tone="warn">{{t("redirMultihop", "多跳")}} → <code>{{it.FinalPath}}</code></span>
                         {{end}}
                         {{else}}
-                        <span class="text-mute text-sm">{{t("redirTargetNone", "访问面上没有重定向产物")}}</span>
+                        <span class="text-mute text-sm" t="redirTargetNone">访问面上没有重定向产物</span>
                         {{end}}
                     </td>
-                    <td data-label="{{t("redirColStatus", "状态")}}">
+                    <td t:data-label="redirColStatus|状态">
                         {{if !isEnabled}}
                         <span x-badge tone="mute" t="redirStateOff">停用</span>
                         {{else if it.Loop}}
@@ -141,7 +139,7 @@
                         <span x-badge tone="warn" t="redirInactive">未生效</span>
                         {{end}}
                     </td>
-                    <td data-label="{{t("redirColOwner", "归属")}}">
+                    <td t:data-label="redirColOwner|归属">
                         {{if it.OwnerKind == "page"}}
                         {{t("redirOwnerPage", "页面")}} <code>{{it.OwnerTitle}}</code>
                         {{else if it.OwnerKind == "presentation"}}
@@ -150,7 +148,7 @@
                         <span class="text-mute text-sm">—</span>
                         {{end}}
                     </td>
-                    <td class="text-mute text-sm" data-label="{{t("redirColUpdated", "更新时间")}}">{{it.UpdatedAt}}</td>
+                    <td class="text-mute text-sm" t:data-label="redirColUpdated|更新时间">{{it.UpdatedAt}}</td>
                     <td x-row-actions>
                         {{if canUpdate}}
                         <button x-drawer-trigger type="button" class="btn btn-sm"
@@ -159,10 +157,10 @@
                         <button type="submit" form="redirect-toggle-{{i}}" class="btn btn-sm btn-ghost">{{if isEnabled}}{{t("redirActDisable", "停用")}}{{else}}{{t("redirActEnable", "启用")}}{{end}}</button>
                         {{end}}
                         {{if canMerge && it.MultiHop}}
-                        <button type="submit" form="redirect-merge-{{i}}" class="btn btn-sm btn-ghost">{{t("redirActMerge", "合并")}}</button>
+                        <button type="submit" form="redirect-merge-{{i}}" class="btn btn-sm btn-ghost" t="redirActMerge">合并</button>
                         {{end}}
                         {{if canDelete}}
-                        <button type="submit" form="redirect-del-{{i}}" class="btn btn-sm btn-danger">{{t("redirActDelete", "删除")}}</button>
+                        <button type="submit" form="redirect-del-{{i}}" class="btn btn-sm btn-danger" t="redirActDelete">删除</button>
                         {{end}}
                     </td>
                 </tr>
@@ -175,42 +173,36 @@
     {* 行内表单放表格外：HTML 不允许 form 嵌套。 *}
     {{range i, it := items}}
     {{isEnabled := true}}{{if isset(it.Enabled)}}{{isEnabled = it.Enabled}}{{end}}
-    {{if canDelete}}
-    <form data-write id="redirect-del-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/api/page/redirect/delete?project=%s", (selectedProject)))}}'
+    <form x-if="canDelete" data-write id="redirect-del-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/api/page/redirect/delete?project=%s", (selectedProject)))}}'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{t("MsgDelConfirm", "删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。")}}">
+          t:data-confirm="MsgDelConfirm|删除这条重定向？旧路径将直接返回 404（可以再手动加回来）。">
         {{csrfField()}}
-        <input type="hidden" name="project" value="{{selectedProject}}">
-        <input type="hidden" name="path" value="{{it.SourcePath}}">
+        <input type="hidden" name="project" :value="selectedProject">
+        <input type="hidden" name="path" :value="it.SourcePath">
         <div data-write-result hidden></div>
     </form>
-    {{end}}
-    {{if canUpdate}}
-    <form data-write id="redirect-toggle-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/page-redirects/toggle?project=%s", (selectedProject)))}}'
+    <form x-if="canUpdate" data-write id="redirect-toggle-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/admin/page-redirects/toggle?project=%s", (selectedProject)))}}'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
-        <input type="hidden" name="project" value="{{selectedProject}}">
-        <input type="hidden" name="path" value="{{it.SourcePath}}">
+        <input type="hidden" name="project" :value="selectedProject">
+        <input type="hidden" name="path" :value="it.SourcePath">
         <input type="hidden" name="enabled" value="{{if isEnabled}}0{{else}}1{{end}}">
         <div data-write-result hidden></div>
     </form>
-    {{end}}
-    {{if canMerge && it.MultiHop}}
-    <form data-write id="redirect-merge-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/api/page/redirect/merge?project=%s", (selectedProject)))}}'
+    <form x-if="canMerge && it.MultiHop" data-write id="redirect-merge-{{i}}" class="hidden-form" method="post" action='{{safeURL(sprintf("/api/page/redirect/merge?project=%s", (selectedProject)))}}'
           data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
-        <input type="hidden" name="project" value="{{selectedProject}}">
-        <input type="hidden" name="path" value="{{it.SourcePath}}">
+        <input type="hidden" name="project" :value="selectedProject">
+        <input type="hidden" name="path" :value="it.SourcePath">
         <div data-write-result hidden></div>
     </form>
-    {{end}}
     {{end}}
     {{else}}
     <section class="card list-card">
         <div x-empty>
-            <p class="empty-title">{{t("redirPickPrjTtl", "还没有可管理的站点工程")}}</p>
+            <p class="empty-title" t="redirPickPrjTtl">还没有可管理的站点工程</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("redirPickPrjAct", "去页面管理建工程")}}</a>
+                <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="redirPickPrjAct">去页面管理建工程</a>
             </div>
         </div>
     </section>

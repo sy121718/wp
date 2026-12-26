@@ -220,7 +220,7 @@
     },
     {
       "key": "navBulkDelAsk",
-      "value": "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。",
+      "value": "删除选中的菜单项及其子菜单项？任一菜单项删除失败时，整批都不会删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

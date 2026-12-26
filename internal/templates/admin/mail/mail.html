@@ -29,16 +29,16 @@
 
   {* app.secret 未配置时账号密钥无法加密落库：直接在页面上引导，而不是等点保存才报错。 *}
   {{if isset(.HasCipherSecret) && !.HasCipherSecret}}
-  <div x-alert tone="warning" :title='t("mlSecretTitle", "还没有配置应用密钥")' live="polite">
-      <p>{{ t("mlSecretBody", "发信账号的 SMTP 口令与 SES 密钥都要用应用密钥加密后落库（配置项 app.secret，也可用环境变量 GOWP_APP_SECRET 注入）。没有它，新建与改密都会失败——请先补上配置并重启服务。") }}</p>
-      <template x-slot="actions"><a class="btn btn-sm btn-primary" href="/admin/system">{{t("mlSecretGo", "查看系统状态")}}</a></template>
+  <div x-alert tone="warning" t:title="mlSecretTitle|还没有配置应用密钥" live="polite">
+      <p t="mlSecretBody">发信账号的 SMTP 口令与 SES 密钥都要用应用密钥加密后落库（配置项 app.secret，也可用环境变量 GOWP_APP_SECRET 注入）。没有它，新建与改密都会失败——请先补上配置并重启服务。</p>
+      <template x-slot="actions"><a class="btn btn-sm btn-primary" href="/admin/system" t="mlSecretGo">查看系统状态</a></template>
   </div>
   {{end}}
 
   <section x-list-card>
   <template x-slot="actions">
-      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templates") }}">{{ t("mlTplHeading", "邮件模板") }}</a>
-      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}">{{ t("mlRelAutomation", "自动化流程") }}</a>
+      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.templates") }}" t="mlTplHeading">邮件模板</a>
+      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}" t="mlRelAutomation">自动化流程</a>
       {{if canSaveAccount}}
       <a class="btn btn-sm btn-primary" href="{{ route("admin.mail.accountsNew") }}">＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
       {{end}}
@@ -53,10 +53,10 @@
       {* 批量条只在有数据时渲染：空表没有可勾选的行。 *}
       {{if canBulk}}{{if len(.Accounts) > 0}}
       <div x-bulk-bar>
-        <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" :confirm='t("mlAccBulkDelAsk", "删除选中的发信账号？此操作不可撤销。")' t="uiBulkDelete">批量删除</button>
+        <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="mlAccBulkDelAsk|删除选中的发信账号？此操作不可撤销。" t="uiBulkDelete">批量删除</button>
       </div>
       {{end}}{{end}}
-      <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("mlAccColActions", "操作")' :ariaLabel='t("mlAccHeading", "发信账号")'>
+      <table x-table class="data-table" :selectable="canBulk" :actions="hasActions" t:actionsLabel="mlAccColActions|操作" t:ariaLabel="mlAccHeading|发信账号">
 <template x-slot="head">
     <th t="mlAccColName">名称</th>
     <th t="mlAccColPurpose">用途</th>
@@ -70,49 +70,45 @@
       {{if len(.Accounts) == 0}}
       <tr><td x-empty-cell>
     <div x-empty>
-      <p class="empty-title">{{ t("mlAccEmptyTitle", "还没有发信账号") }}</p>
-      {{if canSaveAccount}}
-      <div class="empty-actions">
+      <p class="empty-title" t="mlAccEmptyTitle">还没有发信账号</p>
+      <div x-if="canSaveAccount" class="empty-actions">
         <a class="btn btn-primary" href="{{ route("admin.mail.accountsNew") }}">＋ {{ t("mlAccFormNew", "新建发信账号") }}</a>
       </div>
-      {{end}}
     </div>
       </td></tr>
       {{else}}
-      {{range _, a := .Accounts}}
-      <tr>
+      <tr x-for="a in .Accounts">
         <td x-row-check :value='a.ID'></td>
-        <td data-label="{{ t("mlAccColName", "名称") }}">
+        <td t:data-label="mlAccColName|名称">
           {{if canSaveAccount}}<a class="row-title-link" href="{{ route("admin.mail.accountsEdit", "id", a.ID) }}">{{a.Name}}</a>{{else}}{{a.Name}}{{end}}
           {{if a.IsDefault}} {{badge("mute", t("mlAccDefBadge", "默认"))}}{{end}}
         </td>
-        <td data-label="{{ t("mlAccColPurpose", "用途") }}">{{a.Purpose}}</td>
-        <td data-label="{{ t("mlAccColFrom", "发件人") }}">{{a.FromEmail}}</td>
-        <td class="text-mute text-sm" data-label="{{ t("mlAccColHost", "服务器") }}">{{a.Host}}:{{a.Port}} ({{a.Encryption}})</td>
-        <td data-label="{{ t("mlAccColPwd", "密码") }}">{{if a.HasPassword}}{{t("mlAccPwdSet", "已配置")}}{{else}}{{badge("warning", t("mlAccPwdUnset", "未配置"))}}{{end}}</td>
-        <td data-label="{{ t("mlAccLastCheck", "上次检测") }}">
+        <td t:data-label="mlAccColPurpose|用途">{{a.Purpose}}</td>
+        <td t:data-label="mlAccColFrom|发件人">{{a.FromEmail}}</td>
+        <td class="text-mute text-sm" t:data-label="mlAccColHost|服务器">{{a.Host}}:{{a.Port}} ({{a.Encryption}})</td>
+        <td t:data-label="mlAccColPwd|密码">{{if a.HasPassword}}{{t("mlAccPwdSet", "已配置")}}{{else}}{{badge("warning", t("mlAccPwdUnset", "未配置"))}}{{end}}</td>
+        <td t:data-label="mlAccLastCheck|上次检测">
           {{if a.LastCheckError != ""}}{{badge("warning", a.LastCheckError)}}
           {{else if a.LastCheckAt != ""}}<span class="text-mute text-sm">{{a.LastCheckAt}}</span>{{else}}<span class="text-mute">—</span>{{end}}
         </td>
         <td x-row-actions>
           {{if canSaveAccount}}
-          <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.accountsEdit", "id", a.ID) }}">{{t("mlAccActionEdit", "编辑")}}</a>
+          <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.accountsEdit", "id", a.ID) }}" t="mlAccActionEdit">编辑</a>
           {{end}}
           {{if canTestAccount}}
-          <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-account-test-{{a.ID}}" data-drawer-title="{{t("mlAccActionTest", "测试发送")}} · {{a.Name}}">{{t("mlAccActionTest", "测试发送")}}</button>
+          <button type="button" class="btn btn-sm btn-ghost" data-drawer-open="#tpl-account-test-{{a.ID}}" data-drawer-title="{{t("mlAccActionTest", "测试发送")}} · {{a.Name}}" t="mlAccActionTest">测试发送</button>
           {{end}}
           {{if canDefaultAccount && !a.IsDefault}}
-          <button data-requires-js hidden type="submit" form="account-default-{{a.ID}}" class="btn btn-sm">{{t("mlAccSetDefault", "设为默认")}}</button>
+          <button data-requires-js hidden type="submit" form="account-default-{{a.ID}}" class="btn btn-sm" t="mlAccSetDefault">设为默认</button>
           {{end}}
           {{if canSaveAccount && a.PauseReason != ""}}
-          <button data-requires-js hidden type="submit" form="account-resume-{{a.ID}}" class="btn btn-sm">{{t("mailAccResume", "恢复发送")}}</button>
+          <button data-requires-js hidden type="submit" form="account-resume-{{a.ID}}" class="btn btn-sm" t="mailAccResume">恢复发送</button>
           {{end}}
           {{if canDeleteAccount}}
-          <button data-requires-js hidden type="submit" form="account-del-{{a.ID}}" class="btn btn-sm btn-danger">{{t("mlActionDelete", "删除")}}</button>
+          <button data-requires-js hidden type="submit" form="account-del-{{a.ID}}" class="btn btn-sm btn-danger" t="mlActionDelete">删除</button>
           {{end}}
         </td>
       </tr>
-      {{end}}
       {{end}}
       </table>
     </form>
@@ -123,44 +119,38 @@
   {* 行内表单与测试抽屉放表格外：HTML 不允许 form 嵌套，按钮用 form="<id>" 关联。 *}
   {{if hasActions}}
   {{range _, a := .Accounts}}
-  {{if canDefaultAccount && !a.IsDefault}}
-  <form data-dirty-guard id="account-default-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/account/default"
+  <form x-if="canDefaultAccount && !a.IsDefault" data-dirty-guard id="account-default-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/account/default"
         data-write-target="result" data-write-swap="innerHTML" data-write-reload>
     <div data-write-result></div>
     {{csrfField()}}
-    <input type="hidden" name="id" value="{{a.ID}}">
+    <input type="hidden" name="id" :value="a.ID">
   </form>
-  {{end}}
-  {{if canSaveAccount && a.PauseReason != ""}}
-  <form data-dirty-guard id="account-resume-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/account/resume"
+  <form x-if='canSaveAccount && a.PauseReason != ""' data-dirty-guard id="account-resume-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/account/resume"
         data-write-target="result" data-write-swap="innerHTML" data-write-reload
-        data-confirm="{{t("mailAccResumeOk", "恢复该账号的发送？请确认退信率已回落。")}}">
+        t:data-confirm="mailAccResumeOk|恢复该账号的发送？请确认退信率已回落。">
     <div data-write-result></div>
     {{csrfField()}}
-    <input type="hidden" name="id" value="{{a.ID}}">
+    <input type="hidden" name="id" :value="a.ID">
   </form>
-  {{end}}
-  {{if canDeleteAccount}}
-  <form data-dirty-guard id="account-del-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/account/delete"
+  <form x-if="canDeleteAccount" data-dirty-guard id="account-del-{{a.ID}}" class="hidden-form" data-write method="post" action="/admin/mail/account/delete"
         data-write-target="result" data-write-swap="innerHTML" data-write-reload
-        data-confirm="{{t("mlAccAskDelete", "删除该发信账号？正在用它发信的邮件会失败。")}}">
+        t:data-confirm="mlAccAskDelete|删除该发信账号？正在用它发信的邮件会失败。">
     <div data-write-result></div>
     {{csrfField()}}
-    <input type="hidden" name="id" value="{{a.ID}}">
+    <input type="hidden" name="id" :value="a.ID">
   </form>
-  {{end}}
   {{if canTestAccount}}
   <template id="tpl-account-test-{{a.ID}}">
     <form data-write data-dirty-guard method="post" action="/admin/mail/account/test" data-write-target="result"
           data-write-swap="innerHTML" class="form-stack">
       <div data-write-result></div>
       {{csrfField()}}
-      <input type="hidden" name="id" value="{{a.ID}}">
-      <input x-field :label='t("mlAccPhRcpt", "收件人")' class="form-input" :id='sprintf("acc-test-%s", a.ID)' type="email" name="to_email" placeholder="you@example.com" required>
+      <input type="hidden" name="id" :value="a.ID">
+      <input x-field t:label="mlAccPhRcpt|收件人" class="form-input" :id='sprintf("acc-test-%s", a.ID)' type="email" name="to_email" placeholder="you@example.com" required>
       <p class="form-hint" data-write-status role="status" hidden></p>
       <div class="action-row">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActionCancel", "取消")}}</button>
-        <button data-requires-js hidden type="submit" class="btn btn-primary">{{t("mlAccActionTest", "测试发送")}}</button>
+        <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
+        <button data-requires-js hidden type="submit" class="btn btn-primary" t="mlAccActionTest">测试发送</button>
       </div>
     </form>
   </template>

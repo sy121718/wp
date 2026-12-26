@@ -14,7 +14,7 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((backHref)) }}">← {{t("pdBack", "返回列表")}}</a>
+            <a class="btn btn-ghost" :href="backHref">← {{t("pdBack", "返回列表")}}</a>
         </div>
     </header>
 
@@ -22,30 +22,27 @@
         <div class="stack">
             <div class="stat-grid">
                 <div class="stat-card">
-                    <div class="stat-label">{{t("aiDetailProv", "供应商 / 模型")}}</div>
+                    <div class="stat-label" t="aiDetailProv">供应商 / 模型</div>
                     <div class="stat-value stat-value-sm">{{.Detail.ProviderKey}}{{if .Detail.ModelID != ""}} / {{.Detail.ModelID}}{{end}}</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">{{t("aiDetailEvents", "事件条数")}}</div>
+                    <div class="stat-label" t="aiDetailEvents">事件条数</div>
                     <div class="stat-value">{{.Detail.EventCount}}</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">{{t("aiDetailVisible", "当前上下文")}}</div>
+                    <div class="stat-label" t="aiDetailVisible">当前上下文</div>
                     <div class="stat-value">{{.Detail.VisibleTokens}}</div>
                 </div>
                 <div class="stat-card">
-                    <div class="stat-label">{{t("aiCompacts", "已折叠")}}</div>
+                    <div class="stat-label" t="aiCompacts">已折叠</div>
                     <div class="stat-value">{{.Detail.CompactCount}}</div>
                 </div>
             </div>
 
-            <h2 class="card-title">{{t("aiTimeline", "事件时间线")}}</h2>
-            {{if len(.Events) == 0}}
-            <p class="form-hint">{{t("aiNoEvents", "这个会话还没有任何事件。")}}</p>
-            {{end}}
+            <h2 class="card-title" t="aiTimeline">事件时间线</h2>
+            <p x-if="len(.Events) == 0" class="form-hint" t="aiNoEvents">这个会话还没有任何事件。</p>
             <div class="event-list">
-                {{range _, e := .Events}}
-                <article class="event-item">
+                <article x-for="e in .Events" class="event-item">
                     <header class="event-head">
                         <span x-badge :tone='e.Kind == "user" ? "info" : (e.Kind == "assistant" ? "ok" : (e.Kind == "tool" ? "warn" : "mute"))'>
                             <template x-switch="e.Kind">
@@ -60,17 +57,14 @@
                             </template>
                         </span>
                         <span class="form-hint">#{{e.Seq}}</span>
-                        {{if e.Tool != ""}}<span class="form-hint">{{e.Tool}}{{if e.Phase != ""}} · {{e.Phase}}{{end}}</span>{{end}}
+                        <span x-if='e.Tool != ""' class="form-hint">{{e.Tool}}{{if e.Phase != ""}} · {{e.Phase}}{{end}}</span>
                         <span class="event-time">{{dateTime(e.At)}}</span>
                     </header>
                     <div class="event-body">{{e.Content}}</div>
-                    {{if e.HasViews}}
-                    <div class="event-views">
+                    <div x-if="e.HasViews" class="event-views">
                         {{include "components/ui_blocks.html" e.ViewsCtx}}
                     </div>
-                    {{end}}
                 </article>
-                {{end}}
             </div>
         </div>
     </section>

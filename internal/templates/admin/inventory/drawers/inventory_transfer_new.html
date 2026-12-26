@@ -6,32 +6,28 @@
     <div data-write-result></div>
     <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
     <p class="form-hint" data-write-status role="status" hidden></p>
-    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
     <div class="form-grid">
-        <select x-field :label='t("invTrFromWh", "源仓")' class="form-select" id="tr-from" name="fromWarehouseId" required data-transfer-from>
-                <option value="">{{t("invCreateWhPh", "选择仓库")}}</option>
-                {{range _, w := .Warehouses}}
-                <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
-                {{end}}
+        <select x-field t:label="invTrFromWh|源仓" class="form-select" id="tr-from" name="fromWarehouseId" required data-transfer-from>
+                <option value="" t="invCreateWhPh">选择仓库</option>
+                <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}} ({{w.Code}})</option>
             </select>
-        <select x-field :label='t("invTrToWh", "目标仓")' :help='t("invTrSameWhHint", "可以不预设：谁签收谁定落货仓。预设时源仓与目标仓不能相同。")' class="form-select" id="tr-to" name="toWarehouseId">
-                <option value="">{{t("trToWhLater", "签收时再定")}}</option>
-                {{range _, w := .Warehouses}}
-                <option value="{{w.ID}}">{{w.Name}} ({{w.Code}})</option>
-                {{end}}
+        <select x-field t:label="invTrToWh|目标仓" t:help="invTrSameWhHint|可以不预设：谁签收谁定落货仓。预设时源仓与目标仓不能相同。" class="form-select" id="tr-to" name="toWarehouseId">
+                <option value="" t="trToWhLater">签收时再定</option>
+                <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}} ({{w.Code}})</option>
             </select>
     </div>
     <div class="form-group">
-        <label class="form-label req">{{t("invTrLines", "调拨明细")}}</label>
+        <label class="form-label req" t="invTrLines">调拨明细</label>
         <div class="transfer-lines" data-transfer-lines data-transfer-lines-name="lines" data-transfer-options-url="/api/inventory/transfer/stock-options">
             <div data-transfer-lines-body></div>
-            <p class="hint" data-transfer-lines-empty hidden>{{t("invTrLinesEmpty", "这个仓里没有可调的货（可售为 0）")}}</p>
-            <button type="button" class="btn btn-sm" data-transfer-line-add>{{t("invTrLineAdd", "加一行")}}</button>
+            <p class="hint" data-transfer-lines-empty hidden t="invTrLinesEmpty">这个仓里没有可调的货（可售为 0）</p>
+            <button type="button" class="btn btn-sm" data-transfer-line-add t="invTrLineAdd">加一行</button>
         </div>
     </div>
-    <input x-field :label='t("invTrRemark", "备注")' class="form-input" id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+    <input x-field t:label="invTrRemark|备注" class="form-input" id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off">
     <div class="form-actions">
-        <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
-        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{t("invTrCreateSend", "提交申请")}}</button>
+        <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
+        <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="invTrCreateSend">提交申请</button>
     </div>
 </form>

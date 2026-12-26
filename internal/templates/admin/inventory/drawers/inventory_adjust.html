@@ -3,26 +3,21 @@
 {{selectedVariant := .SelectedVariant}}
 {{selectedWarehouse := .SelectedWarehouse}}
 {{selectedDirection := .SelectedDirection}}
-<form x-drawer method="post" id="inventory-adjust-form" :action='sprintf("/admin/inventory/stock/change?%s", (.ListQuery))' :saveLabel='t("invChangeSubmit", "提交变动")' :cancelLabel='t("uiActionCancel", "取消")'>
-    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+<form x-drawer method="post" id="inventory-adjust-form" :action='sprintf("/admin/inventory/stock/change?%s", (.ListQuery))' t:saveLabel="invChangeSubmit|提交变动" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
     <div class="form-grid">
-        <select x-field :label='t("invChangeLblSku", "SKU")' class="form-select" id="adj-sku" name="variantId" required>
-            <option value="">{{ t("invChangePick", "（选择要变动的 SKU）") }}</option>
-            {{range _, o := .VariantOptions}}
-            <option value="{{o.VariantID}}" {{if o.VariantID == selectedVariant}}selected{{end}}>{{o.Label}}</option>
-            {{end}}
+        <select x-field t:label="invChangeLblSku|SKU" class="form-select" id="adj-sku" name="variantId" required>
+            <option value="" t="invChangePick">（选择要变动的 SKU）</option>
+            <option x-for="o in .VariantOptions" :value="o.VariantID" :selected="o.VariantID == selectedVariant">{{o.Label}}</option>
         </select>
-        <select x-field :label='t("invChangeLblWh", "仓库")' class="form-select" id="adj-warehouse" name="warehouseId">
-            <option value="">{{ t("invChangeOptWh", "（默认仓）") }}</option>
-            {{range _, w := .Warehouses}}
-            <option value="{{w.ID}}" {{if w.ID == selectedWarehouse}}selected{{end}}>
+        <select x-field t:label="invChangeLblWh|仓库" class="form-select" id="adj-warehouse" name="warehouseId">
+            <option value="" t="invChangeOptWh">（默认仓）</option>
+            <option x-for="w in .Warehouses" :value="w.ID" :selected="w.ID == selectedWarehouse">
                 {{w.Name}}（{{w.Code}}）{{if w.IsDefault}}{{ t("invDefWhSuffix", "· 默认仓") }}{{end}}
             </option>
-            {{end}}
         </select>
-        <select x-field :label='t("invMoveColDir", "方向")' class="form-select" id="adj-direction" name="direction" required>
-            {{range _, d := .AdjustDirections}}
-            <option value="{{d.Value}}" {{if d.Value == selectedDirection}}selected{{end}}>
+        <select x-field t:label="invMoveColDir|方向" class="form-select" id="adj-direction" name="direction" required>
+            <option x-for="d in .AdjustDirections" :value="d.Value" :selected="d.Value == selectedDirection">
                 <template x-switch="d.Value">
                     <template x-case="adjust">{{ t("adjDirectionAdj", "盘点（填目标绝对量）") }}</template>
                     <template x-case="out">{{ t("adjDirectionOut", "报损（填本次减少量）") }}</template>
@@ -30,13 +25,11 @@
                     <template x-default>{{d.Value}}</template>
                 </template>
             </option>
-            {{end}}
         </select>
-        <input x-field :label='t("invChangeLblQty", "数量")' class="form-input" id="adj-qty" type="number" name="quantity" :placeholder='t("invChangePhQty", "调整填目标量")' inputmode="numeric" step="1" min="0" required>
-        <select x-field :label='t("invChangeLblWhy", "变动原因")' class="form-select" id="adj-reason" name="reasonCode" required>
-            <option value="">{{ t("invChangeOptWhy", "（选择原因）") }}</option>
-            {{range _, r := .AdjustReasons}}
-            <option value="{{r.Code}}">
+        <input x-field t:label="invChangeLblQty|数量" class="form-input" id="adj-qty" type="number" name="quantity" t:placeholder="invChangePhQty|调整填目标量" inputmode="numeric" step="1" min="0" required>
+        <select x-field t:label="invChangeLblWhy|变动原因" class="form-select" id="adj-reason" name="reasonCode" required>
+            <option value="" t="invChangeOptWhy">（选择原因）</option>
+            <option x-for="r in .AdjustReasons" :value="r.Code">
                 [<template x-switch="r.Direction">
                     <template x-case="in">{{ t("invDirectionIn", "入库") }}</template>
                     <template x-case="out">{{ t("invDirectionOut", "出库") }}</template>
@@ -44,19 +37,18 @@
                     <template x-default>{{r.Direction}}</template>
                 </template>] {{ t(r.Name, r.Code) }}（{{r.Code}}）
             </option>
-            {{end}}
         </select>
-        <input x-field :label='t("invChangeSrcRef", "来源引用")' class="form-input" id="adj-source" type="text" name="sourceRef" :placeholder='t("invSrcRefHint", "单据号等")' autocomplete="off">
+        <input x-field t:label="invChangeSrcRef|来源引用" class="form-input" id="adj-source" type="text" name="sourceRef" t:placeholder="invSrcRefHint|单据号等" autocomplete="off">
         <div class="form-field form-field--wide">
-            <label class="form-label req">{{ t("invTrAttach", "凭证") }}</label>
-            <p class="hint">{{ t("invAttachHint", "手工出入库与盘点调整都要求上传凭证（出库单 / 盘点表照片）。没有凭证的调整事后无法证明货是谁动过的。") }}</p>
+            <label class="form-label req" t="invTrAttach">凭证</label>
+            <p class="hint" t="invAttachHint">手工出入库与盘点调整都要求上传凭证（出库单 / 盘点表照片）。没有凭证的调整事后无法证明货是谁动过的。</p>
             <div class="attach-pick" data-attach-pick>
                 <div class="attach-grid" data-attach-grid></div>
-                <p class="attach-empty" data-attach-empty>{{ t("invTrAttachNil", "还没有选凭证") }}</p>
-                <button type="button" class="btn btn-sm" data-attach-add>{{ t("invTrAttachAdd", "从媒体库选凭证") }}</button>
+                <p class="attach-empty" data-attach-empty t="invTrAttachNil">还没有选凭证</p>
+                <button type="button" class="btn btn-sm" data-attach-add t="invTrAttachAdd">从媒体库选凭证</button>
                 <div data-attach-values data-attach-name="attachmentIds"></div>
             </div>
         </div>
-        <input x-field :label='t("invChangeRemark", "备注")' wide class="form-input" id="adj-remark" type="text" name="remark" :placeholder='t("adjPhRemark", "必填：说明这次调整的依据")' required autocomplete="off">
+        <input x-field t:label="invChangeRemark|备注" wide class="form-input" id="adj-remark" type="text" name="remark" t:placeholder="adjPhRemark|必填：说明这次调整的依据" required autocomplete="off">
     </div>
 </form>

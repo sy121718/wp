@@ -6,10 +6,10 @@
 <div class="stack">
     {{yield systemTabs(act="extensions")}}
 
-    <section x-list-card :title='t("seoDbExt", "数据库扩展")'>
+    <section x-list-card t:title="seoDbExt|数据库扩展">
         <div class="card-body">
             <p class="form-hint">{{t("seoExtProfile", "检索档位")}}：{{if .Enhanced}}{{t("seoExtEnhanced", "增强档")}}{{else}}{{t("seoExtStandard", "标准档")}}{{end}}</p>
-            <table x-table class="data-table" :ariaLabel='t("seoDbExt", "数据库扩展")'>
+            <table x-table class="data-table" t:ariaLabel="seoDbExt|数据库扩展">
                 <template x-slot="head">
                     <th t="seoExtName">扩展</th>
                     <th t="seoExtInstalled">已安装</th>

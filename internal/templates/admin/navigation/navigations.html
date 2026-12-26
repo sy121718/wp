@@ -25,16 +25,16 @@
     {{else if len(.Projects) == 0}}
     <section class="card list-card">
         <div x-empty>
-            <p class="empty-title">{{t("navNoProjectTtl", "还没有站点工程")}}</p>
+            <p class="empty-title" t="navNoProjectTtl">还没有站点工程</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("uiActionPages", "页面管理")}}</a>
+                <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="uiActionPages">页面管理</a>
             </div>
         </div>
     </section>
     {{else}}
     <section x-list-filter>
     <div class="filter-fields">
-        <input x-filter-field t:label="navFltKeyword|关键词" type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input :placeholder='t("navFilterHint", "菜单项 / 链接 / 打开方式")' autocomplete="off">
+        <input x-filter-field t:label="navFltKeyword|关键词" type="text" class="form-input filter-search" id="nav-filter-keyword" data-filter-input t:placeholder="navFilterHint|菜单项 / 链接 / 打开方式" autocomplete="off">
     </div>
     </section>
 
@@ -50,39 +50,35 @@
         <form class="page-context" method="get" action="/admin/navigations">
             {{if len(.Projects) > 1}}
             <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="nav-project" name="project" data-auto-submit>
-                {{range _, p := .Projects}}
-                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
+                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
             </select>
             {{else}}
-            <input type="hidden" name="project" value="{{selectedProject}}">
+            <input type="hidden" name="project" :value="selectedProject">
             {{end}}
             {{if isset(.Sites) && len(.Sites) > 0}}
             <select x-filter-field sr-only t:label="siteFilterLabel|站点" class="form-select" id="nav-site" name="siteId" data-auto-submit>
-                <option value="">{{t("siteFilterAll", "全部站点")}}</option>
-                {{range _, s := .Sites}}
-                <option value="{{s.ID}}" {{if s.ID == selectedSiteID}}selected{{end}}>{{s.Name}} ({{s.Code}})</option>
-                {{end}}
+                <option value="" t="siteFilterAll">全部站点</option>
+                <option x-for="s in .Sites" :value="s.ID" :selected="s.ID == selectedSiteID">{{s.Name}} ({{s.Code}})</option>
             </select>
             {{end}}
             <select x-filter-field sr-only t:label="navColPosition|导航位置" class="form-select" id="nav-kind" name="kind" data-auto-submit>
-                <option value="header" {{if kind == "header"}}selected{{end}}>{{t("navKindHeader", "页眉导航（桌面）")}}</option>
-                <option value="header_mobile" {{if kind == "header_mobile"}}selected{{end}}>{{t("navMobHeader", "页眉导航（移动端）")}}</option>
-                <option value="footer" {{if kind == "footer"}}selected{{end}}>{{t("navKindFooter", "页脚导航（桌面）")}}</option>
-                <option value="footer_mobile" {{if kind == "footer_mobile"}}selected{{end}}>{{t("navMobFooter", "页脚导航（移动端）")}}</option>
+                <option value="header" :selected='kind == "header"' t="navKindHeader">页眉导航（桌面）</option>
+                <option value="header_mobile" :selected='kind == "header_mobile"' t="navMobHeader">页眉导航（移动端）</option>
+                <option value="footer" :selected='kind == "footer"' t="navKindFooter">页脚导航（桌面）</option>
+                <option value="footer_mobile" :selected='kind == "footer_mobile"' t="navMobFooter">页脚导航（移动端）</option>
             </select>
         </form>
     </template>
-        <noscript><p class="form-hint">{{t("navWriteNoJs", "本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。")}}</p></noscript>
+        <noscript><p class="form-hint" t="navWriteNoJs">本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。</p></noscript>
         <form data-write method="post" action="/api/navigation/delete-bulk" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             {{if canBulk && len(.Rows) > 0}}
             <div x-bulk-bar>
-                <button x-bulk-btn type="submit" :label='t("uiBulkDelete", "批量删除")' :confirm='t("navBulkDelAsk", "删除选中的菜单项？它们的子菜单项会一并删除，其余照常删除。")' danger></button>
+                <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="navBulkDelAsk|删除选中的菜单项及其子菜单项？任一菜单项删除失败时，整批都不会删除。" danger></button>
             </div>
             {{end}}
-        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" :actionsLabel='t("navColActions", "操作")' :ariaLabel='t("navStructHead", "菜单结构")'>
+        <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" t:actionsLabel="navColActions|操作" t:ariaLabel="navStructHead|菜单结构">
 <template x-slot="head">
     <th t="navColItem">菜单项</th>
     <th t="navColLink">链接</th>
@@ -101,7 +97,7 @@
                 <tr data-filter-text="{{r.Title}} {{r.Path}} {{targetLabel}}">
                     <td x-row-check :value='r.ID'></td>
                     <td t:data-label="navColItem|菜单项">
-                        <div class="tree-cell" data-tree-depth="{{r.Depth}}">
+                        <div class="tree-cell" :data-tree-depth="r.Depth">
                             {{if canUpdate}}
                             <a class="row-title-link" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{if r.Depth > 0}}↳ {{end}}{{r.Title}}</a>
                             {{else}}
@@ -109,22 +105,22 @@
                             {{end}}
                         </div>
                     </td>
-                    <td data-label="{{t("navColLink", "链接")}}"><code>{{r.Path}}</code></td>
-                    <td data-label="{{t("navColTarget", "打开方式")}}">{{targetLabel}}</td>
-                    <td data-label="{{t("navColSort", "排序")}}">
+                    <td t:data-label="navColLink|链接"><code>{{r.Path}}</code></td>
+                    <td t:data-label="navColTarget|打开方式">{{targetLabel}}</td>
+                    <td t:data-label="navColSort|排序">
                         {{if canMove}}
-                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-up-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.First}}disabled{{end}} title="{{t("navTitleUp", "上移")}}" aria-label="{{t("navTitleUp", "上移")}}">↑</button></span>
-                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-down-{{r.ID}}" class="btn btn-sm btn-icon" {{if r.Last}}disabled{{end}} title="{{t("navTitleDown", "下移")}}" aria-label="{{t("navTitleDown", "下移")}}">↓</button></span>
+                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-up-{{r.ID}}" class="btn btn-sm btn-icon" :disabled="r.First" t:title="navTitleUp|上移" t:aria-label="navTitleUp|上移">↑</button></span>
+                        <span data-requires-js hidden><button data-requires-js="keep-disabled" hidden type="submit" form="nav-down-{{r.ID}}" class="btn btn-sm btn-icon" :disabled="r.Last" t:title="navTitleDown|下移" t:aria-label="navTitleDown|下移">↓</button></span>
                         {{else}}
                         <span class="text-mute">—</span>
                         {{end}}
                     </td>
                     <td x-row-actions>
                         {{if canUpdate}}
-                        <a class="btn btn-sm" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}">{{t("uiActionEdit", "编辑")}}</a>
+                        <a class="btn btn-sm" href="{{ route("admin.navigation.navigationsEdit", "id", r.ID, "project", selectedProject, "kind", kind) }}" t="uiActionEdit">编辑</a>
                         {{end}}
                         {{if canDelete}}
-                        <button type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{t("navActionDelete", "删除")}}</button>
+                        <button type="submit" form="nav-del-{{r.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden t="navActionDelete">删除</button>
                         {{end}}
                     </td>
                 </tr>
@@ -132,37 +128,33 @@
                 {{end}}
                 </table>
         </form>
-        <p class="form-hint" data-filter-empty hidden>{{ t("navFilterEmpty", "没有匹配的菜单项。") }}</p>
+        <p class="form-hint" data-filter-empty hidden t="navFilterEmpty">没有匹配的菜单项。</p>
     </section>
 
     {{range _, r := .Rows}}
-    {{if canMove}}
-    <div data-write-host>
+    <div x-if="canMove" data-write-host>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <form id="nav-up-{{r.ID}}" class="hidden-form" data-write
               method="post" action="/api/navigation/move" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{r.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="r.ID">
             <input type="hidden" name="dir" value="up">
         </form>
         <form id="nav-down-{{r.ID}}" class="hidden-form" data-write
               method="post" action="/api/navigation/move" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="id" value="{{r.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="id" :value="r.ID">
             <input type="hidden" name="dir" value="down">
         </form>
     </div>
-    {{end}}
-    {{if canDelete}}
-    <form id="nav-del-{{r.ID}}" class="hidden-form" data-write
+    <form x-if="canDelete" id="nav-del-{{r.ID}}" class="hidden-form" data-write
           method="post" action="/api/navigation/delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("navDelPrefix", "确定删除「")}}{{r.Title}}{{t("navDelSuffix", "」？它的子菜单项会一并删除。")}}">
         <div data-write-result></div>
-        <input type="hidden" name="id" value="{{r.ID}}">
+        <input type="hidden" name="id" :value="r.ID">
     </form>
-    {{end}}
     {{end}}
     {{end}}
 </div>

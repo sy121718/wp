@@ -1,8 +1,8 @@
 {* @route GET /admin/traffic/pages-compare *}
 {{showGSC := isset(.GSCBound) && .GSCBound}}
 {{showGA4 := isset(.GA4Bound) && .GA4Bound}}
-<h2>{{t("trfPageCmp", "页面流量对照")}}</h2>
-<table x-table class="data-table" :ariaLabel='t("trfPageCmp", "页面流量对照")'>
+<h2 t="trfPageCmp">页面流量对照</h2>
+<table x-table class="data-table" t:ariaLabel="trfPageCmp|页面流量对照">
     <template x-slot="head">
         <th t="trfColPath">页面路径</th>
         <th t="trfSitePV">总浏览数</th>
@@ -23,22 +23,20 @@
         <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
     </td></tr>
     {{else}}
-    {{range _, r := .Rows}}
-    <tr>
-        <td data-label="{{t("trfColPath", "页面路径")}}"><code>{{r.Path}}</code></td>
-        <td data-label="{{t("trfSitePV", "总浏览数")}}">{{if r.HasSite}}{{r.SiteViews}}{{else}}—{{end}}</td>
-        <td data-label="{{t("trfSiteUV", "独立访客")}}">{{if r.HasSite}}{{r.SiteVisitors}}{{else}}—{{end}}</td>
+    <tr x-for="r in .Rows">
+        <td t:data-label="trfColPath|页面路径"><code>{{r.Path}}</code></td>
+        <td t:data-label="trfSitePV|总浏览数">{{if r.HasSite}}{{r.SiteViews}}{{else}}—{{end}}</td>
+        <td t:data-label="trfSiteUV|独立访客">{{if r.HasSite}}{{r.SiteVisitors}}{{else}}—{{end}}</td>
         {{if showGSC}}
-        <td data-label="{{t("trfClicks", "点击")}}">{{if r.HasGSC}}{{fixed(r.GSCClicks, 0)}}{{else}}—{{end}}</td>
-        <td data-label="{{t("trfImpr", "曝光")}}">{{if r.HasGSC}}{{fixed(r.GSCImpressions, 0)}}{{else}}—{{end}}</td>
-        <td data-label="{{t("trfCtr", "点击率")}}">{{if r.HasGSC}}{{percent(r.GSCCTR * 100, 1)}}{{else}}—{{end}}</td>
-        <td data-label="{{t("trfPos", "平均排名")}}">{{if r.HasGSC}}{{fixed(r.GSCPosition, 1)}}{{else}}—{{end}}</td>
+        <td t:data-label="trfClicks|点击">{{if r.HasGSC}}{{fixed(r.GSCClicks, 0)}}{{else}}—{{end}}</td>
+        <td t:data-label="trfImpr|曝光">{{if r.HasGSC}}{{fixed(r.GSCImpressions, 0)}}{{else}}—{{end}}</td>
+        <td t:data-label="trfCtr|点击率">{{if r.HasGSC}}{{percent(r.GSCCTR * 100, 1)}}{{else}}—{{end}}</td>
+        <td t:data-label="trfPos|平均排名">{{if r.HasGSC}}{{fixed(r.GSCPosition, 1)}}{{else}}—{{end}}</td>
         {{end}}
         {{if showGA4}}
-        <td data-label="{{t("trfSessions", "会话")}}">{{if r.HasGA4}}{{fixed(r.GA4Sessions, 0)}}{{else}}—{{end}}</td>
-        <td data-label="{{t("trfKeyEvents", "关键事件")}}">{{if r.HasGA4}}{{fixed(r.GA4KeyEvents, 0)}}{{else}}—{{end}}</td>
+        <td t:data-label="trfSessions|会话">{{if r.HasGA4}}{{fixed(r.GA4Sessions, 0)}}{{else}}—{{end}}</td>
+        <td t:data-label="trfKeyEvents|关键事件">{{if r.HasGA4}}{{fixed(r.GA4KeyEvents, 0)}}{{else}}—{{end}}</td>
         {{end}}
     </tr>
-    {{end}}
     {{end}}
 </table>

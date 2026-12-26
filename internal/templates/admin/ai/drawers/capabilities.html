@@ -5,25 +5,25 @@
         <div class="aim-scope">
             {{if q.ProjectID == ""}}{{t("aiManageGlobal", "全局")}}{{else}}{{.ProjectName}}{{if q.SiteID != ""}} / {{.SiteName}}{{end}}{{end}}
         </div>
-        <span class="aim-tag">{{t("aiCanLocal", "查看清单不调用模型")}}</span>
+        <span class="aim-tag" t="aiCanLocal">查看清单不调用模型</span>
     </header>
     <nav class="aim-top">
         <button type="button" class="btn btn-sm" :aria-pressed='(q.Panel != "pages" ? "true" : "false")'
-                :data-read-src="base" data-read-target="#ai-capabilities" data-read-swap="outerHTML">{{t("aiCanActions","助手操作")}}</button>
+                :data-read-src="base" data-read-target="#ai-capabilities" data-read-swap="outerHTML" t="aiCanActions">助手操作</button>
         <button type="button" class="btn btn-sm" :aria-pressed='(q.Panel == "pages" ? "true" : "false")'
-                :data-read-src='queryURL(base,"panel","pages")' data-read-target="#ai-capabilities" data-read-swap="outerHTML">{{t("aiCanPages","手动前往后台")}}</button>
+                :data-read-src='queryURL(base,"panel","pages")' data-read-target="#ai-capabilities" data-read-swap="outerHTML" t="aiCanPages">手动前往后台</button>
     </nav>
     {{if q.Panel == "pages"}}
-    <p class="aim-intro">{{t("aiCanManual","这里列出你有权限打开的后台页面。请在页面内核对工程和站点并手动操作。可打开页面不表示助手能代为修改。")}}</p>
+    <p class="aim-intro" t="aiCanManual">这里列出你有权限打开的后台页面。请在页面内核对工程和站点并手动操作。可打开页面不表示助手能代为修改。</p>
     <form method="get" action="/admin/ai/workbench/capabilities" class="aim-page-search" data-read-target="#ai-capabilities" data-read-swap="outerHTML">
-        <input type="hidden" name="projectId" value="{{q.ProjectID}}">
-        <input type="hidden" name="siteId" value="{{q.SiteID}}">
+        <input type="hidden" name="projectId" :value="q.ProjectID">
+        <input type="hidden" name="siteId" :value="q.SiteID">
         <input type="hidden" name="panel" value="pages">
-        <input type="search" class="form-input" name="search" maxlength="80" value="{{q.Search}}"
+        <input type="search" class="form-input" name="search" maxlength="80" :value="q.Search"
                t:aria-label="aiCanFind|按页面名称或路径搜索" t:placeholder="aiCanFind|按页面名称或路径搜索">
-        <button type="submit" class="btn btn-sm">{{t("aiManageFind","搜索")}}</button>
+        <button type="submit" class="btn btn-sm" t="aiManageFind">搜索</button>
     </form>
-    {{if !.Pages}}<div x-empty>{{t("aiCanNoPages","没有匹配的可见页面。")}}</div>{{end}}
+    <div x-if="!.Pages" x-empty>{{t("aiCanNoPages","没有匹配的可见页面。")}}</div>
     <div class="aim-tiles">
         {{range _, entry := .Pages}}
         <a class="aim-tile" href="{{safeURL(entry.Path)}}" target="_blank" rel="noopener noreferrer">
@@ -33,9 +33,9 @@
         {{end}}
     </div>
     {{else}}
-    <p class="aim-intro">{{t("aiCanExplain","以下操作已获账号授权。执行时还会检查工程、站点、执行模式及业务条件。仅查询模式不会写入数据。")}}</p>
+    <p class="aim-intro" t="aiCanExplain">以下操作已获账号授权。执行时还会检查工程、站点、执行模式及业务条件。仅查询模式不会写入数据。</p>
     {{if q.Domain == ""}}
-    {{if !.Domains}}<div x-empty>{{t("aiCanEmpty","当前账号没有可列出的助手操作。")}}</div>{{end}}
+    <div x-if="!.Domains" x-empty>{{t("aiCanEmpty","当前账号没有可列出的助手操作。")}}</div>
     <div class="aim-tiles">
         {{range _, entry := .Domains}}
         <button type="button" class="aim-tile" :data-read-src='queryURL(base,"domain",entry.Domain)'
@@ -47,10 +47,9 @@
     </div>
     {{else}}
     <div><button type="button" class="btn btn-sm btn-ghost" :data-read-src="base" data-read-target="#ai-capabilities"
-                 data-read-swap="outerHTML">{{t("aiCanBack","返回全部分类")}}</button></div>
-    {{if !.Actions}}<div x-empty>{{t("aiCanEmpty","当前账号没有可列出的助手操作。")}}</div>{{end}}
-    {{range _, entry := .Actions}}
-    <article class="aim-action">
+                 data-read-swap="outerHTML" t="aiCanBack">返回全部分类</button></div>
+    <div x-if="!.Actions" x-empty>{{t("aiCanEmpty","当前账号没有可列出的助手操作。")}}</div>
+    <article x-for="entry in .Actions" class="aim-action">
         <strong>{{entry.Summary}}</strong>
         <span class="aim-top">
             {{if !entry.ScopeAllowed}}<span x-badge tone="muted" t="aiCanNoScope">当前范围不可用</span>
@@ -59,7 +58,6 @@
             {{else}}<span x-badge tone="warning" t="aiCanWrite">修改</span>{{end}}
         </span>
     </article>
-    {{end}}
     {{end}}
     {{end}}
 </section>

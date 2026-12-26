@@ -27,14 +27,14 @@
     {{if loadError}}
     <section class="card list-card">
         <p class="badge badge-danger" role="alert">{{loadError}}</p>
-        <p class="page-sub">{{t("uiLoadFailTitle", "这一页的数据没能读出来")}}</p>
+        <p class="page-sub" t="uiLoadFailTitle">这一页的数据没能读出来</p>
     </section>
     {{else}}
     <section x-list-filter>
             <form method="get" action="/admin/inventory/movements" class="filter-fields" data-auto-filter>
-                <input type="hidden" name="project" value="{{selectedProject}}">
+                <input type="hidden" name="project" :value="selectedProject">
                 <div class="filter-field">
-                    <span class="filter-axis-label">{{t("invMoveColTime", "时间")}}</span>
+                    <span class="filter-axis-label" t="invMoveColTime">时间</span>
                     <div x-date-range>
                         <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="mv-from" name="timeFrom" :value="filterTimeFrom">
                         <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
@@ -43,13 +43,13 @@
                         <input type="hidden" name="preset" value="custom" data-wb-preset-value>
                     </div>
                 </div>
-                <input x-search type="search" class="form-input" id="mv-sku" name="sku" :value="filterSKU" :label='t("invChangeLblSku", "SKU")' :placeholder='t("invPhSku", "SKU 编码")' :aria-label='t("invChangeLblSku", "SKU")'>
-                <select x-multiselect multiple name="warehouseId" id="mv-warehouse" :label='t("invChangeLblWh", "仓库")' :placeholder='t("invAllWhs", "（全部）")'>
+                <input x-search type="search" class="form-input" id="mv-sku" name="sku" :value="filterSKU" t:label="invChangeLblSku|SKU" t:placeholder="invPhSku|SKU 编码" t:aria-label="invChangeLblSku|SKU">
+                <select x-multiselect multiple name="warehouseId" id="mv-warehouse" t:label="invChangeLblWh|仓库" t:placeholder="invAllWhs|（全部）">
                     {{range _, w := .Warehouses}}
                     <option :value="w.ID" :selected="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
                     {{end}}
                 </select>
-                <select x-segmented name="direction" :label='t("invMoveColDir", "方向")' :ariaLabel='t("invMoveColDir", "方向")'>
+                <select x-segmented name="direction" t:label="invMoveColDir|方向" t:ariaLabel="invMoveColDir|方向">
                     <option value="" t="invAllDirs" :selected='filterDirection == ""'>（全部）</option>
                     {{range _, d := .Directions}}
                     <option :value="d.Value" :selected="d.Value == filterDirection">
@@ -62,7 +62,7 @@
                     </option>
                     {{end}}
                 </select>
-                <select x-multiselect multiple name="reasonCode" id="mv-reason" :label='t("invChangeLblWhy", "变动原因")' :placeholder='t("invAllReasons", "（全部）")'>
+                <select x-multiselect multiple name="reasonCode" id="mv-reason" t:label="invChangeLblWhy|变动原因" t:placeholder="invAllReasons|（全部）">
                     {{range _, r := reasons}}
                     <option :value="r.Code" :selected="(isset(.FilterReasons) && has(.FilterReasons, r.Code))">{{t(r.Name, r.Code)}}</option>
                     {{end}}
@@ -73,24 +73,20 @@
 
     {{if isset(.MovementTotals)}}{{if .MovementTotals}}
     <div x-stat-grid>
-        <div x-stat :label='t("invDirectionIn", "入库")' :value=".MovementTotals.InQty"></div>
-        <div x-stat :label='t("invDirectionOut", "出库")' :value=".MovementTotals.OutQty"></div>
-        <div x-stat :label='t("invDirectionAdj", "调整")' :value=".MovementTotals.AdjustQty"></div>
-        <div x-stat :label='t("invMoveCount", "流水条数")' :value=".MovementTotals.Count"></div>
+        <div x-stat t:label="invDirectionIn|入库" :value=".MovementTotals.InQty"></div>
+        <div x-stat t:label="invDirectionOut|出库" :value=".MovementTotals.OutQty"></div>
+        <div x-stat t:label="invDirectionAdj|调整" :value=".MovementTotals.AdjustQty"></div>
+        <div x-stat t:label="invMoveCount|流水条数" :value=".MovementTotals.Count"></div>
     </div>
     {{end}}{{end}}
 
     <section x-list-card>
             <template x-slot="actions">
-                {{if len(.Projects) > 1}}
-                <form class="page-context form-inline" method="get" action="/admin/inventory/movements">
+                <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/movements">
                     <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="mv-project" name="project" data-auto-submit>
-                        {{range _, p := .Projects}}
-                        <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                        {{end}}
+                        <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                     </select>
                 </form>
-                {{end}}
             </template>
 
         {* 空数据也渲染 <table>/<thead>：表头是「这里能看什么」的说明，空数据不该连它一起藏掉
@@ -111,19 +107,18 @@
                 <div x-empty><p class="empty-title" t="invMoveNilHead">没有符合条件的库存流水</p></div>
             </td></tr>
             {{else}}
-            {{range _, m := rows}}
-            <tr>
-                <td data-label="{{t("invMoveColTime", "时间")}}">{{formatTime(m.CreatedAt)}}</td>
-                <td data-label="{{t("moveColItem", "货品")}}">
+            <tr x-for="m in rows">
+                <td t:data-label="invMoveColTime|时间">{{formatTime(m.CreatedAt)}}</td>
+                <td t:data-label="moveColItem|货品">
                     <div class="cell-stack">
-                        {{if m.StockImageURL}}<img class="cell-thumb" src="{{ safeURL((m.StockImageURL)) }}" alt="" loading="lazy">{{end}}
+                        <img x-if="m.StockImageURL" class="cell-thumb" :src="m.StockImageURL" alt="" loading="lazy">
                         <span class="cell-title">{{m.StockName}}</span>
                         <code>{{m.SKUCode}}</code>
                         {* 单价是变动时刻的成本留痕：空串 = 当时尚未核算（与 0 元严格区分）。 *}
-                        {{if m.UnitCostText}}<span class="move-meta">{{t("moveColUnitCost", "单价")}} {{m.UnitCostText}}</span>{{end}}
+                        <span x-if="m.UnitCostText" class="move-meta">{{t("moveColUnitCost", "单价")}} {{m.UnitCostText}}</span>
                     </div>
                 </td>
-                <td data-label="{{t("invMoveColWh", "仓库")}}">{{m.WarehouseName}} <code>{{m.WarehouseCode}}</code></td>
+                <td t:data-label="invMoveColWh|仓库">{{m.WarehouseName}} <code>{{m.WarehouseCode}}</code></td>
                 <td t:data-label="invMoveColDir|方向">
                     <template x-switch="m.Direction">
                         <template x-case="in">{{t("invDirectionIn", "入库")}}</template>
@@ -132,24 +127,23 @@
                         <template x-default>{{m.Direction}}</template>
                     </template>
                 </td>
-                <td data-label="{{t("invMoveColDelta", "变动")}}">
+                <td t:data-label="invMoveColDelta|变动">
                     {* 符号由 service 给（movementRowResp 的 Delta）——
                        模板不做算术（template_logic_test.go）。 *}
-                    {{if m.Delta > 0}}<span class="move-delta-in">+{{m.Delta}}</span>{{end}}
+                    <span x-if="m.Delta > 0" class="move-delta-in">+{{m.Delta}}</span>
                     {{if m.Delta < 0}}<span class="move-delta-out">{{m.Delta}}</span>{{end}}
-                    {{if m.Delta == 0}}<span class="move-delta-none">±0</span>{{end}}
+                    <span x-if="m.Delta == 0" class="move-delta-none">±0</span>
                 </td>
-                <td data-label="{{t("invMoveQtyDiff", "数量变化")}}">{{m.QuantityBefore}} → {{m.QuantityAfter}}</td>
-                <td data-label="{{t("invMoveColWhy", "原因")}}">{{t(m.ReasonName, m.ReasonCode)}} <span class="move-meta">{{m.ReasonCode}}</span></td>
-                <td data-label="{{t("moveColSource", "来源 / 操作人")}}">
+                <td t:data-label="invMoveQtyDiff|数量变化">{{m.QuantityBefore}} → {{m.QuantityAfter}}</td>
+                <td t:data-label="invMoveColWhy|原因">{{t(m.ReasonName, m.ReasonCode)}} <span class="move-meta">{{m.ReasonCode}}</span></td>
+                <td t:data-label="moveColSource|来源 / 操作人">
                     {{if m.SourceRef}}{{m.SourceRef}}{{else}}—{{end}}
-                    {{if m.SourceType}}<span class="move-meta">{{m.SourceType}}</span>{{end}}
+                    <span x-if="m.SourceType" class="move-meta">{{m.SourceType}}</span>
                     <span class="move-meta">{{if m.OperatorName}}{{m.OperatorName}}{{else if m.OperatorID}}{{m.OperatorID}}{{else}}—{{end}}</span>
-                    {{if isset(m.AttachmentIDs) && len(m.AttachmentIDs) > 0}}<span class="move-meta">{{ t("mvVoucher", "凭证") }} {{ len(m.AttachmentIDs) }}</span>{{end}}
-                    {{if m.Remark}}<span class="move-meta">{{m.Remark}}</span>{{end}}
+                    <span x-if="isset(m.AttachmentIDs) && len(m.AttachmentIDs) > 0" class="move-meta">{{ t("mvVoucher", "凭证") }} {{ len(m.AttachmentIDs) }}</span>
+                    <span x-if="m.Remark" class="move-meta">{{m.Remark}}</span>
                 </td>
             </tr>
-            {{end}}
             {{end}}
         </table>
         {* 分页条：基址带当前全部筛选维度（工程 / SKU / 仓 / 方向 / 原因 / 时间区间），

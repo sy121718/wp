@@ -3330,7 +3330,7 @@
     },
     {
       "key": "srcBulkDelAsk",
-      "value": "删除选中的货源？此操作不可撤销；仍被采购单或历史流水引用的会被跳过。",
+      "value": "删除选中的货源？此操作不可撤销。任一货源删除失败时，整批都不会删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3482,7 +3482,7 @@
     },
     {
       "key": "whBulkDelAsk",
-      "value": "删除选中的仓库？默认仓或仓内仍有非零库存的会被跳过，其余照常删除。",
+      "value": "删除选中的仓库？只要包含默认仓或仍有非零库存的仓库，整批都不会删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

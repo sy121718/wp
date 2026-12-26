@@ -228,7 +228,7 @@
     },
     {
       "key": "blkBulkDelAsk",
-      "value": "删除选中的块？被页面引用的全局块需先解除引用，其余照常删除。",
+      "value": "删除选中的块？任一全局块仍被页面引用时，整批都不会删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

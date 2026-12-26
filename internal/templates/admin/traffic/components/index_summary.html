@@ -1,10 +1,10 @@
 {* @route GET /admin/traffic/index/summary *}
-<h2>{{t("trfIdxSummary", "收录摘要")}}</h2>
+<h2 t="trfIdxSummary">收录摘要</h2>
 {{if .HasSnapshot}}
 <div x-stat-grid>
-    <div x-stat :label='t("trfIdxIndexed", "已收录")' :value='.Indexed'></div>
-    <div x-stat :label='t("trfIdxExcluded", "未收录")' :value='.NotIndexed'></div>
-    <div x-stat :label='t("trfIdxTotal", "总数")' :value='.Total'></div>
+    <div x-stat t:label="trfIdxIndexed|已收录" :value='.Indexed'></div>
+    <div x-stat t:label="trfIdxExcluded|未收录" :value='.NotIndexed'></div>
+    <div x-stat t:label="trfIdxTotal|总数" :value='.Total'></div>
 </div>
 <p class="form-hint">
     {{t("trfIdxRptDate", "报表日期")}} {{.ReportDate}}

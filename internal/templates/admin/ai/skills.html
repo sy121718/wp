@@ -11,56 +11,48 @@
 {{sel := .Selected}}
 {{canChat := canAccess("/api/ai/chat", "POST") && canAccess("/admin", "GET")}}
 <div class="stack">
-    {{if len(.Projects) > 0}}
-    <header class="page-head">
+    <header x-if="len(.Projects) > 0" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/ai/skills">
                 <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="skill-project" name="project">
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == sel">{{p.Name}}</option>
                 </select>
-                <button class="btn" type="submit">{{t("trfApply", "查看")}}</button>
+                <button class="btn" type="submit" t="trfApply">查看</button>
             </form>
         </div>
     </header>
-    {{end}}
 
     {{if sel}}
-    {{if canRun}}
-    <section class="card card-body stack skill-runner" data-skill-run>
+    <section x-if="canRun" class="card card-body stack skill-runner" data-skill-run>
         <header class="skill-run-head">
             <div>
-                <h2 class="card-title">{{t("skTry", "原生技能试运行")}}</h2>
-                <p class="form-hint">{{t("skNativeNote", "在当前工程运行并记录结果，不调用模型，不修改业务内容。请勿填写敏感资料。")}}</p>
+                <h2 class="card-title" t="skTry">原生技能试运行</h2>
+                <p class="form-hint" t="skNativeNote">在当前工程运行并记录结果，不调用模型，不修改业务内容。请勿填写敏感资料。</p>
             </div>
             {{if canChat}}
-            <a class="btn btn-sm" href="{{queryURL("/admin", "tab", "ai", "project", sel)}}" data-skill-chat>{{t("skModelRun", "到工作台使用模型")}}</a>
+            <a class="btn btn-sm" href="{{queryURL("/admin", "tab", "ai", "project", sel)}}" data-skill-chat t="skModelRun">到工作台使用模型</a>
             {{end}}
         </header>
         <form data-write method="post" action="/admin/ai/skills/run" data-write-target="result" data-write-swap="innerHTML" class="form-stack">
             {{csrfField()}}
-            <input type="hidden" name="project" value="{{sel}}">
+            <input type="hidden" name="project" :value="sel">
             <input type="hidden" name="params">
-            <select x-field :label='t("skColName", "技能")' class="form-select" data-wb-native id="skill-run-key" name="skill" required>
-                <option value="">{{t("skPick", "选择已启用的技能")}}</option>
-                {{range _, s := .Skills}}
-                <option value="{{s.Key}}"{{if !s.Enabled}} disabled{{end}}>{{s.Name}}{{if !s.Enabled}} · {{t("skDisabled", "未启用")}}{{end}}</option>
-                {{end}}
+            <select x-field t:label="skColName|技能" class="form-select" data-wb-native id="skill-run-key" name="skill" required>
+                <option value="" t="skPick">选择已启用的技能</option>
+                <option x-for="s in .Skills" :value="s.Key" :disabled="!s.Enabled">{{s.Name}}{{if !s.Enabled}} · {{t("skDisabled", "未启用")}}{{end}}</option>
             </select>
-            <p class="form-hint" data-skill-disabled hidden>{{t("skUnavailable", "当前工程未启用技能。请先在目录中启用，或联系管理员。")}}</p>
+            <p class="form-hint" data-skill-disabled hidden t="skUnavailable">当前工程未启用技能。请先在目录中启用，或联系管理员。</p>
             <div hidden data-skill-query>
-                <textarea x-field :label='t("skGoal", "任务目标或检索词")' id="skill-run-goal" class="form-textarea" data-skill-goal rows="2" maxlength="12000"></textarea>
+                <textarea x-field t:label="skGoal|任务目标或检索词" id="skill-run-goal" class="form-textarea" data-skill-goal rows="2" maxlength="12000"></textarea>
             </div>
             {{yield skillFields()}}
             <div class="action-row">
-                <button type="submit" data-skill-submit class="btn btn-primary" disabled>{{t("skRunLocal", "运行原生技能")}}</button>
+                <button type="submit" data-skill-submit class="btn btn-primary" disabled t="skRunLocal">运行原生技能</button>
                 <p class="form-hint" data-write-status role="status" hidden></p>
             </div>
             <div class="stack" data-skill-result data-write-result aria-live="polite" tabindex="-1"></div>
         </form>
     </section>
-    {{end}}
     <div x-tabs active="skills-catalog">
         <div x-tab-list>
             <button x-tab type="button" panel="skills-catalog">{{t("skCatalog", "技能目录")}}</button>
@@ -68,8 +60,8 @@
         </div>
 
         <div x-tab-panel panel="skills-catalog">
-            <section x-list-card :title='t("skCatalog", "技能目录")'>
-                <table x-table class="data-table" :actions="canToggle || canRun" :actionsLabel='t("uiColActions", "操作")' :ariaLabel='t("skCatalog", "技能目录")'>
+            <section x-list-card t:title="skCatalog|技能目录">
+                <table x-table class="data-table" :actions="canToggle || canRun" t:actionsLabel="uiColActions|操作" t:ariaLabel="skCatalog|技能目录">
 <template x-slot="head">
     <th t="skColName">技能</th>
     <th t="skColDesc">说明</th>
@@ -79,26 +71,24 @@
 
                     {{range _, s := .Skills}}
                     <tr>
-                        <td data-label="{{t("skColName", "技能")}}">{{s.Name}}</td>
-                        <td data-label="{{t("skColDesc", "说明")}}">{{s.Description}}</td>
-                        <td data-label="{{t("skColVersion", "版本")}}">{{s.Version}}</td>
-                        <td data-label="{{t("skColStatus", "启用")}}">{{if s.Enabled}}{{badge("success", t("skEnabled", "已启用"))}}{{else}}{{badge("mute", t("skDisabled", "未启用"))}}{{end}}</td>
+                        <td t:data-label="skColName|技能">{{s.Name}}</td>
+                        <td t:data-label="skColDesc|说明">{{s.Description}}</td>
+                        <td t:data-label="skColVersion|版本">{{s.Version}}</td>
+                        <td t:data-label="skColStatus|启用">{{if s.Enabled}}{{badge("success", t("skEnabled", "已启用"))}}{{else}}{{badge("mute", t("skDisabled", "未启用"))}}{{end}}</td>
                         <td x-row-actions>
                             {{if canRun && s.Enabled}}
-                            <button type="button" class="btn btn-sm" data-skill-pick="{{s.Key}}">{{t("skChoose", "试用")}}</button>
+                            <button type="button" class="btn btn-sm" :data-skill-pick="s.Key" t="skChoose">试用</button>
                             {{end}}
-                            {{if canToggle}}
-                            <form data-write method="post" action="/admin/ai/skills/toggle" data-write-target="result"
+                            <form x-if="canToggle" data-write method="post" action="/admin/ai/skills/toggle" data-write-target="result"
                                   data-write-swap="innerHTML" data-write-reload>
                                 {{csrfField()}}
-                                <input type="hidden" name="project" value="{{sel}}">
-                                <input type="hidden" name="skill" value="{{s.Key}}">
+                                <input type="hidden" name="project" :value="sel">
+                                <input type="hidden" name="skill" :value="s.Key">
                                 <input type="hidden" name="enabled" value="{{if s.Enabled}}false{{else}}true{{end}}">
                                 <div data-write-result hidden></div>
                                 <p class="form-hint" data-write-status role="status" hidden></p>
                                 <button type="submit" class="btn btn-ghost">{{if s.Enabled}}{{t("skDisable", "停用")}}{{else}}{{t("skEnable", "启用")}}{{end}}</button>
                             </form>
-                            {{end}}
                         </td>
                     </tr>
                     {{else}}
@@ -109,8 +99,8 @@
         </div>
 
         <div x-tab-panel panel="skills-runs">
-            <section x-list-card :title='t("skRecent", "最近运行")'>
-                <table x-table class="data-table" :ariaLabel='t("skRecent", "最近运行")'>
+            <section x-list-card t:title="skRecent|最近运行">
+                <table x-table class="data-table" t:ariaLabel="skRecent|最近运行">
 <template x-slot="head">
     <th t="skColName">技能</th>
     <th t="skColStatus">状态</th>
@@ -120,14 +110,14 @@
 
                     {{range _, run := .Runs}}
                     <tr>
-                        <td data-label="{{t("skColName", "技能")}}">{{run.SkillKey}}</td>
-                        <td data-label="{{t("skColStatus", "状态")}}">
+                        <td t:data-label="skColName|技能">{{run.SkillKey}}</td>
+                        <td t:data-label="skColStatus|状态">
                             {{if run.Status == "completed"}}{{badge("success", t("trfDone", "已完成"))}}
                             {{else if run.Status == "running"}}{{badge("info", t("trfRunning", "运行中"))}}
                             {{else}}{{badge("danger", t("trfFailed", "失败"))}}{{end}}
                         </td>
-                        <td data-label="{{t("skColStarted", "开始")}}">{{run.StartedAt}}</td>
-                        <td data-label="{{t("skColError", "错误")}}">{{if run.Error}}{{t("skRunFailed", "运行失败，请核对资料与权限后重试。")}}{{end}}</td>
+                        <td t:data-label="skColStarted|开始">{{run.StartedAt}}</td>
+                        <td t:data-label="skColError|错误">{{if run.Error}}{{t("skRunFailed", "运行失败，请核对资料与权限后重试。")}}{{end}}</td>
                     </tr>
                     {{else}}
                     <tr><td x-empty-cell><div x-empty><p class="empty-title" t="skNoRuns">还没有运行记录</p></div></td></tr>

@@ -1,6 +1,6 @@
 {* @route GET /admin/traffic/landing *}
-<h2>{{t("trfTopL", "热门落地页")}}</h2>
-<table x-table class="data-table" :ariaLabel='t("trfTopL", "热门落地页")'>
+<h2 t="trfTopL">热门落地页</h2>
+<table x-table class="data-table" t:ariaLabel="trfTopL|热门落地页">
 <template x-slot="head">
     <th t="trfColPath">页面路径</th>
     <th t="trfSessions">会话</th>
@@ -14,14 +14,12 @@
                 <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
             </td></tr>
             {{else}}
-            {{range _, r := .Rows}}
-            <tr>
-                <td data-label="{{t("trfColPath", "页面路径")}}">{{r.Key}}</td>
-                <td data-label="{{t("trfSessions", "会话")}}">{{fixed(r.Sessions, 0)}}</td>
-                <td data-label="{{t("trfUsers", "日均用户")}}">{{fixed(r.Users, 0)}}</td>
-                <td data-label="{{t("trfEngaged", "互动会话")}}">{{fixed(r.Engaged, 0)}}</td>
-                <td data-label="{{t("trfKeyEvents", "关键事件")}}">{{fixed(r.KeyEvents, 0)}}</td>
+            <tr x-for="r in .Rows">
+                <td t:data-label="trfColPath|页面路径">{{r.Key}}</td>
+                <td t:data-label="trfSessions|会话">{{fixed(r.Sessions, 0)}}</td>
+                <td t:data-label="trfUsers|日均用户">{{fixed(r.Users, 0)}}</td>
+                <td t:data-label="trfEngaged|互动会话">{{fixed(r.Engaged, 0)}}</td>
+                <td t:data-label="trfKeyEvents|关键事件">{{fixed(r.KeyEvents, 0)}}</td>
             </tr>
-            {{end}}
             {{end}}
         </table>

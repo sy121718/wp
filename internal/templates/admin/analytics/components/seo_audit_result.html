@@ -4,13 +4,13 @@
 <div data-seo-audit-state="empty">{{emptyState(t("seoNoArtifacts", "当前站点还没有可检查的产物。"))}}</div>
 {{else if .Count == 0}}
 <div class="stack" data-seo-audit-state="clean">
-    <div class="action-row"><div x-scan-ring progress="100" state="done" :label='t("seoClean", "未发现 SEO 问题。")'></div></div>
+    <div class="action-row"><div x-scan-ring progress="100" state="done" t:label="seoClean|未发现 SEO 问题。"></div></div>
     {{emptyState(t("seoClean", "未发现 SEO 问题。"))}}
 </div>
 {{else}}
 <div class="stack" data-seo-audit-state="issues">
     <div class="action-row">
-        <div x-scan-ring progress="100" state="warn" :label='t("seoAuditTitle", "产物 SEO 体检")'></div>
+        <div x-scan-ring progress="100" state="warn" t:label="seoAuditTitle|产物 SEO 体检"></div>
         <p role="status">{{t("seoIssues", "已扫描 {scanned} 个产物，发现 {count} 个问题。", map("scanned", .Scanned, "count", .Count))}}</p>
     </div>
     <table x-table>
@@ -19,9 +19,8 @@
             <th t="seoColPath">路径</th>
             <th t="seoColIssue">问题</th>
         </template>
-            {{range _, issue := .Issues}}
-            <tr>
-                <td data-label="{{t("seoColLevel", "级别")}}">
+            <tr x-for="issue in .Issues">
+                <td t:data-label="seoColLevel|级别">
                     <template x-switch="issue.Level">
                         <template x-case="error"><span x-badge tone="danger" t="seoLevelErr">严重</span></template>
                         <template x-case="warning"><span x-badge tone="warn" t="seoLevelWarn">警告</span></template>
@@ -29,8 +28,8 @@
                         <template x-default><span x-badge tone="mute" t="seoLevelNone">未标注级别</span></template>
                     </template>
                 </td>
-                <td data-label="{{t("seoColPath", "路径")}}"><code>{{issue.Path}}</code></td>
-                <td data-label="{{t("seoColIssue", "问题")}}">
+                <td t:data-label="seoColPath|路径"><code>{{issue.Path}}</code></td>
+                <td t:data-label="seoColIssue|问题">
                     <span>
                         <template x-switch="issue.Item">
                             <template x-case="title_missing">{{t("seoMissTitle", "页面没有标题")}}</template>
@@ -43,17 +42,14 @@
                             <template x-default>{{t("seoIssueUnknown", "未识别的检查项：")}}<code>{{issue.Item}}</code></template>
                         </template>
                     </span>
-                    {{if issue.Params.Title}}<div>{{t("seoDetailTitle", "标题：")}}<code>{{issue.Params.Title}}</code></div>{{end}}
-                    {{if issue.Params.Src}}<div>{{t("seoDetailSrc", "图片：")}}<code>{{issue.Params.Src}}</code></div>{{end}}
-                    {{if issue.Params.Href}}<div>{{t("seoDetailHref", "链接：")}}<code>{{issue.Params.Href}}</code></div>{{end}}
-                    {{if len(issue.Params.Paths) > 0}}
-                    <details><summary>{{t("seoIssuePaths", "受影响的路径")}}</summary>
-                        <ul>{{range _, p := issue.Params.Paths}}<li><code>{{p}}</code></li>{{end}}</ul>
+                    <div x-if="issue.Params.Title">{{t("seoDetailTitle", "标题：")}}<code>{{issue.Params.Title}}</code></div>
+                    <div x-if="issue.Params.Src">{{t("seoDetailSrc", "图片：")}}<code>{{issue.Params.Src}}</code></div>
+                    <div x-if="issue.Params.Href">{{t("seoDetailHref", "链接：")}}<code>{{issue.Params.Href}}</code></div>
+                    <details x-if="len(issue.Params.Paths) > 0"><summary t="seoIssuePaths">受影响的路径</summary>
+                        <ul><li x-for="p in issue.Params.Paths"><code>{{p}}</code></li></ul>
                     </details>
-                    {{end}}
                 </td>
             </tr>
-            {{end}}
     </table>
 </div>
 {{end}}

@@ -2,18 +2,16 @@
    阶段 C/E 的冻结单详情页用具名块传入版本列表。 *}
 {{block correctionHistory(versions=(isset(.Versions) ? .Versions : nil))}}
 <section class="card card-body" data-correction-history>
-    <h2 class="card-title">{{ t("corrHist", "更正历史") }}</h2>
+    <h2 class="card-title" t="corrHist">更正历史</h2>
     {{if len(versions) == 0}}
-    <p class="page-sub">{{ t("corrNoHist", "这张单据还没有更正记录") }}</p>
+    <p class="page-sub" t="corrNoHist">这张单据还没有更正记录</p>
     {{else}}
     <ul class="list-plain">
-        {{range _, v := versions}}
-        <li>
+        <li x-for="v in versions">
             <strong>v{{ v.Version }}</strong> · {{ v.CreateTime }} · {{ v.OperatorName }}
             <span class="move-meta">{{ t("corrReason", "原因") }}：{{ v.Reason }}</span>
             <code class="move-meta">{{ v.Diff }}</code>
         </li>
-        {{end}}
     </ul>
     {{end}}
 </section>

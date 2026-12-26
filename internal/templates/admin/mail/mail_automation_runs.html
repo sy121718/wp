@@ -21,8 +21,8 @@
 
   <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/mail/automation/runs" data-auto-filter>
-        <input x-filter-field t:label="mlAutoById|流程 id" class="form-input" id="au-filter-id" type="text" name="automationId" value="{{.FilterID}}" size="6" inputmode="numeric">
-        <select x-multiselect multiple name="runStatus" id="au-filter-status" :label='t("mlAutoByStatus", "状态")' :placeholder='t("mlAutoFilterAll", "全部")'>
+        <input x-filter-field t:label="mlAutoById|流程 id" class="form-input" id="au-filter-id" type="text" name="automationId" :value=".FilterID" size="6" inputmode="numeric">
+        <select x-multiselect multiple name="runStatus" id="au-filter-status" t:label="mlAutoByStatus|状态" t:placeholder="mlAutoFilterAll|全部">
           <option value="running" t="mlAutoNumRun" :selected='(isset(.FilterRuns) && has(.FilterRuns, "running"))'>运行中</option>
           <option value="waiting" t="mlAutoNumWait" :selected='(isset(.FilterRuns) && has(.FilterRuns, "waiting"))'>等待中</option>
           <option value="completed" t="mlAutoNumDone" :selected='(isset(.FilterRuns) && has(.FilterRuns, "completed"))'>已完成</option>
@@ -33,11 +33,11 @@
     </form>
   </section>
 
-  <section x-list-card :title='t("mlAutoRunsHead", "运行实例（排障）")'>
+  <section x-list-card t:title="mlAutoRunsHead|运行实例（排障）">
   <template x-slot="actions">
-      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}">{{ t("mlAutoHeading", "自动化流程") }}</a>
+      <a class="btn btn-sm btn-ghost" href="{{ route("admin.mail.automation") }}" t="mlAutoHeading">自动化流程</a>
       {{if canTick}}
-      <button data-requires-js hidden type="submit" form="automation-tick" class="btn btn-sm btn-primary">{{ t("mlAutoTick", "补投到点实例") }}</button>
+      <button data-requires-js hidden type="submit" form="automation-tick" class="btn btn-sm btn-primary" t="mlAutoTick">补投到点实例</button>
       {{end}}
   </template>
     <div class="list-toolbar">
@@ -50,7 +50,7 @@
       </span>
     </div>
 
-    <table x-table class="data-table" :ariaLabel='t("mlAutoRunsHead", "运行实例（排障）")'>
+    <table x-table class="data-table" t:ariaLabel="mlAutoRunsHead|运行实例（排障）">
 <template x-slot="head">
     <th t="mlAutoColEmail">邮箱</th>
     <th t="mlAutoColStatus">状态</th>
@@ -65,17 +65,14 @@
       {{if len(.Items) == 0}}
       <tr><td x-empty-cell>
     <div x-empty>
-      <p class="empty-title">{{ t("mlAutoRunsEmpty", "还没有实例") }}</p>
-      {{if .FilterID != "" || (isset(.FilterRuns) && len(.FilterRuns) > 0)}}
-      <div class="empty-actions">
-        <a class="btn btn-ghost" href="{{ route("admin.mail.automationRuns") }}">{{ t("uiActionReset", "重置") }}</a>
+      <p class="empty-title" t="mlAutoRunsEmpty">还没有实例</p>
+      <div x-if='.FilterID != "" || (isset(.FilterRuns) && len(.FilterRuns) > 0)' class="empty-actions">
+        <a class="btn btn-ghost" href="{{ route("admin.mail.automationRuns") }}" t="uiActionReset">重置</a>
       </div>
-      {{end}}
     </div>
       </td></tr>
       {{else}}
-      {{range _, ri := .Items}}
-      <tr>
+      <tr x-for="ri in .Items">
         <td t:data-label="mlAutoColEmail|邮箱">
           {{if canViewRun}}
             <a class="row-title-link" href="{{ route("admin.mail.automationRun", "id", ri.ID) }}">{{if ri.Email != ""}}{{ri.Email}}{{else}}#{{ri.ID}}{{end}}</a>
@@ -85,14 +82,14 @@
             #{{ri.ID}}
           {{end}}
         </td>
-        <td data-label="{{ t("mlAutoColStatus", "状态") }}">
+        <td t:data-label="mlAutoColStatus|状态">
           {{if ri.Status == "failed"}}{{badge("warning", ri.Status)}}
           {{else if ri.Status == "completed"}}{{badge("success", ri.Status)}}
           {{else}}{{badge("mute", ri.Status)}}{{end}}
         </td>
-        <td class="text-sm" data-label="{{ t("mlAutoColNode", "当前 / 下一节点") }}">{{if ri.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{ri.CurrentNode}}{{end}}</td>
-        <td class="text-mute text-sm" data-label="{{ t("mlAutoNextRun", "下次继续") }}">{{if ri.NextRunAt == ""}}—{{else}}{{ri.NextRunAt}}{{end}}</td>
-        <td class="text-mute text-sm" data-label="{{ t("mlAutoTrigEvent", "触发") }}">{{if ri.TriggerEvent == ""}}—{{else}}{{ri.TriggerEvent}}{{end}}</td>
+        <td class="text-sm" t:data-label="mlAutoColNode|当前 / 下一节点">{{if ri.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{ri.CurrentNode}}{{end}}</td>
+        <td class="text-mute text-sm" t:data-label="mlAutoNextRun|下次继续">{{if ri.NextRunAt == ""}}—{{else}}{{ri.NextRunAt}}{{end}}</td>
+        <td class="text-mute text-sm" t:data-label="mlAutoTrigEvent|触发">{{if ri.TriggerEvent == ""}}—{{else}}{{ri.TriggerEvent}}{{end}}</td>
         <td class="text-sm" t:data-label="mlAutoColDetail|说明">
           {{if ri.ErrorMessage == ""}}
             <span class="text-mute">—</span>
@@ -104,7 +101,6 @@
         </td>
       </tr>
       {{end}}
-      {{end}}
       </table>
     <div class="card-header"><span class="text-mute text-sm">{{ t("mlRunNumLead", "共 ") }}{{.Total}}{{ t("mlRunNumTail", " 个实例。") }}</span></div>
     {* 实例表的分页条（基地址带上筛选：翻页时不能丢掉「在看哪个流程 / 哪个状态」）。 *}
@@ -113,12 +109,10 @@
 
   {* 补投表单放列表外：HTML 不允许 form 嵌套，列表卡头部按钮用 form="<id>" 关联。
      重复补投是安全的（同一步不会做两次），故不做二次确认。 *}
-  {{if canTick}}
-  <form data-dirty-guard id="automation-tick" class="hidden-form" data-write method="post" action="/admin/mail/automation/tick"
+  <form x-if="canTick" data-dirty-guard id="automation-tick" class="hidden-form" data-write method="post" action="/admin/mail/automation/tick"
         data-write-target="result" data-write-swap="innerHTML" data-write-reload>
     <div data-write-result></div>
     {{csrfField()}}
   </form>
-  {{end}}
 </div>
 {{end}}

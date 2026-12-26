@@ -8,29 +8,23 @@
 {{hasActions := canDeleteDoc}}
 {{sel := .Selected}}
 <div class="stack">
-    {{if len(.Projects) > 1 || (sel && canSaveDoc)}}
-    <header class="page-head">
+    <header x-if="len(.Projects) > 1 || (sel && canSaveDoc)" class="page-head">
         <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/knowledge">
+            <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/knowledge">
                 <select x-filter-field sr-only t:label="trfProject|工程" class="form-select" id="kb-project" name="project" data-auto-submit>
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}"{{if p.ID == sel}} selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == sel">{{p.Name}}</option>
                 </select>
             </form>
-            {{end}}
             {{if sel && canSaveDoc}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-kb-import" data-drawer-title="{{t("kbImport", "导入文档")}}">{{t("kbImport", "导入文档")}}</button>
+            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-kb-import" t:data-drawer-title="kbImport|导入文档" t="kbImport">导入文档</button>
             {{end}}
         </div>
     </header>
-    {{end}}
 
     {{if sel}}
     {{yield knowledgeNav(active="docs", project=sel)}}
-    <section x-list-card :title='t("kbDocuments", "文档库")'>
-        <table x-table class="data-table" :actions="hasActions" :actionsLabel='t("uiColActions", "操作")' :ariaLabel='t("kbDocuments", "文档库")'>
+    <section x-list-card t:title="kbDocuments|文档库">
+        <table x-table class="data-table" :actions="hasActions" t:actionsLabel="uiColActions|操作" t:ariaLabel="kbDocuments|文档库">
 <template x-slot="head">
     <th t="kbDocTitle">标题</th>
     <th t="kbDocKey">文档键</th>
@@ -42,18 +36,18 @@
 
                     {{range _, d := .Documents}}
                     <tr>
-                        <td data-label="{{t("kbDocTitle", "标题")}}">{{d.Title}}</td>
-                        <td data-label="{{t("kbDocKey", "文档键")}}"><code>{{d.DocKey}}</code></td>
-                        <td data-label="{{t("kbDocType", "类型")}}">{{d.DocType}}</td>
-                        <td data-label="{{t("kbVersion", "版本")}}">{{d.VersionNo}}</td>
-                        <td data-label="{{t("kbChunks", "分块")}}">{{d.ChunkCount}}</td>
-                        <td data-label="{{t("kbUpdated", "更新")}}">{{d.UpdatedAt}}</td>
+                        <td t:data-label="kbDocTitle|标题">{{d.Title}}</td>
+                        <td t:data-label="kbDocKey|文档键"><code>{{d.DocKey}}</code></td>
+                        <td t:data-label="kbDocType|类型">{{d.DocType}}</td>
+                        <td t:data-label="kbVersion|版本">{{d.VersionNo}}</td>
+                        <td t:data-label="kbChunks|分块">{{d.ChunkCount}}</td>
+                        <td t:data-label="kbUpdated|更新">{{d.UpdatedAt}}</td>
                         <td x-row-actions>
                             <form x-action method="post" action="/admin/knowledge/documents/delete"
                                   t:confirm="kbDeleteConfirm|删除后检索立即不可见，确认删除？" reload>
-                                <input type="hidden" name="project" value="{{sel}}">
-                                <input type="hidden" name="document_id" value="{{d.ID}}">
-                                <button type="submit" class="btn btn-ghost">{{t("kbDelete", "删除")}}</button>
+                                <input type="hidden" name="project" :value="sel">
+                                <input type="hidden" name="document_id" :value="d.ID">
+                                <button type="submit" class="btn btn-ghost" t="kbDelete">删除</button>
                             </form>
                         </td>
                     </tr>
@@ -63,28 +57,26 @@
                 </table>
     </section>
 
-    {{if canSaveDoc}}
-    <template id="tpl-kb-import">
+    <template x-if="canSaveDoc" id="tpl-kb-import">
         <form data-write method="post" action="/admin/knowledge/documents/save"
               data-write-target="result" data-write-swap="innerHTML"
               data-write-close="[data-drawer]" data-write-reload class="form-stack">
             {{csrfField()}}
-            <input type="hidden" name="project" value="{{sel}}">
+            <input type="hidden" name="project" :value="sel">
             <div data-write-result aria-live="polite"></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
             <div class="form-grid">
-                <input x-field :label='t("kbDocKey", "文档键")' class="form-input" id="kb-doc-key" name="doc_key" maxlength="100" placeholder="{{t("kbDocKeyPh", "留空自动生成；相同键追加版本")}}">
-                <input x-field :label='t("kbDocTitle", "标题")' class="form-input" id="kb-title" name="title" maxlength="200" required>
-                <input x-field :label='t("kbSource", "来源 URI")' class="form-input" id="kb-source" name="source_uri" maxlength="2000" placeholder="https://...">
+                <input x-field t:label="kbDocKey|文档键" class="form-input" id="kb-doc-key" name="doc_key" maxlength="100" t:placeholder="kbDocKeyPh|留空自动生成；相同键追加版本">
+                <input x-field t:label="kbDocTitle|标题" class="form-input" id="kb-title" name="title" maxlength="200" required>
+                <input x-field t:label="kbSource|来源 URI" class="form-input" id="kb-source" name="source_uri" maxlength="2000" placeholder="https://...">
             </div>
-            <textarea x-field :label='t("kbContent", "正文")' class="form-textarea" id="kb-content" name="content" rows="10" required></textarea>
+            <textarea x-field t:label="kbContent|正文" class="form-textarea" id="kb-content" name="content" rows="10" required></textarea>
             <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{t("uiActCancel", "取消")}}</button>
-                <button type="submit" class="btn btn-primary">{{t("kbImport", "导入文档")}}</button>
+                <button type="button" class="btn btn-ghost" data-drawer-close t="uiActCancel">取消</button>
+                <button type="submit" class="btn btn-primary" t="kbImport">导入文档</button>
             </div>
         </form>
     </template>
-    {{end}}
     {{else}}
     <div x-empty><p class="empty-title" t="trfNoProject">还没有站点工程</p></div>
     {{end}}

@@ -4107,7 +4107,7 @@
     },
     {
       "key": "mlCampsBulkDelQ",
-      "value": "Delete the selected campaigns? Their delivery records and reports go too; campaigns that are sending right now are kept.",
+      "value": "Delete the selected campaigns and their delivery records and reports? If any campaign is sending, no campaigns will be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

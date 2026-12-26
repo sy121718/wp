@@ -3,12 +3,12 @@
 {{block inventorySettingsTabs(act="", proj="")}}
 {{setHref := "/admin/inventory/settings"}}{{if proj != ""}}{{setHref = queryURL("/admin/inventory/settings", "project", proj)}}{{end}}
 {{rsHref := "/admin/inventory/reasons"}}{{if proj != ""}}{{rsHref = queryURL("/admin/inventory/reasons", "project", proj)}}{{end}}
-<nav class="system-hub-tabs" aria-label="{{ t("invSetTitle", "仓库设置") }}">
+<nav class="system-hub-tabs" t:aria-label="invSetTitle|仓库设置">
     {{if canAccess("/api/inventory/warehouse/list", "GET")}}
-    <a class="system-hub-tab{{if act == "settings"}} is-active{{end}}" href="{{ safeURL(setHref) }}"{{if act == "settings"}} aria-current="page"{{end}}>{{ t("invSetTitle", "仓库设置") }}</a>
+    <a class="system-hub-tab{{if act == "settings"}} is-active{{end}}" href="{{ safeURL(setHref) }}"{{if act == "settings"}} aria-current="page"{{end}} t="invSetTitle">仓库设置</a>
     {{end}}
     {{if canAccess("/api/inventory/reason/list", "GET")}}
-    <a class="system-hub-tab{{if act == "reasons"}} is-active{{end}}" href="{{ safeURL(rsHref) }}"{{if act == "reasons"}} aria-current="page"{{end}}>{{ t("invWhyTitle", "变动原因字典") }}</a>
+    <a class="system-hub-tab{{if act == "reasons"}} is-active{{end}}" href="{{ safeURL(rsHref) }}"{{if act == "reasons"}} aria-current="page"{{end}} t="invWhyTitle">变动原因字典</a>
     {{end}}
 </nav>
 {{end}}

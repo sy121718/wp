@@ -3,14 +3,13 @@
 <form x-drawer method="post" class="perm-drawer" id="warehouse-new-form"
       :action='sprintf("/admin/inventory/warehouse/create?%s", .ListQuery)'
       :allowed='canAccess("/api/inventory/warehouse/create", "POST")'
-      :saveLabel='t("invCreateSubmit", "新建仓库")' :cancelLabel='t("uiActionCancel", "取消")'>
-    <input type="hidden" name="projectId" value="{{ .SelectedProject }}">
+      t:saveLabel="invCreateSubmit|新建仓库" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
     <div class="form-grid">
-        <input x-field :label='t("invColCode", "仓库短码")' class="form-input" id="wh-new-code" type="text" name="code" :placeholder='t("invPhCode", "仓库短码（如 SZ，大写字母数字）")' required autocomplete="off">
-        <input x-field :label='t("invColName", "仓库名称")' class="form-input" id="wh-new-name" type="text" name="name" :placeholder='t("invPhName", "仓库名称（如 苏州仓）")' required>
-        <select x-field :label='t("invColType", "类型")' class="form-select" id="wh-new-type" name="type" required>
-            {{range _, wtype := .WarehouseTypes}}
-            <option value="{{wtype.Value}}">
+        <input x-field t:label="invColCode|仓库短码" class="form-input" id="wh-new-code" type="text" name="code" t:placeholder="invPhCode|仓库短码（如 SZ，大写字母数字）" required autocomplete="off">
+        <input x-field t:label="invColName|仓库名称" class="form-input" id="wh-new-name" type="text" name="name" t:placeholder="invPhName|仓库名称（如 苏州仓）" required>
+        <select x-field t:label="invColType|类型" class="form-select" id="wh-new-type" name="type" required>
+            <option x-for="wtype in .WarehouseTypes" :value="wtype.Value">
                 <template x-switch="wtype.Value">
                     <template x-case="self">{{t("whTypeSelf", "自营仓")}}</template>
                     <template x-case="third_party">{{t("whThirdParty", "第三方仓")}}</template>
@@ -18,10 +17,9 @@
                     <template x-default>{{wtype.Value}}</template>
                 </template>
             </option>
-            {{end}}
         </select>
-        <input x-field :label='t("invPhSort", "排序")' class="form-input" id="wh-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
-        <input x-field :label='t("whDeductOrder", "扣减优先级")' class="form-input" id="wh-new-priority" type="number" name="deductPriority" value="100" inputmode="numeric" step="1" min="0">
+        <input x-field t:label="invPhSort|排序" class="form-input" id="wh-new-sort" type="number" name="sort" value="0" inputmode="numeric" step="1">
+        <input x-field t:label="whDeductOrder|扣减优先级" class="form-input" id="wh-new-priority" type="number" name="deductPriority" value="100" inputmode="numeric" step="1" min="0">
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="sellable" value="1" checked> {{ t("whSellable", "参与销售（可售与预占只计入参与销售的仓）") }}</label>
                 </div>
@@ -32,12 +30,12 @@
             <label class="checkbox"><input type="checkbox" data-show-if-key="thirdPartyConfig" value="1"> {{ t("whTpEnable", "配置第三方仓对接信息") }}</label>
         </div>
         <div class="form-grid form-field--wide" data-show-if-field="thirdPartyConfig" data-show-if-value="1" hidden>
-            <input x-field :label='t("whProvider", "对接方")' class="form-input" id="wh-new-provider" type="text" name="provider" :placeholder='t("whPhProvider", "第三方服务商名称，如 菜鸟仓配")' autocomplete="off">
-            <input x-field :label='t("whExternalCode", "外部仓代码")' class="form-input" id="wh-new-external" type="text" name="externalCode" :placeholder='t("whPhExtCode", "对方系统里的仓库代码")' autocomplete="off">
-            <input x-field :label='t("whAddress", "仓库地址")' class="form-input" id="wh-new-address" type="text" name="address" autocomplete="off">
-            <input x-field :label='t("whContact", "联系人")' class="form-input" id="wh-new-contact" type="text" name="contact" autocomplete="off">
-            <input x-field :label='t("whCredential", "API 凭据")' class="form-input" id="wh-new-credential" type="password" name="apiCredential" autocomplete="new-password" :placeholder='t("whPhCredential", "留空表示不修改；填写后加密存储，页面只回显掩码")'>
-            <input x-field :label='t("whSecretRef", "凭据引用名")' class="form-input" id="wh-new-secret" type="text" name="secretRef" :placeholder='t("whPhSecretRef", "如 kms://warehouse/nanjing，值由部署侧配置")' autocomplete="off">
+            <input x-field t:label="whProvider|对接方" class="form-input" id="wh-new-provider" type="text" name="provider" t:placeholder="whPhProvider|第三方服务商名称，如 菜鸟仓配" autocomplete="off">
+            <input x-field t:label="whExternalCode|外部仓代码" class="form-input" id="wh-new-external" type="text" name="externalCode" t:placeholder="whPhExtCode|对方系统里的仓库代码" autocomplete="off">
+            <input x-field t:label="whAddress|仓库地址" class="form-input" id="wh-new-address" type="text" name="address" autocomplete="off">
+            <input x-field t:label="whContact|联系人" class="form-input" id="wh-new-contact" type="text" name="contact" autocomplete="off">
+            <input x-field t:label="whCredential|API 凭据" class="form-input" id="wh-new-credential" type="password" name="apiCredential" autocomplete="new-password" t:placeholder="whPhCredential|留空表示不修改；填写后加密存储，页面只回显掩码">
+            <input x-field t:label="whSecretRef|凭据引用名" class="form-input" id="wh-new-secret" type="text" name="secretRef" t:placeholder="whPhSecretRef|如 kms://warehouse/nanjing，值由部署侧配置" autocomplete="off">
             <div class="form-field">
                 <label class="checkbox"><input type="checkbox" name="allowsShipping" value="1"> {{ t("whAllowsShip", "允许发货") }}</label>
             </div>

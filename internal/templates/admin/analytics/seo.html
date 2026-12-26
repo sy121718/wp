@@ -9,19 +9,15 @@
 {{selectedProject := .SelectedProject}}
 {{paths := .Paths}}
 <div class="stack">
-    {{if len(.Projects) > 1}}
-    <header class="page-head">
+    <header x-if="len(.Projects) > 1" class="page-head">
         <div class="page-actions">
             <form class="page-context" method="get" action="/admin/seo">
                 <select x-filter-field sr-only t:label="seoLabelProject|站点" id="seo-project" name="project" class="form-select" data-auto-submit>
-                    {{range _, project := .Projects}}
-                    <option value="{{project.ID}}"{{if project.ID == selectedProject}} selected{{end}}>{{project.Name}}</option>
-                    {{end}}
+                    <option x-for="project in .Projects" :value="project.ID" :selected="project.ID == selectedProject">{{project.Name}}</option>
                 </select>
             </form>
         </div>
     </header>
-    {{end}}
 
     <div x-tabs active="seo-audit">
         <div x-tab-list>
@@ -36,26 +32,24 @@
             {* ===== 主职能：产物 SEO 体检 ===== *}
             <section class="card card-body" data-seo-audit-scope>
                 <header class="card-header">
-                    <h2 class="card-title">{{ t("seoAuditTitle", "产物 SEO 体检") }}</h2>
+                    <h2 class="card-title" t="seoAuditTitle">产物 SEO 体检</h2>
                 </header>
                 {{if canAccess("/api/seo/audit", "POST") && canAccess("/api/publication/seo-audit", "POST")}}
                 <form data-write method="post" action="/api/publication/seo-audit" data-write-target="result" data-write-swap="innerHTML" data-seo-audit-action>
                     {{csrfField()}}
-                    <input type="hidden" name="project" value="{{selectedProject}}">
+                    <input type="hidden" name="project" :value="selectedProject">
                     <div class="action-row">
-                        <label for="seo-site" class="form-label">{{ t("sitesColSite", "站点") }}</label>
+                        <label for="seo-site" class="form-label" t="sitesColSite">站点</label>
                         <select id="seo-site" name="siteId" class="form-select" required>
-                            {{range _, site := .Sites}}
-                            <option value="{{site.ID}}"{{if site.IsDefault}} selected{{end}}>{{site.Name}}</option>
-                            {{end}}
+                            <option x-for="site in .Sites" :value="site.ID" :selected="site.IsDefault">{{site.Name}}</option>
                         </select>
-                        <button class="btn btn-primary" data-requires-js="keep-disabled" hidden type="submit"{{if selectedProject == "" || len(.Sites) == 0}} disabled{{end}}>{{ t("seoAuditRun", "运行当前站点体检") }}</button>
+                        <button class="btn btn-primary" data-requires-js="keep-disabled" hidden type="submit" :disabled='selectedProject == "" || len(.Sites) == 0' t="seoAuditRun">运行当前站点体检</button>
                     </div>
                     <p data-write-status role="status" hidden></p>
                     <div class="stack" data-seo-audit-result data-write-result role="region" aria-live="polite">
                         {{placeholderTitle := t("seoAuditPh", "运行体检后，此处显示当前产物中的 SEO 问题。")}}
                         {{placeholderDesc := t("seoAuditIntro", "体检读取已激活的 HTML 产物，检查标题、描述、canonical、图片替代文本、内部链接与 hreflang。")}}
-                        <div class="action-row"><div x-scan-ring progress="0" state="scanning" :label='t("seoAuditTitle", "产物 SEO 体检")'></div></div>
+                        <div class="action-row"><div x-scan-ring progress="0" state="scanning" t:label="seoAuditTitle|产物 SEO 体检"></div></div>
                         <div x-empty><p class="empty-title">{{placeholderTitle}}</p></div>
                     </div>
                 </form>
@@ -67,7 +61,7 @@
 
         <div x-tab-panel panel="seo-paths">
             {* ===== 热门路径：有数据才成表，没数据就是一个空状态 ===== *}
-            <section x-list-card :title='t("seoPathsTitle", "热门路径")'>
+            <section x-list-card t:title="seoPathsTitle|热门路径">
                 {{if .HasPaths}}
                 <table x-table>
                     <template x-slot="head">
@@ -75,23 +69,19 @@
                         <th t="seoPathsViews">浏览</th>
                         <th t="seoPathVisitors">访客</th>
                     </template>
-                        {{range _, item := paths}}
-                        <tr>
-                            <td data-label="{{ t("seoPathsColPath", "路径") }}"><code>{{item.Path}}</code></td>
-                            <td data-label="{{ t("seoPathsViews", "浏览") }}">
+                        <tr x-for="item in paths">
+                            <td t:data-label="seoPathsColPath|路径"><code>{{item.Path}}</code></td>
+                            <td t:data-label="seoPathsViews|浏览">
                                 <span class="hbar-cell">
-                                    {{if isset(item.SharePct)}}
-                                    <svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+                                    <svg x-if="isset(item.SharePct)" class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
                                         <rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/>
                                         <rect class="hbar-fill" x="0" y="0" width="{{ fixed(item.SharePct, 1) }}" height="8" rx="4"/>
                                     </svg>
-                                    {{end}}
                                     <span>{{item.Views}}</span>
                                 </span>
                             </td>
-                            <td data-label="{{ t("seoPathVisitors", "访客") }}">{{item.Visitors}}</td>
+                            <td t:data-label="seoPathVisitors|访客">{{item.Visitors}}</td>
                         </tr>
-                        {{end}}
                 </table>
                 {{else}}
                 {{pathsEmptyTitle := t("seoPathsEmpty", "当前站点还没有可展示的访问数据。")}}

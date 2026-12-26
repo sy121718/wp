@@ -3330,7 +3330,7 @@
     },
     {
       "key": "srcBulkDelAsk",
-      "value": "Delete the selected sources? This cannot be undone; ones still referenced by purchase orders or history are skipped.",
+      "value": "Delete the selected sources? This cannot be undone. If any deletion fails, no sources will be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -3482,7 +3482,7 @@
     },
     {
       "key": "whBulkDelAsk",
-      "value": "Delete the selected warehouses? The default warehouse, or one that still holds non-zero stock, is skipped; the rest are deleted as usual.",
+      "value": "Delete the selected warehouses? If any is the default warehouse or still has nonzero stock, no warehouses will be deleted.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

@@ -412,7 +412,7 @@
     },
     {
       "key": "attrBulkConfirm",
-      "value": "删除选中的属性组及其全部属性值？被商品引用的会被拒绝，其余照常删除。",
+      "value": "删除选中的属性组及其全部属性值？任一属性组被商品引用时，整批都不会删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -620,7 +620,7 @@
     },
     {
       "key": "brandBulkAsk",
-      "value": "删除选中的品牌？被商品引用的会被拒绝，其余照常删除。",
+      "value": "删除选中的品牌？任一品牌被商品引用时，整批都不会删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -828,7 +828,7 @@
     },
     {
       "key": "catBulkConfirm",
-      "value": "删除选中的分类？有子分类或被商品引用的会被拒绝，其余照常删除。",
+      "value": "删除选中的分类？任一分类有子分类或被商品引用时，整批都不会删除。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",

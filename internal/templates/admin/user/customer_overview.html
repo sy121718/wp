@@ -14,7 +14,7 @@
        ui/daterange.js 负责算区间并填两个 date，档位字段恒为 custom；服务端
        customerOverviewRangeOf 以 from/to 为先（?range= 只服务于老书签）。 *}
     <form method="get" action="/admin/customers/overview" data-auto-filter>
-        {{if .SelectedProject}}<input type="hidden" name="project" value="{{.SelectedProject}}">{{end}}
+        <input x-if=".SelectedProject" type="hidden" name="project" :value=".SelectedProject">
         <div x-date-range>
             <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="co-from" name="from" :value=".Range.From">
             <span class="filter-sep" data-wb-sep-toggle aria-hidden="true">~</span>
@@ -32,7 +32,7 @@
     {{end}}
     {{if !.HasErr}}{{if !.GrowthReady}}
     {* 空态与错误分开：没有工程 / 区间内确实没人下单，都不是「出错了」。 *}
-    <div x-empty><p class="empty-title">{{ t("custOvEmpty", "这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</p></div>
+    <div x-empty><p class="empty-title" t="custOvEmpty">这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。</p></div>
     {{end}}{{end}}
     {{if .GrowthReady}}
     <section class="stat-grid">
@@ -42,14 +42,14 @@
                 <div class="stat-value">
                     {{.OrderingCustomers}}
                     {{if .OrderingChg.HasPrev}}
-                    <span class="{{ classList("stat-delta", "is-up", .OrderingChg.Pct >= 0, "is-down", .OrderingChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">
+                    <span class="{{ classList("stat-delta", "is-up", .OrderingChg.Pct >= 0, "is-down", .OrderingChg.Pct < 0) }}" t:title="custVsPrev|较上一周期">
                         {{if .OrderingChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.OrderingChg.Pct, 1) }}%
                     </span>
                     {{end}}
                 </div>
                 {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "OrderingCustomers", "c1") }}{{end}}
             </div>
-            <div class="stat-note">{{ t("custBuyersNote", "这段时间里有已付款订单的人数") }}</div>
+            <div class="stat-note" t="custBuyersNote">这段时间里有已付款订单的人数</div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("user-plus") }}</span>{{ t("custOvNew", "新客") }}</div>
@@ -57,7 +57,7 @@
                 <div class="stat-value">
                     {{.NewCustomers}}
                     {{if .NewChg.HasPrev}}
-                    <span class="{{ classList("stat-delta", "is-up", .NewChg.Pct >= 0, "is-down", .NewChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">
+                    <span class="{{ classList("stat-delta", "is-up", .NewChg.Pct >= 0, "is-down", .NewChg.Pct < 0) }}" t:title="custVsPrev|较上一周期">
                         {{if .NewChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.NewChg.Pct, 1) }}%
                     </span>
                     {{end}}
@@ -72,7 +72,7 @@
                 <div class="stat-value">
                     {{.ReturningCustomers}}
                     {{if .ReturningChg.HasPrev}}
-                    <span class="{{ classList("stat-delta", "is-up", .ReturningChg.Pct >= 0, "is-down", .ReturningChg.Pct < 0) }}" title="{{ t("custVsPrev", "较上一周期") }}">
+                    <span class="{{ classList("stat-delta", "is-up", .ReturningChg.Pct >= 0, "is-down", .ReturningChg.Pct < 0) }}" t:title="custVsPrev|较上一周期">
                         {{if .ReturningChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.ReturningChg.Pct, 1) }}%
                     </span>
                     {{end}}
@@ -89,7 +89,7 @@
             <div class="stat-note">{{ t("custRebuyersTip", "其中新客：") }}{{.NewRepurchasers}} · {{ t("custOvRebuyRate", "复购率") }} {{.RepurchaseRateLabel}}</div>
         </div>
     </section>
-    <p class="hint">{{ t("custCalNote", "口径：下单客户 = 区间内有已付款订单的人数；新客 = 首单落在这段区间；回头客 = 首单早于区间；复购客户 = 区间内下单 ≥ 2 单（复购率 =（新客中复购 + 回头客）÷ 下单客户）。") }}</p>
+    <p class="hint" t="custCalNote">口径：下单客户 = 区间内有已付款订单的人数；新客 = 首单落在这段区间；回头客 = 首单早于区间；复购客户 = 区间内下单 ≥ 2 单（复购率 =（新客中复购 + 回头客）÷ 下单客户）。</p>
 
     <div x-tabs active="co-growth">
     <div x-tab-list>
@@ -99,48 +99,44 @@
 
     <div x-tab-panel panel="co-growth">
     <div class="stack">
-        {{if isset(.TrendPoints) && len(.TrendPoints) > 0}}
-        <section class="card card-body">
+        <section x-if="isset(.TrendPoints) && len(.TrendPoints) > 0" class="card card-body">
             <div class="page-actions">
-                <h2 class="card-title">{{ t("custOvTrend", "客户增长趋势") }}</h2>
+                <h2 class="card-title" t="custOvTrend">客户增长趋势</h2>
                 <span class="hint">{{ if .TrendGrain == "week" }}{{ t("custGrainWeek", "按周") }}{{ else if .TrendGrain == "month" }}{{ t("custGrainMonth", "按月") }}{{ else }}{{ t("custGrainDay", "按日") }}{{ end }}</span>
             </div>
             <div class="compare-chart" data-compare-chart data-compare-order="time" data-compare-prev="1" data-max-items="400"
-                 data-label-sales="{{ t("custOvOrdering", "区间下单客户") }}"
-                 data-label-profit="{{ t("custOvNew", "新客") }}"
-                 data-label-units="{{ t("custOvReturning", "回头客") }}"
+                 t:data-label-sales="custOvOrdering|区间下单客户"
+                 t:data-label-profit="custOvNew|新客"
+                 t:data-label-units="custOvReturning|回头客"
                  data-label-margin="">
                 <div class="compare-chart-bar">
-                    <div class="compare-chart-legend" role="group" aria-label="{{ t("custOvTrend", "客户增长趋势") }}">
+                    <div class="compare-chart-legend" role="group" t:aria-label="custOvTrend|客户增长趋势">
                         <button type="button" class="compare-chart-legend-btn" data-compare-toggle="sales" aria-pressed="true">
                             <span class="compare-chart-swatch compare-chart-swatch--sales" aria-hidden="true"></span>
-                            <span>{{ t("custOvOrdering", "区间下单客户") }}</span>
+                            <span t="custOvOrdering">区间下单客户</span>
                         </button>
                         <button type="button" class="compare-chart-legend-btn" data-compare-toggle="profit" aria-pressed="true">
                             <span class="compare-chart-swatch compare-chart-swatch--profit" aria-hidden="true"></span>
-                            <span>{{ t("custOvNew", "新客") }}</span>
+                            <span t="custOvNew">新客</span>
                         </button>
                         <button type="button" class="compare-chart-legend-btn" data-compare-toggle="units" aria-pressed="true">
                             <span class="compare-chart-swatch compare-chart-swatch--units" aria-hidden="true"></span>
-                            <span>{{ t("custOvReturning", "回头客") }}</span>
+                            <span t="custOvReturning">回头客</span>
                         </button>
                     </div>
                 </div>
                 <div class="compare-chart-stage">
-                    <svg class="compare-chart-svg" role="img" aria-label="{{ t("custOvTrend", "客户增长趋势") }}"></svg>
+                    <svg class="compare-chart-svg" role="img" t:aria-label="custOvTrend|客户增长趋势"></svg>
                     <div class="compare-chart-tooltip" hidden></div>
                 </div>
                 <ul class="sr-only" data-compare-chart-items>
-                    {{range _, p := .TrendPoints}}
-                    <li data-label="{{p.Label}}" data-sales="{{p.OrderingCustomers}}" data-profit="{{p.NewCustomers}}" data-units="{{p.ReturningCustomers}}"
-                        data-prev-sales="{{p.PrevOrderingCustomers}}" data-prev-profit="{{p.PrevNewCustomers}}" data-prev-units="{{p.PrevReturningCustomers}}"
-                        data-sales-text="{{p.OrderingCustomers}}" data-profit-text="{{p.NewCustomers}}">{{p.Label}}</li>
-                    {{end}}
+                    <li x-for="p in .TrendPoints" :data-label="p.Label" :data-sales="p.OrderingCustomers" :data-profit="p.NewCustomers" :data-units="p.ReturningCustomers"
+                        :data-prev-sales="p.PrevOrderingCustomers" :data-prev-profit="p.PrevNewCustomers" :data-prev-units="p.PrevReturningCustomers"
+                        :data-sales-text="p.OrderingCustomers" :data-profit-text="p.NewCustomers">{{p.Label}}</li>
                 </ul>
             </div>
-            <p class="form-hint">{{ t("custPrevHint", "虚线为上一周期（等长紧邻区间）同位置的值；三条线都是「人数」。") }}</p>
+            <p class="form-hint" t="custPrevHint">虚线为上一周期（等长紧邻区间）同位置的值；三条线都是「人数」。</p>
         </section>
-        {{end}}
 
     </div>
     </div>

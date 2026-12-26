@@ -7,6 +7,8 @@ import (
 	"regexp"
 	"strings"
 	"testing"
+
+	"go_wp/pkg/view/jet"
 )
 
 // TestWriteFormsHaveResolvableFailureZone 守住写基座的失败区覆盖。
@@ -39,6 +41,12 @@ func TestWriteFormsHaveResolvableFailureZone(t *testing.T) {
 	tagRe := regexp.MustCompile(`(?is)<(input|select|textarea)\b[^>]*>`)
 	typeRe := regexp.MustCompile(`(?i)\btype\s*=\s*["']([^"']+)`)
 
+	shell := adminTemplateSource(t, "form_shell.html")
+	_, formOpen, found := strings.Cut(shell, "{{block formOpen(")
+	formOpen, _, _ = strings.Cut(formOpen, "{{block ")
+	if !found || !strings.Contains(formOpen, "data-write-status") {
+		t.Fatal("公共写表单 formOpen 缺少失败区")
+	}
 	checked, hostFiles := 0, map[string]bool{}
 	for _, root := range roots {
 		err := filepath.WalkDir(root.path, func(path string, d fs.DirEntry, walkErr error) error {
@@ -58,7 +66,12 @@ func TestWriteFormsHaveResolvableFailureZone(t *testing.T) {
 			if readErr != nil {
 				return readErr
 			}
-			src := string(raw)
+			// x-write 表单由 formOpen 生成失败区。展开后再查原生表单，
+			// 防止把 data-write-feedback 等配置属性误读成 data-write。
+			src, err := jet.ExpandAdminSugar(filepath.ToSlash(path), string(raw))
+			if err != nil {
+				return err
+			}
 			rel := strings.TrimPrefix(filepath.ToSlash(path), "./")
 			if root.prefix != "" {
 				rel = root.prefix + strings.TrimPrefix(filepath.ToSlash(path), filepath.ToSlash(root.path)+"/")

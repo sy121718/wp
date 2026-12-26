@@ -19,9 +19,9 @@
     {{if len(.Projects) == 0}}
     <section class="card list-card">
         <div x-empty>
-            <p class="empty-title">{{t("blkNoProjectTtl", "还没有站点工程")}}</p>
+            <p class="empty-title" t="blkNoProjectTtl">还没有站点工程</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{t("uiActionPages", "页面管理")}}</a>
+                <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="uiActionPages">页面管理</a>
             </div>
         </div>
     </section>
@@ -30,7 +30,7 @@
     {{if .StaleImpact.Available}}
     {{if .StaleImpact.Total}}
     {{else}}
-    <p class="stat-note">{{t("blkImpactNone", "当前没有待重建的页面：所有页面的产物都与最新内容一致。")}}</p>
+    <p class="stat-note" t="blkImpactNone">当前没有待重建的页面：所有页面的产物都与最新内容一致。</p>
     {{end}}
     {{else}}
     <p class="stat-note">{{.StaleImpact.Hint}}</p>
@@ -39,7 +39,7 @@
 
     <section x-list-filter>
     <div class="filter-fields">
-        <input x-filter-field t:label="blkFltKeyword|关键词" type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input :placeholder='t("blkFilterHint", "名称 / 类型 / 复用方式")' autocomplete="off">
+        <input x-filter-field t:label="blkFltKeyword|关键词" type="text" class="form-input filter-search" id="block-filter-keyword" data-filter-input t:placeholder="blkFilterHint|名称 / 类型 / 复用方式" autocomplete="off">
     </div>
     </section>
 
@@ -48,15 +48,11 @@
         {{if isset(.StaleImpact)}}{{if .StaleImpact.Available}}{{if .StaleImpact.Total}}
         <a class="badge badge-warning" href="{{ route("admin.page.stale") }}">{{.StaleImpact.Total}}{{t("blkImpactTail", " 个页面有更新未发布")}}</a>
         {{end}}{{end}}{{end}}
-        {{if len(.Projects) > 1}}
-        <form class="page-context" method="get" action="/admin/blocks">
+        <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/blocks">
             <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="blocks-project" name="project" data-auto-submit>
-                {{range _, p := .Projects}}
-                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
+                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
             </select>
         </form>
-        {{end}}
         {{if canCreate}}
         <a class="btn btn-sm btn-primary" href="{{ route("admin.block.blocksNew", "project", selectedProject) }}">＋ {{t("blkCreate", "新建并编辑")}}</a>
         {{end}}
@@ -65,12 +61,12 @@
     <form data-write method="post" action="/api/block/bulk-delete" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
         {{if canBulk && hasData}}
         <div x-bulk-bar>
-            <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" :confirm='t("blkBulkDelAsk", "删除选中的块？被页面引用的全局块需先解除引用，其余照常删除。")' t="uiBulkDelete">批量删除</button>
+            <button x-bulk-btn type="submit" class="btn btn-sm btn-danger" t:confirm="blkBulkDelAsk|删除选中的块？任一全局块仍被页面引用时，整批都不会删除。" t="uiBulkDelete">批量删除</button>
         </div>
         {{end}}
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
-        <table x-table class="data-table" :selectable="canBulk && hasData" :actions="hasActions" :actionsLabel='t("blkColActions", "操作")' :ariaLabel='t("blkHeading", "全局块")'>
+        <table x-table class="data-table" :selectable="canBulk && hasData" :actions="hasActions" t:actionsLabel="blkColActions|操作" t:ariaLabel="blkHeading|全局块">
 <template x-slot="head">
     <th t="blkColName">名称</th>
     <th t="blkColKind">类型</th>
@@ -82,10 +78,8 @@
                 {{if !hasData}}
                 <tr><td x-empty-cell>
                     <div x-empty>
-                        <p class="empty-title">{{ t("blkListEmpty", "还没有全局块。") }}</p>
-                        {{if canCreate}}
-                        <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.block.blocksNew", "project", selectedProject) }}">＋ {{t("blkCreate", "新建并编辑")}}</a></div>
-                        {{end}}
+                        <p class="empty-title" t="blkListEmpty">还没有全局块。</p>
+                        <div x-if="canCreate" class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.block.blocksNew", "project", selectedProject) }}">＋ {{t("blkCreate", "新建并编辑")}}</a></div>
                     </div>
                 </td></tr>
                 {{else}}
@@ -94,39 +88,31 @@
                 {{range _, b := .Blocks}}{{yield blockRow(b=b, canBulk=canBulk, canUpdate=canUpdate, canDelete=canDelete, canViewMeta=canViewMeta)}}{{end}}
                 {{end}}
                 </table>
-        <p class="form-hint" data-filter-empty hidden>{{ t("blkFilterEmpty", "没有匹配的块。") }}</p>
+        <p class="form-hint" data-filter-empty hidden t="blkFilterEmpty">没有匹配的块。</p>
     </form>
     </section>
 
-    {{if canDelete}}
-    <div data-write-host>
+    <div x-if="canDelete" data-write-host>
     <p class="form-hint" data-write-status role="status" hidden></p>
-    {{range _, b := .Headers}}
-    <form id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
+    <form x-for="b in .Headers" id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
           data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
         <div data-write-result></div>
-        <input type="hidden" name="id" value="{{b.ID}}">
+        <input type="hidden" name="id" :value="b.ID">
     </form>
-    {{end}}
-    {{range _, b := .Footers}}
-    <form id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
+    <form x-for="b in .Footers" id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
           data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelBoundSfx", "」？绑定了它的主题下页面将重新构建。")}}">
         <div data-write-result></div>
-        <input type="hidden" name="id" value="{{b.ID}}">
+        <input type="hidden" name="id" :value="b.ID">
     </form>
-    {{end}}
-    {{range _, b := .Blocks}}
-    <form id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
+    <form x-for="b in .Blocks" id="block-del-{{b.ID}}" class="hidden-form" data-write method="post" action="/api/block/delete"
           data-write-target="result" data-write-swap="innerHTML" data-write-reload
           data-confirm="{{t("blkDelPrefix", "确定删除块「")}}{{b.Name}}{{t("blkDelSuffix", "」？")}}">
         <div data-write-result></div>
-        <input type="hidden" name="id" value="{{b.ID}}">
+        <input type="hidden" name="id" :value="b.ID">
     </form>
-    {{end}}
     </div>
-    {{end}}
     {{end}}
 </div>
 {{end}}

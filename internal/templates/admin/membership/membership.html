@@ -18,31 +18,27 @@
 {{canDelete := canAccess("/api/membership/tier/delete", "POST")}}
 {{hasActions := canUpdate || canDelete}}
 <div class="stack">
-    <noscript><p class="form-hint">{{t("mbrWriteNoJs", "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。")}}</p></noscript>
+    <noscript><p class="form-hint" t="mbrWriteNoJs">本页的写操作需要 JavaScript，请开启 JavaScript 后重试。</p></noscript>
 
-    {{if .LoadFailed}}<p class="badge badge-warning" role="alert">{{ t("mbrLoadFailed", "工程列表没读出来，本页数据未加载，请稍后重试。") }}</p>{{end}}
+    <p x-if=".LoadFailed" class="badge badge-warning" role="alert" t="mbrLoadFailed">工程列表没读出来，本页数据未加载，请稍后重试。</p>
     {{if .LoadErr.Key}}{{include "components/load_error.html" .LoadErr}}{{end}}
 
     {* ===== 列表 ===== *}
     <section x-list-card>
     <template x-slot="actions">
-        <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}">{{ t("mbrAssignLink", "会员归属") }}</a>
+        <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}" t="mbrAssignLink">会员归属</a>
         {{if canCreate}}
         <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                 :src='route("admin.membership.tiersNew", "project", selectedProject, "drawer", "1")'
                 t:title="tierCreate|新建等级">＋ <span t="tierCreate">新建等级</span></button>
         {{end}}
-        {{if len(.Projects) > 1}}
-        <form class="page-context" method="get" action="/admin/membership">
+        <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/membership">
             <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="ms-project" name="project" data-auto-submit>
-                {{range _, p := .Projects}}
-                <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
+                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
             </select>
         </form>
-        {{end}}
     </template>
-        <table x-table class="data-table data-table-wide" :actions="hasActions" :actionsLabel='t("uiColActions", "操作")'>
+        <table x-table class="data-table data-table-wide" :actions="hasActions" t:actionsLabel="uiColActions|操作">
 <template x-slot="head">
     <th t="tierColName">等级</th>
     <th t="tierColLimit">门槛（元）</th>
@@ -54,13 +50,12 @@
             {{if !.HasTiers}}
             <tr x-empty-row t:title="tierNilHeading|这个工程还没有等级"></tr>
             {{end}}
-            {{range _, r := .Tiers}}
-            <tr>
-                <td data-label="{{ t("tierColName", "等级") }}">{{r.Name}}{{if r.Remark != ""}}<br><span class="form-hint">{{r.Remark}}</span>{{end}}</td>
-                <td data-label="{{ t("tierColLimit", "门槛（元）") }}">{{money(r.ThresholdAmount, "")}}</td>
-                <td data-label="{{ t("tierColSort", "高低") }}">{{r.SortOrder}}</td>
-                <td data-label="{{ t("tierColDefault", "默认") }}">{{if r.IsDefault}}{{ t("tierDefBadge", "默认等级") }}{{else}}—{{end}}</td>
-                <td data-label="{{ t("tierEntitleCol", "权益") }}">
+            <tr x-for="r in .Tiers">
+                <td t:data-label="tierColName|等级">{{r.Name}}{{if r.Remark != ""}}<br><span class="form-hint">{{r.Remark}}</span>{{end}}</td>
+                <td t:data-label="tierColLimit|门槛（元）">{{money(r.ThresholdAmount, "")}}</td>
+                <td t:data-label="tierColSort|高低">{{r.SortOrder}}</td>
+                <td t:data-label="tierColDefault|默认">{{if r.IsDefault}}{{ t("tierDefBadge", "默认等级") }}{{else}}—{{end}}</td>
+                <td t:data-label="tierEntitleCol|权益">
                     {{if !r.HasEntitlement}}{{ t("mbrEntNone", "未配置权益") }}{{end}}
                     {{if r.FreeShipping}}{{ t("mbrEntShipFree", "免运费") }} {{end}}
                     {{if r.HasDiscount}}{{ t("mbrEntPctOff", "折扣") }} {{percent(r.DiscountPercent, 0)}}{{end}}
@@ -74,30 +69,25 @@
                     {{if !r.IsDefault}}
                     {{if canDelete}}
                     {* 删除是独立端点：按钮挂 form 属性投递，表单本身藏在行外（HTML 不允许 form 嵌套）。 *}
-                    <button type="submit" class="btn btn-sm btn-danger" form="tier-del-{{r.ID}}">{{ t("uiActionDelete", "删除") }}</button>
+                    <button type="submit" class="btn btn-sm btn-danger" form="tier-del-{{r.ID}}" t="uiActionDelete">删除</button>
                     {{end}}
                     {{end}}
                 </td>
             </tr>
-            {{end}}
             </table>
-        {{if canDelete}}
-        <div data-write-host>
+        <div x-if="canDelete" data-write-host>
         {{range _, r := .Tiers}}
-        {{if !r.IsDefault}}
-        <form id="tier-del-{{r.ID}}" data-write method="post" action="/api/membership/tier/delete"
+        <form x-if="!r.IsDefault" id="tier-del-{{r.ID}}" data-write method="post" action="/api/membership/tier/delete"
               data-write-target="#tier-del-result" data-write-swap="innerHTML" data-write-reload
-              data-confirm="{{ t("tierDelConfirm", "删除这个等级？等级上还挂着会员归属时无法删除。") }}">
+              t:data-confirm="tierDelConfirm|删除这个等级？等级上还挂着会员归属时无法删除。">
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
-            <input type="hidden" name="tierId" value="{{r.ID}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="tierId" :value="r.ID">
         </form>
-        {{end}}
         {{end}}
         <div id="tier-del-result" data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         </div>
-        {{end}}
     </section>
 </div>
 

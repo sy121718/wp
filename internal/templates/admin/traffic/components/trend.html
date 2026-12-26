@@ -1,11 +1,11 @@
 {* @route GET /admin/traffic/trend *}
 {{showGSC := isset(.GSCBound) && .GSCBound}}
 {{showGA4 := isset(.GA4Bound) && .GA4Bound}}
-<h2>{{t("trfTrend", "每日趋势")}}</h2>
+<h2 t="trfTrend">每日趋势</h2>
 {{if isset(.TrendBars) && len(.TrendBars) > 0}}
 <div class="trend-stage">
     <svg class="trend-chart trend-plot" viewBox="0 0 900 136" preserveAspectRatio="none" role="img"
-         aria-label="{{t("trfTrend", "每日趋势")}}">
+         t:aria-label="trfTrend|每日趋势">
         <line class="trend-grid-line" x1="0" y1="34" x2="900" y2="34" vector-effect="non-scaling-stroke"></line>
         <line class="trend-grid-line" x1="0" y1="68" x2="900" y2="68" vector-effect="non-scaling-stroke"></line>
         <line class="trend-grid-line" x1="0" y1="102" x2="900" y2="102" vector-effect="non-scaling-stroke"></line>
@@ -14,23 +14,19 @@
               x="{{b.X}}" y="{{b.BarY}}" width="{{b.BarWidth}}" height="{{b.BarHeight}}" rx="3" ry="1.5">
             <title>{{b.Label}} · {{t("trfSitePV", "总浏览数")}} {{b.ValueText}}</title>
         </rect>
-        {{if b.SecWidth > 0}}
-        <rect class="{{ classList("trend-bar-secondary", "is-zero", b.SecondaryPct == 0) }}"
+        <rect x-if="b.SecWidth > 0" class="{{ classList("trend-bar-secondary", "is-zero", b.SecondaryPct == 0) }}"
               x="{{b.SecX}}" y="{{b.SecY}}" width="{{b.SecWidth}}" height="{{b.SecHeight}}" rx="3" ry="1.5">
             <title>{{b.Label}} · {{t("trfSiteUV", "独立访客")}} {{b.SecondaryText}}</title>
         </rect>
         {{end}}
-        {{end}}
         <line class="trend-axis" x1="0" y1="135" x2="900" y2="135" vector-effect="non-scaling-stroke"></line>
     </svg>
     <div class="trend-ticks" aria-hidden="true">
-        {{range _, b := .TrendBars}}
-        <div class="trend-tick">
+        <div x-for="b in .TrendBars" class="trend-tick">
             {{if b.ShowLabel}}
             <span class="trend-tick-day">{{b.AxisLabel}}</span>
             {{end}}
         </div>
-        {{end}}
     </div>
 </div>
 <div class="trend-legend">
@@ -44,7 +40,7 @@
 <details class="disclosure">
     <summary>{{t("trfTrendOpen", "展开逐日明细（{n} 天）", map("n", len(.Points)))}}</summary>
 {{end}}
-<table x-table class="data-table" :ariaLabel='t("trfTrend", "每日趋势")'>
+<table x-table class="data-table" t:ariaLabel="trfTrend|每日趋势">
     <template x-slot="head">
         <th t="trfDay">日期</th>
         <th t="trfSitePV">总浏览数</th>
@@ -63,11 +59,10 @@
         <div x-empty><p class="empty-title" t="trfEmpty">暂无数据</p></div>
     </td></tr>
     {{else}}
-    {{range _, p := .Points}}
-    <tr>
-        <td data-label="{{t("trfDay", "日期")}}">{{p.Day}}</td>
-        <td data-label="{{t("trfSitePV", "总浏览数")}}">{{if p.HasSite}}{{p.SiteViews}}{{else}}—{{end}}</td>
-        <td data-label="{{t("trfSiteUV", "独立访客")}}">{{if p.HasSite}}{{p.SiteVisitors}}{{else}}—{{end}}</td>
+    <tr x-for="p in .Points">
+        <td t:data-label="trfDay|日期">{{p.Day}}</td>
+        <td t:data-label="trfSitePV|总浏览数">{{if p.HasSite}}{{p.SiteViews}}{{else}}—{{end}}</td>
+        <td t:data-label="trfSiteUV|独立访客">{{if p.HasSite}}{{p.SiteVisitors}}{{else}}—{{end}}</td>
         {{if showGSC}}
         <td data-label="GSC {{t("trfClicks", "点击")}}">{{if p.GSCReady}}{{fixed(p.GSCClicks, 0)}}{{else}}—{{end}}</td>
         <td data-label="GSC {{t("trfImpr", "曝光")}}">{{if p.GSCReady}}{{fixed(p.GSCImpressions, 0)}}{{else}}—{{end}}</td>
@@ -77,7 +72,6 @@
         <td data-label="GA4 {{t("trfUsers", "日均用户")}}">{{if p.GA4Ready}}{{fixed(p.GA4Users, 0)}}{{else}}—{{end}}</td>
         {{end}}
     </tr>
-    {{end}}
     {{end}}
 </table>
 {{if len(.Points) > 7}}

@@ -24,32 +24,28 @@
 {{canEdit := canAccess("/api/page/draft/save", "POST")}}
 {{hasActions := canEdit}}
 <div data-drawer-fragment data-drawer-readonly class="perm-drawer">
-    <p class="perm-intro">{{t("blkImpactHelp", "块、内容、主题或导航改动过，产物的字节还停在旧版本。重新构建这些页面后新内容才会出现在访问面。")}}</p>
+    <p class="perm-intro" t="blkImpactHelp">块、内容、主题或导航改动过，产物的字节还停在旧版本。重新构建这些页面后新内容才会出现在访问面。</p>
     {* 列数必须与数据行的 td 数一致（含 multi 开关的两列）：不一致时浏览器不报错，
        而是把缺的那列补在行尾 → 整表左移一列，模板层没有任何异常。 *}
-    <table x-table class="data-table" :actions="hasActions" :actionsLabel='t("pgListActions", "操作")'>
+    <table x-table class="data-table" :actions="hasActions" t:actionsLabel="pgListActions|操作">
         <template x-slot="head">
             <th t="pgListColPath">路径</th>
-            {{if multi}}<th t="dashColProject">所属工程</th>{{end}}
+            <th x-if="multi" t="dashColProject">所属工程</th>
             <th t="pgListColStatus">状态</th>
         </template>
-            {{range _, p := .Rows}}
-            <tr>
-                <td data-label="{{t("pgListColPath", "路径")}}"><code>{{p.Path}}</code></td>
-                {{if multi}}<td class="text-mute" data-label="{{t("dashColProject", "所属工程")}}">{{p.ProjectName}}</td>{{end}}
+            <tr x-for="p in .Rows">
+                <td t:data-label="pgListColPath|路径"><code>{{p.Path}}</code></td>
+                <td x-if="multi" class="text-mute" t:data-label="dashColProject|所属工程">{{p.ProjectName}}</td>
                 {* 「已发布但有更新」与「从未上线」是两件事：后者的处置不是重建，而是先发布 ——
                    合并成一句会让运营按「重建」处理一个根本还没上线的页面。 *}
-                <td data-label="{{t("pgListColStatus", "状态")}}">{{if p.Published}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{else}}{{badge("mute", t("pgImpactUnpub", "未上线"))}}{{end}}
+                <td t:data-label="pgListColStatus|状态">{{if p.Published}}{{badge("warning", t("pgListStale", "有更新未发布"))}}{{else}}{{badge("mute", t("pgImpactUnpub", "未上线"))}}{{end}}
                     {* 失败痕迹：有痕迹说明这页**不是还没轮到重建，而是重建失败过** ——
                        两者的处置相反（等 vs 查日志），只给 stale 徽标时读的人只能猜。
                        文字交的是**事实**（阶段 key + 已格式化时刻），整句在这里按
                        前缀 + 阶段 + 时刻的顺序拼回 —— 与改造前逐字一致。 *}
-                    {{if p.RebuildFailure.Has}}<div class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.RebuildFailure.StageKey, p.RebuildFailure.StageFallback)}}{{if p.RebuildFailure.At}}（{{p.RebuildFailure.At}}）{{end}}</div>{{end}}</td>
-                <td x-row-actions><a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}">{{t("pgListActEdit", "编辑")}}</a></td>
+                    <div x-if="p.RebuildFailure.Has" class="stat-note" role="status">{{t("pgImpactRegFail", "最近一次自动重建失败：")}}{{t(p.RebuildFailure.StageKey, p.RebuildFailure.StageFallback)}}{{if p.RebuildFailure.At}}（{{p.RebuildFailure.At}}）{{end}}</div></td>
+                <td x-row-actions><a class="btn btn-sm" href="{{ safeURL(sprintf("/workbench?id=%s", (p.ID))) }}" t="pgListActEdit">编辑</a></td>
             </tr>
-            {{end}}
     </table>
-    {{if .Truncated}}
-    <p class="stat-note">{{t("artsStaleLead", "（清单只列了前 ")}}{{ .Limit }}{{t("artsStaleTail", " 条，其余只有计数；完整清单请按页面视图逐个查看。）")}}</p>
-    {{end}}
+    <p x-if=".Truncated" class="stat-note">{{t("artsStaleLead", "（清单只列了前 ")}}{{ .Limit }}{{t("artsStaleTail", " 条，其余只有计数；完整清单请按页面视图逐个查看。）")}}</p>
 </div>

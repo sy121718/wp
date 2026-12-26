@@ -22,28 +22,22 @@
        页头依赖的 Projects / SelectedProject 由 handler 的 struct 视图恒定给齐；
        SelectedProject 这个键名由 themeManageData.SelectedProjectID 的 view tag 对齐
        （adminui.ViewMap 默认取字段名，只有带 view tag 才换名）。 *}
-    {{if len(.Projects) > 1 || (len(.Projects) > 0 && canCreate)}}
-    <header class="page-head">
+    <header x-if="len(.Projects) > 1 || (len(.Projects) > 0 && canCreate)" class="page-head">
         <div class="page-actions">
-            {{if len(.Projects) > 1}}
-            <form class="page-context" method="get" action="/admin/themes">
+            <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/themes">
                 <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="themes-project" name="project" data-auto-submit>
-                    {{range _, p := .Projects}}
-                    <option value="{{p.ID}}" {{if p.ID == selectedProject}}selected{{end}}>{{p.Name}}</option>
-                    {{end}}
+                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
                 </select>
             </form>
-            {{end}}
             {* 新建走右侧抽屉：表单本体在页面底部的 <template>（layout 提供抽屉外壳、drawer.js 克隆内容）。
                原生表单自带 csrf_token 隐藏域。 *}
             {* 新建入口只在有工程时给：主题必须挂在工程下，抽屉表单的 projectId 取的是当前选中工程，
                 无工程时会提交一个空归属；那种情况下空态里的「去页面管理」才是正确的下一步。 *}
             {{if len(.Projects) > 0}}{{if canCreate}}
-            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" data-drawer-title="{{ t("themeCreate", "新建主题") }}">＋ {{ t("themeCreate", "新建主题") }}</button>
+            <button type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" t:data-drawer-title="themeCreate|新建主题">＋ {{ t("themeCreate", "新建主题") }}</button>
             {{end}}{{end}}
         </div>
     </header>
-    {{end}}
 
     {* 「还没有工程」空态由 handler 算好的 NoProjectEmpty 决定（= 工程列表为空 **且** 本次没有装载失败）。
        为什么不在这里写 `len(.Projects) == 0 && .Err.Empty()`：模板是磁盘热读文件，而 Go 侧改动要等
@@ -53,9 +47,9 @@
     {{if isset(.NoProjectEmpty) && .NoProjectEmpty}}
     <section class="card card-body">
         <div x-empty>
-            <p class="empty-title">{{ t("themeNoProject", "请先在「页面」里创建一个站点工程，再管理主题。") }}</p>
+            <p class="empty-title" t="themeNoProject">请先在「页面」里创建一个站点工程，再管理主题。</p>
             <div class="empty-actions">
-                <a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{ t("thmNoProjAction", "去页面管理") }}</a>
+                <a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="thmNoProjAction">去页面管理</a>
             </div>
         </div>
     </section>
@@ -70,8 +64,8 @@
     <div x-alert tone="warning" live="assertive"><p>{{t(.Err.Key, .Err.Fallback, .Err.Args)}}</p></div>
     {{end}}{{end}}
 
-    <section x-list-card :title='t("themeHeading", "主题管理")'>
-        <table x-table class="data-table" :actions="hasActions" :actionsLabel='t("themeColActions", "操作")' :ariaLabel='t("themeTableAria", "主题列表")'>
+    <section x-list-card t:title="themeHeading|主题管理">
+        <table x-table class="data-table" :actions="hasActions" t:actionsLabel="themeColActions|操作" t:ariaLabel="themeTableAria|主题列表">
 <template x-slot="head">
     <th t="themeColName">名称</th>
     <th t="themeColStatus">状态</th>
@@ -88,45 +82,39 @@
                 这里换掉旧 key（admin.theme.empty）而不是改它的兜底文案：词条命中时显示的是**库里的值**
                 （旧值是「还没有主题，用上方表单创建第一个」），改兜底不会生效，而「上方表单」指向的控件
                 并不存在 —— 新建入口是页头 .page-actions 的抽屉按钮（G2：文案指向的控件必须存在）。 *}
-            <p class="empty-title">{{ t("thmEmptyTitle", "还没有主题") }}</p>
-            {{if canCreate}}
-            <div class="empty-actions">
-                <button type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" data-drawer-title="{{ t("themeCreate", "新建主题") }}">＋ {{ t("themeCreate", "新建主题") }}</button>
+            <p class="empty-title" t="thmEmptyTitle">还没有主题</p>
+            <div x-if="canCreate" class="empty-actions">
+                <button type="button" class="btn btn-primary" data-drawer-open="#tpl-theme-create" t:data-drawer-title="themeCreate|新建主题">＋ {{ t("themeCreate", "新建主题") }}</button>
             </div>
-            {{end}}
         </div>
                 </td></tr>
                 {{else}}
-                {{range _, theme := .Themes}}
-                <tr>
-                    <td data-label="{{ t("themeColName", "名称") }}"><a class="row-title-link" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}"><strong>{{theme.Name}}</strong></a></td>
-                    <td data-label="{{ t("themeColStatus", "状态") }}">
+                <tr x-for="theme in .Themes">
+                    <td t:data-label="themeColName|名称"><a class="row-title-link" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}"><strong>{{theme.Name}}</strong></a></td>
+                    <td t:data-label="themeColStatus|状态">
                         <span x-badge tone="mute" t="themeSkinPreset">皮肤样板</span>
                     </td>
-                    <td class="text-mute text-sm" data-label="{{ t("themeCreatedAt", "创建时间") }}">{{theme.CreatedAt}}</td>
-                    <td class="text-mute text-sm" data-label="{{ t("themeUpdatedAt", "更新时间") }}">{{theme.UpdatedAt}}</td>
+                    <td class="text-mute text-sm" t:data-label="themeCreatedAt|创建时间">{{theme.CreatedAt}}</td>
+                    <td class="text-mute text-sm" t:data-label="themeUpdatedAt|更新时间">{{theme.UpdatedAt}}</td>
                     <td x-row-actions>
-                        {{if canUpdate}}<a class="btn btn-sm" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}">{{t("themeActionCfg", "设置") }}</a>{{end}}
-                        <a class="btn btn-sm" href="{{safeURL("/admin/sites?projectId=" + theme.ProjectID)}}">{{t("themeUseForSite", "用作本站外观")}}</a>
-                        {{if canDelete}}<button type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger">{{t("themeActDelete", "删除") }}</button>{{end}}
+                        <a x-if="canUpdate" class="btn btn-sm" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}" t="themeActionCfg">设置</a>
+                        <a class="btn btn-sm" href="{{safeURL("/admin/sites?projectId=" + theme.ProjectID)}}" t="themeUseForSite">用作本站外观</a>
+                        {{if canDelete}}<button type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger" t="themeActDelete">删除</button>{{end}}
                     </td>
                 </tr>
-                {{end}}
                 {{end}}
                 </table>
     </section>
 
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{if canDelete}}
-    {{range _, theme := .Themes}}
-    <form data-write id="theme-del-{{theme.ID}}" method="post" action='{{safeURL(sprintf("/admin/themes/delete?project=%s", (theme.ProjectID)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
+    <form x-for="theme in .Themes" data-write id="theme-del-{{theme.ID}}" method="post" action='{{safeURL(sprintf("/admin/themes/delete?project=%s", (theme.ProjectID)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
           data-confirm="{{t("themeDelPrefix", "确定删除皮肤「")}}{{theme.Name}}{{t("themeDelSuffix", "」？")}}{{t("thmDelSkinNote", "删除皮肤样板不会影响已经拷贝该外观的站点。") }}">
         {{csrfField()}}
-        <input type="hidden" name="id" value="{{theme.ID}}">
-        <input type="hidden" name="projectId" value="{{theme.ProjectID}}">
+        <input type="hidden" name="id" :value="theme.ID">
+        <input type="hidden" name="projectId" :value="theme.ProjectID">
         <div data-write-result hidden></div>
     </form>
-    {{end}}
     {{end}}
     {{end}}
     {{if len(.Projects) > 0}}{{if canCreate}}
@@ -135,14 +123,14 @@
     <template id="tpl-theme-create">
         <form data-drawer-fragment data-write method="post" action='{{safeURL(sprintf("/admin/themes/create?project=%s", (selectedProject)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
             {{csrfField()}}
-            <input type="hidden" name="projectId" value="{{selectedProject}}">
+            <input type="hidden" name="projectId" :value="selectedProject">
             <div data-write-status role="alert" hidden></div>
             <div class="form-row">
-                <input x-field :label='t("themeNameLabel", "主题名称")' class="form-input" id="theme-create-name" type="text" name="name" :placeholder='t("themeNameHint", "主题名称，如：春季促销版")' required>
+                <input x-field t:label="themeNameLabel|主题名称" class="form-input" id="theme-create-name" type="text" name="name" t:placeholder="themeNameHint|主题名称，如：春季促销版" required>
             </div>
             <div class="action-row">
-                <button type="button" class="btn btn-ghost" data-drawer-close>{{ t("uiActionCancel", "取消") }}</button>
-                <button type="submit" class="btn btn-primary">{{ t("uiActionSave", "保存") }}</button>
+                <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
+                <button type="submit" class="btn btn-primary" t="uiActionSave">保存</button>
             </div>
             <div data-write-result hidden></div>
         </form>

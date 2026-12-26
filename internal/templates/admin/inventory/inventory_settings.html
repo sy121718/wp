@@ -14,7 +14,7 @@
           data-write-target="result"
           data-write-swap="innerHTML" data-write-reload>
         {{csrfField()}}
-        <input type="hidden" name="projectId" value="{{selectedProject}}">
+        <input type="hidden" name="projectId" :value="selectedProject">
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
 
@@ -28,75 +28,69 @@
 
         <div x-tab-panel panel="inv-s-alert">
         <section class="card card-body">
-            <h2 class="card-title">{{ t("invSetAlert", "动态预警") }}</h2>
-            <p class="page-sub">{{ t("invSetAlertDesc", "补货点与建议补货量的基础参数；保存即生效并写设置审计。") }}</p>
+            <h2 class="card-title" t="invSetAlert">动态预警</h2>
+            <p class="page-sub" t="invSetAlertDesc">补货点与建议补货量的基础参数；保存即生效并写设置审计。</p>
             <div class="form-grid">
                 <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="alertEnabled" value="1" {{if st.AlertEnabled}}checked{{end}}> {{ t("invSetAlertOn", "启用库存预警") }}</label>
-                    <p class="hint">{{ t("invSetAlertHint", "关闭后不再生成新的库存预警与建议补货。") }}</p>
+                    <label class="checkbox"><input type="checkbox" name="alertEnabled" value="1" :checked="st.AlertEnabled"> {{ t("invSetAlertOn", "启用库存预警") }}</label>
+                    <p class="hint" t="invSetAlertHint">关闭后不再生成新的库存预警与建议补货。</p>
                 </div>
-                <input x-field :label='t("invSetLead", "默认提前期（天）")' :help='t("invSetLeadHint", "采购从下单到入库的平均天数，参与补货点计算。")' class="form-input" id="set-lead" type="number" name="defaultLeadDays" :value='st.DefaultLeadDays' min="0">
-                <input x-field :label='t("invSetSafety", "默认安全天数")' :help='t("invSetSafeHint", "在提前期之外额外保留的缓冲天数，防止需求波动。")' class="form-input" id="set-safety" type="number" name="defaultSafetyDays" :value='st.DefaultSafetyDays' min="0">
-                <input x-field :label='t("invSetCycle", "补货周期（天）")' :help='t("invSetCycleHint", "两次补货之间的间隔天数，用于换算建议补货量。")' class="form-input" id="set-cycle" type="number" name="replenishCycleDays" :value='st.ReplenishCycleDays' min="1">
-                <input x-field :label='t("invSetOver", "积压判定天数")' :help='t("invSetOverHint", "近该天数内零出库且有待售库存即判定为积压。")' class="form-input" id="set-over" type="number" name="overstockDays" :value='st.OverstockDays' min="1">
+                <input x-field t:label="invSetLead|默认提前期（天）" t:help="invSetLeadHint|采购从下单到入库的平均天数，参与补货点计算。" class="form-input" id="set-lead" type="number" name="defaultLeadDays" :value='st.DefaultLeadDays' min="0">
+                <input x-field t:label="invSetSafety|默认安全天数" t:help="invSetSafeHint|在提前期之外额外保留的缓冲天数，防止需求波动。" class="form-input" id="set-safety" type="number" name="defaultSafetyDays" :value='st.DefaultSafetyDays' min="0">
+                <input x-field t:label="invSetCycle|补货周期（天）" t:help="invSetCycleHint|两次补货之间的间隔天数，用于换算建议补货量。" class="form-input" id="set-cycle" type="number" name="replenishCycleDays" :value='st.ReplenishCycleDays' min="1">
+                <input x-field t:label="invSetOver|积压判定天数" t:help="invSetOverHint|近该天数内零出库且有待售库存即判定为积压。" class="form-input" id="set-over" type="number" name="overstockDays" :value='st.OverstockDays' min="1">
             </div>
-            {{if canSave}}
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            <div x-if="canSave" class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
             </div>
-            {{end}}
         </section>
         </div>
 
         <div x-tab-panel panel="inv-s-stat">
         <section class="card card-body">
-            <h2 class="card-title">{{ t("invSetTabStat", "统计口径") }}</h2>
-            <p class="page-sub">{{ t("invSetStatDesc", "日均出库量与可用量的算法口径；保存即生效并写设置审计。") }}</p>
+            <h2 class="card-title" t="invSetTabStat">统计口径</h2>
+            <p class="page-sub" t="invSetStatDesc">日均出库量与可用量的算法口径；保存即生效并写设置审计。</p>
             <div class="form-grid">
-                <input x-field :label='t("invSetWindow", "日均统计窗口（天）")' :help='t("invSetWinHint", "用过去多少天的出库量计算日均出库速度。")' class="form-input" id="set-window" type="number" name="statWindowDays" :value='st.StatWindowDays' min="1">
-                <input x-field :label='t("invSetMinDays", "最少历史天数")' :help='t("invSetMinHint", "出库历史不足该天数时改用无历史兜底阈值。")' class="form-input" id="set-mindays" type="number" name="minHistoryDays" :value='st.MinHistoryDays' min="0">
-                <input x-field :label='t("invSetFallback", "无历史兜底阈值")' :help='t("invSetFbHint", "没有出库历史时使用的补货阈值；0 表示不兜底。")' class="form-input" id="set-fallback" type="number" name="fallbackThreshold" :value='st.FallbackThreshold' min="0">
+                <input x-field t:label="invSetWindow|日均统计窗口（天）" t:help="invSetWinHint|用过去多少天的出库量计算日均出库速度。" class="form-input" id="set-window" type="number" name="statWindowDays" :value='st.StatWindowDays' min="1">
+                <input x-field t:label="invSetMinDays|最少历史天数" t:help="invSetMinHint|出库历史不足该天数时改用无历史兜底阈值。" class="form-input" id="set-mindays" type="number" name="minHistoryDays" :value='st.MinHistoryDays' min="0">
+                <input x-field t:label="invSetFallback|无历史兜底阈值" t:help="invSetFbHint|没有出库历史时使用的补货阈值；0 表示不兜底。" class="form-input" id="set-fallback" type="number" name="fallbackThreshold" :value='st.FallbackThreshold' min="0">
                 <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="inTransitIncluded" value="1" {{if st.InTransitIncluded}}checked{{end}}> {{ t("invSetInTransit", "在途量计入可用量") }}</label>
-                    <p class="hint">{{ t("invSetTrHint", "开启后，已下采购单但未入库的在途量计入可用量。") }}</p>
+                    <label class="checkbox"><input type="checkbox" name="inTransitIncluded" value="1" :checked="st.InTransitIncluded"> {{ t("invSetInTransit", "在途量计入可用量") }}</label>
+                    <p class="hint" t="invSetTrHint">开启后，已下采购单但未入库的在途量计入可用量。</p>
                 </div>
             </div>
-            {{if canSave}}
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            <div x-if="canSave" class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
             </div>
-            {{end}}
         </section>
         </div>
 
         <div x-tab-panel panel="inv-s-vouch">
         <section class="card card-body">
-            <h2 class="card-title">{{ t("invSetVoucher", "凭证要求") }}</h2>
-            <p class="page-sub">{{ t("invSetVouchDesc", "哪些库存动作必须附上凭证才能提交。") }}</p>
+            <h2 class="card-title" t="invSetVoucher">凭证要求</h2>
+            <p class="page-sub" t="invSetVouchDesc">哪些库存动作必须附上凭证才能提交。</p>
             <div class="form-grid">
-                <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireShipVoucher" value="1" {{if st.RequireShipVoucher}}checked{{end}}> {{ t("invSetShipV", "出库必须上传凭证") }}</label></div>
-                <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireTransferVoucher" value="1" {{if st.RequireTransferVoucher}}checked{{end}}> {{ t("invSetTrV", "调拨必须上传凭证") }}</label></div>
-                <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireReturnVoucher" value="1" {{if st.RequireReturnVoucher}}checked{{end}}> {{ t("invSetRetV", "退货入库必须上传凭证") }}</label></div>
-                <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireRevalVoucher" value="1" {{if st.RequireRevalVoucher}}checked{{end}}> {{ t("invSetRevalV", "成本重估必须上传凭证") }}</label></div>
+                <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireShipVoucher" value="1" :checked="st.RequireShipVoucher"> {{ t("invSetShipV", "出库必须上传凭证") }}</label></div>
+                <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireTransferVoucher" value="1" :checked="st.RequireTransferVoucher"> {{ t("invSetTrV", "调拨必须上传凭证") }}</label></div>
+                <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireReturnVoucher" value="1" :checked="st.RequireReturnVoucher"> {{ t("invSetRetV", "退货入库必须上传凭证") }}</label></div>
+                <div class="form-field"><label class="checkbox"><input type="checkbox" name="requireRevalVoucher" value="1" :checked="st.RequireRevalVoucher"> {{ t("invSetRevalV", "成本重估必须上传凭证") }}</label></div>
             </div>
-            {{if canSave}}
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled>{{ t("commonSave", "保存") }}</button>
+            <div x-if="canSave" class="form-actions">
+                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
             </div>
-            {{end}}
         </section>
         </div>
 
         <div x-tab-panel panel="inv-s-prev">
         <section class="card card-body">
-            <h2 class="card-title">{{ t("invSetPreview", "试算预览") }}</h2>
+            <h2 class="card-title" t="invSetPreview">试算预览</h2>
             {{p := .Preview}}
-            <p class="page-sub">{{ t("invSetPrevSub", "按当前设置、以日均出库 10 件为例：") }}</p>
+            <p class="page-sub" t="invSetPrevSub">按当前设置、以日均出库 10 件为例：</p>
             <dl x-data-list>
-                <div x-data-item :label='t("invSetLead", "默认提前期（天）")' :value="p.LeadDays"></div>
-                <div x-data-item :label='t("invSetSafety", "默认安全天数")' :value="p.SafetyDays"></div>
-                <div x-data-item :label='t("alertColReorder", "补货点")' :value="p.ReorderPoint"></div>
-                <div x-data-item :label='t("alertColSuggest", "建议补货")' :value="p.SuggestWithTransit"></div>
+                <div x-data-item t:label="invSetLead|默认提前期（天）" :value="p.LeadDays"></div>
+                <div x-data-item t:label="invSetSafety|默认安全天数" :value="p.SafetyDays"></div>
+                <div x-data-item t:label="alertColReorder|补货点" :value="p.ReorderPoint"></div>
+                <div x-data-item t:label="alertColSuggest|建议补货" :value="p.SuggestWithTransit"></div>
             </dl>
         </section>
         </div>

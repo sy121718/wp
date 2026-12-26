@@ -19,7 +19,7 @@
     {{if canBulk}}
     <form data-write data-dirty-guard method="post" action="/admin/mail/segments/bulk-delete"
           data-write-target="result" data-write-swap="innerHTML"
-          data-confirm="{{ t("mlSegBulkDelCf", "确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。") }}"
+          t:data-confirm="mlSegBulkDelCf|确认批量删除所选分群？已发出与进行中的群发活动仍按发送时名单走，不受影响。"
           data-write-reload>
       {{csrfField()}}
       {{if len(.Items) > 0}}
@@ -28,16 +28,15 @@
       </div>
       {{end}}
     {{end}}
-    <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' :actionsLabel='t("mlCampsColActs", "操作")' :ariaLabel='t("mailSegHead", "联系人分群")'>
+    <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="mlCampsColActs|操作" t:ariaLabel="mailSegHead|联系人分群">
 <template x-slot="head">
   <th t="mailSegName">名称</th>
   <th t="mailSegCount">人数</th>
 </template>
       {{if len(.Items) == 0}}
-      <tr><td x-empty-cell><div x-empty><p class="empty-title">{{ t("mailSegEmpty", "还没有分群") }}</p></div></td></tr>
+      <tr><td x-empty-cell><div x-empty><p class="empty-title" t="mailSegEmpty">还没有分群</p></div></td></tr>
       {{else}}
-      {{range _, sg := .Items}}
-      <tr>
+      <tr x-for="sg in .Items">
         <td x-row-check :value='sg.ID'></td>
         <td>{{sg.Name}}</td>
         <td>{{sg.MemberCount}}</td>
@@ -49,11 +48,10 @@
                   t="uiActEdit">编辑</button>
           {{end}}
           {{if canSegDelete}}
-          <button type="submit" form="seg-del-{{sg.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden>{{ t("mlActionDelete", "删除") }}</button>
+          <button type="submit" form="seg-del-{{sg.ID}}" class="btn btn-sm btn-danger" data-requires-js hidden t="mlActionDelete">删除</button>
           {{end}}
         </td>
       </tr>
-      {{end}}
       {{end}}
     </table>
     {{if canBulk}}
@@ -63,19 +61,15 @@
     {{end}}
     {* 行内表单移到表格外（HTML 不允许 form 嵌套，塞进 td 会被解析器提前闭合表格）：
        按钮用 form=<id> 关联到这里的隐藏表单。 *}
-    {{if canSegDelete}}
-    <div data-write-host>
-    {{range _, sg := .Items}}
-    <form data-dirty-guard id="seg-del-{{sg.ID}}" data-write method="post" action="/admin/mail/segment/delete"
+    <div x-if="canSegDelete" data-write-host>
+    <form x-for="sg in .Items" data-dirty-guard id="seg-del-{{sg.ID}}" data-write method="post" action="/admin/mail/segment/delete"
           data-write-target="#seg-write-result" data-write-swap="innerHTML" data-write-reload
-          data-confirm="{{ t("mailSegDelAsk", "删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。") }}">
+          t:data-confirm="mailSegDelAsk|删除这个分群？已发出与进行中的群发活动仍按发送时的名单走，不受影响。">
       {{csrfField()}}
-      <input type="hidden" name="id" value="{{sg.ID}}">
+      <input type="hidden" name="id" :value="sg.ID">
     </form>
-    {{end}}
     <p class="form-hint" id="seg-write-result" data-write-result data-write-status role="status" hidden></p>
     </div>
-    {{end}}
     <nav x-pagination :page='.["Pagination"]' :path='.["req_path"]'></nav>
   </section>
 </div>

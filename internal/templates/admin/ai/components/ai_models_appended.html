@@ -7,11 +7,7 @@
 {{include "provider_models.html" .Models}}
 {{if isset(.Provider)}}
 {{p := .Provider}}
-{{if canAccess("/api/ai/provider/save", "POST")}}
-<input type="hidden" id="ai-provider-version-{{p.ID}}" name="version" value="{{p.Version}}" data-write-oob="outerHTML">
-{{end}}
-{{if canAccess("/api/ai/provider/status", "POST")}}
-<input type="hidden" id="ai-toggle-version-{{p.ID}}" name="version" value="{{p.Version}}" data-write-oob="outerHTML">
-{{end}}
+<input x-if='canAccess("/api/ai/provider/save", "POST")' type="hidden" id="ai-provider-version-{{p.ID}}" name="version" :value="p.Version" data-write-oob="outerHTML">
+<input x-if='canAccess("/api/ai/provider/status", "POST")' type="hidden" id="ai-toggle-version-{{p.ID}}" name="version" :value="p.Version" data-write-oob="outerHTML">
 {{end}}
 <div id="ai-picker-host" data-write-oob="innerHTML"></div>

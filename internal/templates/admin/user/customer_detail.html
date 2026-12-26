@@ -14,7 +14,7 @@
 <div class="stack customer-detail-page">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL((.ListURL)) }}">← {{ t("custDtlBack", "返回客户列表") }}</a>
+            <a class="btn btn-ghost" :href=".ListURL">← {{ t("custDtlBack", "返回客户列表") }}</a>
         </div>
     </header>
 
@@ -25,13 +25,11 @@
     <div x-alert tone="warning" live="assertive">{{ t(.ErrKey, .ErrFallback) }}</div>
     {{end}}
 
-    {{if not .HasDetail}}
-    <section class="card card-body">
+    <section x-if="not .HasDetail" class="card card-body">
         <div x-empty><p class="empty-title" t="custDtlNoTitle">客户信息读不出来</p></div>
     </section>
-    {{end}}
 
-    <noscript><p>{{ t("custWriteNoJs", "修改客户状态和解除锁定需要 JavaScript。") }}</p></noscript>
+    <noscript><p t="custWriteNoJs">修改客户状态和解除锁定需要 JavaScript。</p></noscript>
     {{if .HasDetail}}
     {* 展示名三级回退与时刻格式化在这里做，状态 / 邮箱验证的徽章走 customer_badges.html
        （与列表页共用同一份档位映射，一处改两页生效）。
@@ -46,16 +44,16 @@
     <section class="card card-body">
         <h2>{{displayName}} {{yield customerStatusBadge(status=.Status, labelKey=.StatusLabelKey, labelFallback=.StatusLabelFallback)}}</h2>
         <dl class="kv">
-            <div class="kv-item"><dt>{{ t("custDtlUsername", "登录名") }}</dt><dd>{{.Username}}</dd></div>
-            <div class="kv-item"><dt>{{ t("custDtlEmail", "邮箱") }}</dt><dd>{{.Email}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback)}}</dd></div>
-            <div class="kv-item"><dt>{{ t("custDtlRegAt", "注册时间") }}</dt><dd>{{registeredAt}}</dd></div>
-            <div class="kv-item"><dt>{{ t("custDtlRegSrc", "注册来源") }}</dt><dd>{{.RegisterIP}}{{if .RegisterLocation}} · {{.RegisterLocation}}{{end}}</dd></div>
-            <div class="kv-item"><dt>{{ t("custDtlLoginAt", "最近登录") }}</dt><dd>{{lastLogin}}</dd></div>
-            <div class="kv-item"><dt>{{ t("custDtlLoginIP", "最近登录 IP") }}</dt><dd>{{.LastLoginIP}}{{if .LastLoginLocation}} · {{.LastLoginLocation}}{{end}}</dd></div>
-            <div class="kv-item"><dt>{{ t("custDtlBadLogin", "登录失败次数") }}</dt><dd>{{.LoginFailureCount}}</dd></div>
-            <div class="kv-item"><dt>{{ t("custDtlLockSt", "锁定状态") }}</dt><dd>{{if .Locked}}<span x-badge tone="warn" t="custLockLocked">已锁定</span>{{ t("custLockUntil", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("custLockAuto", "（到时间会自动解除）") }}{{else}}<span x-badge tone="mute" t="custLockCleared">未锁定</span>{{end}}</dd></div>
+            <div class="kv-item"><dt t="custDtlUsername">登录名</dt><dd>{{.Username}}</dd></div>
+            <div class="kv-item"><dt t="custDtlEmail">邮箱</dt><dd>{{.Email}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback)}}</dd></div>
+            <div class="kv-item"><dt t="custDtlRegAt">注册时间</dt><dd>{{registeredAt}}</dd></div>
+            <div class="kv-item"><dt t="custDtlRegSrc">注册来源</dt><dd>{{.RegisterIP}}{{if .RegisterLocation}} · {{.RegisterLocation}}{{end}}</dd></div>
+            <div class="kv-item"><dt t="custDtlLoginAt">最近登录</dt><dd>{{lastLogin}}</dd></div>
+            <div class="kv-item"><dt t="custDtlLoginIP">最近登录 IP</dt><dd>{{.LastLoginIP}}{{if .LastLoginLocation}} · {{.LastLoginLocation}}{{end}}</dd></div>
+            <div class="kv-item"><dt t="custDtlBadLogin">登录失败次数</dt><dd>{{.LoginFailureCount}}</dd></div>
+            <div class="kv-item"><dt t="custDtlLockSt">锁定状态</dt><dd>{{if .Locked}}<span x-badge tone="warn" t="custLockLocked">已锁定</span>{{ t("custLockUntil", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("custLockAuto", "（到时间会自动解除）") }}{{else}}<span x-badge tone="mute" t="custLockCleared">未锁定</span>{{end}}</dd></div>
         </dl>
-        {{if isset(.LockHintKey)}}<p class="hint">{{ t(.LockHintKey, .LockHintFallback) }}</p>{{end}}
+        <p x-if="isset(.LockHintKey)" class="hint">{{ t(.LockHintKey, .LockHintFallback) }}</p>
     </section>
 
     <section class="card card-body">
@@ -66,11 +64,9 @@
         {{if .HasProjects}}
         {{if len(.Projects) > 1}}
         <form method="get" action="/admin/customers/detail" class="page-context">
-            <input type="hidden" name="id" value="{{.ID}}">
+            <input type="hidden" name="id" :value=".ID">
             <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="customer-detail-project" name="project" data-auto-submit>
-                {{range _, p := .Projects}}
-                <option value="{{p.ID}}" {{if p.ID == .SelectedProject}}selected{{end}}>{{p.Name}}</option>
-                {{end}}
+                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == .SelectedProject">{{p.Name}}</option>
             </select>
         </form>
         {{else}}
@@ -78,11 +74,11 @@
         {{end}}
         {{end}}
         {{if .SummaryFailed}}
-        <p class="hint">{{ t("custOrdSumFail", "订单摘要暂时读不出来 —— 客户资料本身不受影响，可以稍后重新打开本页。") }}</p>
+        <p class="hint" t="custOrdSumFail">订单摘要暂时读不出来 —— 客户资料本身不受影响，可以稍后重新打开本页。</p>
         {{else if not .HasProjects}}
         <div x-empty>
-            <p class="empty-title">{{ t("custOrdNoProj", "还没有站点工程") }}</p>
-            <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}">{{ t("custOrdProjLink", "页面管理") }}</a></div>
+            <p class="empty-title" t="custOrdNoProj">还没有站点工程</p>
+            <div class="empty-actions"><a class="btn btn-primary" href="{{ route("admin.page.index") }}" t="custOrdProjLink">页面管理</a></div>
         </div>
         {{else if .HasSummary}}
         <div class="action-row">
@@ -91,7 +87,7 @@
             <span x-badge tone="info">{{t("custSpendLead", "累计消费 ¥")}}{{.TotalAmountLabel}}</span>
         </div>
         <dl x-data-list>
-            <div x-data-cell :label='t("custOrdLastAt", "最近一单")' wide>
+            <div x-data-cell t:label="custOrdLastAt|最近一单" wide>
                 {* 判据用契约里的显式布尔 HasOrders（0 单 + 0 元与「查不到」在数字上无法区分），
                    不用时间串是否为空 —— 那是展示值。直达链接由模板按 orderId 拼
                    （订单页靠这个参数展开详情，不新开路由）。 *}
@@ -123,11 +119,11 @@
         <p class="hint">{{t(.MembershipNoticeKey, noticeFallback)}}{{if .MembershipNoticeDetail}}{{if lang == "zh-CN"}}：{{else}}: {{end}}{{.MembershipNoticeDetail}}{{end}}</p>
         {{else if isset(.HasMembership) && .HasMembership}}
         <dl x-data-list>
-            <div x-data-cell :label='t("custMbrTier", "当前等级")'>
+            <div x-data-cell t:label="custMbrTier|当前等级">
                 <span x-badge tone="info">{{.MembershipTierName}}</span>
                 <span x-if=".MembershipIsDefault" x-badge tone="mute" t="custMbrDefTier">默认等级（这个客户还没有会员归属）</span>
             </div>
-            <div x-data-cell :label='t("custMbrBenefits", "权益")'>
+            <div x-data-cell t:label="custMbrBenefits|权益">
                 <span x-if=".MembershipFreeShipping" x-badge tone="success" t="custMbrFreeShip">免运费</span>
                 <span x-if=".MembershipDiscountPercent" x-badge tone="info">{{sprintf("%v %v%%", t("custMbrDiscount", "折扣"), .MembershipDiscountPercent)}}</span>
                 <span x-if="!.MembershipFreeShipping && !.MembershipDiscountPercent" x-badge tone="mute" t="custMbrNoPerks">该等级没有配置权益</span>
@@ -136,8 +132,7 @@
         {{end}}
     </section>
 
-    {{if canStatus || canUnlock}}
-    <section class="card card-body">
+    <section x-if="canStatus || canUnlock" class="card card-body">
         <h2>{{ t("custDtlActsHead", "操作") }}
                     </h2>
         {{if canStatus}}
@@ -146,8 +141,8 @@
  <div data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
             {{csrfField()}}
-            <input type="hidden" name="customerId" value="{{.ID}}">
-            <input type="hidden" name="status" value="{{.NextStatus}}">
+            <input type="hidden" name="customerId" :value=".ID">
+            <input type="hidden" name="status" :value=".NextStatus">
             {* 动词与后缀两段都走词条：原先前半句是服务端硬编码中文（「停用」），
                英文界面上与 i18n 的 account_suffix 拼起来就是「Disable这个账号」式中英混排。
                现在中英各自成句（zh「停用」+「这个账号」/ en "Disable" + " this account"）。 *}
@@ -167,27 +162,24 @@
  <div data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
             {{csrfField()}}
-            <input type="hidden" name="customerId" value="{{.ID}}">
-            <button class="btn" data-requires-js hidden type="submit">{{ t("custDtlUnlock", "解除锁定") }}</button>
+            <input type="hidden" name="customerId" :value=".ID">
+            <button class="btn" data-requires-js hidden type="submit" t="custDtlUnlock">解除锁定</button>
         </form>
         {{else}}
         <p class="hint">
             {{ t("custAccNotLock", "该账号当前没有被锁定") }}
             {{if .LoginFailureCount}}{{ t("custFailLead", "（但还有 ") }}{{.LoginFailureCount}}{{ t("custFailTail", " 次未清零的失败计数：客户再错几次就会进入锁定，可以点「解除锁定」把它清零）") }}{{end}}{{ t("custDtlPeriod", "。") }}
         </p>
-        {{if .LoginFailureCount}}
-        <form data-write method="post" action="/api/customer/unlock" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
+        <form x-if=".LoginFailureCount" data-write method="post" action="/api/customer/unlock" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-inline">
  <div data-write-result></div>
  <p data-write-status role="status" aria-live="polite"></p>
             {{csrfField()}}
-            <input type="hidden" name="customerId" value="{{.ID}}">
-            <button class="btn" data-requires-js hidden type="submit">{{ t("custDtlUnlock", "解除锁定") }}</button>
+            <input type="hidden" name="customerId" :value=".ID">
+            <button class="btn" data-requires-js hidden type="submit" t="custDtlUnlock">解除锁定</button>
         </form>
         {{end}}
         {{end}}
-        {{end}}
     </section>
-    {{end}}
     {{end}}
 </div>
 {{end}}

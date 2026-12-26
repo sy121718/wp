@@ -1,8 +1,8 @@
 {* @route GET /admin/traffic/index/reasons *}
-<h2>{{t("trfIdxReasons", "未收录原因")}}</h2>
+<h2 t="trfIdxReasons">未收录原因</h2>
 {{pid := .ProjectID}}
 {{if .HasSnapshot}}
-<table x-table class="data-table" :ariaLabel='t("trfIdxReasons", "未收录原因")'>
+<table x-table class="data-table" t:ariaLabel="trfIdxReasons|未收录原因">
 <template x-slot="head">
     <th t="trfIdxReason">原因</th>
     <th t="trfIdxCount">数量</th>
@@ -12,14 +12,14 @@
 
             {{range _, r := .Rows}}
             <tr>
-                <td data-label="{{t("trfIdxReason", "原因")}}">{{r.Reason}}</td>
-                <td data-label="{{t("trfIdxCount", "数量")}}">{{r.Count}}</td>
-                <td data-label="{{t("trfIdxShare", "占比")}}">{{percent(r.Share, 1)}}</td>
+                <td t:data-label="trfIdxReason|原因">{{r.Reason}}</td>
+                <td t:data-label="trfIdxCount|数量">{{r.Count}}</td>
+                <td t:data-label="trfIdxShare|占比">{{percent(r.Share, 1)}}</td>
                 <td>
                     <form method="get" action="/admin/traffic/index/urls" data-read-target="#index-urls" data-read-swap="innerHTML">
-                        <input type="hidden" name="project" value="{{pid}}">
-                        <input type="hidden" name="reason" value="{{r.Reason}}">
-                        <button type="submit" class="btn btn-ghost">{{t("trfIdxView", "查看 URL")}}</button>
+                        <input type="hidden" name="project" :value="pid">
+                        <input type="hidden" name="reason" :value="r.Reason">
+                        <button type="submit" class="btn btn-ghost" t="trfIdxView">查看 URL</button>
                     </form>
                 </td>
             </tr>

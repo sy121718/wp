@@ -1,12 +1,12 @@
 {* @route GET /admin/content-templates/conditions-form *}
 {* admin/contenttemplate/drawers/content_template_conditions_form.html — 内容模板分发条件配置抽屉 *}
-<form x-drawer method="post" id="ct-conditions-drawer-form" action="/admin/content-templates/conditions" reload close="[data-drawer]" :saveLabel='t("uiActSave", "保存")' :cancelLabel='t("uiActionCancel", "取消")' :allowed="true">
-    <input type="hidden" name="id" value="{{.ID}}">
-    <input type="hidden" name="projectId" value="{{.ProjectID}}">
+<form x-drawer method="post" id="ct-conditions-drawer-form" action="/admin/content-templates/conditions" reload close="[data-drawer]" t:saveLabel="uiActSave|保存" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+    <input type="hidden" name="id" :value=".ID">
+    <input type="hidden" name="projectId" :value=".ProjectID">
     <div class="form-grid">
-        <input x-field :label='t("tplCondCat", "分类 ID（逗号分隔）")' wide class="form-input" type="text" id="ct-cond-cat" name="categoryIds" :value='.CategoryIDsRaw' autocomplete="off">
-        <input x-field :label='t("tplCondBrand", "品牌 ID（逗号分隔）")' wide class="form-input" type="text" id="ct-cond-brand" name="brandIds" :value='.BrandIDsRaw' autocomplete="off">
-        <input x-field :label='t("tplCondTags", "标签（逗号分隔）")' wide class="form-input" type="text" id="ct-cond-tags" name="tags" :value='.TagsRaw' autocomplete="off">
-        <input x-field :label='t("tplCondPrio", "优先级（越大越优先）")' class="form-input" type="number" id="ct-cond-prio" name="priority" :value='.Priority'>
+        <input x-field t:label="tplCondCat|分类 ID（逗号分隔）" wide class="form-input" type="text" id="ct-cond-cat" name="categoryIds" :value='.CategoryIDsRaw' autocomplete="off">
+        <input x-field t:label="tplCondBrand|品牌 ID（逗号分隔）" wide class="form-input" type="text" id="ct-cond-brand" name="brandIds" :value='.BrandIDsRaw' autocomplete="off">
+        <input x-field t:label="tplCondTags|标签（逗号分隔）" wide class="form-input" type="text" id="ct-cond-tags" name="tags" :value='.TagsRaw' autocomplete="off">
+        <input x-field t:label="tplCondPrio|优先级（越大越优先）" class="form-input" type="number" id="ct-cond-prio" name="priority" :value='.Priority'>
     </div>
 </form>

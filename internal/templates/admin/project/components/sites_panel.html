@@ -34,7 +34,7 @@
                 {{end}}
             </template>
 
-            <table x-table class="data-table sites-table" :actions="hasActions" :actionsLabel='t("sitesColAct", "操作")'>
+            <table x-table class="data-table sites-table" :actions="hasActions" t:actionsLabel="sitesColAct|操作">
 <template x-slot="head">
     <th t="sitesColSite">站点</th>
     <th t="sitesColStat">状态</th>
@@ -48,18 +48,17 @@
                                 <div x-empty><p class="empty-title" t="sitesEmpty">还没有站点</p></div>
                             </td></tr>
                         {{else}}
-                            {{range _, s := .Sites}}
-                                <tr>
-                                    <td data-label="{{t("sitesColSite", "站点")}}">
+                                <tr x-for="s in .Sites">
+                                    <td t:data-label="sitesColSite|站点">
                                         <div class="sites-site-cell">
                                             <div class="sites-site-title">
                                                 <strong>{{s.Name}}</strong>
                                                 <span x-if="s.IsDefault" x-badge tone="info" t="sitesDefMark">默认站</span>
                                             </div>
-                                            {{if s.Code != "default"}}<code class="sites-site-code">{{s.Code}}</code>{{end}}
+                                            <code x-if='s.Code != "default"' class="sites-site-code">{{s.Code}}</code>
                                         </div>
                                     </td>
-                                    <td data-label="{{t("sitesColStat", "状态")}}">
+                                    <td t:data-label="sitesColStat|状态">
                                         <template x-switch="s.Status">
                                             <template x-case="active"><span x-badge tone="success" t="sitesStatAct">已启用</span></template>
                                             <template x-case="draft"><span x-badge tone="warn" t="sitesStatDraft">草稿</span></template>
@@ -67,13 +66,12 @@
                                             <template x-default><span x-badge tone="mute">{{s.Status}}</span></template>
                                         </template>
                                     </td>
-                                    <td data-label="{{t("sitesColDom", "域名与证书")}}" class="cell-wrap">
+                                    <td t:data-label="sitesColDom|域名与证书" class="cell-wrap">
                                         {{if len(s.Domains) == 0}}
-                                            <span class="text-mute text-sm">{{t("sitesNoDom", "未绑定域名")}}</span>
+                                            <span class="text-mute text-sm" t="sitesNoDom">未绑定域名</span>
                                         {{else}}
                                             <div class="sites-domain-summary">
-                                                {{range _, d := s.Domains}}
-                                                    <div class="sites-domain-chip">
+                                                    <div x-for="d in s.Domains" class="sites-domain-chip">
                                                         <code>{{d.Domain}}</code>
                                                         <span x-if="d.IsPrimary" x-badge tone="info" t="sitesPri">主域</span>
                                                         <template x-switch="d.VerifyStatus">
@@ -87,17 +85,16 @@
                                                             <template x-case="error"><span x-badge tone="danger" t="sitesCertErr">证书异常</span></template>
                                                             <template x-case="external"><span x-badge tone="info" t="sitesCertExt">外部托管</span></template>
                                                         </template>
-                                                        {{if d.CertExpiresAt}}<span class="text-mute text-sm">{{dateTimeSecond(d.CertExpiresAt)}}</span>{{end}}
+                                                        <span x-if="d.CertExpiresAt" class="text-mute text-sm">{{dateTimeSecond(d.CertExpiresAt)}}</span>
                                                     </div>
-                                                {{end}}
                                             </div>
                                         {{end}}
                                     </td>
-                                    <td data-label="{{t("sitesColLang", "语言")}}" class="tabular-nums">
+                                    <td t:data-label="sitesColLang|语言" class="tabular-nums">
                                         <span>{{if s.DefaultLang}}{{s.DefaultLang}}{{else}}-{{end}}</span>
-                                        {{if len(s.EnabledLangs) > 0}}<span class="text-mute text-sm"> ({{len(s.EnabledLangs)}})</span>{{end}}
+                                        <span x-if="len(s.EnabledLangs) > 0" class="text-mute text-sm"> ({{len(s.EnabledLangs)}})</span>
                                     </td>
-                                    <td data-label="{{t("sitesColVer", "版本")}}" class="text-mute tabular-nums">v{{s.ConfigVersion}}</td>
+                                    <td t:data-label="sitesColVer|版本" class="text-mute tabular-nums">v{{s.ConfigVersion}}</td>
                                     <td x-row-actions>
                                             <div class="sites-row-actions">
                                                 {{if canGetSite}}
@@ -112,35 +109,34 @@
                                                 {{end}}
                                                 {{if s.Status != "active" && canActivateSite}}
                                                     <form x-action method="post" action="/admin/sites/activate" target="#sites-page" swap="outerHTML">
-                                                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
-                                                        <input type="hidden" name="siteId" value="{{s.ID}}">
-                                                        <button class="btn btn-sm btn-primary" type="submit">{{t("sitesEnable", "启用")}}</button>
+                                                        <input type="hidden" name="projectId" :value="s.ProjectID">
+                                                        <input type="hidden" name="siteId" :value="s.ID">
+                                                        <button class="btn btn-sm btn-primary" type="submit" t="sitesEnable">启用</button>
                                                     </form>
                                                 {{else if s.Status == "active" && canDisableSite}}
                                                     <form x-action method="post" action="/admin/sites/disable" target="#sites-page" swap="outerHTML">
-                                                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
-                                                        <input type="hidden" name="siteId" value="{{s.ID}}">
-                                                        <button class="btn btn-sm" type="submit">{{t("sitesDisable", "停用")}}</button>
+                                                        <input type="hidden" name="projectId" :value="s.ProjectID">
+                                                        <input type="hidden" name="siteId" :value="s.ID">
+                                                        <button class="btn btn-sm" type="submit" t="sitesDisable">停用</button>
                                                     </form>
                                                 {{end}}
                                                 {{if !s.IsDefault && canDefaultSite}}
                                                     <form x-action method="post" action="/admin/sites/default" target="#sites-page" swap="outerHTML">
-                                                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
-                                                        <input type="hidden" name="siteId" value="{{s.ID}}">
-                                                        <button class="btn btn-sm btn-ghost" type="submit">{{t("sitesSetDef", "设为默认")}}</button>
+                                                        <input type="hidden" name="projectId" :value="s.ProjectID">
+                                                        <input type="hidden" name="siteId" :value="s.ID">
+                                                        <button class="btn btn-sm btn-ghost" type="submit" t="sitesSetDef">设为默认</button>
                                                     </form>
                                                 {{end}}
                                                 {{if s.Status == "draft" && !s.IsDefault && canDeleteSite}}
                                                     <form x-action method="post" action="/admin/sites/delete" target="#sites-page" swap="outerHTML">
-                                                        <input type="hidden" name="projectId" value="{{s.ProjectID}}">
-                                                        <input type="hidden" name="siteId" value="{{s.ID}}">
-                                                        <button class="btn btn-sm btn-danger" type="submit">{{t("sitesDel", "删除")}}</button>
+                                                        <input type="hidden" name="projectId" :value="s.ProjectID">
+                                                        <input type="hidden" name="siteId" :value="s.ID">
+                                                        <button class="btn btn-sm btn-danger" type="submit" t="sitesDel">删除</button>
                                                     </form>
                                                 {{end}}
                                             </div>
                                         </td>
                                 </tr>
-                            {{end}}
                         {{end}}
                     </table>
         </section>
