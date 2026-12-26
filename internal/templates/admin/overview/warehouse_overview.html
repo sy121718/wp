@@ -60,14 +60,14 @@
             <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("truck") }}</span>{{ t("ovPeriodOut", "周期出库件数") }}</div>
             <div class="stat-main">
                 <div class="stat-value">{{ st.PeriodOutQty }}</div>
-                {{if isset(st.Trend)}}{{ statSpark(st.Trend, "Out", "c2") }}{{end}}
+                {{ statSpark(st.Trend, "Out", "c2") }}
             </div>
             <div class="stat-note">{{ .From }} ~ {{ .To }}</div>
         </div>
     </section>
 
 
-    <section x-if="len(st.Trend ?? slice()) > 0" class="card card-body">
+    <section x-if="len(st.Trend) > 0" class="card card-body">
         <div class="page-actions">
             <h2 class="card-title" t="ovWhTrend">出入库趋势</h2>
             <span class="hint">
@@ -110,7 +110,7 @@
         <p class="page-sub"><span x-badge tone="danger">{{t("ovAlertOut", "缺货")}} {{fixed(st.OutAlertCount, 0)}}</span>
             <span x-badge tone="warning">{{t("ovAlertLow", "低库存")}} {{fixed(st.LowAlertCount, 0)}}</span>
             <span x-badge tone="mute">{{t("ovAlertOver", "积压")}} {{fixed(st.OverAlertCount, 0)}}</span></p>
-        <svg x-if="isset(st.OutAlertWidth) && (st.OutAlertWidth + st.LowAlertWidth + st.OverAlertWidth > 0)" class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="ovAlerts|实时预警">
+        <svg x-if="st.OutAlertWidth || st.LowAlertWidth || st.OverAlertWidth" class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="ovAlerts|实时预警">
             {{if st.OutAlertWidth > 0}}<rect class="stacked-seg-4" x="0" y="0" width="{{ fixed(st.OutAlertWidth, 1) }}" height="14" rx="2"/>{{end}}
             {{if st.LowAlertWidth > 0}}<rect class="stacked-seg-3" x="{{ fixed(st.LowAlertX, 1) }}" y="0" width="{{ fixed(st.LowAlertWidth, 1) }}" height="14" rx="2"/>{{end}}
             {{if st.OverAlertWidth > 0}}<rect class="stacked-seg-0" x="{{ fixed(st.OverAlertX, 1) }}" y="0" width="{{ fixed(st.OverAlertWidth, 1) }}" height="14" rx="2"/>{{end}}
@@ -165,7 +165,7 @@
                 <tr x-for="k in st.TopSkus">
                     <td t:data-label="ovColSku|SKU"><code>{{ k.SKUCode }}</code></td>
                     <td t:data-label="ovColName|名称">{{ k.Name }}</td>
-                    <td t:data-label="ovColPeriodOut|周期出库"><span class="hbar-cell"><svg x-if="isset(k.SharePct)" class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(k.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ k.PeriodOut }}</span></span></td>
+                    <td t:data-label="ovColPeriodOut|周期出库"><span class="hbar-cell"><svg class="hbar-svg" viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true"><rect class="hbar-track" x="0" y="0" width="100" height="8" rx="4"/><rect class="hbar-fill" x="0" y="0" width="{{ fixed(k.SharePct, 1) }}" height="8" rx="4"/></svg><span>{{ k.PeriodOut }}</span></span></td>
                     <td t:data-label="ovColDaily|日均">{{ fixed(k.DailyAvg, 1) }}</td>
                     <td t:data-label="ovColAvail|可售">{{ k.Available }}</td>
                     <td t:data-label="ovColDos|预计可售天数">{{ fixed(k.DOS, 1) }}</td>

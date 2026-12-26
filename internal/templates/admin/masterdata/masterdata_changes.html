@@ -19,12 +19,12 @@
 {{showEntities := .ViewMode == "entities"}}
 <div class="stack masterdata-page">
     {{yield auditTabs(act="masterdata")}}
-    {{if isset(.FilterSpecific)}}{{if .FilterSpecific}}{{if isset(.Current)}}<p x-if=".Current" class="stat-note">
+    <p x-if=".FilterSpecific && .Current" class="stat-note">
         {{t(.Current.EntityTypeKey, .Current.EntityTypeFallback)}}{{ t("mdCurParenOpen", "（") }}{{.Current.EntityType}}{{ t("mdCurParenClose", "）") }}·
         {{ t("mdCurEntityID", "实体 id ") }}<code :title=".Current.EntityID">{{truncateWidth(.Current.EntityID, 8)}}</code> ·
         {{ t("mdCurSnapshot", "名称快照 ") }}<strong>{{.Current.EntityLabel}}</strong> ·
         {{ t("mdCurTotalPre", "共 ") }}{{.Current.Total}}{{ t("mdCurTotalPost", " 条变更记录") }}
-    </p>{{end}}{{end}}{{end}}
+    </p>
 
     <section x-list-filter>
         <form class="filter-fields" method="get" action="/admin/masterdata/changes" data-auto-filter>

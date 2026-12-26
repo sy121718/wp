@@ -2,7 +2,7 @@
 {* 采购单退货与附件面板片段：按需加载（pd-extra 页签激活时请求）。 *}
 <section class="card card-body">
     <h2 class="card-title" t="pdReturnsTitle">退货记录</h2>
-    {{if len(.Returns ?? slice()) == 0}}
+    {{if len(.Returns) == 0}}
     <div x-empty><p class="empty-title" t="pdReturnsEmpty">这张采购单还没有退货记录。</p></div>
     {{else}}
     <table x-table class="data-table">
@@ -26,5 +26,5 @@
 <section class="card card-body">
     <h2 class="card-title" t="pdAttachTitle">凭证与附件</h2>
     <p class="page-sub" t="pdAttachHint">记账单、付款与退货的凭证都在媒体库；这里只汇总本单已挂的张数。</p>
-    <p class="stat-value">{{ if isset(.AttachmentCount) }}{{ .AttachmentCount }}{{ else }}0{{ end }}</p>
+    <p class="stat-value">{{.AttachmentCount ?? 0}}</p>
 </section>

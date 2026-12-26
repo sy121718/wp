@@ -54,7 +54,7 @@
                                 <template x-case="virtual" t="whTypeVirtual">虚拟仓</template>
                                 <template x-default>{{w.Type}}</template>
                             </template>
-                            {{if isset(w.ThirdParty)}}{{if w.ThirdParty.Provider}} · {{w.ThirdParty.Provider}}{{end}}{{end}}
+                            {{if w.ThirdParty.Provider}} · {{w.ThirdParty.Provider}}{{end}}
                             · <template x-switch="w.Status">
                                 <template x-case="active" t="invStatusActive">启用中</template>
                                 <template x-case="disabled" t="invStatusOff">已停用</template>

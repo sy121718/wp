@@ -5,11 +5,11 @@
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/purchase.css")'>
 {{end}}
-{{block pageTitle()}}{{if (.MineOnly ?? false)}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
-{{block topbarTitle()}}{{if (.MineOnly ?? false)}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
+{{block pageTitle()}}{{if .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
+{{block topbarTitle()}}{{if .MineOnly}}{{ t("myPurchaseTitle", "我的采购") }}{{else}}{{ t("purTitle", "采购入库") }}{{end}}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
-{{base := "/admin/inventory/purchases"}}{{if isset(.BasePath)}}{{if .BasePath}}{{base = .BasePath}}{{end}}{{end}}
+{{base := textOr(.BasePath, "/admin/inventory/purchases")}}
 {{orders := .Orders}}
 {{filterKeyword := .FilterKeyword}}
 <div class="stack purchase-page">
@@ -40,7 +40,7 @@
                     {{end}}
                 </select>
                 <input x-search type="search" class="form-input" id="po-keyword" name="keyword" :value="filterKeyword" t:placeholder="purFltPhKeyword|单号 / 备注" t:label="purFilterLblKw|关键词">
-                <a x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(len(.FilterStatuses ?? slice()) > 0) || (len(.FilterSources ?? slice()) > 0) || filterKeyword != ""'></a>
+                <a x-filter-reset :href='sprintf("%s?project=%s", (base), (selectedProject))' :active='(len(.FilterStatuses) > 0) || (len(.FilterSources) > 0) || filterKeyword != ""'></a>
             </form>
     </section>
 

@@ -57,7 +57,7 @@
     </section>
     <section class="card card-body">
         <h2 class="card-title" t="payableBuckets">逾期分档</h2>
-        <svg x-if="isset(st.Over30Width) && (st.Over30Width + st.Over60Width + st.Over90Width > 0)" class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="payableBuckets|逾期分档">
+        <svg x-if="st.Over30Width || st.Over60Width || st.Over90Width" class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="payableBuckets|逾期分档">
             {{if st.Over30Width > 0}}<rect class="stacked-seg-3" x="0" y="0" width="{{ fixed(st.Over30Width, 1) }}" height="14" rx="2"/>{{end}}
             {{if st.Over60Width > 0}}<rect class="stacked-seg-1" x="{{ fixed(st.Over60X, 1) }}" y="0" width="{{ fixed(st.Over60Width, 1) }}" height="14" rx="2"/>{{end}}
             {{if st.Over90Width > 0}}<rect class="stacked-seg-4" x="{{ fixed(st.Over90X, 1) }}" y="0" width="{{ fixed(st.Over90Width, 1) }}" height="14" rx="2"/>{{end}}

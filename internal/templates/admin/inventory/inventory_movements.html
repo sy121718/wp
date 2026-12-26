@@ -64,14 +64,12 @@
             </form>
     </section>
 
-    {{if isset(.MovementTotals)}}{{if .MovementTotals}}
-    <div x-stat-grid>
+    <div x-if=".MovementTotals" x-stat-grid>
         <div x-stat t:label="invDirectionIn|入库" :value=".MovementTotals.InQty"></div>
         <div x-stat t:label="invDirectionOut|出库" :value=".MovementTotals.OutQty"></div>
         <div x-stat t:label="invDirectionAdj|调整" :value=".MovementTotals.AdjustQty"></div>
         <div x-stat t:label="invMoveCount|流水条数" :value=".MovementTotals.Count"></div>
     </div>
-    {{end}}{{end}}
 
     <section x-list-card>
             <template x-slot="actions">
@@ -133,7 +131,7 @@
                     {{textOr(m.SourceRef, "—")}}
                     <span x-if="m.SourceType" class="move-meta">{{m.SourceType}}</span>
                     <span class="move-meta">{{if m.OperatorName}}{{m.OperatorName}}{{else if m.OperatorID}}{{m.OperatorID}}{{else}}—{{end}}</span>
-                    <span x-if="len(m.AttachmentIDs ?? slice()) > 0" class="move-meta">{{ t("mvVoucher", "凭证") }} {{ len(m.AttachmentIDs) }}</span>
+                    <span x-if="len(m.AttachmentIDs) > 0" class="move-meta">{{ t("mvVoucher", "凭证") }} {{ len(m.AttachmentIDs) }}</span>
                     <span x-if="m.Remark" class="move-meta">{{m.Remark}}</span>
                 </td>
             </tr>

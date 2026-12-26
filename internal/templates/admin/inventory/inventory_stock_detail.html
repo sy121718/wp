@@ -57,7 +57,7 @@
                         {{csrfField()}}
                         <input type="hidden" name="projectId" :value="selectedProject">
                         <input type="hidden" name="variantId" :value="r.VariantID">
-                        <input x-if="isset(r.WarehouseID)" type="hidden" name="warehouseId" :value="r.WarehouseID">
+                        <input x-if="r.WarehouseID" type="hidden" name="warehouseId" :value="r.WarehouseID">
                         <p class="form-hint" data-write-status role="status" hidden></p>
                         <input type="text" class="form-input" name="externalSku" maxlength="128" autocomplete="off"
                                :value='r.ExternalSKU ?? ""'
@@ -75,32 +75,32 @@
                         ∞ {{ t("stkUnlimited", "无限") }}
                     {{end}}
                 </td>
-                <td t:data-label="skuColReserved|预占">{{if (r.Present ?? false)}}{{r.ReservedQuantity}}{{else}}—{{end}}</td>
-                <td t:data-label="skuColAvailable|可售">{{if (r.Present ?? false)}}{{r.AvailableQuantity}}{{else}}—{{end}}</td>
+                <td t:data-label="skuColReserved|预占">{{if r.Present}}{{r.ReservedQuantity}}{{else}}—{{end}}</td>
+                <td t:data-label="skuColAvailable|可售">{{if r.Present}}{{r.AvailableQuantity}}{{else}}—{{end}}</td>
                 <td t:data-label="stkColTracking|跟踪与数量">
-                    {{if isset(r.Present)}}{{if r.Present}}
+                    {{if r.Present}}
                     <form data-write method="post" :action='sprintf("/admin/inventory/stock/tracking?%s", .ListQuery)' class="form-inline" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
                         <div data-write-result></div>
                         {{csrfField()}}
                         <input type="hidden" name="projectId" :value="selectedProject">
                         <input type="hidden" name="variantId" :value="r.VariantID">
-                        <input x-if="isset(r.WarehouseID)" type="hidden" name="warehouseId" :value="r.WarehouseID">
+                        <input x-if="r.WarehouseID" type="hidden" name="warehouseId" :value="r.WarehouseID">
                         <p class="form-hint" data-write-status role="status" hidden></p>
                         <label class="checkbox" t:title="stkActionHint|切换这条 SKU 在本仓的跟踪开关并写入数量；改成跟踪会按「手工调整」记一条流水">
                             <input type="checkbox" name="trackQuantity" value="1" data-gate-field="quantity" data-gate-clear
-                                    :checked="(r.TrackQuantity ?? false)">
+                                    :checked="r.TrackQuantity">
                             {{ t("stkTrack", "跟踪库存") }}
                         </label>
                         <input type="number" class="form-input stock-qty" name="quantity" inputmode="numeric" step="1" min="0"
                                t:placeholder="stkQtyPh|数量（无限时留空）"
                                t:aria-label="stkColTracking|跟踪与数量"
-                               :value='(r.TrackQuantity ?? false) ? r.Quantity : ""'
-                               {{if isset(r.TrackQuantity)}}{{if r.TrackQuantity}}{{else}}disabled{{end}}{{end}}>
+                               :value='r.TrackQuantity ? r.Quantity : ""'
+                               :disabled="!r.TrackQuantity">
                         <button data-requires-js hidden type="submit" class="btn btn-sm" t="stkSave">保存</button>
                     </form>
                     {{else}}
                     <span class="move-meta" t:title="stkNoStockHint|这个仓还没有这条 SKU 的库存行（未入库），先入库或调整才会出现" t="stkNotStocked">未入库</span>
-                    {{end}}{{end}}
+                    {{end}}
                 </td>
                 <td t:data-label="skuColUpdatedAt|更新时间">{{r.UpdatedAt}}</td>
             </tr>

@@ -98,7 +98,7 @@ func warehouseOverviewProbeData() map[string]any {
 			"OutAlertWidth": 10.0, "LowAlertWidth": 20.0, "OverAlertWidth": 0.0,
 			"LowAlertX": 10.0, "OverAlertX": 30.0,
 			"Warehouses": []map[string]any{{"WarehouseName": "苏州仓", "WarehouseCode": "SZ", "SKUCount": 1, "OnHand": 10, "Available": 8, "StockValue": 100.0, "PeriodOut": 5, "OutSharePct": 50.0}},
-			"TopSkus":    []map[string]any{{"SKUCode": "TEE", "Name": "T 恤", "PeriodOut": 5, "DailyAvg": 0.5, "Available": 8, "DOS": 16.0}},
+			"TopSkus":    []map[string]any{{"SKUCode": "TEE", "Name": "T 恤", "PeriodOut": 5, "SharePct": 100.0, "DailyAvg": 0.5, "Available": 8, "DOS": 16.0}},
 		},
 	})
 }
