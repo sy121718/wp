@@ -19,11 +19,11 @@
         <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.MainLandmark) }}" data-wb-setting="settings.layout.mainLandmark" data-wb-value="true">main</button>
     </div>
 </div>
-<div class="wb-field"><label>{{t("wbCfgSeoTitle", "SEO 标题")}}</label><input type="text" data-wb-setting="settings.seo.title" value="{{.Settings.SEOTitle}}" placeholder="{{t("wbCfgSeoTitlePh", "浏览器标签页与搜索结果标题")}}"></div>
-<div class="wb-field"><label>{{t("wbCfgSeoDesc", "SEO 描述")}}</label><textarea rows="3" data-wb-setting="settings.seo.description" placeholder="{{t("wbCfgSeoDescPh", "搜索结果里的摘要文案")}}">{{.Settings.SEODescription}}</textarea></div>
-<div class="wb-field"><label>{{t("wbFocusKeyword", "焦点关键词")}}</label><input type="text" data-wb-setting="settings.seo.focusKeyword" value="{{.Settings.FocusKeyword}}" placeholder="{{t("wbCfgFocusKwPh", "如 disposable vape")}}"></div>
-<div class="wb-field"><label>{{t("wbCfgCanonical", "Canonical 链接")}}</label><input type="text" data-wb-setting="settings.seo.canonical" value="{{.Settings.Canonical}}" placeholder="{{t("wbCanonicalHint", "规范链接，留空则由页面 URL 推导")}}"></div>
-<div class="wb-field"><label>{{t("wbSettingsOgImg", "社交分享图")}}</label><input type="text" data-wb-setting="settings.seo.ogImage" value="{{.Settings.OGImage}}" placeholder="{{t("wbCfgOgImagePh", "OG/Twitter 卡片图，建议 1200×630")}}"></div>
+<div class="wb-field"><label>{{t("wbCfgSeoTitle", "SEO 标题")}}</label><input type="text" data-wb-setting="settings.seo.title" value="{{.Settings.SEOTitle}}" t:placeholder="wbCfgSeoTitlePh|浏览器标签页与搜索结果标题"></div>
+<div class="wb-field"><label>{{t("wbCfgSeoDesc", "SEO 描述")}}</label><textarea rows="3" data-wb-setting="settings.seo.description" t:placeholder="wbCfgSeoDescPh|搜索结果里的摘要文案">{{.Settings.SEODescription}}</textarea></div>
+<div class="wb-field"><label>{{t("wbFocusKeyword", "焦点关键词")}}</label><input type="text" data-wb-setting="settings.seo.focusKeyword" value="{{.Settings.FocusKeyword}}" t:placeholder="wbCfgFocusKwPh|如 disposable vape"></div>
+<div class="wb-field"><label>{{t("wbCfgCanonical", "Canonical 链接")}}</label><input type="text" data-wb-setting="settings.seo.canonical" value="{{.Settings.Canonical}}" t:placeholder="wbCanonicalHint|规范链接，留空则由页面 URL 推导"></div>
+<div class="wb-field"><label>{{t("wbSettingsOgImg", "社交分享图")}}</label><input type="text" data-wb-setting="settings.seo.ogImage" value="{{.Settings.OGImage}}" t:placeholder="wbCfgOgImagePh|OG/Twitter 卡片图，建议 1200×630"></div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbCfgSchemaType", "结构化数据")}}</label>
     <div class="wb-seg">
@@ -48,7 +48,7 @@
         <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.RobotsFollow == "nofollow") }}" data-wb-setting="settings.seo.robotsFollow" data-wb-value="nofollow">{{t("wbCfgFollowOff", "不跟随")}}</button>
     </div>
 </div>
-<div class="wb-field"><label>{{t("wbSecondaryKws", "次级关键词")}}</label><input type="text" data-wb-setting="settings.seo.secondaryKeywords" data-wb-kind="list" value="{{.Settings.SecondaryKeywords}}" placeholder="{{t("wbCfgSecKwsHint", "空格分隔，如 puff count battery")}}"></div>
+<div class="wb-field"><label>{{t("wbSecondaryKws", "次级关键词")}}</label><input type="text" data-wb-setting="settings.seo.secondaryKeywords" data-wb-kind="list" value="{{.Settings.SecondaryKeywords}}" t:placeholder="wbCfgSecKwsHint|空格分隔，如 puff count battery"></div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbCfgIntent", "查询意图")}}</label>
     <div class="wb-seg">
@@ -76,7 +76,7 @@
 <div class="wb-field">
     <label>{{t("wbAccessPassLbl", "访问密码")}}：{{if .Settings.AccessPasswordSet}}{{t("wbAccessPassSet", "已设置")}}{{else}}{{t("wbAccPassUnset", "未设置")}}{{end}}</label>
     <div class="wb-access-row">
-        <input type="password" name="wb-access-password" form="wb-settings-password-form" autocomplete="new-password" maxlength="72" placeholder="{{t("wbAccPasswordPh", "输入新密码后点「设置」")}}">
+        <input type="password" name="wb-access-password" form="wb-settings-password-form" autocomplete="new-password" maxlength="72" t:placeholder="wbAccPasswordPh|输入新密码后点「设置」">
         <button type="button" class="wb-access-apply" data-wb-access-set>{{t("wbAccessApply", "设置")}}</button>
     </div>
 </div>

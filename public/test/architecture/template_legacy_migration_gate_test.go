@@ -43,7 +43,7 @@ func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(im
 	if strings.HasPrefix(slash, "internal/templates/admin/") && reHandwrittenDataList.MatchString(content) {
 		errs = append(errs, slash+": 后台模板禁止手写 dl.kv / .kv-item，请改用 <dl x-data-list>、<div x-data-item>、<div x-data-cell>")
 	}
-	if strings.HasPrefix(slash, "internal/templates/admin/") {
+	if strings.HasPrefix(slash, "internal/templates/") {
 		// 跳过开标签内 {{if ...}} 条件属性，仅拦截纯单键 t("k", "fb") 属性插值。
 		for _, line := range strings.Split(content, "\n") {
 			if strings.Contains(line, "{{if ") {
@@ -143,7 +143,7 @@ func TestTemplateLegacyMigrationGate(t *testing.T) {
 				return nil
 			}
 			ext := filepath.Ext(path)
-			if ext != ".html" && ext != ".jet" {
+			if ext != ".html" {
 				return nil
 			}
 			raw, rerr := os.ReadFile(path)
@@ -197,6 +197,7 @@ func TestTemplateLegacyMigrationGateSamples(t *testing.T) {
 		{"后台手写 dl.kv 拦截", "internal/templates/admin/demo.html", `<dl class="kv"><div class="kv-item"><dt>a</dt><dd>b</dd></div></dl>`, true},
 		{"后台 x-data-list 放行", "internal/templates/admin/demo.html", `<dl x-data-list><div x-data-item label="a" value="b"></div></dl>`, false},
 		{"后台纯单键 placeholder t() 拦截", "internal/templates/admin/demo.html", `<input placeholder="{{ t("k", "兜底") }}">`, true},
+		{"工作台纯单键 aria-label t() 拦截", "internal/templates/workbench/demo.html", `<button aria-label="{{t("k", "兜底")}}"></button>`, true},
 		{"后台 t:placeholder 放行", "internal/templates/admin/demo.html", `<input t:placeholder="k|兜底">`, false},
 		{"后台条件属性 t() 放行", "internal/templates/admin/demo.html", `<li{{if x}} title="{{t("k", "兜底")}}"{{end}}></li>`, false},
 		{"workbench 引入 trix 放行", "internal/templates/workbench/layout.html", `<script src="/static/vendor/trix/trix.umd.min.js"></script>`, false},

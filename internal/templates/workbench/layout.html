@@ -57,10 +57,10 @@
     {* ===== 顶栏 ===== *}
     <header class="wb-topbar">
         <div class="wb-topbar-left">
-            <a href="/admin/pages" class="wb-brand" aria-label="{{t("wbNavBack", "返回后台")}}"><span class="wb-brand-mark">w</span><strong>go_wp</strong><span class="wb-brand-caption">CANVAS</span></a>
+            <a href="/admin/pages" class="wb-brand" t:aria-label="wbNavBack|返回后台"><span class="wb-brand-mark">w</span><strong>go_wp</strong><span class="wb-brand-caption">CANVAS</span></a>
             <span class="wb-topbar-divider"></span>
             <details class="wb-document-menu">
-                <summary aria-label="{{t("wbNavPageMenu", "页面菜单")}}"><span class="wb-document-name">{{wbTitle}}</span><span data-wb-icon="chevron-down" aria-hidden="true">{{ icon("chevron-down") }}</span></summary>
+                <summary t:aria-label="wbNavPageMenu|页面菜单"><span class="wb-document-name">{{wbTitle}}</span><span data-wb-icon="chevron-down" aria-hidden="true">{{ icon("chevron-down") }}</span></summary>
                 <div class="wb-document-options">
                     <button type="button" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true">{{ icon("settings-2") }}</span>{{t("wbNavPgSettings", "页面设置")}}</button>
                     <button type="button" data-wb-view="global"><span data-wb-icon="palette" aria-hidden="true">{{ icon("palette") }}</span>{{t("wbNavGlobal", "全局设置（主题）")}}</button>
@@ -70,17 +70,17 @@
                 </div>
             </details>
         </div>
-        <div class="wb-topbar-center" role="group" aria-label="{{t("wbA11YBps", "响应式断点")}}">
-            <button type="button" class="wb-device is-active" id="wb-device-desktop" aria-pressed="true" aria-label="{{t("wbBpDesktopMini", "桌面")}}" title="{{t("wbBpDesktop", "桌面（自适应宽度）")}}"><span data-wb-icon="monitor" aria-hidden="true">{{ icon("monitor") }}</span></button>
-            <button type="button" class="wb-device" id="wb-device-tablet" aria-pressed="false" aria-label="{{t("wbBpTablet", "平板 768px")}}" title="768 px"><span data-wb-icon="tablet" aria-hidden="true">{{ icon("tablet") }}</span></button>
-            <button type="button" class="wb-device" id="wb-device-mobile" aria-pressed="false" aria-label="{{t("wbBpMobile", "手机竖屏 375px")}}" title="375 px"><span data-wb-icon="smartphone" aria-hidden="true">{{ icon("smartphone") }}</span></button>
+        <div class="wb-topbar-center" role="group" t:aria-label="wbA11YBps|响应式断点">
+            <button type="button" class="wb-device is-active" id="wb-device-desktop" aria-pressed="true" t:aria-label="wbBpDesktopMini|桌面" t:title="wbBpDesktop|桌面（自适应宽度）"><span data-wb-icon="monitor" aria-hidden="true">{{ icon("monitor") }}</span></button>
+            <button type="button" class="wb-device" id="wb-device-tablet" aria-pressed="false" t:aria-label="wbBpTablet|平板 768px" title="768 px"><span data-wb-icon="tablet" aria-hidden="true">{{ icon("tablet") }}</span></button>
+            <button type="button" class="wb-device" id="wb-device-mobile" aria-pressed="false" t:aria-label="wbBpMobile|手机竖屏 375px" title="375 px"><span data-wb-icon="smartphone" aria-hidden="true">{{ icon("smartphone") }}</span></button>
         </div>
 
         {* 语种切换器：列当前工程启用语种，切语种后整页按 lang 重新进入，
            画布与检查器都以该语种为准（非主语言时画布走 Overlay）。 *}
         {{if len(.projectLangs) > 0}}
         {{curLang := .editorLang ?? lang}}
-        <div class="wb-topbar-lang" role="group" aria-label="{{t("wbLangLabel", "编辑语种")}}">
+        <div class="wb-topbar-lang" role="group" t:aria-label="wbLangLabel|编辑语种">
             <label class="wb-lang-label" for="wb-lang">{{t("wbLangLabel", "编辑语种")}}</label>
             <select id="wb-lang" class="wb-lang-select" data-wb-default-lang="{{.defaultLang}}">
                 {{hasCurrent := false}}
@@ -95,9 +95,9 @@
 
         <div class="wb-topbar-right">
             <button type="button" class="wb-icon-btn" data-theme-toggle aria-pressed="false"
-                    aria-label="{{t("navActFlipTheme", "切换主题")}}" title="{{t("navActFlipTheme", "切换主题")}}">{{icon("sun-moon")}}</button>
-            <button type="button" class="wb-icon-btn" id="wb-undo" disabled aria-label="{{t("wbBottomUndo", "撤销")}}" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true">{{ icon("undo-2") }}</span></button>
-            <button type="button" class="wb-icon-btn" id="wb-redo" disabled aria-label="{{t("wbBottomRedo", "重做")}}" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true">{{ icon("redo-2") }}</span></button>
+                    t:aria-label="navActFlipTheme|切换主题" t:title="navActFlipTheme|切换主题">{{icon("sun-moon")}}</button>
+            <button type="button" class="wb-icon-btn" id="wb-undo" disabled t:aria-label="wbBottomUndo|撤销" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true">{{ icon("undo-2") }}</span></button>
+            <button type="button" class="wb-icon-btn" id="wb-redo" disabled t:aria-label="wbBottomRedo|重做" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true">{{ icon("redo-2") }}</span></button>
             <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" t:aria-label="rulerLabel|刻度线" t:title="wbGeo060|隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true">{{ icon("ruler") }}</span></button>
             <label class="wb-grid-step" id="wb-ruler-step-wrap" t:title="gridSnapPx|网格吸附步长（px）">{{ t("wbIns010", "网格") }} <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" t:aria-label="gridSnapStep|网格吸附步长"></label>
 {{if .instanceMode}}
@@ -133,10 +133,10 @@
                看得见，否则作者会以为「该出现的实体字段没出现」是渲染坏了。多端：纯文本状态条，
                宽度自适应（不写死），触屏与键盘下都只是可读文本，无交互依赖。 *}
             {{if .isStructureTemplate}}
-            <span class="wb-status" id="wb-template-mode" title="{{t("wbStructTplHint", "结构模板（页眉 / 页脚）不是内容实体：画布按模板文档本身渲染，不解析字段绑定。")}}">{{t("wbStructureTpl", "结构模板")}}</span>
+            <span class="wb-status" id="wb-template-mode" t:title="wbStructTplHint|结构模板（页眉 / 页脚）不是内容实体：画布按模板文档本身渲染，不解析字段绑定。">{{t("wbStructureTpl", "结构模板")}}</span>
             {{end}}
             <div class="wb-entity-switcher" id="wb-entity-switcher" data-empty-text="{{t("wbSwitchEmpty", "暂无匹配结果")}}" hidden>
-                <input type="search" class="wb-entity-switcher-input" id="wb-entity-switcher-input" placeholder="{{t("wbSwitchPh", "搜索并切换预览实体…")}}" aria-label="{{t("wbSwitchEnt", "预览实体")}}" autocomplete="off">
+                <input type="search" class="wb-entity-switcher-input" id="wb-entity-switcher-input" t:placeholder="wbSwitchPh|搜索并切换预览实体…" t:aria-label="wbSwitchEnt|预览实体" autocomplete="off">
                 <div class="wb-entity-switcher-list" id="wb-entity-switcher-list" hidden></div>
             </div>
             <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='sprintf("/workbench/template/preview?%s", .previewQS)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
@@ -149,7 +149,7 @@
 
         {* 另存为云模板面板：结构、文案、端点都在模板里；JS 只做显隐与提交。
            实体类型选项是界面配置（与组件目录同层），不是业务计算。 *}
-        <div class="wb-promote" id="wb-promote-panel" hidden role="dialog" aria-label="{{t("wbPromote", "另存为云模板")}}">
+        <div class="wb-promote" id="wb-promote-panel" hidden role="dialog" t:aria-label="wbPromote|另存为云模板">
             <div id="wb-promote-form">
                 <label class="wb-promote-field">{{t("wbPromoteName", "云模板名称")}}
                     <input type="text" id="wb-promote-name" maxlength="80" autocomplete="off">
@@ -184,7 +184,7 @@
         </label>
         <p class="wb-hint" t="wbAiNote">自动匹配设计规范、SEO 和画布组件。应用后可撤销。</p>
         <article aria-live="polite"></article>
-        <iframe sandbox="allow-same-origin" name="wb-ai-proof" hidden title="{{ t("wbAiFrame", "页面设计预览") }}"></iframe>
+        <iframe sandbox="allow-same-origin" name="wb-ai-proof" hidden t:title="wbAiFrame|页面设计预览"></iframe>
         <button type="button" class="wb-btn wb-btn-secondary" data-generate t="wbAiGen">生成预览</button>
         <button type="button" class="wb-btn wb-btn-primary" data-apply disabled t="wbAiApply">追加内容并更新 SEO</button>
         <button type="button" class="wb-btn wb-btn-ghost" data-close t="wbAiExit">关闭预览</button>
@@ -199,14 +199,14 @@
 
         {* ===== 左侧面板：工具提供的组件库 / 元素编辑区域 + 应用业务面板 ===== *}
         <aside class="wb-inspector" id="wb-inspector">
-            <div class="wb-sidebar-top"><button type="button" class="wb-back-lib" id="wb-back-library" hidden>← {{t("wbLibraryHead", "组件库")}}</button><span>{{t("wbLibraryHead", "组件库")}}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector" aria-label="{{t("wbCollapsePrev", "收起面板并预览")}}">‹ {{t("wbActCollapse", "收起")}}</button></div>
+            <div class="wb-sidebar-top"><button type="button" class="wb-back-lib" id="wb-back-library" hidden>← {{t("wbLibraryHead", "组件库")}}</button><span>{{t("wbLibraryHead", "组件库")}}</span><button type="button" class="wb-collapse" id="wb-library-close" aria-controls="wb-inspector" t:aria-label="wbCollapsePrev|收起面板并预览">‹ {{t("wbActCollapse", "收起")}}</button></div>
             {{include "../editor/library_panel.html" .}}
             {{include "../editor/edit_panel.html" .}}
             {* 页面设置视图：SEO / 版心 / body class。
                面板与评分都是**服务端渲染的片段**：独立空表单负责请求，编辑区按回车不会触发面板刷新
                （写基座负责 CSRF、HTML 校验、失败区与迟到响应），客户端只提供请求对象。
                失败只写进本宿主的状态行，不替换正在编辑的表单。 *}
-            <section class="wb-panel" id="wb-panel-settings" aria-label="{{t("wbNavPgSettings", "页面设置")}}" hidden>
+            <section class="wb-panel" id="wb-panel-settings" t:aria-label="wbNavPgSettings|页面设置" hidden>
                 <div class="wb-panel-head"><strong>{{t("wbNavPgSettings", "页面设置")}}</strong></div>
                 <div class="wb-inspector-body" id="wb-settings-body" data-write-host>
                     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -223,7 +223,7 @@
                 </div>
             </section>
             {* 全局设置视图：站点主题（颜色/字体），保存后合入全部页面 *}
-            <section class="wb-panel" id="wb-panel-global" aria-label="{{t("wbNavGlobal", "全局设置（主题）")}}" hidden>
+            <section class="wb-panel" id="wb-panel-global" t:aria-label="wbNavGlobal|全局设置（主题）" hidden>
                 <div class="wb-panel-head"><strong>{{t("wbNavGlobal", "全局设置（主题）")}}</strong></div>
                 <div class="wb-inspector-body" id="wb-global-body" data-write-host>
                     <p class="form-hint" data-write-status role="status" hidden></p>
@@ -240,7 +240,7 @@
                 </div>
             </section>
             {* 修订历史视图：草稿快照列表 + 恢复 *}
-            <section class="wb-panel" id="wb-panel-history" aria-label="{{t("wbNavHistory", "修订历史")}}" hidden>
+            <section class="wb-panel" id="wb-panel-history" t:aria-label="wbNavHistory|修订历史" hidden>
                 <div class="wb-panel-head"><strong>{{t("wbNavHistory", "修订历史")}}</strong></div>
                 <div class="wb-inspector-body" id="wb-history-body">
                     <p class="wb-empty">{{t("wbCommonLoading", "加载中…")}}</p>
@@ -248,7 +248,7 @@
             </section>
             {* 检查视图（只读）：问题清单由服务端诊断片段渲染；点问题复用既有节点选中。
                输入是编辑器当前文档（workbench-diagnostics 对象提供器），不经写库。 *}
-            <section class="wb-panel" id="wb-panel-diagnostics" aria-label="{{t("wbNavDiag", "检查")}}" hidden>
+            <section class="wb-panel" id="wb-panel-diagnostics" t:aria-label="wbNavDiag|检查" hidden>
                 <div class="wb-panel-head">
                     <strong>{{t("wbNavDiag", "检查")}}</strong>
                     <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-diagnostics-run">{{t("wbDiagRun", "重新检查")}}</button>
@@ -269,7 +269,7 @@
         {{include "../editor/navigator.html" .}}
     </div>
 
-    <button type="button" id="wb-sidebar-restore" class="wb-sidebar-restore" hidden aria-label="{{t("wbRestorePanel", "恢复编辑面板")}}">›</button>
+    <button type="button" id="wb-sidebar-restore" class="wb-sidebar-restore" hidden t:aria-label="wbRestorePanel|恢复编辑面板">›</button>
 
     <div id="wb-editor-labels" hidden
         data-destinations="{{t("wbEditorDests", "跳转到")}}"
@@ -304,16 +304,16 @@
                 <span class="wb-flex-spacer"></span>
                 <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" id="wb-media-upload-btn">{{t("wbMediaUpload", "上传文件")}}</button>
                 <input type="file" id="wb-media-upload-input" accept="image/*,video/*,application/pdf,application/zip" hidden>
-                <button type="button" class="wb-icon-btn" id="wb-media-close" title="{{t("wbActionClose", "关闭")}}">×</button>
+                <button type="button" class="wb-icon-btn" id="wb-media-close" t:title="wbActionClose|关闭">×</button>
             </div>
             <div class="wb-media-body">
                 <aside class="wb-media-tree">
-                    <input type="search" class="wb-search" id="wb-media-tree-search" placeholder="{{t("wbMediaFindCat", "搜索分类…")}}">
+                    <input type="search" class="wb-search" id="wb-media-tree-search" t:placeholder="wbMediaFindCat|搜索分类…">
                     <div class="wb-media-tree-list" id="wb-media-tree-list"></div>
                 </aside>
                 <section class="wb-media-main">
                     <div class="wb-media-toolbar">
-                        <input type="search" class="wb-search" id="wb-media-search" placeholder="{{t("wbMediaFindFile", "搜索文件名…")}}">
+                        <input type="search" class="wb-search" id="wb-media-search" t:placeholder="wbMediaFindFile|搜索文件名…">
                     </div>
                     <div class="wb-media-grid" id="wb-media-grid"><p class="wb-empty">{{t("wbCommonLoading", "加载中…")}}</p></div>
                 </section>

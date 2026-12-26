@@ -64,18 +64,16 @@
                     {{range _, r := .Runs}}
                     <tr>
                         <td data-label="#">{{r.ID}}</td>
-                        <td t:data-label="rptReport|报告"><button type="button" class="btn btn-ghost row-title-link"
-                               data-drawer-open data-drawer-size="wide"
-                               :data-drawer-src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
-                               :data-drawer-title='t(r.TitleKey, r.TitleFallback)'>{{t(r.TitleKey, r.TitleFallback)}}</button></td>
+                        <td t:data-label="rptReport|报告"><button x-drawer-trigger type="button" class="btn btn-ghost row-title-link" size="wide"
+                               :src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
+                               :title='t(r.TitleKey, r.TitleFallback)'>{{t(r.TitleKey, r.TitleFallback)}}</button></td>
                         <td t:data-label="trfCrawlStatus|状态">{{taskBadge(r.Status)}}</td>
                         <td t:data-label="trfCrawlStarted|开始">{{r.StartedAt}}</td>
                         <td t:data-label="rptColFinished|完成">{{textOr(r.FinishedAt, "—")}}</td>
                         <td x-row-actions>
-                            <button type="button" class="btn btn-ghost"
-                               data-drawer-open data-drawer-size="wide"
-                               :data-drawer-src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
-                               :data-drawer-title='t(r.TitleKey, r.TitleFallback)' t="trfCrawlView">查看</button>
+                            <button x-drawer-trigger type="button" class="btn btn-ghost" size="wide"
+                               :src='queryURL("/admin/traffic/report-runs", "project", sel, "run", r.ID)'
+                               :title='t(r.TitleKey, r.TitleFallback)' t="trfCrawlView">查看</button>
                             {{if r.Running && canCancel}}
                             <form x-action method="post" action="/admin/traffic/report-runs/cancel"
                                   t:confirm="trfRptCancelAsk|中止正在运行的流量报告生成任务？" reload>
