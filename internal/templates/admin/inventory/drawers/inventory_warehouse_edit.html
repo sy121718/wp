@@ -14,8 +14,8 @@
     <div class="form-grid">
         <input x-field t:label="invLabelName|仓库名称" class="form-input" id="wh-edit-name" type="text" name="name" :value='w.Name' required>
         <input x-field t:label="invLabelCode|仓库短码" class="form-input" id="wh-edit-code" type="text" name="code" :value='w.Code' required autocomplete="off">
-        <select x-field t:label="invColType|类型" class="form-select" id="wh-edit-type" name="type">
-            <option x-for="wtype in .WarehouseTypes" :value="wtype.Value" :selected="wtype.Value == w.Type">
+        <select x-field t:label="invColType|类型" class="form-select" id="wh-edit-type" name="type" :value="w.Type">
+            <option x-for="wtype in .WarehouseTypes" :value="wtype.Value">
                 <template x-switch="wtype.Value">
                     <template x-case="self">{{t("whTypeSelf", "自营仓")}}</template>
                     <template x-case="third_party">{{t("whThirdParty", "第三方仓")}}</template>
@@ -24,9 +24,9 @@
                 </template>
             </option>
         </select>
-        <select x-field t:label="invColStatus|状态" class="form-select" id="wh-edit-status" name="status">
-            <option value="active" :selected='w.Status == "active"' t="invStatusActive">启用中</option>
-            <option value="disabled" :selected='w.Status == "disabled"' t="invStatusOff">已停用</option>
+        <select x-field t:label="invColStatus|状态" class="form-select" id="wh-edit-status" name="status" :value="w.Status">
+            <option value="active" t="invStatusActive">启用中</option>
+            <option value="disabled" t="invStatusOff">已停用</option>
         </select>
         <input x-field t:label="invPhSort|排序" class="form-input" id="wh-edit-sort" type="number" name="sort" :value='w.Sort' inputmode="numeric" step="1">
         <input x-field t:label="whDeductOrder|扣减优先级" class="form-input" id="wh-edit-priority" type="number" name="deductPriority" :value='w.DeductPriority' inputmode="numeric" step="1" min="0">

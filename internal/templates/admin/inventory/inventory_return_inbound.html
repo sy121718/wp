@@ -12,15 +12,15 @@
     <form class="filter-fields" method="get" action="/admin/inventory/return-inbound" data-auto-filter>
         <input type="hidden" name="projectId" :value="selectedProject">
         <input x-search type="search" class="form-input" id="ri-kw" name="keyword" :value="filterKeyword" t:placeholder="odFilterKwRet|入库单号 / 订单引用" t:label="odFilterKwRet|入库单号 / 订单引用">
-        <select x-segmented name="status" t:label="odColStatus|状态">
+        <select x-segmented name="status" :value="filterStatus" t:label="odColStatus|状态">
             {{range _, o := .StatusOptions}}
             {{sLabel := t("invFilterAll", "（全部）")}}{{if o.Value == "received"}}{{sLabel = t("odStReceived", "已验收")}}{{else if o.Value == "pending"}}{{sLabel = t("odStatusPending", "待处理")}}{{end}}
-            <option :value="o.Value" :selected="(o.Value == filterStatus)">{{sLabel}}</option>
+            <option :value="o.Value">{{sLabel}}</option>
             {{end}}
         </select>
-        <select x-filter-field t:label="invMoveColWh|仓库" class="form-select" id="ri-wh" name="warehouseId">
+        <select x-filter-field t:label="invMoveColWh|仓库" class="form-select" id="ri-wh" name="warehouseId" :value="filterWh">
                 <option value="" t="invFilterAll">（全部）</option>
-                <option x-for="w in .Warehouses" :value="w.Value" :selected="w.Value == filterWh">{{w.Label}}</option>
+                <option x-for="w in .Warehouses" :value="w.Value">{{w.Label}}</option>
             </select>
         <a x-filter-reset :href='queryURL("/admin/inventory/return-inbound", "projectId", selectedProject)' :active='(filterKeyword != "" || filterStatus != "" || filterWh != "")'></a>
     </form>

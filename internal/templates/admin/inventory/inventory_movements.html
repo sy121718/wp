@@ -37,15 +37,15 @@
                     </div>
                 </div>
                 <input x-search type="search" class="form-input" id="mv-sku" name="sku" :value="filterSKU" t:label="invChangeLblSku|SKU" t:placeholder="invPhSku|SKU 编码" t:aria-label="invChangeLblSku|SKU">
-                <select x-multiselect multiple name="warehouseId" id="mv-warehouse" t:label="invChangeLblWh|仓库" t:placeholder="invAllWhs|（全部）">
+                <select x-multiselect multiple name="warehouseId" :value="(.FilterWarehouses ?? nil)" id="mv-warehouse" t:label="invChangeLblWh|仓库" t:placeholder="invAllWhs|（全部）">
                     {{range _, w := .Warehouses}}
-                    <option :value="w.ID" :selected="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
+                    <option :value="w.ID">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
                     {{end}}
                 </select>
-                <select x-segmented name="direction" t:label="invMoveColDir|方向" t:ariaLabel="invMoveColDir|方向">
-                    <option value="" t="invAllDirs" :selected='filterDirection == ""'>（全部）</option>
+                <select x-segmented name="direction" :value="filterDirection" t:label="invMoveColDir|方向">
+                    <option value="" t="invAllDirs">（全部）</option>
                     {{range _, d := .Directions}}
-                    <option :value="d.Value" :selected="d.Value == filterDirection">
+                    <option :value="d.Value">
                         <template x-switch="d.Value">
                             <template x-case="in">{{t("invDirectionIn", "入库")}}</template>
                             <template x-case="out">{{t("invDirectionOut", "出库")}}</template>
@@ -55,9 +55,9 @@
                     </option>
                     {{end}}
                 </select>
-                <select x-multiselect multiple name="reasonCode" id="mv-reason" t:label="invChangeLblWhy|变动原因" t:placeholder="invAllReasons|（全部）">
+                <select x-multiselect multiple name="reasonCode" :value="(.FilterReasons ?? nil)" id="mv-reason" t:label="invChangeLblWhy|变动原因" t:placeholder="invAllReasons|（全部）">
                     {{range _, r := reasons}}
-                    <option :value="r.Code" :selected="(isset(.FilterReasons) && has(.FilterReasons, r.Code))">{{t(r.Name, r.Code)}}</option>
+                    <option :value="r.Code">{{t(r.Name, r.Code)}}</option>
                     {{end}}
                 </select>
                 <a x-filter-reset :href='("/admin/inventory/movements?project=" + selectedProject)' :active="(.HasFilter ?? false)"></a>
@@ -76,8 +76,8 @@
     <section x-list-card>
             <template x-slot="actions">
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/movements">
-                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="mv-project" name="project" data-auto-submit>
-                        <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="mv-project" name="project" data-auto-submit :value="selectedProject">
+                        <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 </form>
             </template>

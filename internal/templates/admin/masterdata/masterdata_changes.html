@@ -38,18 +38,18 @@
                         <input type="hidden" name="preset" value="custom" data-wb-preset-value>
                     </div>
                 </div>
-                <select x-multiselect multiple name="entityType" id="md-entity-type" t:label="mdColEntity|实体" t:placeholder="mdEntityAll|（实体类型：全部）">
+                <select x-multiselect multiple name="entityType" :value="(.FilterEntityTypes ?? nil)" id="md-entity-type" t:label="mdColEntity|实体" t:placeholder="mdEntityAll|（实体类型：全部）">
                     {{range _, opt := .EntityTypes}}
                     {{optLabel := opt.LabelFallb}}{{if opt.LabelKey}}{{optLabel = t(opt.LabelKey, opt.LabelFallb)}}{{end}}
-                    <option :value="opt.Value" :selected="(isset(.FilterEntityTypes) && has(.FilterEntityTypes, opt.Value))">{{optLabel}}</option>
+                    <option :value="opt.Value">{{optLabel}}</option>
                     {{end}}
                 </select>
                 <input x-filter-field t:label="mdLabelEntityId|实体 id" class="form-input" id="md-entity-id" type="text" name="entityId" :value='.FilterEntityID' t:placeholder="mdPhEntityId|uuid" autocomplete="off">
                 <input x-filter-field t:label="mdColField|字段" class="form-input" id="md-field" type="text" name="field" :value='.FilterField' t:placeholder="mdPhField|price / status" autocomplete="off">
-                <select x-multiselect multiple name="action" id="md-action" t:label="mdColAction|动作" t:placeholder="mdActionAll|（动作：全部）">
+                <select x-multiselect multiple name="action" :value="(.FilterActions ?? nil)" id="md-action" t:label="mdColAction|动作" t:placeholder="mdActionAll|（动作：全部）">
                     {{range _, a := .Actions}}
                     {{actLabel := a.LabelFallb}}{{if a.LabelKey}}{{actLabel = t(a.LabelKey, a.LabelFallb)}}{{end}}
-                    <option :value="a.Value" :selected="(isset(.FilterActions) && has(.FilterActions, a.Value))">{{actLabel}}</option>
+                    <option :value="a.Value">{{actLabel}}</option>
                     {{end}}
                 </select>
                 <input x-search type="search" class="form-input" id="md-keyword" name="keyword" :value=".FilterKeyword" t:label="mdLabelKeyword|实体名" t:placeholder="mdPhKeyword|关键词" t:aria-label="mdLabelKeyword|实体名">
@@ -61,8 +61,8 @@
     <section x-list-card>
     <template x-slot="actions">
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/masterdata/changes">
-            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="md-project" name="project" data-auto-submit>
-                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+            <select x-filter-field sr-only t:label="uiFieldProject|站点工程" class="form-select" id="md-project" name="project" data-auto-submit :value="selectedProject">
+                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>
     </template>

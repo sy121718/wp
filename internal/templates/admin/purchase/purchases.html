@@ -17,9 +17,9 @@
     <section x-list-filter>
             <form method="get" :action="base" class="filter-fields form-inline" data-auto-filter>
                 <input type="hidden" name="project" :value="selectedProject">
-                <select x-multiselect multiple name="status" id="po-status" t:label="purColStatus|单据状态" t:placeholder="purOptionAll|（全部）">
+                <select x-multiselect multiple name="status" :value="(.FilterStatuses ?? nil)" id="po-status" t:label="purColStatus|单据状态" t:placeholder="purOptionAll|（全部）">
                     {{range _, s := .StatusOptions}}
-                    <option :value="s.Value" :selected="(isset(.FilterStatuses) && has(.FilterStatuses, s.Value))">
+                    <option :value="s.Value">
                         <template x-switch="s.Value">
                             <template x-case="draft">{{t("purStatDraft", "草稿")}}</template>
                             <template x-case="ordered">{{t("purStatOrdered", "已下单")}}</template>
@@ -33,10 +33,10 @@
                     </option>
                     {{end}}
                 </select>
-                <select x-multiselect multiple name="sourceId" id="po-source" t:label="purColSource|货源" t:placeholder="purFltOptSrcAll|（全部）">
+                <select x-multiselect multiple name="sourceId" :value="(.FilterSources ?? nil)" id="po-source" t:label="purColSource|货源" t:placeholder="purFltOptSrcAll|（全部）">
                     {{range _, s := .Sources}}
                     {{srcTypeLabel := s.Type}}{{if s.Type == "internal"}}{{srcTypeLabel = t("srcTypeInternal", "内部（集团内 / 自家工厂）")}}{{else if s.Type == "external"}}{{srcTypeLabel = t("srcStatsExt", "外部供应商")}}{{end}}
-                    <option :value="s.ID" :selected="(isset(.FilterSources) && has(.FilterSources, s.ID))">{{sprintf("%s（%s）· %s", s.Name, s.Code, srcTypeLabel)}}</option>
+                    <option :value="s.ID">{{sprintf("%s（%s）· %s", s.Name, s.Code, srcTypeLabel)}}</option>
                     {{end}}
                 </select>
                 <input x-search type="search" class="form-input" id="po-keyword" name="keyword" :value="filterKeyword" t:placeholder="purFltPhKeyword|单号 / 备注" t:label="purFilterLblKw|关键词">
@@ -61,8 +61,8 @@
         <a class="btn btn-sm" href="{{ route("admin.purchase.purchasesProduction", "project", selectedProject) }}">＋ {{ t("purProdOpen", "生产入库") }}</a>
         {{end}}
         <form x-if="len(.Projects) > 1" class="page-context" method="get" :action="base">
-            <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="po-project" name="project" data-auto-submit>
-                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+            <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="po-project" name="project" data-auto-submit :value="selectedProject">
+                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>
     </template>

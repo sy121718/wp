@@ -6,18 +6,18 @@
 <form x-drawer method="post" id="inventory-adjust-form" :action='sprintf("/admin/inventory/stock/change?%s", (.ListQuery))' t:saveLabel="invChangeSubmit|提交变动" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <div class="form-grid">
-        <select x-field t:label="invChangeLblSku|SKU" class="form-select" id="adj-sku" name="variantId" required>
+        <select x-field t:label="invChangeLblSku|SKU" class="form-select" id="adj-sku" name="variantId" required :value="selectedVariant">
             <option value="" t="invChangePick">（选择要变动的 SKU）</option>
-            <option x-for="o in .VariantOptions" :value="o.VariantID" :selected="o.VariantID == selectedVariant">{{o.Label}}</option>
+            <option x-for="o in .VariantOptions" :value="o.VariantID">{{o.Label}}</option>
         </select>
-        <select x-field t:label="invChangeLblWh|仓库" class="form-select" id="adj-warehouse" name="warehouseId">
+        <select x-field t:label="invChangeLblWh|仓库" class="form-select" id="adj-warehouse" name="warehouseId" :value="selectedWarehouse">
             <option value="" t="invChangeOptWh">（默认仓）</option>
-            <option x-for="w in .Warehouses" :value="w.ID" :selected="w.ID == selectedWarehouse">
+            <option x-for="w in .Warehouses" :value="w.ID">
                 {{w.Name}}（{{w.Code}}）{{if w.IsDefault}}{{ t("invDefWhSuffix", "· 默认仓") }}{{end}}
             </option>
         </select>
-        <select x-field t:label="invMoveColDir|方向" class="form-select" id="adj-direction" name="direction" required>
-            <option x-for="d in .AdjustDirections" :value="d.Value" :selected="d.Value == selectedDirection">
+        <select x-field t:label="invMoveColDir|方向" class="form-select" id="adj-direction" name="direction" required :value="selectedDirection">
+            <option x-for="d in .AdjustDirections" :value="d.Value">
                 <template x-switch="d.Value">
                     <template x-case="adjust">{{ t("adjDirectionAdj", "盘点（填目标绝对量）") }}</template>
                     <template x-case="out">{{ t("adjDirectionOut", "报损（填本次减少量）") }}</template>

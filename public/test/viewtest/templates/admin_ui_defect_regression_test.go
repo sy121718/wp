@@ -133,7 +133,11 @@ func TestSourceNewDrawerRendersCompleteForm(t *testing.T) {
 
 	// 入口：抽屉 URL 由 route() 生成，查询串必须真存在（空工程时 route 会吞掉查询，
 	// 追加 &drawer=1 会把参数拼进路径，请求落到 404）。
-	list := defectDOM(t, "admin/purchase/sources.html", defectPageData(&purchasedto.SourcesPageResp{SelectedProject: "pr1"}))
+	list := defectDOM(t, "admin/purchase/sources.html", defectPageData(&purchasedto.SourcesPageResp{
+		SelectedProject: "pr1",
+		FilterStatusAll: "all",
+		StatusOptions:   []purchasedto.OptionResp{{Value: "active"}, {Value: "disabled"}},
+	}))
 	var entry string
 	for _, n := range peAll(list, func(n *html.Node) bool { return peHasAttr(n, "data-drawer-open") }) {
 		if url := peAttr(n, "data-drawer-src"); strings.Contains(url, "sources/new") {

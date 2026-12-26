@@ -15,17 +15,17 @@
                 <input type="hidden" name="project" :value="selectedProject">
                 {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
                 <input x-if='filterProduct != ""' type="hidden" name="productId" :value="filterProduct">
-                <select x-multiselect multiple name="warehouseId" id="sk-warehouse" t:label="skuColWarehouse|仓库" t:placeholder="invAllWhs|（全部）">
+                <select x-multiselect multiple name="warehouseId" :value="(.FilterWarehouses ?? nil)" id="sk-warehouse" t:label="skuColWarehouse|仓库" t:placeholder="invAllWhs|（全部）">
                     {{range _, w := .Warehouses}}
-                    <option :value="w.ID" :selected="(isset(.FilterWarehouses) && has(.FilterWarehouses, w.ID))">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
+                    <option :value="w.ID">{{sprintf("%v (%v)", w.Name, w.Code)}}</option>
                     {{end}}
                 </select>
                 <input x-search type="search" class="form-input" id="sk-keyword" name="keyword" :value="filterKeyword" t:label="uiFieldKeyword|关键词" t:placeholder="skuKeywordPh|SKU / 名称 / 条码 / 外部编码" t:aria-label="uiFieldKeyword|关键词">
-                <select x-segmented name="status" t:label="invColStatus|状态" t:ariaLabel="invColStatus|状态">
-                    <option value="" t="invFltAllStatus" :selected='filterStatus == ""'>（全部）</option>
+                <select x-segmented name="status" :value="filterStatus" t:label="invColStatus|状态">
+                    <option value="" t="invFltAllStatus">（全部）</option>
                     {{range _, o := .StatusOptions}}
                     {{stLabel := o.Value}}{{if o.Value == "active"}}{{stLabel = t("invStatusActive", "启用中")}}{{else if o.Value == "disabled"}}{{stLabel = t("invStatusOff", "已停用")}}{{end}}
-                    <option :value="o.Value" :selected="o.Value == filterStatus">{{stLabel}}</option>
+                    <option :value="o.Value">{{stLabel}}</option>
                     {{end}}
                 </select>
                 <a x-filter-reset :href='route("admin.inventory.skus", "project", selectedProject)' :active="(.HasFilter ?? false)"></a>
@@ -67,8 +67,8 @@
                         t:title="impTitle|Excel 批量更新库存" t="impTitle">Excel 批量更新库存</button>
                 {{end}}
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/skus">
-                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="sk-project" name="project" data-auto-submit>
-                        <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="sk-project" name="project" data-auto-submit :value="selectedProject">
+                        <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 </form>
             </template>

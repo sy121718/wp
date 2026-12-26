@@ -10,10 +10,10 @@
     <section x-list-filter>
             <form method="get" action="/admin/inventory/transfers" class="filter-fields" data-auto-filter>
                 <input type="hidden" name="projectId" :value="selectedProject">
-                <select x-multiselect multiple name="status" id="tr-status" t:label="invTrColStatus|状态" t:placeholder="invFilterAll|（全部）">
+                <select x-multiselect multiple name="status" :value="(.FilterStatuses ?? nil)" id="tr-status" t:label="invTrColStatus|状态" t:placeholder="invFilterAll|（全部）">
                     {{range _, o := .StatusOptions}}
                     {{if o.Value != ""}}
-                    <option :value="o.Value" :selected="(isset(.FilterStatuses) && has(.FilterStatuses, o.Value))">
+                    <option :value="o.Value">
                         <template x-switch="o.Value">
                             <template x-case="requested">{{t("invTrRequested", "待审批")}}</template>
                             <template x-case="pending">{{t("invTrStatusPend", "待出货")}}</template>
@@ -45,8 +45,8 @@
                         t:title="invTrCreate|发起调拨申请">＋ <span t="invTrCreate">发起调拨申请</span></button>
                 {{end}}
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/transfers">
-                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="tr-project" name="projectId" data-auto-submit>
-                        <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+                    <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="tr-project" name="projectId" data-auto-submit :value="selectedProject">
+                        <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 </form>
             </template>
