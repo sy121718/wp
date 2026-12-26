@@ -43,8 +43,8 @@
                     <label class="var-value ai-picker-row" :data-filter-text="id">
                         <input type="checkbox" name="modelIds" :value="id" data-check-item :disabled="has(.Existing, id)">
                         <code>{{id}}</code>
-                        {{if isset(.CandidateSpecs) && isset(.CandidateSpecs[id])}}
-                        {{spec := .CandidateSpecs[id]}}
+                        {{spec := .CandidateSpecs[id] ?? nil}}
+                        {{if spec}}
                         <span x-if="spec.ContextWindow > 0" x-badge tone="info">{{if spec.ContextWindow >= 1000000}}{{spec.ContextWindow / 1000000}}M{{else}}{{spec.ContextWindow / 1000}}K{{end}}</span>
                         <span x-if='has(spec.InputTypes, "image")' x-badge tone="ok" t="aiInputImage">图片</span>
                         {{end}}

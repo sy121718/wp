@@ -170,7 +170,7 @@
         {{include "partials/ai_fab.html"}}
 
         {{include "../partials/ui_scripts.html"}}
-<script type="application/json" id="admin-command-data">{{ if isset(.NavItemsJSON) }}{{ .NavItemsJSON | jsonScript }}{{ else }}[]{{ end }}</script>
+<script type="application/json" id="admin-command-data">{{ (.NavItemsJSON ?? "[]") | jsonScript }}</script>
 <dialog class="admin-command-dialog" id="admin-command-palette" t:aria-label="cmdTitle|命令面板">
     <div class="admin-command-shell">
         <input type="search" class="form-input admin-command-input" id="admin-command-input" autocomplete="off" spellcheck="false" t:placeholder="cmdPlaceholder|搜索页面、菜单或路径…" t:aria-label="cmdPlaceholder|搜索页面、菜单或路径…">

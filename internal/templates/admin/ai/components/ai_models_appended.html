@@ -5,8 +5,8 @@
    ② 同步刷新同卡片供应商保存与启停表单的 version，防止后续操作报 409 冲突（BUG-377）；
    ③ 清空候选弹窗宿主（弹窗在它里面，换空即关闭）。 *}
 {{include "provider_models.html" .Models}}
-{{if isset(.Provider)}}
-{{p := .Provider}}
+{{p := .Provider ?? nil}}
+{{if p}}
 <input x-if='canAccess("/api/ai/provider/save", "POST")' type="hidden" id="ai-provider-version-{{p.ID}}" name="version" :value="p.Version" data-write-oob="outerHTML">
 <input x-if='canAccess("/api/ai/provider/status", "POST") && p.NextStatus >= 0' type="hidden" id="ai-toggle-version-{{p.ID}}" name="version" :value="p.Version" data-write-oob="outerHTML">
 {{end}}

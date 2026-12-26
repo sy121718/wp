@@ -13,7 +13,7 @@
 {{pid := .ProjectID}}
 {{etype := .EntityType}}
 {{lang := .Lang}}
-{{hasSync := (len(.Syncs ?? slice()) > 0) || .Sync != ""}}
+{{hasSync := (len(.Syncs) > 0) || .Sync != ""}}
 <div class="stack">
     <section x-list-filter>
     <form method="get" action="/admin/translations" class="filter-fields" data-auto-filter>
@@ -37,7 +37,7 @@
             <option x-for="l in langs" :value="l">{{l}}</option>
         </select>
         <input x-search type="search" class="form-input" id="l10n-q" name="q" :value=".Keyword" t:placeholder="l10nPhSearch|按名称或路径搜索" t:aria-label="l10nPhSearch|按名称或路径搜索">
-        <select x-multiselect multiple name="sync" :value="(len(.Syncs ?? slice()) > 0 ? .Syncs : .Sync)" id="l10n-sync" t:label="l10nLblSync|同步度" t:placeholder="l10nOptAll|全部">
+        <select x-multiselect multiple name="sync" :value="(len(.Syncs) > 0 ? .Syncs : .Sync)" id="l10n-sync" t:label="l10nLblSync|同步度" t:placeholder="l10nOptAll|全部">
             <option value="missing" t="l10nOptMissing">缺译</option>
             <option value="stale" t="l10nOptStale">原文已改</option>
             <option value="synced" t="l10nOptSynced">已同步</option>
@@ -120,7 +120,7 @@
                     <input type="hidden" name="entityType" :value="etype">
                     <input type="hidden" name="lang" :value="lang">
                     <input type="hidden" name="q" :value=".Keyword">
-                    {{if len(.Syncs ?? slice()) > 0}}
+                    {{if len(.Syncs) > 0}}
                         <input x-for="sv in .Syncs" type="hidden" name="sync" :value="sv">
                     {{else}}
                         <input type="hidden" name="sync" :value=".Sync">

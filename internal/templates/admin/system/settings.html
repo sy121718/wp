@@ -11,19 +11,16 @@
 {{end}}
 {{block pageTitle()}}{{ t("sysTitle", "系统设置") }}{{end}}
 {{block body()}}
-{{curLang := "zh-CN"}}{{if isset(.I18N) && .I18N.Data["default_lang"]}}{{curLang = .I18N.Data["default_lang"]}}{{end}}
-{{curUrlMode := "default_plain"}}{{if isset(.I18N) && .I18N.Data["site_lang_url_mode"]}}{{curUrlMode = .I18N.Data["site_lang_url_mode"]}}{{end}}
-{{curCountry := "CN"}}{{if isset(.Trade) && .Trade.Data["default_country"]}}{{curCountry = .Trade.Data["default_country"]}}{{end}}
-{{curCurr := "CNY"}}{{if isset(.Trade) && .Trade.Data["default_currency"]}}{{curCurr = .Trade.Data["default_currency"]}}{{end}}
-{{curMode := "light"}}{{curPal := "mono"}}{{curHex := "#4e6337"}}{{curPre := "orbit"}}{{curSty := "dither"}}{{curDom := "kilnea.com"}}
-{{if isset(.Appearance)}}
-    {{if .Appearance.Data["theme_mode"]}}{{curMode = .Appearance.Data["theme_mode"]}}{{end}}
-    {{if .Appearance.Data["theme_palette"]}}{{curPal = .Appearance.Data["theme_palette"]}}{{end}}
-    {{if .Appearance.Data["custom_primary"]}}{{curHex = .Appearance.Data["custom_primary"]}}{{end}}
-    {{if .Appearance.Data["login_preset"]}}{{curPre = .Appearance.Data["login_preset"]}}{{end}}
-    {{if .Appearance.Data["login_style"]}}{{curSty = .Appearance.Data["login_style"]}}{{end}}
-    {{if .Appearance.Data["brand_domain"]}}{{curDom = .Appearance.Data["brand_domain"]}}{{end}}
-{{end}}
+{{curLang := textOr(.I18N.Data["default_lang"], "zh-CN")}}
+{{curUrlMode := textOr(.I18N.Data["site_lang_url_mode"], "default_plain")}}
+{{curCountry := textOr(.Trade.Data["default_country"], "CN")}}
+{{curCurr := textOr(.Trade.Data["default_currency"], "CNY")}}
+{{curMode := textOr(.Appearance.Data["theme_mode"], "light")}}
+{{curPal := textOr(.Appearance.Data["theme_palette"], "mono")}}
+{{curHex := textOr(.Appearance.Data["custom_primary"], "#4e6337")}}
+{{curPre := textOr(.Appearance.Data["login_preset"], "orbit")}}
+{{curSty := textOr(.Appearance.Data["login_style"], "dither")}}
+{{curDom := textOr(.Appearance.Data["brand_domain"], "kilnea.com")}}
 {{curPalLabel := ""}}
 <template x-switch="curPal">
     <template x-case="olive">{{curPalLabel = t("sysPalOlive", "橄榄绿")}}</template>
@@ -35,16 +32,13 @@
 </template>
 {{curModeLabel := t("sysModeLight", "浅色")}}
 {{if curMode == "dark"}}{{curModeLabel = t("sysModeDark", "深色")}}{{else if curMode == "system"}}{{curModeLabel = t("sysModeSys", "跟随系统")}}{{end}}
-{{curCdnAge := "0"}}{{curCfEn := false}}{{curCfHasTok := false}}{{curCfZone := ""}}{{curCfZMap := ""}}{{curCfScheme := ""}}{{curCfDeb := "1s"}}
-{{if isset(.CDN)}}
-    {{if .CDN.Data["edge_max_age"]}}{{curCdnAge = .CDN.Data["edge_max_age"]}}{{end}}
-    {{if .CDN.Data["cf_enabled"] == "true"}}{{curCfEn = true}}{{end}}
-    {{if .CDN.Data["cf_has_token"]}}{{curCfHasTok = true}}{{end}}
-    {{if .CDN.Data["cf_zone_id"]}}{{curCfZone = .CDN.Data["cf_zone_id"]}}{{end}}
-    {{if .CDN.Data["cf_zone_map"]}}{{curCfZMap = .CDN.Data["cf_zone_map"]}}{{end}}
-    {{if .CDN.Data["cf_scheme"]}}{{curCfScheme = .CDN.Data["cf_scheme"]}}{{end}}
-    {{if .CDN.Data["cf_debounce"]}}{{curCfDeb = .CDN.Data["cf_debounce"]}}{{end}}
-{{end}}
+{{curCdnAge := textOr(.CDN.Data["edge_max_age"], "0")}}
+{{curCfEn := (.CDN.Data["cf_enabled"] ?? "") == "true"}}
+{{curCfHasTok := .CDN.Data["cf_has_token"] ?? false}}
+{{curCfZone := .CDN.Data["cf_zone_id"] ?? ""}}
+{{curCfZMap := .CDN.Data["cf_zone_map"] ?? ""}}
+{{curCfScheme := .CDN.Data["cf_scheme"] ?? ""}}
+{{curCfDeb := textOr(.CDN.Data["cf_debounce"], "1s")}}
 <div class="stack settings-page">
     {{yield systemTabs(act="settings")}}
 
@@ -80,8 +74,8 @@
         {* 乐观锁：带上读到的版本；库内已变则整批拒绝（不自动重试、不静默覆盖）。 *}
         <input type="hidden" name="i18nVersion" :value=".I18N.Version">
         <input type="hidden" name="tradeVersion" :value=".Trade.Version">
-        <input x-if="isset(.Appearance)" type="hidden" name="appearanceVersion" :value=".Appearance.Version">
-        <input x-if="isset(.CDN)" type="hidden" name="cdnVersion" :value=".CDN.Version">
+        <input x-if=".Appearance" type="hidden" name="appearanceVersion" :value=".Appearance.Version">
+        <input x-if=".CDN" type="hidden" name="cdnVersion" :value=".CDN.Version">
 
         <div x-tabs id="system-settings-tabs" persist active="sys-locale">
         <div x-tab-list>

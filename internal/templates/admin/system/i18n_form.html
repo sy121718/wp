@@ -41,7 +41,7 @@
                     <input class="form-input" id="i18n-lang" type="text" name="lang" :value='e.Lang' readonly required>
                     {{else}}
                     <select id="i18n-lang" name="lang" class="form-select">
-                        {{if isset(.LangOptions)}}<option x-for="o in .LangOptions" :value="o.Code">{{o.Code}}{{if o.UIAvailable}} {{ t("lngOptUiAvail", "（界面已有译文）") }}{{end}}</option>{{end}}
+                        <option x-for="o in .LangOptions" :value="o.Code">{{o.Code}}{{if o.UIAvailable}} {{ t("lngOptUiAvail", "（界面已有译文）") }}{{end}}</option>
                     </select>
                     {{end}}
                 </div>

@@ -35,7 +35,7 @@
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 <select x-field t:label="aiFieldPreset|提供商" class="form-select" id="ai-preset-key" name="providerKey" required>
                     <option value="" t="aiPhPreset">选择提供商</option>
-                    {{if isset(.Presets)}}<option x-for="o in .Presets" :value="o.Key">{{o.DisplayName}}（{{o.Key}}）</option>{{end}}
+                    <option x-for="o in .Presets" :value="o.Key">{{o.DisplayName}}（{{o.Key}}）</option>
                 </select>
                 <input x-field t:label="aiFieldApiKey|API 密钥" class="form-input" id="ai-preset-apikey" type="password" name="apiKey" autocomplete="new-password" t:placeholder="aiPhApiKeyNew|填写后加密存储，页面只回是否已配置">
                 <details class="section-fold">

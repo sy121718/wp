@@ -24,17 +24,17 @@
     <section x-list-filter>
     <form method="get" action="/admin/i18n" class="filter-fields" data-auto-filter>
         <input x-search type="search" class="form-input" id="i18n-keyword" name="keyword" :value=".Keyword" t:placeholder="lngPhKeyword|key 或内容关键词" t:aria-label="lngPhKeyword|key 或内容关键词">
-        <select x-multiselect multiple name="category" :value="(len(.CatFilters ?? slice()) > 0 ? .CatFilters : catFilter)" id="i18n-cat" t:label="lngLblCategory|分类" t:placeholder="lngOptAllCats|全部分类">
+        <select x-multiselect multiple name="category" :value="(len(.CatFilters) > 0 ? .CatFilters : catFilter)" id="i18n-cat" t:label="lngLblCategory|分类" t:placeholder="lngOptAllCats|全部分类">
             {{range _, cat := cats}}
             <option :value="cat">{{cat}}</option>
             {{end}}
         </select>
-        <select x-multiselect multiple name="scope" :value="(len(.ScopeFilters ?? slice()) > 0 ? .ScopeFilters : scopeFilter)" id="i18n-scope" t:label="lngLblScope|作用域" t:placeholder="lngOptAllScopes|全部作用域">
-            {{if isset(.Scopes)}}{{range _, s := .Scopes}}
+        <select x-multiselect multiple name="scope" :value="(len(.ScopeFilters) > 0 ? .ScopeFilters : scopeFilter)" id="i18n-scope" t:label="lngLblScope|作用域" t:placeholder="lngOptAllScopes|全部作用域">
+            {{range _, s := .Scopes}}
             <option :value="s">{{s}}</option>
-            {{end}}{{end}}
+            {{end}}
         </select>
-        <select x-multiselect multiple name="missing" :value="(len(.MissingLangs ?? slice()) > 0 ? .MissingLangs : missingLang)" id="i18n-missing" t:label="lngLblMissing|缺译语言" t:placeholder="lngOptNoMissing|不限缺译">
+        <select x-multiselect multiple name="missing" :value="(len(.MissingLangs) > 0 ? .MissingLangs : missingLang)" id="i18n-missing" t:label="lngLblMissing|缺译语言" t:placeholder="lngOptNoMissing|不限缺译">
             {{range _, l := langs}}
             <option :value="l">{{l}}</option>
             {{end}}
@@ -80,7 +80,7 @@
                     <tr><td colspan="{{colCount}}" class="cell-wrap">
                         <div x-empty>
                             <p class="empty-title" t="lngListEmptyTtl">没有匹配的词条</p>
-                            {{if (.HasFilter ?? false)}}
+                            {{if .HasFilter}}
                             <div class="empty-actions"><a class="btn" href="/admin/i18n" t="uiActionReset">重置</a></div>
                             {{end}}
                         </div>

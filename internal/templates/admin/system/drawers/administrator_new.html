@@ -12,7 +12,7 @@
         </div>
         {* 角色区块常驻：没有可选角色时整块消失，会让人以为「这个系统不分角色」，
            而不是「还没建角色」。空态给一句可执行的提示，账号照样可以先建出来。 *}
-        <fieldset x-if="isset(.Roles)" class="form-field form-field--wide">
+        <fieldset x-if=".Roles" class="form-field form-field--wide">
             <legend class="form-label" t="admFieldRoles">角色</legend>
             {{if len(.Roles) > 0}}
             <p class="hint" t="admRolesHint">现在勾上的角色会与账号一起创建；之后也能在「分配角色」里改。</p>

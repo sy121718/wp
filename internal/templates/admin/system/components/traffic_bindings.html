@@ -16,7 +16,7 @@
     <input type="hidden" name="project" :value=".ProjectID">
 
     <h2 t="seoBindings">流量绑定</h2>
-    <p x-if="(.PropsLoadFailed ?? false)" class="form-hint" t="seoPropsWarn">暂未能从 Google 拉取候选资源列表，可直接手填属性标识保存。</p>
+    <p x-if=".PropsLoadFailed" class="form-hint" t="seoPropsWarn">暂未能从 Google 拉取候选资源列表，可直接手填属性标识保存。</p>
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label" :for="tbGscID" t="seoGscProp">GSC 属性</label>

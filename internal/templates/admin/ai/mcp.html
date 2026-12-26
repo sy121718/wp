@@ -16,13 +16,14 @@
 {{block pageStyles()}}
 <link rel="stylesheet" :href='assetURL("/static/css/permissions.css")'>
 {{end}}
-{{block pageTitle()}}{{if (.MineOnly ?? false)}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "开放 API 令牌") }}{{end}}{{end}}
+{{block pageTitle()}}{{if .MineOnly}}{{ t("myAiTokens", "我的访问令牌") }}{{else}}{{ t("aiMcpTitle", "开放 API 令牌") }}{{end}}{{end}}
 {{block body()}}
+{{mineOnly := .MineOnly ?? false}}
 
 <div class="stack">
     <section x-list-card t:title="aiTokSection|访问令牌">
     <template x-slot="actions">
-        {{if !isset(.MineOnly) || !.MineOnly}}
+        {{if !mineOnly}}
         <button type="button" class="btn btn-sm" data-drawer-open="#tpl-mcp-endpoint"
                 t:data-drawer-title="mcpAccessSet|接入设置" t="mcpAccessSet">接入设置</button>
         {{end}}
@@ -36,14 +37,14 @@
     {{yield mcpTokensPanel(
         tokens=.Tokens,
         oob=false,
-        mineOnly=.MineOnly,
+        mineOnly=mineOnly,
         hasRevoked=.HasRevoked,
         hideRevoked=.HideRevoked,
         panelURL=.PanelURL)}}
     </section>
 </div>
 
-{{if !isset(.MineOnly) || !.MineOnly}}
+{{if !mineOnly}}
 {* ===== 接入设置抽屉：Open API v1 接入地址 ===== *}
 <template id="tpl-mcp-endpoint">
     <div class="stack">
@@ -63,7 +64,7 @@
     <form data-write method="post" action="/api/ai/token/create"
           data-write-target="#mcp-token-create-result" data-write-swap="innerHTML" data-write-regions="mcp-token-panel">
         <input x-csrf type="hidden">
-        <input type="hidden" name="mine" :value='.MineOnly ? "1" : "0"'>
+        <input type="hidden" name="mine" :value='mineOnly ? "1" : "0"'>
         <input x-field t:label="aiTokNewName|用途备注" class="form-input" id="mcp-token-name" type="text" name="name" required maxlength="80" autocomplete="off" t:placeholder="aiTokNewNamePh|例如：dsh 本地客户端">
         <div class="form-group">
             {{if .ScopeOptions}}

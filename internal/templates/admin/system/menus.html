@@ -88,8 +88,7 @@
                 {{else}}
                 {{range _, m := .Rows}}
                 {* 树状行：Depth 决定缩进，HasChildren 决定有没有折叠三角，Hidden 是初始「被祖先折叠」态
-                   （服务端算好初始态，脚本只负责切换，禁用 JS 时退回服务端渲染的那一屏）。
-                   isset 包裹全部可选键：本页的单测用手写 map 造行数据，缺键会让整页渲染中断。 *}
+                   （服务端算好初始态，脚本只负责切换，禁用 JS 时退回服务端渲染的那一屏）。 *}
                 {{rowDepth := m.Depth ?? 0}}
                 {{rowHidden := m.Hidden ?? false}}
                 {{rowHasKids := m.HasChildren ?? false}}
@@ -121,7 +120,7 @@
                         {{else}}
                         {{m.Title}}
                         {{end}}
-                        {{if (.SearchMode ?? false) && isset(m.Matched)}}
+                        {{if .SearchMode}}
                             {{if m.Matched}} <span x-badge tone="info" t="menuFindMatched">匹配</span>
                             {{else}} <span class="text-mute" t="menuFindParent">上级路径</span>{{end}}
                         {{end}}

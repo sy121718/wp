@@ -4,7 +4,7 @@
 {{import "partials/stat_delta.html"}}
 {{import "ai/components/skill_fields.html"}}
 {{block pageStyles()}}
-{{if (.CanUseAI ?? false) && (.ActiveHomeTab ?? "") == "ai"}}
+{{if .CanUseAI && (.ActiveHomeTab ?? "") == "ai"}}
 <link data-home-ai-style rel="stylesheet" :href='assetURL("/static/css/ai-workbench.css")'>
 {{else}}
 <link data-home-chart-style rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
@@ -22,8 +22,7 @@
 {{end}}
 
 {{block body()}}
-{{canAI := false}}
-{{if (.CanUseAI ?? false)}}{{canAI = true}}{{end}}
+{{canAI := .CanUseAI ?? false}}
 {{activeHome := "overview"}}
 {{if canAI && (.ActiveHomeTab ?? "") == "ai"}}{{activeHome = "ai"}}{{end}}
 {{projID := .ActiveProjectID ?? ""}}
@@ -31,8 +30,7 @@
 {{historyOK := canAI && canAccess("/api/ai/session/events", "GET")}}
 {{skillOK := canAI && canAccess("/admin/ai/skills", "GET") && canAccess("/admin/ai/skills/run", "POST")}}
 {{railOK := historyOK && canAccess("/api/ai/session/list", "GET")}}
-{{initTask := ""}}
-{{if historyOK && isset(.InitialTaskID)}}{{initTask = .InitialTaskID}}{{end}}
+{{initTask := historyOK ? (.InitialTaskID ?? "") : ""}}
 
 <div class="stack dash-page" data-home-tabs data-tabs
      :data-active-tab="activeHome"
@@ -49,7 +47,7 @@
             {{yield homeTab(name="ai", active=activeHome == "ai", symbol="sparkles", label=t("dashTabAiWb", "AI 工作台"))}}
             {{end}}
         </div>
-        {{if isset(.Overview)}}{{if .Overview.OrdersReady || .Overview.AnalyticsReady || .Overview.CustomersReady}}
+        {{if .Overview.OrdersReady || .Overview.AnalyticsReady || .Overview.CustomersReady}}
         {{project := .Overview.Project}}
         {{reset := project ? queryURL("/admin", "project", project) : "/admin"}}
         <form method="get" action="/admin" data-auto-filter class="dash-head-filter">
@@ -64,7 +62,7 @@
                 <a class="btn btn-sm btn-ghost" :href="reset" t="uiFilterReset">重置</a>
             </div>
         </form>
-        {{end}}{{end}}
+        {{end}}
         <div x-if="canAI" class="dash-head-ai-actions">
             {{if historyOK}}
             <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn" data-wb-export-json :hidden='initTask == ""'>
@@ -661,9 +659,7 @@
     <div class="stack dash-panel" role="tabpanel" id="home-overview" data-lazy-panel aria-labelledby="home-overview-tab" data-home-panel="overview" :hidden='activeHome == "ai"'>
     {* 经营概览不再内嵌大问答卡（H05）；原快捷操作、日期筛选、KPI、趋势与排行完整保留。 *}
 
-    {* 概览数据块整体用 isset 守卫：本模板也被「只渲染外壳」的测试直接加载，
-       那些数据里没有统计键 —— 直接取用缺失键会让整页在此中断（HTTP 仍 200）。 *}
-    {{if isset(.Overview)}}
+    {{if .Overview}}
     <p x-if="len(.Overview.FailedBlocks) > 0" class="badge badge-warning" role="alert">
         {{range _, failure := .Overview.FailedBlocks}}
         <template x-switch="failure">
@@ -746,7 +742,7 @@
                     <span data-dash-count>{{.Overview.KPI.OrderingCustomers}}</span>
                     {{yield statDelta(change=.Overview.KPI.CustomersChg, title=t("dashVsPrev", "较上一周期"))}}
                 </div>
-                {{if isset(.Overview.CustomerTrend)}}{{ statSpark(.Overview.CustomerTrend, "", "c2") }}{{end}}
+                {{ statSpark(.Overview.CustomerTrend, "", "c2") }}
             </div>
             <div class="stat-inline-row">
                 <div class="stat-card-inline">

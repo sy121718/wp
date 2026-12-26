@@ -9,17 +9,18 @@
 
    列表只读，写动作的结论由提示页渲染。 *}
 {{extends "../layout.html"}}
-{{block topbarTitle()}}{{if .MineOnly ?? false}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("aiSessionTitle", "AI 会话")}}{{end}}{{end}}
+{{block topbarTitle()}}{{if .MineOnly}}{{t("myAiSessions", "我的 AI 会话")}}{{else}}{{t("aiSessionTitle", "AI 会话")}}{{end}}{{end}}
 {{block body()}}
 
 {{canViewSessions := .CanViewSessions}}
 {{f := .Filter}}
 {{mineOnly := .MineOnly ?? false}}
+{{sessionsAction := textOr(.SessionsAction, "/admin/ai/sessions")}}
 {{detailPath := mineOnly ? "/admin/my/ai-sessions/detail" : "/admin/ai/sessions/detail"}}
 <div class="stack">
     <div x-if="canViewSessions" class="stack">
         <section x-list-filter>
-        <form method="get" :action='(.SessionsAction ?? "") != "" ? .SessionsAction : "/admin/ai/sessions"' class="filter-fields" data-auto-filter>
+        <form method="get" :action='sessionsAction' class="filter-fields" data-auto-filter>
                 <div class="filter-field">
                     <div x-date-range>
                         <input x-filter-field sr-only t:label="uiFilterFrom|开始日期" type="date" class="form-input date-filter-date" id="ai-sess-from" name="from" :value="f.From">
@@ -41,7 +42,7 @@
                                t:label="aiSessColModel|模型" t:placeholder="aiSessAllModel|全部模型"></select>
                 <select x-multiselect multiple x-if="!mineOnly" name="user" :options=".FilterOptions.Creators" :value="f.CreateBys"
                                t:label="aiSessUser|创建人" t:placeholder="aiSessAllUser|全部创建人"></select>
-                <a x-filter-reset :href='(.SessionsAction ?? "") != "" ? .SessionsAction : "/admin/ai/sessions"' :active="f.IsFiltered(mineOnly)"></a>
+                <a x-filter-reset :href='sessionsAction' :active="f.IsFiltered(mineOnly)"></a>
         </form>
         </section>
 
