@@ -27,12 +27,12 @@
 
     {* 四个维度各自一张卡：两列网格比纵向四连铺更省视线，窄屏会自然堆成一列。
        排行数据随页面一次渲染（原先四个懒加载卡片，占位 → 内容把网格撑开，CLS 0.0416）；
-       片段接口保留供独立刷新。数据根可能是 map：先 isset 再判值。 *}
+       片段接口保留供独立刷新。 *}
     <div class="grid-split" data-search-grid>
-    {{if isset(.TopByQuery)}}<section x-if=".TopByQuery" class="card card-body">{{include "components/top.html" .TopByQuery}}</section>{{end}}
-    {{if isset(.TopByPage)}}<section x-if=".TopByPage" class="card card-body">{{include "components/top.html" .TopByPage}}</section>{{end}}
-    {{if isset(.TopByCountry)}}<section x-if=".TopByCountry" class="card card-body">{{include "components/top.html" .TopByCountry}}</section>{{end}}
-    {{if isset(.TopByDevice)}}<section x-if=".TopByDevice" class="card card-body">{{include "components/top.html" .TopByDevice}}</section>{{end}}
+    <section x-if=".TopByQuery" class="card card-body">{{include "components/top.html" .TopByQuery}}</section>
+    <section x-if=".TopByPage" class="card card-body">{{include "components/top.html" .TopByPage}}</section>
+    <section x-if=".TopByCountry" class="card card-body">{{include "components/top.html" .TopByCountry}}</section>
+    <section x-if=".TopByDevice" class="card card-body">{{include "components/top.html" .TopByDevice}}</section>
     </div>
 </div>
 {{end}}

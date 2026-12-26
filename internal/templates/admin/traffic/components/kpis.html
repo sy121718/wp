@@ -49,14 +49,14 @@
             <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("eye") }}</span>{{t("trfSitePV", "总浏览数")}}</div>
             <div class="stat-main">
                 <div class="stat-value">{{m.SiteViews}}{{yield metricDelta(change=m.SiteViewsDelta)}}</div>
-                {{if isset(.Spark)}}{{ statSpark(.Spark.SiteViews, "", "c1") }}{{end}}
+                {{ statSpark(.Spark.SiteViews, "", "c1") }}
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("users") }}</span>{{t("trfSiteUV", "独立访客")}}</div>
             <div class="stat-main">
                 <div class="stat-value">{{m.SiteVisitors}}{{yield metricDelta(change=m.SiteVisitorsDelta)}}</div>
-                {{if isset(.Spark)}}{{ statSpark(.Spark.SiteVisitors, "", "c3") }}{{end}}
+                {{ statSpark(.Spark.SiteVisitors, "", "c3") }}
             </div>
         </div>
         <div class="card stat-card">
@@ -83,14 +83,14 @@
             <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("mouse-pointer-click") }}</span>GSC {{t("trfClicks", "点击")}}</div>
             <div class="stat-main">
                 <div class="stat-value">{{fixed(m.GSCClicks, 0)}}{{yield metricDelta(change=m.GSCClicksDelta)}}</div>
-                {{if isset(.Spark)}}{{ statSpark(.Spark.GSCClicks, "", "c1") }}{{end}}
+                {{ statSpark(.Spark.GSCClicks, "", "c1") }}
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("search") }}</span>GSC {{t("trfImpr", "曝光")}}</div>
             <div class="stat-main">
                 <div class="stat-value">{{fixed(m.GSCImpressions, 0)}}{{yield metricDelta(change=m.GSCImprDelta)}}</div>
-                {{if isset(.Spark)}}{{ statSpark(.Spark.GSCImpressions, "", "c5") }}{{end}}
+                {{ statSpark(.Spark.GSCImpressions, "", "c5") }}
             </div>
         </div>
         <div class="card stat-card">
@@ -112,14 +112,14 @@
             <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("globe") }}</span>GA4 {{t("trfSessions", "会话")}}</div>
             <div class="stat-main">
                 <div class="stat-value">{{fixed(m.GA4Sessions, 0)}}{{yield metricDelta(change=m.GA4SessionsDelta)}}</div>
-                {{if isset(.Spark)}}{{ statSpark(.Spark.GA4Sessions, "", "c1") }}{{end}}
+                {{ statSpark(.Spark.GA4Sessions, "", "c1") }}
             </div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("users") }}</span>GA4 {{t("trfUsers", "日均用户")}}</div>
             <div class="stat-main">
                 <div class="stat-value">{{fixed(m.GA4Users, 0)}}{{yield metricDelta(change=m.GA4UsersDelta)}}</div>
-                {{if isset(.Spark)}}{{ statSpark(.Spark.GA4Users, "", "c3") }}{{end}}
+                {{ statSpark(.Spark.GA4Users, "", "c3") }}
             </div>
         </div>
         <div class="card stat-card">

@@ -4,7 +4,7 @@
 {{block body()}}
 {{sel := .Selected}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
-{{hasSites := len(.Sites ?? slice()) > 0}}
+{{hasSites := len(.Sites) > 0}}
 {{canSnapshotWrite := canAccess("/admin/traffic/index/snapshots", "POST")}}
 {{canCrawlWrite := canAccess("/admin/traffic/index/crawl", "POST")}}
 {{canCrawlRead := canAccess("/admin/traffic/index/crawl")}}
@@ -55,8 +55,8 @@
     <div x-tab-panel panel="ix-overview">
     <div class="stack">
       {* 摘要与原因分布随页面一次渲染；sitemap 是栈内最后一块，懒加载不推动其它元素。 *}
-      {{if isset(.Summary)}}<section x-if=".Summary" class="card card-body">{{include "components/index_summary.html" .Summary}}</section>{{end}}
-      {{if isset(.Reasons)}}<section x-if=".Reasons" class="card card-body">{{include "components/index_reasons.html" .Reasons}}</section>{{end}}
+      <section x-if=".Summary" class="card card-body">{{include "components/index_summary.html" .Summary}}</section>
+      <section x-if=".Reasons" class="card card-body">{{include "components/index_reasons.html" .Reasons}}</section>
 
       <div x-widget :src='(selectedSiteID != "" ? queryURL("/admin/traffic/index/sitemap", "project", sel, "siteId", selectedSiteID) : queryURL("/admin/traffic/index/sitemap", "project", sel))'
                 class="card card-body" swap="innerHTML"></div>

@@ -5,7 +5,7 @@
 {{block body()}}
 {{sel := .Selected}}
 {{selectedSiteID := .SelectedSiteID ?? ""}}
-{{hasSites := len(.Sites ?? slice()) > 0}}
+{{hasSites := len(.Sites) > 0}}
 {{canRun := canAccess("/admin/traffic/reports/run", "POST")}}
 {{canCancel := canAccess("/admin/traffic/report-runs/cancel", "POST")}}
 {{hasActions := canCancel}}

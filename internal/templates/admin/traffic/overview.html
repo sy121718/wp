@@ -39,7 +39,7 @@
                 {{else}}
                 <input type="hidden" name="project" :value="sel">
                 {{end}}
-                {{if len(.Sites ?? slice()) > 0}}
+                {{if len(.Sites) > 0}}
                 <select x-filter-field sr-only t:label="siteFilterLabel|站点" class="form-select" id="traffic-site" name="siteId" :value="selectedSiteID">
                     <option value="" t="siteFilterAll">全部站点</option>
                     <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
@@ -75,14 +75,12 @@
     {{if sel != ""}}
     {* 首屏区块随页面一起渲染（此前使用异步加载和 「…」占位，内容到达后
        把下方列表整体推下 ~300px，实测 CLS 0.1134）。片段接口保留供独立刷新。 *}
-    {* 数据根既可能是 struct（真实响应）也可能是 map（测试/片段拼装）：先 isset 判键，
-       再判值非空，两种根都不会在缺键时报 Jet 求值错误。 *}
-    {{if isset(.KPI)}}<section x-if=".KPI" class="card card-body">{{include "components/kpis.html" .KPI}}</section>{{end}}
-    {{if isset(.Trend)}}{{if .Trend}}<section class="card card-body">{{include "components/trend.html" .Trend}}</section>{{end}}{{end}}
-    {{if googleBound}}{{if isset(.PagesCompare)}}{{if .PagesCompare}}<section class="card card-body">{{include "components/pages_compare.html" .PagesCompare}}</section>{{end}}{{end}}{{end}}
+    <section x-if=".KPI" class="card card-body">{{include "components/kpis.html" .KPI}}</section>
+    <section x-if=".Trend" class="card card-body">{{include "components/trend.html" .Trend}}</section>
+    <section x-if="googleBound && .PagesCompare" class="card card-body">{{include "components/pages_compare.html" .PagesCompare}}</section>
 
     {{rankEmptyTitle := t("trfEmpty", "暂无数据")}}
-    {{if (.BreakdownUnavailable ?? false)}}
+    {{if .BreakdownUnavailable}}
     {{rankEmptyTitle = t("trfRetainHint", "该时间段的访问明细已过保留期并被清理，维度分布暂不可用；按天与路径汇总仍然有效。")}}
     {{end}}
 
@@ -116,11 +114,8 @@
                             <tr x-for="p in paths"><td t:data-label="trfColPath|页面路径"><code>{{p.Path}}</code></td><td t:data-label="trfSitePV|总浏览数">{{p.Views}}</td><td t:data-label="trfSiteUV|独立访客">{{p.Visitors}}</td></tr>
                             {{end}}
                         </table>
-                {{if isset(.Pagination)}}
-                {{trfPg := .Pagination}}
-                {{pgPath := "/admin/traffic"}}{{if isset(.["req_path"])}}{{pgPath = .["req_path"]}}{{end}}
-                <nav x-pagination :page='trfPg' :path='queryURL(pageBase(pgPath, "page", "limit", "view"), "view", "paths")'></nav>
-                {{end}}
+                {{pgPath := .["req_path"] ?? "/admin/traffic"}}
+                <nav x-if=".Pagination" x-pagination :page=".Pagination" :path='queryURL(pageBase(pgPath, "page", "limit", "view"), "view", "paths")'></nav>
             </div>
 
             <div class="tab-panel" role="tabpanel" id="trf-panel-trails" aria-labelledby="trf-tab-trails" :hidden="!isTrails">
@@ -130,7 +125,7 @@
     <th t="trfTrailPages">浏览顺序（最近 8 页）</th>
 </template>
 
-                        {{if len(.Trails ?? slice()) == 0}}
+                        {{if len(.Trails) == 0}}
                             <tr><td x-empty-cell><div x-empty><p class="empty-title">{{rankEmptyTitle}}</p></div></td></tr>
                         {{else}}
                             <tr x-for="trail in .Trails">
