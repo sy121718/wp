@@ -71,7 +71,7 @@ func (m *Module) Setup() {
 		builtin.CSRFMiddleware(),
 	)
 	ph := newProgressHandle(m.deps.Service, m.deps.ResolveProject, m.deps.Hub)
-	progress.GET("/ai/progress", mw.CasbinMiddlewareForPath("/api/translations/list"), ph.AIProgressPanel).Fragment()
+	progress.GET("/ai/progress", web.NoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), ph.AIProgressPanel).Fragment()
 	progress.HandleWithProtocol(http.MethodGet, "/ai/progress/stream", web.ProtocolStream,
 		mw.CasbinMiddlewareForPath("/api/translations/list"), mw.NoWriteTimeout, ph.AIProgressStream)
 

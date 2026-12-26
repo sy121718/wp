@@ -4,6 +4,7 @@ import (
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/web"
 )
 
 // Deps 是词条管理页需要的跨模块读口。
@@ -43,7 +44,7 @@ func setupRoutes(p *platform.Platform, h *Handle) {
 	adminPages.GET("/i18n/new",
 		mw.PageAuthzAs("/api/i18n/save", "POST"),
 		h.I18nEntryNewPage)
-	adminPages.GET("/i18n/edit",
+	adminPages.GET("/i18n/edit", web.NoStore,
 		mw.PageAuthzAs("/api/i18n/save", "POST"),
 		h.I18nEntryEditPage)
 }

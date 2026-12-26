@@ -48,7 +48,6 @@ type aiProgressView struct {
 
 // AIProgressPanel 返回进度片段；页面首屏加载与轮询降级走同一个出口。
 func (h *progressHandle) AIProgressPanel(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[l10ndto.AIProgressReq](c)
 	if err != nil {
 		return nil, err

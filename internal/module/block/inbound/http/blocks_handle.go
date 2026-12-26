@@ -296,7 +296,6 @@ func (h *Handle) fillRefCounts(ctx context.Context, projectID string, groups ...
 }
 
 func (h *Handle) BlocksStaleDrawer(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	if h == nil || h.listStalePages == nil {
 		return nil, blockenums.Err(blockenums.ErrBlockNotFound)
 	}

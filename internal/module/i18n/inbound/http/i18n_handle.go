@@ -86,7 +86,6 @@ func (h *Handle) I18nEntryNewPage(c *web.Ctx) (any, error) {
 
 // I18nEntryEditPage 渲染词条编辑页：key 与语言只读，内容可改。
 func (h *Handle) I18nEntryEditPage(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Query[i18ndto.I18nEditReq](c)
 	if err != nil {
 		return nil, err

@@ -284,7 +284,7 @@ func TestBlocksStaleDrawerUsesFragmentFailure(t *testing.T) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	const path = "/admin/blocks/stale/drawer"
-	engine.GET(path, h.BlocksStaleDrawer).Fragment(StalePagesDrawerTemplate)
+	engine.GET(path, web.NoStore, h.BlocksStaleDrawer).Fragment(StalePagesDrawerTemplate)
 	if err := engine.Group(path).BindViews(); err != nil {
 		t.Fatal(err)
 	}
