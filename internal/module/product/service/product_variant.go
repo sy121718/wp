@@ -76,6 +76,55 @@ func (s *Service) CreateVariant(ctx context.Context, req *productdto.CreateVaria
 	return toVariantResp(v), nil
 }
 
+// 快捷编辑只更新提交的字段。库存管理开关决定 SKU 构成和上限的变更范围。
+func quickVariantChanges(f *productdto.VariantQuickEditFormReq, operatorID string) *productdto.UpdateVariantReq {
+	req := &productdto.UpdateVariantReq{
+		OperatorID: operatorID,
+		ID:         strings.TrimSpace(f.ID),
+		ProjectID:  strings.TrimSpace(f.ProjectID),
+	}
+	if code := strings.TrimSpace(f.SKUCode); code != "" {
+		req.SKUCode = &code
+	}
+	req.Price = f.Price
+	req.ComparePrice = f.ComparePrice
+	req.ClearCompare = f.ClearCompare
+	if f.Image != nil {
+		img := strings.TrimSpace(*f.Image)
+		req.Image = &img
+	}
+	if raw := strings.TrimSpace(f.Enabled); raw == "1" || raw == "0" {
+		en := raw == "1"
+		req.Enabled = &en
+	}
+	switch strings.TrimSpace(f.ManageStock) {
+	case "0":
+		// 不管理库存（无上限）：清空仓库 SKU 绑定与可售上限。
+		req.SKULines = []productdto.SKULineReq{}
+		req.ClearStockLimit = true
+	case "1":
+		if sku := strings.TrimSpace(f.WarehouseSKU); sku != "" {
+			qty := 1
+			if f.SKUQty != nil {
+				qty = *f.SKUQty
+			}
+			req.SKULines = []productdto.SKULineReq{{SKUCode: sku, Qty: qty}}
+		}
+		// 仅当表单实际提交了 stockLimit 时才更新或清空，避免未包含该字段的编辑表单误清空上限。
+		req.StockLimit = f.StockLimit
+		req.ClearStockLimit = f.ClearStockLimit
+	}
+	return req
+}
+
+func (s *Service) QuickUpdateVariant(ctx context.Context, form *productdto.VariantQuickEditFormReq, operatorID string) error {
+	if form == nil {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	_, err := s.UpdateVariant(ctx, quickVariantChanges(form, operatorID))
+	return err
+}
+
 func (s *Service) UpdateVariant(ctx context.Context, req *productdto.UpdateVariantReq) (res *productdto.VariantResp, err error) {
 	if req == nil || req.ID == "" {
 		return nil, productenums.Err(productenums.ErrInvalidParam)

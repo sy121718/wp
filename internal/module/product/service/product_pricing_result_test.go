@@ -33,3 +33,38 @@ func TestPricingDifferenceIsBusinessResult(t *testing.T) {
 		}
 	}
 }
+
+func TestPricingFormAndJSONHaveSameRule(t *testing.T) {
+	req := productdto.PricingRuleReq{RuleType: "fixed_price", Scope: "sku", TargetID: "v1", Amount: "12.5"}
+	fromForm, err := normalizePricingRequest(&req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.Amount = ""
+	req.RuleParams = json.RawMessage(`{"amount":12.5}`)
+	fromJSON, err := normalizePricingRequest(&req)
+	if err != nil || string(fromForm.ruleParams) != string(fromJSON.ruleParams) {
+		t.Fatalf("表单和 JSON 的定价结果不一致 %v %v %v", fromForm, fromJSON, err)
+	}
+}
+
+func TestPricingFormNumericInputs(t *testing.T) {
+	for _, tc := range []struct{ rule, amount, multiplier, margin, want string }{
+		{"fixed_price", " 0 ", "", "", "{\"amount\":0}"},
+		{"cost_markup", "12.50", "", "", "{\"amount\":12.5}"},
+		{"cost_multiple", "bad", "2", "", "{\"multiplier\":2}"},
+		{"target_margin", "", "", "0.25", "{\"margin\":0.25}"},
+	} {
+		req := productdto.PricingRuleReq{RuleType: tc.rule, Scope: "sku", TargetID: "v1", Amount: tc.amount, Multiplier: tc.multiplier, Margin: tc.margin}
+		got, err := normalizePricingRequest(&req)
+		if err != nil || string(got.ruleParams) != tc.want {
+			t.Errorf("%v 参数异常 %+v %v", tc, got, err)
+		}
+	}
+	for _, bad := range []string{"", " ", "bad", "NaN", "+Inf", "-Inf", "1e999", "-1"} {
+		req := productdto.PricingRuleReq{RuleType: "fixed_price", Scope: "sku", TargetID: "v1", Amount: bad}
+		if _, err := normalizePricingRequest(&req); err == nil {
+			t.Errorf("没有拒绝非法价格 %q", bad)
+		}
+	}
+}

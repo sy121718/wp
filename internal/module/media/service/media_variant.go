@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"image"
 	"image/color"
@@ -568,7 +569,7 @@ func (s *Service) handleVariantTask(ctx context.Context, payload []byte) error {
 		}
 		_, err := s.GenerateVariants(ctx, p.AttachmentID)
 		if err != nil {
-			switch err.Error() {
+			switch facing.KeyOf(err) {
 			case mediaenums.ErrAttachmentNotFound, mediaenums.ErrAttachmentNotImage, mediaenums.ErrVariantStorageNotLocal:
 
 				logger.Scene("media").With("attachment_id", p.AttachmentID).With("reason", err.Error()).Warn("变体任务终止（不可重试）")

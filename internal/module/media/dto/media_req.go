@@ -46,20 +46,6 @@ type ListReq struct {
 	Cursor string `form:"cursor" json:"cursor"`
 }
 
-func (r *ListReq) GetPage() int {
-	if r.Page <= 0 {
-		return 1
-	}
-	return r.Page
-}
-
-func (r *ListReq) GetLimit() int {
-	if r.Limit <= 0 || r.Limit > 100 {
-		return 20
-	}
-	return r.Limit
-}
-
 type DetailReq struct {
 	ProjectID string `form:"projectId" json:"projectId"`
 	ID        uint64 `form:"id" json:"id" binding:"required"`

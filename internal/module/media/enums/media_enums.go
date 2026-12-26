@@ -103,7 +103,7 @@ func StatusOf(key string) int {
 	case ErrUploadTooLarge:
 		return http.StatusRequestEntityTooLarge
 
-	case ErrUploadEmpty, ErrUploadRejected, ErrAttachmentNotImage,
+	case MsgBadRequest, ErrUploadEmpty, ErrUploadRejected, ErrAttachmentNotImage,
 		ErrVariantStorageNotLocal, ErrDownloadEmpty, ErrDownloadStorageNotLocal,
 		ErrReplaceExtMismatch, ErrFileCategoryNameRequired, ErrFileCategoryCycle:
 		return http.StatusBadRequest

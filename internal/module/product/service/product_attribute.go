@@ -179,7 +179,7 @@ func (s *Service) GetAttribute(ctx context.Context, req *productdto.GetAttribute
 func (s *Service) ListAttributes(ctx context.Context, req *productdto.ListAttributeReq) (list []*productdto.AttributeResp, err error) {
 	projectID, keyword, variation := attributeFilter(req)
 	page, size := attributePageArgs(req)
-	rows, err := s.m.ListAttributes(ctx, projectID, keyword, variation, size, (page-1)*size)
+	rows, err := s.m.ListAttributes(ctx, projectID, keyword, variation, size, pagination.PageOffset(page, size))
 	if err != nil {
 		return nil, err
 	}
@@ -270,20 +270,10 @@ func (s *Service) enqueueAttributeDefinitionChange(ctx context.Context, tx *gorm
 }
 
 func attributePageArgs(req *productdto.ListAttributeReq) (page, size int) {
-	page, size = 1, defaultPageSize
 	if req == nil {
-		return page, size
+		return 1, defaultPageSize
 	}
-	if req.Page > 0 {
-		page = req.Page
-	}
-	if req.Size > 0 {
-		size = req.Size
-		if size > maxPageSize {
-			size = maxPageSize
-		}
-	}
-	return page, size
+	return pagination.NormalizePageParams(req.Page, req.Size, defaultPageSize, maxPageSize)
 }
 
 func toAttributeResp(e *productmodel.ProductAttributeEntity) *productdto.AttributeResp {
@@ -463,7 +453,7 @@ func preserveUntouchedAttributeFields(e, locked *productmodel.ProductAttributeEn
 }
 
 func (s *Service) QueryAttributes(ctx context.Context, query *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.AttributeResp], error) {
-	q := normalizedTaxonomyQuery(query)
+	q := NormalizeTaxonomyQuery(query)
 	projectID := q.ProjectID
 	result := &productdto.TaxonomyListResp[*productdto.AttributeResp]{Items: []*productdto.AttributeResp{}, Page: 1, Size: q.Size}
 	if projectID == "" {

@@ -2,8 +2,6 @@ package productdto
 
 import (
 	productenums "go_wp/internal/module/product/enums"
-	"net/url"
-	"strings"
 
 	json "go_wp/pkg/jsonx"
 )
@@ -144,11 +142,11 @@ type CreateVariantReq struct {
 	ProjectID    string   `json:"projectId" form:"projectId"`
 	SKUCode      string   `json:"skuCode" form:"skuCode"`
 	Barcode      string   `json:"barcode" form:"barcode"`
-	Price        *float64 `json:"price" form:"price"`
-	ComparePrice *float64 `json:"comparePrice" form:"comparePrice"`
+	Price        *float64 `json:"price" form:"price,omitblank"`
+	ComparePrice *float64 `json:"comparePrice" form:"comparePrice,omitblank"`
 	Image        string   `json:"image" form:"image"`
 
-	OptionValues json.RawMessage `json:"optionValues" form:"-"`
+	OptionValues json.RawMessage `json:"optionValues" form:"optionValues,json"`
 	Enabled      *bool           `json:"enabled" form:"enabled"`
 	Sort         int             `json:"sort" form:"sort"`
 
@@ -234,28 +232,6 @@ func (r *UpdateVariantReq) Validate() error {
 		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	return validateVariantPrices(r.Price, r.ComparePrice)
-}
-
-func (r *CreateVariantReq) BindForm(vals url.Values) error {
-	// 表单空值会绑定为零值指针，留空应继承默认价格，显式 0 则保留。
-	if strings.TrimSpace(vals.Get("price")) == "" {
-		r.Price = nil
-	}
-	if strings.TrimSpace(vals.Get("comparePrice")) == "" {
-		r.ComparePrice = nil
-	}
-	return bindRawJSONField(vals, "optionValues", &r.OptionValues)
-}
-
-func (r *UpdateVariantReq) BindForm(vals url.Values) error {
-	if vals.Has("price") && strings.TrimSpace(vals.Get("price")) == "" {
-		return productenums.Err(productenums.ErrInvalidParam)
-	}
-	if vals.Has("comparePrice") && strings.TrimSpace(vals.Get("comparePrice")) == "" {
-		r.ComparePrice = nil
-		r.ClearCompare = true
-	}
-	return bindRawJSONField(vals, "optionValues", &r.OptionValues)
 }
 
 // SKULineReq 是变量的 SKU 构成一项：SKU 编码 × 数量（商品域不含仓库与成本）。

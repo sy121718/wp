@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"regexp"
 	"time"
 
@@ -145,7 +146,7 @@ func (m *AttachmentModel) HardDelete(ctx context.Context, id uint64) error {
 	return m.attrDB(ctx).Where("id = ?", id).Delete(&AttachmentEntity{}).Error
 }
 
-func (m *AttachmentModel) List(ctx context.Context, fileType string, categoryID *uint64, uncategorized bool, search string, offset, limit int) ([]AttachmentEntity, int64, error) {
+func (m *AttachmentModel) List(ctx context.Context, fileType string, categoryID *uint64, uncategorized bool, search string, resolve pagination.Range, after *time.Time, afterID uint64) ([]AttachmentEntity, int64, error) {
 	q := m.attrDB(ctx).Where("status = ?", AttachmentStatusEnabled)
 	if fileType != "" {
 		q = q.Where("file_type = ?", fileType)
@@ -160,36 +161,11 @@ func (m *AttachmentModel) List(ctx context.Context, fileType string, categoryID 
 
 		q = q.Where("file_name ILIKE ? ESCAPE '\\'", "%"+database.EscapeLikePattern(search)+"%")
 	}
-
-	if uncategorized {
-		q = q.Where("category_id IS NULL")
-	}
-
-	return m.listPage(q, offset, limit, nil, 0)
-}
-
-func (m *AttachmentModel) ListAfter(ctx context.Context, fileType string, categoryID *uint64, uncategorized bool, search string, after time.Time, afterID uint64, limit int) ([]AttachmentEntity, int64, error) {
-	q := m.attrDB(ctx).Where("status = ?", AttachmentStatusEnabled)
-	if fileType != "" {
-		q = q.Where("file_type = ?", fileType)
-	}
-	if categoryID != nil && *categoryID > 0 {
-		q = q.Where("category_id = ?", *categoryID)
-	}
-	if uncategorized {
-		q = q.Where("category_id IS NULL")
-	}
-	if search != "" {
-		q = q.Where("file_name ILIKE ? ESCAPE '\\'", "%"+database.EscapeLikePattern(search)+"%")
-	}
-	return m.listPage(q, 0, limit, &after, afterID)
-}
-
-func (m *AttachmentModel) listPage(q *gorm.DB, offset, limit int, after *time.Time, afterID uint64) ([]AttachmentEntity, int64, error) {
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
+	offset, limit := resolve(total)
 	if after != nil {
 		q = q.Where("(create_time, id) < (?, ?)", *after, afterID)
 	}

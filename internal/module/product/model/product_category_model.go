@@ -122,18 +122,14 @@ const categoryRootFilter = `project_id = ? AND (parent_id IS NULL OR NOT EXISTS 
 				WHERE p.id = product_categories.parent_id AND p.project_id = ?
 			))`
 
-func (m *Model) ListCategoryRootsPage(ctx context.Context, projectID string, limit, offset int) (rows []*CategoryPageRow, total int64, err error) {
+func (m *Model) ListCategoryRootsPage(ctx context.Context, projectID string, resolve pagination.Range) (rows []*CategoryPageRow, total int64, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		countQ := tx.WithContext(ctx).Model(&ProductCategoryEntity{}).
 			Where(categoryRootFilter, projectID, projectID)
 		if e := countQ.Count(&total).Error; e != nil {
 			return e
 		}
-		if limit > 0 && int64(offset) >= total {
-			page := pagination.ClampPage(offset/limit+1, limit, total)
-			offset = (page - 1) * limit
-		}
-
+		offset, limit := resolve(total)
 		var roots []ProductCategoryEntity
 		if e := tx.WithContext(ctx).Model(&ProductCategoryEntity{}).
 			Where(categoryRootFilter, projectID, projectID).

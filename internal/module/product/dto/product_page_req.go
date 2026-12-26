@@ -1,53 +1,8 @@
 package productdto
 
-import (
-	"net/url"
-	"sort"
-	"strings"
-
-	json "go_wp/pkg/jsonx"
-)
-
-const variantSelectionPrefix = "attr:"
-
-func SelectionsFromForm(vals url.Values) []VariantSelectionReq {
-	keys := make([]string, 0, len(vals))
-	for key := range vals {
-		if strings.HasPrefix(key, variantSelectionPrefix) {
-			keys = append(keys, key)
-		}
-	}
-	sort.Strings(keys)
-	out := make([]VariantSelectionReq, 0, len(keys))
-	for _, key := range keys {
-		attrID := strings.TrimPrefix(key, variantSelectionPrefix)
-		if attrID == "" {
-			continue
-		}
-		out = append(out, VariantSelectionReq{AttributeID: attrID, ValueIDs: vals[key]})
-	}
-	return out
-}
-
 type ScorePanelReq struct {
 	ProjectID string `form:"projectId" json:"projectId" binding:"required"`
 	ID        string `form:"id" json:"id" binding:"required"`
-}
-
-type VariantPreviewFormReq struct {
-	ProductID   string `json:"productId" form:"productId"`
-	ProjectID   string `json:"projectId" form:"projectId"`
-	WarehouseID string `json:"warehouseId" form:"warehouseId"`
-
-	OptionValues   []string `json:"optionValues" form:"optionValues"`
-	IgnoreExisting bool     `json:"ignoreExisting" form:"ignoreExisting"`
-
-	Selections []VariantSelectionReq `json:"selections" form:"-"`
-}
-
-func (r *VariantPreviewFormReq) BindForm(vals url.Values) error {
-	r.Selections = SelectionsFromForm(vals)
-	return nil
 }
 
 type DetailTemplatePreviewReq struct {
@@ -119,24 +74,19 @@ type ProductTemplatePreviewReq struct {
 	Template string `form:"template"`
 }
 
-func (r *VariantPreviewFormReq) ServiceReq() *PreviewVariantReq {
-	req := &PreviewVariantReq{
-		ProductID:      r.ProductID,
-		ProjectID:      r.ProjectID,
-		WarehouseID:    r.WarehouseID,
-		Selections:     r.Selections,
-		IgnoreExisting: r.IgnoreExisting,
-	}
-	for _, raw := range r.OptionValues {
-		if trimmed := strings.TrimSpace(raw); trimmed != "" {
-			req.ExistingOptionValues = append(req.ExistingOptionValues, json.RawMessage(trimmed))
-		}
-	}
-	return req
-}
-
 // ProductAssignQueryReq 是商品分配抽屉的查询参数。
 type ProductAssignQueryReq struct {
 	ProjectID string `form:"projectId"`
 	RecordID  string `form:"recordId"`
+}
+
+type VariantPreviewFormReq struct {
+	ProductID   string `json:"productId" form:"productId"`
+	ProjectID   string `json:"projectId" form:"projectId"`
+	WarehouseID string `json:"warehouseId" form:"warehouseId"`
+
+	OptionValues   []string `json:"optionValues" form:"optionValues"`
+	IgnoreExisting bool     `json:"ignoreExisting" form:"ignoreExisting"`
+
+	Attributes map[string][]string `form:"-" formPrefix:"attr:"`
 }

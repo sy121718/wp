@@ -17,7 +17,6 @@ import (
 	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"math"
-	"net/http"
 	"sort"
 	"strconv"
 	"strings"
@@ -393,6 +392,24 @@ func adjustmentItemResps(rows []*productmodel.PriceAdjustmentItemEntity, names m
 	return out
 }
 
+// 网页和批量操作按规则提交一个数值。转换后与结构化参数走同一套校验。
+func pricingParamsOf(req *productdto.PricingRuleReq) json.RawMessage {
+	var key, input string
+	switch strings.TrimSpace(req.RuleType) {
+	case productenums.PricingRuleCostMultiple:
+		key, input = "multiplier", req.Multiplier
+	case productenums.PricingRuleCostMarkup, productenums.PricingRuleFixedPrice:
+		key, input = "amount", req.Amount
+	case productenums.PricingRuleTargetMargin:
+		key, input = "margin", req.Margin
+	}
+	value, err := strconv.ParseFloat(strings.TrimSpace(input), 64)
+	if err != nil || math.IsNaN(value) || math.IsInf(value, 0) {
+		return json.RawMessage("{}")
+	}
+	return json.RawMessage(fmt.Sprintf("{%q:%s}", key, strconv.FormatFloat(value, 'g', -1, 64)))
+}
+
 func normalizePricingRequest(req *productdto.PricingRuleReq) (pr *pricingRequest, err error) {
 	if req == nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
@@ -401,7 +418,11 @@ func normalizePricingRequest(req *productdto.PricingRuleReq) (pr *pricingRequest
 	if rule == nil {
 		return nil, pricingRuleTypeErr(req.RuleType)
 	}
-	params, err := rule.Normalize(req.RuleParams)
+	raw := req.RuleParams
+	if raw == nil && (req.Multiplier != "" || req.Amount != "" || req.Margin != "") {
+		raw = pricingParamsOf(req)
+	}
+	params, err := rule.Normalize(raw)
 	if err != nil {
 		return nil, err
 	}
@@ -1177,6 +1198,21 @@ func pricingTargetChanges(before, after []*pricingTarget) []facing.BlockedItem {
 	return changed
 }
 
+// ApplySelectedPricing 的目标来自选中商品，逐项范围与工程由 BulkApplyPricing 统一确定。
+func (s *Service) ApplySelectedPricing(ctx context.Context, selection *productdto.BulkPricingJSONReq, operatorID string) error {
+	if selection == nil {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	_, err := s.BulkApplyPricing(ctx, &productdto.BulkPricingReq{
+		IDs: selection.IDs, ProjectID: selection.ProjectID, Note: selection.Note, OperatorID: operatorID,
+		Rule: productdto.PricingRuleReq{
+			RuleType: selection.RuleType, Rounding: selection.Rounding,
+			Multiplier: selection.Multiplier, Amount: selection.Amount, Margin: selection.Margin,
+		},
+	})
+	return err
+}
+
 func (s *Service) BulkApplyPricing(ctx context.Context, req *productdto.BulkPricingReq) (res *productdto.BulkPricingResultResp, err error) {
 	if req == nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
@@ -1188,9 +1224,7 @@ func (s *Service) BulkApplyPricing(ctx context.Context, req *productdto.BulkPric
 	res = &productdto.BulkPricingResultResp{}
 
 	if len(ids) == 0 {
-		return nil, facing.WithStatus(
-			facing.New(productenums.BulkPricingNoneSelected),
-			http.StatusBadRequest)
+		return nil, productenums.Err(productenums.BulkPricingNoneSelected)
 	}
 	projectID, err := s.resolveProjectID(ctx, req.ProjectID)
 	if err != nil {

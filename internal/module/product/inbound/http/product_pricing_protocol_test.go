@@ -84,8 +84,9 @@ func TestPricingPreviewAndApplyShareFormDataContract(t *testing.T) {
 	if service.preview == nil || service.apply == nil {
 		t.Fatal("请求未送到业务服务")
 	}
-	if !bytes.Equal(service.preview.RuleParams, service.apply.RuleParams) || string(service.apply.RuleParams) != "{\"amount\":12.5}" {
-		t.Fatalf("预览与应用参数不一致：%s / %s", service.preview.RuleParams, service.apply.RuleParams)
+	if service.preview.Amount != service.apply.Amount || service.apply.Amount != "12.5" {
+		t.Fatalf("预览与应用参数不一致：%s / %s", service.preview.Amount, service.apply.Amount)
+
 	}
 	if service.apply.Note != "备注" || service.apply.OperatorID != "9" {
 		t.Fatalf("表单备注或可信操作人错误：%+v", service.apply)
@@ -114,7 +115,7 @@ func TestPricingFormParamsAndFailure(t *testing.T) {
 			if rec.Code != http.StatusBadRequest || !strings.Contains(rec.Body.String(), "data-ui-error") || strings.Contains(rec.Body.String(), productenums.ErrPricingRuleParamsInvalid) {
 				t.Fatalf("失败需400与可读文案：%d %s", rec.Code, rec.Body.String())
 			}
-		} else if rec.Code != http.StatusOK || string(service.preview.RuleParams) != "{\"amount\":12.5}" {
+		} else if rec.Code != http.StatusOK || service.preview.Amount != "12.5" {
 			t.Fatalf("表单参数丢失：%d %s", rec.Code, rec.Body.String())
 		}
 	}

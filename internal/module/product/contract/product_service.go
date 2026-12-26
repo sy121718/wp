@@ -61,7 +61,7 @@ type ProductService interface {
 	BulkDeleteProductAttributes(ctx context.Context, req *productdto.BulkDeleteReq) (res *productdto.BulkResultResp, err error)
 	BulkDeleteProductTags(ctx context.Context, req *productdto.BulkDeleteReq) (res *productdto.BulkResultResp, err error)
 
-	BulkApplyPricing(ctx context.Context, req *productdto.BulkPricingReq) (res *productdto.BulkPricingResultResp, err error)
+	ApplySelectedPricing(ctx context.Context, selection *productdto.BulkPricingJSONReq, operatorID string) error
 
 	// SettingsPageFacts 聚合商品设置页的业务事实（工程选择、设置与前端模板绑定）。
 	SettingsPageFacts(ctx context.Context, rawProject string) (res *productdto.ProductSettingsPageResp, err error)
@@ -74,6 +74,7 @@ type ProductService interface {
 	DeleteRating(ctx context.Context, req *productdto.DeleteRatingReq) (res *productdto.RatingResp, err error)
 
 	CreateVariant(ctx context.Context, req *productdto.CreateVariantReq) (res *productdto.VariantResp, err error)
+	QuickUpdateVariant(ctx context.Context, form *productdto.VariantQuickEditFormReq, operatorID string) error
 	UpdateVariant(ctx context.Context, req *productdto.UpdateVariantReq) (res *productdto.VariantResp, err error)
 	DeleteVariant(ctx context.Context, req *productdto.DeleteVariantReq) (err error)
 
@@ -141,7 +142,8 @@ type ProductService interface {
 
 	// 阶段 D：套装明细与商品设置。
 	BundleItems(ctx context.Context, projectID, bundleProductID string) ([]*productdto.BundleItemResp, error)
-	SaveBundleItems(ctx context.Context, req *productdto.SaveBundleReq) error
+	SaveBundleSelection(ctx context.Context, req *productdto.SaveBundleFormReq) error
+	SaveBundleConfig(ctx context.Context, req *productdto.BundleConfigFormReq) error
 	GetProductSettings(ctx context.Context, projectID string) (*productdto.ProductSettingsResp, error)
 	SaveProductSettings(ctx context.Context, projectID string, in *productdto.ProductSettingsResp, operatorID, operatorName string) error
 	BelowCostWarning(ctx context.Context, projectID string, variants []*productdto.VariantResp) []string

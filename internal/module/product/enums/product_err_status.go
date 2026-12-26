@@ -5,6 +5,8 @@ import "net/http"
 // StatusFor 是错误声明的一部分：只写状态码，文案由词库在 JSON 出口统一取词。
 func StatusFor(key string) int {
 	switch key {
+	case BulkPricingNoneSelected:
+		return http.StatusBadRequest
 	case ErrNotFound, ErrAttrNotFound, ErrBrandNotFound, ErrCategoryNotFound, ErrTagNotFound,
 		ErrPricingAdjustmentNotFound:
 		return http.StatusNotFound

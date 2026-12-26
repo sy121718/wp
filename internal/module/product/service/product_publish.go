@@ -239,7 +239,7 @@ func (s *Service) QueryPublishRecords(ctx context.Context, req *productdto.Produ
 		return nil, err
 	}
 	page, err := s.m.QueryPublishRecordPage(ctx, scope.ProjectID,
-		strings.TrimSpace(req.Keyword), normalizePublishStatus(req.Status), result.Limit, req.Page)
+		strings.TrimSpace(req.Keyword), normalizePublishStatus(req.Status), result.Limit, max(1, req.Page))
 	if err != nil {
 		return nil, err
 	}
@@ -336,35 +336,21 @@ func (s *Service) ProductPublishAttempts(ctx context.Context, req *productdto.Pu
 	}
 
 	productID := strings.TrimSpace(req.ProductID)
-	pageNo, size := 1, publishAttemptPageSize
-	if req.Size > 0 {
-		size = req.Size
-	}
-	if req.Page > 0 {
-		pageNo = req.Page
-	}
+	pageNo, size := pagination.NormalizePageParams(req.Page, req.Size, publishAttemptPageSize, publishAttemptMaxSize)
 	if productID == "" {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	if size > publishAttemptMaxSize {
-		size = publishAttemptMaxSize
-	}
-
 	res := &productdto.PublishAttemptListResp{
 		Rows:  []productdto.PublishAttemptRowResp{},
 		Page:  pageNo,
 		Size:  size,
 		Ready: s.presentations != nil,
 	}
-	// 先限制可读取页数，避免超大页码与每页条数相乘溢出。
-	if !res.Ready || pageNo > (publishAttemptMaxSize+size-1)/size {
+	offset := pagination.PageOffset(pageNo, size)
+	if !res.Ready || offset >= publishAttemptMaxSize {
 		return res, nil
 	}
-	offset := (pageNo - 1) * size
-	want := pageNo * size
-	if want > publishAttemptMaxSize {
-		want = publishAttemptMaxSize
-	}
+	want := min(offset+size, publishAttemptMaxSize)
 	pg, err := s.presentations.PublishAttempts(ctx, scope.ProjectID, productcontract.EntityTypeProduct, productID, want)
 	if err != nil {
 		return nil, err

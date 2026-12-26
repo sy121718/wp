@@ -1,9 +1,7 @@
 package productdto
 
 import (
-	productenums "go_wp/internal/module/product/enums"
 	json "go_wp/pkg/jsonx"
-	"net/url"
 )
 
 type PricingRuleReq struct {
@@ -11,7 +9,7 @@ type PricingRuleReq struct {
 
 	RuleType string `json:"ruleType" form:"ruleType" doc:"fixed_price / cost_multiple / cost_markup / target_margin"`
 
-	RuleParams json.RawMessage `json:"ruleParams" form:"-" doc:"固定价对象，例 {\"amount\":11.58}，单位元，仅修改目标变体价格。"`
+	RuleParams json.RawMessage `json:"ruleParams" form:"ruleParams,json" doc:"固定价对象，例 {\"amount\":11.58}，单位元，仅修改目标变体价格。"`
 
 	Multiplier string `json:"-" form:"multiplier"`
 	Amount     string `json:"-" form:"amount"`
@@ -57,37 +55,6 @@ type ListPriceAdjustmentReq struct {
 type GetPriceAdjustmentReq struct {
 	ID        string `form:"id" binding:"required"`
 	ProjectID string `form:"projectId"`
-}
-
-func (r *PricingRuleReq) BindForm(vals url.Values) error {
-	if vals.Has("ruleParams") {
-		return bindRawJSONField(vals, "ruleParams", &r.RuleParams)
-	}
-	r.RuleParams = PricingParams(r.RuleType, r.Multiplier, r.Amount, r.Margin)
-	return nil
-}
-
-func PricingParams(ruleType, multiplier, amount, margin string) json.RawMessage {
-	params := map[string]any{}
-	switch ruleType {
-	case productenums.PricingRuleCostMultiple:
-		if v, err := OptFloat("multiplier", multiplier); err == nil && v != nil {
-			params["multiplier"] = *v
-		}
-	case productenums.PricingRuleCostMarkup, productenums.PricingRuleFixedPrice:
-		if v, err := OptFloat("amount", amount); err == nil && v != nil {
-			params["amount"] = *v
-		}
-	case productenums.PricingRuleTargetMargin:
-		if v, err := OptFloat("margin", margin); err == nil && v != nil {
-			params["margin"] = *v
-		}
-	}
-	raw, err := json.Marshal(params)
-	if err != nil {
-		return json.RawMessage("{}")
-	}
-	return raw
 }
 
 type SKUPriceReq struct {

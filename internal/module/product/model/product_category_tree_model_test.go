@@ -2,6 +2,7 @@ package productmodel_test
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"testing"
 
 	"github.com/google/uuid"
@@ -46,7 +47,7 @@ func TestCategoryRootsPageWalksWholeSubtree(t *testing.T) {
 	root2 := seedCategory(t, db, projectID, "根二", "root2", nil, 9)
 
 	m := productmodel.NewModel(db)
-	rows, total, err := m.ListCategoryRootsPage(context.Background(), projectID, 10, 0)
+	rows, total, err := m.ListCategoryRootsPage(context.Background(), projectID, pagination.ByPage(1, 10))
 	if err != nil {
 		t.Fatalf("ListCategoryRootsPage: %v", err)
 	}
@@ -90,7 +91,7 @@ func TestCategoryRootsPageKeepsForeignParentAsRoot(t *testing.T) {
 	orphan := seedCategory(t, db, projectID, "遗留子", "orphan", strPtr(foreignParent), 1)
 
 	m := productmodel.NewModel(db)
-	rows, total, err := m.ListCategoryRootsPage(context.Background(), projectID, 10, 0)
+	rows, total, err := m.ListCategoryRootsPage(context.Background(), projectID, pagination.ByPage(1, 10))
 	if err != nil {
 		t.Fatalf("ListCategoryRootsPage: %v", err)
 	}
@@ -114,7 +115,7 @@ func TestCategoryTreeSurvivesCycle(t *testing.T) {
 	}
 
 	m := productmodel.NewModel(db)
-	rows, _, err := m.ListCategoryRootsPage(context.Background(), projectID, 10, 0)
+	rows, _, err := m.ListCategoryRootsPage(context.Background(), projectID, pagination.ByPage(1, 10))
 	if err != nil {
 		t.Fatalf("ListCategoryRootsPage（有环）: %v", err)
 	}

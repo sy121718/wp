@@ -377,6 +377,81 @@ func (s *Service) BundleItems(ctx context.Context, projectID, bundleProductID st
 	return out, nil
 }
 
+// SaveBundleSelection 根据已选商品与候选行计算要保存的套装明细。
+func (s *Service) SaveBundleSelection(ctx context.Context, f *productdto.SaveBundleFormReq) error {
+	// itemProductId 只含勾选行（稀疏）；数量数组与 itemProductIdAll 对齐，
+	// 按原始行顺序选出商品，统一设置最小数量和默认数量。
+	selected := map[string]bool{}
+	for _, pid := range f.ItemProductID {
+		if pid = strings.TrimSpace(pid); pid != "" {
+			selected[pid] = true
+		}
+	}
+	items := make([]productdto.BundleItemReq, 0, len(selected))
+	for i, pid := range f.ItemProductIDAll {
+		pid = strings.TrimSpace(pid)
+		if pid == "" || !selected[pid] {
+			continue
+		}
+		item := productdto.BundleItemReq{ItemProductID: pid, Sort: i, MinQty: 1, DefaultQty: 1}
+		if i < len(f.ItemMinQty) {
+			item.MinQty = bundleQuantity(f.ItemMinQty[i])
+		}
+		if i < len(f.ItemDefaultQty) {
+			item.DefaultQty = bundleQuantity(f.ItemDefaultQty[i])
+		}
+		if item.DefaultQty < item.MinQty {
+			item.DefaultQty = item.MinQty
+		}
+		if i < len(f.ItemMaxQty) {
+			if v := strings.TrimSpace(f.ItemMaxQty[i]); v != "" {
+				n := bundleQuantity(v)
+				item.MaxQty = &n
+			}
+		}
+		item.Optional = item.MinQty == 0
+		items = append(items, item)
+	}
+	return s.SaveBundleItems(ctx, &productdto.SaveBundleReq{ProjectID: f.ProjectID, ProductID: f.ProductID, Items: items})
+}
+
+func bundleQuantity(raw string) int {
+	v, err := strconv.ParseUint(strings.TrimSpace(raw), 10, strconv.IntSize-1)
+	if err != nil {
+		return 0
+	}
+	return int(v)
+}
+
+// SaveBundleConfig 将整体定价和展示配置写入商品。
+func (s *Service) SaveBundleConfig(ctx context.Context, f *productdto.BundleConfigFormReq) error {
+	pricing := strings.TrimSpace(f.PricingMode)
+	if pricing == "" {
+		pricing = "fixed"
+	}
+	layout := strings.TrimSpace(f.Layout)
+	switch layout {
+	case "list", "table", "grid":
+	default:
+		layout = "list"
+	}
+	cfg := map[string]any{
+		"pricing":       pricing,
+		"discount_pct":  bundleQuantity(f.DiscountPct),
+		"min_total_qty": bundleQuantity(f.MinTotalQty),
+		"max_total_qty": bundleQuantity(f.MaxTotalQty),
+		"layout":        layout,
+		"show_thumb":    f.ShowThumb,
+		"show_qty":      f.ShowQty,
+	}
+	raw, err := json.Marshal(cfg)
+	if err != nil {
+		return err
+	}
+	_, err = s.Update(ctx, &productdto.UpdateReq{ID: f.ProductID, ProjectID: f.ProjectID, BundleConfig: raw})
+	return err
+}
+
 // SaveBundleItems 整体替换套装明细并校验：引用商品存在、非套装、不自引、数量合法。
 func (s *Service) SaveBundleItems(ctx context.Context, req *productdto.SaveBundleReq) error {
 	if req == nil || strings.TrimSpace(req.ProductID) == "" {

@@ -46,9 +46,9 @@ func (s *jsonProviderStub) SetAttributeValues(_ context.Context, r *productdto.S
 	return &productdto.AttributeResp{}, nil
 }
 
-func (s *jsonProviderStub) BulkApplyPricing(_ context.Context, r *productdto.BulkPricingReq) (*productdto.BulkPricingResultResp, error) {
-	s.pricing = &productdto.BulkPricingJSONReq{IDs: r.IDs, ProjectID: r.ProjectID, Note: r.Note}
-	return &productdto.BulkPricingResultResp{}, nil
+func (s *jsonProviderStub) ApplySelectedPricing(_ context.Context, r *productdto.BulkPricingJSONReq, _ string) error {
+	s.pricing = r
+	return nil
 }
 
 func jsonProviderEngine(svc productcontract.ProductService) *web.Router {
@@ -108,7 +108,7 @@ func TestProductJSONObjectProvidersReachService(t *testing.T) {
 
 	rec = postJSON(e, "/api/product/bulk-pricing",
 		`{"projectId":"p1","ids":["x","y"],"note":"n","ruleType":"fixed_price","amount":"12.5"}`)
-	if rec.Code != http.StatusOK || svc.pricing == nil || len(svc.pricing.IDs) != 2 || svc.pricing.Note != "n" {
+	if rec.Code != http.StatusOK || svc.pricing == nil || len(svc.pricing.IDs) != 2 || svc.pricing.Note != "n" || svc.pricing.RuleType != "fixed_price" || svc.pricing.Amount != "12.5" {
 		t.Fatalf("批量定价 JSON 未按字段到达 service：%d %s %+v", rec.Code, rec.Body.String(), svc.pricing)
 	}
 }

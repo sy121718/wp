@@ -12,9 +12,6 @@ import (
 	"go_wp/pkg/rls"
 )
 
-// productPublishRecordPageSize 是发布记录页的默认页容量（调用方未给 size 时的兜底）。
-const productPublishRecordPageSize = 20
-
 // 发布记录的三个状态档，与服务层的筛选口径逐字一致。
 const (
 	publishRecordActive = "active"
@@ -164,11 +161,8 @@ type publishRecordPageScanRow struct {
 // 内层与外层的占位符由同一次 Statement 连续编号，不存在两套混绑。
 func (m *Model) QueryPublishRecordPage(ctx context.Context, projectID, keyword, status string,
 	size, page int) (PublishRecordPage, error) {
-	if size <= 0 {
-		size = productPublishRecordPageSize
-	}
-	if page <= 0 {
-		page = 1
+	if size <= 0 || page <= 0 {
+		return PublishRecordPage{}, fmt.Errorf("发布记录查询分页参数无效")
 	}
 	raw := make([]publishRecordPageScanRow, 0, size)
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {

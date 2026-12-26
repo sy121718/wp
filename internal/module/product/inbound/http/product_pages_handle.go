@@ -2,8 +2,11 @@ package producthttp
 
 import (
 	"context"
+	json "go_wp/pkg/jsonx"
+	"sort"
 	"strings"
 
+	"go_wp/internal/middleware/builtin"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
@@ -300,15 +303,38 @@ func (h *ProductHandle) ProductRatingPage(c *web.Ctx) (any, error) {
 	return web.Data{"Scope": scope, "Product": product}, nil
 }
 
-// PreviewVariant 预览变体组合。变体预览由 product_variant_write.js 以 FormData 提交；
-// 显式表单入口保留 DTO 的 BindForm 钩子（attr:<id> 重复键 → Selections）。
+func previewFromForm(r *productdto.VariantPreviewFormReq) *productdto.PreviewVariantReq {
+	req := &productdto.PreviewVariantReq{
+		ProductID:   r.ProductID,
+		ProjectID:   r.ProjectID,
+		WarehouseID: r.WarehouseID,
+
+		IgnoreExisting: r.IgnoreExisting,
+	}
+	keys := make([]string, 0, len(r.Attributes))
+	for key := range r.Attributes {
+		keys = append(keys, key)
+	}
+	sort.Strings(keys)
+	for _, key := range keys {
+		req.Selections = append(req.Selections, productdto.VariantSelectionReq{AttributeID: key, ValueIDs: r.Attributes[key]})
+	}
+	for _, raw := range r.OptionValues {
+		if trimmed := strings.TrimSpace(raw); trimmed != "" {
+			req.ExistingOptionValues = append(req.ExistingOptionValues, json.RawMessage(trimmed))
+		}
+	}
+	return req
+}
+
+// PreviewVariant 按属性 ID 排序，保留每个属性重复选项的提交顺序。
 func (h *ProductHandle) PreviewVariant(c *web.Ctx) (any, error) {
 	form, err := binding.Form[productdto.VariantPreviewFormReq](c)
 	if err != nil {
 		return nil, err
 	}
 	ctx := c.Request().Context()
-	res, err := h.svc.PreviewVariantCombinations(ctx, form.ServiceReq())
+	res, err := h.svc.PreviewVariantCombinations(ctx, previewFromForm(form))
 	if err != nil {
 		return nil, err
 	}
@@ -331,30 +357,21 @@ func (h *ProductHandle) ProductPreviewFrame(c *web.Ctx) (web.Result, error) {
 
 // SynthesizeVariants 从 SKU 目录多选合成变量（每 SKU 一条变量）。
 func (h *ProductHandle) SynthesizeVariants(c *web.Ctx) error {
-	form, err := binding.Form[productdto.SynthesizeVariantsFormReq](c)
+	form, err := binding.Form[productdto.SynthesizeVariantsReq](c)
 	if err != nil {
 		return err
 	}
-	ctx := c.Request().Context()
-	_, err = h.svc.SynthesizeVariantsFromSKUs(ctx, form.ToReq())
-	if err != nil {
-		return err
-	}
-	return nil
+	_, err = h.svc.SynthesizeVariantsFromSKUs(c.Request().Context(), form)
+	return err
 }
 
-// SaveBundle 保存套装明细（文本行 productId|min|default|max）。
+// SaveBundle 保存已勾选的套装明细。
 func (h *ProductHandle) SaveBundle(c *web.Ctx) error {
 	form, err := binding.Form[productdto.SaveBundleFormReq](c)
 	if err != nil {
 		return err
 	}
-	ctx := c.Request().Context()
-	err = h.svc.SaveBundleItems(ctx, form.ToReq())
-	if err != nil {
-		return err
-	}
-	return nil
+	return h.svc.SaveBundleSelection(c.Request().Context(), form)
 }
 
 // SaveBundleConfig 保存套装整体配置（定价方式/折扣、整套上下限、展示样式）。
@@ -363,28 +380,16 @@ func (h *ProductHandle) SaveBundleConfig(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	ctx := c.Request().Context()
-	_, err = h.svc.Update(ctx, &productdto.UpdateReq{
-		ID: form.ProductID, ProjectID: form.ProjectID, BundleConfig: form.ToJSON(),
-	})
-	if err != nil {
-		return err
-	}
-	return nil
+	return h.svc.SaveBundleConfig(c.Request().Context(), form)
 }
 
 // BulkVariantPrice 变量区批量设价。
 func (h *ProductHandle) BulkVariantPrice(c *web.Ctx) error {
-	form, err := binding.Form[productdto.BulkVariantPriceFormReq](c)
+	form, err := binding.Form[productdto.BulkVariantPriceReq](c)
 	if err != nil {
 		return err
 	}
-	ctx := c.Request().Context()
-	err = h.svc.BulkUpdateVariantPrices(ctx, form.ToReq())
-	if err != nil {
-		return err
-	}
-	return nil
+	return h.svc.BulkUpdateVariantPrices(c.Request().Context(), form)
 }
 
 // QuickUpdateVariant 保存单个变体的 SKU、价格、对比价与启用状态。
@@ -393,12 +398,7 @@ func (h *ProductHandle) QuickUpdateVariant(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	ctx := c.Request().Context()
-	_, err = h.svc.UpdateVariant(ctx, form.ToReq())
-	if err != nil {
-		return err
-	}
-	return nil
+	return h.svc.QuickUpdateVariant(c.Request().Context(), form, builtin.OperatorName(c))
 }
 
 // ProductPublishRecordPage 渲染商品发布记录页。

@@ -1,6 +1,7 @@
 package producthttp
 
 import (
+	"go_wp/pkg/binding"
 	"go_wp/pkg/web"
 	"net/http"
 	"net/http/httptest"
@@ -8,10 +9,9 @@ import (
 	"testing"
 
 	productdto "go_wp/internal/module/product/dto"
-	"go_wp/pkg/binding"
 )
 
-// 商品后台写入口已收窄为显式表单（FormPost）：表单编码被接受，JSON 编码被拒。
+// 商品删除与标签重算入口通过统一表单绑定和校验。
 // 这条判据锁定「协议唯一」的事实 —— 退回兼容入口会让契约重新报 unknown。
 func TestProductWriteDTOsAcceptFormdataThroughExplicitFormEntry(t *testing.T) {
 	cases := []struct {
@@ -20,33 +20,28 @@ func TestProductWriteDTOsAcceptFormdataThroughExplicitFormEntry(t *testing.T) {
 		bind func(c *web.Ctx) bool
 	}{
 		{"DeleteBrandReq", "id=b1&projectId=p1", func(c *web.Ctx) bool {
-			var req productdto.DeleteBrandReq
-			return c.BindFormInto(&req) == nil
+			_, err := binding.Form[productdto.DeleteBrandReq](c)
+			return err == nil
 		}},
 		{"DeleteCategoryReq", "id=c1&projectId=p1", func(c *web.Ctx) bool {
-			var req productdto.DeleteCategoryReq
-			return c.BindFormInto(&req) == nil
+			_, err := binding.Form[productdto.DeleteCategoryReq](c)
+			return err == nil
 		}},
 		{"DeleteTagReq", "id=t1&projectId=p1", func(c *web.Ctx) bool {
-			var req productdto.DeleteTagReq
-			return c.BindFormInto(&req) == nil
+			_, err := binding.Form[productdto.DeleteTagReq](c)
+			return err == nil
 		}},
 		{"DeleteAttributeReq", "id=a1&projectId=p1", func(c *web.Ctx) bool {
-			var req productdto.DeleteAttributeReq
-			return c.BindFormInto(&req) == nil
+			_, err := binding.Form[productdto.DeleteAttributeReq](c)
+			return err == nil
 		}},
 		{"BulkDeleteReq", "projectId=p1&ids=x&ids=y", func(c *web.Ctx) bool {
-			var req productdto.BulkDeleteReq
-			return c.BindFormInto(&req) == nil
-		}},
-		{"SetAttributeValuesReq", "projectId=p1&id=a1&values=" +
-			`[{"id":"v1","key":"k1","label":"甲"}]`, func(c *web.Ctx) bool {
-			_, err := binding.ParseForm[productdto.SetAttributeValuesReq](c)
+			_, err := binding.Form[productdto.BulkDeleteReq](c)
 			return err == nil
 		}},
 		{"RecalcTagsReq", "projectId=p1", func(c *web.Ctx) bool {
-			var req productdto.RecalcTagsReq
-			return c.BindFormInto(&req) == nil
+			_, err := binding.Form[productdto.RecalcTagsReq](c)
+			return err == nil
 		}},
 	}
 	for _, tc := range cases {
@@ -70,8 +65,8 @@ func TestProductWriteFormEndpointsRejectJSONBody(t *testing.T) {
 	r := web.New(nil)
 	var bound bool
 	r.POST("/x", func(c *web.Ctx) {
-		var req productdto.DeleteBrandReq
-		bound = c.BindFormInto(&req) == nil
+		_, err := binding.Form[productdto.DeleteBrandReq](c)
+		bound = err == nil
 	})
 	rq := httptest.NewRequest(http.MethodPost, "/x",
 		strings.NewReader(`{"id":"b1","projectId":"p1"}`))
@@ -79,41 +74,5 @@ func TestProductWriteFormEndpointsRejectJSONBody(t *testing.T) {
 	r.ServeHTTP(httptest.NewRecorder(), rq)
 	if bound {
 		t.Fatal("表单端点不应接受 JSON 编码（协议必须唯一）")
-	}
-}
-
-// DTO 的表单钩子仍可由显式表单入口调用（这些钩子本身不是双轨，入口才是）。
-func TestProductWriteDTOsStillBindThroughExplicitFormEntry(t *testing.T) {
-	r := web.New(nil)
-	var req *productdto.SetAttributeValuesReq
-	r.POST("/x", func(c *web.Ctx) {
-		req, _ = binding.ParseForm[productdto.SetAttributeValuesReq](c)
-	})
-	body := "projectId=p1&id=a1&values=" + `[{"id":"v1","key":"k1","label":"甲"},{"id":"v2","key":"k2","label":"乙"}]`
-	rq := httptest.NewRequest(http.MethodPost, "/x", strings.NewReader(body))
-	rq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	r.ServeHTTP(httptest.NewRecorder(), rq)
-	if req == nil || len(req.Values) != 2 {
-		t.Fatalf("ParseForm 应走 DTO 的 BindForm 钩子：%+v", req)
-	}
-}
-
-// 切片字段不接受把整个数组塞进一个字符串 —— 保持对 gin 默认行为的显式判据。
-func TestSliceOfStructRejectsWholeArrayString(t *testing.T) {
-	r := web.New(nil)
-	var ok bool
-	r.POST("/x", func(c *web.Ctx) {
-		_, err := binding.ParseForm[struct {
-			Values []productdto.AttributeValueReq `form:"values"`
-		}](c)
-		ok = err == nil
-	})
-	w := httptest.NewRecorder()
-	body := `projectId=p1&id=a1&values=[{"id":"v1","key":"k1"}]`
-	rq := httptest.NewRequest(http.MethodPost, "/x", strings.NewReader(body))
-	rq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	r.ServeHTTP(w, rq)
-	if ok {
-		t.Fatal("gin 默认行为已接受整数组，请复核 DTO FormBinder 是否仍必需")
 	}
 }

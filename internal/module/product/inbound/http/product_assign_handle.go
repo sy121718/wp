@@ -1,7 +1,6 @@
 package producthttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -12,7 +11,6 @@ import (
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
 	pkgenums "go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/seo/scoring"
 	pageview "go_wp/pkg/view"
@@ -141,10 +139,10 @@ func (h *ProductHandle) seoScorePanel(c *web.Ctx, kind scoring.PageKind) (*produ
 
 // paramErr 是控制器侧手工参数判定的唯一出口：与 binding 的绑定错同一条事实。
 func paramErr() error {
-	return facing.WithStatus(facing.New(pkgenums.ErrInvalidParams), http.StatusBadRequest)
+	return pkgenums.Err(pkgenums.ErrInvalidParams)
 }
 
 // notFoundErr 是记录不存在的事实。
 func notFoundErr() error {
-	return facing.WithStatus(productenums.Err(productenums.ErrNotFound), http.StatusNotFound)
+	return productenums.Err(productenums.ErrNotFound)
 }

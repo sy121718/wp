@@ -396,16 +396,14 @@
         {{if len(.BundleItems) == 0}}
         <p class="text-mute text-sm" t="pBundleEmpty">还没有明细。下方填入明细行后保存。</p>
         {{else}}
-        <div class="table-wrap table-scroll" tabindex="0">
-            <table class="data-table">
-                <thead><tr>
+        <table x-table class="data-table">
+            <template x-slot="head">
                     <th t="pBundleItem">商品</th>
                     <th t="pBundleMin">最少</th>
                     <th t="pBundleDefault">默认</th>
                     <th t="pBundleMax">最多</th>
                     <th t="pBundleOptional">可选</th>
-                </tr></thead>
-                <tbody>
+                </template>
                 <tr x-for="it in .BundleItems">
                     <td t:data-label="pBundleItem|商品">{{ it.ItemProductName }}<br><code class="text-mute">{{ it.ItemProductID }}</code></td>
                     <td t:data-label="pBundleMin|最少">{{ it.MinQty }}</td>
@@ -413,9 +411,7 @@
                     <td t:data-label="pBundleMax|最多">{{ if it.HasMaxQty }}{{ it.MaxQty }}{{else}}—{{end}}</td>
                     <td t:data-label="pBundleOptional|可选">{{ if it.Optional }}{{ t("commonYes", "是") }}{{else}}{{ t("commonNo", "否") }}{{end}}</td>
                 </tr>
-                </tbody>
-            </table>
-        </div>
+        </table>
         {{end}}
         {{if canUpdate}}
         <form data-write data-dirty-guard method="post" action="/admin/products/bundle/config"
@@ -435,15 +431,11 @@
                 <input x-field t:label="pBdlDiscount|折扣率（%）" class="form-input" id="bdl-discount" type="number" name="discountPct" value="" min="0" max="100">
                 <input x-field t:label="pBdlMinTotal|整套最少件数" class="form-input" id="bdl-min" type="number" name="minTotalQty" value="" min="0">
                 <input x-field t:label="pBdlMaxTotal|整套最多件数" class="form-input" id="bdl-max" type="number" name="maxTotalQty" value="" min="0">
-                <div class="form-field">
-                    <label class="form-label" for="bdl-layout" t="pSetBdlLayout">展示样式</label>
-                    {{defLayout := "list"}}{{if (.BundleLayout ?? "") != ""}}{{defLayout = .BundleLayout}}{{end}}
-                    <select class="form-select" id="bdl-layout" name="layout" :value="defLayout">
+                <select x-field t:label="pSetBdlLayout|展示样式" class="form-select" id="bdl-layout" name="layout" :value='textOr(.BundleLayout ?? "", "list")'>
                         <option value="list" t="pSetLayoutList">列表</option>
                         <option value="table" t="pSetLayoutTable">表格</option>
                         <option value="grid" t="pSetLayoutGrid">网格</option>
                     </select>
-                </div>
                 <div class="form-field form-field--wide">
                     <label class="checkbox"><input type="checkbox" name="showThumb" value="1" checked> {{ t("pBdlShowThumb", "显示缩略图") }}</label>
                     <label class="checkbox"><input type="checkbox" name="showQty" value="1" checked> {{ t("pBdlShowQty", "显示数量选择") }}</label>
@@ -464,15 +456,13 @@
             {{if len(.BundleCandidates) == 0}}
             <p class="text-mute text-sm" t="pBundleNoCand">还没有可引用的非套装商品。</p>
             {{else}}
-            <div class="table-wrap table-scroll" tabindex="0">
-                <table class="data-table">
-                    <thead><tr>
+            <table x-table class="data-table">
+                <template x-slot="head">
                         <th t="pBundleItem">商品</th>
                         <th t="pBundleMin">最少</th>
                         <th t="pBundleDefault">默认</th>
                         <th t="pBundleMax">最多（留空不限）</th>
-                    </tr></thead>
-                    <tbody>
+                    </template>
                     <tr x-for="row in .BundleRows">
                         <td t:data-label="pBundleItem|商品">
                             <label class="checkbox"><input type="checkbox" name="itemProductId" :value="row.ProductID" :checked="row.Selected"> {{row.Name}}</label>
@@ -482,9 +472,7 @@
                         <td t:data-label="pBundleDefault|默认"><input class="form-input" type="number" name="itemDefaultQty" :value="row.DefaultQty" min="0" step="1"></td>
                         <td t:data-label="pBundleMax|最多"><input class="form-input" type="number" name="itemMaxQty" :value='row.HasMaxQty ? row.MaxQty : ""' min="0" step="1"></td>
                     </tr>
-                    </tbody>
-                </table>
-            </div>
+            </table>
             <p class="hint" t="pBundleHint">勾选要纳入套装的商品；最少=0 即「可选」。提交后整单替换明细。</p>
             {{end}}
             <div class="form-actions">

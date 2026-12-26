@@ -23,9 +23,7 @@
         <input x-field t:label="attrGroupName|属性组名称" class="form-input" type="text" id="attr-group-name" name="name" :value='create ? "" : .Attribute.Name' :placeholder='gfNamePh' required>
         <input x-field t:label="attrKeyPh|标识" class="form-input" type="text" id="attr-group-key" name="key" :value='create ? "" : .Attribute.Key' :placeholder='gfKeyPh' autocomplete="off">
         <input x-field t:label="attrSort|排序" class="form-input" type="number" id="attr-group-sort" name="sort" :value='create ? 0 : .Attribute.Sort' inputmode="numeric" step="1">
-        <div class="form-field">
-            <label class="checkbox"><input type="checkbox" name="isVariation" value="1" :checked="create || .Attribute.IsVariation"> {{t("attrIsVar", "参与变体")}}</label>
-        </div>
+        <input x-checkbox-field t:label="attrIsVar|参与变体" type="checkbox" name="isVariation" value="1" :checked="create || .Attribute.IsVariation">
     </div>
 
     <div x-if="create" class="attr-values" id="attr-values-new">

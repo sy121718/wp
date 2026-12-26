@@ -312,17 +312,7 @@ func (s *Service) ListTagProducts(ctx context.Context, req *productdto.ListTagPr
 	if gerr != nil {
 		return nil, mapTagNotFound(gerr)
 	}
-	size := req.Size
-	if size <= 0 {
-		size = tagProductsPageSize
-	}
-	if size > maxTagProductsPageSize {
-		size = maxTagProductsPageSize
-	}
-	page := req.Page
-	if page <= 0 {
-		page = 1
-	}
+	page, size := pagination.NormalizePageParams(req.Page, req.Size, tagProductsPageSize, maxTagProductsPageSize)
 	total, cerr := s.m.CountProductsByTag(ctx, tag.ID, projectID)
 	if cerr != nil {
 		return nil, cerr
@@ -330,7 +320,7 @@ func (s *Service) ListTagProducts(ctx context.Context, req *productdto.ListTagPr
 
 	paging := pagination.NewPage(total, page, size)
 	page = paging.Page
-	rows, lerr := s.m.ListProductsByTagPage(ctx, tag.ID, projectID, (page-1)*size, size)
+	rows, lerr := s.m.ListProductsByTagPage(ctx, tag.ID, projectID, pagination.PageOffset(page, size), size)
 	if lerr != nil {
 		return nil, lerr
 	}
@@ -892,7 +882,7 @@ func ruleFloat(raw json.RawMessage, key string) (v float64, err error) {
 	if s == "" || (s[0] != '-' && (s[0] < '0' || s[0] > '9')) {
 		return 0, ruleParamsErr(i18n.ErrorDetail(productenums.DetailTagParamNotNumber, "field", key))
 	}
-	// 规则参数是结构化 JSON，只接受严格 JSON 数值；表单字符串在 DTO 边界转换。
+	// 规则参数是结构化 JSON，只接受严格 JSON 数值。
 	var f float64
 	if uerr := json.Unmarshal([]byte(s), &f); uerr != nil || math.IsNaN(f) || math.IsInf(f, 0) {
 		return 0, ruleParamsErr(i18n.ErrorDetail(productenums.DetailTagParamNotNumber, "field", key))

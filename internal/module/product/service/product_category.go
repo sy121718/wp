@@ -235,7 +235,7 @@ func (s *Service) ListCategoryPage(ctx context.Context, req *productdto.ListCate
 	keyword := strings.TrimSpace(req.Keyword)
 	paging := pagination.NormalizePaging(req.Page, req.Size, 20, 100)
 	if keyword == "" {
-		rows, total, lerr := s.m.ListCategoryRootsPage(ctx, projectID, paging.Size, paging.Offset)
+		rows, total, lerr := s.m.ListCategoryRootsPage(ctx, projectID, pagination.ByPage(paging.Page, paging.Size))
 		if lerr != nil {
 			return nil, lerr
 		}
@@ -751,12 +751,23 @@ func toBrandResp(e *productmodel.ProductBrandEntity) *productdto.BrandResp {
 	}
 }
 
-func normalizedTaxonomyQuery(query *productdto.CatalogTaxonomyReq) productdto.CatalogTaxonomyReq {
+func NormalizeTaxonomyQuery(query *productdto.CatalogTaxonomyReq) productdto.CatalogTaxonomyReq {
 	q := productdto.CatalogTaxonomyReq{}
 	if query != nil {
 		q = *query
 	}
-	_ = q.BindQuery(nil)
+	q.ProjectID = strings.TrimSpace(q.ProjectID)
+	if q.ProjectID == "" {
+		q.ProjectID = strings.TrimSpace(q.ProjectIDParam)
+	}
+	q.Keyword = strings.TrimSpace(q.Keyword)
+	q.Variation = strings.TrimSpace(q.Variation)
+	q.EditID = strings.TrimSpace(q.EditID)
+	if q.Variation != "1" && q.Variation != "0" {
+		q.Variation = ""
+	}
+	q.ProjectIDParam = ""
+	q.Page, q.Size = pagination.NormalizePageParams(q.Page, q.Size, 20, 100)
 	return q
 }
 
@@ -797,7 +808,7 @@ func (s *Service) CategoryNodes(ctx context.Context, projectID string) ([]*produ
 }
 
 func (s *Service) QueryCategories(ctx context.Context, query *productdto.CatalogTaxonomyReq) (*productdto.CategorySearchResp, error) {
-	q := normalizedTaxonomyQuery(query)
+	q := NormalizeTaxonomyQuery(query)
 	projectID := q.ProjectID
 	result := &productdto.CategorySearchResp{Items: []*productdto.CategoryResp{}, Page: 1, Size: q.Size}
 	if projectID == "" {
@@ -841,7 +852,7 @@ func markMissingCategoryParents(roots []*productdto.CategoryResp, parents []*pro
 }
 
 func (s *Service) SearchCategoryParents(ctx context.Context, query *productdto.CatalogTaxonomyReq) ([]*productdto.CategoryResp, error) {
-	q := normalizedTaxonomyQuery(query)
+	q := NormalizeTaxonomyQuery(query)
 	scope, err := s.ResolveCatalogScope(ctx, q.ProjectID)
 	if err != nil {
 		return nil, err
@@ -865,7 +876,7 @@ func (s *Service) SearchCategoryParents(ctx context.Context, query *productdto.C
 }
 
 func (s *Service) QueryBrands(ctx context.Context, query *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.BrandResp], error) {
-	q := normalizedTaxonomyQuery(query)
+	q := NormalizeTaxonomyQuery(query)
 	projectID := q.ProjectID
 	result := &productdto.TaxonomyListResp[*productdto.BrandResp]{Items: []*productdto.BrandResp{}, Page: 1, Size: q.Size}
 	if projectID == "" {
@@ -887,7 +898,7 @@ func (s *Service) QueryBrands(ctx context.Context, query *productdto.CatalogTaxo
 }
 
 func (s *Service) QueryTags(ctx context.Context, query *productdto.CatalogTaxonomyReq) (*productdto.TaxonomyListResp[*productdto.TagResp], error) {
-	q := normalizedTaxonomyQuery(query)
+	q := NormalizeTaxonomyQuery(query)
 	projectID := q.ProjectID
 	result := &productdto.TaxonomyListResp[*productdto.TagResp]{Items: []*productdto.TagResp{}, Page: 1, Size: q.Size}
 	if projectID == "" {

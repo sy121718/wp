@@ -1,28 +1,33 @@
 package productdto
 
-import "testing"
+import (
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
 
-func TestBUS007BatchPriceRejectsInvalidInputs(t *testing.T) {
-	pid := "11111111-1111-1111-1111-111111111111"
-	for _, tc := range []struct {
-		name string
-		req  BulkVariantPriceFormReq
-	}{
-		{name: "空价格", req: BulkVariantPriceFormReq{ProductID: pid, Price: ""}},
-		{name: "NaN", req: BulkVariantPriceFormReq{ProductID: pid, Price: "NaN"}},
-		{name: "Inf", req: BulkVariantPriceFormReq{ProductID: pid, Price: "Inf"}},
-		{name: "负数", req: BulkVariantPriceFormReq{ProductID: pid, Price: "-1.5"}},
-		{name: "非数字", req: BulkVariantPriceFormReq{ProductID: pid, Price: "abc"}},
-		{name: "非法划线价", req: BulkVariantPriceFormReq{ProductID: pid, Price: "10", ComparePrice: "-2"}},
-	} {
-		t.Run(tc.name, func(t *testing.T) {
-			if err := tc.req.Validate(); err == nil {
-				t.Fatalf("非法批量设价 %s 必须被拒绝", tc.name)
-			}
-		})
+	"go_wp/pkg/binding"
+	"go_wp/pkg/web/webtest"
+)
+
+func TestBulkVariantPriceForm(t *testing.T) {
+	parse := func(s string) (*BulkVariantPriceReq, error) {
+		c := webtest.Context(nil, httptest.NewRecorder())
+		c.SetRequest(httptest.NewRequest(http.MethodPost, "/", strings.NewReader("productId=p&"+s)))
+		c.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		return binding.Form[BulkVariantPriceReq](c)
 	}
-	validZero := BulkVariantPriceFormReq{ProductID: pid, Price: "0"}
-	if err := validZero.Validate(); err != nil {
-		t.Fatalf("显式 0 价格应合法，实际：%v", err)
+	for _, bad := range []string{"", "price=", "price=+", "price=NaN", "price=Inf", "price=-1.5", "price=abc", "price=10&comparePrice=-2"} {
+		if _, err := parse(bad); err == nil {
+			t.Errorf("没有拒绝非法设价 %q", bad)
+		}
+	}
+	r, err := parse("price=+0+&comparePrice=+&clearCompare=1&variantIds=v1&variantIds=v2")
+	if err != nil || r.Price != 0 || r.ComparePrice != nil || !r.ClearCompare || len(r.VariantIDs) != 2 {
+		t.Fatalf("零价和清空语义异常 %+v %v", r, err)
+	}
+	r, err = parse("price=12.5&comparePrice=+13+&clearCompare=true")
+	if err != nil || r.Price != 12.5 || r.ComparePrice == nil || *r.ComparePrice != 13 || r.ClearCompare {
+		t.Fatalf("价格字段异常 %+v %v", r, err)
 	}
 }

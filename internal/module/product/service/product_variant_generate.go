@@ -529,7 +529,7 @@ func (s *Service) PreviewVariantCombinations(ctx context.Context, req *productdt
 // SynthesizeVariantsFromSKUs 从 SKU 目录多选合成变量：
 // 每个 SKU 生成一条变量，option_values={属性名: SKU}，sku_lines=[{该 SKU,1}]。
 func (s *Service) SynthesizeVariantsFromSKUs(ctx context.Context, req *productdto.SynthesizeVariantsReq) (*productdto.SaveVariantListResp, error) {
-	if req == nil || strings.TrimSpace(req.ProductID) == "" || len(req.SKUCodes) == 0 {
+	if req == nil || strings.TrimSpace(req.ProductID) == "" || !slices.ContainsFunc(req.SKUCodes, func(code string) bool { return strings.TrimSpace(code) != "" }) {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
 	pid, err := s.resolveProjectID(ctx, req.ProjectID)

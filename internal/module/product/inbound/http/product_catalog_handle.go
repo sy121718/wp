@@ -2,6 +2,7 @@ package producthttp
 
 import (
 	"context"
+	productservice "go_wp/internal/module/product/service"
 
 	"go_wp/internal/middleware/builtin"
 	productdto "go_wp/internal/module/product/dto"
@@ -397,7 +398,7 @@ func (h *ProductHandle) PreviewPricing(c *web.Ctx) (any, error) {
 
 // ApplyPricing 应用定价规则。
 func (h *ProductHandle) ApplyPricing(c *web.Ctx) error {
-	// 与预览共用同一份表单契约：规则参数由 PricingRuleReq.BindForm 从字段派生。
+	// 与预览共用同一份表单契约：业务层统一解析规则参数。
 	req, err := binding.Form[productdto.PricingApplyReq](c)
 	if err != nil {
 		return err
@@ -417,7 +418,7 @@ func (h *ProductHandle) BulkPricing(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	if _, err := h.svc.BulkApplyPricing(c.Request().Context(), req.ServiceReq(builtin.OperatorName(c))); err != nil {
+	if err := h.svc.ApplySelectedPricing(c.Request().Context(), req, builtin.OperatorName(c)); err != nil {
 		return nil, err
 	}
 	return web.Success(), nil
@@ -490,6 +491,7 @@ func (h *ProductHandle) ProductCategoriesPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	*req = productservice.NormalizeTaxonomyQuery(req)
 	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
@@ -565,6 +567,7 @@ func (h *ProductHandle) ProductBrandsPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	*req = productservice.NormalizeTaxonomyQuery(req)
 	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
@@ -635,6 +638,7 @@ func (h *ProductHandle) ProductAttributesPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	*req = productservice.NormalizeTaxonomyQuery(req)
 	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err
@@ -698,6 +702,7 @@ func (h *ProductHandle) ProductTagsPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
+	*req = productservice.NormalizeTaxonomyQuery(req)
 	scope, err := h.svc.ResolveCatalogScope(ctx, req.ProjectID)
 	if err != nil {
 		return nil, err

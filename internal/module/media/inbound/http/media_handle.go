@@ -81,7 +81,7 @@ func humanSize(size int64) string {
 func (h *Handle) MediaEditPage(c *web.Ctx) (any, error) {
 	req, err := binding.Query[mediadto.MediaEditQuery](c)
 	if err != nil || req.ID == 0 {
-		return nil, facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), http.StatusBadRequest)
+		return nil, mediaenums.Err(mediaenums.MsgBadRequest)
 	}
 	ctx := c.Request().Context()
 
@@ -124,7 +124,7 @@ func mediaCategoryOptions(nodes []mediadto.CategoryTreeNode, depth int) []mediad
 func (h *Handle) MediaEditSave(c *web.Ctx) error {
 	form, err := binding.Form[mediadto.MediaEditForm](c)
 	if err != nil {
-		return facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), http.StatusBadRequest)
+		return mediaenums.Err(mediaenums.MsgBadRequest)
 	}
 
 	fileName := strings.TrimSpace(form.FileName)

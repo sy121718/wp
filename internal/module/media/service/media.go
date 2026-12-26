@@ -234,30 +234,23 @@ func fileMD5(file *multipart.FileHeader) (string, error) {
 }
 
 func (s *Service) List(ctx context.Context, req *mediadto.ListReq) (*mediadto.ListResp, error) {
-	limit := req.GetLimit()
-	var list []mediamodel.AttachmentEntity
-	var total int64
-	var err error
-	if req.Cursor == "" {
-		list, total, err = s.am.List(ctx, req.FileType, req.CategoryID, req.Uncategorized, req.Search, pagination.PageOffset(req.GetPage(), limit), limit)
-	} else {
-		after, afterID, decodeErr := decodeMediaCursor(req.Cursor)
-		if decodeErr != nil {
-			return nil, decodeErr
-		}
-		list, total, err = s.am.ListAfter(ctx, req.FileType, req.CategoryID, req.Uncategorized, req.Search, after, afterID, limit)
-	}
-	if err != nil {
-		return nil, err
-	}
-
-	pg := pagination.NewPage(total, req.GetPage(), limit)
-	if req.Cursor == "" && total > 0 && req.GetPage() != pg.Page {
-		list, _, err = s.am.List(ctx, req.FileType, req.CategoryID, req.Uncategorized, req.Search, pg.Start-1, limit)
+	page, limit := pagination.NormalizePageOrDefault(req.Page, req.Limit, 20, 100)
+	resolve := pagination.ByPage(page, limit)
+	var after *time.Time
+	var afterID uint64
+	if req.Cursor != "" {
+		t, id, err := decodeMediaCursor(req.Cursor)
 		if err != nil {
 			return nil, err
 		}
+		after, afterID = &t, id
+		resolve = pagination.ByOffset(0, limit)
 	}
+	list, total, err := s.am.List(ctx, req.FileType, req.CategoryID, req.Uncategorized, req.Search, resolve, after, afterID)
+	if err != nil {
+		return nil, err
+	}
+	pg := pagination.NewPage(total, page, limit)
 	resps := make([]mediadto.AttachmentResp, 0, len(list))
 	for _, e := range list {
 		resps = append(resps, *entityToResp(&e))
