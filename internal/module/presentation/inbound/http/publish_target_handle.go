@@ -1,12 +1,9 @@
 package presentationhttp
 
 import (
-	"net/http"
-
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationservice "go_wp/internal/module/presentation/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -26,12 +23,7 @@ func (h *PublishTargetHandle) Set(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 
-	res, serr := h.svc.SetTarget(ctx, req.ProjectID, req.SiteID, req.EntityType, req.EntityID, req.Enabled, req.SEOOverride)
-	if serr != nil {
-		return nil, facing.WithStatus(serr, http.StatusBadRequest)
-	}
-
-	return res, nil
+	return h.svc.SetTarget(ctx, req.ProjectID, req.SiteID, req.EntityType, req.EntityID, req.Enabled, req.SEOOverride)
 }
 
 func (h *PublishTargetHandle) Replace(c *web.Ctx) (any, error) {
@@ -44,7 +36,7 @@ func (h *PublishTargetHandle) Replace(c *web.Ctx) (any, error) {
 
 	disabled, serr := h.svc.ReplaceTargets(ctx, req.ProjectID, req.EntityType, req.EntityID, req.TargetSiteIDs)
 	if serr != nil {
-		return nil, facing.WithStatus(serr, http.StatusBadRequest)
+		return nil, serr
 	}
 
 	return presentationdto.ReplacePublishTargetsResp{
@@ -61,10 +53,5 @@ func (h *PublishTargetHandle) ListByEntity(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 
-	rows, serr := h.svc.ListByEntity(ctx, req.ProjectID, req.EntityType, req.EntityID)
-	if serr != nil {
-		return nil, facing.WithStatus(serr, http.StatusBadRequest)
-	}
-
-	return rows, nil
+	return h.svc.ListByEntity(ctx, req.ProjectID, req.EntityType, req.EntityID)
 }

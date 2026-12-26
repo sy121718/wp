@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -14,6 +15,7 @@ import (
 	pipeline "go_wp/internal/builder/publish"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
@@ -90,13 +92,16 @@ func validatePublishTargetKey(projectID, siteID, entityType, entityID string) (p
 	return pID, sID, eType, eID, nil
 }
 
+func invalidPublishTargetField(field string) error {
+	return facing.WithFields(facing.WithStatus(presentationenums.Err(presentationenums.ErrInvalidParam), http.StatusBadRequest), map[string]facing.Msg{
+		field: {Key: presentationenums.ErrInvalidParam},
+	})
+}
+
 func requireUUID(raw, field string) (string, error) {
 	v := strings.TrimSpace(raw)
-	if v == "" {
-		return "", facing.WithStatus(fmt.Errorf("%s 不能为空", field), 400)
-	}
 	if _, err := uuid.Parse(v); err != nil {
-		return "", facing.WithStatus(fmt.Errorf("%s 不是合法 UUID", field), 400)
+		return "", invalidPublishTargetField(field)
 	}
 	return v, nil
 }
@@ -104,7 +109,7 @@ func requireUUID(raw, field string) (string, error) {
 func requireEntityType(raw string) (string, error) {
 	v := strings.TrimSpace(raw)
 	if v == "" || len(v) > maxPublishTargetEntityTypeLen {
-		return "", facing.WithStatus(fmt.Errorf("entityType 长度必须在 1-%d 之间", maxPublishTargetEntityTypeLen), 400)
+		return "", invalidPublishTargetField("entityType")
 	}
 	return v, nil
 }
