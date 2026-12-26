@@ -5,8 +5,8 @@
 {{import "components/audit_tabs.html"}}
 {{import "components/audit_labels.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/system-audit.css?v=%s", (.["jsVer"]))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/system-settings.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/system-audit.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/system-settings.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("auditLogTitle", "操作日志") }}{{end}}
 {{block body()}}
@@ -34,7 +34,7 @@
         </div>
         <a class="settings-summary-card audit-stat-link" href="/admin/system/audit-logs?tab=ops&status=fail">
             <span class="settings-summary-kicker" t="auditSumFail">异常 / 失败</span>
-            <span class="settings-summary-value tabular-nums{{if sum.Failed > 0}} text-danger{{end}}">{{sprintf("%v", sum.Failed)}}</span>
+            <span :class='classList("settings-summary-value tabular-nums", "text-danger", sum.Failed > 0)'>{{sprintf("%v", sum.Failed)}}</span>
             <span class="settings-summary-sub" t="auditSumFailSub">HTTP 4xx / 5xx 记录</span>
         </a>
         <a class="settings-summary-card audit-stat-link" href="/admin/system/audit-logs?tab=settings">
@@ -161,18 +161,18 @@
                             </td>
                             <td t:data-label="auditColAct|动作">
                                 <template x-switch="row.ActionKind">
-                                    <template x-case="login"><span x-badge tone="info" t="auditActLogin">登录</span></template>
-                                    <template x-case="logout"><span x-badge tone="mute" t="auditActLogout">退出</span></template>
-                                    <template x-case="export"><span x-badge tone="info" t="auditActExport">导出</span></template>
-                                    <template x-case="delete"><span x-badge tone="danger" t="auditActDelete">删除</span></template>
-                                    <template x-case="save"><span x-badge tone="mute" t="auditActSave">保存</span></template>
-                                    <template x-case="create"><span x-badge tone="info" t="auditActCreate">新增</span></template>
-                                    <template x-case="update"><span x-badge tone="mute" t="auditActUpdate">修改</span></template>
-                                    <template x-case="test"><span x-badge tone="mute" t="auditActTest">检测</span></template>
-                                    <template x-case="enable"><span x-badge tone="success" t="auditActEnable">启用</span></template>
-                                    <template x-case="disable"><span x-badge tone="warn" t="auditActDisable">停用</span></template>
-                                    <template x-case="verify"><span x-badge tone="info" t="auditActVerify">验证</span></template>
-                                    <template x-default><span x-badge tone="mute">{{row.ActionKind}}</span></template>
+                                    <span x-case="login" x-badge tone="info" t="auditActLogin">登录</span>
+                                    <span x-case="logout" x-badge tone="mute" t="auditActLogout">退出</span>
+                                    <span x-case="export" x-badge tone="info" t="auditActExport">导出</span>
+                                    <span x-case="delete" x-badge tone="danger" t="auditActDelete">删除</span>
+                                    <span x-case="save" x-badge tone="mute" t="auditActSave">保存</span>
+                                    <span x-case="create" x-badge tone="info" t="auditActCreate">新增</span>
+                                    <span x-case="update" x-badge tone="mute" t="auditActUpdate">修改</span>
+                                    <span x-case="test" x-badge tone="mute" t="auditActTest">检测</span>
+                                    <span x-case="enable" x-badge tone="success" t="auditActEnable">启用</span>
+                                    <span x-case="disable" x-badge tone="warn" t="auditActDisable">停用</span>
+                                    <span x-case="verify" x-badge tone="info" t="auditActVerify">验证</span>
+                                    <span x-default x-badge tone="mute">{{row.ActionKind}}</span>
                                 </template>
                                 <span class="audit-method-tag">{{row.Method}}</span>
                             </td>
@@ -186,7 +186,7 @@
                             </td>
                             <td t:data-label="auditColDet|详情" class="peek-cell">
                                 <span class="peek-host" data-wb-hover="pin">
-                                    <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false">{{if row.ClientIP}}{{row.ClientIP}}{{else}}{{ t("auditViewDet", "查看") }}{{end}}</button>
+                                    <button type="button" class="wb-hover-trigger peek-trigger" aria-expanded="false">{{textOr(row.ClientIP, t("auditViewDet", "查看"))}}</button>
                                     <template class="wb-hover-panel">
                                         <div class="peek-panel audit-peek-panel" role="dialog" t:aria-label="auditColDet|详情">
                                             <div class="peek-head">
@@ -195,9 +195,9 @@
                                             </div>
                                             <dl class="audit-detail-list">
                                                 <div><dt t="artsColSlug">路径</dt><dd><code>{{row.Method}} {{row.Path}}</code></dd></div>
-                                                <div><dt t="auditColOp">操作人</dt><dd>{{if row.OperatorName}}{{row.OperatorName}}{{else}}{{ t("auditAnon", "未登录") }}{{end}}{{if row.OperatorID > 0}} (#{{row.OperatorID}}){{end}}</dd></div>
+                                                <div><dt t="auditColOp">操作人</dt><dd>{{textOr(row.OperatorName, t("auditAnon", "未登录"))}}{{if row.OperatorID > 0}} (#{{row.OperatorID}}){{end}}</dd></div>
                                                 <div><dt t="auditModAction">模块 / 动作</dt><dd><code>{{row.Module}} / {{row.Action}}</code></dd></div>
-                                                <div><dt>IP</dt><dd><code>{{if row.ClientIP}}{{row.ClientIP}}{{else}}-{{end}}</code></dd></div>
+                                                <div><dt>IP</dt><dd><code>{{textOr(row.ClientIP, "-")}}</code></dd></div>
                                                 <div x-if="row.ProjectID"><dt t="wbScopeProject">工程</dt><dd><code>{{row.ProjectID}}</code></dd></div>
                                                 <div x-if="row.QuerySummary"><dt t="auditMasked">脱敏参数</dt><dd><code>{{row.QuerySummary}}</code></dd></div>
                                                 <div x-if="row.UserAgent"><dt>UA</dt><dd class="audit-ua-val">{{row.UserAgent}}</dd></div>
@@ -271,7 +271,7 @@
                             <td class="cell-wrap text-sm" t:data-label="auditColDiff|变更内容">
                                 <div class="audit-diff">
                                     {{if row.OldValue}}<span class="audit-diff-old">{{row.OldValue}}</span><span class="audit-diff-arrow">→</span>{{end}}
-                                    <span class="audit-diff-new">{{if row.NewValue}}{{row.NewValue}}{{else}}-{{end}}</span>
+                                    <span class="audit-diff-new">{{textOr(row.NewValue, "-")}}</span>
                                 </div>
                             </td>
                         </tr>

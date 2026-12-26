@@ -8,10 +8,10 @@
    直接印在页面上就是内部标识泄漏给管理员。 *}
 {{r := .Result}}
 {{failLabel := t("seoConnFail", "连接失败")}}
-{{if isset(.Failed) && .Failed}}
+{{if (.Failed ?? false)}}
 <p class="conn-test-result" role="status">
     <span x-badge tone="danger">{{failLabel}}</span>
-    <span class="text-mute">{{if isset(.ErrKey) && .ErrKey != ""}}{{ t(.ErrKey, failLabel) }}{{else}}{{ t("seoConnNetFail", "没有连上上游服务，请检查网络与凭据。") }}{{end}}</span>
+    <span class="text-mute">{{if (.ErrKey ?? "") != ""}}{{ t(.ErrKey, failLabel) }}{{else}}{{ t("seoConnNetFail", "没有连上上游服务，请检查网络与凭据。") }}{{end}}</span>
 </p>
 {{else}}
 <p class="conn-test-result" role="status">

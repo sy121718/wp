@@ -6,7 +6,7 @@
 <form x-drawer method="post" id="menu-form" :action='menuAction' reload close="[data-drawer]" t:saveLabel="menuSaveSubmit|保存修改" t:cancelLabel="uiActionCancel|取消" :allowed="true">
         {{if .Detail}}<input type="hidden" name="id" :value="m.ID">{{end}}
         <div class="form-grid">
-            <input x-field t:label="menuFieldTitle|资源名称" id="menu-title" type="text" name="title" class="form-input" required maxlength="50" value="{{if .Detail}}{{m.Title}}{{end}}" t:placeholder="menuFieldTtlPh|例如仓库管理" autocomplete="off">
+            <input x-field t:label="menuFieldTitle|资源名称" id="menu-title" type="text" name="title" class="form-input" required maxlength="50" :value='m.Title ?? ""' t:placeholder="menuFieldTtlPh|例如仓库管理" autocomplete="off">
             <select x-field t:label="menuFieldParent|上级资源" id="menu-parent" name="parent_id" class="form-select" :value=".Detail ? m.ParentID : nil">
                     <option value="0" t="menuParentRoot">顶层</option>
                     <option x-for="p in .Parents" :value="p.ID" :data-type="p.Type"
@@ -35,7 +35,7 @@
             </div>
             <div class="form-field form-field--wide" data-show-if-field="type" data-show-if-value="5" :hidden="!m || m.Type != 5">
                 <label class="form-label" for="resource-link" t="resLink">第三方地址</label>
-                <input id="resource-link" class="form-input" type="url" maxlength="300" name="external_url" placeholder="https://example.com/" value="{{if m}}{{m.ExternalURL}}{{end}}">
+                <input id="resource-link" class="form-input" type="url" maxlength="300" name="external_url" placeholder="https://example.com/" :value='m.ExternalURL ?? ""'>
             </div>
             <p class="form-hint form-field--wide" t="resBlankHint">地址留空时只显示名称和图标，点击不会跳转。可单独显示，也可添加下级资源。</p>
             <select x-field t:label="resNav|导航" id="resource-visibility" name="is_hidden" class="form-select" :value="m ? m.IsHidden : nil">
@@ -46,11 +46,11 @@
         <div class="form-group">
             <label class="form-label" t="menuFieldIcon">图标</label>
             <div data-icon-field></div>
-            <input type="hidden" name="icon" value="{{if .Detail}}{{m.Icon}}{{end}}">
+            <input type="hidden" name="icon" :value='m.Icon ?? ""'>
         </div>
         <div class="form-row">
-            <input x-field t:label="menuFieldSort|排序" id="menu-sort" type="number" name="sort_order" class="form-input" value="{{if .Detail}}{{m.SortOrder}}{{else}}0{{end}}">
-            <input x-field t:label="menuFieldRemark|备注" id="menu-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Detail}}{{m.Remark}}{{end}}" autocomplete="off">
+            <input x-field t:label="menuFieldSort|排序" id="menu-sort" type="number" name="sort_order" class="form-input" :value='m.SortOrder ?? "0"'>
+            <input x-field t:label="menuFieldRemark|备注" id="menu-remark" type="text" name="remark" class="form-input" maxlength="200" :value='m.Remark ?? ""' autocomplete="off">
         </div>
     
 </form>

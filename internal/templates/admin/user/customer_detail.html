@@ -27,8 +27,8 @@
     {{if trimSpace(displayName) == ""}}{{displayName = .Nickname}}{{end}}
     {{if trimSpace(displayName) == ""}}{{displayName = .Username}}{{end}}
     {{if trimSpace(displayName) == ""}}{{displayName = "—"}}{{end}}
-    {{registeredAt := dateTime(.RegisteredAt)}}{{if registeredAt == ""}}{{registeredAt = "—"}}{{end}}
-    {{lastLogin := dateTime(.LastLoginTime)}}{{if lastLogin == ""}}{{lastLogin = "—"}}{{end}}
+    {{registeredAt := textOr(dateTime(.RegisteredAt), "—")}}
+    {{lastLogin := textOr(dateTime(.LastLoginTime), "—")}}
     <section class="card card-body">
         <h2>{{displayName}} {{yield customerStatusBadge(status=.Status, labelKey=.StatusLabelKey, labelFallback=.StatusLabelFallback)}}</h2>
         <dl class="kv">
@@ -96,7 +96,7 @@
         {{noticeFallback := t("uiInternalErr", "系统内部错误，请稍后重试")}}
         {{if .MembershipNoticeFallback && .MembershipNoticeFallback != .MembershipNoticeKey}}{{noticeFallback = .MembershipNoticeFallback}}{{end}}
         <p class="hint">{{t(.MembershipNoticeKey, noticeFallback)}}{{if .MembershipNoticeDetail}}{{if lang == "zh-CN"}}：{{else}}: {{end}}{{.MembershipNoticeDetail}}{{end}}</p>
-        {{else if isset(.HasMembership) && .HasMembership}}
+        {{else if (.HasMembership ?? false)}}
         <dl x-data-list>
             <div x-data-cell t:label="custMbrTier|当前等级">
                 <span x-badge tone="info">{{.MembershipTierName}}</span>

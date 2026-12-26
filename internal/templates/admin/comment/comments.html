@@ -104,17 +104,17 @@
                         <div class="cell-body">{{r.Body}}</div>
                     </td>
                     <td class="cell-wrap" t:data-label="cmtColEntity|评论对象">
-                        <div>{{if r.EntityKey}}{{t(r.EntityKey, r.EntityLabel)}}{{else}}{{r.EntityLabel}}{{end}}</div>
+                        <div>{{t(r.EntityKey, r.EntityLabel)}}</div>
                         <div class="form-hint">{{r.EntityID}}</div>
                     </td>
                     <td t:data-label="cmtColAuthor|评论人"><div x-if='r.AuthorName != ""'>{{r.AuthorName}}</div><div class="form-hint">#{{r.UserID}}</div></td>
-                    {{stLabel := r.StatusFallb}}{{if r.StatusKey}}{{stLabel = t(r.StatusKey, r.StatusFallb)}}{{end}}
+                    {{stLabel := t(r.StatusKey, r.StatusFallb)}}
                     <td t:data-label="cmtColStatus|状态">
                         <template x-switch="r.Status">
-                            <template x-case="approved"><span x-badge tone="success">{{stLabel}}</span></template>
-                            <template x-case="rejected"><span x-badge tone="warn">{{stLabel}}</span></template>
-                            <template x-case="spam"><span x-badge tone="danger">{{stLabel}}</span></template>
-                            <template x-default><span x-badge tone="mute">{{stLabel}}</span></template>
+                            <span x-case="approved" x-badge tone="success">{{stLabel}}</span>
+                            <span x-case="rejected" x-badge tone="warn">{{stLabel}}</span>
+                            <span x-case="spam" x-badge tone="danger">{{stLabel}}</span>
+                            <span x-default x-badge tone="mute">{{stLabel}}</span>
                         </template>
                         {{if !hasActions && r.Reviewed != ""}}<div class="form-hint">{{r.Reviewed}}</div>{{end}}
                     </td>

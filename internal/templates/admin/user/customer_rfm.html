@@ -32,12 +32,10 @@
     {* 分段徽章既是统计也是筛选：点一下只看那一段。计数为 0 的照样可点（点进去看到空态是合理预期）。 *}
         <div class="filter-row">
             {{if .Report}}
-            {{base := "/admin/customers/rfm?from=" + .Range.From + "&to=" + .Range.To + "&project=" + .SelectedProject}}
-            {{yield customerRfmSegmentTab(tab=map("Key","","Count",.Report.Customers,"Label",t("custRfmTabAll","全部"),"Active",.Segment == "","URL",base))}}
+            {{base := queryURL("/admin/customers/rfm", "from", .Range.From, "to", .Range.To, "project", .SelectedProject)}}
+            {{yield customerRfmSegmentTab(key="", href=base, count=.Report.Customers, active=.Segment == "")}}
             {{range _, seg := .Report.Segments}}
-            {{label := t("custRfmLowValue", "一般")}}
-            {{if seg.Key == "vip"}}{{label = t("custRfmSegVip", "高价值")}}{{else if seg.Key == "potential"}}{{label = t("custRfmPossible", "潜力")}}{{end}}
-            {{yield customerRfmSegmentTab(tab=map("Key",seg.Key,"Count",seg.Count,"Label",label,"Active",.Segment == seg.Key,"URL",base + "&segment=" + seg.Key))}}
+                {{yield customerRfmSegmentTab(key=seg.Key, href=queryURL(base, "segment", seg.Key), count=seg.Count, active=.Segment == seg.Key)}}
             {{end}}
             {{end}}
             <span class="text-mute text-sm">{{ t("custRfmScope", "范围：") }}{{.Range.From}} ~ {{.Range.To}}</span>
@@ -50,7 +48,7 @@
     </div>
     {{end}}
 
-    <section x-if=".Report && isset(.Report.ScoreRows) && len(.Report.ScoreRows) > 0" class="card card-body">
+    <section x-if=".Report && len(.Report.ScoreRows ?? slice()) > 0" class="card card-body">
         <h2 class="card-title" t="custRfmDist">R / F / M 分段分布</h2>
         <table x-table class="data-table">
 <template x-slot="head">
@@ -101,9 +99,7 @@
                         {* 分段展示名在模板里选（服务端只给分段键）：认不出的取值**原样显示**，
                            不渲染成空白 —— 口径变了而模板没跟上时，一个陌生的英文词
                            比一个空单元格更容易被发现。 *}
-                        {{segment := r.Segment}}
-                        {{if segment == "vip"}}{{segment = t("custRfmSegVip", "高价值")}}{{else if segment == "potential"}}{{segment = t("custRfmPossible", "潜力")}}{{else if segment == "low_value"}}{{segment = t("custRfmLowValue", "一般")}}{{end}}
-                        <td t:data-label="custRfmColSeg|分段">{{segment}}</td>
+                        <td t:data-label="custRfmColSeg|分段">{{yield rfmLabel(key=r.Segment)}}</td>
                     </tr>
                     {{end}}
                     {{if !.Report}}

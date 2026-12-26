@@ -24,17 +24,17 @@
     <section x-list-filter>
     <form method="get" action="/admin/i18n" class="filter-fields" data-auto-filter>
         <input x-search type="search" class="form-input" id="i18n-keyword" name="keyword" :value=".Keyword" t:placeholder="lngPhKeyword|key 或内容关键词" t:aria-label="lngPhKeyword|key 或内容关键词">
-        <select x-multiselect multiple name="category" :value="(isset(.CatFilters) && len(.CatFilters) > 0 ? .CatFilters : catFilter)" id="i18n-cat" t:label="lngLblCategory|分类" t:placeholder="lngOptAllCats|全部分类">
+        <select x-multiselect multiple name="category" :value="(len(.CatFilters ?? slice()) > 0 ? .CatFilters : catFilter)" id="i18n-cat" t:label="lngLblCategory|分类" t:placeholder="lngOptAllCats|全部分类">
             {{range _, cat := cats}}
             <option :value="cat">{{cat}}</option>
             {{end}}
         </select>
-        <select x-multiselect multiple name="scope" :value="(isset(.ScopeFilters) && len(.ScopeFilters) > 0 ? .ScopeFilters : scopeFilter)" id="i18n-scope" t:label="lngLblScope|作用域" t:placeholder="lngOptAllScopes|全部作用域">
+        <select x-multiselect multiple name="scope" :value="(len(.ScopeFilters ?? slice()) > 0 ? .ScopeFilters : scopeFilter)" id="i18n-scope" t:label="lngLblScope|作用域" t:placeholder="lngOptAllScopes|全部作用域">
             {{if isset(.Scopes)}}{{range _, s := .Scopes}}
             <option :value="s">{{s}}</option>
             {{end}}{{end}}
         </select>
-        <select x-multiselect multiple name="missing" :value="(isset(.MissingLangs) && len(.MissingLangs) > 0 ? .MissingLangs : missingLang)" id="i18n-missing" t:label="lngLblMissing|缺译语言" t:placeholder="lngOptNoMissing|不限缺译">
+        <select x-multiselect multiple name="missing" :value="(len(.MissingLangs ?? slice()) > 0 ? .MissingLangs : missingLang)" id="i18n-missing" t:label="lngLblMissing|缺译语言" t:placeholder="lngOptNoMissing|不限缺译">
             {{range _, l := langs}}
             <option :value="l">{{l}}</option>
             {{end}}
@@ -109,12 +109,12 @@
                             <div class="cell-head">
                                 <input x-if="canManage && !cell.Missing" type="checkbox" form="i18n-bulk" name="ids" value="{{row.Key}}|{{cell.Lang}}" data-check-item t:aria-label="uiSelectListRow|选择该行">
                                 <span x-if="cell.Missing" x-badge tone="warn" t="lngCellMissing">缺译</span>
-                                {{if cell.Customized && cell.HasDefault}}<span x-badge tone="info" t="lngEditedTag">已改</span>{{end}}
+                                <span x-if='cell.Customized && cell.HasDefault' x-badge tone="info" t="lngEditedTag">已改</span>
                             </div>
                             {{if canManage}}
                             <form method="post" action="/api/i18n/save" data-write-target="#i18n-write-result" data-write-swap="innerHTML"
                                   data-write="save" data-write-reload>
-                                <input type="hidden" name="action" value="{{if cell.Missing}}create{{else}}update{{end}}">
+                                <input type="hidden" name="action" :value='cell.Missing ? "create" : "update"'>
                                 <input type="hidden" name="key" :value="row.Key">
                                 <input type="hidden" name="lang" :value="cell.Lang">
                                 <input type="text" class="form-input" name="value" :value="cell.Value" :placeholder="cell.DefaultValue" autocomplete="off" aria-label="{{row.Key}} {{cell.Lang}}">
@@ -124,7 +124,7 @@
                             <button data-requires-js hidden type="submit" form="i18n-restore-{{i}}-{{j}}" class="btn btn-sm btn-ghost" t="lngRestore">恢复默认</button>
                             {{end}}{{end}}
                             {{else}}
-                            <span>{{if cell.Value != ""}}{{cell.Value}}{{else}}{{cell.DefaultValue}}{{end}}</span>
+                            <span>{{textOr(cell.Value, cell.DefaultValue)}}</span>
                             {{end}}
                         </td>
                         <td t:data-label="lngLblUpdatedAt|更新时间">{{row.UpdateTime}}</td>

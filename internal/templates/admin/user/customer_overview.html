@@ -3,8 +3,9 @@
 {* 四个数全部由订单模块的聚合算好，本页不做自己的算术 —— 口径解释权在拥有 orders 表的那个模块。 *}
 {* Jet 方言：range 用 `range _, x := .List` 形式时 `.` 仍指向根作用域，元素走绑定变量。 *}
 {{extends "../layout.html"}}
+{{import "../partials/stat_delta.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/charts.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/charts.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("custOvTitle", "客户概览") }}{{end}}
 {{block body()}}
@@ -38,11 +39,7 @@
             <div class="stat-main">
                 <div class="stat-value">
                     {{.Growth.OrderingCustomers}}
-                    {{if .OrderingChg.HasPrev}}
-                    <span class="{{ classList("stat-delta", "is-up", .OrderingChg.Pct >= 0, "is-down", .OrderingChg.Pct < 0) }}" t:title="custVsPrev|较上一周期">
-                        {{if .OrderingChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.OrderingChg.Pct, 1) }}%
-                    </span>
-                    {{end}}
+                    {{yield statDelta(change=.OrderingChg, title=t("custVsPrev", "较上一周期"))}}
                 </div>
                 {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "OrderingCustomers", "c1") }}{{end}}
             </div>
@@ -53,11 +50,7 @@
             <div class="stat-main">
                 <div class="stat-value">
                     {{.Growth.NewCustomers}}
-                    {{if .NewChg.HasPrev}}
-                    <span class="{{ classList("stat-delta", "is-up", .NewChg.Pct >= 0, "is-down", .NewChg.Pct < 0) }}" t:title="custVsPrev|较上一周期">
-                        {{if .NewChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.NewChg.Pct, 1) }}%
-                    </span>
-                    {{end}}
+                    {{yield statDelta(change=.NewChg, title=t("custVsPrev", "较上一周期"))}}
                 </div>
                 {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "NewCustomers", "c3") }}{{end}}
             </div>
@@ -68,11 +61,7 @@
             <div class="stat-main">
                 <div class="stat-value">
                     {{.Growth.ReturningCustomers}}
-                    {{if .ReturningChg.HasPrev}}
-                    <span class="{{ classList("stat-delta", "is-up", .ReturningChg.Pct >= 0, "is-down", .ReturningChg.Pct < 0) }}" t:title="custVsPrev|较上一周期">
-                        {{if .ReturningChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.ReturningChg.Pct, 1) }}%
-                    </span>
-                    {{end}}
+                    {{yield statDelta(change=.ReturningChg, title=t("custVsPrev", "较上一周期"))}}
                 </div>
                 {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "ReturningCustomers", "c2") }}{{end}}
             </div>
@@ -96,7 +85,7 @@
 
     <div x-tab-panel panel="co-growth">
     <div class="stack">
-        <section x-if="isset(.TrendPoints) && len(.TrendPoints) > 0" class="card card-body">
+        <section x-if="len(.TrendPoints ?? slice()) > 0" class="card card-body">
             <div class="page-actions">
                 <h2 class="card-title" t="custOvTrend">客户增长趋势</h2>
                 <span class="hint">{{ if .TrendGrain == "week" }}{{ t("custGrainWeek", "按周") }}{{ else if .TrendGrain == "month" }}{{ t("custGrainMonth", "按月") }}{{ else }}{{ t("custGrainDay", "按日") }}{{ end }}</span>

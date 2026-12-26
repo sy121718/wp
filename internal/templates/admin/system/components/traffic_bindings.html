@@ -16,7 +16,7 @@
     <input type="hidden" name="project" :value=".ProjectID">
 
     <h2 t="seoBindings">流量绑定</h2>
-    <p x-if="isset(.PropsLoadFailed) && .PropsLoadFailed" class="form-hint" t="seoPropsWarn">暂未能从 Google 拉取候选资源列表，可直接手填属性标识保存。</p>
+    <p x-if="(.PropsLoadFailed ?? false)" class="form-hint" t="seoPropsWarn">暂未能从 Google 拉取候选资源列表，可直接手填属性标识保存。</p>
     <div class="form-grid">
         <div class="form-field">
             <label class="form-label" :for="tbGscID" t="seoGscProp">GSC 属性</label>
@@ -50,11 +50,11 @@
     <dl class="detail-grid">
         <div>
             <dt t="seoGscProp">GSC 属性</dt>
-            <dd>{{if gscProp != ""}}{{gscProp}}{{else}}{{t("seoUnboundOpt", "（未绑定）")}}{{end}}</dd>
+            <dd>{{textOr(gscProp, t("seoUnboundOpt", "（未绑定）"))}}</dd>
         </div>
         <div>
             <dt t="seoGa4Prop">GA4 属性</dt>
-            <dd>{{if ga4Prop != ""}}{{ga4Prop}}{{else}}{{t("seoUnboundOpt", "（未绑定）")}}{{end}}</dd>
+            <dd>{{textOr(ga4Prop, t("seoUnboundOpt", "（未绑定）"))}}</dd>
         </div>
     </dl>
 </div>

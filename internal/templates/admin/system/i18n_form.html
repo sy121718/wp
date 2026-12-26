@@ -16,7 +16,7 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
-            <a class="btn btn-ghost" href="{{ safeURL(cancel) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a class="btn btn-ghost" :href="cancel">← {{ t("pdBack", "返回列表") }}</a>
         </div>
     </header>
 
@@ -26,14 +26,14 @@
             <p class="form-hint" data-write-status role="alert" hidden></p>
             <div data-write-result></div>
             {{csrfField()}}
-            <input type="hidden" name="action" value="{{if .Entry}}update{{else}}create{{end}}">
+            <input type="hidden" name="action" :value='.Entry ? "update" : "create"'>
             <p x-if=".Entry" class="form-hint">{{ t("lngHintSeedMeta", "分类 / 备注 / 作用域 / 状态码随出厂词库同步；这里只改译文。") }}
                 <span x-if="e.Customized" x-badge tone="warn" t="lngEditedTag">已改</span>
             </p>
             <div class="form-grid">
                 <div class="form-field">
                     <label class="form-label" for="i18n-key">key</label>
-                    <input id="i18n-key" type="text" class="form-input" name="key" value="{{if .Entry}}{{e.Key}}{{end}}" :readonly=".Entry" required placeholder="siteGalleryPrev">
+                    <input id="i18n-key" type="text" class="form-input" name="key" :value='e.Key ?? ""' :readonly=".Entry" required placeholder="siteGalleryPrev">
                 </div>
                 <div class="form-field">
                     <label class="form-label" for="i18n-lang" t="lngLabelLang">语言</label>
@@ -49,8 +49,8 @@
                 <input x-field t:label="lngLblScope|作用域" class="form-input" id="i18n-scope" type="text" :value='e.Scope' readonly>
                 {{end}}
                 <textarea x-field t:label="lngLabelValue|内容" wide id="i18n-value" name="value" class="form-textarea" rows="3" required>{{if .Entry}}{{e.Value}}{{end}}</textarea>
-                <input x-field t:label="lngLblCategory|分类" id="i18n-category" type="text" class="form-input" name="category" value="{{if .Entry}}{{e.Category}}{{end}}" placeholder="ui / shell / enums …" :readonly=".Entry">
-                <input x-field t:label="lngLabelRemark|备注" id="i18n-remark" type="text" class="form-input" name="remark" value="{{if .Entry}}{{e.Remark}}{{end}}" t:placeholder="lngPhRemark|来源或修改原因" :readonly=".Entry">
+                <input x-field t:label="lngLblCategory|分类" id="i18n-category" type="text" class="form-input" name="category" :value='e.Category ?? ""' placeholder="ui / shell / enums …" :readonly=".Entry">
+                <input x-field t:label="lngLabelRemark|备注" id="i18n-remark" type="text" class="form-input" name="remark" :value='e.Remark ?? ""' t:placeholder="lngPhRemark|来源或修改原因" :readonly=".Entry">
             </div>
             <div x-form-actions form="i18n-form" :cancel-href="cancel" :allowed="true" t:cancel-label="uiActionCancel|取消" t:save-label="lngActionSave|保存"></div>
         </form>

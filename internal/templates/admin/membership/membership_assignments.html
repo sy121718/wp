@@ -34,10 +34,10 @@
             <div class="filter-field">
                 <label class="text-mute text-sm filter-axis-label" for="ma-f-user" t="mbrAsnColUser">访客账号</label>
                 <div class="customer-pick" data-customer-pick t:data-customer-empty="mbrAsnPickEmpty|没有匹配的客户">
-                    <input type="hidden" data-customer-value name="userId" value="{{if .FilterUser > 0}}{{.FilterUser}}{{end}}">
+                    <input type="hidden" data-customer-value name="userId" :value='.FilterUser > 0 ? .FilterUser : ""'>
                     <input type="text" class="form-input" id="ma-f-user" data-customer-search autocomplete="off"
                            role="combobox" aria-autocomplete="list" aria-expanded="false"
-                           value="{{if .FilterUser > 0}}#{{.FilterUser}}{{end}}"
+                           :value='.FilterUser > 0 ? sprintf("#%v", .FilterUser) : ""'
                            t:placeholder="mbrAsnPickPh|按姓名 / 邮箱搜索客户">
                     <div class="customer-pick-results wbs-menu" data-customer-results role="listbox" hidden></div>
                 </div>
@@ -73,7 +73,7 @@
             <tr x-for="r in .Rows">
                 <td t:data-label="mbrAsnColUser|访客账号">
                     {{if r.CustomerName || r.CustomerEmail}}
-                    <span>{{if r.CustomerName}}{{r.CustomerName}}{{else}}{{r.CustomerEmail}}{{end}}</span>
+                    <span>{{textOr(r.CustomerName, r.CustomerEmail)}}</span>
                     {{if r.CustomerName && r.CustomerEmail}}<br><span class="form-hint">{{r.CustomerEmail}}</span>{{end}}
                     <br><span class="form-hint">#{{r.UserID}}</span>
                     {{else}}

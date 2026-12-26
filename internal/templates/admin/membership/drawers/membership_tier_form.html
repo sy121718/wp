@@ -4,7 +4,7 @@
 
    一张表单保存全部字段：基本信息 + 权益 + 默认等级开关。
    写入统一走 /api/membership/tier/{create,update}，保存后整页刷新回列表。 *}
-{{isEdit := isset(.IsEdit) && .IsEdit}}
+{{isEdit := (.IsEdit ?? false)}}
 {{tier := .Tier}}
 <form x-drawer method="post" id="membership-tier-form" :action='sprintf("/api/membership/tier/%s", isEdit ? "update" : "create")' close="[data-drawer]" :saveLabel='isEdit ? t("uiActionSave", "保存") : t("tierCreate", "新建等级")' t:cancelLabel="uiActionCancel|取消" :allowed="true">
     <input x-if="isEdit" type="hidden" name="tierId" :value="tier.ID">
@@ -12,13 +12,13 @@
 
     <div class="form-grid">
         <input x-field t:label="tierFieldName|等级名称" class="form-input" type="text" id="tier-name" name="name" maxlength="60" required autocomplete="off"
-                   value="{{if isEdit}}{{tier.Name}}{{end}}" t:placeholder="tierPhName|如 白银会员">
+                   :value='isEdit ? tier.Name : ""' t:placeholder="tierPhName|如 白银会员">
         <input x-field t:label="tierFieldLimit|升级门槛（元）" class="form-input" type="text" id="tier-threshold" name="thresholdYuan" inputmode="decimal" autocomplete="off"
-                   value="{{if isEdit}}{{money(tier.ThresholdAmount, "")}}{{else}}0{{end}}">
+                   :value='isEdit ? money(tier.ThresholdAmount, "") : "0"'>
         <input x-field t:label="tierFieldSort|等级高低" t:help="tierSortHint|数字越大等级越高。" class="form-input" type="number" id="tier-sort" name="sortOrder" step="1" inputmode="numeric"
-                   value="{{if isEdit}}{{tier.SortOrder}}{{else}}0{{end}}">
+                   :value='isEdit ? tier.SortOrder : "0"'>
         <input x-field t:label="tierFieldRemark|备注" wide class="form-input" type="text" id="tier-remark" name="remark" maxlength="200" autocomplete="off"
-                   value="{{if isEdit}}{{tier.Remark}}{{end}}">
+                   :value='isEdit ? tier.Remark : ""'>
         <div class="form-field form-field--wide">
             <label class="checkbox">
                 {{if isEdit}}{{if tier.IsDefault}}
@@ -42,7 +42,7 @@
         </label>
         {* 没有折扣权益时留空（取值域 1..100，回填 0 会被当成越界）。 *}
         <input x-field t:label="mbrEntPercent|折扣（%）" class="form-input" type="number" id="tier-discount" name="discountPercent" min="1" max="100" step="1" inputmode="numeric"
-               value="{{if isEdit}}{{if tier.HasDiscount}}{{tier.DiscountPercent}}{{end}}{{end}}"
+               :value='isEdit && tier.HasDiscount ? tier.DiscountPercent : ""'
                t:placeholder="mbrPctShortHint|留空 = 不设折扣">
     </div>
 </form>

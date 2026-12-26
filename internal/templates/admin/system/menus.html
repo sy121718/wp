@@ -100,7 +100,7 @@
                 <td x-row-check :value='m.ID'></td>
                 {* 服务端直接内联图标 SVG；data-icon-static 告知 iconfield 不得为它触发图标整包下载。 *}
                 <td class="col-icon" t:data-label="menuColIcon|图标">
-                    <span class="menu-icon{{if !m.Icon}} is-empty{{end}}"{{if m.Icon}} :data-icon-name="m.Icon" data-icon-static="1"{{end}}>
+                    <span :class='classList("menu-icon", "is-empty", !m.Icon)'{{if m.Icon}} :data-icon-name="m.Icon" data-icon-static="1"{{end}}>
                         {{if m.Icon}}{{ icon(m.Icon) }}{{end}}
                     </span>
                 </td>
@@ -108,7 +108,7 @@
                     <div class="tree-cell" :data-tree-depth="rowDepth">
                         {{if rowHasKids}}
                         <button type="button" class="perm-toggle" data-tree-toggle
-                                aria-expanded="{{if rowExpanded}}true{{else}}false{{end}}"
+                                :aria-expanded="rowExpanded"
                                 t:aria-label="rolePermToggle|展开 / 收起子项"><span class="caret" aria-hidden="true"></span></button>
                         {{else}}
                         <span class="perm-toggle is-leaf" aria-hidden="true"></span>
@@ -121,7 +121,7 @@
                         {{else}}
                         {{m.Title}}
                         {{end}}
-                        {{if isset(.SearchMode) && .SearchMode && isset(m.Matched)}}
+                        {{if (.SearchMode ?? false) && isset(m.Matched)}}
                             {{if m.Matched}} <span x-badge tone="info" t="menuFindMatched">匹配</span>
                             {{else}} <span class="text-mute" t="menuFindParent">上级路径</span>{{end}}
                         {{end}}

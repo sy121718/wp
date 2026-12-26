@@ -18,8 +18,8 @@
                 {{range .Rows}}
                 <tr>
                     <td t:data-label="seoExtName|扩展"><code>{{.Name}}</code></td>
-                    <td t:data-label="seoExtInstalled|已安装">{{if .Installed}}{{.Installed}}{{else}}—{{end}}</td>
-                    <td t:data-label="seoExtAvailable|可安装">{{if .Available}}{{.Available}}{{else}}—{{end}}</td>
+                    <td t:data-label="seoExtInstalled|已安装">{{textOr(.Installed, "—")}}</td>
+                    <td t:data-label="seoExtAvailable|可安装">{{textOr(.Available, "—")}}</td>
                 </tr>
                 {{end}}
             </table>

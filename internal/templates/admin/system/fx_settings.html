@@ -133,11 +133,11 @@
                     <td t:data-label="fxColDev|偏离">{{if l.DeviationPct}}{{ l.DeviationPct }}%{{else}}—{{end}}</td>
                     <td t:data-label="fxColStatus|状态">
                         <template x-switch="l.Status">
-                            <template x-case="ok"><span x-badge tone="success" t="fxStOk">成功</span></template>
-                            <template x-case="failed"><span x-badge tone="danger" t="fxStFail">失败</span></template>
-                            <template x-case="pending_review"><span x-badge tone="warn" t="fxStPending">待确认</span></template>
-                            <template x-case="approved"><span x-badge tone="info" t="fxStApproved">已确认</span></template>
-                            <template x-default><span x-badge tone="mute" t="fxStIgnored">已忽略</span></template>
+                            <span x-case="ok" x-badge tone="success" t="fxStOk">成功</span>
+                            <span x-case="failed" x-badge tone="danger" t="fxStFail">失败</span>
+                            <span x-case="pending_review" x-badge tone="warn" t="fxStPending">待确认</span>
+                            <span x-case="approved" x-badge tone="info" t="fxStApproved">已确认</span>
+                            <span x-default x-badge tone="mute" t="fxStIgnored">已忽略</span>
                         </template>
                     </td>
                     <td x-row-actions>

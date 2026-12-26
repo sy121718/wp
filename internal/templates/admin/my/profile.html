@@ -25,7 +25,7 @@
                 <label class="form-label" t="myProfileAvatar">头像</label>
                 {{if p.Avatar}}
                 <div class="avatar-preview">
-                    <img src="{{safeURL(p.Avatar)}}" :alt="p.Name" width="56" height="56">
+                    <img :src="p.Avatar" :alt="p.Name" width="56" height="56">
                     <code>{{p.Avatar}}</code>
                 </div>
                 {{else}}

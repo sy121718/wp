@@ -18,7 +18,7 @@
                     <option value="1" t="ruleStatusOn">启用</option>
                     <option value="0" t="ruleStatusOff">禁用</option>
                 </select>
-            <input x-field t:label="ruleFieldRemark|备注" id="datarule-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Detail.Remark}}{{.Detail.Remark}}{{end}}">
+            <input x-field t:label="ruleFieldRemark|备注" id="datarule-remark" type="text" name="remark" class="form-input" maxlength="200" :value='.Detail.Remark ? .Detail.Remark : ""'>
         </div>
         {{if .Detail.ID != 0}}
         {* 配置编辑器标记：出现即表示本次提交带完整配置（新建不带，配置由编辑页补齐） *}

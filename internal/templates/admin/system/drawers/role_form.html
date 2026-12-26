@@ -14,13 +14,13 @@
                 <input class="form-input" id="role-code" type="text" name="role_code" required maxlength="50" t:placeholder="rolePhCode|如：editor" autocomplete="off">
                 {{end}}
             </div>
-            <input x-field t:label="roleFieldName|角色名称" id="role-name" type="text" name="role_name" class="form-input" required maxlength="100" value="{{if .Role}}{{r.RoleName}}{{end}}" autocomplete="off">
-            <input x-field t:label="roleFieldSort|排序" id="role-sort" type="number" name="sort_order" class="form-input" value="{{if .Role}}{{r.SortOrder}}{{else}}0{{end}}">
+            <input x-field t:label="roleFieldName|角色名称" id="role-name" type="text" name="role_name" class="form-input" required maxlength="100" :value='r.RoleName ?? ""' autocomplete="off">
+            <input x-field t:label="roleFieldSort|排序" id="role-sort" type="number" name="sort_order" class="form-input" :value='r.SortOrder ?? "0"'>
             <select x-field t:label="roleFieldStatus|状态" id="role-status" name="status" class="form-select" :value=".Role ? r.Status : nil">
                     <option value="1" t="roleStatusOn">启用</option>
                     <option value="0" t="roleStatusOff">禁用</option>
                 </select>
-            <input x-field t:label="roleFieldRemark|备注" wide id="role-remark" type="text" name="remark" class="form-input" maxlength="200" value="{{if .Role}}{{r.Remark}}{{end}}" autocomplete="off">
+            <input x-field t:label="roleFieldRemark|备注" wide id="role-remark" type="text" name="remark" class="form-input" maxlength="200" :value='r.Remark ?? ""' autocomplete="off">
         </div>
     
 </form>

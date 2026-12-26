@@ -3,7 +3,7 @@
    新建 / 编辑在独立页（/admin/administrators/new、/admin/administrators/edit），角色与菜单分配仍按需读片段。 *}
 {{extends "../layout.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/permissions.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/permissions.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("adminTitle", "管理员") }}{{end}}
 {{block body()}}

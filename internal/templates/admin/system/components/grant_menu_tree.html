@@ -1,5 +1,5 @@
 {* 管理员菜单与角色权限共用树结构；只有管理员授权展示继承禁用态。 *}
-{{block grantMenuTree(rows=(isset(.Rows) ? .Rows : nil), showInherited=(isset(.ShowInherited) && .ShowInherited))}}
+{{block grantMenuTree(rows=(.Rows ?? nil), showInherited=((.ShowInherited ?? false)))}}
 <div class="action-row gap-sm perm-toolbar">
     <input class="form-input" type="search" data-perm-search autocomplete="off" t:placeholder="rolePermPhFind|搜索资源名称或路径" t:aria-label="rolePermPhFind|搜索资源名称或路径">
     <div class="action-row">

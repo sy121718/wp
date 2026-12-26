@@ -49,16 +49,16 @@
                 <input x-if=".FilterProject" type="hidden" name="project" :value=".FilterProject">
                 <input x-search type="search" class="form-input" id="customers-filter-keyword" name="keyword" :value="fKeyword" t:placeholder="custPhKeywShort|邮箱 / 用户名 / 昵称 / 展示名" t:label="uiFieldKeyword|关键词">
                 {* 状态 / 邮箱 / 锁定由上方徽章筛选，这里只用隐藏域带回，避免 GET 提交丢掉徽章维度。 *}
-                <input type="hidden" name="status" value="{{if fStatus >= 0}}{{fStatus}}{{end}}">
-                <input type="hidden" name="emailVerified" value="{{if fVerified > 0}}{{fVerified}}{{end}}">
-                <input type="hidden" name="locked" value="{{if .FilterLocked}}1{{end}}">
+                <input type="hidden" name="status" :value='fStatus >= 0 ? fStatus : ""'>
+                <input type="hidden" name="emailVerified" :value='fVerified > 0 ? fVerified : ""'>
+                <input type="hidden" name="locked" :value='.FilterLocked ? "1" : ""'>
                 <select x-segmented name="segment" :value="fSegment" t:label="custFieldSeg|消费分段">
                     <option value="" t="custSegmentAll">全部客户</option>
                     <option value="new" t="custSegmentNew">新客</option>
                     <option value="returning" t="custSegReturn">回头客</option>
                     <option value="repurchasing" t="custSegRebuy">复购客户</option>
                 </select>
-                <select x-multiselect multiple name="tier" :value="(isset(.FilterTiers) && len(.FilterTiers) > 0 ? .FilterTiers : fTier)" id="customers-filter-tier" t:label="custFieldTier|会员等级" t:placeholder="custTierNone|不限等级">
+                <select x-multiselect multiple name="tier" :value="(len(.FilterTiers ?? slice()) > 0 ? .FilterTiers : fTier)" id="customers-filter-tier" t:label="custFieldTier|会员等级" t:placeholder="custTierNone|不限等级">
                     {{range _, tier := tiers}}
                     <option :value="tier.ID">{{tier.Name}}</option>
                     {{end}}
@@ -226,11 +226,11 @@
                     <div x-if="r.Locked" class="hint"><span x-badge tone="warn" t="custStLocked">已锁定</span>{{t("custLockedUntil", " 至 ")}}{{dateTime(r.LockedUntil)}}</div>
                 </td>
                 <td t:data-label="custLastLogin|最近登录">
-                    {{lastLogin := dateTime(r.LastLoginTime)}}{{if lastLogin == ""}}{{lastLogin = "—"}}{{end}}{{lastLogin}}
+                    {{textOr(dateTime(r.LastLoginTime), "—")}}
                     <div class="hint">{{r.LastLoginIP}}{{if r.LastLoginLocation}} · {{r.LastLoginLocation}}{{end}}</div>
                 </td>
                 <td t:data-label="custColRegAt|注册时间">
-                    {{registeredAt := dateTime(r.RegisteredAt)}}{{if registeredAt == ""}}{{registeredAt = "—"}}{{end}}{{registeredAt}}
+                    {{textOr(dateTime(r.RegisteredAt), "—")}}
                     <div class="hint">{{r.RegisterIP}}{{if r.RegisterLocation}} · {{r.RegisterLocation}}{{end}}</div>
                 </td>
                 <td x-row-actions>

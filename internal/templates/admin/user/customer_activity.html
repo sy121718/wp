@@ -61,10 +61,10 @@
                 <tr x-for="r in .LifeRows">
                     <td t:data-label="custActTier|分层">
                         <template x-switch="r.Key">
-                            <template x-case="starter">{{ t("custActStarter", "入门") }}</template>
-                            <template x-case="silver">{{ t("custActSilver", "白银") }}</template>
-                            <template x-case="gold">{{ t("custActGold", "黄金") }}</template>
-                            <template x-case="platinum">{{ t("custActPlatinum", "铂金") }}</template>
+                            <template x-case="starter" t="custActStarter">入门</template>
+                            <template x-case="silver" t="custActSilver">白银</template>
+                            <template x-case="gold" t="custActGold">黄金</template>
+                            <template x-case="platinum" t="custActPlatinum">铂金</template>
                             <template x-default>{{ r.Key }}</template>
                         </template>
                     </td>
@@ -87,10 +87,10 @@
                 <tr x-for="r in .Churn">
                     <td t:data-label="custChurnDays|流失时长">
                         <template x-switch="r.Key">
-                            <template x-case="yellow">{{ t("custChurnYellow", "60 天 ~ 3 个月") }}</template>
-                            <template x-case="orange">{{ t("custChurnOrange", "3 ~ 6 个月") }}</template>
-                            <template x-case="red">{{ t("custChurnRed", "6 ~ 9 个月") }}</template>
-                            <template x-case="black">{{ t("custChurnBlack", "9 个月以上") }}</template>
+                            <template x-case="yellow" t="custChurnYellow">60 天 ~ 3 个月</template>
+                            <template x-case="orange" t="custChurnOrange">3 ~ 6 个月</template>
+                            <template x-case="red" t="custChurnRed">6 ~ 9 个月</template>
+                            <template x-case="black" t="custChurnBlack">9 个月以上</template>
                             <template x-default>{{ r.Key }}</template>
                         </template>
                     </td>
