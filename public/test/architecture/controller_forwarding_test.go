@@ -5,12 +5,14 @@ import (
 	"go/parser"
 	"go/token"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 )
 
 // 只检查静态可识别的请求参数。原生 *http.Request 和业务对象可以有同名方法。
 func controllerForwarding(f *ast.File, report func(ast.Node, string)) {
+	controllerCachePolicy(f, report)
 	webName := importAlias(f, "go_wp/pkg/web")
 	bindName := importAlias(f, "go_wp/pkg/binding")
 	responseName := importAlias(f, "go_wp/pkg/response")
@@ -45,60 +47,6 @@ func controllerForwarding(f *ast.File, report func(ast.Node, string)) {
 				typ, ok := ptr.X.(*ast.SelectorExpr)
 				if ok && from(typ.X, webName) && typ.Sel.Name == "Ctx" && controllerPassThrough(node) {
 					report(node, "直接返回服务结果或错误")
-				}
-			}
-		case *ast.BlockStmt:
-			// 只在同一请求、相邻语句、完全相同的缓存策略下判重；查询和提前返回另行处理。
-			for i, stmt := range node.List {
-				set, ok := stmt.(*ast.ExprStmt)
-				if !ok {
-					continue
-				}
-				call, ok := set.X.(*ast.CallExpr)
-				if !ok || len(call.Args) != 2 {
-					continue
-				}
-				method, ok := call.Fun.(*ast.SelectorExpr)
-				if !ok || method.Sel.Name != "SetHeader" {
-					continue
-				}
-				arg, ok := method.X.(*ast.Ident)
-				if !ok || !params[arg.Obj] {
-					continue
-				}
-				key, k := call.Args[0].(*ast.BasicLit)
-				value, v := call.Args[1].(*ast.BasicLit)
-				if !k || !v || key.Value != `"Cache-Control"` || value.Value != `"no-store"` {
-					continue
-				}
-				for _, j := range []int{i - 1, i + 1} {
-					if j < 0 || j >= len(node.List) {
-						continue
-					}
-					assign, ok := node.List[j].(*ast.AssignStmt)
-					if !ok || len(assign.Rhs) != 1 {
-						continue
-					}
-					bind, ok := assign.Rhs[0].(*ast.CallExpr)
-					if !ok || len(bind.Args) != 1 {
-						continue
-					}
-					request, ok := bind.Args[0].(*ast.Ident)
-					if !ok || request.Obj != arg.Obj {
-						continue
-					}
-					index, ok := bind.Fun.(*ast.IndexExpr)
-					if !ok {
-						continue
-					}
-					sel, ok := index.X.(*ast.SelectorExpr)
-					if !ok || !from(sel.X, bindName) {
-						continue
-					}
-					switch sel.Sel.Name {
-					case "Form", "JSON":
-						report(stmt, "请求体绑定已经设置 no-store")
-					}
 				}
 			}
 		case *ast.AssignStmt:
@@ -261,7 +209,7 @@ func TestControllerForwarding(t *testing.T) {
 			t.Fatal(err)
 		}
 		for _, path := range files {
-			if strings.HasSuffix(path, "_test.go") || strings.Contains(filepath.Base(path), "openapi") {
+			if strings.HasSuffix(path, "_test.go") {
 				continue
 			}
 			fs := token.NewFileSet()
@@ -280,9 +228,27 @@ func TestControllerForwardingSamples(t *testing.T) {
 		count     int
 	}{
 		{"重复写缓存头", `func save(c *w.Ctx){c.SetHeader("Cache-Control","no-store");q,_:=b.Form[Q](c)}`, 1},
-		{"保留查询缓存头", `func list(c *w.Ctx){c.SetHeader("Cache-Control","no-store");q,_:=b.Query[Q](c)}`, 0},
-		{"提前返回", `func save(c *w.Ctx){c.SetHeader("Cache-Control","no-store");if !ok{return};q,_:=b.Form[Q](c)}`, 0},
-		{"显式特殊缓存策略", `func save(c *w.Ctx){q,_:=b.Form[Q](c);c.SetHeader("Cache-Control","private, no-store")}`, 0},
+		{"查询缓存策略归路由", `func list(c *w.Ctx){c.SetHeader("Cache-Control","no-store");q,_:=b.Query[Q](c)}`, 1},
+		{"提前返回", `func save(c *w.Ctx){c.SetHeader("Cache-Control","no-store");if !ok{return};q,_:=b.Form[Q](c)}`, 1},
+		{"显式特殊缓存策略", `func save(c *w.Ctx){q,_:=b.Form[Q](c);c.SetHeader("Cache-Control","private, no-store")}`, 1},
+		{"写入者别名", `func read(c *w.Ctx){ out:=c.Writer(); headers:=out.Header(); headers.Add("cache-control","private, No-Store, must-revalidate") }`, 1},
+		{"请求别名与常量", `const policy="private, "+"no-store";func read(c *w.Ctx){ other:=c; other.SetHeader("Cache-"+"Control",policy) }`, 1},
+		{"响应头方法别名", `func read(c *w.Ctx){ set:=c.Writer().Header().Set; set("Cache-Control","no-store") }`, 1},
+		{"直接写响应头", `func read(c *w.Ctx){ c.Writer().Header().Set("Cache-Control","no-store") }`, 1},
+		{"直接使用头", `func read(c *w.Ctx){ headers:=c.Header(); headers.Set("CACHE-CONTROL", "no-store") }`, 1},
+		{"响应头下标", `func read(c *w.Ctx){ c.Header()["Cache-Control"]=[]string{"no-store"} }`, 1},
+		{"HTTP 响应头", `func read(writer http.ResponseWriter){ writer.Header().Add("Cache-Control","no-store") }`, 1},
+		{"请求头不拦截", `func read(c *w.Ctx){ c.Request().Header.Set("Cache-Control","no-store") }`, 0},
+		{"业务处理器调用方法", `func read(c *w.Ctx){ c.NoStore();c.PrivateNoStore() }`, 2},
+		{"响应头包装", `func read(c *w.Ctx){ h:=c.Header(); w.SetNoStore(h) }`, 1},
+		{"错误直接调用路由中间件", `func read(c *w.Ctx){ w.NoStore(c);w.PrivateNoStore(c);w.StrictNoStore(c) }`, 3},
+		{"提前保护认证请求", `func guard() w.Middleware {return func(c *w.Ctx){c.NoStore(); if !ok {c.Abort();return};c.Next()}}`, 0},
+		{"路由挂载", `func routes(g *w.Router){g.GET("/data",w.NoStore,read);g.Group("/pages",w.PrivateNoStore)}`, 0},
+		{"普通同名方法", `func read(c *record){c.NoStore();c.PrivateNoStore();w:=record{};w.SetNoStore(c.Header())}`, 0},
+		{"页面缓存标记", `func (result) PageNoStore() bool{return true}`, 1},
+		{"下载失败清理", `func clear(out http.ResponseWriter){header:=out.Header();header.Del("Content-Type");header.Del("Content-Disposition");header.Del("Cache-Control")}`, 1},
+		{"保留流与删除", `func stream(c *w.Ctx){h:=c.Writer().Header();h.Del("Cache-Control");h.Set("Cache-Control","no-cache");c.SetHeader("Cache-Control","");h.Add("X-Example","no-store")}`, 0},
+		{"同名业务对象", `func read(c *record){c.SetHeader("Cache-Control","no-store");c.Writer().Header().Set("Cache-Control","no-store")};func (record) PageNoStore(id int) bool{return true}`, 0},
 		{"纯数据透传", "func list(c *w.Ctx)(any,error){x,e:=svc.Read();if e!=nil{return nil,e};return x,nil}", 1},
 		{"数据接口无业务返回值", "func write(c *w.Ctx)(any,error){if e:=svc.Write();e!=nil{return nil,e};return nil,nil}", 1},
 		{"数据接口额外返回值", "func write(c *w.Ctx)(any,error){if e:=svc.Write();e!=nil{return nil,e};return result,nil}", 0},
@@ -300,6 +266,7 @@ func TestControllerForwardingSamples(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f, err := parser.ParseFile(token.NewFileSet(), "probe.go", `package probe
  import w "go_wp/pkg/web"
+ import "net/http"
  import b "go_wp/pkg/binding"
  import r "go_wp/pkg/response"
  //nolint
@@ -314,4 +281,156 @@ func TestControllerForwardingSamples(t *testing.T) {
 			}
 		})
 	}
+}
+
+// 控制器不自行指定 no-store。只跟踪响应端及其局部别名，
+// 不限制来自请求的同名字段、清除缓存头和流式响应的 no-cache。
+func controllerCachePolicy(f *ast.File, report func(ast.Node, string)) {
+	webName, httpName := importAlias(f, "go_wp/pkg/web"), importAlias(f, "net/http")
+	type value struct{ kind, text string }
+	values := map[*ast.Object]value{}
+	var resolve func(ast.Expr) value
+	resolve = func(expr ast.Expr) value {
+		switch e := ast.Unparen(expr).(type) {
+		case *ast.Ident:
+			if e.Obj == nil && e.Name == webName {
+				return value{kind: "web"}
+			}
+			return values[e.Obj]
+		case *ast.BasicLit:
+			if e.Kind == token.STRING {
+				s, _ := strconv.Unquote(e.Value)
+				return value{text: s}
+			}
+		case *ast.BinaryExpr:
+			if e.Op == token.ADD {
+				return value{text: resolve(e.X).text + resolve(e.Y).text}
+			}
+		case *ast.SelectorExpr:
+			switch resolve(e.X).kind + "." + e.Sel.Name {
+			case "context.NoStore", "context.PrivateNoStore", "web.SetNoStore", "web.NoStore", "web.PrivateNoStore", "web.StrictNoStore":
+				return value{kind: "policy"}
+			case "header.Del":
+				return value{kind: "delete"}
+			case "context.SetHeader", "header.Set", "header.Add":
+				return value{kind: "set"}
+			case "context.Writer":
+				return value{kind: "writerFunc"}
+			case "context.Header", "writer.Header":
+				return value{kind: "headerFunc"}
+			}
+		case *ast.CallExpr:
+			switch resolve(e.Fun).kind {
+			case "writerFunc":
+				return value{kind: "writer"}
+			case "headerFunc":
+				return value{kind: "header"}
+			}
+		}
+		return value{}
+	}
+	check := func(n ast.Node, key, val ast.Expr) {
+		if !strings.EqualFold(resolve(key).text, "Cache-Control") {
+			return
+		}
+		for _, directive := range strings.Split(resolve(val).text, ",") {
+			if strings.EqualFold(strings.TrimSpace(directive), "no-store") {
+				report(n, "由绑定入口或路由声明 no-store 缓存策略")
+				return
+			}
+		}
+	}
+	// 认证中间件在鉴权及提前拒绝之前保护请求。只放行明确返回的中间件首条语句。
+	early := map[ast.Expr]bool{}
+	ast.Inspect(f, func(n ast.Node) bool {
+		switch node := n.(type) {
+		case *ast.FuncDecl:
+			if node.Body != nil && node.Type.Results.NumFields() == 1 {
+				result, ok := node.Type.Results.List[0].Type.(*ast.SelectorExpr)
+				if ok && isIdent(result.X, webName) && result.Sel.Name == "Middleware" {
+					for _, stmt := range node.Body.List {
+						ret, ok := stmt.(*ast.ReturnStmt)
+						if !ok || len(ret.Results) != 1 {
+							continue
+						}
+						fn, ok := ret.Results[0].(*ast.FuncLit)
+						if !ok || len(fn.Body.List) == 0 {
+							continue
+						}
+						if first, ok := fn.Body.List[0].(*ast.ExprStmt); ok {
+							early[first.X] = true
+						}
+					}
+				}
+			}
+			if node.Name.Name == "PageNoStore" && node.Recv != nil && node.Type.Params.NumFields() == 0 && node.Type.Results.NumFields() == 1 && isIdent(node.Type.Results.List[0].Type, "bool") {
+				report(node, "页面缓存策略由路由声明")
+			}
+		case *ast.Field:
+			typ := node.Type
+			if ptr, ok := typ.(*ast.StarExpr); ok {
+				typ = ptr.X
+			}
+			sel, ok := typ.(*ast.SelectorExpr)
+			if !ok {
+				break
+			}
+			var kind string
+			switch {
+			case isIdent(sel.X, webName) && sel.Sel.Name == "Ctx":
+				kind = "context"
+			case isIdent(sel.X, httpName) && sel.Sel.Name == "ResponseWriter":
+				kind = "writer"
+			default:
+				return true
+			}
+			for _, id := range node.Names {
+				if id.Obj != nil {
+					values[id.Obj] = value{kind: kind}
+				}
+			}
+		case *ast.ValueSpec:
+			for i, id := range node.Names {
+				if id.Obj != nil && len(node.Values) == len(node.Names) {
+					values[id.Obj] = resolve(node.Values[i])
+				}
+			}
+		case *ast.AssignStmt:
+			for i, x := range node.Lhs {
+				if len(node.Rhs) != len(node.Lhs) {
+					break
+				}
+				switch lhs := x.(type) {
+				case *ast.Ident:
+					if lhs.Obj != nil {
+						values[lhs.Obj] = resolve(node.Rhs[i])
+					}
+				case *ast.IndexExpr:
+					if resolve(lhs.X).kind == "header" {
+						if list, ok := node.Rhs[i].(*ast.CompositeLit); ok {
+							for _, el := range list.Elts {
+								check(node, lhs.Index, el)
+							}
+						}
+					}
+				}
+			}
+		case *ast.CallExpr:
+			switch resolve(node.Fun).kind {
+			case "delete":
+				if len(node.Args) == 1 && strings.EqualFold(resolve(node.Args[0]).text, "Content-Disposition") {
+					report(node, "下载失败由 export.ClearDownloadHeaders 统一清理响应头")
+				}
+			case "policy":
+				if !early[node] {
+					report(node, "在路由挂载缓存策略，不在控制器中手动调用")
+				}
+			case "set":
+				if len(node.Args) == 2 {
+					check(node, node.Args[0], node.Args[1])
+				}
+			}
+		}
+		return true
+	})
 }
