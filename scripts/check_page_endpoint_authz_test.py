@@ -6,13 +6,19 @@ spec = importlib.util.spec_from_file_location('authz', Path(__file__).with_name(
 authz = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(authz)
 
+def parse_fixture(source):
+    if not source.startswith("package "):
+        source = 'package demo\nimport mw "go_wp/pkg/middleware"\n' + source
+    return authz.strip_comments(source)
+
+
 class VisitorRouteShapeTest(unittest.TestCase):
     def routes(self, source):
-        clean, mask = authz.strip_comments(source)
+        clean, mask = parse_fixture(source)
         return [authz.site_api_route(clean, mask, at, authz.first_string_literal(authz.split_args(args)[0])) for at,args in authz.iter_calls(clean,mask,'.POST(')]
 
     def test_resolves_visitor_group_and_private_child(self):
-        self.assertEqual(self.routes('''func setup(router *gin.Engine) {
+        self.assertEqual(self.routes('''func setup(router *web.Router) {
  api := router.Group("/api/site/user", VisitorCSRFMiddleware())
  api.POST("/login", h.Login)
  own := api.Group("", requireSiteUser())
@@ -20,7 +26,7 @@ class VisitorRouteShapeTest(unittest.TestCase):
 }'''), [True,True])
 
     def test_does_not_accept_admin_api_or_similarly_named_path(self):
-        self.assertEqual(self.routes('''func setup(router *gin.Engine) {
+        self.assertEqual(self.routes('''func setup(router *web.Router) {
  admin := router.Group("/admin")
  admin.POST("/api/site/user/login", h.Login)
  api := router.Group("/api/siteevil/user")
@@ -29,30 +35,26 @@ class VisitorRouteShapeTest(unittest.TestCase):
 }'''), [False,False,False])
 
     def test_same_variable_in_other_function_does_not_inherit_public_scope(self):
-        self.assertEqual(self.routes('''func public(router *gin.Engine) {
+        self.assertEqual(self.routes('''func public(router *web.Router) {
  g := router.Group("/api/site/cart", middleware...)
  g.POST("/add", h.Add)
 }
-func admin(router *gin.Engine) {
+func admin(router *web.Router) {
  g := router.Group("/admin")
  g.POST("/delete", h.Delete)
 }'''), [True,False])
 
 
 class RouteGroupShapeTest(unittest.TestCase):
-    """*mw.RouteGroup 的识别：平台入口 API 与派生组免检，原生 gin 组仍须显式挂 Casbin。"""
+    """只按实际来源继承鉴权链，普通页面组仍须挂 Casbin。"""
 
     def protected(self, source):
-        clean, mask = authz.strip_comments(source)
-        rg_vars = authz.route_group_vars(clean)
-        out = []
-        for at, args in authz.iter_calls(clean, mask, '.POST('):
-            owner = authz.receiver_of(clean, at) or authz.chained_group_receiver(clean, at)
-            out.append(owner in rg_vars or any('CasbinMiddleware' in a for a in authz.split_args(args)[1:]))
-        return out
+        clean, mask = authz.strip_comments('package demo\nimport mw "go_wp/pkg/middleware"\n' + source)
+        proof = authz.route_proofs([("demo.go", clean, mask)])["demo.go"]
+        return [proof.get(str(at)) in ("route_group", "guarded")
+                for at, _ in authz.iter_calls(clean, mask, ".POST(")]
 
     def test_struct_field_api_group_is_protected(self):
-        # m.platform.API 的真实类型是 *mw.RouteGroup（pkg/platform/platform.go），
         # /api 组链已在装配层挂好 Casbin；派生子组继承父链。
         self.assertEqual(self.protected('''func (m *WebhookModule) Setup() {
  group := m.platform.API.Group("/webhook")
@@ -67,7 +69,7 @@ class RouteGroupShapeTest(unittest.TestCase):
  group := m.platform.AdminPages.Group("/admin").Scene("demo")
  group.POST("/escape", h.Escape).Fragment()
  guarded := group.Group("/ok")
- guarded.POST("/save", CasbinMiddlewareForPath("/api/x/save"), h.Save).Fragment()
+ guarded.POST("/save", mw.CasbinMiddlewareForPath("/api/x/save"), h.Save).Fragment()
 }'''), [False, True])
 
     def test_action_groups_preserve_authorization_source(self):
@@ -76,7 +78,7 @@ class RouteGroupShapeTest(unittest.TestCase):
  api.POST("/ok", h.Save)
  admin := m.platform.AdminPages.Action()
  admin.POST("/escape", h.Escape).Action()
- admin.POST("/allowed", CasbinMiddlewareForPath("/api/x/save"), h.Save).Action()
+ admin.POST("/allowed", mw.CasbinMiddlewareForPath("/api/x/save"), h.Save).Action()
 }'''), [True, False, True])
 
     def test_chained_scene_and_protocol_on_api_group_stay_protected(self):
@@ -93,11 +95,11 @@ class WriteMethodScanTest(unittest.TestCase):
     REL = 'internal/module/demo/inbound/http/demo_router.go'
 
     def scan(self, source, allow=None):
-        clean, mask = authz.strip_comments(source)
+        clean, mask = parse_fixture(source)
         return authz.scan_source(self.REL, clean, mask, allow or {}, {'VisitorCSRFMiddleware'})
 
     def test_patch_and_delete_without_casbin_fail(self):
-        hits, used, stats = self.scan('''func setup(router *gin.Engine) {
+        hits, used, stats = self.scan('''func setup(router *web.Router) {
  group := router.Group("/admin")
  group.PATCH("/save", h.Save)
  group.DELETE("/remove", h.Remove)
@@ -108,25 +110,37 @@ class WriteMethodScanTest(unittest.TestCase):
         self.assertEqual(used, set())
 
     def test_patch_and_delete_with_casbin_pass(self):
-        hits, _, stats = self.scan('''func setup(router *gin.Engine) {
+        hits, _, stats = self.scan('''func setup(router *web.Router) {
  group := router.Group("/admin")
- group.PATCH("/save", CasbinMiddlewareForPath("/api/x/save"), h.Save)
- group.DELETE("/remove", CasbinMiddlewareForPath("/api/x/remove"), h.Remove)
+ group.PATCH("/save", mw.CasbinMiddlewareForPath("/api/x/save"), h.Save)
+ group.DELETE("/remove", mw.CasbinMiddlewareForPath("/api/x/remove"), h.Remove)
 }''')
         self.assertEqual(hits, [])
         self.assertEqual(stats['guarded'], 2)
         self.assertEqual(stats['total'], 2)
 
     def test_put_is_scanned_and_requires_guard(self):
-        hits, _, stats = self.scan('''func setup(router *gin.Engine) {
+        hits, _, stats = self.scan('''func setup(router *web.Router) {
  group := router.Group("/admin")
  group.PUT("/replace", h.Replace)
 }''')
         self.assertEqual([h[2] for h in hits], ['PUT'])
         self.assertEqual(stats['total'], 1)
 
+    def test_allow_uses_distinct_group_prefixes(self):
+        src = """func setup(p *platform.Platform, adminPages *web.Router) {
+ api := p.BaseAPI.Group("/admin")
+ api.POST("/logout", h.API)
+ adminPages.POST("/logout", h.Page)
+ adminPages.Group("/another").POST("/logout", h.Other)
+}"""
+        allow = {('POST', self.REL, '/admin/logout'): '仅后台菜单'}
+        hits, used, _ = self.scan(src, allow)
+        self.assertEqual([h[3] for h in hits], ['/api/admin/logout','/admin/another/logout'])
+        self.assertEqual(used, set(allow))
+
     def test_allow_entry_is_indexed_by_method(self):
-        source = '''func setup(router *gin.Engine) {
+        source = '''func setup(router *web.Router) {
  group := router.Group("/admin")
  group.POST("/save", h.Save)
 }'''
@@ -149,7 +163,7 @@ class VisitorSiteWriteTest(unittest.TestCase):
     REL = 'internal/module/demo/inbound/http/demo_router.go'
 
     def scan(self, source, allow=None, csrf_names=None):
-        clean, mask = authz.strip_comments(source)
+        clean, mask = parse_fixture(source)
         return authz.scan_source(self.REL, clean, mask, allow or {}, csrf_names or {'VisitorCSRFMiddleware'})
 
     def test_site_write_without_visitor_csrf_fails(self):
@@ -225,7 +239,7 @@ class VisitorSiteWriteTest(unittest.TestCase):
  g := router.Group("/api/site/cart", m.Deps.PublicMiddleware...)
  g.POST("/add", h.Add)
 }'''
-        clean, _ = authz.strip_comments(source)
+        clean, _ = parse_fixture(source)
         names = authz.visitor_csrf_names([('internal/module/x/router.go', clean)])
         self.assertNotIn('g', names)
 
@@ -234,7 +248,7 @@ class VisitorSiteWriteTest(unittest.TestCase):
 class LocalMiddlewareTest(unittest.TestCase):
     def scan(self, source):
         rel = 'internal/module/demo/inbound/http/router.go'
-        clean, mask = authz.strip_comments(source)
+        clean, mask = parse_fixture(source)
         names = authz.visitor_csrf_names([(rel, clean)])
         hits, _, stats = authz.scan_source(rel, clean, mask, {}, names)
         return [(h[3], h[4]) for h in hits], stats
@@ -262,6 +276,58 @@ func another(pages *web.Router) {
 }''')
         self.assertEqual(hits, [(path, 'casbin') for path in
                                 ('/neighbour', '/fake', '/nested', '/second', '/shadow')])
+        self.assertEqual(stats['guarded'], 2)
+
+    def test_only_real_guards_before_use_in_the_same_scope(self):
+        hits, stats = self.scan('''package demo
+import auth "go_wp/pkg/middleware"
+func setup(pages *web.Router) {
+ guard := auth.CasbinMiddlewareForPath("/api/save")
+ pages.POST("/ok", guard, h.Save)
+ pages.POST("/neighbour", h.Save)
+ pages.POST("/wrapper", fake(guard), h.Save)
+ pages.POST("/text", fake("auth.CasbinMiddleware()"), h.Save)
+ pages.POST("/comment", /*auth.CasbinMiddleware()*/ h.Save)
+ pages.POST("/lookalike", auth.CasbinMiddlewareForPathFake("/api/save"), h.Save)
+ pages.POST("/other", other.CasbinMiddlewareForPath("/api/save"), h.Save)
+ {
+   guard := fake()
+   pages.POST("/shadow", guard, h.Save)
+ }
+ pages.POST("/outer", guard, h.Save)
+ guard = fake()
+ pages.POST("/overwritten", guard, h.Save)
+}
+func another(pages *web.Router, guard web.Middleware) {
+ pages.POST("/other-func", guard, h.Save)
+}''')
+        self.assertEqual(hits, [(path, 'casbin') for path in
+            ('/neighbour','/wrapper','/text','/comment','/lookalike','/other','/shadow','/overwritten','/other-func')])
+        self.assertEqual(stats['guarded'], 2)
+
+    def test_group_use_is_local_and_not_retroactive(self):
+        hits, stats = self.scan('''package demo
+import mw "go_wp/pkg/middleware"
+func setup(pages *web.Router) {
+ g := pages.Group("/a")
+ before := g.Group("/before")
+ g.POST("/early", h.Save)
+ g.Use(mw.CasbinMiddleware())
+ g.POST("/ok", h.Save)
+ before.POST("/old", h.Save)
+ g.Group("/sub").POST("/nested", h.Save)
+ b := pages.Group("/b")
+ if enabled { b.Use(mw.CasbinMiddleware()) }
+ b.POST("/conditional", h.Save)
+ g = b
+ g.POST("/overwritten", h.Save)
+}
+func another(pages *web.Router) {
+ g := pages.Group("/a")
+ g.POST("/other", h.Save)
+}''')
+        self.assertEqual(hits, [(path, 'casbin') for path in
+            ('/early','/old','/conditional','/overwritten','/other')])
         self.assertEqual(stats['guarded'], 2)
 
     def test_wrong_import_does_not_prove_guard(self):
@@ -344,7 +410,7 @@ class NestedGroupInheritanceTest(unittest.TestCase):
     REL = 'internal/module/demo/inbound/http/demo_router.go'
 
     def scan(self, source):
-        clean, mask = authz.strip_comments(source)
+        clean, mask = parse_fixture(source)
         names = authz.visitor_csrf_names([(self.REL, clean)])
         return authz.scan_source(self.REL, clean, mask, {}, names)
 

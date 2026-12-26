@@ -32,11 +32,3 @@ type Platform struct {
 	Backlog        *readyz.Registry
 	Fanout         *publish.Fanout
 }
-
-// NewRouteGroup 在基础 API 上建一个模块自管鉴权的路由组。
-func (p *Platform) NewRouteGroup() *web.Router {
-	if p == nil {
-		return nil
-	}
-	return p.BaseAPI
-}

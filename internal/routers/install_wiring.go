@@ -416,7 +416,7 @@ func (a *assembly) setupModules(w *moduleWiring) error {
 }
 
 func registerCaptchaRoute(p *platform.Platform) {
-	p.NewRouteGroup().JSON().GET("/captcha",
+	p.BaseAPI.JSON().GET("/captcha",
 		mw.RequestRateLimitMiddleware(10, time.Minute),
 		captcha.HTTPServe)
 }

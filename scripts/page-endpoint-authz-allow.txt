@@ -19,7 +19,11 @@ POST internal/routers/routes.go accessUnlockPath	站点守卫解锁页：未登�
 POST internal/module/analytics/inbound/http/analytics_router.go /analytics/collect	访客采集端点：控制面/访问面分离的明文例外
 POST cmd/builder/main.go /builder/generate	测试构建工具进程：cmd/builder 是独立于主服务的开发/测试辅助进程，不参与主路由装配
 
+POST internal/module/admin/inbound/http/admin_router.go /api/admin/login	公开登录，凭证和验证码由登录处理器校验，路由挂限流与审计。
+
 # ---- 自助面（登录即授权） ----
+POST internal/module/admin/inbound/http/admin_router.go /api/admin/logout	仅清理本人会话，实际路由组强制会话与 CSRF。
+POST internal/module/admin/inbound/http/admin_router.go /admin/logout	后台用户菜单自助退出，AdminPages 强制会话与 CSRF。
 
 # ---- 只读 / 纯计算（POST 传参，不写库不写产物） ----
 # 原有 12 条工作台预览/检查器/大纲/评分与文章评分、内链建议、导入预览已随路由改造

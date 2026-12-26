@@ -62,9 +62,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		return
 	}
 	h := NewHandle(svc)
-	g := p.NewRouteGroup()
-
-	admin := g.Group("/admin").JSON().Scene(adminErrScene)
+	admin := p.BaseAPI.Group("/admin").JSON().Scene(adminErrScene)
 
 	admin.POST("/login",
 		AuditMiddleware(svc),
@@ -103,7 +101,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		authorized.Group("").Fragment().Scene("admin.write").POST("/menu/save", h.AdminMenuSave)
 	}
 
-	role := g.Group("/role").JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	role := p.BaseAPI.Group("/role").JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 	role.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -122,7 +120,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		role.POST("/user/save", h.RoleUserSave)
 	}
 
-	menu := g.Group("/menu").JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	menu := p.BaseAPI.Group("/menu").JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 	menu.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
@@ -137,7 +135,7 @@ func SetupRoutes(p *platform.Platform, svc *adminservice.Service, devMode bool) 
 		menu.POST("/delete", h.MenuDelete)
 	}
 
-	datarule := g.Group("/datarule").JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
+	datarule := p.BaseAPI.Group("/datarule").JSON().Scene(adminErrScene).WithMeta(mw.RouteAuthzMetaKey, mw.AuthzTarget{})
 	datarule.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),

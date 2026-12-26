@@ -1,32 +1,13 @@
 #!/usr/bin/env python3
 # check-page-endpoint-authz.py — 页面写端点的鉴权门禁（审计 H3）。
 #
-# 为什么需要它：scripts/check-permission-gaps.sh 比的是「路由 ↔ 权限点」，而它取的
-# 路由清单是 `^[A-Z]+ /api` —— **只覆盖 API 面**。页面组（/admin、/workbench、各模块的
-# pages 组）挂的是原生 gin.RouterGroup，鉴权靠**每个端点显式挂** CasbinMiddlewareForPath；
-# 漏挂不会让任何既有检查变红：路由照样注册成功、权限点照样在库里（由 API 侧声明），
-# 只是那个页面端点变成了「登录即可用」。
-# 实例：POST /workbench/instance/save —— 任意已登录账号（含只读角色）都能跨工程覆盖
-# 实例文档并触发重编译发布（已在本次修复中挂上 Casbin）。
-#
-# 判据（按**调用形状**，不按文件/目录名 —— 目录名会漂移，形状不会）：
-#   1. 接收者是 `*mw.RouteGroup`（模块装配函数收的 rg 参数，或装配层 `mw.NewRouteGroup(...)`
-#      的返回值）→ 该组的鉴权链由装配层决定：/api 组链已挂 CasbinMiddleware，
-#      权限码来自数据库策略，不在代码里声明 → 免检；
-#   2. 否则是原生 gin 组 → 实参里必须出现 CasbinMiddleware*，或该文件在组级
-#      `.Use(...)` 里挂了它；
-#   3. 组路径可解析为 /api/site/** 的写端点 → 独立访客面：实参链（路由实参、组创建
-#      实参、`.Use(...)` 或组合根注入的 PublicMiddleware / SiteMiddleware 字段）里必须
-#      出现访客 CSRF 中间件，否则违规，除非命中豁免清单；
-#   4. 都不满足 → 违规，除非命中豁免清单（scripts/page-endpoint-authz-allow.txt）。
-#
-# 查 POST/PUT/PATCH/DELETE 四种写方法（GET 不构成越权写面）。豁免清单按
-# (method, file, route) 索引，条目**不再命中即失败** —— 只增不减的清单等于没有门禁。
-#
-# 纯文本扫描（自己遍历，不依赖 rg / grep 的可用性与版本），无外部服务依赖。
+# 对 POST/PUT/PATCH/DELETE 注册点，按 Go 声明对象和实际调用核对路由组及 Casbin。
+# 访客 /api/site/ 单独核对 CSRF。豁免按方法、文件、路由对账，过期即失败。
 
 from __future__ import annotations
 
+import json
+import subprocess
 import os
 import re
 import sys
@@ -35,14 +16,6 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALLOW_FILE = os.path.join(ROOT, "scripts", "page-endpoint-authz-allow.txt")
 SCAN_ROOTS = ("internal", "cmd")
 WRITE_METHODS = ("POST", "PUT", "PATCH", "DELETE")
-
-# 接收者是 RouteGroup 的调用点：鉴权链由装配层统一挂，代码里不写权限码。
-ROUTE_GROUP_PARAM_RE = re.compile(r"(\w+)\s+\*mw\.RouteGroup")
-# T65-D：mw.RouteGroup 已退场，装配层把已挂鉴权链的 /api 组直接以 *web.Router 传入模块。
-# 只认装配函数里约定命名的鉴权组参数；页面 router（pages/adminPages/router/engine）不算。
-AUTHORIZED_ROUTER_PARAM_RE = re.compile(r"(api|apiGroup|g|group|rg)\s+\*web\.Router")
-ROUTE_GROUP_NEW_RE = re.compile(r"(\w+)\s*:?=\s*mw\.NewRouteGroup")
-
 
 def iter_go_files():
     for base in SCAN_ROOTS:
@@ -238,39 +211,16 @@ def chained_group_receiver(clean, index):
     return found[-1].group(1) if found else ""
 
 
-def route_group_vars(clean):
-    """本文件里受装配层鉴权链保护的组变量。
-
-    起点是 `*mw.RouteGroup`（装配函数参数、mw.NewRouteGroup* 的返回值）以及平台 `*web.Router`
-    的已鉴权组（`p.API` / `m.platform.API`）；从它们 `.Group(...)` / `.Scene(...)` / `.Page()` /
-    `.Fragment()` / `.Action()` / `.JSON()` / `.Stream()` 派生的子组同样继承组链，所以按赋值关系传递到不动点。
-    """
-    names = set(ROUTE_GROUP_PARAM_RE.findall(clean))
-    names |= set(AUTHORIZED_ROUTER_PARAM_RE.findall(clean))
-    names |= set(ROUTE_GROUP_NEW_RE.findall(clean))
-    names |= set(re.findall(r"(\w+)\s*:?=\s*\w+(?:\.\w+)*\.API(?:\.(?:Group|Scene|Page|Fragment|Action|JSON|Stream)\([^)]*\)|(?:\s*$))", clean, re.M))
-    names |= set(re.findall(r"(\w+)\s*:?=\s*\w+\.NewRouteGroup\(\s*\)", clean))
-    if re.search(r"\w+\.API\.(?:Group|Scene|Page|Fragment|Action|JSON|Stream)\(", clean):
-        names.add("API")
-    if re.search(r"\w+\.NewRouteGroup\(\s*\)\.(?:Group|Scene|Page|Fragment|Action|JSON|Stream)\(", clean):
-        names.add("NewRouteGroup")
-    derived = re.findall(r"(\w+)\s*:?=\s*(\w+)(?:\.RouterGroup)?\.(?:Group|Scene|Page|Fragment|Action|JSON|Stream)\(", clean)
-    changed = True
-    while changed:
-        changed = False
-        for child, parent in derived:
-            if parent in names and child not in names:
-                names.add(child)
-                changed = True
-    return names
-
-
-def has_group_casbin(clean, mask):
-    """组级 `.Use(...)` 里挂了 Casbin 时，该文件内的端点继承鉴权。"""
-    for _, args_text in iter_calls(clean, mask, ".Use("):
-        if "CasbinMiddleware" in args_text:
-            return True
-    return False
+def route_proofs(sources):
+    """批量解析待查文件，返回每个调用点的组授权或显式守卫证据。"""
+    inputs = {rel: clean for rel, clean, _ in sources
+              if any("." + m + "(" in clean for m in WRITE_METHODS)}
+    if not inputs:
+        return {}
+    proc = subprocess.run(["go", "run", "./scripts/pageauthz"], cwd=ROOT,
+                          input=json.dumps(inputs, ensure_ascii=False),
+                          stdout=subprocess.PIPE, text=True, check=True)
+    return json.loads(proc.stdout)
 
 
 IDENT_RE = re.compile(r"[A-Za-z_]\w*")
@@ -650,7 +600,7 @@ def iter_write_calls(clean, mask):
             yield method, start, args_text
 
 
-def scan_source(rel, clean, mask, allow, csrf_names):
+def scan_source(rel, clean, mask, allow, csrf_names, proofs=None):
     """扫一个已去注释的源文件，返回 (hits, used, stats)。
 
     hits 项：(rel, line, method, route, kind)，kind ∈ {"casbin", "site-csrf"}。
@@ -659,8 +609,8 @@ def scan_source(rel, clean, mask, allow, csrf_names):
     used = set()
     stats = {"total": 0, "route_group": 0, "guarded": 0, "allowed": 0, "site_api": 0}
     guarded = fragment_guards(clean, mask)
-    group_ok = has_group_casbin(clean, mask)
-    rg_vars = route_group_vars(clean)
+    if proofs is None:
+        proofs = route_proofs([(rel, clean, mask)]).get(rel, {})
     for method, start, args_text in iter_write_calls(clean, mask):
         args = split_args(args_text)
         if len(args) < 2:
@@ -681,11 +631,13 @@ def scan_source(rel, clean, mask, allow, csrf_names):
                 continue
             hits.append((rel, line_of(clean, start), method, route, "site-csrf"))
             continue
-        owner = receiver_of(clean, start) or chained_group_receiver(clean, start)
-        if owner in rg_vars:
+        proof = proofs.get(str(start))
+        if proof and proof.startswith("/"):
+            route = proof + route
+        if proof == "route_group":
             stats["route_group"] += 1
             continue
-        if start in guarded or group_ok or any("CasbinMiddleware" in a for a in args[1:]):
+        if start in guarded or proof == "guarded":
             stats["guarded"] += 1
             continue
         key = (method, rel, route)
@@ -711,8 +663,9 @@ def main():
         sources.append((rel, clean, mask))
     csrf_names = visitor_csrf_names([(rel, clean) for rel, clean, _ in sources])
 
+    proofs = route_proofs(sources)
     for rel, clean, mask in sources:
-        file_hits, file_used, file_stats = scan_source(rel, clean, mask, allow, csrf_names)
+        file_hits, file_used, file_stats = scan_source(rel, clean, mask, allow, csrf_names, proofs.get(rel, {}))
         hits.extend(file_hits)
         used |= file_used
         for key, value in file_stats.items():
