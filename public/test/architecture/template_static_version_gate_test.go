@@ -14,92 +14,98 @@ import (
 // staticRefLiteralRe 抓模板里以引号包裹的 /static/ 引用字面量。
 var staticRefLiteralRe = regexp.MustCompile(`["'](/static/[^"']*)["']`)
 
-// TestTemplateStaticAssetsCarryVersion 断言生产模板的 /static/ 引用都必须带动态资产版本：
-// 直接 `?v=%s` 由 jsVer（AssetVersion）填充，或由 `sprintf("%s?v=%s", ..., "/static/...")`
-// 拼接；裸路径与硬编码版本都失败——静态缓存中间件只对版本等于当前资产摘要的请求
-// 下发 immutable，硬编码值会被判为未知版本而退回 no-cache。
+// 只认可属性绑定中的 assetURL 参数，普通 HTML 属性、旧版 sprintf 或相邻的无关调用均不能替代。
+var assetBindingRe = regexp.MustCompile(`(?:^|\s):(?:href|src)\s*=\s*'\s*assetURL\s*\([^']*"/static/[^"']*"\s*\)+\s*'`)
+
+func assetVersionProblems(src, file string) (int, []string) {
+	var problems []string
+	literals := staticRefLiteralRe.FindAllStringSubmatchIndex(src, -1)
+	bindings := assetBindingRe.FindAllStringIndex(src, -1)
+	for _, loc := range literals {
+		path := src[loc[2]:loc[3]]
+		bound := false
+		for _, span := range bindings {
+			if span[0] <= loc[0] && loc[1] <= span[1] {
+				bound = true
+				break
+			}
+		}
+		if !bound || strings.ContainsAny(path, "?#") {
+			problems = append(problems, fmt.Sprintf("%s:%d 静态资产应以无版本路径交给 assetURL 绑定：%q", file, strings.Count(src[:loc[0]], "\n")+1, path))
+		}
+	}
+	return len(literals), problems
+}
+
+func TestTemplateStaticAssetsRejectUnversionedReferences(t *testing.T) {
+	for _, tc := range []struct {
+		body string
+		bad  int
+	}{
+		{`<link :href='assetURL("/static/theme.css")'>`, 0},
+		{`<script :src='assetURL(textOr(.editorEntry ?? "", "/static/app.js"))'></script>`, 0},
+		{`<link href="/static/theme.css">`, 1},
+		{`<script src="{{safeURL(sprintf("/static/ui.js?v=%s", .jsVer))}}"></script>`, 1},
+		{`<script :src='assetURL("/static/ui.js?v=1")'></script>`, 1},
+		{`<script src='assetURL("/static/ui.js")'></script>`, 1},
+		{`<link :href='assetURL("/static/theme.css")'><script src="/static/ui.js"></script>`, 1},
+	} {
+		n, problems := assetVersionProblems(tc.body, "case.html")
+		if n == 0 || len(problems) != tc.bad {
+			t.Errorf("静态资源判定 %q，违规应为 %d，实际 %v", tc.body, tc.bad, problems)
+		}
+	}
+}
+
+// 对后台、公共错误页、工作台和展示页使用同一版本来源。
 func TestTemplateStaticAssetsCarryVersion(t *testing.T) {
 	root := repoRoot(t)
-	base := filepath.Join(root, "internal/templates")
 
 	var problems []string
 	checked := 0
 
-	err := filepath.WalkDir(base, func(path string, d fs.DirEntry, werr error) error {
-		if werr != nil {
-			return werr
-		}
-		if d.IsDir() {
-			return nil
-		}
-		if !strings.HasSuffix(path, ".html") && !strings.HasSuffix(path, ".jet") {
-			return nil
-		}
-		rel, rerr := filepath.Rel(root, path)
-		if rerr != nil {
-			rel = path
-		}
-		relSlash := filepath.ToSlash(rel)
-
-		// testdata/html-ui 是原始 HTML 交互夹具，不是生产模板：由测试以文件或测试路由直接渲染，
-		// 不经过 StaticCacheMiddleware，且浏览器断言写死不带查询串的 href（admin-drawers.cjs:123）。
-		// 夹具里也没有 Jet 执行环境，不能写 {{ safeURL(sprintf(...)) }}。
-		if strings.Contains(relSlash, "/testdata/") {
-			return nil
-		}
-
-		raw, rerr := os.ReadFile(path)
-		if rerr != nil {
-			return rerr
-		}
-		src := string(raw)
-		for _, loc := range staticRefLiteralRe.FindAllStringSubmatchIndex(src, -1) {
-			lit := src[loc[2]:loc[3]]
-			checked++
-
-			if strings.Contains(lit, "?v=%s") {
-				continue
+	for _, dir := range []string{"internal/templates", "pkg/view/ui/templates", "cmd/ui-showcase/templates", "pkg/builder", "internal/builder"} {
+		err := filepath.WalkDir(filepath.Join(root, dir), func(path string, d fs.DirEntry, werr error) error {
+			if werr != nil {
+				return werr
 			}
-			if strings.Contains(lit, "?v=") {
-				problems = append(problems, fmt.Sprintf("%s:%d 硬编码静态资产版本 %q —— 改用 jsVer（AssetVersion）动态拼接",
-					relSlash, staticLineOf(src, loc[0]), lit))
-				continue
+			if d.IsDir() {
+				return nil
 			}
-			if strings.Contains(enclosingTemplateExpr(src, loc[0]), `sprintf("%s?v=%s"`) {
-				continue
+			if !strings.HasSuffix(path, ".html") && !strings.HasSuffix(path, ".jet") {
+				return nil
 			}
-			problems = append(problems, fmt.Sprintf("%s:%d 静态引用缺少 ?v= 版本参数：%q",
-				relSlash, staticLineOf(src, loc[0]), lit))
+			rel, rerr := filepath.Rel(root, path)
+			if rerr != nil {
+				rel = path
+			}
+			relSlash := filepath.ToSlash(rel)
+
+			// testdata/html-ui 是原始 HTML 交互夹具，不是生产模板：由测试以文件或测试路由直接渲染，
+			// 不经过 StaticCacheMiddleware，且浏览器断言写死不带查询串的 href（admin-drawers.cjs:123）。
+			// 夹具里也没有 Jet 执行环境，不能绑定 assetURL。
+			if strings.Contains(relSlash, "/testdata/") {
+				return nil
+			}
+
+			raw, rerr := os.ReadFile(path)
+			if rerr != nil {
+				return rerr
+			}
+			n, failures := assetVersionProblems(string(raw), relSlash)
+			checked += n
+			problems = append(problems, failures...)
+			return nil
+		})
+		if err != nil {
+			t.Fatalf("扫描 %s 失败: %v", dir, err)
 		}
-		return nil
-	})
-	if err != nil {
-		t.Fatalf("扫描 internal/templates 失败: %v", err)
 	}
 	if checked == 0 {
 		t.Fatal("未扫到任何 /static/ 引用：判据失效（模板搬家或扫描规则失效？）")
 	}
 	if len(problems) > 0 {
 		sort.Strings(problems)
-		t.Fatalf("模板静态资产版本参数门禁未通过（检查 %d 处，%d 处违规）:\n  %s\n"+
-			"  修复：用 {{ safeURL(sprintf(\"/static/...?v=%%s\", (.[\"jsVer\"]))) }}（工作台用 (.jsVer)），不要写死版本",
-			checked, len(problems), strings.Join(problems, "\n  "))
+		t.Fatalf("静态资产门禁未通过（检查 %d 处，%d 处违规）:\n  %s", checked, len(problems), strings.Join(problems, "\n  "))
 	}
-}
-
-func staticLineOf(src string, offset int) int {
-	return strings.Count(src[:offset], "\n") + 1
-}
-
-// enclosingTemplateExpr 返回 offset 所在的 Jet {{ ... }} 表达式（找不到则返回空串）。
-func enclosingTemplateExpr(src string, offset int) string {
-	start := strings.LastIndex(src[:offset], "{{")
-	if start < 0 {
-		return ""
-	}
-	end := strings.Index(src[offset:], "}}")
-	if end < 0 {
-		return ""
-	}
-	return src[start : offset+end+2]
 }

@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="showcase-csrf-token">
     <title>{{if .IsEN}}go_wp UI Design System Showcase{{else}}go_wp 公共 UI 设计系统展示页{{end}}</title>
-    <link rel="stylesheet" href="/static/css/theme.min.css?v={{.JSVer}}">
-    <link rel="stylesheet" href="/static/css/ui.min.css?v={{.JSVer}}">
+    <link rel="stylesheet" :href='assetURL("/static/css/theme.min.css")'>
+    <link rel="stylesheet" :href='assetURL("/static/css/ui.min.css")'>
     <link rel="stylesheet" href="/showcase-assets/showcase.css">
 </head>
 <body class="sc-body">
@@ -127,7 +127,7 @@
         <div class="drawer-body" data-drawer-body></div>
     </aside>
 
-    <script src="/static/js/ui/admin-ui.bundle.min.js?v={{.JSVer}}"></script>
+    <script :src='assetURL("/static/js/ui/admin-ui.bundle.min.js")'></script>
     <script src="/showcase-assets/showcase.js"></script>
 </body>
 </html>

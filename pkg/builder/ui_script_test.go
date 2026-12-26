@@ -354,7 +354,7 @@ func TestUIAssetExportsShareEmbeddedSources(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if strings.Count(string(entry), `/static/js/ui/admin-ui.bundle.min.js?v=`) != 1 {
+	if strings.Count(string(entry), `assetURL("/static/js/ui/admin-ui.bundle.min.js")`) != 1 {
 		t.Fatal("控制面入口必须且只能加载一次合并后的 admin-ui.bundle.min.js")
 	}
 	if bundle, err := templates.StaticJS("ui/admin-ui.bundle.min.js"); err != nil || strings.TrimSpace(bundle) == "" {
@@ -373,7 +373,7 @@ func TestUIAssetExportsShareEmbeddedSources(t *testing.T) {
 				t.Fatalf("构建出口不得登记依赖已退役 JSON UI 接口的脚本：%s (%s)", name, retired)
 			}
 		}
-		count := strings.Count(string(entry), `/static/js/ui/`+name+`?v=`)
+		count := strings.Count(string(entry), `/static/js/ui/`+name+`"`)
 		if name == "htmx.min.js" {
 			t.Fatal("发布资产不得重新登记 HTMX")
 		}

@@ -242,7 +242,7 @@ func newShowcaseHandler() (http.Handler, error) {
 			"Items":      items,
 			"Categories": categoriesFor(lang),
 			"Behaviors":  behaviorsFor(lang),
-			"JSVer":      jsVer,
+			"jsVer":      jsVer,
 			"IsEN":       lang == "en-US",
 			"IsDark":     theme == "dark",
 			"IsReduced":  motion == "reduce",

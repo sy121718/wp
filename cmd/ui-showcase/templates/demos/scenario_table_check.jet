@@ -15,11 +15,25 @@
         <td x-row-check-for :value="r.ID" form="sc-ext-bulk-form" :disabled="r.Locked"></td>
         <td>
             {{if r.ID == "r1" || r.ID == "r4"}}
-            <button type="button" class="btn btn-sm btn-ghost" data-tree-toggle aria-expanded="{{if r.Expanded}}true{{else}}false{{end}}">{{if r.Expanded}}▾{{else}}▸{{end}}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-tree-toggle :aria-expanded="r.Expanded">
+            {{- if r.Expanded -}}
+                ▾
+            {{- else -}}
+                ▸
+            {{- end -}}
+            </button>
             {{end}}
             <span{{if r.Depth > 0}} style="padding-left: 20px;"{{end}}>{{r.Name}}</span>
         </td>
-        <td>{{if r.Locked}}<span x-badge tone="mute">{{t("scRowLocked", "已锁定 / 禁用")}}</span>{{else if r.ID == "r5"}}<span x-badge tone="warning">{{t("scRowHidden", "默认折叠隐藏")}}</span>{{else}}<span x-badge tone="success">{{t("scRowSelectable", "可选")}}</span>{{end}}</td>
+        <td>
+        {{- if r.Locked -}}
+            <span x-badge tone="mute">{{t("scRowLocked", "已锁定 / 禁用")}}</span>
+        {{- else if r.ID == "r5" -}}
+            <span x-badge tone="warning">{{t("scRowHidden", "默认折叠隐藏")}}</span>
+        {{- else -}}
+            <span x-badge tone="success">{{t("scRowSelectable", "可选")}}</span>
+        {{- end -}}
+        </td>
     </tr>
     {{end}}
 </table>
