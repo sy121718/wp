@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"math"
 	"net/url"
+	"path"
 	"reflect"
 	"slices"
 	"strconv"
@@ -38,6 +39,9 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("formValue", formValue)
 	set.AddGlobal("formChecked", formChecked)
 	set.AddGlobal("joinNonEmpty", joinNonEmpty)
+	set.AddGlobal("join", joinValues)
+	set.AddGlobal("textOr", jet.Func(textOr))
+	set.AddGlobal("assetURL", jet.Func(assetURL))
 	set.AddGlobal("trim", trimSpace)
 	set.AddGlobal("richText", richText)
 	set.AddGlobal("has", has)
@@ -550,6 +554,65 @@ func richText(raw any) string {
 		return value
 	}
 	return ""
+}
+
+// joinValues 按原顺序保留空项，适用于表单里的逐行内容和图表数列。
+func joinValues(items any, sep string) string {
+	if values, ok := items.([]string); ok {
+		return strings.Join(values, sep)
+	}
+	if items == nil {
+		return ""
+	}
+	rv := reflect.ValueOf(items)
+	if rv.Kind() != reflect.Array && rv.Kind() != reflect.Slice {
+		panic(misuse("join", items, "数组或切片"))
+	}
+	var b strings.Builder
+	for i := 0; i < rv.Len(); i++ {
+		if i > 0 {
+			b.WriteString(sep)
+		}
+		b.WriteString(stringify(rv.Index(i).Interface()))
+	}
+	return b.String()
+}
+
+// textOr 只替换缺失或长度为零的文本，保留 0、false 和空格。按需计算兜底词条。
+func textOr(a jet.Arguments) reflect.Value {
+	a.RequireNumOfArguments("textOr", 2, 2)
+	v := a.Get(0)
+	if v.IsValid() && v.CanInterface() && stringify(v.Interface()) != "" {
+		return v
+	}
+	return a.Get(1)
+}
+
+// assetURL 仅接收本站静态路径。请求级变量在循环和局部块切换点上下文后仍可用。
+func assetURL(a jet.Arguments) reflect.Value {
+	a.RequireNumOfArguments("assetURL", 1, 1)
+	var file string
+	if err := a.ParseInto(&file); err != nil {
+		a.Panicf("assetURL: %v", err)
+	}
+	if !strings.HasPrefix(file, "/static/") || strings.ContainsAny(file, "?#%\\") || path.Clean(file) != file || safeURL(file) != file {
+		return reflect.ValueOf("#")
+	}
+	version := a.Runtime().Resolve("jsVer")
+	if !version.IsValid() {
+		// 直接执行模板（如部件示例）时没有 HTTP 渲染器注入变量。
+		if ctx := a.Runtime().Context(); ctx.IsValid() && ctx.CanInterface() {
+			version = attachRequestVars(nil, ctx.Interface())["jsVer"]
+		}
+	}
+	v := ""
+	if version.IsValid() && version.CanInterface() {
+		v = stringify(version.Interface())
+	}
+	if v == "" {
+		v = "0"
+	}
+	return reflect.ValueOf(queryURL(file, "v", v))
 }
 
 func queryURL(base string, kv ...any) string {

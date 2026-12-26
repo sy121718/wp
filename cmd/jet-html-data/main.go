@@ -67,6 +67,8 @@ func syncFile(path string, check bool, data htmlData) error {
 
 func build(reg *engine.SugarRegistry) htmlData {
 	doc := htmlData{Version: 1.1, Global: []attribute{
+		{Name: "x-case", Description: "用于 x-switch 的直接子元素或 template，匹配静态字符串。"},
+		{Name: "x-default", Description: "用于 x-switch 最后一个直接子元素或 template，没有分支匹配时渲染。", ValueSet: "v"},
 		{Name: "x-if", Description: "表达式为真时渲染当前元素。"},
 		{Name: "x-for", Description: "循环输出当前元素，例如 item in .Items。"},
 		{Name: "t", Description: "按词条 key 翻译正文，元素内写中文兜底。"},
@@ -74,8 +76,6 @@ func build(reg *engine.SugarRegistry) htmlData {
 	// HTML 语言服务以值集 v 标记无值属性，补全时不会插入等号和引号。
 	attrs := map[string][]attribute{"template": {
 		{Name: "x-switch", Description: "按 Jet 表达式选择分支。"},
-		{Name: "x-case", Description: "匹配上级 x-switch 的静态字符串。"},
-		{Name: "x-default", Description: "没有分支匹配时渲染。", ValueSet: "v"},
 	}}
 	for _, name := range reg.DirectiveNames() {
 		switch name {

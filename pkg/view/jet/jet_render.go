@@ -222,7 +222,7 @@ func InjectGlobalsForTest(set *jet.Set) {
 	injectGlobals(set)
 }
 
-var requestVarKeys = []string{"csrf_token", "canAccess", "resource"}
+var requestVarKeys = []string{"csrf_token", "canAccess", "resource", "jsVer"}
 
 func attachRequestVars(vars jet.VarMap, data any) jet.VarMap {
 	if m, ok := data.(map[string]any); ok {

@@ -62,7 +62,11 @@ func TestTemplateSwitchInvalid(t *testing.T) {
 		open + `<template x-case></template>` + closeTag,
 		open + `<template x-case=""></template>` + closeTag,
 		open + `<template x-case="a" class="bad"></template>` + closeTag,
-		open + `<span x-case="a"></span>` + closeTag,
+		open + `<span x-case="a" x-default></span>` + closeTag,
+		open + `<span x-case="a"><b x-case="b"></b></span>` + closeTag,
+		open + `<span x-case="a">` + closeTag,
+		open + `<template x-case="a" t="key"><b>词</b></template>` + closeTag,
+		open + `<script x-case="a"></script>` + closeTag,
 		open + choice + `<template x-default="true"></template>` + closeTag,
 		open + choice + "内容" + closeTag, open + choice,
 	} {

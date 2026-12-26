@@ -48,7 +48,8 @@ func TestNativeAttributes(t *testing.T) {
 	if lookup("div", "x-write").Name != "" || lookup("form", "action").Name != "" || lookup("div", "x-switch").Name != "" {
 		t.Fatal("不应污染其他标签或覆盖 HTML 标准属性")
 	}
-	if lookup("template", "x-switch").Name == "" || lookup("template", "x-default").ValueSet != "v" || !slices.Contains(lookup("template", "x-slot").Values, value{"actions"}) {
+	if lookup("template", "x-switch").Name == "" || !slices.ContainsFunc(data.Global, func(a attribute) bool { return a.Name == "x-default" && a.ValueSet == "v" }) ||
+		!slices.ContainsFunc(data.Global, func(a attribute) bool { return a.Name == "x-case" }) || !slices.Contains(lookup("template", "x-slot").Values, value{"actions"}) {
 		t.Fatal("分支或具名插槽提示缺失")
 	}
 	if lookup("a", "x-resource").ValueSet != "v" || !slices.ContainsFunc(data.Global, func(a attribute) bool { return a.Name == "x-can" }) {

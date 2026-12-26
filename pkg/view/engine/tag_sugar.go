@@ -109,6 +109,11 @@ func (p *sugarParser) requireImport(partialPath string) {
 }
 
 func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx *parentOptionCtx) (string, error) {
+	return p.transformElements(start, end, stopCloseTag, optCtx, -1)
+}
+
+// branchAttr 仅指向直接分支首标签上已被 x-switch 消费的属性。其余属性仍走原生元素和组件的完整检查。
+func (p *sugarParser) transformElements(start, end int, stopCloseTag string, optCtx *parentOptionCtx, branchAttr int) (string, error) {
 	var out strings.Builder
 	out.Grow(end - start)
 	i := start
@@ -182,6 +187,10 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 			continue
 		}
 
+		branch := i == start && branchAttr >= 0
+		if branch {
+			attrs = slices.Delete(attrs, branchAttr, branchAttr+1)
+		}
 		lowerTag := strings.ToLower(tagName)
 		if lowerTag == "template" && len(attrs) == 1 && attrs[0].rawName == "x-switch" {
 			rendered, next, err := p.expandSwitch(i, openEnd, end, attrs[0], selfClosing, optCtx)
@@ -215,7 +224,7 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 			case "x-switch":
 				return "", p.lineErr(a.line, `%s 必须单独用于 <template x-switch="表达式">`, a.rawName)
 			case "x-case", "x-default":
-				return "", p.lineErr(a.line, "%s 只能用于 x-switch 的直接子级 <template>", a.rawName)
+				return "", p.lineErr(a.line, "%s 只能用于 x-switch 的直接子级", a.rawName)
 			case "x-slot":
 				return "", p.lineErr(a.line, "具名插槽必须是组件直接子级的 <template x-slot=\"名称\">")
 			}
@@ -244,20 +253,30 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 			}
 			native = c
 		}
-		// <script> 与 <style> 原样透传，绝不触碰其中的 JS / CSS 代码
+		// 脚本只展开开标签的 :src，正文即使包含 HTML 示例也不能按元素指令编译。
 		if lowerTag == "script" || lowerTag == "style" {
-			if selfClosing {
-				out.WriteString(p.src[i:openEnd])
-				i = openEnd
-				continue
+			open := p.src[i:openEnd]
+			if lowerTag == "script" && slices.ContainsFunc(attrs, func(a parsedAttr) bool { return a.rawName == ":src" }) {
+				for _, a := range attrs {
+					if a.rawName != ":src" && p.attrsHaveSugar([]parsedAttr{a}) {
+						return "", p.lineErr(a.line, "<script> 仅支持 :src 绑定")
+					}
+				}
+				open, _, err = p.expandHTMLSugarElement(i, openEnd, end, tagName, lowerTag, attrs, selfClosing, nil, false)
+				if err != nil {
+					return "", err
+				}
 			}
-			_, closeEnd, found := p.findMatchingElementEnd(openEnd, end, lowerTag)
-			if !found {
-				out.WriteString(p.src[i:end])
-				return out.String(), nil
+			out.WriteString(open)
+			i = openEnd
+			if !selfClosing {
+				_, closeEnd, found := p.findMatchingElementEnd(openEnd, end, lowerTag)
+				if !found {
+					closeEnd = end
+				}
+				out.WriteString(p.src[openEnd:closeEnd])
+				i = closeEnd
 			}
-			out.WriteString(p.src[i:closeEnd])
-			i = closeEnd
 			continue
 		}
 
@@ -321,7 +340,7 @@ func (p *sugarParser) transformRange(start, end int, stopCloseTag string, optCtx
 			continue
 		}
 		// 普通 HTML 标签：检查是否携带 x-if / t / t:* / :attr 语法糖
-		if !p.attrsHaveSugar(attrs) {
+		if !branch && !p.attrsHaveSugar(attrs) {
 			// 静态 HTML 不经属性展开。只检查同一段，避免把 Jet 条件分支当成同时生效。
 			start := 0
 			for j, a := range attrs {

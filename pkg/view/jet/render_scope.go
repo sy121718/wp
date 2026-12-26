@@ -47,6 +47,9 @@ func (s RenderScope) VarMap() jet.VarMap {
 
 func (s RenderScope) translate(key, fallback string, args ...any) string {
 	if len(args) == 0 {
+		if key == "" {
+			return fallback
+		}
 		if s.Translate != nil {
 			return s.Translate(key, fallback)
 		}

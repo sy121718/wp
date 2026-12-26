@@ -2,6 +2,15 @@
   "version": 1.1,
   "globalAttributes": [
     {
+      "name": "x-case",
+      "description": "用于 x-switch 的直接子元素或 template，匹配静态字符串。"
+    },
+    {
+      "name": "x-default",
+      "description": "用于 x-switch 最后一个直接子元素或 template，没有分支匹配时渲染。",
+      "valueSet": "v"
+    },
+    {
       "name": "x-if",
       "description": "表达式为真时渲染当前元素。"
     },
@@ -456,15 +465,6 @@
         {
           "name": "x-switch",
           "description": "按 Jet 表达式选择分支。"
-        },
-        {
-          "name": "x-case",
-          "description": "匹配上级 x-switch 的静态字符串。"
-        },
-        {
-          "name": "x-default",
-          "description": "没有分支匹配时渲染。",
-          "valueSet": "v"
         },
         {
           "name": "x-slot",

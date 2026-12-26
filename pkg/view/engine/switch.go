@@ -50,10 +50,29 @@ func (p *sugarParser) expandSwitch(start, openEnd, limit int, selector parsedAtt
 		if err != nil {
 			return "", 0, err
 		}
-		if !ok || !strings.EqualFold(tag, "template") || self || len(attrs) != 1 {
-			return "", 0, p.syntaxErr(i, "x-switch 只允许带单个 x-case 或 x-default 的完整 template")
+		lower := strings.ToLower(tag)
+		if !ok || lower == "script" || lower == "style" || strings.HasPrefix(lower, "x-") || (self && lower == "template") {
+			return "", 0, p.syntaxErr(i, "x-switch 只允许带 x-case 或 x-default 的原生元素或完整 template")
 		}
-		a := attrs[0]
+		branch := -1
+		var translation *parsedAttr
+		for k, attr := range attrs {
+			if attr.rawName == "x-case" || attr.rawName == "x-default" {
+				if branch != -1 {
+					return "", 0, p.lineErr(attr.line, "x-switch 分支只能声明一个 x-case 或 x-default")
+				}
+				branch = k
+			} else if lower == "template" {
+				if attr.rawName != "t" || translation != nil || strings.TrimSpace(attr.rawValue) == "" {
+					return "", 0, p.lineErr(attr.line, "x-switch 的 template 分支只允许额外声明一个非空 t 属性")
+				}
+				translation = &attrs[k]
+			}
+		}
+		if branch == -1 {
+			return "", 0, p.syntaxErr(i, "x-switch 分支需要 x-case 或 x-default")
+		}
+		a := attrs[branch]
 		if hasDefault {
 			return "", 0, p.lineErr(a.line, "x-default 必须唯一并位于最后，不能再声明 %s", a.rawName)
 		}
@@ -79,14 +98,30 @@ func (p *sugarParser) expandSwitch(start, openEnd, limit int, selector parsedAtt
 			}
 			hasDefault = true
 			action = "{{else}}"
+		}
+		bodyEnd, end := bodyStart, bodyStart
+		if !self && !htmlVoidElements[lower] {
+			var found bool
+			bodyEnd, end, found = p.findMatchingElementEnd(bodyStart, limit, lower)
+			if !found {
+				return "", 0, p.lineErr(a.line, "%s 缺少 </%s>", a.rawName, tag)
+			}
+		}
+		var body string
+		switch {
+		case lower != "template":
+			bodyStart, bodyEnd = i, end
+			body, err = p.transformElements(i, end, "", optCtx, branch)
+		case translation != nil:
+			raw := p.src[bodyStart:bodyEnd]
+			expr, e := bodyTranslation(strings.TrimSpace(translation.rawValue), raw)
+			if e != nil {
+				return "", 0, p.lineErr(translation.line, "x-switch 分支取词 %v", e)
+			}
+			body = alignJetActionNewlines("{{ "+expr+" }}", strings.Count(raw, "\n"))
 		default:
-			return "", 0, p.lineErr(a.line, "x-switch 分支需要 x-case 或 x-default，收到 %s", a.rawName)
+			body, err = p.transformRange(bodyStart, bodyEnd, tag, optCtx)
 		}
-		bodyEnd, end, found := p.findMatchingElementEnd(bodyStart, limit, "template")
-		if !found {
-			return "", 0, p.lineErr(a.line, "%s 缺少 </template>", a.rawName)
-		}
-		body, err := p.transformRange(bodyStart, bodyEnd, tag, optCtx)
 		if err != nil {
 			return "", 0, err
 		}
