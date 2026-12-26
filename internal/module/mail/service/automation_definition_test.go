@@ -316,3 +316,12 @@ func TestAutomationItemProjectsFilterOutlets(t *testing.T) {
 		t.Fatalf("分支出边投影 = yes %q / no %q，期望 n2 / n3", item.Nodes[0].Out["yes"], item.Nodes[0].Out["no"])
 	}
 }
+
+func TestAutomationStatusTargets(t *testing.T) {
+	for status, want := range map[string]string{"draft": "active", "paused": "active", "active": "paused", "unexpected": ""} {
+		got := automationItemOf(&mailmodel.MailAutomationEntity{Status: status})
+		if got.NextStatus != want {
+			t.Errorf("%s 目标 %q，应为 %q", status, got.NextStatus, want)
+		}
+	}
+}

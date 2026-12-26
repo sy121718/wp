@@ -279,6 +279,12 @@ func automationItemOf(e *mailmodel.MailAutomationEntity) *maildto.AutomationItem
 		Status:           e.Status,
 		Version:          e.Version,
 	}
+	switch e.Status {
+	case mailmodel.AutomationStatusDraft, mailmodel.AutomationStatusPaused:
+		item.NextStatus = mailmodel.AutomationStatusActive
+	case mailmodel.AutomationStatusActive:
+		item.NextStatus = mailmodel.AutomationStatusPaused
+	}
 	if e.Description != nil {
 		item.Description = *e.Description
 	}

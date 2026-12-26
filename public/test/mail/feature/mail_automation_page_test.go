@@ -388,3 +388,28 @@ func TestMailAutomationCanvasMultiOutletRoundTrip(t *testing.T) {
 		}
 	}
 }
+
+func TestAutomationActivationRejectsInvalidDefinition(t *testing.T) {
+	f := newMailFeatureFixture(t)
+	if f == nil {
+		return
+	}
+	ctx := context.Background()
+	item, err := f.svc.SaveAutomation(ctx, &maildto.SaveAutomationReq{Name: "启动前重新检查", TriggerType: mailmodel.TriggerManual, Definition: json.RawMessage(`{"entry":"start","nodes":[{"key":"start","type":"trigger","out":{"next":"end"}},{"key":"end","type":"end","out":{}}]}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if item.NextStatus != mailmodel.AutomationStatusActive {
+		t.Fatalf("草稿目标状态 %q", item.NextStatus)
+	}
+	if err := f.db.Exec("UPDATE mail_automations SET definition = '{}'::jsonb WHERE id = ?", item.ID).Error; err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.SetAutomationStatus(ctx, &maildto.SetAutomationStatusReq{ID: item.ID, Status: item.NextStatus}); err == nil {
+		t.Fatal("损坏的流程不应启用")
+	}
+	got, err := f.svc.GetAutomation(ctx, item.ID)
+	if err != nil || got.Status != mailmodel.AutomationStatusDraft {
+		t.Fatalf("启动失败应保留草稿：%+v %v", got, err)
+	}
+}

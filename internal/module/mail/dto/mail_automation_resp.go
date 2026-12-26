@@ -17,6 +17,7 @@ type AutomationNodeItem struct {
 }
 
 type AutomationItem struct {
+	NextStatus    string          `json:"-"`
 	ID            uint64          `json:"id"`
 	Name          string          `json:"name"`
 	Description   string          `json:"description"`
