@@ -373,8 +373,8 @@ func TestReviewReasonDeleteDangerConfirmBrowser(t *testing.T) {
 		"ListQuery":       "project=pr1&keyword=vip",
 		"Projects":        []map[string]any{{"ID": "pr1", "Name": "官网"}},
 		"Reasons": []map[string]any{
-			{"ID": "r0", "Code": "purchase_in", "Name": "采购入库", "Direction": "in", "IsBuiltin": true, "Status": "active", "Sort": 0},
-			{"ID": "r1", "Code": "vip_gift", "Name": "会员赠品", "Direction": "out", "IsBuiltin": false, "Status": "active", "Sort": 1},
+			{"ID": "r0", "Code": "purchase_in", "Name": "采购入库", "Direction": "in", "IsBuiltin": true, "CanEdit": false, "NextStatus": "", "Status": "active", "Sort": 0},
+			{"ID": "r1", "Code": "vip_gift", "Name": "会员赠品", "Direction": "out", "IsBuiltin": false, "CanEdit": true, "NextStatus": "disabled", "Status": "active", "Sort": 1},
 		},
 	}
 	allowAll := func(string, ...string) bool { return true }

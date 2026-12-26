@@ -93,9 +93,14 @@ func TestBatch1AITaskDetailBrowser(t *testing.T) {
 			t.Fatalf("任务详情中文页面缺少 x-switch 分支文案 %q", want)
 		}
 	}
-	hasTemplate, err := browser.Eval[bool](s, `document.querySelectorAll('template').length > 0`)
-	if err != nil || hasTemplate {
-		t.Fatalf("页面不应残留未展开的 <template> 节点: %v %v", hasTemplate, err)
+	// 全局 AI 悬浮球在主内容区外保留运行时模板，任务详情中的分支应已在服务端展开。
+	detailOK, err := browser.Eval[bool](s, `(() => {
+		const detail = document.getElementById('adminMainContent');
+		return !!detail && detail.querySelectorAll('table').length === 5 &&
+			!detail.querySelector('template, [x-switch], [x-case], [x-default]');
+	})()`)
+	if err != nil || !detailOK {
+		t.Fatalf("任务详情表格缺失或分支未展开: %v %v", detailOK, err)
 	}
 
 	if err := s.Do(chromedp.EmulateViewport(390, 844)); err != nil {

@@ -50,6 +50,7 @@ func redirectProbeData(over map[string]any) map[string]any {
 		"OkKey": "", "ErrKey": "", "Done": "", "ErrText": "",
 		"CreateSource": "", "CreateTarget": "", "CreateFailed": false,
 		"Projects": []any{map[string]any{"ID": "pr1", "Name": "官网"}}, "SelectedProject": "pr1",
+		"Sites": []any{map[string]any{"ID": "s1", "Name": "主站", "Code": "main"}}, "SelectedSiteID": "",
 		"Items": []any{}, "Total": 0, "EffectiveCount": 0, "MultiHopCount": 0, "LoopCount": 0,
 		"canAccess": func(string, ...string) bool { return true },
 		"resource": func(u, m string) *view.Resource {
@@ -195,7 +196,7 @@ func TestAdminEmptyStateHasActions(t *testing.T) {
 
 	t.Run("page_redirects/没有工程→补 title 与建工程入口", func(t *testing.T) {
 		out := renderAdminEmptyProbe(t, "admin/page/page_redirects", redirectProbeData(map[string]any{
-			"Projects": []any{}, "SelectedProject": "",
+			"Projects": []any{}, "SelectedProject": "", "Sites": []any{},
 		}))
 		assertEmptyActions(t, "page_redirects/noProject", out, 1, `href="/admin/pages"`)
 		if !strings.Contains(out, "还没有可管理的站点工程") {

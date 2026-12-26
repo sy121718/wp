@@ -406,6 +406,9 @@ func TestI18nEntriesPageRenders(t *testing.T) {
 	if err != nil {
 		t.Fatalf("无管理权限渲染失败: %v", err)
 	}
+	if strings.Contains(out, `action="/api/i18n/save"`) || strings.Contains(out, `id="i18n-bulk"`) {
+		t.Fatal("只读词条页不得输出保存、恢复或批量删除表单")
+	}
 	if strings.Contains(out, "data-drawer-open") {
 		t.Fatalf("无 i18n:manage 权限时不应出现编辑 / 新建抽屉入口")
 	}

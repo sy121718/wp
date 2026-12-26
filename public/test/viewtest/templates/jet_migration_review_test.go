@@ -239,10 +239,19 @@ func TestReviewXActionAndHiddenFormsDOM(t *testing.T) {
 			"Projects":        []map[string]any{{"ID": "pr1", "Name": "官网"}},
 			"Reasons": []map[string]any{{
 				"ID": "r1", "Code": "vip_gift", "Name": "会员赠品", "Direction": "out",
-				"IsBuiltin": false, "Status": "active", "Sort": 1,
+				"IsBuiltin": false, "CanEdit": true, "NextStatus": "disabled", "Status": "active", "Sort": 1,
 			}},
 		}, allowAll, resAll)
 		assertUniqueFormIDs(t, out)
+		for _, id := range []string{"reasons-bulk-status", "reasons-bulk-del"} {
+			attrs, _ := findFormByID(t, out, id)
+			if !strings.Contains(attrs, `data-write-include="reasons-bulk-form"`) || !strings.Contains(out, `form="`+id+`"`) {
+				t.Fatalf("批量表单未绑定勾选项或按钮 %s", id)
+			}
+		}
+		if strings.Count(out, `form="reasons-bulk-status"`) != 2 || !strings.Contains(out, `name="status" value="disabled"`) {
+			t.Fatal("批量启停按钮或停用目标缺失")
+		}
 		attrs, body := findFormByID(t, out, "reason-del-r1")
 		if !strings.Contains(attrs, "hidden-form") {
 			t.Errorf("reason-del-r1 缺少 hidden-form 类: %s", attrs)
@@ -290,7 +299,7 @@ func TestReviewXActionAndHiddenFormsDOM(t *testing.T) {
 			"HasTiers":        true,
 			"Tiers": []map[string]any{{
 				"ID": "t1", "Name": "黄金", "Remark": "", "ThresholdAmount": int64(10000),
-				"SortOrder": 1, "IsDefault": false, "HasEntitlement": false,
+				"SortOrder": 1, "IsDefault": false, "CanDelete": true, "HasEntitlement": false,
 				"FreeShipping": false, "HasDiscount": false, "DiscountPercent": 0,
 			}},
 		}, allowAll, resAll)

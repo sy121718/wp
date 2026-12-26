@@ -40,3 +40,20 @@ func TestRedirectFormPageRenders(t *testing.T) {
 		}
 	}
 }
+
+func TestRedirectBulkRequiresUnambiguousSiteAndDeletePermission(t *testing.T) {
+	sites := []any{map[string]any{"ID": "a", "Code": "a", "Name": "A"}, map[string]any{"ID": "b", "Code": "b", "Name": "B"}}
+	for _, tc := range []struct {
+		site      string
+		canDelete bool
+		want      bool
+	}{{"", true, false}, {"a", true, true}, {"b", false, false}} {
+		out := renderAdminEmptyProbe(t, "admin/page/page_redirects", redirectProbeData(map[string]any{
+			"Sites": sites, "SelectedSiteID": tc.site,
+			"canAccess": func(path string, _ ...string) bool { return path != "/api/page/redirect/delete" || tc.canDelete },
+		}))
+		if strings.Contains(out, "/admin/page-redirects/bulk-delete") != tc.want || tc.want && !strings.Contains(out, `name="siteId" value="a"`) {
+			t.Fatalf("批量表单站点或权限不符，场景 %+v", tc)
+		}
+	}
+}

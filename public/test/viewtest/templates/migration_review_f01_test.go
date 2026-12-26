@@ -246,6 +246,7 @@ func TestMigrationReviewRenderFixtures(t *testing.T) {
 				"Status": "abandoned", "LineCount": 2, "ItemCount": 3,
 				"Total": int64(19900), "Currency": "CNY", "LastActiveAt": nil,
 				"RecoveryCouponCode": "", "RecoveryEmailSentAt": nil,
+				"CanCreateCoupon": true, "CanSendEmail": true, "EmailRecoveryEnabled": true,
 			},
 		}
 		d["canAccess"] = func(path string, method ...string) bool {

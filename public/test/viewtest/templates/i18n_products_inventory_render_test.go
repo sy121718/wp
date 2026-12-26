@@ -316,7 +316,7 @@ func TestGroupDWarehousesPageRenders(t *testing.T) {
 	data := groupDData(map[string]any{
 		"Err": "", "Ok": "", "SelectedProject": "pr1", "Projects": groupDProjects(),
 		"Warehouses": []map[string]any{{
-			"ID": "w1", "Name": "苏州仓", "Code": "SZ", "IsDefault": false,
+			"ID": "w1", "Name": "苏州仓", "Code": "SZ", "IsDefault": false, "CanSetDefault": true,
 			"StatusLabel": "启用中", "Sort": 0, "Status": "active",
 		}},
 	})
@@ -347,7 +347,7 @@ func TestGroupDReasonsPageRenders(t *testing.T) {
 		"Directions": []map[string]any{{"Value": "in", "Label": "入库"}},
 		"Reasons": []map[string]any{{
 			"Code": "purchase_in", "DirectionLabel": "入库", "Name": "采购入库",
-			"IsBuiltin": true, "StatusLabel": "启用",
+			"IsBuiltin": true, "CanEdit": false, "NextStatus": "", "Status": "active", "StatusLabel": "启用",
 		}},
 	})
 	data["resource"] = func(u, m string) *view.Resource {

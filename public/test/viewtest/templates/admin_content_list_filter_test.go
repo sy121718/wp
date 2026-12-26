@@ -224,3 +224,36 @@ func TestPagesListEmptyStateTwoTiers(t *testing.T) {
 		t.Error("默认档的空态文案消失了")
 	}
 }
+
+func TestReadOnlyAndPublishOnlyBulkForms(t *testing.T) {
+	deny := func(string, ...string) bool { return false }
+	for _, tc := range contentFilterClientPages() {
+		tc.data["canAccess"] = deny
+		body := renderAdminEmptyProbe(t, tc.name, tc.data)
+		if !strings.Contains(body, "<table") || strings.Contains(body, "/api/block/bulk-delete") || strings.Contains(body, "/api/navigation/delete-bulk") {
+			t.Errorf("%s 只读页面应保留列表并移除批删入口", tc.name)
+		}
+	}
+	data := articleBulkData()
+	data["canAccess"] = deny
+	body := renderAdminEmptyProbe(t, "admin/content/articles", data)
+	if !strings.Contains(body, "测试文章") || strings.Contains(body, "/admin/articles/bulk-") {
+		t.Fatal("只读文章列表应保留数据并移除批量表单")
+	}
+	data["canAccess"] = func(path string, _ ...string) bool { return path == "/api/presentation/create" }
+	body = renderAdminEmptyProbe(t, "admin/content/articles", data)
+	for _, want := range []string{`form="articles-bulk-publish"`, `id="articles-bulk-publish"`, `action="/admin/articles/bulk-publish"`, `data-write-include="articles-bulk-ids"`, `name="ids"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("仅发布权限缺少 %s", want)
+		}
+	}
+	for _, deny := range []string{"/admin/articles/bulk-delete", "/admin/articles/bulk-unpublish", "/admin/articles/bulk-category"} {
+		if strings.Contains(body, deny) {
+			t.Errorf("仅发布权限不应提供 %s", deny)
+		}
+	}
+}
+
+func articleBulkData() map[string]any {
+	return map[string]any{"Rows": []any{map[string]any{"ID": "a1", "ProjectID": "p1", "Title": "测试文章", "Slug": "test", "CategoryName": "", "Excerpt": "", "Published": false, "Revision": 1, "UpdatedAt": "2026-01-02"}}, "Total": 1, "Empty": false, "Projects": []any{map[string]any{"ID": "p1", "Name": "官网"}}, "ProjectID": "p1"}
+}
