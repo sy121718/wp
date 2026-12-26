@@ -292,6 +292,33 @@ func drawerResource(title, code, path string) adminmodel.MenuEntity {
 	return adminmodel.MenuEntity{Title: title, Type: adminmodel.MenuTypeMenu, Status: 1, PermissionCode: &code, Module: "admin", Path: path, Method: "GET", APIPath: path, APIMethod: "GET"}
 }
 
+// 解析浏览器看到的选项，不依赖 Jet 展开后属性之间的空白和顺序。
+func hasDrawerParent(t *testing.T, body string, parent adminmodel.MenuEntity) bool {
+	t.Helper()
+	root, err := html.Parse(strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for n := range root.Descendants() {
+		if n.Data != "option" || n.Parent == nil || n.Parent.Data != "select" || n.FirstChild == nil {
+			continue
+		}
+		attrs := map[string]string{}
+		for _, a := range n.Attr {
+			attrs[a.Key] = a.Val
+		}
+		if _, disabled := attrs["disabled"]; disabled || attrs["value"] != itoa(parent.ID) || attrs["data-type"] != strconv.Itoa(parent.Type) || strings.TrimSpace(n.FirstChild.Data) != parent.Title {
+			continue
+		}
+		for _, a := range n.Parent.Attr {
+			if a.Key == "name" && a.Val == "parent_id" {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // 验证真实 DTO、Jet 与抽屉协议之间的路由值，防止把授权码或自由路径输入框重新交给浏览器。
 func TestAdminResourceDrawerUsesRegisteredRoutes(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
@@ -319,7 +346,7 @@ func TestAdminResourceDrawerUsesRegisteredRoutes(t *testing.T) {
 		html := string(body)
 		if tc.path == "/admin/menus/new" {
 			for _, parent := range []adminmodel.MenuEntity{blankRoute, blankLink} {
-				if !strings.Contains(html, `value="`+itoa(parent.ID)+`" data-type="`+strconv.Itoa(parent.Type)+`">`+parent.Title+`</option>`) {
+				if !hasDrawerParent(t, html, parent) {
 					t.Fatalf("空地址资源未作为可选上级呈现 %s", parent.Title)
 				}
 			}

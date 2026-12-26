@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 )
@@ -27,9 +28,39 @@ var groupFTemplates = []string{
 	"admin/system/components/datarule_config_editor.html",
 }
 
-// 取词只认执行期 t(...)；旧数据键与 tr/tf/tn 别名已退役。
-// 只认后两种会让改用全局 t 的模板被判成「词条与模板失去同步」。
-var groupFCallRe = regexp.MustCompile(`(?:\.\["t"\]|\bt(?:r|f|n)?)\("([^"]+)",\s*"((?:[^"\\]|\\.)*)"`)
+// 按生产语法展开正文、属性和控件参数取词，编译失败时不能回退到原始文本。
+var groupFCallRe = regexp.MustCompile(`(?:^|[^.\w])t\s*\(\s*"([^"]+)"\s*,\s*("(?:[^"\\]|\\.)*")`)
+
+func collectGroupFKeys(t *testing.T, name, source string, keys map[string]string) {
+	t.Helper()
+	src, err := viewjet.ExpandAdminSugar(name, source)
+	if err != nil {
+		t.Fatalf("%s 展开失败 %v", name, err)
+	}
+	for _, tag := range scanTemplateTags(stripJetComments(src)) {
+		for _, m := range groupFCallRe.FindAllStringSubmatch(tag, -1) {
+			key := m[1]
+			fallback, err := strconv.Unquote(m[2])
+			if err != nil {
+				t.Fatalf("%s 兜底解析失败 %s %v", name, key, err)
+			}
+			if prev, ok := keys[key]; ok && prev != fallback {
+				t.Errorf("同一 key 出现两种兜底文案：%s = %q / %q", key, prev, fallback)
+			}
+			keys[key] = fallback
+		}
+	}
+}
+
+func TestGroupFKeysIncludeNativeDirectives(t *testing.T) {
+	keys := map[string]string{}
+	collectGroupFKeys(t, "admin/probe.html", `{* {{t("ignored", "注释")}} *}
+ <span t:title="attrKey|标题" t="textKey">正文</span>
+ {{ t( "callKey" , "带普通引号\"的文案" ) }}<p>t("inert", "示例")</p>`, keys)
+	if len(keys) != 3 || keys["attrKey"] != "标题" || keys["textKey"] != "正文" || keys["callKey"] != `带普通引号"的文案` {
+		t.Fatalf("取词解析异常 %v", keys)
+	}
+}
 
 func groupFTemplateKeys(t *testing.T) map[string]string {
 	t.Helper()
@@ -39,17 +70,7 @@ func groupFTemplateKeys(t *testing.T) map[string]string {
 		if err != nil {
 			t.Fatalf("读取模板 %s 失败: %v", name, err)
 		}
-		src := string(raw)
-		if expanded, serr := viewjet.ExpandAdminSugar(name, src); serr == nil {
-			src = expanded
-		}
-		for _, m := range groupFCallRe.FindAllStringSubmatch(src, -1) {
-			key, fallback := m[1], m[2]
-			if prev, ok := keys[key]; ok && prev != fallback {
-				t.Errorf("同一 key 出现两种兜底文案：%s = %q / %q", key, prev, fallback)
-			}
-			keys[key] = fallback
-		}
+		collectGroupFKeys(t, name, string(raw), keys)
 	}
 	if len(keys) == 0 {
 		t.Fatal("未从本批模板提取到任何 t() 调用（模板清单或正则过时）")

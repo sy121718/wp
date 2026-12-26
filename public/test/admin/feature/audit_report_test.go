@@ -63,7 +63,7 @@ func TestAuditReportAndExport(t *testing.T) {
 		}
 		return rec.Body.String()
 	}
-	const warning = `class="badge badge-warning" role="alert"`
+	const warning = `data-slot="alert" role="alert"`
 	for _, tc := range []struct {
 		query, show, hide string
 		warn              bool

@@ -28,7 +28,7 @@ import (
 
 const i18nPageRenderUser = int64(99124)
 
-const i18nPageRenderSeedKey = "page.render.sentinel"
+const i18nPageRenderSeedKey = "pageRenderProbe"
 
 var i18nPageRenderForbiddenRaw = []string{"sys_i18n", "42P01", "pq:", "SQLSTATE", "词条存储不可用"}
 
@@ -46,8 +46,6 @@ func i18nPageRenderEnv(t *testing.T) (*web.Router, *gorm.DB, string) {
 			pages.Use(func(c *web.Ctx) {
 				c.Set("user_id", i18nPageRenderUser)
 
-				c.Set("perm_set", map[string]bool{"i18n:view": true, "i18n:manage": true})
-				c.Set("button_set", map[string]bool{"i18n.manage": true})
 				c.Next()
 			})
 			setupI18nTestRoutes(pages, nil, nil)
@@ -72,6 +70,7 @@ func i18nPageRenderEnv(t *testing.T) (*web.Router, *gorm.DB, string) {
 	if err != nil {
 		t.Fatalf("取数据库句柄失败：%v", err)
 	}
+	installAdminTestAccess(t, engine)
 	enforcer := casbin.GetEnforcer()
 	if enforcer == nil {
 		t.Fatal("casbin enforcer 未装配")
@@ -169,7 +168,17 @@ func TestAdminI18nEntriesPageRendersListOnSuccess(t *testing.T) {
 	engine, db, _ := i18nPageRenderEnv(t)
 	i18nPageRenderSeed(t, db, i18nPageRenderSeedKey, "zh-CN", "页面渲染哨兵")
 
-	recorder := i18nPageRenderGET(t, engine, "/admin/i18n?keyword="+i18nPageRenderSeedKey)
+	path := "/admin/i18n?keyword=" + i18nPageRenderSeedKey
+	readonly := i18nPageRenderGET(t, engine, path)
+	if readonly.Code != http.StatusOK {
+		t.Fatalf("只读页面 HTTP %d", readonly.Code)
+	}
+	i18nPageRenderAssertContains(t, readonly.Body.String(), "页面渲染哨兵")
+	i18nPageRenderAssertAbsent(t, readonly.Body.String(), `action="/api/i18n/save"`, `form="i18n-bulk"`)
+	if _, err := casbin.GetEnforcer().AddPolicy(strconv.FormatInt(i18nPageRenderUser, 10), "/api/i18n/save", http.MethodPost, "i18n:manage"); err != nil {
+		t.Fatal(err)
+	}
+	recorder := i18nPageRenderGET(t, engine, path)
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("成功档应 200：%d %s", recorder.Code, recorder.Body.String())
 	}
@@ -182,6 +191,7 @@ func TestAdminI18nEntriesPageRendersListOnSuccess(t *testing.T) {
 		i18nPageRenderSeedKey,
 		"页面渲染哨兵",
 		`method="post" action="/api/i18n/save"`,
+		`name="action" value="update"`, `name="key" value="`+i18nPageRenderSeedKey+`"`, `form="i18n-bulk"`,
 	)
 	i18nPageRenderAssertAbsent(t, body, `data-ui-error`, "这一页的数据没能读出来", "badge-danger")
 }

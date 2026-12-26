@@ -41,7 +41,7 @@ func TestAdminI18nEditDrawerExactPairAndFragment(t *testing.T) {
 			t.Error(cerr)
 		}
 	}()
-	installAdminTestAccess(t)
+	installAdminTestAccess(t, engine)
 	db, err := database.GetDB()
 	if err != nil {
 		t.Fatal(err)

@@ -41,7 +41,7 @@ func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *web.Router
 				c.Next()
 			})
 			e.Scene("admin").GET("/admin/roles", handle.RolesPage).Name("admin.system.roles")
-			e.Scene("admin").GET("/admin/roles/new", handle.RolesNewDrawer).Fragment().Name("admin.system.rolesNew")
+			e.Scene("admin").GET("/admin/roles/new", mw.PageAuthzAs("/api/role/create", http.MethodPost), handle.RolesNewDrawer).Fragment().Name("admin.system.rolesNew")
 			if err := e.Group("/admin/roles").BindViews(); err != nil {
 				t.Fatal(err)
 			}
@@ -52,7 +52,7 @@ func newAdminRolesPageEngineWith(t *testing.T, svc *fakeRoleService) *web.Router
 		t.Fatalf("隔离依赖已就绪，组件初始化失败: %v", err)
 	}
 	t.Cleanup(func() { _ = cleanup() })
-	installAdminTestAccess(t)
+	installAdminTestAccess(t, engine)
 	if _, err := casbin.GetEnforcer().AddPolicy("99124", "/api/role/create", http.MethodPost, "role:create"); err != nil {
 		t.Fatal(err)
 	}
@@ -101,17 +101,20 @@ func TestAdminRolesPageErrQueryNoLongerRenders(t *testing.T) {
 
 func TestAdminRolesPageFormActionsStayStatic(t *testing.T) {
 	engine := newAdminRolesPageEngine(t)
-	recorder := httptest.NewRecorder()
-	engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/roles?keyword=editor&page=2", nil))
-	body := recorder.Body.String()
-
-	// 写入口改成 原生 POST 写表单、新建入口改成抽屉（data-drawer-src）：判据仍是「路径必须静态写在模板里」。
-	for _, want := range []string{
-		`method="post" action="/admin/roles/bulk-delete"`,
-		`data-drawer-src="/admin/roles/new"`,
-	} {
-		if !strings.Contains(body, want) {
-			t.Fatalf("写入口应是静态路径 %q：%s", want, body)
+	for _, canDelete := range []bool{false, true} {
+		if canDelete {
+			if _, err := casbin.GetEnforcer().AddPolicy("99124", "/api/role/delete", http.MethodPost, "role:delete"); err != nil {
+				t.Fatal(err)
+			}
+		}
+		recorder := httptest.NewRecorder()
+		engine.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/admin/roles?keyword=editor&page=2", nil))
+		body := recorder.Body.String()
+		if recorder.Code != http.StatusOK || !strings.Contains(body, `data-drawer-src="/admin/roles/new"`) {
+			t.Fatalf("角色创建抽屉地址异常，状态 %d", recorder.Code)
+		}
+		if strings.Contains(body, `method="post" action="/admin/roles/bulk-delete"`) != canDelete || strings.Contains(body, "/admin/roles/bulk-delete?") {
+			t.Fatalf("批删表单权限或静态地址异常，删除授权 %v", canDelete)
 		}
 	}
 }
@@ -167,15 +170,28 @@ func TestAdminRolesPageLoadFailureIgnoresLegacyErrQuery(t *testing.T) {
 }
 
 // 装配和实际请求相同的路径、方法判定，未经授权的控件不生成。
-func installAdminTestAccess(t *testing.T) {
+func installAdminTestAccess(t *testing.T, engine *web.Router) {
 	t.Helper()
-	pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(c *web.Ctx, path, method string) bool {
-		uid := mw.GetUserID(c)
-		if uid <= 0 {
-			return false
-		}
-		ok, err := mw.EnforceForUser(uid, path, method)
-		return err == nil && ok
-	}})
+	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			route, ok := engine.LookupRoute(method, path)
+			if !ok {
+				return nil
+			}
+			return &pageview.Resource{Title: route.Pattern}
+		},
+		CanAccess: func(c *web.Ctx, path, method string) bool {
+			uid := mw.GetUserID(c)
+			if uid <= 0 {
+				return false
+			}
+			if route, ok := engine.LookupRoute(method, path); ok {
+				if target, ok := route.Meta(mw.RouteAuthzMetaKey).(mw.AuthzTarget); ok && target.Obj != "" && target.Act != "" {
+					path, method = target.Obj, target.Act
+				}
+			}
+			ok, err := mw.EnforceForUser(uid, path, method)
+			return err == nil && ok
+		}})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 }
