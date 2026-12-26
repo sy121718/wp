@@ -115,6 +115,20 @@ func pageFixture() *stubCommentSvc {
 	}
 }
 
+func TestCommentSelectionsFollowQuery(t *testing.T) {
+	body := renderCommentsPage(t, pageFixture(), stubProjects{list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}}}, "?status=pending&status=approved&entityType=article", true)
+	for _, value := range []string{`name="status" value="pending" checked`, `name="status" value="approved" checked`, `name="entityType" value="article" checked`} {
+		if !strings.Contains(body, value) {
+			t.Errorf("未选中 %s", value)
+		}
+	}
+	for _, value := range []string{`name="status" value="spam" checked`, `name="entityType" value="product" checked`} {
+		if strings.Contains(body, value) {
+			t.Errorf("错误选中 %s", value)
+		}
+	}
+}
+
 func TestCommentsPageRendersRows(t *testing.T) {
 	body := renderCommentsPage(t, pageFixture(), stubProjects{list: []projectdto.ProjectResp{{ID: "p-1", Name: "演示站"}}}, "", true)
 	if strings.Contains(body, "/admin/comments/review") {

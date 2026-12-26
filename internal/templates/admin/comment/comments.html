@@ -18,20 +18,14 @@
     <section x-list-filter>
     <form method="get" action="/admin/comments" class="filter-fields" data-auto-filter>
         <input type="hidden" name="project" :value="selectedProject">
-        <select x-multiselect multiple name="status" id="cm-f-status" t:label="cmtFilterStatus|状态" t:placeholder="cmtFilterAll|全部">
+        <select x-multiselect multiple name="status" :value="(.FilterStatuses ?? nil)" id="cm-f-status" t:label="cmtFilterStatus|状态" t:placeholder="cmtFilterAll|全部">
             {{range _, o := .StatusOptions}}
-            {{if o.Value != ""}}
-            {{optLbl := o.LabelFallb}}{{if o.LabelKey}}{{optLbl = t(o.LabelKey, o.LabelFallb)}}{{end}}
-            <option :value="o.Value" :selected="o.Selected">{{optLbl}}</option>
-            {{end}}
+            <option :value="o.Value">{{o.LabelKey != "" ? t(o.LabelKey, o.LabelFallb) : o.LabelFallb}}</option>
             {{end}}
         </select>
-        <select x-multiselect multiple name="entityType" id="cm-f-entity" t:label="cmtEntityType|实体类型" t:placeholder="cmtFilterAll|全部">
+        <select x-multiselect multiple name="entityType" :value="(.FilterEntityTypes ?? nil)" id="cm-f-entity" t:label="cmtEntityType|实体类型" t:placeholder="cmtFilterAll|全部">
             {{range _, o := .EntityOptions}}
-            {{if o.Value != ""}}
-            {{optLbl := o.LabelFallb}}{{if o.LabelKey}}{{optLbl = t(o.LabelKey, o.LabelFallb)}}{{end}}
-            <option :value="o.Value" :selected="o.Selected">{{optLbl}}</option>
-            {{end}}
+            <option :value="o.Value">{{o.LabelKey != "" ? t(o.LabelKey, o.LabelFallb) : o.LabelFallb}}</option>
             {{end}}
         </select>
         <input x-search type="search" class="form-input" id="cm-f-keyword" name="keyword" :value=".FilterKeyword" t:placeholder="cmtFilterKeyw|关键词" t:label="cmtFilterKeyw|关键词">
@@ -69,8 +63,8 @@
         {{end}}
         {{end}}
         <form x-if="len(.Projects) > 1" class="page-context" method="get" action="/admin/comments">
-            <select x-filter-field t:label="uiFieldProject|站点工程" class="form-select" id="cm-project" name="project" data-auto-submit>
-                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+            <select x-filter-field t:label="uiFieldProject|站点工程" class="form-select" id="cm-project" name="project" data-auto-submit :value="selectedProject">
+                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>
     </template>

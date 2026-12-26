@@ -152,7 +152,7 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) (any, error) {
 		if err != nil {
 			return nil, membershipStatusErr(err)
 		}
-		tierOptions = membershipTierOptions(tiers, filterTiers)
+		tierOptions = membershipTierOptions(tiers)
 		res, err := h.svc.ListAssignmentsPage(ctx, &membershipdto.ListAssignmentsReq{
 			ProjectID: selected, TierID: filterTier, TierIDs: filterTiers, Source: filterSource, UserID: filterUser,
 			Page: page, Size: limit,
@@ -172,10 +172,10 @@ func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) (any, error) {
 		Projects:        projects,
 		SelectedProject: selected,
 		TierOptions:     tierOptions,
-		SourceOptions:   membershipSourceOptions(filterSource),
 		FilterTier:      filterTier,
 		FilterTiers:     filterTiers,
 		FilterSource:    filterSource,
+		SourceAuto:      membershipenums.SourceAuto,
 		SourceManual:    membershipenums.SourceManual,
 		FilterUser:      filterUser,
 		Rows:            rows,
@@ -259,25 +259,10 @@ func membershipAssignRowOf(item *membershipdto.AssignmentResp) membershipdto.Mem
 	}
 }
 
-func membershipSourceOptions(selected string) []membershipdto.ValueOption {
-	values := []string{"", membershipenums.SourceAuto, membershipenums.SourceManual}
-	out := make([]membershipdto.ValueOption, 0, len(values))
-	for _, v := range values {
-		out = append(out, membershipdto.ValueOption{Value: v, Selected: v == selected})
-	}
-	return out
-}
-
-func membershipTierOptions(tiers []*membershipdto.TierResp, selected []int64) []membershipdto.TierOption {
-	selectedSet := make(map[int64]bool, len(selected))
-	for _, id := range selected {
-		if id > 0 {
-			selectedSet[id] = true
-		}
-	}
+func membershipTierOptions(tiers []*membershipdto.TierResp) []membershipdto.TierOption {
 	out := make([]membershipdto.TierOption, 0, len(tiers))
 	for _, tier := range tiers {
-		out = append(out, membershipdto.TierOption{Value: tier.ID, Label: tier.Name, Selected: selectedSet[tier.ID]})
+		out = append(out, membershipdto.TierOption{Value: tier.ID, Label: tier.Name})
 	}
 	return out
 }

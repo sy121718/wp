@@ -4,7 +4,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
-	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -237,14 +236,9 @@ func assignmentsPageFixture(over map[string]any) map[string]any {
 		"title": "mbrAsnTitle", "menu": "membership-assignments",
 		"Projects":        []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}},
 		"SelectedProject": "p-1",
-		"TierOptions": []map[string]any{
-			{"Value": int64(1), "Label": "普通会员", "Selected": false},
-			{"Value": int64(2), "Label": "白银会员", "Selected": true},
-		},
-		"SourceOptions": []map[string]any{
-			{"Value": "", "Selected": true},
-			{"Value": membershipmodel.SourceAuto, "Selected": false},
-			{"Value": membershipmodel.SourceManual, "Selected": false},
+		"TierOptions": []membershipdto.TierOption{
+			{Value: 1, Label: "普通会员"},
+			{Value: 2, Label: "白银会员"},
 		},
 		"FilterTier": int64(0), "FilterTiers": []int64{}, "FilterSource": "", "FilterUser": uint64(0),
 		"Rows": []membershipdto.MembershipAssignRow{
@@ -317,24 +311,26 @@ func TestMembershipAssignSetSelectHasNoAllOption(t *testing.T) {
 	}
 }
 
-func TestMembershipSourceOptionsCarryAllValue(t *testing.T) {
-	opts := membershipSourceOptions(membershipmodel.SourceManual)
-	if len(opts) != 3 || opts[0].Value != "" {
-		t.Fatalf("来源下拉 = %+v", opts)
+func TestMembershipSelectionFollowsFilters(t *testing.T) {
+	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(map[string]any{
+		"FilterSource": membershipmodel.SourceManual,
+		"FilterTiers":  []int64{2},
+	}))
+	for _, value := range []string{`name="tierId" value="2" checked`, `name="source" value="manual" checked`} {
+		if !strings.Contains(body, value) {
+			t.Errorf("未选中 %s", value)
+		}
 	}
-	if opts[0].Selected != false || opts[2].Selected != true {
-		t.Fatalf("选中态应由服务端算好：%+v", opts)
-	}
-
-	typ := reflect.TypeOf(opts[0])
-	if _, has := typ.FieldByName("Label"); has {
-		t.Fatalf("来源选项类型上出现了 Label 字段（文案应归模板）：%+v", typ)
+	for _, value := range []string{`name="tierId" value="1" checked`, `name="source" value="" checked`, `name="source" value="auto" checked`} {
+		if strings.Contains(body, value) {
+			t.Errorf("错误选中 %s", value)
+		}
 	}
 }
 
 func TestMembershipTierOptionsHaveNoAllOption(t *testing.T) {
 	tiers := []*membershipdto.TierResp{{ID: 1, Name: "普通会员"}, {ID: 2, Name: "白银会员"}}
-	opts := membershipTierOptions(tiers, []int64{2})
+	opts := membershipTierOptions(tiers)
 	if len(opts) != 2 {
 		t.Fatalf("等级选项应只有真实等级，实际 %+v", opts)
 	}
@@ -342,9 +338,6 @@ func TestMembershipTierOptionsHaveNoAllOption(t *testing.T) {
 		if opt.Value == int64(0) {
 			t.Errorf("不该出现 0 值选项：%+v", opt)
 		}
-	}
-	if opts[1].Selected != true || opts[0].Selected != false {
-		t.Errorf("选中态应由服务端算好：%+v", opts)
 	}
 }
 

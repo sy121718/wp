@@ -47,7 +47,6 @@ type MembershipAssignmentsPageResp struct {
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	TierOptions     []TierOption
-	SourceOptions   []ValueOption
 	FilterTier      int64
 	FilterTiers     []int64
 	FilterSource    string
@@ -58,6 +57,7 @@ type MembershipAssignmentsPageResp struct {
 	Page  int
 	Total int64
 
+	SourceAuto   string
 	SourceManual string
 
 	RecalcAvailable bool

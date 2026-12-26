@@ -60,12 +60,11 @@ type SubmitResp struct {
 	Message string `json:"message"`
 }
 
-// CommentOptionResp 只交枚举值与选中事实；选项文案由模板取词，后端不预取。
+// CommentOptionResp 只交枚举值与文案键；选项文案由模板取词，后端不预取。
 type CommentOptionResp struct {
 	Value      string
 	LabelKey   string
 	LabelFallb string
-	Selected   bool
 }
 
 type AdminItem struct {

@@ -46,6 +46,7 @@ func (h *Handle) CommentsPage(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 	data := newCommentsPageData(req)
+	data.EntityOptions = commentEntityOptions(h.svc)
 
 	projects, loadErr := h.listProjects(ctx)
 	if loadErr != nil {
@@ -56,11 +57,9 @@ func (h *Handle) CommentsPage(c *web.Ctx) (any, error) {
 	if data.SelectedProject == "" {
 		data.NoProject = true
 		data.Rows = []commentRow{}
-		h.fillCommentPageOptions(data)
 		return data, nil
 	}
 
-	h.fillCommentPageOptions(data)
 	err = h.fillCommentPageRows(ctx, data, req)
 	if err != nil {
 		return nil, err
@@ -76,19 +75,13 @@ func newCommentsPageData(req *commentdto.CommentsPageQueryReq) *commentsPageData
 	entityKw := strings.TrimSpace(req.EntityKeyword)
 	keyword := strings.TrimSpace(req.Keyword)
 	return &commentsPageData{
-		StatusOptions:     commentStatusOptions(nil),
+		StatusOptions:     commentStatusOptions(),
 		FilterStatuses:    statuses,
 		FilterEntityTypes: entityTypes,
 		FilterEntityID:    entityID,
 		FilterKeyword:     keyword,
 		HasFilter:         len(statuses) > 0 || len(entityTypes) > 0 || entityID != "" || entityKw != "" || keyword != "",
 	}
-}
-
-// fillCommentPageOptions 交枚举选项事实；文案仍由模板取词。
-func (h *Handle) fillCommentPageOptions(d *commentsPageData) {
-	d.StatusOptions = commentStatusOptions(d.FilterStatuses)
-	d.EntityOptions = commentEntityOptions(h.svc, d.FilterEntityTypes)
 }
 
 func (h *Handle) fillCommentPageRows(ctx context.Context, d *commentsPageData, query *commentdto.CommentsPageQueryReq) error {
@@ -191,47 +184,24 @@ func pickCommentProject(requested string, projects []projectdto.ProjectResp) str
 	return ""
 }
 
-func commentStatusOptions(selected []string) []commentdto.CommentOptionResp {
-	selectedSet := commentSelectedSet(selected)
-	out := make([]commentdto.CommentOptionResp, 0, len(commentenums.Statuses())+1)
-	out = append(out, commentdto.CommentOptionResp{
-		Value:      "",
-		LabelKey:   commentenums.LabelKeyFilterAll,
-		LabelFallb: commentenums.LabelFilterAll,
-		Selected:   len(selectedSet) == 0,
-	})
-	for _, status := range commentenums.Statuses() {
+func commentStatusOptions() []commentdto.CommentOptionResp {
+	statuses := commentenums.Statuses()
+	out := make([]commentdto.CommentOptionResp, 0, len(statuses))
+	for _, status := range statuses {
 		pair := commentenums.StatusLabel(status)
-		_, ok := selectedSet[status]
-		out = append(out, commentdto.CommentOptionResp{
-			Value:      status,
-			LabelKey:   pair.Key,
-			LabelFallb: pair.Fallback,
-			Selected:   ok,
-		})
+		out = append(out, commentdto.CommentOptionResp{Value: status, LabelKey: pair.Key, LabelFallb: pair.Fallback})
 	}
 	return out
 }
 
-func commentEntityOptions(svc commentcontract.CommentService, selected []string) []commentdto.CommentOptionResp {
-	selectedSet := commentSelectedSet(selected)
-	out := []commentdto.CommentOptionResp{{
-		Value:      "",
-		LabelKey:   commentenums.LabelKeyFilterAll,
-		LabelFallb: commentenums.LabelFilterAll,
-		Selected:   len(selectedSet) == 0,
-	}}
+func commentEntityOptions(svc commentcontract.CommentService) []commentdto.CommentOptionResp {
 	if svc == nil {
-		return out
+		return nil
 	}
-	for _, et := range svc.EntityTypeLabels() {
-		_, ok := selectedSet[et.Type]
-		out = append(out, commentdto.CommentOptionResp{
-			Value:      et.Type,
-			LabelKey:   et.Key,
-			LabelFallb: et.Label,
-			Selected:   ok,
-		})
+	types := svc.EntityTypeLabels()
+	out := make([]commentdto.CommentOptionResp, 0, len(types))
+	for _, et := range types {
+		out = append(out, commentdto.CommentOptionResp{Value: et.Type, LabelKey: et.Key, LabelFallb: et.Label})
 	}
 	return out
 }
@@ -259,14 +229,4 @@ func firstNonEmpty(values ...string) string {
 		}
 	}
 	return ""
-}
-
-func commentSelectedSet(vals []string) map[string]struct{} {
-	out := make(map[string]struct{}, len(vals))
-	for _, v := range vals {
-		if trimmed := strings.TrimSpace(v); trimmed != "" {
-			out[trimmed] = struct{}{}
-		}
-	}
-	return out
 }
