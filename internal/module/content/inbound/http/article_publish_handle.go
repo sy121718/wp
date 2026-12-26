@@ -33,12 +33,12 @@ func (h *Handle) resolveSiteID(ctx context.Context, projectID, siteID string) st
 func (h *Handle) ArticlePublish(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[contentdto.ArticlePublishReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	id, projectID, siteID, urlPath, templateID := form.ID, form.ProjectID, h.resolveSiteID(c.Request().Context(), form.ProjectID, form.SiteID), articleURLPath(form.URLPath), form.TemplateID
 
 	if h.publishInstances == nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.PublishErrUnavailable), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
 	}
 	if key, missing := articlePublishMissing(projectID, siteID, urlPath); missing {
 		return nil, facing.WithStatus(contentenums.Err(key), http.StatusBadRequest)
@@ -131,10 +131,10 @@ func articlePublishMissing(projectID, siteID, urlPath string) (key string, missi
 func (h *Handle) ArticleRebuild(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[contentdto.ArticleRebuildReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	if h.publishInstances == nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.PublishErrUnavailable), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
 	}
 	if _, err := h.publishInstances.Rebuild(c.Request().Context(), &presentationdto.RebuildReq{
 		EntityID: form.ID, ProjectID: form.ProjectID, SiteID: form.SiteID,
@@ -148,10 +148,10 @@ func (h *Handle) ArticleRebuild(c *web.Ctx) (web.Result, error) {
 func (h *Handle) ArticleSwitchTemplate(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[contentdto.ArticleSwitchTemplateReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	if h.publishInstances == nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.PublishErrUnavailable), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
 	}
 	if err := articleSwitchTemplate(c.Request().Context(), h, form); err != nil {
 		return nil, err
@@ -176,13 +176,13 @@ func articleSwitchTemplate(ctx context.Context, h *Handle, form *contentdto.Arti
 func (h *Handle) ArticleUpdateURL(c *web.Ctx) (web.Result, error) {
 	form, err := binding.Form[contentdto.ArticleURLReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	if h.publishInstances == nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.PublishErrUnavailable), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
 	}
 	if form.NewPath == "" {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.PublishErrNewPathRequired), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.PublishErrNewPathRequired)
 	}
 	if _, err := h.publishInstances.UpdateURL(c.Request().Context(), &presentationdto.UpdateURLReq{
 		EntityType:   articleEntityType,

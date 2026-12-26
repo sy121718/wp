@@ -19,12 +19,13 @@ func (h *Handle) RedirectPage(c *web.Ctx) (any, error) {
 
 	ctx := c.Request().Context()
 
+	filter, hasFilter := pageservice.RedirectFilter(*filter)
 	res, err := h.svc.ListRedirects(ctx, filter)
 	if err != nil {
 		return nil, err
 	}
 
-	return redirectPageData(res, filter), nil
+	return redirectPageData(res, filter, hasFilter), nil
 }
 
 // RedirectNewPage 渲染重定向新建页：工程上下文来自列表筛选。
@@ -209,13 +210,13 @@ func (h *Handle) RedirectBulkDelete(c *web.Ctx) (web.Result, error) {
 	return web.SuccessMessage(msg.Key, msg.Fallback, msg.Args...), nil
 }
 
-func redirectPageData(res *pagedto.RedirectListResp, filter *pagedto.RedirectListReq) *pagedto.RedirectPageResp {
+func redirectPageData(res *pagedto.RedirectListResp, filter *pagedto.RedirectListReq, hasFilter bool) *pagedto.RedirectPageResp {
 	view := &pagedto.RedirectPageResp{
 		Projects: res.Projects, Sites: res.Sites, SelectedSiteID: res.SelectedSiteID, SelectedProject: res.ProjectID,
 		Items: res.Items, Total: res.Total, EffectiveCount: res.EffectiveCount, MultiHopCount: res.MultiHopCount, LoopCount: res.LoopCount,
-		FilterKeyword: strings.TrimSpace(filter.Keyword), FilterStatus: strings.TrimSpace(filter.Status), FilterEnabled: strings.TrimSpace(filter.Enabled),
+		FilterKeyword: filter.Keyword, FilterStatus: filter.Status, FilterEnabled: filter.Enabled,
 	}
-	view.HasFilter = view.ComputeHasFilter()
+	view.HasFilter = hasFilter
 	return view
 }
 

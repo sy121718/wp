@@ -1,7 +1,6 @@
 package contenthttp
 
 import (
-	"net/http"
 	"strings"
 
 	contentdto "go_wp/internal/module/content/dto"
@@ -9,7 +8,6 @@ import (
 	contentservice "go_wp/internal/module/content/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/response"
 	"go_wp/pkg/seo/scoreview"
@@ -44,7 +42,7 @@ func (h *Handle) ArticleSeoDrawer(c *web.Ctx) (any, error) {
 	}
 	q.Normalize()
 	if q.ID == "" || h == nil || h.svc == nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	ctx := c.Request().Context()
 	if q.ProjectID == "" {
@@ -120,7 +118,7 @@ func (h *Handle) ArticleImportCreate(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if h.pages == nil || h.sites == nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ImportErrDepsMissing), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ImportErrDepsMissing)
 	}
 	ctx := c.Request().Context()
 	item, err := contentservice.ArticleByID(ctx, h.svc, form.ProjectID, form.ID)

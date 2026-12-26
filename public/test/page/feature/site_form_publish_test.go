@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -147,9 +148,9 @@ func TestPageFormFollowsActiveArtifactNotDraftOrStaging(t *testing.T) {
 	submit(path, project, old, values, 0)
 	src := presentationmodel.FormSubmissionSource{ProjectID: project, SourceType: publish.SourceTypePage, SourceID: page.ID, Locale: "en-US"}
 	for instance, want := range map[string]int64{"first": 5, "second": 1} {
-		rows, pg, err := presentationmodel.NewModel(db).ListFormSubmissions(ctx, src, instance, "", 1, 20)
-		if err != nil || pg.Total != want || int64(len(rows)) != want {
-			t.Fatalf("%s 收件数错误: count=%d err=%v", instance, pg.Total, err)
+		rows, receiptCount, err := presentationmodel.NewModel(db).ListFormSubmissions(ctx, src, instance, "", pagination.ByPage(1, 20))
+		if err != nil || receiptCount != want || int64(len(rows)) != want {
+			t.Fatalf("%s 收件数错误: count=%d err=%v", instance, receiptCount, err)
 		}
 		for _, r := range rows {
 			if r.Locale != "en-US" || r.ProjectID != project || r.PagePath != path || r.FormNodeID != instance || strings.Contains(string(r.Payload), "another form") {
@@ -349,9 +350,9 @@ func TestPageFormHTTPUsesPublishedGuardAndReloadMessage(t *testing.T) {
 		t.Fatalf("有效表单不得绕开限流: %d", status)
 	}
 	src := presentationmodel.FormSubmissionSource{ProjectID: project, SourceType: publish.SourceTypePage, SourceID: page.ID, Locale: art.Manifest.Lang}
-	rows, pg, err := presentationmodel.NewModel(db).ListFormSubmissions(ctx, src, "contact", "", 1, 20)
-	if err != nil || pg.Total != 10 {
-		t.Fatalf("拒绝请求不应写入: %d %v", pg.Total, err)
+	rows, receiptCount, err := presentationmodel.NewModel(db).ListFormSubmissions(ctx, src, "contact", "", pagination.ByPage(1, 20))
+	if err != nil || receiptCount != 10 {
+		t.Fatalf("拒绝请求不应写入: %d %v", receiptCount, err)
 	}
 	for _, r := range rows {
 		if r.SourceSiteID == nil || *r.SourceSiteID != siteID || r.SourceDomain != "form-test.example.test" {

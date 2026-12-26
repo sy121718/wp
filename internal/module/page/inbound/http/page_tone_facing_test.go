@@ -8,7 +8,7 @@ import (
 )
 
 func TestRedirectPageDataCarriesCountsNotTones(t *testing.T) {
-	data := redirectPageData(&pagedto.RedirectListResp{MultiHopCount: 3, LoopCount: 2}, &pagedto.RedirectListReq{})
+	data := redirectPageData(&pagedto.RedirectListResp{MultiHopCount: 3, LoopCount: 2}, &pagedto.RedirectListReq{}, false)
 	if data.MultiHopCount != 3 || data.LoopCount != 2 {
 		t.Fatal("重定向列表丢失计数事实")
 	}

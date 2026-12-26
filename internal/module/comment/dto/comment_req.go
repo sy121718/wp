@@ -82,9 +82,8 @@ type CommentsPageQueryReq struct {
 	EntityType  string   `form:"-"`
 	EntityTypes []string `form:"entityType"`
 
-	// EntityID 是评论对象 id（深链入口传它）；EntityKeyword 是用户手输的对象标题 / id 片段。
-	EntityID      string `form:"entityId"`
-	EntityKeyword string `form:"entityKw"`
+	// EntityID 是评论对象 id（深链入口传它）。
+	EntityID string `form:"entityId"`
 
 	Keyword string `form:"keyword"`
 	Page    int    `form:"page"`

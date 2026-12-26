@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"sort"
 	"strconv"
 	"strings"
@@ -16,7 +15,6 @@ import (
 	"go_wp/internal/module/comment/dto"
 	"go_wp/internal/module/comment/enums"
 	"go_wp/internal/module/comment/model"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/pagination"
@@ -29,7 +27,7 @@ const TaskCommentReviewed = "comment:reviewed"
 
 // CommentReviewedPayload 是评论审核后同步钩子的持久化任务载荷。
 type CommentReviewedPayload struct {
-	ProjectID string                         `json:"project_id"`
+	ProjectID string                          `json:"project_id"`
 	Events    []commentcontract.ReviewedEvent `json:"events"`
 }
 
@@ -59,10 +57,10 @@ func (s *Service) ListApproved(ctx context.Context, req *commentdto.ListReq) (re
 	if err = s.validateTarget(req.ProjectID, req.EntityType, req.EntityID); err != nil {
 		return nil, err
 	}
-	page, pageSize := normalizePaging(req.Page, req.PageSize)
-	offset := (page - 1) * pageSize
+	page, pageSize := pagination.NormalizePageParams(req.Page, req.PageSize, commentenums.DefaultPageSize, commentenums.MaxPageSize)
 
 	var (
+		pageFacts    pagination.Page
 		tops         []*commentmodel.Entity
 		replies      []*commentmodel.Entity
 		total        int64
@@ -70,11 +68,13 @@ func (s *Service) ListApproved(ctx context.Context, req *commentdto.ListReq) (re
 	)
 	if err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
 		var qerr error
-		tops, qerr = s.model.ListTopLevelTx(ctx, tx, req.ProjectID, req.EntityType, req.EntityID, pageSize, offset)
+		total, qerr = s.model.CountTopLevelTx(ctx, tx, req.ProjectID, req.EntityType, req.EntityID)
 		if qerr != nil {
 			return qerr
 		}
-		total, qerr = s.model.CountTopLevelTx(ctx, tx, req.ProjectID, req.EntityType, req.EntityID)
+		pageFacts = pagination.NewPage(total, page, pageSize)
+		offset := pagination.PageOffset(pageFacts.Page, pageSize)
+		tops, qerr = s.model.ListTopLevelTx(ctx, tx, req.ProjectID, req.EntityType, req.EntityID, pageSize, offset)
 		if qerr != nil {
 			return qerr
 		}
@@ -99,9 +99,9 @@ func (s *Service) ListApproved(ctx context.Context, req *commentdto.ListReq) (re
 	res = &commentdto.ListResp{
 		Items:           assembleItems(tops, replies, names),
 		Total:           total,
-		Page:            page,
+		Page:            pageFacts.Page,
 		PageSize:        pageSize,
-		HasMore:         int64(offset+len(tops)) < total,
+		HasMore:         pageFacts.HasNext,
 		CommentsEnabled: s.commentsEnabled(ctx, req.ProjectID, req.EntityType),
 		RatingSummary:   ratingSummary,
 	}
@@ -536,9 +536,9 @@ func (s *Service) Review(ctx context.Context, req *commentdto.ReviewReq) (res *c
 		labels[t.Status] = struct{}{}
 	}
 	var (
-		affected       int64
-		pendingEvents  []commentcontract.ReviewedEvent
-		enqueuedInTx   bool
+		affected      int64
+		pendingEvents []commentcontract.ReviewedEvent
+		enqueuedInTx  bool
 	)
 	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
 		var uerr error
@@ -706,10 +706,10 @@ func (l *submitLimiter) allow(key string) bool {
 
 func (s *Service) checkSubmitRate(userID uint64, ipHash string) error {
 	if !s.identityLimiter.allow("u:" + strconv.FormatUint(userID, 10)) {
-		return facing.WithStatus(commentenums.Err(commentenums.ErrRateLimited), http.StatusTooManyRequests)
+		return commentenums.Err(commentenums.ErrRateLimited)
 	}
 	if ipHash != "" && !s.sourceLimiter.allow("ip:"+ipHash) {
-		return facing.WithStatus(commentenums.Err(commentenums.ErrRateLimited), http.StatusTooManyRequests)
+		return commentenums.Err(commentenums.ErrRateLimited)
 	}
 	return nil
 }

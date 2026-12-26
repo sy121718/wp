@@ -22,10 +22,8 @@ import (
 	pageenums "go_wp/internal/module/page/enums"
 	pagemodel "go_wp/internal/module/page/model"
 	pubcontract "go_wp/internal/module/publication/contract"
-	pubenums "go_wp/internal/module/publication/enums"
 	"go_wp/pkg/builder"
 	"go_wp/pkg/database"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
@@ -153,8 +151,7 @@ func (s *Service) reservePathTx(ctx context.Context, tx *gorm.DB, projectID, sit
 		return nil
 	}
 	if rerr := s.routes.ReservePathsTx(ctx, tx, projectID, siteID, pageID, routePaths); rerr != nil {
-		if database.IsUniqueViolation(rerr) ||
-			strings.Contains(rerr.Error(), pubenums.ErrRouteOccupied) {
+		if database.IsUniqueViolation(rerr) || isRouteOccupiedErr(rerr) {
 			return ErrPathOccupied
 		}
 		return rerr
@@ -413,11 +410,7 @@ func mapPersistenceError(err error) error {
 	if errors.Is(err, pagemodel.ErrDraftVersionConflict) {
 		return ErrDraftVersionConflict
 	}
-	if errors.Is(err, gorm.ErrDuplicatedKey) || strings.Contains(strings.ToLower(err.Error()), "duplicate key") || strings.Contains(strings.ToLower(err.Error()), "unique constraint") {
-		return ErrPathOccupied
-	}
-
-	if errors.Is(err, facing.New(pubenums.ErrRouteOccupied)) {
+	if database.IsUniqueViolation(err) || isRouteOccupiedErr(err) {
 		return ErrPathOccupied
 	}
 	if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -884,4 +877,17 @@ func previewValidationProblem(page *builder.Page) error {
 		return err
 	}
 	return nil
+}
+
+// PageListFilter 工程和主题用于限定查询范围，不单独计作列表筛选。
+func PageListFilter(q *pagedto.PageListQueryReq, projectID, siteID, themeID, selectedLang string) (*pagedto.ListReq, bool) {
+	f := &pagedto.ListReq{
+		ProjectID: projectID, SiteID: siteID, ThemeID: themeID, Lang: q.Lang, LangState: q.State,
+		Keyword: strings.TrimSpace(q.Keyword), Statuses: utils.MergeTrimmed(q.Status, q.Statuses, utils.Lower()),
+		Page: q.Page, Limit: q.Limit,
+	}
+	if len(f.Statuses) == 1 {
+		f.Status = f.Statuses[0]
+	}
+	return f, siteID != "" || selectedLang != "" || f.Keyword != "" || len(f.Statuses) > 0
 }

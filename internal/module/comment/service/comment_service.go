@@ -156,17 +156,4 @@ func normalizeBody(body string) (string, error) {
 	return cleaned, nil
 }
 
-func normalizePaging(page, pageSize int) (int, int) {
-	if page < 1 {
-		page = 1
-	}
-	if pageSize <= 0 {
-		pageSize = commentenums.DefaultPageSize
-	}
-	if pageSize > commentenums.MaxPageSize {
-		pageSize = commentenums.MaxPageSize
-	}
-	return page, pageSize
-}
-
 func errParam(key string) error { return commentenums.Err(key) }

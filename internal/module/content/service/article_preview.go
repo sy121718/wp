@@ -2,7 +2,6 @@ package contentservice
 
 import (
 	"context"
-	"net/http"
 	"strings"
 
 	contentcontract "go_wp/internal/module/content/contract"
@@ -12,7 +11,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/richdoc"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	seoscore "go_wp/pkg/seo"
 	"go_wp/pkg/seo/scoreview"
@@ -41,7 +39,7 @@ func ArticleByID(ctx context.Context, svc contentcontract.ContentService, projec
 		return nil, err
 	}
 	if item == nil || item.ID != id || item.EntityType != contentcontract.EntityTypeArticle {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrNotFound), http.StatusNotFound)
+		return nil, contentenums.Err(contentenums.ErrNotFound)
 	}
 	return item, nil
 }
@@ -53,14 +51,14 @@ func ArticlePageDraft(ctx context.Context, sites projectcontract.SiteReader, ite
 		return nil, err
 	}
 	if site == nil || site.ProjectID != form.ProjectID || site.ID != form.SiteID {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrNotFound), http.StatusNotFound)
+		return nil, contentenums.Err(contentenums.ErrNotFound)
 	}
 	res, err := articleCopyNodes(item.Data)
 	if err != nil {
 		return nil, err
 	}
 	if len(res.Nodes) == 0 {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ImportErrEmptyBody), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ImportErrEmptyBody)
 	}
 	doc, err := articleImportDocument(item.Data, res.Nodes)
 	if err != nil {

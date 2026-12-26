@@ -141,3 +141,24 @@ func TestCommentListAndSubmitShareOneProjectScope(t *testing.T) {
 		t.Fatalf("另一工程不能读入本工程评论: %+v %v", other, err)
 	}
 }
+
+func TestApprovedPageClampsBeforeQuery(t *testing.T) {
+	svc, _ := setupCommentService(t)
+	submitAndApprove(t, svc, "article", "post-1", "第一条", 41)
+	submitAndApprove(t, svc, "article", "post-1", "第二条", 42)
+	read := func(page int) *commentdto.ListResp {
+		t.Helper()
+		result, err := svc.ListApproved(context.Background(), &commentdto.ListReq{ProjectID: testProjectID, EntityType: "article", EntityID: "post-1", Page: page, PageSize: 1})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if result.Total != 2 || len(result.Items) != 1 {
+			t.Fatalf("页码 %d 查询结果异常 %+v", page, result)
+		}
+		return result
+	}
+	first, last, huge := read(1), read(2), read(int(^uint(0)>>1))
+	if !first.HasMore || first.Items[0].ID == last.Items[0].ID || huge.Page != 2 || huge.HasMore || huge.Items[0].ID != last.Items[0].ID {
+		t.Fatalf("越界页未返回末页 %+v", huge)
+	}
+}

@@ -56,3 +56,11 @@ type NavigationNode struct {
 	UpdatedAt string            `json:"updatedAt"`
 	Children  []*NavigationNode `json:"children,omitempty"`
 }
+
+// CreatedPanel 记录新建区块及已核验归属的菜单项。
+type CreatedPanel struct {
+	BlockID   string
+	ProjectID string
+	Kind      string
+	MenuID    string
+}

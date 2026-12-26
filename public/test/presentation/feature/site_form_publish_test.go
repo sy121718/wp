@@ -2,6 +2,7 @@ package feature
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"strings"
 	"testing"
 
@@ -202,9 +203,9 @@ func TestPresentationFormFollowsPublishedLanguageAndRollback(t *testing.T) {
 	submit(en, newer, "email", true)
 	submit(en, old, "note", false)
 	src := presentationmodel.FormSubmissionSource{ProjectID: f.projectID, SourceType: publish.SourceTypePresentation, SourceID: f.instance, Locale: "en-US"}
-	rows, pg, err := presentationmodel.NewModel(f.db).ListFormSubmissions(ctx, src, "contact", "", 1, 10)
-	if err != nil || pg.Total != 4 {
-		t.Fatalf("收件数错误：%d %v", pg.Total, err)
+	rows, receiptCount, err := presentationmodel.NewModel(f.db).ListFormSubmissions(ctx, src, "contact", "", pagination.ByPage(1, 10))
+	if err != nil || receiptCount != 4 {
+		t.Fatalf("收件数错误：%d %v", receiptCount, err)
 	}
 	for _, row := range rows {
 		if row.FormNodeID != "contact" || row.Locale != "en-US" || row.ProjectID != f.projectID {

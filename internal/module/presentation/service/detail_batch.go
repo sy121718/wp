@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -17,7 +16,6 @@ import (
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
 	pubcontract "go_wp/internal/module/publication/contract"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/rls"
@@ -417,5 +415,5 @@ func (s *Service) unpublishInstances(ctx context.Context, projectID string, rows
 func (s *Service) detailAccessPending(batchID string, err error) error {
 	logger.Scene("publication").With("batchId", batchID).Error(err, "详情批次已提交，访问路径待重放")
 	s.NotifyPendingReceipt()
-	return facing.WithStatus(presentationenums.Err(presentationenums.ErrAccessPending), http.StatusServiceUnavailable)
+	return presentationenums.Err(presentationenums.ErrAccessPending)
 }

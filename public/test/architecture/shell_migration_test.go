@@ -20,6 +20,7 @@ func TestLegacyShellPackagesStayRetired(t *testing.T) {
 	importRe := regexp.MustCompile(`"go_wp/internal/(shell|backref)"`)
 	refreshRe := regexp.MustCompile(`(?i)http-equiv=["']?refresh`)
 	jumpRe := regexp.MustCompile(`jump-page|jump-[a-z]`)
+	used := map[string]bool{"safepath.LocalReturnPath": false, "safepath.LangRedirectPath": false, "safepath.WithParams": false}
 	for _, walkRoot := range []string{"internal", "pkg", "public"} {
 		err := filepath.WalkDir(filepath.Join(root, walkRoot), func(path string, d os.DirEntry, err error) error {
 			if err != nil {
@@ -42,6 +43,14 @@ func TestLegacyShellPackagesStayRetired(t *testing.T) {
 			text := string(body)
 			switch ext {
 			case ".go":
+				if strings.Contains(text, "safepath.FromRequest(") || (strings.HasSuffix(path, "/safepath/backpath.go") && strings.Contains(text, "func FromRequest(")) {
+					t.Errorf("%s 恢复了从请求构造界面回跳的旧入口", path)
+				}
+				for call := range used {
+					if strings.Contains(text, call+"(") {
+						used[call] = true
+					}
+				}
 				if importRe.MatchString(text) {
 					t.Errorf("%s 重新 import 了已删除的旧包", path)
 				}
@@ -68,18 +77,9 @@ func TestLegacyShellPackagesStayRetired(t *testing.T) {
 			t.Fatalf("安全回跳解析正式属主缺失：%s", rel)
 		}
 	}
-	found := false
-	_ = filepath.WalkDir(filepath.Join(root, "internal"), func(path string, d os.DirEntry, err error) error {
-		if err != nil || d.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
-			return nil
+	for call, found := range used {
+		if !found {
+			t.Errorf("安全回跳入口 %s 没有生产调用方，请检查路径校验或参数编码是否丢失", call)
 		}
-		body, rerr := os.ReadFile(path)
-		if rerr == nil && strings.Contains(string(body), "safepath.FromRequest") {
-			found = true
-		}
-		return nil
-	})
-	if !found {
-		t.Fatal("没有生产消费者使用 safepath.FromRequest —— 回跳解析被误删")
 	}
 }

@@ -48,7 +48,7 @@ func articleRequestOrigin(r *http.Request) string {
 func (h *Handle) ArticlesExport(c *web.Ctx) (web.Result, error) {
 	q, err := binding.Query[contentdto.ArticleListQuery](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	format, cols, projectID, rows, err := h.prepareArticlesExport(c.Request().Context(), c.Request().URL.Query(), articleRequestOrigin(c.Request()), q)
 	if err != nil {

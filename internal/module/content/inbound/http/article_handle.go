@@ -243,7 +243,7 @@ func (h *Handle) ArticleUpdate(c *web.Ctx) (web.Result, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[contentdto.ArticleFormReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	if err := contentservice.UpdateArticle(c.Request().Context(), h.svc, h.projects, form); err != nil {
 		return nil, err
@@ -256,10 +256,10 @@ func (h *Handle) ArticleUpdate(c *web.Ctx) (web.Result, error) {
 func (h *Handle) ArticleDelete(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[contentdto.ArticleDeleteReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrMissingID), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrMissingID)
 	}
 	if req.ID == "" {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrMissingID), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrMissingID)
 	}
 	if err := h.svc.Delete(c.Request().Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
 		return nil, err
@@ -270,7 +270,7 @@ func (h *Handle) ArticleDelete(c *web.Ctx) (web.Result, error) {
 func (h *Handle) ArticlesBulkDelete(c *web.Ctx) error {
 	req, err := binding.Form[contentdto.ArticleBulkDeleteReq](c)
 	if err != nil {
-		return facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -287,7 +287,7 @@ func (h *Handle) ArticlesBulkDelete(c *web.Ctx) error {
 func (h *Handle) ArticlesBulkCategory(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[contentdto.ArticleBulkCategoryReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	if err := h.svc.BulkUpdateArticleCategory(c.Request().Context(), req.ProjectID, req.IDs, req.CategoryID); err != nil {
 		return nil, err
@@ -315,7 +315,7 @@ func articleStaleImpact(ctx context.Context, h *Handle) *contentdto.StaleImpactR
 func (h *Handle) ArticleStaleDrawer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	if h.pages == nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrNotFound), http.StatusNotFound)
+		return nil, contentenums.Err(contentenums.ErrNotFound)
 	}
 	ctx := c.Request().Context()
 	result, err := h.pages.ListStalePages(ctx, &pagecontract.StalePageListReq{Limit: staleImpactPageLimit, Descending: true})

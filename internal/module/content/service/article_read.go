@@ -3,6 +3,7 @@ package contentservice
 import (
 	"context"
 	"errors"
+	"go_wp/pkg/pagination"
 	"net/url"
 	"sort"
 	"strconv"
@@ -99,7 +100,7 @@ func articleStr(data map[string]any, key string) string {
 
 // ReadArticles 将当前工程的发布索引同时用于筛选和状态，分类只建一次名称索引。
 func ReadArticles(ctx context.Context, reader contentcontract.ContentService, index presentationcontract.PublishedEntityIndex, projectID string, q *contentdto.ArticleListQuery, categories []contentdto.ArticleCategoryOptionResp) (*contentdto.ArticleListResult, error) {
-	q.Normalize()
+	normalizeArticleFilter(q)
 	if q.Limit < 1 {
 		q.Limit = 20
 		settings, err := reader.GetContentSettings(ctx, projectID)
@@ -110,6 +111,7 @@ func ReadArticles(ctx context.Context, reader contentcontract.ContentService, in
 			q.Limit = settings.ArticlePageSize
 		}
 	}
+	q.Page, q.Limit = pagination.NormalizePageParams(q.Page, q.Limit, 20, 100)
 	req := &contentdto.ListPageReq{
 		ProjectID: projectID, EntityType: contentcontract.EntityTypeArticle, Keyword: q.Keyword, CategoryIDs: q.CategoryIDs, Status: q.Status, DateFrom: q.DateFrom, DateTo: q.DateTo, Page: q.Page, Limit: q.Limit,
 	}
@@ -338,4 +340,22 @@ func rebuildFailureViewOf(stage string, at *utils.JSONTime) contentdto.RebuildFa
 		view.At = time.Time(*at).Local().Format("2006-01-02 15:04")
 	}
 	return view
+}
+func normalizeArticleFilter(q *contentdto.ArticleListQuery) {
+	q.ProjectID = strings.TrimSpace(q.ProjectID)
+	q.Keyword = strings.TrimSpace(q.Keyword)
+	q.CategoryIDs = utils.MergeTrimmed("", q.CategoryIDs)
+	q.Status = normalizeArticleStatus(q.Status)
+	q.DateFrom = strings.TrimSpace(q.DateFrom)
+	q.DateTo = strings.TrimSpace(q.DateTo)
+}
+func normalizeArticleStatus(v string) string {
+	switch strings.ToLower(strings.TrimSpace(v)) {
+	case contentdto.ArticleStatusPublished:
+		return contentdto.ArticleStatusPublished
+	case contentdto.ArticleStatusUnpublished:
+		return contentdto.ArticleStatusUnpublished
+	default:
+		return ""
+	}
 }

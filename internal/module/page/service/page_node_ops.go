@@ -17,7 +17,7 @@ import (
 )
 
 func invalidNodeOpErr(detail string) error {
-	return facing.WithStatus(fmt.Errorf("%w: %s", ErrInvalidParam, detail), http.StatusBadRequest)
+	return fmt.Errorf("%w: %s", ErrInvalidParam, detail)
 }
 
 func nodeNotFoundErr(nodeID string) error {

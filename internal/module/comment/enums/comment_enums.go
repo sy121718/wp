@@ -2,6 +2,7 @@ package commentenums
 
 import (
 	"fmt"
+	"net/http"
 	"strings"
 
 	"go_wp/pkg/facing"
@@ -110,7 +111,14 @@ func ErrDetail(key, detail string) error {
 }
 
 func Err(key string) error {
-	return facing.New(key)
+	err := facing.New(key)
+	switch key {
+	case ErrRateLimited:
+		return facing.WithStatus(err, http.StatusTooManyRequests)
+	case ErrInvalidParam:
+		return facing.WithStatus(err, http.StatusBadRequest)
+	}
+	return err
 }
 
 type LabelPair struct {

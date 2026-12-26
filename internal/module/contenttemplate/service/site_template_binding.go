@@ -2,14 +2,12 @@ package contenttemplateservice
 
 import (
 	"context"
-	"net/http"
 	"strings"
 	"time"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/rls"
 
 	"gorm.io/gorm"
@@ -37,7 +35,7 @@ func (s *SiteTemplateBindingService) BindSiteDefault(ctx context.Context, projec
 	role = strings.TrimSpace(role)
 	templateID = strings.TrimSpace(templateID)
 	if projectID == "" || siteID == "" || entityType == "" || role == "" || templateID == "" {
-		return facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
+		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 	now := time.Now().UTC()
 	return rls.InProjectScope(ctx, s.db, projectID, func(tx *gorm.DB) error {
@@ -54,7 +52,7 @@ func (s *SiteTemplateBindingService) BindSiteDefault(ctx context.Context, projec
 			return err
 		}
 		if tpl.EntityType != entityType || tpl.TemplateRole != role {
-			return facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
+			return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 		}
 		return s.bindings.UpsertTx(txCtx, tx, &contenttemplatemodel.SiteTemplateBindingEntity{
 			ProjectID:    projectID,

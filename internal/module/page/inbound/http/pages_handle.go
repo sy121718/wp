@@ -37,7 +37,7 @@ const pageErrScene = "page"
 
 // pageInvalidParamErr 返回 400 参数错误事实。
 func pageInvalidParamErr() error {
-	return facing.WithStatus(pageenums.Err(pageenums.ErrInvalidParam), http.StatusBadRequest)
+	return pageenums.Err(pageenums.ErrInvalidParam)
 }
 
 func pageMsgErr(msg pageMsg) error {
@@ -307,29 +307,24 @@ func (h *pagesAdminHandle) buildPagesData(c *web.Ctx) (*pagedto.PagesPageResp, e
 	filter, projectID, filteredProject, themeID := h.pageListScope(c, projects)
 	sites, selectedSiteID := h.resolveSelectedSite(ctx, projectID, filter)
 
-	statuses := utils.MergeTrimmed(filter.Status, filter.Statuses)
-	statusSingle := singlePageQueryString(statuses)
-	result, err := h.pages.ListPaged(ctx, &pagecontract.ListReq{
-		ProjectID: projectID, SiteID: selectedSiteID, ThemeID: themeID,
-		Lang: filter.Lang, LangState: filter.State,
-		Keyword: filter.Keyword, Status: statusSingle, Statuses: statuses,
-		Page: filter.Page, Limit: filter.Limit,
-	})
+	langOptions, langStates, selectedLang := pageListLangFilter(h.enabledLangsOf(ctx, projectID), filter.Lang, filter.State)
+	req, hasFilter := pageservice.PageListFilter(filter, projectID, selectedSiteID, themeID, selectedLang)
+	result, err := h.pages.ListPaged(ctx, req)
 	if err != nil {
 		return nil, err
 	}
-	langOptions, langStates, selectedLang := pageListLangFilter(h.enabledLangsOf(ctx, projectID), filter.Lang, filter.State)
+
 	receiptPending, receiptOldest, receiptLast := h.receiptBacklog(ctx)
 	resp := &pagedto.PagesPageResp{
 		Title: pageenums.MsgPagesTitle, Projects: projects, Sites: sites, Pages: h.pageRowsOf(result.Items),
 		SelectedProject: projectID, SelectedSiteID: selectedSiteID, FilteredProject: filteredProject,
 		LangOptions: langOptions, LangStateOptions: langStates, SelectedLang: selectedLang, FilteredLang: selectedLang != "",
-		FilterKeyword: strings.TrimSpace(filter.Keyword), FilterStatus: statusSingle, FilterStatuses: statuses,
+		FilterKeyword: req.Keyword, FilterStatus: req.Status, FilterStatuses: req.Statuses, HasFilter: hasFilter,
 		Pagination: result.Paging(), Blueprints: h.blueprintOptions(ctx),
 		ReceiptPending: receiptPending, ReceiptOldest: receiptOldest, ReceiptLastConverge: receiptLast,
 		ReceiptAlert: receiptPending > 0, ReceiptKnown: true, StaleOverview: h.staleOverview(ctx),
 	}
-	resp.HasFilter = resp.ComputeHasFilter() || selectedSiteID != ""
+
 	return resp, nil
 }
 
@@ -384,13 +379,6 @@ func defaultSiteIDFromList(sites []projectcontract.SiteResp) string {
 	}
 	if len(sites) > 0 {
 		return sites[0].ID
-	}
-	return ""
-}
-
-func singlePageQueryString(vals []string) string {
-	if len(vals) == 1 {
-		return vals[0]
 	}
 	return ""
 }
@@ -918,7 +906,7 @@ func (h *pagesAdminHandle) HistoryRestore(c *web.Ctx) (web.Result, error) {
 	pageID := strings.TrimSpace(req.PageID)
 	version, err := strconv.ParseInt(strings.TrimSpace(req.Version), 10, 64)
 	if pageID == "" || err != nil || h.pages == nil {
-		return nil, facing.WithStatus(facing.New(pageenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, pageenums.Err(pageenums.ErrInvalidParam)
 	}
 	revs, err := h.pages.ListRevisions(ctx, &pagecontract.RevisionReq{PageID: pageID})
 	if err != nil {
@@ -933,11 +921,11 @@ func (h *pagesAdminHandle) HistoryRestore(c *web.Ctx) (web.Result, error) {
 		}
 	}
 	if target == nil {
-		return nil, facing.WithStatus(facing.New(pageenums.ErrRevisionNotFound), http.StatusNotFound)
+		return nil, pageenums.Err(pageenums.ErrRevisionNotFound)
 	}
 	page, err := h.pageOf(c, pageID)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(pageenums.ErrPageNotFound), http.StatusNotFound)
+		return nil, pageenums.Err(pageenums.ErrPageNotFound)
 	}
 	res, err := h.pages.SaveDraft(ctx, &pagecontract.SaveDraftReq{
 		ID: pageID, ExpectedVersion: page.DraftVersion,
@@ -945,7 +933,7 @@ func (h *pagesAdminHandle) HistoryRestore(c *web.Ctx) (web.Result, error) {
 	})
 	if err != nil {
 		logger.Scene("page").With("page_id", pageID).Error(err, "恢复页面修订失败")
-		return nil, facing.WithStatus(facing.New(pageenums.ErrDraftVersionConflict), http.StatusConflict)
+		return nil, pageenums.Err(pageenums.ErrDraftVersionConflict)
 	}
 	return web.OK(map[string]any{"draftVersion": res.DraftVersion}), nil
 }

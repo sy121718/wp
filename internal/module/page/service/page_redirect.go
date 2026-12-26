@@ -855,3 +855,10 @@ func ownerIDOf(row *pagemodel.PageRouteEntity) string {
 	}
 	return ""
 }
+
+func RedirectFilter(q pagedto.RedirectListReq) (*pagedto.RedirectListReq, bool) {
+	q.Keyword = strings.TrimSpace(q.Keyword)
+	q.Status = strings.TrimSpace(q.Status)
+	q.Enabled = strings.TrimSpace(q.Enabled)
+	return &q, q.Keyword != "" || q.Status != "" || q.Enabled != ""
+}

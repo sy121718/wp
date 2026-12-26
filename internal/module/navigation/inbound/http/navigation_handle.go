@@ -13,7 +13,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/response"
+
 	"go_wp/pkg/web"
 )
 
@@ -38,7 +38,7 @@ func (h *Handle) Create(c *web.Ctx) error {
 	// 普通界面提交是标准表单；「从来源批量加入」是另一个端点（CreateFromSource）。
 	req, err := binding.Form[navigationdto.CreateReq](c)
 	if err != nil {
-		return facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest)
+		return navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -57,7 +57,7 @@ func (h *Handle) Update(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[navigationdto.UpdateReq](c)
 	if err != nil {
-		return facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest)
+		return navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -75,7 +75,7 @@ func (h *Handle) Move(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[navigationdto.SwapMoveReq](c)
 	if err != nil {
-		return facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest)
+		return navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -120,7 +120,7 @@ func (h *Handle) Delete(c *web.Ctx) error {
 	// 单条分支用显式表单入口：字段与 DeleteReq 的 form tag 一一对应，形状由 binding 判。
 	formReq, err := binding.Form[navigationdto.DeleteReq](c)
 	if err != nil {
-		return facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest)
+		return navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -162,10 +162,6 @@ func navigationFailure(c *web.Ctx, err error) error {
 	}
 	logger.Scene(navigationErrScene).With("user_id", builtin.CurrentUserID(c)).Error(err, "navigation 接口内部错误")
 	return facing.New(navigationInternalKey)
-}
-
-func navTr(c *web.Ctx) func(key, fallback string) string {
-	return func(key, fallback string) string { return response.ArgsText(c, key, fallback, nil) }
 }
 
 var navNoticeItemMissing = facing.Msg{Key: navigationenums.MsgNavMissing, Fallback: "菜单项不存在"}

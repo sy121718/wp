@@ -6,7 +6,6 @@ import (
 	navigationdto "go_wp/internal/module/navigation/dto"
 	navigationenums "go_wp/internal/module/navigation/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -22,7 +21,7 @@ func (h *Handle) CreateFromSource(c *web.Ctx) error {
 	c.Request().Body = http.MaxBytesReader(c.Writer(), c.Request().Body, navigationWriteMaxBodyBytes)
 	form, err := binding.Form[navigationdto.AddSourceForm](c)
 	if err != nil {
-		return facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest)
+		return navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()

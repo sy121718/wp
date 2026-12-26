@@ -52,7 +52,7 @@ func (h *Handle) Review(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[commentdto.ReviewReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(commentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, commentenums.Err(commentenums.ErrInvalidParam)
 	}
 	req.ReviewerID = builtin.CurrentUserID(c)
 	ctx := c.Request().Context()

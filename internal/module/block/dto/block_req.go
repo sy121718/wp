@@ -1,7 +1,6 @@
 package blockdto
 
 import (
-	"net/url"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -32,16 +31,6 @@ func (r *CreateReq) Validate() error {
 		return nil
 	}
 	return blockenums.Err(blockenums.ErrBlockPresetInvalid)
-}
-
-func (r *CreateReq) BindForm(values url.Values) error {
-	if documents, present := values["document"]; present {
-		if r.PresetKey != "" || len(documents) != 1 {
-			return blockenums.Err(blockenums.ErrBlockPresetInvalid)
-		}
-		r.Document = json.RawMessage(documents[0])
-	}
-	return r.Validate()
 }
 
 type UpdateReq struct {
@@ -135,20 +124,11 @@ type BlockEditForm struct {
 
 type BulkDeleteForm struct {
 	IDs []string `form:"ids"`
-
-	// HasIDsField 记录表单里是否出现过 ids 键：表单编码下「完全没有 ids」
-	// 与「ids 全为空」语义不同，只有前者是缺形状。
-	HasIDsField bool `form:"-"`
-}
-
-func (r *BulkDeleteForm) BindForm(values url.Values) error {
-	_, r.HasIDsField = values["ids"]
-	return nil
 }
 
 // DeleteRequest 区分未提交 ids 与提交空选择，并核对批量上限。
 func (r *BulkDeleteForm) DeleteRequest() (*BulkDeleteReq, error) {
-	if !r.HasIDsField {
+	if r.IDs == nil {
 		return nil, blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
 	ids, err := bulkids.Normalize(r.IDs)

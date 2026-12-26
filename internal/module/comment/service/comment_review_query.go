@@ -15,14 +15,14 @@ import (
 )
 
 // ReviewFilter 统一审核列表与导出范围。
-func ReviewFilter(ctx context.Context, projectID string, query *commentdto.CommentsPageQueryReq) (*commentdto.AdminListReq, error) {
+func ReviewFilter(projectID string, query *commentdto.CommentsPageQueryReq) (*commentdto.AdminListReq, bool) {
 	req := &commentdto.AdminListReq{
 		ProjectID: projectID, Statuses: utils.MergeTrimmed(query.Status, query.Statuses),
 		EntityTypes: utils.MergeTrimmed(query.EntityType, query.EntityTypes),
 		EntityID:    strings.TrimSpace(query.EntityID), Keyword: strings.TrimSpace(query.Keyword),
 		Page: query.Page, PageSize: commentenums.DefaultPageSize,
 	}
-	return req, nil
+	return req, len(req.Statuses) > 0 || len(req.EntityTypes) > 0 || req.EntityID != "" || req.Keyword != ""
 }
 
 // ExportComments 仅遍历真实存在的页。整页结束时不再请求越界页，数据减少时也不重复追加夹回的末页。
@@ -32,10 +32,7 @@ func ExportComments(ctx context.Context, reader commentcontract.QueryReader, pro
 	if err != nil {
 		return nil, err
 	}
-	req, err := ReviewFilter(ctx, projectID, query)
-	if err != nil || req == nil {
-		return rows, err
-	}
+	req, _ := ReviewFilter(projectID, query)
 	req.IDs = ids
 	req.PageSize = commentenums.MaxPageSize
 	for page := 1; ; page++ {

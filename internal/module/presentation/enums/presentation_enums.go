@@ -60,8 +60,13 @@ const (
 
 func Err(key string) error {
 	err := facing.New(key)
-	if key == ErrNotFound {
+	switch key {
+	case ErrNotFound:
 		return facing.WithStatus(err, http.StatusNotFound)
+	case ErrInvalidParam:
+		return facing.WithStatus(err, http.StatusBadRequest)
+	case ErrAccessPending:
+		return facing.WithStatus(err, http.StatusServiceUnavailable)
 	}
 	return err
 }

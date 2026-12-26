@@ -6,7 +6,6 @@ import (
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	"go_wp/pkg/l10n"
 	"net/http"
-	"net/url"
 	"strings"
 
 	blockcontract "go_wp/internal/module/block/contract"
@@ -17,8 +16,7 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/web/safepath"
-
+	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
 
@@ -32,7 +30,7 @@ func (h *Handle) navEditOwnedRowErr(c *web.Ctx, echo navigationdto.NavigationEdi
 		return facing.WithStatus(facing.NewMessage(navInvalidParamMsg.Key, navInvalidParamMsg.Fallback), http.StatusBadRequest)
 	}
 	item, err := h.svc.Get(c.Request().Context(), &navigationdto.GetReq{ID: echo.ID})
-	if err != nil && err.Error() != navigationenums.ErrNotFound {
+	if err != nil && facing.KeyOf(err) != navigationenums.ErrNotFound {
 		logger.Scene("page").With("id", echo.ID).Error(err, "核对导航编辑归属失败")
 		return facing.WithStatus(facing.New(navigationInternalKey), http.StatusInternalServerError)
 	}
@@ -96,20 +94,20 @@ func (h *Handle) NavigationEditPage(c *web.Ctx) (any, error) {
 	projectID := strings.TrimSpace(query.Project)
 	kind := strings.TrimSpace(query.Kind)
 	if id == "" || projectID == "" || kind != normalizeNavKind(kind) {
-		return nil, facing.WithStatus(navigationenums.Err(navigationenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, navigationenums.Err(navigationenums.ErrInvalidParam)
 	}
 	ctx := c.Request().Context()
 
 	item, gerr := h.svc.Get(ctx, &navigationdto.GetReq{ID: id})
 	if gerr != nil {
-		if gerr.Error() == navigationenums.ErrNotFound {
-			return nil, facing.WithStatus(navigationenums.Err(navigationenums.ErrNotFound), http.StatusNotFound)
+		if facing.KeyOf(gerr) == navigationenums.ErrNotFound {
+			return nil, navigationenums.Err(navigationenums.ErrNotFound)
 		}
 		logger.Scene("page").With("id", id).Error(gerr, "加载导航编辑页失败")
 		return nil, gerr
 	}
 	if item == nil || item.ProjectID != projectID || item.Kind != kind {
-		return nil, facing.WithStatus(navigationenums.Err(navigationenums.ErrNotFound), http.StatusNotFound)
+		return nil, navigationenums.Err(navigationenums.ErrNotFound)
 	}
 
 	panelID := ""
@@ -404,7 +402,7 @@ func (h *Handle) PanelCreate(c *web.Ctx) (any, error) {
 		logger.Scene("page").With("project", projectID).Error(errPanelUnavailable, "新建面板块失败：块能力未装配")
 		return nil, facing.WithStatus(facing.New(navigationInternalKey), http.StatusInternalServerError)
 	}
-	name := panelBlockName(navTr(c), kind, title)
+	name := panelBlockName(response.RequestText(c), kind, title)
 	ctx := c.Request().Context()
 	created, err := h.blocks.Create(ctx, &blockcontract.CreateReq{
 		ProjectID: projectID, Name: name, Kind: "block",
@@ -414,16 +412,7 @@ func (h *Handle) PanelCreate(c *web.Ctx) (any, error) {
 		return nil, h.navEditFailureErr(c, err)
 	}
 
-	target := "/workbench?block=" + url.QueryEscape(created.ID)
-	if back := navListBackMenu(c); back != "" {
-		target += "&returnUrl=" + url.QueryEscape(back)
-	}
-
-	// 新建面板块是真实业务视图：提示由共享组件出，下一步链接由模板声明，
-	// 不降成不含目标链接的纯提示，也不在 Go 里拼跳转页。
-	return web.Data{
-		"Target": target,
-	}, nil
+	return navigationdto.CreatedPanel{BlockID: created.ID, ProjectID: projectID, Kind: kind, MenuID: menuID}, nil
 }
 
 func panelBlockName(tr func(key, fallback string) string, kind, title string) string {
@@ -445,8 +434,6 @@ func panelBlockName(tr func(key, fallback string) string, kind, title string) st
 	return pos + "·" + t
 }
 
-const navigationListPath = "/admin/navigations"
-
 // editFactsOf 取该导航在当前语种下的本地化槽位事实；未装配或读取失败时给空事实。
 func (h *Handle) editFactsOf(ctx context.Context, projectID, id, lang string) l10ncontract.EditFacts {
 	if h.l10n == nil {
@@ -457,10 +444,6 @@ func (h *Handle) editFactsOf(ctx context.Context, projectID, id, lang string) l1
 		return l10ncontract.EditFacts{}
 	}
 	return facts
-}
-
-func navListBackMenu(c *web.Ctx) string {
-	return safepath.FromRequest(c.Request().URL.Query(), navigationListPath, "/admin", "navigation", "project", "kind", "menu")
 }
 
 var navDoneNotice = facing.Msg{Key: navigationenums.ActionDone, Fallback: "操作已完成"}

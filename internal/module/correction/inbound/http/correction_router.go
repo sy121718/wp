@@ -9,7 +9,6 @@ import (
 	correctiondto "go_wp/internal/module/correction/dto"
 	correctionservice "go_wp/internal/module/correction/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
@@ -77,7 +76,7 @@ func (h *correctionHandle) Apply(c *web.Ctx) error {
 func (h *correctionHandle) authorizeDocument(c *web.Ctx, docType string) error {
 	path := h.svc.WritePath(docType)
 	if path == "" {
-		return facing.WithStatus(facing.New(enums.ErrInvalidParams), http.StatusBadRequest)
+		return enums.Err(enums.ErrInvalidParams)
 	}
 	if status, key := mw.CasbinDecide(c, path, http.MethodPost); status != 0 {
 		return enums.AuthError(key)

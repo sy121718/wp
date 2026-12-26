@@ -1,7 +1,5 @@
 package pagedto
 
-import "net/url"
-
 type PageLangFormReq struct {
 	PageID string `form:"pageId"`
 	Lang   string `form:"lang"`
@@ -34,14 +32,6 @@ type PageTranslationsSaveFormReq struct {
 	RowSource  []string `form:"rowSource"`
 	RowHash    []string `form:"rowHash"`
 	RowTarget  []string `form:"rowTarget"`
-}
-
-func (r *PageTranslationsSaveFormReq) BindForm(v url.Values) error {
-	r.RowContext = append([]string(nil), v["rowContext"]...)
-	r.RowSource = append([]string(nil), v["rowSource"]...)
-	r.RowHash = append([]string(nil), v["rowHash"]...)
-	r.RowTarget = append([]string(nil), v["rowTarget"]...)
-	return nil
 }
 
 type PageHistoryRestoreFormReq struct {

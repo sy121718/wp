@@ -12,7 +12,7 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/utils"
+
 	"go_wp/pkg/web"
 )
 
@@ -45,22 +45,25 @@ func (h *Handle) CommentsPage(c *web.Ctx) (any, error) {
 	}
 
 	ctx := c.Request().Context()
-	data := newCommentsPageData(req)
-	data.EntityOptions = commentEntityOptions(h.svc)
-
 	projects, loadErr := h.listProjects(ctx)
 	if loadErr != nil {
 		return nil, loadErr
 	}
-	data.Projects = projects
-	data.SelectedProject = pickCommentProject(req.ProjectID, projects)
+	projectID := pickCommentProject(req.ProjectID, projects)
+	filter, hasFilter := commentservice.ReviewFilter(projectID, req)
+	data := &commentsPageData{
+		Projects: projects, SelectedProject: projectID,
+		EntityOptions: commentEntityOptions(h.svc), StatusOptions: commentStatusOptions(),
+		FilterStatuses: filter.Statuses, FilterEntityTypes: filter.EntityTypes,
+		FilterEntityID: filter.EntityID, FilterKeyword: filter.Keyword, HasFilter: hasFilter,
+	}
 	if data.SelectedProject == "" {
 		data.NoProject = true
 		data.Rows = []commentRow{}
 		return data, nil
 	}
 
-	err = h.fillCommentPageRows(ctx, data, req)
+	err = h.fillCommentPageRows(ctx, data, filter)
 	if err != nil {
 		return nil, err
 	}
@@ -68,27 +71,7 @@ func (h *Handle) CommentsPage(c *web.Ctx) (any, error) {
 	return data, nil
 }
 
-func newCommentsPageData(req *commentdto.CommentsPageQueryReq) *commentsPageData {
-	statuses := utils.MergeTrimmed(req.Status, req.Statuses)
-	entityTypes := utils.MergeTrimmed(req.EntityType, req.EntityTypes)
-	entityID := strings.TrimSpace(req.EntityID)
-	entityKw := strings.TrimSpace(req.EntityKeyword)
-	keyword := strings.TrimSpace(req.Keyword)
-	return &commentsPageData{
-		StatusOptions:     commentStatusOptions(),
-		FilterStatuses:    statuses,
-		FilterEntityTypes: entityTypes,
-		FilterEntityID:    entityID,
-		FilterKeyword:     keyword,
-		HasFilter:         len(statuses) > 0 || len(entityTypes) > 0 || entityID != "" || entityKw != "" || keyword != "",
-	}
-}
-
-func (h *Handle) fillCommentPageRows(ctx context.Context, d *commentsPageData, query *commentdto.CommentsPageQueryReq) error {
-	req, err := commentservice.ReviewFilter(ctx, d.SelectedProject, query)
-	if err != nil || req == nil {
-		return err
-	}
+func (h *Handle) fillCommentPageRows(ctx context.Context, d *commentsPageData, req *commentdto.AdminListReq) error {
 	res, err := h.svc.AdminList(ctx, req)
 	if err != nil {
 		return err

@@ -13,7 +13,6 @@ import (
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
 	"go_wp/internal/templates"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -61,18 +60,6 @@ func (s *stubBlockService) CloneAST(context.Context, *blockdto.CloneReq) (*block
 
 func (s *stubBlockService) ListBlockSourceRefs(context.Context, string) ([]blockcontract.BlockUsage, error) {
 	panic("SaveBlockContent 不应调用 ListBlockSourceRefs")
-}
-
-type stubVersionConflict struct{ version string }
-
-func (e *stubVersionConflict) Error() string { return blockenums.ErrBlockVersionConflict }
-func (e *stubVersionConflict) Facing() (string, string) {
-	// 第二返回值是「声明处兜底」，取词收口后 enums 不再带成品句，这里给空串。
-	return blockenums.ErrBlockVersionConflict + "|" + e.version, ""
-}
-func (e *stubVersionConflict) Version() string { return e.version }
-func (e *stubVersionConflict) Is(target error) bool {
-	return target != nil && target.Error() == blockenums.ErrBlockVersionConflict
 }
 
 // saveContentEngine 复刻生产接线：失败中间件、请求取词与 HTML 渲染都必须在场。
@@ -204,7 +191,7 @@ func TestSaveBlockContentSuccessStillJSON(t *testing.T) {
 
 func TestSaveBlockContentVersionConflictIs409WithVersion(t *testing.T) {
 
-	conflict := facing.WithStatus(&stubVersionConflict{version: "7"}, http.StatusConflict)
+	conflict := blockcontract.NewVersionConflictError(7)
 
 	svc := &stubBlockService{
 		detail:    &blockdto.BlockResp{ID: "b-1", Name: "页脚", Version: 7},

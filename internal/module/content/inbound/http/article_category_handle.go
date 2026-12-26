@@ -2,7 +2,6 @@ package contenthttp
 
 import (
 	"context"
-	"net/http"
 
 	contentcontract "go_wp/internal/module/content/contract"
 	contentdto "go_wp/internal/module/content/dto"
@@ -10,7 +9,6 @@ import (
 	contentservice "go_wp/internal/module/content/service"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -161,7 +159,7 @@ func (h *Handle) ArticleCategoryUpdate(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if form.ID == "" {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrMissingID), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrMissingID)
 	}
 	ctx := c.Request().Context()
 	if form.ProjectID == "" {
@@ -179,7 +177,7 @@ func (h *Handle) ArticleCategoryUpdate(c *web.Ctx) (web.Result, error) {
 func (h *Handle) ArticleCategoryDelete(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[contentdto.ArticleCategoryActionReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	if err := h.svc.Delete(c.Request().Context(), &contentdto.DeleteReq{ProjectID: req.ProjectID, ID: req.ID}); err != nil {
 		return nil, err
@@ -190,7 +188,7 @@ func (h *Handle) ArticleCategoryDelete(c *web.Ctx) (web.Result, error) {
 func (h *Handle) ArticleCategoriesBulkDelete(c *web.Ctx) (web.Result, error) {
 	req, err := binding.Form[contentdto.ArticleCategoryBulkDeleteReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	if err := h.svc.BulkDeleteArticleCategories(c.Request().Context(), req.ProjectID, req.IDs); err != nil {
 		return nil, err

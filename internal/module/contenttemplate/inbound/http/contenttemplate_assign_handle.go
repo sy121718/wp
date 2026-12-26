@@ -1,7 +1,6 @@
 package contenttemplatehttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -10,7 +9,6 @@ import (
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
 	"go_wp/pkg/assignment"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/actor"
@@ -53,7 +51,7 @@ func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) (any, error) {
 	projectID := strings.TrimSpace(query.ProjectID)
 	recordID := strings.TrimSpace(query.RecordID)
 	if projectID == "" || recordID == "" {
-		return nil, facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 	ctx := c.Request().Context()
 
@@ -62,7 +60,7 @@ func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) (any, error) {
 		return nil, gerr
 	}
 	if tpl == nil {
-		return nil, facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrNotFound), http.StatusNotFound)
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
 	}
 
 	view := &assignment.FormView{
@@ -90,13 +88,13 @@ func (h *Handle) ContentTemplateAssignForm(c *web.Ctx) (any, error) {
 func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) error {
 	form, err := binding.Form[contenttemplatedto.ContentTemplateAssignFormReq](c)
 	if err != nil {
-		return facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
+		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 
 	projectID := strings.TrimSpace(form.ProjectID)
 	recordID := strings.TrimSpace(form.RecordID)
 	if projectID == "" || recordID == "" {
-		return facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
+		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 	ctx := c.Request().Context()
 
@@ -105,7 +103,7 @@ func (h *Handle) ContentTemplateAssignSave(c *web.Ctx) error {
 		return gerr
 	}
 	if tpl == nil {
-		return facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrNotFound), http.StatusNotFound)
+		return contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
 	}
 
 	err = h.assignments.Replace(ctx, contentTemplateAssignModule,

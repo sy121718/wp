@@ -79,7 +79,6 @@ func (h *Handle) Activate(c *web.Ctx) error {
 	return nil
 }
 
-
 // ContentTemplateConditionsForm 渲染内容模板分发条件配置抽屉。
 func (h *Handle) ContentTemplateConditionsForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[contenttemplatedto.ConditionsFormQueryReq](c)
@@ -94,7 +93,7 @@ func (h *Handle) ContentTemplateConditionsForm(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if tpl == nil {
-		return nil, facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrNotFound), http.StatusNotFound)
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrNotFound)
 	}
 
 	return buildConditionsDrawerView(strings.TrimSpace(q.ProjectID), tpl), nil
@@ -123,7 +122,7 @@ func (h *Handle) UpdateConditionsForm(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.Form[contenttemplatedto.UpdateConditionsReq](c)
 	if err != nil {
-		return facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
+		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()
@@ -197,12 +196,12 @@ func (h *Handle) CreateTemplate(c *web.Ctx) error {
 func (h *Handle) CreateArticleTemplate(c *web.Ctx) error {
 	req, err := binding.Form[contenttemplatedto.ArticleTemplateCreateReq](c)
 	if err != nil {
-		return facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
+		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 
 	name := strings.TrimSpace(req.Name)
 	if name == "" {
-		return facing.WithStatus(contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
+		return contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
 	ctx := c.Request().Context()

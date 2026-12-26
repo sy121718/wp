@@ -16,7 +16,7 @@ import (
 // ValidateCandidate 严格校验候选页面文档与路径冲突，全程零数据库写入（P06）。
 func (s *Service) ValidateCandidate(ctx context.Context, req *pagedto.ValidateCandidateReq) (*pagedto.ValidateCandidateResp, error) {
 	if req == nil {
-		return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return nil, ErrInvalidParam
 	}
 	issues := make([]pagedto.CandidateIssue, 0)
 	draftPath := strings.TrimSpace(req.DraftPath)
@@ -81,7 +81,7 @@ func (s *Service) ValidateCandidate(ctx context.Context, req *pagedto.ValidateCa
 				return nil, err
 			}
 			if site == nil || site.ProjectID != projectID || site.ID != siteID {
-				return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+				return nil, ErrInvalidParam
 			}
 		}
 		list, err := s.List(ctx, &pagedto.ListReq{ProjectID: projectID, SiteID: siteID})
@@ -110,10 +110,10 @@ func (s *Service) ValidateCandidate(ctx context.Context, req *pagedto.ValidateCa
 // 仅返回合并后的候选文档，后台绝不直接写库（由画布编辑器走单次撤销栈与原自动保存队列）。
 func (s *Service) ApplySelectionCandidate(ctx context.Context, req *pagedto.SelectionPatchReq) (*pagedto.SelectionPatchResp, error) {
 	if req == nil || len(req.SnapshotDocument) == 0 {
-		return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return nil, ErrInvalidParam
 	}
 	if req.CurrentLocalEditSeq != req.LocalEditSeq {
-		return nil, facing.WithStatus(fmt.Errorf("%w: local edit seq changed (%d != %d)", ErrDraftVersionConflict, req.CurrentLocalEditSeq, req.LocalEditSeq), http.StatusConflict)
+		return nil, fmt.Errorf("%w: local edit seq changed (%d != %d)", ErrDraftVersionConflict, req.CurrentLocalEditSeq, req.LocalEditSeq)
 	}
 	if s != nil && strings.TrimSpace(req.PageID) != "" {
 		cur, err := s.Detail(ctx, &pagedto.DetailReq{ProjectID: strings.TrimSpace(req.ProjectID), ID: strings.TrimSpace(req.PageID)})
@@ -121,7 +121,7 @@ func (s *Service) ApplySelectionCandidate(ctx context.Context, req *pagedto.Sele
 			return nil, err
 		}
 		if cur.DraftVersion != req.BaseDraftVersion {
-			return nil, facing.WithStatus(fmt.Errorf("%w: remote draft version changed (%d != %d)", ErrDraftVersionConflict, cur.DraftVersion, req.BaseDraftVersion), http.StatusConflict)
+			return nil, fmt.Errorf("%w: remote draft version changed (%d != %d)", ErrDraftVersionConflict, cur.DraftVersion, req.BaseDraftVersion)
 		}
 	}
 	selected := make(map[string]bool, len(req.SelectedNodeIDs))
@@ -137,7 +137,7 @@ func (s *Service) ApplySelectionCandidate(ctx context.Context, req *pagedto.Sele
 	}
 	doc, err := builder.ParsePage(req.SnapshotDocument)
 	if err != nil {
-		return nil, facing.WithStatus(ErrInvalidDocument, http.StatusBadRequest)
+		return nil, ErrInvalidDocument
 	}
 	changed := make([]string, 0, len(req.PatchNodes))
 	var apply func(nodes []*core.Node)
@@ -180,14 +180,14 @@ func (s *Service) ApplySelectionCandidate(ctx context.Context, req *pagedto.Sele
 // SafeRevertDraft 在恢复已保存的 AI 改动前校验远端版本，他人已改动则返 409 冲突（C04）。
 func (s *Service) SafeRevertDraft(ctx context.Context, projectID, pageID string, expectedCurrentVersion int64, restorePath string, restoreDoc json.RawMessage) (*pagedto.PageResp, error) {
 	if s == nil {
-		return nil, facing.WithStatus(ErrInvalidParam, http.StatusBadRequest)
+		return nil, ErrInvalidParam
 	}
 	cur, err := s.Detail(ctx, &pagedto.DetailReq{ProjectID: strings.TrimSpace(projectID), ID: strings.TrimSpace(pageID)})
 	if err != nil {
 		return nil, err
 	}
 	if cur.DraftVersion != expectedCurrentVersion {
-		return nil, facing.WithStatus(fmt.Errorf("%w: cannot revert, draft changed by another edit (%d != %d)", ErrDraftVersionConflict, cur.DraftVersion, expectedCurrentVersion), http.StatusConflict)
+		return nil, fmt.Errorf("%w: cannot revert, draft changed by another edit (%d != %d)", ErrDraftVersionConflict, cur.DraftVersion, expectedCurrentVersion)
 	}
 	return s.SaveDraft(ctx, &pagedto.SaveDraftReq{
 		ID:              cur.ID,

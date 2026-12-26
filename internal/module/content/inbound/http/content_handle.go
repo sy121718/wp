@@ -1,7 +1,6 @@
 package contenthttp
 
 import (
-	"net/http"
 	"strings"
 
 	blockcontract "go_wp/internal/module/block/contract"
@@ -134,7 +133,7 @@ func (h *Handle) Collections(c *web.Ctx) (web.Result, error) {
 	}
 	provider, ok := h.svc.(core.CollectionSchemaProvider)
 	if !ok {
-		return nil, facing.WithStatus(facing.New(contentenums.ErrCollectionUnsupported), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrCollectionUnsupported)
 	}
 	items, err := provider.CollectionSchemas(c.Request().Context())
 	if err != nil {

@@ -3,7 +3,6 @@ package correctiondto
 import (
 	correctioncontract "go_wp/internal/module/correction/contract"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"strings"
 )
 
@@ -22,12 +21,12 @@ type CorrectForm struct {
 
 func (f *CorrectForm) Validate() error {
 	if len(f.FieldKey) == 0 || len(f.FieldKey) != len(f.FieldValue) || len([]rune(f.Reason)) > 500 {
-		return facing.New(enums.ErrInvalidParams)
+		return enums.Err(enums.ErrInvalidParams)
 	}
 	seen := map[string]bool{}
 	for _, key := range f.FieldKey {
 		if strings.TrimSpace(key) == "" || seen[key] {
-			return facing.New(enums.ErrInvalidParams)
+			return enums.Err(enums.ErrInvalidParams)
 		}
 		seen[key] = true
 	}

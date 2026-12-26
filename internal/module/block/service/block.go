@@ -30,7 +30,7 @@ func (s *Service) List(ctx context.Context, req *blockdto.ListReq) (res []blockd
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
 	if _, perr := uuid.Parse(projectID); perr != nil {
-		return nil, facing.WithStatus(blockcontract.ErrParamRequired, http.StatusBadRequest)
+		return nil, blockcontract.ErrParamRequired
 	}
 	category := strings.TrimSpace(req.Category)
 	if category != "" && !categoryPattern.MatchString(category) {
@@ -71,7 +71,7 @@ func (s *Service) Detail(ctx context.Context, req *blockdto.DetailReq) (res *blo
 		return blockRespPtr(entity), nil
 	}
 	if _, perr := uuid.Parse(projectID); perr != nil {
-		return nil, facing.WithStatus(blockcontract.ErrParamRequired, http.StatusBadRequest)
+		return nil, blockcontract.ErrParamRequired
 	}
 	if err = s.requireProject(ctx, projectID); err != nil {
 		return nil, err
@@ -92,7 +92,7 @@ func (s *Service) Create(ctx context.Context, req *blockdto.CreateReq) (res *blo
 	}
 	projectID := strings.TrimSpace(req.ProjectID)
 	if _, perr := uuid.Parse(projectID); perr != nil {
-		return nil, facing.WithStatus(blockcontract.ErrParamRequired, http.StatusBadRequest)
+		return nil, blockcontract.ErrParamRequired
 	}
 	if err = s.requireProject(ctx, projectID); err != nil {
 		return nil, err
@@ -149,7 +149,7 @@ func (s *Service) Update(ctx context.Context, req *blockdto.UpdateReq) (res *blo
 		return nil, blockcontract.ErrParamRequired
 	}
 	if req.ExpectedVersion == 0 || req.ExpectedVersion > uint64(1<<63-1) {
-		return nil, facing.WithStatus(blockcontract.ErrParamRequired, http.StatusBadRequest)
+		return nil, blockcontract.ErrParamRequired
 	}
 
 	entity, err := s.getExistingBlock(ctx, req.ID)
@@ -290,7 +290,7 @@ func (s *Service) versionConflict(ctx context.Context, projectID, id string) err
 		return blockcontract.ErrNotFound
 	}
 
-	return facing.WithStatus(blockcontract.NewVersionConflictError(cur.Version), http.StatusConflict)
+	return blockcontract.NewVersionConflictError(cur.Version)
 }
 
 func blockRespPtr(e *blockmodel.BlockEntity) *blockdto.BlockResp {
@@ -614,7 +614,7 @@ func newBulkBlockedError(items []facing.BlockedItem) *bulkBlockedError {
 func (e *bulkBlockedError) Error() string { return e.key }
 
 func (e *bulkBlockedError) Is(target error) bool {
-	return target != nil && target.Error() == e.key
+	return target != nil && facing.KeyOf(target) == e.key
 }
 
 func (e *bulkBlockedError) HTTPStatus() int { return e.status }

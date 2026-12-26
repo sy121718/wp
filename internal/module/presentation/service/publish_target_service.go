@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -93,7 +92,7 @@ func validatePublishTargetKey(projectID, siteID, entityType, entityID string) (p
 }
 
 func invalidPublishTargetField(field string) error {
-	return facing.WithFields(facing.WithStatus(presentationenums.Err(presentationenums.ErrInvalidParam), http.StatusBadRequest), map[string]facing.Msg{
+	return facing.WithFields(presentationenums.Err(presentationenums.ErrInvalidParam), map[string]facing.Msg{
 		field: {Key: presentationenums.ErrInvalidParam},
 	})
 }

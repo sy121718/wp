@@ -5,6 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	publish "go_wp/pkg/publish"
 	"sort"
@@ -376,7 +378,7 @@ func (s *Service) EnsureArchiveInstance(ctx context.Context, req *presentationdt
 	tpl, terr := s.templates.ResolveTemplateByRoleScoped(ctx, projectID, req.EntityType, contenttemplatecontract.TemplateRoleArchive)
 	if terr != nil {
 
-		if strings.Contains(terr.Error(), "not found") || strings.Contains(terr.Error(), "ErrNotFound") {
+		if facing.KeyOf(terr) == contenttemplateenums.ErrNotFound {
 			return &presentationdto.EnsureArchiveResp{Skipped: "该实体类型未配置归档模板"}, nil
 		}
 		return nil, terr

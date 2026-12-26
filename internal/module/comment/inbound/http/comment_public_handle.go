@@ -52,7 +52,7 @@ func (h *Handle) PublicList(c *web.Ctx) (any, error) {
 func (h *Handle) PublicSubmit(c *web.Ctx) (any, error) {
 	req, err := binding.JSON[commentdto.PublicSubmitReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(commentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, commentenums.Err(commentenums.ErrInvalidParam)
 	}
 
 	projectID, ok := resolvePublicCommentProjectID(c, req.ProjectID)

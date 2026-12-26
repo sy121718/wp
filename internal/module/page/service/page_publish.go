@@ -14,6 +14,7 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	pubcontract "go_wp/internal/module/publication/contract"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/logger"
@@ -662,7 +663,7 @@ func (s *Service) stagedArtifactOf(ctx context.Context, page *pagemodel.PageEnti
 	art, derr := s.artifacts.DetailByID(ctx, &artifactcontract.DetailByIDReq{ID: artifactID})
 	if derr != nil {
 
-		if strings.Contains(derr.Error(), artifactenums.ErrArtifactNotFound) {
+		if facing.KeyOf(derr) == artifactenums.ErrArtifactNotFound {
 			return nil, ErrNoStagedArtifact
 		}
 		logger.Scene("publication").With("pageId", page.ID).With("artifactID", artifactID).

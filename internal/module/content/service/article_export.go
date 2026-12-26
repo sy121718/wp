@@ -32,7 +32,7 @@ func articleAbsURL(origin, raw string) string {
 
 // ExportArticles 使用文章列表同一筛选和有效页参数，勾选范围也进入计数与取数条件。
 func ExportArticles(ctx context.Context, reader contentcontract.ContentService, projects projectcontract.ProjectReader, index presentationcontract.PublishedEntityIndex, q *contentdto.ArticleListQuery, rawIDs []string, origin string) ([]ArticleExportRow, error) {
-	q.Normalize()
+	normalizeArticleFilter(q)
 	req := &contentdto.ListPageReq{EntityType: contentcontract.EntityTypeArticle, Keyword: q.Keyword, CategoryIDs: q.CategoryIDs, Status: q.Status, DateFrom: q.DateFrom, DateTo: q.DateTo, Page: 1, Limit: 100}
 	for _, raw := range rawIDs {
 		for _, part := range strings.Split(raw, ",") {

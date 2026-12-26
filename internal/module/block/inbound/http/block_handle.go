@@ -15,7 +15,6 @@ import (
 	"go_wp/pkg/web"
 )
 
-
 type Handle struct {
 	svc blockcontract.BlockService
 
@@ -79,7 +78,7 @@ func (h *Handle) Create(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.CreateForm](c)
 	if err != nil {
-		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return nil, blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
 
 	req, err := form.CreateRequest()
@@ -104,7 +103,7 @@ func (h *Handle) Update(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.JSON[blockdto.UpdateReq](c)
 	if err != nil {
-		return facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
 
 	ctx := c.Request().Context()
@@ -121,7 +120,7 @@ func (h *Handle) Delete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.DeleteForm](c)
 	if err != nil {
-		return facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
 
 	ctx := c.Request().Context()
@@ -138,7 +137,7 @@ func (h *Handle) BulkDelete(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.BulkDeleteForm](c)
 	if err != nil {
-		return facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
 
 	req, err := form.DeleteRequest()

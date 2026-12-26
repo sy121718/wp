@@ -115,7 +115,7 @@ func (h *Handle) ContentTemplateNewPage(c *web.Ctx) (any, error) {
 
 	projectID := strings.TrimSpace(req.Project)
 	if projectID == "" {
-		return nil, facing.WithStatus(facing.New(contenttemplateenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contenttemplateenums.Err(contenttemplateenums.ErrInvalidParam)
 	}
 
 	return &contenttemplatedto.ContentTemplateFormPageResp{

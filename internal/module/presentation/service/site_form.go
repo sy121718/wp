@@ -3,7 +3,6 @@ package presentationservice
 import (
 	"context"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 	"time"
@@ -14,7 +13,6 @@ import (
 	presentationmodel "go_wp/internal/module/presentation/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
@@ -30,7 +28,7 @@ const (
 // SubmitSiteForm 按实际激活的发布版本收件，与发布/回滚共用同一路径锁直到写入完成。
 func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteFormSubmitReq, allows func(*publish.GuardMeta, string) bool) error {
 	if req == nil || len(req.Fields) > siteFormMaxFields {
-		return facing.WithStatus(presentationenums.Err(presentationenums.ErrInvalidParam), http.StatusBadRequest)
+		return presentationenums.Err(presentationenums.ErrInvalidParam)
 	}
 	path, err := publish.NormalizeURL(req.PagePath)
 	if err != nil || req.ProjectID == "" || len(req.Contract) != 64 {
@@ -158,7 +156,7 @@ func filterSiteFormFields(decl []publish.FormField, fields map[string]string) (j
 		payload[f.Name] = v
 	}
 	if len(payload) == 0 {
-		return nil, nil, facing.WithStatus(presentationenums.Err(presentationenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, nil, presentationenums.Err(presentationenums.ErrInvalidParam)
 	}
 	raw, err := json.Marshal(payload)
 	if err != nil {

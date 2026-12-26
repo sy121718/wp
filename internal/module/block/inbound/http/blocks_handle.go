@@ -2,7 +2,6 @@ package blockhttp
 
 import (
 	"context"
-	"net/http"
 	"strconv"
 	"strings"
 	"time"
@@ -116,7 +115,7 @@ func (h *Handle) BlocksEditPage(c *web.Ctx) (any, error) {
 	projectID := strings.TrimSpace(req.ProjectID)
 	blockID := strings.TrimSpace(req.ID)
 	if projectID == "" || blockID == "" {
-		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return nil, blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
 	ctx := c.Request().Context()
 
@@ -137,12 +136,12 @@ func (h *Handle) BlockEditSave(c *web.Ctx) error {
 	c.SetHeader("Cache-Control", "no-store")
 	form, err := binding.Form[blockdto.BlockEditForm](c)
 	if err != nil {
-		return facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
 
 	version, perr := strconv.ParseUint(strings.TrimSpace(form.ExpectedVersion), 10, 64)
 	if perr != nil || version == 0 {
-		return facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
 	ctx := c.Request().Context()
 
@@ -195,7 +194,7 @@ func (h *Handle) SaveBlockContent(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	req, err := binding.JSON[blockdto.SaveContentReq](c)
 	if err != nil {
-		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockParamRequired), http.StatusBadRequest)
+		return nil, blockenums.Err(blockenums.ErrBlockParamRequired)
 	}
 
 	ctx := c.Request().Context()
@@ -204,7 +203,7 @@ func (h *Handle) SaveBlockContent(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	if current == nil {
-		return nil, facing.WithStatus(blockenums.Err(blockenums.ErrBlockNotFound), http.StatusNotFound)
+		return nil, blockenums.Err(blockenums.ErrBlockNotFound)
 	}
 
 	name := current.Name

@@ -81,9 +81,6 @@ func DefaultSlugFromTitle(title string) string {
 }
 
 // Normalize 统一清洗正文并去掉其余字段的首尾空白；路径留空时默认按标题生成。
-//
-// 显式方法而不是 pkg/binding 的 FormBinder 钩子：普通表单走 Gin 原生 FormPost 绑定，
-// 清洗由控制器在绑定成功后显式调用，绑定层不再承担第二次解析。
 func (r *ArticleFormReq) Normalize() {
 	r.ProjectID = strings.TrimSpace(r.ProjectID)
 	r.ID = strings.TrimSpace(r.ID)

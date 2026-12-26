@@ -64,7 +64,7 @@ func (m *Model) InsertFormSubmission(ctx context.Context, row *FormSubmissionEnt
 }
 
 // ListFormSubmissions 在工程作用域内读取表单收件，支持按来源页面、表单实例与处理状态过滤。
-func (m *Model) ListFormSubmissions(ctx context.Context, src FormSubmissionSource, instance, status string, page, limit int) (list []*FormSubmissionEntity, pg pagination.Page, err error) {
+func (m *Model) ListFormSubmissions(ctx context.Context, src FormSubmissionSource, instance, status string, resolve pagination.Range) (list []*FormSubmissionEntity, total int64, err error) {
 	// 同一表单可能在运营翻页时继续收件；总数、夹页和明细共用一次只读快照。
 	err = m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := rls.ScopeTx(tx, src.ProjectID); err != nil {
@@ -86,13 +86,13 @@ func (m *Model) ListFormSubmissions(ctx context.Context, src FormSubmissionSourc
 		if status != "" {
 			q = q.Where("status = ?", status)
 		}
-		if err := q.Count(&pg.Total).Error; err != nil {
+		if err := q.Count(&total).Error; err != nil {
 			return err
 		}
-		pg.Page, pg.Limit = pagination.ClampPage(page, limit, pg.Total), limit
-		return q.Omit("VisitorIPHash").Order("create_time DESC, id DESC").Limit(limit).Offset(pagination.PageOffset(pg.Page, limit)).Find(&list).Error
+		offset, limit := resolve(total)
+		return q.Omit("VisitorIPHash").Order("create_time DESC, id DESC").Limit(limit).Offset(offset).Find(&list).Error
 	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
-	return list, pg, err
+	return list, total, err
 }
 
 func submissionStatusUpdates(status string) map[string]any {

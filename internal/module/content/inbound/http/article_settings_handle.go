@@ -1,7 +1,6 @@
 package contenthttp
 
 import (
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -11,10 +10,8 @@ import (
 	contentservice "go_wp/internal/module/content/service"
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
-
 
 // articleSettingsErrScene 是文章设置页写操作的失败区标识。
 const articleSettingsErrScene = "article-settings"
@@ -82,12 +79,12 @@ func (h *Handle) ArticleSettingsSave(c *web.Ctx) error {
 
 	form, err := binding.Form[contentdto.ContentSettingsFormReq](c)
 	if err != nil {
-		return facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
 
 	size, aerr := strconv.Atoi(strings.TrimSpace(form.ArticlePageSize))
 	if aerr != nil {
-		return facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return contentenums.Err(contentenums.ErrInvalidParam)
 	}
 
 	ctx := c.Request().Context()

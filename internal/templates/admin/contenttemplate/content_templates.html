@@ -11,12 +11,6 @@
         {{range i, slot := slots}}{{if i > 0}} · {{end}}{{t(slot.Key, slot.Fallback)}}{{end}}
     </span>
 {{end}}
-{{block categoryLink(url, current, value, label)}}
-    {{active := current == value}}
-    <a :class='classList("btn btn-sm", active ? "btn-primary" : "btn-ghost")'
-       :href='value == "all" ? url : queryURL(url, "category", value)'
-       :aria-current='active ? "page" : "false"'>{{label}}</a>
-{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 {{base := textOr(.BasePath, "/admin/content-templates")}}
@@ -33,17 +27,16 @@
     {{end}}
     <p x-if="selectedProject" class="stat-note">{{t("tplFooterLead", "商品详情模板的新建 / 发布仍在")}} <a href="{{ route("admin.product.index", "project", selectedProject) }}" t="tplProductsLink">商品列表 → 详情页模板</a>{{t("tplFooterMiddle", "；文章发布在")}} <a href="{{ route("admin.content.index", "project", selectedProject) }}" t="tplArticlesLink">文章编辑页</a>{{t("tplFooterTail", "。")}}</p>
     {{cat := .Category ?? ""}}
-    <div class="tab-bar" role="navigation" t:aria-label="tplHeading|内容模板">
-        {{categoryURL := queryURL(base, "project", selectedProject)}}
-        {{category := cat == "" ? "all" : cat}}
-        {{yield categoryLink(url=categoryURL, current=category, value="all", label=t("tplCatAll", "全部模板"))}}
-        {{yield categoryLink(url=categoryURL, current=category, value="structure", label=t("tplCatStruct", "外壳与弹窗"))}}
-        {{yield categoryLink(url=categoryURL, current=category, value="product", label=t("tplCatProd", "商品模板"))}}
-        {{yield categoryLink(url=categoryURL, current=category, value="article", label=t("tplCatArt", "文章模板"))}}
-        {{yield categoryLink(url=categoryURL, current=category, value="commerce", label=t("tplCatCom", "电商与系统页"))}}
-        {{if !.MineOnly}}
-        <a class="btn btn-sm btn-ghost" :href='sprintf("/admin/mail/templates%s", (selectedProject ? sprintf("?project=%s", selectedProject) : ""))' t="tplMailTab">邮件模板 ↗</a>
-        {{end}}
+    <div x-filter-links role="navigation" name="category" :value='cat == "all" ? "" : cat'
+         :url='queryURL(base, "project", selectedProject)' t:aria-label="tplHeading|内容模板">
+        <a value="" t="tplCatAll">全部模板</a>
+        <a value="structure" t="tplCatStruct">外壳与弹窗</a>
+        <a value="product" t="tplCatProd">商品模板</a>
+        <a value="article" t="tplCatArt">文章模板</a>
+        <a value="commerce" t="tplCatCom">电商与系统页</a>
+        <a x-if="!.MineOnly" class="btn btn-sm btn-ghost"
+           :href='selectedProject ? queryURL("/admin/mail/templates", "project", selectedProject) : "/admin/mail/templates"'
+           t="tplMailTab">邮件模板 ↗</a>
     </div>
     <section x-list-filter>
     <form method="get" :action="base" class="filter-fields" data-auto-filter>

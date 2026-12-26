@@ -348,7 +348,7 @@ func (s *Service) Get(ctx context.Context, req *contentdto.GetReq) (res *content
 	e, err := s.m.Get(ctx, req.ProjectID, req.ID)
 	if err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, facing.WithStatus(contentenums.Err(contentenums.ErrNotFound), 404)
+			return nil, contentenums.Err(contentenums.ErrNotFound)
 		}
 		return nil, err
 	}
@@ -484,7 +484,7 @@ func articleListFilterOf(req *contentdto.ListPageReq, keyword string) (contentmo
 		Keyword:      keyword,
 		CategoryID:   catID,
 		CategoryIDs:  catIDs,
-		Status:       contentdto.NormalizeArticleStatus(req.Status),
+		Status:       normalizeArticleStatus(req.Status),
 		PublishedIDs: req.PublishedIDs,
 	}
 	from, ferr := parseFilterDay(req.DateFrom)

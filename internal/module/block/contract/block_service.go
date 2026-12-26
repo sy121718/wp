@@ -2,6 +2,8 @@ package blockcontract
 
 import (
 	"context"
+	"go_wp/pkg/facing"
+	"net/http"
 	"strconv"
 
 	blockdto "go_wp/internal/module/block/dto"
@@ -75,13 +77,13 @@ type BlockReader interface {
 type VersionConflictError struct{ version int64 }
 
 func NewVersionConflictError(version int64) error {
-	return &VersionConflictError{version: version}
+	return facing.WithStatus(&VersionConflictError{version: version}, http.StatusConflict)
 }
 
 func (e *VersionConflictError) Error() string { return blockenums.ErrBlockVersionConflict }
 
 func (e *VersionConflictError) Is(target error) bool {
-	return target != nil && target.Error() == blockenums.ErrBlockVersionConflict
+	return target != nil && facing.KeyOf(target) == blockenums.ErrBlockVersionConflict
 }
 
 // Facing 交「key|参数」：版本号是位置参数，由失败片段取词填进完整句。

@@ -2,8 +2,6 @@ package contentdto
 
 import (
 	"strings"
-
-	"go_wp/pkg/utils"
 )
 
 // ArticleListQuery 是文章列表页的查询串参数。
@@ -25,23 +23,6 @@ type ArticleListQuery struct {
 	Limit int `form:"limit"`
 }
 
-// Normalize 去掉筛选项首尾空白，并按页面约定收敛页码与每页条数。
-func (q *ArticleListQuery) Normalize() {
-	q.ProjectID = strings.TrimSpace(q.ProjectID)
-	q.Keyword = strings.TrimSpace(q.Keyword)
-	q.CategoryIDs = utils.MergeTrimmed("", q.CategoryIDs)
-	q.Status = NormalizeArticleStatus(q.Status)
-	q.DateFrom = strings.TrimSpace(q.DateFrom)
-	q.DateTo = strings.TrimSpace(q.DateTo)
-	if q.Page < 1 {
-		q.Page = 1
-	}
-	// Limit 留 0 表示请求未显式指定，由列表页按「文章设置」的默认每页条数补齐。
-	if q.Limit > 100 {
-		q.Limit = 100
-	}
-}
-
 // 文章发布态筛选值：列表页 Tab 与 service 层用同一对常量，避免字面量漂移。
 // 三个取值之外一律按「不筛」处理，空串与 all 等价。
 const (
@@ -49,18 +30,6 @@ const (
 	ArticleStatusPublished   = "published"
 	ArticleStatusUnpublished = "unpublished"
 )
-
-// NormalizeArticleStatus 把发布态筛选值归一到合法值；未知输入按「不筛」返回空串。
-func NormalizeArticleStatus(v string) string {
-	switch strings.ToLower(strings.TrimSpace(v)) {
-	case ArticleStatusPublished:
-		return ArticleStatusPublished
-	case ArticleStatusUnpublished:
-		return ArticleStatusUnpublished
-	default:
-		return ""
-	}
-}
 
 // ArticleIDQuery 是文章页面按 id 读取单条内容的查询串参数。
 type ArticleIDQuery struct {
@@ -78,29 +47,6 @@ func (q *ArticleIDQuery) Normalize() {
 	q.ID = strings.TrimSpace(q.ID)
 	q.ProjectID = strings.TrimSpace(q.ProjectID)
 	q.Lang = strings.TrimSpace(q.Lang)
-}
-
-// ArticleTranslationsQuery 是文章译文页的查询串参数。
-type ArticleTranslationsQuery struct {
-	Lang    string `form:"lang"`
-	Project string `form:"project"`
-	Keyword string `form:"keyword"`
-	Page    int    `form:"page"`
-	Limit   int    `form:"limit"`
-}
-
-// Normalize 去掉列表预置项的首尾空白，并按页面约定收敛页码与每页条数。
-func (q *ArticleTranslationsQuery) Normalize() {
-	q.Lang = strings.TrimSpace(q.Lang)
-	q.Project = strings.TrimSpace(q.Project)
-	q.Keyword = strings.TrimSpace(q.Keyword)
-	if q.Page < 1 {
-		q.Page = 1
-	}
-	// Limit 留 0 表示请求未显式指定，由列表页按「文章设置」的默认每页条数补齐。
-	if q.Limit > 100 {
-		q.Limit = 100
-	}
 }
 
 type CreateReq struct {

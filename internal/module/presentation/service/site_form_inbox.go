@@ -116,11 +116,11 @@ func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormIn
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
-	rows, pg, err := s.m.ListFormSubmissions(ctx, formSubmissionSource(&art.Manifest), inbox.Instance, status, page, limit)
+	rows, total, err := s.m.ListFormSubmissions(ctx, formSubmissionSource(&art.Manifest), inbox.Instance, status, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
-	inbox.Pagination = pagination.NewPage(pg.Total, pg.Page, pg.Limit)
+	inbox.Pagination = pagination.NewPage(total, page, limit)
 	inbox.Rows, err = decodeSubmissionRows(rows)
 	if err != nil {
 		return nil, err
@@ -152,11 +152,11 @@ func (s *Service) projectFormInbox(ctx context.Context, req *presentationdto.Sit
 	}
 	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
 	src := presentationmodel.FormSubmissionSource{ProjectID: pid, Locale: inbox.Locale}
-	rows, pg, err := s.m.ListFormSubmissions(ctx, src, inbox.Instance, status, page, limit)
+	rows, total, err := s.m.ListFormSubmissions(ctx, src, inbox.Instance, status, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
-	inbox.Pagination = pagination.NewPage(pg.Total, pg.Page, pg.Limit)
+	inbox.Pagination = pagination.NewPage(total, page, limit)
 	inbox.Rows, err = decodeSubmissionRows(rows)
 	if err != nil {
 		return nil, err

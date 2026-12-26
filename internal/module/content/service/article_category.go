@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"context"
 	"errors"
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -17,7 +16,6 @@ import (
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
-	"go_wp/pkg/facing"
 )
 
 // ArticleCategoryData 统一分类新建与编辑的排序值和 SEO 回退规则。
@@ -72,14 +70,14 @@ func ArticleCategoryRows(ctx context.Context, svc contentcontract.ContentService
 
 func ArticleCategory(ctx context.Context, svc contentcontract.ContentService, projectID, id string) (*contentdto.ContentResp, error) {
 	if strings.TrimSpace(id) == "" || projectID == "" {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrMissingID), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrMissingID)
 	}
 	cat, err := svc.Get(ctx, &contentdto.GetReq{ProjectID: projectID, ID: id})
 	if err != nil {
 		return nil, err
 	}
 	if cat == nil || cat.EntityType != contentcontract.EntityTypeArticleCategory {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrNotFound), http.StatusNotFound)
+		return nil, contentenums.Err(contentenums.ErrNotFound)
 	}
 	return cat, nil
 }
@@ -142,7 +140,7 @@ func ArticleCategoryArchive(ctx context.Context, instances ArticleArchiveReader,
 		return nil, contentenums.Err(contentenums.PublishErrUnavailable)
 	}
 	if siteID == "" {
-		return nil, facing.WithStatus(contentenums.Err(contentenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, contentenums.Err(contentenums.ErrInvalidParam)
 	}
 	inst, err := instances.GetByEntity(ctx, &presentationdto.GetByEntityReq{
 		ProjectID: projectID, SiteID: siteID, EntityID: id,

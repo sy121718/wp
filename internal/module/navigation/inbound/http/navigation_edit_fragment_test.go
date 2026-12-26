@@ -261,7 +261,7 @@ func TestNavigationPanelCreateJumpsToWorkbench(t *testing.T) {
 	r := editRouter(t, h)
 	values := url.Values{"id": {"row-1"}, "projectId": {"project-1"}, "kind": {"header"}, "title": {"我的菜单"}}
 	rec := httptest.NewRecorder()
-	req := httptest.NewRequest(http.MethodPost, "/admin/navigations/panel/create?project=project-1&kind=header&menu=row-1", strings.NewReader(values.Encode()))
+	req := httptest.NewRequest(http.MethodPost, "/admin/navigations/panel/create?project=other&kind=footer&menu=other", strings.NewReader(values.Encode()))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
 	r.ServeHTTP(rec, req)
 
@@ -272,7 +272,7 @@ func TestNavigationPanelCreateJumpsToWorkbench(t *testing.T) {
 	if !strings.Contains(body, `role="status"`) {
 		t.Fatalf("成功提示应使用共享组件：%s", body)
 	}
-	if !strings.Contains(body, "/workbench?block=block-1") || !strings.Contains(body, "returnUrl=") {
+	if !strings.Contains(body, "/workbench?block=block-1") || !strings.Contains(body, "returnUrl="+url.QueryEscape("/admin/navigations?kind=header&menu=row-1&project=project-1")) {
 		t.Fatalf("业务视图应声明下一步链接（工作台 + returnUrl）：%s", body)
 	}
 	if strings.Contains(body, "jump-page") || strings.Contains(body, "meta http-equiv") {
