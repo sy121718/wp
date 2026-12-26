@@ -11,6 +11,7 @@ import (
 
 var (
 	reLegacySessionCSRF   = regexp.MustCompile(`sessionStorage\.getItem\(\s*['"]csrf_token['"]\s*\)`)
+	reManualMetaCSRF      = regexp.MustCompile(`querySelector\(\s*['"]meta\[name=\\?['"]csrf-token\\?['"]\]['"]\s*\)`)
 	reLegacyXReqWith      = regexp.MustCompile(`['"]X-Requested-With['"]`)
 	reBareWindowDialog    = regexp.MustCompile(`(?:^|[^.\w$])(?:(?:window|global|globalThis)\.)?(?:confirm|alert)\(`)
 	reDialogDeclPrefix    = regexp.MustCompile(`\b(?:function|interface|type)\s+(?:confirm|alert)\b`)
@@ -33,6 +34,9 @@ func scanFrontendRuntimeSource(rel, content string) []frontendGateHit {
 		}
 		if reLegacySessionCSRF.MatchString(line) {
 			hits = append(hits, frontendGateHit{i + 1, "禁止从 sessionStorage 读取 csrf_token，请统一改用 WBUI.pageToken()"})
+		}
+		if strings.HasPrefix(rel, "internal/templates/src/js/") && reManualMetaCSRF.MatchString(line) {
+			hits = append(hits, frontendGateHit{i + 1, "应用脚本禁止手工查询 meta[name=\"csrf-token\"]，请统一改用 WBUI.pageToken()"})
 		}
 		if reLegacyXReqWith.MatchString(line) {
 			hits = append(hits, frontendGateHit{i + 1, "禁止发送已退役请求头 X-Requested-With"})
@@ -90,6 +94,8 @@ func TestFrontendRuntimeGateProbes(t *testing.T) {
 		want int
 	}{
 		{"internal/templates/src/js/a.ts", `sessionStorage.getItem('csrf_token')`, 1},
+		{"internal/templates/src/js/media-lib.ts", `document.querySelector('meta[name="csrf-token"]')`, 1},
+		{"pkg/builder/editor/src/js/editor/core.ts", `document.querySelector('meta[name="csrf-token"]')`, 0},
 		{"internal/templates/src/js/a.ts", `headers: { 'X-Requested-With': 'fetch' }`, 1},
 		{"internal/templates/src/js/a.ts", `if (!window.confirm('ok?')) return;`, 1},
 		{"pkg/builder/editor/src/js/editor/methods/state.ts", `if (!window.confirm('ok?')) return;`, 1},

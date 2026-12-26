@@ -295,6 +295,8 @@ test('媒体库：网格与表格共享选择，确认删除前复核选择', { 
         return ok(null);
       };
       window.WBUI = {
+        ready: (fn) => fn(),
+        pageToken: () => 'test-csrf',
         writeBase: { readJSON: r => r.json() },
         confirm: (message, callback) => { window.promptText = message; window.confirmAction = callback; },
         toast: (message) => { window.notice = message; },

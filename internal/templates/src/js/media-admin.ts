@@ -590,6 +590,5 @@ interface MediaAdminState {
         try { init(); }
         catch (e) { window.__mediaInitError = String((e as Error | null)?.stack || e); }
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', safeInit);
-    else safeInit();
+    window.WBUI.ready(safeInit);
 })();

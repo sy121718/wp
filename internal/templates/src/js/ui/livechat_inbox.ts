@@ -52,6 +52,5 @@
             stream.close();
         }, {once:true});
     }
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initLivechatInbox);
-    else initLivechatInbox();
+    window.WBUI.ready(initLivechatInbox);
 })();

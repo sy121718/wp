@@ -1,6 +1,7 @@
 package inventoryhttp
 
 import (
+	"strconv"
 	"strings"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
@@ -179,16 +180,8 @@ func parseIDList(raw string) []int64 {
 		if part == "" {
 			continue
 		}
-		n := int64(0)
-		ok := true
-		for _, r := range part {
-			if r < '0' || r > '9' {
-				ok = false
-				break
-			}
-			n = n*10 + int64(r-'0')
-		}
-		if ok && n > 0 {
+		n, err := strconv.ParseInt(part, 10, 64)
+		if err == nil && n > 0 {
 			out = append(out, n)
 		}
 	}

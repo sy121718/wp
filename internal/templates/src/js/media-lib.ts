@@ -19,13 +19,9 @@
     var MediaLib = {} as MediaLibApi;
 
     // ---------- 工具 ----------
-    // csrfToken()：CSRF token 统一获取——优先共享运行时 WBUI.pageToken()，兜底 <meta name="csrf-token">。
+    // csrfToken()：统一经共享运行时 WBUI.pageToken() 获取，不再重复查询 meta 标签。
     function csrfToken(): string {
-        if (window.WBUI && typeof window.WBUI.pageToken === 'function') {
-            return window.WBUI.pageToken();
-        }
-        var m = document.querySelector('meta[name="csrf-token"]');
-        return (m && m.getAttribute('content')) || '';
+        return window.WBUI.pageToken();
     }
 
     // apiHeaders(extra)：给写请求附 X-CSRF-Token 头，extra 既有头保留。
@@ -252,6 +248,7 @@
                 fill(n.children, depth + 1);
             }
         }).catch(function () { /* 保留未分类 */ });
+        // media-lib.js 在工作台与上传页可能早于 admin-ui.bundle 加载，启动监听保留原生 readyState/DOMContentLoaded。
         if (document.readyState === 'loading') {
             document.addEventListener('DOMContentLoaded', loadCategories, { once: true });
         } else { loadCategories(); }
