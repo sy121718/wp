@@ -9,10 +9,10 @@ import (
 	"go_wp/internal/middleware/builtin"
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
-	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 )
 
 func resolvePublicCommentProjectID(c *web.Ctx, raw string) (string, bool) {
@@ -71,12 +71,7 @@ func (h *Handle) PublicSubmit(c *web.Ctx) (any, error) {
 }
 
 func buildPublicSubmitReq(c *web.Ctx, req *commentdto.PublicSubmitReq, pepper string) *commentdto.SubmitReq {
-	var visitorID uint64
-	if raw, exists := c.Get(usercontract.VisitorContextKey); exists {
-		if id, ok := raw.(uint64); ok && id != 0 {
-			visitorID = id
-		}
-	}
+	visitorID := actor.VisitorID(c.Request().Context())
 	locale := strings.TrimSpace(req.Locale)
 	if locale == "" && c != nil && c.Request() != nil {
 		if al := strings.TrimSpace(c.Request().Header.Get("Accept-Language")); al != "" {

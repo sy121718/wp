@@ -57,3 +57,21 @@ func RoleCodes(ctx context.Context, userID string) ([]string, error) {
 	}
 	return fn(ctx, userID)
 }
+
+// visitorKey 与后台操作人隔离。只有通过访客会话核验的身份可用于站点订单、购物车和评论。
+type visitorKey struct{}
+
+func WithVisitorID(ctx context.Context, id uint64) context.Context {
+	if ctx == nil {
+		ctx = context.Background()
+	}
+	return context.WithValue(ctx, visitorKey{}, id)
+}
+
+func VisitorID(ctx context.Context) uint64 {
+	if ctx == nil {
+		return 0
+	}
+	id, _ := ctx.Value(visitorKey{}).(uint64)
+	return id
+}

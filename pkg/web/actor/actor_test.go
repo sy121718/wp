@@ -41,3 +41,18 @@ func TestWithActorNilContext(t *testing.T) {
 		t.Fatalf("nil ctx 注入后应能取回，得到 %+v", got)
 	}
 }
+
+func TestVisitorIDIsSeparateFromActor(t *testing.T) {
+	admin := WithActor(context.Background(), Actor{ID: 7, Name: "管理员"})
+	if VisitorID(admin) != 0 || VisitorID(nil) != 0 {
+		t.Fatal("后台身份不能作为访客")
+	}
+	visitor := WithVisitorID(nil, 42)
+	if !From(visitor).System() || VisitorID(visitor) != 42 {
+		t.Fatal("访客不能作为后台操作人")
+	}
+	both := WithVisitorID(admin, 42)
+	if From(both).ID != 7 || VisitorID(both) != 42 || VisitorID(WithVisitorID(both, 0)) != 0 {
+		t.Fatal("两个身份必须分别读取和清除")
+	}
+}

@@ -8,6 +8,7 @@ import (
 
 	gsessions "github.com/gorilla/sessions"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 
 	"go_wp/internal/middleware/builtin"
 	usercontract "go_wp/internal/module/user/contract"
@@ -204,7 +205,7 @@ func VisitorIdentityMiddleware(svc usercontract.UserService) web.Middleware {
 			return
 		}
 		if id, ok := svc.ResolveVisitorID(c.Request().Context(), token); ok && id != 0 {
-			c.Set(usercontract.VisitorContextKey, id)
+			c.SetRequest(c.Request().WithContext(actor.WithVisitorID(c.Request().Context(), id)))
 		}
 
 		c.Set(usercontract.VisitorTokenContextKey, token)

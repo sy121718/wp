@@ -10,9 +10,9 @@ import (
 
 	commentdto "go_wp/internal/module/comment/dto"
 	commentenums "go_wp/internal/module/comment/enums"
-	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 )
 
 type stubCommentService struct {
@@ -64,7 +64,7 @@ func TestPublicListAndSubmit(t *testing.T) {
 	api.GET("/api/site/comments", h.PublicList)
 	api.POST("/api/site/comments", func(c *web.Ctx) {
 		if c.GetHeader("X-Test-Visitor") == "1" {
-			c.Set(usercontract.VisitorContextKey, uint64(42))
+			c.SetRequest(c.Request().WithContext(actor.WithVisitorID(c.Request().Context(), 42)))
 		}
 		c.Next()
 	}, h.PublicSubmit)

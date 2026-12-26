@@ -26,6 +26,7 @@ import (
 	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 )
 
 // setupOrderRoutes 挂订单后台 API，只由 Setup 调用：服务由应用启动层构造，
@@ -104,7 +105,7 @@ func setupOrderPublicRoutes(router *web.Router, svc ordercontract.VisitorOrderPo
 func RequireVisitorOrderUser() web.Middleware {
 	return func(c *web.Ctx) {
 		c.SetHeader("Cache-Control", "no-store")
-		if visitorOrderUserID(c) == 0 {
+		if actor.VisitorID(c.Request().Context()) == 0 {
 			pageview.FailScene(c, "user", userenums.Err(userenums.ErrNotLoggedIn))
 			c.Abort()
 			return
@@ -288,7 +289,7 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 
 	shipPages := NewHandle(svc, OrderPagePorts{Projects: projects})
 
-	pages.Page().GET("/orders/ship-form", mw.CasbinMiddlewareForPathAs("/api/order/shipment/create", http.MethodPost),
+	pages.Fragment().GET("/orders/ship-form", mw.CasbinMiddlewareForPathAs("/api/order/shipment/create", http.MethodPost),
 		shipPages.ShipFormFragment).Name("admin.order.shipForm")
 
 	pages.GET("/order-carriers", mw.PageAuthz("/api/order/carrier/list"),

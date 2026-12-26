@@ -10,11 +10,11 @@ import (
 	cartdto "go_wp/internal/module/cart/dto"
 	cartenums "go_wp/internal/module/cart/enums"
 	cartservice "go_wp/internal/module/cart/service"
-	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/pkg/web/actor"
 	"go_wp/pkg/web/sitehttps"
 )
 
@@ -184,10 +184,9 @@ func (h *CartPublicHandle) Checkout(c *web.Ctx) (web.Result, error) {
 func fillCartVisitor(c *web.Ctx, cookie, visitor *string, userID **uint64) {
 	*cookie = requestCookie(c, cartcontract.CartCookieName)
 	*visitor = requestCookie(c, "gw_vis")
-	if raw, exists := c.Get(usercontract.VisitorContextKey); exists {
-		if id, ok := raw.(uint64); ok && id != 0 {
-			*userID = &id
-		}
+	*userID = nil
+	if id := actor.VisitorID(c.Request().Context()); id != 0 {
+		*userID = &id
 	}
 }
 
@@ -214,10 +213,8 @@ func checkoutRequestMetadata(c *web.Ctx, req *cartdto.CartCheckoutReq) {
 	req.Cookie = requestCookie(c, cartcontract.CartCookieName)
 	req.Tracking = cartdto.TrackCookies{Current: requestCookie(c, "gw_src"), First: requestCookie(c, "gw_first"), Session: requestCookie(c, "gw_sess"), Trail: requestCookie(c, "gw_trail"), Visitor: requestCookie(c, "gw_vis")}
 	req.UserID = nil
-	if raw, exists := c.Get(usercontract.VisitorContextKey); exists {
-		if id, ok := raw.(uint64); ok && id != 0 {
-			req.UserID = &id
-		}
+	if id := actor.VisitorID(c.Request().Context()); id != 0 {
+		req.UserID = &id
 	}
 	req.IPAddress = c.ClientIP()
 	req.UserAgent = c.Request().UserAgent()

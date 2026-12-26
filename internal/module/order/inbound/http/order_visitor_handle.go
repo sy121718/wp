@@ -7,10 +7,10 @@ import (
 	"go_wp/internal/middleware/builtin"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderdto "go_wp/internal/module/order/dto"
-	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
+	"go_wp/pkg/web/actor"
 
 	"go_wp/pkg/web"
 )
@@ -42,7 +42,7 @@ func (h *PublicHandle) VisitorList(c *web.Ctx) (any, error) {
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return nil, response.ErrHandled
 	}
-	req.UserID = visitorOrderUserID(c)
+	req.UserID = actor.VisitorID(c.Request().Context())
 	ctx := c.Request().Context()
 	data, err := h.svc.ListVisitorOrders(ctx, req)
 	if err != nil {
@@ -58,7 +58,7 @@ func (h *PublicHandle) VisitorDetail(c *web.Ctx) (any, error) {
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return nil, response.ErrHandled
 	}
-	req.UserID = visitorOrderUserID(c)
+	req.UserID = actor.VisitorID(c.Request().Context())
 	ctx := c.Request().Context()
 	data, err := h.svc.GetVisitorOrder(ctx, req)
 	if err != nil {
@@ -74,7 +74,7 @@ func (h *PublicHandle) VisitorReturnable(c *web.Ctx) (any, error) {
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return nil, response.ErrHandled
 	}
-	req.UserID = visitorOrderUserID(c)
+	req.UserID = actor.VisitorID(c.Request().Context())
 	ctx := c.Request().Context()
 	data, err := h.svc.ReturnableOfOrder(ctx, req)
 	if err != nil {
@@ -90,7 +90,7 @@ func (h *PublicHandle) VisitorReturns(c *web.Ctx) (any, error) {
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return nil, response.ErrHandled
 	}
-	req.UserID = visitorOrderUserID(c)
+	req.UserID = actor.VisitorID(c.Request().Context())
 	ctx := c.Request().Context()
 	data, err := h.svc.ListVisitorReturns(ctx, req)
 	if err != nil {
@@ -106,7 +106,7 @@ func (h *PublicHandle) VisitorRequestReturn(c *web.Ctx) (web.Result, error) {
 	if !enforceVisitorSiteProject(c, &req.ProjectID) {
 		return nil, response.ErrHandled
 	}
-	req.UserID = visitorOrderUserID(c)
+	req.UserID = actor.VisitorID(c.Request().Context())
 	req.IPAddress = c.ClientIP()
 	data, err := h.svc.RequestReturn(c.Request().Context(), req)
 	if err != nil {
@@ -117,9 +117,4 @@ func (h *PublicHandle) VisitorRequestReturn(c *web.Ctx) (web.Result, error) {
 		return c.BareView("site/order_return_receipt.html", map[string]any{"ReturnNo": data.ReturnNo, "RefundAmount": data.RefundAmount}), nil
 	}
 	return web.OK(data), nil
-}
-func visitorOrderUserID(c *web.Ctx) uint64 {
-	value, _ := c.Get(usercontract.VisitorContextKey)
-	id, _ := value.(uint64)
-	return id
 }

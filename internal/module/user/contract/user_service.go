@@ -9,8 +9,6 @@ import (
 	userdto "go_wp/internal/module/user/dto"
 )
 
-const VisitorContextKey = "gowp_visitor_user_id"
-
 const VisitorCSRFContextKey = "gowp_visitor_csrf_token"
 
 type UserService interface {
