@@ -182,7 +182,7 @@
       "key": "MsgBadRequest",
       "value": "Invalid request.",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "ui",
       "remark": "internal/module/media/enums/media_enums.go: MsgBadRequest had a zh-CN entry but no en-US one"
     },

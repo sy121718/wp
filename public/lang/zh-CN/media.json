@@ -182,7 +182,7 @@
       "key": "MsgBadRequest",
       "value": "请求参数错误",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "ui",
       "remark": "internal/module/media/enums/media_enums.go"
     },

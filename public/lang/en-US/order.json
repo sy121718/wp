@@ -182,7 +182,7 @@
       "key": "ErrOrdBadParam",
       "value": "Invalid parameter",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "order",
       "remark": ""
     },

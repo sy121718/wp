@@ -182,7 +182,7 @@
       "key": "ErrOrdBadParam",
       "value": "参数不合法",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "order",
       "remark": ""
     },

@@ -14,7 +14,7 @@
       "key": "ErrCmtBadParam",
       "value": "Invalid parameter.",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "comment",
       "remark": "internal/module/comment/enums"
     },
@@ -118,7 +118,7 @@
       "key": "ErrCmtRateLimit",
       "value": "You are commenting too fast - please wait a moment.",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 429,
       "category": "comment",
       "remark": "internal/module/comment/enums"
     },

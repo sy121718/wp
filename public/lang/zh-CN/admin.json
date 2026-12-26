@@ -6,7 +6,7 @@
       "key": "ErrAIUserNeed",
       "value": "请先登录后再使用 AI 功能",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 401,
       "category": "admin",
       "remark": "ai: 调用大模型的第一关卡（未登录 / 取不到 user_id）"
     },
@@ -22,7 +22,7 @@
       "key": "ErrAdmIDType",
       "value": "用户ID类型错误",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 500,
       "category": "error",
       "remark": "internal/module/admin/enums/admin_enums.go"
     },
@@ -1001,8 +1001,8 @@
     {
       "key": "aiFabNoModel",
       "value": "还没有可用的模型。请先在「大模型管理」里配置供应商与 API 密钥。",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "admin/partials/ai_fab.html: 悬浮球：没有可用模型（异常路径，handler 侧）"
     },
@@ -7807,8 +7807,8 @@
     {
       "key": "sysGroupMissing",
       "value": "配置分组缺失，请先执行数据库迁移（make migrate）后再打开本页",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 500,
       "category": "admin",
       "remark": "分组缺失提示"
     },

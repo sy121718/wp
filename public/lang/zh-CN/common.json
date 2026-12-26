@@ -294,7 +294,7 @@
       "key": "ErrOrdCancelWhy",
       "value": "批量取消需要先填原因（表单里的备注框），本次没有处理任何订单。",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "ui",
       "remark": "order bulk cancel without reason"
     },
@@ -398,7 +398,7 @@
       "key": "ErrRetRejectWhy",
       "value": "批量拒绝需要先填理由（表单里的备注框），本次没有处理任何退货申请。",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "ui",
       "remark": "return bulk reject without reason"
     },

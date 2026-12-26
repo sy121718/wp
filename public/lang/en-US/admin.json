@@ -6,7 +6,7 @@
       "key": "ErrAIUserNeed",
       "value": "Please sign in before using AI features.",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 401,
       "category": "admin",
       "remark": "ai: AI calls require an authenticated user"
     },
@@ -22,7 +22,7 @@
       "key": "ErrAdmIDType",
       "value": "Invalid user ID type",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 500,
       "category": "error",
       "remark": "internal/module/admin/enums/admin_enums.go"
     },
@@ -1001,8 +1001,8 @@
     {
       "key": "aiFabNoModel",
       "value": "No model available yet. Configure a provider and API key in LLM management first.",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 503,
       "category": "admin",
       "remark": "admin/partials/ai_fab.html: 悬浮球：没有可用模型（异常路径，handler 侧）"
     },
@@ -7807,8 +7807,8 @@
     {
       "key": "sysGroupMissing",
       "value": "A config group is missing. Run the database migrations (make migrate) and reopen this page.",
-      "scope": "admin_ui",
-      "httpCode": 200,
+      "scope": "response",
+      "httpCode": 500,
       "category": "admin",
       "remark": "missing group hint"
     },

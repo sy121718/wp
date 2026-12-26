@@ -302,7 +302,7 @@
       "key": "ErrAITokenMiss",
       "value": "令牌不存在或已被删除",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 404,
       "category": "ai",
       "remark": "enums/ai_token_enums.go: ErrTokenNotFound"
     },

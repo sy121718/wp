@@ -294,7 +294,7 @@
       "key": "ErrOrdCancelWhy",
       "value": "Bulk cancel needs a reason in the note field; no order was processed.",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "ui",
       "remark": "order bulk cancel without reason"
     },
@@ -398,7 +398,7 @@
       "key": "ErrRetRejectWhy",
       "value": "Bulk reject needs a reason in the note field; no return request was processed.",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "ui",
       "remark": "return bulk reject without reason"
     },

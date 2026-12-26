@@ -38,7 +38,7 @@
       "key": "ErrGroupMissing",
       "value": "配置分组不存在",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 404,
       "category": "error",
       "remark": "internal/module/sysconfig/contract/sysconfig_service.go: ErrGroupNotFound"
     },

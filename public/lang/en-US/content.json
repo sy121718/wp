@@ -102,7 +102,7 @@
       "key": "ErrDepsMissing",
       "value": "The page capability is not wired up; this page only shows the article content.",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "admin",
       "remark": "admin.article.import.err.depsMissing"
     },
@@ -110,7 +110,7 @@
       "key": "ErrEmptyBody",
       "value": "The article body is empty, so there is nothing to import. Write something first.",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "admin",
       "remark": "admin.article.import.err.emptyBody"
     },
@@ -142,7 +142,7 @@
       "key": "ErrMissingID",
       "value": "The article id is missing; go back to the list and try again.",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "admin",
       "remark": "admin.article.err.missingID"
     },
@@ -166,7 +166,7 @@
       "key": "ErrNewPathNeed",
       "value": "Enter the new path.",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "admin",
       "remark": "admin.article.publish.err.newPathRequired"
     },
@@ -262,7 +262,7 @@
       "key": "ErrUnavailable",
       "value": "Publishing is not wired up. Contact an administrator.",
       "scope": "response",
-      "httpCode": 200,
+      "httpCode": 400,
       "category": "admin",
       "remark": "admin.article.publish.err.unavailable"
     },

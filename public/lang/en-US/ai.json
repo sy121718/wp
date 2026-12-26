@@ -302,7 +302,7 @@
       "key": "ErrAITokenMiss",
       "value": "Token not found or already deleted",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 404,
       "category": "ai",
       "remark": "enums/ai_token_enums.go: ErrTokenNotFound"
     },
