@@ -34,13 +34,7 @@
     </template>
 
     {* 令牌行只有 mcp_tokens.html 一处渲染；生成与撤销的写回也复用同一份 Jet。 *}
-    {{yield mcpTokensPanel(
-        tokens=.Tokens,
-        oob=false,
-        mineOnly=mineOnly,
-        hasRevoked=.HasRevoked,
-        hideRevoked=.HideRevoked,
-        panelURL=.PanelURL)}}
+    {{yield mcpTokensPanel()}}
     </section>
 </div>
 

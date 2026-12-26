@@ -2,6 +2,7 @@ package jet
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -29,7 +30,9 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 			switch defs[i].Tag {
 			case "x-action":
 				bindResourceControl(&defs[i], "action", "POST", "label", "iconName", "params", "className")
-				defs[i].SharedProps = []string{"target", "hidden", "hostStatus"}
+				defs[i].Props = slices.DeleteFunc(defs[i].Props, func(s string) bool { return s == "hostStatus" })
+				defs[i].SharedProps = []string{"target", "hidden"}
+				defs[i].CloseProps = []string{"hostStatus"}
 				defs[i].BoolProps = []string{"reload", "hidden", "hostStatus", "danger", "dirtyGuard"}
 				for attr, reason := range map[string]string{
 					"data-write-target":   "请使用 target 声明交换目标",

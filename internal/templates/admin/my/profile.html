@@ -18,7 +18,7 @@
                 {* 头像只有一个入口：媒体库。手填外链会绕过登记与引用追踪，
                    而这里真正要做的事只有「挑一张图」。 *}
                 <label class="form-label" t="myProfileAvatar">头像</label>
-                {{yield mediaField(field="avatar", key="my-profile", value=p.Avatar,
+                {{yield mediaField(field="avatar", value=p.Avatar,
                     pickLabel=t("uiMediaPick", "媒体库"),
                     clearLabel=t("uiMediaClear", "清除"))}}
                 {{else}}

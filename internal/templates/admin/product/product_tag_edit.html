@@ -15,7 +15,7 @@
         </div>
         <div class="page-actions">
             {{if tag.ID != ""}}
-            {{yield taxonomyPreview(kind="tag", entityID=tag.ID, projectID=selectedProject, siteID=(.Landing.SelectedSiteID ?? ""))}}
+            {{yield taxonomyPreview(kind="tag", entityID=tag.ID)}}
             {{end}}
             <a class="btn btn-ghost" :href="cancel">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
@@ -26,7 +26,7 @@
     </section>
 
     {{if .Landing}}
-    {{yield taxonomyLandingCard(l=.Landing, pid=selectedProject, sid=.Landing.SelectedSiteID, sites=(.Sites ?? nil), editPath="/admin/product-tags/edit")}}
+    {{yield taxonomyLandingCard(editPath="/admin/product-tags/edit")}}
     {{end}}
 </div>
 {{end}}

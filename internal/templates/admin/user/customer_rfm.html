@@ -44,7 +44,7 @@
 
     {{if .Report && .Report.Customers > 0}}
     <div class="card card-body">
-        {{yield rfmStackedBar(rows=.Report.Segments, linked=false)}}
+        {{yield rfmStackedBar()}}
     </div>
     {{end}}
 

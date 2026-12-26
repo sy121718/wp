@@ -18,16 +18,13 @@
         </select>
     </form>
 
-    {{b := .Binding}}
     {{detailLabel := t("pSetTplDetail", "默认商品详情模板")}}
     {{archiveLabel := t("pSetTplArchive", "默认商品列表模板")}}
     {{previewURL := route("admin.product.settingsTemplatePreview")}}
     {{yield templateBinding(detailLabel=detailLabel, archiveLabel=archiveLabel,
-        detailOptions=b.DetailOptions, detailDefault=b.DetailDefault,
-        archiveOptions=b.ArchiveOptions, archiveDefault=b.ArchiveDefault,
         bindURL=route("admin.product.settingsTemplateBind"),
         dispatchURL=route("admin.contenttemplate.contentTemplates", "project", selectedProject, "entityType", "product"),
-        projectID=selectedProject, previewURL=previewURL,
+        previewURL=previewURL,
         allowed=canAccess("/api/product/update", "POST"))}}
 
     <form data-write data-dirty-guard method="post" action="/admin/products/settings/save"

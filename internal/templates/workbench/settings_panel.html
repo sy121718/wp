@@ -172,16 +172,16 @@
 {* 主题覆盖：本页只写与站点主题不同的项，留空即继承（主题 → 页面 → 组件 三层继承的中间层）。
    合并与快照在保存路径完成（page/service.mergeActiveTheme），产物里仍是完整主题变量。 *}
 <div class="wb-palette-group">{{t("wbThemeOverride", "主题覆盖（留空 = 跟随站点主题）")}}</div>
-{{yield themeOverrideColor(path="colors.primary",label=t("thmPrimaryColor", "主色"),values=.Settings.ThemeOverrides)}}
-{{yield themeOverrideColor(path="colors.secondary",label=t("thmAltColor", "次色"),values=.Settings.ThemeOverrides)}}
-{{yield themeOverrideColor(path="colors.accent",label=t("thmAccentColor", "点缀色"),values=.Settings.ThemeOverrides)}}
-{{yield themeOverrideColor(path="colors.success",label=t("thmSuccessColor", "成功色"),values=.Settings.ThemeOverrides)}}
-{{yield themeOverrideColor(path="colors.warning",label=t("thmWarningColor", "警告色"),values=.Settings.ThemeOverrides)}}
-{{yield themeOverrideColor(path="colors.danger",label=t("thmDangerColor", "危险色"),values=.Settings.ThemeOverrides)}}
-{{yield themeOverrideColor(path="colors.text",label=t("thmBodyColor", "正文色"),values=.Settings.ThemeOverrides)}}
-{{yield themeOverrideColor(path="colors.heading",label=t("thmHeadingColor", "标题色"),values=.Settings.ThemeOverrides)}}
-{{yield themeOverrideColor(path="colors.background",label=t("thmPgBackground", "页面背景"),values=.Settings.ThemeOverrides)}}
-{{yield themeOverrideColor(path="colors.surface",label=t("thmCardSurface", "卡片底色"),values=.Settings.ThemeOverrides)}}
-{{yield themeOverrideColor(path="colors.border",label=t("thmBorderColor", "边框色"),values=.Settings.ThemeOverrides)}}
+{{yield themeOverrideColor(path="colors.primary",label=t("thmPrimaryColor", "主色"))}}
+{{yield themeOverrideColor(path="colors.secondary",label=t("thmAltColor", "次色"))}}
+{{yield themeOverrideColor(path="colors.accent",label=t("thmAccentColor", "点缀色"))}}
+{{yield themeOverrideColor(path="colors.success",label=t("thmSuccessColor", "成功色"))}}
+{{yield themeOverrideColor(path="colors.warning",label=t("thmWarningColor", "警告色"))}}
+{{yield themeOverrideColor(path="colors.danger",label=t("thmDangerColor", "危险色"))}}
+{{yield themeOverrideColor(path="colors.text",label=t("thmBodyColor", "正文色"))}}
+{{yield themeOverrideColor(path="colors.heading",label=t("thmHeadingColor", "标题色"))}}
+{{yield themeOverrideColor(path="colors.background",label=t("thmPgBackground", "页面背景"))}}
+{{yield themeOverrideColor(path="colors.surface",label=t("thmCardSurface", "卡片底色"))}}
+{{yield themeOverrideColor(path="colors.border",label=t("thmBorderColor", "边框色"))}}
 {* 评分区占位：客户端随后请求 /workbench/seo-score-panel 填入 *}
 <div class="wb-seo-score" id="wb-seo-score"></div>

@@ -14,7 +14,7 @@
         {{if !.Report}}
         <p class="hint" t="custOvRfmEmpty">这个区间没有可做 RFM 分层的客户。</p>
         {{else}}
-        {{yield rfmStackedBar(rows=.Report.Segments, linked=true, project=.SelectedProject, from=.Range.From, to=.Range.To)}}
+        {{yield rfmStackedBar(linked=true)}}
         {{end}}
     </section>
 

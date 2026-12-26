@@ -26,7 +26,13 @@
    两个槽位直写、不抽嵌套 block：写端点门禁按 block 调用点的字面量还原真实地址，
    多一层 block 传参会让 action 退化成 {{ bindURL }} 而无法静态对账。 *}
 
-{{block templateBinding(detailLabel, archiveLabel, detailOptions, detailDefault, archiveOptions, archiveDefault, bindURL, dispatchURL, projectID, previewURL="", allowed=true)}}
+{{block templateBinding(detailLabel, archiveLabel, bindURL, dispatchURL, previewURL="", allowed=true)}}
+{{b := .Binding}}
+{{detailOptions := b.DetailOptions}}
+{{detailDefault := b.DetailDefault}}
+{{archiveOptions := b.ArchiveOptions}}
+{{archiveDefault := b.ArchiveDefault}}
+{{projectID := .SelectedProject}}
 <section class="card card-body">
     <h2 class="card-title">{{ t("tplBindTitle", "前端模板绑定") }}</h2>
     <p class="page-sub">{{ t("tplBindSub", "设默认详情与列表模板；切换即生效并写设置审计。") }}</p>
@@ -52,7 +58,7 @@
                   data-write-target="result"
                   data-write-swap="innerHTML" data-write-reload
                   class="form-stack">
-                <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+                {{csrfField()}}
                 <input type="hidden" name="projectId" value="{{projectID}}">
                 <input type="hidden" name="role" value="detail">
                 <div data-write-result></div>
@@ -65,7 +71,7 @@
                     {{range i, opt := detailOptions}}
                     <li class="template-bind-card">
                         <label class="template-bind-card-main">
-                            <input type="radio" name="templateId" value="{{opt.ID}}"{{if opt.IsDefault}} checked{{end}}>
+                            <input type="radio" name="templateId" value="{{opt.ID}}" :checked="opt.IsDefault">
                             <span class="template-bind-radio-text">{{opt.Name}}{{if opt.IsDefault}} · {{ t("tplBindCur", "当前") }}{{end}}</span>
                         </label>
                         {{if previewURL}}
@@ -114,7 +120,7 @@
                   data-write-target="result"
                   data-write-swap="innerHTML" data-write-reload
                   class="form-stack">
-                <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+                {{csrfField()}}
                 <input type="hidden" name="projectId" value="{{projectID}}">
                 <input type="hidden" name="role" value="archive">
                 <div data-write-result></div>
@@ -127,7 +133,7 @@
                     {{range i, opt := archiveOptions}}
                     <li class="template-bind-card">
                         <label class="template-bind-card-main">
-                            <input type="radio" name="templateId" value="{{opt.ID}}"{{if opt.IsDefault}} checked{{end}}>
+                            <input type="radio" name="templateId" value="{{opt.ID}}" :checked="opt.IsDefault">
                             <span class="template-bind-radio-text">{{opt.Name}}{{if opt.IsDefault}} · {{ t("tplBindCur", "当前") }}{{end}}</span>
                         </label>
                         {{if previewURL}}

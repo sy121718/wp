@@ -1,5 +1,7 @@
 {* admin/product/components/taxonomy_landing_card.html — 商品分类/品牌/标签通用的「选模板做落地页 + 预览真前台 + 转可视化画布」卡片（静态写端点，符合字段门禁）。 *}
-{{block taxonomyPreview(kind, entityID, projectID, siteID="", className="btn btn-ghost")}}
+{{block taxonomyPreview(kind, entityID, className="btn btn-ghost")}}
+    {{projectID := .Scope.ProjectID}}
+    {{siteID := .Landing.SelectedSiteID ?? ""}}
     {{previewURL := queryURL("/admin/product-taxonomy/preview", "project", projectID)}}
     {{if siteID != ""}}
         {{previewURL = queryURL(previewURL, "siteId", siteID)}}
@@ -8,7 +10,11 @@
        target="_blank" rel="noopener" t="taxPreview">预览前台</a>
 {{end}}
 
-{{block taxonomyLandingCard(l=nil, pid="", sid="", sites=nil, editPath="")}}
+{{block taxonomyLandingCard(editPath="")}}
+{{l := .Landing}}
+{{pid := .Scope.ProjectID}}
+{{sid := l.SelectedSiteID ?? ""}}
+{{sites := .Sites ?? nil}}
 {{if l.Available}}
 {{canCreatePres := canAccess("/api/presentation/create", "POST")}}
 {{canRebuildPres := canAccess("/api/presentation/rebuild", "POST")}}
@@ -56,7 +62,7 @@
     </form>
 
     <div class="taxonomy-landing-actions">
-        {{yield taxonomyPreview(kind=l.Kind, entityID=l.EntityID, projectID=pid, siteID=sid, className="btn btn-sm")}}
+        {{yield taxonomyPreview(kind=l.Kind, entityID=l.EntityID, className="btn btn-sm")}}
         {{if canCreatePres}}
         <form data-write data-dirty-guard method="post" action="/admin/product-taxonomy/visual" data-write-target="result"
               data-write-swap="innerHTML" data-write-nav="[data-taxonomy-visual-link]" class="form-inline">

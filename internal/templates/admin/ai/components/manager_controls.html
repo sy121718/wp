@@ -1,6 +1,6 @@
-{{block managerScope(q, item=nil)}}
-<input type="hidden" name="projectId" :value="q.ProjectID">
-<input type="hidden" name="siteId" :value="q.SiteID">
+{{block managerScope(item=nil)}}
+<input type="hidden" name="projectId" :value=".Query.ProjectID">
+<input type="hidden" name="siteId" :value=".Query.SiteID">
 {{if item}}
 <input type="hidden" name="id" :value="item.ID">
 <input type="hidden" name="version" :value="item.Version">
@@ -26,13 +26,13 @@
 {{if id != ""}}{{yield fieldClose(id=id)}}{{end}}
 {{end}}
 
-{{block memoryEditor(q,item=nil)}}
+{{block memoryEditor(item=nil)}}
 {{key := item ? item.ID : "new"}}
 <form x-write method="post" bare :id='sprintf("ai-memory-%s", key)' action="/admin/ai/workbench/manage/memory"
       t:saveLabel="aiMemSave|保存记忆" :allowed='canAccess("/api/ai/chat", "POST")' data-write-feedback="toast">
-    {{yield managerScope(q=q,item=item)}}
+    {{yield managerScope(item=item)}}
     <div class="aim-grid">
-        {{yield memoryCategory(category=(item ? item.Category : q.Category), id=sprintf("aim-category-%s",key))}}
+        {{yield memoryCategory(category=(item ? item.Category : .Query.Category), id=sprintf("aim-category-%s",key))}}
         <input x-field type="text" class="form-input" name="key" :id='sprintf("aim-key-%s",key)' t:label="aiMemKey|名称"
                :value='(item ? item.MemoryKey : "")' maxlength="80" required t:placeholder="aiMemKeyHint|例如，每周汇报格式">
     </div>
@@ -61,21 +61,22 @@
 </template>
 {{end}}
 
-{{block planEditor(q,item=nil,watch=false)}}
+{{block planEditor(item=nil)}}
 {{key := item ? item.ID : "new"}}
 {{frequency := item ? item.Frequency : "daily"}}
 {{workflow := item ? item.Workflow : ""}}
 {{day := item ? item.Weekday : 1}}
+{{watch := .CanWatchPages ?? false}}
 <form x-write method="post" bare :id='sprintf("ai-schedule-%s", key)' action="/admin/ai/workbench/manage/schedule"
       t:saveLabel="aiPlanSave|保存巡检" :allowed='canAccess("/api/ai/chat", "POST")' data-write-feedback="toast">
-    {{yield managerScope(q=q,item=item)}}
+    {{yield managerScope(item=item)}}
     <input type="hidden" name="providerKey" :value='item.ProviderKey ?? ""'>
     <input type="hidden" name="model" :value='item.ModelID ?? ""'>
     <fieldset class="aim-fields" :disabled="!item">
         <div class="aim-grid">
             <select x-field data-wb-native class="form-select" name="workflow" :id='sprintf("aim-kind-%s",key)' t:label="aiPlanKind|巡检内容" :value="workflow">
                 <option value="" t="aiPlanRead">只读问答</option>
-                {{if q.ProjectID != ""}}
+                {{if .Query.ProjectID != ""}}
                 <option value="operations" t="aiPlanOps">运营巡检</option>
                 <option value="seo" t="aiPlanSeo">SEO 巡检</option>
                 {{end}}
@@ -121,18 +122,18 @@
 </template>
 {{end}}
 
-{{block forgetMemory(q,item)}}
+{{block forgetMemory(item)}}
 <form x-write method="post" bare :id='sprintf("aim-forget-%s",item.ID)' action="/admin/ai/workbench/manage/forget"
       :allowed="false" data-write-feedback="toast">
-    {{yield managerScope(q=q,item=item)}}
+    {{yield managerScope(item=item)}}
     {{yield managerButton(action="delete",label=t("aiManageRemove","删除"))}}
 </form>
 {{end}}
 
-{{block planAction(q,item,action,label)}}
+{{block planAction(item,action,label)}}
 <form x-write method="post" bare :id='sprintf("aim-%s-%s",action,item.ID)' action="/admin/ai/workbench/manage/control"
       :allowed="false" data-write-feedback="toast">
-    {{yield managerScope(q=q,item=item)}}
+    {{yield managerScope(item=item)}}
     <input type="hidden" name="action" :value="action">
     {{yield managerButton(action=action,label=label)}}
 </form>

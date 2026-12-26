@@ -161,7 +161,7 @@
             <button type="button" class="btn btn-sm" data-drawer-open="#tpl-corr-{{o.ID}}" data-drawer-size="wide"
                     t:data-drawer-title="corrTitle|更正" t="corrTitle">更正</button>
         </div>
-        {{yield correctionDrawer(docType="purchase_order", docID=o.ID, projectID=selectedProject, fields=.CorrectionFields)}}
+        {{yield correctionDrawer(docType="purchase_order", docID=o.ID, fields=.CorrectionFields)}}
     </section>
     {{yield correctionHistory(versions=.Versions)}}
     {{end}}

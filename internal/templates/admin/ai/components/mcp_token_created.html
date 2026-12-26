@@ -17,10 +17,4 @@
         <button type="button" class="btn btn-sm" data-copy="#mcp-token-plain" t:data-copy-done="aiTokCopied|已复制" t="aiTokCopy">复制令牌</button>
     </p>
 </div>
-{{yield mcpTokensPanel(
-    tokens=.Tokens,
-    oob=true,
-    hasRevoked=.HasRevoked,
-    hideRevoked=.HideRevoked,
-    mineOnly=.MineOnly,
-    panelURL=.PanelURL)}}
+{{yield mcpTokensPanel(oob=true)}}

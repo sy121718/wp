@@ -394,7 +394,7 @@
     {* ===== 完结冻结：更正（白名单）+ 完结后调整单 ===== *}
     {{if b.Frozen && b.Profit}}
     {{if .CorrectionAllowed}}
-    {{yield correctionDrawer(docType="order", docID=head.ID, projectID=.SelectedProject, fields=b.CorrectionFields)}}
+    {{yield correctionDrawer(docType="order", docID=head.ID, fields=b.CorrectionFields)}}
     {{end}}
     {{yield correctionHistory(versions=b.CorrectionVers)}}
 

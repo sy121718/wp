@@ -1,5 +1,6 @@
 {* 库存预警表片段：由调用方按分组传入行、工程与空态文案。 *}
-{{block alertTable(rows=(.Rows ?? nil), selectedProject=(.SelectedProject ?? ""), emptyText=(.EmptyText ?? ""))}}
+{{block alertTable(rows=(.Rows ?? nil), emptyText=(.EmptyText ?? ""))}}
+{{selectedProject := .SelectedProject ?? ""}}
 {{canPurchase := canAccess("/api/inventory/purchase/create", "POST")}}
 {{canTransfer := canAccess("/api/inventory/transfer/create", "POST")}}
 {{canAdjust := canAccess("/api/inventory/stock/change", "POST")}}

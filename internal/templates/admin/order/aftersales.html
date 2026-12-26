@@ -77,8 +77,8 @@
                 </template>
             </td>
             <td class="row-actions" t:data-label="owActions|当前操作">
-                {{if row.CanRefund}}{{yield aftersaleAction(project=p, id=row.ID, refund=true)}}{{end}}
-                {{if row.CanCancel}}{{yield aftersaleAction(project=p, id=row.ID, refund=false)}}{{end}}
+                {{if row.CanRefund}}{{yield aftersaleAction(id=row.ID, refund=true)}}{{end}}
+                {{if row.CanCancel}}{{yield aftersaleAction(id=row.ID, refund=false)}}{{end}}
             </td></tr>
         {{else}}<tr x-empty-row t:title="owNoAftersales|没有符合条件的售后单"></tr>{{end}}</table>
     {{pagerBar(.Page, .["req_path"])}}

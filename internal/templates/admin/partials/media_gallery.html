@@ -16,7 +16,7 @@
 
  * 注意：本文件注释里**不写完整的控件标签字面量** —— admin_form_base_test.go 的扫描器
  * 不剥 Jet 注释标记，会把例子当成真控件计入「裸控件」基线。同理不写控制块标签的完整成对写法。 *}
-{{block mediaGallery(field, altField, key, values, alts, heading, addLabel, altPlaceholder, emptyLabel)}}<div class="media-gallery" data-media-gallery>
+{{block mediaGallery(field, altField, values, alts, heading, addLabel, altPlaceholder, emptyLabel)}}<div class="media-gallery" data-media-gallery>
     {* 添加入口**只有一个**：网格末尾的「＋」框（data-gallery-addbox，JS 每次渲染时重建）。
        标题行曾经还有一个主色「添加图片」按钮，与「＋」是同一个动作 —— 两个入口分处标题行与网格里，
        看着像两件事，实测后删掉；addLabel 参数继续作「＋」框的 aria-label（读屏要说话）。 *}

@@ -387,10 +387,10 @@
 </div>
 {{end}}
 
-{{block themeOverrideColor(path, label, values)}}
+{{block themeOverrideColor(path, label)}}
 <div class="wb-field">
     <label for="wb-override-{{path}}">{{label}}</label>
-    <input type="text" id="wb-override-{{path}}" data-wb-setting="settings.themeOverride.{{path}}" :value='values[path] ?? ""' t:placeholder="wbThmOverridePh|留空跟随站点主题" spellcheck="false">
+    <input type="text" id="wb-override-{{path}}" data-wb-setting="settings.themeOverride.{{path}}" :value='.Settings.ThemeOverrides[path] ?? ""' t:placeholder="wbThmOverridePh|留空跟随站点主题" spellcheck="false">
 </div>
 {{end}}
 

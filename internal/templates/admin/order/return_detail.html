@@ -22,8 +22,8 @@
             {{end}}{{end}}
             {{if .Detail && .Detail.Return}}
             {{rt := .Detail.Return}}
-            {{if rt.CanRefund}}{{yield aftersaleAction(project=.SelectedProject, id=rt.ID, refund=true)}}{{end}}
-            {{if rt.CanCancel}}{{yield aftersaleAction(project=.SelectedProject, id=rt.ID, refund=false)}}{{end}}
+            {{if rt.CanRefund}}{{yield aftersaleAction(id=rt.ID, refund=true)}}{{end}}
+            {{if rt.CanCancel}}{{yield aftersaleAction(id=rt.ID, refund=false)}}{{end}}
             <a x-if='rt.CanApprove && canAccess("/api/order/return/approve", "POST")' class="btn btn-primary" :href=".ApproveURL" t="retActApprove">同意退货</a>
             <a x-if='rt.CanReject && canAccess("/api/order/return/reject", "POST")' class="btn btn-danger" :href=".RejectURL" t="retActionReject">拒绝申请</a>
             <a x-if='rt.CanReceive && canAccess("/api/order/return/receive", "POST")' class="btn btn-primary" :href=".ReceiveURL" t="retActReceive">确认收货并退货（先入库、后退款）</a>

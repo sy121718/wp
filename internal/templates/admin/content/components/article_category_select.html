@@ -1,5 +1,6 @@
 {* admin/content/components/article_category_select.html — 文章表单多分类搜索下拉框（也供就地新建分类后局部替换） *}
-{{block articleCategorySelect(categoryOptions=(.CategoryOptions ?? nil), selectedID=(.SelectedID ?? ""), selectedIDs=(.SelectedIDs ?? nil))}}
+{{block articleCategorySelect(selectedID=(.SelectedID ?? ""), selectedIDs=(.SelectedIDs ?? nil))}}
+{{categoryOptions := .CategoryOptions ?? nil}}
 <div class="wbms" data-ui-multiselect t:data-placeholder="artCatNone|未分类">
     <button type="button" id="article-category" class="wbms-trigger" aria-haspopup="listbox" aria-expanded="false">
         <span class="wbms-chips" data-wbms-chips></span>

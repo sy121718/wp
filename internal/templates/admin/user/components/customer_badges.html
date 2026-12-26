@@ -54,7 +54,8 @@
     </template>
 {{- end}}
 
-{{block rfmStackedBar(rows=nil, linked=false, project="", from="", to="")}}
+{{block rfmStackedBar(linked=false)}}
+{{rows := .Report.Segments}}
 <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="custOvTabRfm|RFM 分层">
     {{x := 0.0}}
     {{range _, seg := rows}}
@@ -70,17 +71,15 @@
     {{end}}
 </svg>
 <div class="stacked-legend">
-    {{if rows}}
     {{range _, r := rows}}
     <span>
         <span :class='classList("stacked-dot", "stacked-dot--ok", r.Key == "vip", "stacked-dot--mute", r.Key == "low_value")'></span>
         {{- if linked -}}
-        <a class="row-title-link" :href='queryURL(route("admin.user.customers"), "rfm", r.Key, "project", project, "segmentFrom", from, "segmentTo", to)'>{{yield rfmLabel(key=r.Key)}}</a>
+        <a class="row-title-link" :href='queryURL(route("admin.user.customers"), "rfm", r.Key, "project", .SelectedProject, "segmentFrom", .Range.From, "segmentTo", .Range.To)'>{{yield rfmLabel(key=r.Key)}}</a>
         {{- else -}}
         {{yield rfmLabel(key=r.Key)}}
         {{- end -}}
         ：{{r.Count}}（{{fixed(r.SharePct, 1)}}%）</span>
-    {{end}}
     {{end}}
 </div>
 {{end}}

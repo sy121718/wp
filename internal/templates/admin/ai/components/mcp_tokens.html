@@ -6,9 +6,12 @@
    上下文：Tokens（tokenRow 列表）/ csrf_token / oob（可选）。 *}
 
 {{import "mcp_token_row.html"}}
-{{block mcpTokensPanel(tokens=.Tokens,
-    oob=(.oob ?? false), hasRevoked=(.HasRevoked ?? false), hideRevoked=(.HideRevoked ?? false),
-    mineOnly=(.MineOnly ?? true), panelURL=(.PanelURL ?? ""))}}
+{{block mcpTokensPanel(oob=false)}}
+{{tokens := .Tokens}}
+{{hasRevoked := .HasRevoked ?? false}}
+{{hideRevoked := .HideRevoked ?? false}}
+{{mineOnly := .MineOnly ?? true}}
+{{panelURL := .PanelURL ?? ""}}
 {{if panelURL == ""}}{{panelURL = "/admin/ai/tokens"}}{{end}}
 <div id="mcp-token-panel"{{if oob}} data-write-oob="outerHTML"{{end}}>
     <div class="card-body">

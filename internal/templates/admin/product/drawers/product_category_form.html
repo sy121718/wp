@@ -46,7 +46,7 @@
 
     <div class="form-field">
         <label class="form-label" t="prdCatLabelImg">分类图</label>
-        {{yield mediaField(field="image", key="cat", value=(create ? "" : .Category.Image),
+        {{yield mediaField(field="image", value=(create ? "" : .Category.Image),
             pickLabel=t("uiMediaPick", "媒体库"),
             clearLabel=t("uiMediaClear", "清除"))}}
     </div>

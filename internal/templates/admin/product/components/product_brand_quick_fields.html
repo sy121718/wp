@@ -10,7 +10,7 @@
 <div class="form-field">
     <label class="form-label" t="prdBrandLblLogo">品牌 logo</label>
     {{logoVal := item.Logo ?? ""}}
-    {{yield mediaField(field="logo", key="brand-quick", value=logoVal,
+    {{yield mediaField(field="logo", value=logoVal,
         pickLabel=t("uiMediaPick", "媒体库"),
         clearLabel=t("uiMediaClear", "清除"))}}
 </div>

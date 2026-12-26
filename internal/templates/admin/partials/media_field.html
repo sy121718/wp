@@ -18,7 +18,7 @@
  *
  * 空态是一个「＋」而不是一句文案：一个图片框要做什么，看形状就知道，
  * 写「尚未选择图片」只是把同一件事说了第二遍，还多一条要翻译的词条。 *}
-{{block mediaField(field, key, value, pickLabel, clearLabel)}}<div class="media-field" data-media-field>
+{{block mediaField(field, value, pickLabel, clearLabel)}}<div class="media-field" data-media-field>
     <button type="button" class="media-field-box" data-media-pick :aria-label="pickLabel">
         <img alt="" data-media-img hidden>
         <span class="media-field-empty" data-media-tip aria-hidden="true">＋</span>

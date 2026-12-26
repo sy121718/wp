@@ -12,7 +12,7 @@
 {{end}}
 {{block pageTitle()}}{{ t("themeHead", "主题设置：") }}{{.ThemeName}}{{end}}
 {* 只有候选列表里确实选中的模板才提供自定义入口。 *}
-{{block structureTemplate(field, entity, label, options, project, chosen)}}
+{{block structureTemplate(field, entity, label, options, chosen)}}
 <div class="form-field">
     <label class="form-label" for="tsf-{{field}}">{{label}}</label>
     {{matched := false}}
@@ -26,7 +26,7 @@
     </select>
     <div class="form-inline" :data-block-customize="field" :data-entity-type="entity" t:data-customize-empty-title="themeCustEmpty|先选一个模板再自定义">
         {{if chosen && matched}}
-        <a class="btn btn-sm btn-secondary" :href='queryURL("/workbench", "template", chosen, "entityType", entity, "projectId", project)'
+        <a class="btn btn-sm btn-secondary" :href='queryURL("/workbench", "template", chosen, "entityType", entity, "projectId", .ProjectID)'
            data-block-customize-link t="themeCustomize">自定义</a>
         {{else}}
         <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true"
@@ -66,7 +66,7 @@
     <template x-default>{{key}}</template>
 </template>
 {{end}}
-{{block customToolbarRow(icons, item=nil)}}
+{{block customToolbarRow(item=nil)}}
 <div class="form-row" data-mb-custom-row>
     <label class="form-field">
         <span class="form-label" t="thmMbColLabel">按钮名称</span>
@@ -79,7 +79,7 @@
     <label class="form-field">
         <span class="form-label" t="thmMbColIcon">按钮图标</span>
         <select name="mobileToolbarCustomIcon" class="form-select" :value='item.Icon ?? ""'>
-            <option x-for="iconName in icons" :value="iconName">{{yield toolbarIcon(key=iconName)}}</option>
+            <option x-for="iconName in .MobileToolbarIconOptions" :value="iconName">{{yield toolbarIcon(key=iconName)}}</option>
         </select>
     </label>
     <div class="form-field">
@@ -188,11 +188,11 @@
                         </div>
                         <div class="stack" data-mb-custom-list>
                             {{range _, item := .MobileToolbarCustom}}
-                                {{yield customToolbarRow(item=item, icons=.MobileToolbarIconOptions)}}
+                                {{yield customToolbarRow(item=item)}}
                             {{end}}
                         </div>
                         <template data-mb-custom-tpl>
-                            {{yield customToolbarRow(icons=.MobileToolbarIconOptions)}}
+                            {{yield customToolbarRow()}}
                         </template>
                     </div>
                 </div>
@@ -210,13 +210,13 @@
                 <div class="fold-body">
                 <div class="theme-color-grid">
                     {{yield structureTemplate(field="headerTemplateId", entity="header", label=t("themeHeaderTpl", "页眉模板"),
-                        options=(.HeaderTemplateOptions ?? nil), chosen=(.HeaderTemplateID ?? ""), project=.ProjectID)}}
+                        options=(.HeaderTemplateOptions ?? nil), chosen=(.HeaderTemplateID ?? ""))}}
                     {{yield structureTemplate(field="footerTemplateId", entity="footer", label=t("themeFooterTpl", "页脚模板"),
-                        options=(.FooterTemplateOptions ?? nil), chosen=(.FooterTemplateID ?? ""), project=.ProjectID)}}
+                        options=(.FooterTemplateOptions ?? nil), chosen=(.FooterTemplateID ?? ""))}}
                     {{yield structureTemplate(field="announcementTemplateId", entity="announcement", label=t("themeAnnTpl", "公告条模板"),
-                        options=(.AnnouncementTemplateOptions ?? nil), chosen=(.AnnouncementTemplateID ?? ""), project=.ProjectID)}}
+                        options=(.AnnouncementTemplateOptions ?? nil), chosen=(.AnnouncementTemplateID ?? ""))}}
                     {{yield structureTemplate(field="popupTemplateId", entity="popup", label=t("themePopupTpl", "全站弹窗模板"),
-                        options=(.PopupTemplateOptions ?? nil), chosen=(.PopupTemplateID ?? ""), project=.ProjectID)}}
+                        options=(.PopupTemplateOptions ?? nil), chosen=(.PopupTemplateID ?? ""))}}
                 </div>
                 <p class="text-mute text-sm" t="themeStructHint">页眉、页脚、公告条与弹窗统一使用「内容模板」管理与编辑；选中后可点「自定义」直接进入可视化工作台。</p>
                 </div>

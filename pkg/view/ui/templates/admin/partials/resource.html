@@ -13,13 +13,13 @@
 
 {* @component x-action resourceAction +on:form +method:post *}
 {{block resourceAction(action, label="", iconName="", className="btn btn-sm", params=nil, confirm="", danger=false, reload=false, target="result", id="", swap="innerHTML", hidden=false, hostStatus=false, dirtyGuard=false, feedback="")}}
-{{yield resourceActionOpen(action=action,confirm=confirm,danger=danger,reload=reload,target=target,id=id,swap=swap,hidden=hidden,hostStatus=hostStatus,dirtyGuard=dirtyGuard,feedback=feedback)}}
+{{yield resourceActionOpen(action=action,confirm=confirm,danger=danger,reload=reload,target=target,id=id,swap=swap,hidden=hidden,dirtyGuard=dirtyGuard,feedback=feedback)}}
     {{if params}}{{range key, value := params}}<input type="hidden" name="{{key}}" value="{{value}}">{{end}}{{end}}
     <button type="submit" class="{{className}}">{{yield resourceLabel(item=action,label=label,iconName=iconName)}}</button>
 {{yield resourceActionClose(target=target,hidden=hidden,hostStatus=hostStatus)}}
 {{end}}
 
-{{block resourceActionOpen(action, confirm="", danger=false, reload=false, target="result", id="", swap="innerHTML", hidden=false, hostStatus=false, dirtyGuard=false, feedback="")}}
+{{block resourceActionOpen(action, confirm="", danger=false, reload=false, target="result", id="", swap="innerHTML", hidden=false, dirtyGuard=false, feedback="")}}
 {{confirmText := trim(confirm)}}
 {{if !confirmText && danger}}
     {{confirmText = t("uiDangerAsk", "此操作具有风险且不可恢复，确定继续吗？")}}

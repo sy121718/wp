@@ -20,7 +20,7 @@
         </div>
         <div class="page-actions">
             {{if cat.ID != ""}}
-            {{yield taxonomyPreview(kind="category", entityID=cat.ID, projectID=selectedProject, siteID=(.Landing.SelectedSiteID ?? ""))}}
+            {{yield taxonomyPreview(kind="category", entityID=cat.ID)}}
             {{end}}
             <a class="btn btn-ghost" :href="cancel">← {{ t("tplBackToList", "返回列表") }}</a>
         </div>
@@ -32,11 +32,11 @@
 
     <section x-if="canSEO" class="card card-body">
         <h2 class="card-title mb-lg" t="pRowSeoScore">SEO 评分</h2>
-        {{yield productSeoForm(kind="category", projectID=selectedProject, id=cat.ID)}}
+        {{yield productSeoForm(kind="category", id=cat.ID)}}
     </section>
 
     {{if .Landing}}
-    {{yield taxonomyLandingCard(l=.Landing, pid=selectedProject, sid=.Landing.SelectedSiteID, sites=(.Sites ?? nil), editPath="/admin/product-categories/edit")}}
+    {{yield taxonomyLandingCard(editPath="/admin/product-categories/edit")}}
     {{end}}
 </div>
 <script :src='assetURL("/static/vendor/trix/trix.umd.min.js")' defer></script>

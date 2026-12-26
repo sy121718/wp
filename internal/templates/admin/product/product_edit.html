@@ -143,7 +143,7 @@
                         <option x-for="c in .Categories" :value="c.ID">{{repeat("　", c.Depth)}}{{c.Name}}</option>
                     </select>
                 <input type="hidden" name="extraBlockId" :value='p.ExtraBlockID ?? ""'>
-                {{yield mediaGallery(field="images", altField="imageAlts", key="product", values=imagesInput, alts=imageAltsInput,
+                {{yield mediaGallery(field="images", altField="imageAlts", values=imagesInput, alts=imageAltsInput,
                     heading=t("pImages", "图集"),
                     addLabel=t("pMediaAdd", "添加图片"),
                     altPlaceholder=t("pMediaAltPh", "这张图的 alt 文本"),
@@ -153,7 +153,7 @@
                 <h2 class="card-title" t="pMediaTitle">媒体</h2>
                 <div class="form-field">
                     <label class="form-label" t="pDefImage">主图</label>
-                    {{yield mediaField(field="defaultImage", key="product", value=p.DefaultImage,
+                    {{yield mediaField(field="defaultImage", value=p.DefaultImage,
                         pickLabel=t("uiMediaPick", "媒体库"),
                         clearLabel=t("uiMediaClear", "清除"))}}
                 </div>
@@ -560,7 +560,7 @@
             <input type="hidden" name="id" :value="v.ID">
             <div class="form-field">
                 <label class="form-label" t="pVarImage">变体图片</label>
-                {{yield mediaField(field="image", key=sprintf("variant-%s", v.ID), value=v.Image,
+                {{yield mediaField(field="image", value=v.Image,
                     pickLabel=t("uiMediaPick", "媒体库"),
                     clearLabel=t("uiMediaClear", "清除"))}}
             </div>

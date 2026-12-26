@@ -33,13 +33,13 @@
                 <button x-tab type="button" panel="alerts-over" :label='sprintf("%s（%s）", t("alertsOver", "积压"), len(.Over))'></button>
             </div>
             <div x-tab-panel panel="alerts-out">
-                {{yield alertTable(rows=.OutOfStock, selectedProject=selectedProject, emptyText=t("alertsOutEmpty", "没有缺货 SKU"))}}
+                {{yield alertTable(rows=.OutOfStock, emptyText=t("alertsOutEmpty", "没有缺货 SKU"))}}
             </div>
             <div x-tab-panel panel="alerts-low">
-                {{yield alertTable(rows=.Low, selectedProject=selectedProject, emptyText=t("alertsLowEmpty", "没有低库存 SKU"))}}
+                {{yield alertTable(rows=.Low, emptyText=t("alertsLowEmpty", "没有低库存 SKU"))}}
             </div>
             <div x-tab-panel panel="alerts-over">
-                {{yield alertTable(rows=.Over, selectedProject=selectedProject, emptyText=t("alertsOverEmpty", "没有积压 SKU"))}}
+                {{yield alertTable(rows=.Over, emptyText=t("alertsOverEmpty", "没有积压 SKU"))}}
             </div>
         </div>
     </section>

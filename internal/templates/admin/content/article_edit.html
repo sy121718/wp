@@ -97,14 +97,14 @@
                             </div>
                         </div>
                         <div id="article-category-select-wrap">
-                            {{yield articleCategorySelect(categoryOptions=(.CategoryOptions ?? nil), selectedID=curCatID, selectedIDs=(form.CategoryIDs ?? nil))}}
+                            {{yield articleCategorySelect(selectedID=curCatID, selectedIDs=(form.CategoryIDs ?? nil))}}
                         </div>
                     </div>
                     <input x-field t:label="artCoverAlt|封面替代文字" class="form-input" id="article-cover-alt" name="featuredImageAlt" type="text" maxlength="500" :value="form.FeaturedImageAlt" data-media-alt>
                 </div>
                 <div class="article-meta-cover">
                     <label class="form-label" t="artCoverLabel">封面图</label>
-                    {{yield mediaField(field="featuredImage", key="article", value=form.FeaturedImage,
+                    {{yield mediaField(field="featuredImage", value=form.FeaturedImage,
                         pickLabel=t("uiPickMedia", "媒体库"),
                         clearLabel=t("uiClearMedia", "清除"))}}
                 </div>

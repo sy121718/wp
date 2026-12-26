@@ -4,9 +4,8 @@
    端点固定为 /admin/corrections/apply（写门禁要求字面量）；字段用平行数组
    fieldKey / fieldValue 扁平提交，列名白名单由服务端按 DocSpec 校验。
    由调用方传入 DocType、DocID、ProjectID、Fields（[]map key/label/value）。 *}
-{{import "drawer_shell.html"}}
-{{import "form_field.html"}}
-{{block correctionDrawer(docType=(.DocType ?? ""), docID=(.DocID ?? ""), projectID=(.ProjectID ?? ""), fields=(.Fields ?? nil))}}
+{{block correctionDrawer(docType=(.DocType ?? ""), docID=(.DocID ?? ""), fields=(.Fields ?? nil))}}
+{{projectID := .SelectedProject ?? ""}}
 {{corrFormID := sprintf("corr-form-%s", docID)}}
 <template id="tpl-corr-{{ docID }}">
     <form x-drawer method="post" :id='corrFormID' action="/admin/corrections/apply" t:saveLabel="corrSubmit|提交更正" t:cancelLabel="commonCancel|取消">
