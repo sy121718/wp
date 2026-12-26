@@ -44,7 +44,7 @@ func StatusOf(key string) int {
 
 	case ErrSearchDown, ErrPDFParser:
 		return http.StatusServiceUnavailable
-	case ErrOutputLimit, ErrPDFText:
+	case ErrOutputLimit, ErrContextLimit, ErrPDFText:
 		return http.StatusUnprocessableEntity
 	case ErrInvalidParam,
 		ErrProviderKeyRequired, ErrProviderKeyExists, ErrDisplayNameRequired,

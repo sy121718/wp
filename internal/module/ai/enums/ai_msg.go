@@ -28,6 +28,7 @@ const (
 	ErrPDFParser           = "aiPDFParser"
 	ErrPDFText             = "aiPDFText"
 	ErrOutputLimit         = "aiOutputLimit"
+	ErrContextLimit        = "aiContextLimit"
 	ErrInvalidParam        = "ErrAIBadParam"
 	ErrProviderNotFound    = "ErrAIProvMiss"
 	ErrProviderKeyRequired = "ErrAINeedProv"

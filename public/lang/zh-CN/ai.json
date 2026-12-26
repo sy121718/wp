@@ -811,6 +811,14 @@
       "remark": "admin/ai/provider_card.html: 删除确认"
     },
     {
+      "key": "aiContextLimit",
+      "value": "上下文超出当前模型窗口上限，且自动压缩未能释放足够空间。请新建任务或切换更大窗口模型。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
+    },
+    {
       "key": "aiContextWindow",
       "value": "上下文窗口",
       "scope": "admin_ui",

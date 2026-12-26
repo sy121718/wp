@@ -811,6 +811,14 @@
       "remark": "admin/ai/provider_card.html: delete confirmation"
     },
     {
+      "key": "aiContextLimit",
+      "value": "The conversation still exceeds the model’s context window after automatic compression. Start a new task or switch to a model with a larger context window.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
+    },
+    {
       "key": "aiContextWindow",
       "value": "Context window",
       "scope": "admin_ui",

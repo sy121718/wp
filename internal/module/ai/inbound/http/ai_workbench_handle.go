@@ -321,13 +321,7 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		if h.tasks != nil && taskID != "" {
 			_ = h.tasks.MarkTurnOutcome(context.WithoutCancel(ctx), uid, taskID, aiservice.TaskStatusFailed, serr.Error())
 		}
-		msg := response.MsgText(c, facing.Msg{Key: aienums.MsgFabFailed})
-		if errors.Is(serr, aiservice.ErrOutputLimit) {
-			msg = response.MsgText(c, facing.Msg{Key: aienums.ErrOutputLimit, Fallback: "回复达到模型输出上限而中断。请缩小分析范围，或切换支持更长输出的模型后重试。"})
-		} else if errors.Is(serr, aiservice.ErrContextLengthExceeded) {
-			msg = "上下文超出当前模型窗口上限，且自动压缩未能释放足够空间。请新建任务或切换更大窗口模型。"
-		}
-		flush(aidto.WorkbenchStreamChunk{Kind: "error", TaskID: taskID, Text: msg})
+		flush(workbenchTurnFailure(c, taskID, serr))
 		return
 	}
 
@@ -389,4 +383,17 @@ func workbenchStreamFlusher(c *web.Ctx) func(aidto.WorkbenchStreamChunk) bool {
 func writeWorkbenchStreamError(c *web.Ctx, text string) {
 	flush := workbenchStreamFlusher(c)
 	flush(aidto.WorkbenchStreamChunk{Kind: "error", Text: text})
+}
+
+func workbenchTurnFailure(c *web.Ctx, taskID string, err error) aidto.WorkbenchStreamChunk {
+	var msg string
+	switch {
+	case errors.Is(err, aiservice.ErrOutputLimit):
+		msg = response.ResolveFailure(c, aienums.StatusOf(aienums.ErrOutputLimit), aiErrScene, aiservice.ErrOutputLimit).Message
+	case errors.Is(err, aiservice.ErrContextLengthExceeded):
+		msg = response.ResolveFailure(c, aienums.StatusOf(aienums.ErrContextLimit), aiErrScene, aienums.Err(aienums.ErrContextLimit)).Message
+	default:
+		msg = response.MsgText(c, facing.Msg{Key: aienums.MsgFabFailed})
+	}
+	return aidto.WorkbenchStreamChunk{Kind: "error", TaskID: taskID, Text: msg}
 }
