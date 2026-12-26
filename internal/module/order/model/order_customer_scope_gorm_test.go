@@ -134,12 +134,12 @@ func TestCustomerScopeQueriesAfterGormRewrite(t *testing.T) {
 	})
 
 	t.Run("RFM 明细与按段筛选", func(t *testing.T) {
-		rows, total, err := m.CustomerRfmList(ctx, projectID, from, to, "", 50, 0)
+		rows, err := m.CustomerRfmList(ctx, projectID, from, to, "", 50, 0)
 		if err != nil {
 			t.Fatalf("CustomerRfmList: %v", err)
 		}
-		if total != 2 || len(rows) != 2 {
-			t.Fatalf("明细 total=%d len=%d，期望 2/2", total, len(rows))
+		if len(rows) != 2 {
+			t.Fatalf("明细 len=%d，期望 2", len(rows))
 		}
 
 		summary, err := m.CustomerRfmSummary(ctx, projectID, from, to)
@@ -147,7 +147,7 @@ func TestCustomerScopeQueriesAfterGormRewrite(t *testing.T) {
 			t.Fatalf("CustomerRfmSummary: %v", err)
 		}
 		for _, seg := range []string{model.RfmSegmentVip, model.RfmSegmentPotential, model.RfmSegmentLowValue} {
-			_, segTotal, err := m.CustomerRfmList(ctx, projectID, from, to, seg, 50, 0)
+			segmentRows, err := m.CustomerRfmList(ctx, projectID, from, to, seg, 50, 0)
 			if err != nil {
 				t.Fatalf("segment %s: %v", seg, err)
 			}
@@ -160,7 +160,7 @@ func TestCustomerScopeQueriesAfterGormRewrite(t *testing.T) {
 			default:
 				want = summary.LowValue
 			}
-			if segTotal != want {
+			if segTotal := int64(len(segmentRows)); segTotal != want {
 				t.Errorf("段 %s 明细数 %d ≠ summary %d", seg, segTotal, want)
 			}
 		}

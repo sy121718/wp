@@ -9,7 +9,6 @@ import (
 
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
-	orderdto "go_wp/internal/module/order/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	userdto "go_wp/internal/module/user/dto"
@@ -74,7 +73,7 @@ func buildCustomerOrderFilters(
 	var f userservice.CustomerOrderFilters
 	if segments != nil {
 		f.SegmentIDs = func(ctx context.Context, projectID, from, to, segment string, minOrders, limit int) ([]int64, int64, error) {
-			res, err := segments.CustomerSegmentIDsByRange(ctx, &orderdto.CustomerSegmentIDsReq{
+			res, err := segments.CustomerSegmentIDsByRange(ctx, &ordercontract.CustomerSegmentIDsReq{
 				ProjectID: projectID, From: from, To: to, Segment: segment, MinOrders: minOrders, Limit: limit,
 			})
 			if err != nil || res == nil {
@@ -85,7 +84,7 @@ func buildCustomerOrderFilters(
 	}
 	if rfm != nil {
 		f.RfmSegmentIDs = func(ctx context.Context, projectID, from, to, segment string, limit int) ([]int64, int64, error) {
-			res, err := rfm.CustomerRfmSegmentIDsByRange(ctx, &orderdto.CustomerRfmSegmentIDsReq{
+			res, err := rfm.CustomerRfmSegmentIDsByRange(ctx, &ordercontract.CustomerRfmSegmentIDsReq{
 				ProjectID: projectID, From: from, To: to, Segment: segment, Limit: limit,
 			})
 			if err != nil || res == nil {
@@ -96,7 +95,7 @@ func buildCustomerOrderFilters(
 	}
 	if activity != nil {
 		f.ActivityIDs = func(ctx context.Context, projectID, from, to, act, churn string, limit int) ([]int64, int64, error) {
-			res, err := activity.CustomerActivityIDsByRange(ctx, &orderdto.CustomerActivityIDsReq{
+			res, err := activity.CustomerActivityIDsByRange(ctx, &ordercontract.CustomerActivityIDsReq{
 				ProjectID: projectID, From: from, To: to, Activity: act, Churn: churn, Limit: limit,
 			})
 			if err != nil || res == nil {

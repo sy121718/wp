@@ -30,7 +30,7 @@ func cohortSample() *orderdto.CustomerCohortResp {
 	return &orderdto.CustomerCohortResp{
 		ProjectID: "11111111-1111-1111-1111-111111111111",
 		From:      "2026-07-01", To: "2026-09-30",
-		Months: 3, Cohorts: 2, Customers: 3,
+		Months: 3, MonthIndices: []int{0, 1, 2}, Cohorts: 2, Customers: 3,
 		Rows: []orderdto.CustomerCohortRow{
 			{
 				CohortMonth: "2026-07", CohortSize: 2,

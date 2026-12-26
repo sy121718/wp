@@ -18,7 +18,8 @@ type CustomerGrowthResp struct {
 
 	RepurchaseRatePct float64 `json:"repurchaseRatePct"`
 
-	RepurchaseRateLabel string `json:"repurchaseRateLabel"`
+	NewSharePct       float64 `json:"newSharePct"`
+	ReturningSharePct float64 `json:"returningSharePct"`
 }
 
 // CustomerGrowthTrendReq 是客户增长趋势的查询（区间 + 粒度；grain 空则按区间长度自动选）。

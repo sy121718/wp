@@ -75,8 +75,8 @@ func TestRecalcUsesNetBaseCurrencyAndAutomaticMembers(t *testing.T) {
 	if err != nil || summary.TotalAmount != want {
 		t.Fatalf("客户摘要 %+v %v", summary, err)
 	}
-	rows, n, err := m.CustomerRfmList(ctx, a, rangeTime(0), rangeTime(5), "", 10, 0)
-	if err != nil || n != 1 || len(rows) != 1 || rows[0].Monetary != want {
+	rows, err := m.CustomerRfmList(ctx, a, rangeTime(0), rangeTime(5), "", 10, 0)
+	if err != nil || len(rows) != 1 || rows[0].Monetary != want {
 		t.Fatalf("RFM %+v %v", rows, err)
 	}
 	totals, err := m.SummaryByRange(ctx, a, rangeTime(0), rangeTime(5))
@@ -136,7 +136,7 @@ func TestRecalcUsesNetBaseCurrencyAndAutomaticMembers(t *testing.T) {
 	if _, err := m.SummaryByRange(ctx, a, rangeTime(0), rangeTime(5)); err == nil {
 		t.Fatal("区间金额应拒绝混币")
 	}
-	if _, _, err := m.CustomerRfmList(ctx, a, rangeTime(0), rangeTime(5), "", 10, 0); err == nil {
+	if _, err := m.CustomerRfmList(ctx, a, rangeTime(0), rangeTime(5), "", 10, 0); err == nil {
 		t.Fatal("RFM 应拒绝混币")
 	}
 	if _, err := m.CustomerRfmSummary(ctx, a, rangeTime(0), rangeTime(5)); err == nil {

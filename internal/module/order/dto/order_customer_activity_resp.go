@@ -7,28 +7,32 @@ type CustomerActivityReq struct {
 	To        string `form:"to" json:"to"`
 }
 
-// CustomerActivitySlice 是一个分层的人数（key + 词条 key + 人数）。
+// CustomerActivitySlice 以非活跃客户数为分母计算流失档占比。
 type CustomerActivitySlice struct {
-	Key       string `json:"key"`
-	LabelKey  string `json:"labelKey"`
-	Customers int64  `json:"customers"`
+	Key       string  `json:"key"`
+	Customers int64   `json:"customers"`
+	SharePct  float64 `json:"sharePct"`
 }
 
-// CustomerActivityGroup 是活跃 / 非活跃一组的汇总与生命周期分层。
 type CustomerActivityGroup struct {
 	Customers  int64 `json:"customers"`
 	Monthly    int64 `json:"monthly"`
 	NonMonthly int64 `json:"nonMonthly"`
+}
 
-	Lifecycle           []*CustomerActivitySlice `json:"lifecycle"`
-	MonthlyLifecycle    []*CustomerActivitySlice `json:"monthlyLifecycle"`
-	NonMonthlyLifecycle []*CustomerActivitySlice `json:"nonMonthlyLifecycle"`
+// CustomerActivityLifeRow 同一生命周期内的活跃客户人数和两类月活明细。
+type CustomerActivityLifeRow struct {
+	Key        string `json:"key"`
+	Active     int64  `json:"active"`
+	Monthly    int64  `json:"monthly"`
+	NonMonthly int64  `json:"nonMonthly"`
 }
 
 // CustomerActivityOrderCount 是「非活跃客户流失前的订单数分布」一行。
 type CustomerActivityOrderCount struct {
-	OrderCount int64 `json:"orderCount"`
-	Customers  int64 `json:"customers"`
+	SharePct   float64 `json:"sharePct"`
+	OrderCount int64   `json:"orderCount"`
+	Customers  int64   `json:"customers"`
 }
 
 // CustomerActivityResp 是客户活跃度分析的返回。
@@ -41,6 +45,8 @@ type CustomerActivityResp struct {
 	To              string `json:"to"`
 	ObservationDate string `json:"observationDate"`
 
+	ActivePct   float64                       `json:"activePct"`
+	LifeRows    []*CustomerActivityLifeRow    `json:"lifeRows"`
 	TotalBuyers int64                         `json:"totalBuyers"`
 	Active      CustomerActivityGroup         `json:"active"`
 	Inactive    CustomerActivityGroup         `json:"inactive"`

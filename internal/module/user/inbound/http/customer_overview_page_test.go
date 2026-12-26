@@ -2,7 +2,6 @@ package userhttp
 
 import (
 	"context"
-	userservice "go_wp/internal/module/user/service"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -10,7 +9,7 @@ import (
 	"time"
 
 	orderdto "go_wp/internal/module/order/dto"
-	userdto "go_wp/internal/module/user/dto"
+	userservice "go_wp/internal/module/user/service"
 )
 
 type fakeGrowthReader struct {
@@ -144,35 +143,21 @@ func TestCustomerRangeQueryCarriesExplicitRange(t *testing.T) {
 	}
 }
 
-func TestCustomerOverviewPageDataWithoutGrowth(t *testing.T) {
-	data := customerOverviewPageData(
-		userdto.CustomerOverviewRangeResp{Key: "month", From: "2026-10-01", To: "2026-10-05"},
-		nil, nil, nil, nil)
-	if data.GrowthReady != false {
-		t.Error("没拿到数据时 GrowthReady 必须是 false（模板据此渲染空态而不是一片 0）")
-	}
-
-	if data.OrderingCustomers != 0 || data.NewCustomers != 0 || data.ReturningCustomers != 0 ||
-		data.Repurchasers != 0 || data.RepurchaseRateLabel != "" {
-		t.Error("拿不到数据时不该有增长数据（模板靠 GrowthReady 分流，但值仍应为零）")
+func TestCustomerOverviewPageWithoutGrowth(t *testing.T) {
+	h := NewCustomerHandle(nil, CustomerPageWiring{Projects: fakeProjects{}, Ports: CustomerPagePorts{Growth: &fakeGrowthReader{}}})
+	rec := httptest.NewRecorder()
+	newCustomerTestEngine(h).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers/overview", nil))
+	if rec.Code != http.StatusOK || !strings.Contains(rec.Body.String(), "这段时间里没有可统计的客户") || strings.Contains(rec.Body.String(), "复购率") {
+		t.Fatalf("增长空态错误 %d", rec.Code)
 	}
 }
 
-func TestCustomerOverviewPageDataCarriesGrowth(t *testing.T) {
-	data := customerOverviewPageData(
-		userdto.CustomerOverviewRangeResp{Key: "month", From: "2026-10-01", To: "2026-10-05"},
-		&orderdto.CustomerGrowthResp{
-			OrderingCustomers: 8, NewCustomers: 3, ReturningCustomers: 5,
-			Repurchasers: 4, NewRepurchasers: 1, RepurchaseRateLabel: "50.0%",
-		}, nil, nil, nil)
-	if data.GrowthReady != true {
-		t.Fatal("拿到数据时 GrowthReady 应为 true")
+func TestCustomerGrowthChange(t *testing.T) {
+	if userservice.CustomerChangeOf(8, 0).HasPrev {
+		t.Fatal("零基数不可比较")
 	}
-	if data.OrderingCustomers != int64(8) {
-		t.Errorf("区间下单客户透传失败：%v", data.OrderingCustomers)
-	}
-	if data.RepurchaseRateLabel != "50.0%" {
-		t.Errorf("复购率展示串透传失败：%v", data.RepurchaseRateLabel)
+	if ch := userservice.CustomerChangeOf(8, 10); !ch.HasPrev || ch.Pct != -20 {
+		t.Fatalf("环比错误 %+v", ch)
 	}
 }
 
@@ -215,7 +200,7 @@ func TestCustomerOverviewPageWithoutPortReturnsUnavailable(t *testing.T) {
 func TestCustomerOverviewPageRendersGrowth(t *testing.T) {
 	growth := &fakeGrowthReader{res: &orderdto.CustomerGrowthResp{
 		OrderingCustomers: 8, NewCustomers: 3, ReturningCustomers: 5,
-		Repurchasers: 4, NewRepurchasers: 1, RepurchaseRateLabel: "50.0%",
+		Repurchasers: 4, NewRepurchasers: 1, RepurchaseRatePct: 50,
 	}}
 	h := NewCustomerHandle(nil, CustomerPageWiring{Orders: nil, Projects: fakeProjects{items: detailProjects()}, Ports: CustomerPagePorts{Growth: growth}})
 	engine := newCustomerTestEngine(h)

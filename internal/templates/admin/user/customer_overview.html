@@ -27,17 +27,17 @@
         <p class="filter-hint">{{ .Range.From + " ~ " + .Range.To }}</p>
     </form>
 
-    {{if !.GrowthReady}}
+    {{if !.Growth}}
     {* 空态与错误分开：没有工程 / 区间内确实没人下单，都不是「出错了」。 *}
     <div x-empty><p class="empty-title" t="custOvEmpty">这段时间里没有可统计的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。</p></div>
     {{end}}
-    {{if .GrowthReady}}
+    {{if .Growth}}
     <section class="stat-grid">
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c1" aria-hidden="true">{{ icon("users") }}</span>{{ t("custOvOrdering", "区间下单客户") }}</div>
             <div class="stat-main">
                 <div class="stat-value">
-                    {{.OrderingCustomers}}
+                    {{.Growth.OrderingCustomers}}
                     {{if .OrderingChg.HasPrev}}
                     <span class="{{ classList("stat-delta", "is-up", .OrderingChg.Pct >= 0, "is-down", .OrderingChg.Pct < 0) }}" t:title="custVsPrev|较上一周期">
                         {{if .OrderingChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.OrderingChg.Pct, 1) }}%
@@ -52,7 +52,7 @@
             <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("user-plus") }}</span>{{ t("custOvNew", "新客") }}</div>
             <div class="stat-main">
                 <div class="stat-value">
-                    {{.NewCustomers}}
+                    {{.Growth.NewCustomers}}
                     {{if .NewChg.HasPrev}}
                     <span class="{{ classList("stat-delta", "is-up", .NewChg.Pct >= 0, "is-down", .NewChg.Pct < 0) }}" t:title="custVsPrev|较上一周期">
                         {{if .NewChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.NewChg.Pct, 1) }}%
@@ -61,13 +61,13 @@
                 </div>
                 {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "NewCustomers", "c3") }}{{end}}
             </div>
-            <div class="stat-note">{{ t("custOvNewNote", "首次下单落在这段时间") }} · {{ fixed(.NewSharePct, 1) }}%</div>
+            <div class="stat-note">{{ t("custOvNewNote", "首次下单落在这段时间") }} · {{ fixed(.Growth.NewSharePct, 1) }}%</div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c2" aria-hidden="true">{{ icon("user-check") }}</span>{{ t("custOvReturning", "回头客") }}</div>
             <div class="stat-main">
                 <div class="stat-value">
-                    {{.ReturningCustomers}}
+                    {{.Growth.ReturningCustomers}}
                     {{if .ReturningChg.HasPrev}}
                     <span class="{{ classList("stat-delta", "is-up", .ReturningChg.Pct >= 0, "is-down", .ReturningChg.Pct < 0) }}" t:title="custVsPrev|较上一周期">
                         {{if .ReturningChg.Pct >= 0}}↑{{else}}↓{{end}} {{ fixed(.ReturningChg.Pct, 1) }}%
@@ -76,14 +76,14 @@
                 </div>
                 {{if isset(.TrendPoints)}}{{ statSpark(.TrendPoints, "ReturningCustomers", "c2") }}{{end}}
             </div>
-            <div class="stat-note">{{ t("custReturnNote", "首单在这段时间之前") }} · {{ fixed(.ReturningSharePct, 1) }}%</div>
+            <div class="stat-note">{{ t("custReturnNote", "首单在这段时间之前") }} · {{ fixed(.Growth.ReturningSharePct, 1) }}%</div>
         </div>
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c5" aria-hidden="true">{{ icon("repeat") }}</span>{{ t("custOvRebuyers", "复购客户") }}</div>
             <div class="stat-main">
-                <div class="stat-value">{{.Repurchasers}}</div>
+                <div class="stat-value">{{.Growth.Repurchasers}}</div>
             </div>
-            <div class="stat-note">{{ t("custRebuyersTip", "其中新客：") }}{{.NewRepurchasers}} · {{ t("custOvRebuyRate", "复购率") }} {{.RepurchaseRateLabel}}</div>
+            <div class="stat-note">{{ t("custRebuyersTip", "其中新客：") }}{{.Growth.NewRepurchasers}} · {{ t("custOvRebuyRate", "复购率") }} {{ fixed(.Growth.RepurchaseRatePct, 1) }}%</div>
         </div>
     </section>
     <p class="hint" t="custCalNote">口径：下单客户 = 区间内有已付款订单的人数；新客 = 首单落在这段区间；回头客 = 首单早于区间；复购客户 = 区间内下单 ≥ 2 单（复购率 =（新客中复购 + 回头客）÷ 下单客户）。</p>

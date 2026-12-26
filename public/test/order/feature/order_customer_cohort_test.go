@@ -140,3 +140,32 @@ func TestCustomerCohortRejectsMissingParams(t *testing.T) {
 		}
 	}
 }
+
+func TestCustomerCohortSparseMonthsAcrossYear(t *testing.T) {
+	_, m, svc := newRangeFixture(t)
+	if m == nil {
+		return
+	}
+	mkGrowthOrder(t, m, summaryProjectA, "nov", "paid", 1000, cohortDay(2024, 11, 30), growthUser(8801))
+	mkGrowthOrder(t, m, summaryProjectA, "jan", "paid", 1000, cohortDay(2025, 1, 1), growthUser(8801))
+	mkGrowthOrder(t, m, summaryProjectA, "dec", "paid", 1000, cohortDay(2024, 12, 31), growthUser(8802))
+	res, err := svc.CustomerCohortByRange(t.Context(), &orderdto.CustomerCohortReq{ProjectID: summaryProjectA, From: "2024-11-01", To: "2025-01-31", Months: 3})
+	if err != nil || res == nil || len(res.Rows) != 2 || res.Months != 3 || len(res.MonthIndices) != 3 {
+		t.Fatalf("跨年群组范围异常 %+v %v", res, err)
+	}
+	for i, start := range []time.Time{cohortDay(2024, 11, 1), cohortDay(2024, 12, 1)} {
+		row := res.Rows[i]
+		if row.CohortMonth != start.Format("2006-01") || len(row.Cells) != 3 {
+			t.Fatalf("首单月份或列数错误 %+v", row)
+		}
+		for k, cell := range row.Cells {
+			want := int64(0)
+			if k == 0 || i == 0 && k == 2 {
+				want = 1
+			}
+			if res.MonthIndices[k] != k || cell.MonthIndex != k || cell.Month != start.AddDate(0, k, 0).Format("2006-01") || !cell.Reached || cell.ActiveCustomers != want || cell.RetentionRatePct != float64(want)*100 {
+				t.Fatalf("第 %d 群第 %d 列错误 %+v", i, k, cell)
+			}
+		}
+	}
+}

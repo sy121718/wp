@@ -81,8 +81,8 @@ func TestCustomerGrowthSplitsNewAndReturning(t *testing.T) {
 	if res.RepurchaseRatePct != 75.0 {
 		t.Errorf("复购率 = %v%%，期望 75.0（（1+2）/4）", res.RepurchaseRatePct)
 	}
-	if res.RepurchaseRateLabel != "75.0%" {
-		t.Errorf("复购率展示串 = %q，期望 75.0%%", res.RepurchaseRateLabel)
+	if res.NewSharePct != 50 || res.ReturningSharePct != 50 {
+		t.Errorf("新老客户占比错误 %+v", res)
 	}
 	if res.From != "2026-09-01" || res.To != "2026-09-05" {
 		t.Errorf("窗口回显 = %s ~ %s，期望 2026-09-01 ~ 2026-09-05", res.From, res.To)
@@ -105,8 +105,8 @@ func TestCustomerGrowthEmptyRangeHasZeroRate(t *testing.T) {
 		res.Repurchasers != 0 || res.NewRepurchasers != 0 {
 		t.Errorf("空区间的计数应全为 0，实得 %+v", res)
 	}
-	if res.RepurchaseRatePct != 0 || res.RepurchaseRateLabel != "0.0%" {
-		t.Errorf("空区间的复购率应为 0.0%%，实得 %v / %q", res.RepurchaseRatePct, res.RepurchaseRateLabel)
+	if res.RepurchaseRatePct != 0 || res.NewSharePct != 0 || res.ReturningSharePct != 0 {
+		t.Errorf("空区间占比错误 %+v", res)
 	}
 }
 

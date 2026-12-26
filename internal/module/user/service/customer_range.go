@@ -116,3 +116,11 @@ func CustomerPreviousRange(rng userdto.CustomerOverviewRangeResp) (from, to stri
 	prevFrom := prevTo.AddDate(0, 0, -(days - 1))
 	return prevFrom.Format(utils.LayoutDay), prevTo.Format(utils.LayoutDay), true
 }
+
+// CustomerChangeOf 比较本期与上一周期：上一周期基数为 0 时不给环比。
+func CustomerChangeOf(cur, prev int64) userdto.CustomerChange {
+	if prev == 0 {
+		return userdto.CustomerChange{}
+	}
+	return userdto.CustomerChange{HasPrev: true, Pct: float64(cur-prev) * 100 / float64(prev)}
+}

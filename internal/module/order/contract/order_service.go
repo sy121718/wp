@@ -236,6 +236,21 @@ type (
 	DeviceInfo  = orderdto.DeviceInfo
 	TrailPage   = orderdto.TrailPage
 
+	CustomerRfmSegment       = orderdto.CustomerRfmSegment
+	CustomerCohortRow        = orderdto.CustomerCohortRow
+	CustomerActivityIDsReq   = orderdto.CustomerActivityIDsReq
+	CustomerActivityReq      = orderdto.CustomerActivityReq
+	CustomerCohortReq        = orderdto.CustomerCohortReq
+	CustomerCohortResp       = orderdto.CustomerCohortResp
+	CustomerGrowthReq        = orderdto.CustomerGrowthReq
+	CustomerGrowthResp       = orderdto.CustomerGrowthResp
+	CustomerGrowthTrendReq   = orderdto.CustomerGrowthTrendReq
+	CustomerGrowthTrendResp  = orderdto.CustomerGrowthTrendResp
+	CustomerRfmReq           = orderdto.CustomerRfmReq
+	CustomerRfmResp          = orderdto.CustomerRfmResp
+	CustomerRfmScoreRow      = orderdto.CustomerRfmScoreRow
+	CustomerRfmSegmentIDsReq = orderdto.CustomerRfmSegmentIDsReq
+	CustomerSegmentIDsReq    = orderdto.CustomerSegmentIDsReq
 	CustomerOrderSummaryReq  = orderdto.CustomerOrderSummaryReq
 	CustomerOrderSummaryResp = orderdto.CustomerOrderSummaryResp
 

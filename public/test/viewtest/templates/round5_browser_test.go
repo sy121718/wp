@@ -5,6 +5,7 @@ package templates
 import (
 	"fmt"
 	"github.com/chromedp/chromedp"
+	orderdto "go_wp/internal/module/order/dto"
 	userdto "go_wp/internal/module/user/dto"
 	"go_wp/pkg/test/browser"
 	jet "go_wp/pkg/view/engine"
@@ -133,21 +134,11 @@ func TestRound5TabLazyWidgetAndChartBrowser(t *testing.T) {
 			http.Error(w, "temporary failure", http.StatusInternalServerError)
 			return
 		}
-		data := &userdto.CustomerCohortPageResp{
-			RfmReady: true, ShowSeeAll: true, SelectedProject: "p1",
-			Range:   userdto.CustomerOverviewRangeResp{From: "2026-12-01", To: "2026-12-10"},
-			RfmVipW: 50.0, RfmPotW: 30.0, RfmLowW: 20.0,
-			RfmPotX: 50.0, RfmLowX: 80.0,
-			RfmRows: []*userdto.CustomerRfmSegRow{
-				{Key: "vip", Label: "高价值", Count: 5, SharePct: 50},
-				{Key: "potential", Label: "潜力", Count: 3, SharePct: 30},
-				{Key: "low_value", Label: "一般", Count: 2, SharePct: 20},
-			},
-			RfmScoreSeries: []*userdto.RfmScoreRowResp{
-				{Score: 1, Recency: 1, Frequency: 2, Monetary: 1},
-				{Score: 5, Recency: 4, Frequency: 3, Monetary: 5},
-			},
-		}
+		data := &userdto.CustomerRfmAnalysis{SelectedProject: "p1", Range: userdto.CustomerOverviewRangeResp{From: "2026-12-01", To: "2026-12-10"},
+			Report: &orderdto.CustomerRfmResp{
+				Segments:    []orderdto.CustomerRfmSegment{{Key: "vip", Count: 5, SharePct: 50}, {Key: "potential", Count: 3, SharePct: 30}, {Key: "low_value", Count: 2, SharePct: 20}},
+				ScoreSeries: []*orderdto.CustomerRfmScoreRow{{Score: 1, Recency: 1, Frequency: 2, Monetary: 1}, {Score: 5, Recency: 4, Frequency: 3, Monetary: 5}},
+			}}
 		out, err := render(t, set, "admin/user/components/customer_rfm_panel.html", data, groupDRenderScope())
 		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)

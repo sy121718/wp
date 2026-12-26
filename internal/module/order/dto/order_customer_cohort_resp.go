@@ -25,7 +25,8 @@ type CustomerCohortResp struct {
 	From      string `json:"from"`
 	To        string `json:"to"`
 
-	Months int `json:"months"`
+	Months       int   `json:"months"`
+	MonthIndices []int `json:"monthIndices"`
 
 	Cohorts int64 `json:"cohorts"`
 

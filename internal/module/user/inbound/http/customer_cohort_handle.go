@@ -1,26 +1,21 @@
 package userhttp
 
 import (
-	orderdto "go_wp/internal/module/order/dto"
+	"time"
+
+	ordercontract "go_wp/internal/module/order/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	userservice "go_wp/internal/module/user/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
-	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
-	"net/http"
-	"strconv"
-	"time"
 )
-
-const customerCohortPath = "/admin/customers/cohort"
 
 func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	rng, selected, err := h.customerOverviewScope(c, query)
 	if err != nil {
@@ -29,133 +24,26 @@ func (h *CustomerHandle) CustomerCohortPage(c *web.Ctx) (any, error) {
 	if h.cohort == nil {
 		return nil, userenums.Err(userenums.KeyCustomerCohortUnavailable)
 	}
-	var res *orderdto.CustomerCohortResp
+	var res *ordercontract.CustomerCohortResp
 	if selected != "" {
-		res, err = h.cohort.CustomerCohortByRange(ctx, &orderdto.CustomerCohortReq{ProjectID: selected, From: rng.From, To: rng.To})
+		res, err = h.cohort.CustomerCohortByRange(ctx, &ordercontract.CustomerCohortReq{ProjectID: selected, From: rng.From, To: rng.To})
 		if err != nil {
 			return nil, err
 		}
 	}
-	view := customerOverviewPageData(rng, nil, nil, nil, nil)
-	view.Path = customerCohortPath
-	view.CohortReady = res != nil
-
-	cols := []userdto.CohortColumnResp{}
-	rows := res
-	if rows != nil {
-		for k := 0; k < rows.Months; k++ {
-			cols = append(cols, userdto.CohortColumnResp{Index: k, Text: strconv.Itoa(k)})
-		}
-	}
-	view.Columns = cols
-	view.Colspan = len(cols) + 2
+	view := &userdto.CustomerCohort{Range: rng, CohortReady: res != nil}
 	if res != nil {
-		view.Cohorts = res.Cohorts
-		view.Customers = res.Customers
-		view.Months = res.Months
-		view.Rows = utils.AnySlice(res.Rows)
-	} else {
-		view.Rows = []any{}
+		view.Cohorts, view.Customers = res.Cohorts, res.Customers
+		view.Rows = res.Rows
+		view.MonthIndices = res.MonthIndices
 	}
 	return view, nil
-}
-
-const (
-	customerOverviewPath = "/admin/customers/overview"
-)
-
-// customerChangeOf 比较本期与上一周期：上一周期基数为 0 时不给环比。
-func customerChangeOf(cur, prev int64) userdto.CustomerChange {
-	if prev == 0 {
-		return userdto.CustomerChange{}
-	}
-	return userdto.CustomerChange{HasPrev: true, Pct: float64(cur-prev) * 100 / float64(prev)}
-}
-
-func customerOverviewPageData(rng userdto.CustomerOverviewRangeResp, growth *orderdto.CustomerGrowthResp,
-	prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp, rfm *orderdto.CustomerRfmResp) *userdto.CustomerCohortPageResp {
-
-	view := &userdto.CustomerCohortPageResp{
-		Path:        customerOverviewPath,
-		Range:       rng,
-		GrowthReady: growth != nil,
-
-		Rows: []any{},
-	}
-	customerOverviewFillRfm(view, rfm)
-	if growth != nil {
-		customerOverviewFillGrowth(view, growth, prev, trend)
-	}
-	return view
-}
-
-// customerOverviewFillRfm 填 RFM 三段占比条与分值折线序列。
-func customerOverviewFillRfm(view *userdto.CustomerCohortPageResp, rfm *orderdto.CustomerRfmResp) {
-	if rfm == nil {
-		return
-	}
-	view.RfmReady = true
-	view.RfmCustomers = rfm.Customers
-	view.RfmRows = []*userdto.CustomerRfmSegRow{
-		{Key: "vip", Label: "custRfmSegVip", Count: rfm.Vip},
-		{Key: "potential", Label: "custRfmPossible", Count: rfm.Potential},
-		{Key: "low_value", Label: "custRfmLowValue", Count: rfm.LowValue},
-	}
-	for _, row := range view.RfmRows {
-		row.SharePct = utils.ClampPct(float64(row.Count), float64(rfm.Customers))
-	}
-	if w, x := utils.StackedSegmentLayout([]float64{float64(rfm.Vip), float64(rfm.Potential), float64(rfm.LowValue)}); len(w) == 3 {
-		view.RfmVipW, view.RfmPotW, view.RfmLowW = w[0], w[1], w[2]
-		view.RfmPotX, view.RfmLowX = x[1], x[2]
-	}
-	view.RfmScoreSeries = customerRfmScoreSeries(rfm)
-}
-
-// customerOverviewFillGrowth 填客户增长四卡、环比与趋势点。
-func customerOverviewFillGrowth(view *userdto.CustomerCohortPageResp, growth *orderdto.CustomerGrowthResp,
-	prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp) {
-	view.OrderingCustomers = growth.OrderingCustomers
-	view.NewCustomers = growth.NewCustomers
-	view.ReturningCustomers = growth.ReturningCustomers
-	view.Repurchasers = growth.Repurchasers
-	view.NewRepurchasers = growth.NewRepurchasers
-	view.RepurchaseRateLabel = growth.RepurchaseRateLabel
-	sw, sx := utils.StackedSegmentLayout([]float64{float64(growth.NewCustomers), float64(growth.ReturningCustomers)})
-	view.NewPct, view.ReturningPct = sw[0], sw[1]
-	view.ReturningX = sx[1]
-	view.RepurchasePct = utils.ClampPct(float64(growth.Repurchasers), float64(growth.OrderingCustomers))
-	view.NewRepurchasePct = utils.ClampPct(float64(growth.NewRepurchasers), float64(growth.Repurchasers))
-	view.NewSharePct = utils.ClampPct(float64(growth.NewCustomers), float64(growth.OrderingCustomers))
-	view.ReturningSharePct = utils.ClampPct(float64(growth.ReturningCustomers), float64(growth.OrderingCustomers))
-	if prev != nil {
-		view.OrderingChg = customerChangeOf(growth.OrderingCustomers, prev.OrderingCustomers)
-		view.NewChg = customerChangeOf(growth.NewCustomers, prev.NewCustomers)
-		view.ReturningChg = customerChangeOf(growth.ReturningCustomers, prev.ReturningCustomers)
-	}
-	if trend == nil {
-		return
-	}
-	view.TrendGrain = trend.Grain
-	for _, p := range trend.Points {
-		if p == nil {
-			continue
-		}
-		view.TrendPoints = append(view.TrendPoints, &userdto.CustomerTrendPoint{
-			Label:                  p.Label,
-			OrderingCustomers:      p.OrderingCustomers,
-			NewCustomers:           p.NewCustomers,
-			ReturningCustomers:     p.ReturningCustomers,
-			PrevOrderingCustomers:  p.PrevOrderingCustomers,
-			PrevNewCustomers:       p.PrevNewCustomers,
-			PrevReturningCustomers: p.PrevReturningCustomers,
-		})
-	}
 }
 
 func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) (any, error) {
 	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
 	rng, selected, err := h.customerOverviewScope(c, query)
 	if err != nil {
@@ -165,8 +53,15 @@ func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	view := customerOverviewPageData(rng, growth, prev, trend, nil)
-	view.SelectedProject = selected
+	view := &userdto.CustomerGrowth{Range: rng, SelectedProject: selected, Growth: growth}
+	if growth != nil && prev != nil {
+		view.OrderingChg = userservice.CustomerChangeOf(growth.OrderingCustomers, prev.OrderingCustomers)
+		view.NewChg = userservice.CustomerChangeOf(growth.NewCustomers, prev.NewCustomers)
+		view.ReturningChg = userservice.CustomerChangeOf(growth.ReturningCustomers, prev.ReturningCustomers)
+	}
+	if trend != nil {
+		view.TrendGrain, view.TrendPoints = trend.Grain, trend.Points
+	}
 	return view, nil
 }
 
@@ -175,35 +70,26 @@ func (h *CustomerHandle) CustomerOverviewPage(c *web.Ctx) (any, error) {
 func (h *CustomerHandle) CustomerRfmPanelFragment(c *web.Ctx) (any, error) {
 	query, err := binding.Query[userdto.CustomerRangePageQuery](c)
 	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusBadRequest)
+		return nil, err
 	}
-	view, ferr := h.customerRfmPanelData(c, query)
-	if ferr != nil {
-		return nil, ferr
-	}
-	return view, nil
-}
-
-func (h *CustomerHandle) customerRfmPanelData(c *web.Ctx, query *userdto.CustomerRangePageQuery) (*userdto.CustomerCohortPageResp, error) {
 	rng, selected, err := h.customerOverviewScope(c, query)
 	if err != nil {
 		return nil, err
 	}
-	view := &userdto.CustomerCohortPageResp{
+	view := &userdto.CustomerRfmAnalysis{
 		Range:           rng,
 		SelectedProject: selected,
-		ShowSeeAll:      true,
 	}
 	if h.rfm == nil || selected == "" {
 		return view, nil
 	}
-	res, rerr := h.rfm.CustomerRfmByRange(c.Request().Context(), &orderdto.CustomerRfmReq{
+	res, rerr := h.rfm.CustomerRfmByRange(c.Request().Context(), &ordercontract.CustomerRfmReq{
 		ProjectID: selected, From: rng.From, To: rng.To, Limit: 1,
 	})
 	if rerr != nil {
 		return nil, rerr
 	}
-	customerOverviewFillRfm(view, res)
+	view.Report = res
 	return view, nil
 }
 
@@ -218,7 +104,7 @@ func (h *CustomerHandle) customerOverviewScope(c *web.Ctx, query *userdto.Custom
 // customerOverviewFacts 取当期的客户增长、上期对比与趋势事实（RFM 已迁入按需页签）。
 func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 	rng userdto.CustomerOverviewRangeResp) (
-	growth, prev *orderdto.CustomerGrowthResp, trend *orderdto.CustomerGrowthTrendResp, err error) {
+	growth, prev *ordercontract.CustomerGrowthResp, trend *ordercontract.CustomerGrowthTrendResp, err error) {
 	ctx := c.Request().Context()
 	if h.growth == nil {
 		return nil, nil, nil, userenums.Err(userenums.KeyCustomerCapabilityMissing)
@@ -226,7 +112,7 @@ func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 	if selected == "" {
 		return nil, nil, nil, nil
 	}
-	res, err := h.growth.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{
+	res, err := h.growth.CustomerGrowthByRange(ctx, &ordercontract.CustomerGrowthReq{
 		ProjectID: selected, From: rng.From, To: rng.To,
 	})
 	if err != nil {
@@ -235,29 +121,16 @@ func (h *CustomerHandle) customerOverviewFacts(c *web.Ctx, selected string,
 	growth = res
 	// 环比：等长且紧邻的上一周期。
 	if pFrom, pTo, ok := userservice.CustomerPreviousRange(rng); ok {
-		if p, perr := h.growth.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{
+		if p, perr := h.growth.CustomerGrowthByRange(ctx, &ordercontract.CustomerGrowthReq{
 			ProjectID: selected, From: pFrom, To: pTo,
 		}); perr == nil {
 			prev = p
 		}
 	}
-	if t, terr := h.growth.CustomerGrowthTrendByRange(ctx, &orderdto.CustomerGrowthTrendReq{
+	if t, terr := h.growth.CustomerGrowthTrendByRange(ctx, &ordercontract.CustomerGrowthTrendReq{
 		ProjectID: selected, From: rng.From, To: rng.To,
 	}); terr == nil {
 		trend = t
 	}
 	return growth, prev, trend, nil
-}
-
-// customerRfmScoreSeries 把 R / F / M 三维度各分值的客户数排成折线序列（分值 1 → 5 升序）。
-func customerRfmScoreSeries(res *orderdto.CustomerRfmResp) []*userdto.RfmScoreRowResp {
-	if res == nil || len(res.ScoreRows) == 0 {
-		return nil
-	}
-	rows := toUserRfmScoreRows(res.ScoreRows)
-	out := make([]*userdto.RfmScoreRowResp, 0, len(rows))
-	for i := len(rows) - 1; i >= 0; i-- {
-		out = append(out, rows[i])
-	}
-	return out
 }

@@ -2,8 +2,8 @@ package orderservice
 
 import (
 	"context"
-	"fmt"
 	"math"
+	"slices"
 	"strings"
 	"time"
 
@@ -64,14 +64,15 @@ func (s *Service) CustomerGrowthByRange(ctx context.Context, req *orderdto.Custo
 		ProjectID: req.ProjectID,
 		From:      from.Format(utils.LayoutDay),
 
-		To:                  to.AddDate(0, 0, -1).Format(utils.LayoutDay),
-		OrderingCustomers:   row.OrderingCustomers,
-		NewCustomers:        row.NewCustomers,
-		ReturningCustomers:  row.ReturningCustomers,
-		Repurchasers:        row.Repurchasers,
-		NewRepurchasers:     row.NewRepurchasers,
-		RepurchaseRatePct:   rate,
-		RepurchaseRateLabel: fmt.Sprintf("%.1f%%", rate),
+		To:                 to.AddDate(0, 0, -1).Format(utils.LayoutDay),
+		OrderingCustomers:  row.OrderingCustomers,
+		NewCustomers:       row.NewCustomers,
+		ReturningCustomers: row.ReturningCustomers,
+		Repurchasers:       row.Repurchasers,
+		NewRepurchasers:    row.NewRepurchasers,
+		RepurchaseRatePct:  rate,
+		NewSharePct:        utils.ClampPct(float64(row.NewCustomers), float64(row.OrderingCustomers)),
+		ReturningSharePct:  utils.ClampPct(float64(row.ReturningCustomers), float64(row.OrderingCustomers)),
 	}, nil
 }
 
@@ -164,68 +165,72 @@ func (s *Service) CustomerRfmByRange(ctx context.Context, req *orderdto.Customer
 		}
 	}
 	limit, offset := pagination.NormalizeLimitOffset(req.Limit, req.Offset, customerRfmDefaultLimit, customerRfmMaxLimit)
-	if req.Page > 0 {
-		offset = pagination.PageOffset(req.Page, limit)
-	}
-
 	summary, err := s.orders.CustomerRfmSummary(ctx, req.ProjectID, from, to)
 	if err != nil {
 		return nil, err
 	}
-	rows, total, err := s.orders.CustomerRfmList(ctx, req.ProjectID, from, to, segment, limit, offset)
-	if err != nil {
-		return nil, err
+	segments := []orderdto.CustomerRfmSegment{
+		{Key: ordermodel.RfmSegmentVip, Count: summary.Vip},
+		{Key: ordermodel.RfmSegmentPotential, Count: summary.Potential},
+		{Key: ordermodel.RfmSegmentLowValue, Count: summary.LowValue},
+	}
+	total := summary.Customers
+	for i, seg := range segments {
+		segments[i].SharePct = utils.ClampPct(float64(seg.Count), float64(summary.Customers))
+		if segment == seg.Key {
+			total = seg.Count
+		}
 	}
 	page := req.Page
 	if page > 0 {
-		if clamped := pagination.ClampPage(page, limit, total); clamped != page {
-			page = clamped
-			if total > 0 {
-				if rows, total, err = s.orders.CustomerRfmList(ctx, req.ProjectID, from, to, segment, limit, pagination.PageOffset(page, limit)); err != nil {
-					return nil, err
-				}
-			}
-		}
+		page = pagination.ClampPage(page, limit, total)
+		offset = pagination.PageOffset(page, limit)
+	}
+	rows, err := s.orders.CustomerRfmList(ctx, req.ProjectID, from, to, segment, limit, offset)
+	if err != nil {
+		return nil, err
 	}
 
 	end := to.AddDate(0, 0, -1)
 	res = &orderdto.CustomerRfmResp{
-		Pagination:        pagination.NewPage(total, page, limit),
-		ProjectID:         req.ProjectID,
-		From:              from.Format(utils.LayoutDay),
-		To:                end.Format(utils.LayoutDay),
-		Customers:         summary.Customers,
-		Vip:               summary.Vip,
-		VipSharePct:       utils.ClampPct(float64(summary.Vip), float64(summary.Customers)),
-		Potential:         summary.Potential,
-		PotentialSharePct: utils.ClampPct(float64(summary.Potential), float64(summary.Customers)),
-		LowValue:          summary.LowValue,
-		LowValueSharePct:  utils.ClampPct(float64(summary.LowValue), float64(summary.Customers)),
-		Total:             total,
-		Items:             make([]orderdto.CustomerRfmItem, 0, len(rows)),
+		Segments:   segments,
+		Pagination: pagination.NewPage(total, page, limit),
+		ProjectID:  req.ProjectID,
+		From:       from.Format(utils.LayoutDay),
+		To:         end.Format(utils.LayoutDay),
+		Customers:  summary.Customers,
+		Vip:        summary.Vip,
+		Potential:  summary.Potential,
+		LowValue:   summary.LowValue,
+		Total:      total,
+		Items:      make([]orderdto.CustomerRfmItem, 0, len(rows)),
 	}
 	if req.Page > 0 {
 		res.Page, res.Limit = page, limit
 	}
-	if rec, freq, mon, berr := s.orders.CustomerRfmScoreBuckets(ctx, req.ProjectID, from, to); berr == nil {
-		toBuckets := func(list []ordermodel.OrderCustomerRfmScoreRow, withMoney bool) []*orderdto.CustomerRfmBucket {
-			out := make([]*orderdto.CustomerRfmBucket, 0, len(list))
-			for _, b := range list {
-				item := &orderdto.CustomerRfmBucket{Score: b.Score, Customers: b.Customers}
-				if withMoney {
-					item.MinMonetary = b.MinMonetary
-				}
-				out = append(out, item)
-			}
-			return out
-		}
-		res.Dimensions = []*orderdto.CustomerRfmDimension{
-			{Key: "recency", Buckets: toBuckets(rec, false)},
-			{Key: "frequency", Buckets: toBuckets(freq, false)},
-			{Key: "monetary", Buckets: toBuckets(mon, true)},
-		}
-		res.ScoreRows = CustomerRfmScoreRows(res)
+	rec, freq, mon, err := s.orders.CustomerRfmScoreBuckets(ctx, req.ProjectID, from, to)
+	if err != nil {
+		return nil, err
 	}
+	toBuckets := func(list []ordermodel.OrderCustomerRfmScoreRow, withMoney bool) []*orderdto.CustomerRfmBucket {
+		out := make([]*orderdto.CustomerRfmBucket, 0, len(list))
+		for _, b := range list {
+			item := &orderdto.CustomerRfmBucket{Score: b.Score, Customers: b.Customers}
+			if withMoney {
+				item.MinMonetary = b.MinMonetary
+			}
+			out = append(out, item)
+		}
+		return out
+	}
+	res.Dimensions = []*orderdto.CustomerRfmDimension{
+		{Key: "recency", Buckets: toBuckets(rec, false)},
+		{Key: "frequency", Buckets: toBuckets(freq, false)},
+		{Key: "monetary", Buckets: toBuckets(mon, true)},
+	}
+	res.ScoreRows = CustomerRfmScoreRows(res)
+	res.ScoreSeries = slices.Clone(res.ScoreRows)
+	slices.Reverse(res.ScoreSeries)
 	for _, r := range rows {
 		res.Items = append(res.Items, orderdto.CustomerRfmItem{
 			UserID:        r.UserID,
@@ -383,77 +388,39 @@ func (s *Service) CustomerCohortByRange(ctx context.Context, req *orderdto.Custo
 		Rows:      make([]orderdto.CustomerCohortRow, 0, 8),
 	}
 
+	// 查询按首单月份和活动月份升序返回。先用最早的首单月确定所有群组共用的列数。
+	out.Months = 1
+	if len(rows) > 0 {
+		out.Months = min(months, max(1, monthsBetween(monthStartUTC(rows[0].CohortMonth), thisMonth)+1))
+	}
+	out.MonthIndices = make([]int, out.Months)
+	for k := range out.MonthIndices {
+		out.MonthIndices[k] = k
+	}
+	var cohort time.Time
 	var cur *orderdto.CustomerCohortRow
 	for _, r := range rows {
 		cm := monthStartUTC(r.CohortMonth)
-		if cur == nil || cur.CohortMonth != cm.Format(layoutMonth) {
-			out.Rows = append(out.Rows, orderdto.CustomerCohortRow{
-				CohortMonth: cm.Format(layoutMonth),
-				CohortSize:  r.CohortSize,
-				Cells:       make([]orderdto.CustomerCohortCell, 0, months),
-			})
+		if cur == nil || !cohort.Equal(cm) {
+			cohort = cm
+			cells := make([]orderdto.CustomerCohortCell, out.Months)
+			for k := range cells {
+				month := cohort.AddDate(0, k, 0)
+				cells[k] = orderdto.CustomerCohortCell{MonthIndex: k, Month: month.Format(layoutMonth), Reached: !month.After(thisMonth)}
+			}
+			out.Rows = append(out.Rows, orderdto.CustomerCohortRow{CohortMonth: cells[0].Month, CohortSize: r.CohortSize, Cells: cells})
 			cur = &out.Rows[len(out.Rows)-1]
 			out.Cohorts++
 			out.Customers += r.CohortSize
 		}
-		actMonth := monthStartUTC(r.ActivityMonth)
-		idx := monthsBetween(cm, actMonth)
-
-		if idx < 0 || idx >= months {
+		idx := monthsBetween(cohort, monthStartUTC(r.ActivityMonth))
+		if idx < 0 || idx >= out.Months {
 			continue
 		}
-		pct := retentionPct(r.ActiveCustomers, r.CohortSize)
-		cur.Cells = append(cur.Cells, orderdto.CustomerCohortCell{
-			MonthIndex:       idx,
-			Month:            actMonth.Format(layoutMonth),
-			ActiveCustomers:  r.ActiveCustomers,
-			RetentionRatePct: pct,
-		})
-	}
-
-	if len(out.Rows) > 0 {
-		first, perr := time.Parse(layoutMonth, out.Rows[0].CohortMonth)
-		if perr == nil {
-			out.Months = monthsBetween(monthStartUTC(first), thisMonth) + 1
-		}
-	}
-	if out.Months < 1 {
-		out.Months = 1
-	}
-	if out.Months > months {
-		out.Months = months
-	}
-
-	for i := range out.Rows {
-		row := &out.Rows[i]
-		byIdx := make(map[int]orderdto.CustomerCohortCell, len(row.Cells))
-		for _, c := range row.Cells {
-			byIdx[c.MonthIndex] = c
-		}
-		full := make([]orderdto.CustomerCohortCell, 0, out.Months)
-		for k := 0; k < out.Months; k++ {
-			if c, ok := byIdx[k]; ok {
-				c.Reached = true
-				full = append(full, c)
-				continue
-			}
-
-			start, perr := time.Parse(layoutMonth, row.CohortMonth)
-			monthStr := ""
-			reached := false
-			if perr == nil {
-				cm := monthStartUTC(start).AddDate(0, k, 0)
-				monthStr = cm.Format(layoutMonth)
-				reached = !cm.After(thisMonth)
-			}
-			full = append(full, orderdto.CustomerCohortCell{
-				MonthIndex:      k,
-				Month:           monthStr,
-				Reached:         reached,
-				ActiveCustomers: 0,
-			})
-		}
-		row.Cells = full
+		cell := &cur.Cells[idx]
+		cell.ActiveCustomers = r.ActiveCustomers
+		cell.RetentionRatePct = retentionPct(r.ActiveCustomers, r.CohortSize)
+		cell.Reached = true
 	}
 	return out, nil
 }

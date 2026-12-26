@@ -7,19 +7,18 @@
     <section class="card card-body">
         <div class="page-actions">
             <h2 class="card-title" t="custOvTabRfm">RFM 分层</h2>
-            {{if .ShowSeeAll}}
+            {{if .SelectedProject}}
             <a class="hint hint-end" href="{{ safeURL(queryURL(route("admin.user.customersRfm"), "project", .SelectedProject, "from", .Range.From, "to", .Range.To)) }}" t="custSeeAll">查看全部 →</a>
             {{end}}
         </div>
-        {{if !.RfmReady}}
+        {{if !.Report}}
         <p class="hint" t="custOvRfmEmpty">这个区间没有可做 RFM 分层的客户。</p>
         {{else}}
-        {{yield rfmStackedBar(vipW=.RfmVipW, potW=.RfmPotW, lowW=.RfmLowW, potX=.RfmPotX, lowX=.RfmLowX,
-            rows=.RfmRows, linked=.ShowSeeAll, project=.SelectedProject, from=.Range.From, to=.Range.To)}}
+        {{yield rfmStackedBar(rows=.Report.Segments, linked=true, project=.SelectedProject, from=.Range.From, to=.Range.To)}}
         {{end}}
     </section>
 
-    <section x-if="isset(.RfmScoreSeries) && len(.RfmScoreSeries) > 0" class="card card-body">
+    <section x-if=" .Report && len(.Report.ScoreSeries) > 0" class="card card-body">
         <div class="page-actions">
             <h2 class="card-title" t="custRfmDist">R / F / M 分段分布</h2>
             <span class="hint" t="custRfmDistAxis">横轴是分值（1 低 → 5 高），三条线分别是最近下单 / 区间单数 / 消费金额的客户数。</span>
@@ -50,7 +49,7 @@
                 <div class="compare-chart-tooltip" hidden></div>
             </div>
             <ul class="sr-only" data-compare-chart-items>
-                <li x-for="p in .RfmScoreSeries" :data-label="p.Score" :data-sales="p.Recency" :data-profit="p.Frequency" :data-units="p.Monetary"
+                <li x-for="p in .Report.ScoreSeries" :data-label="p.Score" :data-sales="p.Recency" :data-profit="p.Frequency" :data-units="p.Monetary"
                     :data-sales-text="p.Recency" :data-profit-text="p.Frequency">{{p.Score}}</li>
             </ul>
         </div>

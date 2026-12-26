@@ -29,15 +29,19 @@
 
 {{block customerTabAnchor(tab, tone, label)}}<a class="badge badge-{{tone}}" :href="tab.URL"{{if tab.Active}} aria-current="true"{{end}}>{{if tab.Active}}<strong>✓ {{label}}</strong>{{else}}{{label}}{{end}} {{tab.Count}}</a>{{end}}
 
-{{block rfmStackedBar(vipW=0, potW=0, lowW=0, potX=0, lowX=0, rows=nil, linked=false, project="", from="", to="")}}
+{{block rfmStackedBar(rows=nil, linked=false, project="", from="", to="")}}
 <svg class="stacked-svg" viewBox="0 0 100 14" preserveAspectRatio="none" role="img" t:aria-label="custOvTabRfm|RFM 分层">
-    {{if vipW > 0}}<rect class="stacked-seg-2" x="0" y="0" width="{{ fixed(vipW, 1) }}" height="14" rx="2"/>{{end}}
-    {{if potW > 0}}<rect class="stacked-seg-1" x="{{ fixed(potX, 1) }}" y="0" width="{{ fixed(potW, 1) }}" height="14" rx="2"/>{{end}}
-    {{if lowW > 0}}<rect class="stacked-seg-0" x="{{ fixed(lowX, 1) }}" y="0" width="{{ fixed(lowW, 1) }}" height="14" rx="2"/>{{end}}
+    {{x := 0.0}}
+    {{range _, seg := rows}}
+        {{if seg.SharePct > 0}}
+        <rect class="{{if seg.Key == "vip"}}stacked-seg-2{{else if seg.Key == "potential"}}stacked-seg-1{{else}}stacked-seg-0{{end}}" x="{{fixed(x, 1)}}" y="0" width="{{fixed(seg.SharePct, 1)}}" height="14" rx="2"/>
+        {{end}}
+        {{x = x + seg.SharePct}}
+    {{end}}
 </svg>
 <div class="stacked-legend">
     {{if rows}}{{range _, r := rows}}
-    {{rLabel := r.Label}}{{if r.Key == "vip"}}{{rLabel = t("custRfmSegVip", "高价值")}}{{else if r.Key == "potential"}}{{rLabel = t("custRfmPossible", "潜力")}}{{else if r.Key == "low_value"}}{{rLabel = t("custRfmLowValue", "一般")}}{{end}}
+    {{rLabel := r.Key}}{{if r.Key == "vip"}}{{rLabel = t("custRfmSegVip", "高价值")}}{{else if r.Key == "potential"}}{{rLabel = t("custRfmPossible", "潜力")}}{{else if r.Key == "low_value"}}{{rLabel = t("custRfmLowValue", "一般")}}{{end}}
     <span><span class="stacked-dot{{if r.Key == "vip"}} stacked-dot--ok{{else if r.Key == "low_value"}} stacked-dot--mute{{end}}"></span>{{if linked}}<a class="row-title-link" href="{{ safeURL(queryURL(route("admin.user.customers"), "rfm", r.Key, "project", project, "segmentFrom", from, "segmentTo", to)) }}">{{ rLabel }}</a>{{else}}{{ rLabel }}{{end}}：{{ r.Count }}（{{ fixed(r.SharePct, 1) }}%）</span>
     {{end}}{{end}}
 </div>

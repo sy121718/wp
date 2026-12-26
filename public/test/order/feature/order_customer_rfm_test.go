@@ -2,8 +2,12 @@ package feature
 
 import (
 	"context"
+	"errors"
 	"strconv"
+	"strings"
 	"testing"
+
+	"gorm.io/gorm"
 
 	orderdto "go_wp/internal/module/order/dto"
 )
@@ -84,13 +88,20 @@ func TestCustomerRfmSegmentFilterKeepsSummary(t *testing.T) {
 	_, m, svc := newRangeFixture(t)
 	for i, uid := range []uint64{9501, 9502, 9503, 9504, 9505} {
 		mkGrowthOrder(t, m, summaryProjectA, fmtSegOrderNo(i, 0), "paid",
-			int64(1000*(i+1)), rangeTime(4-i), growthUser(uid))
+			int64(1000*(i+1)), rangeTime(5-i), growthUser(uid))
 	}
 	all, err := svc.CustomerRfmByRange(context.Background(), &orderdto.CustomerRfmReq{
 		ProjectID: summaryProjectA, From: "2026-09-01", To: "2026-09-05",
 	})
 	if err != nil {
 		t.Fatalf("取 RFM 失败: %v", err)
+	}
+	last, err := svc.CustomerRfmByRange(context.Background(), &orderdto.CustomerRfmReq{ProjectID: summaryProjectA, From: "2026-09-01", To: "2026-09-05", Page: 999, Limit: 2})
+	if err != nil || len(all.Items) != 5 || last.Total != 5 || last.Pagination.Page != 3 || len(last.Items) != 1 || last.Items[0].UserID != all.Items[4].UserID {
+		t.Fatalf("越界请求应返回末页客户及真实总数: %+v %v", last, err)
+	}
+	if len(all.Segments) != 3 || all.Segments[0].Count != all.Vip || all.Segments[0].SharePct != float64(all.Vip)*20 {
+		t.Fatalf("分段统计错误 %+v", all.Segments)
 	}
 	vip, err := svc.CustomerRfmByRange(context.Background(), &orderdto.CustomerRfmReq{
 		ProjectID: summaryProjectA, From: "2026-09-01", To: "2026-09-05", Segment: "vip",
@@ -174,5 +185,39 @@ func TestCustomerRfmSegmentIDsShareScoring(t *testing.T) {
 		}); err == nil {
 			t.Errorf("分段 %q 不在白名单里，应报错", bad)
 		}
+	}
+}
+
+func TestCustomerRfmScoreBucketFailureRejectsPartialReport(t *testing.T) {
+	db, m, svc := newRangeFixture(t)
+	if db == nil {
+		return
+	}
+	mkGrowthOrder(t, m, summaryProjectA, "score-failure", "paid", 1500, rangeTime(3), growthUser(9901))
+	req := &orderdto.CustomerRfmReq{ProjectID: summaryProjectA, From: "2026-09-01", To: "2026-09-05"}
+	failure := errors.New("score bucket query failed")
+	const hook = "test:rfm-score-failure"
+	var failSelect string
+	if err := db.Callback().Row().Before("gorm:row").Register(hook, func(tx *gorm.DB) {
+		if failSelect != "" && len(tx.Statement.Selects) > 0 && strings.HasPrefix(tx.Statement.Selects[0], failSelect) {
+			tx.AddError(failure)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { db.Callback().Row().Remove(hook) })
+	for _, column := range []string{"r_score", "f_score", "m_score"} {
+		failSelect = "s." + column + " AS score,"
+		got, err := svc.CustomerRfmByRange(t.Context(), req)
+		if !errors.Is(err, failure) || got != nil {
+			t.Fatalf("%s 分布读取失败仍返回不完整统计或丢失原错: %+v %v", column, got, err)
+		}
+	}
+	failSelect = ""
+	got, err := svc.CustomerRfmByRange(t.Context(), req)
+	if err != nil || got == nil || got.Customers != 1 || len(got.Dimensions) != 3 || len(got.ScoreRows) != 2 ||
+		got.ScoreRows[0].Score != 5 || got.ScoreRows[0].Recency != 1 ||
+		got.ScoreRows[1].Score != 1 || got.ScoreRows[1].Frequency != 1 || got.ScoreRows[1].Monetary != 1 {
+		t.Fatalf("故障解除后应恢复完整统计: %+v %v", got, err)
 	}
 }

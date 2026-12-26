@@ -99,18 +99,18 @@ func (m *OrderModel) CustomerRfmSummary(ctx context.Context, projectID string, f
 	return row, err
 }
 
-func (m *OrderModel) CustomerRfmList(ctx context.Context, projectID string, from, to time.Time, segment string, limit, offset int) (rows []OrderCustomerRfmRow, total int64, err error) {
+func (m *OrderModel) CustomerRfmList(ctx context.Context, projectID string, from, to time.Time, segment string, limit, offset int) (rows []OrderCustomerRfmRow, err error) {
 	if strings.TrimSpace(projectID) == "" {
-		return nil, 0, ErrProjectRequired
+		return nil, ErrProjectRequired
 	}
 	if from.IsZero() || to.IsZero() {
-		return nil, 0, ErrRangeRequired
+		return nil, ErrRangeRequired
 	}
 	if segment != "" && !IsKnownRfmSegment(segment) {
-		return nil, 0, ErrSegmentUnknown
+		return nil, ErrSegmentUnknown
 	}
 	if limit <= 0 {
-		return nil, 0, ErrRangeRequired
+		return nil, ErrRangeRequired
 	}
 
 	type listRow struct {
@@ -124,13 +124,12 @@ func (m *OrderModel) CustomerRfmList(ctx context.Context, projectID string, from
 		MScore     int       `gorm:"column:m_score"`
 		TotalScore int       `gorm:"column:total_score"`
 		Segment    string    `gorm:"column:segment"`
-		Total      int64     `gorm:"column:total"`
 	}
 	var raw []listRow
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		scored := orderRfmScored(tx, projectID, from, to)
 		inner := tx.Table("(?) AS scored", scored).Select(rfmRowColumns)
-		q := tx.Table("(?) AS s", inner).Select("*, COUNT(*) OVER () AS total")
+		q := tx.Table("(?) AS s", inner)
 		if segment != "" {
 
 			q = q.Where("s.segment = ?", segment)
@@ -138,21 +137,20 @@ func (m *OrderModel) CustomerRfmList(ctx context.Context, projectID string, from
 		return q.Order("s.total_score DESC, s.user_id").Limit(limit).Offset(offset).Scan(&raw).Error
 	})
 	if err != nil {
-		return nil, 0, err
+		return nil, err
 	}
 	rows = make([]OrderCustomerRfmRow, 0, len(raw))
 	for _, r := range raw {
 		if r.InvalidFX {
-			return nil, 0, errMissingSnapshot
+			return nil, errMissingSnapshot
 		}
 		rows = append(rows, OrderCustomerRfmRow{
 			UserID: r.UserID, LastAt: r.LastAt, Freq: r.Freq, Monetary: r.Monetary,
 			RScore: r.RScore, FScore: r.FScore, MScore: r.MScore,
 			TotalScore: r.TotalScore, Segment: r.Segment,
 		})
-		total = r.Total
 	}
-	return rows, total, nil
+	return rows, nil
 }
 
 func (m *OrderModel) CustomerRfmSegmentIDs(ctx context.Context, projectID string, from, to time.Time, segment string, limit, offset int) (ids []int64, total int64, err error) {

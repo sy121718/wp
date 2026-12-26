@@ -47,7 +47,7 @@ func (f *fakeRfmReader) CustomerRfmByRange(_ context.Context, req *orderdto.Cust
 func rfmSample() *orderdto.CustomerRfmResp {
 	return &orderdto.CustomerRfmResp{
 		ProjectID: "p1", From: "2026-10-01", To: "2026-10-05",
-		Customers: 2, Vip: 1, Potential: 1, LowValue: 0, Total: 2,
+		Customers: 2, Vip: 1, Potential: 1, LowValue: 0, Total: 2, Segments: []orderdto.CustomerRfmSegment{{Key: "vip", Count: 1, SharePct: 50}, {Key: "potential", Count: 1, SharePct: 50}, {Key: "low_value"}},
 		Items: []orderdto.CustomerRfmItem{
 			{
 				UserID: 106, LastOrderAt: "2026-10-04", RecencyDays: 1,
@@ -101,7 +101,7 @@ func TestCustomerRfmPageRendersRows(t *testing.T) {
 func TestCustomerRfmPageEmptySegmentKeepsTableShape(t *testing.T) {
 	empty := &orderdto.CustomerRfmResp{
 		ProjectID: "p1", From: "2026-10-01", To: "2026-10-05",
-		Customers: 2, Vip: 0, Potential: 1, LowValue: 1, Total: 0,
+		Customers: 2, Vip: 0, Potential: 1, LowValue: 1, Total: 0, Segments: []orderdto.CustomerRfmSegment{{Key: "vip"}, {Key: "potential", Count: 1, SharePct: 50}, {Key: "low_value", Count: 1, SharePct: 50}},
 		Items: []orderdto.CustomerRfmItem{},
 	}
 	rfm := &fakeRfmReader{res: empty}

@@ -20,45 +20,6 @@ const (
 	customerChurnRedDays    = 270
 )
 
-var customerLifecycleTiers = []struct{ Key, LabelKey string }{
-	{"starter", "custActStarter"},
-	{"silver", "custActSilver"},
-	{"gold", "custActGold"},
-	{"platinum", "custActPlatinum"},
-}
-
-var customerChurnTiers = []struct{ Key, LabelKey string }{
-	{"yellow", "custChurnYellow"},
-	{"orange", "custChurnOrange"},
-	{"red", "custChurnRed"},
-	{"black", "custChurnBlack"},
-}
-
-func newCustomerActivityGroup() orderdto.CustomerActivityGroup {
-	return orderdto.CustomerActivityGroup{
-		Lifecycle:           newCustomerActivitySlices(customerLifecycleTiers),
-		MonthlyLifecycle:    newCustomerActivitySlices(customerLifecycleTiers),
-		NonMonthlyLifecycle: newCustomerActivitySlices(customerLifecycleTiers),
-	}
-}
-
-func newCustomerActivitySlices(tiers []struct{ Key, LabelKey string }) []*orderdto.CustomerActivitySlice {
-	out := make([]*orderdto.CustomerActivitySlice, 0, len(tiers))
-	for _, t := range tiers {
-		out = append(out, &orderdto.CustomerActivitySlice{Key: t.Key, LabelKey: t.LabelKey})
-	}
-	return out
-}
-
-func bumpActivitySlice(list []*orderdto.CustomerActivitySlice, key string) {
-	for _, it := range list {
-		if it.Key == key {
-			it.Customers++
-			return
-		}
-	}
-}
-
 // customerLifecycleOf 按首单至观察点的整月数分层：<1 入门 / <6 白银 / <12 黄金 / 更长 铂金。
 func customerLifecycleOf(months int) string {
 	switch {
@@ -156,6 +117,14 @@ func customerActivityMatches(f customerActivityFacts, activity, churn string) bo
 	return true
 }
 
+// 两个入口按同一截止时刻查询，先回到月初再取上月，避免 31 日跨过短月。
+func (s *Service) customerActivityRows(ctx context.Context, projectID string, from, to time.Time) ([]*ordermodel.OrderCustomerActivityRow, time.Time, error) {
+	obsDay := to.AddDate(0, 0, -1)
+	prev := time.Date(obsDay.Year(), obsDay.Month(), 0, 0, 0, 0, 0, time.UTC)
+	rows, err := s.orders.CustomerActivityRows(ctx, projectID, from, to, obsDay.Format("2006-01"), prev.Format("2006-01"), nil)
+	return rows, obsDay, err
+}
+
 // CustomerActivityIDsByRange 返回命中活跃度筛选的客户 user_id（供客户列表筛选）。
 func (s *Service) CustomerActivityIDsByRange(ctx context.Context, req *orderdto.CustomerActivityIDsReq) (*orderdto.CustomerActivityIDsResp, error) {
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
@@ -165,10 +134,7 @@ func (s *Service) CustomerActivityIDsByRange(ctx context.Context, req *orderdto.
 	if err != nil {
 		return nil, err
 	}
-	obs := to.AddDate(0, 0, -1)
-	obsDay := time.Date(obs.Year(), obs.Month(), obs.Day(), 0, 0, 0, 0, time.UTC)
-	rows, err := s.orders.CustomerActivityRows(ctx, req.ProjectID, from, to,
-		obsDay.Format("2006-01"), obsDay.AddDate(0, -1, 0).Format("2006-01"), nil)
+	rows, obsDay, err := s.customerActivityRows(ctx, req.ProjectID, from, to)
 	if err != nil {
 		return nil, err
 	}
@@ -205,10 +171,7 @@ func (s *Service) CustomerActivityByRange(ctx context.Context, req *orderdto.Cus
 	if err != nil {
 		return nil, err
 	}
-	obs := to.AddDate(0, 0, -1)
-	obsDay := time.Date(obs.Year(), obs.Month(), obs.Day(), 0, 0, 0, 0, time.UTC)
-	rows, err := s.orders.CustomerActivityRows(ctx, req.ProjectID, from, to,
-		obsDay.Format("2006-01"), obsDay.AddDate(0, -1, 0).Format("2006-01"), nil)
+	rows, obsDay, err := s.customerActivityRows(ctx, req.ProjectID, from, to)
 	if err != nil {
 		return nil, err
 	}
@@ -217,8 +180,12 @@ func (s *Service) CustomerActivityByRange(ctx context.Context, req *orderdto.Cus
 		From:            from.Format(utils.LayoutDay),
 		To:              obsDay.Format(utils.LayoutDay),
 		ObservationDate: obsDay.Format(utils.LayoutDay),
-		Active:          newCustomerActivityGroup(),
-		Inactive:        newCustomerActivityGroup(),
+	}
+	life := map[string]*orderdto.CustomerActivityLifeRow{}
+	for _, key := range []string{"starter", "silver", "gold", "platinum"} {
+		row := &orderdto.CustomerActivityLifeRow{Key: key}
+		life[key] = row
+		out.LifeRows = append(out.LifeRows, row)
 	}
 	churn := map[string]int64{}
 	dist := map[int64]int64{}
@@ -230,24 +197,25 @@ func (s *Service) CustomerActivityByRange(ctx context.Context, req *orderdto.Cus
 		f := customerActivityFactsOf(r, obsDay)
 		if f.Active {
 			out.Active.Customers++
-			bumpActivitySlice(out.Active.Lifecycle, f.Tier)
+			life[f.Tier].Active++
 			if f.Monthly {
 				out.Active.Monthly++
-				bumpActivitySlice(out.Active.MonthlyLifecycle, f.Tier)
+				life[f.Tier].Monthly++
 			} else {
 				out.Active.NonMonthly++
-				bumpActivitySlice(out.Active.NonMonthlyLifecycle, f.Tier)
+				life[f.Tier].NonMonthly++
 			}
 			continue
 		}
 		out.Inactive.Customers++
-		bumpActivitySlice(out.Inactive.Lifecycle, f.Tier)
+
 		dist[r.RangeOrders]++
 		churn[f.ChurnKey]++
 	}
-	out.Churn = newCustomerActivitySlices(customerChurnTiers)
-	for _, it := range out.Churn {
-		it.Customers = churn[it.Key]
+	out.ActivePct = utils.ClampPct(float64(out.Active.Customers), float64(out.TotalBuyers))
+	inactive := float64(out.Inactive.Customers)
+	for _, key := range []string{"yellow", "orange", "red", "black"} {
+		out.Churn = append(out.Churn, &orderdto.CustomerActivitySlice{Key: key, Customers: churn[key], SharePct: utils.ClampPct(float64(churn[key]), inactive)})
 	}
 	counts := make([]int64, 0, len(dist))
 	for c := range dist {
@@ -255,7 +223,7 @@ func (s *Service) CustomerActivityByRange(ctx context.Context, req *orderdto.Cus
 	}
 	sort.Slice(counts, func(i, j int) bool { return counts[i] < counts[j] })
 	for _, c := range counts {
-		out.OrderDist = append(out.OrderDist, &orderdto.CustomerActivityOrderCount{OrderCount: c, Customers: dist[c]})
+		out.OrderDist = append(out.OrderDist, &orderdto.CustomerActivityOrderCount{OrderCount: c, Customers: dist[c], SharePct: utils.ClampPct(float64(dist[c]), inactive)})
 	}
 	return out, nil
 }

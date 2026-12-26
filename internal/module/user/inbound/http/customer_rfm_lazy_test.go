@@ -34,7 +34,7 @@ func TestCustomerOverviewLazyRfmDoesNotPrefetch(t *testing.T) {
 		{Key: "frequency", Buckets: []*orderdto.CustomerRfmBucket{{Score: 5, Customers: 1}}},
 		{Key: "monetary", Buckets: []*orderdto.CustomerRfmBucket{{Score: 5, Customers: 2}}},
 	}
-	sample.ScoreRows = []*orderdto.CustomerRfmScoreRow{{Score: 5, Recency: 2, Frequency: 1, Monetary: 2}}
+	sample.ScoreSeries = []*orderdto.CustomerRfmScoreRow{{Score: 5, Recency: 2, Frequency: 1, Monetary: 2}}
 	rfm := &fakeRfmReader{res: sample}
 	h := NewCustomerHandle(&fakeCustomerAdmin{list: customerListSample()}, CustomerPageWiring{
 		Projects: fakeProjects{items: detailProjects()},

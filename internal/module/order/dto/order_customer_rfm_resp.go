@@ -34,19 +34,25 @@ type CustomerRfmScoreRow struct {
 	MonetaryMin int64 `json:"monetaryMin"`
 }
 
+type CustomerRfmSegment struct {
+	Key      string  `json:"key"`
+	Count    int64   `json:"count"`
+	SharePct float64 `json:"sharePct"`
+}
+
 type CustomerRfmResp struct {
+	Segments    []CustomerRfmSegment   `json:"segments"`
+	ScoreSeries []*CustomerRfmScoreRow `json:"scoreSeries,omitempty"`
+
 	Pagination pagination.Page `json:"-"`
 	ProjectID  string          `json:"projectId"`
 	From       string          `json:"from"`
 	To         string          `json:"to"`
 
-	Customers         int64   `json:"customers"`
-	Vip               int64   `json:"vip"`
-	VipSharePct       float64 `json:"vipSharePct,omitempty"`
-	Potential         int64   `json:"potential"`
-	PotentialSharePct float64 `json:"potentialSharePct,omitempty"`
-	LowValue          int64   `json:"lowValue"`
-	LowValueSharePct  float64 `json:"lowValueSharePct,omitempty"`
+	Customers int64 `json:"customers"`
+	Vip       int64 `json:"vip"`
+	Potential int64 `json:"potential"`
+	LowValue  int64 `json:"lowValue"`
 
 	Total int64             `json:"total"`
 	Page  int               `json:"page,omitempty"`

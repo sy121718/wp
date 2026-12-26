@@ -9,7 +9,6 @@
 {{import "components/customer_badges.html"}}
 {{block pageTitle()}}{{t("custRfmTitle", "RFM 分析")}}{{end}}
 {{block body()}}
-{{rows := .Rows}}
 
 <div class="stack fill-page customers-page">
     {* 时间筛选条使用原生 x-date-range，与客户概览 / 群组同一套结构。
@@ -32,10 +31,10 @@
 
     {* 分段徽章既是统计也是筛选：点一下只看那一段。计数为 0 的照样可点（点进去看到空态是合理预期）。 *}
         <div class="filter-row">
-            {{if .RfmReady}}
+            {{if .Report}}
             {{base := "/admin/customers/rfm?from=" + .Range.From + "&to=" + .Range.To + "&project=" + .SelectedProject}}
-            {{yield customerRfmSegmentTab(tab=map("Key","","Count",.Customers,"Label",t("custRfmTabAll","全部"),"Active",.Segment == "","URL",base))}}
-            {{range _, seg := .RfmRows}}
+            {{yield customerRfmSegmentTab(tab=map("Key","","Count",.Report.Customers,"Label",t("custRfmTabAll","全部"),"Active",.Segment == "","URL",base))}}
+            {{range _, seg := .Report.Segments}}
             {{label := t("custRfmLowValue", "一般")}}
             {{if seg.Key == "vip"}}{{label = t("custRfmSegVip", "高价值")}}{{else if seg.Key == "potential"}}{{label = t("custRfmPossible", "潜力")}}{{end}}
             {{yield customerRfmSegmentTab(tab=map("Key",seg.Key,"Count",seg.Count,"Label",label,"Active",.Segment == seg.Key,"URL",base + "&segment=" + seg.Key))}}
@@ -45,14 +44,13 @@
         </div>
     </section>
 
-    {{if .RfmReady && .Customers > 0}}
-    {{vip := .RfmRows[0].SharePct}}{{pot := .RfmRows[1].SharePct}}{{low := .RfmRows[2].SharePct}}
-    <section class="card card-body">
-        {{yield rfmStackedBar(vipW=vip, potW=pot, lowW=low, potX=vip, lowX=vip+pot, rows=.RfmRows, linked=false)}}
-    </section>
+    {{if .Report && .Report.Customers > 0}}
+    <div class="card card-body">
+        {{yield rfmStackedBar(rows=.Report.Segments, linked=false)}}
+    </div>
     {{end}}
 
-    <section x-if=".RfmReady && isset(.ScoreRows) && len(.ScoreRows) > 0" class="card card-body">
+    <section x-if=".Report && isset(.Report.ScoreRows) && len(.Report.ScoreRows) > 0" class="card card-body">
         <h2 class="card-title" t="custRfmDist">R / F / M 分段分布</h2>
         <table x-table class="data-table">
 <template x-slot="head">
@@ -63,7 +61,7 @@
     <th class="col-num" t="custRfmMFloor">M 档门槛</th>
 </template>
 
-                <tr x-for="r in .ScoreRows">
+                <tr x-for="r in .Report.ScoreRows">
                     <td class="col-num" t:data-label="custRfmScore|分值">{{ r.Score }}</td>
                     <td class="col-num" t:data-label="custRfmLastOrd|最近下单">{{ r.Recency }}</td>
                     <td class="col-num" t:data-label="custRfmColFreq|区间单数">{{ r.Frequency }}</td>
@@ -88,7 +86,8 @@
     <th t="custRfmColSeg">分段</th>
 </template>
 
-                    <tr x-for="r in rows">
+                    {{if .Report}}
+                    <tr x-for="r in .Report.Items">
                         <td t:data-label="custRfmColCust|客户">
                             <a href="{{ route("admin.user.customersDetail", "id", r.UserID) }}">{{if r.Name != ""}}{{r.Name}}{{else}}{{ t("custRfmUnnamed", "客户 #") }}{{r.UserID}}{{end}}</a>
                             <div x-if='r.Email != ""' class="text-mute text-sm">{{r.Email}}</div>
@@ -106,9 +105,10 @@
                         {{if segment == "vip"}}{{segment = t("custRfmSegVip", "高价值")}}{{else if segment == "potential"}}{{segment = t("custRfmPossible", "潜力")}}{{else if segment == "low_value"}}{{segment = t("custRfmLowValue", "一般")}}{{end}}
                         <td t:data-label="custRfmColSeg|分段">{{segment}}</td>
                     </tr>
-                    {{if !.RfmReady}}
+                    {{end}}
+                    {{if !.Report}}
                     <tr><td x-empty-cell>{{ t("custRfmEmpty", "这段时间里没有可分析的客户：可能是还没有站点工程，也可能确实没有已付款的订单。换个时间段试试。") }}</td></tr>
-                    {{else if len(rows) == 0}}
+                    {{else if len(.Report.Items) == 0}}
                     <tr><td x-empty-cell>{{ t("custRfmNoRows", "这个分段在这段时间里没有客户。") }}</td></tr>
                     {{end}}
                 </table>

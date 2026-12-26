@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	ordercontract "go_wp/internal/module/order/contract"
 	userdto "go_wp/internal/module/user/dto"
 	userenums "go_wp/internal/module/user/enums"
 	"go_wp/pkg/facing"
@@ -79,8 +80,8 @@ func TestCustomerCounterTabsCarryNoTone(t *testing.T) {
 }
 
 func TestCustomerRfmSegmentTabsCarryNoTone(t *testing.T) {
-	typ := reflect.TypeOf(userdto.CustomerRfmSegRow{})
-	for _, field := range []string{"Badge", "Tone", "Class", "URL", "Active"} {
+	typ := reflect.TypeOf(ordercontract.CustomerRfmSegment{})
+	for _, field := range []string{"Label", "Badge", "Tone", "Class", "URL", "Active"} {
 		if _, ok := typ.FieldByName(field); ok {
 			t.Fatalf("分段统计不应含界面字段 %s", field)
 		}
