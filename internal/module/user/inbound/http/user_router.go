@@ -200,7 +200,7 @@ func (m *UserModule) Setup() error {
 func VisitorCSRFMiddleware() web.Middleware {
 	check := builtin.CSRFMiddlewareWith(userCSRFStore{})
 	return func(c *web.Ctx) {
-		c.SetHeader("Cache-Control", "no-store")
+		c.NoStore()
 		token, err := builtin.EnsureCSRFTokenWith(c, userCSRFStore{})
 		if err != nil {
 			pageview.FailScene(c, "user", userenums.Err(userenums.ErrInternal))

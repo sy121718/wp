@@ -34,13 +34,7 @@ func (h *paymentHandle) Methods(c *web.Ctx) (any, error) {
 	if !enforcePaymentSiteProject(c, &q.ProjectID) {
 		return nil, nil
 	}
-	data, err := h.service.ListAvailableChannels(c.Context(), q)
-	if err != nil {
-		return nil, err
-	}
-
-	c.SetHeader("Cache-Control", "no-store")
-	return data, nil
+	return h.service.ListAvailableChannels(c.Context(), q)
 }
 
 func (h *paymentHandle) Webhook(c *web.Ctx) (web.Result, error) { return h.receive(c, "webhook") }
@@ -81,7 +75,6 @@ func notificationTarget(c *web.Ctx, direction string, raw []byte) (paymentdto.No
 }
 
 func (h *paymentHandle) Return(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	query, err := binding.Query[paymentdto.ReturnQuery](c)
 	if err != nil {
 		return nil, err
@@ -95,7 +88,6 @@ func (h *paymentHandle) Return(c *web.Ctx) (web.Result, error) {
 }
 
 func (h *paymentHandle) MockCashier(c *web.Ctx) (web.Result, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	query, err := binding.Query[paymentdto.ReturnQuery](c)
 	if err != nil {
 		return nil, err

@@ -105,7 +105,7 @@ func setupOrderPublicRoutes(router *web.Router, svc ordercontract.VisitorOrderPo
 
 func RequireVisitorOrderUser() web.Middleware {
 	return func(c *web.Ctx) {
-		c.SetHeader("Cache-Control", "no-store")
+		c.NoStore()
 		if actor.VisitorID(c.Context()) == 0 {
 			pageview.FailScene(c, "user", userenums.Err(userenums.ErrNotLoggedIn))
 			c.Abort()
@@ -331,10 +331,11 @@ func setupOrderPages(pages *web.Router, svc *orderservice.Service,
 		mw.CasbinMiddlewareForPath("/admin/coupons/assign"),
 		couponPages.CouponAssignSave).Name("admin.order.couponAssign")
 
-	pages.GET("/coupons/new",
+	couponForms := pages.Group("", web.NoStore)
+	couponForms.GET("/coupons/new",
 		mw.PageAuthzAs("/api/order/coupon/create", http.MethodPost),
 		couponPages.CouponNewDrawer).Fragment().Name("admin.order.couponNew")
-	pages.GET("/coupons/form",
+	couponForms.GET("/coupons/form",
 		mw.PageAuthzAs("/api/order/coupon/update", http.MethodPost),
 		couponPages.CouponEditDrawer).Fragment().Name("admin.order.couponEdit")
 }

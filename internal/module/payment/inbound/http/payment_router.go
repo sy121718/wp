@@ -42,15 +42,11 @@ func (m *PaymentModule) Setup() {
 	h := &paymentHandle{service: m.Service, projects: m.Deps.Projects}
 	limit := mw.RequestRateLimitMiddleware(90, time.Minute)
 	g := p.Router.Group("/api/site").Scene("payment")
-	methodsChain := make([]any, 0, len(m.Deps.PublicMiddleware)+2)
-	for _, mid := range m.Deps.PublicMiddleware {
-		methodsChain = append(methodsChain, mid)
-	}
-	methodsChain = append(methodsChain, limit, h.Methods)
-	g.JSON().GET("/checkout/payment-methods", methodsChain...)
+	checkout := g.Group("", web.NoStore)
+	checkout.Group("", m.Deps.PublicMiddleware...).JSON().GET("/checkout/payment-methods", limit, h.Methods)
+	checkout.Page().GET("/payments/return/:projectId/:channelCode", limit, h.Return)
+	checkout.Page().GET("/payments/mock/:projectId/:channelCode", limit, h.MockCashier)
 	g.JSON().POST("/payments/webhook/:projectId/:channelCode", limit, h.Webhook)
-	g.Page().GET("/payments/return/:projectId/:channelCode", limit, h.Return)
-	g.Page().GET("/payments/mock/:projectId/:channelCode", limit, h.MockCashier)
 	g.Page().POST("/payments/mock/complete", limit, h.MockComplete)
 	g.JSON().POST("/payments/external/report", limit, h.Report)
 	if p.AdminPages != nil {

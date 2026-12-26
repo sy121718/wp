@@ -134,7 +134,6 @@ func (h *Handle) couponsPage(c *web.Ctx, mineOnly bool) (*orderdto.CouponListPag
 
 // CouponNewDrawer 渲染优惠码新建抽屉片段。
 func (h *Handle) CouponNewDrawer(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 
 	query, err := binding.Query[orderdto.CouponFormPageQuery](c)
 	if err != nil {
@@ -155,7 +154,6 @@ func (h *Handle) CouponNewDrawer(c *web.Ctx) (any, error) {
 
 // CouponEditDrawer 渲染优惠码编辑抽屉片段。
 func (h *Handle) CouponEditDrawer(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 
 	query, err := binding.Query[orderdto.CouponEditFormQuery](c)
 	if err != nil {
