@@ -600,10 +600,7 @@
         global.fetch(scope ? url + '?' + scope : url, { credentials: 'same-origin', cache:'no-store', redirect:'error', headers: { 'Accept': 'application/json' } })
             .then(function (resp) {
                 if (!resp.ok) return null;
-                if (WBUI.writeBase && typeof WBUI.writeBase.readJSON === 'function') {
-                    return WBUI.writeBase.readJSON(resp).catch(function () { return null; });
-                }
-                return resp.json();
+                return WBUI.writeBase!.readJSON(resp).then(function (body) { return body as WPHTTP<FabHistory>; }).catch(function () { return null; });
             })
             .then(function (body: WPHTTP<FabHistory> | null) {
                 var raw = Array.isArray(body?.data?.items) ? body.data.items : null;
@@ -768,11 +765,9 @@
             },
         })
             .then(function (resp) {
-                var reader = WBUI.writeBase && typeof WBUI.writeBase.readJSON === 'function'
-                    ? WBUI.writeBase.readJSON(resp)
-                    : resp.json();
+                var reader = WBUI.writeBase!.readJSON(resp);
                 return reader.then(
-                    function (body: WPHTTP<{ status?: string; statusCode?: number }> | null) { return { ok: resp.ok, code: resp.status, body: body }; },
+                    function (body) { return { ok: resp.ok, code: resp.status, body: body as WPHTTP<{ status?: string; statusCode?: number }> }; },
                     function () { return { ok: resp.ok, code: resp.status, body: null }; }
                 );
             })

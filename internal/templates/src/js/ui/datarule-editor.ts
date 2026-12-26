@@ -165,9 +165,7 @@
                 headers: { Accept: 'application/json' },
                 signal: controller.signal
             });
-            var payload = (WBUI.writeBase && typeof WBUI.writeBase.readJSON === 'function'
-                ? await WBUI.writeBase.readJSON(response)
-                : await response.json()) as SchemaResponse;
+            var payload = (await WBUI.writeBase!.readJSON(response)) as SchemaResponse;
             if (root._schemaRequest !== controller) return;
             if (!response.ok || payload.code !== 200 || !payload.data) {
                 select.value = previous as string;

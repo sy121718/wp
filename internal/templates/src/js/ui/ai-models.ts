@@ -131,8 +131,12 @@
 
         var sep = lookupURL.indexOf('?') >= 0 ? '&' : '?';
         var url = lookupURL + sep + 'providerKey=' + encodeURIComponent(providerKey) + '&modelId=' + encodeURIComponent(modelId);
-        void fetchFn(url, { credentials: 'same-origin' })
-            .then(function (resp) { return resp && resp.ok ? resp.json() : null; })
+        void fetchFn(url, { credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' } })
+            .then(function (resp) {
+                return resp && resp.ok
+                    ? WBUI.writeBase!.readJSON(resp).then(function (body) { return body as { data?: { found?: boolean; model?: ModelDraft } }; }).catch(function () { return null; })
+                    : null;
+            })
             .then(function (payload: { data?: { found?: boolean; model?: ModelDraft } } | null) {
                 var d = payload && payload.data;
                 if (!d || !d.found || !d.model) { return; }

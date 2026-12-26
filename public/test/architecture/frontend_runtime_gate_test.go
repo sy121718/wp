@@ -17,7 +17,23 @@ var (
 	reDialogDeclPrefix    = regexp.MustCompile(`\b(?:function|interface|type)\s+(?:confirm|alert)\b`)
 	reSiteDataCodeZero    = regexp.MustCompile(`body\.code\s*!==\s*0\b`)
 	reNewMutationObserver = regexp.MustCompile(`\bnew\s+MutationObserver\(`)
+	reRawRespJSON         = regexp.MustCompile(`\.\s*json\(\s*\)`)
 )
+
+// 已收敛为统一 WBUI.writeBase.readJSON 的后台脚本，禁止再回退直接调 .json()。
+var convergedReadJSONScripts = map[string]bool{
+	"internal/templates/src/js/ui/ai-fab.ts":                true,
+	"internal/templates/src/js/ui/customer_pick.ts":         true,
+	"internal/templates/src/js/ui/datarule-editor.ts":       true,
+	"internal/templates/src/js/ui/ai-models.ts":             true,
+	"internal/templates/src/js/ui/product-category-tree.ts": true,
+	"internal/templates/src/js/ui/product-tag-hits.ts":      true,
+	"internal/templates/src/js/ui/product_variant_write.ts": true,
+	"internal/templates/src/js/ui/mail-canvas.ts":           true,
+	"internal/templates/src/js/ui/transfer_lines.ts":        true,
+	"internal/templates/src/js/media-lib.ts":                true,
+	// site-commerce.ts 服务访客静态站（request.js 仅在含 data-write 时加载），保留其严格等价分支，不纳入后台白名单。
+}
 
 type frontendGateHit struct {
 	line int
@@ -49,6 +65,9 @@ func scanFrontendRuntimeSource(rel, content string) []frontendGateHit {
 		}
 		if rel == "pkg/view/ui/src/js/ui/form-a11y.ts" && reNewMutationObserver.MatchString(line) {
 			hits = append(hits, frontendGateHit{i + 1, "form-a11y.ts 不得自建第二套全文档 MutationObserver，请复用 WBUI.register"})
+		}
+		if convergedReadJSONScripts[rel] && reRawRespJSON.MatchString(line) {
+			hits = append(hits, frontendGateHit{i + 1, "已收敛脚本禁止直接调用 .json()，请统一复用 WBUI.writeBase.readJSON"})
 		}
 	}
 	return hits
@@ -109,6 +128,14 @@ func TestFrontendRuntimeGateProbes(t *testing.T) {
 		{"pkg/view/ui/src/js/ui/site-data.ts", `if (body.code !== 200) throw err;`, 0},
 		{"pkg/view/ui/src/js/ui/form-a11y.ts", `const mo = new MutationObserver(() => {});`, 1},
 		{"internal/templates/src/js/a.ts", `const tok = WBUI.pageToken();`, 0},
+		{"internal/templates/src/js/ui/ai-fab.ts", `return resp.json();`, 1},
+		{"internal/templates/src/js/ui/customer_pick.ts", `return res.ok ? res.json() : null;`, 1},
+		{"internal/templates/src/js/ui/datarule-editor.ts", `const data = await response.json();`, 1},
+		{"internal/templates/src/js/ui/ai-models.ts", `return resp.json();`, 1},
+		{"internal/templates/src/js/ui/ai-models.ts", `return WBUI.writeBase!.readJSON(resp);`, 0},
+		{"internal/templates/src/js/ui/product-preview.ts", `const payload = await response.json();`, 0},
+		{"internal/templates/src/js/ui/site-commerce.ts", `payload = await response.json().catch(() => null);`, 0},
+		{"internal/templates/src/js/login.ts", `const payload = await response.json();`, 0},
 	}
 	for _, tc := range cases {
 		if got := len(scanFrontendRuntimeSource(tc.rel, tc.src)); got != tc.want {

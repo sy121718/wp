@@ -222,6 +222,10 @@ function makeEnv(nodes) {
                 registerPayloadBuilder: (name, fn) => {
                     assert.equal(typeof fn, 'function');
                     builders[name] = fn;
+                },
+                readJSON: async (resp) => {
+                    const body = await resp.json();
+                    return { code: body.code, message: body.message, data: body.data };
                 }
             }
         }

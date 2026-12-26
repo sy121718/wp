@@ -125,11 +125,7 @@
         var url = SEARCH_URL + '?keyword=' + encodeURIComponent(keyword) + '&limit=' + PAGE_SIZE;
         fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin', redirect: 'error', signal: ctrl.signal })
             .then(function (res) {
-                var reader = WBUI && WBUI.writeBase;
-                if (reader && typeof reader.readJSON === 'function') {
-                    return reader.readJSON(res).then(function (env) { return res.ok ? env : null; }).catch(function () { return null; });
-                }
-                return res.ok ? res.json() : null;
+                return WBUI!.writeBase!.readJSON(res).then(function (env) { return res.ok ? env : null; }).catch(function () { return null; });
             })
             .then(function (body: unknown) {
                 if (root.dataset.searchSeq !== seq || !root.isConnected) { return; }
