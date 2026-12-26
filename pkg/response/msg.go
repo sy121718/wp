@@ -14,6 +14,11 @@ const (
 	InternalFallback = "系统内部错误，请稍后重试"
 )
 
+// RequestText 为需要逐项取词的数据出口绑定请求语言，沿用消息出口的兜底与参数校验。
+func RequestText(c *web.Ctx) func(key, fallback string) string {
+	return func(key, fallback string) string { return ArgsText(c, key, fallback, nil) }
+}
+
 func MsgText(c *web.Ctx, m facing.Msg) string {
 	if len(m.Named) > 0 {
 		return FillText(c, m.Key, m.Fallback, m.Named)

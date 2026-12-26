@@ -7,7 +7,6 @@ import (
 	"slices"
 
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/view"
 
 	"go_wp/pkg/web"
@@ -30,7 +29,7 @@ func RequestBodyLimitMiddleware(requestBodyLimit int64, uploadBodyLimit int64) w
 		}
 
 		if c.Request().ContentLength > limit {
-			view.FailStatus(c, http.StatusRequestEntityTooLarge, "body-limit", facing.New(enums.ErrRequestEntityTooLarge))
+			view.FailScene(c, "body-limit", enums.Err(enums.ErrRequestEntityTooLarge))
 			c.Abort()
 			return
 		}

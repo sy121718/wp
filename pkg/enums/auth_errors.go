@@ -11,7 +11,7 @@ import (
 func AuthError(key string) error {
 	var status int
 	switch key {
-	case ErrUnauthorized, ErrEnvironmentAbnormal, ErrSessionExpired, ErrForcedLogout, ErrUserInfoMissing:
+	case ErrInvalidToken, ErrUnauthorized, ErrEnvironmentAbnormal, ErrSessionExpired, ErrForcedLogout, ErrUserInfoMissing:
 		status = http.StatusUnauthorized
 	case ErrPermissionDenied:
 		status = http.StatusForbidden

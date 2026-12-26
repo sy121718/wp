@@ -532,3 +532,15 @@ func TestErrorAutoExplicitPublicKey(t *testing.T) {
 		})
 	}
 }
+
+func TestErrorAutoExplicitFlatKey(t *testing.T) {
+	for _, key := range []string{"aiPDFText", "tooLongForPublic", "legacy.err.old", "unsafe|secret", "1bad"} {
+		w := httptest.NewRecorder()
+		c := webtest.Context(httptest.NewRequest(http.MethodPost, "/test", nil), w)
+		ErrorStatusAuto(c, "test", WithErrorKey(facing.WithStatus(facing.NewMessage(key, "失败"), 422)))
+		body := w.Body.String()
+		if w.Code != 422 || strings.Contains(body, `"errorKey"`) != (key == "aiPDFText") || strings.Contains(body, "secret") {
+			t.Errorf("状态 %d，错误响应 %s", w.Code, body)
+		}
+	}
+}

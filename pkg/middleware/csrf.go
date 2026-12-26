@@ -2,11 +2,9 @@ package middleware
 
 import (
 	"mime"
-	"net/http"
 	"strings"
 
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -46,7 +44,7 @@ func CSRFMiddleware(store CSRFTokenStore) web.Middleware {
 
 		expected := store.Get(c)
 		if token == "" || expected == "" || !secureCompare(token, expected) {
-			view.FailStatus(c, http.StatusForbidden, "csrf", facing.New(enums.ErrPermissionDenied))
+			view.FailScene(c, "csrf", enums.AuthError(enums.ErrPermissionDenied))
 			c.Abort()
 			return
 		}

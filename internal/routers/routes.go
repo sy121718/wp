@@ -15,7 +15,6 @@ import (
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
 	publish "go_wp/pkg/publish"
@@ -153,7 +152,7 @@ func (a *assembly) setupStaticFace(router *web.Router) {
 func controlPlaneNotFoundShortCircuit(c *web.Ctx) {
 	cleaned := path.Clean("/" + strings.TrimPrefix(c.Request().URL.Path, "/"))
 	if isControlPlanePath(cleaned) {
-		view.FailStatus(c, http.StatusNotFound, "router", facing.New(enums.ErrNotFound))
+		view.FailScene(c, "router", enums.Err(enums.ErrNotFound))
 		c.Abort()
 		return
 	}
@@ -193,7 +192,7 @@ func (a *assembly) hostSpaceMiddleware() web.Middleware {
 // 未命中、未就绪或不完整的快照都不能把请求交给业务端点。
 func HostScopeMiddleware(resolver projectcontract.HostResolver) web.Middleware {
 	return requireHostScope(resolver, func(c *web.Ctx) {
-		view.FailStatus(c, http.StatusNotFound, "router", facing.New(enums.ErrNotFound))
+		view.FailScene(c, "router", enums.Err(enums.ErrNotFound))
 		c.Abort()
 	})
 }
@@ -372,13 +371,13 @@ const siteFaceRootPath = ""
 func (a *assembly) notFoundHandler() web.Middleware {
 	return func(c *web.Ctx) {
 		if isControlPlanePath(c.Request().URL.Path) {
-			view.FailStatus(c, 404, "router", facing.New(enums.ErrNotFound))
+			view.FailScene(c, "router", enums.Err(enums.ErrNotFound))
 			return
 		}
 		if a.serveSiteNotFoundPage(c, siteFaceRootPath) {
 			return
 		}
-		view.FailStatus(c, 404, "router", facing.New(enums.ErrNotFound))
+		view.FailScene(c, "router", enums.Err(enums.ErrNotFound))
 	}
 }
 

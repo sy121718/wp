@@ -104,7 +104,7 @@ func WithErrorKey(err error) error {
 		return err
 	}
 	key, _ := src.Facing()
-	if !facing.IsBusinessKey(key) || strings.Contains(key, "|") {
+	if !i18n.ValidKey(key) {
 		return err
 	}
 	return &keyedError{error: err, key: key}

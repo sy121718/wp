@@ -14,6 +14,16 @@ func IsBusinessKey(msg string) bool {
 	return businessErrKey.MatchString(msg) || businessErrConstant.MatchString(msg)
 }
 
+// KeyOf 返回业务错误的键，忽略包装诊断和取词参数。未识别的错误没有业务键。
+func KeyOf(err error) string {
+	fact, ok := FactOf(err)
+	if !ok || !fact.Business {
+		return ""
+	}
+	key, _, _ := strings.Cut(fact.Key, "|")
+	return key
+}
+
 // IsBusinessError 复用错误事实判定，显式声明的 key 不依赖字符串形状。
 func IsBusinessError(err error) bool {
 	fact, ok := FactOf(err)

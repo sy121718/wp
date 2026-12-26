@@ -68,3 +68,13 @@ func TestFactOfWrappedSourceDropsDiagnosticTail(t *testing.T) {
 		t.Fatalf("包装诊断不应进入业务明细: ok=%v fact=%+v", ok, fact)
 	}
 }
+
+func TestKeyOfReadsWrappedFactsWithoutArguments(t *testing.T) {
+	err := fmt.Errorf("private context: %w", facing.WithStatus(facing.New("aiPDFText|secret"), 422))
+	if facing.KeyOf(err) != "aiPDFText" || facing.KeyOf(errors.New("aiPDFText")) != "" || facing.KeyOf(nil) != "" {
+		t.Fatal("不能混淆声明键、附加参数与原始错误文本")
+	}
+	if !errors.Is(err, facing.New("aiPDFText")) {
+		t.Fatal("带参数的错误应保留业务键身份")
+	}
+}

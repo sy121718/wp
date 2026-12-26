@@ -2,8 +2,6 @@ package middleware
 
 import (
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
-	"net/http"
 	"strings"
 
 	"go_wp/pkg/web"
@@ -63,7 +61,7 @@ func OpenAPIApplyProject(c *web.Ctx, projectID *string) bool {
 func RequireDelegateScope(c *web.Ctx, projectID string) error {
 	id := OpenAPIIdentityOf(c)
 	if id == nil || id.Kind != "acting_as" || id.ProjectID != projectID {
-		return facing.WithStatus(facing.New(enums.ErrPermissionDenied), http.StatusForbidden)
+		return enums.AuthError(enums.ErrPermissionDenied)
 	}
 	return nil
 }

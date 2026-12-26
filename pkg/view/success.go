@@ -85,7 +85,7 @@ func writeSuccess(c *web.Ctx, fact SuccessFact, writer SuccessWriter) {
 //
 // 对应旧的 response.ParamError 无参形态：key 与状态码只在共享出口声明一次。
 func FailParam(c *web.Ctx, scene string) {
-	FailStatus(c, http.StatusBadRequest, scene, facing.New(enums.ErrInvalidParams))
+	FailScene(c, scene, enums.Err(enums.ErrInvalidParams))
 }
 
 // FailMessage 输出一条明确的业务消息（失败出口），按真实业务状态码渲染。

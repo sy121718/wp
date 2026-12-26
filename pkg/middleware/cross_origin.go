@@ -4,7 +4,6 @@ import (
 	"net/http"
 
 	"go_wp/pkg/enums"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -42,7 +41,7 @@ func CrossOriginProtectionMiddleware(cfg CrossOriginConfig) (web.Middleware, err
 	}
 	return func(c *web.Ctx) {
 		if err := cop.Check(c.Request()); err != nil {
-			view.FailStatus(c, http.StatusForbidden, "csrf", facing.New(enums.ErrPermissionDenied))
+			view.FailScene(c, "csrf", enums.AuthError(enums.ErrPermissionDenied))
 			c.Abort()
 			return
 		}

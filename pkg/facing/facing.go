@@ -20,7 +20,7 @@ func (e *Error) Is(target error) bool {
 	if target == nil {
 		return false
 	}
-	return target.Error() == e.key
+	return KeyOf(target) == KeyOf(e)
 }
 
 func (e *Error) Facing() (key, fallback string) { return e.key, e.fallback }
