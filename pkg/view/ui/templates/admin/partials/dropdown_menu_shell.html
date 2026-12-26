@@ -7,7 +7,7 @@
     <div id="{{id}}" class="wb-menu-panel" role="menu" data-dropdown-panel data-slot="dropdown-content" data-state="closed" hidden>{{end}}
 
 {* @component x-dropdown-link dropdownLink +on:a *}
-{{block dropdownLink(label, href, danger=false)}}<a class="{{classList("wb-menu-item", "is-danger", danger)}}" role="menuitem" data-slot="dropdown-item" href="{{safeURL(href)}}">{{label}}</a>{{end}}
+{{block dropdownLink(label, href, danger=false)}}<a class="{{classList("wb-menu-item", "is-danger", danger)}}" role="menuitem" data-slot="dropdown-item" :href="href">{{label}}</a>{{end}}
 
 {* @component x-dropdown-item dropdownItem +on:button +type:button *}
 {{block dropdownItem(label, danger=false)}}<button type="button" class="{{classList("wb-menu-item", "is-danger", danger)}}" role="menuitem" data-slot="dropdown-item">{{label}}</button>{{end}}

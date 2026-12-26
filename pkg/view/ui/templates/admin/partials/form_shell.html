@@ -2,7 +2,7 @@
 
 {* formOpen：卡片 + 原生写表单头 + 顶部错误回显槽。 *}
 {{block formOpen(id, action, next="", reload=false, close="", target="result", swap="innerHTML", nav="", builder="", className="", bare=false)}}{{if !bare}}<section class="card card-body">{{end}}
-    <form data-write id="{{id}}" method="post" action="{{ safeURL((action)) }}" data-write-target="{{target}}" data-write-swap="{{swap}}" data-dirty-guard{{if next != ""}} data-write-next="{{next}}"{{end}}{{if reload}} data-write-reload {{end}}{{if close != ""}} data-write-close="{{close}}"{{end}}{{if nav != ""}} data-write-nav="{{nav}}"{{end}}{{if builder != ""}} data-write-builder="{{builder}}"{{end}} class="form-stack{{if className}} {{className}}{{end}}"{{yield content}}>
+    <form data-write id="{{id}}" method="post" :action="action" data-write-target="{{target}}" data-write-swap="{{swap}}" data-dirty-guard{{if next != ""}} data-write-next="{{next}}"{{end}}{{if reload}} data-write-reload {{end}}{{if close != ""}} data-write-close="{{close}}"{{end}}{{if nav != ""}} data-write-nav="{{nav}}"{{end}}{{if builder != ""}} data-write-builder="{{builder}}"{{end}} :class='classList("form-stack", className)'{{yield content}}>
         {{yield csrfField()}}
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>{{end}}
@@ -12,11 +12,11 @@
 {{block formActions(form="", cancelHref="", cancelLabel="", saveLabel="", allowed=false)}}
 <div class="form-actions">
     {{if cancelHref}}
-    <a class="btn btn-ghost" href="{{safeURL((cancelHref))}}">{{if cancelLabel}}{{cancelLabel}}{{else}}{{t("uiActionCancel", "取消")}}{{end}}</a>
+    <a class="btn btn-ghost" :href="cancelHref">{{textOr(cancelLabel, t("uiActionCancel", "取消"))}}</a>
     {{end}}
     {{if allowed}}
     <button type="submit"{{if form}} form="{{form}}"{{end}} class="btn btn-primary"
-            data-requires-js hidden disabled data-shortcut="ctrl+s">{{if saveLabel}}{{saveLabel}}{{else}}{{t("uiActionSave", "保存")}}{{end}}</button>
+            data-requires-js hidden disabled data-shortcut="ctrl+s">{{textOr(saveLabel, t("uiActionSave", "保存"))}}</button>
     {{end}}
 </div>
 {{end}}

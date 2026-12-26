@@ -16,7 +16,7 @@
 {{- if trigger == "" }}{{ trigger = "load" }}{{- end -}}
 {{- if swap == "" }}{{ swap = "outerHTML" }}{{- end -}}
 {{- if retryLabel == "" }}{{ retryLabel = t("wbEditorRetry", "重试") }}{{- end -}}
-<div class="ui-widget{{if className}} {{className}}{{end}}"{{if id}} id="{{id}}"{{end}} data-widget data-widget-state="loading" data-read-src="{{safeURL(src)}}" data-read-trigger="{{trigger}}" data-read-target="this" data-read-swap="{{swap}}"{{if includeSel}} data-read-include="{{includeSel}}"{{end}}>
+<div :class='classList("ui-widget", className)'{{if id}} id="{{id}}"{{end}} data-widget data-widget-state="loading" :data-read-src="src" data-read-trigger="{{trigger}}" data-read-target="this" data-read-swap="{{swap}}"{{if includeSel}} data-read-include="{{includeSel}}"{{end}}>
     {{yield skeletonCard(lines=lines)}}
     <div class="ui-widget-error" data-widget-error hidden>
         <div class="ui-widget-error-msg" data-write-status role="status" hidden></div>

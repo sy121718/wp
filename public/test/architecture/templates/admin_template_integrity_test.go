@@ -44,7 +44,9 @@ func scanTemplateTags(src string) []string {
 		if j < 0 {
 			return tags
 		}
-		tags = append(tags, strings.TrimSpace(rest[:j]))
+		// Jet 仅把紧邻定界符的 "- " 和 " -" 识别为空白裁剪符，保留负数。
+		tag := strings.TrimPrefix(rest[:j], "- ")
+		tags = append(tags, strings.TrimSpace(strings.TrimSuffix(tag, " -")))
 		src = rest[j+2:]
 	}
 }
@@ -220,5 +222,20 @@ func TestTemplateIntegrityChecksAreNotVacuous(t *testing.T) {
 	good := `{{if .A}}{{t("key", "兜底")}}{{range _, tag := .Tags}}{{tag}} {{end}}{{end}}`
 	if problems := templateProblems(good); len(problems) != 0 {
 		t.Errorf("合法模板被判成有问题：%v（样本 %s）", problems, good)
+	}
+}
+
+func TestTemplateTrimMarkersPreserveBlockBalance(t *testing.T) {
+	valid := `{{- if show -}}{{yield tab() content -}}{{- -1 -}}{{- end -}}{{- end}}`
+	if got := templateProblems(valid); len(got) != 0 {
+		t.Fatalf("带空白裁剪的合法嵌套块被判错：%v", got)
+	}
+	if got := scanTemplateTags(`{{-1}}{{- -1 -}}`); len(got) != 2 || got[0] != "-1" || got[1] != "-1" {
+		t.Fatalf("裁剪符误吞负号：%v", got)
+	}
+	for _, broken := range []string{strings.TrimSuffix(valid, "{{- end}}"), valid + "{{- end}}"} {
+		if !strings.Contains(strings.Join(templateProblems(broken), " "), "控制块不配平") {
+			t.Errorf("未发现未配平控制块：%s", broken)
+		}
 	}
 }

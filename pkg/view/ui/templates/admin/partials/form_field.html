@@ -7,7 +7,7 @@
    用法见 docs/ui-components.md 第 2.2 节。 *}
 
 {* fieldOpen：字段容器 + label（可选必填号）。 *}
-{{block fieldOpen(id, label, required=false, wide=false, dataShowIfField=nil, dataShowIfValue="", fieldHidden=false)}}<div class="form-field{{if wide}} form-field--wide{{end}}"{{if dataShowIfField != nil}}
+{{block fieldOpen(id, label, required=false, wide=false, dataShowIfField=nil, dataShowIfValue="", fieldHidden=false)}}<div :class='classList("form-field", "form-field--wide", wide)'{{if dataShowIfField != nil}}
     data-show-if-field="{{dataShowIfField}}" data-show-if-value="{{dataShowIfValue}}"{{end}}{{if fieldHidden}} hidden{{end}}>
     <label class="form-label" for="{{id}}">{{label}}{{if required}} <span class="req" aria-hidden="true">*</span>{{end}}</label>{{end}}
 

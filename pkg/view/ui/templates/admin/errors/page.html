@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{.Status}} — {{t("httpTitle", "请求未完成")}}</title>
-    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/theme.min.css?v=%s", (.["jsVer"]))) }}">
+    <link rel="stylesheet" :href='assetURL("/static/css/theme.min.css")'>
 </head>
 <body>
     <main class="console-error" id="adminMainContent">

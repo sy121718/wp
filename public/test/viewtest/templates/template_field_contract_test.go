@@ -194,7 +194,8 @@ func TestRecursiveSidebarFieldRenameIsCaughtEvenWithEmptyMenu(t *testing.T) {
 		t.Fatalf("空菜单没有执行递归，不应在运行时失败：%v", err)
 	}
 	err = jettest.New(set).Check("admin/partials/probe.html", jettest.GoValue(data), name)
-	if err == nil || !strings.Contains(err.Error(), name+":18:") || !strings.Contains(err.Error(), "n.RenamedChildren") {
+	line := 1 + strings.Count(bad[:strings.Index(bad, "nodes=n.RenamedChildren")], "\n")
+	if err == nil || !strings.Contains(err.Error(), fmt.Sprintf("%s:%d:", name, line)) || !strings.Contains(err.Error(), "n.RenamedChildren") {
 		t.Fatalf("必须定位到实际导航模板的递归字段：%v", err)
 	}
 }

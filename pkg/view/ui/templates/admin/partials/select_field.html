@@ -18,14 +18,14 @@
 
 {{block multiSelectOpen(id, label="", placeholder="", searchPlaceholder="", searchable="auto", threshold="4", debounce="800", wrapClass="filter-field", variant="filter")}}<div class="{{wrapClass}}">
     {{if label != ""}}<label for="{{id}}">{{label}}</label>{{end}}
-    <div class="wbms{{if variant == "filter"}} wbms--filter{{end}}" data-ui-multiselect data-placeholder="{{placeholder}}" data-wb-search="{{searchable}}" data-wb-search-threshold="{{threshold}}" data-debounce="{{debounce}}">
+    <div :class='classList("wbms", "wbms--filter", variant == "filter")' data-ui-multiselect data-placeholder="{{placeholder}}" data-wb-search="{{searchable}}" data-wb-search-threshold="{{threshold}}" data-debounce="{{debounce}}">
         <button type="button" id="{{id}}" class="wbms-trigger" aria-haspopup="listbox" aria-expanded="false">
             <span class="wbms-chips" data-wbms-chips></span>
             <span class="wbs-caret" aria-hidden="true"></span>
         </button>
         <div class="wbms-panel" data-wbms-panel hidden>
             <div class="wbs-search-wrap">
-                <input type="search" class="form-input wbs-search" data-wbms-search placeholder="{{if searchPlaceholder != ""}}{{searchPlaceholder}}{{else}}{{placeholder}}{{end}}" autocomplete="off">
+                <input type="search" class="form-input wbs-search" data-wbms-search placeholder="{{textOr(searchPlaceholder, placeholder)}}" autocomplete="off">
             </div>
             <div class="wbms-list" role="listbox" aria-multiselectable="true">{{end}}
 

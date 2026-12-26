@@ -3,9 +3,11 @@
    调用点：
      {{aiJobBadge(.State)}}
 *}
-{{if . == "ready"}}{{badge("info", t("aiJobReady", "待开始"))}}
-{{else if . == "running"}}{{badge("info", t("aiJobRunning", "运行中"))}}
-{{else if . == "paused"}}{{badge("warning", t("aiJobPaused", "已暂停"))}}
-{{else if . == "succeeded"}}{{badge("success", t("aiJobSucceeded", "已完成"))}}
-{{else if . == "failed"}}{{badge("danger", t("aiJobFailed", "失败"))}}
-{{else}}{{badge("mute", t("aiJobCancelled", "已取消"))}}{{end}}
+<template x-switch=".">
+    <span x-case="ready" x-badge tone="info" t="aiJobReady">待开始</span>
+    <span x-case="running" x-badge tone="info" t="aiJobRunning">运行中</span>
+    <span x-case="paused" x-badge tone="warning" t="aiJobPaused">已暂停</span>
+    <span x-case="succeeded" x-badge tone="success" t="aiJobSucceeded">已完成</span>
+    <span x-case="failed" x-badge tone="danger" t="aiJobFailed">失败</span>
+    <span x-default x-badge tone="mute" t="aiJobCancelled">已取消</span>
+</template>

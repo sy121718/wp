@@ -19,7 +19,7 @@
 
 {* @component x-stat statCard +on:div *}
 {{block statCard(label, value, note="", delta="", deltaTone="flat", href="")}}{{- if deltaTone != "up" && deltaTone != "down" && deltaTone != "flat" }}{{ deltaTone = "flat" }}{{- end -}}
-{{if href != ""}}<a class="card stat-card stat-card-link" href="{{safeURL(href)}}">{{else}}<div class="card stat-card">{{end}}
+{{if href != ""}}<a class="card stat-card stat-card-link" :href="href">{{else}}<div class="card stat-card">{{end}}
     <div class="stat-label"><span>{{label}}</span>{{if hasSlot("header")}}{{yieldSlot("header")}}{{end}}</div>
     <div class="stat-value-row">
         <div class="stat-value">{{value}}</div>{{if delta != ""}}

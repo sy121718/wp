@@ -39,7 +39,7 @@
                 {{if detailDefault}}
                 <div class="preview-thumb" data-preview-thumb data-preview-height="1600"
                      data-preview-zoom="{{detailLabel}}" role="button" tabindex="0">
-                    <iframe src="{{ safeURL(sprintf("%s?project=%s&role=detail&template=%s", previewURL, projectID, detailDefault.ID)) }}"
+                    <iframe :src='sprintf("%s?project=%s&role=detail&template=%s", previewURL, projectID, detailDefault.ID)'
                             title="{{detailLabel}}" loading="lazy" sandbox="allow-same-origin"></iframe>
                 </div>
                 <p class="hint">{{detailDefault.Name}}</p>
@@ -48,7 +48,7 @@
                 {{end}}
             </div>
             {{end}}
-            <form data-write method="post" action="{{ safeURL(bindURL) }}"
+            <form data-write method="post" :action="bindURL"
                   data-write-target="result"
                   data-write-swap="innerHTML" data-write-reload
                   class="form-stack">
@@ -72,7 +72,7 @@
                             {{if i < 8}}
                             <div class="preview-thumb template-bind-thumb" data-preview-thumb data-preview-height="1600"
                                  data-preview-zoom="{{opt.Name}}" role="button" tabindex="0">
-                                <iframe src="{{ safeURL(sprintf("%s?project=%s&role=detail&template=%s", previewURL, projectID, opt.ID)) }}"
+                                <iframe :src='sprintf("%s?project=%s&role=detail&template=%s", previewURL, projectID, opt.ID)'
                                         title="{{opt.Name}}" loading="lazy" sandbox="allow-same-origin"></iframe>
                             </div>
                             {{else}}
@@ -101,7 +101,7 @@
                 {{if archiveDefault}}
                 <div class="preview-thumb" data-preview-thumb data-preview-height="1600"
                      data-preview-zoom="{{archiveLabel}}" role="button" tabindex="0">
-                    <iframe src="{{ safeURL(sprintf("%s?project=%s&role=archive&template=%s", previewURL, projectID, archiveDefault.ID)) }}"
+                    <iframe :src='sprintf("%s?project=%s&role=archive&template=%s", previewURL, projectID, archiveDefault.ID)'
                             title="{{archiveLabel}}" loading="lazy" sandbox="allow-same-origin"></iframe>
                 </div>
                 <p class="hint">{{archiveDefault.Name}}</p>
@@ -110,7 +110,7 @@
                 {{end}}
             </div>
             {{end}}
-            <form data-write method="post" action="{{ safeURL(bindURL) }}"
+            <form data-write method="post" :action="bindURL"
                   data-write-target="result"
                   data-write-swap="innerHTML" data-write-reload
                   class="form-stack">
@@ -134,7 +134,7 @@
                             {{if i < 8}}
                             <div class="preview-thumb template-bind-thumb" data-preview-thumb data-preview-height="1600"
                                  data-preview-zoom="{{opt.Name}}" role="button" tabindex="0">
-                                <iframe src="{{ safeURL(sprintf("%s?project=%s&role=archive&template=%s", previewURL, projectID, opt.ID)) }}"
+                                <iframe :src='sprintf("%s?project=%s&role=archive&template=%s", previewURL, projectID, opt.ID)'
                                         title="{{opt.Name}}" loading="lazy" sandbox="allow-same-origin"></iframe>
                             </div>
                             {{else}}
@@ -156,7 +156,7 @@
         </div>
     </div>
     <div class="form-actions">
-        <a class="btn btn-sm" href="{{ safeURL(dispatchURL) }}">{{ t("tplBindAll", "条件分发与全部模板") }}</a>
+        <a class="btn btn-sm" :href="dispatchURL">{{ t("tplBindAll", "条件分发与全部模板") }}</a>
     </div>
 </section>
 {{end}}

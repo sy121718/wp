@@ -8,7 +8,7 @@
      {{yield dataListOpen(density="compact", bordered=true)}}
          {{yield dataListItem(label=t("ordNo", "订单号"), value=.OrderNo)}}
          {{yield dataListItemOpen(label=t("ordStatus", "状态"))}}
-             {{badge("success", t("ordPaid", "已付款"))}}
+             <span x-badge tone="success" t="ordPaid">已付款</span>
          {{yield dataListItemClose()}}
      {{yield dataListClose()}}
 

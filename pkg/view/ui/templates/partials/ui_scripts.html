@@ -1,3 +1,3 @@
 {* 后台与工作台共用的原生控件，调试脚本按需加载。 *}
-{{if .["interactionDebug"]}}<script src="{{ safeURL(sprintf("/static/js/ui/interaction-debug.js?v=%s", (.["jsVer"]))) }}"></script>{{end}}
-<script src="{{ safeURL(sprintf("/static/js/ui/admin-ui.bundle.min.js?v=%s", (.["jsVer"]))) }}"></script>
+{{if .["interactionDebug"]}}<script :src='assetURL("/static/js/ui/interaction-debug.js")'></script>{{end}}
+<script :src='assetURL("/static/js/ui/admin-ui.bundle.min.js")'></script>

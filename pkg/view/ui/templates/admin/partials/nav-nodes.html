@@ -4,23 +4,33 @@
    aria-current 单独判：owner 表示「当前页归属的父栏目」，不能拿来宣称「就是这一页」——
    未列在菜单里的子页（/admin/orders/new）会让父项 /admin/orders 成为 owner，
    但只有精确等于当前路径的链接才算当前页。 *}
+{{block navLabel(item) -}}
+    {{if item.Icon}}{{icon(item.Icon)}}{{else}}<span class="dot"></span>{{end}}{{item.TitleKey ? t(item.TitleKey, item.Title) : item.Title}}
+{{- end}}
+
+{{block navEntry(item, depth, owner, currentPath, branch)}}
+    {{if item.Path != ""}}
+    <a :class='classList("tree-link", "is-active", navIsOwner(item, owner))' :href="item.Path"
+       {{if navExternal(item.Path)}}target="_blank" rel="noopener noreferrer"{{end}}
+       {{if !branch}}data-depth="{{depth}}"{{end}} :data-tree-depth="depth"
+       {{if navIsCurrent(item, currentPath)}}aria-current="page"{{end}}>{{yield navLabel(item=item)}}</a>
+    {{else if branch}}
+    <span class="tree-link is-group" :data-tree-depth="depth">{{yield navLabel(item=item)}}</span>
+    {{else}}
+    <span class="tree-link" :data-tree-depth="depth" aria-disabled="true">{{yield navLabel(item=item)}}</span>
+    {{end}}
+{{end}}
+
 {{block navNodes(nodes, depth, owner, currentPath)}}
     {{range _, n := nodes}}
     {{if len(n.Children) > 0}}
-    <div class="tree-node has-children{{if navBranchActive(n, owner)}} is-open{{end}}" data-depth="{{depth}}">
-        {{if n.Path != ""}}
-        <a class="tree-link{{if navIsOwner(n, owner)}} is-active{{end}}" href="{{ safeURL((n.Path)) }}"{{if navExternal(n.Path)}} target="_blank" rel="noopener noreferrer"{{end}} data-tree-depth="{{depth}}"{{if navIsCurrent(n, currentPath)}} aria-current="page"{{end}}>{{if n.Icon}}{{icon(n.Icon)}}{{else}}<span class="dot"></span>{{end}}{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</a>
-        {{else}}
-        <span class="tree-link is-group" data-tree-depth="{{depth}}">{{if n.Icon}}{{icon(n.Icon)}}{{else}}<span class="dot"></span>{{end}}{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</span>
-        {{end}}
-        {* 文案走 sys_i18n（shell.nav.*）：block 内直接使用执行期 t(...)。 *}
-        <button type="button" class="tree-toggle" title="{{ t("navFlipChildren", "展开 / 收起子菜单") }}"><span class="caret"></span></button>
+    <div :class='classList("tree-node has-children", "is-open", navBranchActive(n, owner))' :data-depth="depth">
+        {{yield navEntry(item=n, depth=depth, owner=owner, currentPath=currentPath, branch=true)}}
+        <button type="button" class="tree-toggle" t:title="navFlipChildren|展开 / 收起子菜单"><span class="caret"></span></button>
         <div class="tree-branch-body">{{yield navNodes(nodes=n.Children, depth=depth + 1, owner=owner, currentPath=currentPath)}}</div>
     </div>
-    {{else if n.Path == ""}}
-    <span class="tree-link" data-tree-depth="{{depth}}" aria-disabled="true">{{if n.Icon}}{{icon(n.Icon)}}{{else}}<span class="dot"></span>{{end}}{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</span>
     {{else}}
-    <a class="tree-link{{if navIsOwner(n, owner)}} is-active{{end}}" href="{{ safeURL((n.Path)) }}"{{if navExternal(n.Path)}} target="_blank" rel="noopener noreferrer"{{end}} data-depth="{{depth}}" data-tree-depth="{{depth}}"{{if navIsCurrent(n, currentPath)}} aria-current="page"{{end}}>{{if n.Icon}}{{icon(n.Icon)}}{{else}}<span class="dot"></span>{{end}}{{if n.TitleKey}}{{t(n.TitleKey, n.Title)}}{{else}}{{n.Title}}{{end}}</a>
+    {{yield navEntry(item=n, depth=depth, owner=owner, currentPath=currentPath, branch=false)}}
     {{end}}
     {{end}}
 {{end}}

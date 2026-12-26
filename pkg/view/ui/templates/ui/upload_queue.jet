@@ -1,5 +1,6 @@
 {* 宿主提供附加字段，文件选择只在此处声明，公共队列只负责逐项状态、取消和回执。 *}
-{{block uploadQueue(id, action, accept="", pickLabel="", maxBytes=0, requireId=false, serial=false, retry=true)}}<div class="uq" data-upload-queue
+{{block uploadQueue(id, action, accept="", pickLabel="", maxBytes=0, requireId=false, serial=false, retry=true) -}}
+<div class="uq" data-upload-queue
      data-uq-action="{{safeURL(action)}}"
      {{if serial}}data-uq-serial{{end}}
      {{if !retry}}data-uq-no-retry{{end}}
@@ -22,4 +23,5 @@
         <span class="uq-drop-hint">{{t("uqDropHint", "或将文件拖拽至此处")}}</span>
     </div>
     <ul class="uq-list" data-uq-list role="list" aria-live="polite" hidden></ul>
-</div>{{end}}
+</div>
+{{- end}}

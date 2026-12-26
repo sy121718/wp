@@ -12,13 +12,13 @@
 {* @component x-tab tabButton +on:button +type:button *}
 {{block tabButton(panel, label="", active=false)}}{{yield tabButtonOpen(panel=panel, active=active)}}{{label}}{{yield tabButtonClose()}}{{end}}
 
-{{block tabButtonOpen(panel, active=false)}}{{if isset(__tabsActive) && __tabsActive != ""}}{{active = __tabsActive == panel}}{{end}}<button type="button" role="tab" data-slot="tabs-trigger" id="{{panel}}-tab" aria-controls="{{panel}}" aria-selected="{{active}}"{{if !active}} tabindex="-1"{{end}}>{{end}}
+{{block tabButtonOpen(panel, active=false)}}{{if (__tabsActive ?? "") != ""}}{{active = __tabsActive == panel}}{{end}}<button type="button" role="tab" data-slot="tabs-trigger" id="{{panel}}-tab" aria-controls="{{panel}}" aria-selected="{{active}}"{{if !active}} tabindex="-1"{{end}}>{{end}}
 {{block tabButtonClose()}}</button>{{end}}
 
 {{block tabListClose()}}</div>{{end}}
 
 {* @component x-tab-panel tabPanelOpen tabPanelClose +on:div *}
-{{block tabPanelOpen(panel, active=false, lazy=false)}}{{if isset(__tabsActive) && __tabsActive != ""}}{{active = __tabsActive == panel}}{{end}}<div class="tab-panel" data-slot="tabs-content" id="{{panel}}" role="tabpanel" aria-labelledby="{{panel}}-tab"{{if lazy}} data-lazy-panel{{end}}{{if !active}} hidden{{end}}>{{end}}
+{{block tabPanelOpen(panel, active=false, lazy=false)}}{{if (__tabsActive ?? "") != ""}}{{active = __tabsActive == panel}}{{end}}<div class="tab-panel" data-slot="tabs-content" id="{{panel}}" role="tabpanel" aria-labelledby="{{panel}}-tab"{{if lazy}} data-lazy-panel{{end}}{{if !active}} hidden{{end}}>{{end}}
 
 {{block tabPanelClose()}}</div>{{end}}
 

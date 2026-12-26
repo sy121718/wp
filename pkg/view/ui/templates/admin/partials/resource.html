@@ -8,7 +8,7 @@
 {{end}}
 
 {{block drawerTriggerOpen(src, label="", title="", className="btn btn-sm", size="")}}
-<button type="button" class="{{className}}" data-drawer-open{{if size}} data-drawer-size="{{size}}"{{end}} data-drawer-title="{{if title}}{{title}}{{else if label}}{{label}}{{else if src.TitleKey}}{{t(src.TitleKey,src.Title)}}{{else}}{{src.Title}}{{end}}" data-drawer-src="{{safeURL((src.URL))}}"{{yield content}}>{{end}}
+<button type="button" class="{{className}}" data-drawer-open{{if size}} data-drawer-size="{{size}}"{{end}} data-drawer-title="{{if title}}{{title}}{{else if label}}{{label}}{{else if src.TitleKey}}{{t(src.TitleKey,src.Title)}}{{else}}{{src.Title}}{{end}}" :data-drawer-src="src.URL"{{yield content}}>{{end}}
 {{block drawerTriggerClose()}}</button>{{end}}
 
 {* @component x-action resourceAction +on:form +method:post *}
@@ -20,7 +20,18 @@
 {{end}}
 
 {{block resourceActionOpen(action, confirm="", danger=false, reload=false, target="result", id="", swap="innerHTML", hidden=false, hostStatus=false, dirtyGuard=false, feedback="")}}
-<form data-write method="post" action="{{safeURL((action.URL))}}"{{if id}} id="{{id}}"{{end}}{{if hidden}} class="hidden-form"{{end}} data-write-target="{{target}}" data-write-swap="{{swap}}"{{if trim(confirm) != ""}} data-confirm="{{trim(confirm)}}"{{else if danger}} data-confirm="{{t("uiDangerAsk", "此操作具有风险且不可恢复，确定继续吗？")}}"{{end}}{{if danger}} data-confirm-danger{{end}}{{if dirtyGuard}} data-dirty-guard{{end}}{{if feedback == "toast"}} data-write-feedback="toast"{{else if feedback == "inline"}} data-write-feedback="inline"{{else if feedback == "silent"}} data-write-feedback="silent"{{end}}{{if reload}} data-write-reload {{end}}>
+{{confirmText := trim(confirm)}}
+{{if !confirmText && danger}}
+    {{confirmText = t("uiDangerAsk", "此操作具有风险且不可恢复，确定继续吗？")}}
+{{end}}
+<form data-write method="post" :action="action.URL"
+      {{if id}}id="{{id}}"{{end}}{{if hidden}} class="hidden-form"{{end}}
+      data-write-target="{{target}}" data-write-swap="{{swap}}"
+      {{if confirmText}}data-confirm="{{confirmText}}"{{end}}
+      {{if danger}}data-confirm-danger{{end}}
+      {{if dirtyGuard}}data-dirty-guard{{end}}
+      {{if feedback == "toast" || feedback == "inline" || feedback == "silent"}}data-write-feedback="{{feedback}}"{{end}}
+      {{if reload}}data-write-reload {{end}}>
     {{csrfField()}}{{end}}
 
 {{block resourceActionClose(target="result", hidden=false, hostStatus=false)}}

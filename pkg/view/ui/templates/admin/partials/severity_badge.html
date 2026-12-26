@@ -3,6 +3,8 @@
    调用点：
      {{severityBadge(.Severity)}}
 *}
-{{if . == "high"}}{{badge("danger", t("trfSevHigh", "高"))}}
-{{else if . == "medium"}}{{badge("warning", t("trfSevMedium", "中"))}}
-{{else}}{{badge("mute", t("trfSevLow", "低"))}}{{end}}
+<template x-switch=".">
+    <span x-case="high" x-badge tone="danger" t="trfSevHigh">高</span>
+    <span x-case="medium" x-badge tone="warning" t="trfSevMedium">中</span>
+    <span x-default x-badge tone="mute" t="trfSevLow">低</span>
+</template>
