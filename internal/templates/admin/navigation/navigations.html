@@ -13,7 +13,7 @@
 {{canMove := canAccess("/api/navigation/move", "POST")}}
 {{canDelete := canAccess("/api/navigation/delete", "POST")}}
 {{canBulkDelete := canAccess("/api/navigation/delete-bulk", "POST")}}
-{{canBulk := canBulkDelete}}
+{{canBulk := canBulkDelete && len(.Rows) > 0}}
 {{hasActions := canUpdate || canDelete}}
 {{loadError := .["LoadError"]}}
 <div class="stack">
@@ -70,14 +70,14 @@
         </form>
     </template>
         <noscript><p class="form-hint" t="navWriteNoJs">本页的新建与删除需要 JavaScript：写操作由浏览器直接调用接口完成。请开启 JavaScript 后重试。</p></noscript>
+        {{if canBulk}}
         <form data-write method="post" action="/api/navigation/delete-bulk" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             <div data-write-result></div>
             <p class="form-hint" data-write-status role="status" hidden></p>
-            {{if canBulk && len(.Rows) > 0}}
             <div x-bulk-bar>
                 <button x-bulk-btn type="submit" t:label="uiBulkDelete|批量删除" t:confirm="navBulkDelAsk|删除选中的菜单项及其子菜单项？任一菜单项删除失败时，整批都不会删除。" danger></button>
             </div>
-            {{end}}
+        {{end}}
         <table x-table class="data-table data-table-wide" :selectable="canBulk" :actions="hasActions" t:actionsLabel="navColActions|操作" t:ariaLabel="navStructHead|菜单结构">
 <template x-slot="head">
     <th t="navColItem">菜单项</th>
@@ -127,7 +127,7 @@
                 {{end}}
                 {{end}}
                 </table>
-        </form>
+        {{if canBulk}}</form>{{end}}
         <p class="form-hint" data-filter-empty hidden t="navFilterEmpty">没有匹配的菜单项。</p>
     </section>
 
