@@ -6,10 +6,9 @@ import (
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	"go_wp/pkg/binding"
-	pageview "go_wp/pkg/view"
+
 	"go_wp/pkg/web"
 )
-
 
 // AuditPage 渲染工具调用审计页（/admin/ai/audit）。
 func (h *Handle) AuditPage(c *web.Ctx) (any, error) {
@@ -62,11 +61,9 @@ func (h *Handle) auditViewOf(c *web.Ctx, req *aidto.ToolCallListReq,
 	if err != nil {
 		return nil, err
 	}
-	facts := pageview.PageFacts(c)
 	view := &aidto.ToolCallAuditView{
 		MineOnly:  mineOnly,
 		BasePath:  basePath,
-		CSRFToken: facts.CSRFToken,
 		Filter:    filter,
 		HasFilter: filter.HasFilter(),
 		Rows:      result.Items, Pagination: result.Paging(),

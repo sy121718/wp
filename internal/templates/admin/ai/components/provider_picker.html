@@ -22,7 +22,7 @@
             <form data-write method="post" action="/api/ai/provider/models/append"
                   data-write-target="#ai-models-{{.Provider.ID}}" data-write-swap="outerHTML"
                   data-write-regions="{{if canAccess("/api/ai/provider/save", "POST")}}ai-provider-version-{{.Provider.ID}} {{end}}{{if canAccess("/api/ai/provider/status", "POST")}}ai-toggle-version-{{.Provider.ID}} {{end}}ai-picker-host">
-                <input type="hidden" name="csrf_token" :value=".csrf_token">
+                <input x-csrf type="hidden">
                 <input type="hidden" name="providerId" :value=".Provider.ID">
                 <input type="hidden" name="version" :value=".Provider.Version">
                 <div class="wb-modal-body">

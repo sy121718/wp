@@ -70,8 +70,6 @@ type ToolCallListResp struct {
 
 // ToolCallAuditView 是审计页的装配形状：请求事实 + 一页业务事实 + 分页事实。
 type ToolCallAuditView struct {
-	CSRFToken string `view:"csrf_token"`
-
 	// MineOnly 为真时页面标题与导语按「我的」口径取词。
 	MineOnly bool
 	// BasePath 是本页的规范路径：筛选表单、重置与分页链接都回到它。

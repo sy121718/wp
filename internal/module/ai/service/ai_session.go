@@ -9,6 +9,7 @@ import (
 	"go_wp/pkg/cache"
 	"go_wp/pkg/database"
 	"go_wp/pkg/facing"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	"gorm.io/gorm"
 	"strings"
@@ -269,7 +270,7 @@ func (s *SessionService) ListEvents(ctx context.Context, sessionID int64, page, 
 	if size < 1 || size > 200 {
 		size = 50
 	}
-	rows, total, err := s.model.ListEventsDesc(ctx, sessionID, (page-1)*size, size)
+	rows, total, err := s.model.ListEventsDesc(ctx, sessionID, pagination.PageOffset(page, size), size)
 	if err != nil {
 		return nil, 0, err
 	}

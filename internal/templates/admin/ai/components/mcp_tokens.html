@@ -1,12 +1,12 @@
 {* admin/ai/components/mcp_tokens.html — 令牌区块。
 
-   唯一的行结构与空态定义：整页（ai/mcp.html）{{include}} 它；生成令牌的写回复也用
+   唯一的行结构与空态定义：整页与局部刷新调用同一具名块；生成令牌的写回复也用
    同一份（带 oob=true 时整块 OOB 换回，行数变化后空态与撤销提示跟着切）。
 
    上下文：Tokens（tokenRow 列表）/ csrf_token / oob（可选）。 *}
 
 {{import "mcp_token_row.html"}}
-{{block mcpTokensPanel(tokens=.Tokens, csrf=.csrf_token, oob=(isset(.oob) && .oob), hasRevoked=(isset(.HasRevoked) && .HasRevoked), hideRevoked=(isset(.HideRevoked) && .HideRevoked), mineOnly=(!isset(.MineOnly) || .MineOnly), panelURL=(isset(.PanelURL) && .PanelURL != "" ? .PanelURL : "/admin/ai/tokens"))}}
+{{block mcpTokensPanel(tokens=.Tokens, oob=(isset(.oob) && .oob), hasRevoked=(isset(.HasRevoked) && .HasRevoked), hideRevoked=(isset(.HideRevoked) && .HideRevoked), mineOnly=(!isset(.MineOnly) || .MineOnly), panelURL=(isset(.PanelURL) && .PanelURL != "" ? .PanelURL : "/admin/ai/tokens"))}}
 {{if panelURL == ""}}{{panelURL = "/admin/ai/tokens"}}{{end}}
 <div id="mcp-token-panel"{{if oob}} data-write-oob="outerHTML"{{end}}>
     <div class="card-body">
@@ -23,7 +23,7 @@
             <form data-write method="post" action="/api/ai/token/purge-revoked" data-write-target="#mcp-token-panel"
                   data-write-swap="outerHTML"
                   t:data-confirm="aiTokPurgeAsk|确认删除所有已撤销令牌？此操作不可恢复。">
-                <input type="hidden" name="csrf_token" :value="csrf">
+                <input x-csrf type="hidden">
                 <input type="hidden" name="all" value="{{if mineOnly}}0{{else}}1{{end}}">
                 <input type="hidden" name="hideRevoked" value="{{if hideRevoked}}1{{else}}0{{end}}">
                 <p class="form-hint" data-write-status role="status" hidden></p>
@@ -47,7 +47,7 @@
                 </tr></thead>
                 <tbody id="mcp-token-rows">
                 {{range _, tok := tokens}}
-                    {{yield mcpTokenRow(token=tok, csrf=csrf)}}
+                    {{yield mcpTokenRow(token=tok)}}
                 {{end}}
                 </tbody>
             </table>

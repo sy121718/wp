@@ -1,6 +1,9 @@
 package aidto
 
-import "go_wp/pkg/utils"
+import (
+	aienums "go_wp/internal/module/ai/enums"
+	"go_wp/pkg/utils"
+)
 
 // McpPageResp 是开放 API 令牌页的整页数据。
 //
@@ -75,18 +78,9 @@ type SessionEventRowResp struct {
 // 前端一旦按行重排（删掉中间一行）就与后端算的对不上。
 type ModelRowResp = ModelEntry
 
-// ProviderCardBase 是卡片的请求级事实（CSRF 与权限集合）与业务实体的组合输入。
-// 取词不走这里：共享渲染已按请求注入全局 t / tf / tn，模板不再从 data 读翻译函数。
-type ProviderCardBase struct {
-	CSRFToken string
-}
-
+// ProviderCardResp 供整页与卡片片段共用，请求级令牌由共享表单读取。
 type ProviderCardResp struct {
-	Provider        any
+	Provider        Provider
 	Rows            []ModelRowResp
-	ProtocolOptions any
-	DefaultBaseURL  string
-	BuiltinKeys     any
-
-	CSRFToken string `view:"csrf_token"`
+	ProtocolOptions []aienums.ProtocolOption
 }

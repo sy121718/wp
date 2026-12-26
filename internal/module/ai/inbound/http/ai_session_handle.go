@@ -91,8 +91,6 @@ func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	filter := aiservice.SessionFilter(req, ownerID)
 	view := &aidto.SessionListPageResp{Filter: filter, Keyword: filter.Keyword, Status: filter.Status}
-	facts := pageview.PageFacts(c)
-	view.CSRFToken = facts.CSRFToken
 
 	err = h.attachSessionUsage(ctx, view, filter, ownerID)
 	if err != nil {
@@ -106,8 +104,6 @@ func (h *Handle) OverviewPage(c *web.Ctx) (any, error) {
 func (h *Handle) ProvidersPage(c *web.Ctx) (any, error) {
 	ctx := c.Request().Context()
 	view := &aidto.SessionListPageResp{}
-	facts := pageview.PageFacts(c)
-	view.CSRFToken = facts.CSRFToken
 	view.CanViewModels = pageview.CanAccess(c, "/api/ai/provider/list", "GET")
 	view.CanViewSessions = pageview.CanAccess(c, "/api/ai/session/list", "GET")
 
@@ -283,9 +279,6 @@ func (h *Handle) attachSessionsBlocks(c *web.Ctx, ctx context.Context,
 	v.Rows = h.sessionRows(ctx, rows)
 	v.Total = total
 
-	facts := pageview.PageFacts(c)
-	v.CSRFToken = facts.CSRFToken
-
 	if err := h.attachSessionUsage(ctx, v, filter, ownerID); err != nil {
 		return err
 	}
@@ -345,9 +338,9 @@ func (h *Handle) attachSessionUsage(ctx context.Context, v *aidto.SessionListPag
 
 func (h *Handle) attachProviderCards(ctx context.Context, v *aidto.SessionListPageResp) error {
 	v.Presets = aiservice.BuiltinPresets()
-	v.BuiltinKeys = aiservice.BuiltinProviderKeys()
+
 	v.ProtocolOptions = aienums.ProtocolOptions
-	v.ProviderCards = []any{}
+	v.ProviderCards = []aidto.ProviderCardResp{}
 	return h.attachProviders(ctx, v, true)
 }
 
@@ -365,13 +358,10 @@ func (h *Handle) attachProviders(ctx context.Context, v *aidto.SessionListPageRe
 		return nil
 	}
 
-	cards := make([]any, 0, len(list))
-	for i := range list {
-		cards = append(cards, pageview.ViewMap(cardData(aidto.ProviderCardBase{
-			CSRFToken: v.CSRFToken,
-		}, list[i], aiservice.BuiltinBaseURL(list[i].ProviderKey))))
+	v.ProviderCards = make([]aidto.ProviderCardResp, len(list))
+	for i, provider := range list {
+		v.ProviderCards[i] = cardData(provider)
 	}
-	v.ProviderCards = cards
 	return nil
 }
 

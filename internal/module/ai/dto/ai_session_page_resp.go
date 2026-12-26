@@ -15,8 +15,6 @@ type PresetOption struct {
 // 没有 Title：页面标题是界面文案，归模板的 pageTitle/topbarTitle block 用全局 t 取词。
 // 布局的 <title> 兜底会直接渲染 .title，把 key 塞进来就是裸 key 上屏。
 type SessionListPageResp struct {
-	CSRFToken string `view:"csrf_token"`
-
 	Page     int
 	PageSize int
 	Filter   SessionQuery
@@ -46,10 +44,9 @@ type SessionListPageResp struct {
 	FilterOptions SessionFilterOptions
 
 	Presets         []PresetOption
-	BuiltinKeys     []string
 	ProtocolOptions any
 
-	ProviderCards []any
+	ProviderCards []ProviderCardResp
 	Providers     []Provider
 
 	Detail   *SessionDetail

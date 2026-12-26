@@ -35,7 +35,6 @@
     {* 令牌行只有 mcp_tokens.html 一处渲染；生成与撤销的写回也复用同一份 Jet。 *}
     {{yield mcpTokensPanel(
         tokens=.Tokens,
-        csrf=.["csrf_token"],
         oob=false,
         mineOnly=.MineOnly,
         hasRevoked=.HasRevoked,
@@ -63,7 +62,7 @@
     {* 视图口径走隐藏域而不是查询串：写端点契约按 METHOD+PATH 对账，带条件查询串会让它对不上。 *}
     <form data-write method="post" action="/api/ai/token/create"
           data-write-target="#mcp-token-create-result" data-write-swap="innerHTML" data-write-regions="mcp-token-panel">
-        <input type="hidden" name="csrf_token" value="{{ .["csrf_token"] }}">
+        <input x-csrf type="hidden">
         <input type="hidden" name="mine" value="{{if .MineOnly}}1{{else}}0{{end}}">
         <input x-field t:label="aiTokNewName|用途备注" class="form-input" id="mcp-token-name" type="text" name="name" required maxlength="80" autocomplete="off" t:placeholder="aiTokNewNamePh|例如：dsh 本地客户端">
         <div class="form-group">

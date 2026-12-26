@@ -101,7 +101,7 @@ func (h *Handle) SaveProvider(c *web.Ctx) (web.Result, error) {
 	if req.ID == 0 {
 		return c.Fragment(aiWriteResultTemplate, map[string]any{"Key": aienums.MsgSaved}), nil
 	}
-	return c.Fragment(aiProviderCardTemplate, aiProviderCardData(c, *provider)), nil
+	return c.Fragment(aiProviderCardTemplate, cardData(*provider)), nil
 }
 
 // DeleteProvider 删除供应商并回操作结论片段。
@@ -129,7 +129,7 @@ func (h *Handle) SetProviderStatus(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, aiWriteErr(err)
 	}
-	return c.Fragment(aiProviderCardTemplate, aiProviderCardData(c, *provider)), nil
+	return c.Fragment(aiProviderCardTemplate, cardData(*provider)), nil
 }
 
 // ListModels 返回供应商已登记的模型目录。
@@ -161,7 +161,7 @@ func (h *Handle) SaveModels(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, aiWriteErr(err)
 	}
-	return c.Fragment(aiProviderCardTemplate, aiProviderCardData(c, *provider)), nil
+	return c.Fragment(aiProviderCardTemplate, cardData(*provider)), nil
 }
 
 // RestoreDefaultModels 恢复内置模型清单并回卡片片段。
@@ -176,7 +176,7 @@ func (h *Handle) RestoreDefaultModels(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, aiWriteErr(err)
 	}
-	return c.Fragment(aiProviderCardTemplate, aiProviderCardData(c, *provider)), nil
+	return c.Fragment(aiProviderCardTemplate, cardData(*provider)), nil
 }
 
 // FetchAvailableModels 探远端可用模型并落库，结果按 JSON 返回。
@@ -241,7 +241,7 @@ func (h *Handle) AppendModels(c *web.Ctx) (any, error) {
 		return nil, aiWriteErr(err)
 	}
 	return map[string]any{
-		"Models":   providerCardModels(c, *provider),
+		"Models":   cardData(*provider),
 		"Provider": *provider,
 	}, nil
 }
@@ -264,57 +264,6 @@ func existingIDSet(ids []string) map[string]bool {
 	return set
 }
 
-// builtinProviderKeys 返回内置供应商键，供卡片按内置预设渲染。
-func builtinProviderKeys() []string { return aiservice.BuiltinProviderKeys() }
-
-// modelRows 只交模型事实：id / 显示名 / 上下文窗口 / 最大输出 / 输入类型。
-func modelRows(models []aidto.ModelEntry) []aidto.ModelRowResp {
-	rows := make([]aidto.ModelRowResp, 0, len(models))
-	for i := range models {
-		types := models[i].InputTypes
-		if types == nil {
-			types = []string{}
-		}
-		rows = append(rows, aidto.ModelRowResp{
-			ID:              models[i].ID,
-			DisplayName:     models[i].DisplayName,
-			ContextWindow:   models[i].ContextWindow,
-			MaxOutputTokens: models[i].MaxOutputTokens,
-			InputTypes:      types,
-		})
-	}
-	return rows
-}
-
-// cardData 是一张供应商卡的整页事实。
-func cardData(base aidto.ProviderCardBase, provider aidto.Provider, defaultBaseURL string) aidto.ProviderCardResp {
-	return aidto.ProviderCardResp{
-		Provider:        provider,
-		Rows:            modelRows(provider.Models),
-		ProtocolOptions: aienums.ProtocolOptions,
-		DefaultBaseURL:  defaultBaseURL,
-		BuiltinKeys:     builtinProviderKeys(),
-
-		CSRFToken: base.CSRFToken,
-	}
-}
-
-// aiProviderCardData 用服务端的供应商事实组装一张卡片。
-func aiProviderCardData(c *web.Ctx, p aidto.Provider) map[string]any {
-	facts := pageview.PageFacts(c)
-	return pageview.ViewMap(cardData(aidto.ProviderCardBase{
-		CSRFToken: facts.CSRFToken,
-	}, p, aiservice.BuiltinBaseURL(p.ProviderKey)))
-}
-
-// providerCardModels 组装模型目录区需要的字段（与 provider_card.html include 时同形）。
-func providerCardModels(c *web.Ctx, p aidto.Provider) map[string]any {
-	card := aiProviderCardData(c, p)
-	return map[string]any{
-		"Provider":        card["Provider"],
-		"Rows":            card["Rows"],
-		"ProtocolOptions": card["ProtocolOptions"],
-		"DefaultBaseURL":  card["DefaultBaseURL"],
-		"csrf_token":      card["csrf_token"],
-	}
+func cardData(provider aidto.Provider) aidto.ProviderCardResp {
+	return aidto.ProviderCardResp{Provider: provider, Rows: provider.Models, ProtocolOptions: aienums.ProtocolOptions}
 }

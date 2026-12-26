@@ -4,11 +4,13 @@ const fs = require('node:fs');
 const path = require('node:path');
 const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || path.join(require('node:os').homedir(), '.dsh/profiles/desktop/node_modules/puppeteer-core'));
 
-const fab = fs.readFileSync(path.join(__dirname, '../../../admin/partials/ai_fab.html'), 'utf8')
-    .replace(/\{\*[\s\S]*?\*\}/g, '')
-    .replace(/\{\{\s*t\("[^"]+",\s*"([^"]+)"\)\s*\}\}/g, '$1')
-    .replace(/\{\{[^}]*\}\}/g, '')
-    .replace(/data-ai-fab-history-url="[^"]*"/, '');
+const {execFileSync} = require('node:child_process');
+const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ai-fab-'));
+test.after(() => fs.rmSync(dir, {recursive:true, force:true}));
+test.before(() => execFileSync('go', ['test', '-count=1', './public/test/viewtest/templates', '-run', '^TestAIFabPermissions$'], {
+    cwd:path.resolve(__dirname, '../../../../..'), env:{...process.env, GOWP_AI_FAB_FIXTURE:dir}, stdio:'inherit'
+}));
+const fab = name => fs.readFileSync(path.join(dir, name + '.html'), 'utf8');
 
 // 使用悬浮助手的实际骨架和打包后脚本。请求由夹具响应，不连接后台或模型。
 test('助手按需读取偏好，在用户确认后单次填入原字段，不发送表单值', async t => {
@@ -33,7 +35,7 @@ test('助手按需读取偏好，在用户确认后单次填入原字段，不�
           <input name="price"><input type="password" name="description"><input name="id">
           <input name="subtitle" readonly><input name="metaTitle" disabled>
           <input name="excerpt" hidden><input name="description" autocomplete="current-password">
-        </form>${fab}
+        </form>${fab('chat')}
         <script>
           localStorage.setItem('gowp.ai.wb.prefs.v1',JSON.stringify({providerKey:'local',model:'custom'}));
           window.changes = [];
@@ -173,7 +175,7 @@ test('同表单批量生成和逐项复核，拒绝越权字段、失效范围�
         <form method="post" action="/api/livechat/settings"><input name="welcomeText"></form>
         <form method="post" action="/admin/mail/campaign/save"><input name="subject"></form>
         <form method="post" action="/admin/articles/update"><input name="focusKeyword"><input name="featuredImageAlt"></form>
-        ${fab.replace('data-ai-fab-url=', 'data-ai-fab-history-url="/history" data-ai-fab-url=')}
+        ${fab('history')}
         <script src="/static/js/ui/admin-ui.bundle.min.js"></script>`;
     await page.setRequestInterception(true);
     page.on('pageerror', e => errors.push(e.message));
@@ -183,7 +185,7 @@ test('同表单批量生成和逐项复核，拒绝越权字段、失效范围�
         if(req.isNavigationRequest())return req.respond({contentType:'text/html;charset=utf-8',body:fixture});
         if(['admin-ui.bundle.min.js','ai-fab.js','ai-stream.js'].includes(file))return req.respond({contentType:'application/javascript',body:fs.readFileSync(path.join(__dirname,file))});
         if(file==='ai-fab.css')return req.respond({contentType:'text/css',body:fs.readFileSync(path.join(__dirname,'../../css/ai-fab.css'))});
-        if(url.pathname==='/history')history.push(url.search);
+        if(url.pathname==='/admin/ai/fab/history')history.push(url.search);
         if(url.pathname==='/admin/ai/ask/stream'){
             calls.push(new URLSearchParams(req.postData()));
             return req.respond({contentType:'text/event-stream',body:'data: '+JSON.stringify({kind:'done',answer:JSON.stringify(result)})+'\n\n'});

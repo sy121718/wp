@@ -5,9 +5,18 @@ const path = require('node:path');
 const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || path.join(require('node:os').homedir(), '.dsh/profiles/desktop/node_modules/puppeteer-core'));
 
 const analysisKeys = ['seo_keyword_research','seo_content_gap','content_brief_writer','content_auditor','seo_serp_geo_analyzer','page_design','on_page_seo_checker'];
-const skillFields = fs.readFileSync(path.join(__dirname,'../../../admin/ai/components/skill_fields.html'),'utf8')
-    .replace(/\{\*[\s\S]*?\*\}/g,'').replace(/\{\{t\("[^"]+",\s*"([^"]+)"\)\}\}/g,'$1')
-    .replace(/\{\{[^}]*\}\}/g,'').replaceAll('\\n','\n');
+const {execFileSync} = require('node:child_process');
+const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ai-skill-'));
+let skillFields;
+try {
+    const file = path.join(dir, 'fields.html');
+    execFileSync('go', ['test', '-count=1', './public/test/viewtest/templates', '-run', '^TestAISkillFieldsFixture$'], {
+        cwd:path.resolve(__dirname, '../../../../..'), env:{...process.env, GOWP_AI_SKILL_FIXTURE:file}, stdio:'inherit'
+    });
+    skillFields = fs.readFileSync(file, 'utf8');
+} finally {
+    fs.rmSync(dir, {recursive:true, force:true});
+}
 const nativePage = `<!doctype html><meta charset="UTF-8"><meta name="csrf-token" content="test">
 <section data-skill-run><a data-skill-chat href="/admin?tab=ai&project=p">工作台</a>
 <form data-write method="post" action="/admin/ai/skills/run" data-write-target="result" data-write-swap="innerHTML">
