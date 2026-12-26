@@ -46,38 +46,3 @@ func LocateProject(ctx context.Context, db *gorm.DB, projectIDs []string, check 
 	}
 	return matched, nil
 }
-
-// LocateAllProjects 在单个事务内扫描全部候选工程并返回所有命中工程 ID，
-// 供需要校验跨工程唯一性/拒绝重码（如短码）的调用方使用，绝不提前中断。
-func LocateAllProjects(ctx context.Context, db *gorm.DB, projectIDs []string, check func(tx *gorm.DB, projectID string) (bool, error)) ([]string, error) {
-	if db == nil || check == nil || len(projectIDs) == 0 {
-		return nil, nil
-	}
-	var matched []string
-	err := db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		for _, raw := range projectIDs {
-			pid := strings.TrimSpace(raw)
-			if pid == "" {
-				continue
-			}
-			if _, err := uuid.Parse(pid); err != nil {
-				continue
-			}
-			if err := ScopeTx(tx, pid); err != nil {
-				return err
-			}
-			found, err := check(tx, pid)
-			if err != nil {
-				return err
-			}
-			if found {
-				matched = append(matched, pid)
-			}
-		}
-		return nil
-	})
-	if err != nil {
-		return nil, err
-	}
-	return matched, nil
-}

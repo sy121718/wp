@@ -36,7 +36,8 @@ func adminBulkProbeRawError(t *testing.T) error {
 	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/x/bulk-delete",
 		strings.NewReader(adminBulkOverLimitForm().Encode())))
 	probe.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))
+	_ = probe.Request().ParseForm()
+	_, rawErr := bulkids.Normalize(probe.Request().PostForm["ids"])
 	if rawErr == nil {
 		t.Fatalf("反证失败：ids 超过 %d 条时 shell.BulkIDs 应报错", bulkids.MaxIDs)
 	}
@@ -118,7 +119,11 @@ func TestAdminBulkLimitTextDoesNotDeriveFromErrorText(t *testing.T) {
 
 	wrapped := fmt.Errorf(`批量删除管理员失败: SQLSTATE 23505 uk_sys_admin_username: %w`,
 		&bulkids.IDsError{Count: bulkids.MaxIDs + 1, Max: bulkids.MaxIDs})
-	got := response.MessageOf(bulkProbeContext(t), "admin", wrapped)
+	w := httptest.NewRecorder()
+	c := bulkProbeContext(t)
+	c.SetWriter(w)
+	response.ErrorAuto(c, web.ErrorStatus(wrapped), "admin", wrapped)
+	got := jsonErrMessage(t, w.Body.String())
 	if !strings.Contains(got, "一次最多操作") {
 		t.Fatalf("命中 sentinel 的错误应给出受控提示，实际 %q", got)
 	}

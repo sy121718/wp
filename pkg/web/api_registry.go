@@ -2,7 +2,6 @@ package web
 
 import (
 	"sort"
-	"strings"
 	"sync"
 )
 
@@ -50,24 +49,5 @@ func (r *Router) APIEntries() []APIRoute {
 		}
 		return out[i].Method < out[j].Method
 	})
-	return out
-}
-
-// APIDomains 返回给定路由集合里的全部领域键（去重排序）。
-func APIDomains(routes []APIRoute) []string {
-	seen := map[string]struct{}{}
-	out := make([]string, 0)
-	for _, rt := range routes {
-		d := strings.TrimSpace(rt.Meta.Domain)
-		if d == "" {
-			continue
-		}
-		if _, ok := seen[d]; ok {
-			continue
-		}
-		seen[d] = struct{}{}
-		out = append(out, d)
-	}
-	sort.Strings(out)
 	return out
 }

@@ -14,11 +14,6 @@ import (
 
 const SettingKey = "app.project_id"
 
-const ScopedPredicate = "(project_id = NULLIF(current_setting('app.project_id', true), '')::uuid)"
-
-const GlobalPredicate = "(project_id IS NULL OR project_id = " +
-	"NULLIF(current_setting('app.project_id', true), '')::uuid)"
-
 var ErrInvalidProjectID = errors.New("rls: 工程 id 不是合法 uuid")
 
 var ErrNotInTransaction = errors.New("rls: 会话变量必须在事务内设置（事务外会立即失效）")

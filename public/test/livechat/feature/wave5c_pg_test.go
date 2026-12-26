@@ -141,7 +141,7 @@ func testVisitorStream(t *testing.T, svc *livechatservice.Service, pid, convID, 
 	r := web.New(nil)
 	siteID := uuid.NewString()
 	r.Use(func(c *web.Ctx) { c.Set(builtin.SiteProjectIDKey, pid); c.Set(builtin.SiteIDKey, siteID); c.Next() })
-	r.HandleWithProtocol(http.MethodGet, "/sessions/:id/stream", web.ProtocolStream, h.VisitorStream)
+	r.Stream().GET("/sessions/:id/stream", h.VisitorStream)
 	srv := httptest.NewServer(r)
 	defer srv.Close()
 	client := srv.Client()

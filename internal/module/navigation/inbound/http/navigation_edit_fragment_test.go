@@ -84,7 +84,11 @@ func editRouter(t *testing.T, h *Handle) *web.Router {
 		c.Next()
 	})
 	r.Use(func(c *web.Ctx) {
-		s := c.MustGet("session").(*gsessions.Session)
+		raw, ok := c.Get("session")
+		if !ok {
+			return
+		}
+		s := raw.(*gsessions.Session)
 		s.Values["csrf_token"] = "test-csrf-token"
 		if err := s.Save(c.Request(), c.Writer()); err != nil {
 			t.Fatal(err)

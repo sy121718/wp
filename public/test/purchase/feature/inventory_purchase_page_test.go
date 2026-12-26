@@ -87,7 +87,7 @@ func newPurchasePageEngine(t *testing.T) (*web.Router, *purchaseFixture) {
 			return out, nil
 		},
 	})
-	engine.GET("/admin/inventory/movements", pageview.Slot("admin/inventory/inventory_movements.html", pageview.RenderPage), pageHandle.InventoryMovementsPage)
+	engine.GET("/admin/inventory/movements", pageHandle.InventoryMovementsPage).Page("admin/inventory/inventory_movements.html")
 	for _, prefix := range []string{"/admin/inventory/purchases", "/admin/inventory/movements"} {
 		if err := engine.Group(prefix).BindViews(); err != nil {
 			t.Fatal(err)

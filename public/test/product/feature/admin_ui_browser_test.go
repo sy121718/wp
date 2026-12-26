@@ -60,7 +60,9 @@ func newTaxonomyUIFixture(t *testing.T) *web.Router {
 	})
 
 	pageview.InstallOnRouter(router)
-	router.Use(templates.FailedRenderMiddleware(pageview.Fail))
+	router.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
+		pageview.FailScene(c, "template", err)
+	}))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.Use(func(c *web.Ctx) {
 

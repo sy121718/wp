@@ -58,7 +58,7 @@ func TestErrorInternalLogsStackWithoutLeakingIt(t *testing.T) {
 	internalErr := errors.New(`pq: relation "products" does not exist`)
 
 	rec := newProbeCtx(t, func(c *web.Ctx) {
-		ErrorInternal(c, "product", internalErr)
+		ErrorAuto(c, http.StatusInternalServerError, "product", internalErr)
 	})
 
 	if rec.Code != http.StatusInternalServerError {

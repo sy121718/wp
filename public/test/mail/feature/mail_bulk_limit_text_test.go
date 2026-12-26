@@ -43,7 +43,8 @@ func TestMailAccountsBulkDeleteOverLimitUsesControlledText(t *testing.T) {
 	probe.SetRequest(httptest.NewRequest(http.MethodPost, "/admin/mail/accounts/bulk-delete",
 		strings.NewReader(mailBulkOverLimitForm().Encode())))
 	probe.Request().Header.Set("Content-Type", "application/x-www-form-urlencoded")
-	_, rawErr := bulkids.Normalize(probe.PostFormArray("ids"))
+	_ = probe.Request().ParseForm()
+	_, rawErr := bulkids.Normalize(probe.Request().PostForm["ids"])
 	if rawErr == nil || !errors.Is(rawErr, bulkids.ErrTooMany) {
 		t.Fatalf("反证失败：超限应返回命中 sentinel 的错误，实际 %v", rawErr)
 	}

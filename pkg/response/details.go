@@ -2,7 +2,6 @@ package response
 
 import (
 	"errors"
-	"fmt"
 	"net/http"
 	"reflect"
 	"strings"
@@ -133,34 +132,6 @@ type ParamIssue struct {
 func (*ParamIssue) Error() string            { return enums.ErrInvalidParams }
 func (*ParamIssue) Facing() (string, string) { return enums.ErrInvalidParams, "" }
 func (*ParamIssue) HTTPStatus() int          { return http.StatusBadRequest }
-
-// FieldDetailsFromType 按 DTO 类型生成「必填字段」的空 details 说明，供发现端点标注参数。
-// 只在文档侧使用，不参与请求判定。
-func FieldDetailsFromType(t reflect.Type) []FieldDetail {
-	for t != nil && t.Kind() == reflect.Pointer {
-		t = t.Elem()
-	}
-	if t == nil || t.Kind() != reflect.Struct {
-		return nil
-	}
-	out := make([]FieldDetail, 0, t.NumField())
-	for i := 0; i < t.NumField(); i++ {
-		f := t.Field(i)
-		if f.PkgPath != "" {
-			continue
-		}
-		name := jsonFieldName(f)
-		if name == "" || name == "-" {
-			continue
-		}
-		required := strings.Contains(f.Tag.Get("binding"), "required")
-		if !required {
-			continue
-		}
-		out = append(out, FieldDetail{Field: name, Code: "required", Message: fmt.Sprintf("%s is required", name)})
-	}
-	return out
-}
 
 func jsonFieldName(f reflect.StructField) string {
 	tag := f.Tag.Get("json")

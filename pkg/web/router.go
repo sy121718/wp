@@ -360,8 +360,8 @@ func (r *Router) Handle(method, path string, args ...any) *RouteHandle {
 	return r.handleMixed(method, path, implicitProtocol, args...)
 }
 
-// HandleWithProtocol 显式声明响应协议。
-func (r *Router) HandleWithProtocol(method, path string, p Protocol, args ...any) *RouteHandle {
+// handleWithProtocol 显式声明响应协议。
+func (r *Router) handleWithProtocol(method, path string, p Protocol, args ...any) *RouteHandle {
 	return r.handleMixed(method, path, p, args...)
 }
 
@@ -434,7 +434,7 @@ func splitHandlers(path string, args []any) ([]Middleware, Handler, handlerKind)
 			if c.route == nil || c.route.protocol != c.Protocol || (c.Protocol != ProtocolJSON && c.route.view.Template == "") {
 				return c.complete(nil, errors.New("web: 数据处理器未绑定视图"))
 			}
-			return c.complete(c.Respond(v(c)))
+			return c.complete(c.respond(v(c)))
 		}
 	case ResultHandler:
 		handler = func(c *Ctx) Result { return c.complete(v(c)) }
@@ -486,25 +486,11 @@ func (r *Router) register(method, path string, p Protocol, mws []Middleware, h H
 	chain := make([]Middleware, 0, len(r.middleware)+len(mws))
 	chain = append(chain, r.middleware...)
 	chain = append(chain, mws...)
-	// 先取组级默认，再处理路由级中间件和 HandleWithProtocol 的显式协议。
+	// 先取组级默认，再处理 handleWithProtocol 的显式协议。
 	explicit := p != implicitProtocol
 	declaredProto := explicit || r.hasDefaultProto
 	if !explicit {
 		p = r.defaultProto
-	}
-	for i, mw := range chain {
-		if declared, ok := protocolOf(mw); ok {
-			if i < len(r.middleware) && explicit {
-				continue
-			}
-			if i >= len(r.middleware) {
-				if explicit && declared != p {
-					panic("web: 路由协议冲突 " + full)
-				}
-				explicit = true
-			}
-			p, declaredProto = declared, true
-		}
 	}
 	if r.successFragment {
 		if kind != actionHandler {
@@ -838,7 +824,7 @@ func (r *Router) staticMount(prefix string, fs http.FileSystem) (string, http.Ha
 
 // StaticFile 挂单个文件到路径上（favicon、robots.txt 这类）。
 func (r *Router) StaticFile(path, file string) *Router {
-	r.HandleWithProtocol(http.MethodGet, path, ProtocolStream, func(c *Ctx) Result {
+	r.handleWithProtocol(http.MethodGet, path, ProtocolStream, func(c *Ctx) Result {
 		http.ServeFile(c.Writer(), c.Request(), file)
 		return nil
 	})
@@ -851,7 +837,7 @@ func (r *Router) StaticFS(prefix string, fs http.FileSystem) *Router {
 		return r
 	}
 	mount, handler := r.staticMount(prefix, fs)
-	r.HandleWithProtocol(http.MethodGet, mount+"{path...}", ProtocolStream, func(c *Ctx) Result {
+	r.handleWithProtocol(http.MethodGet, mount+"{path...}", ProtocolStream, func(c *Ctx) Result {
 		handler.ServeHTTP(c.Writer(), c.Request())
 		return nil
 	})

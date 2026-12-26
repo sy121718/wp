@@ -1,11 +1,9 @@
 package web
 
 import (
-	"net"
 	"net/http"
 	"reflect"
 	"runtime"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -22,40 +20,6 @@ func (c *Ctx) QueryValue(name string) string {
 		return ""
 	}
 	return c.req.URL.Query().Get(name)
-}
-
-// QueryDefault 读查询参数，缺失时给出默认值。
-func (c *Ctx) QueryDefault(name, fallback string) string {
-	if v := c.QueryValue(name); v != "" {
-		return v
-	}
-	return fallback
-}
-
-// QueryValues 读多值查询参数（同名重复出现）。
-func (c *Ctx) QueryValues(name string) []string {
-	if c.req == nil || c.req.URL == nil {
-		return nil
-	}
-	return c.req.URL.Query()[name]
-}
-
-// QueryInt 读整型查询参数，缺失或非法时返回 0。
-func (c *Ctx) QueryInt(name string) int {
-	n, err := strconv.Atoi(c.QueryValue(name))
-	if err != nil {
-		return 0
-	}
-	return n
-}
-
-// QueryBool 读布尔查询参数（`1`/`true`/`on`/`yes` 视为真）。
-func (c *Ctx) QueryBool(name string) bool {
-	switch strings.ToLower(c.QueryValue(name)) {
-	case "1", "true", "on", "yes":
-		return true
-	}
-	return false
 }
 
 // PostFormValue 读一个已提交的表单字段（只读 body，不合并查询串）。
@@ -178,37 +142,6 @@ func (c *Ctx) HandlerNames() []string {
 	return out
 }
 
-// GetInt64 读取 int64 值，缺失或类型不符时返回 0。
-func (c *Ctx) GetInt64(key string) int64 {
-	switch v := c.values[key].(type) {
-	case int64:
-		return v
-	case int:
-		return int64(v)
-	}
-	return 0
-}
-
-// MustGet 取值并在缺失时 panic（与 gin 同名语义；只用于装配期必然存在的键）。
-func (c *Ctx) MustGet(key string) any {
-	v, ok := c.values[key]
-	if !ok {
-		panic("web: 上下文中缺少键 " + key)
-	}
-	return v
-}
-
-// PostFormArray 读表单 body 里的同名多值（复选框、明细行等）。
-func (c *Ctx) PostFormArray(name string) []string {
-	if c.req == nil {
-		return nil
-	}
-	if err := c.req.ParseMultipartForm(32 << 20); err != nil {
-		_ = c.req.ParseForm()
-	}
-	return c.req.PostForm[name]
-}
-
 // GetBool 读取布尔值，缺失或类型不符时返回 false。
 func (c *Ctx) GetBool(key string) bool {
 	if v, ok := c.values[key]; ok {
@@ -260,21 +193,6 @@ func (c *Ctx) FullPath() string {
 		return ""
 	}
 	return c.route.pattern
-}
-
-// RemoteIP 返回连接对端地址（直接解析 RemoteAddr，不信任任何代理头）。
-func (c *Ctx) RemoteIP() string {
-	if c == nil || c.req == nil {
-		return ""
-	}
-	addr := strings.TrimSpace(c.req.RemoteAddr)
-	if addr == "" {
-		return ""
-	}
-	if host, _, err := net.SplitHostPort(addr); err == nil {
-		return host
-	}
-	return addr
 }
 
 // funcName 返回任意函数值的 runtime 全名。

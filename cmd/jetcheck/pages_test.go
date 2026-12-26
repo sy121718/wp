@@ -20,8 +20,8 @@ func writeFixtureModule(t *testing.T, templates map[string]string) (dir string, 
 	files := map[string]string{
 		"go.mod": "module fixture\n\ngo 1.27.0\n",
 		"render/render.go": "package render\n\n" +
-			"// RenderPage 与 go_wp/pkg/view.RenderPage 同形：第三个参数是 any。\n" +
-			"func RenderPage(c any, tpl string, data any) {}\n",
+			"// View 与 go_wp/pkg/web.Ctx.View 同形：第三个参数是 any。\n" +
+			"func View(c any, tpl string, data any) {}\n",
 		"page/data.go": "package page\n\n" +
 			"type OrdersData struct {\n" +
 			"\tBasePath string `view:\"basePath\"`\n" +
@@ -32,7 +32,7 @@ func writeFixtureModule(t *testing.T, templates map[string]string) (dir string, 
 			"const ordersTemplate = \"orders.html\"\n\n" +
 			"func Handle(c any) {\n" +
 			"\tvar data OrdersData\n" +
-			"\trender.RenderPage(c, ordersTemplate, data)\n" +
+			"\trender.View(c, ordersTemplate, data)\n" +
 			"}\n",
 	}
 	for name, content := range files {
@@ -61,7 +61,7 @@ func fixtureOptions(dir string, roots []string) pageCheckOptions {
 	return pageCheckOptions{
 		Dir:      dir,
 		Patterns: []string{"./..."},
-		Renders:  map[string]renderShape{"fixture/render.RenderPage": {TplArg: 1, DataArg: 2}},
+		Renders:  map[string]renderShape{"fixture/render.View": {TplArg: 1, DataArg: 2}},
 		Roots:    roots,
 	}
 }
@@ -263,7 +263,7 @@ func addLinesFixture(t *testing.T, dir string) {
 		"type Group struct {\n\tTitle    string\n\tChildren []Line\n}\n\n"+
 		"type LinesData struct {\n\tLines  []Line\n\tGroups []Group\n\tMap    map[string]Line\n\tItems  []any\n\tAny    any\n}\n\n"+
 		"const linesTemplate = \"lines.html\"\n\n"+
-		"func HandleLines(c any) {\n\tvar data LinesData\n\trender.RenderPage(c, linesTemplate, data)\n}\n")
+		"func HandleLines(c any) {\n\tvar data LinesData\n\trender.View(c, linesTemplate, data)\n}\n")
 }
 
 // TestCheckPageFieldsChecksRangeElementFields 覆盖 range 元素类型推断成功方向：
@@ -376,9 +376,9 @@ func TestRespondChecksBoundTemplateFields(t *testing.T) {
  import "go_wp/pkg/web"
  type Handle struct{}
  func read()(*OrdersData,error){return nil,nil}
- func (*Handle) List(c *web.Ctx){c.Respond(read())}
- func (*Handle) Form(c *web.Ctx){c.Respond(&OrdersData{},nil)}
- func (*Handle) Edit(c *web.Ctx){c.Respond(read())}
+ func (*Handle) List(c *web.Ctx) (any, error) { return read() }
+ func (*Handle) Form(c *web.Ctx) (any, error) { return &OrdersData{}, nil }
+ func (*Handle) Edit(c *web.Ctx) (any, error) { return read() }
  func mount(r *web.Router,h *Handle){
  r.GET("/list",h.List).Page().Name("admin.list")
  r.GET("/form",h.Form).Fragment().Name("admin.form")

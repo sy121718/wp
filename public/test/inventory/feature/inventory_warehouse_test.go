@@ -557,10 +557,10 @@ func newInventoryPageEngine(t *testing.T) (*web.Router, *invFixture) {
 	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	handle := inventoryhttp.NewHandle(f.inventory, inventoryhttp.InventoryPagePorts{Projects: f.projects, VariantOptions: f.variantOptions})
-	engine.GET("/admin/inventory/movements", pageview.Slot("admin/inventory/inventory_movements.html", pageview.RenderPage), handle.InventoryMovementsPage)
+	engine.GET("/admin/inventory/movements", handle.InventoryMovementsPage).Page("admin/inventory/inventory_movements.html")
 	engine.GET("/admin/inventory/adjust", handle.InventoryAdjustPage).Fragment()
 	engine.GET("/admin/inventory/stock", handle.InventoryStockDetailPage)
-	engine.GET("/admin/inventory/skus", pageview.Slot("admin/inventory/inventory_stock_skus.html", pageview.RenderPage), handle.InventoryStockSKUsPage)
+	engine.GET("/admin/inventory/skus", handle.InventoryStockSKUsPage).Page("admin/inventory/inventory_stock_skus.html")
 
 	engine.GET("/admin/inventory/warehouses", handle.InventoryWarehousesPage)
 	engine.GET("/admin/inventory/warehouses/new", handle.InventoryWarehouseNewPage).Fragment()

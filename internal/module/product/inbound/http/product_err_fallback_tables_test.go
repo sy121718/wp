@@ -114,7 +114,7 @@ func TestBusinessErrorFactCarriesOnlyKey(t *testing.T) {
 	if fact.Fallback != "" {
 		t.Errorf("错误声明不该再带中文兜底（%q）：文案归词库，缺词由 JSON 出口给共享提示", fact.Fallback)
 	}
-	if got := response.MessageOf(c, "product", productenums.Err(key)); got != response.InternalText(c) {
+	if got := response.MsgText(c, facing.Msg{Key: fact.Key, Fallback: fact.Fallback}); got != response.InternalText(c) {
 		t.Errorf("产品错误 key 没在测试词库里，出口应给共享归口文案，实际 %q", got)
 	}
 }

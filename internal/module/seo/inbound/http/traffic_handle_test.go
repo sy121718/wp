@@ -20,6 +20,7 @@ func renderTrafficTemplate(t *testing.T, path, tpl string, isPage bool, data any
 	t.Helper()
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
+	view.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
@@ -32,12 +33,12 @@ func renderTrafficTemplate(t *testing.T, path, tpl string, isPage bool, data any
 		routePath = routePath[:idx]
 	}
 	if isPage {
-		engine.Group("").Page().GET(routePath, func(c *web.Ctx) {
-			view.RenderPage(c, tpl, data)
+		engine.Group("").Page().GET(routePath, func(c *web.Ctx) (web.Result, error) {
+			return c.View(tpl, data), nil
 		})
 	} else {
-		engine.Group("").Fragment().GET(routePath, func(c *web.Ctx) {
-			view.RenderFragment(c, tpl, data)
+		engine.Group("").Fragment().GET(routePath, func(c *web.Ctx) (web.Result, error) {
+			return c.Fragment(tpl, data), nil
 		})
 	}
 	rec := httptest.NewRecorder()

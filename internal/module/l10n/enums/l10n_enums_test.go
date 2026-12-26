@@ -8,7 +8,9 @@ import (
 
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/response"
+	"go_wp/pkg/web"
 	"go_wp/pkg/web/webtest"
 	"go_wp/public/lang"
 )
@@ -64,8 +66,20 @@ func TestErrKeysAndStatuses(t *testing.T) {
 	}
 }
 
-// TestErrsTranslateThroughJSONOutlet 验证 JSON 出口 response.MessageOf 能取到中英文词条。
+// TestErrsTranslateThroughJSONOutlet 验证 JSON 出口 response.ErrorAuto 能取到中英文词条。
 func TestErrsTranslateThroughJSONOutlet(t *testing.T) {
+	errorAutoMsg := func(langCode string, err error) string {
+		t.Helper()
+		rec := httptest.NewRecorder()
+		c := webtest.Context(nil, rec)
+		c.SetRequest(httptest.NewRequest(http.MethodPost, "/api/translations?lang="+langCode, nil))
+		response.ErrorAuto(c, web.ErrorStatus(err), "l10n", err)
+		var body response.Response
+		if jerr := jsonx.Unmarshal(rec.Body.Bytes(), &body); jerr != nil {
+			t.Fatalf("ErrorAuto 响应不是合法 JSON：%v %s", jerr, rec.Body.String())
+		}
+		return body.Message
+	}
 	seed := lang.MustLoad()
 	data := map[string]map[string]string{}
 	codes := map[string]int{}
@@ -95,15 +109,13 @@ func TestErrsTranslateThroughJSONOutlet(t *testing.T) {
 			if !ok {
 				t.Fatalf("public/lang/%s/l10n.json 缺少词条 %q", langCode, key)
 			}
-			rec := httptest.NewRecorder()
-			c := webtest.Context(nil, rec)
-			c.SetRequest(httptest.NewRequest(http.MethodPost, "/api/translations?lang="+langCode, nil))
-			got := response.MessageOf(c, "l10n", Err(key))
+			got := errorAutoMsg(langCode, Err(key))
 			if got != entry.Value {
-				t.Fatalf("MessageOf(%q, %s) = %q, want %q", key, langCode, got, entry.Value)
+				t.Fatalf("ErrorAuto(%q, %s) = %q, want %q", key, langCode, got, entry.Value)
 			}
+			c := webtest.Context(httptest.NewRequest(http.MethodPost, "/api/translations?lang="+langCode, nil), httptest.NewRecorder())
 			if got == key || got == response.InternalText(c) {
-				t.Fatalf("MessageOf(%q, %s) 落成了裸 key 或归口文案：%q", key, langCode, got)
+				t.Fatalf("ErrorAuto(%q, %s) 落成了裸 key 或归口文案：%q", key, langCode, got)
 			}
 		}
 	}
@@ -111,7 +123,7 @@ func TestErrsTranslateThroughJSONOutlet(t *testing.T) {
 	// 批量定位明细是参数化词条，不能把它当作无参数的主错误消息。
 	for langCode, want := range map[string]string{"zh-CN": "第 2 条（title/en-US）", "en-US": "Item 2 (title/en-US)"} {
 		c := webtest.Context(httptest.NewRequest(http.MethodPost, "/api/translations?lang="+langCode, nil), httptest.NewRecorder())
-		if got := response.MessageOf(c, "l10n", Err(DetailBatchRow)); got != response.InternalText(c) {
+		if got := errorAutoMsg(langCode, Err(DetailBatchRow)); got != response.InternalText(c) {
 			t.Fatalf("缺参数的明细不能作为主消息输出，实际 %q", got)
 		}
 		args := map[string]string{"index": "2", "slot": "title", "lang": "en-US"}

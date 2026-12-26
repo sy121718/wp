@@ -30,9 +30,7 @@ func TestFailSceneGoesThroughSingleJSONExit(t *testing.T) {
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			engine := web.New(nil)
-			engine.GET("/", UseRenderer(func(c *web.Ctx, tpl string, data any) {
-				t.Fatal("失败路径不得进入模板渲染器（没有失败页）")
-			}), func(c *web.Ctx) { FailScene(c, "product", tc.err) })
+			engine.GET("/", func(c *web.Ctx) { FailScene(c, "product", tc.err) })
 
 			rec := httptest.NewRecorder()
 			engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/", nil))

@@ -22,8 +22,6 @@ var dtoPresentationFields = map[string]struct{}{
 	"LabelText": {}, "DisplayText": {},
 }
 
-var pendingDTOPresentation = map[string]int{}
-
 func TestDTOsCarryNoPresentationFields(t *testing.T) {
 	hits := map[string]int{}
 	root := repoRoot(t)
@@ -34,7 +32,7 @@ func TestDTOsCarryNoPresentationFields(t *testing.T) {
 			hits[relToRoot(t, root, path)] = count
 		}
 	}
-	assertBudget(t, hits, pendingDTOPresentation, "dto 不带展示字段")
+	assertBudget(t, hits, nil, "dto 不带展示字段")
 }
 
 func presentationFieldsIn(t *testing.T, path string) int {
@@ -66,8 +64,6 @@ var moduleTextFuncs = map[string]struct{}{
 	"Translate": {}, "TranslateFunc": {}, "FillTranslate": {}, "TranslateArgs": {},
 }
 
-var pendingModuleText = map[string]int{}
-
 func TestModulesDoNotTranslate(t *testing.T) {
 	hits := map[string]int{}
 	root := repoRoot(t)
@@ -78,7 +74,7 @@ func TestModulesDoNotTranslate(t *testing.T) {
 			hits[relToRoot(t, root, path)] = count
 		}
 	}
-	assertBudget(t, hits, pendingModuleText, "模块内不取词")
+	assertBudget(t, hits, nil, "模块内不取词")
 }
 
 func moduleTranslationsIn(t *testing.T, path string) int {
@@ -154,8 +150,6 @@ var allowedPkgDirs = map[string]struct{}{
 	"im":         {}, // IM 长连接与开放平台消息协议驱动（飞书/钉钉/企微智能机器人，无业务语义）
 }
 
-var pendingPkgDirs = map[string]int{}
-
 func TestPkgHasNoPageHelperPackages(t *testing.T) {
 	hits := map[string]int{}
 	entries, err := os.ReadDir(filepath.Join(repoRoot(t), "pkg"))
@@ -170,7 +164,7 @@ func TestPkgHasNoPageHelperPackages(t *testing.T) {
 			hits["pkg/"+entry.Name()] = 1
 		}
 	}
-	assertBudget(t, hits, pendingPkgDirs, "pkg 不长出页面助手包")
+	assertBudget(t, hits, nil, "pkg 不长出页面助手包")
 }
 
 func goFilesUnder(t *testing.T, root string, keep func(string) bool) []string {

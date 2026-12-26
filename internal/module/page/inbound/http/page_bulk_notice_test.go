@@ -10,6 +10,7 @@ import (
 
 	pageenums "go_wp/internal/module/page/enums"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/jsonx"
 	"go_wp/pkg/web"
 	bulkids "go_wp/pkg/web/bulkids"
 )
@@ -74,13 +75,24 @@ func TestBulkIDsFacingTextIsControlled(t *testing.T) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
-	c := noticeCtx("")
+	errorAutoMsg := func(err error) string {
+		t.Helper()
+		w := httptest.NewRecorder()
+		c := noticeCtx("")
+		c.SetWriter(w)
+		response.ErrorAuto(c, web.ErrorStatus(err), "page", err)
+		var body response.Response
+		if jerr := jsonx.Unmarshal(w.Body.Bytes(), &body); jerr != nil {
+			t.Fatalf("ErrorAuto 响应不是合法 JSON：%v %s", jerr, w.Body.String())
+		}
+		return body.Message
+	}
 	tooMany := &bulkids.IDsError{Count: bulkids.MaxIDs + 1, Max: bulkids.MaxIDs}
-	got := response.MessageOf(c, "page", tooMany)
+	got := errorAutoMsg(tooMany)
 	if !strings.Contains(got, "一次最多操作") {
 		t.Fatalf("上限拒绝应给可行动文案，实际 %q", got)
 	}
-	unknown := response.MessageOf(c, "page", errors.New("boom: relation \"pages\" does not exist (SQLSTATE 42P01)"))
+	unknown := errorAutoMsg(errors.New("boom: relation \"pages\" does not exist (SQLSTATE 42P01)"))
 	if strings.Contains(unknown, "boom") || strings.Contains(unknown, "SQLSTATE") {
 		t.Fatalf("未命中的错误不该透出原文，实际 %q", unknown)
 	}

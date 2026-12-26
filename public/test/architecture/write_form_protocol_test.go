@@ -10,8 +10,6 @@ import (
 	viewjet "go_wp/pkg/view/jet"
 )
 
-var pendingFormProtocolConflicts = map[string]int{}
-
 func TestWriteFormsHaveSingleSubmitProtocol(t *testing.T) {
 	root := repoRoot(t)
 	tplRoot := filepath.Join(root, "internal", "templates")
@@ -47,7 +45,7 @@ func TestWriteFormsHaveSingleSubmitProtocol(t *testing.T) {
 	for file, n := range hits {
 		t.Logf("%s 有 %d 个表单同时挂了 hx-* 与原生写表单声明 —— 一次点击会被两个基座各接管一次", file, n)
 	}
-	assertBudget(t, hits, pendingFormProtocolConflicts, "同一个写表单只能挂一套提交声明（HTMX 或原生 POST）")
+	assertBudget(t, hits, nil, "同一个写表单只能挂一套提交声明（HTMX 或原生 POST）")
 }
 
 // TestWriteBaseEntryGuardsOnUrl 锁住「写基座只认领声明过的写表单」：

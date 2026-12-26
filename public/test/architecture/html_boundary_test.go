@@ -13,8 +13,6 @@ import (
 	"testing"
 )
 
-var htmlLiteralBudget = map[string]int{}
-
 var htmlLiteralRe = regexp.MustCompile(
 	"<[ \t]*[/]?[ \t]*(?i:doctype|html|head|body|div|span|table|thead|tbody|tr|td|th|ul|ol|li|p|a|h1|h2|h3|h4|h5|h6|form|input|button|select|option|textarea|label|img|script|style|svg|section|header|footer|nav|template|meta|br|hr|strong|em)[ \t\n>/]")
 
@@ -23,14 +21,6 @@ func TestNoHTMLLiteralsInBackend(t *testing.T) {
 	got := map[string]int{}
 	for _, dir := range []string{"internal/module", "internal/routers"} {
 		walkHTMLLiterals(t, filepath.Join(root, dir), got)
-	}
-
-	for file, want := range htmlLiteralBudget {
-		if got[file] != want {
-			t.Errorf("%s：登记 %d 处 HTML 字面量，实测 %d 处。拼 HTML 请搬进 internal/templates 的 Jet 模板；"+
-				"确实还要留在 Go 里就在 htmlLiteralBudget 写明理由并改数字（清零后删条目）", file, want, got[file])
-		}
-		delete(got, file)
 	}
 	if len(got) == 0 {
 		return

@@ -25,7 +25,3 @@ func requestContext(c *web.Ctx) context.Context {
 	}
 	return c.Request().Context()
 }
-
-func LogInternalErrorf(c *web.Ctx, scene, msg string, err error) {
-	logInternalError(c, scene, msg, err)
-}

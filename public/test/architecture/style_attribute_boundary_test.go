@@ -25,8 +25,6 @@ type styleAllowance struct {
 	Owner  string
 }
 
-var styleAllowances = map[string]styleAllowance{}
-
 var (
 	styleAttrRe        = regexp.MustCompile(`(?i)(?:^|[\s"'])style\s*=`)
 	styleTagRe         = regexp.MustCompile(`(?i)<style\b`)
@@ -63,7 +61,7 @@ var styleScriptRoots = []string{
 
 func TestControlPlaneHasNoInlineStyle(t *testing.T) {
 	root := repoRoot(t)
-	offenders, allowanceErrors := scanStyleBoundary(root, styleAllowances)
+	offenders, allowanceErrors := scanStyleBoundary(root, nil)
 	for _, msg := range allowanceErrors {
 		t.Errorf("内联样式白名单校验失败：%s", msg)
 	}

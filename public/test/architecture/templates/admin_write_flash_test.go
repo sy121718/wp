@@ -47,12 +47,7 @@ func TestAdminWriteFlashTargetsPaired(t *testing.T) {
 		t.Fatalf("扫描后台模板失败: %v", err)
 	}
 
-	legacyAllow := map[string]bool{}
-
 	for _, p := range legacy {
-		if legacyAllow[p] {
-			continue
-		}
 		t.Errorf("%s: 仍在用已下线的 data-write-flash / data-write-flash-target —— "+
 			"新基座只认 data-write-reload（结论经 sessionStorage 跨刷新），旧属性不会生效，回执会静默丢失", p)
 	}

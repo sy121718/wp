@@ -43,7 +43,7 @@ func bindRuleCreate(body string) error {
 	req := httptest.NewRequest("POST", "/api/admin/datarule/create", strings.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
 
-	var target admindto.RuleCreateReq
 	c := webtest.Context(req, httptest.NewRecorder())
-	return c.BindJSONInto(&target)
+	_, err := c.BindJSON[admindto.RuleCreateReq]()
+	return err
 }

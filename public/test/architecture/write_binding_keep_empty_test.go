@@ -14,8 +14,6 @@ import (
 
 var emptyMeansSemantic = regexp.MustCompile(`(指向空串|空串表示)`)
 
-var pendingKeepEmptyFields = map[string]int{}
-
 func TestKeepEmptyFieldsAreDeclared(t *testing.T) {
 	root := repoRoot(t)
 
@@ -77,7 +75,7 @@ func TestKeepEmptyFieldsAreDeclared(t *testing.T) {
 			name, sites)
 	}
 
-	assertBudget(t, hits, pendingKeepEmptyFields, "「空串有语义」的字段必须在模板里声明 keep-empty")
+	assertBudget(t, hits, nil, "「空串有语义」的字段必须在模板里声明 keep-empty")
 }
 
 func formTagOf(field *ast.Field) string {

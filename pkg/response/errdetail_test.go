@@ -299,12 +299,19 @@ func TestErrorAutoJSONUnknownErrorNotLeaked(t *testing.T) {
 	}
 }
 
-// TestMessageOfKeepsOnlyMainMessage 守住 MessageOf 与新主消息语义一致，不再拼明细。
-func TestMessageOfKeepsOnlyMainMessage(t *testing.T) {
+// TestErrorAutoKeepsOnlyMainMessage 守住主消息出口语义，不再拼明细。
+func TestErrorAutoKeepsOnlyMainMessage(t *testing.T) {
 	injectTestWords(t)
 	c := newLangContext(t, "zh-CN")
+	w := httptest.NewRecorder()
+	c.SetWriter(w)
 	err := fmt.Errorf("%w: %s", facing.New(testErrKey), detailTailWithArgs())
-	if got := MessageOf(c, "product", err); got != testErrZh {
-		t.Fatalf("MessageOf = %q，want %q", got, testErrZh)
+	ErrorAuto(c, http.StatusBadRequest, "product", err)
+	var body Response
+	if jerr := json.Unmarshal(w.Body.Bytes(), &body); jerr != nil {
+		t.Fatalf("响应不是合法 JSON：%v %s", jerr, w.Body.String())
+	}
+	if body.Message != testErrZh {
+		t.Fatalf("message = %q，want %q", body.Message, testErrZh)
 	}
 }

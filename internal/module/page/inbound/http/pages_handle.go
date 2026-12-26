@@ -656,8 +656,11 @@ func pageBulkIDsMsg(c *web.Ctx, err error) pageMsg {
 	logger.Scene(pageErrScene).With("path", c.Request().URL.Path).
 		With("count", tooMany.Count).With("max", tooMany.Max).
 		Warn("批量操作被拒：提交的 id 数量超过上限")
-	return pageMsg{Key: bulkids.MsgTooMany, Fallback: bulkids.TooManyTemplate}.
-		WithArgs(strconv.Itoa(tooMany.Max), strconv.Itoa(tooMany.Count))
+	return pageMsg{
+		Key:      bulkids.MsgTooMany,
+		Fallback: bulkids.TooManyTemplate,
+		Args:     []string{strconv.Itoa(tooMany.Max), strconv.Itoa(tooMany.Count)},
+	}
 }
 
 type Handle struct {

@@ -118,7 +118,7 @@ func TestRouterErrorFollowsDeclaredProtocol(t *testing.T) {
 	// JSON 协议：同一份失败按数据出口形状输出。
 	jr := New(nil)
 	api := jr.Group("/api", deny)
-	api.HandleWithProtocol(http.MethodGet, "/items", ProtocolJSON, func(c *Ctx) Result { return OK("never") })
+	api.JSON().GET("/items", func(c *Ctx) Result { return OK("never") })
 	rec = serve(jr, http.MethodGet, "/api/items", nil, "")
 	if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") {
 		t.Fatalf("JSON 协议失败应返回 JSON，得到 %q", ct)
@@ -130,7 +130,7 @@ func TestRouterErrorFollowsDeclaredProtocol(t *testing.T) {
 
 func TestStreamFlushPenetratesResponseController(t *testing.T) {
 	r := New(nil)
-	r.HandleWithProtocol(http.MethodGet, "/events", ProtocolStream, func(c *Ctx) Result {
+	r.Stream().GET("/events", func(c *Ctx) Result {
 		return WriteStream(func(w io.Writer) error {
 			if _, err := w.Write([]byte("event: ready\ndata: 1\n\n")); err != nil {
 				return err
@@ -175,15 +175,16 @@ func TestFormBindingRejectsNonFormEncoding(t *testing.T) {
 		Name string `form:"name"`
 	}
 	r := New(nil)
-	r.HandleWithProtocol(http.MethodPost, "/save", ProtocolJSON, func(c *Ctx) Result {
-		req, err := c.Form[saveReq]()
+	r.JSON().POST("/save", func(c *Ctx) Result {
+		var dst saveReq
+		err := c.BindFormInto(&dst)
 		if err != nil {
 			if errors.Is(err, ErrFormContentType) {
 				return Err(http.StatusBadRequest, "只接受表单")
 			}
 			return Err(http.StatusBadRequest, err.Error())
 		}
-		return OK(req.Name)
+		return OK(dst.Name)
 	})
 
 	rec := serve(r, http.MethodPost, "/save", strings.NewReader(`{"name":"x"}`), "application/json")
@@ -202,8 +203,9 @@ func TestFormBindingIgnoresQueryString(t *testing.T) {
 		Name string `form:"name"`
 	}
 	r := New(nil)
-	r.HandleWithProtocol(http.MethodPost, "/save", ProtocolJSON, func(c *Ctx) Result {
-		req, _ := c.Form[saveReq]()
+	r.JSON().POST("/save", func(c *Ctx) Result {
+		var req saveReq
+		_ = c.BindFormInto(&req)
 		if req.Name != "" {
 			return Err(http.StatusBadRequest, "不该从查询串取值")
 		}
@@ -221,7 +223,7 @@ func TestJSONBindingRejectsEmptyBody(t *testing.T) {
 		Title string `json:"title"`
 	}
 	r := New(nil)
-	r.HandleWithProtocol(http.MethodPost, "/items", ProtocolJSON, func(c *Ctx) Result {
+	r.JSON().POST("/items", func(c *Ctx) Result {
 		if _, err := c.BindJSON[payload](); err != nil {
 			if errors.Is(err, ErrEmptyJSONBody) {
 				return Err(http.StatusBadRequest, "请求体为空")
@@ -242,7 +244,7 @@ func TestQueryBindingReadsOnlyURLValues(t *testing.T) {
 		Tags []string `query:"tag"`
 	}
 	r := New(nil)
-	r.HandleWithProtocol(http.MethodGet, "/items", ProtocolJSON, func(c *Ctx) Result {
+	r.JSON().GET("/items", func(c *Ctx) Result {
 		req, err := c.BindQuery[listReq]()
 		if err != nil {
 			return Err(http.StatusBadRequest, err.Error())

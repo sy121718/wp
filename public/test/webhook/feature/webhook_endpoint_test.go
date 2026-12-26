@@ -11,7 +11,7 @@ import (
 	webhookenums "go_wp/internal/module/webhook/enums"
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
 	webhookservice "go_wp/internal/module/webhook/service"
-	"go_wp/pkg/response"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/view"
 	"go_wp/pkg/web"
 	"go_wp/public/test/support"
@@ -82,7 +82,7 @@ func TestWebhookEnumsAreBusinessErrors(t *testing.T) {
 		"ErrDeliveryNotPending": webhookenums.ErrDeliveryNotPending,
 	}
 	for name, v := range consts {
-		if !response.IsBusinessError(errors.New(v)) {
+		if !facing.IsBusinessError(errors.New(v)) {
 			t.Fatalf("webhookenums.%s = %q 不被认作业务错误：经 ErrorAuto 会变成 500 + 通用文案", name, v)
 		}
 	}

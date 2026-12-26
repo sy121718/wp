@@ -155,7 +155,10 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	langOf := func(c *web.Ctx) string {
-		lang := c.QueryDefault("lang", "zh-CN")
+		lang := c.QueryValue("lang")
+		if lang == "" {
+			lang = "zh-CN"
+		}
 		if _, ok := paths[lang]; !ok {
 			c.AbortWithStatus(400)
 			return ""

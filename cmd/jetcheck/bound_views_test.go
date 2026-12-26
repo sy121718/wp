@@ -39,9 +39,9 @@ type Platform struct{ API, BaseAPI, Router, AdminPages, OpenAPI *web.Router }`,
 import ("go_wp/pkg/web"; plat "go_wp/pkg/platform")
 type Handle struct{}
 func read() (*OrdersData,error){ return nil,nil }
-func (*Handle) Detail(c *web.Ctx){ c.Respond(read()) }
-func (*Handle) Reply(c *web.Ctx){ c.Respond(read()) }
-func (*Handle) Other(c *web.Ctx){ c.Respond(read()) }
+func (*Handle) Detail(c *web.Ctx) (any, error) { return read() }
+func (*Handle) Reply(c *web.Ctx) (any, error)  { return read() }
+func (*Handle) Other(c *web.Ctx) (any, error)  { return read() }
 func (*Handle) Data(c *web.Ctx)(any,error) {
  ignored:=func()(any,error){return map[string]any{},nil}
  _=ignored
@@ -204,17 +204,17 @@ p.BaseAPI.GET("/reply",h.Reply).Fragment("reply.html")
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Detail 仅 JSON，Reply 同时用于 HTML，Other 无法证明是 JSON。
-	if report.CallSites != 2 || report.MappedTemplates != 1 || report.UncoveredCalls != 1 || report.CheckedFields != 1 {
+	// Detail 仅 JSON；Reply 同时用于 HTML 且有一处绑定模板。
+	if report.CallSites != 1 || report.MappedTemplates != 1 || report.CheckedFields != 1 {
 		t.Fatalf("JSON 归属不准确：%+v", report)
 	}
 }
 
 func TestRespondActionIsNotHTML(t *testing.T) {
 	report, err := checkGroupedRespond(t, `
- p.API.Action().POST("/save",h.Detail)
- p.API.POST("/reply",h.Reply).Action()
- p.API.POST("/mixed",h.Other).Action()
+ p.API.Action().POST("/save",h.Write)
+ p.API.POST("/reply",h.Write).Action()
+ p.API.POST("/mixed",h.Write).Action()
  p.API.GET("/mixed",h.Other).Fragment("other.html")
  `, map[string]string{"other.html": "{{.Orders}}"})
 	if err != nil {

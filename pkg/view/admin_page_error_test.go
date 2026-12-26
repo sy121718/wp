@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/web"
 )
@@ -26,9 +27,6 @@ func TestPageErrorFactClassifiesBusinessErrors(t *testing.T) {
 		fact := PageErrorFact(c, "page", nil)
 		if fact.Key != "" || fact.Fallback != "" || fact.Business {
 			t.Fatalf("nil err 应给零值事实，实际 %+v", fact)
-		}
-		if ErrorFactText(c, fact) != "" {
-			t.Fatal("零值事实的文案应为空串")
 		}
 	})
 
@@ -57,7 +55,7 @@ func TestPageErrorFactClassifiesBusinessErrors(t *testing.T) {
 		if fact.Business || fact.Key != ScopeInternalKey() {
 			t.Fatalf("未命中的错误应落归口 key，实际 %+v", fact)
 		}
-		text := ErrorFactText(c, fact)
+		text := response.MsgText(c, facing.Msg{Key: fact.Key, Fallback: fact.Fallback})
 		for _, tok := range []string{"SQLSTATE", "relation", "pq:"} {
 			if strings.Contains(text, tok) {
 				t.Fatalf("归口文案泄漏了内部细节 %q：%s", tok, text)

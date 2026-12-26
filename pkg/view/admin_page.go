@@ -374,37 +374,6 @@ func renderPreparedHTML(c *web.Ctx, status int, tpl string, data any) {
 	}
 }
 
-// RenderPage 是整页渲染的统一入口：状态取自视图结果，缓存策略由路由声明。
-func RenderPage(c *web.Ctx, tpl string, data any) {
-	status := http.StatusOK
-	if r, ok := data.(Result); ok {
-		if s := r.PageStatus(); s > 0 {
-			status = s
-		}
-	}
-	renderPreparedHTML(c, status, tpl, prepareView(c, data))
-}
-
-// RenderBare 渲染不带页面壳的独立视图。
-func RenderBare(c *web.Ctx, tpl string, data any) {
-	if c != nil {
-		AttachScope(c)
-	}
-	renderPreparedHTML(c, http.StatusOK, tpl, PrepareBare(c, mergeAssigned(c, data)))
-}
-
-// RenderFragment 是 HTML 片段的唯一渲染入口：取词、CSRF 与权限事实统一注入，跳过整页导航与用户信息。
-func RenderFragment(c *web.Ctx, tpl string, data any) {
-	renderPreparedHTML(c, http.StatusOK, tpl, prepareFragmentView(c, data))
-}
-
-// RenderFragmentStatus 是明确失败片段的渲染入口：状态码由调用方给出（4xx），
-// 数据仍是业务事实、由模板取词。它与 RenderFragment 共用同一份片段请求事实注入，
-// 区别只在状态码 —— c.Status 会被随后的 c.HTML(200) 覆盖，必须在这里给。
-func RenderFragmentStatus(c *web.Ctx, status int, tpl string, data any) {
-	renderPreparedHTML(c, status, tpl, prepareFragmentView(c, data))
-}
-
 type failureField struct {
 	Name    string
 	Message string
@@ -589,14 +558,6 @@ func PageErrorFactQuiet(_ *web.Ctx, _ string, err error) ErrFact {
 		return fact
 	}
 	return FailureKey()
-}
-
-// ErrorFactText 按请求语言取词后返回错误文案。
-func ErrorFactText(c *web.Ctx, fact ErrFact) string {
-	if fact.Key == "" {
-		return ""
-	}
-	return ScopeTranslate(c)(fact.Key, fact.Fallback)
 }
 
 // InternalErrorFact 返回归口错误事实。

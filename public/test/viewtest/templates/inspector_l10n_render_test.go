@@ -24,17 +24,18 @@ func TestInspectorPanelRendersL10nSlots(t *testing.T) {
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender(".", true))
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { jetpkg.AttachScope(c); c.Next() })
 	router.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) { t.Logf("RENDER ERR: %v", err) }))
-	router.Group("").Fragment().POST("/inspector", func(c *web.Ctx) {
-		pageview.RenderBare(c, "fragments/inspector_panel", &workbenchdto.InspectorPanelResp{
+	router.Group("").Fragment().POST("/inspector", func(c *web.Ctx) (web.Result, error) {
+		return c.BareView("fragments/inspector_panel", &workbenchdto.InspectorPanelResp{
 			NodeID: "hd1", NodeType: "core.heading",
 			L10nEnabled: true,
 			ProjectID:   "p1", EntityType: "page", EntityID: "pg1", Lang: "en-US",
 			Slots: l10ncontract.EditorSlots{Synced: 1, Rows: []l10ncontract.EditorSlot{
 				{Path: "node/hd1/props/text", Kind: "plain", Source: "aboutUs", Approved: "About us", Version: 2, Synced: true},
 			}},
-		})
+		}), nil
 	})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/inspector", nil))

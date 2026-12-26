@@ -27,11 +27,6 @@ func (e *Error) Is(target error) bool {
 
 func (e *Error) Facing() (key, fallback string) { return e.key, e.fallback }
 
-type Labeled struct {
-	Label string
-	Msg   Msg
-}
-
 type fallbackError struct {
 	error
 	key, fallback string

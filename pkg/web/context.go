@@ -408,25 +408,11 @@ func ipInPrefixes(ip netip.Addr, prefixes []netip.Prefix) bool {
 	return false
 }
 
-// Form 绑定表单请求体（只读 body，urlencoded 与 multipart 都接受）。
-//
-// 与 pkg/binding.Form 语义一致：非表单编码直接报错，不退回零值。
-func (c *Ctx) Form[Req any]() (*Req, error) {
-	var req Req
-	return &req, c.BindFormInto(&req)
-}
-
-// BindJSONInto 把 JSON 请求体绑定到调用方给的变量。
-func (c *Ctx) BindJSONInto(dst any) error { return bindJSON(c.req, dst) }
-
 // BindFormInto 把表单请求体绑定到调用方给的变量（已有实例、需要就地回填时用）。
 // before 在请求体解析成功后、文件和字段绑定前依次检查原始正文。
 func (c *Ctx) BindFormInto(dst any, before ...func(url.Values) error) error {
 	return bindForm(c.req, dst, false, before...)
 }
-
-// BindQueryInto 把查询串绑定到调用方给的变量（只读查询串，不碰 body）。
-func (c *Ctx) BindQueryInto(dst any) error { return bindQuery(c.req, dst) }
 
 // BindJSON 绑定 JSON 请求体（空体报错，不静默得零值）。
 //

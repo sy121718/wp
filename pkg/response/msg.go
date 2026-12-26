@@ -104,20 +104,12 @@ func InternalText(c *web.Ctx) string {
 	return lookupText(c, InternalKey, InternalFallback)
 }
 
-func InternalMsg() facing.Msg {
-	return facing.Msg{Key: InternalKey, Fallback: InternalFallback}
-}
-
 // SuccessMsg 把成功事实按普通 JSON 协议写出，已取词的消息不再作为 key 解析。
 func SuccessMsg(c *web.Ctx, key, fallback string, args ...string) {
 	writeResponse(c, http.StatusOK, Response{
 		Code:    http.StatusOK,
 		Message: ResolveSuccess(c, key, fallback, args...),
 	})
-}
-
-func ErrorMsg(c *web.Ctx, code int, m facing.Msg) {
-	ErrorWithMessage(c, code, MsgText(c, m))
 }
 
 // lookupText 是「取词，缺了就退 fallback」的宽松版本：调用方已经知道缺词可以接受

@@ -116,8 +116,8 @@ func (r *Router) BindViews() error {
 	return nil
 }
 
-// Respond 直接接收 Service 的 (data, error)，错误沿原有统一出口传递。
-func (c *Ctx) Respond(data any, err error) (Result, error) {
+// respond 直接接收 Service 的 (data, error)，错误沿原有统一出口传递。
+func (c *Ctx) respond(data any, err error) (Result, error) {
 	if err != nil {
 		return nil, err
 	}

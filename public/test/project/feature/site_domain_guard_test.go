@@ -141,14 +141,14 @@ func TestSiteReloadFailureRecovery(t *testing.T) {
 	}
 	fail := false
 	loadErr := errors.New("装载失败")
-	svc.SetReloadHook(func(ctx context.Context) error {
+	svc.Link(projectservice.SiteLinkDeps{ReloadHook: func(ctx context.Context) error {
 		return r.Reload(ctx, func(ctx context.Context) (map[string]projectdto.HostBinding, error) {
 			if fail {
 				return nil, loadErr
 			}
 			return projectservice.LoadHostBindings(ctx, db, true)
 		})
-	})
+	}})
 	verify := func(host string) {
 		t.Helper()
 		ds, err := svc.ListSiteDomains(ctx, p.ID, site.ID)
@@ -293,10 +293,10 @@ func TestDeleteDraftSiteReloadsAndVerifyClearsRetry(t *testing.T) {
 	}
 	reloads := 0
 	svc := projectservice.NewSiteService(db, projectservice.NewHostRegistry())
-	svc.SetReloadHook(func(context.Context) error {
+	svc.Link(projectservice.SiteLinkDeps{ReloadHook: func(context.Context) error {
 		reloads++
 		return nil
-	})
+	}})
 	site, err := svc.CreateSite(ctx, &projectdto.SiteCreateReq{
 		ProjectID:     p.ID,
 		Name:          "草稿站",

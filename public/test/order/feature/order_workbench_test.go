@@ -21,6 +21,7 @@ import (
 	"go_wp/internal/templates"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/platform"
 	pageview "go_wp/pkg/view"
 	viewjet "go_wp/pkg/view/jet"
@@ -559,7 +560,7 @@ func TestSettlementRevenueUsesFrozenBaseAndShippingDelta(t *testing.T) {
 		}
 	}
 	from, to := now.Add(-time.Minute), now.Add(time.Minute)
-	rows, n, err := f.orderModel.SettlementOrders(t.Context(), f.projectID, "completed", from, to, 0, 10)
+	rows, n, err := f.orderModel.SettlementOrders(t.Context(), f.projectID, "completed", from, to, pagination.ByPage(1, 10))
 	if err != nil || n != 2 || len(rows) != 2 || rows[0].Revenue != 7502-10 || rows[1].Revenue != 8123-2-10 {
 		t.Fatalf("主币快照、运费差额或退款口径错误 %+v %v", rows, err)
 	}

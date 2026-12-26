@@ -12,8 +12,6 @@ import (
 	"go_wp/pkg/facing"
 )
 
-var fallbackExemptModules = map[string]string{}
-
 func TestErrorFallbacksCoverDeclarations(t *testing.T) {
 	root := repoRoot(t)
 	enumsDirs := map[string]string{}
@@ -26,10 +24,6 @@ func TestErrorFallbacksCoverDeclarations(t *testing.T) {
 
 	checkedPkgs, checkedConsts := 0, 0
 	for dir := range enumsDirs {
-		mod := filepath.Base(filepath.Dir(dir))
-		if _, ok := fallbackExemptModules[mod]; ok {
-			continue
-		}
 		files, _ := filepath.Glob(filepath.Join(dir, "*.go"))
 		declared := map[string]string{}
 		fallbacks := map[string]bool{}

@@ -96,7 +96,7 @@ func TestUnknownLengthBodyLimitFailureProtocol(t *testing.T) {
 						if err := bindFixtureInput(c, &input, encoding); err != nil {
 							err = fmt.Errorf("private-binding-context: %w", err)
 							if protocol == "json" {
-								response.ErrorStatusAuto(c, "body-limit", err)
+								response.ErrorAuto(c, web.ErrorStatus(err), "body-limit", err)
 							} else {
 								view.FailScene(c, "body-limit", err)
 							}
@@ -322,12 +322,16 @@ func TestHTMLFailureDoesNotRewriteStartedStream(t *testing.T) {
 	}
 }
 
-func bindFixtureInput(c *web.Ctx, dst any, encoding string) error {
+func bindFixtureInput[T any](c *web.Ctx, dst *T, encoding string) error {
 	switch encoding {
 	case "multipart":
 		return c.FormMultipart(dst)
 	case "json":
-		return c.BindJSONInto(dst)
+		in, err := c.BindJSON[T]()
+		if err == nil {
+			*dst = *in
+		}
+		return err
 	default:
 		return c.BindFormInto(dst)
 	}

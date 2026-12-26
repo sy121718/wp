@@ -25,7 +25,9 @@ func TestSharedCheckboxHosts(t *testing.T) {
 		c.SetRenderer(templates.NewJetHTMLRender("", false))
 		c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/inventory/skus", nil))
 		view.AttachScope(c)
-		view.RenderFragment(c, "admin/inventory/drawers/inventory_stock_sku_new.html", &inventorydto.StockSKUFormPageResp{})
+		if err := c.Fragment("admin/inventory/drawers/inventory_stock_sku_new.html", &inventorydto.StockSKUFormPageResp{}).Render(c); err != nil {
+			t.Fatalf("库存页面渲染失败：%v", err)
+		}
 		if rec.Code != http.StatusOK || len(c.Errors()) != 0 {
 			t.Fatalf("库存页面渲染失败：%d %v", rec.Code, c.Errors())
 		}

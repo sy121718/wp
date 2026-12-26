@@ -91,8 +91,6 @@ func TestProductServiceDoesNotTranslate(t *testing.T) {
 	}
 }
 
-var productControllerI18nBudget = map[string]string{}
-
 func TestProductControllersAvoidTranslating(t *testing.T) {
 	root := repoRoot(t)
 	got := map[string]bool{}
@@ -109,12 +107,6 @@ func TestProductControllersAvoidTranslating(t *testing.T) {
 				return true
 			})
 		}
-	}
-	for file, reason := range productControllerI18nBudget {
-		if !got[file] {
-			t.Errorf("%s: 登记了「还在取词」但已不再命中 —— 删掉 productControllerI18nBudget 里的条目（%s）", file, reason)
-		}
-		delete(got, file)
 	}
 	for file := range got {
 		t.Errorf("%s: 控制器不取词 —— 响应文案走 pkg/response，界面文案走模板", file)

@@ -635,9 +635,9 @@ func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 			case "Form", "BindFormInto":
 				// 与 pkg/binding.Form 同一协议：同一端点接受 urlencoded 与 multipart。
 				protocol, encodings = "form", []string{"urlencoded", "multipart"}
-			case "BindJSONInto", "BindJSON":
+			case "BindJSON":
 				protocol = "json"
-			case "BindQuery", "BindQueryInto":
+			case "BindQuery":
 				// 显式查询串绑定：只读 URL query，不读 body。字段名在 DTO 的 form tag 上。
 				protocol = "query"
 			case "FormMultipart":
@@ -664,7 +664,7 @@ func nativeBinding(body *ast.BlockStmt, pkg string, imports map[string]string,
 					genericReq = true
 				}
 			case *ast.Ident:
-				// `var in T; c.BindJSONInto(&in)` 解析出来是裸类型参数 T。
+				// `binding.JSON[T](c)` / 泛型骨架里的裸类型参数 T。
 				if generics[node.Name] {
 					genericReq = true
 				}
@@ -828,7 +828,7 @@ func callSelector(fun ast.Expr) (*ast.SelectorExpr, bool) {
 func isBindingAttempt(name string) bool {
 	switch name {
 	case "Form", "FormMultipart",
-		"BindFormInto", "BindJSONInto", "BindQueryInto", "BindJSON", "BindQuery":
+		"BindFormInto", "BindJSON", "BindQuery":
 		return true
 	}
 	return false
@@ -1579,20 +1579,34 @@ func isPkgBindingGeneric(fun ast.Expr, src *funcSource) bool {
 	return false
 }
 
+func isWebCtxBindingGeneric(fun ast.Expr, src *funcSource) bool {
+	sel, ok := fun.(*ast.SelectorExpr)
+	if !ok {
+		return false
+	}
+	switch sel.Sel.Name {
+	case "BindJSON", "BindQuery":
+	default:
+		return false
+	}
+	contextType := declaredType(sel.X, map[*ast.Object]bool{})
+	return typeName(contextType, src.pkg, src.imports) == "go_wp/pkg/web.Ctx"
+}
+
 func isBinderGenericCall(call *ast.CallExpr, src *funcSource, index sourceIndex) bool {
 	var name string
 	switch fun := call.Fun.(type) {
 	case *ast.IndexExpr:
-		// pkg/binding 的泛型入口（binding.Form[T]）本身就是 binder：
-		// 泛型骨架体里用它绑定，被绑定的类型参数就是它的类型实参。
-		if isPkgBindingGeneric(fun.X, src) {
+		// pkg/binding 的泛型入口（binding.Form[T]）与 *web.Ctx 的泛型方法（c.BindJSON[T] / c.BindQuery[T]）
+		// 本身就是 binder：被绑定的类型参数就是它的类型实参。
+		if isPkgBindingGeneric(fun.X, src) || isWebCtxBindingGeneric(fun.X, src) {
 			return true
 		}
 		if ident, okIdent := fun.X.(*ast.Ident); okIdent {
 			name = ident.Name
 		}
 	case *ast.IndexListExpr:
-		if isPkgBindingGeneric(fun.X, src) {
+		if isPkgBindingGeneric(fun.X, src) || isWebCtxBindingGeneric(fun.X, src) {
 			return true
 		}
 		if ident, okIdent := fun.X.(*ast.Ident); okIdent {

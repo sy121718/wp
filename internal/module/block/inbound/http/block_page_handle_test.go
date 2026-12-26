@@ -10,7 +10,6 @@ import (
 
 	blockcontract "go_wp/internal/module/block/contract"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/response"
 	view "go_wp/pkg/view"
 	"go_wp/pkg/web"
 
@@ -38,7 +37,7 @@ func TestBlockSentinelsAreBusinessErrors(t *testing.T) {
 		blockcontract.ErrBlockInUse,
 	}
 	for _, err := range sentinels {
-		if !response.IsBusinessError(err) {
+		if !facing.IsBusinessError(err) {
 			t.Fatalf("业务错误 %v 过不了共享形态判据（会被当成内部故障：通用提示 + 日志）", err)
 		}
 		fact, ok := facing.FactOf(err)

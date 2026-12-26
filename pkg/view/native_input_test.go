@@ -87,13 +87,17 @@ func (p *nativeInputValidationProbe) Validate() error {
 
 func TestNativeQueryBindingIgnoresWriteBody(t *testing.T) {
 	router := web.New(nil)
-	var got struct {
+	type queryInput struct {
 		Page int `form:"page"`
 	}
+	var got queryInput
 	router.POST("/query", func(c *web.Ctx) {
-		if err := c.BindQueryInto(&got); err != nil {
+		in, err := c.BindQuery[queryInput]()
+		if err != nil {
 			t.Errorf("查询绑定失败：%v", err)
+			return
 		}
+		got = *in
 	})
 	req := httptest.NewRequest(http.MethodPost, "/query?page=2", strings.NewReader("page=9"))
 	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")

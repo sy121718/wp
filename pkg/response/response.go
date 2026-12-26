@@ -69,28 +69,6 @@ func ErrorWithMessage(c *web.Ctx, code int, message string) {
 	})
 }
 
-func ErrorWithData(c *web.Ctx, code int, message string, data interface{}) {
-	writeResponse(c, code, Response{
-		Code:    code,
-		Message: translate(c, message),
-		Data:    data,
-	})
-}
-
-func ErrorInternal(c *web.Ctx, scene string, err error) {
-	if err != nil {
-		if scene == "" {
-			scene = "http"
-		}
-		logInternalError(c, scene, "handler 内部错误", err)
-	}
-	ErrorWithMessage(c, http.StatusInternalServerError, InternalKey)
-}
-
-func IsBusinessError(err error) bool {
-	return facing.IsBusinessError(err)
-}
-
 type keyedError struct {
 	error
 	key string
@@ -151,10 +129,6 @@ func ErrorAuto(c *web.Ctx, code int, scene string, err error) {
 	writeResponse(c, status, Response{Code: status, Message: statusMessage(c, status)})
 }
 
-func ErrorStatusAuto(c *web.Ctx, scene string, err error) {
-	ErrorAuto(c, web.ErrorStatus(err), scene, err)
-}
-
 func blockedDataOf(c *web.Ctx, scene string, err error) (map[string]any, bool) {
 	var blocked facing.BlockedError
 	if !errors.As(err, &blocked) {
@@ -183,43 +157,6 @@ func businessText(c *web.Ctx, scene string, fact facing.Fact) string {
 // blockItemText 复用 businessText：主错误与拒绝回执的行都只走这一条取词出口。
 func blockItemText(c *web.Ctx, scene string, it facing.BlockedItem) string {
 	return businessText(c, scene, facing.Fact{Key: it.ReasonKey, Fallback: it.Fallback, Business: true})
-}
-
-func MessageOf(c *web.Ctx, scene string, err error) string {
-	if err == nil {
-		return ""
-	}
-	if fact, ok := facing.FactOf(err); ok && fact.Business {
-		return businessText(c, scene, fact)
-	}
-	if scene == "" {
-		scene = "http"
-	}
-	logInternalError(c, scene, "handler 内部错误", err)
-	// 与 ErrorAuto / ErrorInternal 同一条归口语义：走 InternalKey → 词库 → InternalFallback。
-	return translate(c, InternalKey)
-}
-
-func ParamError(c *web.Ctx, msg ...string) {
-	message := enums.ErrInvalidParams
-	if len(msg) > 0 {
-		message = msg[0]
-	}
-
-	ErrorWithMessage(c, http.StatusBadRequest, message)
-}
-
-func NotFound(c *web.Ctx, msg ...string) {
-	message := enums.ErrNotFound
-	if len(msg) > 0 {
-		message = msg[0]
-	}
-
-	ErrorWithMessage(c, http.StatusNotFound, message)
-}
-
-func TranslateMessage(c *web.Ctx, message string) string {
-	return translate(c, message)
 }
 
 const LangCookieName = "lang"

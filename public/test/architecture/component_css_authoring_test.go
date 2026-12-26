@@ -17,14 +17,11 @@ var (
 		filepath.Join("internal", "builder", "extensions"),
 	}
 	directCSSDeclRe = regexp.MustCompile(`\bb\.(Add|AddHover|AddHoverNone|AddActive|AddContainer|AddThemeQuery|AddStyleQuery|AddKeyframes|AddKeyframesDecls|AddPropertyDecls)\s*\(`)
-	// 引擎级例外：目前没有。新增例外必须在这里登记理由，并说明为何不能走 DSL。
-	directCSSDeclAllowlist = map[string]string{}
 )
 
 func TestComponentStylesGoThroughCSSDSL(t *testing.T) {
 	root := repoRoot(t)
 	scanned := 0
-	usedAllow := map[string]bool{}
 	for _, relRoot := range componentCSSRoots {
 		base := filepath.Join(root, relRoot)
 		err := filepath.Walk(base, func(path string, info os.FileInfo, err error) error {
@@ -53,10 +50,6 @@ func TestComponentStylesGoThroughCSSDSL(t *testing.T) {
 			src := stripGoComments(string(body))
 			for _, loc := range directCSSDeclRe.FindAllStringIndex(src, -1) {
 				line := strings.Count(src[:loc[0]], "\n") + 1
-				if reason, ok := directCSSDeclAllowlist[rel]; ok && reason != "" {
-					usedAllow[rel] = true
-					continue
-				}
 				t.Errorf("%s:%d 直接向 CSSBuckets 写声明：组件样式必须写在组件的 .css 源里，"+
 					"Go 侧只计算变量并调用 ApplyComponentCSS*（否则绕过属性/值/选择器白名单）", rel, line)
 			}
@@ -68,12 +61,6 @@ func TestComponentStylesGoThroughCSSDSL(t *testing.T) {
 	}
 	if scanned < 40 {
 		t.Fatalf("只扫描到 %d 个组件 Go 文件：目录结构变了或扫描器空转", scanned)
-	}
-	for file := range directCSSDeclAllowlist {
-		// 例外清单只减不增：已不再命中时必须删掉登记，防止清单变成永久放行。
-		if !usedAllow[file] {
-			t.Errorf("%s 的直写例外已不再命中，请从 directCSSDeclAllowlist 删除", file)
-		}
 	}
 }
 

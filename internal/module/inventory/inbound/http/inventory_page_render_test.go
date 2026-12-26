@@ -152,7 +152,11 @@ func newInventoryPageTestRouter(t *testing.T, inv inventorycontract.InventorySer
 		c.Next()
 	})
 	router.Use(func(c *web.Ctx) {
-		s := c.MustGet("session").(*gsessions.Session)
+		raw, ok := c.Get("session")
+		if !ok {
+			return
+		}
+		s := raw.(*gsessions.Session)
 		s.Values["csrf_token"] = "test-csrf-token"
 		if err := s.Save(c.Request(), c.Writer()); err != nil {
 			t.Fatal(err)

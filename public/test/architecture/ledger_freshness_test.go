@@ -13,16 +13,11 @@ import (
 	json "go_wp/pkg/jsonx"
 )
 
-// 以下台账的路径键在搬包后可能永久失效；任何一条指向不存在的文件都说明
-// 门禁已在空转，必须显式失败而不是静默通过。
+// budgetLedgers 曾登记带路径键的存量台账；三张台账已全部清零并移除，保留空检查防误用。
 var budgetLedgers = []struct {
 	name    string
 	entries map[string]int
-}{
-	{name: "htmlLiteralBudget", entries: htmlLiteralBudget},
-	{name: "pendingMsgTextDomain", entries: pendingMsgTextDomain},
-	{name: "pendingKeepEmptyFields", entries: pendingKeepEmptyFields},
-}
+}{}
 
 // TestBudgetLedgerPathsExist 防止包移动后旧路径键永久失效。
 func TestBudgetLedgerPathsExist(t *testing.T) {

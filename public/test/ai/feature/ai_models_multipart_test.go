@@ -28,7 +28,6 @@ func saveModelsJSON(t *testing.T, h *aihttp.Handle, fields map[string]string) *h
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
 	pageview.InstallOnRouter(engine)
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
-	engine.Use(pageview.UseRenderer(pageview.RenderFragment))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Group("").Fragment().POST("/api/ai/provider/models/save", h.SaveModels)
 

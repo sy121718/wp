@@ -58,14 +58,14 @@ type Handle struct{}
 type Other struct{}
 type Local struct { Value string }
 func (h *Handle) Save(c *web.Ctx) { var req request.Request; _ = c.BindFormInto(&req) }
-func (h *Handle) JSON(c *web.Ctx) { req := &request.Request{}; _ = c.BindJSONInto(req) }
+func (h *Handle) JSON(c *web.Ctx) { _, _ = c.BindJSON[request.Request]() }
 func (h *Handle) Multipart(c *web.Ctx) { req := request.Request{}; _ = c.FormMultipart(&req) }
-func (h *Other) Save(c *web.Ctx) { var req Local; _ = c.BindJSONInto(&req) }
-func (h *Handle) Form(c *web.Ctx) { req, _ := c.Form[request.Request](); _ = req }
-func (h *Handle) Query(c *web.Ctx) { var req request.Request; _ = c.BindQueryInto(&req) }
-func (h *Handle) Mixed(c *web.Ctx) { var a request.Request; var b Local; _ = c.BindJSONInto(&a); _ = c.BindFormInto(&b) }
-func (h *Handle) Callback(c *web.Ctx) { consume(func() { var req request.Request; _ = c.BindJSONInto(&req) }) }
-func Direct(c *web.Ctx) { var req Local; _ = c.BindJSONInto(&req) }
+func (h *Other) Save(c *web.Ctx) { _, _ = c.BindJSON[Local]() }
+func (h *Handle) Form(c *web.Ctx) { var req request.Request; _ = c.BindFormInto(&req) }
+func (h *Handle) Query(c *web.Ctx) { _, _ = c.BindQuery[request.Request]() }
+func (h *Handle) Mixed(c *web.Ctx) { _, _ = c.BindJSON[request.Request](); var b Local; _ = c.BindFormInto(&b) }
+func (h *Handle) Callback(c *web.Ctx) { consume(func() { _, _ = c.BindJSON[request.Request]() }) }
+func Direct(c *web.Ctx) { _, _ = c.BindJSON[Local]() }
 `,
 	})
 	index, err := scanSources(root, "example/internal")
@@ -115,7 +115,7 @@ func TestRealReceiverIdentityCannotBeReplacedBySameMethodName(t *testing.T) {
 
 func TestUnknownInputsRemainVisibleInsteadOfGuessing(t *testing.T) {
 	index := fixtureIndex(t)
-	// Query 走显式 BindQueryInto：协议是确定的 query（字段取 form tag），
+	// Query 走显式 BindQuery：协议是确定的 query（字段取 form tag），
 	// 不再属于「无法确认」。其余形状仍必须如实未检查。
 	// binding.Form[T] 已是底座正式入口，会被识别为确定协议，不再属于「无法确认」。
 	for _, name := range []string{"Mixed", "Callback", "Missing", "Save.func1"} {
@@ -131,7 +131,7 @@ func TestUnknownInputsRemainVisibleInsteadOfGuessing(t *testing.T) {
 		ep := buildContracts([]route{{Method: "POST", Path: "/x",
 			Handler: "example/internal/http.(*Handle).Query-fm"}}, index)["POST /x"]
 		if ep.Protocol != "query" || ep.Reason != "" || ep.DTO != "example/internal/dto.Request" {
-			t.Fatalf("显式 BindQueryInto 应确定 query 协议：%+v", ep)
+			t.Fatalf("显式 BindQuery 应确定 query 协议：%+v", ep)
 		}
 	})
 }
@@ -192,11 +192,11 @@ import "go_wp/pkg/web"
 type Outer struct { ID string }
 type Inner struct { Other string }
 type Fake struct{}
-func (f *Fake) BindJSONInto(v any) {}
-func Shadow(c *web.Ctx) { var req Outer; { var req Inner; consume(req) }; _ = c.BindJSONInto(&req) }
-func Initializer(c *web.Ctx) { var req = Outer{}; _ = c.BindJSONInto(&req) }
-func NotWebCtx(c *Fake) { var req Outer; _ = c.BindJSONInto(&req) }
-func ContextShadow(c *web.Ctx) { { c := &Fake{}; var req Outer; _ = c.BindJSONInto(&req) } }
+func (f *Fake) BindFormInto(v any) {}
+func Shadow(c *web.Ctx) { var req Outer; { var req Inner; consume(req) }; _ = c.BindFormInto(&req) }
+func Initializer(c *web.Ctx) { var req = Outer{}; _ = c.BindFormInto(&req) }
+func NotWebCtx(c *Fake) { var req Outer; _ = c.BindFormInto(&req) }
+func ContextShadow(c *web.Ctx) { { c := &Fake{}; var req Outer; _ = c.BindFormInto(&req) } }
 `,
 	})
 	index, err := scanSources(root, "example/handler")
@@ -314,9 +314,9 @@ import (
  "go_wp/pkg/web"
 )
 func runJSON[T any](c *web.Ctx, call func(context.Context, *T) (any, error)) {
- var in T
- if err := c.BindJSONInto(&in); err != nil { return }
- call(c.Request().Context(), &in)
+ in, err := c.BindJSON[T]()
+ if err != nil { return }
+ call(c.Request().Context(), in)
 }
 func runForm[T any](c *web.Ctx, call func(context.Context, *T) (any, error)) {
  var in T
@@ -416,8 +416,7 @@ func (h *Handle) Create(c *web.Ctx) {
 }
 
 // 声明协议的入口必须能确定协议与 DTO：显式泛型入口 JSON/Form，
-// 以及底座上显式的 BindJSONInto（两者协议都由名字给，生成器都要认；
-// 未收口的直接调用不算协议不确定，只是入口还没统一）。
+// 以及底座上显式的 BindJSON（两者协议都由名字给，生成器都要认）。
 func TestExplicitBindersResolveProtocol(t *testing.T) {
 	root := writeSources(t, map[string]string{
 		"dto/request.go": "package dto\n" +
@@ -432,8 +431,7 @@ type Handle struct{}
 func (h *Handle) Explicit(c *web.Ctx) { wire.JSON[req.SaveReq](c) }
 func (h *Handle) ExplicitForm(c *web.Ctx) { wire.Form[req.SaveReq](c) }
 func (h *Handle) Direct(c *web.Ctx) {
- var req req.SaveReq
- if err := c.BindJSONInto(&req); err != nil {
+ if _, err := c.BindJSON[req.SaveReq](); err != nil {
   return
  }
 }
@@ -668,7 +666,7 @@ func (h *Handle) Save(c *web.Ctx) {
 // 泛型骨架里两条分支各自 binder 不同协议，不能只取第一个 binder 就当已确定。
 func TestAuditGenericBranchesMustNotChooseFirstProtocol(t *testing.T) {
 	ep := auditContract(t, `
-func bindJSON[T any](c *web.Ctx) { var in T; _ = c.BindJSONInto(&in) }
+func bindJSON[T any](c *web.Ctx) { _, _ = c.BindJSON[T]() }
 func bindForm[T any](c *web.Ctx) { var in T; _ = c.BindFormInto(&in) }
 func runWrite[T any](c *web.Ctx) {
  if c.GetBool("json") { bindJSON[T](c) } else { bindForm[T](c) }
@@ -720,8 +718,7 @@ import (
 )
 type Handle struct{}
 func (h *Handle) List(c *web.Ctx) {
-	var in req.ListReq
-	if err := c.BindQueryInto(&in); err != nil { return }
+	if _, err := c.BindQuery[req.ListReq](); err != nil { return }
 }
 `,
 	})

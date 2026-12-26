@@ -25,7 +25,6 @@ import (
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/publish"
-	"go_wp/pkg/view"
 	viewjet "go_wp/pkg/view/jet"
 	"go_wp/pkg/view/ui"
 )
@@ -61,11 +60,13 @@ func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 			c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/navigations/edit", nil))
 			c.Request().Header.Set("Accept-Language", "en-US")
 			viewjet.AttachScope(c)
-			view.RenderPage(c, "admin/navigation/navigation_edit.html", &navdto.NavigationEditPageResp{
+			if err := c.View("admin/navigation/navigation_edit.html", &navdto.NavigationEditPageResp{
 				Echo: navdto.NavigationEditEcho{
 					ID: "68aa3641-64aa-4000-a000-000000000002", ProjectID: projectID, Kind: "header", Title: "Guide", Path: "/guide", Target: nav.Value, UpdatedAt: "2026-11-19T12:00:00Z",
 				},
-			})
+			}).Render(c); err != nil {
+				t.Fatalf("导航编辑片段未渲染：%v", err)
+			}
 			if len(c.Errors()) != 0 || rec.Code != http.StatusOK {
 				t.Fatalf("导航编辑片段未渲染：%d %v", rec.Code, c.Errors())
 			}

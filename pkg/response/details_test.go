@@ -17,14 +17,14 @@ type sampleReq struct {
 	Name string `json:"name" binding:"required"`
 }
 
-func validateSample(v any) error {
+func validateSample() error {
 	req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(`{}`))
-	err := web.NewContext(httptest.NewRecorder(), req).BindJSONInto(v)
+	_, err := web.NewContext(httptest.NewRecorder(), req).BindJSON[sampleReq]()
 	return err
 }
 
 func TestFieldDetailsOfValidatorErrors(t *testing.T) {
-	err := validateSample(&sampleReq{})
+	err := validateSample()
 	if err == nil {
 		t.Skip("validator unavailable")
 	}
@@ -69,14 +69,6 @@ func TestOpenAPIFailureMaxBytesReturns413WithoutRawErr(t *testing.T) {
 	}
 }
 
-func TestRenderDetailTextFailClosed(t *testing.T) {
-	req := httptest.NewRequest(http.MethodGet, "/", nil)
-	c := web.NewContext(httptest.NewRecorder(), req)
-	if got := RenderDetailText(c, "test", "raw internal leak", map[string]string{}); got != "" {
-		t.Fatalf("非受控明细必须 fail-closed 返回空串，实际 %q", got)
-	}
-}
-
 func TestOpenAPIFailureFacts(t *testing.T) {
 	private := errors.New("private diagnostic")
 	for _, tc := range []struct {
@@ -91,8 +83,8 @@ func TestOpenAPIFailureFacts(t *testing.T) {
 		{"错误文本不是机器键", errors.New("ErrFake"), 400, enums.ErrInvalidParams, false},
 		{"外层诊断", fmt.Errorf("private: %w", facing.WithStatus(private, 403)), 403, enums.ErrPermissionDenied, false},
 		{"请求体优先", facing.WithStatus(&http.MaxBytesError{Limit: 1}, 400), 413, enums.ErrRequestEntityTooLarge, false},
-		{"校验明细", validateSample(&sampleReq{}), 400, enums.ErrInvalidParams, true},
-		{"校验状态", facing.WithStatus(validateSample(&sampleReq{}), 422), 422, enums.ErrInvalidParams, true},
+		{"校验明细", validateSample(), 400, enums.ErrInvalidParams, true},
+		{"校验状态", facing.WithStatus(validateSample(), 422), 422, enums.ErrInvalidParams, true},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			r := web.New(nil)

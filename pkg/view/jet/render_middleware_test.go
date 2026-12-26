@@ -9,7 +9,6 @@ import (
 
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/response"
-	"go_wp/pkg/view"
 	jet "go_wp/pkg/view/engine"
 	jetpkg "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -43,7 +42,7 @@ func newBadEngine(t *testing.T, source string, viaAdminUI bool) *web.Router {
 	engine := web.New(nil)
 	engine.SetRenderer(jetpkg.NewJetHTMLRenderWithSet(set))
 	engine.Use(jetpkg.FailedRenderMiddleware(func(c *web.Ctx, err error) {
-		response.ErrorStatusAuto(c, "template", err)
+		response.ErrorAuto(c, web.ErrorStatus(err), "template", err)
 	}))
 	engine.Use(func(c *web.Ctx) {
 		jetpkg.AttachScope(c)
@@ -51,9 +50,11 @@ func newBadEngine(t *testing.T, source string, viaAdminUI bool) *web.Router {
 	})
 
 	if viaAdminUI {
-		// adminui 路径：真实 PageSlot → view.Slot → RenderPage → c.Render → jetInstance.Render。
-		engine.GET("/admin/page", view.Slot("bad.html", view.RenderPage), func(c *web.Ctx) {
-			view.Render(c, map[string]any{"Title": "页面"})
+		// 显式视图路径：c.View → 统一失败出口。
+		engine.GET("/admin/page", func(c *web.Ctx) {
+			if err := c.View("bad.html", map[string]any{"Title": "页面"}).Render(c); err != nil {
+				response.ErrorAuto(c, web.ErrorStatus(err), "template", err)
+			}
 		})
 		return engine
 	}
@@ -182,7 +183,7 @@ func TestTemplateErrorFollowedByPlainErrorStillClaimed(t *testing.T) {
 	engine := web.New(nil)
 	engine.SetRenderer(jetpkg.NewJetHTMLRenderWithSet(set))
 	engine.Use(jetpkg.FailedRenderMiddleware(func(c *web.Ctx, err error) {
-		response.ErrorStatusAuto(c, "template", err)
+		response.ErrorAuto(c, web.ErrorStatus(err), "template", err)
 	}))
 	engine.Use(func(c *web.Ctx) {
 		jetpkg.AttachScope(c)
@@ -207,7 +208,8 @@ func TestPlainErrorIsNotClaimed(t *testing.T) {
 	}))
 	engine.GET("/x", func(c *web.Ctx) {
 		_ = c.AddError(errBoom{})
-		c.AbortWithStatusJSON(http.StatusBadRequest, map[string]any{"code": 400, "message": "参数错误"})
+		c.JSON(http.StatusBadRequest, map[string]any{"code": 400, "message": "参数错误"})
+		c.Abort()
 	})
 
 	rec := httptest.NewRecorder()

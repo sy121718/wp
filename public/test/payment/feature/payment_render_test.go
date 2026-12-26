@@ -115,10 +115,14 @@ func TestPaymentPagesRender(t *testing.T) {
 			c.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
 			c.SetRequest(httptest.NewRequest(http.MethodGet, "/admin/payments/settings", nil))
 			viewjet.AttachScope(c)
+			var renderErr error
 			if tc.bare {
-				view.RenderBare(c, tc.name, tc.value)
+				renderErr = c.BareView(tc.name, tc.value).Render(c)
 			} else {
-				view.RenderPage(c, tc.name, tc.value)
+				renderErr = c.View(tc.name, view.PreparePage(c, view.MapOf(tc.value))).Render(c)
+			}
+			if renderErr != nil {
+				t.Fatalf("渲染 %s 失败: %v", tc.name, renderErr)
 			}
 			body := rec.Body.String()
 			for _, marker := range tc.markers {

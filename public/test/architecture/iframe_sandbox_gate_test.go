@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
-	"sort"
 	"strings"
 	"testing"
 )
@@ -200,37 +199,12 @@ func TestIframeSandboxGate(t *testing.T) {
 	if len(sites) == 0 {
 		t.Fatal("未扫描到任何 iframe/创建点：扫描口径可能已失效（空转门禁）")
 	}
-	allowed := map[string]iframeSandboxAllowance{}
-	for _, a := range iframeSandboxAllowlist {
-		if a.Reason == "" || a.Owner == "" {
-			t.Fatalf("iframe 白名单条目缺 Reason/Owner：%+v", a)
-		}
-		allowed[a.File+"@"+a.Anchor] = a
-	}
-	matched := map[string]bool{}
-	var bad []iframeSite
 	for _, s := range sites {
-		if s.Verdict == "ok" {
-			continue
-		}
-		key := s.File + "@" + s.Anchor
-		if _, ok := allowed[key]; ok {
-			matched[key] = true
-			continue
-		}
-		bad = append(bad, s)
-	}
-	for _, s := range bad {
 		switch s.Verdict {
 		case "missing":
 			t.Errorf("%s 的 iframe 缺少 sandbox 属性：预览/不可信内容必须在沙箱里", s.Anchor)
 		case "both":
 			t.Errorf("%s 的 iframe 同时含 allow-scripts 与 allow-same-origin：不透明源隔离失效", s.Anchor)
-		}
-	}
-	for key := range allowed {
-		if !matched[key] {
-			t.Errorf("iframe 白名单条目 %s 已不再命中违规站点：请删除过期条目（stale 校验）", key)
 		}
 	}
 }
@@ -262,14 +236,4 @@ func TestIframeSandboxGateNegativeCases(t *testing.T) {
 	}
 }
 
-// 白名单条目不允许长期存在：默认空；若因审计需要写入，必须有 Reason + Owner。
-func TestIframeSandboxAllowlistShape(t *testing.T) {
-	var files []string
-	for _, a := range iframeSandboxAllowlist {
-		files = append(files, a.File)
-	}
-	sort.Strings(files)
-	if len(iframeSandboxAllowlist) > 0 {
-		t.Logf("iframe sandbox 白名单（%d 条）：%v", len(iframeSandboxAllowlist), files)
-	}
-}
+// 白名单条目已清零，直接移除空的 iframeSandboxAllowlist 与 TestIframeSandboxAllowlistShape。

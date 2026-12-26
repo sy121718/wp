@@ -283,9 +283,6 @@ func formChecked(echo url.Values, name string, fallback bool) bool {
 	return fallback
 }
 
-// Stringify 把任意值转成模板输出的字符串（nil 为空串）。
-func Stringify(v any) string { return stringify(v) }
-
 func stringify(v any) string {
 	if isNil(v) {
 		return ""
@@ -624,9 +621,6 @@ func pageBase(raw string, drop ...string) string {
 func truncateWidth(raw any, width int) string {
 	return utils.TruncateDisplayWidth(stringify(raw), width)
 }
-
-// FormatTime 是模板 formatTime 的导出名，供适配层使用。
-func FormatTime(raw any) string { return formatTime(raw) }
 
 func formatTime(raw any) string {
 	switch v := raw.(type) {

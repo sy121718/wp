@@ -89,27 +89,23 @@ func TestRequestAccessors(t *testing.T) {
 	r := New(nil)
 	r.GET("/p", func(c *Ctx) Result {
 		out := map[string]any{
-			"q":     c.QueryValue("q"),
-			"d":     c.QueryDefault("missing", "fallback"),
-			"n":     c.QueryInt("n"),
-			"bool":  c.QueryBool("on"),
-			"multi": c.QueryValues("m"),
-			"hdr":   c.GetHeader("X-Test"),
-			"ck":    c.CookieValue("sid"),
-			"path":  c.FullPath(),
-			"ip":    c.RemoteIP(),
+			"q":    c.QueryValue("q"),
+			"hdr":  c.GetHeader("X-Test"),
+			"ck":   c.CookieValue("sid"),
+			"path": c.FullPath(),
+			"ip":   c.ClientIP(),
 		}
 		return OK(out)
 	})
 
-	req := httptest.NewRequest(http.MethodGet, "/p?q=1&n=7&on=true&m=a&m=b", nil)
+	req := httptest.NewRequest(http.MethodGet, "/p?q=1", nil)
 	req.Header.Set("X-Test", "yes")
 	req.AddCookie(&http.Cookie{Name: "sid", Value: "abc"})
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, req)
 
 	body := rec.Body.String()
-	for _, want := range []string{`"q":"1"`, `"d":"fallback"`, `"n":7`, `"bool":true`, `"hdr":"yes"`, `"ck":"abc"`, `"/p"`, `"a","b"`} {
+	for _, want := range []string{`"q":"1"`, `"hdr":"yes"`, `"ck":"abc"`, `"/p"`} {
 		if !strings.Contains(body, want) {
 			t.Fatalf("访问器结果缺少 %s: %s", want, body)
 		}

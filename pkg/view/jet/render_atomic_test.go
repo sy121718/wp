@@ -24,7 +24,7 @@ func TestJetRenderFailureDoesNotCommitPartialSuccess(t *testing.T) {
 	r := web.New(nil)
 	r.SetRenderer(jetpkg.NewJetHTMLRenderWithSet(jet.NewSet(loader)))
 	r.Use(jetpkg.FailedRenderMiddleware(func(c *web.Ctx, err error) {
-		response.ErrorStatusAuto(c, "template", err)
+		response.ErrorAuto(c, web.ErrorStatus(err), "template", err)
 	}))
 	r.GET("/", func(c *web.Ctx) { c.HTML(http.StatusOK, "broken.html", nil) })
 	res := httptest.NewRecorder()

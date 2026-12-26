@@ -16,7 +16,8 @@ import (
 func TestMissingMessageLogsKeyLangScenePath(t *testing.T) {
 	dir := initLoggerTo(t)
 	rec := newProbeCtx(t, func(c *web.Ctx) {
-		ErrorStatusAuto(c, "product", facing.New("product.err.notSeeded"))
+		err := facing.New("product.err.notSeeded")
+		ErrorAuto(c, web.ErrorStatus(err), "product", err)
 	})
 	if rec.Code != http.StatusBadRequest {
 		t.Fatalf("业务错误状态应为 400，得到 %d", rec.Code)

@@ -8,6 +8,7 @@ import (
 	pageservice "go_wp/internal/module/page/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -66,7 +67,7 @@ func TestBusinessSentinelsAreRecognisable(t *testing.T) {
 		if !fact.Business || strings.TrimSpace(fact.Key) == "" {
 			t.Errorf("sentinel %v 没被判定成业务错误（取值必须是 Err* 常量名形态，页面上会静默变成归口文案）", err)
 		}
-		if strings.TrimSpace(view.ErrorFactText(c, fact)) == "" {
+		if strings.TrimSpace(response.MsgText(c, facing.Msg{Key: fact.Key, Fallback: fact.Fallback})) == "" {
 			t.Errorf("sentinel %v 取词为空串（页面上会是一条空话）", err)
 		}
 	}
@@ -197,11 +198,12 @@ func TestPagesListIgnoresForgedNoticeQuery(t *testing.T) {
 func TestPagesListReceiptNoticeHidesWhenObservabilityUnknown(t *testing.T) {
 	router := web.New(nil)
 	router.SetRenderer(newPageErrTestRender(t))
+	view.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
 	var current *pagedto.PagesPageResp
-	router.GET("/admin/pages", func(c *web.Ctx) {
-		view.RenderPage(c, "admin/page/pages", current)
+	router.GET("/admin/pages", func(c *web.Ctx) (web.Result, error) {
+		return c.View("admin/page/pages", current), nil
 	})
 	render := func(known, alert bool) string {
 		t.Helper()

@@ -15,8 +15,6 @@ var templateMoneyFields = []string{
 	"Qty", "Quantity", "Sales", "Revenue", "Discount",
 }
 
-var moneyArithBudget = map[string]int{}
-
 var jetCommentRe = regexp.MustCompile(`(?s)[{][*].*?[*][}]`)
 
 func templateMoneyArithRe() *regexp.Regexp {
@@ -32,7 +30,7 @@ func TestTemplatesDoNotComputeMoney(t *testing.T) {
 			got[rel] += n
 		}
 	})
-	assertBudget(t, got, moneyArithBudget, "模板里对金额 / 数量做乘除 —— 合计算在 service，模板只读结果")
+	assertBudget(t, got, nil, "模板里对金额 / 数量做乘除 —— 合计算在 service，模板只读结果")
 }
 
 func TestTemplatesDoNotAccumulate(t *testing.T) {

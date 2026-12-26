@@ -73,12 +73,16 @@ func htmlBrowserEngine(t *testing.T) *web.Router {
 		text.AttachScope(c)
 		c.HTML(http.StatusOK, "testdata/html-ui/drawer.html", nil)
 	})
-	bindInput := func(c *web.Ctx, dst any, encoding string) error {
+	bindInput := func(c *web.Ctx, dst *browserInput, encoding string) error {
 		switch encoding {
 		case "upload":
 			return c.FormMultipart(dst)
 		case "document":
-			return c.BindJSONInto(dst)
+			in, err := c.BindJSON[browserInput]()
+			if err == nil {
+				*dst = *in
+			}
+			return err
 		default:
 			return c.BindFormInto(dst)
 		}

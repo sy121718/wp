@@ -57,12 +57,12 @@ func TestI18nListEditLinkUsesFirstNonMissingLang(t *testing.T) {
 
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender(filepath.Join("..", "..", "..", "..", "templates"), true))
-	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
+	pageview.InstallOnRouter(engine)
 	engine.Use(func(c *web.Ctx) {
 		text.AttachScope(c)
 		c.Next()
 	})
-	engine.GET("/admin/i18n", func(c *web.Ctx) {
+	engine.GET("/admin/i18n", func(c *web.Ctx) (web.Result, error) {
 		data := &i18ndto.I18nListView{
 			Langs: []string{"zh-CN", "en-US"},
 			Rows: []i18n.KeyRow{
@@ -76,7 +76,7 @@ func TestI18nListEditLinkUsesFirstNonMissingLang(t *testing.T) {
 			},
 			Pagination: pagination.NewPage(1, 1, 50),
 		}
-		pageview.RenderPage(c, "admin/system/i18n.html", data)
+		return c.View("admin/system/i18n.html", data), nil
 	})
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/i18n", nil))

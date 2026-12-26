@@ -57,7 +57,7 @@ func TestDirectHandlersIdentityProtocolAndErrors(t *testing.T) {
 	g.GET("/drawer", h.List).Fragment("drawer.html")
 	r.JSON().GET("/data", h.List)
 	g.GET("/json", h.List).JSON()
-	g.HandleWithProtocol("GET", "/info", ProtocolJSON, h.List)
+	g.GET("/info", h.List).JSON()
 	if err := r.BindViews(); err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestDirectBindingAtomicAndFailClosed(t *testing.T) {
 				first.JSON()
 			case "explicit protocol block":
 				d.declarations["GET /bad"] = ViewBinding{Template: "bad.html", Block: "x"}
-				r.HandleWithProtocol("GET", "/bad", ProtocolHTMLPage, h.List)
+				r.GET("/bad", h.List).Page()
 			}
 			if err := r.BindViews(); err == nil {
 				t.Fatal("无效声明应在启动时拒绝")
@@ -149,16 +149,13 @@ func TestDirectBindingAtomicAndFailClosed(t *testing.T) {
 
 func TestDirectProtocolConflicts(t *testing.T) {
 	h := &directController{}
-	page := func(c *Ctx) { c.Next() }
-	MarkProtocol(page, ProtocolHTMLPage)
 	tests := []func(*Router){
 		func(r *Router) { r.JSON().POST("/", h.Update) },
 		func(r *Router) { r.Stream().POST("/", h.Update) },
 		func(r *Router) { r.Fragment().POST("/", h.Update) },
 		func(r *Router) { r.POST("/", h.Update).Page() },
 		func(r *Router) { r.POST("/", h.Update).JSON() },
-		func(r *Router) { r.POST("/", page, h.Update) },
-		func(r *Router) { r.HandleWithProtocol("POST", "/", ProtocolJSON, h.Update) },
+		func(r *Router) { r.Page().POST("/", h.Update).JSON() },
 		func(r *Router) { r.GET("/", h.List).Action() },
 		func(r *Router) { r.Stream().GET("/", h.List) },
 		func(r *Router) { r.Action().GET("/", h.List) },
@@ -204,18 +201,14 @@ func TestTemplateDeclarationBeforeRejection(t *testing.T) {
 	}
 }
 
-func TestDirectMiddlewareDeclarationsAndExplicitStream(t *testing.T) {
-	page := func(c *Ctx) { c.Next() }
-	json := func(c *Ctx) { c.Next() }
-	MarkProtocol(page, ProtocolHTMLPage)
-	MarkProtocol(json, ProtocolJSON)
+func TestDirectGroupDeclarationsAndExplicitStream(t *testing.T) {
 	r := New(nil)
 	h := &directController{}
-	g := r.Group("/admin", page)
+	g := r.Group("/admin").Page()
 	g.POST("/save", h.Update)
-	g.GET("/data", json, h.List)
-	g.GET("/extra", h.List).Use(json)
-	g.HandleWithProtocol("GET", "/events", ProtocolStream, func(c *Ctx) Result { return Err(403, "拒绝") })
+	g.GET("/data", h.List).JSON()
+	g.GET("/extra", h.List).JSON()
+	g.Stream().GET("/events", func(c *Ctx) Result { return Err(403, "拒绝") })
 	for _, info := range r.Routes() {
 		rec := serve(r, info.Method, info.Path, nil, "")
 		switch info.Path {
@@ -237,7 +230,7 @@ func TestDirectMiddlewareDeclarationsAndExplicitStream(t *testing.T) {
 
 func TestResultHandlerBlockRequiresFragment(t *testing.T) {
 	r := New(&directCatalog{declarations: map[string]ViewBinding{"GET /rows": {Template: "page.html", Block: "rows"}}})
-	r.Page().GET("/rows", func(c *Ctx) (Result, error) { return c.Respond(nil, nil) })
+	r.Page().GET("/rows", func(c *Ctx) (Result, error) { return c.View("page.html", nil), nil })
 	if err := r.BindViews(); err == nil {
 		t.Fatal("显式结果不能自动覆盖整页协议")
 	}

@@ -39,12 +39,7 @@ func TestJSONBindingValidatesDTO(t *testing.T) {
 
 	for _, tc := range cases {
 		t.Run("BindJSON/"+tc.name, func(t *testing.T) {
-			_, err := jsonContext(t, tc.body).BindJSON[jsonValidateReq]()
-			assertJSONBindErr(t, err, tc.wantErr)
-		})
-		t.Run("BindJSONInto/"+tc.name, func(t *testing.T) {
-			var dst jsonValidateReq
-			err := jsonContext(t, tc.body).BindJSONInto(&dst)
+			dst, err := jsonContext(t, tc.body).BindJSON[jsonValidateReq]()
 			assertJSONBindErr(t, err, tc.wantErr)
 			if err == nil && dst.Name != "规则" {
 				t.Fatalf("合法体应完成绑定，得到 %+v", dst)

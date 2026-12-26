@@ -46,9 +46,7 @@ type internalErrorExempt struct {
 	Reason string // 理由与移交对象
 }
 
-var internalErrorExemptions = []internalErrorExempt{}
-
-// internalErrorLeakFinding 是一条未豁免的直出内部错误命中（按文件 + 行聚合）。
+// internalErrorLeakFinding 是一条直出内部错误命中（按文件 + 行聚合）。
 type internalErrorLeakFinding struct {
 	File    string
 	Line    int
@@ -396,9 +394,6 @@ func TestInternalErrorLeakGate(t *testing.T) {
 		t.Fatalf("没有枚举到任何后台 handler 或平台组合根目录（internal/module/*/inbound/http、internal/routers）：目录结构变了？")
 	}
 
-	exempt := buildInternalErrorExemptMap(t, internalErrorExemptions)
-	hit := map[string]bool{}
-
 	for _, dir := range targets {
 		dirWalkErr := filepath.Walk(dir, func(path string, info os.FileInfo, err error) error {
 			if err != nil {
@@ -416,13 +411,10 @@ func TestInternalErrorLeakGate(t *testing.T) {
 				return relErr
 			}
 			relSlash := filepath.ToSlash(rel)
-			findings, hits, scanErr := scanInternalErrorSource(relSlash, src, exempt)
+			findings, _, scanErr := scanInternalErrorSource(relSlash, src, nil)
 			if scanErr != nil {
 				t.Errorf("解析后台 handler 失败：%s: %v", relSlash, scanErr)
 				return nil
-			}
-			for _, key := range hits {
-				hit[key] = true
 			}
 			for _, finding := range findings {
 				t.Error(internalErrorFindingMessage(finding))
@@ -432,10 +424,6 @@ func TestInternalErrorLeakGate(t *testing.T) {
 		if dirWalkErr != nil {
 			t.Fatalf("扫描目录失败 %s: %v", dir, dirWalkErr)
 		}
-	}
-
-	for _, key := range staleInternalErrorExemptions(exempt, hit) {
-		t.Errorf("豁免清单里的 %s 已经不再命中（修好了 / 行被删了）—— 请把这条从 internalErrorExemptions 删掉，清单只增不减会掩盖回归", key)
 	}
 }
 

@@ -24,7 +24,7 @@ func TestInternalFailureKeepsJSONProtocol(t *testing.T) {
 	response.ErrorWithMessage(wantCtx, http.StatusInternalServerError, response.InternalKey)
 	for _, err := range []error{errors.New("private: relation order_coupons"), nil, response.ErrInternal} {
 		gotCtx, gotRecorder := newPageExitContext("/admin/coupons/edit")
-		response.ErrorStatusAuto(gotCtx, "coupon-edit-form", err)
+		response.ErrorAuto(gotCtx, web.ErrorStatus(err), "coupon-edit-form", err)
 		if gotRecorder.Code != wantRecorder.Code || gotRecorder.Header().Get("Content-Type") != wantRecorder.Header().Get("Content-Type") || gotRecorder.Body.String() != wantRecorder.Body.String() {
 			t.Fatalf("内部故障 JSON 不一致：HTTP %d %s，期望 %s", gotRecorder.Code, gotRecorder.Body.String(), wantRecorder.Body.String())
 		}

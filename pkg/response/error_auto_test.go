@@ -37,7 +37,7 @@ func TestIsBusinessErrorRecognizesEnumKeys(t *testing.T) {
 		"ErrMDBadTimeRng",
 		"MsgMDListOk",
 	} {
-		if !IsBusinessError(errors.New(msg)) {
+		if !facing.IsBusinessError(errors.New(msg)) {
 			t.Errorf("%q 是业务错误（enums key 或业务文案形态），应判为可展示", msg)
 		}
 	}
@@ -56,7 +56,7 @@ func TestIsBusinessErrorRecognizesLegacyEnumConstants(t *testing.T) {
 		"MsgListSuccess",
 		"MsgCreateOk",
 	} {
-		if !IsBusinessError(errors.New(msg)) {
+		if !facing.IsBusinessError(errors.New(msg)) {
 			t.Errorf("%q 是未迁形态的 enums 常量（判据 2），应判为可展示", msg)
 		}
 	}
@@ -133,10 +133,10 @@ func TestErrorAutoCoversExplicitModuleEnumFacts(t *testing.T) {
 		for lang, want := range words[key] {
 			c, w := internalProbeCtx(t, lang)
 			err := fmt.Errorf("private SQLSTATE: %w", facing.WithStatus(facing.New(key), http.StatusConflict))
-			if !IsBusinessError(err) {
+			if !facing.IsBusinessError(err) {
 				t.Errorf("%q 的显式事实在包装后丢失", key)
 			}
-			ErrorStatusAuto(c, "enum-fact", err)
+			ErrorAuto(c, web.ErrorStatus(err), "enum-fact", err)
 			if w.Code != http.StatusConflict || decodeMessage(t, w.Body.String()) != want {
 				t.Errorf("%q/%s 未按显式事实返回状态码与译文: %d %s", key, lang, w.Code, w.Body.String())
 			}
@@ -166,7 +166,7 @@ func TestIsBusinessErrorRejectsInternalErrors(t *testing.T) {
 		{"key 但只有两段", errors.New("cart.err")},
 	}
 	for _, tc := range cases {
-		if IsBusinessError(tc.err) {
+		if facing.IsBusinessError(tc.err) {
 			t.Errorf("%s：%v 是内部错误，不该被判为可展示", tc.name, tc.err)
 		}
 	}
@@ -363,11 +363,8 @@ func TestErrorAutoMissingWordFallsBackForEveryKeyShape(t *testing.T) {
 
 // ---- 非业务出口的归口语义只有一条 ----
 //
-// ErrorInternal / ErrorAuto / MessageOf 三条路径都必须落到同一个 InternalKey：
+// ErrorAuto 必须落到同一个 InternalKey：
 // 词库有词条就用词条，没有就退 InternalFallback。
-// 这条围栏的意义：本轮之前 ErrorAuto/ErrorInternal/MessageOf 用的是另一个常量
-// （「服务器内部错误…」），而 InternalText 用 InternalFallback（「系统内部错误…」），
-// 同一个「非业务错误」在两处给出两句不同的话。
 
 // internalProbeCtx 返回上下文与它的 recorder：断言直接读 recorder，不做类型断言。
 // lang 非空时带上 Accept-Language，用来验证出口真的按请求语言取词。
@@ -382,59 +379,25 @@ func internalProbeCtx(t *testing.T, lang ...string) (*web.Ctx, *httptest.Respons
 	return c, w
 }
 
-// 缺词：三条路径都给 InternalFallback，且互不相同地泄露内部原文。
+// 缺词：统一给 InternalFallback，不泄露内部原文。
 func TestNonBusinessExitsShareFallbackWhenWordMissing(t *testing.T) {
 	ensureTranslateFixture(t)
 	i18n.InjectForTest(translateSeeds, translateHttpCodes) // 种子词库里没有 MsgInternalError
 	t.Cleanup(func() { i18n.InjectForTest(translateSeeds, translateHttpCodes) })
 
 	raw := errors.New(`pq: relation "x" does not exist (SQLSTATE 42P01)`)
-
-	t.Run("ErrorInternal", func(t *testing.T) {
-		c, w := internalProbeCtx(t)
-		ErrorInternal(c, "x", raw)
-		if got := decodeMessage(t, w.Body.String()); got != InternalFallback {
-			t.Fatalf("归口文案 = %q，want %q", got, InternalFallback)
-		}
-	})
-
-	t.Run("ErrorAuto", func(t *testing.T) {
-		c, w := internalProbeCtx(t)
-		ErrorAuto(c, http.StatusInternalServerError, "x", raw)
-		body := w.Body.String()
-		if got := decodeMessage(t, body); got != InternalFallback {
-			t.Fatalf("归口文案 = %q，want %q", got, InternalFallback)
-		}
-		if strings.Contains(body, "SQLSTATE") {
-			t.Fatalf("内部原文泄漏：%s", body)
-		}
-	})
-
-	t.Run("MessageOf", func(t *testing.T) {
-		c, _ := internalProbeCtx(t)
-		if got := MessageOf(c, "x", raw); got != InternalFallback {
-			t.Fatalf("归口文案 = %q，want %q", got, InternalFallback)
-		}
-	})
-
-	t.Run("三条路径给出同一句", func(t *testing.T) {
-		aCtx, _ := internalProbeCtx(t)
-		a := MessageOf(aCtx, "x", raw)
-
-		c, w := internalProbeCtx(t)
-		ErrorAuto(c, http.StatusInternalServerError, "x", raw)
-		b := decodeMessage(t, w.Body.String())
-
-		if a != b {
-			t.Fatalf("MessageOf 与 ErrorAuto 给出不同的话：%q vs %q", a, b)
-		}
-	})
+	c, w := internalProbeCtx(t)
+	ErrorAuto(c, http.StatusInternalServerError, "x", raw)
+	body := w.Body.String()
+	if got := decodeMessage(t, body); got != InternalFallback {
+		t.Fatalf("归口文案 = %q，want %q", got, InternalFallback)
+	}
+	if strings.Contains(body, "SQLSTATE") {
+		t.Fatalf("内部原文泄漏：%s", body)
+	}
 }
 
-// 有词：三条路径都取词库里那条，而不是常量兜底。
-//
-// 两种语言各一份词条：出口必须按**请求语言**取词，不能一条语言糊到底。
-// 这里只验证「有词时按请求语言精确取词」，不涉及缺词时的兜底语言选择。
+// 有词：按请求语言精确取词库里那条，而不是常量兜底。
 func TestNonBusinessExitsUseWordLibraryWhenPresent(t *testing.T) {
 	ensureTranslateFixture(t)
 	const wordZh = "这条错误现在有词条了"
@@ -453,56 +416,11 @@ func TestNonBusinessExitsUseWordLibraryWhenPresent(t *testing.T) {
 		{"zh-CN", wordZh},
 		{"en-US", wordEn},
 	} {
-		t.Run(tc.lang+"/ErrorInternal", func(t *testing.T) {
-			c, w := internalProbeCtx(t, tc.lang)
-			ErrorInternal(c, "x", raw)
-			if got := decodeMessage(t, w.Body.String()); got != tc.want {
-				t.Fatalf("%s 应取词库文案 %q，实际 %q", tc.lang, tc.want, got)
-			}
-		})
-
 		t.Run(tc.lang+"/ErrorAuto", func(t *testing.T) {
 			c, w := internalProbeCtx(t, tc.lang)
 			ErrorAuto(c, http.StatusInternalServerError, "x", raw)
 			if got := decodeMessage(t, w.Body.String()); got != tc.want {
 				t.Fatalf("%s 应取词库文案 %q，实际 %q", tc.lang, tc.want, got)
-			}
-		})
-
-		t.Run(tc.lang+"/MessageOf", func(t *testing.T) {
-			c, _ := internalProbeCtx(t, tc.lang)
-			if got := MessageOf(c, "x", raw); got != tc.want {
-				t.Fatalf("%s 应取词库文案 %q，实际 %q", tc.lang, tc.want, got)
-			}
-		})
-	}
-
-	// 三路在每种语言下给出同一句：出口只有一条语义，不因入口不同而分叉。
-	for _, tc := range []struct {
-		lang string
-		want string
-	}{
-		{"zh-CN", wordZh},
-		{"en-US", wordEn},
-	} {
-		t.Run(tc.lang+"/三路一致", func(t *testing.T) {
-			internalCtx, internalW := internalProbeCtx(t, tc.lang)
-			ErrorInternal(internalCtx, "x", raw)
-			byInternal := decodeMessage(t, internalW.Body.String())
-
-			autoCtx, autoW := internalProbeCtx(t, tc.lang)
-			ErrorAuto(autoCtx, http.StatusInternalServerError, "x", raw)
-			byAuto := decodeMessage(t, autoW.Body.String())
-
-			ofCtx, _ := internalProbeCtx(t, tc.lang)
-			byMessageOf := MessageOf(ofCtx, "x", raw)
-
-			if byInternal != byAuto || byAuto != byMessageOf {
-				t.Fatalf("%s 三路不一致：ErrorInternal=%q ErrorAuto=%q MessageOf=%q",
-					tc.lang, byInternal, byAuto, byMessageOf)
-			}
-			if byInternal != tc.want {
-				t.Fatalf("%s 三路一致但都不是词库文案：%q，want %q", tc.lang, byInternal, tc.want)
 			}
 		})
 	}
@@ -524,7 +442,7 @@ func TestErrorAutoExplicitPublicKey(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			w := httptest.NewRecorder()
 			c := webtest.Context(httptest.NewRequest(http.MethodPost, "/test", nil), w)
-			ErrorStatusAuto(c, "test", tc.err)
+			ErrorAuto(c, web.ErrorStatus(tc.err), "test", tc.err)
 			body := w.Body.String()
 			if strings.Contains(body, "private") || strings.Contains(body, `"data":`) != tc.public || tc.public && (!strings.Contains(body, `"errorKey":"ErrConflict"`) || w.Code != http.StatusConflict) {
 				t.Errorf("状态 %d，错误响应 %s", w.Code, body)
@@ -537,7 +455,8 @@ func TestErrorAutoExplicitFlatKey(t *testing.T) {
 	for _, key := range []string{"aiPDFText", "tooLongForPublic", "legacy.err.old", "unsafe|secret", "1bad"} {
 		w := httptest.NewRecorder()
 		c := webtest.Context(httptest.NewRequest(http.MethodPost, "/test", nil), w)
-		ErrorStatusAuto(c, "test", WithErrorKey(facing.WithStatus(facing.NewMessage(key, "失败"), 422)))
+		err := WithErrorKey(facing.WithStatus(facing.NewMessage(key, "失败"), 422))
+		ErrorAuto(c, web.ErrorStatus(err), "test", err)
 		body := w.Body.String()
 		if w.Code != 422 || strings.Contains(body, `"errorKey"`) != (key == "aiPDFText") || strings.Contains(body, "secret") {
 			t.Errorf("状态 %d，错误响应 %s", w.Code, body)

@@ -138,7 +138,7 @@ func (a *assembly) setupStaticFace(router *web.Router) {
 		mw.RequestRateLimitMiddleware(10, time.Minute),
 		builtin.AccessUnlockHandler())
 
-	router.Group(siteFacePath, a.siteFaceChain(siteFacePath)...).HandleWithProtocol(http.MethodGet, "/{path...}", web.ProtocolStream, func(c *web.Ctx) { c.AbortWithStatus(http.StatusNotFound) })
+	router.Group(siteFacePath, a.siteFaceChain(siteFacePath)...).Stream().GET("/{path...}", func(c *web.Ctx) { c.AbortWithStatus(http.StatusNotFound) })
 
 	chain := a.siteFaceChain(siteFaceRootPath)
 	noRoute := make([]web.Middleware, 0, len(chain)+1)

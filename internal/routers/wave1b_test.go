@@ -70,7 +70,7 @@ func TestSiteFaceCanonicalRedirectBeforePrecompressed(t *testing.T) {
 
 	asm := &assembly{}
 	r := web.New(nil)
-	r.Group(siteFacePath, asm.siteFaceChain(siteFacePath)...).HandleWithProtocol(http.MethodGet, "/{path...}", web.ProtocolStream, func(c *web.Ctx) {
+	r.Group(siteFacePath, asm.siteFaceChain(siteFacePath)...).Stream().GET("/{path...}", func(c *web.Ctx) {
 		c.AbortWithStatus(http.StatusNotFound)
 	})
 

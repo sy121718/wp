@@ -11,17 +11,6 @@ import (
 	"testing"
 )
 
-var pendingControllerNormalize = map[string]bool{}
-
-// pendingControllerFiles 已清零：全模块 inbound/http 已按 <mod>_router.go / <域>_handle.go 重组。
-var pendingControllerFiles = map[string]bool{}
-
-// pendingControllerBinding 是「仍用手工逐字段读表单」的存量文件（棘轮：只减不增）。
-var pendingControllerBinding = map[string]bool{}
-
-// pendingControllerQuery 是「仍直读查询串」的存量文件（棘轮：只减不增）。
-var pendingControllerQuery = map[string]bool{}
-
 var (
 	// 路由入口 Setup<Mod>Routes 不处理请求，只接收成品服务、构造句柄并挂载路由。
 	// 服务构造与跨模块接线由启动组合根负责。
@@ -54,7 +43,6 @@ func controllerDirs(t *testing.T) []string {
 
 func TestControllerFileNames(t *testing.T) {
 	root := repoRoot(t)
-	seen := map[string]bool{}
 	for _, dir := range controllerDirs(t) {
 		entries, err := os.ReadDir(dir)
 		if err != nil {
@@ -70,15 +58,7 @@ func TestControllerFileNames(t *testing.T) {
 			if controllerFileName.MatchString(name) || name == "manifest.go" {
 				continue // manifest.go 是 T38 模块自包含清单，与 router/handle 并列合法
 			}
-			seen[rel] = true
-			if !pendingControllerFiles[rel] {
-				t.Errorf("%s：控制器文件只允许 <模块>_router.go / <域>_handle.go", rel)
-			}
-		}
-	}
-	for rel := range pendingControllerFiles {
-		if !seen[rel] {
-			t.Errorf("pendingControllerFiles 登记了 %s，但该文件已合规或已不存在 —— 请删掉这条登记", rel)
+			t.Errorf("%s：控制器文件只允许 <模块>_router.go / <域>_handle.go", rel)
 		}
 	}
 }
@@ -142,10 +122,9 @@ func TestControllerNoAutoBinding(t *testing.T) {
 	}
 }
 
-// TestControllerNoManualFormReads 是手工逐字段读表单的棘轮：存量只减不增。
+// TestControllerNoManualFormReads 禁止控制器手工逐字段读表单。
 func TestControllerNoManualFormReads(t *testing.T) {
 	root := repoRoot(t)
-	seen := map[string]bool{}
 	fset := token.NewFileSet()
 	for _, dir := range controllerDirs(t) {
 		pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
@@ -167,26 +146,17 @@ func TestControllerNoManualFormReads(t *testing.T) {
 					if !ok || !controllerManualFormMethods[sel.Sel.Name] {
 						return true
 					}
-					seen[rel] = true
-					if !pendingControllerBinding[rel] {
-						t.Errorf("%s:%d：控制器不手工逐字段读表单 %s —— 用 binding.Form[T](c) 绑定并校验 DTO",
-							rel, fset.Position(call.Pos()).Line, sel.Sel.Name)
-					}
+					t.Errorf("%s:%d：控制器不手工逐字段读表单 %s —— 用 binding.Form[T](c) 绑定并校验 DTO",
+						rel, fset.Position(call.Pos()).Line, sel.Sel.Name)
 					return true
 				})
 			}
-		}
-	}
-	for rel := range pendingControllerBinding {
-		if !seen[rel] {
-			t.Errorf("pendingControllerBinding 登记了 %s，但该文件已无手工读表单 —— 请删掉这条登记", rel)
 		}
 	}
 }
 
 func TestControllerQueryBinding(t *testing.T) {
 	root := repoRoot(t)
-	seen := map[string]bool{}
 	fset := token.NewFileSet()
 	for _, dir := range controllerDirs(t) {
 		pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
@@ -212,19 +182,11 @@ func TestControllerQueryBinding(t *testing.T) {
 					if id, isIdent := sel.X.(*ast.Ident); !isIdent || id.Name != "c" {
 						return true
 					}
-					seen[rel] = true
-					if !pendingControllerQuery[rel] {
-						t.Errorf("%s:%d：控制器不直读查询串 %s —— 入参走 pkg/binding 的 Query[T]（键名写在 dto 的 form tag）",
-							rel, fset.Position(call.Pos()).Line, sel.Sel.Name)
-					}
+					t.Errorf("%s:%d：控制器不直读查询串 %s —— 入参走 pkg/binding 的 Query[T]（键名写在 dto 的 form tag）",
+						rel, fset.Position(call.Pos()).Line, sel.Sel.Name)
 					return true
 				})
 			}
-		}
-	}
-	for rel := range pendingControllerQuery {
-		if !seen[rel] {
-			t.Errorf("pendingControllerQuery 登记了 %s，但该文件已无手工读查询串 —— 请删掉这条登记", rel)
 		}
 	}
 }
@@ -312,7 +274,6 @@ func TestControllerNoUILineImport(t *testing.T) {
 
 func TestControllerNoNormalization(t *testing.T) {
 	root := repoRoot(t)
-	seen := map[string]bool{}
 	fset := token.NewFileSet()
 	for _, dir := range controllerDirs(t) {
 		pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
@@ -338,20 +299,12 @@ func TestControllerNoNormalization(t *testing.T) {
 					if !ok || pkgIdent.Name != "bulkids" || sel.Sel.Name != "Normalize" {
 						return true
 					}
-					seen[rel] = true
-					if !pendingControllerNormalize[rel] {
-						t.Errorf("%s:%d：控制器不做批量 id 归一 —— 归一（去重 / 上限）搬进 service，"+
-							"控制器只绑请求、调用例、写响应",
-							rel, fset.Position(call.Pos()).Line)
-					}
+					t.Errorf("%s:%d：控制器不做批量 id 归一 —— 归一（去重 / 上限）搬进 service，"+
+						"控制器只绑请求、调用例、写响应",
+						rel, fset.Position(call.Pos()).Line)
 					return true
 				})
 			}
-		}
-	}
-	for rel := range pendingControllerNormalize {
-		if !seen[rel] {
-			t.Errorf("pendingControllerNormalize 登记了 %s，但该文件已不做归一 —— 请删掉这条登记", rel)
 		}
 	}
 }
@@ -476,7 +429,8 @@ func controllerRetiredPrimitives(fset *token.FileSet, file *ast.File) []retiredC
 func TestControllerRetiredCallPrimitives(t *testing.T) {
 	root := repoRoot(t)
 	fset := token.NewFileSet()
-	for _, dir := range controllerDirs(t) {
+	dirs := append(controllerDirs(t), filepath.Join(root, "internal", "routers"))
+	for _, dir := range dirs {
 		pkgs, err := parser.ParseDir(fset, dir, func(fi os.FileInfo) bool {
 			return !strings.HasSuffix(fi.Name(), "_test.go")
 		}, 0)

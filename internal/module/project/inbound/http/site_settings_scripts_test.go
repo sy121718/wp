@@ -25,8 +25,8 @@ func renderSiteSettings(t *testing.T, data map[string]any) string {
 	engine.Use(pageview.FailureMiddleware(pageview.RenderFailure))
 	engine.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	engine.Group("").Page().GET("/admin/settings", func(c *web.Ctx) {
-		pageview.RenderPage(c, "admin/project/settings.html", data)
+	engine.Group("").Page().GET("/admin/settings", func(c *web.Ctx) (web.Result, error) {
+		return c.View("admin/project/settings.html", data), nil
 	})
 
 	rec := httptest.NewRecorder()

@@ -121,11 +121,6 @@ func (r textResult) Render(c *Ctx) error {
 // 这里只做「存在即发、否则 404」。
 func File(path string) Result { return fileResult{path: path, download: ""} }
 
-// Download 同 File，但强制浏览器按给定文件名下载。
-func Download(path, filename string) Result {
-	return fileResult{path: path, download: filename}
-}
-
 type fileResult struct {
 	path     string
 	download string

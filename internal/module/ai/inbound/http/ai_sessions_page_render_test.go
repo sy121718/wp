@@ -187,10 +187,12 @@ func newAISessionsPageTestRouterWithAccess(t *testing.T, svc sessionServicePort,
 		c.Next()
 	})
 	router.Use(func(c *web.Ctx) {
-		if s := c.MustGet("session").(*gsessions.Session); s != nil {
-			s.Values["csrf_token"] = aiSessionsRenderCSRF
-			if err := s.Save(c.Request(), c.Writer()); err != nil {
-				t.Fatal(err)
+		if raw, ok := c.Get("session"); ok {
+			if s := raw.(*gsessions.Session); s != nil {
+				s.Values["csrf_token"] = aiSessionsRenderCSRF
+				if err := s.Save(c.Request(), c.Writer()); err != nil {
+					t.Fatal(err)
+				}
 			}
 		}
 

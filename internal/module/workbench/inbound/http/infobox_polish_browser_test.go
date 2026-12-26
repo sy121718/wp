@@ -90,7 +90,11 @@ func TestEditorInfoboxPolishBrowser(t *testing.T) {
 	})
 	router.GET("/fixture/layout", func(c *web.Ctx) {
 		raw := infoboxPolishDocument(t, c.QueryValue("mode"))
-		markup, e := compile(raw, builder.CompileMode(c.QueryDefault("compileMode", "publish")), false)
+		mode := c.QueryValue("compileMode")
+		if mode == "" {
+			mode = "publish"
+		}
+		markup, e := compile(raw, builder.CompileMode(mode), false)
 		if e != nil {
 			c.String(422, "%s", e)
 			return

@@ -125,8 +125,6 @@ func TestSizeModifierWinsBySpecificity(t *testing.T) {
 
 type chromeHit struct{ key, detail string }
 
-var containerChromeExempt = map[string]string{}
-
 func TestNoContainerSuppliedControlChrome(t *testing.T) {
 	chromeProps := []string{
 		"border", "border-top", "border-right", "border-bottom", "border-left",
@@ -183,24 +181,13 @@ func TestNoContainerSuppliedControlChrome(t *testing.T) {
 		}
 	}
 	var unexpected []string
-	exemptUsed := map[string]bool{}
 	for _, v := range violations {
-		if _, ok := containerChromeExempt[v.key]; ok {
-			exemptUsed[v.key] = true
-			continue
-		}
 		unexpected = append(unexpected, v.detail)
 	}
 	if len(unexpected) > 0 {
 		t.Errorf("有 %d 条选择器在给原生控件提供外观、却没有基座类（容器兜底复活）：\n  %s\n"+
 			"控件外观的唯一真源是共享外观组；修法是把基座类写到控件上、删掉容器里的外观声明",
 			len(unexpected), strings.Join(unexpected, "\n  "))
-	}
-
-	for k, reason := range containerChromeExempt {
-		if !exemptUsed[k] {
-			t.Errorf("豁免条目 %q 已不再命中（理由：%s）：对应的容器兜底应该已经修掉，请删掉这条豁免", k, reason)
-		}
 	}
 }
 

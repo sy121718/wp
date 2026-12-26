@@ -158,8 +158,6 @@ var rawSQLAllowedList = []rawSQLEntry{
 	},
 }
 
-var rawSQLDebtList = []rawSQLEntry{}
-
 func TestNoNewRawSQL(t *testing.T) {
 	root := repoRoot(t)
 	base := filepath.Join(root, "internal", "module")
@@ -194,12 +192,6 @@ func TestNoNewRawSQL(t *testing.T) {
 	for _, e := range rawSQLAllowedList {
 		if _, dup := want[e.File]; dup {
 			t.Fatalf("登记表里有重复条目：%s", e.File)
-		}
-		want[e.File] = e
-	}
-	for _, e := range rawSQLDebtList {
-		if _, dup := want[e.File]; dup {
-			t.Fatalf("%s 同时出现在 allowed 与 debt 两张表里", e.File)
 		}
 		want[e.File] = e
 	}

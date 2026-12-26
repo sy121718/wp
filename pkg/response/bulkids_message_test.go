@@ -3,6 +3,7 @@ package response
 import (
 	"errors"
 	"fmt"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/web/webtest"
 	"net/http"
 	"net/http/httptest"
@@ -15,6 +16,18 @@ import (
 	"go_wp/pkg/web"
 	bulkids "go_wp/pkg/web/bulkids"
 )
+
+func errorAutoMessage(t *testing.T, c *web.Ctx, scene string, err error) string {
+	t.Helper()
+	w := httptest.NewRecorder()
+	c.SetWriter(w)
+	ErrorAuto(c, web.ErrorStatus(err), scene, err)
+	var body Response
+	if jerr := json.Unmarshal(w.Body.Bytes(), &body); jerr != nil {
+		t.Fatalf("ErrorAuto 未写出合法 JSON：%v %s", jerr, w.Body.String())
+	}
+	return body.Message
+}
 
 func facingCtx(t *testing.T, lang string) *web.Ctx {
 	t.Helper()
@@ -31,7 +44,7 @@ func TestBulkIDsMessageUsesTypedCounts(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{bulkids.MsgTooMany: {"zh-CN": bulkids.TooManyTemplate}}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	err := &bulkids.IDsError{Count: bulkids.MaxIDs + 1, Max: bulkids.MaxIDs}
-	got := MessageOf(facingCtx(t, ""), "view", err)
+	got := errorAutoMessage(t, facingCtx(t, ""), "view", err)
 	if !strings.Contains(got, "一次最多操作") {
 		t.Fatalf("应给出受控提示，got %q", got)
 	}
@@ -51,7 +64,7 @@ func TestBulkIDsMessageIgnoresWrappedContext(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	wrapped := fmt.Errorf("加载货源失败: SQLSTATE 42P01 relation `inventory_sources`: %w",
 		&bulkids.IDsError{Count: bulkids.MaxIDs + 1, Max: bulkids.MaxIDs})
-	got := MessageOf(facingCtx(t, ""), "view", wrapped)
+	got := errorAutoMessage(t, facingCtx(t, ""), "view", wrapped)
 	if !strings.Contains(got, strconv.Itoa(bulkids.MaxIDs+1)) {
 		t.Fatalf("受控文案应取类型里的 Count，got %q", got)
 	}
@@ -63,7 +76,7 @@ func TestBulkIDsMessageIgnoresWrappedContext(t *testing.T) {
 }
 
 func TestBulkIDsMessageFallsBackForUnknownError(t *testing.T) {
-	got := MessageOf(facingCtx(t, ""), "view", errors.New("ERROR: relation `orders` does not exist (SQLSTATE 42P01)"))
+	got := errorAutoMessage(t, facingCtx(t, ""), "view", errors.New("ERROR: relation `orders` does not exist (SQLSTATE 42P01)"))
 	for _, tok := range []string{"SQLSTATE", "42P01", "relation", "orders"} {
 		if strings.Contains(got, tok) {
 			t.Fatalf("未命中的错误原文不许出现在文案里（%q）：%q", tok, got)
@@ -85,11 +98,11 @@ func TestBulkIDsMessageFollowsRequestLanguage(t *testing.T) {
 
 	err := &bulkids.IDsError{Count: bulkids.MaxIDs + 1, Max: bulkids.MaxIDs}
 
-	zh := MessageOf(facingCtx(t, "zh-CN"), "view", err)
+	zh := errorAutoMessage(t, facingCtx(t, "zh-CN"), "view", err)
 	if !strings.Contains(zh, "一次最多操作") {
 		t.Fatalf("中文请求应给中文文案，got %q", zh)
 	}
-	en := MessageOf(facingCtx(t, "en-US"), "view", err)
+	en := errorAutoMessage(t, facingCtx(t, "en-US"), "view", err)
 	if !strings.Contains(en, "At most") {
 		t.Fatalf("英文请求应给英文文案（词条缺失时会退回中文兜底），got %q", en)
 	}
@@ -108,7 +121,7 @@ func TestBulkIDsFactHasNoParameterTail(t *testing.T) {
 	}
 	i18n.InjectForTest(map[string]map[string]string{bulkids.MsgTooMany: {"zh-CN": bulkids.TooManyTemplate}}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-	if got := MessageOf(facingCtx(t, "zh-CN"), "view", err); got != "一次最多操作 200 项，当前 201 项，请分批进行" {
+	if got := errorAutoMessage(t, facingCtx(t, "zh-CN"), "view", err); got != "一次最多操作 200 项，当前 201 项，请分批进行" {
 		t.Fatalf("消息必须精确匹配且无参数尾巴: %q", got)
 	}
 }
@@ -117,7 +130,7 @@ func TestBulkIDsMessageWithoutCatalog(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	err := fmt.Errorf("SQLSTATE: %w", &bulkids.IDsError{Max: 200, Count: 201})
-	if got := MessageOf(facingCtx(t, "zh-CN"), "view", err); got != "一次最多操作 200 项，当前 201 项，请分批进行" || web.ErrorStatus(err) != http.StatusBadRequest {
+	if got := errorAutoMessage(t, facingCtx(t, "zh-CN"), "view", err); got != "一次最多操作 200 项，当前 201 项，请分批进行" || web.ErrorStatus(err) != http.StatusBadRequest {
 		t.Fatalf("缺词时应保留 400 并用真实数量填入兜底，实际 %q", got)
 	}
 }

@@ -66,7 +66,7 @@ func TestExitsAllGoThroughWriteResponse(t *testing.T) {
 		{"Success", func(c *web.Ctx) { Success(c) }},
 		{"SuccessWithMessage", func(c *web.Ctx) { SuccessWithMessage(c, "ok") }},
 		{"ErrorWithMessage", func(c *web.Ctx) { ErrorWithMessage(c, http.StatusBadRequest, "bad") }},
-		{"ErrorWithData", func(c *web.Ctx) { ErrorWithData(c, http.StatusBadRequest, "bad", nil) }},
+		{"ErrorAuto", func(c *web.Ctx) { ErrorAuto(c, http.StatusBadRequest, "test", nil) }},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

@@ -48,12 +48,7 @@ type renderShape struct {
 // 也可能被同名函数遮蔽。只有函数对象能确定它到底属于哪个包。
 func defaultRenderShapes() map[string]renderShape {
 	return map[string]renderShape{
-		"go_wp/pkg/view.RenderPage":           {TplArg: 1, DataArg: 2},
-		"go_wp/pkg/view.RenderFragment":       {TplArg: 1, DataArg: 2},
-		"go_wp/pkg/view.RenderBare":           {TplArg: 1, DataArg: 2},
-		"go_wp/pkg/view.RenderFragmentStatus": {TplArg: 2, DataArg: 3},
 		"go_wp/pkg/web.(*Ctx).HTML":           {TplArg: 1, DataArg: 2},
-		"go_wp/pkg/web.(*Ctx).Respond":        {TplArg: -1, DataArg: 0},
 		"go_wp/pkg/web.(*Ctx).View":           {TplArg: 0, DataArg: 1},
 		"go_wp/pkg/web.(*Ctx).Fragment":       {TplArg: 0, DataArg: 1},
 		"go_wp/pkg/web.(*Ctx).BareView":       {TplArg: 0, DataArg: 1},

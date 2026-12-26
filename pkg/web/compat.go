@@ -99,12 +99,6 @@ func (c *Ctx) AbortWithStatus(status int) {
 	c.Abort()
 }
 
-// AbortWithStatusJSON 写一条 JSON 错误并中止链。
-func (c *Ctx) AbortWithStatusJSON(status int, data any) {
-	c.JSON(status, data)
-	c.Abort()
-}
-
 // Redirect 发起跳转（与包级 Redirect 同义，便于在中间件里直接用）。
 func (c *Ctx) Redirect(status int, location string) {
 	_ = redirectResult{status: status, location: location}.Render(c)
@@ -120,9 +114,6 @@ func (c *Ctx) AbortWith(r Result) {
 	}
 	c.Abort()
 }
-
-// Aborted 报告本次请求是否已被中止。
-func (c *Ctx) Aborted() bool { return c.aborted }
 
 // JSON 原样序列化 data（与 gin 的 c.JSON 同义：调用方给的形状就是响应形状）。
 //

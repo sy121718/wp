@@ -18,11 +18,11 @@ import (
 func TestTranslationsListRendersCompletion(t *testing.T) {
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/translations",
-		pageview.Slot("admin/l10n/translations", pageview.RenderPage),
-		func(c *web.Ctx) {
-			pageview.Render(c, l10ndto.ListPageView{
+		func(c *web.Ctx) (web.Result, error) {
+			return c.View("admin/l10n/translations", l10ndto.ListPageView{
 				ProjectID: "p1", EntityType: "page", Lang: "en-US",
 				Projects:   []l10ndto.ProjectOption{{ID: "p1", Name: "siteA"}},
 				Langs:      []string{"zh-CN", "en-US"},
@@ -32,7 +32,7 @@ func TestTranslationsListRendersCompletion(t *testing.T) {
 					{ID: "pg1", Title: "/about", Path: "/about", Slots: 3, Missing: 1, Stale: 2, DraftReady: 1},
 				},
 				Total: 1, Page: 1, Limit: 20,
-			})
+			}), nil
 		})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/translations", nil))
@@ -69,11 +69,11 @@ func TestTranslationSlotsRenderByFieldKind(t *testing.T) {
 
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/translations/slots",
-		pageview.Slot("admin/l10n/components/slot_list", pageview.RenderFragment),
-		func(c *web.Ctx) {
-			pageview.Render(c, l10ndto.EditorFacts{
+		func(c *web.Ctx) (web.Result, error) {
+			return c.Fragment("admin/l10n/components/slot_list", l10ndto.EditorFacts{
 				ProjectID: "p1", EntityType: "page", EntityID: "pg1", Lang: "en-US",
 				Slots: l10ndto.EditorSlots{Rows: []l10ndto.EditorRow{
 					{Path: "settings/seo/title", Kind: "plain", Source: "pageTitle", Version: 1, Missing: true},
@@ -82,7 +82,7 @@ func TestTranslationSlotsRenderByFieldKind(t *testing.T) {
 					// html 槽位曾经因为 block 位置传参把整页打成 500，这里必须真实渲染一遍。
 					{Path: "root/hd1/props/html", Kind: "html", Source: "<p>aboutUs</p>", Draft: "<p>About us</p>", Version: 4, Missing: true},
 				}, Synced: 2, Todo: 2},
-			})
+			}), nil
 		})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/translations/slots", nil))
@@ -105,16 +105,16 @@ func TestTranslationSlotsRenderByFieldKind(t *testing.T) {
 func TestSlotListPrefersDraftOverApproved(t *testing.T) {
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/translations/slots",
-		pageview.Slot("admin/l10n/components/slot_list", pageview.RenderFragment),
-		func(c *web.Ctx) {
-			pageview.Render(c, l10ndto.EditorFacts{
+		func(c *web.Ctx) (web.Result, error) {
+			return c.Fragment("admin/l10n/components/slot_list", l10ndto.EditorFacts{
 				ProjectID: "p1", EntityType: "page", EntityID: "pg1", Lang: "en-US",
 				Slots: l10ndto.EditorSlots{Rows: []l10ndto.EditorRow{
 					{Path: "title", Kind: "plain", Source: "标题", Approved: "OLD_APPROVED", Draft: "NEW_DRAFT", Version: 2},
 				}, Todo: 1},
-			})
+			}), nil
 		})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/translations/slots", nil))
@@ -131,11 +131,11 @@ func TestSlotListPrefersDraftOverApproved(t *testing.T) {
 func TestTranslationsListRendersPagination(t *testing.T) {
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/translations",
-		pageview.Slot("admin/l10n/translations", pageview.RenderPage),
-		func(c *web.Ctx) {
-			pageview.Render(c, l10ndto.ListPageView{
+		func(c *web.Ctx) (web.Result, error) {
+			return c.View("admin/l10n/translations", l10ndto.ListPageView{
 				ProjectID: "p1", EntityType: "page", Lang: "en-US", Keyword: "hero",
 				Projects: []l10ndto.ProjectOption{{ID: "p1", Name: "siteA"}},
 				Langs:    []string{"zh-CN", "en-US"},
@@ -144,7 +144,7 @@ func TestTranslationsListRendersPagination(t *testing.T) {
 				Total:    45, Page: 2, Limit: 20,
 				Pagination: pagination.NewPage(45, 2, 20),
 				ReqPath:    "/admin/translations?projectId=p1&type=page&lang=en-US&q=hero&page=2",
-			})
+			}), nil
 		})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/translations", nil))
@@ -163,15 +163,15 @@ func TestTranslationsListRendersPagination(t *testing.T) {
 func TestTranslationEditorNavigationBackLinkIncludesKind(t *testing.T) {
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	router.GET("/admin/translations/edit",
-		pageview.Slot("admin/l10n/translation_editor", pageview.RenderPage),
-		func(c *web.Ctx) {
-			pageview.Render(c, l10ndto.EditorFacts{
+		func(c *web.Ctx) (web.Result, error) {
+			return c.View("admin/l10n/translation_editor", l10ndto.EditorFacts{
 				ProjectID: "p1", EntityType: "navigation", EntityID: "nav-1", EntityKind: "footer",
 				DefaultLang: "zh-CN", Lang: "en-US", TargetLangs: []string{"en-US"},
 				Title: "About",
-			})
+			}), nil
 		})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/translations/edit", nil))

@@ -98,8 +98,8 @@ func renderMembershipFragment(t *testing.T, tpl string, over map[string]any) str
 		}
 	})
 	// 抽屉是片段协议：路由必须显式声明 Fragment()，否则框架按 JSON 空响应处理（204）。
-	engine.Group("").Fragment().GET("/admin/membership/drawer", func(c *web.Ctx) {
-		pageview.RenderFragment(c, tpl, data)
+	engine.Group("").Fragment().GET("/admin/membership/drawer", func(c *web.Ctx) (web.Result, error) {
+		return c.Fragment(tpl, data), nil
 	})
 	rec := httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/membership/drawer", nil))

@@ -47,7 +47,7 @@ func newScopeEngine(t *testing.T, files map[string]string, register func(engine 
 	engine := web.New(nil)
 	engine.SetRenderer(jetpkg.NewJetHTMLRenderWithSet(set))
 	engine.Use(jetpkg.FailedRenderMiddleware(func(c *web.Ctx, err error) {
-		response.ErrorStatusAuto(c, "template", err)
+		response.ErrorAuto(c, web.ErrorStatus(err), "template", err)
 	}))
 	engine.Use(func(c *web.Ctx) {
 		jetpkg.AttachScope(c)

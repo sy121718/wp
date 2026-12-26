@@ -147,8 +147,6 @@ func TestErrMsgEnumKeysAreFlat(t *testing.T) {
 
 var errorConstantName = regexp.MustCompile("^Err[A-Z]")
 
-var pendingMsgTextDomain = map[string]int{}
-
 func msgKeyIsErrorFact(value ast.Expr) bool {
 	switch v := value.(type) {
 	case *ast.SelectorExpr:
@@ -168,7 +166,6 @@ func msgKeyIsErrorFact(value ast.Expr) bool {
 
 func TestMsgKeysStayInUIDomain(t *testing.T) {
 	root := filepath.Join(repoRoot(t), "internal", "module")
-	remaining := map[string]int{}
 
 	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
@@ -203,10 +200,6 @@ func TestMsgKeysStayInUIDomain(t *testing.T) {
 				if !msgKeyIsErrorFact(kv.Value) {
 					continue
 				}
-				remaining[rel]++
-				if budget, ok := pendingMsgTextDomain[rel]; ok && remaining[rel] <= budget {
-					continue
-				}
 				t.Errorf("%s:%d 用错误 key 当界面文案（Key 应取扁平短界面词条或 text.InternalKey）", rel, fset.Position(kv.Pos()).Line)
 			}
 			return true
@@ -215,13 +208,5 @@ func TestMsgKeysStayInUIDomain(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatalf("遍历控制器目录失败: %v", err)
-	}
-	for file, budget := range pendingMsgTextDomain {
-		switch {
-		case remaining[file] == 0:
-			t.Errorf("%s 已不再用错误 key 当界面文案，请从 pendingMsgTextDomain 删掉这条", file)
-		case remaining[file] < budget:
-			t.Errorf("%s 的混用处数已降到 %d（登记 %d），请同步改小清单里的数字", file, remaining[file], budget)
-		}
 	}
 }

@@ -417,7 +417,7 @@ func TestMultiStorefrontBrowserE2E(t *testing.T) {
 		builtin.SiteCacheMiddleware(),
 		builtin.PrecompressedAssetMiddleware(""),
 	}
-	r.HandleWithProtocol(http.MethodGet, "/_assets/{path...}", web.ProtocolStream, web.Chain(assetChain, func(c *web.Ctx) {
+	r.Stream().GET("/_assets/{path...}", web.Chain(assetChain, func(c *web.Ctx) {
 		serveSiteFile(c, c.Request().URL.Path)
 	})...)
 	staticFS, err := templates.EmbeddedStaticFS()

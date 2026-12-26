@@ -42,8 +42,6 @@ var (
 	}
 )
 
-var allowedServiceMutualDependencyPairs = map[string]string{}
-
 type serviceModuleImport struct {
 	owner      string
 	target     string
@@ -190,9 +188,6 @@ func TestServiceMutualDependencyCeiling(t *testing.T) {
 
 	var extra []string
 	for pair, sites := range pairs {
-		if _, ok := allowedServiceMutualDependencyPairs[pair]; ok {
-			continue
-		}
 		parts := strings.Split(pair, "<->")
 		extra = append(extra, fmt.Sprintf("新增或未登记的 service 互依赖 %s：\n  %s -> %s: %s\n  %s -> %s: %s",
 			pair,
@@ -203,17 +198,5 @@ func TestServiceMutualDependencyCeiling(t *testing.T) {
 	if len(extra) > 0 {
 		t.Errorf("service 层出现未允许的模块互相依赖（请解耦后在组合根登记，勿加白名单）：\n%s",
 			strings.Join(extra, "\n"))
-	}
-
-	var stale []string
-	for pair, note := range allowedServiceMutualDependencyPairs {
-		if _, ok := pairs[pair]; !ok {
-			stale = append(stale, fmt.Sprintf("%s（原理由：%s）", pair, note))
-		}
-	}
-	sort.Strings(stale)
-	if len(stale) > 0 {
-		t.Errorf("以下互依赖对已清零，请同步从 allowedServiceMutualDependencyPairs 移除以收紧上限：\n%s",
-			strings.Join(stale, "\n"))
 	}
 }

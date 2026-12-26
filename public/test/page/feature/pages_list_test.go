@@ -33,9 +33,10 @@ func TestPagesListTemplate(t *testing.T) {
 	now := time.Now()
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(router)
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	router.GET("/admin/pages", func(c *web.Ctx) {
-		pageview.RenderPage(c, "admin/page/pages", map[string]any{
+	router.GET("/admin/pages", func(c *web.Ctx) (web.Result, error) {
+		return c.View("admin/page/pages", map[string]any{
 
 			"title": "页面管理", "menu": "pages", "t": templates.TranslateFunc("en-US"),
 
@@ -44,7 +45,7 @@ func TestPagesListTemplate(t *testing.T) {
 				{"ID": "pg1", "ProjectID": "p1", "Kind": "home", "DraftPath": "/demo", "ActivePath": "/site/demo/", "Publications": []map[string]any{{"Lang": "zh-CN", "ActivePath": "/site/demo/"}}, "Active": true, "Staged": true, "Stale": true, "Version": int64(3), "UpdatedAt": now},
 				{"ID": "pg2", "ProjectID": "p1", "Kind": "home", "DraftPath": "/draft", "Active": false, "Staged": false, "Stale": false, "Version": int64(1), "UpdatedAt": now},
 			},
-		})
+		}), nil
 	})
 	rec := httptest.NewRecorder()
 	router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/pages", nil))

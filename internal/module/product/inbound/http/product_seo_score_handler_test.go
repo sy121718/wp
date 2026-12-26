@@ -74,7 +74,9 @@ func postScoreHTML(t *testing.T, handler func(c *web.Ctx) (any, error), form url
 	engine := web.New(nil)
 	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	engine.SetErrorHandler(pageview.FailScene)
-	engine.Use(templates.FailedRenderMiddleware(pageview.Fail))
+	engine.Use(templates.FailedRenderMiddleware(func(c *web.Ctx, err error) {
+		pageview.FailScene(c, "template", err)
+	}))
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	engine.Group("").Scene("product").POST("/api/product/seo-score", handler).Fragment()
 	if err := engine.Group("/api/product/seo-score").BindViews(); err != nil {

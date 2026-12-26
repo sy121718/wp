@@ -59,7 +59,8 @@ func TestProductBlockedErrorsRenderBothLanguages(t *testing.T) {
 	for key := range productBlockedErrorWording {
 		k := key
 		engine.GET("/blocked/"+k, func(c *web.Ctx) {
-			response.ErrorStatusAuto(c, "product-blocked-words", productenums.Err(k))
+			err := productenums.Err(k)
+			response.ErrorAuto(c, web.ErrorStatus(err), "product-blocked-words", err)
 		})
 	}
 

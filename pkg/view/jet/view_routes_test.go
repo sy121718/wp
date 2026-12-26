@@ -2,7 +2,6 @@ package jet
 
 import (
 	"context"
-	"errors"
 	"net/http/httptest"
 	"strings"
 	"testing"
@@ -24,7 +23,7 @@ func viewRouter(src map[string]string) *web.Router {
 	}
 	return web.New(NewJetHTMLRenderWithSource(Source{ReleaseLoader: NewFSLoader(files, names)}, false))
 }
-func viewData(c *web.Ctx) (web.Result, error) { return c.Respond("hello", nil) }
+func viewData(*web.Ctx) (any, error) { return "hello", nil }
 func TestBoundResponses(t *testing.T) {
 	r := viewRouter(map[string]string{"admin/index.html": "整页 {{.}}", "shared.html": "{* @route GET /admin/rows block=rows *}\n整页{{block rows()}}局部 {{.}}{{end}}", "drawer.html": "抽屉 {{.}}"})
 	g := r.Group("/admin")
@@ -43,10 +42,6 @@ func TestBoundResponses(t *testing.T) {
 		if rr.Code != 200 || (path != "data" && rr.Body.String() != want) || (path == "data" && !strings.Contains(rr.Body.String(), want)) {
 			t.Errorf("%s %d %q", path, rr.Code, rr.Body.String())
 		}
-	}
-	failure := errors.New("service")
-	if v, err := new(web.Ctx).Respond("ignored", failure); v != nil || err != failure {
-		t.Fatal("错误必须原样传递")
 	}
 }
 func TestBareRouteHeader(t *testing.T) {
