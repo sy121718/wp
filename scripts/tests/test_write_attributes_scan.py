@@ -18,6 +18,16 @@ def judge(kind, tag):
 
 
 class AttributeTest(unittest.TestCase):
+    def test_native_write_address_binding(self):
+        form = '<form data-write method="post" data-write-target="result" data-write-swap="innerHTML" '
+        self.assert_ok('form', form + ':action="endpoint">')
+        self.assert_bad('form', form + ':action="endpoint" action="/save">', 'E2')
+        self.assert_bad('form', form + ':action="  ">', 'E2')
+        self.assert_bad('form', form + """:action='"//external"'>""", 'E3b')
+        button = '<button type="submit" data-write-target="#result" data-write-swap="innerHTML" '
+        self.assert_ok('button', button + ':formaction="endpoint">')
+        self.assert_bad('button', button + ':formaction="first" :formaction="second">', 'E2')
+
     def test_action_keeps_explicit_post_and_supplies_feedback(self):
         form = '<form x-action method="post" action="/save">'
         self.assert_ok('form', form)

@@ -177,9 +177,9 @@ class WriteFieldsScanTest(unittest.TestCase):
             self.assertIn('已退役端点', result.stdout + result.stderr)
 
     def test_generic_form_shell_action_placeholder_is_not_reported(self):
-        # 公共壳的 action 是 Jet 块参数占位（{{ safeURL((action)) }}），调用点会展开真实地址并接受对账；
+        # 公共壳的 action 是 Jet 块参数占位（:action="action"），调用点会展开真实地址并接受对账；
         # 壳文件本身不能按「动态端点未检查」报错。契约非空才进入扫描阶段。
-        shell = ('<form data-write id="{{id}}" method="post" action="{{ safeURL((action)) }}" data-write-target="result" data-write-swap="innerHTML">'
+        shell = ('<form data-write id="{{id}}" method="post" :action="action" data-write-target="result" data-write-swap="innerHTML">'
                  '<input name="title"></form>')
         result = self.run_fixture({'POST /save': contract('title')},
                                   {'pkg/view/ui/templates/admin/partials/form_shell.html': shell},
@@ -188,7 +188,7 @@ class WriteFieldsScanTest(unittest.TestCase):
 
     def test_business_template_dynamic_action_is_still_reported(self):
         # 普通业务模板的动态 action 没有任何调用点证据，仍必须失败。
-        source = '<form method="post" action="{{ safeURL((action)) }}"><input name="title"></form>'
+        source = '<form method="post" :action="action"><input name="title"></form>'
         result = self.run_fixture({'POST /save': contract('title')},
                                   {'internal/templates/admin/product/edit.html': source},
                                   from_fixture=True, roots=('internal/templates',))
@@ -451,7 +451,7 @@ class WriteFieldsScanTest(unittest.TestCase):
     def test_shell_parameters_are_checked_at_each_call(self):
         for name in ('form_shell', 'drawer_shell'):
             path = 'pkg/view/ui/templates/admin/partials/' + name + '.html'
-            shell = ('{{block demo(action)}}<form method="post" action="{{ safeURL((action)) }}">'
+            shell = ('{{block demo(action)}}<form method="post" :action="action">'
                      '<input name="id"></form>{{end}}')
             page = '{{import "../' + path + '"}}{{yield demo(action="/save")}}'
             for source, ok in ((page, True), (page.replace('/save', '/unknown'), False),
@@ -690,6 +690,7 @@ class WriteFieldsScanTest(unittest.TestCase):
             (template, '{{block choice(name)}}<select name="{{name}}"></select>{{end}}'
              + source.replace('{{end}}</form>', '{{yield choice(name=f.Label)}}{{end}}</form>'), spec, '只覆盖完整的'),
             (template, source.replace('</form>', '<input name="{{ f.Name }}"></form>'), spec, '只覆盖完整的'),
+            (template, source.replace('{{end}}</form>', '{{- end -}}<input name="{{ f.Name }}"></form>'), spec, '只覆盖完整的'),
             (template, source.replace('<input name="{{ f.Name }}">', ''), spec, '只覆盖完整的'),
             (template, '<p>联系表单</p>', spec, '没有对应提交入口'),
             ('pkg/builder/components/form/part.jet', '<label>姓名</label>', spec, '没有对应提交入口'),

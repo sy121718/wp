@@ -16,7 +16,7 @@ import (
 
 var (
 	nativeFormRe       = regexp.MustCompile(`(?s)<form\b[^>]*\bdata-write-target\s*=[^>]*>`)
-	nativeActionRe     = regexp.MustCompile(`\saction\s*=\s*(?:"(\{\{.*?\}\}|[^"]*)"|'([^']*)')`)
+	nativeActionRe     = regexp.MustCompile(`\s:?action\s*=\s*(?:"(\{\{.*?\}\}|[^"]*)"|'([^']*)')`)
 	jetActionPathRe    = regexp.MustCompile(`"(/[^"]*)"`)
 	submitActionRe     = regexp.MustCompile(`\sformaction\s*=\s*(?:"(\{\{.*?\}\}|[^"]*)"|'([^']*)')`)
 	shellActionOpenRe  = regexp.MustCompile(`\b(?:formOpen|drawerOpen)\s*\([^)]*\baction\s*=\s*(?:"([^"]*)"|'([^']*)')`)

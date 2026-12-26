@@ -12,7 +12,7 @@ var (
 	legacyFlashRe       = regexp.MustCompile(`[\s"]data-write-flash(=|[\s>/])`)
 	legacyFlashTargetRe = regexp.MustCompile(`[\s"]data-write-flash-target(=|[\s>/])`)
 	nativePostRe        = regexp.MustCompile(`\smethod\s*=\s*(?:"post"|'post')`)
-	nativeActionRe      = regexp.MustCompile(`\saction\s*=\s*["']`)
+	nativeActionRe      = regexp.MustCompile(`\s:?action\s*=\s*["']`)
 	fullWriteFormRe     = regexp.MustCompile(`<form\b[^>]*data-write-reload[^>]*>`)
 )
 

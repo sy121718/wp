@@ -3,7 +3,7 @@ import re
 
 
 # :action 对应 Jet 表达式。先还原为 action，再与普通表单共用分支展开和字段归属检查。
-BOUND_ACTION = re.compile(r'''\s:action\s*=\s*(['"])(.*?)\1''', re.S)
+BOUND_ACTION = re.compile(r'''\s:(action|formaction)\s*=\s*(['"])(.*?)\2''', re.S)
 LOCAL_PATH = r'/[^\s"<>\\{}?#%]*'
 CONDITION = r'\.?[A-Za-z_]\w*(?:\.\w+)*(?:\s*!=\s*0)?'
 
@@ -28,6 +28,10 @@ def bound_action(expr, preceding, resolve):
         if len(assignments) != 1:
             return None
         expr = assignments[0][2].strip()
+    for path in ('"(' + LOCAL_PATH + ')"', QUERY_PATH):
+        branch = re.fullmatch(r'(' + CONDITION + r')\s*\?\s*' + path + r'\s*:\s*' + path, expr)
+        if branch:
+            return '{{if ' + branch[1] + '}}' + branch[2] + '{{else}}' + branch[3] + '{{end}}'
     literal = re.fullmatch(r'"(' + LOCAL_PATH + r')"', expr)
     if literal:
         return literal[1]
@@ -50,6 +54,9 @@ def expand_bound_actions(src, resolve):
     src = QUERY_CHOICE.sub(r"\1{{if \2}}\3{{else}}\4{{end}}'", src)
 
     def replace(match):
-        path = bound_action(match[2].strip(), src[:match.start()], resolve)
-        return ' action="' + (path or '{{unresolvedAction}}') + '"'
+        expr = match[3].strip()
+        path = bound_action(expr, src[:match.start()], resolve)
+        if not path and re.fullmatch(r'[A-Za-z_]\w*(?:\.\w+)*', expr):
+            path = '{{safeURL((' + expr + '))}}'
+        return ' ' + match[1] + '="' + (path or '{{unresolvedAction}}') + '"'
     return BOUND_ACTION.sub(replace, src)

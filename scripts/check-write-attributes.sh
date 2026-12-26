@@ -191,6 +191,15 @@ def judge(kind, tag, admin=False):
             errors.append(('E4', name, '访客会话必须显式声明 visitor；后台不声明此属性'))
         if name == 'data-json-type' or (name == 'hx-ext' and 'form-json' in re.split(r'[,\s]+', value or '')):
             errors.append(('E7', name, '旧 form-json 字段整形已退役；复杂对象使用明确 JSON 输入'))
+    # 原生写表单与提交按钮上的动态地址和静态地址属于同一属性。
+    for name in ('action', 'formaction'):
+        if ':' + name not in own:
+            continue
+        expression = (own[':' + name] or '').strip()
+        if name in own or not expression or sum(k == ':' + name for k, _ in attrs) != 1:
+            errors.append(('E2', name, '提交地址必须唯一且非空'))
+        literal = re.fullmatch(r'"([^"]*)"', expression)
+        own[name] = literal[1] if literal else '{{' + expression + '}}'
     if kind == 'form' and {'x-write', 'x-drawer', 'x-action'} & own.keys():
         # x-action 要求显式 POST，其余两个公共表单允许省略方法。
         if ':method' in own:
@@ -202,8 +211,6 @@ def judge(kind, tag, admin=False):
                 errors.append(('E2', 'swap', '行操作需要静态交换方式'))
             if own.get('swap', 'innerHTML') != 'innerHTML' and ':target' not in own and own.get('target', 'result') == 'result':
                 errors.append(('E2', 'target', '替换或移除节点需要明确指定 this 或 #id'))
-        if 'action' in own and ':action' in own:
-            errors.append(('E2', 'action', '公共写表单只声明一个地址'))
         own['data-write'] = None
         for prop, default in (('action', ''), ('target', 'result'), ('swap', 'innerHTML')):
             key = prop if prop == 'action' else 'data-write-' + prop

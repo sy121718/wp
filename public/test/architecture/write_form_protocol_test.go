@@ -76,6 +76,22 @@ func readFile(t *testing.T, path string) string {
 	return string(b)
 }
 
+func TestNativeWriteActionDeclarations(t *testing.T) {
+	for _, tc := range []struct {
+		tag   string
+		count int
+	}{
+		{`<form :action='edit ? "/update" : "/create"'>`, 1},
+		{`<form action="/save" :action="endpoint">`, 2},
+		{`<form :action="first" :action="second">`, 2},
+		{`<form data-action="other" formaction="/other">`, 0},
+	} {
+		if n := len(nativeActionRe.FindAllStringSubmatch(tc.tag, -1)); n != tc.count {
+			t.Errorf("%s 的 action 数量为 %d，应为 %d", tc.tag, n, tc.count)
+		}
+	}
+}
+
 // 检查实际写表单。只承载勾选项的无 action 表单、访客整页 POST 和 Jet 短标签不直接挂原生请求脚本。
 func TestAdminFormsDeclareWriteProtocol(t *testing.T) {
 	root := repoRoot(t)

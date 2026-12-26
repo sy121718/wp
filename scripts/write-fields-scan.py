@@ -12,7 +12,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
-from write_actions import CONDITION, expand_bound_actions
+from write_actions import BOUND_ACTION, CONDITION, expand_bound_actions
 
 if len(sys.argv) < 2:
     sys.exit('字段门禁未检查：缺少写端点契约文件参数（先跑 go run ./cmd/write-contracts）')
@@ -366,7 +366,8 @@ def strip_comments(src):
         src = src[j + 2:]
 
 
-JET_TAG = re.compile(r'\{\{(.*?)\}\}', re.S)
+# 与 Jet 词法器保持一致，空白裁剪符只在和空格成对出现时生效。
+JET_TAG = re.compile(r'\{\{(?:- )?(.*?)(?: -)?\}\}', re.S)
 STATIC_IMPORT = re.compile(r'^\s*import\s+"([^"]+)"')
 STATIC_INCLUDE = re.compile(r'^\s*include\s+"([^"]+)"')
 YIELD_BLOCK = re.compile(r'^\s*yield\s+([A-Za-z_]\w*)\s*\(')
@@ -497,7 +498,13 @@ def substitute_block_args(body, params, token):
             return values[wrapped]
         return tag.group(0)
 
-    return JET_TAG.sub(replace_tag, body)
+    def replace_bound_address(match):
+        param = match[3].strip()
+        if param not in values:
+            return match[0]
+        return ' ' + match[1] + '="' + values[param] + '"'
+
+    return JET_TAG.sub(replace_tag, BOUND_ACTION.sub(replace_bound_address, body))
 
 
 WRITE_METHODS = ('post', 'put', 'patch', 'delete')
