@@ -16,8 +16,8 @@
     {{ end }}
     {{ if .V.ShowToggle }}
     <div class="sky-dbg-toggle" role="group" aria-label="{{ t("dbgToggle", "切换背景风格") }}">
-      <button type="button" class="sky-dbg-pill{{ if .V.Style == "dither" }} is-active{{ end }}" data-dbg-style="dither" aria-pressed="{{ if .V.Style == "dither" }}true{{ else }}false{{ end }}">Dither</button>
-      <button type="button" class="sky-dbg-pill{{ if .V.Style == "ascii" }} is-active{{ end }}" data-dbg-style="ascii" aria-pressed="{{ if .V.Style == "ascii" }}true{{ else }}false{{ end }}">ASCII</button>
+      <button type="button" :class='classList("sky-dbg-pill", "is-active", .V.Style == "dither")' data-dbg-style="dither" :aria-pressed='.V.Style == "dither"'>Dither</button>
+      <button type="button" :class='classList("sky-dbg-pill", "is-active", .V.Style == "ascii")' data-dbg-style="ascii" :aria-pressed='.V.Style == "ascii"'>ASCII</button>
     </div>
     {{ end }}
   </div>

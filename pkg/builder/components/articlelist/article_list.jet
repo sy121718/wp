@@ -1,4 +1,7 @@
-<div class="{{ .Classes }} sky-article-list sky-article-list--{{ .V.Skin }} sky-article-list--{{ .V.Display }}{{ if .V.IsCarousel }} sky-ifc{{ end }}"{{ if .V.IsCarousel }} data-imgcarousel="{{ .V.InstanceID }}" data-effect="{{ .V.Effect }}" data-step="{{ .V.Step }}" data-total="{{ .V.Total }}" tabindex="0"{{ if .V.HasAutoplay }} data-autoplay="{{ .V.Autoplay }}"{{ end }}{{ if .V.Loop }} data-loop="1"{{ end }}{{ else if .V.Paged }} data-sky-al-pager="numbers" data-sky-al-page-size="{{ .V.PageSize }}"{{ end }}>
+<div :class='classList(.Classes, "sky-article-list", "sky-article-list--" + .V.Skin, "sky-article-list--" + .V.Display, "sky-ifc", .V.IsCarousel)'
+    {{- if .V.IsCarousel }} data-imgcarousel="{{ .V.InstanceID }}" data-effect="{{ .V.Effect }}" data-step="{{ .V.Step }}" data-total="{{ .V.Total }}" tabindex="0"
+    {{- if .V.HasAutoplay }} data-autoplay="{{ .V.Autoplay }}"{{ end }}
+    {{- if .V.Loop }} data-loop="1"{{ end }}{{ else if .V.Paged }} data-sky-al-pager="numbers" data-sky-al-page-size="{{ .V.PageSize }}"{{ end }}>
 {{- if .V.Empty }}
 <p class="sky-article-list-empty">{{ if .V.EmptyText }}{{ .V.EmptyText }}{{ else }}{{ t("alempty", "暂无文章") }}{{ end }}</p>
 {{- else if .V.IsCarousel }}
@@ -16,7 +19,7 @@
 {{- if .V.ShowDots }}
 <div class="sky-ifc-dots">
 {{- range _, d := .V.Dots }}
-<a class="sky-ifc-dot" href="{{ safeURL(sprintf("#%s", (d.Anchor))) }}" data-goto="{{ d.Goto }}" aria-label="{{ sprintf(t("siteSlideLabel", "第 %s 张"), d.Number) }}"></a>
+<a class="sky-ifc-dot" :href='sprintf("#%s", d.Anchor)' data-goto="{{ d.Goto }}" aria-label="{{ sprintf(t("siteSlideLabel", "第 %s 张"), d.Number) }}"></a>
 {{- end }}
 </div>
 {{- end }}
@@ -35,7 +38,7 @@
 {{- if .V.Paged }}
 <nav class="sky-article-list-pager" data-sky-al-pager-nav hidden>
 {{- range _, pg := .V.Pages }}
-<button type="button" class="sky-article-list-page{{ if pg.Active }} is-active{{ end }}" data-sky-al-page="{{ pg.Number }}"{{ if pg.Active }} aria-current="page"{{ end }}>{{ pg.Number }}</button>
+<button type="button" :class='classList("sky-article-list-page", "is-active", pg.Active)' data-sky-al-page="{{ pg.Number }}"{{ if pg.Active }} aria-current="page"{{ end }}>{{ pg.Number }}</button>
 {{- end }}
 </nav>
 {{- end }}

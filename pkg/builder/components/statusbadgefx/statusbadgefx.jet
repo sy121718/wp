@@ -1,4 +1,4 @@
-<button type="button" class="{{ .Classes }} sky-statusbadgefx" data-statusbadgefx data-variant="{{ .V.Variant }}" data-active="{{ if .V.Active }}1{{ else }}0{{ end }}" aria-pressed="{{ if .V.Active }}true{{ else }}false{{ end }}">
+<button type="button" class="{{ .Classes }} sky-statusbadgefx" data-statusbadgefx data-variant="{{ .V.Variant }}" data-active="{{ if .V.Active }}1{{ else }}0{{ end }}" :aria-pressed=".V.Active">
   <span class="sky-sbx-icon" aria-hidden="true">
     {{ if .V.Variant == "gears" }}
     <svg class="sky-sbx-svg sky-sbx-gears" viewBox="0 0 44 44" fill="none">

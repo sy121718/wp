@@ -1,9 +1,9 @@
 {* article_tags.jet — core.articleTags 文章标签云与零追踪分享栏 *}
-<div class="{{ .Classes }} sky-atags{{ if .V.Empty }} is-empty{{ end }}"{{ if .V.ShowCopyLink }} data-article-tags{{ end }} aria-label="{{ t("ataria", "文章标签与分享") }}">
+<div :class='classList(.Classes, "sky-atags", "is-empty", .V.Empty)'{{ if .V.ShowCopyLink }} data-article-tags{{ end }} aria-label="{{ t("ataria", "文章标签与分享") }}">
 {{ if len(.V.Tags) > 0 }}
 <div class="sky-atags-list">
 <span class="sky-atags-label">{{ if .V.TagsLabel }}{{ .V.TagsLabel }}{{ else }}{{ t("atlabel", "标签：") }}{{ end }}</span>
-{{ range _, tg := .V.Tags }}<a class="sky-atags-pill" href="{{ safeURL((tg.Href)) }}">#{{ tg.Name }}</a>{{ end }}
+{{ range _, tg := .V.Tags }}<a class="sky-atags-pill" :href="tg.Href">#{{ tg.Name }}</a>{{ end }}
 </div>
 {{ end }}
 {{ if .V.ShowShare || .V.ShowCopyLink }}

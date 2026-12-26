@@ -1,7 +1,7 @@
 <div class="{{ .Classes }} sky-acrylicorbit" data-acrylicorbit tabindex="0">
   <div class="sky-ao-stage">
     {{ range .V.Items }}
-    <button type="button" class="sky-ao-card" data-ao-card="{{ .Index }}" data-slot="{{ .Slot }}" aria-current="{{ if .Slot == 0 }}true{{ else }}false{{ end }}">
+    <button type="button" class="sky-ao-card" data-ao-card="{{ .Index }}" data-slot="{{ .Slot }}" :aria-current=".Slot == 0">
       <span class="sky-ao-head">
         {{ if .Tag }}<span class="sky-ao-tag">{{ .Tag }}</span>{{ end }}
         {{ if .Metric }}<span class="sky-ao-metric">{{ .Metric }}</span>{{ end }}

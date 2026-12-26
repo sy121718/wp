@@ -1,0 +1,2 @@
+{* 未设置优先级时省略 fetchpriority，交给浏览器选择。 *}
+{{block imageLoading(image)}}loading="{{image.IsEager ? "eager" : "lazy"}}"{{if image.FetchHigh || image.FetchLow}} fetchpriority="{{image.FetchHigh ? "high" : "low"}}"{{end}}{{end}}

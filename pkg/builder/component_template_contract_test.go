@@ -560,6 +560,8 @@ func TestComponentTemplateFieldContract(t *testing.T) {
 			switch view.Template {
 			case "form":
 				related = []string{"ui/checkbox.jet", "ui/select.jet", "ui/textarea.jet"}
+			case "button", "card", "gallery", "image", "infobox":
+				related = []string{"ui/image_loading.jet"}
 			case "user_forms_widget":
 				related = []string{"ui/checkbox.jet"}
 			}

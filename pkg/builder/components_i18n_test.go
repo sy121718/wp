@@ -7,14 +7,11 @@ import (
 	"sort"
 	"strings"
 	"testing"
+
+	"go_wp/pkg/view/engine"
 )
 
-// 组件取词契约：模板只写 t("key", "中文兜底")，译文由 pkg/builder/jetview.go 在渲染期
-// 注入的 t 提供；Go 侧不再为界面文案产出成品句。
-//
-// 历史机制 I18nAware（Go 侧 ApplyI18n 换译文）只剩 internal/builder/extensions 的迁移项，
-// 台账见 tasks/todo.md「组件取词迁到模板 t」。组件目录里出现硬编码中文，必须走模板 t。
-
+// 组件的显示文案通过 t 或原生取词指令声明，渲染期由 Jet 注入译文。
 var (
 	cjkRe         = regexp.MustCompile(`[\p{Han}]`)
 	jetCommentRe  = regexp.MustCompile(`(?s)\{\*.*?\*\}`)
@@ -58,8 +55,26 @@ func TestComponentI18nScanLogic(t *testing.T) {
 	}
 }
 
-// TestComponentTextGoesThroughTemplateT 是组件层唯一的取词判据：
-// 模板里的可见中文必须全部写在 t("key", "兜底") 里，且不再保留 Go 侧 ApplyI18n。
+// 先经过与生产相同的指令展开，普通中文属性和取词属性不能相互掩盖。
+func TestComponentTranslatedAttributes(t *testing.T) {
+	for _, tc := range []struct {
+		src     string
+		missing bool
+	}{
+		{`<button t:aria-label="siteBack|返回" t="siteGo">前往</button>`, false},
+		{`<button t:aria-label="siteBack|返回" title="未取词"></button>`, true},
+	} {
+		body, err := engine.ExpandSugar("component.jet", tc.src, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := hasVisibleCJK(tCallRe.ReplaceAllString(body, "")); got != tc.missing {
+			t.Errorf("取词检测结果错误：%s", body)
+		}
+	}
+}
+
+// 校验展开后的取词调用和词条名，禁止在 Go 侧为组件拼界面文案。
 func TestComponentTextGoesThroughTemplateT(t *testing.T) {
 	var dirs []string
 	for _, root := range componentRoots {
@@ -98,7 +113,11 @@ func TestComponentTextGoesThroughTemplateT(t *testing.T) {
 			}
 			switch {
 			case strings.HasSuffix(f.Name(), ".jet"):
-				tpl := visibleText(string(data))
+				expanded, err := engine.ExpandSugar(filepath.Join(dir, f.Name()), string(data), nil)
+				if err != nil {
+					t.Fatal(err)
+				}
+				tpl := visibleText(expanded)
 				if cjkRe.MatchString(tpl) {
 					hasText = true
 				}
