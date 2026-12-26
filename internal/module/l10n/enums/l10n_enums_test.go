@@ -87,7 +87,7 @@ func TestErrsTranslateThroughJSONOutlet(t *testing.T) {
 		ErrInvalidParam, ErrNoEntity, ErrNotFound, ErrConflict, ErrWriteFail, ErrImportFail,
 		ErrBadEntity, ErrBadSlug, ErrSlugDefLang, ErrNoMemory, ErrNoAI, ErrBatchScope,
 		ErrSetConflict, ErrImpEmpty, ErrImpNoSlot, ErrSlotEmpty, ErrCsvRow, ErrCsvSlot,
-		ErrCsvQuote, DetailBatchRow,
+		ErrCsvQuote,
 	}
 	for _, key := range keys {
 		for _, langCode := range []string{"zh-CN", "en-US"} {
@@ -105,6 +105,18 @@ func TestErrsTranslateThroughJSONOutlet(t *testing.T) {
 			if got == key || got == response.InternalText(c) {
 				t.Fatalf("MessageOf(%q, %s) 落成了裸 key 或归口文案：%q", key, langCode, got)
 			}
+		}
+	}
+
+	// 批量定位明细是参数化词条，不能把它当作无参数的主错误消息。
+	for langCode, want := range map[string]string{"zh-CN": "第 2 条（title/en-US）", "en-US": "Item 2 (title/en-US)"} {
+		c := webtest.Context(httptest.NewRequest(http.MethodPost, "/api/translations?lang="+langCode, nil), httptest.NewRecorder())
+		if got := response.MessageOf(c, "l10n", Err(DetailBatchRow)); got != response.InternalText(c) {
+			t.Fatalf("缺参数的明细不能作为主消息输出，实际 %q", got)
+		}
+		args := map[string]string{"index": "2", "slot": "title", "lang": "en-US"}
+		if got := response.FillText(c, DetailBatchRow, "", args); got != want {
+			t.Fatalf("批量明细 %s = %q，期望 %q", langCode, got, want)
 		}
 	}
 }

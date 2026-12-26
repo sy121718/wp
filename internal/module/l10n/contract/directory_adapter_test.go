@@ -29,59 +29,62 @@ func TestEntityDirectoryNormalizesPageAndConvertsRows(t *testing.T) {
 		{id: "e2", title: "关于", path: "/about", at: now.Add(time.Hour)},
 	}
 	cases := []struct {
-		name       string
-		query      EntityQuery
-		wantPage   int
-		wantLimit  int
-		wantOffset int
-		wantCall   string
-		wantItems  []EntitySummary
-		total      int64
+		name      string
+		query     EntityQuery
+		wantPage  int
+		wantLimit int
+
+		wantCalls []string
+		wantItems []EntitySummary
+		total     int64
 	}{
 		{
-			name:       "默认分页归一到 page=1 limit=20",
-			query:      EntityQuery{Keyword: "  about "},
-			wantPage:   1,
-			wantLimit:  20,
-			wantOffset: 0,
-			wantCall:   "p1|about|20|0",
-			wantItems:  []EntitySummary{{ID: "e1", Title: "首页", Path: "/home", UpdatedAt: now}, {ID: "e2", Title: "关于", Path: "/about", UpdatedAt: now.Add(time.Hour)}},
-			total:      2,
+			name:      "默认分页归一到 page=1 limit=20",
+			query:     EntityQuery{Keyword: "  about "},
+			wantPage:  1,
+			wantLimit: 20,
+
+			wantCalls: []string{"p1|about|20|0"},
+			wantItems: []EntitySummary{{ID: "e1", Title: "首页", Path: "/home", UpdatedAt: now}, {ID: "e2", Title: "关于", Path: "/about", UpdatedAt: now.Add(time.Hour)}},
+			total:     2,
 		},
 		{
-			name:       "limit 超上限夹到 100，page 计算偏移",
-			query:      EntityQuery{Page: 3, Limit: 250, Keyword: "  "},
-			wantPage:   3,
-			wantLimit:  100,
-			wantOffset: 200,
-			wantCall:   "p1||100|200",
-			wantItems:  []EntitySummary{{ID: "e1", Title: "首页", Path: "/home", UpdatedAt: now}, {ID: "e2", Title: "关于", Path: "/about", UpdatedAt: now.Add(time.Hour)}},
-			total:      250,
+			name:      "limit 超上限夹到 100，page 计算偏移",
+			query:     EntityQuery{Page: 3, Limit: 250, Keyword: "  "},
+			wantPage:  3,
+			wantLimit: 100,
+
+			wantCalls: []string{"p1||100|200"},
+			wantItems: []EntitySummary{{ID: "e1", Title: "首页", Path: "/home", UpdatedAt: now}, {ID: "e2", Title: "关于", Path: "/about", UpdatedAt: now.Add(time.Hour)}},
+			total:     250,
 		},
 		{
-			name:       "page 越界时 ClampPage 回到末页",
-			query:      EntityQuery{Page: 9, Limit: 10},
-			wantPage:   3,
-			wantLimit:  10,
-			wantOffset: 80,
-			wantCall:   "p1||10|80",
-			wantItems:  []EntitySummary{{ID: "e1", Title: "首页", Path: "/home", UpdatedAt: now}, {ID: "e2", Title: "关于", Path: "/about", UpdatedAt: now.Add(time.Hour)}},
-			total:      25,
+			name:      "page 越界时 ClampPage 回到末页",
+			query:     EntityQuery{Page: 9, Limit: 10},
+			wantPage:  3,
+			wantLimit: 10,
+
+			wantCalls: []string{"p1||10|80", "p1||10|20"},
+			wantItems: []EntitySummary{{ID: "e1", Title: "首页", Path: "/home", UpdatedAt: now}, {ID: "e2", Title: "关于", Path: "/about", UpdatedAt: now.Add(time.Hour)}},
+			total:     25,
 		},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			var gotCall string
+			var gotCalls []string
 			lister := NewEntityDirectory(func(_ context.Context, projectID, keyword string, limit, offset int) ([]stubRow, int64, error) {
-				gotCall = projectID + "|" + keyword + "|" + strconv.Itoa(limit) + "|" + strconv.Itoa(offset)
+				gotCalls = append(gotCalls, projectID+"|"+keyword+"|"+strconv.Itoa(limit)+"|"+strconv.Itoa(offset))
+				if int64(offset) >= tc.total {
+					return nil, tc.total, nil
+				}
 				return rows, tc.total, nil
 			})
 			res, err := lister.ListL10nEntities(context.Background(), "p1", tc.query)
 			if err != nil {
 				t.Fatalf("ListL10nEntities error: %v", err)
 			}
-			if gotCall != tc.wantCall {
-				t.Fatalf("查询参数 = %q, want %q", gotCall, tc.wantCall)
+			if !reflect.DeepEqual(gotCalls, tc.wantCalls) {
+				t.Fatalf("查询参数 = %q, want %q", gotCalls, tc.wantCalls)
 			}
 			if res.Page != tc.wantPage || res.Limit != tc.wantLimit || res.Total != tc.total {
 				t.Fatalf("分页结果 = page %d limit %d total %d, want %d/%d/%d",
