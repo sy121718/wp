@@ -7,7 +7,6 @@ import (
 )
 
 func (h *aiWorkbenchHandle) Manager(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "private, no-store")
 	q, err := binding.Query[aidto.ManagerQuery](c)
 	if err != nil {
 		return nil, err
@@ -48,7 +47,6 @@ func (h *aiWorkbenchHandle) ControlSchedule(c *web.Ctx) error {
 }
 
 func (h *aiWorkbenchHandle) Capabilities(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "private, no-store")
 	q, err := binding.Query[aidto.CapabilityQuery](c)
 	if err != nil {
 		return nil, err

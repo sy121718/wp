@@ -29,7 +29,6 @@ type aiWorkbenchHandle struct {
 }
 
 func (h *aiWorkbenchHandle) Bootstrap(c *web.Ctx) (any, error) {
-	c.Writer().Header().Set("Cache-Control", "private, no-store")
 	q, err := binding.Query[aidto.WorkbenchBootstrapQueryReq](c)
 	if err != nil {
 		return nil, err
@@ -156,7 +155,6 @@ func (h *aiWorkbenchHandle) Export(c *web.Ctx) {
 	filename := fmt.Sprintf("ai-session-%d.json", sessionID)
 	c.Writer().Header().Set("Content-Type", "application/json; charset=utf-8")
 	c.Writer().Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
-	c.Writer().Header().Set("Cache-Control", "no-store")
 	c.Writer().WriteHeader(http.StatusOK)
 	_, _ = c.Writer().Write(payload)
 }

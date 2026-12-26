@@ -7,7 +7,6 @@ import (
 )
 
 func (h *aiWorkbenchHandle) PublicSearch(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "private, no-store")
 	req, err := binding.Form[aidto.WorkbenchPublicSearchReq](c)
 	if err != nil {
 		return nil, err
@@ -16,7 +15,6 @@ func (h *aiWorkbenchHandle) PublicSearch(c *web.Ctx) (any, error) {
 }
 
 func (h *aiWorkbenchHandle) ImportFile(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "private, no-store")
 	req, err := binding.Form[aidto.WorkbenchFileImportReq](c)
 	if err != nil {
 		return nil, err
@@ -33,7 +31,6 @@ func (h *aiWorkbenchHandle) ExportFile(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	c.SetHeader("Cache-Control", "private, no-store")
 	c.SetHeader("Content-Disposition", "attachment; filename="+doc.Name)
 	return web.Bytes(doc.MediaType, doc.Content), nil
 }

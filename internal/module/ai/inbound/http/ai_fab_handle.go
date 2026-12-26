@@ -145,7 +145,6 @@ func fabDoneNote(c *web.Ctx, res *aidto.SendMessageResult, truncated bool) strin
 
 // FabHistory 返回当前登录人的最近对话。
 func (h *aiWorkbenchHandle) FabHistory(c *web.Ctx) (any, error) {
-	c.Writer().Header().Set("Cache-Control", "private, no-store")
 	req, err := binding.Query[aidto.WorkbenchBootstrapQueryReq](c)
 	if err != nil {
 		return nil, err

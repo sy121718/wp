@@ -228,13 +228,14 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 	if fullSvc, ok := svc.(*aiservice.Service); ok {
 		wh := &aiWorkbenchHandle{svc: fullSvc, sessions: sessionSvc, tasks: taskSvc, tools: openAPITools,
 			daily: aiservice.DailyRunner{Tasks: taskSvc, Sessions: sessionSvc, States: states}}
-		adminPages.GET("/ai/workbench/capabilities", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Capabilities).Fragment("admin/ai/drawers/capabilities.html")
+		private := adminPages.Group("", web.PrivateNoStore)
+		private.GET("/ai/workbench/capabilities", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Capabilities).Fragment("admin/ai/drawers/capabilities.html")
 		manager := adminPages.Group("/ai/workbench/manage")
 		guard := mw.CasbinMiddlewareForPath("/api/ai/chat")
-		manager.GET("", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Manager).Fragment("admin/ai/drawers/manage.html")
-		adminPages.POST("/ai/workbench/search", guard, wh.PublicSearch).Fragment("admin/ai/components/public_results.html")
-		adminPages.POST("/ai/workbench/file/import", guard, mw.AllowUploadBody, wh.ImportFile).JSON()
-		adminPages.POST("/ai/workbench/file/export", guard, wh.ExportFile).Stream()
+		private.GET("/ai/workbench/manage", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Manager).Fragment("admin/ai/drawers/manage.html")
+		private.POST("/ai/workbench/search", guard, wh.PublicSearch).Fragment("admin/ai/components/public_results.html")
+		private.POST("/ai/workbench/file/import", guard, mw.AllowUploadBody, wh.ImportFile).JSON()
+		private.POST("/ai/workbench/file/export", guard, wh.ExportFile).Stream()
 		manager.POST("/memory", guard, wh.WriteMemory)
 		manager.POST("/recall", guard, wh.SwitchMemory)
 		manager.POST("/forget", guard, wh.RemoveMemory)
@@ -245,16 +246,17 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 		// 支持多模态图片 data URI，需放行上传体上限（BUG-375）。
 		adminPages.POST("/ai/ask/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.AllowUploadBody, mw.NoWriteTimeout, wh.FabAskStream).Name("admin.ai.aiAskStream")
 
+		privateData := private.JSON()
+		privateData.GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.FabHistory).Name("admin.ai.aiFabHistory")
+		privateData.GET("/ai/workbench/bootstrap", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Bootstrap).Name("admin.ai.workbenchBootstrap")
 		wg := adminPages.JSON()
-		wg.GET("/ai/fab/history", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.FabHistory).Name("admin.ai.aiFabHistory")
-		wg.GET("/ai/workbench/bootstrap", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Bootstrap).Name("admin.ai.workbenchBootstrap")
 		wg.GET("/ai/workbench/context", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.Context).Name("admin.ai.workbenchContext")
 		wg.POST("/ai/workbench/compact", mw.CasbinMiddlewareForPath("/api/ai/chat"), wh.Compact).Name("admin.ai.workbenchCompact")
 		wg.POST("/ai/workbench/rewind", mw.CasbinMiddlewareForPath("/api/ai/chat"), wh.Rewind).Name("admin.ai.workbenchRewind")
 		if taskSvc != nil {
 			wg.GET("/ai/workbench/tasks/{id}/turns", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.TaskTurns).Name("admin.ai.workbenchTaskTurns")
 		}
-		adminPages.GET("/ai/workbench/export", mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.Export).Name("admin.ai.workbenchExport")
+		adminPages.GET("/ai/workbench/export", web.NoStore, mw.CasbinMiddlewareForPathAs("/api/ai/session/events", http.MethodGet), wh.Export).Name("admin.ai.workbenchExport")
 		adminPages.POST("/ai/workbench/stream", mw.CasbinMiddlewareForPath("/api/ai/chat"), mw.AllowUploadBody, mw.NoWriteTimeout, wh.Stream).Name("admin.ai.workbenchStream")
 	}
 }

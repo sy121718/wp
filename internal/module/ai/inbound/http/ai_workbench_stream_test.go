@@ -51,6 +51,9 @@ func TestWorkbenchTurnFailureSSE(t *testing.T) {
 			c.SetRequest(httptest.NewRequest(http.MethodPost, "/stream?lang="+locale, nil))
 			flush := workbenchStreamFlusher(c)
 			flush(workbenchTurnFailure(c, "t1", tc.err))
+			if got := rec.Result().Header.Get("Cache-Control"); got != "no-cache" {
+				t.Fatalf("工作台 SSE 缓存策略 %q", got)
+			}
 			body := rec.Body.String()
 			if rec.Code != http.StatusOK || rec.Header().Get("Content-Type") != "text/event-stream" || !strings.HasPrefix(body, "data: ") || !strings.HasSuffix(body, "\n\n") || strings.Contains(body, "private") {
 				t.Fatalf("错误事件格式或脱敏失败 %s %s", locale, tc.key)
