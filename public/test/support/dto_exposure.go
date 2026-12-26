@@ -41,18 +41,12 @@ var defaultDTOExposureAllow = map[string]string{
 	"ModelEntry.MaxOutputTokens":   "计量字段：模型声明的最大输出 token 数（整型），不是凭据",
 	"ModelRowResp.MaxOutputTokens": "计量字段：模型声明的最大输出 token 数（整型），不是凭据（同 ModelEntry 同名字段）",
 
-	"ProviderCardResp.CSRFToken":       "CSRF 防护令牌：由服务端渲染时注入、随表单回传校验，本来就该出现在页面里；不是 API 凭据",
-	"ProviderCardBase.CSRFToken":       "同上：卡片视图的壳键（csrf_token / t / Buttons），从页面基座借来给 include 进来的卡片用，不是 API 凭据",
-	"NavigationEditFormResp.CSRFToken": "同上：导航编辑抽屉片段的壳键，随表单回传校验；不是 API 凭据",
-	"ShipFormFragmentResp.CSRFToken":   "同上：发货表单片段的壳键，随表单回传校验；不是 API 凭据",
-	"SessionListPageResp.CSRFToken":    "同上：会话列表页基座的壳键，供应商卡片从这里借 csrf_token；不是 API 凭据",
-	"ToolCallAuditView.CSRFToken":      "同上：审计页基座的壳键，随表单回传校验；不是 API 凭据",
-	"Provider.HasAPIKey":               "布尔开关：只回答「这个供应商配没配过密钥」。密钥以 AES-GCM 密文落库、无任何读回明文的接口（连密文都不出），响应用 HasAPIKey 而不是回显密钥物",
-	"Session.ContextTokens":            "计量字段：上下文窗口已占用的 token 数（整型），不是凭据",
-	"SessionItem.Tokens":               "计量字段：会话消息累计 token 数（整型），不是凭据",
-	"SessionDetail.VisibleTokens":      "计量字段：当前窗口内可见内容的 token 数（整型），不是凭据",
-	"SessionEventItem.ContentTokens":   "计量字段：单条事件内容长度的 token 计数（整型），不是凭据",
-	"FoldPlanResult.SegmentTokens":     "计量字段：折叠分段各自的 token 数（整型），不是凭据",
+	"Provider.HasAPIKey":             "布尔开关：只回答「这个供应商配没配过密钥」。密钥以 AES-GCM 密文落库、无任何读回明文的接口（连密文都不出），响应用 HasAPIKey 而不是回显密钥物",
+	"Session.ContextTokens":          "计量字段：上下文窗口已占用的 token 数（整型），不是凭据",
+	"SessionItem.Tokens":             "计量字段：会话消息累计 token 数（整型），不是凭据",
+	"SessionDetail.VisibleTokens":    "计量字段：当前窗口内可见内容的 token 数（整型），不是凭据",
+	"SessionEventItem.ContentTokens": "计量字段：单条事件内容长度的 token 计数（整型），不是凭据",
+	"FoldPlanResult.SegmentTokens":   "计量字段：折叠分段各自的 token 数（整型），不是凭据",
 
 	"TokenItem.TokenPrefix": "展示用前缀（令牌前 12 字符），仅用于辨认是哪一把；与落库哈希无关，不能据此反推明文",
 	"TokenCreateResp.Token": "刚生成的一次性明文令牌，只在创建应答出现一次（此后无任何读回明文的接口）；不交给创建者就无法使用",
@@ -83,6 +77,32 @@ var defaultDTOExposureAllow = map[string]string{
 	"SessionCallRow.TokensText": "展示文本：把上面的 Tokens 缩成短串（悬浮卡用），与整数同源、不含凭据",
 
 	"AvailableChannel.ClientToken": "卡组件前端 SDK 初始化用的一次性客户端令牌（如 wintopay_card 经 /v3/merchants/token 实时换取的短效 iframe 挂载令牌），专供结账页浏览器初始化卡输入框，不含商户私钥或 API 凭据",
+}
+
+// 只识别实际输出的数值计量和域名 TXT 挑战。字段类型、所属包或 JSON 名改变均须重新检查。
+func isPublicTokenFact(pkg, key, kind, jsonName string) bool {
+	if pkg == "internal/module/project/dto" {
+		// 绑定域名时，站点管理员必须把这个公开值写到 DNS。
+		return key == "SiteDomainResp.VerifyToken" && kind == "string" && jsonName == "verifyToken"
+	}
+	if pkg != "internal/module/ai/dto" {
+		return false
+	}
+	_, name, _ := strings.Cut(key, ".")
+	if name == "" || jsonName != strings.ToLower(name[:1])+name[1:] {
+		return false
+	}
+	switch key {
+	case "SessionContextStatusResp.SystemToolsTokens", "SessionContextStatusResp.ConversationTokens",
+		"SessionContextStatusResp.UsedTokens", "SessionContextStatusResp.AvailableTokens", "WorkbenchCompactResp.SavedTokens",
+		"SessionTelemetryResp.UncachedTokens", "SessionTelemetryResp.TotalInputTokens", "SessionTelemetryResp.TotalOutputTokens",
+		"SessionTelemetryResp.TotalTokens", "SessionTelemetryResp.CachedTokens",
+		"WorkbenchExportCallItem.InputTokens", "WorkbenchExportCallItem.OutputTokens", "WorkbenchExportCallItem.TotalTokens", "WorkbenchExportCallItem.CachedTokens":
+		return kind == "int64"
+	case "SessionTelemetryResp.TokensPerSec":
+		return kind == "float64"
+	}
+	return false
 }
 
 type DTOExposureOptions struct {
@@ -237,6 +257,9 @@ func scanDTOFile(fset *token.FileSet, file *ast.File, relPath, fileName string, 
 						continue
 					}
 					key := typeSpec.Name.Name + "." + fieldName
+					if id, ok := field.Type.(*ast.Ident); ok && isPublicTokenFact(filepath.ToSlash(filepath.Dir(relPath)), key, id.Name, jsonTag) {
+						continue
+					}
 					if _, ok := allow[key]; ok {
 						continue
 					}
@@ -303,7 +326,10 @@ func AssertNoCredentialFields(t *testing.T, types ...reflect.Type) {
 	t.Helper()
 	for _, typ := range types {
 		for _, field := range dtoFields(typ) {
-			if _, ok := defaultDTOExposureAllow[typ.Name()+"."+field.Name]; ok {
+			if isPublicTokenFact(field.Pkg, field.Key, field.Kind, field.JSON) {
+				continue
+			}
+			if _, ok := defaultDTOExposureAllow[field.Key]; ok {
 				continue
 			}
 			for _, candidate := range []string{field.Name, field.JSON} {
@@ -322,8 +348,9 @@ func AssertNoCredentialFields(t *testing.T, types ...reflect.Type) {
 }
 
 type dtoField struct {
-	Name string
-	JSON string
+	Pkg, Key, Kind string
+	Name           string
+	JSON           string
 }
 
 func dtoFields(t reflect.Type) []dtoField {
@@ -344,7 +371,7 @@ func collectFields(t reflect.Type, acc []dtoField, seen map[reflect.Type]bool) [
 			continue
 		}
 		jsonName, _, _ := strings.Cut(f.Tag.Get("json"), ",")
-		acc = append(acc, dtoField{Name: f.Name, JSON: jsonName})
+		acc = append(acc, dtoField{Pkg: strings.TrimPrefix(t.PkgPath(), "go_wp/"), Key: t.Name() + "." + f.Name, Kind: f.Type.String(), Name: f.Name, JSON: jsonName})
 		switch f.Type.Kind() {
 		case reflect.Struct, reflect.Ptr, reflect.Slice, reflect.Array:
 			acc = collectFields(f.Type, acc, seen)

@@ -54,61 +54,83 @@ func TestServiceExportedMethodsMustNotReturnPageResp(t *testing.T) {
 	}
 }
 
-// W5-02 门禁：dto 禁止已取词 Err/ErrMsg string 字段（只减不增基线）。
-var allowedDTOErrFields = map[string]map[string]bool{
-	"internal/module/masterdata/dto/masterdata_page_resp.go": {"Err": true},
-	"internal/module/order/dto/order_page_resp.go":           {"Err": true},
-	"internal/module/purchase/dto/purchase_page_resp.go":     {"Err": true},
+// W5-02 门禁：DTO 不能将错误提示保存为字符串。
+func renderedErrorFields(file *ast.File) []*ast.Ident {
+	var fields []*ast.Ident
+	ast.Inspect(file, func(n ast.Node) bool {
+		st, ok := n.(*ast.StructType)
+		if !ok {
+			return true
+		}
+		for _, field := range st.Fields.List {
+			typ := ast.Unparen(field.Type)
+			if ptr, ok := typ.(*ast.StarExpr); ok {
+				typ = ast.Unparen(ptr.X)
+			}
+			if name, ok := typ.(*ast.Ident); !ok || name.Name != "string" {
+				continue
+			}
+			for _, name := range field.Names {
+				switch name.Name {
+				case "Err", "ErrMsg", "LoadError", "LoadErr":
+					fields = append(fields, name)
+				}
+			}
+		}
+		return true
+	})
+	return fields
 }
 
 func TestDTOMustNotCarryRenderedErrStrings(t *testing.T) {
 	root := repoRoot(t)
-	matches, _ := filepath.Glob(filepath.Join(root, "internal/module/*/dto/*.go"))
-	seen := map[string]int{}
-	for _, path := range matches {
-		if strings.HasSuffix(path, "_test.go") {
-			continue
-		}
-		raw, err := os.ReadFile(path)
+	count := 0
+	err := filepath.WalkDir(filepath.Join(root, "internal/module"), func(path string, entry os.DirEntry, err error) error {
 		if err != nil {
-			t.Fatal(err)
+			return err
 		}
-		if !strings.Contains(string(raw), "Err") {
-			continue
+		if entry.IsDir() || !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") {
+			return nil
 		}
-		fset := token.NewFileSet()
-		file, err := parser.ParseFile(fset, path, raw, 0)
+		rel, err := filepath.Rel(root, path)
 		if err != nil {
-			t.Fatalf("解析 %s: %v", path, err)
+			return err
 		}
-		rel, _ := filepath.Rel(root, path)
 		rel = filepath.ToSlash(rel)
-		ast.Inspect(file, func(n ast.Node) bool {
-			st, ok := n.(*ast.StructType)
-			if !ok {
-				return true
-			}
-			for _, field := range st.Fields.List {
-				ident, ok := field.Type.(*ast.Ident)
-				if !ok || ident.Name != "string" {
-					continue
-				}
-				for _, name := range field.Names {
-					if name.Name != "Err" && name.Name != "ErrMsg" {
-						continue
-					}
-					seen[rel]++
-					if allowedDTOErrFields[rel] == nil || !allowedDTOErrFields[rel][name.Name] {
-						t.Errorf("%s:%d dto 字段 %s string 属于已取词错误文案，禁止进入 dto（基线只减不增）", rel, fset.Position(field.Pos()).Line, name.Name)
-					}
-				}
-			}
-			return true
-		})
+		if !strings.Contains(rel, "/dto/") {
+			return nil
+		}
+		count++
+		fset := token.NewFileSet()
+		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		for _, field := range renderedErrorFields(file) {
+			t.Errorf("%s:%d DTO 字段 %s 不应携带错误文案，请将错误交给共享出口", rel, fset.Position(field.Pos()).Line, field.Name)
+		}
+		return nil
+	})
+	if err != nil || count == 0 {
+		t.Fatalf("DTO 扫描未完成，已检查 %d 个文件，错误 %v", count, err)
 	}
-	for rel := range allowedDTOErrFields {
-		if seen[rel] > 0 {
-			t.Logf("存量已取词错误字段待清退：%s（%d）", rel, seen[rel])
+}
+
+func TestRenderedErrorFields(t *testing.T) {
+	file, err := parser.ParseFile(token.NewFileSet(), "example.go", `package dto
+type Legacy struct { Err, ErrMsg string; LoadErr *string; More struct{LoadError string} }
+type Safe struct { Err error; ErrMsg facing.Msg; LoadErr facing.Fact; ErrorKey string; LastError string }
+`, parser.SkipObjectResolution)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fields := renderedErrorFields(file)
+	if len(fields) != 4 {
+		t.Fatalf("错误字段识别数量为 %d", len(fields))
+	}
+	for i, name := range []string{"Err", "ErrMsg", "LoadErr", "LoadError"} {
+		if fields[i].Name != name {
+			t.Fatalf("第 %d 个字段应为 %s，实际 %s", i, name, fields[i].Name)
 		}
 	}
 }
