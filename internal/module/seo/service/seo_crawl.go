@@ -189,7 +189,7 @@ func (s *Service) CrawlPanel(ctx context.Context, projectID string, runID int64)
 	return resp, nil
 }
 
-// CancelCrawl 取消仍在排队的抓取批次。
+// CancelCrawl 取消排队中或运行中的抓取批次。
 func (s *Service) CancelCrawl(ctx context.Context, projectID string, runID int64) error {
 	projectID = strings.TrimSpace(projectID)
 	if !isValidUUID(projectID) || runID <= 0 {
@@ -202,7 +202,7 @@ func (s *Service) CancelCrawl(ctx context.Context, projectID string, runID int64
 	if run == nil {
 		return seoenums.Err(seoenums.ErrCrawlMissing)
 	}
-	if run.Status != "queued" && run.Status != "running" {
+	if !isCrawlRunning(run.Status) {
 		return seoenums.Err(seoenums.ErrCrawlInvalid)
 	}
 	cancelled, err := s.m.CancelCrawlRun(ctx, projectID, runID)
@@ -245,7 +245,8 @@ func isCrawlRunning(status string) bool {
 
 func crawlRunRowOf(run *seomodel.CrawlRun) seodto.CrawlRunRow {
 	row := seodto.CrawlRunRow{
-		ID: run.ID, Status: run.Status, StartURL: run.StartURL,
+		CanCancel: isCrawlRunning(run.Status),
+		ID:        run.ID, Status: run.Status, StartURL: run.StartURL,
 		PagesFetched: run.PagesFetched, FindingsCount: run.FindingsCount,
 		StartedAt: run.StartedAt.Format("2006-01-02 15:04"), Error: run.Error,
 	}

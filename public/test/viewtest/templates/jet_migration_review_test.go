@@ -182,7 +182,7 @@ func TestReviewXActionAndHiddenFormsDOM(t *testing.T) {
 			"Running":   false,
 			"HasRun":    false,
 			"Runs": []map[string]any{{
-				"ID": 7, "StartedAt": "2026-12-25 09:00", "Status": "running",
+				"ID": 7, "StartedAt": "2026-12-25 09:00", "Status": "running", "CanCancel": true,
 				"StartURL": "https://example.com", "PagesFetched": 1, "FindingsCount": 0,
 			}},
 		}, allowAll, resAll)

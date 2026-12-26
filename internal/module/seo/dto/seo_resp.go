@@ -388,6 +388,7 @@ type SitemapPanelResp struct {
 
 // CrawlRunRow 是一次抓取批次的展示事实。
 type CrawlRunRow struct {
+	CanCancel     bool `json:"-"`
 	ID            int64
 	Status        string
 	StartURL      string

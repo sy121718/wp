@@ -228,7 +228,7 @@ func TestBatch1WidgetPagesRespectProjectGuard(t *testing.T) {
 
 // 对照真实片段响应：抓取记录保留 id 与轮询/批次切换目标，抓取证据保留轮询。
 func TestBatch1CrawlFragmentsKeepPollingAndTargets(t *testing.T) {
-	run := seodto.CrawlRunRow{ID: 7, Status: "running", StartURL: "https://example.com", StartedAt: "2026-01-01 10:00"}
+	run := seodto.CrawlRunRow{ID: 7, Status: "running", CanCancel: true, StartURL: "https://example.com", StartedAt: "2026-01-01 10:00"}
 	panel := &seodto.CrawlPanelResp{
 		ProjectID:   "p1",
 		Running:     true,
