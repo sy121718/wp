@@ -8,6 +8,7 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"errors"
 	blockcontract "go_wp/internal/module/block/contract"
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
@@ -15,7 +16,6 @@ import (
 	"go_wp/pkg/binding"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
-	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
@@ -97,7 +97,7 @@ func (h *Handle) BlocksNewPage(c *web.Ctx) (any, error) {
 
 	projects, perr := h.projects.List(ctx)
 	if perr != nil {
-		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
+		return nil, perr
 	}
 
 	selected := projectcontract.PickSelected(req.ProjectID, projects)
@@ -167,7 +167,7 @@ func (h *Handle) BlocksList(c *web.Ctx) (any, error) {
 
 	projects, err := h.projects.List(ctx)
 	if err != nil {
-		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
+		return nil, err
 	}
 
 	data := &blockdto.BlocksPageData{
@@ -177,7 +177,7 @@ func (h *Handle) BlocksList(c *web.Ctx) (any, error) {
 	if data.SelectedProject != "" {
 		blocks, err := h.svc.List(ctx, &blockcontract.ListReq{ProjectID: data.SelectedProject})
 		if err != nil {
-			return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusInternalServerError)
+			return nil, err
 		}
 		data.Headers = toBlockRows(blocks, "header")
 		data.Footers = toBlockRows(blocks, "footer")
@@ -186,7 +186,7 @@ func (h *Handle) BlocksList(c *web.Ctx) (any, error) {
 		h.fillRefCounts(ctx, data.SelectedProject, data.Headers, data.Footers, data.Blocks)
 	}
 
-	data.StaleImpact = h.blockStaleImpact(c, ctx)
+	data.StaleImpact = h.blockStaleImpact(ctx)
 
 	return data, nil
 }
@@ -238,12 +238,12 @@ var (
 	}
 )
 
-func (h *Handle) blockStaleImpact(c *web.Ctx, ctx context.Context) blockdto.StaleImpactView {
+func (h *Handle) blockStaleImpact(ctx context.Context) blockdto.StaleImpactView {
 
 	unavailable := func(msg facing.Msg) blockdto.StaleImpactView {
 		return blockdto.StaleImpactView{
 			Available: false, Pages: []blockdto.StalePageRow{}, Total: 0, Truncated: false,
-			Limit: blockStalePageLimit, Hint: response.MsgText(c, msg),
+			Limit: blockStalePageLimit, Hint: msg,
 		}
 	}
 	if h == nil || h.listStalePages == nil {
@@ -257,7 +257,7 @@ func (h *Handle) blockStaleImpact(c *web.Ctx, ctx context.Context) blockdto.Stal
 	}
 	if res == nil {
 		logger.Scene("block").Warn("全站待重建清单返回空结果（契约实现异常）")
-		return unavailable(facing.Msg{})
+		return unavailable(blockImpactProjectReadFailedMsg)
 	}
 	pages := make([]blockdto.StalePageRow, 0, len(res.Pages))
 	for i := range res.Pages {
@@ -270,7 +270,7 @@ func (h *Handle) blockStaleImpact(c *web.Ctx, ctx context.Context) blockdto.Stal
 	}
 	return blockdto.StaleImpactView{
 		Available: true, Pages: pages, Total: res.Total, Truncated: res.Truncated,
-		Limit: blockStalePageLimit, Hint: "",
+		Limit: blockStalePageLimit,
 	}
 }
 
@@ -308,22 +308,17 @@ func (h *Handle) fillRefCounts(ctx context.Context, projectID string, groups ...
 	}
 }
 
-func (h *Handle) BlocksStaleDrawer(c *web.Ctx) (web.Result, error) {
+func (h *Handle) BlocksStaleDrawer(c *web.Ctx) (any, error) {
 	c.SetHeader("Cache-Control", "no-store")
 	if h == nil || h.listStalePages == nil {
-		c.WriteHeader(http.StatusNotFound)
-		return nil, nil
+		return nil, blockenums.Err(blockenums.ErrBlockNotFound)
 	}
 	res, err := h.listStalePages(c.Request().Context(), blockStalePageLimit)
 	if err != nil {
-		logger.Scene("block").Error(err, "读取全站待重建清单失败（抽屉片段）")
-		c.WriteHeader(http.StatusNotFound)
-		return nil, nil
+		return nil, err
 	}
 	if res == nil {
-		logger.Scene("block").Warn("全站待重建清单返回空结果（契约实现异常，抽屉片段）")
-		c.WriteHeader(http.StatusNotFound)
-		return nil, nil
+		return nil, errors.New("全站待重建清单返回空结果")
 	}
 	rows := make([]blockdto.StaleDrawerRow, 0, len(res.Pages))
 	projects := make(map[string]struct{}, 2)
@@ -339,10 +334,10 @@ func (h *Handle) BlocksStaleDrawer(c *web.Ctx) (web.Result, error) {
 		})
 	}
 
-	return c.BareView(StalePagesDrawerTemplate, blockdto.StalePagesDrawerView{
+	return blockdto.StalePagesDrawerView{
 		Rows: rows, Total: res.Total, Truncated: res.Truncated,
 		Limit: blockStalePageLimit, MultiProject: len(projects) > 1,
-	}), nil
+	}, nil
 }
 
 func rebuildFailureViewOf(stage string, at *utils.JSONTime) blockdto.RebuildFailureView {

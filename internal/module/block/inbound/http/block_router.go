@@ -64,7 +64,7 @@ func setupBlockPages(adminPages *web.Router, blocks blockcontract.BlockService,
 
 	adminPages.GET("/blocks/stale/drawer",
 		mw.CasbinMiddlewareForPath("/api/block/list"),
-		h.BlocksStaleDrawer).Name("admin.block.blocksStaleDrawer")
+		h.BlocksStaleDrawer).Fragment(StalePagesDrawerTemplate).Name("admin.block.blocksStaleDrawer")
 
 	adminPages.Fragment().POST("/blocks/save-content", mw.CasbinMiddlewareForPath("/api/block/update"), h.SaveBlockContent).Name("admin.block.blocksSaveContent")
 }

@@ -33,7 +33,7 @@
     <p class="stat-note" t="blkImpactNone">当前没有待重建的页面：所有页面的产物都与最新内容一致。</p>
     {{end}}
     {{else}}
-    <p class="stat-note">{{.StaleImpact.Hint}}</p>
+    <p class="stat-note">{{t(.StaleImpact.Hint.Key, .StaleImpact.Hint.Fallback)}}</p>
     {{end}}
     {{end}}
 

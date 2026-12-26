@@ -1,6 +1,8 @@
 package blockhttp
 
 import (
+	"context"
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -209,7 +211,7 @@ func TestBlocksStaleImpactTierNone(t *testing.T) {
 }
 
 func TestBlocksStaleImpactTierUnavailableKeepsHint(t *testing.T) {
-	const hint = "读取站点工程失败，本次无法统计待重建影响面。"
+	hint := blockImpactProjectReadFailedMsg
 	data := blocksBaseData(true)
 	data["StaleImpact"] = map[string]any{
 		"Available": false, "Pages": []map[string]any{}, "Total": 0, "Truncated": false,
@@ -217,8 +219,8 @@ func TestBlocksStaleImpactTierUnavailableKeepsHint(t *testing.T) {
 	}
 	body := renderBlocksPage(t, data)
 
-	if !strings.Contains(body, hint) {
-		t.Error("Available=false 时必须原样输出 Hint（读失败不能与「无待重建」合并成一档）")
+	if !strings.Contains(body, hint.Fallback) {
+		t.Error("Available=false 时必须展示取词后的可选提示（读失败不能与「无待重建」合并成一档）")
 	}
 	if strings.Contains(body, "当前没有待重建的页面") {
 		t.Error("读失败被显示成了「没有待重建」：故障被静默")
@@ -272,5 +274,36 @@ func TestBlocksWriteFormsUseNativePost(t *testing.T) {
 
 	if n := strings.Count(body, `data-write-status`); n < 2 {
 		t.Errorf("结果区数量 = %d，期望至少 2（批量 / 行内删除各一）", n)
+	}
+}
+
+func TestBlocksStaleDrawerUsesFragmentFailure(t *testing.T) {
+	h := &Handle{}
+	engine := web.New(nil)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
+	pageview.InstallOnRouter(engine)
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	const path = "/admin/blocks/stale/drawer"
+	engine.GET(path, h.BlocksStaleDrawer).Fragment(StalePagesDrawerTemplate)
+	if err := engine.Group(path).BindViews(); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name   string
+		load   func(context.Context, int) (*StalePageSummary, error)
+		status int
+	}{
+		{"未装配", nil, 404},
+		{"读取失败", func(context.Context, int) (*StalePageSummary, error) { return nil, errors.New("SQLSTATE 42P01") }, 500},
+		{"契约空结果", func(context.Context, int) (*StalePageSummary, error) { return nil, nil }, 500},
+		{"正常空清单", func(context.Context, int) (*StalePageSummary, error) { return &StalePageSummary{}, nil }, 200},
+	} {
+		h.listStalePages = tc.load
+		rec := httptest.NewRecorder()
+		engine.ServeHTTP(rec, httptest.NewRequest("GET", path, nil))
+		body := rec.Body.String()
+		if rec.Code != tc.status || body == "" || strings.Contains(body, "SQLSTATE") || strings.Contains(body, "<html") || strings.Contains(body, "data-ui-error") != (tc.status >= 400) {
+			t.Errorf("%s 响应状态或片段错误: %d %s", tc.name, rec.Code, body)
+		}
 	}
 }

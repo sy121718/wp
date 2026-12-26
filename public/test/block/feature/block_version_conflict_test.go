@@ -14,9 +14,12 @@ import (
 	blockdto "go_wp/internal/module/block/dto"
 	blockenums "go_wp/internal/module/block/enums"
 	blockhttp "go_wp/internal/module/block/inbound/http"
+	"go_wp/internal/templates"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
 
+	pageview "go_wp/pkg/view"
+	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
 
@@ -247,8 +250,13 @@ func TestSaveContentVersionConflictReturns409(t *testing.T) {
 
 	engine := web.New(nil)
 
-	engine.POST("/admin/blocks/save-content",
-		blockhttp.NewHandle(env.blocks, nil).SaveBlockContent)
+	engine.SetRenderer(templates.NewJetHTMLRender("../../../../internal/templates", true))
+	pageview.InstallOnRouter(engine)
+	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
+	engine.Scene("block").Fragment().POST("/admin/blocks/save-content", blockhttp.NewHandle(env.blocks, nil).SaveBlockContent)
+	if err := engine.Group("/admin/blocks/save-content").BindViews(); err != nil {
+		t.Fatal(err)
+	}
 
 	body := `{"id":"` + block.ID + `","document":` + docWithMarker("stale") + `,"expectedVersion":1}`
 	req := httptest.NewRequest(http.MethodPost, "/admin/blocks/save-content", strings.NewReader(body))
@@ -261,12 +269,19 @@ func TestSaveContentVersionConflictReturns409(t *testing.T) {
 			"退成 500 会把它误报成基础设施故障", rec.Code, rec.Body.String())
 	}
 
+	if raw := rec.Body.String(); !strings.HasPrefix(rec.Header().Get("Content-Type"), "text/html") || !strings.Contains(raw, "data-ui-error") || strings.Contains(raw, "<html") || !strings.Contains(raw, "当前第 2 版") || strings.Contains(raw, blockenums.ErrBlockVersionConflict) {
+		t.Fatalf("冲突应返回带真实版本的受控片段: %s", raw)
+	}
+	current, err := env.blocks.Detail(ctx, &blockdto.DetailReq{ID: block.ID})
+	if err != nil || current.Version != 2 || strings.Contains(string(current.Document), "stale") {
+		t.Fatalf("过期版本不得覆盖已保存内容: %+v %v", current, err)
+	}
 	rec2 := httptest.NewRecorder()
 	req2 := httptest.NewRequest(http.MethodPost, "/admin/blocks/save-content",
 		strings.NewReader(`{"id":`))
 	req2.Header.Set("Content-Type", "application/json")
 	engine.ServeHTTP(rec2, req2)
-	if rec2.Code != http.StatusBadRequest {
+	if rec2.Code != http.StatusBadRequest || !strings.Contains(rec2.Body.String(), "data-ui-error") || strings.Contains(rec2.Body.String(), "<html") {
 		t.Errorf("参数绑定失败的 HTTP 状态码应为 400，实际 %d", rec2.Code)
 	}
 }

@@ -2,6 +2,7 @@ package blockdto
 
 import (
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/utils"
 )
@@ -85,7 +86,7 @@ type StaleImpactView struct {
 	Truncated bool
 	Limit     int
 
-	Hint string
+	Hint facing.Msg
 }
 
 // StaleDrawerRow 是待重建页面抽屉里的一行。
