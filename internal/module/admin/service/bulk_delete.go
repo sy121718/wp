@@ -72,7 +72,7 @@ func (s *Service) AdminDelete(ctx context.Context, req *admindto.AdminDeleteReq)
 		return nil, err
 	}
 	if len(ids) == 0 {
-		return nil, facing.WithStatus(facing.New(adminenums.ErrBulkDeleteEmpty), statusBadInput)
+		return nil, adminenums.Err(adminenums.ErrBulkDeleteEmpty)
 	}
 
 	var blocked []facing.BlockedItem
@@ -176,7 +176,7 @@ func (s *Service) RoleDelete(ctx context.Context, req *admindto.RoleDeleteReq) e
 		return err
 	}
 	if len(ids) == 0 {
-		return facing.WithStatus(facing.New(adminenums.ErrBulkDeleteEmpty), statusBadInput)
+		return adminenums.Err(adminenums.ErrBulkDeleteEmpty)
 	}
 
 	var blocked []facing.BlockedItem
@@ -259,7 +259,7 @@ func (s *Service) MenuDelete(ctx context.Context, req *admindto.MenuDeleteReq) e
 		return err
 	}
 	if len(ids) == 0 {
-		return facing.WithStatus(facing.New(adminenums.ErrBulkDeleteEmpty), statusBadInput)
+		return adminenums.Err(adminenums.ErrBulkDeleteEmpty)
 	}
 
 	var blocked []facing.BlockedItem
@@ -350,7 +350,7 @@ func (s *Service) RuleDelete(ctx context.Context, req *admindto.RuleDeleteReq) e
 		return err
 	}
 	if len(ids) == 0 {
-		return facing.WithStatus(facing.New(adminenums.ErrBulkDeleteEmpty), statusBadInput)
+		return adminenums.Err(adminenums.ErrBulkDeleteEmpty)
 	}
 
 	var blocked []facing.BlockedItem

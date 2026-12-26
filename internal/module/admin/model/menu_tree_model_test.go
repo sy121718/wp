@@ -2,6 +2,7 @@ package adminmodel_test
 
 import (
 	"context"
+	"go_wp/pkg/pagination"
 	"gorm.io/gorm"
 	"testing"
 
@@ -71,7 +72,7 @@ func TestMenuRootsPageCarriesWholeSubtree(t *testing.T) {
 	grand := newMenu(t, m, "按钮甲", child, 3, "")
 	root2 := newMenu(t, m, "目录乙", 0, 9, "")
 
-	rows, total, err := m.ListMenuRootsPage(ctx, 1, 10)
+	rows, total, err := m.ListMenuRootsPage(ctx, pagination.ByPage(1, 10))
 	if err != nil {
 		t.Fatalf("ListMenuRootsPage: %v", err)
 	}
@@ -111,7 +112,7 @@ func TestMenuRootsPageKeepsSubtreeIntactAndClampsPage(t *testing.T) {
 	root2 := newMenu(t, m, "目录二", 0, 2, "")
 	root3 := newMenu(t, m, "目录三", 0, 3, "")
 
-	page1, total, err := m.ListMenuRootsPage(ctx, 1, 1)
+	page1, total, err := m.ListMenuRootsPage(ctx, pagination.ByPage(1, 1))
 	if err != nil {
 		t.Fatalf("ListMenuRootsPage(page=1): %v", err)
 	}
@@ -125,7 +126,7 @@ func TestMenuRootsPageKeepsSubtreeIntactAndClampsPage(t *testing.T) {
 		t.Fatalf("第一页应以 sort_order 最小的顶级节点开头，实际 %d", page1[0].ID)
 	}
 
-	page2, _, err := m.ListMenuRootsPage(ctx, 2, 1)
+	page2, _, err := m.ListMenuRootsPage(ctx, pagination.ByPage(2, 1))
 	if err != nil {
 		t.Fatalf("ListMenuRootsPage(page=2): %v", err)
 	}
@@ -133,7 +134,7 @@ func TestMenuRootsPageKeepsSubtreeIntactAndClampsPage(t *testing.T) {
 		t.Fatalf("第二页应为「目录二」一行，实际 %d 行", len(page2))
 	}
 
-	clamped, _, err := m.ListMenuRootsPage(ctx, 9, 1)
+	clamped, _, err := m.ListMenuRootsPage(ctx, pagination.ByPage(9, 1))
 	if err != nil {
 		t.Fatalf("ListMenuRootsPage(page=9): %v", err)
 	}
@@ -144,7 +145,7 @@ func TestMenuRootsPageKeepsSubtreeIntactAndClampsPage(t *testing.T) {
 	if err := deleteTestResources(ctx, m, []uint64{root2}); err != nil {
 		t.Fatalf("软删目录二: %v", err)
 	}
-	_, total2, err := m.ListMenuRootsPage(ctx, 1, 10)
+	_, total2, err := m.ListMenuRootsPage(ctx, pagination.ByPage(1, 10))
 	if err != nil {
 		t.Fatalf("ListMenuRootsPage(软删后): %v", err)
 	}
@@ -165,7 +166,7 @@ func TestMenuRootsPageTreatsOrphanAsRoot(t *testing.T) {
 	if err := deleteTestResources(ctx, m, []uint64{parent}); err != nil {
 		t.Fatalf("软删父级: %v", err)
 	}
-	rows, total, err := m.ListMenuRootsPage(ctx, 1, 10)
+	rows, total, err := m.ListMenuRootsPage(ctx, pagination.ByPage(1, 10))
 	if err != nil {
 		t.Fatalf("ListMenuRootsPage: %v", err)
 	}

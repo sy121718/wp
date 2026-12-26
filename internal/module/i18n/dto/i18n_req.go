@@ -5,8 +5,6 @@ import (
 	"unicode/utf8"
 
 	i18nenums "go_wp/internal/module/i18n/enums"
-	"go_wp/pkg/i18n"
-	"go_wp/pkg/utils"
 )
 
 const (
@@ -71,43 +69,6 @@ type I18nListReq struct {
 	Customized   string   `form:"customized" binding:"omitempty,oneof=1" validate:"omitempty,oneof=1"`
 	MissingLang  string   `form:"-" validate:"omitempty,max=20"`
 	MissingLangs []string `form:"missing" validate:"omitempty,dive,max=20"`
-}
-
-// GetPage 把缺省页码归一为 1。
-func (r *I18nListReq) GetPage() int {
-	if r.Page < 1 {
-		return 1
-	}
-	return r.Page
-}
-
-// OnlyCustomized 报告是否只看运营改过译文的 key。
-func (r *I18nListReq) OnlyCustomized() bool { return r.Customized == "1" }
-
-// KeyFilter 把查询串转成词库层的聚合筛选条件。
-func (r *I18nListReq) KeyFilter(limit int) i18n.KeyFilter {
-	cats := utils.MergeTrimmed(r.Category, r.Categories)
-	scopes := utils.MergeTrimmed(r.Scope, r.Scopes)
-	missing := utils.MergeTrimmed(r.MissingLang, r.MissingLangs)
-	return i18n.KeyFilter{
-		Keyword:      strings.TrimSpace(r.Keyword),
-		Scope:        firstI18nVal(scopes),
-		Scopes:       scopes,
-		Category:     firstI18nVal(cats),
-		Categories:   cats,
-		Customized:   r.OnlyCustomized(),
-		MissingLang:  firstI18nVal(missing),
-		MissingLangs: missing,
-		Page:         r.GetPage(),
-		Limit:        limit,
-	}
-}
-
-func firstI18nVal(vals []string) string {
-	if len(vals) > 0 {
-		return vals[0]
-	}
-	return ""
 }
 
 // I18nEditReq 按 key 与语言精确读取一条词条。

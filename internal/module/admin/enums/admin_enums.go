@@ -152,7 +152,11 @@ func BadRequest() error {
 func StatusOf(key string) int {
 	switch key {
 	// 参数/输入口径错：用户修正输入即可。
-	case ErrOldPasswordWrong, ErrPasswordMismatch, ErrPasswordSame:
+	case MsgUnauthorized:
+		return http.StatusUnauthorized
+	case MsgWrongUserType:
+		return http.StatusInternalServerError
+	case ErrBulkDeleteEmpty, ErrInvalidDomain, ErrOldPasswordWrong, ErrPasswordMismatch, ErrPasswordSame:
 		return http.StatusBadRequest
 
 	// 查无此对象：用户下一步是改选，先说这个。

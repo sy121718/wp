@@ -1,7 +1,6 @@
 package i18nhttp
 
 import (
-	"errors"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -16,21 +15,6 @@ import (
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
 )
-
-func TestIsI18nEntryNotFoundMatchesGormRecordNotFound(t *testing.T) {
-	if !isI18nEntryNotFound(i18n.ErrEntryNotFound) {
-		t.Fatal("应匹配 i18n.ErrEntryNotFound")
-	}
-	if !isI18nEntryNotFound(errors.New("record not found")) {
-		t.Fatal("应兼容 pkg/i18n 返回的 record not found")
-	}
-	if isI18nEntryNotFound(errors.New("connection reset")) {
-		t.Fatal("不应将普通错误误判为不存在")
-	}
-	if isI18nEntryNotFound(nil) {
-		t.Fatal("nil 不应判定为不存在")
-	}
-}
 
 func TestI18nWriteReqLengthValidation(t *testing.T) {
 	valid := i18ndto.I18nWriteReq{

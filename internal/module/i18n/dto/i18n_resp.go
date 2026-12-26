@@ -1,12 +1,9 @@
 package i18ndto
 
 import (
-	"strings"
-
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/pagination"
-	"go_wp/pkg/utils"
 )
 
 // I18nFormPageView 是词条新建 / 编辑页的数据：Entry 为 nil 表示新建。
@@ -34,43 +31,4 @@ type I18nListView struct {
 	Scopes         []string
 	LangOptions    []sysconfigcontract.DictOption
 	Pagination     pagination.Page
-}
-
-// ComputeHasFilter 判断词条列表当前是否启用了任意筛选条件。
-func (v *I18nListView) ComputeHasFilter() bool {
-	if v == nil {
-		return false
-	}
-	return v.Keyword != "" ||
-		len(v.CatFilters) > 0 || v.CatFilter != "" ||
-		len(v.ScopeFilters) > 0 || v.ScopeFilter != "" ||
-		len(v.MissingLangs) > 0 || v.MissingLang != "" ||
-		v.OnlyCustomized
-}
-
-// BuildListView 把同一次请求的查询事实与词库事实装配成渲染数据。
-//
-
-func BuildListView(req *I18nListReq, facts i18n.KeyPageFacts, langs []string, langOptions []sysconfigcontract.DictOption) *I18nListView {
-	cats := utils.MergeTrimmed(req.Category, req.Categories)
-	scopes := utils.MergeTrimmed(req.Scope, req.Scopes)
-	missing := utils.MergeTrimmed(req.MissingLang, req.MissingLangs)
-	view := &I18nListView{
-		Rows:           facts.Result.Items,
-		Langs:          langs,
-		Keyword:        strings.TrimSpace(req.Keyword),
-		CatFilter:      firstI18nVal(cats),
-		CatFilters:     cats,
-		ScopeFilter:    firstI18nVal(scopes),
-		ScopeFilters:   scopes,
-		OnlyCustomized: req.OnlyCustomized(),
-		MissingLang:    firstI18nVal(missing),
-		MissingLangs:   missing,
-		Categories:     facts.Categories,
-		Scopes:         facts.Scopes,
-		LangOptions:    langOptions,
-		Pagination:     facts.Result.Pagination,
-	}
-	view.HasFilter = view.ComputeHasFilter()
-	return view
 }

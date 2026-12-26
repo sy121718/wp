@@ -3,6 +3,7 @@ package sysconfighttp_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"path/filepath"
@@ -51,7 +52,7 @@ func TestSystemJSONAggregate(t *testing.T) {
 		saved            bool
 	}{
 		{name: "atomic aggregate", body: `defaultLang=en-US&siteLangURLMode=off&defaultCountry=US&defaultCurrency=USD&i18nVersion=7&tradeVersion=9`, status: 200, saved: true},
-		{name: "conflict", body: `defaultLang=en-US&siteLangURLMode=off&defaultCountry=US&defaultCurrency=USD&i18nVersion=7&tradeVersion=9`, saveErr: errors.New(sysconfigenums.ErrVersionConflict), status: 409, saved: true},
+		{name: "conflict", body: `defaultLang=en-US&siteLangURLMode=off&defaultCountry=US&defaultCurrency=USD&i18nVersion=7&tradeVersion=9`, saveErr: fmt.Errorf("配置写入: %w", sysconfigenums.Err(sysconfigenums.ErrVersionConflict)), status: 409, saved: true},
 		{name: "unknown option", body: `defaultLang=xx&siteLangURLMode=off&defaultCountry=US&defaultCurrency=USD&i18nVersion=7&tradeVersion=9`, status: 400},
 		{name: "dictionary fails closed", body: `defaultLang=en-US&siteLangURLMode=off&defaultCountry=US&defaultCurrency=USD&i18nVersion=7&tradeVersion=9`, dictErr: errors.New("private SQL error"), status: 500},
 		{name: "bad form", body: `i18nVersion=abc`, status: 400},

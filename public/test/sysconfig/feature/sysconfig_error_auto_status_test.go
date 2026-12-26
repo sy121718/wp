@@ -3,7 +3,7 @@ package feature
 import (
 	"context"
 	"errors"
-	pageview "go_wp/pkg/view"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -13,8 +13,13 @@ import (
 	sysconfigdto "go_wp/internal/module/sysconfig/dto"
 	sysconfigenums "go_wp/internal/module/sysconfig/enums"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/response"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
+	"go_wp/public/lang"
 )
 
 type errAutoFakeSvc struct {
@@ -35,78 +40,56 @@ func (f errAutoFakeSvc) ListCountryOptions(context.Context, string) ([]sysconfig
 }
 
 func TestSysConfigErrorAutoStatusCode(t *testing.T) {
-
-	// JSON 出口只认词库：不灌词条时业务错误会退成归口文案，两档判据就分不开了。
-	// 业务词条内容与 757 的 seed 一致；基础设施错误不注入词条，走共享归口兜底。
-	i18n.InjectForTest(map[string]map[string]string{
-		sysconfigenums.ErrGroupNotFound: {"zh-CN": "配置分组不存在"},
-	}, nil)
-	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
-
-	// 归口文案在 747 之后统一为「系统内部错误…」（旧「服务器内部错误…」是
-	// ErrorAuto 与 InternalText 两处不同话的历史遗留，pkg/response 已收口）。
-	const internalText = "系统内部错误，请稍后重试"
-
-	leakTokens := []string{"SQLSTATE", `relation "`, "sys_configs"}
-
-	cases := []struct {
-		name     string
-		err      error
-		wantCode int
-		wantText []string
-	}{
-		{
-			name:     "业务错误回 400 且文案可展示",
-			err:      sysconfigenums.Err(sysconfigenums.ErrGroupNotFound),
-			wantCode: http.StatusBadRequest,
-			wantText: []string{"配置分组不存在"},
-		},
-		{
-			name:     "基础设施错误回 500 且不泄漏原文",
-			err:      errors.New(`ERROR: relation "sys_configs" does not exist (SQLSTATE 42P01)`),
-			wantCode: http.StatusInternalServerError,
-			wantText: []string{internalText},
-		},
-	}
-
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			router := web.New(nil)
-			pageview.InstallOnRouter(router)
-			handle := sysconfighttp.NewAdminHandle(errAutoFakeSvc{err: tc.err})
-			router.Group("/api/sysconfig").Scene("sysconfig").JSON().GET("/get", handle.APIList)
-			recorder := httptest.NewRecorder()
-			router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/api/sysconfig/get", nil))
-
-			if recorder.Code != tc.wantCode {
-				t.Errorf("应 %d，实际 %d：%s", tc.wantCode, recorder.Code, head(recorder.Body.String()))
+	seed := lang.MustLoad()
+	words := map[string]map[string]string{}
+	for _, key := range []string{sysconfigenums.ErrGroupNotFound, sysconfigenums.ErrInvalidParam, response.InternalKey} {
+		words[key] = map[string]string{}
+		for _, locale := range []string{"zh-CN", "en-US"} {
+			entry, ok := seed.Lookup(locale, key)
+			if !ok || entry.Value == "" {
+				t.Fatalf("缺少 %s 的 %s 词条", locale, key)
 			}
-			body := recorder.Body.String()
-			matched := false
-			for _, want := range tc.wantText {
-				if strings.Contains(body, want) {
-					matched = true
-					break
+			if key != response.InternalKey {
+				if code, ok := facing.StatusOf(sysconfigenums.Err(key)); !ok || code != entry.HTTPCode {
+					t.Fatalf("%s %s 的词库状态 %d 与声明 %d 不一致", locale, key, entry.HTTPCode, code)
 				}
 			}
-			if !matched {
-				t.Errorf("响应文案不在允许集 %v 内：%s", tc.wantText, head(body))
-			}
-			if tc.wantCode == http.StatusInternalServerError {
-				for _, tok := range leakTokens {
-					if strings.Contains(body, tok) {
-						t.Errorf("500 响应泄漏内部原文 %q：%s", tok, head(body))
+			words[key][locale] = entry.Value
+		}
+	}
+	i18n.InjectForTest(words, nil)
+	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
+	for _, tc := range []struct {
+		name string
+		err  error
+		code int
+		key  string
+	}{
+		{"配置分组不存在", fmt.Errorf("private: %w", sysconfigenums.Err(sysconfigenums.ErrGroupNotFound)), http.StatusNotFound, sysconfigenums.ErrGroupNotFound},
+		{"非法参数", sysconfigenums.Err(sysconfigenums.ErrInvalidParam), http.StatusBadRequest, sysconfigenums.ErrInvalidParam},
+		{"基础设施错误", errors.New(`ERROR: relation "sys_configs" does not exist (SQLSTATE 42P01)`), http.StatusInternalServerError, response.InternalKey},
+	} {
+		for locale, want := range words[tc.key] {
+			t.Run(tc.name+"/"+locale, func(t *testing.T) {
+				router := web.New(nil)
+				pageview.InstallOnRouter(router)
+				handle := sysconfighttp.NewAdminHandle(errAutoFakeSvc{err: tc.err})
+				router.Group("/api/sysconfig").Scene("sysconfig").JSON().GET("/get", handle.APIList)
+				rec := httptest.NewRecorder()
+				router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/sysconfig/get?lang="+locale, nil))
+				var body struct {
+					Code    int    `json:"code"`
+					Message string `json:"message"`
+				}
+				if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil || rec.Code != tc.code || body.Code != tc.code || body.Message != want {
+					t.Errorf("期望 %d %s，实际 %d %s (%v)", tc.code, want, rec.Code, rec.Body, err)
+				}
+				for _, token := range []string{"private", "SQLSTATE", "relation", "sys_configs"} {
+					if strings.Contains(rec.Body.String(), token) {
+						t.Errorf("泄漏错误原文 %q", token)
 					}
 				}
-			}
-		})
+			})
+		}
 	}
-}
-
-func head(body string) string {
-	const max = 200
-	if len(body) <= max {
-		return body
-	}
-	return body[:max] + "…"
 }

@@ -1,21 +1,17 @@
 package adminhttp
 
 import (
-	"net/http"
-
 	"go_wp/internal/middleware/builtin"
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
-
 
 // MyPasswordPage 渲染当前登录人的改密页；成功提交后回到本页并带提示标记。
 func (h *Handle) MyPasswordPage(c *web.Ctx) (any, error) {
 	if builtin.CurrentUserID(c) == 0 {
-		return nil, facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 
 	req, err := binding.Query[admindto.MyPasswordPageReq](c)
@@ -32,7 +28,7 @@ func (h *Handle) MyPasswordPage(c *web.Ctx) (any, error) {
 func (h *Handle) MyPasswordUpdate(c *web.Ctx) error {
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
-		return facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return adminenums.Err(adminenums.MsgUnauthorized)
 	}
 
 	req, err := binding.Form[admindto.AdminPasswordUpdateReq](c)

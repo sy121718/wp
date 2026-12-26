@@ -1,6 +1,10 @@
 package sysconfigenums
 
-import "go_wp/pkg/facing"
+import (
+	"net/http"
+
+	"go_wp/pkg/facing"
+)
 
 const (
 	MsgGroupSaved = "MsgGroupSaved"
@@ -45,5 +49,22 @@ const (
 )
 
 func Err(key string) error {
-	return facing.New(key)
+	err := facing.New(key)
+	switch key {
+	case ErrInvalidParam, ErrVersionRequired:
+		return facing.WithStatus(err, http.StatusBadRequest)
+	case ErrVersionConflict:
+		return facing.WithStatus(err, http.StatusConflict)
+	case ErrGroupNotFound:
+		return facing.WithStatus(err, http.StatusNotFound)
+	case ErrDiagSuperOnly:
+		return facing.WithStatus(err, http.StatusForbidden)
+	case ErrDiagDisabled:
+		return facing.WithStatus(err, http.StatusServiceUnavailable)
+	case ErrDiagCooldown:
+		return facing.WithStatus(err, http.StatusTooManyRequests)
+	case AdminSystemGroupMissing, ErrDiagFailed:
+		return facing.WithStatus(err, http.StatusInternalServerError)
+	}
+	return err
 }

@@ -5,6 +5,7 @@ import (
 	"database/sql/driver"
 	"errors"
 	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/pagination"
 	"strings"
 	"time"
 
@@ -109,8 +110,6 @@ type UserFilter struct {
 	IncludeDeleted bool
 
 	UserIDs []int64
-	Offset  int
-	Limit   int
 }
 
 func (m *UserModel) Create(ctx context.Context, e *UserEntity) (err error) {
@@ -181,7 +180,7 @@ func (m *UserModel) GetByActivationKey(ctx context.Context, key string) (e *User
 	return e, err
 }
 
-func (m *UserModel) List(ctx context.Context, f UserFilter) (list []*UserEntity, total int64, err error) {
+func (m *UserModel) List(ctx context.Context, f UserFilter, resolve pagination.Range) (list []*UserEntity, total int64, err error) {
 	q := m.DB(ctx)
 	if f.IncludeDeleted {
 		q = q.Unscoped()
@@ -222,11 +221,8 @@ func (m *UserModel) List(ctx context.Context, f UserFilter) (list []*UserEntity,
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	limit := f.Limit
-	if limit <= 0 {
-		limit = 20
-	}
-	err = q.Order("id DESC").Offset(f.Offset).Limit(limit).Find(&list).Error
+	offset, limit := resolve(total)
+	err = q.Order("id DESC").Offset(offset).Limit(limit).Find(&list).Error
 	return list, total, err
 }
 

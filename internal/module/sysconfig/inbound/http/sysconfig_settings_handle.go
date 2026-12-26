@@ -3,7 +3,6 @@ package sysconfighttp
 import (
 	"context"
 	"errors"
-	"net/http"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
@@ -12,12 +11,10 @@ import (
 	sysconfigenums "go_wp/internal/module/sysconfig/enums"
 	sysconfigservice "go_wp/internal/module/sysconfig/service"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/response"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
-
 
 type appearanceEnsurer interface {
 	EnsureAppearanceGroup(ctx context.Context) error
@@ -115,10 +112,10 @@ func (h *AdminHandle) APISave(c *web.Ctx) (web.Result, error) {
 	ctx := c.Request().Context()
 	key := strings.TrimSpace(req.GroupKey)
 	if key == "" || len(req.Data) == 0 {
-		return nil, facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
 	}
 	if req.Version <= 0 {
-		return nil, facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrVersionRequired), http.StatusBadRequest)
+		return nil, sysconfigenums.Err(sysconfigenums.ErrVersionRequired)
 	}
 	merged, err := sysconfigservice.PrepareGroupUpdate(ctx, h.svc, h.dict, response.RequestLanguage(c), key, req.Data)
 	if err != nil {
@@ -132,16 +129,10 @@ func (h *AdminHandle) APISave(c *web.Ctx) (web.Result, error) {
 	}
 	res, err := h.svc.SetGroup(ctx, saveReq)
 	if err != nil {
-		switch {
-		case errors.Is(err, sysconfigcontract.ErrGroupNotFound):
-			return nil, facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrGroupNotFound), http.StatusNotFound)
-		case err.Error() == sysconfigenums.ErrInvalidParam || err.Error() == sysconfigenums.ErrVersionRequired:
-			return nil, facing.WithStatus(err, http.StatusBadRequest)
-		case err.Error() == sysconfigenums.ErrVersionConflict:
-			return nil, facing.WithStatus(err, http.StatusConflict)
-		default:
-			return nil, err
+		if errors.Is(err, sysconfigcontract.ErrGroupNotFound) {
+			return nil, sysconfigenums.Err(sysconfigenums.ErrGroupNotFound)
 		}
+		return nil, err
 	}
 	if res == nil {
 		return web.OKMsg(sysconfigenums.MsgGroupSaved, nil), nil
@@ -217,14 +208,7 @@ func (h *AdminHandle) APISystemSave(c *web.Ctx) error {
 		Groups:   groups,
 		UpdateBy: int64(builtin.CurrentUserID(c)),
 	})
-	if err != nil {
-		if err.Error() == sysconfigenums.ErrVersionConflict {
-			return facing.WithStatus(err, http.StatusConflict)
-		}
-		return err
-	}
-
-	return nil
+	return err
 }
 
 func (h *AdminHandle) loadAppearanceGroup(ctx context.Context) (sysconfigdto.GroupViewResp, error) {
@@ -255,7 +239,7 @@ func (h *AdminHandle) loadGroup(c *web.Ctx, key string) (sysconfigdto.GroupViewR
 	if err != nil {
 		if errors.Is(err, sysconfigcontract.ErrGroupNotFound) {
 			return sysconfigdto.GroupViewResp{Key: key, Data: map[string]any{}},
-				facing.WithStatus(facing.New(sysconfigenums.AdminSystemGroupMissing), http.StatusInternalServerError)
+				sysconfigenums.Err(sysconfigenums.AdminSystemGroupMissing)
 		}
 		return sysconfigdto.GroupViewResp{Key: key, Data: map[string]any{}}, err
 	}

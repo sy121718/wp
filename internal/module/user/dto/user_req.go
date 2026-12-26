@@ -1,10 +1,6 @@
 package userdto
 
 import (
-	"net/url"
-	"strconv"
-	"strings"
-
 	"go_wp/pkg/utils"
 )
 
@@ -46,12 +42,7 @@ type LoginReq struct {
 	Account  string `form:"account" json:"account"`
 	Password string `form:"password" json:"password"`
 
-	RememberMe bool `form:"-" json:"remember"`
-}
-
-func (r *LoginReq) BindForm(values url.Values) error {
-	r.RememberMe = formBool(values, "remember")
-	return nil
+	RememberMe bool `form:"remember,checkbox" json:"remember"`
 }
 
 type LoginResp struct {
@@ -84,7 +75,7 @@ type UpdateProfileReq struct {
 	FirstName string `form:"firstName" json:"firstName"`
 	LastName  string `form:"lastName" json:"lastName"`
 
-	Gender   int    `form:"-" json:"gender"`
+	Gender   int    `form:"gender,default=0" json:"gender"`
 	Birthday string `form:"birthday" json:"birthday"`
 	Bio      string `form:"bio" json:"bio"`
 	Website  string `form:"website" json:"website"`
@@ -99,56 +90,22 @@ type UpdateProfileReq struct {
 	Company  string `form:"company" json:"company"`
 }
 
-func (r *UpdateProfileReq) BindForm(values url.Values) error {
-	r.Gender = formInt(values, "gender", 0)
-	return nil
-}
-
 type UpdatePreferenceReq struct {
 	UserID            uint64 `form:"-" json:"-"`
 	Theme             string `form:"theme" json:"theme"`
 	Locale            string `form:"locale" json:"locale"`
 	Timezone          string `form:"timezone" json:"timezone"`
-	PageSize          int    `form:"-" json:"pageSize"`
-	EmailNotify       bool   `form:"-" json:"emailNotify"`
-	SmsNotify         bool   `form:"-" json:"smsNotify"`
+	PageSize          int    `form:"pageSize,default=20" json:"pageSize"`
+	EmailNotify       bool   `form:"emailNotify,checkbox" json:"emailNotify"`
+	SmsNotify         bool   `form:"smsNotify,checkbox" json:"smsNotify"`
 	ProfileVisibility string `form:"profileVisibility" json:"profileVisibility"`
-	ShowOnline        bool   `form:"-" json:"showOnline"`
-}
-
-func (r *UpdatePreferenceReq) BindForm(values url.Values) error {
-	r.PageSize = formInt(values, "pageSize", 20)
-	r.EmailNotify = formBool(values, "emailNotify")
-	r.SmsNotify = formBool(values, "smsNotify")
-	r.ShowOnline = formBool(values, "showOnline")
-	return nil
+	ShowOnline        bool   `form:"showOnline,checkbox" json:"showOnline"`
 }
 
 type ChangePasswordReq struct {
 	UserID      uint64 `form:"-" json:"-"`
 	OldPassword string `form:"oldPassword" json:"oldPassword"`
 	NewPassword string `form:"newPassword" json:"newPassword"`
-}
-
-func formBool(values url.Values, key string) bool {
-	switch strings.ToLower(strings.TrimSpace(values.Get(key))) {
-	case "1", "true", "on", "yes":
-		return true
-	default:
-		return false
-	}
-}
-
-func formInt(values url.Values, key string, def int) int {
-	raw := strings.TrimSpace(values.Get(key))
-	if raw == "" {
-		return def
-	}
-	n, err := strconv.Atoi(raw)
-	if err != nil {
-		return def
-	}
-	return n
 }
 
 type SiteRevokeReq struct {

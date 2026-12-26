@@ -1,22 +1,18 @@
 package adminhttp
 
 import (
-	"net/http"
-
 	"go_wp/internal/middleware/builtin"
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
-
 
 // MyProfilePage 渲染当前登录人的资料页；不读取任何 URL 上的用户标识。
 func (h *Handle) MyProfilePage(c *web.Ctx) (any, error) {
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
-		return nil, facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 
 	ctx := c.Request().Context()
@@ -33,7 +29,7 @@ func (h *Handle) MyProfilePage(c *web.Ctx) (any, error) {
 func (h *Handle) MyProfileUpdate(c *web.Ctx) error {
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
-		return facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return adminenums.Err(adminenums.MsgUnauthorized)
 	}
 
 	req, err := binding.Form[admindto.AdminProfileUpdateReq](c)
@@ -55,7 +51,7 @@ func (h *Handle) MyProfileUpdate(c *web.Ctx) error {
 func (h *Handle) MyHomePrefUpdate(c *web.Ctx) error {
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
-		return facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return adminenums.Err(adminenums.MsgUnauthorized)
 	}
 	req, err := binding.JSON[admindto.HomePrefUpdateReq](c)
 	if err != nil {

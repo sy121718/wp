@@ -100,12 +100,9 @@ func auditOperations(q admindto.AuditLogQuery) (admindto.AuditLogQuery, error) {
 }
 
 func auditQueryFilter(f admindto.AuditLogQuery) adminmodel.AuditQueryFilter {
-	page, _ := strconv.Atoi(strings.TrimSpace(f.Page))
-	limit, _ := strconv.Atoi(strings.TrimSpace(f.Limit))
-	page, limit = clampPageLimit(page, limit, 20, 100)
 	return adminmodel.AuditQueryFilter{
 		IDs: f.IDs, Keyword: f.Keyword, Module: f.Module, Method: f.Method, ActionType: f.ActionType,
-		Operator: f.Operator, Status: f.Status, DateFrom: f.DateFrom, DateTo: f.DateTo, Page: page, Limit: limit,
+		Operator: f.Operator, Status: f.Status, DateFrom: f.DateFrom, DateTo: f.DateTo,
 	}
 }
 
@@ -133,7 +130,7 @@ func (s *Service) AuditReport(ctx context.Context, q *admindto.AuditReportQuery)
 		InvalidProject: f.ProjectID != "" && (len(f.ProjectID) != 36 || uuid.Validate(f.ProjectID) != nil),
 	}
 	if !report.InvalidIDs {
-		report.Ops, err = s.listAuditLogs(ctx, auditQueryFilter(ops))
+		report.Ops, err = s.listAuditLogs(ctx, ops)
 		if err != nil {
 			logger.Scene("audit").Error(err, "加载操作审计日志失败")
 			report.OpsFailed = true
@@ -150,8 +147,9 @@ func (s *Service) AuditReport(ctx context.Context, q *admindto.AuditReportQuery)
 	return report
 }
 
-func (s *Service) listAuditLogs(ctx context.Context, f adminmodel.AuditQueryFilter) (admindto.AuditEntries[admindto.AuditLogItem], error) {
-	rows, total, err := s.audit.List(ctx, f)
+func (s *Service) listAuditLogs(ctx context.Context, f admindto.AuditLogQuery) (admindto.AuditEntries[admindto.AuditLogItem], error) {
+	page, limit := pagination.ParsePageParams(f.Page, f.Limit)
+	rows, total, err := s.audit.List(ctx, auditQueryFilter(f), pagination.ByPage(page, limit))
 	if err != nil {
 		return admindto.AuditEntries[admindto.AuditLogItem]{}, err
 	}
@@ -159,7 +157,7 @@ func (s *Service) listAuditLogs(ctx context.Context, f adminmodel.AuditQueryFilt
 	dbMods, _ := s.audit.ListModules(ctx)
 	ops, _ := s.audit.ListOperators(ctx)
 	return admindto.AuditEntries[admindto.AuditLogItem]{
-		Rows: items, Page: pagination.NewPage(total, f.Page, f.Limit),
+		Rows: items, Page: pagination.NewPage(total, page, limit),
 		Modules: mergeAuditModuleCodes(dbMods), Operators: ops,
 	}, nil
 }
@@ -177,10 +175,10 @@ func (s *Service) ExportAuditLogs(ctx context.Context, q admindto.AuditLogQuery,
 }
 
 func (s *Service) listSettingAuditLogs(ctx context.Context, f admindto.SettingAuditQuery, page int) (admindto.AuditEntries[admindto.SettingAuditItem], error) {
-	page, limit := clampPageLimit(page, 20, 20, 100)
+	page, limit := pagination.NormalizePageParams(page, 20, 20, 100)
 	rows, total, err := s.audit.ListSettingAudits(ctx, adminmodel.SettingAuditQueryFilter{
-		ProjectID: f.ProjectID, Keyword: f.Keyword, Module: f.Module, Operator: f.Operator, DateFrom: f.DateFrom, DateTo: f.DateTo, Page: page, Limit: limit,
-	})
+		ProjectID: f.ProjectID, Keyword: f.Keyword, Module: f.Module, Operator: f.Operator, DateFrom: f.DateFrom, DateTo: f.DateTo,
+	}, pagination.ByPage(page, limit))
 	if err != nil {
 		return admindto.AuditEntries[admindto.SettingAuditItem]{}, err
 	}
@@ -288,18 +286,6 @@ func classifyAuditActionKind(method, path, action string) string {
 		}
 		return a
 	}
-}
-
-func clampPageLimit(page, limit, defLimit, maxLimit int) (int, int) {
-	if page < 1 {
-		page = 1
-	}
-	if limit < 1 {
-		limit = defLimit
-	} else if limit > maxLimit {
-		limit = maxLimit
-	}
-	return page, limit
 }
 
 func truncateStr(s string, maxRunes int) string {

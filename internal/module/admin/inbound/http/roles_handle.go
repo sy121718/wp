@@ -1,14 +1,12 @@
 package adminhttp
 
 import (
-	"net/http"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
 
@@ -104,7 +102,7 @@ func (h *Handle) RoleMenuSave(c *web.Ctx) (web.Result, error) {
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if req.OperatorID == 0 {
-		return nil, facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 	if _, err := h.role.RoleMenuSave(c.Request().Context(), req); err != nil {
 		return nil, err
@@ -136,7 +134,7 @@ func (h *Handle) RoleUserSave(c *web.Ctx) (web.Result, error) {
 
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
-		return nil, facing.WithStatus(facing.New(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 	req.OperatorID = uid
 	res, err := h.role.RoleUserSave(c.Request().Context(), req)

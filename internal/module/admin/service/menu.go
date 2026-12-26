@@ -26,7 +26,7 @@ func (s *Service) MenuPage(ctx context.Context, page, limit int, keyword string)
 	keyword = strings.TrimSpace(keyword)
 	resp := &admindto.MenuPageResp{FilterKeyword: keyword, SearchMode: keyword != "", Rows: []admindto.MenuPageRow{}}
 	if keyword == "" {
-		rows, total, err := s.mm.ListMenuRootsPage(ctx, page, limit)
+		rows, total, err := s.mm.ListMenuRootsPage(ctx, pagination.ByPage(page, limit))
 		if err != nil {
 			return nil, err
 		}

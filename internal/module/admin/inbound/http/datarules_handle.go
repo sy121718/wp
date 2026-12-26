@@ -2,7 +2,6 @@ package adminhttp
 
 import (
 	"errors"
-	"net/http"
 	"strconv"
 	"strings"
 
@@ -11,9 +10,7 @@ import (
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 )
-
 
 func (h *Handle) RuleList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.RuleListReq](c)
@@ -105,7 +102,7 @@ func (h *Handle) RuleSchemaDetail(c *web.Ctx) (any, error) {
 	}
 
 	if res == nil {
-		return nil, facing.WithStatus(facing.New(adminenums.ErrInvalidDomain), http.StatusBadRequest)
+		return nil, adminenums.Err(adminenums.ErrInvalidDomain)
 	}
 
 	return res, nil

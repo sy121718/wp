@@ -31,20 +31,14 @@
                 <span x-if="e.Customized" x-badge tone="warn" t="lngEditedTag">已改</span>
             </p>
             <div class="form-grid">
-                <div class="form-field">
-                    <label class="form-label" for="i18n-key">key</label>
-                    <input id="i18n-key" type="text" class="form-input" name="key" :value='e.Key ?? ""' :readonly=".Entry" required placeholder="siteGalleryPrev">
-                </div>
-                <div class="form-field">
-                    <label class="form-label" for="i18n-lang" t="lngLabelLang">语言</label>
-                    {{if .Entry}}
-                    <input class="form-input" id="i18n-lang" type="text" name="lang" :value='e.Lang' readonly required>
-                    {{else}}
-                    <select id="i18n-lang" name="lang" class="form-select">
-                        <option x-for="o in .LangOptions" :value="o.Code">{{o.Code}}{{if o.UIAvailable}} {{ t("lngOptUiAvail", "（界面已有译文）") }}{{end}}</option>
-                    </select>
-                    {{end}}
-                </div>
+                <input x-field label="key" id="i18n-key" type="text" class="form-input" name="key" :value='e.Key ?? ""' :readonly=".Entry" required placeholder="siteGalleryPrev">
+                {{if .Entry}}
+                <input x-field t:label="lngLabelLang|语言" class="form-input" id="i18n-lang" type="text" name="lang" :value='e.Lang' readonly required>
+                {{else}}
+                <select x-field t:label="lngLabelLang|语言" id="i18n-lang" name="lang" class="form-select">
+                    <option x-for="o in .LangOptions" :value="o.Code">{{o.Code}}{{if o.UIAvailable}} {{ t("lngOptUiAvail", "（界面已有译文）") }}{{end}}</option>
+                </select>
+                {{end}}
                 {{if .Entry}}
                 <input x-field t:label="lngLblScope|作用域" class="form-input" id="i18n-scope" type="text" :value='e.Scope' readonly>
                 {{end}}

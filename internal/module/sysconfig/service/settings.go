@@ -107,7 +107,7 @@ func PrepareGroupUpdate(ctx context.Context, svc sysconfigcontract.ConfigReader,
 	}
 	cur, err := svc.GetGroup(ctx, key)
 	if errors.Is(err, sysconfigcontract.ErrGroupNotFound) {
-		return nil, facing.WithStatus(sysconfigenums.Err(sysconfigenums.ErrGroupNotFound), http.StatusNotFound)
+		return nil, sysconfigenums.Err(sysconfigenums.ErrGroupNotFound)
 	}
 	if err != nil {
 		return nil, facing.WithStatus(err, http.StatusInternalServerError)
@@ -323,7 +323,7 @@ func validateAppearanceInput(req *sysconfigdto.SystemSaveReq) (map[string]string
 	}
 	domain := strings.TrimSpace(req.BrandDomain)
 	if len([]rune(domain)) > 60 {
-		return nil, facing.WithStatus(facing.New(sysconfigenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
 	}
 	if !slices.Contains(appearanceModeValues, mode) ||
 		!slices.Contains(appearancePaletteValues, pal) ||
@@ -331,7 +331,7 @@ func validateAppearanceInput(req *sysconfigdto.SystemSaveReq) (map[string]string
 		!slices.Contains(appearanceStyleValues, style) ||
 		(customHex != "" && !appearanceHexPattern.MatchString(customHex)) ||
 		(pal == "custom" && customHex == "") {
-		return nil, facing.WithStatus(facing.New(sysconfigenums.ErrInvalidParam), http.StatusBadRequest)
+		return nil, sysconfigenums.Err(sysconfigenums.ErrInvalidParam)
 	}
 	return map[string]string{
 		"theme_mode":     mode,

@@ -3,6 +3,7 @@ package i18nhttp
 import (
 	"context"
 	"errors"
+	i18nservice "go_wp/internal/module/i18n/service"
 	"net/http"
 	"strings"
 
@@ -19,8 +20,6 @@ import (
 )
 
 const (
-	i18nEntryPageSize = 50
-
 	i18nErrScene = "i18n"
 )
 
@@ -64,43 +63,7 @@ func (h *Handle) I18nEntriesPage(c *web.Ctx) (any, error) {
 	}
 
 	ctx := c.Request().Context()
-	opts := h.langOptions(ctx)
-	langs := h.langCodes(ctx, opts)
-
-	// 聚合结果与两个筛选维度同源：维度读失败按整页失败处理，不渲染成「词库空了」。
-	facts, err := i18n.ListKeyPageFacts(ctx, req.KeyFilter(i18nEntryPageSize), langs)
-	if err != nil {
-		return nil, facing.WithStatus(err, http.StatusInternalServerError)
-	}
-
-	return i18ndto.BuildListView(req, facts, langs, opts), nil
-}
-
-// langCodes 决定对照视图的语言列顺序：出厂两种语言在前，再补齐 UI 已启用及词库中实际存在译文的语种。
-func (h *Handle) langCodes(ctx context.Context, opts []sysconfigcontract.DictOption) []string {
-	out := make([]string, 0, 4)
-	seen := make(map[string]bool, 4)
-	add := func(code string) {
-		code = strings.TrimSpace(code)
-		if code == "" || seen[code] {
-			return
-		}
-		seen[code] = true
-		out = append(out, code)
-	}
-	add(i18n.LangZhCN)
-	add(i18n.LangEnUS)
-	for _, o := range opts {
-		if o.UIAvailable {
-			add(o.Code)
-		}
-	}
-	if existing, err := i18n.ActiveLangs(ctx); err == nil {
-		for _, code := range existing {
-			add(code)
-		}
-	}
-	return out
+	return i18nservice.ListKeys(ctx, req, h.langOptions(ctx))
 }
 
 // langOptions 读取语言字典；读不到时退回空清单（页面仍可用，新建时可手输 key 对应的语言由字典缺失可知）。
@@ -134,7 +97,7 @@ func (h *Handle) I18nEntryEditPage(c *web.Ctx) (any, error) {
 	}
 
 	if strings.TrimSpace(req.Key) == "" || strings.TrimSpace(req.Lang) == "" {
-		return nil, facing.WithStatus(i18nenums.BadRequest(), http.StatusBadRequest)
+		return nil, i18nenums.BadRequest()
 	}
 	ctx := c.Request().Context()
 
@@ -181,15 +144,6 @@ func (h *Handle) I18nEntryWrite(c *web.Ctx) (web.Result, error) {
 	return nil, nil
 }
 
-// isI18nEntryNotFound 兼容 pkg/i18n.UpdateEntry / RestoreDefault 直接返回 gorm.ErrRecordNotFound 的现状
-// （不在此层直接 import gorm；根因需在 pkg/i18n/admin.go 中统一返回 i18n.ErrEntryNotFound）。
-func isI18nEntryNotFound(err error) bool {
-	if err == nil {
-		return false
-	}
-	return errors.Is(err, i18n.ErrEntryNotFound) || strings.EqualFold(strings.TrimSpace(err.Error()), "record not found")
-}
-
 func (h *Handle) i18nWriteUpsert(c *web.Ctx, req i18ndto.I18nWriteReq) (web.Result, error) {
 	entry := i18n.Entry{
 		Key: req.Key, Lang: req.Lang, Value: req.Value,
@@ -202,7 +156,7 @@ func (h *Handle) i18nWriteUpsert(c *web.Ctx, req i18ndto.I18nWriteReq) (web.Resu
 		err = i18n.SaveEntry(c.Request().Context(), entry)
 	}
 	if err != nil {
-		if isI18nEntryNotFound(err) {
+		if errors.Is(err, i18n.ErrEntryNotFound) {
 			return nil, facing.WithStatus(i18nenums.BadRequest(), http.StatusNotFound)
 		}
 		return nil, err
@@ -216,8 +170,8 @@ func (h *Handle) i18nWriteRestoreDefault(c *web.Ctx, req i18ndto.I18nWriteReq) (
 	if _, err := i18n.RestoreDefault(c.Request().Context(), req.Key, req.Lang); err != nil {
 		switch {
 		case errors.Is(err, i18n.ErrI18nDefaultMissing):
-			return nil, facing.WithStatus(i18nenums.BadRequest(), http.StatusBadRequest)
-		case isI18nEntryNotFound(err):
+			return nil, i18nenums.BadRequest()
+		case errors.Is(err, i18n.ErrEntryNotFound):
 			return nil, facing.WithStatus(i18nenums.BadRequest(), http.StatusNotFound)
 		default:
 			return nil, err
@@ -243,7 +197,7 @@ func (h *Handle) i18nWriteBulkDelete(c *web.Ctx, req i18ndto.I18nWriteReq) (web.
 		switch {
 		case errors.Is(err, i18n.ErrEntryRefShape):
 			// 只给一句参数错误：坏标识本身不回显进响应。
-			return nil, facing.WithStatus(i18nenums.BadRequest(), http.StatusBadRequest)
+			return nil, i18nenums.BadRequest()
 		case errors.Is(err, i18n.ErrI18nSelectionEmpty):
 			return nil, i18nenums.Err(i18nenums.ErrI18nSelectionEmpty)
 		default:

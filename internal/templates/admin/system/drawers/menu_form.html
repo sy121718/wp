@@ -33,10 +33,7 @@
                 <p x-if=".RouteMissing" class="form-hint" role="alert" t="resGoneHint">原路由已失效。请重新选择路由或明确选择不跳转。</p>
                 <p class="form-hint" t="resRouteHint">可留空。只有能直接打开的页面可以作为导航链接。</p>
             </div>
-            <div class="form-field form-field--wide" data-show-if-field="type" data-show-if-value="5" :hidden="!m || m.Type != 5">
-                <label class="form-label" for="resource-link" t="resLink">第三方地址</label>
-                <input id="resource-link" class="form-input" type="url" maxlength="300" name="external_url" placeholder="https://example.com/" :value='m.ExternalURL ?? ""'>
-            </div>
+            <input x-field t:label="resLink|第三方地址" wide data-show-if-field="type" data-show-if-value="5" :field-hidden="!m || m.Type != 5" id="resource-link" class="form-input" type="url" maxlength="300" name="external_url" placeholder="https://example.com/" :value='m.ExternalURL ?? ""'>
             <p class="form-hint form-field--wide" t="resBlankHint">地址留空时只显示名称和图标，点击不会跳转。可单独显示，也可添加下级资源。</p>
             <select x-field t:label="resNav|导航" id="resource-visibility" name="is_hidden" class="form-select" :value="m ? m.IsHidden : nil">
                     <option value="0" t="resShown">显示</option>

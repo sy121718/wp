@@ -41,19 +41,13 @@
     <section x-list-card t:title="uiKitParts|插槽部件">
     <template x-slot="actions"><a class="btn btn-sm" href="/admin/dev/ui-kit" t="uiKitTitle">组件陈列</a></template>
     <template x-slot="toolbar"><button type="button" class="list-tool-btn" data-toggle-target="#uikit-detail" aria-expanded="false" t="uiKitToggle">展开明细</button></template>
-    <div class="table-wrap" tabindex="0">
-        <table class="data-table">
-            <thead>
-            <tr><th><code>slot</code></th><th><code>port</code></th></tr>
-            </thead>
-            <tbody>
+    <table x-table class="data-table" wrap-cls="table-wrap">
+        <template x-slot="head"><th><code>slot</code></th><th><code>port</code></th></template>
             <tr><td data-label="slot"><code>header</code></td><td data-label="port"><code>card-header</code></td></tr>
             <tr><td data-label="slot"><code>actions</code></td><td data-label="port"><code>list-card-actions</code></td></tr>
             <tr><td data-label="slot"><code>toolbar</code></td><td data-label="port"><code>list-card-tools</code></td></tr>
             <tr><td data-label="slot"><code>footer</code></td><td data-label="port"><code>card-footer</code></td></tr>
-            </tbody>
-        </table>
-    </div>
+    </table>
     <template x-slot="footer"><span class="text-mute text-sm" t="uiKitHint">开发环境专用：部件骨架与微控件的真实渲染示例。</span></template>
     </section>
 

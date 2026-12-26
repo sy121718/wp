@@ -131,20 +131,14 @@ const menuRootFilter = `deleted_at IS NULL AND (parent_id = 0 OR NOT EXISTS (
 				WHERE p.id = sys_resource.parent_id AND p.deleted_at IS NULL
 			))`
 
-func (m *MenuModel) ListMenuRootsPage(ctx context.Context, page, limit int) (rows []MenuPageRow, total int64, err error) {
-	if limit < 1 {
-		limit = 1
-	}
-	if page < 1 {
-		page = 1
-	}
+func (m *MenuModel) ListMenuRootsPage(ctx context.Context, resolve pagination.Range) (rows []MenuPageRow, total int64, err error) {
 	if err = m.DB(ctx).Where(menuRootFilter).Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
-	page = pagination.ClampPage(page, limit, total)
+	offset, limit := resolve(total)
 	var roots []MenuEntity
 	if err = m.DB(ctx).Where(menuRootFilter).Order("sort_order ASC, id ASC").
-		Offset((page - 1) * limit).Limit(limit).Find(&roots).Error; err != nil {
+		Offset(offset).Limit(limit).Find(&roots).Error; err != nil {
 		return nil, 0, err
 	}
 	all, err := m.menuTreeDescendants(ctx, roots)

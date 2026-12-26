@@ -1,6 +1,7 @@
 package feature
 
 import (
+	"go_wp/pkg/pagination"
 	"slices"
 	"testing"
 	"time"
@@ -31,7 +32,7 @@ func TestSettingAuditProjectAndGlobalScope(t *testing.T) {
 		{"all", "", []string{"scopeA", "scopeB", "scopeGlobal"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			rows, total, err := logs.ListSettingAudits(ctx, adminmodel.SettingAuditQueryFilter{ProjectID: tc.project, Page: 1, Limit: 10})
+			rows, total, err := logs.ListSettingAudits(ctx, adminmodel.SettingAuditQueryFilter{ProjectID: tc.project}, pagination.ByPage(1, 10))
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -199,8 +199,9 @@ func (s *Service) ListCustomers(ctx context.Context, req *userdto.CustomerListRe
 		return nil, userenums.Err(userenums.ErrInvalidParam)
 	}
 	limit, offset := pagination.NormalizeLimitOffset(req.Limit, req.Offset, customerDefaultPageSize, usercontract.CustomerMaxPageSize)
+	resolve := pagination.ByOffset(offset, limit)
 	if req.Page > 0 {
-		offset = pagination.PageOffset(req.Page, limit)
+		resolve = pagination.ByPage(req.Page, limit)
 	}
 
 	now := time.Now()
@@ -214,30 +215,16 @@ func (s *Service) ListCustomers(ctx context.Context, req *userdto.CustomerListRe
 
 		UserIDs: req.UserIDs,
 		Now:     now,
-		Offset:  offset,
-		Limit:   limit,
 	}
-	list, total, lerr := s.m.List(ctx, filter)
+	list, total, lerr := s.m.List(ctx, filter, resolve)
 	if lerr != nil {
 		return nil, lerr
-	}
-	page := req.Page
-	if page > 0 {
-		if effective := pagination.ClampPage(page, limit, total); effective != page {
-			page = effective
-			if total > 0 {
-				filter.Offset = pagination.PageOffset(page, limit)
-				if list, total, lerr = s.m.List(ctx, filter); lerr != nil {
-					return nil, lerr
-				}
-			}
-		}
 	}
 	counters, cerr := s.m.CountCustomers(ctx, now)
 	if cerr != nil {
 		return nil, cerr
 	}
-	res = &userdto.CustomerListResp{Pagination: pagination.NewPage(total, page, limit),
+	res = &userdto.CustomerListResp{Pagination: pagination.NewPage(total, req.Page, limit),
 		List:  make([]*userdto.CustomerResp, 0, len(list)),
 		Total: total,
 		Counters: userdto.CustomerCounters{
@@ -251,7 +238,7 @@ func (s *Service) ListCustomers(ctx context.Context, req *userdto.CustomerListRe
 		},
 	}
 	if req.Page > 0 {
-		res.Page, res.Limit = page, limit
+		res.Page, res.Limit = res.Pagination.Page, limit
 	}
 	for _, e := range list {
 		res.List = append(res.List, toCustomerResp(e, now))

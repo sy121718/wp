@@ -72,11 +72,11 @@ func (h *Handle) AdminLogoutFragment(c *web.Ctx) (web.Result, error) {
 func (h *Handle) performAdminLogout(c *web.Ctx) error {
 	userID, exists := c.Get("user_id")
 	if !exists {
-		return facing.WithStatus(facing.New(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return adminenums.Err(adminenums.MsgUnauthorized)
 	}
 	uid, ok := userID.(int64)
 	if !ok {
-		return facing.WithStatus(facing.New(adminenums.MsgWrongUserType), http.StatusInternalServerError)
+		return adminenums.Err(adminenums.MsgWrongUserType)
 	}
 	if err := h.admin.AdminLogout(c.Request().Context(), uint64(uid)); err != nil {
 		return err
@@ -99,12 +99,12 @@ func (h *Handle) performAdminLogout(c *web.Ctx) error {
 func (h *Handle) AdminProfile(c *web.Ctx) (web.Result, error) {
 	userID, exists := c.Get("user_id")
 	if !exists {
-		return nil, facing.WithStatus(facing.New(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 
 	uid, ok := userID.(int64)
 	if !ok {
-		return nil, facing.WithStatus(facing.New(adminenums.MsgWrongUserType), http.StatusInternalServerError)
+		return nil, adminenums.Err(adminenums.MsgWrongUserType)
 	}
 
 	res, err := h.admin.AdminProfile(c.Request().Context(), uint64(uid))

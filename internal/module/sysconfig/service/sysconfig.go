@@ -2,6 +2,8 @@ package sysconfigservice
 
 import (
 	"context"
+	"errors"
+	"go_wp/pkg/facing"
 	"strings"
 	"sync"
 	"time"
@@ -188,7 +190,7 @@ func (s *Service) SetGroup(ctx context.Context, req *sysconfigdto.SetGroupReq) (
 		return nil
 	})
 	if err != nil {
-		if err.Error() != sysconfigenums.ErrVersionConflict && err != sysconfigcontract.ErrGroupNotFound {
+		if facing.KeyOf(err) != sysconfigenums.ErrVersionConflict && !errors.Is(err, sysconfigcontract.ErrGroupNotFound) {
 			logger.Scene("sysconfig").With("group", key).Error(err, "系统配置保存失败")
 		}
 		return nil, err

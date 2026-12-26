@@ -57,8 +57,6 @@ type AuditQueryFilter struct {
 	Status     string
 	DateFrom   string
 	DateTo     string
-	Page       int
-	Limit      int
 }
 
 type SettingAuditQueryFilter struct {
@@ -68,8 +66,6 @@ type SettingAuditQueryFilter struct {
 	Operator  string
 	DateFrom  string
 	DateTo    string
-	Page      int
-	Limit     int
 }
 
 type AuditSummaryRow struct {
@@ -195,15 +191,15 @@ func (m *AuditLogModel) applyAuditFilter(q *gorm.DB, f AuditQueryFilter) *gorm.D
 	return q
 }
 
-func (m *AuditLogModel) List(ctx context.Context, f AuditQueryFilter) ([]AuditLogEntity, int64, error) {
+func (m *AuditLogModel) List(ctx context.Context, f AuditQueryFilter, resolve pagination.Range) ([]AuditLogEntity, int64, error) {
 	q := m.applyAuditFilter(m.db.WithContext(ctx).Model(&AuditLogEntity{}), f)
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
 	var rows []AuditLogEntity
-	offset := pagination.PageOffset(pagination.ClampPage(f.Page, f.Limit, total), f.Limit)
-	if err := q.Order("create_time DESC,id DESC").Limit(f.Limit).Offset(offset).Find(&rows).Error; err != nil {
+	offset, limit := resolve(total)
+	if err := q.Order("create_time DESC,id DESC").Limit(limit).Offset(offset).Find(&rows).Error; err != nil {
 		return nil, 0, err
 	}
 	return rows, total, nil
@@ -240,7 +236,7 @@ func (m *AuditLogModel) ListOperators(ctx context.Context) ([]string, error) {
 	return out, err
 }
 
-func (m *AuditLogModel) ListSettingAudits(ctx context.Context, f SettingAuditQueryFilter) ([]SettingAuditLogEntity, int64, error) {
+func (m *AuditLogModel) ListSettingAudits(ctx context.Context, f SettingAuditQueryFilter, resolve pagination.Range) ([]SettingAuditLogEntity, int64, error) {
 	var (
 		total int64
 		rows  []SettingAuditLogEntity
@@ -266,8 +262,8 @@ func (m *AuditLogModel) ListSettingAudits(ctx context.Context, f SettingAuditQue
 		if err := q.Count(&total).Error; err != nil {
 			return err
 		}
-		offset := pagination.PageOffset(pagination.ClampPage(f.Page, f.Limit, total), f.Limit)
-		return q.Order("create_time DESC,id DESC").Limit(f.Limit).Offset(offset).Find(&rows).Error
+		offset, limit := resolve(total)
+		return q.Order("create_time DESC,id DESC").Limit(limit).Offset(offset).Find(&rows).Error
 	})
 	if err != nil {
 		return nil, 0, err

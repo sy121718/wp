@@ -1,17 +1,14 @@
 package adminhttp
 
 import (
-	"net/http"
 	"strings"
 
 	"go_wp/internal/middleware/builtin"
 	admindto "go_wp/internal/module/admin/dto"
 	adminenums "go_wp/internal/module/admin/enums"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/facing"
 	"go_wp/pkg/web"
 )
-
 
 func (h *Handle) AdminList(c *web.Ctx) (any, error) {
 	req, err := binding.Query[admindto.AdminListReq](c)
@@ -87,7 +84,7 @@ func (h *Handle) AdminDelete(c *web.Ctx) (any, error) {
 
 	uid := builtin.CurrentUserID(c)
 	if uid == 0 {
-		return nil, facing.WithStatus(facing.New(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 
 	req.OperatorID = uid
@@ -126,7 +123,7 @@ func (h *Handle) AdminRoleSave(c *web.Ctx) (web.Result, error) {
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if req.OperatorID == 0 {
-		return nil, facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 	if _, err := h.admin.AdminRoleSave(c.Request().Context(), req); err != nil {
 		return nil, err
@@ -159,7 +156,7 @@ func (h *Handle) AdminMenuSave(c *web.Ctx) (web.Result, error) {
 	}
 	req.OperatorID = builtin.CurrentUserID(c)
 	if req.OperatorID == 0 {
-		return nil, facing.WithStatus(adminenums.Err(adminenums.MsgUnauthorized), http.StatusUnauthorized)
+		return nil, adminenums.Err(adminenums.MsgUnauthorized)
 	}
 	if _, err := h.admin.AdminMenuSave(c.Request().Context(), req); err != nil {
 		return nil, err

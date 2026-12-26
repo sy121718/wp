@@ -2,6 +2,9 @@ package feature
 
 import (
 	"bytes"
+	usermodel "go_wp/internal/module/user/model"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/storage/upload"
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
@@ -9,9 +12,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	usermodel "go_wp/internal/module/user/model"
-	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/storage/upload"
 )
 
 // siteForm 是站点写入口的提交形状：标准 form 编码（协议唯一，JSON 会被拒）。
@@ -418,7 +418,7 @@ func TestSiteUserWriteEndpointsRejectJSONBody(t *testing.T) {
 	}
 }
 
-// 偏好保存是「错误编码不得落库」的关键面：DTO 的 BindForm 钩子会把缺失的
+// 偏好保存是「错误编码不得落库」的关键面：表单字段声明会把缺失的
 // pageSize 补成 20、通知开关补成 false。JSON 请求若被当成空表单通过，
 // 用户提交的字段一个都不会生效，却把默认值完整写进偏好表 —— 200 掩盖了重置。
 func TestSitePreferenceRejectsJSONAndKeepsStoredValues(t *testing.T) {
