@@ -129,7 +129,7 @@ func setupMailTrackingRoutes(router *web.Router, svc mailcontract.TrackingServic
 	}
 	h := NewTrackingHandle(svc)
 	limit := mw.RequestRateLimitMiddleware(120, time.Minute)
-	router.Stream().GET("/_t/o/:token", limit, h.Open)
+	router.Stream().GET("/_t/o/:token", web.StrictNoStore, limit, h.Open)
 	router.Fragment().GET("/_t/c/:token", limit, h.Click)
 	router.Fragment().GET("/_t/u/:token", limit, h.Unsubscribe)
 	// RFC 8058 One-Click 退订：访客业务端点，token 验签即鉴权，不写权限表。
@@ -184,7 +184,8 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.GET("/mail/accounts/new",
 		mw.PageAuthzAs("/api/mail/account/save", "POST"),
 		mailPage.MailAccountNewPage).Name("admin.mail.accountsNew")
-	pages.GET("/mail/accounts/edit",
+	editPages := pages.Group("", web.NoStore)
+	editPages.GET("/mail/accounts/edit",
 		mw.PageAuthzAs("/api/mail/account/save", "POST"),
 		mailPage.MailAccountEditPage).Name("admin.mail.accountsEdit")
 	pages.POST("/mail/account/save", mw.CasbinMiddlewareForPath("/api/mail/account/save"), mailPage.MailAccountSave).Name("admin.mail.accountSave")
@@ -258,7 +259,7 @@ func setupMailPagesWithDeps(pages *web.Router, svc mailcontract.MailService,
 	pages.POST("/mail/segment/save", mw.CasbinMiddlewareForPath("/api/mail/segment/save"), mailPage.MailSegmentSave).Name("admin.mail.segmentSave")
 	pages.POST("/mail/segment/preview", mw.CasbinMiddlewareForPath("/api/mail/segment/preview"), mailPage.MailSegmentPreview).Fragment().Name("admin.mail.segmentPreview")
 	pages.GET("/mail/segments/new", mw.PageAuthzAs("/api/mail/segment/save", http.MethodPost), mailPage.MailSegmentNewDrawer).Fragment().Name("admin.mail.segmentsNew")
-	pages.GET("/mail/segments/form", mw.PageAuthzAs("/api/mail/segment/save", http.MethodPost), mailPage.MailSegmentEditDrawer).Fragment().Name("admin.mail.segmentsForm")
+	editPages.GET("/mail/segments/form", mw.PageAuthzAs("/api/mail/segment/save", http.MethodPost), mailPage.MailSegmentEditDrawer).Fragment().Name("admin.mail.segmentsForm")
 	pages.POST("/mail/segment/delete", mw.CasbinMiddlewareForPath("/api/mail/segment/delete"), mailPage.MailSegmentDelete).Name("admin.mail.segmentDelete")
 	pages.POST("/mail/segments/bulk-delete", mw.CasbinMiddlewareForPath("/api/mail/segment/delete"), mailPage.MailSegmentsBulkDelete).Name("admin.mail.segmentsBulkDelete")
 

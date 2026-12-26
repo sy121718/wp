@@ -50,7 +50,6 @@ func (h *trackingHandle) Open(c *web.Ctx) (web.Result, error) {
 	if p, err := h.svc.ParseTrackToken(token); err == nil && p.Purpose == maildto.TrackPurposeOpen {
 		h.svc.RecordOpenEvent(c.Context(), p, c.ClientIP(), c.Request().UserAgent())
 	}
-	c.SetHeader("Cache-Control", "no-store, no-cache, must-revalidate, private")
 	return web.Bytes("image/gif", transparentGIF), nil
 }
 

@@ -133,7 +133,7 @@ func newMailPageFixture(t *testing.T) (*web.Router, *mailservice.Service) {
 	h := mailhttp.NewHandle(svc, nil, nil)
 	router.GET("/admin/mail", h.MailPage)
 	router.GET("/admin/mail/accounts/new", h.MailAccountNewPage)
-	router.GET("/admin/mail/accounts/edit", h.MailAccountEditPage)
+	router.GET("/admin/mail/accounts/edit", web.NoStore, h.MailAccountEditPage)
 	if err := router.Group("/admin/mail").BindViews(); err != nil {
 		t.Fatal(err)
 	}

@@ -72,7 +72,7 @@ func newMailLeakRouter(t *testing.T, f *mailFixture) *web.Router {
 	engine.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 	h := mailhttp.NewHandle(f.svc, nil, nil)
 	engine.GET("/admin/mail", h.MailPage)
-	engine.GET("/admin/mail/accounts/edit", h.MailAccountEditPage)
+	engine.GET("/admin/mail/accounts/edit", web.NoStore, h.MailAccountEditPage)
 	engine.GET("/admin/mail/templates/editor", h.MailTemplateEditor)
 	engine.GET("/admin/mail/contacts", h.MailContactsPage)
 	engine.GET("/admin/mail/automation", h.MailAutomationPage)

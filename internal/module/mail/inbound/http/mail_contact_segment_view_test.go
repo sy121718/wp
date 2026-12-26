@@ -58,7 +58,7 @@ func TestMailContactSegmentViews(t *testing.T) {
 	group.GET("/contacts/new", h.MailContactNewPage).Page("admin/mail/mail_contact_new.html")
 	group.GET("/contacts/edit", h.MailContactEditPage).Page("admin/mail/mail_contact_edit.html")
 	group.GET("/segments", h.MailSegmentsPage).Page("admin/mail/mail_segments.html")
-	group.GET("/segments/form", h.MailSegmentEditDrawer).Fragment("admin/mail/drawers/mail_segment_form.html")
+	group.GET("/segments/form", web.NoStore, h.MailSegmentEditDrawer).Fragment("admin/mail/drawers/mail_segment_form.html")
 	group.POST("/segment/preview", h.MailSegmentPreview).Fragment("admin/mail/components/mail_segment_preview.html")
 	if err := group.BindViews(); err != nil {
 		t.Fatal(err)

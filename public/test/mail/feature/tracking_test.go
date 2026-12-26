@@ -112,7 +112,7 @@ func newTrackingRouter(t *testing.T) (*web.Router, *fixture) {
 	}, nil)
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 	tracking := mailhttp.NewTrackingHandle(mailcontract.TrackingService(f.svc))
-	router.Stream().GET("/_t/o/:token", tracking.Open)
+	router.Stream().GET("/_t/o/:token", web.StrictNoStore, tracking.Open)
 	router.Fragment().GET("/_t/c/:token", tracking.Click)
 	router.Fragment().GET("/_t/u/:token", tracking.Unsubscribe)
 	router.Fragment().POST("/_t/u/:token", tracking.UnsubscribeOneClick)
@@ -157,6 +157,9 @@ func TestOpenAlwaysReturnsPixel(t *testing.T) {
 		router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
 		if recorder.Code != http.StatusOK {
 			t.Fatalf("%s 应返回 200，实际 %d", path, recorder.Code)
+		}
+		if cc := recorder.Result().Header.Get("Cache-Control"); cc != "no-store, no-cache, must-revalidate, private" {
+			t.Fatalf("%s 邮件像素的 Cache-Control = %q", path, cc)
 		}
 		if ct := recorder.Header().Get("Content-Type"); !strings.Contains(ct, "image/gif") {
 			t.Fatalf("%s Content-Type 应为 image/gif，实际 %q", path, ct)

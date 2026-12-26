@@ -40,7 +40,6 @@ func (h *Handle) MailAccountNewPage(c *web.Ctx) (any, error) {
 
 // MailAccountEditPage 渲染发信账号编辑页。
 func (h *Handle) MailAccountEditPage(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	query, err := binding.Query[maildto.RequiredIDQuery](c)
 	if err != nil {
 		return nil, err

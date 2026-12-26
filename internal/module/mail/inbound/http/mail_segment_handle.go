@@ -30,7 +30,6 @@ func (h *Handle) MailSegmentNewDrawer(c *web.Ctx) (any, error) {
 
 // MailSegmentEditDrawer 渲染编辑分群抽屉，保留条件原文。
 func (h *Handle) MailSegmentEditDrawer(c *web.Ctx) (any, error) {
-	c.SetHeader("Cache-Control", "no-store")
 	query, err := binding.Query[maildto.RequiredIDQuery](c)
 	if err != nil {
 		return nil, err
