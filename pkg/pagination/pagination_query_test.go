@@ -134,3 +134,40 @@ func TestNormalizePagingSaturatesOverflow(t *testing.T) {
 		t.Fatalf("可表示边界改变: %+v", got)
 	}
 }
+
+func TestQueryRangeMatchesPageFacts(t *testing.T) {
+	for _, tc := range []struct {
+		page, limit int
+		total       int64
+	}{
+		{0, 0, 0}, {-2, 20, 90}, {1, 20, 1}, {2, 20, 40}, {int(^uint(0) >> 1), 20, 41}, {5, 3, 9},
+	} {
+		offset, size := ByPage(tc.page, tc.limit)(tc.total)
+		pg := NewPage(tc.total, tc.page, tc.limit)
+		if offset != max(pg.Start-1, 0) || size != pg.Limit {
+			t.Fatalf("范围和结果不一致 %+v: %d/%d %+v", tc, offset, size, pg)
+		}
+	}
+}
+func TestOffsetScanDoesNotRepeatLastPage(t *testing.T) {
+	for _, tc := range []struct{ offset, want int }{{-2, 0}, {3, 3}, {51, 51}} {
+		if offset, size := ByOffset(tc.offset, 10)(50); offset != tc.want || size != 10 {
+			t.Fatalf("偏移扫描意外换页 %d/%d", offset, size)
+		}
+	}
+}
+
+func TestNormalizePagePolicies(t *testing.T) {
+	for _, tc := range []struct{ page, size, wantPage, wantClamp, wantDefault int }{
+		{0, 0, 1, 20, 20}, {-5, -1, 1, 20, 20}, {2, 50, 2, 50, 50}, {1, 101, 1, 100, 20},
+	} {
+		page, size := NormalizePageParams(tc.page, tc.size, 20, 100)
+		if page != tc.wantPage || size != tc.wantClamp {
+			t.Fatalf("上限截断错误 %+v %d/%d", tc, page, size)
+		}
+		page, size = NormalizePageOrDefault(tc.page, tc.size, 20, 100)
+		if page != tc.wantPage || size != tc.wantDefault {
+			t.Fatalf("上限回退错误 %+v %d/%d", tc, page, size)
+		}
+	}
+}

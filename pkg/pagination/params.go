@@ -41,3 +41,11 @@ func NormalizePageParams(page, limit, defaultLimit, maxLimit int) (int, int) {
 	}
 	return page, limit
 }
+
+// NormalizePageOrDefault 适用于超出上限必须回退到默认容量的查询协议。
+func NormalizePageOrDefault(page, limit, defaultLimit, maxLimit int) (int, int) {
+	if limit > maxLimit {
+		limit = defaultLimit
+	}
+	return NormalizePageParams(page, limit, defaultLimit, maxLimit)
+}
