@@ -39,7 +39,16 @@ def bound_action(expr, preceding, resolve):
     return resolve(expr)
 
 
+# 查询值可以变化，两个路径必须各自完整、本站且不含动态段。
+QUERY_PATH = r'sprintf\(\s*"(/(?!/)[\w./-]+)\?\w+=%s"\s*,\s*\.?[A-Za-z_]\w*(?:\.\w+)*\s*\)'
+QUERY_CHOICE = re.compile(
+    r"(?P<attr>\saction\s*=\s*')\{\{\s*safeURL\(\s*(" + CONDITION + r")\s*\?\s*" +
+    QUERY_PATH + r"\s*:\s*" + QUERY_PATH + r"\s*\)\s*\}\}'")
+
+
 def expand_bound_actions(src, resolve):
+    src = QUERY_CHOICE.sub(r"\1{{if \2}}\3{{else}}\4{{end}}'", src)
+
     def replace(match):
         path = bound_action(match[2].strip(), src[:match.start()], resolve)
         return ' action="' + (path or '{{unresolvedAction}}') + '"'

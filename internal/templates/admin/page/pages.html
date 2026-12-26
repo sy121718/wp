@@ -88,7 +88,7 @@
             {{end}}
         </template>
         {{if canBulk}}
-        <form data-write method="post"{{if canDelete}} action='{{safeURL(sprintf("/admin/pages/bulk-delete?project=%s", (selectedProject)))}}'{{else}} action='{{safeURL(sprintf("/admin/pages/bulk-publish?project=%s", (selectedProject)))}}'{{end}} data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+        <form data-write method="post" action='{{safeURL(canDelete ? sprintf("/admin/pages/bulk-delete?project=%s", selectedProject) : sprintf("/admin/pages/bulk-publish?project=%s", selectedProject))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload>
             {{csrfField()}}
             <div id="page-bulk-result" data-write-result hidden></div>
             <p class="form-hint" data-write-status role="status" hidden></p>

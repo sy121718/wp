@@ -531,6 +531,17 @@ class WriteFieldsScanTest(unittest.TestCase):
                 self.assert_bad(contracts, {'page.html': markup.replace('sprintf("/save?q=%s", .Query)', expr)},
                                 '未检查动态或非本站端点')
 
+    def test_conditional_query_paths_require_two_known_targets(self):
+        contracts = {'POST /create': contract('name'), 'POST /update': contract('id')}
+        source = """<form data-write method="post"
+          action='{{safeURL(edit ? sprintf("/update?project=%s", project) : sprintf("/create?project=%s", project))}}'>
+          {{if edit}}<input name="id">{{else}}<input name="name">{{end}}</form>"""
+        self.assert_ok(contracts, {'page.html': source})
+        for field in ('id', 'name'):
+            self.assert_bad(contracts, {'page.html': source.replace('name="' + field + '"', 'name="typo"')}, 'typo')
+        for bad in ('//outside', '/%s', 'https://outside', '/create" + extra + "'):
+            self.assert_bad(contracts, {'page.html': source.replace('/create', bad)}, '未检查动态或非本站端点')
+
     def test_bound_action_checks_each_reachable_branch(self):
         contracts = {'POST /create': contract('name'), 'POST /update': contract('id', 'name')}
         markup = """{{action := "/create"}}{{if isEdit}}{{action = "/update"}}{{end}}
