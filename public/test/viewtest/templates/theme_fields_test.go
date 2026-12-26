@@ -1,7 +1,9 @@
 package templates
 
 import (
+	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	projectdto "go_wp/internal/module/project/dto"
@@ -67,5 +69,76 @@ func TestSharedThemeSelectValues(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// 逐项比较最终控件，工作台的取色器槽也会在提交时成为同名字段。
+func TestThemeSettingsFieldsMatchSharedJetPartial(t *testing.T) {
+	tags := map[string]bool{}
+	for _, field := range reflect.VisibleFields(reflect.TypeOf(projectdto.ThemeSettingsFormReq{})) {
+		key, _, _ := strings.Cut(field.Tag.Get("form"), ",")
+		if key != "" && key != "-" {
+			tags[key] = true
+		}
+	}
+	values := map[string]string{"colors.primary": "#123456", "button.hoverBackground": "#abcdef", "typography.heading.fontFamily": `A & B "标题"`}
+	var expected []string
+	for _, page := range []struct {
+		name      string
+		data      any
+		workbench bool
+	}{
+		{"admin/project/theme_settings.html", &projectdto.ThemeSettingsPageResp{Values: values}, false},
+		{"workbench/global_panel.html", &projectdto.GlobalPanelView{ThemeID: "theme", Values: values}, true},
+	} {
+		doc := templateDOM(t, page.name, view.ViewMap(page.data))
+		roots := peAll(doc, func(n *html.Node) bool { return peClass(n, "theme-fields-partial") })
+		if len(roots) != 1 {
+			t.Fatalf("%s 主题字段区域数量不为一", page.name)
+		}
+		seen := map[string]bool{}
+		var names []string
+		for n := range roots[0].Descendants() {
+			if !peEl(n, "input") && !peEl(n, "select") && !peHasAttr(n, "data-wb-theme-color") {
+				continue
+			}
+			name := peAttr(n, "name")
+			if peHasAttr(n, "data-wb-theme-color") {
+				name = peAttr(n, "data-wb-theme-color")
+			}
+			if !tags[name] || seen[name] {
+				t.Errorf("%s 字段 %q 重复或缺少提交声明", page.name, name)
+			}
+			names = append(names, name)
+			seen[name] = true
+			path := name
+			switch name {
+			case "button.hoverBg":
+				path = "button.hoverBackground"
+			case "typography.heading.font":
+				path = "typography.heading.fontFamily"
+			}
+			if value, ok := values[path]; ok {
+				if page.workbench && peAttr(n, "data-wb-theme-path") != path {
+					t.Errorf("%s 工作台配置路径错误", name)
+				}
+				if !peHasAttr(n, "data-wb-theme-color") && peAttr(n, "value") != value {
+					t.Errorf("%s 未正确回显 %q", name, value)
+				}
+			}
+			if !page.workbench {
+				id := "tsf-" + name
+				if peAttr(n, "id") != id || len(peAll(n.Parent, func(el *html.Node) bool { return peEl(el, "label") && peAttr(el, "for") == id })) != 1 {
+					t.Errorf("%s 标签关联错误", name)
+				}
+			}
+		}
+		if len(names) != 51 {
+			t.Fatalf("%s 应有 51 个主题字段，实际 %d", page.name, len(names))
+		}
+		if page.workbench && !slices.Equal(names, expected) {
+			t.Errorf("工作台与后台主题字段顺序不一致：%q 和 %q", names, expected)
+		}
+		expected = names
 	}
 }

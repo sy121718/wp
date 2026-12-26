@@ -1,6 +1,7 @@
 {* @route POST /workbench/inspector bare *}
 {* editor/inspector_panel.html — 检查器面板片段（通用控件结构）。
    字段事实由 pkg/builder/editor 的检查器构建；文案写 key 与兜底，由请求作用域 t() 取词。 *}
+{{import "inspector_options.html"}}
 {{if !isset(.NodeID) || .NodeID == ""}}
 <p class="wb-empty">{{ t("wbInspectorNil", "在画布或大纲树中选择组件") }}</p>
 {{else if isset(.L10nEnabled) && .L10nEnabled}}
@@ -12,20 +13,20 @@
 <details class="wb-inspector-group" data-wb-section="{{s.Key}}"{{if s.Open}} open{{end}}>
     <summary class="wb-inspector-section">
         <template x-switch="s.Key">
-            <template x-case="content">{{t("wbInsSectionCnt", "内容")}}</template>
-            <template x-case="style">{{t("wbSecStyle", "基础")}}</template>
-            <template x-case="arrow">{{t("wbSecArrow", "箭头")}}</template>
-            <template x-case="dot">{{t("wbSecDot", "圆点")}}</template>
-            <template x-case="layout">{{t("wbInsSectionLay", "布局")}}</template>
-            <template x-case="background">{{t("wbSecBackground", "背景")}}</template>
-            <template x-case="border">{{t("wbSecBorder", "边框")}}</template>
-            <template x-case="radius">{{t("wbInsCorners", "圆角")}}</template>
-            <template x-case="transform">{{t("wbSecTransform", "变换")}}</template>
-            <template x-case="motion">{{t("wbSecMotion", "动效")}}</template>
-            <template x-case="hover">{{t("wbSecHover", "悬停")}}</template>
-            <template x-case="responsive">{{t("wbSecResponsive", "响应式")}}</template>
-            <template x-case="custom">{{t("wbSecCustom", "自定义 CSS")}}</template>
-            <template x-case="logic">{{t("wbSecLogic", "逻辑")}}</template>
+            <template x-case="content" t="wbInsSectionCnt">内容</template>
+            <template x-case="style" t="wbSecStyle">基础</template>
+            <template x-case="arrow" t="wbSecArrow">箭头</template>
+            <template x-case="dot" t="wbSecDot">圆点</template>
+            <template x-case="layout" t="wbInsSectionLay">布局</template>
+            <template x-case="background" t="wbSecBackground">背景</template>
+            <template x-case="border" t="wbSecBorder">边框</template>
+            <template x-case="radius" t="wbInsCorners">圆角</template>
+            <template x-case="transform" t="wbSecTransform">变换</template>
+            <template x-case="motion" t="wbSecMotion">动效</template>
+            <template x-case="hover" t="wbSecHover">悬停</template>
+            <template x-case="responsive" t="wbSecResponsive">响应式</template>
+            <template x-case="custom" t="wbSecCustom">自定义 CSS</template>
+            <template x-case="logic" t="wbSecLogic">逻辑</template>
             <template x-default>{{s.Key}}</template>
         </template>{{if s.Used}} <span class="wb-group-count">{{s.Used}}</span>{{end}}
     </summary>
@@ -48,19 +49,23 @@
     <div class="wb-field wb-field-seg">
         <label>{{f.Label}}</label>
         <select data-wb-path="{{f.Key}}" data-wb-kind="select"{{if f.Numeric}} data-wb-numeric="1"{{end}} data-wb-native hidden tabindex="-1" aria-hidden="true">
-            {{if f.SegmentDefault}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ t("wbDefaultOption", "（默认）") }}</option>{{end}}
-            {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{if o.Any}}{{t("wbInsNavAny", "（不限）")}}{{else if o.Kind == "header"}}{{t("wbKindHeader", "页眉")}}{{if o.Label}} · {{o.Label}}{{end}}{{else if o.Kind == "header_mobile"}}{{t("wbMobHeader", "页眉（移动端）")}}{{if o.Label}} · {{o.Label}}{{end}}{{else if o.Kind == "footer"}}{{t("wbKindFooter", "页脚")}}{{if o.Label}} · {{o.Label}}{{end}}{{else if o.Kind == "footer_mobile"}}{{t("wbMobFooter", "页脚（移动端）")}}{{if o.Label}} · {{o.Label}}{{end}}{{else}}{{o.Label}}{{end}}</option>{{end}}
+            <option x-if="f.SegmentDefault" value="" :selected='f.Value == ""' t="wbDefaultOption">（默认）</option>
+            <option x-for="o in f.Options" :value="o.Value" :selected="o.Selected">{{yield inspectorOptionLabel(option=o)}}</option>
         </select>
         <div class="wb-seg" role="radiogroup" aria-label="{{f.Label}}">
-            {{if f.SegmentDefault}}<button type="button" class="wb-seg-btn{{if f.Value == ""}} is-active{{end}}" role="radio" aria-checked="{{if f.Value == ""}}true{{else}}false{{end}}" data-wb-seg-value="">{{ t("wbDefaultOption", "（默认）") }}</button>{{end}}
-            {{range _, o := f.Options}}<button type="button" class="wb-seg-btn{{if o.Selected}} is-active{{end}}" role="radio" aria-checked="{{if o.Selected}}true{{else}}false{{end}}" data-wb-seg-value="{{o.Value}}">{{o.Label}}</button>{{end}}
+            {{if f.SegmentDefault}}
+                {{yield inspectorSegmentButton(value="", label=t("wbDefaultOption", "（默认）"), selected=f.Value == "")}}
+            {{end}}
+            {{range _, o := f.Options}}
+                {{yield inspectorSegmentButton(value=o.Value, label=o.Label, selected=o.Selected)}}
+            {{end}}
         </div>
     </div>
     {{else if f.UI == "select"}}
     <div class="wb-field wb-field-compact"><label>{{f.Label}}</label>
         <select data-wb-path="{{f.Key}}" data-wb-kind="select"{{if f.Numeric}} data-wb-numeric="1"{{end}} aria-label="{{f.Label}}">
-            {{if f.SegmentDefault || f.Value == ""}}<option value=""{{if f.Value == ""}} selected{{end}}>{{ t("wbDefaultOption", "（默认）") }}</option>{{end}}
-            {{range _, o := f.Options}}<option value="{{o.Value}}"{{if o.Selected}} selected{{end}}>{{o.Label}}</option>{{end}}
+            <option x-if='f.SegmentDefault || f.Value == ""' value="" :selected='f.Value == ""' t="wbDefaultOption">（默认）</option>
+            <option x-for="o in f.Options" :value="o.Value" :selected="o.Selected">{{o.Label}}</option>
         </select>
         {{if f.Extra}}
         {* 宿主专属控件（如导航新建）：工具只输出占位，行为由应用宿主脚本填充。 *}
@@ -75,7 +80,7 @@
         <input type="hidden" data-wb-path="{{f.Key}}" data-wb-kind="text" value="{{f.Value}}">
         <div class="wb-gridpos" role="radiogroup" aria-label="{{f.Label}}">
             {{range _, cell := f.GridCells}}
-            <button type="button" class="wb-gridpos-cell{{if cell.Selected}} is-active{{end}}" role="radio" aria-checked="{{if cell.Selected}}true{{else}}false{{end}}" title="{{if cell.Row == "top"}}{{t("wbInsDirTop", "上")}}{{else if cell.Row == "middle"}}{{t("wbInsGridMid", "中")}}{{else}}{{t("wbInsDirBottom", "下")}}{{end}}{{if cell.Col == "left"}}{{t("wbInsDirLeft", "左")}}{{else if cell.Col == "center"}}{{t("wbInsGridMid", "中")}}{{else}}{{t("wbInsDirRight", "右")}}{{end}}" data-wb-grid-value="{{cell.Value}}"><span aria-hidden="true"></span></button>
+                {{yield inspectorGridCell(cell=cell)}}
             {{end}}
         </div>
     </div>
@@ -83,14 +88,17 @@
     {* 三端隐藏合成一行：三个按钮各自独立开合，点击写回 hideOn.<设备>。
        仍是同一份 props 路径，提交走 bindInspectorHtmx 的 data-wb-path 委托。 *}
     <div class="wb-field wb-field-hideon">
-        <label>{{if f.Label}}{{f.Label}}{{else}}{{t("wbInsHideOn", "按设备隐藏")}}{{end}}</label>
-        <div class="wb-hideon-row" role="group" aria-label="{{if f.Label}}{{f.Label}}{{else}}{{t("wbInsHideOn", "按设备隐藏")}}{{end}}">
+        {{hideLabel := f.Label ? f.Label : t("wbInsHideOn", "按设备隐藏")}}
+        <label>{{hideLabel}}</label>
+        <div class="wb-hideon-row" role="group" :aria-label="hideLabel">
             {{range _, in := f.Inputs}}
-            <button type="button" class="wb-hideon-btn{{if in.Value == "true"}} is-on{{end}}" role="switch" aria-checked="{{if in.Value == "true"}}true{{else}}false{{end}}" data-wb-hideon-path="{{in.Path}}">
+            {{on := in.Value == "true"}}
+            <button type="button" :class='classList("wb-hideon-btn", "is-on", on)' role="switch"
+                    :aria-checked="on" :data-wb-hideon-path="in.Path">
                 <template x-switch="in.Bp">
-                    <template x-case="desktop">{{t("wbInsBpDesktop", "桌面")}}</template>
-                    <template x-case="tablet">{{t("wbInsBpTablet", "平板")}}</template>
-                    <template x-case="mobile">{{t("wbInsBpMobile", "手机")}}</template>
+                    <template x-case="desktop" t="wbInsBpDesktop">桌面</template>
+                    <template x-case="tablet" t="wbInsBpTablet">平板</template>
+                    <template x-case="mobile" t="wbInsBpMobile">手机</template>
                 </template>
             </button>
             {{end}}
@@ -130,7 +138,15 @@
     {{else if f.UI == "datetime"}}
     <div class="wb-field"><label>{{f.Label}} (UTC)<input type="datetime-local" data-wb-path="{{f.Key}}" data-wb-kind="datetime" value="{{f.Value}}" step="0.001" aria-label="{{f.Label}} (UTC)"></label></div>
     {{else if f.UI == "slider"}}
-    <div class="wb-field"><label>{{f.Label}}</label><div class="wb-range-row"><input type="range" class="wb-range" value="{{if f.Value != ""}}{{f.Value}}{{else}}{{f.Min}}{{end}}" min="{{f.Min}}"{{if f.Max}} max="{{f.Max}}"{{end}} step="{{f.Step}}" aria-label="{{f.Label}}"><input type="number" data-wb-path="{{f.Key}}" data-wb-kind="number" value="{{f.Value}}" min="{{f.Min}}"{{if f.Max}} max="{{f.Max}}"{{end}} step="{{f.Step}}"></div></div>
+    <div class="wb-field">
+        <label>{{f.Label}}</label>
+        <div class="wb-range-row">
+            <input type="range" class="wb-range" :value='f.Value != "" ? f.Value : f.Min'
+                   :min="f.Min"{{if f.Max}} max="{{f.Max}}"{{end}} :step="f.Step" :aria-label="f.Label">
+            <input type="number" :data-wb-path="f.Key" data-wb-kind="number" :value="f.Value"
+                   :min="f.Min"{{if f.Max}} max="{{f.Max}}"{{end}} :step="f.Step">
+        </div>
+    </div>
     {{else if f.UI == "number"}}
     <div class="wb-field wb-field-compact"><label>{{f.Label}}</label><input type="number" data-wb-path="{{f.Key}}" data-wb-kind="number" value="{{f.Value}}"{{if f.Min}} min="{{f.Min}}"{{end}}{{if f.Max}} max="{{f.Max}}"{{end}} step="{{f.Step}}"></div>
     {{else if f.UI == "color"}}
@@ -147,15 +163,15 @@
             <label class="wb-dim-cell">
                 <span>
                     <template x-switch="in.Bp">
-                        <template x-case="desktop">{{t("wbInsBpDesktop", "桌面")}}</template>
-                        <template x-case="tablet">{{t("wbInsBpTablet", "平板")}}</template>
-                        <template x-case="mobile">{{t("wbInsBpMobile", "手机")}}</template>
+                        <template x-case="desktop" t="wbInsBpDesktop">桌面</template>
+                        <template x-case="tablet" t="wbInsBpTablet">平板</template>
+                        <template x-case="mobile" t="wbInsBpMobile">手机</template>
                     </template>
                     <template x-switch="in.Dir">
-                        <template x-case="top">{{t("wbInsDirTop", "上")}}</template>
-                        <template x-case="right">{{t("wbInsDirRight", "右")}}</template>
-                        <template x-case="bottom">{{t("wbInsDirBottom", "下")}}</template>
-                        <template x-case="left">{{t("wbInsDirLeft", "左")}}</template>
+                        <template x-case="top" t="wbInsDirTop">上</template>
+                        <template x-case="right" t="wbInsDirRight">右</template>
+                        <template x-case="bottom" t="wbInsDirBottom">下</template>
+                        <template x-case="left" t="wbInsDirLeft">左</template>
                     </template>
                 </span>
                 <input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}" placeholder="{{in.Placeholder}}">
@@ -164,16 +180,16 @@
         </div>
     </div>
     {{else if f.UI == "corners"}}
-    <div class="wb-field wb-field-dims"><label>{{if f.UseGroupLabel}}{{t("wbInsCorners", "圆角")}}{{else if f.Label}}{{f.Label}}{{else}}{{t("wbInsCorners", "圆角")}}{{end}}</label>
+    <div class="wb-field wb-field-dims"><label>{{!f.UseGroupLabel && f.Label ? f.Label : t("wbInsCorners", "圆角")}}</label>
         <div class="wb-dims-grid wb-corners-grid">
             {{range _, in := f.Inputs}}
             <label class="wb-dim-cell">
                 <span>
                     <template x-switch="in.Corner">
-                        <template x-case="topLeft">{{t("wbCornerTopL", "左上")}}</template>
-                        <template x-case="topRight">{{t("wbCornerTopR", "右上")}}</template>
-                        <template x-case="bottomRight">{{t("wbCornerBotR", "右下")}}</template>
-                        <template x-case="bottomLeft">{{t("wbCornerBotL", "左下")}}</template>
+                        <template x-case="topLeft" t="wbCornerTopL">左上</template>
+                        <template x-case="topRight" t="wbCornerTopR">右上</template>
+                        <template x-case="bottomRight" t="wbCornerBotR">右下</template>
+                        <template x-case="bottomLeft" t="wbCornerBotL">左下</template>
                     </template>
                 </span>
                 <input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}" placeholder="0px">
@@ -188,9 +204,9 @@
             <label class="wb-dim-cell">
                 <span>
                     <template x-switch="in.Bp">
-                        <template x-case="desktop">{{t("wbInsBpDesktop", "桌面")}}</template>
-                        <template x-case="tablet">{{t("wbInsBpTablet", "平板")}}</template>
-                        <template x-case="mobile">{{t("wbInsBpMobile", "手机")}}</template>
+                        <template x-case="desktop" t="wbInsBpDesktop">桌面</template>
+                        <template x-case="tablet" t="wbInsBpTablet">平板</template>
+                        <template x-case="mobile" t="wbInsBpMobile">手机</template>
                     </template>
                 </span>
                 <input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}">
@@ -211,7 +227,14 @@
         </div>
     </div>
     {{else}}
-    <div class="wb-field wb-field-compact"><label>{{f.Label}}</label><input type="text" data-wb-path="{{f.Key}}" data-wb-kind="{{f.UI}}" value="{{f.Value}}"{{if f.MaxLen}} maxlength="{{f.MaxLen}}"{{end}}{{if f.Placeholder}} placeholder="{{f.Placeholder}}"{{else if f.UI == "classes"}} placeholder="{{t("wbInsPhClasses", "逗号或空格分隔，禁 sky- 前缀")}}"{{end}}></div>
+    <div class="wb-field wb-field-compact">
+        <label>{{f.Label}}</label>
+        <input type="text" :data-wb-path="f.Key" :data-wb-kind="f.UI" :value="f.Value"
+               {{if f.MaxLen}}maxlength="{{f.MaxLen}}"{{end}}
+               {{if f.Placeholder || f.UI == "classes"}}
+               placeholder="{{f.Placeholder ? f.Placeholder : t("wbInsPhClasses", "逗号或空格分隔，禁 sky- 前缀")}}"
+               {{end}}>
+    </div>
     {{end}}
     {{if f.ThemeOverride}}
     <div class="wb-theme-override-hint" role="status">

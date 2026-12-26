@@ -1,0 +1,36 @@
+{* 隐藏选项补充导航位置，分段按钮保留短标题。 *}
+{{block inspectorOptionLabel(option) -}}
+    {{if option.Any -}}
+        {{t("wbInsNavAny", "（不限）")}}
+    {{- else -}}
+        {{location := "" -}}
+        <template x-switch="option.Kind">
+            <template x-case="header">{{location = t("wbKindHeader", "页眉")}}</template>
+            <template x-case="header_mobile">{{location = t("wbMobHeader", "页眉（移动端）")}}</template>
+            <template x-case="footer">{{location = t("wbKindFooter", "页脚")}}</template>
+            <template x-case="footer_mobile">{{location = t("wbMobFooter", "页脚（移动端）")}}</template>
+        </template>
+        {{- location}}{{if location && option.Label}} · {{end}}{{option.Label}}
+    {{- end}}
+{{- end}}
+
+{{block inspectorSegmentButton(value, label, selected)}}
+    <button type="button" :class='classList("wb-seg-btn", "is-active", selected)' role="radio"
+            :aria-checked="selected" :data-wb-seg-value="value">{{label}}</button>
+{{end}}
+
+{{block inspectorGridCell(cell)}}
+    {{row := t("wbInsDirBottom", "下")}}
+    <template x-switch="cell.Row">
+        <template x-case="top">{{row = t("wbInsDirTop", "上")}}</template>
+        <template x-case="middle">{{row = t("wbInsGridMid", "中")}}</template>
+    </template>
+    {{column := t("wbInsDirRight", "右")}}
+    <template x-switch="cell.Col">
+        <template x-case="left">{{column = t("wbInsDirLeft", "左")}}</template>
+        <template x-case="center">{{column = t("wbInsGridMid", "中")}}</template>
+    </template>
+    <button type="button" :class='classList("wb-gridpos-cell", "is-active", cell.Selected)'
+            role="radio" :aria-checked="cell.Selected" :title="row + column"
+            :data-wb-grid-value="cell.Value"><span aria-hidden="true"></span></button>
+{{end}}

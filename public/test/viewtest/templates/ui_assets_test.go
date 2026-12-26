@@ -99,6 +99,36 @@ assert.deepEqual(marked[0], ['is-selected', true], '选中行没有标记');
 	}
 }
 
+func TestWorkbenchEditorEntryURL(t *testing.T) {
+	set := newAdminTitleSet(t)
+	const bundle = "/static/js/editor-app/bundle.min.js"
+	const dev = "/static/js/editor-app/index.js"
+	for _, tc := range []struct{ name, entry, want string }{
+		{"缺失", "", bundle},
+		{"空值", "", bundle},
+		{"开发", dev, dev},
+		{"发布", bundle, bundle},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			data := map[string]any{
+				"title": "工作台", "csrf_token": "test", "jsVer": "v42",
+				"isBlock": false, "isTemplate": false, "pageId": "test-page",
+				"document": `{}`, "meta": `{}`, "schemas": `{}`,
+			}
+			if tc.name != "缺失" {
+				data["editorEntry"] = tc.entry
+			}
+			out, err := render(t, set, "workbench/layout", data)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !strings.Contains(out, `src="`+tc.want+`?v=v42"`) || strings.Count(out, `src="/static/js/editor-app/`) != 1 {
+				t.Errorf("缺少唯一带版本的编辑器入口 %s", tc.want)
+			}
+		})
+	}
+}
+
 func TestWorkbenchShellLoadsSharedUI(t *testing.T) {
 	set := newAdminTitleSet(t)
 	for _, tc := range []struct {

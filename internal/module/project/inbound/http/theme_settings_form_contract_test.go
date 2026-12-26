@@ -1,9 +1,7 @@
 package projecthttp
 
 import (
-	"os"
 	"reflect"
-	"regexp"
 	"strings"
 	"testing"
 
@@ -52,30 +50,5 @@ func TestThemeSettingsDTOKeepsOriginalKeys(t *testing.T) {
 		if !tags[key] {
 			t.Errorf("原手工读取键 %q 没有出现在 ThemeSettingsFormReq 的 form tag 里", key)
 		}
-	}
-}
-
-// TestThemeSettingsFieldsMatchSharedJetPartial 证明主题字段定义来自共用 Jet partial，
-// 且 partial 中每个静态 name 都在 ThemeSettingsFormReq 的 form tag 里。
-func TestThemeSettingsFieldsMatchSharedJetPartial(t *testing.T) {
-	raw, err := os.ReadFile("../../../../templates/workbench/theme_fields.html")
-	if err != nil {
-		t.Fatalf("读取共用主题字段 partial 失败: %v", err)
-	}
-	tags := themeSettingsFormTags(t)
-	re := regexp.MustCompile(`name="([^"]+)"`)
-	seen := map[string]bool{}
-	for _, m := range re.FindAllStringSubmatch(string(raw), -1) {
-		name := m[1]
-		if name == "" || strings.Contains(name, "{{") {
-			continue
-		}
-		seen[name] = true
-		if !tags[name] {
-			t.Errorf("共用主题字段 partial 的 name=%q 不在 ThemeSettingsFormReq 的 form tag 里", name)
-		}
-	}
-	if len(seen) < 40 {
-		t.Fatalf("共用主题字段 partial 字段过少（%d），可能未真正渲染静态字段", len(seen))
 	}
 }

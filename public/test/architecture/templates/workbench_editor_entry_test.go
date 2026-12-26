@@ -2,24 +2,11 @@ package templates
 
 import (
 	"io/fs"
-	"strings"
 	"testing"
 )
 
-// TestWorkbenchEditorEntrySupportsDevAndRelease 钉住工作台入口的双形态：
-// 服务端给 release 产物时用它；给开发态源码时用它；缺键时回退产物。
+// 两种模式都需要产物，实际入口的选择和缺省行为由工作台渲染测试核验。
 func TestWorkbenchEditorEntrySupportsDevAndRelease(t *testing.T) {
-	layout, err := readTemplateAsset("workbench/layout.html")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !strings.Contains(layout, `isset(.editorEntry)`) {
-		t.Fatal("工作台入口未消费 editorEntry：开发态会继续加载压缩产物，断点看不到源码")
-	}
-	if !strings.Contains(layout, `/static/js/editor-app/bundle.min.js`) {
-		t.Error("缺键回退必须是单文件产物")
-	}
-
 	assets, err := StaticAssets()
 	if err != nil {
 		t.Fatal(err)

@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"go_wp/pkg/web"
+	"golang.org/x/net/html"
 	"gorm.io/gorm"
 )
 
@@ -83,9 +84,34 @@ func TestSiteSettingsRendersLocaleGroup(t *testing.T) {
 	}
 	body := recorder.Body.String()
 
+	doc, err := html.Parse(strings.NewReader(body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	found := false
+	for n := range doc.Descendants() {
+		if n.Type != html.ElementNode || n.Data != "form" {
+			continue
+		}
+		attrs := map[string]string{}
+		for _, a := range n.Attr {
+			attrs[a.Key] = a.Val
+		}
+		if attrs["id"] != "locale-form" {
+			continue
+		}
+		u, err := url.ParseRequestURI(attrs["action"])
+		if err != nil || attrs["method"] != "post" || u.Path != "/admin/settings/locales/save" || u.IsAbs() || u.Query().Get("project") != projectID {
+			t.Fatalf("错误的语言提交表单 %v", attrs)
+		}
+		found = true
+	}
+	if !found {
+		t.Fatal("未渲染语言提交表单")
+	}
+
 	for _, want := range []string{
 		`<span class="fold-title">语言</span>`,
-		`method="post" action='/admin/settings/locales/save?project=`,
 		`id="locale-rows"`,
 		`name="langs" value="zh-CN"`,
 		`name="langs" value="en-US"`,

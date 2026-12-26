@@ -84,7 +84,7 @@
                     <td class="text-mute text-sm" t:data-label="themeUpdatedAt|更新时间">{{theme.UpdatedAt}}</td>
                     <td x-row-actions>
                         <a x-if="canUpdate" class="btn btn-sm" href="{{ route("admin.project.themesSettings", "id", theme.ID) }}" t="themeActionCfg">设置</a>
-                        <a class="btn btn-sm" href="{{safeURL("/admin/sites?projectId=" + theme.ProjectID)}}" t="themeUseForSite">用作本站外观</a>
+                        <a class="btn btn-sm" :href='"/admin/sites?projectId=" + theme.ProjectID' t="themeUseForSite">用作本站外观</a>
                         {{if canDelete}}<button type="submit" form="theme-del-{{theme.ID}}" class="btn btn-sm btn-danger" t="themeActDelete">删除</button>{{end}}
                     </td>
                 </tr>
@@ -94,7 +94,7 @@
 
     {* 行内表单放表格外，按钮用 form="<id>" 关联（form 不能嵌套在 <td> 里）。 *}
     {{if canDelete}}
-    <form x-for="theme in .Themes" data-write id="theme-del-{{theme.ID}}" method="post" action='{{safeURL(sprintf("/admin/themes/delete?project=%s", (theme.ProjectID)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
+    <form x-for="theme in .Themes" data-write id="theme-del-{{theme.ID}}" method="post" :action='sprintf("/admin/themes/delete?project=%s", theme.ProjectID)' data-write-target="result" data-write-swap="innerHTML" data-write-reload class="hidden-form"
           data-confirm="{{t("themeDelPrefix", "确定删除皮肤「")}}{{theme.Name}}{{t("themeDelSuffix", "」？")}}{{t("thmDelSkinNote", "删除皮肤样板不会影响已经拷贝该外观的站点。") }}">
         {{csrfField()}}
         <input type="hidden" name="id" :value="theme.ID">
@@ -107,7 +107,7 @@
     {* 抽屉表单：字段容器用通用的 .form-row（等宽自动列数 + 窄屏堆叠），不写页面级 CSS。
         无工程时不渲染：表单的 projectId 会是空值，提交必然失败（入口条件同上）。 *}
     <template id="tpl-theme-create">
-        <form data-drawer-fragment data-write method="post" action='{{safeURL(sprintf("/admin/themes/create?project=%s", (selectedProject)))}}' data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
+        <form data-drawer-fragment data-write method="post" :action='sprintf("/admin/themes/create?project=%s", selectedProject)' data-write-target="result" data-write-swap="innerHTML" data-write-close="[data-drawer]" data-write-reload>
             {{csrfField()}}
             <input type="hidden" name="projectId" :value="selectedProject">
             <div data-write-status role="alert" hidden></div>

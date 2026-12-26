@@ -1,360 +1,365 @@
-{* workbench/theme_fields.html — 工作台全局面板与后台主题设置页共用同一套主题字段定义/渲染。 *}
-{{block themeFields(values=(isset(.Values) ? .Values : nil), workbench=(isset(.Workbench) && .Workbench))}}
-{{ if workbench }}<div class="theme-fields-partial" data-theme-fields-workbench="1">{{ else }}<div class="theme-fields-partial" data-theme-fields-admin="1">{{ end }}
-{{ if workbench }}<div class="wb-palette-group">{{ t("thmColors", "颜色") }}</div>{{ else }}<details class="section-fold" open><summary><span class="fold-title">{{ t("thmColors", "颜色") }}</span><span class="fold-note">12 {{ t("themeGroupItems", "项") }}</span></summary><div class="fold-body"><div class="theme-color-grid">{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="colors.primary" data-wb-theme-path="colors.primary"><label>{{ t("thmPrimaryColor", "主色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-colors.primary">{{ t("thmPrimaryColor", "主色") }}</label><input type="text" id="tsf-colors.primary" name="colors.primary" class="form-input" data-color-field value="{{ values["colors.primary"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="colors.secondary" data-wb-theme-path="colors.secondary"><label>{{ t("thmAltColor", "次色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-colors.secondary">{{ t("thmAltColor", "次色") }}</label><input type="text" id="tsf-colors.secondary" name="colors.secondary" class="form-input" data-color-field value="{{ values["colors.secondary"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="colors.accent" data-wb-theme-path="colors.accent"><label>{{ t("thmAccentColor", "点缀色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-colors.accent">{{ t("thmAccentColor", "点缀色") }}</label><input type="text" id="tsf-colors.accent" name="colors.accent" class="form-input" data-color-field value="{{ values["colors.accent"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="colors.success" data-wb-theme-path="colors.success"><label>{{ t("thmSuccessColor", "成功色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-colors.success">{{ t("thmSuccessColor", "成功色") }}</label><input type="text" id="tsf-colors.success" name="colors.success" class="form-input" data-color-field value="{{ values["colors.success"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="colors.warning" data-wb-theme-path="colors.warning"><label>{{ t("thmWarningColor", "警告色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-colors.warning">{{ t("thmWarningColor", "警告色") }}</label><input type="text" id="tsf-colors.warning" name="colors.warning" class="form-input" data-color-field value="{{ values["colors.warning"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="colors.danger" data-wb-theme-path="colors.danger"><label>{{ t("thmDangerColor", "危险色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-colors.danger">{{ t("thmDangerColor", "危险色") }}</label><input type="text" id="tsf-colors.danger" name="colors.danger" class="form-input" data-color-field value="{{ values["colors.danger"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="colors.text" data-wb-theme-path="colors.text"><label>{{ t("thmBodyColor", "正文色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-colors.text">{{ t("thmBodyColor", "正文色") }}</label><input type="text" id="tsf-colors.text" name="colors.text" class="form-input" data-color-field value="{{ values["colors.text"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="colors.heading" data-wb-theme-path="colors.heading"><label>{{ t("thmHeadingColor", "标题色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-colors.heading">{{ t("thmHeadingColor", "标题色") }}</label><input type="text" id="tsf-colors.heading" name="colors.heading" class="form-input" data-color-field value="{{ values["colors.heading"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="colors.background" data-wb-theme-path="colors.background"><label>{{ t("thmPgBackground", "页面背景") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-colors.background">{{ t("thmPgBackground", "页面背景") }}</label><input type="text" id="tsf-colors.background" name="colors.background" class="form-input" data-color-field value="{{ values["colors.background"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="colors.surface" data-wb-theme-path="colors.surface"><label>{{ t("thmCardSurface", "卡片底色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-colors.surface">{{ t("thmCardSurface", "卡片底色") }}</label><input type="text" id="tsf-colors.surface" name="colors.surface" class="form-input" data-color-field value="{{ values["colors.surface"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="colors.border" data-wb-theme-path="colors.border"><label>{{ t("thmBorderColor", "边框色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-colors.border">{{ t("thmBorderColor", "边框色") }}</label><input type="text" id="tsf-colors.border" name="colors.border" class="form-input" data-color-field value="{{ values["colors.border"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-colors.colorSchemeMode"{{end}} t="thmColorMode">亮暗模式</label>
-    <select name="colors.colorSchemeMode" :value='values["colors.colorSchemeMode"]'
-            {{if workbench}}data-wb-theme-path="colors.colorSchemeMode"{{else}}id="tsf-colors.colorSchemeMode" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="light" t="thmModeLight">亮色</option>
-        <option value="dark" t="thmModeDark">暗色</option>
-        <option value="auto" t="thmModeAuto">跟随系统</option>
-        <option value="toggle" t="thmModeToggle">可切换</option>
-    </select>
-</div>
-{{ if workbench }}{{ else }}</div></div></details>{{ end }}
-{{ if workbench }}<div class="wb-palette-group">{{ t("thmFontHeading", "排版 · 标题") }}</div>{{ else }}<details class="section-fold" open><summary><span class="fold-title">{{ t("thmFontHeading", "排版 · 标题") }}</span><span class="fold-note">5 {{ t("themeGroupItems", "项") }}</span></summary><div class="fold-body"><div class="theme-color-grid">{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="typography.heading.color" data-wb-theme-path="typography.heading.color"><label>{{ t("thmColors", "颜色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-typography.heading.color">{{ t("thmColors", "颜色") }}</label><input type="text" id="tsf-typography.heading.color" name="typography.heading.color" class="form-input" data-color-field value="{{ values["typography.heading.color"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-typography.heading.weight"{{end}} t="thmFontWeight">字重</label>
-    <select name="typography.heading.weight" :value='values["typography.heading.fontWeight"]'
-            {{if workbench}}data-wb-theme-path="typography.heading.fontWeight"{{else}}id="tsf-typography.heading.weight" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="400" t="thmOptWtRegular">常规</option>
-        <option value="500" t="thmOptWtMedium">中等</option>
-        <option value="600" t="thmWtSemiBold">半粗</option>
-        <option value="700" t="thmOptWtBold">粗体</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-typography.heading.size"{{end}} t="thmHeadingSize">基准字号</label>
-    <select name="typography.heading.size" :value='values["typography.heading.fontSize"]'
-            {{if workbench}}data-wb-theme-path="typography.heading.fontSize"{{else}}id="tsf-typography.heading.size" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="20px">20px</option>
-        <option value="24px">24px</option>
-        <option value="28px">28px</option>
-        <option value="32px" t="thmOptSize32Rec">32px（推荐）</option>
-        <option value="36px">36px</option>
-        <option value="40px">40px</option>
-        <option value="48px">48px</option>
-        <option value="56px">56px</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-typography.heading.spacing"{{end}} t="thmHeadSpacing">标题下间距</label>
-    <select name="typography.heading.spacing" :value='values["typography.heading.spacing"]'
-            {{if workbench}}data-wb-theme-path="typography.heading.spacing"{{else}}id="tsf-typography.heading.spacing" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="0px">0</option>
-        <option value="4px">4px</option>
-        <option value="8px">8px</option>
-        <option value="12px" t="thmOptRad12Rec">12px（推荐）</option>
-        <option value="16px">16px</option>
-        <option value="24px">24px</option>
-        <option value="32px">32px</option>
-    </select>
-</div>
-{{ if workbench }}<div class="wb-field"><label>{{ t("thmFontFamily", "字体") }}</label><input type="text" name="typography.heading.font" data-wb-theme-path="typography.heading.fontFamily" value="{{ values["typography.heading.fontFamily"] }}" list="theme-dl-typography.heading.font" spellcheck="false"><datalist id="theme-dl-typography.heading.font"><option value="">{{ t("thmFontDefault", "默认（跟随主题）") }}</option><option value="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">{{ t("thmFontSysRec", "系统默认（推荐）") }}</option><option value="Georgia, serif">{{ t("thmFontGeorgia", "Georgia（衬线）") }}</option><option value="ui-serif, Georgia, Times New Roman, serif">{{ t("thmOptFontSerif", "衬线体") }}</option><option value="ui-monospace, SFMono-Regular, Menlo, monospace">{{ t("thmOptFontMono", "等宽体") }}</option><option value="PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif">{{ t("thmFontZhSans", "中文无衬线") }}</option></datalist></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-typography.heading.font">{{ t("thmFontFamily", "字体") }}</label><input type="text" id="tsf-typography.heading.font" name="typography.heading.font" class="form-input" value="{{ values["typography.heading.fontFamily"] }}" list="theme-dl-typography.heading.font" spellcheck="false"><datalist id="theme-dl-typography.heading.font"><option value="">{{ t("thmFontDefault", "默认（跟随主题）") }}</option><option value="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">{{ t("thmFontSysRec", "系统默认（推荐）") }}</option><option value="Georgia, serif">{{ t("thmFontGeorgia", "Georgia（衬线）") }}</option><option value="ui-serif, Georgia, Times New Roman, serif">{{ t("thmOptFontSerif", "衬线体") }}</option><option value="ui-monospace, SFMono-Regular, Menlo, monospace">{{ t("thmOptFontMono", "等宽体") }}</option><option value="PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif">{{ t("thmFontZhSans", "中文无衬线") }}</option></datalist></div>{{ end }}
-{{ if workbench }}{{ else }}</div></div></details>{{ end }}
-{{ if workbench }}<div class="wb-palette-group">{{ t("thmFontBody", "排版 · 正文") }}</div>{{ else }}<details class="section-fold" open><summary><span class="fold-title">{{ t("thmFontBody", "排版 · 正文") }}</span><span class="fold-note">4 {{ t("themeGroupItems", "项") }}</span></summary><div class="fold-body"><div class="theme-color-grid">{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="typography.body.color" data-wb-theme-path="typography.body.color"><label>{{ t("thmColors", "颜色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-typography.body.color">{{ t("thmColors", "颜色") }}</label><input type="text" id="tsf-typography.body.color" name="typography.body.color" class="form-input" data-color-field value="{{ values["typography.body.color"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-typography.body.size"{{end}} t="thmBodySize">字号</label>
-    <select name="typography.body.size" :value='values["typography.body.fontSize"]'
-            {{if workbench}}data-wb-theme-path="typography.body.fontSize"{{else}}id="tsf-typography.body.size" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="14px">14px</option>
-        <option value="15px">15px</option>
-        <option value="16px" t="thmOptSize16Rec">16px（推荐）</option>
-        <option value="17px">17px</option>
-        <option value="18px">18px</option>
-        <option value="20px">20px</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-typography.body.line"{{end}} t="thmLineHeight">行高</label>
-    <select name="typography.body.line" :value='values["typography.body.lineHeight"]'
-            {{if workbench}}data-wb-theme-path="typography.body.lineHeight"{{else}}id="tsf-typography.body.line" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="1.4" t="thmLine14Tight">1.4（紧凑）</option>
-        <option value="1.5">1.5</option>
-        <option value="1.6" t="thmLine16Normal">1.6（常用）</option>
-        <option value="1.7" t="thmLine17Rec">1.7（推荐）</option>
-        <option value="1.8" t="thmLine18Loose">1.8（宽松）</option>
-        <option value="2">2.0</option>
-    </select>
-</div>
-{{ if workbench }}<div class="wb-field"><label>{{ t("thmFontFamily", "字体") }}</label><input type="text" name="typography.body.font" data-wb-theme-path="typography.body.fontFamily" value="{{ values["typography.body.fontFamily"] }}" list="theme-dl-typography.body.font" spellcheck="false"><datalist id="theme-dl-typography.body.font"><option value="">{{ t("thmFontDefault", "默认（跟随主题）") }}</option><option value="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">{{ t("thmFontSysRec", "系统默认（推荐）") }}</option><option value="Georgia, serif">{{ t("thmFontGeorgia", "Georgia（衬线）") }}</option><option value="ui-serif, Georgia, Times New Roman, serif">{{ t("thmOptFontSerif", "衬线体") }}</option><option value="ui-monospace, SFMono-Regular, Menlo, monospace">{{ t("thmOptFontMono", "等宽体") }}</option><option value="PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif">{{ t("thmFontZhSans", "中文无衬线") }}</option></datalist></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-typography.body.font">{{ t("thmFontFamily", "字体") }}</label><input type="text" id="tsf-typography.body.font" name="typography.body.font" class="form-input" value="{{ values["typography.body.fontFamily"] }}" list="theme-dl-typography.body.font" spellcheck="false"><datalist id="theme-dl-typography.body.font"><option value="">{{ t("thmFontDefault", "默认（跟随主题）") }}</option><option value="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif">{{ t("thmFontSysRec", "系统默认（推荐）") }}</option><option value="Georgia, serif">{{ t("thmFontGeorgia", "Georgia（衬线）") }}</option><option value="ui-serif, Georgia, Times New Roman, serif">{{ t("thmOptFontSerif", "衬线体") }}</option><option value="ui-monospace, SFMono-Regular, Menlo, monospace">{{ t("thmOptFontMono", "等宽体") }}</option><option value="PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif">{{ t("thmFontZhSans", "中文无衬线") }}</option></datalist></div>{{ end }}
-{{ if workbench }}{{ else }}</div></div></details>{{ end }}
-{{ if workbench }}<div class="wb-palette-group">{{ t("thmFontLink", "排版 · 链接") }}</div>{{ else }}<details class="section-fold" open><summary><span class="fold-title">{{ t("thmFontLink", "排版 · 链接") }}</span><span class="fold-note">3 {{ t("themeGroupItems", "项") }}</span></summary><div class="fold-body"><div class="theme-color-grid">{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="typography.link.color" data-wb-theme-path="typography.link.color"><label>{{ t("thmColors", "颜色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-typography.link.color">{{ t("thmColors", "颜色") }}</label><input type="text" id="tsf-typography.link.color" name="typography.link.color" class="form-input" data-color-field value="{{ values["typography.link.color"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="typography.link.hover" data-wb-theme-path="typography.link.hoverColor"><label>{{ t("thmLinkHover", "悬停色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-typography.link.hover">{{ t("thmLinkHover", "悬停色") }}</label><input type="text" id="tsf-typography.link.hover" name="typography.link.hover" class="form-input" data-color-field value="{{ values["typography.link.hoverColor"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-typography.link.underline"{{end}} t="thmUnderline">下划线</label>
-    <select name="typography.link.underline" :value='values["typography.link.underline"]'
-            {{if workbench}}data-wb-theme-path="typography.link.underline"{{else}}id="tsf-typography.link.underline" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="none" t="thmOptNone">无</option>
-        <option value="hover" t="thmOptULHover">悬停时</option>
-        <option value="always" t="thmOptULAlways">始终</option>
-    </select>
-</div>
-{{ if workbench }}{{ else }}</div></div></details>{{ end }}
-{{ if workbench }}<div class="wb-palette-group">{{ t("thmButton", "按钮") }}</div>{{ else }}<details class="section-fold" open><summary><span class="fold-title">{{ t("thmButton", "按钮") }}</span><span class="fold-note">12 {{ t("themeGroupItems", "项") }}</span></summary><div class="fold-body"><div class="theme-color-grid">{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="button.background" data-wb-theme-path="button.background"><label>{{ t("thmButtonBg", "背景") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-button.background">{{ t("thmButtonBg", "背景") }}</label><input type="text" id="tsf-button.background" name="button.background" class="form-input" data-color-field value="{{ values["button.background"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="button.color" data-wb-theme-path="button.color"><label>{{ t("thmColor", "文字色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-button.color">{{ t("thmColor", "文字色") }}</label><input type="text" id="tsf-button.color" name="button.color" class="form-input" data-color-field value="{{ values["button.color"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-button.radius"{{end}} t="thmRadius">圆角</label>
-    <select name="button.radius" :value='values["button.radius"]'
-            {{if workbench}}data-wb-theme-path="button.radius"{{else}}id="tsf-button.radius" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="0" t="thmOptRadNone">直角</option>
-        <option value="4px">4px</option>
-        <option value="6px">6px</option>
-        <option value="8px" t="thmOptRad8Rec">8px（推荐）</option>
-        <option value="12px">12px</option>
-        <option value="16px">16px</option>
-        <option value="999px" t="thmOptRadPill">胶囊</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-button.weight"{{end}} t="thmFontWeight">字重</label>
-    <select name="button.weight" :value='values["button.fontWeight"]'
-            {{if workbench}}data-wb-theme-path="button.fontWeight"{{else}}id="tsf-button.weight" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="400" t="thmOptWtRegular">常规</option>
-        <option value="500" t="thmOptWtMedium">中等</option>
-        <option value="600" t="thmWtSemiBold">半粗</option>
-        <option value="700" t="thmOptWtBold">粗体</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-button.py"{{end}} t="thmPaddingY">纵向内边距</label>
-    <select name="button.py" :value='values["button.paddingY"]'
-            {{if workbench}}data-wb-theme-path="button.paddingY"{{else}}id="tsf-button.py" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="6px">6px</option>
-        <option value="8px">8px</option>
-        <option value="10px" t="thmOptRad10Rec">10px（推荐）</option>
-        <option value="12px">12px</option>
-        <option value="14px">14px</option>
-        <option value="16px">16px</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-button.px"{{end}} t="thmPaddingX">横向内边距</label>
-    <select name="button.px" :value='values["button.paddingX"]'
-            {{if workbench}}data-wb-theme-path="button.paddingX"{{else}}id="tsf-button.px" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="12px">12px</option>
-        <option value="16px">16px</option>
-        <option value="20px" t="thmOptSize20Rec">20px（推荐）</option>
-        <option value="24px">24px</option>
-        <option value="28px">28px</option>
-        <option value="32px">32px</option>
-    </select>
-</div>
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="button.hoverBg" data-wb-theme-path="button.hoverBackground"><label>{{ t("thmHoverBg", "悬停背景") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-button.hoverBg">{{ t("thmHoverBg", "悬停背景") }}</label><input type="text" id="tsf-button.hoverBg" name="button.hoverBg" class="form-input" data-color-field value="{{ values["button.hoverBackground"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="button.hoverColor" data-wb-theme-path="button.hoverColor"><label>{{ t("thmHoverColor", "悬停文字色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-button.hoverColor">{{ t("thmHoverColor", "悬停文字色") }}</label><input type="text" id="tsf-button.hoverColor" name="button.hoverColor" class="form-input" data-color-field value="{{ values["button.hoverColor"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-button.borderWidth"{{end}} t="thmBorderWidth">边框宽</label>
-    <select name="button.borderWidth" :value='values["button.borderWidth"]'
-            {{if workbench}}data-wb-theme-path="button.borderWidth"{{else}}id="tsf-button.borderWidth" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="0" t="thmBorderNone">无边框</option>
-        <option value="1px">1px</option>
-        <option value="2px">2px</option>
-        <option value="3px">3px</option>
-        <option value="4px">4px</option>
-    </select>
-</div>
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="button.borderColor" data-wb-theme-path="button.borderColor"><label>{{ t("thmBorderColor", "边框色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-button.borderColor">{{ t("thmBorderColor", "边框色") }}</label><input type="text" id="tsf-button.borderColor" name="button.borderColor" class="form-input" data-color-field value="{{ values["button.borderColor"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-button.borderStyle"{{end}} t="thmBorderStyle">边框样式</label>
-    <select name="button.borderStyle" :value='values["button.borderStyle"]'
-            {{if workbench}}data-wb-theme-path="button.borderStyle"{{else}}id="tsf-button.borderStyle" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="solid" t="thmBorderSolid">实线</option>
-        <option value="dashed" t="thmBorderDash">虚线</option>
-        <option value="dotted" t="thmBorderDot">点线</option>
-        <option value="double" t="thmBorderDouble">双线</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-button.shadow"{{end}} t="thmShadow">阴影</label>
-    <select name="button.shadow" :value='values["button.shadow"]'
-            {{if workbench}}data-wb-theme-path="button.shadow"{{else}}id="tsf-button.shadow" class="form-select"{{end}}>
-        <option value="" t="thmOptNone">无</option>
-        <option value="sm" t="thmOptSmall">小</option>
-        <option value="md" t="thmOptMedium">中</option>
-        <option value="lg" t="thmOptLarge">大</option>
-        <option value="xl" t="thmOptXLarge">特大</option>
-    </select>
-</div>
-{{ if workbench }}{{ else }}</div></div></details>{{ end }}
-{{ if workbench }}<div class="wb-palette-group">{{ t("thmSurface", "表面") }}</div>{{ else }}<details class="section-fold" open><summary><span class="fold-title">{{ t("thmSurface", "表面") }}</span><span class="fold-note">4 {{ t("themeGroupItems", "项") }}</span></summary><div class="fold-body"><div class="theme-color-grid">{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-surface.radius"{{end}} t="thmGlobalRadius">全局圆角</label>
-    <select name="surface.radius" :value='values["surface.radius"]'
-            {{if workbench}}data-wb-theme-path="surface.radius"{{else}}id="tsf-surface.radius" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="0" t="thmOptRadNone">直角</option>
-        <option value="6px">6px</option>
-        <option value="8px">8px</option>
-        <option value="10px" t="thmOptRad10Rec">10px（推荐）</option>
-        <option value="12px">12px</option>
-        <option value="16px">16px</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-surface.borderWidth"{{end}} t="thmBorderWidth">边框宽</label>
-    <select name="surface.borderWidth" :value='values["surface.borderWidth"]'
-            {{if workbench}}data-wb-theme-path="surface.borderWidth"{{else}}id="tsf-surface.borderWidth" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="0" t="thmBorderNone">无边框</option>
-        <option value="1px">1px</option>
-        <option value="2px">2px</option>
-        <option value="3px">3px</option>
-    </select>
-</div>
-{{ if workbench }}<div class="wb-field wb-field-color" data-wb-theme-color="surface.borderColor" data-wb-theme-path="surface.borderColor"><label>{{ t("thmBorderColor", "边框色") }}</label></div>{{ else }}<div class="form-field"><label class="form-label" for="tsf-surface.borderColor">{{ t("thmBorderColor", "边框色") }}</label><input type="text" id="tsf-surface.borderColor" name="surface.borderColor" class="form-input" data-color-field value="{{ values["surface.borderColor"] }}" placeholder="{{ t("themeColorHint", "如 #3d444f；留空 = 内置默认") }}" spellcheck="false"></div>{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-surface.shadow"{{end}} t="thmDefShadow">默认阴影</label>
-    <select name="surface.shadow" :value='values["surface.shadow"]'
-            {{if workbench}}data-wb-theme-path="surface.shadow"{{else}}id="tsf-surface.shadow" class="form-select"{{end}}>
-        <option value="" t="thmOptNone">无</option>
-        <option value="sm" t="thmOptSmall">小</option>
-        <option value="md" t="thmOptMedium">中</option>
-        <option value="lg" t="thmOptLarge">大</option>
-        <option value="xl" t="thmOptXLarge">特大</option>
-    </select>
-</div>
-{{ if workbench }}{{ else }}</div></div></details>{{ end }}
-{{ if workbench }}<div class="wb-palette-group">{{ t("thmImages", "图片") }}</div>{{ else }}<details class="section-fold" open><summary><span class="fold-title">{{ t("thmImages", "图片") }}</span><span class="fold-note">2 {{ t("themeGroupItems", "项") }}</span></summary><div class="fold-body"><div class="theme-color-grid">{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-images.lazyLoad"{{end}} t="thmLazyDefault">懒加载默认</label>
-    <select name="images.lazyLoad" :value='values["images.lazyLoad"]'
-            {{if workbench}}data-wb-theme-path="images.lazyLoad"{{else}}id="tsf-images.lazyLoad" class="form-select"{{end}}>
-        <option value="on" t="thmOptOnRec">开启（推荐）</option>
-        <option value="off" t="thmOptOff">关闭</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-images.skeleton"{{end}} t="thmLazySkeleton">懒加载骨架屏</label>
-    <select name="images.skeleton" :value='values["images.skeleton"]'
-            {{if workbench}}data-wb-theme-path="images.skeleton"{{else}}id="tsf-images.skeleton" class="form-select"{{end}}>
-        <option value="false" t="thmOptOff">关闭</option>
-        <option value="true" t="thmOptOn">开启</option>
-    </select>
-</div>
-{{ if workbench }}{{ else }}</div></div></details>{{ end }}
-{{ if workbench }}<div class="wb-palette-group">{{ t("thmMotion", "动效") }}</div>{{ else }}<details class="section-fold" open><summary><span class="fold-title">{{ t("thmMotion", "动效") }}</span><span class="fold-note">4 {{ t("themeGroupItems", "项") }}</span></summary><div class="fold-body"><div class="theme-color-grid">{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-motion.duration"{{end}} t="thmTransDur">过渡时长</label>
-    <select name="motion.duration" :value='values["motion.transitionDuration"]'
-            {{if workbench}}data-wb-theme-path="motion.transitionDuration"{{else}}id="tsf-motion.duration" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="0ms" t="thmOptDurNone">无（瞬时）</option>
-        <option value="100ms">100ms</option>
-        <option value="150ms">150ms</option>
-        <option value="200ms" t="thmOptDur200Rec">200ms（推荐）</option>
-        <option value="300ms">300ms</option>
-        <option value="500ms">500ms</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-motion.easing"{{end}} t="thmEasing">缓动</label>
-    <select name="motion.easing" :value='values["motion.easing"]'
-            {{if workbench}}data-wb-theme-path="motion.easing"{{else}}id="tsf-motion.easing" class="form-select"{{end}}>
-        <option value="" t="thmOptDefault">默认</option>
-        <option value="ease">Ease</option>
-        <option value="ease-out">Ease Out</option>
-        <option value="linear">Linear</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-motion.entrance"{{end}} t="thmEntrance">默认入场</label>
-    <select name="motion.entrance" :value='values["motion.defaultEntrance"]'
-            {{if workbench}}data-wb-theme-path="motion.defaultEntrance"{{else}}id="tsf-motion.entrance" class="form-select"{{end}}>
-        <option value="" t="thmOptNone">无</option>
-        <option value="fade-in" t="thmOptFadeIn">淡入</option>
-        <option value="fade-in-up" t="thmOptFadeUp">淡入·上</option>
-        <option value="slide-in-up" t="thmOptSlideUp">上滑</option>
-        <option value="zoom-in" t="thmOptZoomIn">缩放</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-motion.viewTransitionStyle"{{end}} t="thmVtTitle">页面转场</label>
-    <select name="motion.viewTransitionStyle" :value='values["motion.viewTransitionStyle"]'
-            {{if workbench}}data-wb-theme-path="motion.viewTransitionStyle"{{else}}id="tsf-motion.viewTransitionStyle" class="form-select"{{end}}>
-        <option value="" t="thmOptOff">关闭</option>
-        <option value="fade" t="thmVtFade">默认淡入</option>
-        <option value="wipe-left" t="thmVtWipe">幕布横扫</option>
-        <option value="clip-reveal" t="thmVtClip">裁切揭开</option>
-        <option value="scale-fade" t="thmVtScale">缩放淡入</option>
-    </select>
-</div>
-{{ if workbench }}{{ else }}</div></div></details>{{ end }}
-{{ if workbench }}<div class="wb-palette-group">{{ t("thmMobileBar", "移动端底部栏") }}</div>{{ else }}<details class="section-fold" open><summary><span class="fold-title">{{ t("thmMobileBar", "移动端底部栏") }}</span><span class="fold-note">5 {{ t("themeGroupItems", "项") }}</span></summary><div class="fold-body"><div class="theme-color-grid">{{ end }}
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-mobileToolbar.enabled"{{end}} t="thmMbBarShow">显示断点</label>
-    <select name="mobileToolbar.enabled" :value='values["mobileToolbar.enabled"]'
-            {{if workbench}}data-wb-theme-path="mobileToolbar.enabled"{{else}}id="tsf-mobileToolbar.enabled" class="form-select"{{end}}>
-        <option value="" t="thmOptMbOff">关闭（不显示）</option>
-        <option value="mobile" t="thmOptMbPhone">开启 · 仅手机 (≤767px)</option>
-        <option value="tablet" t="thmOptMbTab">开启 · 手机与平板 (≤1024px)</option>
-        <option value="off" t="thmOptOff">关闭</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-mobileToolbar.autoHide"{{end}} t="thmMbAutoHide">下滑自动隐藏</label>
-    <select name="mobileToolbar.autoHide" :value='values["mobileToolbar.autoHide"]'
-            {{if workbench}}data-wb-theme-path="mobileToolbar.autoHide"{{else}}id="tsf-mobileToolbar.autoHide" class="form-select"{{end}}>
-        <option value="" t="thmMbAhDef">开启 · 下滑隐藏（默认）</option>
-        <option value="on" t="thmMbAhOn">开启 · 下滑隐藏，上滑恢复</option>
-        <option value="off" t="thmMbAhOff">关闭 · 始终固定在底部</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-mobileToolbar.showLabels"{{end}} t="thmMbBarLbl">显示文字标签</label>
-    <select name="mobileToolbar.showLabels" :value='values["mobileToolbar.showLabels"]'
-            {{if workbench}}data-wb-theme-path="mobileToolbar.showLabels"{{else}}id="tsf-mobileToolbar.showLabels" class="form-select"{{end}}>
-        <option value="" t="thmMbLblDef">显示（默认）</option>
-        <option value="on" t="thmMbLblOn">显示标签</option>
-        <option value="off" t="thmMbLblIcon">仅图标</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-mobileToolbar.scheme"{{end}} t="thmMbBarCol">底栏配色</label>
-    <select name="mobileToolbar.scheme" :value='values["mobileToolbar.scheme"]'
-            {{if workbench}}data-wb-theme-path="mobileToolbar.scheme"{{else}}id="tsf-mobileToolbar.scheme" class="form-select"{{end}}>
-        <option value="" t="thmMbColDef">浅色（跟随表面）</option>
-        <option value="light" t="thmMbColLt">浅色表面</option>
-        <option value="dark" t="thmMbColDk">深色底栏</option>
-    </select>
-</div>
-<div :class='workbench ? "wb-field" : "form-field"'>
-    <label{{if !workbench}} class="form-label" for="tsf-mobileToolbar.themeToggle"{{end}} t="thmMbToggle">亮暗切换按钮</label>
-    <select name="mobileToolbar.themeToggle" :value='values["mobileToolbar.themeToggle"]'
-            {{if workbench}}data-wb-theme-path="mobileToolbar.themeToggle"{{else}}id="tsf-mobileToolbar.themeToggle" class="form-select"{{end}}>
-        <option value="" t="thmOptOff">关闭</option>
-        <option value="on" t="thmOptOn">显示</option>
-        <option value="off" t="thmOptOff">关闭</option>
-    </select>
-</div>
-{{ if workbench }}{{ else }}</div></div></details>{{ end }}
+{* workbench/theme_fields.html — 工作台与后台共用字段。name 是表单键，path 是主题配置路径，未指定时两者相同。 *}
+{{block themeGroup(title, count)}}
+    {{if workbench}}
+        <div class="wb-palette-group">{{title}}</div>
+        {{yield content}}
+    {{else}}
+        <details class="section-fold" open>
+            <summary>
+                <span class="fold-title">{{title}}</span>
+                <span class="fold-note">{{count}} {{t("themeGroupItems", "项")}}</span>
+            </summary>
+            <div class="fold-body"><div class="theme-color-grid">{{yield content}}</div></div>
+        </details>
+    {{end}}
+{{end}}
+
+{{block themeColor(name, label, path=name)}}
+    {{if workbench}}
+        <div class="wb-field wb-field-color" :data-wb-theme-color="name" :data-wb-theme-path="path">
+            <label>{{label}}</label>
+        </div>
+    {{else}}
+        <div class="form-field">
+            <label class="form-label" for="tsf-{{name}}">{{label}}</label>
+            <input type="text" id="tsf-{{name}}" name="{{name}}" class="form-input" data-color-field
+                   :value="values[path]" t:placeholder="themeColorHint|如 #3d444f；留空 = 内置默认" spellcheck="false">
+        </div>
+    {{end}}
+{{end}}
+
+{{block themeField(name, label, path=name)}}
+    <div :class='workbench ? "wb-field" : "form-field"'>
+        <label{{if !workbench}} class="form-label" for="tsf-{{name}}"{{end}}>{{label}}</label>
+        {{yield content}}
+    </div>
+{{end}}
+
+{{block themeControl(className="form-select")}}{{if workbench}}data-wb-theme-path="{{path}}"{{else}}id="tsf-{{name}}" class="{{className}}"{{end}}{{end}}
+
+{{block themeFont(name, path)}}
+    {{yield themeField(name=name, path=path, label=t("thmFontFamily", "字体")) content}}
+        <input type="text" name="{{name}}" {{yield themeControl(className="form-input")}}
+               :value="values[path]" list="theme-dl-{{name}}" spellcheck="false">
+        <datalist id="theme-dl-{{name}}">
+            <option value="" t="thmFontDefault">默认（跟随主题）</option>
+            <option value="system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif" t="thmFontSysRec">系统默认（推荐）</option>
+            <option value="Georgia, serif" t="thmFontGeorgia">Georgia（衬线）</option>
+            <option value="ui-serif, Georgia, Times New Roman, serif" t="thmOptFontSerif">衬线体</option>
+            <option value="ui-monospace, SFMono-Regular, Menlo, monospace" t="thmOptFontMono">等宽体</option>
+            <option value="PingFang SC, Microsoft YaHei, Noto Sans SC, sans-serif" t="thmFontZhSans">中文无衬线</option>
+        </datalist>
+    {{end}}
+{{end}}
+
+{{block themeFields(values, workbench)}}
+<div class="theme-fields-partial" {{if workbench}}data-theme-fields-workbench="1"{{else}}data-theme-fields-admin="1"{{end}}>
+    {{yield themeGroup(title=t("thmColors", "颜色"), count=12) content}}
+        {{yield themeColor(name="colors.primary", label=t("thmPrimaryColor", "主色"))}}
+        {{yield themeColor(name="colors.secondary", label=t("thmAltColor", "次色"))}}
+        {{yield themeColor(name="colors.accent", label=t("thmAccentColor", "点缀色"))}}
+        {{yield themeColor(name="colors.success", label=t("thmSuccessColor", "成功色"))}}
+        {{yield themeColor(name="colors.warning", label=t("thmWarningColor", "警告色"))}}
+        {{yield themeColor(name="colors.danger", label=t("thmDangerColor", "危险色"))}}
+        {{yield themeColor(name="colors.text", label=t("thmBodyColor", "正文色"))}}
+        {{yield themeColor(name="colors.heading", label=t("thmHeadingColor", "标题色"))}}
+        {{yield themeColor(name="colors.background", label=t("thmPgBackground", "页面背景"))}}
+        {{yield themeColor(name="colors.surface", label=t("thmCardSurface", "卡片底色"))}}
+        {{yield themeColor(name="colors.border", label=t("thmBorderColor", "边框色"))}}
+        {{yield themeField(name="colors.colorSchemeMode", label=t("thmColorMode", "亮暗模式")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="light" t="thmModeLight">亮色</option>
+                <option value="dark" t="thmModeDark">暗色</option>
+                <option value="auto" t="thmModeAuto">跟随系统</option>
+                <option value="toggle" t="thmModeToggle">可切换</option>
+            </select>
+        {{end}}
+    {{end}}
+
+    {{yield themeGroup(title=t("thmFontHeading", "排版 · 标题"), count=5) content}}
+        {{yield themeColor(name="typography.heading.color", label=t("thmColors", "颜色"))}}
+        {{yield themeField(name="typography.heading.weight", path="typography.heading.fontWeight", label=t("thmFontWeight", "字重")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="400" t="thmOptWtRegular">常规</option>
+                <option value="500" t="thmOptWtMedium">中等</option>
+                <option value="600" t="thmWtSemiBold">半粗</option>
+                <option value="700" t="thmOptWtBold">粗体</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="typography.heading.size", path="typography.heading.fontSize", label=t("thmHeadingSize", "基准字号")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="20px">20px</option>
+                <option value="24px">24px</option>
+                <option value="28px">28px</option>
+                <option value="32px" t="thmOptSize32Rec">32px（推荐）</option>
+                <option value="36px">36px</option>
+                <option value="40px">40px</option>
+                <option value="48px">48px</option>
+                <option value="56px">56px</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="typography.heading.spacing", label=t("thmHeadSpacing", "标题下间距")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="0px">0</option>
+                <option value="4px">4px</option>
+                <option value="8px">8px</option>
+                <option value="12px" t="thmOptRad12Rec">12px（推荐）</option>
+                <option value="16px">16px</option>
+                <option value="24px">24px</option>
+                <option value="32px">32px</option>
+            </select>
+        {{end}}
+        {{yield themeFont(name="typography.heading.font", path="typography.heading.fontFamily")}}
+    {{end}}
+
+    {{yield themeGroup(title=t("thmFontBody", "排版 · 正文"), count=4) content}}
+        {{yield themeColor(name="typography.body.color", label=t("thmColors", "颜色"))}}
+        {{yield themeField(name="typography.body.size", path="typography.body.fontSize", label=t("thmBodySize", "字号")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="14px">14px</option>
+                <option value="15px">15px</option>
+                <option value="16px" t="thmOptSize16Rec">16px（推荐）</option>
+                <option value="17px">17px</option>
+                <option value="18px">18px</option>
+                <option value="20px">20px</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="typography.body.line", path="typography.body.lineHeight", label=t("thmLineHeight", "行高")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="1.4" t="thmLine14Tight">1.4（紧凑）</option>
+                <option value="1.5">1.5</option>
+                <option value="1.6" t="thmLine16Normal">1.6（常用）</option>
+                <option value="1.7" t="thmLine17Rec">1.7（推荐）</option>
+                <option value="1.8" t="thmLine18Loose">1.8（宽松）</option>
+                <option value="2">2.0</option>
+            </select>
+        {{end}}
+        {{yield themeFont(name="typography.body.font", path="typography.body.fontFamily")}}
+    {{end}}
+
+    {{yield themeGroup(title=t("thmFontLink", "排版 · 链接"), count=3) content}}
+        {{yield themeColor(name="typography.link.color", label=t("thmColors", "颜色"))}}
+        {{yield themeColor(name="typography.link.hover", path="typography.link.hoverColor", label=t("thmLinkHover", "悬停色"))}}
+        {{yield themeField(name="typography.link.underline", label=t("thmUnderline", "下划线")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="none" t="thmOptNone">无</option>
+                <option value="hover" t="thmOptULHover">悬停时</option>
+                <option value="always" t="thmOptULAlways">始终</option>
+            </select>
+        {{end}}
+    {{end}}
+
+    {{yield themeGroup(title=t("thmButton", "按钮"), count=12) content}}
+        {{yield themeColor(name="button.background", label=t("thmButtonBg", "背景"))}}
+        {{yield themeColor(name="button.color", label=t("thmColor", "文字色"))}}
+        {{yield themeField(name="button.radius", label=t("thmRadius", "圆角")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="0" t="thmOptRadNone">直角</option>
+                <option value="4px">4px</option>
+                <option value="6px">6px</option>
+                <option value="8px" t="thmOptRad8Rec">8px（推荐）</option>
+                <option value="12px">12px</option>
+                <option value="16px">16px</option>
+                <option value="999px" t="thmOptRadPill">胶囊</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="button.weight", path="button.fontWeight", label=t("thmFontWeight", "字重")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="400" t="thmOptWtRegular">常规</option>
+                <option value="500" t="thmOptWtMedium">中等</option>
+                <option value="600" t="thmWtSemiBold">半粗</option>
+                <option value="700" t="thmOptWtBold">粗体</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="button.py", path="button.paddingY", label=t("thmPaddingY", "纵向内边距")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="6px">6px</option>
+                <option value="8px">8px</option>
+                <option value="10px" t="thmOptRad10Rec">10px（推荐）</option>
+                <option value="12px">12px</option>
+                <option value="14px">14px</option>
+                <option value="16px">16px</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="button.px", path="button.paddingX", label=t("thmPaddingX", "横向内边距")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="12px">12px</option>
+                <option value="16px">16px</option>
+                <option value="20px" t="thmOptSize20Rec">20px（推荐）</option>
+                <option value="24px">24px</option>
+                <option value="28px">28px</option>
+                <option value="32px">32px</option>
+            </select>
+        {{end}}
+        {{yield themeColor(name="button.hoverBg", path="button.hoverBackground", label=t("thmHoverBg", "悬停背景"))}}
+        {{yield themeColor(name="button.hoverColor", label=t("thmHoverColor", "悬停文字色"))}}
+        {{yield themeField(name="button.borderWidth", label=t("thmBorderWidth", "边框宽")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="0" t="thmBorderNone">无边框</option>
+                <option value="1px">1px</option>
+                <option value="2px">2px</option>
+                <option value="3px">3px</option>
+                <option value="4px">4px</option>
+            </select>
+        {{end}}
+        {{yield themeColor(name="button.borderColor", label=t("thmBorderColor", "边框色"))}}
+        {{yield themeField(name="button.borderStyle", label=t("thmBorderStyle", "边框样式")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="solid" t="thmBorderSolid">实线</option>
+                <option value="dashed" t="thmBorderDash">虚线</option>
+                <option value="dotted" t="thmBorderDot">点线</option>
+                <option value="double" t="thmBorderDouble">双线</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="button.shadow", label=t("thmShadow", "阴影")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptNone">无</option>
+                <option value="sm" t="thmOptSmall">小</option>
+                <option value="md" t="thmOptMedium">中</option>
+                <option value="lg" t="thmOptLarge">大</option>
+                <option value="xl" t="thmOptXLarge">特大</option>
+            </select>
+        {{end}}
+    {{end}}
+
+    {{yield themeGroup(title=t("thmSurface", "表面"), count=4) content}}
+        {{yield themeField(name="surface.radius", label=t("thmGlobalRadius", "全局圆角")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="0" t="thmOptRadNone">直角</option>
+                <option value="6px">6px</option>
+                <option value="8px">8px</option>
+                <option value="10px" t="thmOptRad10Rec">10px（推荐）</option>
+                <option value="12px">12px</option>
+                <option value="16px">16px</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="surface.borderWidth", label=t("thmBorderWidth", "边框宽")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="0" t="thmBorderNone">无边框</option>
+                <option value="1px">1px</option>
+                <option value="2px">2px</option>
+                <option value="3px">3px</option>
+            </select>
+        {{end}}
+        {{yield themeColor(name="surface.borderColor", label=t("thmBorderColor", "边框色"))}}
+        {{yield themeField(name="surface.shadow", label=t("thmDefShadow", "默认阴影")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptNone">无</option>
+                <option value="sm" t="thmOptSmall">小</option>
+                <option value="md" t="thmOptMedium">中</option>
+                <option value="lg" t="thmOptLarge">大</option>
+                <option value="xl" t="thmOptXLarge">特大</option>
+            </select>
+        {{end}}
+    {{end}}
+
+    {{yield themeGroup(title=t("thmImages", "图片"), count=2) content}}
+        {{yield themeField(name="images.lazyLoad", label=t("thmLazyDefault", "懒加载默认")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="on" t="thmOptOnRec">开启（推荐）</option>
+                <option value="off" t="thmOptOff">关闭</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="images.skeleton", label=t("thmLazySkeleton", "懒加载骨架屏")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="false" t="thmOptOff">关闭</option>
+                <option value="true" t="thmOptOn">开启</option>
+            </select>
+        {{end}}
+    {{end}}
+
+    {{yield themeGroup(title=t("thmMotion", "动效"), count=4) content}}
+        {{yield themeField(name="motion.duration", path="motion.transitionDuration", label=t("thmTransDur", "过渡时长")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="0ms" t="thmOptDurNone">无（瞬时）</option>
+                <option value="100ms">100ms</option>
+                <option value="150ms">150ms</option>
+                <option value="200ms" t="thmOptDur200Rec">200ms（推荐）</option>
+                <option value="300ms">300ms</option>
+                <option value="500ms">500ms</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="motion.easing", label=t("thmEasing", "缓动")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptDefault">默认</option>
+                <option value="ease">Ease</option>
+                <option value="ease-out">Ease Out</option>
+                <option value="linear">Linear</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="motion.entrance", path="motion.defaultEntrance", label=t("thmEntrance", "默认入场")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptNone">无</option>
+                <option value="fade-in" t="thmOptFadeIn">淡入</option>
+                <option value="fade-in-up" t="thmOptFadeUp">淡入·上</option>
+                <option value="slide-in-up" t="thmOptSlideUp">上滑</option>
+                <option value="zoom-in" t="thmOptZoomIn">缩放</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="motion.viewTransitionStyle", label=t("thmVtTitle", "页面转场")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptOff">关闭</option>
+                <option value="fade" t="thmVtFade">默认淡入</option>
+                <option value="wipe-left" t="thmVtWipe">幕布横扫</option>
+                <option value="clip-reveal" t="thmVtClip">裁切揭开</option>
+                <option value="scale-fade" t="thmVtScale">缩放淡入</option>
+            </select>
+        {{end}}
+    {{end}}
+
+    {{yield themeGroup(title=t("thmMobileBar", "移动端底部栏"), count=5) content}}
+        {{yield themeField(name="mobileToolbar.enabled", label=t("thmMbBarShow", "显示断点")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptMbOff">关闭（不显示）</option>
+                <option value="mobile" t="thmOptMbPhone">开启 · 仅手机 (≤767px)</option>
+                <option value="tablet" t="thmOptMbTab">开启 · 手机与平板 (≤1024px)</option>
+                <option value="off" t="thmOptOff">关闭</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="mobileToolbar.autoHide", label=t("thmMbAutoHide", "下滑自动隐藏")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmMbAhDef">开启 · 下滑隐藏（默认）</option>
+                <option value="on" t="thmMbAhOn">开启 · 下滑隐藏，上滑恢复</option>
+                <option value="off" t="thmMbAhOff">关闭 · 始终固定在底部</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="mobileToolbar.showLabels", label=t("thmMbBarLbl", "显示文字标签")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmMbLblDef">显示（默认）</option>
+                <option value="on" t="thmMbLblOn">显示标签</option>
+                <option value="off" t="thmMbLblIcon">仅图标</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="mobileToolbar.scheme", label=t("thmMbBarCol", "底栏配色")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmMbColDef">浅色（跟随表面）</option>
+                <option value="light" t="thmMbColLt">浅色表面</option>
+                <option value="dark" t="thmMbColDk">深色底栏</option>
+            </select>
+        {{end}}
+        {{yield themeField(name="mobileToolbar.themeToggle", label=t("thmMbToggle", "亮暗切换按钮")) content}}
+            <select name="{{name}}" :value="values[path]" {{yield themeControl()}}>
+                <option value="" t="thmOptOff">关闭</option>
+                <option value="on" t="thmOptOn">显示</option>
+                <option value="off" t="thmOptOff">关闭</option>
+            </select>
+        {{end}}
+    {{end}}
 </div>
 {{end}}

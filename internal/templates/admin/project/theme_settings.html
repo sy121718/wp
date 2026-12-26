@@ -9,9 +9,34 @@
 {{extends "../layout.html"}}
 {{import "../../workbench/theme_fields.html"}}
 {{block pageStyles()}}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/theme-preview.css?v=%s", (.["jsVer"]))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/theme-preview.css")'>
 {{end}}
 {{block pageTitle()}}{{ t("themeHead", "主题设置：") }}{{.ThemeName}}{{end}}
+{* 只有候选列表里确实选中的模板才提供自定义入口。 *}
+{{block structureTemplate(field, entity, label, options, project)}}
+<div class="form-field">
+    <label class="form-label" for="tsf-{{field}}">{{label}}</label>
+    {{chosen := ""}}
+    <select id="tsf-{{field}}" :name="field" class="form-select">
+        <option value="" t="themeStructNone">（未绑定）</option>
+        {{if isset(options)}}
+            {{range _, o := options}}
+                {{if o.Selected}}{{chosen = o.ID}}{{end}}
+                <option :value="o.ID" :selected="o.Selected">{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>
+            {{end}}
+        {{end}}
+    </select>
+    <div class="form-inline" :data-block-customize="field" :data-entity-type="entity" t:data-customize-empty-title="themeCustEmpty|先选一个模板再自定义">
+        {{if chosen}}
+        <a class="btn btn-sm btn-secondary" :href='queryURL("/workbench", "template", chosen, "entityType", entity, "projectId", project)'
+           data-block-customize-link t="themeCustomize">自定义</a>
+        {{else}}
+        <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true"
+                t:title="themeCustEmpty|先选一个模板再自定义" data-block-customize-empty t="themeCustomize">自定义</button>
+        {{end}}
+    </div>
+</div>
+{{end}}
 {{block body()}}
 
 <div class="stack theme-settings-page">
@@ -28,7 +53,7 @@
                而页头在 <form> 之外）：零 JS，点击即提交，csrf_token 与全部字段一并带上。
                样板：system/roles.html 的行内删除按钮用 form="role-del-<id>" 关联表外表单。 *}
             {{if canExportTheme}}
-            <a class="btn" href="{{ safeURL(sprintf("/admin/themes/export?id=%s", (.ThemeID))) }}" t="thmExport">导出 JSON</a>
+            <a class="btn" :href='sprintf("/admin/themes/export?id=%s", .ThemeID)' t="thmExport">导出 JSON</a>
             {{end}}
             {{if canUpdateTheme}}
             <button type="button" class="btn btn-ghost" data-theme-discard disabled t="themeDiscard">放弃未保存变更</button>
@@ -61,7 +86,7 @@
         {* 完整 ThemeSettings JSON 供前端按点分键回显（11 色 + typography + button + surface + motion）。
            用 jsonScript 转义 < / > / & / U+2028 / U+2029，防止 script 块注入。 *}
         <script type="application/json" id="theme-settings-json">{{ .ThemeSettings | jsonScript }}</script>
-        <form data-write data-dirty-guard method="post" action='{{safeURL(sprintf("/admin/themes/settings/save?id=%s", (.ThemeID)))}}' data-write-target="result" data-write-swap="innerHTML" class="theme-form form-stack" id="theme-settings-form" :data-project-id=".ProjectID">
+        <form data-write data-dirty-guard method="post" :action='sprintf("/admin/themes/settings/save?id=%s", .ThemeID)' data-write-target="result" data-write-swap="innerHTML" class="theme-form form-stack" id="theme-settings-form" :data-project-id=".ProjectID">
             <input x-csrf type="hidden">
             <input type="hidden" name="id" :value=".ThemeID">
             <div data-write-status role="alert" hidden></div>
@@ -114,7 +139,7 @@
                                 <input type="checkbox" name="mobileToolbarBuiltin" :value="it.Key" :checked="it.Checked">
                                 <span>{{t(it.LabelKey, it.LabelFallback)}}</span>
                                 <span class="text-mute text-sm">({{it.Path}})</span>
-                                {{if it.DefaultOn}}{{badge("mute", t("thmMbDefBadge", "默认"))}}{{end}}
+                                <span x-if='it.DefaultOn' x-badge tone="mute" t="thmMbDefBadge">默认</span>
                             </label>
                             {{end}}
                         </div>
@@ -191,78 +216,14 @@
                 </summary>
                 <div class="fold-body">
                 <div class="theme-color-grid">
-                    <div class="form-field">
-                        <label class="form-label" for="tsf-headerTemplateId" t="themeHeaderTpl">页眉模板</label>
-                        <select id="tsf-headerTemplateId" name="headerTemplateId" class="form-select">
-                            <option value="" t="themeStructNone">（未绑定）</option>
-                            {{if isset(.HeaderTemplateOptions)}}<option x-for="o in .HeaderTemplateOptions" :value="o.ID" :selected="o.Selected">{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>{{end}}
-                        </select>
-                        {{chosen := ""}}
-                        {{if isset(.HeaderTemplateOptions)}}
-                            {{range _, o := .HeaderTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}
-                        {{end}}
-                        <div class="form-inline" data-block-customize="headerTemplateId" data-entity-type="header" t:data-customize-empty-title="themeCustEmpty|先选一个模板再自定义">
-                            {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{ queryURL("/workbench", "template", chosen, "entityType", "header", "projectId", .ProjectID) }}" data-block-customize-link t="themeCustomize">自定义</a>
-                            {{else}}
-                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" t:title="themeCustEmpty|先选一个模板再自定义" data-block-customize-empty t="themeCustomize">自定义</button>
-                            {{end}}
-                        </div>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label" for="tsf-footerTemplateId" t="themeFooterTpl">页脚模板</label>
-                        <select id="tsf-footerTemplateId" name="footerTemplateId" class="form-select">
-                            <option value="" t="themeStructNone">（未绑定）</option>
-                            {{if isset(.FooterTemplateOptions)}}<option x-for="o in .FooterTemplateOptions" :value="o.ID" :selected="o.Selected">{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>{{end}}
-                        </select>
-                        {{chosen := ""}}
-                        {{if isset(.FooterTemplateOptions)}}
-                            {{range _, o := .FooterTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}
-                        {{end}}
-                        <div class="form-inline" data-block-customize="footerTemplateId" data-entity-type="footer" t:data-customize-empty-title="themeCustEmpty|先选一个模板再自定义">
-                            {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{ queryURL("/workbench", "template", chosen, "entityType", "footer", "projectId", .ProjectID) }}" data-block-customize-link t="themeCustomize">自定义</a>
-                            {{else}}
-                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" t:title="themeCustEmpty|先选一个模板再自定义" data-block-customize-empty t="themeCustomize">自定义</button>
-                            {{end}}
-                        </div>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label" for="tsf-announcementTemplateId" t="themeAnnTpl">公告条模板</label>
-                        <select id="tsf-announcementTemplateId" name="announcementTemplateId" class="form-select">
-                            <option value="" t="themeStructNone">（未绑定）</option>
-                            {{if isset(.AnnouncementTemplateOptions)}}<option x-for="o in .AnnouncementTemplateOptions" :value="o.ID" :selected="o.Selected">{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>{{end}}
-                        </select>
-                        {{chosen := ""}}
-                        {{if isset(.AnnouncementTemplateOptions)}}
-                            {{range _, o := .AnnouncementTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}
-                        {{end}}
-                        <div class="form-inline" data-block-customize="announcementTemplateId" data-entity-type="announcement" t:data-customize-empty-title="themeCustEmpty|先选一个模板再自定义">
-                            {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{ queryURL("/workbench", "template", chosen, "entityType", "announcement", "projectId", .ProjectID) }}" data-block-customize-link t="themeCustomize">自定义</a>
-                            {{else}}
-                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" t:title="themeCustEmpty|先选一个模板再自定义" data-block-customize-empty t="themeCustomize">自定义</button>
-                            {{end}}
-                        </div>
-                    </div>
-                    <div class="form-field">
-                        <label class="form-label" for="tsf-popupTemplateId" t="themePopupTpl">全站弹窗模板</label>
-                        <select id="tsf-popupTemplateId" name="popupTemplateId" class="form-select">
-                            <option value="" t="themeStructNone">（未绑定）</option>
-                            {{if isset(.PopupTemplateOptions)}}<option x-for="o in .PopupTemplateOptions" :value="o.ID" :selected="o.Selected">{{o.Name}}{{t(o.SuffixKey, o.SuffixFallback)}}</option>{{end}}
-                        </select>
-                        {{chosen := ""}}
-                        {{if isset(.PopupTemplateOptions)}}
-                            {{range _, o := .PopupTemplateOptions}}{{if o.Selected}}{{chosen = o.ID}}{{end}}{{end}}
-                        {{end}}
-                        <div class="form-inline" data-block-customize="popupTemplateId" data-entity-type="popup" t:data-customize-empty-title="themeCustEmpty|先选一个模板再自定义">
-                            {{if chosen}}
-                            <a class="btn btn-sm btn-secondary" href="{{ queryURL("/workbench", "template", chosen, "entityType", "popup", "projectId", .ProjectID) }}" data-block-customize-link t="themeCustomize">自定义</a>
-                            {{else}}
-                            <button type="button" class="btn btn-sm btn-secondary" disabled aria-disabled="true" t:title="themeCustEmpty|先选一个模板再自定义" data-block-customize-empty t="themeCustomize">自定义</button>
-                            {{end}}
-                        </div>
-                    </div>
+                    {{yield structureTemplate(field="headerTemplateId", entity="header", label=t("themeHeaderTpl", "页眉模板"),
+                        options=(.HeaderTemplateOptions ?? nil), project=.ProjectID)}}
+                    {{yield structureTemplate(field="footerTemplateId", entity="footer", label=t("themeFooterTpl", "页脚模板"),
+                        options=(.FooterTemplateOptions ?? nil), project=.ProjectID)}}
+                    {{yield structureTemplate(field="announcementTemplateId", entity="announcement", label=t("themeAnnTpl", "公告条模板"),
+                        options=(.AnnouncementTemplateOptions ?? nil), project=.ProjectID)}}
+                    {{yield structureTemplate(field="popupTemplateId", entity="popup", label=t("themePopupTpl", "全站弹窗模板"),
+                        options=(.PopupTemplateOptions ?? nil), project=.ProjectID)}}
                 </div>
                 <p class="text-mute text-sm" t="themeStructHint">页眉、页脚与公告条统一使用「内容模板」管理与编辑；选中后可点「自定义」直接进入可视化工作台。</p>
                 </div>
@@ -311,6 +272,6 @@
         </details>
     </section>
 </div>
-<script src="{{ safeURL(sprintf("/static/js/ui/theme-settings.js?v=%s", (.["jsVer"]))) }}" defer></script>
+<script :src='assetURL("/static/js/ui/theme-settings.js")' defer></script>
 
 {{end}}

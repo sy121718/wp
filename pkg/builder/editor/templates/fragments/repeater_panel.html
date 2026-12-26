@@ -52,5 +52,5 @@
 {{if .Plain}}
 <p class="wb-empty">{{t("wbRepTotal", "共 {count} 项", map("count", .Total))}}</p></div>
 {{else}}
-<p class="wb-empty{{if !.Matched}} wb-rep-mismatch{{end}}">{{if .Matched}}{{t("wbRepMatch", "{noun}与面板数量一致（{count}）：↑ ↓ 可整体调序，面板内容在画布中编辑。", map("noun", noun, "count", .Total))}}{{else}}{{t("wbRepMismatch", "数量不一致（{noun} {rows} 个 / 面板 {panels} 个），保存会被校验拦下：点「+ 添加」补齐，或删除多余标签。", map("noun", noun, "rows", .Total, "panels", .PanelCount))}}{{end}}</p></div>
+<p :class='classList("wb-empty", "wb-rep-mismatch", !.Matched)'>{{if .Matched}}{{t("wbRepMatch", "{noun}与面板数量一致（{count}）：↑ ↓ 可整体调序，面板内容在画布中编辑。", map("noun", noun, "count", .Total))}}{{else}}{{t("wbRepMismatch", "数量不一致（{noun} {rows} 个 / 面板 {panels} 个），保存会被校验拦下：点「+ 添加」补齐，或删除多余标签。", map("noun", noun, "rows", .Total, "panels", .PanelCount))}}{{end}}</p></div>
 {{end}}

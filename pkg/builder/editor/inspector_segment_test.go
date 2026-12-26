@@ -88,23 +88,27 @@ func TestSegmentDefaultChipCountsTowardBudget(t *testing.T) {
 
 // 模板必须让分段字段仍能被提交：值载体带 data-wb-path，按钮带 data-wb-seg-value。
 func TestInspectorTemplateRendersSegmentCarrier(t *testing.T) {
-	raw, err := editor.TemplateFile("fragments/inspector_panel.html")
-	if err != nil {
-		t.Fatalf("读取检查器模板失败: %v", err)
-	}
-	tpl := string(raw)
+	f := editor.InspectorField{Key: "mode", UI: "segment", Label: "模式", Value: "h", SegmentDefault: true, Options: []editor.InspectorOption{
+		{Value: "h", Label: "标题&内容", Kind: "header", Selected: true},
+		{Value: "f", Label: "匿名", Kind: "footer_mobile"},
+		{Value: "other", Label: "其它"},
+	}}
+	plain := f
+	plain.Key, plain.UI = "plain", "select"
+	out := renderInspectorFragment(t, "n1", []editor.InspectorSection{{Key: "content", Fields: []editor.InspectorField{f, plain}}})
 	for _, want := range []string{
-		`f.UI == "segment"`,
-		`data-wb-seg-value=""`,
-		`data-wb-seg-value="{{o.Value}}"`,
+		`data-wb-path="mode" data-wb-kind="select"`,
+		`data-wb-path="plain" data-wb-kind="select"`,
 		`data-wb-native hidden`,
+		`data-wb-seg-value=""`,
+		`aria-checked="true" data-wb-seg-value="h">标题&amp;内容</button>`,
+		`<option value="h" selected>页眉 · 标题&amp;内容</option>`,
+		`<option value="h" selected>标题&amp;内容</option>`,
+		`<option value="f">页脚（移动端） · 匿名</option>`,
+		`<option value="other">其它</option>`,
 	} {
-		if !strings.Contains(tpl, want) {
-			t.Errorf("检查器模板缺少 %q", want)
+		if !strings.Contains(out, want) {
+			t.Errorf("检查器缺少 %q，实际为 %s", want, out)
 		}
-	}
-	// 值载体若没有 data-wb-path，选择就写不回模型。
-	if strings.Count(tpl, `data-wb-path="{{f.Key}}" data-wb-kind="select"`) < 2 {
-		t.Error("分段与下拉都要输出 data-wb-path 值载体")
 	}
 }

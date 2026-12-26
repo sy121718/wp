@@ -23,7 +23,7 @@ import (
 func renderInspectorFragment(t *testing.T, nodeID string, sections []editor.InspectorSection) string {
 	t.Helper()
 	mem := jet.NewInMemLoader()
-	for _, key := range []string{"fragments/inspector_panel.html", "fragments/repeater_panel.html"} {
+	for _, key := range []string{"fragments/inspector_panel.html", "fragments/inspector_options.html", "fragments/repeater_panel.html"} {
 		raw, err := editor.TemplateFile(key)
 		if err != nil {
 			t.Fatalf("读取检查器模板失败: %v", err)
@@ -111,6 +111,8 @@ func TestStage0TextSliderAndNumericSelectFields(t *testing.T) {
 	}
 
 	html := renderInspectorFragment(t, "mc1", sections)
+	// 标签和属性间的换行不改变控件语义。保留值、属性顺序及正文的断言。
+	html = strings.NewReplacer("> <", "><", " >", ">").Replace(strings.Join(strings.Fields(html), " "))
 	for _, want := range []string{
 		`<input type="text" data-wb-path="btnLabel" data-wb-kind="text" value="立即选购" maxlength="40">`,
 		`<textarea rows="4" data-wb-path="summary" data-wb-kind="text">段落内容</textarea>`,

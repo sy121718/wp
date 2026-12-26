@@ -48,7 +48,7 @@ func TestEditorTemplatesLoadWithEmbedOnly(t *testing.T) {
 	files := []string{
 		"editor/workspace.html", "editor/library_panel.html", "editor/edit_panel.html",
 		"editor/canvas_stage.html", "editor/navigator.html",
-		"fragments/inspector_panel.html", "fragments/outline_tree.html",
+		"fragments/inspector_panel.html", "fragments/inspector_options.html", "fragments/outline_tree.html",
 		"fragments/repeater_panel.html",
 	}
 	mem := jet.NewInMemLoader()

@@ -26,20 +26,20 @@
     <meta name="trix-csp-nonce" content="{{ .["csp_nonce"] }}">
     {* 静态资产版本暴露给前端：按需脚本（如 icons-loader）动态注入时用它拼 ?v=，与页面模板同源。 *}
     <meta name="asset-version" content="{{ .jsVer }}">
-    <script src="{{ safeURL(sprintf("/static/js/ui/theme-boot.js?v=%s", (.jsVer))) }}"></script>
-    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/theme.min.css?v=%s", (.jsVer))) }}">
+    <script :src='assetURL("/static/js/ui/theme-boot.js")'></script>
+    <link rel="stylesheet" :href='assetURL("/static/css/theme.min.css")'>
     {* Trix 富文本编辑器基础样式（本地 vendor）；放在 editor.css 之前，便于编辑器覆盖 *}
     {* 原始控件基座：按钮/卡片/表格/下拉等与后台共用一份（颜色走 --sky-* 优先、--c-* 回退，
    工作台引了 theme.css 所以视觉与后台一致）。放在 editor.css 之前，便于后者按需覆盖。 *}
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/canvas-ai.css?v=%s", (.jsVer))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/ui.min.css?v=%s", (.jsVer))) }}">
-<link rel="stylesheet" href="{{ safeURL(sprintf("/static/vendor/trix/trix.css?v=%s", (.jsVer))) }}">
+<link rel="stylesheet" :href='assetURL("/static/css/canvas-ai.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/ui.min.css")'>
+<link rel="stylesheet" :href='assetURL("/static/vendor/trix/trix.css")'>
     {* 富文本的工具条外观与后台文章编辑同一份：分组胶囊、按组换行。
        缺它时检查器里的 Trix 只吃 vendor 默认样式，窄面板下工具条会被挤爆并出现横向滚动条。 *}
-    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/rich-editor.css?v=%s", (.jsVer))) }}">
-    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/editor.css?v=%s", (.jsVer))) }}">
+    <link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
+    <link rel="stylesheet" :href='assetURL("/static/css/editor.css")'>
     {* 无障碍 P1 增量层：动效降级 + 键盘焦点轮廓（必须最后加载以覆盖焦点态） *}
-    <link rel="stylesheet" href="{{ safeURL(sprintf("/static/css/editor-a11y.css?v=%s", (.jsVer))) }}">
+    <link rel="stylesheet" :href='assetURL("/static/css/editor-a11y.css")'>
 </head>
 <body class="wb-body">
 
@@ -142,9 +142,9 @@
                 <input type="search" class="wb-entity-switcher-input" id="wb-entity-switcher-input" placeholder="{{t("wbSwitchPh", "搜索并切换预览实体…")}}" aria-label="{{t("wbSwitchEnt", "预览实体")}}" autocomplete="off">
                 <div class="wb-entity-switcher-list" id="wb-entity-switcher-list" hidden></div>
             </div>
-            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" href="{{ safeURL(sprintf("/workbench/template/preview?%s", (.previewQS))) }}" target="_blank">{{t("wbActionPreview", "预览")}}</a>
+            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='sprintf("/workbench/template/preview?%s", .previewQS)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
             {{else if not .isBlock}}
-            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" href="{{ safeURL(isset(.previewQS) && .previewQS != "" ? sprintf("/workbench/preview?%s", (.previewQS)) : sprintf("/workbench/preview?id=%s", (.pageId))) }}" target="_blank">{{t("wbActionPreview", "预览")}}</a>
+            <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='isset(.previewQS) && .previewQS != "" ? sprintf("/workbench/preview?%s", .previewQS) : sprintf("/workbench/preview?id=%s", .pageId)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
             <button type="button" class="wb-btn wb-btn-primary" id="wb-publish">{{t("wbActionPublish", "发布")}}</button>
             {{end}}
 
@@ -195,7 +195,7 @@
     {{end}}
 
     {* 顶栏语种切换：选完带 lang 查询参数整页重新进入（源在 src/js/ui/workbench_lang.ts） *}
-    <script src="{{ safeURL(sprintf("/static/js/ui/workbench_lang.js?v=%s", (.jsVer))) }}"></script>
+    <script :src='assetURL("/static/js/ui/workbench_lang.js")'></script>
 
 
     <div class="wb-main" id="wb-main">
@@ -346,18 +346,18 @@
         <span data-wb-icon-sprite="blocks">{{ icon("blocks") }}</span>
     </div>
     {* Trix 富文本编辑器（text 组件 richtext 模式）：本地 vendor 资源，不再走 CDN *}
-    <script src="{{ safeURL(sprintf("/static/vendor/trix/trix.umd.min.js?v=%s", (.jsVer))) }}" defer></script>
-    <script src="{{ safeURL(sprintf("/static/js/media-lib.js?v=%s", (.jsVer))) }}"></script>
+    <script :src='assetURL("/static/vendor/trix/trix.umd.min.js")' defer></script>
+    <script :src='assetURL("/static/js/media-lib.js")'></script>
     {* idiomorph（本地 vendor 0.8.0）：面板片段用 DOM morphing 替换，保留滚动位置/输入焦点/展开态
         （docs/06-C §四）。必须早于编辑器入口（editor-app/index.js）加载：工具 core.js 的 morphHTML 直接调全局 Idiomorph。 *}
-    <script src="{{ safeURL(sprintf("/static/vendor/idiomorph/idiomorph.min.js?v=%s", (.jsVer))) }}"></script>
+    <script :src='assetURL("/static/vendor/idiomorph/idiomorph.min.js")'></script>
     {{include "../admin/partials/rich_words.html"}}
     {{include "../partials/ui_scripts.html"}}
     {* 编辑器入口静态导入面板请求对象。 *}
-    <script src="{{ safeURL(sprintf("/static/js/rich-editor/index.js?v=%s", (.jsVer))) }}" defer></script>
+    <script :src='assetURL("/static/js/rich-editor/index.js")' defer></script>
     {* 工作台前端已按功能拆分为 ES modules（core + methods/*），入口 index.js（docs/09 §3） *}
     {* 入口由服务端按运行模式给出：release = 单文件产物；开发态 = 未打包源码（断点可见原文件）。
        缺键时回退产物，避免在旧数据/夹具里渲染成空 src。 *}
-    <script type="module" src="{{ safeURL(sprintf("%s?v=%s", (isset(.editorEntry) && .editorEntry ? (.editorEntry) : "/static/js/editor-app/bundle.min.js"), (.jsVer))) }}"></script>
+    <script type="module" :src='assetURL(textOr(.editorEntry ?? "", "/static/js/editor-app/bundle.min.js"))'></script>
 </body>
 </html>
