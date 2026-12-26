@@ -52,14 +52,15 @@ function normalizeDoc(raw: BootstrapDocument | null | undefined): EditorDocument
 }
 
     /**
-     * CSRF token 统一获取：优先服务端注入（<meta name="csrf-token">，每次页面渲染新鲜，
-     * 由 editor/layout.html 输出 withCSRF 注入的 token）；兜底登录时写入的 sessionStorage
-     * （login.html 登录成功回调里存的 csrf_token，适用于 meta 缺失/旧的场景）。
+     * CSRF token 统一获取：优先共享运行时 WBUI.pageToken()，兜底服务端注入的
+     * <meta name="csrf-token">（由 editor/layout.html 输出）。
      */
 export function getCSRFToken(): string {
+        if (window.WBUI && typeof window.WBUI.pageToken === 'function') {
+            return window.WBUI.pageToken();
+        }
         var m = document.querySelector('meta[name="csrf-token"]');
-        if (m && m.getAttribute('content')) return m.getAttribute('content') as string;
-        try { return sessionStorage.getItem('csrf_token') || ''; } catch (e) { return ''; }
+        return (m && m.getAttribute('content')) || '';
     }
 
     /** 给写请求附上 X-CSRF-Token 头；extra 中的既有头保留（调用方负责 Content-Type）。 */
@@ -85,7 +86,7 @@ export function csrfHeaders(extra?: Record<string, string>): Record<string, stri
 // 这里只兜住「基座脚本没加载」的情况 —— 模块里直接引用全局 WBUI 会 ReferenceError。
 // 手写忙碌态的老写法（禁用 + 改文案 + 两条分支各恢复一次）漏 catch 那条就会永久禁用，
 // 所以三处手写统一到这里。
-export function wbBusy(btn: HTMLButtonElement, opts?: { text?: string }): () => void {
+export function wbBusy(btn: HTMLButtonElement, opts?: { label?: string }): () => void {
     if (window.WBUI && window.WBUI.busy) { return window.WBUI.busy(btn, opts); }
     var prev = !!btn.disabled;
     btn.disabled = true;

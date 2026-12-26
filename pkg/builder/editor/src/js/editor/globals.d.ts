@@ -15,10 +15,14 @@ interface WBUIGlobal {
     /** 重扫子树里的控件；返回本次初始化失败的控件错误（调用方可就地提示）。 */
     scan(root?: ParentNode): unknown[];
     mount?(el: HTMLElement, flag: string, setup: (signal: AbortSignal) => void): boolean;
+    /** 读取当前页面最新 CSRF token。 */
+    pageToken?: (fallback?: 'input') => string;
     /** 忙碌态包装：返回恢复函数。 */
-    busy(btn: HTMLElement, opts?: { text?: string; disabled?: boolean }): () => void;
+    busy(btn: HTMLElement, opts?: { label?: string }): () => void;
     /** 确认框。 */
     confirm(message: string, onOk: () => void, opts?: Record<string, unknown>): void;
+    /** 提示框。 */
+    alert?: (message: string, opts?: Record<string, unknown>) => void;
     /** 控件表。 */
     controls: Array<unknown>;
     /** 确保图标库已加载（ui/icons-loader.js 提供）；已加载则立即兑现。 */

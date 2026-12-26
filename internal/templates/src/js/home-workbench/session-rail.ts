@@ -112,15 +112,17 @@ export function bindSessionRail(host: HTMLElement, tasksURL: string, options: {
             url.searchParams.set('archived', railFilter === 'archived' ? '1' : '0');
             if (railFilter === 'running') url.searchParams.set('status', 'active_run');
             if (railFilter === 'waiting_confirm') url.searchParams.set('status', railFilter);
-            const data = await responseData(await fetch(url, {
+            const raw = await responseData(await fetch(url, {
                 credentials: 'same-origin', signal: request.signal, redirect: 'error', cache: 'no-store'
             }));
             if (request.signal.aborted || !options.isActive()) return;
-            if (!data || typeof data !== 'object' ||
-                !('running' in data && typeof data.running === 'number') ||
-                !('waitingConfirm' in data && typeof data.waitingConfirm === 'number') ||
-                !('archivedCount' in data && typeof data.archivedCount === 'number') ||
-                !('tasks' in data) || !rowTemplate) { throw new Error('data'); }
+            const counts = raw as Partial<import('../ui/browser-contracts.generated.d.ts').TaskListCountsResp> | null;
+            if (!counts || typeof counts !== 'object' ||
+                typeof counts.running !== 'number' ||
+                typeof counts.waitingConfirm !== 'number' ||
+                typeof counts.archivedCount !== 'number' ||
+                !('tasks' in counts) || !rowTemplate) { throw new Error('data'); }
+            const data = counts as import('../ui/browser-contracts.generated.d.ts').TaskListCountsResp;
             const rows: unknown = data.tasks ?? [];
             if (!Array.isArray(rows) || !rows.every(isSummary)) { throw new Error('tasks'); }
             if (countRunning) { countRunning.textContent = String(data.running || 0); }
@@ -169,6 +171,7 @@ export function bindSessionRail(host: HTMLElement, tasksURL: string, options: {
                         const ar = await fetch(tasksURL + '/' + encodeURIComponent(t.id) + '/archive', {
                             method: 'POST',
                             credentials: 'same-origin',
+                            redirect: 'error',
                             headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': options.csrfToken() },
                             body: JSON.stringify({ archived: !isArch }),
                         });

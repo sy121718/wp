@@ -53,7 +53,11 @@
     }
 
     function boot() {
-        apply(document);
+        if (window.WBUI && typeof window.WBUI.register === 'function') {
+            window.WBUI.register(apply);
+        } else {
+            apply(document);
+        }
         document.addEventListener('wb:content-ready', function (ev) {
             var el = (ev as CustomEvent<{ el?: Element }>).detail && (ev as CustomEvent<{ el?: Element }>).detail!.el;
             apply(el && el.isConnected ? el : document);
@@ -62,18 +66,6 @@
             var detail = (ev as CustomEvent<{ body?: Element }>).detail;
             apply(detail && detail.body ? detail.body : document);
         });
-        if (typeof MutationObserver !== 'undefined') {
-            var mo = new MutationObserver(function (mutations) {
-                for (var i = 0; i < mutations.length; i++) {
-                    var added = mutations[i].addedNodes;
-                    for (var j = 0; j < added.length; j++) {
-                        var n = added[j];
-                        if (n.nodeType === 1) apply(n as Element);
-                    }
-                }
-            });
-            mo.observe(document.documentElement, { childList: true, subtree: true });
-        }
     }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);

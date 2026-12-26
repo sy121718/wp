@@ -173,7 +173,7 @@ type VariantPreviewBody = WPHTTP<import('./browser-contracts.generated.d.ts').Pr
         fetch(box.getAttribute('data-preview-url') || '', {
             method: 'POST',
             redirect: 'error',
-            headers: { Accept: 'application/json', 'X-CSRF-Token': box.getAttribute('data-csrf') || '' },
+            headers: { Accept: 'application/json', 'X-CSRF-Token': (window.WBUI && typeof window.WBUI.pageToken === 'function' ? window.WBUI.pageToken() : '') || box.getAttribute('data-csrf') || '' },
             body: fd
         }).then(function (res) {
             var reader = window.WBUI && window.WBUI.writeBase;

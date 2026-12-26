@@ -52,12 +52,16 @@ async function postJSON(url: string, body: unknown): Promise<Record<string, unkn
     const response = await fetch(url, {
         method: 'POST',
         credentials: 'same-origin',
-        headers: getHost().csrfHeaders({ 'Content-Type': 'application/json' }),
+        redirect: 'error',
+        headers: getHost().csrfHeaders({ 'Content-Type': 'application/json', Accept: 'application/json' }),
         body: JSON.stringify(body),
     });
     let result: { code?: number; message?: string; data?: unknown } | null;
     try {
-        result = await response.json();
+        const reader = window.WBUI && window.WBUI['writeBase'] as { readJSON?: (r: Response) => Promise<{ code?: number; message?: string; data?: unknown }> } | undefined;
+        result = reader && typeof reader.readJSON === 'function'
+            ? await reader.readJSON(response)
+            : await response.json();
     } catch {
         throw new Error(wbText('wbBadResp', '服务返回了无法识别的结果，请重试。'));
     }

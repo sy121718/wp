@@ -159,8 +159,15 @@
         status.textContent = root.getAttribute('data-loading');
         setBusy(form, true);
         try {
-            var response = await fetch('/api/datarule/schema/detail?domain=' + encodeURIComponent(select.value), {credentials: 'same-origin', signal: controller.signal});
-            var payload = (await response.json()) as SchemaResponse;
+            var response = await fetch('/api/datarule/schema/detail?domain=' + encodeURIComponent(select.value), {
+                credentials: 'same-origin',
+                redirect: 'error',
+                headers: { Accept: 'application/json' },
+                signal: controller.signal
+            });
+            var payload = (WBUI.writeBase && typeof WBUI.writeBase.readJSON === 'function'
+                ? await WBUI.writeBase.readJSON(response)
+                : await response.json()) as SchemaResponse;
             if (root._schemaRequest !== controller) return;
             if (!response.ok || payload.code !== 200 || !payload.data) {
                 select.value = previous as string;
@@ -216,15 +223,30 @@
             scan(editor);
         }
     });
-    if (WBUI.register) WBUI.register(function (scope) {
-        (scope || document).querySelectorAll<HTMLElement>('[data-datarule-editor]').forEach(function (rootEl) {
-            var root = rootEl as RuleRoot;
-            if (!WBUI.markOnce(root, 'DataruleEditor')) return;
-            root.querySelectorAll('[data-datarule-row]').forEach(function (row) { fillRow(root, row); });
-            if (!root.querySelector('[data-datarule-group]')) addGroup(root);
-            var domain = (root.closest('form') as HTMLFormElement).querySelector('[data-datarule-domain]') as HTMLSelectElement;
-            domain.setAttribute('data-current-domain', domain.value);
-            reindex(root);
+    function initDataruleEditor(rootEl: HTMLElement, signal?: AbortSignal) {
+        var root = rootEl as RuleRoot;
+        root.querySelectorAll('[data-datarule-row]').forEach(function (row) { fillRow(root, row); });
+        if (!root.querySelector('[data-datarule-group]')) addGroup(root);
+        var domain = (root.closest('form') as HTMLFormElement).querySelector('[data-datarule-domain]') as HTMLSelectElement;
+        domain.setAttribute('data-current-domain', domain.value);
+        reindex(root);
+        if (signal) {
+            signal.addEventListener('abort', function () {
+                if (root._schemaRequest) {
+                    root._schemaRequest.abort();
+                    root._schemaRequest = null;
+                }
+            }, { once: true });
+        }
+    }
+    if (typeof WBUI.registerControl === 'function') {
+        WBUI.registerControl('[data-datarule-editor]', 'DataruleEditor', initDataruleEditor);
+    } else if (WBUI.register) {
+        WBUI.register(function (scope) {
+            (scope || document).querySelectorAll<HTMLElement>('[data-datarule-editor]').forEach(function (rootEl) {
+                if (!WBUI.markOnce(rootEl, 'DataruleEditor')) return;
+                initDataruleEditor(rootEl);
+            });
         });
-    });
+    }
 })(window as WBUIGlobalHost);

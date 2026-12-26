@@ -25,6 +25,18 @@
 
     // setOpen 是唯一的可见性实现：iframe 的 src 只在**首次打开**时写入 ——
     // 一个菜单项一个 iframe，整页渲染就等于同时发起几十次预览编译。
+    var layerSeq = 0;
+    var layerIDs = new WeakMap<Element, string>();
+
+    function layerIDOf(root: Element): string {
+        var id = layerIDs.get(root);
+        if (!id) {
+            id = 'nav-panel-preview-' + (++layerSeq);
+            layerIDs.set(root, id);
+        }
+        return id;
+    }
+
     function setOpen(root: Element, on: boolean) {
         var btn = root.querySelector<HTMLElement>('[data-panel-preview-toggle]');
         var pop = root.querySelector<HTMLElement>('.nav-panel-preview-pop');
@@ -36,6 +48,21 @@
         pop.hidden = !on;
         btn.setAttribute('aria-expanded', on ? 'true' : 'false');
         root.classList.toggle('is-open', on);
+        var layer = window.WBUI && window.WBUI.layer;
+        if (layer) {
+            if (on) {
+                layer.push(layerIDOf(root), {
+                    element: root,
+                    trigger: btn,
+                    closeOnEscape: true,
+                    closeOnOutside: false,
+                    restoreFocus: true,
+                    onDismiss: function () { close(root); }
+                });
+            } else {
+                layer.pop(layerIDOf(root));
+            }
+        }
     }
 
     function setPinned(root: Element, on: boolean) {
@@ -101,6 +128,7 @@
     // 不拦事件，抽屉的 Esc 行为原样保留。
     document.addEventListener('keydown', function (e) {
         if (e.key !== 'Escape') return;
+        if (window.WBUI && window.WBUI.layer) return;
         var open = document.querySelector<HTMLElement>('[data-panel-preview].is-open');
         if (!open) return;
         e.preventDefault();

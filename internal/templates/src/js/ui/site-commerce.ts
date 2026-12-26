@@ -184,15 +184,28 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
                 amount: `${BigInt(data.total)}`,
                 country: country?.value || '',
             } satisfies PaymentMethodsEndpoint['input']);
-            const init: RequestInit = inflight ? { cache: 'no-store', signal: inflight.signal } : { cache: 'no-store' };
+            const init: RequestInit = inflight
+                ? { cache: 'no-store', credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' }, signal: inflight.signal }
+                : { cache: 'no-store', credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' } };
             const response = await global.fetch(paymentMethodsPath + '?' + query, init);
             if (current !== version) return;
-            if (!response.ok || response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
-                showCheckoutError(loadFailed);
-                return;
+            const reader = global.WBUI?.writeBase;
+            let payload: unknown = null;
+            if (reader && typeof reader.readJSON === 'function') {
+                payload = await reader.readJSON(response).catch(() => null);
+                if (current !== version) return;
+                if (!response.ok || !payload) {
+                    showCheckoutError(loadFailed);
+                    return;
+                }
+            } else {
+                if (!response.ok || response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
+                    showCheckoutError(loadFailed);
+                    return;
+                }
+                payload = await response.json().catch(() => null);
+                if (current !== version) return;
             }
-            const payload: unknown = await response.json().catch(() => null);
-            if (current !== version) return;
             if (!payload || typeof payload !== 'object' || !('code' in payload) || payload.code !== response.status ||
                 !('message' in payload) || typeof payload.message !== 'string' ||
                 !('data' in payload) || !Array.isArray(payload.data) || !payload.data.every(isCheckoutChannel)) {

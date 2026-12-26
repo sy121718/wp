@@ -335,8 +335,9 @@ test('媒体库：网格与表格共享选择，确认删除前复核选择', { 
     await page.evaluate(() => document.getElementById('ml-check-all-table').click());
     await page.evaluate(() => window.confirmAction());
     assert.deepEqual(await page.evaluate(() => window.calls), [batch, batch]);
-    await page.evaluate(() => { window.confirm = () => true; });
     await page.click('#ml-table-body tr:last-child .btn-danger');
+    assert.match(await page.evaluate(() => window.promptText), /确定删除该文件/);
+    await page.evaluate(() => window.confirmAction());
     await page.waitForFunction(n => window.listCount === n + 2, {}, listCount);
     assert.deepEqual(await page.evaluate(() => window.calls), [batch, batch,
       ['/api/media/delete', 'POST', {ids: ['9007199254740993']}]]);

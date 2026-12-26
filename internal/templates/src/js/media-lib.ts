@@ -19,12 +19,13 @@
     var MediaLib = {} as MediaLibApi;
 
     // ---------- 工具 ----------
-    // csrfToken()：CSRF token 统一获取——优先页面注入的 <meta name="csrf-token">
-    // （/admin/media 由 withCSRF 注入渲染数据），兜底登录时写入 sessionStorage 的 csrf_token。
+    // csrfToken()：CSRF token 统一获取——优先共享运行时 WBUI.pageToken()，兜底 <meta name="csrf-token">。
     function csrfToken(): string {
+        if (window.WBUI && typeof window.WBUI.pageToken === 'function') {
+            return window.WBUI.pageToken();
+        }
         var m = document.querySelector('meta[name="csrf-token"]');
-        if (m && m.getAttribute('content')) return m.getAttribute('content') as string;
-        try { return sessionStorage.getItem('csrf_token') || ''; } catch (e) { return ''; }
+        return (m && m.getAttribute('content')) || '';
     }
 
     // apiHeaders(extra)：给写请求附 X-CSRF-Token 头，extra 既有头保留。

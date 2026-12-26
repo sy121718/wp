@@ -293,7 +293,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       headers: csrfHeaders({ "Content-Type": "application/x-www-form-urlencoded", Accept: "text/html" }),
       body,
     }).then(response => {
-      if (!response.ok || !/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type") || "")) throw new Error(error);
+      if (!response.ok || response.headers.get("X-UI-Action") !== null || !/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type") || "")) throw new Error(error);
       return response.text();
     }).finally(() => {
       if (pendingPanels.get(path)?.result === result) pendingPanels.delete(path);
@@ -386,14 +386,12 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       } satisfies Endpoint["input"]);
       url = path + "?" + pageQuery.toString();
     }
-    return fetch(url, { credentials: "same-origin", headers: { Accept: "application/json" } })
+    return fetch(url, { credentials: "same-origin", redirect: "error", headers: { Accept: "application/json" } })
       .then(function (res) {
-        if (!res.ok) return null;
-        return res.json().catch(function () { return null; });
+        return readEnvelope(res, wbText('wbLoadFailed', '加载失败'), wbText('wbBadResp', '服务返回了无法识别的结果，请重试。'));
       })
-      .then(function (body: unknown) {
-        var envelope = isRecord(body) ? body : null;
-        var data = envelope && isRecord(envelope["data"]) ? envelope["data"] : {};
+      .then(function (envelope) {
+        var data = isRecord(envelope.data) ? envelope.data : {};
         var rawDoc = targetType === "instance" ? data["document"] : data["draftDocument"];
         var doc = rawDoc && typeof rawDoc === "object" ? rawDoc as EditorDocument : null;
         var ver = data["draftVersion"];
@@ -465,6 +463,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     return fetch(url, {
       method: "POST",
       credentials: "same-origin",
+      redirect: "error",
       headers: csrfHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify(body),
     }).then(function (response) {
@@ -671,6 +670,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       return fetch(path, {
         method: "POST",
         credentials: "same-origin",
+        redirect: "error",
         headers: csrfHeaders({
           "Content-Type": "application/x-www-form-urlencoded",
         }),
@@ -780,6 +780,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       type Endpoint = WPBrowserEndpoints[`GET ${typeof path}`];
       return fetch(path, {
         credentials: "same-origin",
+        redirect: "error",
         headers: { Accept: "application/json" },
       })
         .then(function (r: Response) {
@@ -1135,6 +1136,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       return fetch(path, {
         method: "POST",
         credentials: "same-origin",
+        redirect: "error",
         headers: csrfHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(payload),
       }).then(function (res) {

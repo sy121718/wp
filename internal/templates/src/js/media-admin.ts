@@ -328,8 +328,9 @@ interface MediaAdminState {
     }
 
     function deleteOne(item: MediaAttachment) {
-        if (!window.confirm(uiWords?.medDeleteAsk || '确定删除该文件？')) return;
-        void deleteAttachments([item.id]);
+        ask(uiWords?.medDeleteAsk || '确定删除该文件？', function () {
+            void deleteAttachments([item.id]);
+        });
     }
 
     function deleteAttachments(ids: string[]) {

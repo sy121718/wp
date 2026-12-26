@@ -82,7 +82,8 @@
         if (ctrl) { pendingControllers.set(form, ctrl); }
 
         fetch(url, {
-            headers: { 'X-Requested-With': 'fetch' },
+            credentials: 'same-origin',
+            redirect: 'error',
             signal: ctrl ? ctrl.signal : undefined
         }).then(function (resp) {
             if (!resp.ok) { throw new Error('HTTP ' + resp.status); }

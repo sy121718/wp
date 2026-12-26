@@ -136,9 +136,19 @@
         }
     });
     ui.productPreview = {readDocument: readDocument, showDocument: showDocument, openWindow: openWindow};
-    ui.register(function (scope) {
-        ui.$$('[data-product-preview]', scope).forEach(function (host) {
-            if (ui.markOnce(host, 'ProductPreview') && host.querySelector('[data-product-preview-frame]')) loadFrame(host);
+    if (typeof ui.registerControl === 'function') {
+        ui.registerControl('[data-product-preview]', 'ProductPreview', function (host, signal) {
+            signal.addEventListener('abort', function () {
+                var ctrl = requests.get(host);
+                if (ctrl) { ctrl.abort(); requests.delete(host); }
+            }, { once: true });
+            if (host.querySelector('[data-product-preview-frame]')) loadFrame(host);
         });
-    });
+    } else {
+        ui.register(function (scope) {
+            ui.$$('[data-product-preview]', scope).forEach(function (host) {
+                if (ui.markOnce(host, 'ProductPreview') && host.querySelector('[data-product-preview-frame]')) loadFrame(host);
+            });
+        });
+    }
 })(window as WBUIGlobalHost);

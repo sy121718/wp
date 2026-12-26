@@ -49,13 +49,13 @@ test('助手按需读取偏好，在用户确认后单次填入原字段，不�
             return req.respond({contentType:'application/javascript',body:fs.readFileSync(path.join(__dirname,name))});
         if (name === 'ai-fab.css') return req.respond({contentType:'text/css',body:fs.readFileSync(path.join(__dirname,'../../css/ai-fab.css'))});
         if (pathname === '/admin/ai/actions/abc/confirm') {
-            return req.respond({contentType:'application/json',body:'{"code":200,"data":{"status":"executed"}}'});
+            return req.respond({contentType:'application/json',body:'{"code":200,"message":"ok","data":{"status":"executed"}}'});
         }
         if (pathname === '/admin/ai/ask/stream') {
             calls.push(new URLSearchParams(req.postData()));
             return req.respond({contentType:'text/event-stream;charset=utf-8',body:stream});
         }
-        return req.respond({contentType:'application/json',body:'{"code":200,"data":{}}'});
+        return req.respond({contentType:'application/json',body:'{"code":200,"message":"ok","data":{}}'});
     });
     await page.goto('http://app.test/admin/articles/edit?token=hidden-query&projectId=p&siteId=s');
     assert.equal(requests.includes('/static/js/ui/ai-fab.js'),false);

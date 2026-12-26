@@ -102,67 +102,107 @@
         box.hidden = false;
     }
 
-    function search(root: HTMLElement) {
+    const activeControllers = new WeakMap<HTMLElement, AbortController>();
+
+    function search(root: HTMLElement, outerSignal?: AbortSignal) {
         var p = partsOf(root);
         var keyword = (p.search ? p.search.value : '').trim();
         var emptyLabel = root.getAttribute('data-customer-empty') || '';
         var seq = String((parseInt(root.dataset.searchSeq || '0', 10) || 0) + 1);
         root.dataset.searchSeq = seq;
+        var prev = activeControllers.get(root);
+        if (prev) { prev.abort(); }
         if (!keyword) {
             closeResults(p.results);
             return;
         }
+        var ctrl = new AbortController();
+        activeControllers.set(root, ctrl);
+        if (outerSignal) {
+            if (outerSignal.aborted) { ctrl.abort(); return; }
+            outerSignal.addEventListener('abort', function () { ctrl.abort(); }, { once: true });
+        }
         var url = SEARCH_URL + '?keyword=' + encodeURIComponent(keyword) + '&limit=' + PAGE_SIZE;
-        fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
-            .then(function (res) { return res.ok ? res.json() : null; })
+        fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin', redirect: 'error', signal: ctrl.signal })
+            .then(function (res) {
+                var reader = WBUI && WBUI.writeBase;
+                if (reader && typeof reader.readJSON === 'function') {
+                    return reader.readJSON(res).then(function (env) { return res.ok ? env : null; }).catch(function () { return null; });
+                }
+                return res.ok ? res.json() : null;
+            })
             .then(function (body: unknown) {
-                if (root.dataset.searchSeq !== seq) { return; }
+                if (root.dataset.searchSeq !== seq || !root.isConnected) { return; }
                 if (!body) { closeResults(p.results); return; }
                 var payload = body as { data?: { list?: CustomerHit[] } };
                 renderResults(root, (payload.data && payload.data.list) || [], emptyLabel);
             })
             .catch(function () {
-                if (root.dataset.searchSeq !== seq) { return; }
+                if (root.dataset.searchSeq !== seq || !root.isConnected) { return; }
                 closeResults(p.results);
+            })
+            .finally(function () {
+                if (activeControllers.get(root) === ctrl) { activeControllers.delete(root); }
             });
     }
 
-    WBUI.register(function (scope) {
-        WBUI!.$$('[data-customer-pick]', scope).forEach(function (node) {
-            var root = node as HTMLElement;
-            if (!WBUI!.markOnce(root, 'CustomerPick')) { return; }
-            var p = partsOf(root);
-            if (!p.search || !p.value) { return; }
-            // const 保住非空收窄：闭包里读 var 会让 TS 丢掉判断结果。
-            const searchInput = p.search;
-            const valueInput = p.value;
-            var timer = 0;
-            searchInput.addEventListener('input', function () {
-                // 手改了文本就等于不再认同已选的 id：先清掉，避免「显示 A、提交 B」。
-                valueInput.value = '';
-                if (timer) { window.clearTimeout(timer); }
-                timer = window.setTimeout(function () { search(root); }, DEBOUNCE_MS);
-            });
-            searchInput.addEventListener('keydown', function (e: KeyboardEvent) {
-                var results = p.results;
-                if (!results || results.hidden) {
-                    if (e.key === 'ArrowDown') { search(root); }
-                    return;
-                }
-                if (e.key === 'ArrowDown') { e.preventDefault(); moveActive(results, 1); return; }
-                if (e.key === 'ArrowUp') { e.preventDefault(); moveActive(results, -1); return; }
-                if (e.key === 'Escape') { closeResults(results); return; }
-                if (e.key === 'Enter') {
-                    var hit = activeItem(results);
-                    if (!hit) { return; }
-                    e.preventDefault();
-                    pick(root, hit.getAttribute('data-customer-hit') || '', hit.textContent || '');
-                }
-            });
-            searchInput.addEventListener('blur', function () {
-                // 延迟关闭：blur 早于选项 click，立即关掉会点不中。
-                window.setTimeout(function () { closeResults(p.results); }, 150);
+    function bindCustomerPick(root: HTMLElement, signal?: AbortSignal) {
+        var p = partsOf(root);
+        if (!p.search || !p.value) { return; }
+        // const 保住非空收窄：闭包里读 var 会让 TS 丢掉判断结果。
+        const searchInput = p.search;
+        const valueInput = p.value;
+        var timer = 0;
+        var blurTimer = 0;
+        var opts = signal ? { signal: signal } : undefined;
+        if (signal) {
+            signal.addEventListener('abort', function () {
+                if (timer) { window.clearTimeout(timer); timer = 0; }
+                if (blurTimer) { window.clearTimeout(blurTimer); blurTimer = 0; }
+                var inflight = activeControllers.get(root);
+                if (inflight) { inflight.abort(); activeControllers.delete(root); }
+            }, { once: true });
+        }
+        searchInput.addEventListener('input', function () {
+            // 手改了文本就等于不再认同已选的 id：先清掉，避免「显示 A、提交 B」。
+            valueInput.value = '';
+            if (timer) { window.clearTimeout(timer); }
+            timer = window.setTimeout(function () { search(root, signal); }, DEBOUNCE_MS);
+        }, opts);
+        searchInput.addEventListener('keydown', function (e: KeyboardEvent) {
+            var results = p.results;
+            if (!results || results.hidden) {
+                if (e.key === 'ArrowDown') { search(root, signal); }
+                return;
+            }
+            if (e.key === 'ArrowDown') { e.preventDefault(); moveActive(results, 1); return; }
+            if (e.key === 'ArrowUp') { e.preventDefault(); moveActive(results, -1); return; }
+            if (e.key === 'Escape') { closeResults(results); return; }
+            if (e.key === 'Enter') {
+                var hit = activeItem(results);
+                if (!hit) { return; }
+                e.preventDefault();
+                pick(root, hit.getAttribute('data-customer-hit') || '', hit.textContent || '');
+            }
+        }, opts);
+        searchInput.addEventListener('blur', function () {
+            // 延迟关闭：blur 早于选项 click，立即关掉会点不中。
+            if (blurTimer) { window.clearTimeout(blurTimer); }
+            blurTimer = window.setTimeout(function () { closeResults(p.results); }, 150);
+        }, opts);
+    }
+
+    if (typeof WBUI.registerControl === 'function') {
+        WBUI.registerControl('[data-customer-pick]', 'CustomerPick', function (host, signal) {
+            bindCustomerPick(host, signal);
+        });
+    } else {
+        WBUI.register(function (scope) {
+            WBUI!.$$('[data-customer-pick]', scope).forEach(function (node) {
+                var root = node as HTMLElement;
+                if (!WBUI!.markOnce(root, 'CustomerPick')) { return; }
+                bindCustomerPick(root);
             });
         });
-    });
+    }
 })(window as WBUIGlobalHost);

@@ -104,7 +104,7 @@ export function productBindingPanel(ctx: InspectorContext) {
     // 选品读取只取协议里的 data 对象；非 200 用 message（缺省给固定句）。
     async function read(path: string, params: Record<string, string>): Promise<Record<string, unknown>> {
         const query = new URLSearchParams(params);
-        var response = await fetch(path + '?' + query.toString(), { credentials: 'same-origin', headers: { Accept: 'application/json' } });
+        var response = await fetch(path + '?' + query.toString(), { credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' } });
         const reader = window.WBUI.writeBase;
         if (!reader) throw new Error(wbText('wbLoadRetry', '读取失败，请重试'));
         const body = await reader.readJSON(response).catch(() => { throw new Error(wbText('wbLoadRetry', '读取失败，请重试')); });

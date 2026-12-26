@@ -16,6 +16,7 @@
 // 前端只按「这个节点类型有哪些出口」渲染圆钮。
 
 import type { AutoParams } from './graph.ts';
+import type { AutomationNodeType, AutomationNodeItem } from '../ui/application-json.generated.d.ts';
 
 export type { AutoParams };
 
@@ -29,9 +30,8 @@ export interface AutoNode {
     y: number;
 }
 
-/** 服务端注入的节点类型。 */
-export interface AutoNodeType {
-    value: string;
+/** 服务端注入的节点类型（扩展生成契约，保留画布 UI 可选文案字段）。 */
+export interface AutoNodeType extends Omit<AutomationNodeType, 'outlets'> {
     label?: string;
     hint?: string;
     outlets?: string[];
@@ -70,15 +70,8 @@ export interface AutoStateOptions {
     nodeTypes?: AutoNodeType[];
 }
 
-/** 服务端已统一为 v2 的节点。 */
-export interface AutoRawNode {
-    key?: string;
-    type?: string;
-    params?: unknown;
-    out?: Record<string, string> | null;
-    x?: number;
-    y?: number;
-}
+/** 服务端已统一为 v2 的节点（复用生成契约字段）。 */
+export interface AutoRawNode extends Partial<AutomationNodeItem> {}
 
 /** 出边来源：从某个节点的某个出口出发。 */
 export interface AutoFromOutlet {

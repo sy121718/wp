@@ -30,14 +30,11 @@
     // 一轮流式答复里服务端下发的增量：kind 决定写到哪里。
     type ActionConfirmCard = import('./application-json.generated.d.ts').ActionConfirmCardResp;
     type PreviewCard = import('./application-json.generated.d.ts').PreviewCardResp;
-    interface FabChunk {
-        kind: string;
+    type FabChunk = Omit<import('./application-json.generated.d.ts').FabStreamChunk, 'text' | 'answer' | 'note'> & {
         text: string;
         answer: string;
         note: string;
-        actionConfirm?: ActionConfirmCard;
-        preview?: PreviewCard;
-    }
+    };
     type FabHistoryItem = import('./browser-contracts.generated.d.ts').DialogueTurn;
     type FabHistory = import('./browser-contracts.generated.d.ts').FabHistoryResp;
 
@@ -600,8 +597,14 @@
         const turns = turnsOf(root);
         const url = root.dataset.aiFabHistoryUrl;
         if (!turns || !url) return;
-        global.fetch(scope ? url + '?' + scope : url, { cache:'no-store', redirect:'error', headers: { 'Accept': 'application/json' } })
-            .then(function (resp) { return resp.ok ? resp.json() : null; })
+        global.fetch(scope ? url + '?' + scope : url, { credentials: 'same-origin', cache:'no-store', redirect:'error', headers: { 'Accept': 'application/json' } })
+            .then(function (resp) {
+                if (!resp.ok) return null;
+                if (WBUI.writeBase && typeof WBUI.writeBase.readJSON === 'function') {
+                    return WBUI.writeBase.readJSON(resp).catch(function () { return null; });
+                }
+                return resp.json();
+            })
             .then(function (body: WPHTTP<FabHistory> | null) {
                 var raw = Array.isArray(body?.data?.items) ? body.data.items : null;
                 var items = raw ? raw.map(historyItemOf).filter(notNull) : null;
@@ -757,13 +760,18 @@
         var url = labels.actionBase + encodeURIComponent(actionId) + '/' + verb;
         global.fetch(url, {
             method: 'POST',
+            credentials: 'same-origin',
+            redirect: 'error',
             headers: {
                 'Accept': 'application/json',
                 'X-CSRF-Token': WBUI.pageToken(),
             },
         })
             .then(function (resp) {
-                return resp.json().then(
+                var reader = WBUI.writeBase && typeof WBUI.writeBase.readJSON === 'function'
+                    ? WBUI.writeBase.readJSON(resp)
+                    : resp.json();
+                return reader.then(
                     function (body: WPHTTP<{ status?: string; statusCode?: number }> | null) { return { ok: resp.ok, code: resp.status, body: body }; },
                     function () { return { ok: resp.ok, code: resp.status, body: null }; }
                 );

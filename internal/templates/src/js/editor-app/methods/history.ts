@@ -60,35 +60,50 @@ export const historyMethods = {
             if (!btn) return;
             // String(null) 与原实现把属性值交给 URLSearchParams 时的运行时转换一致。
             var version = String(btn.getAttribute('data-wb-restore'));
-            if (!confirm(wbFormat(wbText('wbRestoreAsk', '恢复到 v{version}？当前草稿将覆盖保存为新修订。'), { version }))) return;
-            var form = new URLSearchParams();
-            form.append('pageId', meta.pageId || '');
-            form.append('version', version);
-            var done = wbBusy(btn);
-            fetch('/workbench/history/restore', {
-                method: 'POST',
-                credentials: 'same-origin',
-                redirect: 'error',
-                headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }),
-                body: form.toString()
-            }).then(function (r) {
-                var reader = window.WBUI && window.WBUI.writeBase;
-                if (!reader) return Promise.resolve({ ok: false, env: null });
-                return reader.readJSON(r)
-                    .then(function (env) { return { ok: r.ok, env: env }; })
-                    .catch(function () { return { ok: false, env: null }; });
-            }).then(function (res) {
-                if (!res.ok || !res.env || res.env.code !== 200) {
+            var msg = wbFormat(wbText('wbRestoreAsk', '恢复到 v{version}？当前草稿将覆盖保存为新修订。'), { version });
+            const restoreBtn = btn;
+            var runRestore = function () {
+                var form = new URLSearchParams();
+                form.append('pageId', meta.pageId || '');
+                form.append('version', version);
+                var done = wbBusy(restoreBtn);
+                var showFail = function (text: string) {
+                    if (window.WBUI && typeof window.WBUI.toast === 'function') {
+                        window.WBUI.toast(text, { type: 'error' });
+                    } else if (window.WBUI && typeof window.WBUI.alert === 'function') {
+                        window.WBUI.alert(text);
+                    }
+                };
+                fetch('/workbench/history/restore', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    redirect: 'error',
+                    headers: csrfHeaders({ 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' }),
+                    body: form.toString()
+                }).then(function (r) {
+                    var reader = window.WBUI && window.WBUI.writeBase;
+                    if (!reader) return Promise.resolve({ ok: false, env: null });
+                    return reader.readJSON(r)
+                        .then(function (env) { return { ok: r.ok, env: env }; })
+                        .catch(function () { return { ok: false, env: null }; });
+                }).then(function (res) {
+                    if (!res.ok || !res.env || res.env.code !== 200) {
+                        done();
+                        showFail((res.env && res.env.message) || wbText('wbRestoreFail', '恢复失败'));
+                        return;
+                    }
+                    // 恢复即覆盖草稿：整页刷新以重新注入文档与版本号（最可靠）。
+                    window.location.reload();
+                }).catch(function () {
                     done();
-                    alert((res.env && res.env.message) || wbText('wbRestoreFail', '恢复失败'));
-                    return;
-                }
-                // 恢复即覆盖草稿：整页刷新以重新注入文档与版本号（最可靠）。
-                window.location.reload();
-            }).catch(function () {
-                done();
-                alert(wbText('wbRestoreFail', '恢复失败'));
-            });
+                    showFail(wbText('wbRestoreFail', '恢复失败'));
+                });
+            };
+            if (window.WBUI && typeof window.WBUI.confirm === 'function') {
+                window.WBUI.confirm(msg, runRestore);
+                return;
+            }
+            if (confirm(msg)) runRestore();
         };
     },
 
