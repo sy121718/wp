@@ -218,7 +218,6 @@ func couponPageData() map[string]any {
 			"exhausted":   {"Key": "cpnStatusUsedUp", "Fallback": "已用完"},
 		},
 		"FilterStatus": "", "FilterStatusValid": false,
-		"LoadErr": "",
 
 		"ListQuery": "project=pr1", "Echo": url.Values{}, "SubmitErr": "",
 
@@ -315,9 +314,9 @@ func TestCouponPageRendersLabelsForNumberAndRemarkFields(t *testing.T) {
 func contentTableFixture(t *testing.T) string {
 	t.Helper()
 	data := groupDData(map[string]any{
-		"Ready": true, "SelectedProject": "pr1", "Projects": groupDProjects(),
-		"EntityType": "", "Err": facing.Msg{}, "ImpactNote": facing.Msg{}, "ImpactAvailable": true,
-		"LoadFailed": false, "TemplateCount": 1,
+		"SelectedProject": "pr1", "Projects": groupDProjects(),
+		"EntityType": "", "ImpactNote": facing.Msg{}, "ImpactAvailable": true,
+		"TemplateCount": 1,
 
 		"Templates": []contenttemplatedto.TemplateListRowResp{{
 			ID: "t1", Name: "商品详情", EntityType: "product",

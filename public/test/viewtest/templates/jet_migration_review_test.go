@@ -234,7 +234,6 @@ func TestReviewXActionAndHiddenFormsDOM(t *testing.T) {
 			"admin.purchase.purchasesSettings": "/admin/inventory/purchases/settings",
 		}, map[string]any{
 			"SelectedProject": "pr1",
-			"LoadError":       "",
 			"ListQuery":       "project=pr1",
 			"Projects":        []map[string]any{{"ID": "pr1", "Name": "官网"}},
 			"Reasons": []map[string]any{{
@@ -294,8 +293,6 @@ func TestReviewXActionAndHiddenFormsDOM(t *testing.T) {
 		}, map[string]any{
 			"SelectedProject": "p1",
 			"Projects":        []map[string]any{{"ID": "p1", "Name": "官网"}},
-			"LoadFailed":      false,
-			"LoadErr":         map[string]any{"Key": "", "Fallback": ""},
 			"HasTiers":        true,
 			"Tiers": []map[string]any{{
 				"ID": "t1", "Name": "黄金", "Remark": "", "ThresholdAmount": int64(10000),

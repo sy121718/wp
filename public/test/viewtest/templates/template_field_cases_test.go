@@ -33,9 +33,6 @@ import (
 	"testing"
 )
 
-// 库存页面的失败分支统一由 inventoryPageErrorData 提供这项；成功结构体不携带错误。
-var inventoryFailureKeys = map[string]any{"LoadError": ""}
-
 // releaseViews 对照渲染调用使用生产 Go 视图；零值也能检查空列表中元素的字段。
 var releaseViews = []ReleaseFieldViewForTest{
 	{Name: "admin/ai/audit", Data: &aidto.ToolCallAuditView{}},
@@ -67,21 +64,21 @@ var releaseViews = []ReleaseFieldViewForTest{
 	{Name: "admin/contenttemplate/content_templates.html", Data: &contenttemplatedto.ContentTemplatesPageResp{}},
 	{Name: "admin/dashboard", Data: &workbenchdto.DashboardPageResp{}},
 	{Name: "admin/inventory/drawers/inventory_adjust.html", Data: &inventorydto.InventoryAdjustPageResp{}},
-	{Name: "admin/inventory/inventory_movements.html", Data: &inventorydto.InventoryPageResp{}, Optional: inventoryFailureKeys},
+	{Name: "admin/inventory/inventory_movements.html", Data: &inventorydto.InventoryPageResp{}},
 	{Name: "admin/inventory/drawers/inventory_reason_edit.html", Data: &inventorydto.ReasonFormPageResp{}},
 	{Name: "admin/inventory/drawers/inventory_reason_new.html", Data: &inventorydto.ReasonFormPageResp{}},
-	{Name: "admin/inventory/inventory_reasons.html", Data: &inventorydto.ReasonsPageResp{}, Optional: inventoryFailureKeys},
+	{Name: "admin/inventory/inventory_reasons.html", Data: &inventorydto.ReasonsPageResp{}},
 	{Name: "admin/inventory/inventory_stock_detail.html", Data: &inventorydto.InventoryPageResp{}},
 	{Name: "admin/inventory/drawers/inventory_stock_sku_edit.html", Data: &inventorydto.StockSKUFormPageResp{}},
 	{Name: "admin/inventory/drawers/inventory_stock_sku_new.html", Data: &inventorydto.StockSKUFormPageResp{}},
-	{Name: "admin/inventory/inventory_stock_skus.html", Data: &inventorydto.StockSKUListPageResp{}, Optional: inventoryFailureKeys},
+	{Name: "admin/inventory/inventory_stock_skus.html", Data: &inventorydto.StockSKUListPageResp{}},
 	{Name: "admin/inventory/drawers/inventory_transfer_action.html", Data: &inventorydto.TransferActionPageResp{}},
 	{Name: "admin/inventory/inventory_transfer_detail.html", Data: &inventorydto.TransferDetailPageResp{}},
 	{Name: "admin/inventory/drawers/inventory_transfer_new.html", Data: &inventorydto.TransferCreatePageResp{}},
-	{Name: "admin/inventory/inventory_transfers.html", Data: &inventorydto.TransferListPageResp{}, Optional: inventoryFailureKeys},
+	{Name: "admin/inventory/inventory_transfers.html", Data: &inventorydto.TransferListPageResp{}},
 	{Name: "admin/inventory/drawers/inventory_warehouse_edit.html", Data: &inventorydto.WarehouseFormPageResp{}},
 	{Name: "admin/inventory/drawers/inventory_warehouse_new.html", Data: &inventorydto.WarehouseFormPageResp{}},
-	{Name: "admin/inventory/inventory_warehouses.html", Data: &inventorydto.WarehousesPageResp{}, Optional: inventoryFailureKeys},
+	{Name: "admin/inventory/inventory_warehouses.html", Data: &inventorydto.WarehousesPageResp{}},
 	{Name: "admin/knowledge/index.html", Data: &knowledgedto.KnowledgePageResp{}},
 	{Name: "admin/knowledge/retrieval.html", Data: &knowledgedto.KnowledgeRetrievalPageResp{}},
 	{Name: "admin/knowledge/components/search.html", Data: &knowledgedto.KnowledgeSearchResp{}},

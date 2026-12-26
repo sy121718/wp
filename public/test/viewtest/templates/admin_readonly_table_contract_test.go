@@ -97,9 +97,9 @@ func TestAdminReadonlyTablesHideActionsAndChecksAcrossDomains(t *testing.T) {
 			writeBtns: map[string]any{"order.coupon_create": true, "order.coupon_update": true, "order.coupon_delete": true},
 			buildData: func(btns map[string]any, ca func(string, ...string) bool) map[string]any {
 				return map[string]any{
-					"SelectedProject":   "p1",
-					"Projects":          []any{map[string]any{"ID": "p1", "Name": "官网"}},
-					"LoadErr":           "",
+					"SelectedProject": "p1",
+					"Projects":        []any{map[string]any{"ID": "p1", "Name": "官网"}},
+
 					"FilterStatus":      "",
 					"FilterStatusValid": true,
 					"FilterKeyword":     "",
@@ -165,7 +165,6 @@ func TestAdminReadonlyTablesHideActionsAndChecksAcrossDomains(t *testing.T) {
 			buildData: func(btns map[string]any, ca func(string, ...string) bool) map[string]any {
 				return map[string]any{
 					"SelectedProject": "p1",
-					"LoadErr":         "",
 					"NoProject":       false,
 					"Projects":        []any{map[string]any{"ID": "p1", "Name": "官网"}},
 					"StatusOptions":   []any{},

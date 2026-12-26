@@ -369,7 +369,6 @@ func TestReviewReasonDeleteDangerConfirmBrowser(t *testing.T) {
 		"title":           "变动原因字典",
 		"menu":            "inventory",
 		"SelectedProject": "pr1",
-		"LoadError":       "",
 		"ListQuery":       "project=pr1&keyword=vip",
 		"Projects":        []map[string]any{{"ID": "pr1", "Name": "官网"}},
 		"Reasons": []map[string]any{

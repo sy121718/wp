@@ -25,7 +25,7 @@ func TestStateToggleFormDataBrowser(t *testing.T) {
 	row := groupDProductRow()
 	product := productCatalogData(map[string]any{"ProductID": row.ID, "Product": row, "HasProduct": true, "BackURL": "/admin/products", "SelectedProject": "pr1", "Projects": groupDProjects()})
 	base := groupDData(map[string]any{
-		"SelectedProject": "pr1", "LoadError": "", "Projects": groupDProjects(), "FilterWarehouse": "", "FilterProductID": "", "Warehouses": []inventorydto.WarehouseRowResp{}, "StatusOptions": []inventorydto.OptionResp{}, "HasFilter": false, "Pagination": pagination.NewPage(1, 1, 20), "req_path": "/admin/inventory/skus",
+		"SelectedProject": "pr1", "Projects": groupDProjects(), "FilterWarehouse": "", "FilterProductID": "", "Warehouses": []inventorydto.WarehouseRowResp{}, "StatusOptions": []inventorydto.OptionResp{}, "HasFilter": false, "Pagination": pagination.NewPage(1, 1, 20), "req_path": "/admin/inventory/skus",
 		"Rows":    []inventorydto.StockSKURowResp{{ID: "s1", Status: "disabled", NextStatus: "active", SKUCode: "SKU-1"}},
 		"Reasons": []inventorydto.ReasonResp{{ID: "r1", Status: "active", NextStatus: "disabled", CanEdit: true, Name: "赠品", Code: "gift", Direction: "out"}},
 	})

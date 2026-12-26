@@ -25,6 +25,8 @@ import (
 //      或拼出含 `?err=` 的字符串时带 `.Error()`；
 //   ③ 模板数据：赋值给 `Errors` 字段 / `Errors:` 键时带 `.Error()`。
 //
+// 模块 service 与 handler 也检查直接将 .Error() 写入 LoadError、LoadErr、ProbeError 的赋值和字面量。
+//
 // 豁免按 **文件 + 形态** 记账：只放行某文件的某一种形态，条目不再命中即失败，
 // 逼着清理清单（只增不减的豁免清单与没有门禁等价）。
 // 扫描用 Go AST：跨行的调用、嵌套实参、任意接收方链都能按「形状」抓住，
@@ -58,6 +60,7 @@ var internalErrorShapeLabels = map[string]string{
 	"1": "响应写入",
 	"2": "重定向/查询串",
 	"3": "模板数据",
+	"4": "装载错误原文",
 }
 
 func internalErrorExemptKey(file, shape string) string {
@@ -84,7 +87,13 @@ func scanInternalErrorSource(filename string, src []byte, exempt map[string]bool
 		}
 		call, ok := node.(*ast.CallExpr)
 		if ok && isErrorMethodCall(call) {
-			shapes := internalErrorCallShapes(call, stack)
+			var shapes []string
+			if !strings.Contains(filepath.ToSlash(filename), "/service/") {
+				shapes = internalErrorCallShapes(call, stack)
+			}
+			if writesRawLoadError(call, stack) {
+				shapes = append(shapes, "4")
+			}
 			if len(shapes) > 0 {
 				line := fset.Position(call.Pos()).Line
 				if lineShapes[line] == nil {
@@ -322,7 +331,7 @@ func buildInternalErrorExemptMap(t *testing.T, entries []internalErrorExempt) ma
 			t.Fatalf("豁免条目必须写明文件与理由：%+v", entry)
 		}
 		if _, ok := internalErrorShapeLabels[entry.Shape]; !ok {
-			t.Fatalf("豁免条目形态必须是 1/2/3：%+v", entry)
+			t.Fatalf("豁免条目形态必须是 1/2/3/4：%+v", entry)
 		}
 		key := internalErrorExemptKey(entry.File, entry.Shape)
 		if exempt[key] {
@@ -334,6 +343,9 @@ func buildInternalErrorExemptMap(t *testing.T, entries []internalErrorExempt) ma
 }
 
 func internalErrorFindingMessage(f internalErrorLeakFinding) string {
+	if strings.Contains(f.Blocked, "4") {
+		return fmt.Sprintf("%s:%d 将错误原文写入页面字段，请返回错误并交共享失败出口处理", f.File, f.Line)
+	}
 	var labels []string
 	seen := map[string]bool{}
 	for _, r := range f.Blocked {
@@ -366,7 +378,7 @@ func TestInternalErrorLeakGate(t *testing.T) {
 		if relErr != nil {
 			return relErr
 		}
-		if strings.HasSuffix(filepath.ToSlash(rel), "/inbound/http") {
+		if strings.HasSuffix(filepath.ToSlash(rel), "/inbound/http") || strings.HasSuffix(filepath.ToSlash(rel), "/service") {
 			targets = append(targets, path)
 		}
 		return nil
@@ -546,5 +558,61 @@ func mixed(c *web.Ctx, data map[string]any, err error) {
 	}
 	if len(partialFindings) != 1 || partialFindings[0].Blocked != "3" || partialFindings[0].Shapes != "3" {
 		t.Errorf("按形态记账失效：期望仅形态 3 被拦截，实际 %+v", partialFindings)
+	}
+}
+
+// 只检查直接写入，按赋值位置配对，避免把另一个返回值或日志调用误判为页面错误。
+func writesRawLoadError(call *ast.CallExpr, ancestors []ast.Node) bool {
+	isTarget := func(expr ast.Expr) bool {
+		if idx, ok := expr.(*ast.IndexExpr); ok {
+			expr = idx.Index
+		}
+		switch keyExprName(expr) {
+		case "LoadError", "LoadErr", "ProbeError":
+			return true
+		}
+		return false
+	}
+	for i := len(ancestors) - 1; i >= 0; i-- {
+		switch node := ancestors[i].(type) {
+		case *ast.ParenExpr:
+			continue
+		case *ast.KeyValueExpr:
+			return ast.Unparen(node.Value) == call && isTarget(node.Key)
+		case *ast.AssignStmt:
+			for j, rhs := range node.Rhs {
+				if ast.Unparen(rhs) == call && j < len(node.Lhs) {
+					return isTarget(node.Lhs[j])
+				}
+			}
+		}
+		break
+	}
+	return false
+}
+
+func TestInternalErrorLoadFields(t *testing.T) {
+	src := []byte(`package example
+func read(err error) {
+	out.LoadError = err.Error()
+	data["LoadErr"] = (err.Error())
+	_ = Page{ProbeError: err.Error()}
+	_ = map[string]string{"LoadError": err.Error()}
+	out.LoadErr, out.Name = err.Error(), ""
+	out.LoadErr, logLine = "", err.Error()
+	logger.Warn("LoadError", err.Error())
+	out.LoadErr = sanitized(err.Error())
+	out.LoadErr = err
+}`)
+	for _, file := range []string{"internal/module/demo/service/read.go", "internal/module/demo/inbound/http/read.go"} {
+		found, _, err := scanInternalErrorSource(file, src, nil)
+		if err != nil || len(found) != 5 {
+			t.Fatalf("%s 命中错误 %v %v", file, found, err)
+		}
+		for i, f := range found {
+			if f.Line != i+3 || f.Blocked != "4" {
+				t.Fatalf("%s 行定位错误 %+v", file, f)
+			}
+		}
 	}
 }
