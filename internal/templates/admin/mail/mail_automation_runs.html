@@ -67,7 +67,7 @@
       <tr><td x-empty-cell>
     <div x-empty>
       <p class="empty-title" t="mlAutoRunsEmpty">还没有实例</p>
-      <div x-if='.FilterID != "" || (len(.FilterRuns ?? slice()) > 0)' class="empty-actions">
+      <div x-if='.FilterID != "" || (len(.FilterRuns) > 0)' class="empty-actions">
         <a class="btn btn-ghost" href="{{ route("admin.mail.automationRuns") }}" t="uiActionReset">重置</a>
       </div>
     </div>

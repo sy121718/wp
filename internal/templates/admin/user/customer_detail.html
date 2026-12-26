@@ -41,7 +41,7 @@
             <div class="kv-item"><dt t="custDtlBadLogin">登录失败次数</dt><dd>{{.LoginFailureCount}}</dd></div>
             <div class="kv-item"><dt t="custDtlLockSt">锁定状态</dt><dd>{{if .Locked}}<span x-badge tone="warn" t="custLockLocked">已锁定</span>{{ t("custLockUntil", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("custLockAuto", "（到时间会自动解除）") }}{{else}}<span x-badge tone="mute" t="custLockCleared">未锁定</span>{{end}}</dd></div>
         </dl>
-        <p x-if="isset(.LockHintKey)" class="hint">{{ t(.LockHintKey, .LockHintFallback) }}</p>
+        <p x-if=".LockHintKey" class="hint">{{ t(.LockHintKey, .LockHintFallback) }}</p>
     </section>
 
     <section class="card card-body">
@@ -80,7 +80,7 @@
                    （订单页靠这个参数展开详情，不新开路由）。 *}
                 {{if .HasOrders}}
                     <a href="{{ route("admin.order.index", "project", .SelectedProject, "orderId", .LastOrderID) }}"><code>{{.LastOrderNo}}</code></a>
-                    · {{if isset(.LastOrderStatusKey)}}{{ t(.LastOrderStatusKey, .LastOrderStatusFallback) }}{{end}}
+                    {{if .LastOrderStatusKey || .LastOrderStatusFallback}}· {{ t(.LastOrderStatusKey, .LastOrderStatusFallback) }}{{end}}
                     · {{dateTime(.LastOrderTime)}}
                 {{else}}
                     {{ t("custOrdNoOrder", "这个客户在当前工程里还没有下过单。") }}
@@ -96,7 +96,7 @@
         {{noticeFallback := t("uiInternalErr", "系统内部错误，请稍后重试")}}
         {{if .MembershipNoticeFallback && .MembershipNoticeFallback != .MembershipNoticeKey}}{{noticeFallback = .MembershipNoticeFallback}}{{end}}
         <p class="hint">{{t(.MembershipNoticeKey, noticeFallback)}}{{if .MembershipNoticeDetail}}{{if lang == "zh-CN"}}：{{else}}: {{end}}{{.MembershipNoticeDetail}}{{end}}</p>
-        {{else if (.HasMembership ?? false)}}
+        {{else if .HasMembership}}
         <dl x-data-list>
             <div x-data-cell t:label="custMbrTier|当前等级">
                 <span x-badge tone="info">{{.MembershipTierName}}</span>
@@ -125,7 +125,7 @@
         </form>
         {{else}}
         <p class="hint">
-            {{if isset(.PendingHintKey)}}{{ t(.PendingHintKey, .PendingHintFallback) }}{{else}}{{ t("custDtlStLocked", "这个账号的状态当前不能在这里修改。") }}{{end}}
+            {{if .PendingHintKey}}{{ t(.PendingHintKey, .PendingHintFallback) }}{{else}}{{ t("custDtlStLocked", "这个账号的状态当前不能在这里修改。") }}{{end}}
         </p>
         {{end}}
         {{end}}

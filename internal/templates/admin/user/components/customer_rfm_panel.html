@@ -18,7 +18,7 @@
         {{end}}
     </section>
 
-    <section x-if=" .Report && len(.Report.ScoreSeries) > 0" class="card card-body">
+    <section x-if="len(.Report.ScoreSeries) > 0" class="card card-body">
         <div class="page-actions">
             <h2 class="card-title" t="custRfmDist">R / F / M 分段分布</h2>
             <span class="hint" t="custRfmDistAxis">横轴是分值（1 低 → 5 高），三条线分别是最近下单 / 区间单数 / 消费金额的客户数。</span>

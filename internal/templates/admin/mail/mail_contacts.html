@@ -30,7 +30,7 @@
         <div class="filter-field">
           <label for="mk-tags" t="mlMktFilterTags">标签</label>
           <input class="form-input filter-search" id="mk-tags" type="text" name="tags" :value="tg" list="mk-tag-options" t:placeholder="mlMktPhTags|例如 vip（多个用逗号分隔）">
-          <datalist x-if="isset(.TagOptions)" id="mk-tag-options"><option x-for="tgOpt in tagOptions" :value="tgOpt"></option></datalist>
+          <datalist x-if="tagOptions" id="mk-tag-options"><option x-for="tgOpt in tagOptions" :value="tgOpt"></option></datalist>
         </div>
         <a x-filter-reset :href='route("admin.mail.contacts")' :active="(.HasFilter ?? false)"></a>
     </form>

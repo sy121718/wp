@@ -11,19 +11,16 @@
 {{hasActions := canSaveTemplate || canDeleteTemplate}}
 <div class="stack">
 
-  {* Err 只来自**取数失败**分支（写动作的结论走 shell.RenderJump 提示页，见 mail_jump.go）——
-     可选键一律 isset 包裹：直接比较会让整页在那一行中断（HTTP 仍是 200，之后的列表整块消失）。 *}
-
   <section x-list-filter>
     <form method="get" action="{{ route("admin.mail.templates") }}" class="filter-fields" data-auto-filter>
       <input x-search type="search" class="form-input" id="tpl-kw" name="keyword" :value=".Keyword" t:label="mlTplFilterKw|关键词" t:placeholder="mlTplKwPh|标识 / 名称 / 主题" t:aria-label="mlTplFilterKw|关键词">
       <select x-filter-field t:label="mlTplColLocale|语言" class="form-select" id="tpl-locale" name="locale">
-          <option value="" :selected="!(.HasLocale ?? false)" t="mlFilterAll">全部</option>
+          <option value="" :selected="!.HasLocale" t="mlFilterAll">全部</option>
           {{range _, lo := .LocaleOptions}}
           {{if lo == ""}}
-          <option value="__common__" :selected='(.HasLocale ?? false) && .Locale == ""' t="mlTplLocaleCom">通用</option>
+          <option value="__common__" :selected='.HasLocale && .Locale == ""' t="mlTplLocaleCom">通用</option>
           {{else}}
-          <option :value="lo" :selected="(.HasLocale ?? false) && lo == .Locale">{{lo}}</option>
+          <option :value="lo" :selected=".HasLocale && lo == .Locale">{{lo}}</option>
           {{end}}
           {{end}}
         </select>

@@ -7,7 +7,6 @@
    点得出、看得懂的结构；高阶用法照旧可以在「原始 JSON」里直接写。
    抽屉根用 drawer_shell：错误区、底栏与关闭动作只有一份实现。 *}
 {{seg := .Segment}}
-{{isEdit := isset(.Segment)}}
 {{conditionText := .ConditionText ?? ""}}
 <form x-drawer method="post" id="mail-seg-form" action="/admin/mail/segment/save" reload close="[data-drawer]" t:saveLabel="mailSegSave|保存分群" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="id" :value='seg.ID ?? "0"'>

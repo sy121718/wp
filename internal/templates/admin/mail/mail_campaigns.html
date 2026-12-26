@@ -1,7 +1,7 @@
 {* @route GET /admin/mail/campaigns *}
 {* @route GET /admin/my/mail-campaigns *}
 {{extends "../layout.html"}}
-{{block pageTitle()}}{{if (.MineOnly ?? false)}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("mlCampsHeading", "群发活动") }}{{end}}{{end}}
+{{block pageTitle()}}{{if .MineOnly}}{{ t("myCampaigns", "我的邮件活动") }}{{else}}{{ t("mlCampsHeading", "群发活动") }}{{end}}{{end}}
 {{block body()}}
 
 

@@ -48,7 +48,7 @@
     </div>
     {{end}}
 
-    <section x-if=".Report && len(.Report.ScoreRows ?? slice()) > 0" class="card card-body">
+    <section x-if="len(.Report.ScoreRows) > 0" class="card card-body">
         <h2 class="card-title" t="custRfmDist">R / F / M 分段分布</h2>
         <table x-table class="data-table">
 <template x-slot="head">

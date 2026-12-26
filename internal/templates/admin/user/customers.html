@@ -58,7 +58,7 @@
                     <option value="returning" t="custSegReturn">回头客</option>
                     <option value="repurchasing" t="custSegRebuy">复购客户</option>
                 </select>
-                <select x-multiselect multiple name="tier" :value="(len(.FilterTiers ?? slice()) > 0 ? .FilterTiers : fTier)" id="customers-filter-tier" t:label="custFieldTier|会员等级" t:placeholder="custTierNone|不限等级">
+                <select x-multiselect multiple name="tier" :value="(len(.FilterTiers) > 0 ? .FilterTiers : fTier)" id="customers-filter-tier" t:label="custFieldTier|会员等级" t:placeholder="custTierNone|不限等级">
                     {{range _, tier := tiers}}
                     <option :value="tier.ID">{{tier.Name}}</option>
                     {{end}}
