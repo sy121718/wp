@@ -17,8 +17,12 @@ type Service interface {
 	SetGroups(ctx context.Context, req *SetGroupsReq) ([]Group, error)
 }
 
-type DictReader interface {
+type DictOptionsReader interface {
 	ListDictOptions(ctx context.Context, dictType string) ([]DictOption, error)
+}
+
+type DictReader interface {
+	DictOptionsReader
 
 	ListCountryOptions(ctx context.Context, lang string) ([]CountryOption, error)
 

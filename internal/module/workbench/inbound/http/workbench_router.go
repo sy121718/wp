@@ -1,14 +1,14 @@
 package workbenchhttp
 
 import (
-	"context"
 	admincontract "go_wp/internal/module/admin/contract"
+	analyticscontract "go_wp/internal/module/analytics/contract"
 	blockcontract "go_wp/internal/module/block/contract"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	ordercontract "go_wp/internal/module/order/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	presentationdto "go_wp/internal/module/presentation/dto"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
@@ -29,7 +29,7 @@ type Handle struct {
 
 	collection core.CollectionResolver
 
-	templatePreview TemplatePreviewPort
+	templatePreview presentationcontract.InstancePreviewer
 
 	instances presentationcontract.PresentationService
 
@@ -43,15 +43,10 @@ type Handle struct {
 	aiConfig  sysconfigcontract.AIWorkbenchDefaultsReader
 }
 
-// TemplatePreviewPort 是模板与实例预览所需的能力端口。
-type TemplatePreviewPort interface {
-	PreviewInstance(ctx context.Context, req *presentationdto.PreviewInstanceReq) (res *presentationdto.PreviewInstanceResp, err error)
-}
-
 // New 组装工作台句柄：业务服务由启动层构造后交出，页面级读口在这里只做持有。
 func New(svc *workbenchservice.Service, pages workbenchservice.PagePreviewPort,
 	projects projectcontract.ProjectReader, collection core.CollectionResolver,
-	templatePreview TemplatePreviewPort, blueprints blueprintcontract.BlueprintService) *Handle {
+	templatePreview presentationcontract.InstancePreviewer, blueprints blueprintcontract.BlueprintService) *Handle {
 	return &Handle{pages: pages, projects: projects, collection: collection,
 		templatePreview: templatePreview, blueprints: blueprints, svc: svc}
 }
@@ -125,10 +120,10 @@ type WorkbenchDeps struct {
 	// Articles 是文章选择器的读口（content 模块交出的能力）。
 	Articles contentcontract.ArticleOptionPort
 
-	Orders     workbenchservice.OverviewOrderPort
-	Analytics  workbenchservice.OverviewAnalyticsPort
+	Orders     ordercontract.OverviewReader
+	Analytics  analyticscontract.TrafficReader
 	PageKinds  workbenchservice.OverviewPageKindPort
-	Currencies workbenchservice.OverviewCurrencyPort
+	Currencies sysconfigcontract.DictOptionsReader
 
 	HomePrefs admincontract.HomePrefPort
 	AIConfig  sysconfigcontract.AIWorkbenchDefaultsReader

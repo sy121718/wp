@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	analyticsdto "go_wp/internal/module/analytics/dto"
-	orderdto "go_wp/internal/module/order/dto"
+	analyticscontract "go_wp/internal/module/analytics/contract"
+	ordercontract "go_wp/internal/module/order/contract"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -23,11 +23,11 @@ func (dashboardProjects) ListProjectIDs(context.Context) ([]string, error) {
 }
 
 type dashboardViews struct {
-	requests []analyticsdto.SummaryReq
+	requests []analyticscontract.SummaryReq
 	broken   string
 }
 
-func (v *dashboardViews) Summary(_ context.Context, q *analyticsdto.SummaryReq) (*analyticsdto.SummaryResp, error) {
+func (v *dashboardViews) Summary(_ context.Context, q *analyticscontract.SummaryReq) (*analyticscontract.SummaryResp, error) {
 	v.requests = append(v.requests, *q)
 	if v.broken == q.From {
 		return nil, errors.New("private-db-error")
@@ -39,20 +39,20 @@ func (v *dashboardViews) Summary(_ context.Context, q *analyticsdto.SummaryReq) 
 	if q.From == "2025-03-01" {
 		n = 10
 	}
-	return &analyticsdto.SummaryResp{Total: n, Daily: []analyticsdto.DailyCount{{Day: q.From + "T18:00", Views: n}}}, nil
+	return &analyticscontract.SummaryResp{Total: n, Daily: []analyticscontract.DailyCount{{Day: q.From + "T18:00", Views: n}}}, nil
 }
 func (*dashboardViews) KindsOfPaths(context.Context, string, []string) (map[string]string, error) {
 	return map[string]string{}, nil
 }
 
 type brokenGrowth struct {
-	workbenchservice.OverviewOrderPort
+	ordercontract.OverviewReader
 }
 
-func (brokenGrowth) CustomerGrowthByRange(context.Context, *orderdto.CustomerGrowthReq) (*orderdto.CustomerGrowthResp, error) {
-	return &orderdto.CustomerGrowthResp{OrderingCustomers: 789}, nil
+func (brokenGrowth) CustomerGrowthByRange(context.Context, *ordercontract.CustomerGrowthReq) (*ordercontract.CustomerGrowthResp, error) {
+	return &ordercontract.CustomerGrowthResp{OrderingCustomers: 789}, nil
 }
-func (brokenGrowth) CustomerGrowthTrendByRange(context.Context, *orderdto.CustomerGrowthTrendReq) (*orderdto.CustomerGrowthTrendResp, error) {
+func (brokenGrowth) CustomerGrowthTrendByRange(context.Context, *ordercontract.CustomerGrowthTrendReq) (*ordercontract.CustomerGrowthTrendResp, error) {
 	return nil, errors.New("private-db-error")
 }
 

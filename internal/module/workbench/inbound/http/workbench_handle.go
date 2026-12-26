@@ -5,7 +5,7 @@ import (
 	"strings"
 
 	"errors"
-	navigationdto "go_wp/internal/module/navigation/dto"
+	navigationcontract "go_wp/internal/module/navigation/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
@@ -44,7 +44,7 @@ func (h *Handle) InspectorNavigationCreate(c *web.Ctx) (any, error) {
 	}, nil
 }
 
-func parseInspectorNavCreate(c *web.Ctx) (*navigationdto.CreateReq, bool) {
+func parseInspectorNavCreate(c *web.Ctx) (*navigationcontract.CreateReq, bool) {
 	req, err := binding.Form[workbenchdto.NavigationCreateReq](c)
 	if err != nil {
 		return nil, false
@@ -54,7 +54,7 @@ func parseInspectorNavCreate(c *web.Ctx) (*navigationdto.CreateReq, bool) {
 	if projectID == "" || title == "" || path == "" || kind == "" {
 		return nil, false
 	}
-	return &navigationdto.CreateReq{ProjectID: projectID, Title: title, Path: path, Kind: kind}, true
+	return &navigationcontract.CreateReq{ProjectID: projectID, Title: title, Path: path, Kind: kind}, true
 }
 
 func navigationCreateLabel(c *web.Ctx, kind, title string) string {

@@ -13,11 +13,11 @@ import (
 	"testing"
 
 	blockservice "go_wp/internal/module/block/service"
-	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	pageservice "go_wp/internal/module/page/service"
-	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
@@ -42,7 +42,7 @@ type workbenchTemplateEnv struct {
 type workbenchRecorderPreviewPort struct{ calls int }
 
 func (p *workbenchRecorderPreviewPort) PreviewInstance(_ context.Context,
-	_ *presentationdto.PreviewInstanceReq) (*presentationdto.PreviewInstanceResp, error) {
+	_ *presentationcontract.PreviewInstanceReq) (*presentationcontract.PreviewInstanceResp, error) {
 	p.calls++
 	return nil, errors.New("预览端口不应被调用")
 }
@@ -93,7 +93,7 @@ func newWorkbenchTemplateEnv(t *testing.T) *workbenchTemplateEnv {
 
 func (e *workbenchTemplateEnv) create(t *testing.T, name, entityType, doc string) string {
 	t.Helper()
-	res, err := e.templates.Create(context.Background(), &contenttemplatedto.CreateReq{
+	res, err := e.templates.Create(context.Background(), &contenttemplatecontract.CreateReq{
 		EntityType: entityType, Name: name, DraftDocument: []byte(doc), ProjectID: e.projectID,
 	})
 	if err != nil {

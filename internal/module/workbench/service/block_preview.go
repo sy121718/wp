@@ -5,12 +5,12 @@ import (
 	"strconv"
 	"strings"
 
-	blockdto "go_wp/internal/module/block/dto"
+	blockcontract "go_wp/internal/module/block/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 )
 
-func (s *Service) BlockDraftForPreview(ctx context.Context, req *workbenchdto.BlockPreviewDraftReq) (*blockdto.BlockResp, error) {
+func (s *Service) BlockDraftForPreview(ctx context.Context, req *workbenchdto.BlockPreviewDraftReq) (*blockcontract.BlockResp, error) {
 	version, err := strconv.ParseInt(strings.TrimSpace(req.ExpectedVersion), 10, 64)
 	if err != nil || version < 1 || strings.TrimSpace(req.ID) == "" || strings.TrimSpace(req.ProjectID) == "" || strings.TrimSpace(req.DraftDocument) == "" {
 		return nil, workbenchenums.PreviewError(workbenchenums.ErrDraftDecodeFailed)

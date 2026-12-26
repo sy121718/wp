@@ -14,6 +14,7 @@ import (
 	media "go_wp/internal/module/media/contract"
 	mediadto "go_wp/internal/module/media/dto"
 	mediahttp "go_wp/internal/module/media/inbound/http"
+	navigation "go_wp/internal/module/navigation/contract"
 	page "go_wp/internal/module/page/contract"
 	payment "go_wp/internal/module/payment/contract"
 	presentation "go_wp/internal/module/presentation/contract"
@@ -61,7 +62,7 @@ func BrowserEndpoints() []BrowserEndpoint {
 		endpoint("POST /api/block/clone", "json", block.BlockService.CloneAST),
 		{"POST " + mediahttp.UploadPath, "multipart", reflect.TypeFor[mediadto.UploadReq](), reflect.TypeOf(media.MediaService.Upload).Out(0), methodName(media.MediaService.Upload)},
 		{"POST /workbench/article-search", "json", reflect.TypeFor[workbenchdto.ArticleSearchReq](), reflect.TypeFor[[]workbenchdto.ArticleSearchItem](), methodName((*workbenchservice.Service).ArticleSearchItems)},
-		{"POST /workbench/navigation/create", "form", reflect.TypeFor[workbenchdto.NavigationCreateReq](), reflect.TypeFor[workbenchdto.NavigationCreateResp](), methodName(workbenchservice.NavigationPickerPort.Create)},
+		{"POST /workbench/navigation/create", "form", reflect.TypeFor[workbenchdto.NavigationCreateReq](), reflect.TypeFor[workbenchdto.NavigationCreateResp](), methodName(navigation.Picker.Create)},
 		{"POST /workbench/preview/node", "json", reflect.TypeFor[workbenchdto.NodePreviewReq](), reflect.TypeFor[*workbenchdto.NodePreviewResp](), methodName(workbenchrender.CompileNodePreview)},
 		{"POST /workbench/product-search", "json", reflect.TypeFor[workbenchdto.ProductSearchReq](), reflect.TypeFor[[]workbenchdto.ProductSearchItem](), methodName((*workbenchservice.Service).ProductSearchItems)},
 	}

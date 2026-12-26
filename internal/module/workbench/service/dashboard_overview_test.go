@@ -5,28 +5,28 @@ import (
 	"errors"
 	"testing"
 
-	analyticsdto "go_wp/internal/module/analytics/dto"
-	orderdto "go_wp/internal/module/order/dto"
+	analyticscontract "go_wp/internal/module/analytics/contract"
+	ordercontract "go_wp/internal/module/order/contract"
 
-	sysconfigdto "go_wp/internal/module/sysconfig/dto"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 )
 
 type stubOrderPort struct {
-	summary       map[string]*orderdto.OrderRangeSummaryResp
-	status        map[string]*orderdto.OrderStatusCountsResp
-	daily         map[string]*orderdto.OrderDailySeriesResp
-	top           map[string]*orderdto.OrderTopProductsResp
-	items         map[string]*orderdto.OrderSoldQuantityResp
-	growth        map[string]*orderdto.CustomerGrowthResp
-	customerTrend map[string]*orderdto.CustomerGrowthTrendResp
+	summary       map[string]*ordercontract.OrderRangeSummaryResp
+	status        map[string]*ordercontract.OrderStatusCountsResp
+	daily         map[string]*ordercontract.OrderDailySeriesResp
+	top           map[string]*ordercontract.OrderTopProductsResp
+	items         map[string]*ordercontract.OrderSoldQuantityResp
+	growth        map[string]*ordercontract.CustomerGrowthResp
+	customerTrend map[string]*ordercontract.CustomerGrowthTrendResp
 	failWith      error
 	calls         int
 
-	growthReq *orderdto.CustomerGrowthReq
+	growthReq *ordercontract.CustomerGrowthReq
 }
 
-func (s *stubOrderPort) CustomerGrowthByRange(_ context.Context, req *orderdto.CustomerGrowthReq) (*orderdto.CustomerGrowthResp, error) {
+func (s *stubOrderPort) CustomerGrowthByRange(_ context.Context, req *ordercontract.CustomerGrowthReq) (*ordercontract.CustomerGrowthResp, error) {
 	s.growthReq = req
 	if s.failWith != nil {
 		return nil, s.failWith
@@ -34,20 +34,20 @@ func (s *stubOrderPort) CustomerGrowthByRange(_ context.Context, req *orderdto.C
 	if res, ok := s.growth[req.ProjectID]; ok {
 		return res, nil
 	}
-	return &orderdto.CustomerGrowthResp{ProjectID: req.ProjectID}, nil
+	return &ordercontract.CustomerGrowthResp{ProjectID: req.ProjectID}, nil
 }
 
-func (s *stubOrderPort) CustomerGrowthTrendByRange(_ context.Context, req *orderdto.CustomerGrowthTrendReq) (*orderdto.CustomerGrowthTrendResp, error) {
+func (s *stubOrderPort) CustomerGrowthTrendByRange(_ context.Context, req *ordercontract.CustomerGrowthTrendReq) (*ordercontract.CustomerGrowthTrendResp, error) {
 	if s.failWith != nil {
 		return nil, s.failWith
 	}
 	if res, ok := s.customerTrend[req.ProjectID]; ok {
 		return res, nil
 	}
-	return &orderdto.CustomerGrowthTrendResp{ProjectID: req.ProjectID}, nil
+	return &ordercontract.CustomerGrowthTrendResp{ProjectID: req.ProjectID}, nil
 }
 
-func (s *stubOrderPort) SummaryByRange(_ context.Context, req *orderdto.OrderRangeSummaryReq) (*orderdto.OrderRangeSummaryResp, error) {
+func (s *stubOrderPort) SummaryByRange(_ context.Context, req *ordercontract.OrderRangeSummaryReq) (*ordercontract.OrderRangeSummaryResp, error) {
 	s.calls++
 	if s.failWith != nil {
 		return nil, s.failWith
@@ -55,66 +55,66 @@ func (s *stubOrderPort) SummaryByRange(_ context.Context, req *orderdto.OrderRan
 	if res, ok := s.summary[req.ProjectID]; ok {
 		return res, nil
 	}
-	return &orderdto.OrderRangeSummaryResp{ProjectID: req.ProjectID}, nil
+	return &ordercontract.OrderRangeSummaryResp{ProjectID: req.ProjectID}, nil
 }
 
-func (s *stubOrderPort) StatusCounts(_ context.Context, req *orderdto.OrderStatusCountsReq) (*orderdto.OrderStatusCountsResp, error) {
+func (s *stubOrderPort) StatusCounts(_ context.Context, req *ordercontract.OrderStatusCountsReq) (*ordercontract.OrderStatusCountsResp, error) {
 	if s.failWith != nil {
 		return nil, s.failWith
 	}
 	if res, ok := s.status[req.ProjectID]; ok {
 		return res, nil
 	}
-	return &orderdto.OrderStatusCountsResp{ProjectID: req.ProjectID}, nil
+	return &ordercontract.OrderStatusCountsResp{ProjectID: req.ProjectID}, nil
 }
 
-func (s *stubOrderPort) DailySeries(_ context.Context, req *orderdto.OrderDailySeriesReq) (*orderdto.OrderDailySeriesResp, error) {
+func (s *stubOrderPort) DailySeries(_ context.Context, req *ordercontract.OrderDailySeriesReq) (*ordercontract.OrderDailySeriesResp, error) {
 	if s.failWith != nil {
 		return nil, s.failWith
 	}
 	if res, ok := s.daily[req.ProjectID]; ok {
 		return res, nil
 	}
-	return &orderdto.OrderDailySeriesResp{ProjectID: req.ProjectID}, nil
+	return &ordercontract.OrderDailySeriesResp{ProjectID: req.ProjectID}, nil
 }
 
-func (s *stubOrderPort) HourlySeries(_ context.Context, req *orderdto.OrderDailySeriesReq) (*orderdto.OrderDailySeriesResp, error) {
+func (s *stubOrderPort) HourlySeries(_ context.Context, req *ordercontract.OrderDailySeriesReq) (*ordercontract.OrderDailySeriesResp, error) {
 	return s.DailySeries(context.Background(), req)
 }
 
-func (s *stubOrderPort) TopProducts(_ context.Context, req *orderdto.OrderTopProductsReq) (*orderdto.OrderTopProductsResp, error) {
+func (s *stubOrderPort) TopProducts(_ context.Context, req *ordercontract.OrderTopProductsReq) (*ordercontract.OrderTopProductsResp, error) {
 	if s.failWith != nil {
 		return nil, s.failWith
 	}
 	if res, ok := s.top[req.ProjectID]; ok {
 		return res, nil
 	}
-	return &orderdto.OrderTopProductsResp{ProjectID: req.ProjectID}, nil
+	return &ordercontract.OrderTopProductsResp{ProjectID: req.ProjectID}, nil
 }
 
-func (s *stubOrderPort) SoldQuantityByRange(_ context.Context, req *orderdto.OrderSoldQuantityReq) (*orderdto.OrderSoldQuantityResp, error) {
+func (s *stubOrderPort) SoldQuantityByRange(_ context.Context, req *ordercontract.OrderSoldQuantityReq) (*ordercontract.OrderSoldQuantityResp, error) {
 	if s.failWith != nil {
 		return nil, s.failWith
 	}
 	if res, ok := s.items[req.ProjectID]; ok {
 		return res, nil
 	}
-	return &orderdto.OrderSoldQuantityResp{ProjectID: req.ProjectID}, nil
+	return &ordercontract.OrderSoldQuantityResp{ProjectID: req.ProjectID}, nil
 }
 
 type stubAnalyticsPort struct {
-	byProject map[string]*analyticsdto.SummaryResp
+	byProject map[string]*analyticscontract.SummaryResp
 	failWith  error
 }
 
-func (s *stubAnalyticsPort) Summary(_ context.Context, req *analyticsdto.SummaryReq) (*analyticsdto.SummaryResp, error) {
+func (s *stubAnalyticsPort) Summary(_ context.Context, req *analyticscontract.SummaryReq) (*analyticscontract.SummaryResp, error) {
 	if s.failWith != nil {
 		return nil, s.failWith
 	}
 	if res, ok := s.byProject[req.ProjectID]; ok {
 		return res, nil
 	}
-	return &analyticsdto.SummaryResp{ProjectID: req.ProjectID}, nil
+	return &analyticscontract.SummaryResp{ProjectID: req.ProjectID}, nil
 }
 
 type stubPageKindPort struct {
@@ -134,45 +134,45 @@ func (s *stubPageKindPort) KindsOfPaths(_ context.Context, projectID string, _ [
 
 func TestCollectOverviewAggregatesAcrossProjects(t *testing.T) {
 	orders := &stubOrderPort{
-		summary: map[string]*orderdto.OrderRangeSummaryResp{
+		summary: map[string]*ordercontract.OrderRangeSummaryResp{
 			"p1": {OrderCount: 3, PaidOrderCount: 3, NetSales: 10000, NetSalesLabel: "100.00"},
 			"p2": {OrderCount: 4, PaidOrderCount: 4, NetSales: 20050, NetSalesLabel: "200.50"},
 		},
-		status: map[string]*orderdto.OrderStatusCountsResp{
+		status: map[string]*ordercontract.OrderStatusCountsResp{
 			"p1": {ShipPendingCount: 2, PendingCount: 1, TotalCount: 10},
 			"p2": {ShipPendingCount: 3, PendingCount: 0, TotalCount: 20},
 		},
-		daily: map[string]*orderdto.OrderDailySeriesResp{
-			"p1": {Points: []orderdto.OrderDailyPointDTO{
+		daily: map[string]*ordercontract.OrderDailySeriesResp{
+			"p1": {Points: []ordercontract.OrderDailyPointDTO{
 				{Day: "2026-09-29", OrderCount: 1, NetSales: 1000},
 				{Day: "2026-10-05", OrderCount: 2, NetSales: 9000},
 			}},
-			"p2": {Points: []orderdto.OrderDailyPointDTO{
+			"p2": {Points: []ordercontract.OrderDailyPointDTO{
 				{Day: "2026-09-29", OrderCount: 2, NetSales: 500},
 				{Day: "2026-10-05", OrderCount: 2, NetSales: 1000},
 			}},
 		},
-		top: map[string]*orderdto.OrderTopProductsResp{
-			"p1": {Items: []orderdto.OrderTopProductItemDTO{{ProductName: "A", SKU: "A-1", Quantity: 5, Amount: 5000, AmountLabel: "50.00"}}},
-			"p2": {Items: []orderdto.OrderTopProductItemDTO{{ProductName: "B", SKU: "B-1", Quantity: 9, Amount: 9000, AmountLabel: "90.00"}}},
+		top: map[string]*ordercontract.OrderTopProductsResp{
+			"p1": {Items: []ordercontract.OrderTopProductItemDTO{{ProductName: "A", SKU: "A-1", Quantity: 5, Amount: 5000, AmountLabel: "50.00"}}},
+			"p2": {Items: []ordercontract.OrderTopProductItemDTO{{ProductName: "B", SKU: "B-1", Quantity: 9, Amount: 9000, AmountLabel: "90.00"}}},
 		},
-		items: map[string]*orderdto.OrderSoldQuantityResp{
+		items: map[string]*ordercontract.OrderSoldQuantityResp{
 			"p1": {Quantity: 5},
 			"p2": {Quantity: 9},
 		},
 	}
 
-	analytics := &stubAnalyticsPort{byProject: map[string]*analyticsdto.SummaryResp{
-		"p1": {Total: 45, Daily: []analyticsdto.DailyCount{
+	analytics := &stubAnalyticsPort{byProject: map[string]*analyticscontract.SummaryResp{
+		"p1": {Total: 45, Daily: []analyticscontract.DailyCount{
 			{Day: "2026-09-29", Views: 40},
 			{Day: "2026-10-04", Views: 5},
-		}, Paths: []analyticsdto.PathCount{
+		}, Paths: []analyticscontract.PathCount{
 			{Path: "/blog/a", Views: 30},
 			{Path: "/about", Views: 7},
 		}},
-		"p2": {Total: 60, Daily: []analyticsdto.DailyCount{
+		"p2": {Total: 60, Daily: []analyticscontract.DailyCount{
 			{Day: "2026-10-05", Views: 60},
-		}, Paths: []analyticsdto.PathCount{{Path: "/blog/b", Views: 12}}},
+		}, Paths: []analyticscontract.PathCount{{Path: "/blog/b", Views: 12}}},
 	}}
 	kinds := &stubPageKindPort{byProject: map[string]map[string]string{
 		"p1": {"/blog/a": "article", "/about": "page"},
@@ -262,8 +262,8 @@ func TestCollectOverviewAggregatesAcrossProjects(t *testing.T) {
 func TestCollectOverviewKeepsOtherBlocksWhenOneFails(t *testing.T) {
 
 	orders := &stubOrderPort{failWith: errors.New("db down: password=secret")}
-	analytics := &stubAnalyticsPort{byProject: map[string]*analyticsdto.SummaryResp{
-		"p1": {Paths: []analyticsdto.PathCount{{Path: "/blog/a", Views: 11}}},
+	analytics := &stubAnalyticsPort{byProject: map[string]*analyticscontract.SummaryResp{
+		"p1": {Paths: []analyticscontract.PathCount{{Path: "/blog/a", Views: 11}}},
 	}}
 	kinds := &stubPageKindPort{byProject: map[string]map[string]string{"p1": {"/blog/a": "article"}}}
 
@@ -314,7 +314,7 @@ func testRange() workbenchdto.OverviewRange {
 }
 
 func TestOverviewKPIIncludesNewCustomers(t *testing.T) {
-	orders := &stubOrderPort{growth: map[string]*orderdto.CustomerGrowthResp{
+	orders := &stubOrderPort{growth: map[string]*ordercontract.CustomerGrowthResp{
 		"p1": {ProjectID: "p1", NewCustomers: 4},
 		"p2": {ProjectID: "p2", NewCustomers: 3},
 	}}
@@ -335,19 +335,19 @@ func TestOverviewKPIIncludesNewCustomers(t *testing.T) {
 }
 
 type stubCurrencyPort struct {
-	opts []sysconfigdto.DictOption
+	opts []sysconfigcontract.DictOption
 	err  error
 }
 
-func (s *stubCurrencyPort) ListDictOptions(context.Context, string) ([]sysconfigdto.DictOption, error) {
+func (s *stubCurrencyPort) ListDictOptions(context.Context, string) ([]sysconfigcontract.DictOption, error) {
 	return s.opts, s.err
 }
 
 func TestOverviewSalesLabelUsesDictSymbol(t *testing.T) {
-	orders := &stubOrderPort{summary: map[string]*orderdto.OrderRangeSummaryResp{
+	orders := &stubOrderPort{summary: map[string]*ordercontract.OrderRangeSummaryResp{
 		"p1": {OrderCount: 1, NetSales: 12345, NetSalesLabel: "123.45"},
 	}}
-	h := NewDashboard(nil, orders, nil, nil, &stubCurrencyPort{opts: []sysconfigdto.DictOption{
+	h := NewDashboard(nil, orders, nil, nil, &stubCurrencyPort{opts: []sysconfigcontract.DictOption{
 		{Code: "CNY", Label: "CNY ¥", Symbol: "¥"},
 	}})
 	snap := h.collectOverview(context.Background(), []string{"p1"}, testRange(), DashboardAccess{Orders: true, Analytics: true, Customers: true})
@@ -357,7 +357,7 @@ func TestOverviewSalesLabelUsesDictSymbol(t *testing.T) {
 }
 
 func TestOverviewSalesLabelSurvivesDictFailure(t *testing.T) {
-	orders := &stubOrderPort{summary: map[string]*orderdto.OrderRangeSummaryResp{
+	orders := &stubOrderPort{summary: map[string]*ordercontract.OrderRangeSummaryResp{
 		"p1": {OrderCount: 1, NetSales: 12345, NetSalesLabel: "123.45"},
 	}}
 	h := NewDashboard(nil, orders, nil, nil, &stubCurrencyPort{err: errors.New("字典暂时读不到")})
@@ -369,12 +369,12 @@ func TestOverviewSalesLabelSurvivesDictFailure(t *testing.T) {
 
 func TestOverviewAggregatesCustomerTrendAcrossProjects(t *testing.T) {
 	orders := &stubOrderPort{
-		customerTrend: map[string]*orderdto.CustomerGrowthTrendResp{
-			"p1": {Points: []*orderdto.CustomerGrowthTrendPoint{
+		customerTrend: map[string]*ordercontract.CustomerGrowthTrendResp{
+			"p1": {Points: []*ordercontract.CustomerGrowthTrendPoint{
 				{Label: "01-01", OrderingCustomers: 2},
 				{Label: "01-02", OrderingCustomers: 5},
 			}},
-			"p2": {Points: []*orderdto.CustomerGrowthTrendPoint{
+			"p2": {Points: []*ordercontract.CustomerGrowthTrendPoint{
 				{Label: "01-01", OrderingCustomers: 3},
 				{Label: "01-02", OrderingCustomers: 1},
 			}},

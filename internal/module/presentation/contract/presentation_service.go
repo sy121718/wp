@@ -7,7 +7,7 @@ import (
 	"gorm.io/gorm"
 
 	blockcontract "go_wp/internal/module/block/contract"
-	"go_wp/internal/module/presentation/dto"
+	presentationdto "go_wp/internal/module/presentation/dto"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/publish"
 )
@@ -27,6 +27,11 @@ type DetailBatchPort interface {
 	UnpublishDetails(ctx context.Context, projectID, entityType string, ids []string) error
 }
 
+// InstancePreviewer 只为编辑器提供预览能力。
+type InstancePreviewer interface {
+	PreviewInstance(ctx context.Context, req *PreviewInstanceReq) (*PreviewInstanceResp, error)
+}
+
 type PresentationService interface {
 	DetailBatchPort
 
@@ -36,7 +41,7 @@ type PresentationService interface {
 
 	GetByEntity(ctx context.Context, req *presentationdto.GetByEntityReq) (res *presentationdto.InstanceResp, err error)
 
-	PreviewInstance(ctx context.Context, req *presentationdto.PreviewInstanceReq) (res *presentationdto.PreviewInstanceResp, err error)
+	InstancePreviewer
 
 	UpdateURL(ctx context.Context, req *presentationdto.UpdateURLReq) (res *presentationdto.InstanceResp, err error)
 
@@ -118,6 +123,9 @@ type ArchiveInstanceEnsurer interface {
 }
 
 type (
+	GetReq            = presentationdto.GetReq
+	WorkbenchSaveReq  = presentationdto.WorkbenchSaveReq
+	SaveOverrideReq   = presentationdto.SaveOverrideReq
 	CreateInstanceReq = presentationdto.CreateInstanceReq
 	InstanceResp      = presentationdto.InstanceResp
 	RebuildReq        = presentationdto.RebuildReq

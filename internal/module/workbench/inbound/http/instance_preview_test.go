@@ -9,19 +9,19 @@ import (
 	"strings"
 	"testing"
 
-	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 
 	"go_wp/pkg/web"
 )
 
 type instancePreviewRecorder struct {
-	request *presentationdto.PreviewInstanceReq
+	request *presentationcontract.PreviewInstanceReq
 }
 
-func (r *instancePreviewRecorder) PreviewInstance(_ context.Context, req *presentationdto.PreviewInstanceReq) (*presentationdto.PreviewInstanceResp, error) {
+func (r *instancePreviewRecorder) PreviewInstance(_ context.Context, req *presentationcontract.PreviewInstanceReq) (*presentationcontract.PreviewInstanceResp, error) {
 	copy := *req
 	r.request = &copy
-	return &presentationdto.PreviewInstanceResp{HTML: "<html><body>INSTANCE-PREVIEW</body></html>"}, nil
+	return &presentationcontract.PreviewInstanceResp{HTML: "<html><body>INSTANCE-PREVIEW</body></html>"}, nil
 }
 
 func TestInstancePreviewUsesInstanceIdentityWithoutTemplateParameter(t *testing.T) {

@@ -12,7 +12,7 @@ import (
 
 	contentcontract "go_wp/internal/module/content/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
-	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	productcontract "go_wp/internal/module/product/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
@@ -132,7 +132,7 @@ func TestWave4BL10nSlotViewsCopiesApprovedSourceAndSuggestions(t *testing.T) {
 	}
 }
 
-func (s *workbenchInstanceStub) SaveOverrideDocument(_ context.Context, req *presentationdto.SaveOverrideReq) (*presentationdto.InstanceResp, error) {
+func (s *workbenchInstanceStub) SaveOverrideDocument(_ context.Context, req *presentationcontract.SaveOverrideReq) (*presentationcontract.InstanceResp, error) {
 	s.saved = req
 	return s.inst, s.err
 }
@@ -157,13 +157,13 @@ func TestWave4BFailInstanceSaveDraftClashReturnsErrorKey(t *testing.T) {
 		{"实例缺失", `{"id":" ","draftDocument":{}}`, nil, 400, "", ""},
 		{"非法正文", "{", nil, 400, "", ""},
 		{"分块请求超限", valid + strings.Repeat(" ", 256), nil, 413, "", ""},
-		{"独立文档", valid, nil, 200, "", presentationdto.RenderModeDocument},
-		{"默认模式", valid, nil, 200, "", presentationdto.RenderModeTemplate},
+		{"独立文档", valid, nil, 200, "", presentationcontract.RenderModeDocument},
+		{"默认模式", valid, nil, 200, "", presentationcontract.RenderModeTemplate},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			s := &workbenchInstanceStub{err: tc.err}
-			if tc.mode == presentationdto.RenderModeDocument {
-				s.inst = &presentationdto.InstanceResp{RenderMode: tc.mode, DraftVersion: 31}
+			if tc.mode == presentationcontract.RenderModeDocument {
+				s.inst = &presentationcontract.InstanceResp{RenderMode: tc.mode, DraftVersion: 31}
 			}
 			h := &Handle{instances: s}
 			router := web.New(nil)

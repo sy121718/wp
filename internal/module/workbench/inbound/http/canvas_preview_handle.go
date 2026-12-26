@@ -6,9 +6,7 @@ import (
 	"strings"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
@@ -21,7 +19,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-func (h *Handle) previewTemplateTarget(c *web.Ctx, templateID, projectID string) (*contenttemplatedto.TemplateResp, error) {
+func (h *Handle) previewTemplateTarget(c *web.Ctx, templateID, projectID string) (*contenttemplatecontract.TemplateResp, error) {
 	if !h.svc.ContentTemplatesReady() {
 		return nil, facing.WithStatus(facing.New(workbenchenums.ErrContentTemplateEditNotAssembled), http.StatusServiceUnavailable)
 	}
@@ -40,7 +38,7 @@ func (h *Handle) TemplatePreview(c *web.Ctx) (web.Result, error) {
 	}
 	withEditorBridge := req.Editor == "1"
 	if instanceID := strings.TrimSpace(req.Instance); instanceID != "" {
-		return nil, h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+		return nil, h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
 			InstanceID: instanceID, ProjectID: req.ProjectID,
 		}, withEditorBridge)
 	}
@@ -64,7 +62,7 @@ func (h *Handle) TemplatePreview(c *web.Ctx) (web.Result, error) {
 	if entityType == "" || entityID == "" {
 		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsRequired), http.StatusBadRequest)
 	}
-	return nil, h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+	return nil, h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
 		EntityType: entityType, EntityID: entityID, TemplateID: templateID,
 		ProjectID: projectID,
 	}, withEditorBridge)
@@ -79,7 +77,7 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) (web.Result, error) {
 	templateID := strings.TrimSpace(req.ID)
 	document := json.RawMessage(req.DraftDocument)
 	if req.InstanceID != "" && len(document) > 0 {
-		return nil, h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+		return nil, h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
 			InstanceID: req.InstanceID, ProjectID: req.ProjectID, Lang: strings.TrimSpace(req.Lang), DraftDocument: document,
 		}, true)
 	}
@@ -102,7 +100,7 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) (web.Result, error) {
 	if entityType == "" || entityID == "" {
 		return nil, facing.WithStatus(facing.New(workbenchenums.ErrPreviewParamsIncomplete), http.StatusBadRequest)
 	}
-	return nil, h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+	return nil, h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
 		EntityType: entityType, EntityID: entityID, TemplateID: templateID,
 		ProjectID: projectID, Lang: strings.TrimSpace(req.Lang), DraftDocument: document,
 	}, true)
@@ -123,7 +121,7 @@ func (h *Handle) renderStructureTemplatePreview(c *web.Ctx, document json.RawMes
 	return h.renderPreview(c, document, projectID, "", withEditorBridge, lang, workbenchservice.PreviewDocStructureTemplate)
 }
 
-func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationdto.PreviewInstanceReq, withEditorBridge bool) error {
+func (h *Handle) renderEntityPreview(c *web.Ctx, req *presentationcontract.PreviewInstanceReq, withEditorBridge bool) error {
 	if req != nil && strings.TrimSpace(req.Lang) == "" {
 		req.Lang = previewQueryLang(c)
 	}
@@ -166,7 +164,7 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbench
 		return nil, facing.WithStatus(facing.New(workbenchenums.ErrInstanceEditNotAssembled), http.StatusServiceUnavailable)
 	}
 	ctx := c.Request().Context()
-	inst, err := h.instances.Get(ctx, &presentationdto.GetReq{ID: instanceID, ProjectID: req.ProjectID})
+	inst, err := h.instances.Get(ctx, &presentationcontract.GetReq{ID: instanceID, ProjectID: req.ProjectID})
 	if err != nil {
 		logger.Scene(workbenchErrScene).With("path", c.Request().URL.Path).With("instanceId", instanceID).
 			Error(err, "呈现实例读取失败")
@@ -187,8 +185,8 @@ func (h *Handle) workbenchInstance(c *web.Ctx, instanceID string, req *workbench
 	}
 
 	renderMode := strings.TrimSpace(inst.RenderMode)
-	if renderMode != presentationdto.RenderModeDocument {
-		renderMode = presentationdto.RenderModeTemplate
+	if renderMode != presentationcontract.RenderModeDocument {
+		renderMode = presentationcontract.RenderModeTemplate
 	}
 	langs, defaultLang, currentLang, err := h.canvasLangFacts(c, inst.ProjectID, req.Lang)
 	if err != nil {
@@ -229,7 +227,7 @@ func (h *Handle) InstanceSave(c *web.Ctx) (web.Result, error) {
 	if h.instances == nil {
 		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
 	}
-	body, err := binding.JSON[presentationdto.WorkbenchSaveReq](c)
+	body, err := binding.JSON[presentationcontract.WorkbenchSaveReq](c)
 	if err != nil {
 		return nil, err
 	}
@@ -240,7 +238,7 @@ func (h *Handle) InstanceSave(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, instanceSaveError(c, err)
 	}
-	data := map[string]any{"renderMode": presentationdto.RenderModeTemplate}
+	data := map[string]any{"renderMode": presentationcontract.RenderModeTemplate}
 	if res != nil {
 		data["draftVersion"] = res.DraftVersion
 		if res.RenderMode != "" {
@@ -273,7 +271,7 @@ func (h *Handle) InstanceReapply(c *web.Ctx) (web.Result, error) {
 	if h.instances == nil {
 		return nil, facing.WithStatus(facing.New(response.InternalKey), http.StatusServiceUnavailable)
 	}
-	req, err := binding.JSON[presentationdto.ReapplyPresetReq](c)
+	req, err := binding.JSON[presentationcontract.ReapplyPresetReq](c)
 	if err != nil {
 		return nil, err
 	}

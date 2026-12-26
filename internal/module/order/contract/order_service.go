@@ -11,9 +11,31 @@ import (
 )
 
 type (
-	OrderRangeSummaryReq  = orderdto.OrderRangeSummaryReq
-	OrderRangeSummaryResp = orderdto.OrderRangeSummaryResp
+	OrderDailySeriesReq      = orderdto.OrderDailySeriesReq
+	OrderDailySeriesResp     = orderdto.OrderDailySeriesResp
+	OrderDailyPointDTO       = orderdto.OrderDailyPointDTO
+	OrderTopProductsReq      = orderdto.OrderTopProductsReq
+	OrderTopProductsResp     = orderdto.OrderTopProductsResp
+	OrderTopProductItemDTO   = orderdto.OrderTopProductItemDTO
+	OrderStatusCountsReq     = orderdto.OrderStatusCountsReq
+	OrderStatusCountsResp    = orderdto.OrderStatusCountsResp
+	OrderSoldQuantityReq     = orderdto.OrderSoldQuantityReq
+	OrderSoldQuantityResp    = orderdto.OrderSoldQuantityResp
+	CustomerGrowthTrendPoint = orderdto.CustomerGrowthTrendPoint
+	OrderRangeSummaryReq     = orderdto.OrderRangeSummaryReq
+	OrderRangeSummaryResp    = orderdto.OrderRangeSummaryResp
 )
+
+// OverviewReader 只交付经营概览所需的销售和客户统计。
+type OverviewReader interface {
+	OrderRangeSummaryReader
+	CustomerGrowthReader
+	DailySeries(ctx context.Context, req *OrderDailySeriesReq) (res *OrderDailySeriesResp, err error)
+	HourlySeries(ctx context.Context, req *OrderDailySeriesReq) (res *OrderDailySeriesResp, err error)
+	TopProducts(ctx context.Context, req *OrderTopProductsReq) (res *OrderTopProductsResp, err error)
+	StatusCounts(ctx context.Context, req *OrderStatusCountsReq) (res *OrderStatusCountsResp, err error)
+	SoldQuantityByRange(ctx context.Context, req *OrderSoldQuantityReq) (res *OrderSoldQuantityResp, err error)
+}
 
 type OrderService interface {
 	BasicOrderReader
@@ -21,8 +43,6 @@ type OrderService interface {
 	VisitorOrderPort
 
 	CustomerOrderSummaryReader
-
-	CustomerGrowthReader
 
 	CustomerActivityReader
 
@@ -32,7 +52,7 @@ type OrderService interface {
 
 	CustomerCohortReader
 
-	OrderRangeSummaryReader
+	OverviewReader
 
 	GetOrderByNo(ctx context.Context, req *orderdto.GetOrderByNoReq) (res *orderdto.OrderResp, err error)
 
@@ -65,11 +85,6 @@ type OrderService interface {
 
 	// 销售概览与统计序列。
 	SalesOverview(ctx context.Context, req *orderdto.SalesOverviewReq) (res *orderdto.SalesOverviewResp, err error)
-	DailySeries(ctx context.Context, req *orderdto.OrderDailySeriesReq) (res *orderdto.OrderDailySeriesResp, err error)
-	HourlySeries(ctx context.Context, req *orderdto.OrderDailySeriesReq) (res *orderdto.OrderDailySeriesResp, err error)
-	TopProducts(ctx context.Context, req *orderdto.OrderTopProductsReq) (res *orderdto.OrderTopProductsResp, err error)
-	StatusCounts(ctx context.Context, req *orderdto.OrderStatusCountsReq) (res *orderdto.OrderStatusCountsResp, err error)
-	SoldQuantityByRange(ctx context.Context, req *orderdto.OrderSoldQuantityReq) (res *orderdto.OrderSoldQuantityResp, err error)
 
 	// 订单详情区块、订单设置页与订单/商品概览读口。
 	DispatchItems(ctx context.Context, projectID string, orderID uint64) ([]orderdto.WorkbenchItem, error)

@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	blockdto "go_wp/internal/module/block/dto"
+	blockcontract "go_wp/internal/module/block/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -22,7 +22,7 @@ func newWorkbenchBlockReturnURLRouter(t *testing.T) *web.Router {
 	router := web.New(nil)
 	router.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 	router.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
-	deps := workbenchModeDeps{blocks: &workbenchBlockStub{block: &blockdto.BlockResp{
+	deps := workbenchModeDeps{blocks: &workbenchBlockStub{block: &blockcontract.BlockResp{
 		ID: "block-1", ProjectID: "project-1", Name: "页眉", Kind: "header", Version: 7,
 		Document: json.RawMessage(`{"type":"root"}`),
 	}}}

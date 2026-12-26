@@ -8,7 +8,7 @@ import (
 	contentcontract "go_wp/internal/module/content/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
-	navigationdto "go_wp/internal/module/navigation/dto"
+	navigationcontract "go_wp/internal/module/navigation/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -16,11 +16,6 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/utils"
 )
-
-type NavigationPickerPort interface {
-	List(ctx context.Context, req *navigationdto.ListReq) (list []*navigationdto.NavigationResp, err error)
-	Create(ctx context.Context, req *navigationdto.CreateReq) (res *navigationdto.NavigationResp, err error)
-}
 
 // PagePreviewPort 是工作台编辑器所需的最小页面端口。
 type PagePreviewPort interface {
@@ -36,13 +31,13 @@ type Service struct {
 	blocks           blockcontract.BlockService
 	contentTemplates contenttemplatecontract.ContentTemplateService
 	products         productcontract.ProductDataSource
-	navigations      NavigationPickerPort
+	navigations      navigationcontract.Picker
 	articles         contentcontract.ArticleOptionPort
 }
 
 // WorkbenchLinkDeps 是工作台的晚接依赖：导航选择器与文章选项读口。
 type WorkbenchLinkDeps struct {
-	Navigation NavigationPickerPort
+	Navigation navigationcontract.Picker
 	// L10n 是翻译槽位读口：切到非主语言时检查器与编辑页只解锁可本地化字段。
 	L10n l10ncontract.SlotReader
 	// Articles 是检查器文章选择器的读口（content 模块交出的能力）。
@@ -76,7 +71,7 @@ func New(pages PagePreviewPort, projects projectcontract.ProjectReader,
 	}
 }
 
-func (s *Service) NavigationPicker() NavigationPickerPort {
+func (s *Service) NavigationPicker() navigationcontract.Picker {
 	if s == nil {
 		return nil
 	}

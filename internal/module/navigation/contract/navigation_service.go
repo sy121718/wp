@@ -57,14 +57,24 @@ type SourceCandidate = navigationdto.NavigationSourceItem
 // NavigationNode 是菜单树的契约类型：构建期解析菜单只需要这份只读视图事实。
 type NavigationNode = navigationdto.NavigationNode
 
+type (
+	CreateReq      = navigationdto.CreateReq
+	ListReq        = navigationdto.ListReq
+	NavigationResp = navigationdto.NavigationResp
+)
+
+// Picker 提供选择器列出菜单与新建菜单所需的最小能力。
+type Picker interface {
+	List(ctx context.Context, req *ListReq) (list []*NavigationResp, err error)
+	Create(ctx context.Context, req *CreateReq) (res *NavigationResp, err error)
+}
+
 type NavigationService interface {
-	Create(ctx context.Context, req *navigationdto.CreateReq) (res *navigationdto.NavigationResp, err error)
+	Picker
 
 	Update(ctx context.Context, req *navigationdto.UpdateReq) (res *navigationdto.NavigationResp, err error)
 
 	Get(ctx context.Context, req *navigationdto.GetReq) (res *navigationdto.NavigationResp, err error)
-
-	List(ctx context.Context, req *navigationdto.ListReq) (list []*navigationdto.NavigationResp, err error)
 
 	Tree(ctx context.Context, projectID, kind string) (nodes []*navigationdto.NavigationNode, err error)
 

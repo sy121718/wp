@@ -4,7 +4,7 @@ import (
 	"net/http"
 	"strings"
 
-	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
@@ -37,7 +37,7 @@ func (h *Handle) renderBlockPreview(c *web.Ctx, blockID, blockProjectID string, 
 		if projectID == "" {
 			projectID = blockProjectID
 		}
-		return h.renderEntityPreview(c, &presentationdto.PreviewInstanceReq{
+		return h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
 			EntityType:    entityType,
 			EntityID:      entityID,
 			ProjectID:     projectID,

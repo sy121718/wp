@@ -16,13 +16,10 @@ import (
 	"testing"
 
 	blockcontract "go_wp/internal/module/block/contract"
-	blockdto "go_wp/internal/module/block/dto"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	pagecontract "go_wp/internal/module/page/contract"
 	pagedto "go_wp/internal/module/page/dto"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	presentationdto "go_wp/internal/module/presentation/dto"
 	workbenchenums "go_wp/internal/module/workbench/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/builder"
@@ -205,15 +202,15 @@ func TestWorkbenchPageErrorTextFollowsRequestLanguage(t *testing.T) {
 
 type workbenchBlockStub struct {
 	blockcontract.BlockService
-	block *blockdto.BlockResp
+	block *blockcontract.BlockResp
 	err   error
 }
 
-func (s *workbenchBlockStub) List(_ context.Context, _ *blockdto.ListReq) ([]blockdto.BlockResp, error) {
+func (s *workbenchBlockStub) List(_ context.Context, _ *blockcontract.ListReq) ([]blockcontract.BlockResp, error) {
 	return nil, nil
 }
 
-func (s *workbenchBlockStub) Detail(_ context.Context, _ *blockdto.DetailReq) (*blockdto.BlockResp, error) {
+func (s *workbenchBlockStub) Detail(_ context.Context, _ *blockcontract.DetailReq) (*blockcontract.BlockResp, error) {
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -225,19 +222,19 @@ func (s *workbenchBlockStub) Detail(_ context.Context, _ *blockdto.DetailReq) (*
 
 type workbenchTemplateStub struct {
 	contenttemplatecontract.ContentTemplateService
-	tpl *contenttemplatedto.TemplateResp
+	tpl *contenttemplatecontract.TemplateResp
 	err error
 }
 
-func (s *workbenchTemplateStub) Get(_ context.Context, _ *contenttemplatedto.GetReq) (*contenttemplatedto.TemplateResp, error) {
+func (s *workbenchTemplateStub) Get(_ context.Context, _ *contenttemplatecontract.GetReq) (*contenttemplatecontract.TemplateResp, error) {
 	return s.answer()
 }
 
-func (s *workbenchTemplateStub) GetScoped(_ context.Context, _, _ string) (*contenttemplatedto.TemplateResp, error) {
+func (s *workbenchTemplateStub) GetScoped(_ context.Context, _, _ string) (*contenttemplatecontract.TemplateResp, error) {
 	return s.answer()
 }
 
-func (s *workbenchTemplateStub) answer() (*contenttemplatedto.TemplateResp, error) {
+func (s *workbenchTemplateStub) answer() (*contenttemplatecontract.TemplateResp, error) {
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -246,18 +243,18 @@ func (s *workbenchTemplateStub) answer() (*contenttemplatedto.TemplateResp, erro
 
 type workbenchTemplatePreviewStub struct{}
 
-func (workbenchTemplatePreviewStub) PreviewInstance(context.Context, *presentationdto.PreviewInstanceReq) (*presentationdto.PreviewInstanceResp, error) {
-	return &presentationdto.PreviewInstanceResp{}, nil
+func (workbenchTemplatePreviewStub) PreviewInstance(context.Context, *presentationcontract.PreviewInstanceReq) (*presentationcontract.PreviewInstanceResp, error) {
+	return &presentationcontract.PreviewInstanceResp{}, nil
 }
 
 type workbenchInstanceStub struct {
 	presentationcontract.PresentationService
-	inst  *presentationdto.InstanceResp
-	saved *presentationdto.SaveOverrideReq
+	inst  *presentationcontract.InstanceResp
+	saved *presentationcontract.SaveOverrideReq
 	err   error
 }
 
-func (s *workbenchInstanceStub) Get(_ context.Context, _ *presentationdto.GetReq) (*presentationdto.InstanceResp, error) {
+func (s *workbenchInstanceStub) Get(_ context.Context, _ *presentationcontract.GetReq) (*presentationcontract.InstanceResp, error) {
 	if s.err != nil {
 		return nil, s.err
 	}
@@ -271,7 +268,7 @@ type workbenchModeDeps struct {
 	pages            pagecontract.PageService
 	blocks           blockcontract.BlockService
 	contentTemplates contenttemplatecontract.ContentTemplateService
-	templatePreview  TemplatePreviewPort
+	templatePreview  presentationcontract.InstancePreviewer
 	instances        presentationcontract.PresentationService
 }
 
@@ -308,12 +305,12 @@ func TestWorkbenchModeErrorBranchesRenderDocument(t *testing.T) {
 	goodDoc := json.RawMessage(`{"type":"root"}`)
 	badJSON := json.RawMessage("{ 这不是 JSON")
 
-	blockBad := &blockdto.BlockResp{ID: "block-1", ProjectID: "project-1", Name: "页眉", Kind: "header", Document: badJSON}
-	tplOK := &contenttemplatedto.TemplateResp{ID: "tpl-1", Name: "商品卡", EntityType: "product", DraftDocument: goodDoc}
-	tplBad := &contenttemplatedto.TemplateResp{ID: "tpl-1", Name: "商品卡", EntityType: "product", DraftDocument: badJSON}
-	tplHeader := &contenttemplatedto.TemplateResp{ID: "tpl-2", Name: "页眉", EntityType: contenttemplatecontract.EntityTypeHeader, DraftDocument: goodDoc}
-	instBad := &presentationdto.InstanceResp{ID: "inst-1", ProjectID: "project-1", EntityType: "product", EntityID: "42", Document: badJSON}
-	instNoDoc := &presentationdto.InstanceResp{ID: "inst-1", ProjectID: "project-1", EntityType: "product", EntityID: "42"}
+	blockBad := &blockcontract.BlockResp{ID: "block-1", ProjectID: "project-1", Name: "页眉", Kind: "header", Document: badJSON}
+	tplOK := &contenttemplatecontract.TemplateResp{ID: "tpl-1", Name: "商品卡", EntityType: "product", DraftDocument: goodDoc}
+	tplBad := &contenttemplatecontract.TemplateResp{ID: "tpl-1", Name: "商品卡", EntityType: "product", DraftDocument: badJSON}
+	tplHeader := &contenttemplatecontract.TemplateResp{ID: "tpl-2", Name: "页眉", EntityType: contenttemplatecontract.EntityTypeHeader, DraftDocument: goodDoc}
+	instBad := &presentationcontract.InstanceResp{ID: "inst-1", ProjectID: "project-1", EntityType: "product", EntityID: "42", Document: badJSON}
+	instNoDoc := &presentationcontract.InstanceResp{ID: "inst-1", ProjectID: "project-1", EntityType: "product", EntityID: "42"}
 
 	const (
 		blockURL = "/workbench?block=block-1&lang=zh-CN"
@@ -493,9 +490,9 @@ func TestWorkbenchModesRenderSuccessDocument(t *testing.T) {
 
 	goodDoc := json.RawMessage(`{"type":"root","children":[]}`)
 	pageOK := &pagedto.PageResp{ID: "page-1", ProjectID: "project-1", DraftPath: "/home", DraftVersion: 2, DraftDocument: goodDoc}
-	blockOK := &blockdto.BlockResp{ID: "block-1", ProjectID: "project-1", Name: "页眉", Kind: "header", Document: goodDoc}
-	tplOK := &contenttemplatedto.TemplateResp{ID: "tpl-1", ProjectID: "project-1", Name: "商品卡", EntityType: "product", DraftDocument: goodDoc}
-	instOK := &presentationdto.InstanceResp{ID: "inst-1", ProjectID: "project-1", EntityType: "product", EntityID: "42", Document: goodDoc}
+	blockOK := &blockcontract.BlockResp{ID: "block-1", ProjectID: "project-1", Name: "页眉", Kind: "header", Document: goodDoc}
+	tplOK := &contenttemplatecontract.TemplateResp{ID: "tpl-1", ProjectID: "project-1", Name: "商品卡", EntityType: "product", DraftDocument: goodDoc}
+	instOK := &presentationcontract.InstanceResp{ID: "inst-1", ProjectID: "project-1", EntityType: "product", EntityID: "42", Document: goodDoc}
 
 	cases := []struct {
 		name string

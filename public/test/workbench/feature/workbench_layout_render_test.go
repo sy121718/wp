@@ -13,15 +13,14 @@ import (
 	"testing"
 
 	"go_wp/internal/builder/extensions/presets"
-	blockdto "go_wp/internal/module/block/dto"
+	blockcontract "go_wp/internal/module/block/contract"
 	blockservice "go_wp/internal/module/block/service"
-	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	pagedto "go_wp/internal/module/page/dto"
 	pageservice "go_wp/internal/module/page/service"
 	presentationcontract "go_wp/internal/module/presentation/contract"
-	presentationdto "go_wp/internal/module/presentation/dto"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	workbenchhttp "go_wp/internal/module/workbench/inbound/http"
@@ -36,10 +35,10 @@ import (
 
 type stubPresentationInstances struct {
 	presentationcontract.PresentationService
-	inst *presentationdto.InstanceResp
+	inst *presentationcontract.InstanceResp
 }
 
-func (s stubPresentationInstances) Get(_ context.Context, _ *presentationdto.GetReq) (*presentationdto.InstanceResp, error) {
+func (s stubPresentationInstances) Get(_ context.Context, _ *presentationcontract.GetReq) (*presentationcontract.InstanceResp, error) {
 	return s.inst, nil
 }
 
@@ -92,7 +91,7 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 		themeSettings = theme.Settings
 	}
 	blocks := blockservice.NewService(db, projects, nil)
-	block, err := blocks.Create(ctx, &blockdto.CreateReq{
+	block, err := blocks.Create(ctx, &blockcontract.CreateReq{
 		ProjectID: project.ID, Name: "布局回归块", Document: json.RawMessage(layoutPageDoc),
 	})
 	if err != nil {
@@ -103,7 +102,7 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 		t.Fatalf("读取工程默认语种失败：%v", err)
 	}
 	templatesSvc := contenttemplateservice.NewService(db, projects, core.NewEntitySourceRegistry())
-	tpl, err := templatesSvc.Create(ctx, &contenttemplatedto.CreateReq{
+	tpl, err := templatesSvc.Create(ctx, &contenttemplatecontract.CreateReq{
 		EntityType: contenttemplatemodel.EntityTypeHeader, Name: "布局回归页眉",
 		ProjectID: project.ID, DraftDocument: []byte(layoutPageDoc),
 	})
@@ -112,9 +111,9 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 	}
 	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil), pages, projects, nil, nil, nil)
 	instanceID := "11111111-2222-3333-4444-555555555555"
-	h.SetInstanceOverrideDeps(stubPresentationInstances{inst: &presentationdto.InstanceResp{
+	h.SetInstanceOverrideDeps(stubPresentationInstances{inst: &presentationcontract.InstanceResp{
 		ID: instanceID, ProjectID: project.ID, EntityType: "product", EntityID: "p-1",
-		RenderMode: presentationdto.RenderModeDocument, Document: json.RawMessage(layoutPageDoc),
+		RenderMode: presentationcontract.RenderModeDocument, Document: json.RawMessage(layoutPageDoc),
 	}})
 
 	engine := web.New(nil)
@@ -261,7 +260,7 @@ func TestWorkbenchLayoutRendersFullyInAllModes(t *testing.T) {
 	})
 	t.Run("实例模式", func(t *testing.T) {
 		assert(t, "instance", env.instanceID, "/workbench?instance="+env.instanceID,
-			map[string]any{"draftPath": "", "version": 0, "saveBase": "instance", "entityType": "product", "entityId": "p-1", "instanceMode": true, "renderMode": presentationdto.RenderModeDocument},
+			map[string]any{"draftPath": "", "version": 0, "saveBase": "instance", "entityType": "product", "entityId": "p-1", "instanceMode": true, "renderMode": presentationcontract.RenderModeDocument},
 			"id=\"wb-instance-mode\"", "instance=")
 	})
 }

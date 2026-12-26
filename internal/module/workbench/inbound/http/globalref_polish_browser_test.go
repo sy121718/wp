@@ -13,7 +13,6 @@ import (
 	"time"
 
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
-	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	pagedto "go_wp/internal/module/page/dto"
 	"go_wp/pkg/builder/components/layoutslot"
 	"go_wp/pkg/builder/core"
@@ -298,9 +297,9 @@ type globalrefPolishTemplates struct {
 	document json.RawMessage
 }
 
-func (s *globalrefPolishTemplates) Get(_ context.Context, r *contenttemplatedto.GetReq) (*contenttemplatedto.TemplateResp, error) {
+func (s *globalrefPolishTemplates) Get(_ context.Context, r *contenttemplatecontract.GetReq) (*contenttemplatecontract.TemplateResp, error) {
 	if r.ID != "tpl-header" {
 		return nil, fmt.Errorf("模板ID错误 %s", r.ID)
 	}
-	return &contenttemplatedto.TemplateResp{ID: "tpl-header", Name: "结构模板验收", EntityType: contenttemplatecontract.EntityTypeHeader, DraftVersion: 1, DraftDocument: s.document}, nil
+	return &contenttemplatecontract.TemplateResp{ID: "tpl-header", Name: "结构模板验收", EntityType: contenttemplatecontract.EntityTypeHeader, DraftVersion: 1, DraftDocument: s.document}, nil
 }

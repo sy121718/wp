@@ -8,10 +8,9 @@ import (
 	"strings"
 
 	blockcontract "go_wp/internal/module/block/contract"
-	blockdto "go_wp/internal/module/block/dto"
-	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contenttemplateenums "go_wp/internal/module/contenttemplate/enums"
-	navigationdto "go_wp/internal/module/navigation/dto"
+	navigationcontract "go_wp/internal/module/navigation/contract"
 	pagecontract "go_wp/internal/module/page/contract"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	productcontract "go_wp/internal/module/product/contract"
@@ -70,11 +69,11 @@ func (s *Service) BlockSummaries(ctx context.Context, projectID string) []workbe
 	return out
 }
 
-func (s *Service) TemplateByID(ctx context.Context, templateID, projectID string) (*contenttemplatedto.TemplateResp, error) {
+func (s *Service) TemplateByID(ctx context.Context, templateID, projectID string) (*contenttemplatecontract.TemplateResp, error) {
 	if pid := strings.TrimSpace(projectID); pid != "" {
 		return s.contentTemplates.GetScoped(ctx, pid, templateID)
 	}
-	return s.contentTemplates.Get(ctx, &contenttemplatedto.GetReq{ID: templateID})
+	return s.contentTemplates.Get(ctx, &contenttemplatecontract.GetReq{ID: templateID})
 }
 
 func TemplatePreviewQuery(templateID, entityType, entityID, projectID, lang string) string {
@@ -94,8 +93,8 @@ func TemplatePreviewQuery(templateID, entityType, entityID, projectID, lang stri
 	return q.Encode()
 }
 
-func (s *Service) BlockByID(ctx context.Context, blockID string) (*blockdto.BlockResp, error) {
-	return s.blocks.Detail(ctx, &blockdto.DetailReq{ID: blockID})
+func (s *Service) BlockByID(ctx context.Context, blockID string) (*blockcontract.BlockResp, error) {
+	return s.blocks.Detail(ctx, &blockcontract.DetailReq{ID: blockID})
 }
 
 // EditorEntryURL 返回工作台应加载的编辑器入口。
@@ -303,7 +302,7 @@ func (s *Service) navigationInspectorOptions(ctx context.Context, projectID, sel
 	if s == nil || s.navigations == nil || projectID == "" {
 		return out
 	}
-	rows, err := s.navigations.List(ctx, &navigationdto.ListReq{ProjectID: projectID})
+	rows, err := s.navigations.List(ctx, &navigationcontract.ListReq{ProjectID: projectID})
 	if err != nil {
 		return out
 	}

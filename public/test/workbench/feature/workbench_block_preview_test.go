@@ -10,7 +10,7 @@ import (
 	"strings"
 	"testing"
 
-	blockdto "go_wp/internal/module/block/dto"
+	blockcontract "go_wp/internal/module/block/contract"
 	blockservice "go_wp/internal/module/block/service"
 	blueprintcontract "go_wp/internal/module/blueprint/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -67,11 +67,11 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 		t.Fatal(err)
 	}
 	blocks := blockservice.NewService(db, projects, nil)
-	block, err := blocks.Create(t.Context(), &blockdto.CreateReq{ProjectID: project.ID, Name: "未保存预览", Document: []byte(workbenchStructureDoc)})
+	block, err := blocks.Create(t.Context(), &blockcontract.CreateReq{ProjectID: project.ID, Name: "未保存预览", Document: []byte(workbenchStructureDoc)})
 	if err != nil {
 		t.Fatal(err)
 	}
-	block, err = blocks.Detail(t.Context(), &blockdto.DetailReq{ProjectID: project.ID, ID: block.ID})
+	block, err = blocks.Detail(t.Context(), &blockcontract.DetailReq{ProjectID: project.ID, ID: block.ID})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -147,7 +147,7 @@ func TestBlockDraftPreviewReadonlyScopedAndVersioned(t *testing.T) {
 	if rec.Code != 200 || !strings.Contains(rec.Body.String(), "draft-empty-image") || !strings.Contains(rec.Body.String(), "data-sky-incomplete") {
 		t.Fatalf("编辑中空图应局部待完善：%d %s", rec.Code, firstN(rec.Body.String(), 700))
 	}
-	after, err := blocks.Detail(t.Context(), &blockdto.DetailReq{ProjectID: project.ID, ID: block.ID})
+	after, err := blocks.Detail(t.Context(), &blockcontract.DetailReq{ProjectID: project.ID, ID: block.ID})
 	if err != nil {
 		t.Fatal(err)
 	}

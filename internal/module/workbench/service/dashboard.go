@@ -9,12 +9,12 @@ import (
 	"strings"
 	"time"
 
-	analyticsdto "go_wp/internal/module/analytics/dto"
-	orderdto "go_wp/internal/module/order/dto"
+	analyticscontract "go_wp/internal/module/analytics/contract"
+	ordercontract "go_wp/internal/module/order/contract"
 	pageenums "go_wp/internal/module/page/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	projectenums "go_wp/internal/module/project/enums"
-	sysconfigdto "go_wp/internal/module/sysconfig/dto"
+	sysconfigcontract "go_wp/internal/module/sysconfig/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/i18n"
@@ -31,45 +31,24 @@ const (
 	overviewPathLimit = 200
 )
 
-type OverviewOrderPort interface {
-	SummaryByRange(ctx context.Context, req *orderdto.OrderRangeSummaryReq) (res *orderdto.OrderRangeSummaryResp, err error)
-	DailySeries(ctx context.Context, req *orderdto.OrderDailySeriesReq) (res *orderdto.OrderDailySeriesResp, err error)
-
-	HourlySeries(ctx context.Context, req *orderdto.OrderDailySeriesReq) (res *orderdto.OrderDailySeriesResp, err error)
-	TopProducts(ctx context.Context, req *orderdto.OrderTopProductsReq) (res *orderdto.OrderTopProductsResp, err error)
-	StatusCounts(ctx context.Context, req *orderdto.OrderStatusCountsReq) (res *orderdto.OrderStatusCountsResp, err error)
-	SoldQuantityByRange(ctx context.Context, req *orderdto.OrderSoldQuantityReq) (res *orderdto.OrderSoldQuantityResp, err error)
-
-	CustomerGrowthByRange(ctx context.Context, req *orderdto.CustomerGrowthReq) (res *orderdto.CustomerGrowthResp, err error)
-	CustomerGrowthTrendByRange(ctx context.Context, req *orderdto.CustomerGrowthTrendReq) (res *orderdto.CustomerGrowthTrendResp, err error)
-}
-
-type OverviewAnalyticsPort interface {
-	Summary(ctx context.Context, req *analyticsdto.SummaryReq) (res *analyticsdto.SummaryResp, err error)
-}
-
 type OverviewPageKindPort interface {
 	KindsOfPaths(ctx context.Context, projectID string, paths []string) (map[string]string, error)
-}
-
-type OverviewCurrencyPort interface {
-	ListDictOptions(ctx context.Context, dictType string) ([]sysconfigdto.DictOption, error)
 }
 
 // Dashboard 按后台已挂载的权限分别读取经营、客户和流量数据。
 type Dashboard struct {
 	projects   projectcontract.ProjectIDs
-	orders     OverviewOrderPort
-	analytics  OverviewAnalyticsPort
+	orders     ordercontract.OverviewReader
+	analytics  analyticscontract.TrafficReader
 	pageKinds  OverviewPageKindPort
-	currencies OverviewCurrencyPort
+	currencies sysconfigcontract.DictOptionsReader
 }
 
 type DashboardAccess struct {
 	Orders, Customers, Analytics bool
 }
 
-func NewDashboard(projects projectcontract.ProjectIDs, orders OverviewOrderPort, analytics OverviewAnalyticsPort, kinds OverviewPageKindPort, currencies OverviewCurrencyPort) *Dashboard {
+func NewDashboard(projects projectcontract.ProjectIDs, orders ordercontract.OverviewReader, analytics analyticscontract.TrafficReader, kinds OverviewPageKindPort, currencies sysconfigcontract.DictOptionsReader) *Dashboard {
 	return &Dashboard{projects: projects, orders: orders, analytics: analytics, pageKinds: kinds, currencies: currencies}
 }
 
@@ -198,7 +177,7 @@ func (s *Dashboard) collectOverview(ctx context.Context, ids []string, rng workb
 type period struct {
 	orders                    workbenchdto.OverviewKPI
 	series                    map[string]*workbenchdto.OverviewTrendPoint
-	growth                    orderdto.CustomerGrowthResp
+	growth                    ordercontract.CustomerGrowthResp
 	total, visitors, articles int64
 	views                     map[string]int64
 }
@@ -225,7 +204,7 @@ func (s *Dashboard) orderFacts(ctx context.Context, ids []string, rng, previous 
 		r, dest := window.rng, window.dest
 		dest.series = make(map[string]*workbenchdto.OverviewTrendPoint)
 		for _, id := range ids {
-			summary, err := required(s.orders.SummaryByRange(ctx, &orderdto.OrderRangeSummaryReq{ProjectID: id, From: r.From, To: r.To}))
+			summary, err := required(s.orders.SummaryByRange(ctx, &ordercontract.OrderRangeSummaryReq{ProjectID: id, From: r.From, To: r.To}))
 			if err != nil {
 				return nil, err
 			}
@@ -248,19 +227,19 @@ func (s *Dashboard) orderFacts(ctx context.Context, ids []string, rng, previous 
 			if dest == prev {
 				continue
 			}
-			sold, err := required(s.orders.SoldQuantityByRange(ctx, &orderdto.OrderSoldQuantityReq{ProjectID: id, From: r.From, To: r.To}))
+			sold, err := required(s.orders.SoldQuantityByRange(ctx, &ordercontract.OrderSoldQuantityReq{ProjectID: id, From: r.From, To: r.To}))
 			if err != nil {
 				return nil, err
 			}
 			dest.orders.RangeItems += sold.Quantity
-			status, err := required(s.orders.StatusCounts(ctx, &orderdto.OrderStatusCountsReq{ProjectID: id}))
+			status, err := required(s.orders.StatusCounts(ctx, &ordercontract.OrderStatusCountsReq{ProjectID: id}))
 			if err != nil {
 				return nil, err
 			}
 			dest.orders.ShipPendingCount += status.ShipPendingCount
 			dest.orders.PendingCount += status.PendingCount
 			dest.orders.TotalOrders += status.TotalCount
-			top, err := required(s.orders.TopProducts(ctx, &orderdto.OrderTopProductsReq{ProjectID: id, From: r.From, To: r.To, Limit: overviewTopLimit}))
+			top, err := required(s.orders.TopProducts(ctx, &ordercontract.OrderTopProductsReq{ProjectID: id, From: r.From, To: r.To, Limit: overviewTopLimit}))
 			if err != nil {
 				return nil, err
 			}
@@ -275,12 +254,12 @@ func (s *Dashboard) orderFacts(ctx context.Context, ids []string, rng, previous 
 func (s *Dashboard) customerFacts(ctx context.Context, ids []string, rng, previous workbenchdto.OverviewRange, cur, prev *period) ([]int64, error) {
 	var trend []int64
 	for _, id := range ids {
-		before, err := required(s.orders.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{ProjectID: id, From: previous.From, To: previous.To}))
+		before, err := required(s.orders.CustomerGrowthByRange(ctx, &ordercontract.CustomerGrowthReq{ProjectID: id, From: previous.From, To: previous.To}))
 		if err != nil {
 			return nil, err
 		}
 		prev.growth.OrderingCustomers += before.OrderingCustomers
-		growth, err := required(s.orders.CustomerGrowthByRange(ctx, &orderdto.CustomerGrowthReq{ProjectID: id, From: rng.From, To: rng.To}))
+		growth, err := required(s.orders.CustomerGrowthByRange(ctx, &ordercontract.CustomerGrowthReq{ProjectID: id, From: rng.From, To: rng.To}))
 		if err != nil {
 			return nil, err
 		}
@@ -288,7 +267,7 @@ func (s *Dashboard) customerFacts(ctx context.Context, ids []string, rng, previo
 		cur.growth.NewCustomers += growth.NewCustomers
 		cur.growth.ReturningCustomers += growth.ReturningCustomers
 		cur.growth.Repurchasers += growth.Repurchasers
-		series, err := required(s.orders.CustomerGrowthTrendByRange(ctx, &orderdto.CustomerGrowthTrendReq{ProjectID: id, From: rng.From, To: rng.To, Grain: customerTrendGrain(rng.Granularity)}))
+		series, err := required(s.orders.CustomerGrowthTrendByRange(ctx, &ordercontract.CustomerGrowthTrendReq{ProjectID: id, From: rng.From, To: rng.To, Grain: customerTrendGrain(rng.Granularity)}))
 		if err != nil {
 			return nil, err
 		}
@@ -322,7 +301,7 @@ func (s *Dashboard) trafficFacts(ctx context.Context, ids []string, rng, previou
 		r, dest := window.rng, window.dest
 		dest.views = map[string]int64{}
 		for _, id := range ids {
-			q := &analyticsdto.SummaryReq{ProjectID: id, From: r.From, To: r.To, Granularity: r.Granularity, SkipBreakdown: true, SkipPaths: dest == prev, PathLimit: overviewPathLimit}
+			q := &analyticscontract.SummaryReq{ProjectID: id, From: r.From, To: r.To, Granularity: r.Granularity, SkipBreakdown: true, SkipPaths: dest == prev, PathLimit: overviewPathLimit}
 			summary, err := required(s.analytics.Summary(ctx, q))
 			if err != nil {
 				return nil, err
@@ -419,8 +398,8 @@ func customerTrendGrain(granularity string) string {
 	}
 }
 
-func (s *Dashboard) trendSeries(ctx context.Context, projectID string, rng workbenchdto.OverviewRange) (*orderdto.OrderDailySeriesResp, error) {
-	req := &orderdto.OrderDailySeriesReq{ProjectID: projectID, From: rng.From, To: rng.To}
+func (s *Dashboard) trendSeries(ctx context.Context, projectID string, rng workbenchdto.OverviewRange) (*ordercontract.OrderDailySeriesResp, error) {
+	req := &ordercontract.OrderDailySeriesReq{ProjectID: projectID, From: rng.From, To: rng.To}
 	if rng.Granularity == trendGranularityHour {
 		return s.orders.HourlySeries(ctx, req)
 	}

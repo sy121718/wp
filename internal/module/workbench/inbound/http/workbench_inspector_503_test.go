@@ -3,8 +3,8 @@ package workbenchhttp
 import (
 	"context"
 	"errors"
-	navigationdto "go_wp/internal/module/navigation/dto"
-	navigationenums "go_wp/internal/module/navigation/enums"
+	navigationcontract "go_wp/internal/module/navigation/contract"
+	workbenchenums "go_wp/internal/module/workbench/enums"
 	workbenchservice "go_wp/internal/module/workbench/service"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -36,11 +36,11 @@ func TestInspectorNavigationCreateUnassembledKeepsTranslatedMessage(t *testing.T
 }
 
 type failedInspectorNavigation struct {
-	workbenchservice.NavigationPickerPort
+	navigationcontract.Picker
 	err error
 }
 
-func (s failedInspectorNavigation) Create(context.Context, *navigationdto.CreateReq) (*navigationdto.NavigationResp, error) {
+func (s failedInspectorNavigation) Create(context.Context, *navigationcontract.CreateReq) (*navigationcontract.NavigationResp, error) {
 	return nil, s.err
 }
 
@@ -50,7 +50,7 @@ func TestInspectorNavigationCreatePreservesServiceFailure(t *testing.T) {
 		err    error
 		status int
 	}{
-		{"业务冲突", navigationenums.Err(navigationenums.ErrPathTaken), 409},
+		{"业务冲突", workbenchenums.Err(workbenchenums.ErrDetachConfirmRequired), 409},
 		{"查询失败", errors.New("SQLSTATE 42P01"), 500},
 		{"空结果", nil, 500},
 	} {
