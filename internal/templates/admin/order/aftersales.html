@@ -65,7 +65,7 @@
 {{range _, row := .Rows}}
             <tr><td t:data-label="owAftersale|售后单"><a href="{{ route("admin.order.returnDetail", "project", p, "returnId", row.ID) }}">{{row.ReturnNo}}</a></td><td t:data-label="owOrderNo|订单号">{{row.OrderNo}}</td><td t:data-label="owCustomer|客户 / 收件人">{{row.CustomerName}}</td>
             <td t:data-label="owAsType|售后类型">{{include "components/aftersale_type.html" row.ServiceType}}</td>
-            <td t:data-label="owAsStage|来源阶段">{{if row.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</td>
+            <td t:data-label="owAsStage|来源阶段">{{include "components/aftersale_stage.html" row.Stage}}</td>
             <td t:data-label="owStatus|状态">
                 <template x-switch="row.Status">
                     <template x-case="approved" t="owAwaitStock">待仓库处理</template>

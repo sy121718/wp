@@ -31,15 +31,17 @@
     {{lastLogin := textOr(dateTime(.LastLoginTime), "—")}}
     <section class="card card-body">
         <h2>{{displayName}} {{yield customerStatusBadge(status=.Status, labelKey=.StatusLabelKey, labelFallback=.StatusLabelFallback)}}</h2>
-        <dl class="kv">
-            <div class="kv-item"><dt t="custDtlUsername">登录名</dt><dd>{{.Username}}</dd></div>
-            <div class="kv-item"><dt t="custDtlEmail">邮箱</dt><dd>{{.Email}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback)}}</dd></div>
-            <div class="kv-item"><dt t="custDtlRegAt">注册时间</dt><dd>{{registeredAt}}</dd></div>
-            <div class="kv-item"><dt t="custDtlRegSrc">注册来源</dt><dd>{{.RegisterIP}}{{if .RegisterLocation}} · {{.RegisterLocation}}{{end}}</dd></div>
-            <div class="kv-item"><dt t="custDtlLoginAt">最近登录</dt><dd>{{lastLogin}}</dd></div>
-            <div class="kv-item"><dt t="custDtlLoginIP">最近登录 IP</dt><dd>{{.LastLoginIP}}{{if .LastLoginLocation}} · {{.LastLoginLocation}}{{end}}</dd></div>
-            <div class="kv-item"><dt t="custDtlBadLogin">登录失败次数</dt><dd>{{.LoginFailureCount}}</dd></div>
-            <div class="kv-item"><dt t="custDtlLockSt">锁定状态</dt><dd>{{if .Locked}}<span x-badge tone="warn" t="custLockLocked">已锁定</span>{{ t("custLockUntil", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("custLockAuto", "（到时间会自动解除）") }}{{else}}<span x-badge tone="mute" t="custLockCleared">未锁定</span>{{end}}</dd></div>
+        <dl x-data-list>
+            <div x-data-item t:label="custDtlUsername|登录名" :value=".Username"></div>
+            <div x-data-cell t:label="custDtlEmail|邮箱">{{.Email}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback)}}</div>
+            <div x-data-item t:label="custDtlRegAt|注册时间" :value="registeredAt"></div>
+            <div x-data-item t:label="custDtlRegSrc|注册来源" :value='joinNonEmpty(" · ", .RegisterIP, .RegisterLocation)'></div>
+            <div x-data-item t:label="custDtlLoginAt|最近登录" :value="lastLogin"></div>
+            <div x-data-item t:label="custDtlLoginIP|最近登录 IP" :value='joinNonEmpty(" · ", .LastLoginIP, .LastLoginLocation)'></div>
+            <div x-data-item t:label="custDtlBadLogin|登录失败次数" :value=".LoginFailureCount"></div>
+            <div x-data-cell t:label="custDtlLockSt|锁定状态">
+                {{if .Locked}}<span x-badge tone="warn" t="custLockLocked">已锁定</span>{{ t("custLockUntil", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("custLockAuto", "（到时间会自动解除）") }}{{else}}<span x-badge tone="mute" t="custLockCleared">未锁定</span>{{end}}
+            </div>
         </dl>
         <p x-if=".LockHintKey" class="hint">{{ t(.LockHintKey, .LockHintFallback) }}</p>
     </section>

@@ -108,9 +108,9 @@
     {{head := .Order.Head}}
     {{cur := currencyPrefix(head.Currency)}}
     <section class="card card-body">
-        <dl class="kv">
-            <div class="kv-item"><dt t="ordDtlCustomer">客户</dt><dd>{{joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)}}</dd></div>
-            <div class="kv-item"><dt t="ordDtlAmount">金额</dt><dd>
+        <dl x-data-list>
+            <div x-data-item t:label="ordDtlCustomer|客户" :value='joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)'></div>
+            <div x-data-cell t:label="ordDtlAmount|金额">
                 <strong>{{money(head.Total, cur)}}</strong>{{t("ordDtlTotal", " 合计 ")}}
                 <span class="hint">
                     {{t("ordAmtSubtotal", "（小计 ")}}{{money(head.Subtotal, cur)}}
@@ -118,30 +118,29 @@
                     {{t("ordAmtShipping", " · 运费 ")}}{{money(head.ShippingTotal, cur)}}
                     {{t("ordAmtTax", " · 税 ")}}{{money(head.TaxTotal, cur)}}{{t("ordAmtClose", "）")}}
                 </span>
-            </dd></div>
-            <div class="kv-item">
-                <dt t="ordDtlPay">支付</dt>
-                <dd>
-                    {{textOr(head.PaymentMethodTitle, head.PaymentMethod)}}
-                    {{t("ordDtlPayTxn", " · 通道流水号 ")}}{{head.TransactionID}}
-                </dd>
             </div>
-            <div class="kv-item"><dt t="ordDtlCreatedAt">下单时间</dt><dd>{{dateTime(head.CreateTime)}}</dd></div>
-            <div class="kv-item"><dt t="ordDtlPaidAt">付款时间</dt><dd>{{dateTime(head.PaidAt)}}</dd></div>
-            <div class="kv-item"><dt t="ordDtlDoneAt">完成时间</dt><dd>{{dateTime(head.CompletedAt)}}</dd></div>
-            <div class="kv-item"><dt t="ordDtlVia">入口</dt><dd>
-                {{if head.CreatedVia == "checkout"}}{{t("ordViaCheckout", "访客结算")}}
-                {{else if head.CreatedVia == "admin"}}{{t("ordViaAdmin", "后台自建")}}
-                {{else if head.CreatedVia == "api"}}{{t("ordViaApi", "接口")}}
-                {{else}}{{head.CreatedVia}}{{end}} · IP {{head.IPAddress}}
-            </dd></div>
-            <div class="kv-item"><dt t="ordDtlCustNote">客户备注</dt><dd>{{head.Remark}}</dd></div>
-            <div class="kv-item"><dt t="ordDtlAdminNote">后台备注</dt><dd>{{head.AdminNote}}</dd></div>
-            <div x-if="head.CancelReason" class="kv-item"><dt t="ordDtlCancelWhy">取消原因</dt><dd>{{head.CancelReason}}</dd></div>
+            <div x-data-cell t:label="ordDtlPay|支付">
+                {{textOr(head.PaymentMethodTitle, head.PaymentMethod)}}
+                {{t("ordDtlPayTxn", " · 通道流水号 ")}}{{head.TransactionID}}
+            </div>
+            <div x-data-item t:label="ordDtlCreatedAt|下单时间" :value="dateTime(head.CreateTime)"></div>
+            <div x-data-item t:label="ordDtlPaidAt|付款时间" :value="dateTime(head.PaidAt)"></div>
+            <div x-data-item t:label="ordDtlDoneAt|完成时间" :value="dateTime(head.CompletedAt)"></div>
+            <div x-data-cell t:label="ordDtlVia|入口">
+                <template x-switch="head.CreatedVia">
+                    <template x-case="checkout" t="ordViaCheckout">访客结算</template>
+                    <template x-case="admin" t="ordViaAdmin">后台自建</template>
+                    <template x-case="api" t="ordViaApi">接口</template>
+                    <template x-default>{{head.CreatedVia}}</template>
+                </template> · IP {{head.IPAddress}}
+            </div>
+            <div x-data-item t:label="ordDtlCustNote|客户备注" :value="head.Remark"></div>
+            <div x-data-item t:label="ordDtlAdminNote|后台备注" :value="head.AdminNote"></div>
+            <div x-data-item x-if="head.CancelReason" t:label="ordDtlCancelWhy|取消原因" :value="head.CancelReason"></div>
             {{shipAddr := joinNonEmpty(" ", .CountryLabel(head.ShipCountry), head.ShipProvince, head.ShipCity, head.ShipDistrict, head.ShipAddress, head.ShipZip)}}
             {{billAddr := joinNonEmpty(" ", .CountryLabel(head.BillCountry), head.BillProvince, head.BillCity, head.BillDistrict, head.BillAddress, head.BillZip)}}
-            <div class="kv-item kv-item--wide"><dt t="ordShippingAddr">收货地址</dt><dd>{{textOr(shipAddr, t("ordDtlNotFilled", "（未填写）"))}}</dd></div>
-            <div class="kv-item kv-item--wide"><dt t="ordBillingAddr">账单地址</dt><dd>{{textOr(billAddr, t("ordDtlNotFilled", "（未填写）"))}}</dd></div>
+            <div x-data-item t:label="ordShippingAddr|收货地址" :value='textOr(shipAddr, t("ordDtlNotFilled", "（未填写）"))' wide></div>
+            <div x-data-item t:label="ordBillingAddr|账单地址" :value='textOr(billAddr, t("ordDtlNotFilled", "（未填写）"))' wide></div>
         </dl>
     </section>
 
@@ -209,31 +208,24 @@
     <section x-if="a" class="card card-body">
         <h2 class="card-title" t="ordAttrTitle">访客轨迹</h2>
         <p class="page-sub" t="ordAttrSub">下单前在同一浏览器会话中经过的页面与来源。</p>
-        <dl class="kv">
-            <div class="kv-item"><dt t="ordAttrRef">来源页</dt><dd>{{textOr(a.Referrer, "—")}}</dd></div>
-            <div class="kv-item"><dt t="ordAttrLand">落地页</dt><dd>{{textOr(a.Landing, "—")}}</dd></div>
-            <div class="kv-item">
-                <dt t="ordAttrSrc">UTM 来源</dt>
-                <dd>
-                    {{if a.UTM.Source}}
-                        {{a.UTM.Source}}
-                        {{if a.UTM.Medium}} / {{a.UTM.Medium}}{{end}}
-                        {{if a.UTM.Campaign}} / {{a.UTM.Campaign}}{{end}}
-                    {{else}}
-                        —
-                    {{end}}
-                </dd>
+        <dl x-data-list>
+            <div x-data-item t:label="ordAttrRef|来源页" :value='textOr(a.Referrer, "—")'></div>
+            <div x-data-item t:label="ordAttrLand|落地页" :value='textOr(a.Landing, "—")'></div>
+            <div x-data-cell t:label="ordAttrSrc|UTM 来源">
+                {{if a.UTM.Source}}
+                    {{a.UTM.Source}}
+                    {{if a.UTM.Medium}} / {{a.UTM.Medium}}{{end}}
+                    {{if a.UTM.Campaign}} / {{a.UTM.Campaign}}{{end}}
+                {{else}}
+                    —
+                {{end}}
             </div>
-            <div class="kv-item">
-                <dt t="ordAttrSess">会话</dt>
-                <dd>{{a.Session.Pages}} {{t("ordAttrPages", "页")}}{{if a.Session.DurationSeconds}} · {{a.Session.DurationSeconds}}s{{end}}</dd>
+            <div x-data-cell t:label="ordAttrSess|会话">
+                {{a.Session.Pages}} {{t("ordAttrPages", "页")}}{{if a.Session.DurationSeconds}} · {{a.Session.DurationSeconds}}s{{end}}
             </div>
-            <div class="kv-item">
-                <dt t="ordAttrDev">设备</dt>
-                <dd>
-                    {{textOr(a.Device.Type, "—")}}
-                    {{if a.Device.UserAgent}} · {{a.Device.UserAgent}}{{end}}
-                </dd>
+            <div x-data-cell t:label="ordAttrDev|设备">
+                {{textOr(a.Device.Type, "—")}}
+                {{if a.Device.UserAgent}} · {{a.Device.UserAgent}}{{end}}
             </div>
         </dl>
         {{if len(a.Trail) == 0}}
@@ -318,14 +310,14 @@
     {* ===== 阶段 E：金额拆解 + 利润（完结为冻结值，未完结为预估） ===== *}
     <section class="card card-body">
         <h2 class="card-title" t="owOrderAmounts">订单金额</h2>
-        <dl x-if="b.Amount" class="kv">
-            <div class="kv-item"><dt t="oeAmtSub">商品小计</dt><dd>{{ money(b.Amount.Subtotal, cur) }}</dd></div>
-            <div class="kv-item"><dt t="oeAmtDisc">优惠</dt><dd>{{ money(b.Amount.DiscountAmount, cur) }}</dd></div>
-            <div class="kv-item"><dt t="oeAmtShip">客户运费</dt><dd>{{ money(b.Amount.CustomerShippingFee, cur) }}</dd></div>
-            <div class="kv-item"><dt t="oeAmountTax">税</dt><dd>{{ money(b.Amount.TaxTotal, cur) }}</dd></div>
-            <div class="kv-item"><dt t="oeAmountTotal">订单合计</dt><dd><strong>{{ money(b.Amount.Total, cur) }}</strong></dd></div>
-            <div class="kv-item"><dt t="oeAmountBase">主币种合计</dt><dd>{{ money(b.Amount.BaseTotal, currencyPrefix(b.Amount.FXBaseCode)) }} {{ if b.Amount.FXBaseCode }}({{ b.Amount.FXBaseCode }}){{ end }}</dd></div>
-            <div class="kv-item"><dt t="oeAmountFX">冻结汇率</dt><dd>{{textOr(b.Amount.FXRateText, "—")}}</dd></div>
+        <dl x-if="b.Amount" x-data-list>
+            <div x-data-item t:label="oeAmtSub|商品小计" :value="money(b.Amount.Subtotal, cur)"></div>
+            <div x-data-item t:label="oeAmtDisc|优惠" :value="money(b.Amount.DiscountAmount, cur)"></div>
+            <div x-data-item t:label="oeAmtShip|客户运费" :value="money(b.Amount.CustomerShippingFee, cur)"></div>
+            <div x-data-item t:label="oeAmountTax|税" :value="money(b.Amount.TaxTotal, cur)"></div>
+            <div x-data-cell t:label="oeAmountTotal|订单合计"><strong>{{ money(b.Amount.Total, cur) }}</strong></div>
+            <div x-data-cell t:label="oeAmountBase|主币种合计">{{ money(b.Amount.BaseTotal, currencyPrefix(b.Amount.FXBaseCode)) }} {{ if b.Amount.FXBaseCode }}({{ b.Amount.FXBaseCode }}){{ end }}</div>
+            <div x-data-item t:label="oeAmountFX|冻结汇率" :value='textOr(b.Amount.FXRateText, "—")'></div>
         </dl>
         {{yield orderProfit(profit=b.Profit, currency=b.Amount.FXBaseCode)}}
     </section>

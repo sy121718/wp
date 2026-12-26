@@ -19,6 +19,7 @@ var (
 	reLegacyCSRFInput       = regexp.MustCompile(`name\s*=\s*["']csrf_token["']`)
 	reLegacyTableOpen       = regexp.MustCompile(`<table[^>]*\bx-table\b`)
 	reLegacyTableClose      = regexp.MustCompile(`</table>`)
+	reHandwrittenDataList   = regexp.MustCompile(`<dl[^>]*\bclass="[^"]*\bkv\b|\bclass="[^"]*\bkv-item\b`)
 )
 
 func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(importTarget string) []string) []string {
@@ -37,6 +38,9 @@ func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(im
 	}
 	if strings.HasPrefix(slash, "internal/templates/admin/") && strings.Contains(content, "trix.umd.min.js") {
 		errs = append(errs, slash+": 后台模板禁止手工引入 trix.umd.min.js，已由 lazy-controls.ts 按 [data-rich-editor] 按需加载")
+	}
+	if strings.HasPrefix(slash, "internal/templates/admin/") && reHandwrittenDataList.MatchString(content) {
+		errs = append(errs, slash+": 后台模板禁止手写 dl.kv / .kv-item，请改用 <dl x-data-list>、<div x-data-item>、<div x-data-cell>")
 	}
 	if strings.Contains(content, "list_tools.html") || strings.Contains(content, "select_field.html") {
 		errs = append(errs, slash+": 引用了已删除的废弃公共部件 list_tools.html / select_field.html")
@@ -177,6 +181,8 @@ func TestTemplateLegacyMigrationGateSamples(t *testing.T) {
 		{"fieldOpen 拦截", "internal/templates/admin/demo.html", `{{yield fieldOpen(id="a", label="b")}}`, true},
 		{"后台手工引入 trix 拦截", "internal/templates/admin/demo.html", `<script src="/static/vendor/trix/trix.umd.min.js"></script>`, true},
 		{"后台 Jet 注释提及 trix 放行", "internal/templates/admin/demo.html", `{* 文档说明 trix.umd.min.js 由 boot 加载 *}`, false},
+		{"后台手写 dl.kv 拦截", "internal/templates/admin/demo.html", `<dl class="kv"><div class="kv-item"><dt>a</dt><dd>b</dd></div></dl>`, true},
+		{"后台 x-data-list 放行", "internal/templates/admin/demo.html", `<dl x-data-list><div x-data-item label="a" value="b"></div></dl>`, false},
 		{"workbench 引入 trix 放行", "internal/templates/workbench/layout.html", `<script src="/static/vendor/trix/trix.umd.min.js"></script>`, false},
 		{"x-pagination 放行", "internal/templates/admin/demo.html", `<nav x-pagination :page=".Pagination" path="/admin/x"></nav>`, false},
 		{"废弃部件引用拦截", "internal/templates/admin/demo.html", `{{import "../partials/list_tools.html"}}`, true},

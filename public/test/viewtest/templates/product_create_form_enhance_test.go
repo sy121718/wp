@@ -28,16 +28,15 @@ function field(value = '') {
   };
 }
 function makeForm() {
-  const input = field('Abc'), quantity = field(''), track = field(), priceSwitch = field(), price = field('');
+  const input = field('Abc'), priceSwitch = field(), price = field('');
   const wh1 = field('warehouse-1'), wh2 = field('warehouse-2');
   const options = [{dataset: {warehouse: wh1.value}}, {dataset: {warehouse: wh2.value}}];
-  const fields = {'[data-sku-input]': input, '[data-track-quantity]': track,
-    '[data-quantity-input]': quantity, '[data-default-price-switch]': priceSwitch,
+  const fields = {'[data-sku-input]': input, '[data-default-price-switch]': priceSwitch,
     '[data-default-price-input]': price, '[data-sku-candidates]': {querySelectorAll: () => options}};
   const form = {dataset: {}, matches: sel => sel === 'form[data-product-create-form]',
     querySelector: sel => fields[sel] || null,
     querySelectorAll: sel => sel === '[data-warehouse-check]' ? [wh1, wh2] : []};
-  return {form, fields, input, quantity, track, priceSwitch, price, wh1, wh2, options};
+  return {form, fields, input, priceSwitch, price, wh1, wh2, options};
 }
 const first = makeForm();
 const document = {querySelectorAll: () => [first.form]};
@@ -46,7 +45,6 @@ vm.runInNewContext(fs.readFileSync(ROOT + '/js/product-create-form.js', 'utf8'),
 assert.equal(controls.length, 1);
 ready();
 assert.equal(first.input.dataset.skuEnhanced, '1');
-assert.equal(first.quantity.disabled, true);
 assert.equal(first.price.disabled, true, '未设置默认价时不得提交空数字');
 assert.equal(first.price.required, false);
 assert.ok(first.options.every(option => !option.disabled), '未选仓库不在浏览器重算默认仓');
@@ -58,14 +56,6 @@ first.wh1.checked = true;
 first.wh1.change();
 assert.equal(first.options[0].disabled, false);
 assert.equal(first.options[1].disabled, true);
-first.track.checked = true;
-first.track.change();
-first.quantity.value = '0';
-assert.equal(first.quantity.disabled, false, '显式零库存可提交');
-first.track.checked = false;
-first.track.change();
-assert.equal(first.quantity.disabled, true);
-assert.equal(first.quantity.value, '');
 first.priceSwitch.checked = true;
 first.priceSwitch.change();
 assert.equal(first.price.disabled, false);

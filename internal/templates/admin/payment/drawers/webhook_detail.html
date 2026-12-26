@@ -3,30 +3,26 @@
    回调报文是**外部原文**，只在这一处落地展示；列表页不铺原文，避免整页被大段 JSON 撑开。 *}
 <div data-drawer-fragment data-drawer-readonly class="stack">
     {{log := .Webhook}}
-    <dl class="kv">
-        <div class="kv-item"><dt t="payOrder">订单号</dt><dd><code>{{log.OrderNo}}</code></dd></div>
-        <div class="kv-item"><dt t="payChannel">通道</dt><dd>{{log.Driver}}</dd></div>
-        <div class="kv-item">
-            <dt t="payDirection">方向</dt>
-            <dd>
-                {{yield paymentDirection(direction=log.Direction)}}
-            </dd>
+    <dl x-data-list>
+        <div x-data-cell t:label="payOrder|订单号"><code>{{log.OrderNo}}</code></div>
+        <div x-data-item t:label="payChannel|通道" :value="log.Driver"></div>
+        <div x-data-cell t:label="payDirection|方向">
+            {{yield paymentDirection(direction=log.Direction)}}
         </div>
-        <div class="kv-item">
-            <dt t="payStatus">状态</dt>
-            <dd>
-                {{yield paymentLogStatus(entry=log)}}
-                HTTP {{log.HTTPStatus}}
-            </dd>
+        <div x-data-cell t:label="payStatus|状态">
+            {{yield paymentLogStatus(entry=log)}}
+            HTTP {{log.HTTPStatus}}
         </div>
-        <div class="kv-item"><dt t="payLatency">耗时（毫秒）</dt><dd>{{log.LatencyMS}}</dd></div>
-        <div class="kv-item"><dt t="payTime">时间</dt><dd>{{dateTime(log.CreateTime)}}</dd></div>
-        <div x-if="log.ErrorMessage" class="kv-item"><dt t="payError">错误</dt><dd>{{log.ErrorMessage}}</dd></div>
+        <div x-data-item t:label="payLatency|耗时（毫秒）" :value="log.LatencyMS"></div>
+        <div x-data-item t:label="payTime|时间" :value="dateTime(log.CreateTime)"></div>
+        <div x-data-item x-if="log.ErrorMessage" t:label="payError|错误" :value="log.ErrorMessage"></div>
     </dl>
     <section x-if="len(log.HeadersJSON) > 0">
         <h3 class="card-title" t="payHeaders">请求头</h3>
-        <dl class="kv">
-            <div x-for="k, v in log.HeadersJSON" class="kv-item"><dt><code>{{k}}</code></dt><dd>{{v}}</dd></div>
+        <dl x-data-list>
+            {{range k, v := log.HeadersJSON}}
+            <div x-data-item :label="k" :value="v"></div>
+            {{end}}
         </dl>
     </section>
     <section>

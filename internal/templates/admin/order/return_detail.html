@@ -36,24 +36,30 @@
     {{if .Detail}}
     {{d := .Detail}}{{r := d.Return}}{{o := d.Order}}{{moneyPrefix := ""}}{{if o}}{{moneyPrefix = currencyPrefix(o.Currency)}}{{end}}
     <section class="card card-body">
-        <dl class="kv">
-            <div class="kv-item"><dt t="retDtlOrder">订单</dt><dd><a href="{{ route("admin.order.detail", "project", .SelectedProject, "orderId", r.OrderID) }}"><code>{{r.OrderNo}}</code></a></dd></div>
+        <dl x-data-list>
+            <div x-data-cell t:label="retDtlOrder|订单">
+                <a href="{{ route("admin.order.detail", "project", .SelectedProject, "orderId", r.OrderID) }}"><code>{{r.OrderNo}}</code></a>
+            </div>
             {{if r.Unified}}
-            <div class="kv-item"><dt t="owAsType">售后类型</dt><dd>{{include "components/aftersale_type.html" r.ServiceType}}</dd></div>
-            <div class="kv-item"><dt t="owAsStage">来源阶段</dt><dd>{{if r.Stage == "post_complete"}}{{t("owAfterFinish", "完结后")}}{{else}}{{t("owBeforeFinish", "完结前")}}{{end}}</dd></div>
+            <div x-data-cell t:label="owAsType|售后类型">
+                {{include "components/aftersale_type.html" r.ServiceType}}
+            </div>
+            <div x-data-cell t:label="owAsStage|来源阶段">
+                {{include "components/aftersale_stage.html" r.Stage}}
+            </div>
             {{end}}
-            <div class="kv-item"><dt t="retDtlCustomer">客户</dt><dd>{{r.CustomerName}} · {{r.CustomerEmail}}</dd></div>
-            <div class="kv-item"><dt t="retDtlWarehouse">原发货仓</dt><dd>{{textOr(r.OriginalWarehouseName, "—")}}</dd></div>
-            <div class="kv-item"><dt t="retDtlPendLines">待入库行数</dt><dd>{{r.PendingInboundLines}}</dd></div>
-            <div class="kv-item"><dt t="retDtlCreatedAt">申请时间</dt><dd>{{dateTime(r.CreateTime)}}</dd></div>
-            <div class="kv-item"><dt t="retDtlReason">退货原因</dt><dd>{{r.Reason}}</dd></div>
-            <div class="kv-item"><dt t="retDtlReviewer">审核人</dt><dd>{{r.ReviewerName}}</dd></div>
-            <div class="kv-item"><dt t="retDtlReviewAt">审核时间</dt><dd>{{dateTime(r.ReviewedAt)}}</dd></div>
-            <div class="kv-item"><dt t="retDtlRecvdAt">入库时间</dt><dd>{{dateTime(r.ReceivedAt)}}</dd></div>
-            <div class="kv-item"><dt t="retDtlRfdAt">退款时间</dt><dd>{{dateTime(r.RefundedAt)}}</dd></div>
-            <div class="kv-item"><dt t="retDtlRefundSum">退款合计</dt><dd><strong>{{money(r.RefundAmount, moneyPrefix)}}</strong></dd></div>
-            <div class="kv-item"><dt t="retDtlTxn">退款流水号</dt><dd>{{r.TransactionID}}</dd></div>
-            <div class="kv-item kv-item--wide"><dt t="retDtlAdminNote">审核意见</dt><dd>{{r.AdminNote}}</dd></div>
+            <div x-data-item t:label="retDtlCustomer|客户" :value='joinNonEmpty(" · ", r.CustomerName, r.CustomerEmail)'></div>
+            <div x-data-item t:label="retDtlWarehouse|原发货仓" :value='textOr(r.OriginalWarehouseName, "—")'></div>
+            <div x-data-item t:label="retDtlPendLines|待入库行数" :value="r.PendingInboundLines"></div>
+            <div x-data-item t:label="retDtlCreatedAt|申请时间" :value="dateTime(r.CreateTime)"></div>
+            <div x-data-item t:label="retDtlReason|退货原因" :value="r.Reason"></div>
+            <div x-data-item t:label="retDtlReviewer|审核人" :value="r.ReviewerName"></div>
+            <div x-data-item t:label="retDtlReviewAt|审核时间" :value="dateTime(r.ReviewedAt)"></div>
+            <div x-data-item t:label="retDtlRecvdAt|入库时间" :value="dateTime(r.ReceivedAt)"></div>
+            <div x-data-item t:label="retDtlRfdAt|退款时间" :value="dateTime(r.RefundedAt)"></div>
+            <div x-data-cell t:label="retDtlRefundSum|退款合计"><strong>{{money(r.RefundAmount, moneyPrefix)}}</strong></div>
+            <div x-data-item t:label="retDtlTxn|退款流水号" :value="r.TransactionID"></div>
+            <div x-data-item t:label="retDtlAdminNote|审核意见" :value="r.AdminNote" wide></div>
         </dl>
     </section>
 
@@ -83,13 +89,13 @@
     <section class="card card-body">
         <h2 t="retOrdHeading">订单摘要</h2>
         {{if o}}
-        <dl class="kv">
-            <div class="kv-item"><dt t="retDtlOrder">订单</dt><dd><strong>{{o.OrderNo}}</strong> {{label := orderLabels[o.Status]}}{{enumBadge("orderStatus", o.Status, t(label.Key, label.Fallback))}}</dd></div>
-            <div class="kv-item"><dt t="retOrdTotal">订单总额</dt><dd>{{money(o.Total, currencyPrefix(o.Currency))}}</dd></div>
-            <div class="kv-item"><dt t="retOrdCreatedAt">下单时间</dt><dd>{{dateTime(o.CreateTime)}}</dd></div>
-            <div class="kv-item"><dt t="retOrdCustomer">客户</dt><dd>{{o.CustomerName}} · {{o.CustomerEmail}}</dd></div>
-            <div class="kv-item"><dt t="retOrdShipTo">收货人</dt><dd>{{joinNonEmpty(" ", o.ShipName, o.ShipPhone)}}</dd></div>
-            <div x-if="o.ShipAddress" class="kv-item kv-item--wide"><dt t="retOrdShipAddr">收货地址</dt><dd>{{joinNonEmpty(" ", .CountryLabel(o.ShipCountry), o.ShipProvince, o.ShipCity, o.ShipDistrict, o.ShipAddress, o.ShipZip)}}</dd></div>
+        <dl x-data-list>
+            <div x-data-cell t:label="retDtlOrder|订单"><strong>{{o.OrderNo}}</strong> {{label := orderLabels[o.Status]}}{{enumBadge("orderStatus", o.Status, t(label.Key, label.Fallback))}}</div>
+            <div x-data-item t:label="retOrdTotal|订单总额" :value="money(o.Total, currencyPrefix(o.Currency))"></div>
+            <div x-data-item t:label="retOrdCreatedAt|下单时间" :value="dateTime(o.CreateTime)"></div>
+            <div x-data-item t:label="retOrdCustomer|客户" :value='joinNonEmpty(" · ", o.CustomerName, o.CustomerEmail)'></div>
+            <div x-data-item t:label="retOrdShipTo|收货人" :value='joinNonEmpty(" ", o.ShipName, o.ShipPhone)'></div>
+            <div x-data-item x-if="o.ShipAddress" t:label="retOrdShipAddr|收货地址" :value='joinNonEmpty(" ", .CountryLabel(o.ShipCountry), o.ShipProvince, o.ShipCity, o.ShipDistrict, o.ShipAddress, o.ShipZip)' wide></div>
         </dl>
         {{else}}
         <p class="hint" t="retOrdMissing">取不到订单摘要（订单可能已被删除）—— 审核前请人工核对，不要凭这一屏就放行。</p>

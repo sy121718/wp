@@ -26,22 +26,21 @@
     {{if .Coupon}}
     {{cp := .Coupon}}
     <section class="card card-body">
-        <dl class="kv">
-            <div class="kv-item"><dt t="cpnColCode">优惠码</dt><dd><code>{{cp.Code}}</code></dd></div>
-            <div class="kv-item"><dt t="cpnColName">名称</dt><dd>{{textOr(cp.Name, "—")}}</dd></div>
-            <div class="kv-item"><dt t="cpnColDiscount">优惠</dt><dd><strong>{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</strong></dd></div>
-            <div class="kv-item"><dt t="cpnColMinSubtot">最低消费</dt><dd>{{fill(t("cpnDiscountYuan", "{value} 元"), "value", money(cp.MinSubtotal, ""))}}</dd></div>
-            <div class="kv-item"><dt t="cpnColUsed">已用 / 上限</dt><dd>{{cp.UsedCount}} / {{cp.MaxUses ? cp.MaxUses : t("cpnUnlimited", "不限")}}</dd></div>
-            <div class="kv-item"><dt t="cpnColPerUser">每人限用</dt><dd>{{cp.PerUserLimit ? cp.PerUserLimit : t("cpnUnlimited", "不限")}}</dd></div>
-            <div class="kv-item">
-                <dt t="cpnColWindow">有效期</dt>
-                <dd>
-                    {{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}—{{end}}
-                    ~
-                    {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}
-                </dd>
+        <dl x-data-list>
+            <div x-data-cell t:label="cpnColCode|优惠码"><code>{{cp.Code}}</code></div>
+            <div x-data-item t:label="cpnColName|名称" :value='textOr(cp.Name, "—")'></div>
+            <div x-data-cell t:label="cpnColDiscount|优惠">
+                <strong>{{if cp.DiscountType == "percent"}}{{fill(t("cpnPctOff", "减 {value}%"), "value", cp.DiscountValue)}}{{else}}{{fill(t("cpnFixedOff", "减 {value} 元"), "value", money(cp.DiscountValue, ""))}}{{end}}</strong>
             </div>
-            <div class="kv-item kv-item--wide"><dt t="cpnColRemark">备注</dt><dd>{{textOr(cp.Remark, "—")}}</dd></div>
+            <div x-data-item t:label="cpnColMinSubtot|最低消费" :value='fill(t("cpnDiscountYuan", "{value} 元"), "value", money(cp.MinSubtotal, ""))'></div>
+            <div x-data-cell t:label="cpnColUsed|已用 / 上限">{{cp.UsedCount}} / {{cp.MaxUses ? cp.MaxUses : t("cpnUnlimited", "不限")}}</div>
+            <div x-data-cell t:label="cpnColPerUser|每人限用">{{cp.PerUserLimit ? cp.PerUserLimit : t("cpnUnlimited", "不限")}}</div>
+            <div x-data-cell t:label="cpnColWindow|有效期">
+                {{if cp.StartsAt}}{{dateTime(cp.StartsAt)}}{{else}}—{{end}}
+                ~
+                {{if cp.EndsAt}}{{dateTime(cp.EndsAt)}}{{else}}{{t("cpnUnlimited", "不限")}}{{end}}
+            </div>
+            <div x-data-item t:label="cpnColRemark|备注" :value='textOr(cp.Remark, "—")' wide></div>
         </dl>
     </section>
 

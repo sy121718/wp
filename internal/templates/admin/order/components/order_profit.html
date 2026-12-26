@@ -1,11 +1,11 @@
 {* @route GET /admin/orders/profit *}
 {{block orderProfit(profit=(.Profit ?? nil), currency=(.Currency ?? ""))}}{{cur := currencyPrefix(currency)}}
-        <dl x-if="profit" class="kv">
-            <div class="kv-item"><dt t="oeProfitMode">口径</dt><dd>{{ if profit.Estimate }}{{ t("oeProfitEst", "预估（未完结）") }}{{ else }}{{ t("oeProfitFrozen", "冻结（已完结）") }}{{ end }}</dd></div>
-            <div class="kv-item"><dt t="oeProfitCost">净出库成本</dt><dd>{{ money(profit.CostTotal, cur) }}</dd></div>
-            <div class="kv-item"><dt t="oeProfitShip">实际运费</dt><dd>{{ money(profit.ShipCostTotal, cur) }}</dd></div>
-            <div class="kv-item"><dt t="oeProfitFee">手续费及其他</dt><dd>{{ money(profit.FeeTotal, cur) }}</dd></div>
-            <div class="kv-item"><dt t="oeProfitRefund">退款合计</dt><dd>{{ money(profit.RefundTotal, cur) }}</dd></div>
-            <div class="kv-item"><dt t="oeProfitAmount">利润</dt><dd><strong>{{ money(profit.ProfitAmount, cur) }}</strong></dd></div>
+        <dl x-if="profit" x-data-list>
+            <div x-data-item t:label="oeProfitMode|口径" :value='profit.Estimate ? t("oeProfitEst", "预估（未完结）") : t("oeProfitFrozen", "冻结（已完结）")'></div>
+            <div x-data-item t:label="oeProfitCost|净出库成本" :value="money(profit.CostTotal, cur)"></div>
+            <div x-data-item t:label="oeProfitShip|实际运费" :value="money(profit.ShipCostTotal, cur)"></div>
+            <div x-data-item t:label="oeProfitFee|手续费及其他" :value="money(profit.FeeTotal, cur)"></div>
+            <div x-data-item t:label="oeProfitRefund|退款合计" :value="money(profit.RefundTotal, cur)"></div>
+            <div x-data-cell t:label="oeProfitAmount|利润"><strong>{{ money(profit.ProfitAmount, cur) }}</strong></div>
         </dl>
 {{end}}

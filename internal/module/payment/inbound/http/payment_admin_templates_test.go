@@ -47,7 +47,7 @@ func TestPaymentAdminTemplatesContract(t *testing.T) {
 		},
 		{
 			file:     "drawers/transaction_detail.html",
-			contains: []string{`data-drawer-fragment`, `data-drawer-readonly`, `{{tx.Currency}} {{tx.AmountText}}`, `{{tx.Currency}} {{tx.FeeFixedText}}`},
+			contains: []string{`data-drawer-fragment`, `data-drawer-readonly`, `<dl x-data-list>`, `:value='tx.Currency + " " + tx.AmountText'`, `tx.Currency, tx.FeeFixedText, tx.FeeRateBPS`},
 			absent:   []string{`data-write`, `<form`, `money(tx.AmountMinor`},
 		},
 		{
