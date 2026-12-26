@@ -79,62 +79,59 @@ func (m *Model) Transaction(ctx context.Context, fn func(tx *gorm.DB) error) err
 	return m.db.WithContext(ctx).Transaction(fn)
 }
 
-// ListPaged 在数据库层完成页面列表的关键词/状态过滤、COUNT 与 LIMIT/OFFSET 分页。
-func (m *Model) ListPaged(ctx context.Context, projectID, themeID, keyword string, statuses []string, offset, limit int) (list []PageEntity, total int64, err error) {
-	return m.ListPagedForSite(ctx, projectID, "", themeID, keyword, statuses, offset, limit)
+// PageFilter 供同一工程事务内的计数和列表查询共用。
+type PageFilter struct {
+	ProjectID, SiteID, ThemeID, Keyword string
+	Statuses                            []string
 }
 
-// ListPagedForSite 在数据库层按工程与可选站点过滤完成页面列表分页。
-func (m *Model) ListPagedForSite(ctx context.Context, projectID, siteID, themeID, keyword string, statuses []string, offset, limit int) (list []PageEntity, total int64, err error) {
-	if strings.TrimSpace(projectID) == "" {
-		return nil, 0, ErrProjectRequired
+func filteredPages(tx *gorm.DB, f PageFilter) *gorm.DB {
+	sid := strings.TrimSpace(f.SiteID)
+	q := tx.Model(&PageEntity{}).Omit("draft_document").
+		Where("deleted_at IS NULL AND project_id = ?", f.ProjectID)
+	if sid != "" {
+		q = q.Where("site_id = ?", sid)
 	}
-	if limit <= 0 {
-		limit = 20
+	if f.ThemeID != "" {
+		q = q.Where("theme_id = ? OR theme_id IS NULL", f.ThemeID)
 	}
-	if offset < 0 {
-		offset = 0
+	if kw := strings.ToLower(strings.TrimSpace(f.Keyword)); kw != "" {
+		like := "%" + kw + "%"
+		q = q.Where("(lower(draft_path) LIKE ? OR lower(COALESCE(active_path, '')) LIKE ? OR lower(kind) LIKE ?)", like, like, like)
 	}
-	sid := strings.TrimSpace(siteID)
-	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&PageEntity{}).Omit("draft_document").
-			Where("deleted_at IS NULL AND project_id = ?", projectID)
-		if sid != "" {
-			q = q.Where("site_id = ?", sid)
-		}
-		if themeID != "" {
-			q = q.Where("theme_id = ? OR theme_id IS NULL", themeID)
-		}
-		if kw := strings.ToLower(strings.TrimSpace(keyword)); kw != "" {
-			like := "%" + kw + "%"
-			q = q.Where("(lower(draft_path) LIKE ? OR lower(COALESCE(active_path, '')) LIKE ? OR lower(kind) LIKE ?)", like, like, like)
-		}
-		if len(statuses) > 0 {
-			conds := make([]string, 0, len(statuses))
-			for _, st := range statuses {
-				switch st {
-				case "published":
-					conds = append(conds, "active_artifact_id IS NOT NULL")
-				case "stale":
-					conds = append(conds, "stale = true")
-				case "staged":
-					conds = append(conds, "active_artifact_id IS NULL AND staged_artifact_id IS NOT NULL")
-				case "draft":
-					conds = append(conds, "active_artifact_id IS NULL AND staged_artifact_id IS NULL")
-				default:
-					conds = append(conds, "true")
-				}
-			}
-			if len(conds) > 0 {
-				q = q.Where("(" + strings.Join(conds, " OR ") + ")")
+	if len(f.Statuses) > 0 {
+		conds := make([]string, 0, len(f.Statuses))
+		for _, st := range f.Statuses {
+			switch st {
+			case "published":
+				conds = append(conds, "active_artifact_id IS NOT NULL")
+			case "stale":
+				conds = append(conds, "stale = true")
+			case "staged":
+				conds = append(conds, "active_artifact_id IS NULL AND staged_artifact_id IS NOT NULL")
+			case "draft":
+				conds = append(conds, "active_artifact_id IS NULL AND staged_artifact_id IS NULL")
+			default:
+				conds = append(conds, "true")
 			}
 		}
-		if cerr := q.Count(&total).Error; cerr != nil {
-			return cerr
+		if len(conds) > 0 {
+			q = q.Where("(" + strings.Join(conds, " OR ") + ")")
 		}
-		return q.Order("update_time DESC, id DESC").Offset(offset).Limit(limit).Find(&list).Error
-	})
-	return list, total, err
+	}
+	return q
+}
+
+func (m *Model) CountPagesTx(tx *gorm.DB, f PageFilter) (int64, error) {
+	var total int64
+	err := filteredPages(tx, f).Count(&total).Error
+	return total, err
+}
+
+func (m *Model) ListPagesTx(tx *gorm.DB, f PageFilter, offset, limit int) ([]PageEntity, error) {
+	var rows []PageEntity
+	err := filteredPages(tx, f).Order("update_time DESC, id DESC").Offset(offset).Limit(limit).Find(&rows).Error
+	return rows, err
 }
 
 func (m *Model) ListAll(ctx context.Context, projectID, themeID string) (list []PageEntity, err error) {

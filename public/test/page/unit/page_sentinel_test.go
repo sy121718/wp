@@ -114,6 +114,21 @@ func TestPageListKeywordAndLimit(t *testing.T) {
 		}
 	}
 
+	for _, lang := range []string{"", "zh-CN"} {
+		req := &pagedto.ListReq{ProjectID: projectID, Lang: lang, Keyword: "home", Page: 2, Limit: 1}
+		if lang != "" {
+			req.LangState = "draft"
+		}
+		second, err := svc.ListPaged(ctx, req)
+		if err != nil || second.Total != 3 || second.Page != 2 || len(second.Items) != 1 || second.Items[0].DraftPath != "/alpha-two" {
+			t.Fatalf("按类型和语言筛选后第二页错误 lang=%s result=%+v err=%v", lang, second, err)
+		}
+		req.Page = int(^uint(0) >> 1)
+		last, err := svc.ListPaged(ctx, req)
+		if err != nil || last.Total != 3 || last.Page != 3 || len(last.Items) != 1 || last.Items[0].DraftPath != "/alpha-one" || req.Limit != 1 || req.Keyword != "home" {
+			t.Fatalf("末页或请求条件错误 lang=%s result=%+v err=%v", lang, last, err)
+		}
+	}
 	matched, err := svc.List(ctx, &pagedto.ListReq{ProjectID: projectID, Keyword: "ALPHA"})
 	if err != nil {
 		t.Fatal(err)

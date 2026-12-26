@@ -606,17 +606,11 @@ func filterAndSlicePages(items []pagedto.PageResp, keyword string, page, limit i
 		out = filtered
 	}
 	if limit > 0 {
-		if page < 1 {
-			page = 1
-		}
-		start := (page - 1) * limit
+		start := pagination.PageOffset(page, limit)
 		if start >= len(out) {
 			return []pagedto.PageResp{}
 		}
-		end := start + limit
-		if end > len(out) {
-			end = len(out)
-		}
+		end := start + min(limit, len(out)-start)
 		out = out[start:end]
 	}
 	return out
@@ -628,34 +622,40 @@ func (s *Service) ListPaged(ctx context.Context, req *pagedto.ListReq) (*paginat
 	if req == nil || strings.TrimSpace(req.ProjectID) == "" {
 		return nil, ErrInvalidParam
 	}
+	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
+	statuses := utils.MergeTrimmed(req.Status, req.Statuses, utils.Lower())
 	if strings.TrimSpace(req.Lang) != "" || strings.TrimSpace(req.LangState) != "" || req.ActionTargetsOnly {
-		all, err := s.List(ctx, req)
+		// 语言与发布范围需要逐行核对。全部条件生效后再切页，不能预先按请求页截断。
+		scope := *req
+		scope.Page, scope.Limit, scope.Keyword = 0, 0, ""
+		all, err := s.List(ctx, &scope)
 		if err != nil {
 			return nil, err
 		}
-		filtered := filterPageResps(all, req.Keyword, utils.MergeTrimmed(req.Status, req.Statuses, utils.Lower()))
-		pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
-		paged, clamped := pagination.Slice(filtered, pg, lim)
-		return &pagination.Result[pagedto.PageResp]{
-			Items: paged, PageFacts: pagination.NewPage(int64(len(filtered)), clamped, lim),
-		}, nil
+		filtered := filterPageResps(all, req.Keyword, statuses)
+		paging := pagination.NewPage(int64(len(filtered)), page, limit)
+		return &pagination.Result[pagedto.PageResp]{Items: filtered[max(paging.Start-1, 0):paging.End], PageFacts: paging}, nil
 	}
 	if err := s.requireProject(ctx, req.ProjectID); err != nil {
 		return nil, err
 	}
-	statuses := utils.MergeTrimmed(req.Status, req.Statuses, utils.Lower())
-	pg, lim := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
-	offset := pagination.PageOffset(pg, lim)
-	rows, total, err := s.model.ListPagedForSite(ctx, req.ProjectID, req.SiteID, req.ThemeID, req.Keyword, statuses, offset, lim)
+	f := pagemodel.PageFilter{ProjectID: req.ProjectID, SiteID: req.SiteID, ThemeID: req.ThemeID, Keyword: req.Keyword, Statuses: statuses}
+	var paging pagination.Page
+	var rows []pagemodel.PageEntity
+	err := s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
+		total, err := s.model.CountPagesTx(tx, f)
+		if err != nil {
+			return err
+		}
+		paging = pagination.NewPage(total, page, limit)
+		if total == 0 {
+			return nil
+		}
+		rows, err = s.model.ListPagesTx(tx, f, paging.Start-1, paging.Limit)
+		return err
+	})
 	if err != nil {
 		return nil, err
-	}
-	paging := pagination.NewPage(total, pg, lim)
-	if total > 0 && pg != paging.Page {
-		rows, _, err = s.model.ListPagedForSite(ctx, req.ProjectID, req.SiteID, req.ThemeID, req.Keyword, statuses, paging.Start-1, lim)
-		if err != nil {
-			return nil, err
-		}
 	}
 	items := make([]pagedto.PageResp, 0, len(rows))
 	for i := range rows {

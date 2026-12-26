@@ -2,6 +2,7 @@ package pagemodel_test
 
 import (
 	"context"
+	"gorm.io/gorm"
 	"testing"
 	"time"
 
@@ -25,8 +26,21 @@ func TestListPagedPaginationAndStatusFilter(t *testing.T) {
 		}
 	}
 	f.m = pagemodel.NewPageModel(f.db)
+	query := func(siteID, keyword string, statuses []string, offset, limit int) (rows []pagemodel.PageEntity, total int64, err error) {
+		filter := pagemodel.PageFilter{ProjectID: versionProject, SiteID: siteID, Keyword: keyword, Statuses: statuses}
+		err = f.m.TransactionScoped(ctx, versionProject, func(tx *gorm.DB) error {
+			var e error
+			total, e = f.m.CountPagesTx(tx, filter)
+			if e != nil {
+				return e
+			}
+			rows, e = f.m.ListPagesTx(tx, filter, offset, limit)
+			return e
+		})
+		return
+	}
 
-	rows, total, err := f.m.ListPaged(ctx, versionProject, "", "", nil, 10, 10)
+	rows, total, err := query("", "", nil, 10, 10)
 	if err != nil {
 		t.Fatalf("ListPaged 失败: %v", err)
 	}
@@ -37,12 +51,12 @@ func TestListPagedPaginationAndStatusFilter(t *testing.T) {
 		t.Fatalf("第二页应按 update_time 倒序，首行实际 %q", rows[0].DraftPath)
 	}
 
-	rows, total, err = f.m.ListPaged(ctx, versionProject, "", "/p/a", nil, 0, 20)
+	rows, total, err = query("", "/p/a", nil, 0, 20)
 	if err != nil || total != 1 || len(rows) != 1 || rows[0].DraftPath != "/p/a" {
 		t.Fatalf("关键词过滤不符：total=%d rows=%v err=%v", total, rows, err)
 	}
 
-	_, total, err = f.m.ListPaged(ctx, versionProject, "", "", []string{"stale"}, 0, 20)
+	_, total, err = query("", "", []string{"stale"}, 0, 20)
 	if err != nil || total != 5 {
 		t.Fatalf("stale 状态过滤应得 5 条，实际 total=%d err=%v", total, err)
 	}
@@ -58,7 +72,7 @@ func TestListPagedPaginationAndStatusFilter(t *testing.T) {
 		versionProject, otherSite, now.Add(time.Minute), now.Add(time.Minute)).Error; err != nil {
 		t.Fatalf("造副站页面失败: %v", err)
 	}
-	rows, total, err = f.m.ListPagedForSite(ctx, versionProject, otherSite, "", "", nil, 0, 20)
+	rows, total, err = query(otherSite, "", nil, 0, 20)
 	if err != nil || total != 1 || len(rows) != 1 || rows[0].DraftPath != "/p/sub-only" {
 		t.Fatalf("按副站过滤不符：total=%d rows=%v err=%v", total, rows, err)
 	}
