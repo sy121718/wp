@@ -30,11 +30,9 @@
                     <option value="forbidden" t="statusForbidden">无权限</option>
                     <option value="failed" t="statusFailed">失败</option>
                 </select>
-                <div class="filter-field">
-                    <input type="number" class="form-input" name="session" min="1" step="1"
-                           :value='f.Session > 0 ? f.Session : ""'
-                           t:placeholder="auditSession|会话 ID" t:aria-label="auditSession|会话 ID">
-                </div>
+                <input x-filter-field sr-only t:label="auditSession|会话 ID" id="ai-audit-session" type="number" class="form-input" name="session" min="1" step="1"
+                       :value='f.Session > 0 ? f.Session : ""'
+                       t:placeholder="auditSession|会话 ID" t:aria-label="auditSession|会话 ID">
                 <a x-filter-reset :href="baseHref" :active="(.HasFilter ?? false)"></a>
             </form>
     </section>

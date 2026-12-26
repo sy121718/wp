@@ -98,9 +98,7 @@
                             <option x-for="m in .ModeOptions" :value="m">{{m}}</option>
                         </select>
                 </div>
-                <div x-if="canSaveSys" class="form-actions">
-                    <button type="submit" data-requires-js hidden class="btn btn-primary" t="sysSubmit">保存</button>
-                </div>
+                <div x-form-actions :allowed="canSaveSys" t:saveLabel="sysSubmit|保存"></div>
                 <noscript><p role="alert" t="sysWriteNoJs">保存设置需要启用 JavaScript。</p></noscript>
             </section>
             <aside class="settings-scope-card">
@@ -133,9 +131,7 @@
                             <option x-for="o in .CurrencyOptions" :value="o.Code">{{o.Label}}</option>
                         </select>
                 </div>
-                <div x-if="canSaveSys" class="form-actions">
-                    <button type="submit" data-requires-js hidden class="btn btn-primary" t="sysSubmit">保存</button>
-                </div>
+                <div x-form-actions :allowed="canSaveSys" t:saveLabel="sysSubmit|保存"></div>
                 <noscript><p role="alert" t="sysWriteNoJs">保存设置需要启用 JavaScript。</p></noscript>
             </section>
             <aside class="settings-scope-card">
@@ -247,9 +243,7 @@
                 </div>
             </div>
 
-            <div x-if="canSaveSys" class="form-actions">
-                <button type="submit" data-requires-js hidden class="btn btn-primary" t="sysSubmit">保存</button>
-            </div>
+            <div x-form-actions :allowed="canSaveSys" t:saveLabel="sysSubmit|保存"></div>
             <noscript><p role="alert" t="sysWriteNoJs">保存设置需要启用 JavaScript。</p></noscript>
         </section>
         </div>
@@ -291,9 +285,7 @@
                         </select>
                     <input x-field t:label="sysCdnCfDeb|批量聚合防抖间隔" class="form-input" id="cdn-cf-debounce" name="cdnCfDebounce" type="text" maxlength="16" :value="curCfDeb" placeholder="1s">
                 </div>
-                <div x-if="canSaveSys" class="form-actions">
-                    <button type="submit" data-requires-js hidden class="btn btn-primary" t="sysSubmit">保存</button>
-                </div>
+                <div x-form-actions :allowed="canSaveSys" t:saveLabel="sysSubmit|保存"></div>
                 <noscript><p role="alert" t="sysWriteNoJs">保存设置需要启用 JavaScript。</p></noscript>
             </section>
             <aside class="settings-scope-card">

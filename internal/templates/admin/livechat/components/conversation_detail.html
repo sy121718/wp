@@ -68,10 +68,11 @@
         <div class="card card-body livechat-msg">
             <div class="form-hint livechat-msg-meta">
                 <strong>
-                    {{if m.SenderName != ""}}{{m.SenderName}}
-                    {{else if m.SenderType == "visitor"}}{{ t("lcSenderVis", "访客") }}
-                    {{else if m.SenderType == "ai"}}{{ t("lcSenderAi", "智能客服") }}
-                    {{else}}{{ t("lcSenderMe", "人工客服") }}{{end}}
+                    {{if m.SenderName != ""}}{{m.SenderName}}{{else}}<template x-switch="m.SenderType">
+                        <template x-case="visitor" t="lcSenderVis">访客</template>
+                        <template x-case="ai" t="lcSenderAi">智能客服</template>
+                        <template x-default t="lcSenderMe">人工客服</template>
+                    </template>{{end}}
                 </strong>
                 · {{dateTime(m.CreateTime)}}
             </div>

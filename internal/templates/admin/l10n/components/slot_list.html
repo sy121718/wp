@@ -71,19 +71,14 @@
         <div class="l10n-row-target">
             <input type="hidden" name="paths" :value="r.Path" form="l10n-batch-form">
             <input type="hidden" name="expectedVersions" :value="r.Version" form="l10n-batch-form">
-            {{if r.Kind == "html"}}
-            {{yield richEditorIn(formID="l10n-batch-form", field="texts", key=sprintf("slot-%s", i), value=val, target=sprintf("%s", i))}}
-            {{else if r.Kind == "text"}}
-            <textarea class="form-textarea" id="l10n-slot-{{i}}" :data-l10n-target="i" name="texts" form="l10n-batch-form" rows="3" t:placeholder="l10nSlotPh|输入目标语言译文…">{{val}}</textarea>
-            {{else if r.Kind == "media"}}
-            <input type="text" class="form-input" id="l10n-slot-{{i}}" :data-l10n-target="i" name="texts" form="l10n-batch-form" :value="val" t:placeholder="l10nMediaHint|媒体地址 URL">
-            {{else if r.Kind == "url"}}
-            <input type="url" class="form-input" id="l10n-slot-{{i}}" :data-l10n-target="i" name="texts" form="l10n-batch-form" :value="val" t:placeholder="l10nUrlHint|链接地址">
-            {{else if r.Kind == "slug"}}
-            <input type="text" class="form-input" id="l10n-slot-{{i}}" :data-l10n-target="i" name="texts" form="l10n-batch-form" :value="val" t:placeholder="l10nSlugHint|本地化路径片段">
-            {{else}}
-            <input type="text" class="form-input" id="l10n-slot-{{i}}" :data-l10n-target="i" name="texts" form="l10n-batch-form" :value="val" t:placeholder="l10nSlotPh|输入目标语言译文…">
-            {{end}}
+            <template x-switch="r.Kind">
+                <template x-case="html">{{yield richEditorIn(formID="l10n-batch-form", field="texts", key=sprintf("slot-%s", i), value=val, target=sprintf("%s", i))}}</template>
+                <template x-case="text"><textarea class="form-textarea" id="l10n-slot-{{i}}" :data-l10n-target="i" name="texts" form="l10n-batch-form" rows="3" t:placeholder="l10nSlotPh|输入目标语言译文…">{{val}}</textarea></template>
+                <template x-case="media"><input type="text" class="form-input" id="l10n-slot-{{i}}" :data-l10n-target="i" name="texts" form="l10n-batch-form" :value="val" t:placeholder="l10nMediaHint|媒体地址 URL"></template>
+                <template x-case="url"><input type="url" class="form-input" id="l10n-slot-{{i}}" :data-l10n-target="i" name="texts" form="l10n-batch-form" :value="val" t:placeholder="l10nUrlHint|链接地址"></template>
+                <template x-case="slug"><input type="text" class="form-input" id="l10n-slot-{{i}}" :data-l10n-target="i" name="texts" form="l10n-batch-form" :value="val" t:placeholder="l10nSlugHint|本地化路径片段"></template>
+                <template x-default><input type="text" class="form-input" id="l10n-slot-{{i}}" :data-l10n-target="i" name="texts" form="l10n-batch-form" :value="val" t:placeholder="l10nSlotPh|输入目标语言译文…"></template>
+            </template>
 
             <div class="l10n-row-tools">
                 <button type="button" class="l10n-micro-btn" :data-l10n-copy-slot='i' t="l10nCopySource">复制原文</button>

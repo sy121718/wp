@@ -27,11 +27,8 @@
           <option value="bounced" t="mlMktStBounced">硬退信</option>
           <option value="complained" t="mlMktComplained">投诉</option>
         </select>
-        <div class="filter-field">
-          <label for="mk-tags" t="mlMktFilterTags">标签</label>
-          <input class="form-input filter-search" id="mk-tags" type="text" name="tags" :value="tg" list="mk-tag-options" t:placeholder="mlMktPhTags|例如 vip（多个用逗号分隔）">
-          <datalist x-if="tagOptions" id="mk-tag-options"><option x-for="tgOpt in tagOptions" :value="tgOpt"></option></datalist>
-        </div>
+        <input x-filter-field t:label="mlMktFilterTags|标签" class="form-input filter-search" id="mk-tags" type="text" name="tags" :value="tg" list="mk-tag-options" t:placeholder="mlMktPhTags|例如 vip（多个用逗号分隔）">
+        <datalist x-if="tagOptions" id="mk-tag-options"><option x-for="tgOpt in tagOptions" :value="tgOpt"></option></datalist>
         <a x-filter-reset :href='route("admin.mail.contacts")' :active="(.HasFilter ?? false)"></a>
     </form>
   </section>

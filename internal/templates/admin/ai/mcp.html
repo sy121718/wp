@@ -27,10 +27,8 @@
         <button type="button" class="btn btn-sm" data-drawer-open="#tpl-mcp-endpoint"
                 t:data-drawer-title="mcpAccessSet|接入设置" t="mcpAccessSet">接入设置</button>
         {{end}}
-        {{if canAccess("/api/ai/token/create", "POST")}}
-        <button type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-mcp-token-create"
+        <button x-can="POST /api/ai/token/create" type="button" class="btn btn-sm btn-primary" data-drawer-open="#tpl-mcp-token-create"
                 t:data-drawer-title="aiTokNewSection|生成新令牌">＋ {{t("aiTokNewSubmit", "生成令牌")}}</button>
-        {{end}}
     </template>
 
     {* 令牌行只有 mcp_tokens.html 一处渲染；生成与撤销的写回也复用同一份 Jet。 *}

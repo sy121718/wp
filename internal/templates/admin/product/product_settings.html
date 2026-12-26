@@ -62,9 +62,7 @@
                 <input x-checkbox-field t:label="pSetPurchaseReq|评论要求已购买该商品" wide t:help="setBuyHint|关闭后登录用户即可评论，评论仍需审核。" type="checkbox" name="commentPurchaseRequired" value="1" :checked="st.CommentPurchaseRequired">
                 <input x-checkbox-field t:label="pSetCatalogMode|目录模式：前台隐藏加购与价格，整站降级为纯展示目录" wide t:help="pSetModeHint|开启后前台商品详情与列表隐藏价格和加购入口，整站变为纯展示目录。" type="checkbox" name="catalogMode" value="1" :checked="st.CatalogMode">
             </div>
-            <div x-if='canAccess("/api/product/update", "POST")' class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
-            </div>
+            <div x-form-actions :allowed='canAccess("/api/product/update", "POST")' t:saveLabel="commonSave|保存"></div>
         </section>
         </div>
 
@@ -75,9 +73,7 @@
             <div class="form-grid">
                 <input x-field t:label="pSetPageSize|每页条数（1–60）" t:help="setPageHint|前台商品目录未显式指定每页条数时使用。" class="form-input" id="set-page-size" type="number" name="catalogPageSize" min="1" max="60" :value='st.CatalogPageSize'>
             </div>
-            <div x-if='canAccess("/api/product/update", "POST")' class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
-            </div>
+            <div x-form-actions :allowed='canAccess("/api/product/update", "POST")' t:saveLabel="commonSave|保存"></div>
         </section>
         </div>
         </div>

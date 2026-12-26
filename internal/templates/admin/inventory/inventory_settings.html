@@ -37,9 +37,7 @@
                 <input x-field t:label="invSetCycle|补货周期（天）" t:help="invSetCycleHint|两次补货之间的间隔天数，用于换算建议补货量。" class="form-input" id="set-cycle" type="number" name="replenishCycleDays" :value='st.ReplenishCycleDays' min="1">
                 <input x-field t:label="invSetOver|积压判定天数" t:help="invSetOverHint|近该天数内零出库且有待售库存即判定为积压。" class="form-input" id="set-over" type="number" name="overstockDays" :value='st.OverstockDays' min="1">
             </div>
-            <div x-if="canSave" class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
-            </div>
+            <div x-form-actions :allowed="canSave" t:saveLabel="commonSave|保存"></div>
         </section>
         </div>
 
@@ -53,9 +51,7 @@
                 <input x-field t:label="invSetFallback|无历史兜底阈值" t:help="invSetFbHint|没有出库历史时使用的补货阈值；0 表示不兜底。" class="form-input" id="set-fallback" type="number" name="fallbackThreshold" :value='st.FallbackThreshold' min="0">
                 <input x-checkbox-field t:label="invSetInTransit|在途量计入可用量" wide t:help="invSetTrHint|开启后，已下采购单但未入库的在途量计入可用量。" type="checkbox" name="inTransitIncluded" value="1" :checked="st.InTransitIncluded">
             </div>
-            <div x-if="canSave" class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
-            </div>
+            <div x-form-actions :allowed="canSave" t:saveLabel="commonSave|保存"></div>
         </section>
         </div>
 
@@ -69,9 +65,7 @@
                 <input x-checkbox-field t:label="invSetRetV|退货入库必须上传凭证" type="checkbox" name="requireReturnVoucher" value="1" :checked="st.RequireReturnVoucher">
                 <input x-checkbox-field t:label="invSetRevalV|成本重估必须上传凭证" type="checkbox" name="requireRevalVoucher" value="1" :checked="st.RequireRevalVoucher">
             </div>
-            <div x-if="canSave" class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
-            </div>
+            <div x-form-actions :allowed="canSave" t:saveLabel="commonSave|保存"></div>
         </section>
         </div>
 

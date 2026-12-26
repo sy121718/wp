@@ -65,9 +65,7 @@
                 <input x-field t:label="fxStaleDays|过期告警天数" t:help="fxStaleHint|最新汇率生效超过该天数视为过期并提示；0 表示不提示。" class="form-input" id="fx-stale" type="number" name="staleAlertDays" :value='st.StaleAlertDays' min="0" max="3650" step="1">
                 <input x-checkbox-field t:label="fxBlockStale|过期时阻断使用" t:help="fxBlockHint|开启后，汇率过期时下单/结算直接拒绝，而不是按过期汇率计算。" type="checkbox" name="blockOnStale" value="1" :checked="st.BlockOnStale">
             </div>
-            <div x-if="canSaveSettings" class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
-            </div>
+            <div x-form-actions :allowed="canSaveSettings" t:saveLabel="commonSave|保存"></div>
         </form>
     </section>
 

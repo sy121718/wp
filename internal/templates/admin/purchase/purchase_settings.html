@@ -32,9 +32,7 @@
                 <input x-field t:label="poSetPrefix|采购单号前缀" t:help="poSetPrefixHint|新建采购单的单号前缀，最多 8 个字符。" class="form-input" id="ps-prefix" type="text" name="codePrefix" :value='st.CodePrefix' maxlength="8">
                 <input x-checkbox-field t:label="poSetVoucher|收货必须上传凭证" wide t:help="poSetVouchHint|开启后，采购收货时必须上传凭证才能提交。" type="checkbox" name="requireReceiptVoucher" value="1" :checked="st.RequireReceiptVoucher">
             </div>
-            <div x-if="canSave" class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
-            </div>
+            <div x-form-actions :allowed="canSave" t:saveLabel="commonSave|保存"></div>
         </section>
         </div>
 
@@ -46,9 +44,7 @@
                 <input x-field t:label="poSetTol|容差（%）" t:help="poSetTolHint|订购/到货/账单数量差异超过该比例时标红提示，但不拦截保存。" class="form-input" id="ps-tol" type="number" name="matchTolerancePct" :value='st.MatchTolerancePct' min="0" max="100">
                 <input x-field t:label="poSetDue|到期提前提醒（天）" t:help="poSetDueHint|采购单到期前多少天开始提醒；0 表示不提醒。" class="form-input" id="ps-due" type="number" name="dueAlertDays" :value='st.DueAlertDays' min="0">
             </div>
-            <div x-if="canSave" class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
-            </div>
+            <div x-form-actions :allowed="canSave" t:saveLabel="commonSave|保存"></div>
         </section>
         </div>
         </div>

@@ -26,9 +26,7 @@
     <textarea x-field t:label="invTrRejectWhy|驳回理由" class="form-textarea" id="tr-reject-reason" name="reason" rows="3" required maxlength="500" t:placeholder="trRejectWhyHint|写清楚为什么调不了：库存不够 / 目标仓满了 / 换个仓再提……"></textarea>
     <div class="form-actions">
         <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
-        {{if canAccess("/api/inventory/transfer/reject", "POST")}}
-        <button type="submit" class="btn btn-danger" data-requires-js hidden disabled t="invTrRejectSend">确认驳回</button>
-        {{end}}
+        <button x-can="POST /api/inventory/transfer/reject" type="submit" class="btn btn-danger" data-requires-js hidden disabled t="invTrRejectSend">确认驳回</button>
     </div>
 </form>
 {{else if .Action == "ship" && tr.Actions.CanShip}}

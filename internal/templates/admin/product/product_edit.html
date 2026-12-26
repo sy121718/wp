@@ -440,9 +440,7 @@
                     <label class="checkbox"><input type="checkbox" name="showQty" value="1" checked> {{ t("pBdlShowQty", "显示数量选择") }}</label>
                 </div>
             </div>
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
-            </div>
+            <div x-form-actions :allowed="true" t:saveLabel="commonSave|保存"></div>
         </form>
         <form data-write data-dirty-guard method="post" action="/admin/products/bundle/save"
               data-write-target="result"
@@ -474,9 +472,7 @@
             </table>
             <p class="hint" t="pBundleHint">勾选要纳入套装的商品；最少=0 即「可选」。提交后整单替换明细。</p>
             {{end}}
-            <div class="form-actions">
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="commonSave">保存</button>
-            </div>
+            <div x-form-actions :allowed="true" t:saveLabel="commonSave|保存"></div>
         </form>
         {{end}}
     </section>

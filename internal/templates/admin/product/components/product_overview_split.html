@@ -59,15 +59,12 @@
                 <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "category") }}" :href="uDimCat" :data-read-src="hDimCat" data-read-target="#po-split" data-read-swap="outerHTML" t="poDimCat">分类</a>
                 <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "brand") }}" :href="uDimBrand" :data-read-src="hDimBrand" data-read-target="#po-split" data-read-swap="outerHTML" t="poDimBrand">品牌</a>
                 <a class="{{ classList("btn", "btn-sm", "btn-ghost", dimKey != "tag") }}" :href="uDimTag" :data-read-src="hDimTag" data-read-target="#po-split" data-read-swap="outerHTML" t="poDimTag">标签</a>
-                {{if dimKey == "category"}}
-                <a class="hint hint-end" href="{{ route("admin.product.categories", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
-                {{else if dimKey == "brand"}}
-                <a class="hint hint-end" href="{{ route("admin.product.brands", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
-                {{else if dimKey == "tag"}}
-                <a class="hint hint-end" href="{{ route("admin.product.tags", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
-                {{else}}
-                <a class="hint hint-end" href="{{ route("admin.product.attributes", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
-                {{end}}
+                <template x-switch="dimKey">
+                    <a x-case="category" class="hint hint-end" href="{{ route("admin.product.categories", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
+                    <a x-case="brand" class="hint hint-end" href="{{ route("admin.product.brands", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
+                    <a x-case="tag" class="hint hint-end" href="{{ route("admin.product.tags", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
+                    <a x-default class="hint hint-end" href="{{ route("admin.product.attributes", "project", selectedProject) }}" t="poSeeAll">查看全部 →</a>
+                </template>
             </div>
             {{if len(.DimGroups) == 0}}
             <p class="hint" t="poDimEmpty">这个维度在这段时间没有可统计的数据。</p>

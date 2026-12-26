@@ -191,13 +191,15 @@
                     <tr x-for="dd in .DiscountDetails">
                         <td t:data-label="odDiscRule|规则">{{dd.RuleName}}</td>
                         <td t:data-label="odDiscKind|类型">
-                            {{if dd.Kind == "percent"}}{{t("drActPct", "百分比减免（%）")}}
-                            {{else if dd.Kind == "fixed"}}{{t("drActFixed", "固定立减（元）")}}
-                            {{else if dd.Kind == "free_shipping"}}{{t("drActFreeShip", "免运费")}}
-                            {{else if dd.Kind == "bogo"}}{{t("drActBogo", "买赠 / 第N件折")}}
-                            {{else if dd.Kind == "cheapest"}}{{t("drActCheap", "最低价商品折扣（%）")}}
-                            {{else if dd.Kind == "set_price"}}{{t("drActPrice", "一口价（元）")}}
-                            {{else}}{{dd.Kind}}{{end}}
+                            <template x-switch="dd.Kind">
+                                <template x-case="percent" t="drActPct">百分比减免（%）</template>
+                                <template x-case="fixed" t="drActFixed">固定立减（元）</template>
+                                <template x-case="free_shipping" t="drActFreeShip">免运费</template>
+                                <template x-case="bogo" t="drActBogo">买赠 / 第N件折</template>
+                                <template x-case="cheapest" t="drActCheap">最低价商品折扣（%）</template>
+                                <template x-case="set_price" t="drActPrice">一口价（元）</template>
+                                <template x-default>{{dd.Kind}}</template>
+                            </template>
                         </td>
                         <td t:data-label="odDiscAmount|金额">{{money(dd.Amount, cur)}}</td>
                     </tr>
