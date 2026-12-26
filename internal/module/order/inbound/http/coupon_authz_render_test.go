@@ -216,20 +216,10 @@ func TestShipFormFragmentEchoesCSRFToken(t *testing.T) {
 			r.SetRenderer(templates.NewJetHTMLRender("../../../../templates", true))
 			r.Use(func(c *web.Ctx) { text.AttachScope(c); c.Next() })
 
-			// 使用真实的 BareView + PrepareBare 路径注入 ShipFormFragmentResp.CSRFToken，
-			// 验证模板不再误读 Bare 路径未注入的全局 csrf_token。
-			r.Page().GET("/admin/orders/ship-form", func(c *web.Ctx) (web.Result, error) {
-				return c.BareView(ShipFormPageTemplate, &orderdto.ShipFormFragmentResp{
-					Form: &orderdto.ShipForm{
-						OrderID:      1,
-						OrderNo:      "ORD-2026-001",
-						CustomerName: "Alice",
-						Total:        9900,
-						RequestID:    "req-1",
-					},
-					CSRFToken: tok,
-				}), nil
-			})
+			pageview.SetAdminPort(pageview.AdminPort{CSRFToken: func(*web.Ctx) string { return tok }})
+			t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+			h := NewHandle(&couponAuthzStubService{}, OrderPagePorts{})
+			r.Fragment().GET("/admin/orders/ship-form", h.ShipFormFragment)
 
 			rec := httptest.NewRecorder()
 			r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/orders/ship-form?orderId=1", nil))

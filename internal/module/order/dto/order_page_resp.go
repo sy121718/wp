@@ -244,8 +244,7 @@ type CarrierFormPageResp struct {
 
 // ShipFormFragmentResp 是发货表单片段（抽屉内容）的视图形状。
 type ShipFormFragmentResp struct {
-	Form      *ShipForm
-	CSRFToken string
+	Form *ShipForm
 }
 
 // ReturnWarehouseResp 是退货页可选仓库的渲染数据。

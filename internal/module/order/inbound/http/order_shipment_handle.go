@@ -161,9 +161,8 @@ func (h *Handle) ShipFormFragment(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
-	return c.BareView(ShipFormPageTemplate, &orderdto.ShipFormFragmentResp{
-		Form:      form,
-		CSRFToken: csrfOf(c),
+	return c.Fragment(ShipFormPageTemplate, &orderdto.ShipFormFragmentResp{
+		Form: form,
 	}), nil
 }
 
@@ -319,13 +318,4 @@ func (h *Handle) OrderCarriersBulkDelete(c *web.Ctx) error {
 	}
 
 	return nil
-}
-
-// csrfOf 取当前请求的 CSRF token，缺 token 时返回空串交给模板处理。
-func csrfOf(c *web.Ctx) string {
-	tok, err := builtin.EnsureCSRFToken(c)
-	if err != nil {
-		return ""
-	}
-	return tok
 }
