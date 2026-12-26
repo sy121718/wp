@@ -31,8 +31,8 @@
     <section class="card card-body">
         <form method="get" :action="base" class="filter-fields" data-auto-filter>
             {{if len(.Projects) > 1}}
-            <select x-filter-field t:label="ordFieldProject|站点工程" class="form-select" id="po-ov-project" name="project">
-                    <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+            <select x-filter-field t:label="ordFieldProject|站点工程" class="form-select" id="po-ov-project" name="project" :value="selectedProject">
+                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             {{else}}
             <input type="hidden" name="project" :value="selectedProject">

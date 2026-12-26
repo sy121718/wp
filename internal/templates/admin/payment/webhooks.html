@@ -7,7 +7,7 @@
 <section x-list-filter>
 <form method="get" action="/admin/payments/webhooks" class="filter-fields" id="payment-filters" data-auto-filter>
     {{if len(.Projects) > 1}}
-    <select x-filter-field t:label="payProject|工程" class="form-select" id="payment-wh-project" name="project"><option x-for="p in .Projects" :value="p.ID" :selected="p.ID == .Query.ProjectID">{{p.Name}}</option></select>
+    <select x-filter-field t:label="payProject|工程" class="form-select" id="payment-wh-project" name="project" :value=".Query.ProjectID"><option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option></select>
     {{else}}
     <input type="hidden" name="project" :value=".Query.ProjectID">
     {{end}}

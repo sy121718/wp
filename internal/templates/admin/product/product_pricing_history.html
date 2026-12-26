@@ -16,8 +16,8 @@
         {{badge("mute", t("prHistoryCount", "共 {count} 批（逐变体「原价 → 新价」）", map("count", len(history))))}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.pricing", "project", selectedProject) }}">← {{ t("tplBackToList", "返回列表") }}</a>
         <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/product-pricing/history">
-            <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="history-project" name="project" data-auto-submit>
-                <option x-for="p in .Scope.Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+            <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="history-project" name="project" data-auto-submit :value="selectedProject">
+                <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>
     </template>

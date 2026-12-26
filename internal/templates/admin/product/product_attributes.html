@@ -21,10 +21,10 @@
         <form method="get" action="/admin/product-attributes" class="filter-fields" data-auto-filter>
             <input type="hidden" name="project" :value="selectedProject">
             <input x-search type="search" class="form-input" id="attributes-filter-keyword" name="keyword" :value="fKeyword" t:placeholder="attrFltKw|名称 / 标识" t:label="uiFieldKw|关键词">
-            <select x-segmented name="variation" t:label="attrVar|变体" t:ariaLabel="attrVar|变体">
-                <option value="" t="uiFltOptAll" :selected='(fVariation == "")'>（全部）</option>
-                <option value="1" t="attrIsVar" :selected='(fVariation == "1")'>参与变体</option>
-                <option value="0" t="attrNoVar" :selected='(fVariation == "0")'>不参与变体</option>
+            <select x-segmented name="variation" :value="fVariation" t:label="attrVar|变体">
+                <option value="" t="uiFltOptAll">（全部）</option>
+                <option value="1" t="attrIsVar">参与变体</option>
+                <option value="0" t="attrNoVar">不参与变体</option>
             </select>
             <a x-filter-reset :href="baseHref" :active="hasActiveFilter"></a>
         </form>
@@ -34,8 +34,8 @@
         <template x-slot="actions">
             {{if len(.Scope.Projects) > 1}}
             <form class="page-context form-inline" method="get" action="/admin/product-attributes">
-                <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="attributes-project" name="project" data-auto-submit>
-                    <option x-for="p in .Scope.Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+                <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="attributes-project" name="project" data-auto-submit :value="selectedProject">
+                    <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
             {{end}}

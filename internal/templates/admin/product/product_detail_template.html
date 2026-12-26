@@ -42,8 +42,8 @@
             <a class="btn btn-ghost" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}">← {{ t("pdBackDetail", "返回商品详情") }}</a>
             <form x-if="len(.Scope.Projects) > 1" class="page-context" method="get" action="/admin/products/template">
                 <input type="hidden" name="product" :value=".Product.ID">
-                <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="detail-template-project" name="project" data-auto-submit>
-                    <option x-for="p in .Scope.Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+                <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="detail-template-project" name="project" data-auto-submit :value="selectedProject">
+                    <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
                 </select>
             </form>
         </div>
@@ -121,8 +121,8 @@
             <input x-if='selectedSiteID != ""' type="hidden" name="siteId" :value="selectedSiteID">
             <input type="hidden" name="productId" :value=".Product.ID">
             <label>{{ t("tplUseTpl", "使用模板") }}
-                <select class="form-select" name="templateId" t:aria-label="tplUseTpl|使用模板">
-                    <option x-for="tpl in .Templates" :value="tpl.ID" :selected="tpl.ID == boundID">
+                <select class="form-select" name="templateId" t:aria-label="tplUseTpl|使用模板" :value="boundID">
+                    <option x-for="tpl in .Templates" :value="tpl.ID">
                         {{if tpl.ID == defaultID}}
                             {{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}
                         {{else}}
@@ -156,15 +156,15 @@
             <div class="form-inline">
                 {{if hasSites}}
                 <label>{{ t("siteFilterLabel", "站点") }}
-                    <select class="form-select" name="siteId" t:aria-label="siteFilterLabel|站点" required>
+                    <select class="form-select" name="siteId" t:aria-label="siteFilterLabel|站点" required :value="selectedSiteID">
                         <option x-if='selectedSiteID == ""' value="" t="siteSelectReq">请选择站点</option>
-                        <option x-for="s in .Sites" :value="s.ID" :selected="s.ID == selectedSiteID">{{s.Name}} ({{s.Code}})</option>
+                        <option x-for="s in .Sites" :value="s.ID">{{s.Name}} ({{s.Code}})</option>
                     </select>
                 </label>
                 {{end}}
                 <label>{{ t("tplUseTpl", "使用模板") }}
-                    <select class="form-select" name="templateId" t:aria-label="tplUseTpl|使用模板">
-                        <option x-for="tpl in .Templates" :value="tpl.ID" :selected="tpl.ID == defaultID">
+                    <select class="form-select" name="templateId" t:aria-label="tplUseTpl|使用模板" :value="defaultID">
+                        <option x-for="tpl in .Templates" :value="tpl.ID">
                             {{if tpl.ID == defaultID}}
                                 {{t("pdTplOptionDef", "{name}（v{version}） · 类型默认", map("name", tpl.Name, "version", tpl.DraftVersion))}}
                             {{else}}

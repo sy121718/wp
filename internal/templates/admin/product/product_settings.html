@@ -13,8 +13,8 @@
 {{st := .Settings}}
 <div class="stack settings-page">
     <form x-if="len(.Projects) > 1" class="page-context" method="get" action="{{ route("admin.product.settings") }}">
-        <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="set-project" name="project" data-auto-submit>
-            <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+        <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="set-project" name="project" data-auto-submit :value="selectedProject">
+            <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
         </select>
     </form>
 
@@ -54,14 +54,14 @@
                     <label class="checkbox"><input type="checkbox" name="warnBelowCost" value="1" :checked="st.WarnBelowCost"> {{ t("pSetWarnCost", "售价低于 SKU 构成成本合计时提示（仅提示不拦截）") }}</label>
                     <p class="hint" t="pSetWarnHint">开启后，检查商品售价时若低于 SKU 构成成本合计会给出提示，但不拦截保存。</p>
                 </div>
-                <select x-field t:label="pSetBdlLayout|套装默认样式" t:help="pSetLayoutHint|新建套装时的默认展示样式，套装详情页仍可单独改。" class="form-select" id="set-bundle-layout" name="defaultBundleLayout">
-                        <option value="list" :selected='st.DefaultBundleLayout == "list"' t="pSetLayoutList">列表</option>
-                        <option value="table" :selected='st.DefaultBundleLayout == "table"' t="pSetLayoutTable">表格</option>
-                        <option value="grid" :selected='st.DefaultBundleLayout == "grid"' t="pSetLayoutGrid">网格</option>
+                <select x-field t:label="pSetBdlLayout|套装默认样式" t:help="pSetLayoutHint|新建套装时的默认展示样式，套装详情页仍可单独改。" class="form-select" id="set-bundle-layout" name="defaultBundleLayout" :value="st.DefaultBundleLayout">
+                        <option value="list" t="pSetLayoutList">列表</option>
+                        <option value="table" t="pSetLayoutTable">表格</option>
+                        <option value="grid" t="pSetLayoutGrid">网格</option>
                     </select>
-                <select x-field t:label="pSetDefStatus|新建商品默认状态" t:help="setDefPubHint|直接发布只保证结构完整；库存未到位时由购物车按可售量拦截。" class="form-select" id="set-def-status" name="defaultProductStatus">
-                        <option value="draft" :selected='st.DefaultProductStatus == "draft"' t="setDefDraft">草稿</option>
-                        <option value="published" :selected='st.DefaultProductStatus == "published"' t="setDefPub">直接发布</option>
+                <select x-field t:label="pSetDefStatus|新建商品默认状态" t:help="setDefPubHint|直接发布只保证结构完整；库存未到位时由购物车按可售量拦截。" class="form-select" id="set-def-status" name="defaultProductStatus" :value="st.DefaultProductStatus">
+                        <option value="draft" t="setDefDraft">草稿</option>
+                        <option value="published" t="setDefPub">直接发布</option>
                     </select>
                 <input x-field t:label="pSetNewBadge|新品标天数（0 关闭）" t:help="setBadgeHint|上架 N 天内前台显示新品标。" class="form-input" id="set-new-badge" type="number" name="newBadgeDays" min="0" max="365" :value='st.NewBadgeDays'>
                 <div class="form-field form-field--wide">

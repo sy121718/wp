@@ -16,9 +16,9 @@
     <div class="form-grid">
         <input x-field t:label="tagNameLabel|标签名称" class="form-input" id="tag-name" type="text" name="name" :value='create ? "" : .Tag.Name' t:placeholder="tagNameLabel|标签名称" required>
         <input x-field t:label="tagSlugLabel|URL 段" class="form-input" id="tag-slug" type="text" name="slug" :value='create ? "" : .Tag.Slug' t:placeholder="tagSlugLabel|URL 段" autocomplete="off">
-        <select x-field t:label="tagKindLabel|类型" class="form-select" id="tag-kind" name="kind">
-                <option value="manual" :selected='kind == "manual"' t="tagManualLabel">手工标签</option>
-                <option value="rule" :selected='kind == "rule"' t="tagRuleKindText">自动标签（按规则）</option>
+        <select x-field t:label="tagKindLabel|类型" class="form-select" id="tag-kind" name="kind" :value="kind">
+                <option value="manual" t="tagManualLabel">手工标签</option>
+                <option value="rule" t="tagRuleKindText">自动标签（按规则）</option>
             </select>
         <input x-field t:label="tagSort|排序" class="form-input" id="tag-sort" type="number" name="sort" :value='create ? 0 : .Tag.Sort' inputmode="numeric" step="1">
     </div>
@@ -27,9 +27,9 @@
        服务端不裁 DOM —— 否则抽屉里切到「自动」会拿不到规则输入。 *}
     {{ruleHidden := kind == "manual"}}
     <div class="form-grid tag-rule-fields" data-show-if-field="kind" data-show-if-value="rule" :hidden="ruleHidden">
-        <select x-field t:label="tagRuleLabel|规则" class="form-select" id="tag-rule-type" name="ruleType">
-                <option value="" :selected='ruleType == ""' t="tagRuleEmpty">（手工标签留空）</option>
-                <option x-for="r in .RuleTypes" :value="r.Type" :selected="r.Type == ruleType"
+        <select x-field t:label="tagRuleLabel|规则" class="form-select" id="tag-rule-type" name="ruleType" :value="ruleType">
+                <option value="" t="tagRuleEmpty">（手工标签留空）</option>
+                <option x-for="r in .RuleTypes" :value="r.Type"
                         data-rule-keys="{{range j, k := r.ParamKeys}}{{if j}},{{end}}{{k}}{{end}}">
                     <template x-switch="r.Type">
                         <template x-case="new_arrival">{{t("tagNewName", "新品（上架 N 天内）")}}</template>

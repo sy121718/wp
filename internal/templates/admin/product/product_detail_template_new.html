@@ -22,8 +22,8 @@
 
         <div class="form-grid">
             <input x-field t:label="tplNameLabel|新模板名" class="form-input" type="text" id="detail-template-name" name="name" t:placeholder="tplNamePh|新模板名（例如：夏季活动详情页）" required>
-            <select x-field t:label="tplCopyFrom|复制自" class="form-select" id="detail-template-copy" name="copyFrom" t:aria-label="tplCopyFrom|复制自">
-                <option x-for="tpl in .Templates" :value="tpl.ID" :selected="tpl.ID == defaultID">{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}</option>
+            <select x-field t:label="tplCopyFrom|复制自" class="form-select" id="detail-template-copy" name="copyFrom" t:aria-label="tplCopyFrom|复制自" :value="defaultID">
+                <option x-for="tpl in .Templates" :value="tpl.ID">{{t("pdTplOption", "{name}（v{version}）", map("name", tpl.Name, "version", tpl.DraftVersion))}}</option>
             </select>
         </div>
 

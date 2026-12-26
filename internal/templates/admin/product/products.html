@@ -36,24 +36,24 @@
         <input type="hidden" name="attrValue" :value="fAttrValue">
         {{end}}
         <input x-search type="search" class="form-input" id="products-filter-keyword" name="keyword" :value="fKeyword" t:placeholder="pKw|商品名称" t:label="uiFieldKw|关键词">
-        <select x-multiselect multiple name="status" id="products-filter-status" t:label="pStatus|状态" t:placeholder="pStatusAll|全部状态">
-            <option value="draft" t="pStatusDraft" :selected='has(fStatuses, "draft")'>草稿</option>
-            <option value="published" t="pStatusLive" :selected='has(fStatuses, "published")'>已上架</option>
-            <option value="archived" t="pStatusArchived" :selected='has(fStatuses, "archived")'>已下架</option>
+        <select x-multiselect multiple name="status" :value="fStatuses" id="products-filter-status" t:label="pStatus|状态" t:placeholder="pStatusAll|全部状态">
+            <option value="draft" t="pStatusDraft">草稿</option>
+            <option value="published" t="pStatusLive">已上架</option>
+            <option value="archived" t="pStatusArchived">已下架</option>
         </select>
-        <select x-multiselect multiple name="categoryId" id="products-filter-category" t:label="pCats|分类" t:placeholder="pCatAll|全部分类">
+        <select x-multiselect multiple name="categoryId" :value="fCategories" id="products-filter-category" t:label="pCats|分类" t:placeholder="pCatAll|全部分类">
             {{range _, c := .Categories}}
-            <option :value="c.ID" :selected="has(fCategories, c.ID)">{{c.Name}}</option>
+            <option :value="c.ID">{{c.Name}}</option>
             {{end}}
         </select>
-        <select x-multiselect multiple name="brandId" id="products-filter-brand" t:label="pBrand|品牌" t:placeholder="pBrandAll|全部品牌">
+        <select x-multiselect multiple name="brandId" :value="fBrands" id="products-filter-brand" t:label="pBrand|品牌" t:placeholder="pBrandAll|全部品牌">
             {{range _, b := .Brands}}
-            <option :value="b.ID" :selected="has(fBrands, b.ID)">{{b.Name}}</option>
+            <option :value="b.ID">{{b.Name}}</option>
             {{end}}
         </select>
-        <select x-multiselect multiple name="tagId" id="products-filter-tag" t:label="pTagsTitle|标签" t:placeholder="pTagAll|全部标签">
+        <select x-multiselect multiple name="tagId" :value="fTags" id="products-filter-tag" t:label="pTagsTitle|标签" t:placeholder="pTagAll|全部标签">
             {{range _, g := .Tags}}
-            <option :value="g.ID" :selected="has(fTags, g.ID)">{{g.Name}}</option>
+            <option :value="g.ID">{{g.Name}}</option>
             {{end}}
         </select>
         <a x-filter-reset :href="reset" :active=".Result.HasFilter"></a>
@@ -67,8 +67,8 @@
     <template x-slot="actions">
         {{if len(.Scope.Projects) > 1}}
         <form class="page-context" method="get" :action="base">
-            <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="products-project" name="project" data-auto-submit>
-                <option x-for="p in .Scope.Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+            <select x-filter-field sr-only t:label="uiFieldProj|站点工程" class="form-select" id="products-project" name="project" data-auto-submit :value="selectedProject">
+                <option x-for="p in .Scope.Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         </form>
         {{end}}

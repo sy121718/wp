@@ -23,9 +23,9 @@
         <input type="hidden" name="project" :value="pid">
         <input type="hidden" name="id" :value="l.EntityID">
         <label class="form-label" for="tax-landing-site" t="uiFieldSite">站点</label>
-        <select class="form-select" id="tax-landing-site" name="siteId" data-auto-submit>
+        <select class="form-select" id="tax-landing-site" name="siteId" data-auto-submit :value="sid">
             <option value="" t="taxPickSite">请选择站点</option>
-            <option x-for="st in sites" :value="st.ID" :selected="st.ID == sid">{{st.Name}}</option>
+            <option x-for="st in sites" :value="st.ID">{{st.Name}}</option>
         </select>
     </form>
 
@@ -39,9 +39,9 @@
         <div data-write-result></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <label class="form-label" for="tax-landing-tpl" t="taxTplLabel">落地页模板</label>
-        <select class="form-select" id="tax-landing-tpl" name="templateId">
+        <select class="form-select" id="tax-landing-tpl" name="templateId" :value="l.TemplateID">
             <option value="" t="taxTplDefault">跟随类型默认归档模板</option>
-            <option x-for="opt in l.Templates" :value="opt.ID" :selected="opt.ID == l.TemplateID">{{opt.Name}}{{if opt.ID == l.DefaultTemplateID}} · {{ t("tplBindCur", "默认") }}{{end}}</option>
+            <option x-for="opt in l.Templates" :value="opt.ID">{{opt.Name}}{{if opt.ID == l.DefaultTemplateID}} · {{ t("tplBindCur", "默认") }}{{end}}</option>
         </select>
         <button type="submit" class="btn btn-sm btn-primary" data-requires-js hidden disabled t="taxApplyTpl">应用模板</button>
     </form>

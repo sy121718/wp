@@ -16,9 +16,9 @@
         <input x-field t:label="payName|名称" class="form-input" id="pay-ch-title" name="title" :value="ch.Title" required maxlength="80">
         <input x-field t:label="payDesc|描述" wide class="form-input" id="pay-ch-desc" name="description" :value="ch.Description" maxlength="300">
         <input x-field t:label="payIcon|图标地址" class="form-input" id="pay-ch-icon" name="iconUrl" :value="ch.IconURL" maxlength="255">
-        <select x-field t:label="payMode|模式" :help='ch.Driver == "mock" ? t("payMockLiveOff", "模拟支付仅支持沙箱模式，已自动锁定为沙箱。") : ""' class="form-select" id="pay-ch-mode" name="mode">
-            <option value="sandbox" :selected='ch.Mode != "live"' t="payModeSandbox">沙箱</option>
-            <option value="live" :selected='ch.Mode == "live"' t="payModeLive">生产</option>
+        <select x-field t:label="payMode|模式" :help='ch.Driver == "mock" ? t("payMockLiveOff", "模拟支付仅支持沙箱模式，已自动锁定为沙箱。") : ""' class="form-select" id="pay-ch-mode" name="mode" :value='ch.Mode == "live" ? "live" : "sandbox"'>
+            <option value="sandbox" t="payModeSandbox">沙箱</option>
+            <option value="live" t="payModeLive">生产</option>
         </select>
         <div class="form-field">
             <span class="form-label" t="payEnabled">已启用</span>
@@ -44,8 +44,8 @@
             {{else if field.Kind == "textarea"}}
             <textarea class="form-input" id="pay-ch-field-{{field.Key}}" name="fieldValue" rows="4">{{field.Value}}</textarea>
             {{else if field.Kind == "select"}}
-            <select class="form-select" id="pay-ch-field-{{field.Key}}" name="fieldValue">
-                <option x-for="option in field.Options" :value="option" :selected="option == field.Value">{{option}}</option>
+            <select class="form-select" id="pay-ch-field-{{field.Key}}" name="fieldValue" :value="field.Value">
+                <option x-for="option in field.Options" :value="option">{{option}}</option>
             </select>
             {{else}}
             <input class="form-input" id="pay-ch-field-{{field.Key}}" name="fieldValue" :value="field.Value" maxlength="16000">

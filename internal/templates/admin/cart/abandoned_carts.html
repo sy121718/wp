@@ -13,17 +13,17 @@
     <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/cart/abandoned" data-auto-filter>
         {{if len(.Projects) > 1}}
-        <select x-filter-field t:label="crtAdvProject|站点工程" class="form-select" id="cart-adv-project" name="project">
-                <option x-for="p in .Projects" :value="p.ID" :selected="p.ID == selectedProject">{{p.Name}}</option>
+        <select x-filter-field t:label="crtAdvProject|站点工程" class="form-select" id="cart-adv-project" name="project" :value="selectedProject">
+                <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
             </select>
         {{else}}
         <input type="hidden" name="project" :value="selectedProject">
         {{end}}
-        <select x-filter-field t:label="crtAdvStatus|状态" class="form-select" id="cart-adv-status" name="status">
+        <select x-filter-field t:label="crtAdvStatus|状态" class="form-select" id="cart-adv-status" name="status" :value=".Status">
                 <option value="" t="crtAdvAll">全部</option>
-                <option value="abandoned" :selected='.Status == "abandoned"' t="crtAdvAbandoned">已弃购</option>
-                <option value="active" :selected='.Status == "active"' t="crtAdvActive">进行中</option>
-                <option value="completed" :selected='.Status == "completed"' t="crtAdvCompleted">已下单</option>
+                <option value="abandoned" t="crtAdvAbandoned">已弃购</option>
+                <option value="active" t="crtAdvActive">进行中</option>
+                <option value="completed" t="crtAdvCompleted">已下单</option>
             </select>
         <a x-filter-reset :href='sprintf("/admin/cart/abandoned?project=%s", selectedProject)' :active='(.Status != "")'></a>
     </form>
@@ -113,17 +113,17 @@
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="recoveryCouponEnabled" value="1" :checked="st.RecoveryCouponEnabled"> {{ t("crtSetRecCoupon", "允许生成召回优惠券") }}</label>
         </div>
-        <select x-field t:label="crtSetRecType|召回券类型" class="form-select" id="crt-rec-type" name="recoveryCouponType">
-                <option value="fixed" :selected='st.RecoveryCouponType != "percent"' t="crtSetRecFixed">固定金额减免（分）</option>
-                <option value="percent" :selected='st.RecoveryCouponType == "percent"' t="crtSetRecPct">按百分比折扣</option>
+        <select x-field t:label="crtSetRecType|召回券类型" class="form-select" id="crt-rec-type" name="recoveryCouponType" :value='st.RecoveryCouponType == "percent" ? "percent" : "fixed"'>
+                <option value="fixed" t="crtSetRecFixed">固定金额减免（分）</option>
+                <option value="percent" t="crtSetRecPct">按百分比折扣</option>
             </select>
         <input x-field t:label="crtSetRecAmount|券面额" class="form-input" id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" :value='st.RecoveryCouponAmount'>
         <input x-field t:label="crtSetRecDays|有效期（天）" class="form-input" id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" :value='st.RecoveryCouponExpireDays' required>
         <div class="form-field form-field--wide">
             <label class="checkbox"><input type="checkbox" name="recoveryEmailEnabled" value="1" :checked="st.RecoveryEmailEnabled"> {{ t("crtSetRecEmail", "允许发挽回邮件") }}</label>
         </div>
-        <select x-field t:label="crtSetRecTpl|挽回邮件模板" wide t:help="crtSetTplHint|发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。" class="form-select" id="crt-rec-tpl" name="recoveryEmailTemplateKey">
-                <option x-for="o in .TemplateOptions" :value="o.Key" :selected="o.Key == st.RecoveryEmailTemplateKey">{{o.Name}}（{{o.Key}}）</option>
+        <select x-field t:label="crtSetRecTpl|挽回邮件模板" wide t:help="crtSetTplHint|发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。" class="form-select" id="crt-rec-tpl" name="recoveryEmailTemplateKey" :value="st.RecoveryEmailTemplateKey">
+                <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
             </select>
     </div>
     </form>

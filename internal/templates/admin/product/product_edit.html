@@ -113,10 +113,10 @@
                        t:placeholder="pEditSlug|留空即不改（清空路径会让旧链接失效）" autocomplete="off">
             <input x-field t:label="pSkuLabel|SKU 编码" type="text" class="form-input" id="product-edit-sku" name="sku" :value="p.SKUCode"
                        t:placeholder="pEditSku|留空即不改" autocomplete="off">
-            <select x-field t:label="pStatus|状态" class="form-select" id="product-edit-status" name="status">
-                    <option value="draft" :selected='p.Status == "draft"' t="pStatusDraft">草稿</option>
-                    <option value="published" :selected='p.Status == "published"' t="pStatusLive">已上架</option>
-                    <option value="archived" :selected='p.Status == "archived"' t="pStatusArchived">已下架</option>
+            <select x-field t:label="pStatus|状态" class="form-select" id="product-edit-status" name="status" :value="p.Status">
+                    <option value="draft" t="pStatusDraft">草稿</option>
+                    <option value="published" t="pStatusLive">已上架</option>
+                    <option value="archived" t="pStatusArchived">已下架</option>
                 </select>
             <input x-field :label='t("pEditDefPrice", "默认价格")' type="number" step="any" class="form-input" id="product-edit-price" name="defaultPrice" value="{{if isset(p.DefaultPrice)}}{{p.DefaultPrice}}{{end}}"
                        inputmode="decimal" placeholder="{{ t("pEditPrice", "留空即不设置") }}" autocomplete="off">
@@ -125,9 +125,9 @@
         <div class="pd-tax-media-grid" id="pd-media">
             <div class="pd-tax-media-left" id="pd-tax">
                 <h2 class="card-title" t="pTaxTitle">分类与品牌</h2>
-                <select x-field t:label="pTaxBrand|品牌" class="form-select" id="product-edit-brand" name="brandId">
-                        <option value="" :selected='p.BrandID == ""' t="pOptNoBrand">（不指定品牌）</option>
-                        <option x-for="b in .Brands" :value="b.ID" :selected="b.ID == p.BrandID">{{b.Name}}</option>
+                <select x-field t:label="pTaxBrand|品牌" class="form-select" id="product-edit-brand" name="brandId" :value="p.BrandID">
+                        <option value="" t="pOptNoBrand">（不指定品牌）</option>
+                        <option x-for="b in .Brands" :value="b.ID">{{b.Name}}</option>
                     </select>
                 {{if len(.Categories) > 0}}
                 <fieldset class="var-group">
@@ -141,9 +141,9 @@
                 {{else}}
                 <p class="text-mute text-sm">{{ t("pEditNoCat", "这个工程还没有分类，先建一个。") }} <a href="{{ route("admin.product.categories", "project", selectedProject) }}" t="pCatLink">商品分类</a></p>
                 {{end}}
-                <select x-field t:label="pTaxPrimaryCat|主分类" class="form-select" id="product-edit-primary-category" name="primaryCategoryId">
-                        <option value="" :selected='p.PrimaryCategoryID == ""' t="pOptNoPrimary">（不指定主分类）</option>
-                        <option x-for="c in .Categories" :value="c.ID" :selected="c.ID == p.PrimaryCategoryID">{{repeat("　", c.Depth)}}{{c.Name}}</option>
+                <select x-field t:label="pTaxPrimaryCat|主分类" class="form-select" id="product-edit-primary-category" name="primaryCategoryId" :value="p.PrimaryCategoryID">
+                        <option value="" t="pOptNoPrimary">（不指定主分类）</option>
+                        <option x-for="c in .Categories" :value="c.ID">{{repeat("　", c.Depth)}}{{c.Name}}</option>
                     </select>
                 <input type="hidden" name="extraBlockId" value="{{if isset(p.ExtraBlockID)}}{{p.ExtraBlockID}}{{end}}">
                 {{yield mediaGallery(field="images", altField="imageAlts", key="product", values=imagesInput, alts=imageAltsInput,
@@ -439,10 +439,10 @@
                 <div class="form-field">
                     <label class="form-label" for="bdl-layout" t="pSetBdlLayout">展示样式</label>
                     {{defLayout := "list"}}{{if isset(.BundleLayout) && .BundleLayout != ""}}{{defLayout = .BundleLayout}}{{end}}
-                    <select class="form-select" id="bdl-layout" name="layout">
-                        <option value="list" :selected='defLayout == "list"' t="pSetLayoutList">列表</option>
-                        <option value="table" :selected='defLayout == "table"' t="pSetLayoutTable">表格</option>
-                        <option value="grid" :selected='defLayout == "grid"' t="pSetLayoutGrid">网格</option>
+                    <select class="form-select" id="bdl-layout" name="layout" :value="defLayout">
+                        <option value="list" t="pSetLayoutList">列表</option>
+                        <option value="table" t="pSetLayoutTable">表格</option>
+                        <option value="grid" t="pSetLayoutGrid">网格</option>
                     </select>
                 </div>
                 <div class="form-field form-field--wide">
@@ -525,9 +525,9 @@
             {{curSKU := ""}}{{curQty := 1}}
             {{if managesStock}}{{curSKU = v.SKULines[0].SKUCode}}{{curQty = v.SKULines[0].Qty}}{{end}}
             <div class="form-grid">
-                <select x-field t:label="pVarStockMgmt|库存管理" class="form-select" :id='sprintf("vb-manage-stock-%s", v.ID)' name="manageStock">
-                    <option value="0" :selected="!managesStock" t="pStockModeOff">不管理库存（无上限）</option>
-                    <option value="1" :selected="managesStock" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
+                <select x-field t:label="pVarStockMgmt|库存管理" class="form-select" :id='sprintf("vb-manage-stock-%s", v.ID)' name="manageStock" :value="managesStock ? 1 : 0">
+                    <option value="0" t="pStockModeOff">不管理库存（无上限）</option>
+                    <option value="1" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
                 </select>
                 <input x-field :label='t("pStockLimit", "可售上限（留空按仓库库存）")' class="form-input" :id='sprintf("vb-stock-limit-%s", v.ID)' type="number" name="stockLimit" min="0" step="1"
                        value="{{if isset(v.StockLimit)}}{{v.StockLimit}}{{end}}" placeholder="{{ t("pStockLimitPh", "不能超过所选仓库可用库存") }}">
@@ -579,9 +579,9 @@
             </div>
             <div class="form-grid">
                 <input x-field t:label="skuColCode|SKU 编码" class="form-input" :id='sprintf("ve-sku-%s", v.ID)' type="text" name="skuCode" :value="v.SKUCode" required>
-                <select x-field t:label="pOn|启用" class="form-select" :id='sprintf("ve-enabled-%s", v.ID)' name="enabled">
-                    <option value="1" :selected="v.Enabled" t="pVarOn">启用</option>
-                    <option value="0" :selected="!v.Enabled" t="pVarOff">停用</option>
+                <select x-field t:label="pOn|启用" class="form-select" :id='sprintf("ve-enabled-%s", v.ID)' name="enabled" :value="v.Enabled ? 1 : 0">
+                    <option value="1" t="pVarOn">启用</option>
+                    <option value="0" t="pVarOff">停用</option>
                 </select>
                 <input x-field t:label="pPrice|折扣价" class="form-input" :id='sprintf("ve-price-%s", v.ID)' type="number" name="price" step="0.01" min="0" :value="v.Price" required>
                 <input x-field :label='t("pComparePrice", "售价")' class="form-input" :id='sprintf("ve-compare-%s", v.ID)' type="number" name="comparePrice" step="0.01" min="0" value="{{if isset(v.ComparePrice)}}{{v.ComparePrice}}{{end}}" placeholder="{{ t("pCompareHint", "原售价，留空按折扣价展示") }}">
@@ -590,15 +590,15 @@
             {{curSKU := ""}}{{curQty := 1}}
             {{if managesStock}}{{curSKU = v.SKULines[0].SKUCode}}{{curQty = v.SKULines[0].Qty}}{{end}}
             <div class="form-grid">
-                <select x-field t:label="pVarStockMgmt|库存管理" class="form-select" :id='sprintf("ve-manage-stock-%s", v.ID)' name="manageStock">
-                    <option value="0" :selected="!managesStock" t="pStockModeOff">不管理库存（无上限）</option>
-                    <option value="1" :selected="managesStock" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
+                <select x-field t:label="pVarStockMgmt|库存管理" class="form-select" :id='sprintf("ve-manage-stock-%s", v.ID)' name="manageStock" :value="managesStock ? 1 : 0">
+                    <option value="0" t="pStockModeOff">不管理库存（无上限）</option>
+                    <option value="1" t="pStockModeOn">管理库存（关联仓库 SKU）</option>
                 </select>
             </div>
             <div class="form-grid" data-show-if-field="manageStock" data-show-if-value="1" :hidden="!managesStock">
-                <select x-field t:label="pWarehouseSku|对应仓库 SKU" class="form-select" :id='sprintf("ve-wh-sku-%s", v.ID)' name="warehouseSku">
+                <select x-field t:label="pWarehouseSku|对应仓库 SKU" class="form-select" :id='sprintf("ve-wh-sku-%s", v.ID)' name="warehouseSku" :value="curSKU">
                     <option value="" t="pPickSkuPh">请选择仓库 SKU</option>
-                    <option x-for="sku in .SKUCatalog" :value="sku.SKUCode" :selected="sku.SKUCode == curSKU">{{sku.SKUCode}} · {{sku.Name}}（{{ t("ovColAvail", "可售") }} {{sku.Available}}）</option>
+                    <option x-for="sku in .SKUCatalog" :value="sku.SKUCode">{{sku.SKUCode}} · {{sku.Name}}（{{ t("ovColAvail", "可售") }} {{sku.Available}}）</option>
                 </select>
                 <input x-field t:label="pSkuDeductQty|每件扣减数量" class="form-input" :id='sprintf("ve-sku-qty-%s", v.ID)' type="number" name="skuQty" min="1" step="1" :value="curQty">
             </div>
