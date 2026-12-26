@@ -281,3 +281,11 @@ func TestRecalcProjectWithoutPortFailsExplicitly(t *testing.T) {
 		t.Fatalf("未注入端口应报 ErrRecalcUnavailable，实际 %v", err)
 	}
 }
+
+func TestDefaultTierDeleteEligibility(t *testing.T) {
+	for _, def := range []bool{true, false} {
+		if toTierResp(&membershipmodel.TierEntity{IsDefault: def}, nil).CanDelete == def {
+			t.Errorf("等级删除资格错误，默认=%v", def)
+		}
+	}
+}

@@ -9,6 +9,7 @@ import (
 
 // MembershipTierRow 是会员等级列表的一行事实；文案与金额显示由模板取词 / 换算。
 type MembershipTierRow struct {
+	CanDelete bool
 	ID        int64
 	Name      string
 	SortOrder int

@@ -66,18 +66,16 @@
                             :src='route("admin.membership.tiersEdit", "project", selectedProject, "edit", r.ID, "drawer", "1")'
                             t:title="tierEditTitle|编辑等级" t="uiActionEdit">编辑</button>
                     {{end}}
-                    {{if !r.IsDefault}}
-                    {{if canDelete}}
+                    {{if canDelete && r.CanDelete}}
                     {* 删除是独立端点：按钮挂 form 属性投递，表单本身藏在行外（HTML 不允许 form 嵌套）。 *}
                     <button type="submit" class="btn btn-sm btn-danger" form="tier-del-{{r.ID}}" t="uiActionDelete">删除</button>
-                    {{end}}
                     {{end}}
                 </td>
             </tr>
             </table>
         <div x-if="canDelete" data-write-host>
         {{range _, r := .Tiers}}
-        <form x-if="!r.IsDefault" id="tier-del-{{r.ID}}" data-write method="post" action="/api/membership/tier/delete"
+        <form x-if="r.CanDelete" id="tier-del-{{r.ID}}" data-write method="post" action="/api/membership/tier/delete"
               data-write-target="#tier-del-result" data-write-swap="innerHTML" data-write-reload
               t:data-confirm="tierDelConfirm|删除这个等级？等级上还挂着会员归属时无法删除。">
             {{csrfField()}}

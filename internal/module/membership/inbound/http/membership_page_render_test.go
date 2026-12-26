@@ -124,7 +124,7 @@ func tiersPageFixture(over map[string]any) map[string]any {
 		"SelectedProject": "p-1",
 		"Tiers": []membershipdto.MembershipTierRow{
 			{ID: 1, Name: "普通会员", SortOrder: 0, ThresholdAmount: 0, IsDefault: true},
-			{ID: 2, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000,
+			{ID: 2, CanDelete: true, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000,
 				FreeShipping: true, HasDiscount: true, DiscountPercent: 5, HasEntitlement: true},
 		},
 		"HasTiers":              true,

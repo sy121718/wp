@@ -241,6 +241,7 @@ func toJSONTime(t time.Time) utils.JSONTime { return utils.JSONTime(t) }
 
 func toTierResp(e *membershipmodel.TierEntity, ents []*membershipmodel.EntitlementEntity) *membershipdto.TierResp {
 	res := &membershipdto.TierResp{
+		CanDelete:       !e.IsDefault,
 		ID:              e.ID,
 		ProjectID:       e.ProjectID,
 		Name:            e.Name,

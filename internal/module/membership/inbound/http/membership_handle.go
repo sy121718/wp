@@ -254,6 +254,7 @@ func (h *Handle) loadAssignRowsPage(ctx context.Context, c *web.Ctx, selected st
 
 func membershipTierRowOf(tier *membershipdto.TierResp) membershipdto.MembershipTierRow {
 	row := membershipdto.MembershipTierRow{
+		CanDelete:       tier.CanDelete,
 		ID:              tier.ID,
 		Name:            tier.Name,
 		SortOrder:       tier.SortOrder,

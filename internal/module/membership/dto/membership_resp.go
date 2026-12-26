@@ -12,6 +12,7 @@ type EntitlementResp struct {
 }
 
 type TierResp struct {
+	CanDelete bool   `json:"-"`
 	ID        int64  `json:"id"`
 	ProjectID string `json:"projectId"`
 	Name      string `json:"name"`
