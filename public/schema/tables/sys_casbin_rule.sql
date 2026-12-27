@@ -746,3 +746,10 @@ INSERT INTO public.sys_casbin_rule VALUES
 (4212,'p','1','/admin/affiliate/member','POST','affiliate:member',NULL,NULL),
 (4213,'p','1','/admin/affiliate/settle','POST','affiliate:settle',NULL,NULL);
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq',(SELECT max(id) FROM public.sys_casbin_rule),true);
+
+-- 商品草稿复制（OpenAPI）与多语言角色预览：补登记鉴权对象。
+INSERT INTO public.sys_casbin_rule VALUES
+	(19009, 'p', '1', '/api/v1/products/draft-copy', 'POST', 'product:update', NULL, NULL),
+	(19010, 'p', '1', '/api/translations/ai/role-preview', 'POST', 'l10n:ai', NULL, NULL)
+ON CONFLICT DO NOTHING;
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);
