@@ -10,6 +10,7 @@ CREATE SEQUENCE public.order_returns_id_seq
 
 -- @phase ddl
 CREATE TABLE public.order_returns (
+ tax_refund_amount bigint DEFAULT -1 NOT NULL CHECK(tax_refund_amount>=-1),
     id bigint NOT NULL,
     project_id uuid NOT NULL,
     order_id bigint NOT NULL,

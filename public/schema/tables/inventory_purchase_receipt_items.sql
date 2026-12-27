@@ -13,6 +13,7 @@ CREATE TABLE public.inventory_purchase_receipt_items (
     fx_rate numeric(18,8),
     fx_rate_id bigint,
     base_unit_cost numeric(12,2),
+    batch_id uuid,
     create_time timestamp with time zone DEFAULT now() CONSTRAINT inventory_purchase_receipt_items_created_at_not_null NOT NULL,
     CONSTRAINT inventory_purchase_receipt_items_price_check CHECK ((unit_price >= (0)::numeric)),
     CONSTRAINT inventory_purchase_receipt_items_qty_check CHECK ((quantity > 0)),

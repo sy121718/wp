@@ -26,9 +26,14 @@ CREATE TABLE public.inventory_transfers (
     rejected_at timestamp with time zone,
     rejected_name text DEFAULT ''::text NOT NULL,
     rejected_reason text DEFAULT ''::text NOT NULL,
+    shipping_currency text DEFAULT 'CNY'::text NOT NULL,
+    shipping_cost numeric(14,2) DEFAULT 0 NOT NULL,
+    returned_by bigint DEFAULT 0 NOT NULL,
+    returned_at timestamp with time zone,
+    returned_reason text DEFAULT ''::text NOT NULL,
     CONSTRAINT ck_inventory_transfers_diff_wh CHECK (((to_warehouse_id IS NULL) OR (from_warehouse_id <> to_warehouse_id))),
     CONSTRAINT ck_inventory_transfers_to_on_received CHECK (((status <> 'completed'::text) OR (to_warehouse_id IS NOT NULL))),
-    CONSTRAINT ck_inventory_transfers_status CHECK ((status = ANY (ARRAY['requested'::text, 'pending'::text, 'in_transit'::text, 'completed'::text, 'rejected'::text, 'cancelled'::text])))
+    CONSTRAINT ck_inventory_transfers_status CHECK ((status = ANY (ARRAY['requested'::text, 'pending'::text, 'in_transit'::text, 'completed'::text, 'rejected'::text, 'cancelled'::text, 'returned'::text])))
 );
 
 ALTER TABLE ONLY public.inventory_transfers FORCE ROW LEVEL SECURITY;

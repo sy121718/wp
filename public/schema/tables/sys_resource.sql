@@ -163,7 +163,7 @@ INSERT INTO public.sys_resource (id, permission_code, title, module, api_path, a
 	(114, 'mail:automation_list', '自动化任务', 'mail', '/api/mail/automation/list', 'GET', 122, 2, '/admin/mail/automation', 'GET', '', 'workflow', 1, 0, 0, 1, 8, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-12-22 08:00:00+08', NULL, 'navAutomation'),
 	(115, NULL, '仪表盘', 'page', '/api/page/list', 'GET', 0, 2, '/admin', 'GET', '', 'layout-dashboard', 1, 0, 0, 1, 0, NULL, 0, '2026-11-15 20:36:55.534492+08', 0, '2026-11-15 20:36:55.534492+08', NULL, 'navDashboard'),
 	(116, 'membership:tier_list', '会员等级与权益', 'membership', '/api/membership/tier/list', 'GET', 129, 2, '/admin/membership', 'GET', '', '', 1, 0, 0, 1, 3, NULL, 0, '2026-11-15 20:36:55.882563+08', 0, '2026-12-22 08:00:00+08', NULL, 'mbrMenuTiers'),
-	(117, 'membership:assign_list', '会员归属', 'membership', '/api/membership/assign/list', 'GET', 129, 2, '/admin/membership/assignments', 'GET', '', '', 1, 0, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.882563+08', 0, '2026-12-22 08:00:00+08', NULL, 'mbrAssignMenu'),
+	(117, 'membership:assign_list', '查询客户会员等级', 'membership', '/api/membership/assign/list', 'GET', 130, 2, '/api/membership/assign/list', 'GET', '', '', 1, 1, 0, 1, 4, NULL, 0, '2026-11-15 20:36:55.882563+08', 0, '2026-12-22 08:00:00+08', NULL, NULL),
 	(118, 'comment:list', '评论审核', 'comment', '/api/comment/list', 'GET', 5, 2, '/admin/comments', 'GET', '', '', 1, 0, 0, 1, 5, NULL, 0, '2026-11-15 20:36:55.90286+08', 0, '2026-12-22 08:00:00+08', NULL, 'cmtMenu'),
 	(119, 'sysconfig:get', '系统设置', 'sysconfig', '/api/sysconfig/get', 'GET', 94, 2, '/admin/system', 'GET', '', 'settings', 1, 0, 0, 1, 7, NULL, 0, '2026-11-15 20:36:55.980196+08', 0, '2026-12-22 08:00:00+08', NULL, 'navSysCfg'),
 	(120, NULL, '大模型', '', '', '', 94, 1, '', '', '', 'sparkles', 1, 0, 0, 1, 9, NULL, 0, '2026-11-15 20:36:55.996319+08', 0, '2026-12-22 08:00:00+08', NULL, 'navAiRoot'),
@@ -204,8 +204,8 @@ INSERT INTO public.sys_resource (id, permission_code, title, module, api_path, a
 	(160, 'i18n:manage', '文案词条管理', 'i18n', '/api/i18n/save', 'POST', 1, 2, '/api/i18n/save', 'POST', '', '', 1, 1, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, NULL),
 	(161, 'inventory:reason_create', '新建变动原因', 'inventory', '/api/inventory/reason/create', 'POST', 4, 2, '/api/inventory/reason/create', 'POST', '', '', 1, 1, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, NULL),
 	(162, 'inventory:reason_update', '修改变动原因', 'inventory', '/api/inventory/reason/update', 'POST', 4, 2, '/api/inventory/reason/update', 'POST', '', '', 1, 1, 0, 1, 12, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, NULL),
-	(163, 'membership:assign_set', 'membership:assign_set', 'membership', '/api/membership/assign/set', 'POST', 117, 2, '/api/membership/assign/set', 'POST', '', '', 1, 1, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, NULL),
-	(164, 'membership:assign_unlock', 'membership:assign_unlock', 'membership', '/api/membership/assign/unlock', 'POST', 117, 2, '/api/membership/assign/unlock', 'POST', '', '', 1, 1, 0, 1, 12, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, NULL),
+	(163, 'membership:assign_set', 'membership:assign_set', 'membership', '/api/membership/assign/set', 'POST', 130, 2, '/api/membership/assign/set', 'POST', '', '', 1, 1, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, NULL),
+	(164, 'membership:assign_unlock', 'membership:assign_unlock', 'membership', '/api/membership/assign/unlock', 'POST', 130, 2, '/api/membership/assign/unlock', 'POST', '', '', 1, 1, 0, 1, 12, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, NULL),
 	(165, 'membership:tier_create', 'membership:tier_create', 'membership', '/api/membership/tier/create', 'POST', 116, 2, '/api/membership/tier/create', 'POST', '', '', 1, 1, 0, 1, 11, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, NULL),
 	(166, 'membership:tier_delete', 'membership:tier_delete', 'membership', '/api/membership/tier/delete', 'POST', 116, 2, '/api/membership/tier/delete', 'POST', '', '', 1, 1, 0, 1, 12, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, NULL),
 	(167, 'membership:tier_update', 'membership:tier_update', 'membership', '/api/membership/tier/update', 'POST', 116, 2, '/api/membership/tier/update', 'POST', '', '', 1, 1, 0, 1, 13, NULL, 0, '2026-11-15 20:36:56.123831+08', 0, '2026-11-15 20:36:56.123831+08', NULL, NULL),
@@ -356,6 +356,7 @@ INSERT INTO public.sys_resource (id, permission_code, title, module, api_path, a
 	(351, 'project:site_list', '站点管理', 'project', '/api/sites/list', 'GET', 97, 2, '/admin/sites', 'GET', '', 'globe', 1, 0, 0, 1, 7, '多前台站点管理、域名绑定与外观分配', 0, '2026-12-20 08:00:00+08', 0, '2026-12-22 08:00:00+08', NULL, 'navSites'),
 	(352, 'system:audit_view', '操作日志', 'admin', '/admin/system/audit-logs', 'GET', 94, 2, '/admin/system/audit-logs', 'GET', '', 'scroll-text', 1, 0, 0, 1, 8, '后台操作审计日志、设置变更与主数据变更记录', 0, '2026-12-22 08:00:00+08', 0, '2026-12-22 08:00:00+08', NULL, 'navAuditLog'),
 	(353, 'page:form_inbox_status', '修改表单收件状态', 'page', '/admin/pages/form-inbox/status', 'POST', 314, 2, '/admin/pages/form-inbox/status', 'POST', '', '', 1, 1, 0, 1, 1, NULL, 0, '2026-12-23 08:00:00+08', 0, '2026-12-23 08:00:00+08', NULL, NULL),
+	(19001, 'page:form_notify', '重试表单通知', 'page', '/admin/pages/form-inbox/notification-retry', 'POST', 314, 2, '/admin/pages/form-inbox/notification-retry', 'POST', '', 'mail', 1, 1, 0, 1, 2, '仅重试失败的通知投递', 0, '2026-12-27 08:00:00+08', 0, '2026-12-27 08:00:00+08', NULL, NULL),
 	(354, 'media:download_batch', '批量下载媒体', 'media', '/api/media/download/batch', 'GET', 9, 2, '/api/media/download/batch', 'GET', '', '', 1, 1, 0, 1, 0, NULL, 0, '2026-11-15 20:36:53.663+08', 0, '2026-11-15 20:36:53.663+08', NULL, NULL),
 	(355, 'media:download', '下载媒体资源包', 'media', '/api/media/download', 'GET', 9, 2, '/api/media/download', 'GET', '', '', 1, 1, 0, 1, 0, NULL, 0, '2026-11-15 20:36:53.663+08', 0, '2026-11-15 20:36:53.663+08', NULL, NULL),
 	(356, 'media:variants_generate', '重新生成媒体变体', 'media', '/api/media/variants/generate', 'POST', 9, 2, '/api/media/variants/generate', 'POST', '', '', 1, 1, 0, 1, 0, NULL, 0, '2026-11-15 20:36:53.663+08', 0, '2026-11-15 20:36:53.663+08', NULL, NULL),
@@ -595,5 +596,66 @@ INSERT INTO public.sys_resource (id, permission_code, title, module, api_path, a
 	(1184, 'user:customer_export', '导出客户', 'user', '/api/user/customer/export', 'GET', 130, 2, '/admin/customers/export', 'GET', '', '', 1, 1, 0, 1, 0, NULL, 0, '2026-12-22 08:00:00+08', 0, '2026-12-22 08:00:00+08', NULL, NULL),
 	(1185, 'content:export', '导出文章', 'content', '/api/content/export', 'GET', 92, 2, '/admin/articles/export', 'GET', '', '', 1, 1, 0, 1, 0, NULL, 0, '2026-12-22 08:00:00+08', 0, '2026-12-22 08:00:00+08', NULL, NULL),
 	(1188, 'page:form_inbox_export', '导出表单收件', 'page', '/api/page/form-inbox/export', 'GET', 314, 2, '/admin/pages/form-inbox/export', 'GET', '', '', 1, 1, 0, 1, 0, NULL, 0, '2026-12-22 08:00:00+08', 0, '2026-12-22 08:00:00+08', NULL, NULL),
-	(1192, 'comment:export', '导出评论', 'comment', '/api/comment/export', 'GET', 118, 2, '/admin/comments/export', 'GET', '', '', 1, 1, 0, 1, 0, NULL, 0, '2026-12-22 08:00:00+08', 0, '2026-12-22 08:00:00+08', NULL, NULL);
+	(1192, 'comment:export', '导出评论', 'comment', '/api/comment/export', 'GET', 118, 2, '/admin/comments/export', 'GET', '', '', 1, 1, 0, 1, 0, NULL, 0, '2026-12-22 08:00:00+08', 0, '2026-12-22 08:00:00+08', NULL, NULL),
+	(1193, 'user:customer_churn', '流失与弃购监控', 'user', '/admin/customers/churn', 'GET', 129, 2, '/admin/customers/churn', 'GET', '', 'alert-triangle', 1, 0, 0, 1, 8, '流失客户明细、下单失败/取消监控与弃购挽回追踪', 0, '2026-12-26 08:00:00+08', 0, '2026-12-26 08:00:00+08', NULL, 'navCustChurn'),
+	(1194, 'inventory:transfer_return', '调拨异常退回源仓', 'inventory', '/api/inventory/transfer/return', 'POST', 3, 2, '/api/inventory/transfer/return', 'POST', '', '', 1, 1, 0, 1, 0, NULL, 0, '2026-12-26 08:00:00+08', 0, '2026-12-26 08:00:00+08', NULL, NULL);
+-- 安全观察管理属于平台；实际入口仍在服务端核验超级管理员资格。
+INSERT INTO public.sys_resource (id, permission_code, title, module, api_path, api_method, parent_id, type, path, method, external_url, icon, status, is_hidden, is_public, is_system, sort_order, remark, create_by, create_time, update_by, update_time, deleted_at, title_key) VALUES
+	(1195, 'security:view', 'WAF 防护', 'security', '/admin/security', 'GET', 119, 2, '/admin/security', 'GET', '', 'shield-check', 1, 0, 0, 1, 7, 'Coraza 与 CRS 请求观察、覆盖范围和脱敏事件', 0, '2026-12-27 08:00:00+08', 0, '2026-12-27 08:00:00+08', NULL, 'navSecurity'),
+	(1196, 'security:settings_save', '保存安全观察设置', 'security', '/admin/security/settings', 'POST', 1195, 2, '/admin/security/settings', 'POST', '', '', 1, 1, 0, 1, 1, '仅超级管理员可修改全局 WAF 观察设置', 0, '2026-12-27 08:00:00+08', 0, '2026-12-27 08:00:00+08', NULL, NULL);
+
+-- 交易手工构成与媒体优化均以独立写权限授权。
+INSERT INTO public.sys_resource (id,permission_code,title,module,api_path,api_method,parent_id,type,path,method,external_url,icon,status,is_hidden,is_public,is_system,sort_order,remark,create_by,create_time,update_by,update_time,deleted_at,title_key) VALUES
+(19002,'order:replace_custom','手工指定替换构成','order','/admin/orders/replace-item/custom','POST',89,2,'/admin/orders/replace-item/custom','POST','','',1,1,0,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(19003,'order:return_custom','手工指定售后构成','order','/admin/returns/create/custom','POST',108,2,'/admin/returns/create/custom','POST','','',1,1,0,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(19004,'order:items_custom','手工指定改单构成','order','/admin/orders/items/adjust/custom','POST',89,2,'/admin/orders/items/adjust/custom','POST','','',1,1,0,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(19005,'media:optimize_start','启动媒体优化','media','/admin/media/optimization/start','POST',9,2,'/admin/media/optimization/start','POST','','',1,1,0,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(19006,'media:optimize_pause','暂停媒体优化','media','/admin/media/optimization/pause','POST',9,2,'/admin/media/optimization/pause','POST','','',1,1,0,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(19007,'media:optimize_resume','恢复媒体优化','media','/admin/media/optimization/resume','POST',9,2,'/admin/media/optimization/resume','POST','','',1,1,0,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(19008,'media:optimize_cancel','取消媒体优化','media','/admin/media/optimization/cancel','POST',9,2,'/admin/media/optimization/cancel','POST','','',1,1,0,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL)
+ON CONFLICT DO NOTHING;
 SELECT pg_catalog.setval('public.sys_resource_id_seq', (SELECT max(id) FROM public.sys_resource), true);
+
+-- 交易税区与优惠券批次的独立权限增量
+INSERT INTO public.sys_resource (id,permission_code,title,module,api_path,api_method,parent_id,type,path,method,external_url,icon,status,is_hidden,is_public,is_system,sort_order,remark,create_by,create_time,update_by,update_time,deleted_at,title_key) VALUES
+(4100,'order:tax_read','税区规则','order','/admin/order-taxes','GET',89,2,'/admin/order-taxes','GET','','',1,0,0,1,0,NULL,0,now(),0,now(),NULL,NULL),
+(4101,'order:tax_save','保存税区规则','order','/admin/order-taxes/save','POST',4100,2,'/admin/order-taxes/save','POST','','',1,1,0,1,0,NULL,0,now(),0,now(),NULL,NULL),
+(4102,'order:tax_delete','删除税区规则','order','/admin/order-taxes/delete','POST',4100,2,'/admin/order-taxes/delete','POST','','',1,1,0,1,0,NULL,0,now(),0,now(),NULL,NULL),
+(4103,'coupon:batch_read','优惠券批次','order','/admin/coupons/batches','GET',89,2,'/admin/coupons/batches','GET','','',1,0,0,1,0,NULL,0,now(),0,now(),NULL,NULL),
+(4104,'coupon:batch_create','批量生成优惠券','order','/admin/coupons/batches/create','POST',4103,2,'/admin/coupons/batches/create','POST','','',1,1,0,1,0,NULL,0,now(),0,now(),NULL,NULL),
+(4105,'coupon:batch_export','导出优惠券批次','order','/admin/coupons/batches/export','GET',4103,2,'/admin/coupons/batches/export','GET','','',1,1,0,1,0,NULL,0,now(),0,now(),NULL,NULL)
+ON CONFLICT DO NOTHING;
+SELECT pg_catalog.setval('public.sys_resource_id_seq', (SELECT max(id) FROM public.sys_resource), true);
+
+-- 订阅与销售漏斗：独立后台授权，访客操作仍核真实Host/会话/CSRF。
+INSERT INTO public.sys_resource (id,permission_code,title,module,api_path,api_method,parent_id,type,path,method,external_url,icon,status,is_hidden,is_public,is_system,sort_order,remark,create_by,create_time,update_by,update_time,deleted_at,title_key) VALUES
+(4300,'subscription:view','订阅与续费','subscription','/admin/subscriptions','GET',89,2,'/admin/subscriptions','GET','','repeat',1,0,0,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,'subTitle'),
+(4301,'subscription:plan_save','保存订阅计划','subscription','/admin/subscriptions/plans/save','POST',4300,2,'/admin/subscriptions/plans/save','POST','','repeat',1,1,0,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(4302,'subscription:card','本人订阅卡片','subscription','/api/site/subscription/card','GET',4300,2,'/api/site/subscription/card','GET','','repeat',1,1,1,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(4303,'subscription:enroll','本人授权订阅','subscription','/api/site/subscription/enroll','POST',4300,2,'/api/site/subscription/enroll','POST','','repeat',1,1,1,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(4304,'subscription:control','本人控制订阅','subscription','/api/site/subscription/control','POST',4300,2,'/api/site/subscription/control','POST','','repeat',1,1,1,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(4310,'funnel:view','销售活动与漏斗','funnel','/admin/funnels','GET',89,2,'/admin/funnels','GET','','repeat',1,0,0,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,'funTitle'),
+(4311,'funnel:save','保存活动版本','funnel','/admin/funnels/save','POST',4310,2,'/admin/funnels/save','POST','','repeat',1,1,0,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(4312,'funnel:card','本人活动卡片','funnel','/api/site/funnel/card','GET',4310,2,'/api/site/funnel/card','GET','','repeat',1,1,1,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(4313,'funnel:quote','活动订单核价','funnel','/api/site/funnel/quote','POST',4310,2,'/api/site/funnel/quote','POST','','repeat',1,1,1,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(4314,'funnel:confirm','确认活动订单','funnel','/api/site/funnel/confirm','POST',4310,2,'/api/site/funnel/confirm','POST','','repeat',1,1,1,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(4315,'funnel:post-quote','购后加购核价','funnel','/api/site/funnel/post-quote','POST',4310,2,'/api/site/funnel/post-quote','POST','','repeat',1,1,1,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(4316,'funnel:post-confirm','确认购后订单','funnel','/api/site/funnel/post-confirm','POST',4310,2,'/api/site/funnel/post-confirm','POST','','repeat',1,1,1,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL),
+(4317,'funnel:decline','拒绝购后加购','funnel','/api/site/funnel/decline','POST',4310,2,'/api/site/funnel/decline','POST','','repeat',1,1,1,1,0,NULL,0,'2026-12-27 08:00:00+08',0,'2026-12-27 08:00:00+08',NULL,NULL)
+ON CONFLICT DO NOTHING;
+SELECT pg_catalog.setval('public.sys_resource_id_seq', (SELECT MAX(id) FROM public.sys_resource), true);
+
+-- 积分与推广联盟：独立读写权限，访客入口仅由访客会话和本站归属保护。
+INSERT INTO public.sys_resource (id,permission_code,title,module,api_path,api_method,parent_id,type,path,method,external_url,icon,status,is_hidden,is_public,is_system,sort_order,create_time,update_time,title_key) VALUES
+(4200,'loyalty:view','积分与个人券','loyalty','/admin/loyalty','GET',129,2,'/admin/loyalty','GET','','coins',1,0,0,1,10,now(),now(),'loyTitle'),
+(4201,'loyalty:settings','保存积分规则','loyalty','/admin/loyalty/settings','POST',4200,2,'/admin/loyalty/settings','POST','','',1,1,0,1,10,now(),now(),NULL),
+(4210,'affiliate:view','推广联盟','affiliate','/admin/affiliate','GET',129,2,'/admin/affiliate','GET','','users',1,0,0,1,10,now(),now(),'affTitle'),
+(4211,'affiliate:settings','保存推广计划','affiliate','/admin/affiliate/settings','POST',4210,2,'/admin/affiliate/settings','POST','','',1,1,0,1,10,now(),now(),NULL),
+(4212,'affiliate:member','审核推广人','affiliate','/admin/affiliate/member','POST',4210,2,'/admin/affiliate/member','POST','','',1,1,0,1,10,now(),now(),NULL),
+(4213,'affiliate:settle','登记推广对账','affiliate','/admin/affiliate/settle','POST',4210,2,'/admin/affiliate/settle','POST','','',1,1,0,1,10,now(),now(),NULL),
+(4220,NULL,'/api/site/loyalty/card','loyalty','','',0,2,'/api/site/loyalty/card','GET','','',1,1,1,1,0,now(),now(),NULL),
+(4221,NULL,'/api/site/loyalty/redeem','loyalty','','',0,2,'/api/site/loyalty/redeem','POST','','',1,1,1,1,0,now(),now(),NULL),
+(4222,NULL,'/api/site/affiliate/card','affiliate','','',0,2,'/api/site/affiliate/card','GET','','',1,1,1,1,0,now(),now(),NULL),
+(4223,NULL,'/api/site/affiliate/join','affiliate','','',0,2,'/api/site/affiliate/join','POST','','',1,1,1,1,0,now(),now(),NULL),
+(4224,NULL,'/api/site/affiliate/invite','affiliate','','',0,2,'/api/site/affiliate/invite','GET','','',1,1,1,1,0,now(),now(),NULL);
+SELECT pg_catalog.setval('public.sys_resource_id_seq',(SELECT max(id) FROM public.sys_resource),true);

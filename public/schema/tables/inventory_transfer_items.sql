@@ -16,6 +16,9 @@ CREATE TABLE public.inventory_transfer_items (
     variant_id uuid,
     sku_code text DEFAULT ''::text NOT NULL,
     quantity integer NOT NULL,
+    received_quantity integer DEFAULT 0 NOT NULL,
+    discrepancy_quantity integer DEFAULT 0 NOT NULL,
+    discrepancy_reason text DEFAULT ''::text NOT NULL,
     CONSTRAINT ck_inventory_transfer_items_qty CHECK ((quantity > 0))
 );
 

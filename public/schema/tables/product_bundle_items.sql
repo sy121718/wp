@@ -9,6 +9,7 @@ CREATE TABLE public.product_bundle_items (
     sort integer DEFAULT 0 NOT NULL,
     min_qty integer DEFAULT 1 NOT NULL,
     max_qty integer,
+    extra_price_cents bigint DEFAULT 0 NOT NULL CHECK (extra_price_cents >= 0),
     default_qty integer DEFAULT 1 NOT NULL,
     optional boolean DEFAULT false NOT NULL,
     allowed_variant_ids jsonb DEFAULT '[]'::jsonb NOT NULL,

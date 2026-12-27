@@ -10,3 +10,4 @@ sys_config
 sys_dict
 sys_i18n_revision
 sys_resource
+sys_security_settings

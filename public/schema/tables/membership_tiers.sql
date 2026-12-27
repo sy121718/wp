@@ -19,7 +19,15 @@ CREATE TABLE public.membership_tiers (
     remark character varying(200) DEFAULT ''::character varying NOT NULL,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     update_time timestamp with time zone DEFAULT now() NOT NULL,
-    deleted_at timestamp with time zone
+    deleted_at timestamp with time zone,
+    threshold_orders bigint DEFAULT 0 NOT NULL,
+    window_days integer DEFAULT 0 NOT NULL,
+    rule_mode character varying(8) DEFAULT 'all' NOT NULL,
+    auto_upgrade boolean DEFAULT false NOT NULL,
+    validity_days integer DEFAULT 0 NOT NULL,
+    downgrade_policy character varying(16) DEFAULT 'immediate' NOT NULL,
+    CONSTRAINT ck_membership_tiers_rules CHECK (threshold_amount >= 0 AND threshold_orders >= 0 AND window_days BETWEEN 0 AND 36500 AND validity_days BETWEEN 0 AND 36500 AND rule_mode IN ('all', 'any') AND downgrade_policy IN ('immediate', 'expiry') AND (downgrade_policy <> 'expiry' OR validity_days > 0) AND (is_default OR NOT auto_upgrade OR threshold_amount > 0 OR threshold_orders > 0)),
+    CONSTRAINT ck_membership_tiers_default CHECK (NOT is_default OR (threshold_amount = 0 AND threshold_orders = 0 AND window_days = 0 AND NOT auto_upgrade AND validity_days = 0 AND downgrade_policy = 'immediate'))
 );
 
 ALTER TABLE ONLY public.membership_tiers FORCE ROW LEVEL SECURITY;
@@ -32,7 +40,6 @@ CREATE UNIQUE INDEX uq_membership_tiers_default ON public.membership_tiers USING
 
 CREATE UNIQUE INDEX uq_membership_tiers_name ON public.membership_tiers USING btree (project_id, name) WHERE (deleted_at IS NULL);
 
-CREATE UNIQUE INDEX uq_membership_tiers_threshold ON public.membership_tiers USING btree (project_id, threshold_amount) WHERE ((deleted_at IS NULL) AND (is_default = false));
 
 ALTER TABLE public.membership_tiers ENABLE ROW LEVEL SECURITY;
 
@@ -46,12 +53,18 @@ ALTER TABLE ONLY public.membership_tiers
 CREATE INDEX idx_membership_tiers_project_sort ON public.membership_tiers USING btree (project_id, sort_order DESC) WHERE (deleted_at IS NULL);
 
 -- @phase comment
-COMMENT ON TABLE public.membership_tiers IS '会员等级定义（BIZ-3）：按工程建键，threshold_amount 单位分（与 orders 同口径），sort_order 越大越高，每工程恰一个 is_default 等级';
+COMMENT ON TABLE public.membership_tiers IS '会员等级定义（BIZ-3）：按工程建键，threshold_amount 单位分（与 orders 同口径），sort_order 越大越高，同值较小 id 优先，每工程恰一个 is_default 等级';
 
 COMMENT ON COLUMN public.membership_tiers.project_id IS '工程归属：等级按工程定义，同一访客在不同工程可有不同等级（消费额口径本身也按工程）';
 
 COMMENT ON COLUMN public.membership_tiers.sort_order IS '等级高低，越大越高；解析时按它降序取第一个满足门槛的档（排序真源，不是 threshold_amount）';
 
-COMMENT ON COLUMN public.membership_tiers.threshold_amount IS '升级门槛（分）：工程内累计消费额达到此值进入本档；默认等级恒为 0；非默认档之间不许相同（唯一索引）';
+COMMENT ON COLUMN public.membership_tiers.threshold_amount IS '消费净额门槛（分）：按配置周期统计；0 表示不启用金额条件，与订单数及组合条件共同判断；默认等级恒为0';
 
 COMMENT ON COLUMN public.membership_tiers.is_default IS '每工程恰一个默认等级（部分唯一索引承载）：无归属行与无门槛满足两种情况都回退到它';
+COMMENT ON COLUMN public.membership_tiers.threshold_orders IS '有效订单数门槛，0 表示不启用；部分退款计一单，全额退款不计';
+COMMENT ON COLUMN public.membership_tiers.window_days IS '统计周期：0 累计，正数为最近若干个24小时；区间按付款时间左闭右开';
+COMMENT ON COLUMN public.membership_tiers.rule_mode IS 'all 满足全部启用条件，any 满足任一启用条件';
+COMMENT ON COLUMN public.membership_tiers.auto_upgrade IS '允许自动定级；false 为仅手工等级，默认档始终兜底';
+COMMENT ON COLUMN public.membership_tiers.validity_days IS '从获得或到期续期时起的有效天数，0 永久；每日评估不滚动延长';
+COMMENT ON COLUMN public.membership_tiers.downgrade_policy IS 'immediate 条件不足立即重算；expiry 到期评估，期内保级但允许升级';

@@ -10,11 +10,16 @@ CREATE SEQUENCE public.orders_id_seq
 
 -- @phase ddl
 CREATE TABLE public.orders (
+ tax_snapshot jsonb DEFAULT '{}' NOT NULL,
+ tax_added_total bigint DEFAULT 0 NOT NULL,
+ prices_include_tax boolean DEFAULT false NOT NULL,
+ net_subtotal bigint DEFAULT 0 NOT NULL,
     original_refund_ref character varying(100) DEFAULT '' NOT NULL,
     id bigint NOT NULL,
     project_id uuid NOT NULL,
     source_site_id uuid,
     source_domain text DEFAULT ''::text NOT NULL,
+    checkout_actor_hash text DEFAULT ''::text NOT NULL,
     order_no character varying(40) NOT NULL,
     status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
     user_id bigint,
@@ -80,6 +85,9 @@ CREATE TABLE public.orders (
     frozen_at timestamp with time zone,
     return_window_days_snapshot integer DEFAULT 0 NOT NULL,
     discount_details jsonb DEFAULT '[]'::jsonb NOT NULL,
+    reserve_status character varying(24) DEFAULT 'reserved'::character varying NOT NULL,
+    fulfill_error text DEFAULT ''::text NOT NULL,
+    CONSTRAINT orders_reserve_status_check CHECK (((reserve_status)::text = ANY ((ARRAY['reserved'::character varying, 'failed'::character varying, 'none'::character varying])::text[]))),
     CONSTRAINT orders_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'shipped'::character varying, 'ready_to_ship'::character varying, 'partial_shipped'::character varying, 'reshipping'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'refunded'::character varying, 'failed'::character varying])::text[])))
 );
 
@@ -121,6 +129,8 @@ CREATE INDEX idx_orders_transaction ON public.orders USING btree (transaction_id
 
 CREATE INDEX idx_orders_user ON public.orders USING btree (user_id) WHERE (user_id IS NOT NULL);
 
+CREATE INDEX idx_orders_project_reserve_failed ON public.orders USING btree (project_id, create_time DESC) WHERE ((reserve_status)::text = 'failed'::text);
+
 -- @phase comment
 COMMENT ON COLUMN public.orders.paid_at IS '审计 DB-018：由 timestamp 统一为 timestamptz；历史值按会话时区解释';
 
@@ -145,6 +155,10 @@ COMMENT ON COLUMN public.orders.shipped_at IS '最近一次发货时刻（历史
 COMMENT ON COLUMN public.orders.fx_rate IS '下单时刻汇率（1 订单币 = fx_rate 基准币）；NULL = 汇率未固化，不推算';
 
 COMMENT ON COLUMN public.orders.fx_base_code IS '汇率快照的基准币种（fx_rate 的分母）；空串 = 未固化';
+
+COMMENT ON COLUMN public.orders.reserve_status IS '库存预占状态：reserved=已预占，failed=预占异常待补库重试，none=无预占';
+
+COMMENT ON COLUMN public.orders.fulfill_error IS '履约或库存预占异常说明（含缺货 SKU 编码）；正常时为空串';
 
 -- @phase fk
 ALTER TABLE ONLY public.orders

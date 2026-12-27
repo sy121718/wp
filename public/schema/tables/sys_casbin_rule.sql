@@ -692,9 +692,57 @@ INSERT INTO public.sys_casbin_rule VALUES
 	(8574, 'p', '1', '/api/content/export', 'GET', 'content:export', NULL, NULL),
 	(8577, 'p', '1', '/api/page/form-inbox/export', 'GET', 'page:form_inbox_export', NULL, NULL),
 	(8600, 'p', '1', '/admin/pages/form-inbox/status', 'POST', 'page:form_inbox_status', NULL, NULL),
+	(19001, 'p', '1', '/admin/pages/form-inbox/notification-retry', 'POST', 'page:form_notify', NULL, NULL),
 	(8581, 'p', '1', '/api/comment/export', 'GET', 'comment:export', NULL, NULL),
-	(8599, 'p', '1', '/admin/system/audit-logs', 'GET', 'system:audit_view', NULL, NULL)
+	(8599, 'p', '1', '/admin/system/audit-logs', 'GET', 'system:audit_view', NULL, NULL),
+	(8604, 'p', '1', '/admin/customers/churn', 'GET', 'user:customer_churn', NULL, NULL),
+	(8605, 'p', '1', '/api/inventory/transfer/return', 'POST', 'inventory:transfer_return', NULL, NULL)
 ON CONFLICT DO NOTHING;
 
 
+-- 平台安全管理仅默认授予超级管理员角色。
+INSERT INTO public.sys_casbin_rule VALUES
+	(8606, 'p', '1', '/admin/security', 'GET', 'security:view', NULL, NULL),
+	(8607, 'p', '1', '/admin/security/settings', 'POST', 'security:settings_save', NULL, NULL)
+ON CONFLICT DO NOTHING;
+
+
+INSERT INTO public.sys_casbin_rule VALUES
+(19002,'p','1','/admin/orders/replace-item/custom','POST','order:replace_custom',NULL,NULL),
+(19003,'p','1','/admin/returns/create/custom','POST','order:return_custom',NULL,NULL),
+(19004,'p','1','/admin/orders/items/adjust/custom','POST','order:items_custom',NULL,NULL),
+(19005,'p','1','/admin/media/optimization/start','POST','media:optimize_start',NULL,NULL),
+(19006,'p','1','/admin/media/optimization/pause','POST','media:optimize_pause',NULL,NULL),
+(19007,'p','1','/admin/media/optimization/resume','POST','media:optimize_resume',NULL,NULL),
+(19008,'p','1','/admin/media/optimization/cancel','POST','media:optimize_cancel',NULL,NULL)
+ON CONFLICT DO NOTHING;
 SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);
+
+-- 交易税区与优惠券批次的独立权限增量
+INSERT INTO public.sys_casbin_rule VALUES
+(4100,'p','1','/admin/order-taxes','GET','order:tax_read',NULL,NULL),
+(4101,'p','1','/admin/order-taxes/save','POST','order:tax_save',NULL,NULL),
+(4102,'p','1','/admin/order-taxes/delete','POST','order:tax_delete',NULL,NULL),
+(4103,'p','1','/admin/coupons/batches','GET','coupon:batch_read',NULL,NULL),
+(4104,'p','1','/admin/coupons/batches/create','POST','coupon:batch_create',NULL,NULL),
+(4105,'p','1','/admin/coupons/batches/export','GET','coupon:batch_export',NULL,NULL)
+ON CONFLICT DO NOTHING;
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT max(id) FROM public.sys_casbin_rule), true);
+
+-- 订阅与漏斗后台默认仅授予超级管理员。
+INSERT INTO public.sys_casbin_rule VALUES
+(4300,'p','1','/admin/subscriptions','GET','subscription:view',NULL,NULL),
+(4301,'p','1','/admin/subscriptions/plans/save','POST','subscription:plan_save',NULL,NULL),
+(4310,'p','1','/admin/funnels','GET','funnel:view',NULL,NULL),
+(4311,'p','1','/admin/funnels/save','POST','funnel:save',NULL,NULL)
+ON CONFLICT DO NOTHING;
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq', (SELECT MAX(id) FROM public.sys_casbin_rule), true);
+
+INSERT INTO public.sys_casbin_rule VALUES
+(4200,'p','1','/admin/loyalty','GET','loyalty:view',NULL,NULL),
+(4201,'p','1','/admin/loyalty/settings','POST','loyalty:settings',NULL,NULL),
+(4210,'p','1','/admin/affiliate','GET','affiliate:view',NULL,NULL),
+(4211,'p','1','/admin/affiliate/settings','POST','affiliate:settings',NULL,NULL),
+(4212,'p','1','/admin/affiliate/member','POST','affiliate:member',NULL,NULL),
+(4213,'p','1','/admin/affiliate/settle','POST','affiliate:settle',NULL,NULL);
+SELECT pg_catalog.setval('public.sys_casbin_rule_id_seq',(SELECT max(id) FROM public.sys_casbin_rule),true);

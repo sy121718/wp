@@ -1,5 +1,5 @@
--- table: seo_research_tasks（DataForSEO 只读研究直接拉取批次）
--- 每次页面请求直接调用提供方；费用未知时保持 NULL，不写 0。
+-- table: seo_research_tasks（DataForSEO 研究批次）
+-- 同工程近期相同条件优先复用。新批次须确认付费，费用未知时保持 NULL。
 
 -- @phase ddl
 CREATE TABLE public.seo_research_tasks (
@@ -49,6 +49,6 @@ ALTER TABLE ONLY public.seo_research_tasks
     REFERENCES public.projects(id) ON DELETE CASCADE;
 
 -- @phase comment
-COMMENT ON TABLE public.seo_research_tasks IS 'DataForSEO 只读研究直接拉取批次：结果、实际费用、耗时';
+COMMENT ON TABLE public.seo_research_tasks IS 'DataForSEO 研究批次：结果、实际费用、耗时';
 
 COMMENT ON COLUMN public.seo_research_tasks.cost IS '提供方报告的实际费用；未知时 NULL，不写 0';

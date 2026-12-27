@@ -43,6 +43,9 @@ CREATE POLICY p_site_form_submissions_project ON public.site_form_submissions US
 ALTER TABLE ONLY public.site_form_submissions
     ADD CONSTRAINT site_form_submissions_pkey PRIMARY KEY (id);
 
+ALTER TABLE ONLY public.site_form_submissions
+    ADD CONSTRAINT site_form_submissions_scope_key UNIQUE (id, project_id, source_site_id);
+
 -- @phase idx
 CREATE INDEX idx_site_form_submissions_recent ON public.site_form_submissions USING btree (project_id, create_time DESC);
 

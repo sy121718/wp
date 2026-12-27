@@ -20,6 +20,8 @@ CREATE TABLE public.cart_snapshots (
     recovered_at timestamp with time zone,
     recovery_attempts integer DEFAULT 0 NOT NULL,
     email text DEFAULT ''::text NOT NULL,
+    user_id bigint,
+    last_order_id bigint,
     CONSTRAINT cart_snapshots_status_check CHECK ((status = ANY (ARRAY['active'::text, 'abandoned'::text, 'completed'::text, 'cleared'::text]))),
     CONSTRAINT cart_snapshots_counts_check CHECK (((line_count >= 0) AND (item_count >= 0) AND (total >= 0))),
     CONSTRAINT cart_snapshots_recovery_attempts_check CHECK ((recovery_attempts >= 0))
@@ -38,10 +40,16 @@ ALTER TABLE ONLY public.cart_snapshots
 ALTER TABLE ONLY public.cart_snapshots
     ADD CONSTRAINT uq_cart_snapshots_project_site_visitor UNIQUE (project_id, site_id, visitor_key);
 
+ALTER TABLE public.cart_snapshots ADD CONSTRAINT uq_cart_snapshots_scope UNIQUE(id,project_id,site_id);
+
 -- @phase idx
 CREATE INDEX idx_cart_snapshots_project_status ON public.cart_snapshots USING btree (project_id, status, last_active_at DESC);
 
 CREATE INDEX idx_cart_snapshots_site_status ON public.cart_snapshots USING btree (project_id, site_id, status, last_active_at DESC);
+
+CREATE INDEX idx_cart_snapshots_project_user ON public.cart_snapshots USING btree (project_id, user_id) WHERE (user_id IS NOT NULL);
+
+CREATE INDEX idx_cart_snapshots_project_email ON public.cart_snapshots USING btree (project_id, lower(email)) WHERE (email <> ''::text);
 
 -- @phase fk
 ALTER TABLE ONLY public.cart_snapshots
@@ -60,3 +68,5 @@ COMMENT ON COLUMN public.cart_snapshots.recovery_email_sent_at IS '最近一次�
 COMMENT ON COLUMN public.cart_snapshots.recovered_at IS '弃购后回来下单的时间';
 COMMENT ON COLUMN public.cart_snapshots.recovery_attempts IS '已发起的挽回动作次数';
 COMMENT ON COLUMN public.cart_snapshots.email IS '访客在结算流程里填写的邮箱（用于召回邮件；下单前也会尽力记录）';
+COMMENT ON COLUMN public.cart_snapshots.user_id IS '已登录访客对应的客户 user_id（匿名加购为空）';
+COMMENT ON COLUMN public.cart_snapshots.last_order_id IS '该快照转化成交后的订单 ID（空=未成交）';

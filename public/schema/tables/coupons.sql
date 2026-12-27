@@ -24,6 +24,8 @@ CREATE TABLE public.coupons (
     ends_at timestamp with time zone,
     status smallint DEFAULT 1 NOT NULL,
     remark character varying(255) DEFAULT ''::character varying NOT NULL,
+    eligibility jsonb DEFAULT '{}'::jsonb NOT NULL CHECK (jsonb_typeof(eligibility)='object'),
+    auto_apply boolean DEFAULT false NOT NULL,
     create_by bigint DEFAULT 0 NOT NULL,
     update_by bigint DEFAULT 0 NOT NULL,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
@@ -53,6 +55,8 @@ ALTER TABLE ONLY public.coupons
     ADD CONSTRAINT coupons_pkey PRIMARY KEY (id);
 
 -- @phase idx
+CREATE INDEX idx_coupons_auto ON public.coupons(project_id,id) WHERE auto_apply AND status=1;
+
 CREATE INDEX idx_coupons_project_status ON public.coupons USING btree (project_id, status);
 
 -- @phase comment

@@ -10,6 +10,8 @@ CREATE TABLE public.order_settings (
     order_no_prefix text DEFAULT ''::text NOT NULL,
     auto_finish_enabled boolean DEFAULT false NOT NULL,
     auto_finish_days integer DEFAULT 14 NOT NULL,
+    allow_unreserved_order boolean DEFAULT false NOT NULL,
+    auto_dispatch_on_reserved boolean DEFAULT false NOT NULL,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
     update_time timestamp with time zone DEFAULT now() NOT NULL,
     notify_templates jsonb DEFAULT '{}'::jsonb NOT NULL,
@@ -37,3 +39,7 @@ ALTER TABLE ONLY public.order_settings
 
 -- @phase comment
 COMMENT ON TABLE public.order_settings IS '订单设置：未支付自动取消时长、待完结提醒天数、退货窗口天数、订单号前缀';
+
+COMMENT ON COLUMN public.order_settings.allow_unreserved_order IS '允许缺货保留订单：库存不足时保留订单并标记 reserve_status=failed，待补库后重试预占';
+
+COMMENT ON COLUMN public.order_settings.auto_dispatch_on_reserved IS '预占充足自动推仓：已支付且已预占且仓库 SKU 正常时自动生成默认单包并推送待发包';

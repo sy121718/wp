@@ -14,6 +14,7 @@ CREATE TABLE public.ai_pending_action (
     action_uid character varying(36) DEFAULT ''::character varying NOT NULL,
     session_id bigint DEFAULT 0 NOT NULL,
     task_id uuid,
+    operation_id uuid,
     step_uid character varying(64) DEFAULT ''::character varying NOT NULL,
     user_id bigint DEFAULT 0 NOT NULL,
     project_id character varying(64) DEFAULT ''::character varying NOT NULL,
@@ -45,6 +46,9 @@ CREATE INDEX idx_ai_pending_action_session ON public.ai_pending_action USING btr
 -- @phase constr
 ALTER TABLE ONLY public.ai_pending_action
     ADD CONSTRAINT ai_pending_action_pkey PRIMARY KEY (id);
+
+-- @phase idx
+CREATE INDEX idx_ai_pending_operation ON public.ai_pending_action USING btree (operation_id, id DESC) WHERE operation_id IS NOT NULL;
 
 -- @phase comment
 COMMENT ON TABLE public.ai_pending_action IS 'AI 助手写操作待确认表：运行时拦截写请求落盘，人工确认后带同一 Idempotency-Key 提交 Open API v1';

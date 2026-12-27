@@ -6,6 +6,7 @@ CREATE TABLE public.inventory_purchase_return_items (
     return_id uuid NOT NULL,
     project_id uuid NOT NULL,
     receipt_item_id uuid,
+    source_batch_id uuid,
     sku_code text NOT NULL,
     quantity integer NOT NULL,
     unit_cost numeric(12,2),
