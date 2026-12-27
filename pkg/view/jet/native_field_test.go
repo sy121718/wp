@@ -96,27 +96,6 @@ func TestNativeFieldContract(t *testing.T) {
 	}
 }
 
-func TestNativeFieldAndOptions(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html", "ui/select.html"}))
-	set.AddGlobal("t", func(key, fallback string) string { return fallback })
-	tpl, err := set.Parse("combo.html", `<select x-field :label='t("navFieldTarget", "打开方式")' x-options :current=".Target" id="target" name="target" class="form-select">
-<option x-choice value="self" t="navTargetSelf">当前窗口</option>
-<option x-choice value="blank" t="navTargetBlank">新标签页</option></select>`)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out strings.Builder
-	if err = tpl.Execute(&out, nil, map[string]any{"Target": "blank"}); err != nil {
-		t.Fatal(err)
-	}
-	got := out.String()
-	for _, want := range []string{`for="target">打开方式`, `<select data-ui-select id="target" name="target" class="form-select">`, `<option value="self">当前窗口</option>`, `<option value="blank" selected>新标签页</option>`, `id="target-error"`} {
-		if !strings.Contains(got, want) {
-			t.Errorf("缺少 %s：%s", want, got)
-		}
-	}
-}
-
 func TestNativeFieldDynamicAttributes(t *testing.T) {
 	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html"}))
 	tpl, err := set.Parse("price.html", `<input x-for="v in .Rows" x-field :id='sprintf("ve-price-%s", v.ID)' label="价格" :required='!(.IsEdit)' :readonly=".IsEdit" value="{{if .IsEdit}}{{v.Price}}{{end}}">`)
@@ -145,7 +124,7 @@ func TestNativeFieldDescriptions(t *testing.T) {
 	set.AddGlobal("message", func(s string) string { calls++; return s })
 	tpl, err := set.Parse("field.html", `<input x-field :id=".ID" label="名称" :help="message(.Help)" :error="message(.Error)" :aria-describedby=".Existing" :aria-invalid="false">
  <textarea x-field id="memo" label="备注" :error=".Error"></textarea>
- <select x-field x-options :current=".ID" name="pick" id="choice" label="选项" :help=".Help"></select>`)
+ <select x-field name="pick" id="choice" label="选项" :help=".Help"></select>`)
 	if err != nil {
 		t.Fatal(err)
 	}

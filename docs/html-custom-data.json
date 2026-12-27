@@ -240,16 +240,6 @@
       ]
     },
     {
-      "name": "option",
-      "attributes": [
-        {
-          "name": "x-choice",
-          "description": "/ui/select.html · selectOption。必填 value、label",
-          "valueSet": "v"
-        }
-      ]
-    },
-    {
       "name": "section",
       "attributes": [
         {
@@ -285,11 +275,6 @@
         {
           "name": "x-multiselect",
           "description": "/admin/partials/filter_controls.html · multiFilterOpen。multiple=\"multiple\"。必填 name。可选 id、label、placeholder、search-placeholder、searchable、threshold、debounce、value、options。用 :value 统一匹配手写 option 或 :options，支持数字与字符串值，多选传值列表",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-options",
-          "description": "/ui/select.html · nativeSelect。必填 name、id、current。可选 class-name、required、aria-describedby、aria-invalid。别名 class → class-name",
           "valueSet": "v"
         },
         {
