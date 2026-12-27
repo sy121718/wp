@@ -573,6 +573,34 @@ func (s *Service) ReturnToBatchTx(ctx context.Context, tx *gorm.DB, req *invento
 	}, nil
 }
 
+// BatchOptions 返回某仓某 SKU 的可用批次（FIFO 排序）与按需求量计算的 FIFO 预分配事实。
+func (s *Service) BatchOptions(ctx context.Context, projectID, warehouseID, skuCode string, need int) (*inventorydto.BatchOptionsResp, error) {
+	batches, err := s.ListActiveBatchesBySKU(ctx, projectID, warehouseID, skuCode)
+	if err != nil {
+		return nil, err
+	}
+	if need < 0 {
+		need = 0
+	}
+	resp := &inventorydto.BatchOptionsResp{Batches: batches, Picks: make([]inventorydto.BatchAllocationPick, 0)}
+	remaining := need
+	for _, b := range batches {
+		resp.TotalAvailable += b.RemainingQuantity
+		if remaining <= 0 || b.RemainingQuantity <= 0 {
+			continue
+		}
+		take := b.RemainingQuantity
+		if take > remaining {
+			take = remaining
+		}
+		resp.Picks = append(resp.Picks, inventorydto.BatchAllocationPick{BatchID: b.ID, Quantity: take})
+		remaining -= take
+	}
+	resp.Shortfall = remaining
+	resp.HasEnough = remaining == 0
+	return resp, nil
+}
+
 // ListActiveBatchesBySKU 按 FIFO 顺序返回某仓某 SKU 的可用批次列表。
 func (s *Service) ListActiveBatchesBySKU(ctx context.Context, projectID, warehouseID, skuCode string) ([]inventorydto.InventoryBatchItemResp, error) {
 	pid, err := s.resolveProjectID(ctx, projectID)

@@ -20,6 +20,15 @@ type DeductBatchResult struct {
 	Allocations     []BatchAllocationFact `json:"allocations"`
 }
 
+// BatchOptionsResp 是发包抽屉可用批次与按需求量计算的 FIFO 预分配事实。
+type BatchOptionsResp struct {
+	Batches        []InventoryBatchItemResp `json:"batches"`
+	TotalAvailable int                      `json:"totalAvailable"`
+	Picks          []BatchAllocationPick    `json:"picks"`
+	Shortfall      int                      `json:"shortfall"`
+	HasEnough      bool                     `json:"hasEnough"`
+}
+
 // InventoryBatchItemResp 是单条批次记录视图。
 type InventoryBatchItemResp struct {
 	ID                string    `json:"id"`

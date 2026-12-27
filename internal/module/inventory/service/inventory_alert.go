@@ -10,6 +10,7 @@ import (
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventorymodel "go_wp/internal/module/inventory/model"
+	"go_wp/pkg/utils"
 )
 
 // AlertLevel 是三级预警等级。
@@ -189,4 +190,25 @@ func (s *Service) AlertsByLevel(ctx context.Context, projectID string) (
 		}
 	}
 	return out, low, over, nil
+}
+
+// AlertsOverview 返回三级预警分组与页首汇总事实（计数、是否有预警、占比条几何）。
+func (s *Service) AlertsOverview(ctx context.Context, projectID string) (*inventorydto.InventoryAlertsPageResp, error) {
+	out, low, over, err := s.AlertsByLevel(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	view := &inventorydto.InventoryAlertsPageResp{
+		OutOfStock: out, Low: low, Over: over,
+		OutCount: len(out), LowCount: len(low), OverCount: len(over),
+	}
+	view.HasAlerts = view.OutCount+view.LowCount+view.OverCount > 0
+	if view.HasAlerts {
+		w, x := utils.StackedSegmentLayout([]float64{float64(view.OutCount), float64(view.LowCount), float64(view.OverCount)})
+		if len(w) == 3 {
+			view.OutWidth, view.LowWidth, view.OverWidth = w[0], w[1], w[2]
+			view.LowX, view.OverX = x[1], x[2]
+		}
+	}
+	return view, nil
 }

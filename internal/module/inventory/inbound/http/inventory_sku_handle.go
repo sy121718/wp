@@ -8,7 +8,6 @@ import (
 	inventorydto "go_wp/internal/module/inventory/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/utils"
 	"go_wp/pkg/web"
 )
 
@@ -68,23 +67,14 @@ func (h *skuCatalogHandle) InventoryAlertsPage(c *web.Ctx) (any, error) {
 	return h.alertsData(c, list, selected)
 }
 
-// alertsData 取三类预警分组（数据聚合在 service，控制器只组装视图事实）。
+// alertsData 取三类预警分组与页首汇总（聚合与计数归 service，控制器只组装视图事实）。
 func (h *skuCatalogHandle) alertsData(c *web.Ctx, list []projectcontract.ProjectResp, selected string) (*inventorydto.InventoryAlertsPageResp, error) {
-	out, low, over, err := h.svc.AlertsByLevel(c.Context(), selected)
+	view, err := h.svc.AlertsOverview(c.Context(), selected)
 	if err != nil {
 		return nil, err
 	}
-	view := &inventorydto.InventoryAlertsPageResp{
-		Projects: list, SelectedProject: selected, OutOfStock: out, Low: low, Over: over,
-		OutCount: len(out), LowCount: len(low), OverCount: len(over),
-	}
-	if view.OutCount+view.LowCount+view.OverCount > 0 {
-		w, x := utils.StackedSegmentLayout([]float64{float64(view.OutCount), float64(view.LowCount), float64(view.OverCount)})
-		if len(w) == 3 {
-			view.OutWidth, view.LowWidth, view.OverWidth = w[0], w[1], w[2]
-			view.LowX, view.OverX = x[1], x[2]
-		}
-	}
+	view.Projects = list
+	view.SelectedProject = selected
 	return view, nil
 }
 
@@ -119,7 +109,7 @@ func (h *skuCatalogHandle) InventorySettingsSave(c *web.Ctx) error {
 
 // inventoryContractSvc 是 SKU 目录 / 预警 / 设置页需要的能力。
 type inventoryContractSvc interface {
-	AlertsByLevel(ctx context.Context, projectID string) (out, low, over []*inventorydto.StockAlertRow, err error)
+	AlertsOverview(ctx context.Context, projectID string) (*inventorydto.InventoryAlertsPageResp, error)
 	GetInventorySettings(ctx context.Context, projectID string) (*inventorycontract.InventorySettings, error)
 	SaveInventorySettings(ctx context.Context, projectID string, in *inventorycontract.InventorySettings, operatorID, operatorName string) error
 	RevalueCost(ctx context.Context, req *inventorycontract.CostRevaluationReq) (string, error)

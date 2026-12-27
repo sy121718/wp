@@ -6,7 +6,7 @@
 {{block body()}}
 {{selectedProject := .SelectedProject}}
 <div class="stack">
-    {{if (.OutCount + .LowCount + .OverCount) > 0}}
+    {{if .HasAlerts}}
     <div x-stat-grid cols="three">
         <div x-stat t:label="alertsOut|缺货" :value=".OutCount"></div>
         <div x-stat t:label="alertsLow|低库存" :value=".LowCount"></div>

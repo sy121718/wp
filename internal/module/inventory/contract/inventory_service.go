@@ -46,6 +46,7 @@ type InventoryService interface {
 	// 库存预警
 	StockAlerts(ctx context.Context, projectID string) ([]*inventorydto.StockAlertRow, error)
 	AlertsByLevel(ctx context.Context, projectID string) (out, low, over []*inventorydto.StockAlertRow, err error)
+	AlertsOverview(ctx context.Context, projectID string) (*inventorydto.InventoryAlertsPageResp, error)
 	GetInventorySettings(ctx context.Context, projectID string) (*InventorySettings, error)
 	SaveInventorySettings(ctx context.Context, projectID string, in *InventorySettings, operatorID, operatorName string) error
 	RevalueCost(ctx context.Context, req *CostRevaluationReq) (string, error)

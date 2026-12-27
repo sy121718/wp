@@ -66,6 +66,7 @@ type BatchOptionsQuery struct {
 	ProjectID   string `form:"projectId"`
 	WarehouseID string `form:"warehouseId" binding:"required"`
 	SKUCode     string `form:"skuCode" binding:"required"`
+	Need        int    `form:"need"`
 }
 
 // BatchDrawerQuery 是打开 SKU 批次详情抽屉的入参。

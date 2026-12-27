@@ -13,6 +13,7 @@ import (
 
 type inventoryBatchContract interface {
 	ListActiveBatchesBySKU(ctx context.Context, projectID, warehouseID, skuCode string) ([]inventorydto.InventoryBatchItemResp, error)
+	BatchOptions(ctx context.Context, projectID, warehouseID, skuCode string, need int) (*inventorydto.BatchOptionsResp, error)
 	BatchSummariesByStockIDs(ctx context.Context, projectID string, stockIDs []string) (map[string]inventorydto.StockBatchSummary, error)
 	GetStockBatchDetail(ctx context.Context, projectID, stockID string) (*inventorydto.BatchDrawerResp, error)
 	OutboundBatchDetail(ctx context.Context, projectID, outboundID, status string) (
@@ -34,7 +35,7 @@ func (h *Handle) batchPort() inventoryBatchContract {
 	return p
 }
 
-// BatchOptionsJSON 返回某仓某 SKU 的可用批次列表（FIFO 排序），供发包抽屉按需拉取。
+// BatchOptionsJSON 返回某仓某 SKU 的可用批次与按需求量计算的 FIFO 预分配事实，供发包抽屉按需拉取。
 func (h *Handle) BatchOptionsJSON(c *web.Ctx) (any, error) {
 	q, err := binding.Query[inventorydto.BatchOptionsQuery](c)
 	if err != nil {
@@ -42,9 +43,9 @@ func (h *Handle) BatchOptionsJSON(c *web.Ctx) (any, error) {
 	}
 	bp := h.batchPort()
 	if bp == nil {
-		return []inventorydto.InventoryBatchItemResp{}, nil
+		return &inventorydto.BatchOptionsResp{Batches: []inventorydto.InventoryBatchItemResp{}, Picks: []inventorydto.BatchAllocationPick{}}, nil
 	}
-	return bp.ListActiveBatchesBySKU(c.Context(), q.ProjectID, q.WarehouseID, q.SKUCode)
+	return bp.BatchOptions(c.Context(), q.ProjectID, q.WarehouseID, q.SKUCode, q.Need)
 }
 
 // InventoryBatchDrawerPage 渲染仓库 SKU 批次详情抽屉（全量批次余量 + 最近追溯流水）。

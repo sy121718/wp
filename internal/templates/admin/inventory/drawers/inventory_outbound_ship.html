@@ -9,7 +9,6 @@
       t:data-msg-pick-wh="odFifoPickWh|请先选择实发仓"
       t:data-msg-none="odFifoNone|该仓暂无可用批次，将按仓均价回退"
       t:data-msg-low="odFifoLow|批次余量不足，差额将按仓均价回退"
-      t:data-msg-mismatch="odFifoMismatch|批次分配总数与实发数不一致"
       t:data-msg-done="odFifoDone|已按 FIFO 确认全部批次"
       t:saveLabel="odShipSubmit|确认发包" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/inventory/outbound/ship", "POST")'>
     <input type="hidden" name="projectId" :value=".SelectedProject">

@@ -23,8 +23,9 @@ type InventoryAlertsPageResp struct {
 	Low             []*StockAlertRow
 	Over            []*StockAlertRow
 
-	// 三档预警的数量与占比条几何（宽度 / 起点），供页首汇总卡与堆叠条使用。
+	// 三档预警的数量、是否有预警与占比条几何（宽度 / 起点），供页首汇总卡与堆叠条使用。
 	OutCount, LowCount, OverCount int
+	HasAlerts                     bool
 	OutWidth, LowWidth, OverWidth float64
 	LowX, OverX                   float64
 }
