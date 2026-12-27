@@ -113,11 +113,6 @@
           "valueSet": "v"
         },
         {
-          "name": "x-dot-bars",
-          "description": "/ui/dot_bars.html · dotBarsOpen。可选 title、unit、class-name",
-          "valueSet": "v"
-        },
-        {
           "name": "x-dropdown",
           "description": "/admin/partials/dropdown_menu_shell.html · dropdownOpen。必填 id、label。可选 trigger-cls、align",
           "valueSet": "v"
@@ -346,11 +341,6 @@
           "name": "x-thumb",
           "description": "/admin/partials/table_thumb.html · tableThumb。必填 src。可选 alt、size",
           "valueSet": "v"
-        },
-        {
-          "name": "x-time-range",
-          "description": "/admin/partials/time_range.html · timeRange。可选 from、to。只读时间区间，from 与 to 传 datetime-local 字符串，缺失端点用空串",
-          "valueSet": "v"
         }
       ]
     },
@@ -420,11 +410,6 @@
     {
       "name": "textarea",
       "attributes": [
-        {
-          "name": "x-bind",
-          "description": "/ui/textarea.html · nativeTextarea。必填 name、id、value。可选 class-name、rows、placeholder、min-length、max-length、required。别名 class → class-name",
-          "valueSet": "v"
-        },
         {
           "name": "x-field",
           "description": "/admin/partials/form_field.html · fieldOpen。必填 label、id。可选 required、wide、data-show-if-field、data-show-if-value、field-hidden、help、error。自动将帮助与错误 ID 并入 aria-describedby。data-show-if-field 与 data-show-if-value 成对控制字段容器，field-hidden 控制容器初始隐藏，hidden 仍属于原生控件",

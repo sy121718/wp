@@ -53,7 +53,7 @@
                 <td><strong>{{r.Name}}</strong></td>
                 <td>{{r.Priority}}</td>
                 <td>
-                    <span x-time-range :from="r.StartsAt" :to="r.EndsAt"></span>
+                    <span class="hint">{{if r.StartsAt || r.EndsAt}}{{if r.StartsAt}}{{replace(r.StartsAt, "T", " ", 1)}}{{else}}…{{end}} ~ {{if r.EndsAt}}{{replace(r.EndsAt, "T", " ", 1)}}{{else}}…{{end}}{{else}}—{{end}}</span>
                 </td>
                 <td>
                     <span x-if="r.Stackable" x-badge tone="info" t="discStackYes">可叠加</span>

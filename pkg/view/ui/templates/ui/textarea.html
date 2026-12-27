@@ -1,5 +1,4 @@
 {* 浏览器会略过 textarea 开头的第一个换行；仅在正文以换行开头时补上它。 *}
-{* @component x-bind nativeTextarea +on:textarea *}
 {{block nativeTextarea(name, id, value, className="", rows=0, placeholder="", minLength=0, maxLength=0, required=false)}}
 <textarea id="{{id}}" name="{{name}}"
     {{- if className}} class="{{className}}"{{end}}

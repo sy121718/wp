@@ -349,14 +349,6 @@ func adminSugarComponents() []engine.SugarComponent {
 			Props:      []string{"title", "total", "className"},
 		},
 		{
-			Tag: "x-dot-bars", Element: "div",
-			Import:     "/ui/dot_bars.html",
-			Kind:       engine.SugarPair,
-			Block:      "dotBarsOpen",
-			CloseBlock: "dotBarsClose",
-			Props:      []string{"title", "unit", "className"},
-		},
-		{
 			Tag: "x-scan-ring", Element: "div",
 			Import: "/ui/scan_ring.html",
 			Kind:   engine.SugarLeaf,

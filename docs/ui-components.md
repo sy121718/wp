@@ -44,7 +44,6 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<section x-list-filter>` / `<section x-list-card>` | 筛选卡和列表卡复用 `list_shell.html`，列表卡自带视图切换、列设置和刷新 |
 | `<template x-slot="actions">…</template>` | 将内容放进宿主的具名位置，见 [插槽](#71-具名插槽) |
 | `<div x-date-range>` | 增强两个原生日期输入，保留各自的字段名、值和标签 |
-| `<span x-time-range>` | 只读起止时间，接受 `from` 和 `to` 字符串 |
 | `<div x-form-actions>` | 在独立操作条中渲染取消链接和获准的提交按钮 |
 | `<template x-switch>` | 同一字符串表达式按 `x-case` 选取分支，可在末尾提供 `x-default` |
 | `<nav x-pagination>` / `<div x-empty>` | 渲染分页导航和自定义空态区域 |
@@ -55,7 +54,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<div x-alert>` / `<div x-stat-grid>` / `<div x-stat>` | 语义提示、指标网格和指标卡 |
 | `<dl x-data-list>` / `<div x-data-item>` / `<div x-data-item>` | 键值列表、纯文本项和带正文的项 |
 | `<div x-dropdown>` / `<span x-popover>` / `<div x-skeleton>` | 操作菜单、轻浮层和加载骨架 |
-| `<div x-scan-ring>` / `<div x-budget-gauge>` / `<div x-spending-donut>` / `<div x-dot-bars>` / `<span x-count-ring>` | 扫描进度、预算、支出和数量图示 |
+| `<div x-scan-ring>` / `<div x-budget-gauge>` / `<div x-spending-donut>` / `<span x-count-ring>` | 扫描进度、预算、支出和数量图示 |
 | `<input x-filter-field>` / `<select x-filter-field>` / `<textarea x-filter-field>` | 紧凑筛选字段，已有布局内用 `sr-only` 只加读屏标签 |
 | `<td x-row-check>` | 行勾选框，可用 `form` 显式关联表格外的表单 |
 | `<div x-tabs>` / `<div x-tab-list>` / `<button x-tab type="button">` / `<div x-tab-panel>` | 标签页容器、标签栏、切换按钮与内容面板 |
@@ -170,7 +169,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 ```html
 <td>
-    <span x-time-range :from="r.StartsAt" :to="r.EndsAt"></span>
+    <span class="hint">{{if r.StartsAt || r.EndsAt}}{{if r.StartsAt}}{{replace(r.StartsAt, "T", " ", 1)}}{{else}}…{{end}} ~ {{if r.EndsAt}}{{replace(r.EndsAt, "T", " ", 1)}}{{else}}…{{end}}{{else}}—{{end}}</span>
 </td>
 <td>
     <span x-if="r.Status == 1" x-badge tone="success" t="discOn">启用</span>
@@ -191,7 +190,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 </td>
 ```
 
-- `x-time-range` 接受 `datetime-local` 字符串，只把首个 `T` 换成空格，不转换时区。任一端为空时显示省略号，两端都为空时显示破折号。时间对象可按所需时区预先选择模板格式函数，日期输入用 `x-date-range`。
+- 只读时间区间用 `replace` 把 `datetime-local` 字符串首个 `T` 换成空格，不转换时区；任一端为空时显示省略号，两端都为空时显示破折号。时间对象可按所需时区预先选择模板格式函数，日期输入用 `x-date-range`。
 - `x-badge` 用 `t` 时正文只放兜底文字。要嵌入图标或动态内容，在内部元素上单独取词。若业务条件和动作需要多层分支，分行写出或放在同一文件下方的具名块中。
 - 抽屉按 GET 资源检查，另行判断保存权限。自定义按钮正文时省去 `label` 和 `icon-name`，用 `t:title` 指定与按钮不同的标题。
 - 操作表单按 POST 资源检查，拒绝时不执行正文。写入原生字段和按钮时不传 `params`、`class`、`label` 或 `icon-name`，把样式和图标放到按钮上。CSRF 与结果区由组件生成。在已有表单内不要再放 `x-action`，可用原生 `form` 属性关联表单外的操作。
