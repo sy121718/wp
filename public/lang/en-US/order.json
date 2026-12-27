@@ -11,6 +11,14 @@
       "remark": ""
     },
     {
+      "key": "ErrBuyChanged",
+      "value": "Product pricing or options changed. Review your cart and try again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
       "key": "ErrCancelWhyReq",
       "value": "Cancellation reason is required",
       "scope": "response",
@@ -115,12 +123,36 @@
       "remark": ""
     },
     {
+      "key": "ErrCpnBatch",
+      "value": "Invalid coupon batch or request identity. Check the quantity, template and recipient emails.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
       "key": "ErrCpnCodeDup",
       "value": "This coupon code already exists",
       "scope": "response",
       "httpCode": 200,
       "category": "order",
       "remark": ""
+    },
+    {
+      "key": "ErrCpnContext",
+      "value": "Provide order items to verify coupon eligibility.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrCpnEligible",
+      "value": "The items or customer are not eligible for this coupon.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "order",
+      "remark": "internal/module/order/enums"
     },
     {
       "key": "ErrCpnNeedCode",
@@ -161,6 +193,14 @@
       "httpCode": 200,
       "category": "order",
       "remark": ""
+    },
+    {
+      "key": "ErrDiscFrozen",
+      "value": "The frozen discount cannot be safely preserved for this change. Use aftersales instead.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "order",
+      "remark": "internal/module/order/enums"
     },
     {
       "key": "ErrItemLimitHit",
@@ -217,6 +257,86 @@
       "httpCode": 409,
       "category": "order",
       "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrOrdImpCtct",
+      "value": "Each order requires a valid recipient email or phone number",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "order",
+      "remark": "internal/module/order/service/order_import.go"
+    },
+    {
+      "key": "ErrOrdImpEmpty",
+      "value": "No valid orders or line items found in the spreadsheet",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "order",
+      "remark": "internal/module/order/service/order_import.go"
+    },
+    {
+      "key": "ErrOrdImpFile",
+      "value": "Please upload an .xlsx or .csv order spreadsheet file",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "order",
+      "remark": "internal/module/order/inbound/http/order_import_handle.go"
+    },
+    {
+      "key": "ErrOrdImpMode",
+      "value": "Order mode must be self-created or dropship",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "order",
+      "remark": "internal/module/order/service/order_import.go"
+    },
+    {
+      "key": "ErrOrdImpPrice",
+      "value": "Invalid unit price or shipping fee amount",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "order",
+      "remark": "internal/module/order/service/order_import.go"
+    },
+    {
+      "key": "ErrOrdImpRead",
+      "value": "Unable to parse the spreadsheet file; please check its format",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "order",
+      "remark": "internal/module/order/service/order_import.go"
+    },
+    {
+      "key": "ErrOrdImpRows",
+      "value": "Imported order or line item count exceeds the batch limit",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "order",
+      "remark": "internal/module/order/service/order_import.go"
+    },
+    {
+      "key": "ErrOrdImpSize",
+      "value": "Uploaded file must not exceed 10MB",
+      "scope": "response",
+      "httpCode": 413,
+      "category": "order",
+      "remark": "internal/module/order/inbound/http/order_import_handle.go"
+    },
+    {
+      "key": "ErrOrdImpType",
+      "value": "Only .xlsx or .csv files are supported",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "order",
+      "remark": "internal/module/order/service/order_import.go"
+    },
+    {
+      "key": "ErrOrdImpVar",
+      "value": "Some item rows have no selected product variant",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "order",
+      "remark": "internal/module/order/service/order_import.go"
     },
     {
       "key": "ErrOrdInternal",
@@ -489,6 +609,38 @@
       "httpCode": 400,
       "category": "admin.order",
       "remark": "admin/order/order_new.html"
+    },
+    {
+      "key": "ErrTaxFrozen",
+      "value": "This order has frozen tax. Use aftersales refunds instead of editing or replacing charged items.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrTaxMode",
+      "value": "Only a single standard rate is supported. Compound taxes, tax classes and postal zones are not supported.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrTaxRegion",
+      "value": "Enter a valid shipping country and the required province to determine tax.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "order",
+      "remark": "internal/module/order/enums"
+    },
+    {
+      "key": "ErrTaxRule",
+      "value": "Invalid tax rule or amount. Check the country, province and decimal rate.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "order",
+      "remark": "internal/module/order/enums"
     },
     {
       "key": "ErrTransition",
@@ -819,6 +971,115 @@
       "remark": "admin/coupons.html"
     },
     {
+      "key": "cpnAnySignIn",
+      "value": "Any sign-in status",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
+      "key": "cpnAutoApply",
+      "value": "Apply this coupon automatically",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
+      "key": "cpnAutoHelp",
+      "value": "When no code is entered, the system chooses the eligible automatic coupon with the largest discount. An entered code takes priority. Coupons do not stack.",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
+      "key": "cpnBatchCount",
+      "value": "Quantity",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "cpnBatchCreate",
+      "value": "Generate this coupon batch",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "cpnBatchEmails",
+      "value": "Recipient emails (optional, one per line, must match quantity)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "cpnBatchExport",
+      "value": "Export coupon codes as CSV",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "cpnBatchHelp",
+      "value": "Generate up to 200 unique single-use coupons from an enabled template, preserving product, region and customer restrictions. Auto-apply stays off. Optionally restrict each coupon to a recipient email; no emails are sent. Retrying the same request returns the original batch; changed input is rejected.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "cpnBatchNext",
+      "value": "Start a new batch",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "cpnBatchNoTpl",
+      "value": "Create and enable a coupon to use as an issuance template first.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "cpnBatchPrefix",
+      "value": "Code prefix (letters, digits or hyphens)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "cpnBatchReady",
+      "value": "Coupon batch generated",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "cpnBatchTitle",
+      "value": "Coupon batches",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "cpnBatchTpl",
+      "value": "Coupon template",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "cpnBulkDelAsk",
       "value": "Delete the selected coupons? If any have been redeemed, none will be deleted. Disable redeemed coupons instead.",
       "scope": "admin_ui",
@@ -955,6 +1216,14 @@
       "remark": "admin/coupons.html"
     },
     {
+      "key": "cpnCountries",
+      "value": "Allowed shipping country codes",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "cpnCreateSubmit",
       "value": "Create coupon",
       "scope": "admin_ui",
@@ -1035,12 +1304,54 @@
       "remark": "第四轮后台页面改造新增文案位"
     },
     {
+      "key": "cpnEligibility",
+      "value": "Product and customer eligibility",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
+      "key": "cpnEmails",
+      "value": "Allowed customer emails",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
+      "key": "cpnEmailsHelp",
+      "value": "One email per line or separated by commas. Leave blank for no restriction.",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
       "key": "cpnErrPrefix",
       "value": "The last action did not complete: ",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnExcludeMail",
+      "value": "Excluded customer emails",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
+      "key": "cpnExcludeProd",
+      "value": "Excluded products",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
+      "key": "cpnExcludeVar",
+      "value": "Excluded variants",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
     },
     {
       "key": "cpnFilterClear",
@@ -1123,6 +1434,20 @@
       "remark": "admin/coupons.html"
     },
     {
+      "key": "cpnItemUnknown",
+      "value": "Name unavailable; review or remove this selection",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
+      "key": "cpnLineDiscount",
+      "value": "Coupon discount on this line",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
       "key": "cpnListEmptyPrj",
       "value": "this project has no coupons yet",
       "scope": "admin_ui",
@@ -1171,6 +1496,13 @@
       "remark": "admin/coupons.html: 编辑抽屉 maxUses 字段标签（原先只有 placeholder）"
     },
     {
+      "key": "cpnMinQuantity",
+      "value": "Minimum eligible quantity",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
       "key": "cpnNewMinHint",
       "value": "Minimum order (in cents, 0 = no minimum)",
       "scope": "admin_ui",
@@ -1211,6 +1543,14 @@
       "remark": "admin/coupons.html"
     },
     {
+      "key": "cpnNoCountries",
+      "value": "Excluded shipping countries",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "cpnNoLimitBold",
       "value": "unlimited",
       "scope": "admin_ui",
@@ -1241,6 +1581,21 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/coupons.html"
+    },
+    {
+      "key": "cpnNoProvinces",
+      "value": "Excluded shipping provinces (country:province)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "cpnNoRestrict",
+      "value": "No restriction set",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
     },
     {
       "key": "cpnNotStarted",
@@ -1323,12 +1678,41 @@
       "remark": "admin/coupons.html"
     },
     {
+      "key": "cpnProducts",
+      "value": "Included products",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
+      "key": "cpnProvinces",
+      "value": "Allowed shipping provinces (country:province code or name)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
       "key": "cpnRedemptions",
       "value": "Redemptions",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "第四轮后台页面改造新增文案位"
+    },
+    {
+      "key": "cpnScopeHelp",
+      "value": "Leave blank for no restriction. Exclusions take priority. Thresholds and discounts apply only to eligible products.",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
+    },
+    {
+      "key": "cpnSignedOnly",
+      "value": "Signed-in customers only",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
     },
     {
       "key": "cpnStartAtHint",
@@ -1497,6 +1881,13 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/coupons.html: 编辑抽屉 perUserLimit 字段标签（原先只有 placeholder）"
+    },
+    {
+      "key": "cpnVariants",
+      "value": "Included variants",
+      "scope": "admin_ui",
+      "category": "order",
+      "remark": "优惠券资格与自动应用"
     },
     {
       "key": "cpnWriteNoJs",
@@ -2107,12 +2498,204 @@
       "remark": "discounts"
     },
     {
+      "key": "odAdjAddProd",
+      "value": "Add product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odAdjHint",
+      "value": "Only unshipped lines can be edited or removed; shipped lines are locked. Pending packages will be voided; shipping address and fee stay unchanged.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odAdjLocked",
+      "value": "Shipped (locked)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
       "key": "odAdjNew",
       "value": "Record adjustment",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "odAdjReason",
+      "value": "Adjustment note (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odAdjRemove",
+      "value": "Remove",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odAdjReship",
+      "value": "Reshipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odAdjSave",
+      "value": "Save items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odAdjShipped",
+      "value": "Shipped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odCostAdjAll",
+      "value": "Order-level Adjustment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjBtn",
+      "value": "Cost Adjust",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjCurr",
+      "value": "Currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjDelta",
+      "value": "Cost Delta",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjEmpty",
+      "value": "No cost adjustments or outbound reversals yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjNo",
+      "value": "Adjustment No.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjQty",
+      "value": "Qty Delta",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjSave",
+      "value": "Submit Adjustment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjSku",
+      "value": "Related SKU (Optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjTitle",
+      "value": "Cost Adjustments & Reversals",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjType",
+      "value": "Type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjWhy",
+      "value": "Reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostAdjWhyPh",
+      "value": "Describe the basis for this cost adjustment...",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostDeltaTip",
+      "value": "Positive increases cost; negative reduces cost.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostTypeAdj",
+      "value": "Cost Adjust",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odCostTypeRev",
+      "value": "Reversal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
     },
     {
       "key": "odDiscAmount",
@@ -2145,6 +2728,86 @@
       "httpCode": 200,
       "category": "order",
       "remark": "discount-details"
+    },
+    {
+      "key": "odEditItems",
+      "value": "Edit order items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odOutCode",
+      "value": "Outbound No.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odOutRevBtn",
+      "value": "Reverse Ship",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odOutRevHint",
+      "value": "Reversing restores batch and warehouse stock and cancels the package plan for re-dispatch.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odOutRevSubmit",
+      "value": "Confirm Reversal",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odOutRevWhy",
+      "value": "Reversal Reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odOutRevWhyPh",
+      "value": "Explain why: mis-shipment, intercepted return, voided waybill...",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odPkgCancelled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "order",
+      "remark": "internal/templates/admin/order/drawers/order_cost_adjust_form.html"
+    },
+    {
+      "key": "odRepHint2",
+      "value": "Choose the target product and purchase options. Manual SKU composition requires separate permission and a reason. Submission replaces reservations and invalidates unshipped plans while preserving the original purchase.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odRepTarget",
+      "value": "Target product / variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
     },
     {
       "key": "odReplaceHint",
@@ -2223,6 +2886,70 @@
       "httpCode": 200,
       "category": "order",
       "remark": "stage-e"
+    },
+    {
+      "key": "odVpAddSku",
+      "value": "Add component SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odVpBundle",
+      "value": "Bundle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odVpEmpty",
+      "value": "No matching enabled variants found",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odVpSearch",
+      "value": "Search product / SKU / variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odVpSkuCode",
+      "value": "Component SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odVpSkuLines",
+      "value": "Bundle components (SKU x qty/set)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odVpSkuQty",
+      "value": "Qty / set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "odVpStock",
+      "value": "Avail.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
     },
     {
       "key": "oeAdjDay",
@@ -2929,6 +3656,22 @@
       "remark": "settings-tab"
     },
     {
+      "key": "oeSetAutoDisp",
+      "value": "Auto Dispatch When Reserved",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_settings.html"
+    },
+    {
+      "key": "oeSetAutoTip",
+      "value": "Automatically create a default single package and push an outbound draft for paid, reserved orders when all SKUs are active in sellable warehouses.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_settings.html"
+    },
+    {
       "key": "oeSetCarriers",
       "value": "Carriers",
       "scope": "admin_ui",
@@ -3081,6 +3824,22 @@
       "remark": "settings-tab"
     },
     {
+      "key": "oeSetUnres",
+      "value": "Allow Unreserved Orders",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_settings.html"
+    },
+    {
+      "key": "oeSetUnresTip",
+      "value": "Keep orders marked as reservation failed when stock is low so staff can restock and retry; disabled by default (orders roll back on shortage).",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_settings.html"
+    },
+    {
       "key": "oeSlowEmpty",
       "value": "No products with sales in this window.",
       "scope": "admin_ui",
@@ -3191,6 +3950,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/order/order_new.html: 后台备注输入框占位符"
+    },
+    {
+      "key": "ordAllHistBtn",
+      "value": "View all history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/orders.html"
+    },
+    {
+      "key": "ordAllHistHint",
+      "value": "Viewing all historical orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/orders.html"
     },
     {
       "key": "ordAllSources",
@@ -3343,6 +4118,14 @@
       "httpCode": 200,
       "category": "order",
       "remark": "order-detail-attribution"
+    },
+    {
+      "key": "ordBack30dBtn",
+      "value": "Back to last 30 days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/orders.html"
     },
     {
       "key": "ordBillingAddr",
@@ -3585,6 +4368,14 @@
       "remark": "admin/orders.html"
     },
     {
+      "key": "ordColTracking",
+      "value": "Tracking No.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/orders.html"
+    },
+    {
       "key": "ordColUnitPrice",
       "value": "Unit price",
       "scope": "admin_ui",
@@ -3687,6 +4478,14 @@
       "httpCode": 200,
       "category": "order",
       "remark": "order-detail-customer-history"
+    },
+    {
+      "key": "ordDef30dHint",
+      "value": "Showing orders from the last 30 days (UTC) by default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/orders.html"
     },
     {
       "key": "ordDtlAdminNote",
@@ -3863,6 +4662,366 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/orders.html"
+    },
+    {
+      "key": "ordImpAddr",
+      "value": "Address",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpAllGrp",
+      "value": "All project variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpBtn",
+      "value": "Import Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/orders.html"
+    },
+    {
+      "key": "ordImpCandGrp",
+      "value": "Recommended candidates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpCity",
+      "value": "City",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpCommit",
+      "value": "Create orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpCountry",
+      "value": "Country code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpCtctWarn",
+      "value": "Missing email or phone; please fill before submitting",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpDist",
+      "value": "District",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpDoneMsg",
+      "value": "Orders created",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpDoneTtl",
+      "value": "Batch import completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpEmail",
+      "value": "Email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpExact",
+      "value": "Exact match",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpFile",
+      "value": "Order spreadsheet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_form.html"
+    },
+    {
+      "key": "ordImpFileHint",
+      "value": "Supports .xlsx (multi-sheet, one order per sheet) or .csv, up to 10MB.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_form.html"
+    },
+    {
+      "key": "ordImpFuzzy",
+      "value": "Smart match",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpGoShip",
+      "value": "Go to pending dispatch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpItems",
+      "value": "Line items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpManual",
+      "value": "Needs confirmation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpMatched",
+      "value": "Auto-matched",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpMode",
+      "value": "Order mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_form.html"
+    },
+    {
+      "key": "ordImpModeDrop",
+      "value": "Dropship order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_form.html"
+    },
+    {
+      "key": "ordImpModeSelf",
+      "value": "Self-created order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_form.html"
+    },
+    {
+      "key": "ordImpNeedSel",
+      "value": "Confirm variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpNote",
+      "value": "Order note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpOrders",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpParse",
+      "value": "Parse & preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_form.html"
+    },
+    {
+      "key": "ordImpPhone",
+      "value": "Phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpPickVar",
+      "value": "Select product variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpPriceBad",
+      "value": "Invalid price format; please fix",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpPriceCol",
+      "value": "Unit price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpPriceSht",
+      "value": "Sheet price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpPriceVar",
+      "value": "Variant price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpProv",
+      "value": "State/Province",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpQtyCol",
+      "value": "Qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpRawCol",
+      "value": "Spreadsheet item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpRecip",
+      "value": "Recipient",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpRefresh",
+      "value": "Refresh order list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpReupload",
+      "value": "Upload another file",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpSummary",
+      "value": "Parse summary",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpTied",
+      "value": "Tied candidates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpTitle",
+      "value": "Batch Import Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/orders.html"
+    },
+    {
+      "key": "ordImpTplLink",
+      "value": "Download template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_form.html"
+    },
+    {
+      "key": "ordImpVarCol",
+      "value": "Matched variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
+    },
+    {
+      "key": "ordImpZip",
+      "value": "Postal code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/drawers/order_import_preview.html"
     },
     {
       "key": "ordItemsEmpty",
@@ -4521,6 +5680,14 @@
       "remark": "admin/order/order_new.html"
     },
     {
+      "key": "ordPrefsHint",
+      "value": "Restored your last filter preferences",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/order/orders.html"
+    },
+    {
       "key": "ordProcessing",
       "value": "Processing",
       "scope": "admin_ui",
@@ -4551,6 +5718,102 @@
       "httpCode": 200,
       "category": "order",
       "remark": "admin/order/order_write_result.html"
+    },
+    {
+      "key": "ordResDone",
+      "value": "Stock is already reserved for this order.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_reserve_form.html"
+    },
+    {
+      "key": "ordResFailed",
+      "value": "Reserve Failed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_reserve_form.html"
+    },
+    {
+      "key": "ordResFixBtn",
+      "value": "Reserve Failed · Fix",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "orders.html"
+    },
+    {
+      "key": "ordResGoWh",
+      "value": "Restock in Warehouse",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_reserve_form.html"
+    },
+    {
+      "key": "ordResNone",
+      "value": "Not Reserved",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_reserve_form.html"
+    },
+    {
+      "key": "ordResOk",
+      "value": "Reserved",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_reserve_form.html"
+    },
+    {
+      "key": "ordResReason",
+      "value": "Failure Reason",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_reserve_form.html"
+    },
+    {
+      "key": "ordResRestock",
+      "value": "Restock the following short SKUs in the warehouse first, then click Retry Reservation below:",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_reserve_form.html"
+    },
+    {
+      "key": "ordResRetryBtn",
+      "value": "Retry Reservation",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_reserve_form.html"
+    },
+    {
+      "key": "ordResStatus",
+      "value": "Reservation Status",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_reserve_form.html"
+    },
+    {
+      "key": "ordResTip",
+      "value": "Retrying clears the reservation error on success. If auto dispatch is enabled and the order is paid with normal warehouse SKUs, a default package will be dispatched automatically.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "order_reserve_form.html"
+    },
+    {
+      "key": "ordResTitle",
+      "value": "Resolve Stock Reservation",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "admin",
+      "remark": "orders.html"
     },
     {
       "key": "ordReshipping",
@@ -5433,11 +6696,67 @@
       "remark": ""
     },
     {
+      "key": "owReshipCfg",
+      "value": "Reship replacement & price (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "owReshipHint",
+      "value": "Default price 0 adds no revenue; >0 adds unit price x qty to order total. Reshipped items enter sales stats and outbound cost accounting.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "owReshipNone",
+      "value": "No specific source item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "owReshipPick",
+      "value": "Replacement variant (leave blank to reship original lines)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "owReshipPrice",
+      "value": "Reship unit price (default 0, no revenue)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
       "key": "owReshipQty",
       "value": "Replacement or reship quantity",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "owReshipQty2",
+      "value": "Replacement reship qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": ""
+    },
+    {
+      "key": "owReshipSrc",
+      "value": "Source order item (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
       "remark": ""
     },
     {
@@ -6927,6 +8246,134 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/order/order_ship_form.html"
+    },
+    {
+      "key": "taxAddedAmount",
+      "value": "Additional tax",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxCountry",
+      "value": "Two-letter country code (* for all)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxHeading",
+      "value": "Tax rules",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxInclAmount",
+      "value": "Included tax",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxIncluded",
+      "value": "Prices include tax",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxModeHelp",
+      "value": "A single standard rate applies to goods and taxable shipping using the same inclusive or exclusive price mode. Tax classes, compound taxes and postal zones are unsupported. Use refunds for taxed orders; ordinary item edits and replacements are blocked.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxName",
+      "value": "Name",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxNetSubtotal",
+      "value": "Discounted goods excluding tax",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxProject",
+      "value": "Project-wide",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxProvince",
+      "value": "Province code or name (* for all)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxRate",
+      "value": "Tax rate percent",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxRefunded",
+      "value": "Tax reversed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxRegion",
+      "value": "Region",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxScopeHelp",
+      "value": "No tax is charged by default. Enter your own rates. Site rules override project rules; specific provinces override country and wildcard rules. Rates allow four decimal places and tax rounds half up. Use the same province code or full name as the shipping address.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxShipping",
+      "value": "Tax shipping",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
+    },
+    {
+      "key": "taxSite",
+      "value": "Site (blank for project-wide)",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "order",
+      "remark": ""
     },
     {
       "key": "uiBulkColumn",

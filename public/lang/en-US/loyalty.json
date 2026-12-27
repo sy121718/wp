@@ -1,0 +1,297 @@
+{
+  "module": "loyalty",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "bnfChoose",
+      "value": "Select",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfNoRecords",
+      "value": "No records yet.",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfNoSite",
+      "value": "Create a site for this project first.",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfProject",
+      "value": "Project",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfSave",
+      "value": "Save rules",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfSite",
+      "value": "Site",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfSource",
+      "value": "Business reference",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfTime",
+      "value": "Time",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfUser",
+      "value": "User",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyAvailable",
+      "value": "Current points balance",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyBalance",
+      "value": "Balance after change",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyBalanceCap",
+      "value": "Balance limit",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyChange",
+      "value": "Points change",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyConflict",
+      "value": "Points operation conflicts with an existing record. Refresh and review the original record.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyCoupon",
+      "value": "Personal coupon",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyCouponDays",
+      "value": "Coupon validity in days",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyCoupons",
+      "value": "Latest 50 coupon redemptions",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyCurrency",
+      "value": "Reward currency",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyDays",
+      "value": "Points validity in days",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyDebt",
+      "value": "Rewards were reversed after a refund. Future rewards will repay this debt first.",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyEarn",
+      "value": "Purchase reward",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyEnable",
+      "value": "Enable purchase rewards and redemption",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyExchange",
+      "value": "Minor currency units per point",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyExpire",
+      "value": "Expiry",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyInvalid",
+      "value": "Invalid points parameters or site scope.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyKind",
+      "value": "Type",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyLedger",
+      "value": "Latest 100 points entries",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyLogin",
+      "value": "Sign in to your own account first.",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyOrderCap",
+      "value": "Points limit per order",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyPoints",
+      "value": "Points",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRate",
+      "value": "Points per 100 minor currency units",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRedeem",
+      "value": "Redeem a personal coupon",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRedeemMax",
+      "value": "Maximum points per redemption",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRedeemMin",
+      "value": "Minimum points per redemption",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRefund",
+      "value": "Cancellation or refund reversal",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRules",
+      "value": "Only authenticated purchases paid after activation earn points, based on discounted merchandise value before tax. Cancellations and cumulative refunds reverse rewards. New points repay existing debt first. Each award keeps its original expiry. Personal coupons are restricted to the same user and site. Disabling the program does not remove reversals or expiry entries.",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyTitle",
+      "value": "Points and personal coupons",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyUnavailable",
+      "value": "The points program is disabled, the redemption exceeds its limits, or the available balance is insufficient.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyUntil",
+      "value": "Expires at",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyUse",
+      "value": "Enter the personal single-use code below at checkout while signed in to the same account on this site.",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyValue",
+      "value": "Coupon value",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    }
+  ]
+}

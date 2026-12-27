@@ -1,0 +1,958 @@
+{
+  "module": "security",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "navSecurity",
+      "value": "WAF 防护",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secActiveBudget",
+      "value": "本实例正文预算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secActivePL",
+      "value": "本实例规则等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secActiveState",
+      "value": "本实例观察状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secActiveVer",
+      "value": "本实例生效版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secAll",
+      "value": "全部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secAsOf",
+      "value": "统计截至",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secBodyLimit",
+      "value": "正文检查预算（字节）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secBudgetHint",
+      "value": "范围 65536–2097152。正文检查受预算限制，超出时明确记录检查范围。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCleanFails",
+      "value": "清理失败次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secConfigBad",
+      "value": "观察策略或筛选条件无效",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secConflict",
+      "value": "观察策略已被其他人修改，请刷新后重试",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCountry",
+      "value": "国家代码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCountryData",
+      "value": "国家观察事件明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovError",
+      "value": "检查异常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovFull",
+      "value": "正文已检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovLarge",
+      "value": "正文超过预算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovMeta",
+      "value": "元信息超过预算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovNone",
+      "value": "无正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovType",
+      "value": "正文类型未检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovUpload",
+      "value": "上传：仅头与查询",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCoverage",
+      "value": "检查范围",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCoverageHint",
+      "value": "编辑器 JSON、表单按预算检查并保留原字节；上传不读取文件正文；SSE 与 WebSocket 不检查或缓冲响应。只存规则编号与必要元信息。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCoverageRank",
+      "value": "检查范围分布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secDate",
+      "value": "日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secDropped",
+      "value": "队列满丢弃事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secEnabled",
+      "value": "启用请求观察",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secEngine",
+      "value": "引擎",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secEngineError",
+      "value": "检测引擎异常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secErrors",
+      "value": "检查异常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secEventHint",
+      "value": "仅记录规则命中、检查范围受限和异常；正常且完整检查的请求不逐条保存。命中不等于已确认攻击。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secEvents",
+      "value": "观察事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secExitScreen",
+      "value": "退出全屏（Esc）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secFilter",
+      "value": "筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secFullscreen",
+      "value": "进入全屏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGeoErrors",
+      "value": "本实例定位异常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGeoHint",
+      "value": "未配置离线数据库、私网地址及历史未定位事件不会猜测地理位置。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGeoOff",
+      "value": "离线定位未启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGeoReady",
+      "value": "离线定位可用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGeoState",
+      "value": "离线定位状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGlobalPolicy",
+      "value": "全站共用观察策略",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secHitEvents",
+      "value": "命中事件数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secIP",
+      "value": "客户端 IP",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secIPRank",
+      "value": "来源 IP 排行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secLimited",
+      "value": "检查范围受限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secListsHint",
+      "value": "当前没有由 WAF 执行的 IP 黑白名单，也没有持久化放行例外。观察命中不会自动封禁来源；请先在防护事件中核对请求与规则。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMapError",
+      "value": "地图素材加载失败，国家数据表仍可使用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMapHover",
+      "value": "移动到国家查看观察事件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMapLegend",
+      "value": "高亮国家有已定位的观察事件，颜色深浅仅表示事件数量。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMapLoading",
+      "value": "世界地图按需加载；国家统计见下表。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMatched",
+      "value": "命中请求",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMethod",
+      "value": "方法",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMode",
+      "value": "模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNoCountry",
+      "value": "该国家在当前期间没有已定位观察事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNoEvents",
+      "value": "没有符合条件的观察事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNoGeo",
+      "value": "当前期间没有已定位的观察事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNoRuleHits",
+      "value": "当前期间没有已保存的规则命中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNotConnected",
+      "value": "尚未接入执行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNotReady",
+      "value": "安全观察服务尚未就绪",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secObserve",
+      "value": "观察",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secObserveHint",
+      "value": "当前仅观察，不因 WAF 命中拒绝请求。权限、CSRF、上传校验等原有防护继续生效。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secObserveHits",
+      "value": "观察命中事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secOff",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secOn",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secPL",
+      "value": "CRS 规则等级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secPLHint",
+      "value": "等级越高越容易产生观察命中；当前所有等级均不拦截请求。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secPeriod",
+      "value": "统计期间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secPolicy",
+      "value": "请求观察策略",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secQueued",
+      "value": "待写入事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReadError",
+      "value": "正文读取异常",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRefresh",
+      "value": "刷新统计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRefreshHint",
+      "value": "配置保存后本实例立即生效，其他实例每 15 秒刷新。观察记录保留 7 天，按 100000 条水位分批清理。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRegionHint",
+      "value": "国家归属仅用于观察统计，当前不会按国家拒绝请求。离线定位不可用时保留未定位状态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRequestID",
+      "value": "请求 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRequests",
+      "value": "已观察请求",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReset",
+      "value": "重置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewEvents",
+      "value": "查看观察事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRoute",
+      "value": "路由模式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRouteRank",
+      "value": "路由观察排行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRule",
+      "value": "规则编号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRuleHint",
+      "value": "当前使用随程序锁定的 OWASP CRS，未开放任意规则脚本或自定义执行规则。可以调整观察等级与正文检查预算，并按规则编号追踪真实命中。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRuleMatches",
+      "value": "规则命中次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRuleRank",
+      "value": "规则命中排行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRules",
+      "value": "规则与严重度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRuntime",
+      "value": "本实例运行状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSaved",
+      "value": "安全观察策略已保存。",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSavedEvents",
+      "value": "已保存观察事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSevenDays",
+      "value": "近 7 天",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSinceStart",
+      "value": "自进程启动累计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSiteHint",
+      "value": "当前策略覆盖此实例接收的站点与后台请求。尚未提供按站点独立的 WAF 策略；可在报表中按路由查看已保存事件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSkipped",
+      "value": "正文未检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSnapshot",
+      "value": "统计快照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSpecHint",
+      "value": "当前接入通用 CRS，没有额外的站点专属或 WordPress 插件漏洞规则包。编辑器、上传与流式响应的处理边界在项目内显式实现。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secStatsScope",
+      "value": "以下统计仅来自已保存的观察事件，受队列丢弃、写入失败与保留期限影响；不代表全量流量、已确认攻击或拦截数量。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secStoredVer",
+      "value": "已保存配置版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSuperOnly",
+      "value": "仅超级管理员可访问全局安全管理",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSyncFails",
+      "value": "配置刷新失败次数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSyncWarn",
+      "value": "配置刷新异常，当前仍使用上次成功载入的观察策略。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabEvents",
+      "value": "防护事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabExclusive",
+      "value": "专属规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabLists",
+      "value": "黑白名单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabOverview",
+      "value": "概览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabRegions",
+      "value": "地区限制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabReports",
+      "value": "统计报表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabRules",
+      "value": "自定义规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabScreen",
+      "value": "防护大屏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabSettings",
+      "value": "全局设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabTraffic",
+      "value": "流量限制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabWebsites",
+      "value": "网站防护",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secToday",
+      "value": "今日",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTrafficHint",
+      "value": "外围 DDoS 与 CC 防护由 Cloudflare 处理。项目已有请求和业务限流继续独立生效；此处不提供未接入执行的流量限制开关。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTrafficScope",
+      "value": "报表展示观察事件来源，不提供缺少全量请求分母的 QPS、攻击率或拦截率。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTrend",
+      "value": "观察事件趋势",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTrendData",
+      "value": "逐日数据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secUnlocated",
+      "value": "未定位事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secWaf",
+      "value": "WAF 防护",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secWorld",
+      "value": "观察事件世界分布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secWriteFails",
+      "value": "写入失败事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    }
+  ]
+}

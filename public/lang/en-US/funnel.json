@@ -1,0 +1,486 @@
+{
+  "module": "funnel",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "FunAuth",
+      "value": "Sign in to view sales activities.",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "FunChanged",
+      "value": "The activity or quote changed. Get a new quote.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "FunConsent",
+      "value": "Explicit confirmation is required before creating an order.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "FunExpired",
+      "value": "This quote expired. Get a new quote.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "FunMissing",
+      "value": "The activity or participation record was not found.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "FunPayment",
+      "value": "No valid bank transfer channel is available for this order currency and amount.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "FunScope",
+      "value": "This sales activity is unavailable on this site.",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funAddChoice",
+      "value": "I choose this additional product",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funAddress",
+      "value": "Shipping address",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funAgree",
+      "value": "I confirm this amount and agree to create an unpaid order.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funBump",
+      "value": "Optional pre-order addition variant",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funBumpPaid",
+      "value": "Selected additions / effective payments",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funCampaigns",
+      "value": "Activity versions",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funCity",
+      "value": "City",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funConfirm",
+      "value": "Confirm order",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funContact",
+      "value": "Recipient",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funConversions",
+      "value": "Participation and conversions (latest 200)",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funConverted",
+      "value": "Main order paid",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funCountry",
+      "value": "Country code",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funDecline",
+      "value": "Decline and keep the original order",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funDeclined",
+      "value": "Offer declined",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funEmail",
+      "value": "Email",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funEmpty",
+      "value": "No sales activities yet. Configure a published main product and optional offers.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funEnabled",
+      "value": "Enable activity",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funEntries",
+      "value": "Quotes / effective participation",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funMain",
+      "value": "Main product variant",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funMainPaid",
+      "value": "Main paid / payment rate",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funName",
+      "value": "Activity name",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funNew",
+      "value": "New activity",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funNoStats",
+      "value": "No activity quotes or orders yet",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funOrder",
+      "value": "Main order",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funPhone",
+      "value": "Phone",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funPost",
+      "value": "Optional post-purchase variant",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funPostAgree",
+      "value": "I want to view the post-purchase offer. Confirmation will create a separate order.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funPostConfirm",
+      "value": "Confirm separate post-purchase order",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funPostDone",
+      "value": "Post-purchase order paid",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funPostOrder",
+      "value": "Post-purchase order",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funPostPaid",
+      "value": "Post-purchase orders / payment rate",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funPostQuote",
+      "value": "View post-purchase quote",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funPostQuoted",
+      "value": "Post-purchase quote ready",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funPostWait",
+      "value": "Post-purchase order awaiting payment",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funProvince",
+      "value": "Province",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funQuote",
+      "value": "Get quote without creating an order",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funQuoteLife",
+      "value": "Quote valid for 10 minutes. Confirmation rechecks pricing, taxes, stock and delivery. This does not initiate payment.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funQuoteTotal",
+      "value": "Order total due",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funQuoted",
+      "value": "Quoted",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funRefresh",
+      "value": "Activities and my orders",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funRefunds",
+      "value": "Full refunds: main / post",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funRevenue",
+      "value": "Net receipts",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funRun",
+      "value": "Participation",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funShip",
+      "value": "Shipping",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funState",
+      "value": "State",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funStats",
+      "value": "Activity conversions",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funStatsHelp",
+      "value": "Totals cover all participation by site, version and currency. Effective participation means a main order was created. Payment rates use each corresponding order count. Full refunds are excluded from effective payments; partial refunds retain net receipts. Order facts refresh every minute; unchecked records are shown separately.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funTax",
+      "value": "Tax",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funTitle",
+      "value": "Sales activities and funnels",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funUnchecked",
+      "value": "Unchecked",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funVersion",
+      "value": "Version",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funVersionHelp",
+      "value": "Each save creates an immutable activity version. Pre-order additions require selection. Post-purchase acceptance creates a separate unpaid order without modifying the original or charging automatically.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    },
+    {
+      "key": "funZip",
+      "value": "Postal code",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "funnel",
+      "remark": ""
+    }
+  ]
+}

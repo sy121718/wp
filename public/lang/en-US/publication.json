@@ -57,6 +57,598 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/module/publication/enums/publication_enums.go: MsgRolledBack had a zh-CN entry but no en-US one"
+    },
+    {
+      "key": "auditBadAsset",
+      "value": "Invalid resource URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditBasicClean",
+      "value": "The basic checks found no issues.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditByteValue",
+      "value": "{bytes} bytes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditCoverage",
+      "value": "Scanned {scanned}/{expected} active content pages; {indexable} are publicly indexable and {restricted} are access restricted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditDepsPart",
+      "value": "Some static dependencies, external or dynamic requests remain unknown. Confirmed bytes are not a complete resource total.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditDynOnly",
+      "value": "Candidate reachable only by dynamic import",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditExternal",
+      "value": "External resource not fetched",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditFirstPaint",
+      "value": "Initial and deferred loading declarations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditFromPages",
+      "value": "Source pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditHome",
+      "value": "Home page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditHtmlBudget",
+      "value": "The HTML read budget was reached. Unscanned content must not be treated as zero.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditInLinks",
+      "value": "Incoming links and orphan pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditIncomplete",
+      "value": "Coverage is incomplete: incoming links are observations within the scanned scope. Zero does not establish an orphan page. Increase the scan limit and retry.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditInline",
+      "value": "Included in HTML",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditInlineN",
+      "value": "Another {count} data URIs are included in HTML.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditLinkScope",
+      "value": "Count followable links from indexable pages on this site once per source page. Exclude self-links and resolve valid redirects on this site.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditLinkState",
+      "value": "Finding",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditLinked",
+      "value": "Has incoming links",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditLoadFacts",
+      "value": "Scripts: {blocking} blocking, {deferred} defer/async/module. Images: {eager} eager, {lazy} lazy, {high} high priority. Literal dynamic imports: {dynamic}.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditMissing",
+      "value": "Published file missing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditModuleUnk",
+      "value": "Unresolved module mapping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditNoIndex",
+      "value": "No indexable content pages were scanned.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditNoPublic",
+      "value": "No public HTML artifacts are available for this scan.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditNoResource",
+      "value": "Not a local published resource",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditObserved",
+      "value": "(observed)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditOmitted",
+      "value": "The inspection budget was reached; {count} additional discovered references were not inspected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditOrphan",
+      "value": "Orphan page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditOverlap",
+      "value": "Resource totals include literal dynamic import candidates and their dependencies, not observed requests. Inline scripts, styles and data URIs are already in HTML bytes, so the categories must not be added. Image bytes count standalone resources only.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditPageBytes",
+      "value": "HTML / JS / CSS / standalone image bytes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditPageLimit",
+      "value": "Page scan limit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditParseLimit",
+      "value": "Dependency parsing budget reached",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditPerf",
+      "value": "Published artifact performance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditResources",
+      "value": "Referenced resources",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditResponsive",
+      "value": "There are {count} srcset/picture declarations; the actual selected candidates are unknown.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditScope",
+      "value": "Also report incoming links, orphan pages and published asset bytes. External resources are not fetched.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditSiteBytes",
+      "value": "External resources are deduplicated by URL and inline scripts/styles counted per page. Confirmed bytes: JS {js}, CSS {css}, standalone images {images}; {unknown} listed resources have unknown sizes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditSources",
+      "value": "Source pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditStaticOnly",
+      "value": "These are uncompressed bytes and static loading declarations, not transferred bytes, measured viewport visibility or observed runtime requests.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditUnknown",
+      "value": "Unknown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditUnknownN",
+      "value": "The sizes of {count} additional resources are unknown.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditUnread",
+      "value": "Unreadable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "seoCanChain",
+      "value": "Canonical chain through other canonical pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanConflict",
+      "value": "Canonical declarations point to different targets",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanLang",
+      "value": "Canonical points to a different language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanMany",
+      "value": "Duplicate canonical declarations in head",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanRedirect",
+      "value": "Canonical points to a redirect",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanScheme",
+      "value": "Canonical scheme differs from the primary origin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanTarget",
+      "value": "Target has multiple canonical declarations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestExternal",
+      "value": "External target not fetched; status unknown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestInvalid",
+      "value": "Target URL or declaration is invalid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestMissing",
+      "value": "Target is unpublished or was withdrawn",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestNoindex",
+      "value": "Target disallows indexing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestPrivate",
+      "value": "Target requires access; its content was not read",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestUnread",
+      "value": "Target exists in the route snapshot but was not read",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixCanon",
+      "value": "Keep one correct canonical declaration in content and SEO settings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixDest",
+      "value": "Correct the target or publish the intended public indexable page first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixDirect",
+      "value": "Point directly to the final valid indexable target and update referring links.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixLang",
+      "value": "Review this language’s canonical and hreflang; avoid canonicalizing to another language.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixLoop",
+      "value": "Remove the cycle and choose one independent valid destination.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixReview",
+      "value": "Expand coverage or verify manually. Unvisited targets cannot be marked healthy.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixScheme",
+      "value": "Match the declared scheme to the primary origin.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoOriginUnk",
+      "value": "The primary origin is unavailable, so target ownership and this result are unknown.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRedChain",
+      "value": "Multiple redirect hops",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteAdvice",
+      "value": "Suggested action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteChain",
+      "value": "Declarations and traced chain",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteClean",
+      "value": "No redirect or canonical anomaly was found within the confirmed scope.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteLimit",
+      "value": "Target chain exceeds the inspection limit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteLoop",
+      "value": "Target forms a loop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRoutePartial",
+      "value": "HTML coverage is incomplete. Unread targets are unknown and are not marked healthy.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteReview",
+      "value": "Manual review required",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteScope",
+      "value": "Checks use this site’s route snapshot and the public indexable HTML read in this run. External targets are not fetched and live settings are unchanged. Languages come from artifacts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteSource",
+      "value": "Source / language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteStats",
+      "value": "Checked {redirects} redirects and {canonicals} canonical source pages; {count} findings, including {unknown} that need confirmation.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRoutes",
+      "value": "Redirect and canonical diagnostics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
     }
   ]
 }

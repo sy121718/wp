@@ -547,6 +547,206 @@
       "remark": "internal/templates/admin/ai/components/skill_fields.html"
     },
     {
+      "key": "skRepoAsk",
+      "value": "Restore this version and keep the current enabled status?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoConfirm",
+      "value": "Available to this project only. New skills start enabled. Updates preserve the current status. When used in the workbench, matching excerpts go to the selected model provider. Confirm within 20 minutes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoConflict",
+      "value": "The preview expired, this version is already active, or the skill changed. Refresh the page and check again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skRepoCount",
+      "value": "Searchable entries",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoData",
+      "value": "Sample entries",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoFetch",
+      "value": "Could not read the public repository. Check the link or select Code → Download ZIP on GitHub and upload the file.",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skRepoFiles",
+      "value": "Indexed files",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoHelp",
+      "value": "If the network is unavailable, select Download ZIP from the Code menu on GitHub. Uploaded archives are processed offline.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoHistory",
+      "value": "Source and versions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoInstall",
+      "value": "Confirm import",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoIntent",
+      "value": "Preview this GitHub repository in project skills",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skRepoInvalid",
+      "value": "Check the public GitHub URL and archive. The selected folder must include SKILL.md and valid text data.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skRepoLarge",
+      "value": "Repository limits exceeded. Upload a ZIP up to 16 MiB and reduce the selected skill data.",
+      "scope": "response",
+      "httpCode": 413,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skRepoLink",
+      "value": "Public repository or skill folder URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoLocal",
+      "value": "Offline upload, unverified source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoNote",
+      "value": "Only SKILL.md, Markdown, CSV and JSON are indexed. Scripts and dependencies are skipped. One skill is selected automatically, or you can paste a specific folder link.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoOmit",
+      "value": "Filtered files or entries",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoOnline",
+      "value": "Fetched directly from a public GitHub repository.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoRead",
+      "value": "Preview and check source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoRestore",
+      "value": "Restore this version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoSkip",
+      "value": "Skipped scripts and dependencies (up to 16 shown)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoTitle",
+      "value": "Import a project skill from GitHub",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoUpdate",
+      "value": "Preview update",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoUpload",
+      "value": "Uploaded ZIP. GitHub has not verified the repository name or commit in the file. Check the source and checksum.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoZip",
+      "value": "Offline ZIP (optional, up to 16 MiB)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
       "key": "skRunFailed",
       "value": "Run failed. Check the material and permissions, then retry.",
       "scope": "admin_ui",

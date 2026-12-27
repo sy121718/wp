@@ -1,0 +1,334 @@
+{
+  "module": "subscription",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "SubAuth",
+      "value": "Sign in to manage subscriptions.",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubCap",
+      "value": "The renewal total exceeds your authorized limit or currency.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubChanged",
+      "value": "The subscription changed. Refresh and try again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubConsent",
+      "value": "Choose a paid purchase and explicitly authorize the subscription.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubMissing",
+      "value": "The subscription plan or contract was not found.",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubPayment",
+      "value": "Configure an enabled bank transfer channel with valid public account details before enabling or renewing subscriptions.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubRenewal",
+      "value": "The renewal could not be created. Review it before retrying.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubScope",
+      "value": "This subscription is unavailable on this site.",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "spChoose",
+      "value": "Switch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subAgree",
+      "value": "I authorize unpaid renewal orders at this interval and maximum. I can pause or cancel at any time. This does not authorize automatic charges.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subAuthorize",
+      "value": "Agree and start subscription",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subAvailable",
+      "value": "Available subscription plans",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subCancel",
+      "value": "Cancel subscription",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subCapLabel",
+      "value": "Authorized maximum per cycle",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subContracts",
+      "value": "Authorized contracts (latest 200)",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subCycleDay",
+      "value": "Every {count} days",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subCycleMonth",
+      "value": "Every {count} months",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subCycleWeek",
+      "value": "Every {count} weeks",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subDay",
+      "value": "Day",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subEmpty",
+      "value": "No subscription plans yet. Create a plan and complete a purchase on this site.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subEnabled",
+      "value": "Enable plan",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subEvery",
+      "value": "Interval count",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subInterval",
+      "value": "Billing interval",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subManual",
+      "value": "Creates an unpaid renewal order within your authorized limit. No automatic charge and no duplicate order while payment is pending.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subMonth",
+      "value": "Month",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subNeedsHelp",
+      "value": "The renewal could not be completed. Review the product, stock and authorized limit before retrying.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subNewPlan",
+      "value": "New subscription plan",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subNext",
+      "value": "Next renewal",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subPause",
+      "value": "Pause",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subPeriodNo",
+      "value": "Period {number}",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subPeriods",
+      "value": "View billing periods",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subPlanName",
+      "value": "Plan name",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subPlans",
+      "value": "Plans",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subRefresh",
+      "value": "Refresh my subscriptions",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subResume",
+      "value": "Resume",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subRetry",
+      "value": "Reviewed: retry",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subSourceHelp",
+      "value": "Only matching paid purchases placed by this account on this site can be authorized. Shows up to 100 recent order lines. Disabling a plan does not change existing authorized terms.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subState",
+      "value": "State",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subTitle",
+      "value": "Subscriptions and renewals",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subVariant",
+      "value": "Subscription product variant",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subWeek",
+      "value": "Week",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    }
+  ]
+}

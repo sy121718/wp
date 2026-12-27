@@ -1107,7 +1107,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
-      "remark": "fragments/mail_template_unsubscribe.jet: 偏好中心入口"
+      "remark": "fragments/mail_template_unsubscribe.html: 偏好中心入口"
     },
     {
       "key": "mailPrefList",
@@ -1464,7 +1464,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "mail",
-      "remark": "fragments/mail_template_unsubscribe.jet: 营销邮件底部退订链接"
+      "remark": "fragments/mail_template_unsubscribe.html: 营销邮件底部退订链接"
     },
     {
       "key": "mailWhKey",

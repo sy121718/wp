@@ -587,6 +587,254 @@
       "remark": "admin.media.noPreview"
     },
     {
+      "key": "medOptBytes",
+      "value": "原始记录字节",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptCancel",
+      "value": "取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptCancelAsk",
+      "value": "取消未完成项？此前已成功的变体会保留。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptCancelled",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptChoose",
+      "value": "选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptCompleted",
+      "value": "处理已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptExplain",
+      "value": "原图只读保留。批次按冻结的图片版本生成变体，换图后旧任务失效。尺寸变化和字节节省分别显示，节省可能为负。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptFailed",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptFormat",
+      "value": "目标变体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptFull",
+      "value": "原尺寸 JPEG",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptImage",
+      "value": "图片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptJobs",
+      "value": "优化批次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptLimit",
+      "value": "列出最近100张本地图片。最多选择200项，同一附件在一批内只处理一次。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptOrigBytes",
+      "value": "原图字节",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptOutput",
+      "value": "已完成项目标字节",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptPause",
+      "value": "暂停",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptPaused",
+      "value": "已暂停",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptProgress",
+      "value": "批次进度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptQueued",
+      "value": "等待处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptReady",
+      "value": "变体就绪",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptResume",
+      "value": "恢复或重试失败项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptReused",
+      "value": "复用相同字节结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptRunning",
+      "value": "正在优化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptSaved",
+      "value": "字节节省（可为负）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptSize",
+      "value": "原尺寸 / 目标尺寸",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptSource",
+      "value": "已完成项原图字节",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptStale",
+      "value": "原图已变更",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptStart",
+      "value": "选择图片开始优化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptState",
+      "value": "状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptTitle",
+      "value": "批量图片优化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
       "key": "medPageInfo",
       "value": "第 {page} / {pages} 页 · 共 {count} 项",
       "scope": "admin_ui",

@@ -1,0 +1,334 @@
+{
+  "module": "subscription",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "SubAuth",
+      "value": "请先登录后管理订阅。",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubCap",
+      "value": "续费金额或币种超出本人授权上限。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubChanged",
+      "value": "订阅状态已改变，请刷新后重试。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubConsent",
+      "value": "请选择已付款原单并明确同意订阅。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubMissing",
+      "value": "订阅计划或合约不存在。",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubPayment",
+      "value": "请先配置启用且收款资料完整的银行转账渠道，再开启或续费订阅。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubRenewal",
+      "value": "续费单未能创建，请核对后重试。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "SubScope",
+      "value": "当前站点不允许访问此订阅。",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "spChoose",
+      "value": "切换",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subAgree",
+      "value": "我同意按此周期和金额上限创建续费待支付订单，可随时暂停或取消，不授权自动扣款。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subAuthorize",
+      "value": "同意并开启订阅",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subAvailable",
+      "value": "可授权的订阅计划",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subCancel",
+      "value": "取消订阅",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subCapLabel",
+      "value": "每期授权上限",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subContracts",
+      "value": "授权合约（最近200条）",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subCycleDay",
+      "value": "每 {count} 天",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subCycleMonth",
+      "value": "每 {count} 个月",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subCycleWeek",
+      "value": "每 {count} 周",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subDay",
+      "value": "天",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subEmpty",
+      "value": "暂无订阅计划，先新增计划并在本站完成一次本人购买。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subEnabled",
+      "value": "启用计划",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subEvery",
+      "value": "周期数量",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subInterval",
+      "value": "续费周期",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subManual",
+      "value": "仅在本人明确同意的上限内生成待支付续费单，不自动扣款；未付款不重复建单。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subMonth",
+      "value": "月",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subNeedsHelp",
+      "value": "本次续费未能完成，请核对商品、库存和授权上限后重试。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subNewPlan",
+      "value": "新增订阅计划",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subNext",
+      "value": "下次续费",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subPause",
+      "value": "暂停",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subPeriodNo",
+      "value": "第 {number} 期",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subPeriods",
+      "value": "查看期次",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subPlanName",
+      "value": "计划名称",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subPlans",
+      "value": "计划",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subRefresh",
+      "value": "刷新我的订阅",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subResume",
+      "value": "恢复",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subRetry",
+      "value": "已核对，重新尝试",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subSourceHelp",
+      "value": "只有本站由当前账号实际下单并已付款的匹配商品可授权。最多列出最近100条原单明细；计划停用不改变已授权合约条款。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subState",
+      "value": "状态",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subTitle",
+      "value": "订阅与续费",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subVariant",
+      "value": "订阅商品规格",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    },
+    {
+      "key": "subWeek",
+      "value": "周",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "subscription",
+      "remark": ""
+    }
+  ]
+}

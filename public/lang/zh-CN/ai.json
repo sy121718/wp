@@ -539,6 +539,30 @@
       "remark": "internal/templates/admin/ai/ui_blocks.html: 四类视图块空态"
     },
     {
+      "key": "aiBrowserBusy",
+      "value": "浏览器正在处理其他请求，请稍后重试。",
+      "scope": "response",
+      "httpCode": 429,
+      "category": "error",
+      "remark": "internal/module/ai/enums/ai_enums.go"
+    },
+    {
+      "key": "aiBrowserLink",
+      "value": "请连接浏览器扩展，重新授权当前标签页后再试。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/ai/enums/ai_enums.go"
+    },
+    {
+      "key": "aiBrowserTask",
+      "value": "浏览器任务已取消、过期或已领取，请重新发起。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/ai/enums/ai_enums.go"
+    },
+    {
       "key": "aiBudgetCur",
       "value": "币种",
       "scope": "admin_ui",
@@ -905,6 +929,62 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiExpertDenied",
+      "value": "网络策略阻止了 GitHub 请求。请粘贴角色 Markdown 正文预览。",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertFetch",
+      "value": "无法读取 GitHub 文档，请检查公开访问权限或稍后再试。",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertImport",
+      "value": "请二选一填写公开 GitHub 链接或 Markdown 正文。文档需为有效文本，且不超过 96 KiB。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertInvalid",
+      "value": "请检查角色、复核人和触发词。防护角色仅使用本轮材料，不能绑定资料或技能。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertLimit",
+      "value": "此范围的个人角色已达上限，请先删除不再使用的角色。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertTaken",
+      "value": "角色名称或自动触发词与此范围内的角色冲突，请修改后重试。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertUnsafe",
+      "value": "角色内容含疑似凭据或越权指令，请删除后重试。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
     },
     {
       "key": "aiFabActionErr",
@@ -1963,12 +2043,28 @@
       "remark": "admin/ai/provider_models.html: 分组标题"
     },
     {
+      "key": "aiMyTools",
+      "value": "我的工具",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiNoAccess",
       "value": "你没有任何 AI 功能的访问权限，请联系管理员。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/sessions.html: 两个标签都无权限时的空态"
+    },
+    {
+      "key": "aiNoBalance",
+      "value": "模型供应商余额不足。请切换供应商，或联系管理员充值后重试。",
+      "scope": "response",
+      "httpCode": 402,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
     },
     {
       "key": "aiNoEvents",
@@ -2003,6 +2099,30 @@
       "remark": "internal/templates/admin/ai/task_detail.html"
     },
     {
+      "key": "aiOpConflict",
+      "value": "行动状态已更新，请刷新经营行动后重试。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "经营行动"
+    },
+    {
+      "key": "aiOpNoData",
+      "value": "当前没有足够的可用数据，请核对范围和指标。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "经营行动"
+    },
+    {
+      "key": "aiOpNotReady",
+      "value": "当前还不能执行这一步，请核对待确认操作与复查时间。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "经营行动"
+    },
+    {
       "key": "aiOperation",
       "value": "操作",
       "scope": "admin_ui",
@@ -2012,7 +2132,7 @@
     },
     {
       "key": "aiOutputLimit",
-      "value": "回复达到模型输出上限而中断。请缩小分析范围，或切换支持更长输出的模型后重试。",
+      "value": "回复达到模型输出上限。请缩小范围或切换支持更长输出的模型。复刻长网页时可使用「复刻为草稿」。",
       "scope": "response",
       "httpCode": 422,
       "category": "ai",
@@ -2243,6 +2363,14 @@
       "remark": "internal/templates/admin/ai/drawers/manage.html"
     },
     {
+      "key": "aiPlanExpert",
+      "value": "个人角色",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
+    },
+    {
       "key": "aiPlanFail",
       "value": "执行失败",
       "scope": "admin_ui",
@@ -2403,6 +2531,14 @@
       "remark": "internal/templates/admin/ai/drawers/manage.html"
     },
     {
+      "key": "aiPlanPlain",
+      "value": "不使用个人角色",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
+    },
+    {
       "key": "aiPlanRead",
       "value": "只读问答",
       "scope": "admin_ui",
@@ -2425,6 +2561,14 @@
       "httpCode": 0,
       "category": "ai",
       "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanRoleHint",
+      "value": "仅可选当前范围内已启用、未绑定技能或复核人的非防护角色。每次运行会将角色偏好与背景发给模型，可能产生费用。角色变更后须重新选择并保存。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
     },
     {
       "key": "aiPlanRun",
@@ -2473,6 +2617,22 @@
       "httpCode": 0,
       "category": "ai",
       "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanStale",
+      "value": "角色已变更或不可用，请重新选择",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
+    },
+    {
+      "key": "aiPlanStopped",
+      "value": "角色失效，未执行",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
     },
     {
       "key": "aiPlanSun",
@@ -2547,6 +2707,38 @@
       "remark": "internal/templates/admin/ai/providers.html"
     },
     {
+      "key": "aiReadPages",
+      "value": "页面查询",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiReadProducts",
+      "value": "商品查询",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiReadSales",
+      "value": "每日订单汇总",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiReadTraffic",
+      "value": "访问趋势",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiRecallGuide",
       "value": "在工作台输入「记住品牌是晴窗」「更新记忆：品牌是初晴」或「忘记品牌」，即可管理当前范围的记忆。",
       "scope": "admin_ui",
@@ -2577,6 +2769,38 @@
       "httpCode": 0,
       "category": "ai",
       "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiReplicaDiff",
+      "value": "无法完成桌面或移动端的预览对比。请检查快照是否完整，或稍后重试。",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
+    },
+    {
+      "key": "aiReplicaDraft",
+      "value": "草稿未通过预演。请检查新页面路径是否被占用，并核对快照中的图片和链接。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
+    },
+    {
+      "key": "aiReplicaInput",
+      "value": "请核对公开 HTTPS 网址与新页面路径。离线快照须与网址一致，两份快照均须为 MHTML。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
+    },
+    {
+      "key": "aiReplicaRead",
+      "value": "无法直接读取原网页。请在浏览器中将网页另存为单个文件（MHTML），上传快照后重试。",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
     },
     {
       "key": "aiReportTasks",
@@ -2665,6 +2889,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiRoleProtocol",
+      "value": "模型返回了工具指令，未生成有效答复。没有执行操作或自动重试。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
     },
     {
       "key": "aiSaveProvider",
@@ -3370,12 +3602,84 @@
       "remark": "admin/ai/sessions.html: 累计 token 口径"
     },
     {
+      "key": "aiToolAsk",
+      "value": "是否将这些查询设为快捷工具，让助手在后续对话中按需调用？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolBasis",
+      "value": "成功查询次数",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolDenied",
+      "value": "权限或范围已变化，此工具暂不可用。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolDisable",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolEmpty",
+      "value": "当前范围暂无工具建议。可以先让助手查询页面、商品、订单日指标或访问统计。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolEnable",
+      "value": "确认启用",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiToolFailed",
       "value": "失败",
       "scope": "response",
       "httpCode": 400,
       "category": "ai",
       "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiToolGrants",
+      "value": "所需权限",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolGuide",
+      "value": "同一范围内，三个不同请求成功查询同类数据后，助手会询问是否建立只读工具。仅你可用，每次重验权限，不记住查询词和结果。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolIgnore",
+      "value": "忽略此建议",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
     },
     {
       "key": "aiToolNone",
@@ -3386,6 +3690,22 @@
       "remark": "internal/templates/admin/ai/task_detail.html"
     },
     {
+      "key": "aiToolOff",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolOn",
+      "value": "已启用",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiToolOp",
       "value": "操作",
       "scope": "admin_ui",
@@ -3394,12 +3714,60 @@
       "remark": "internal/templates/admin/ai/task_detail.html"
     },
     {
+      "key": "aiToolPages",
+      "value": "按关键词和页码查询页面目录，查看路径和草稿版本。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolPending",
+      "value": "待确认",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolProducts",
+      "value": "按关键词和页码查询商品，核对价格、库存和状态。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolProject",
+      "value": "请先在工作台选择工程。选定站点后，建议和工具仅用于该站点。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiToolRead",
       "value": "读回",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiToolRepo",
+      "value": "本工程已启用的仓库技能可按需查询。仅使用本轮问题检索，不执行仓库代码。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolSales",
+      "value": "汇总最近 1 至 31 个完整 UTC 日的订单量、支付订单与净销售额，不读取买家资料。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
     },
     {
       "key": "aiToolStarted",
@@ -3418,12 +3786,28 @@
       "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
     },
     {
+      "key": "aiToolTraffic",
+      "value": "查看最近 1 至 31 个完整 UTC 日的访问量、访客数和每日趋势。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiToolUnknown",
       "value": "结果未知",
       "scope": "response",
       "httpCode": 400,
       "category": "ai",
       "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiToolUses",
+      "value": "工具调用次数",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
     },
     {
       "key": "aiTrendEmpty",
@@ -3698,12 +4082,2804 @@
       "remark": "internal/templates/admin/ai/audit.html: auditYes"
     },
     {
+      "key": "guideActions",
+      "value": "页面操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideActionsTip",
+      "value": "这里提供当前可用的操作。若找不到入口，检查已选范围和账号权限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAlerts",
+      "value": "库存预警",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAlertsTip",
+      "value": "分别查看缺货、低库存和积压。先核对仓库与 SKU，再决定是否补货。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAsk",
+      "value": "下方可追问当前区域，讲解期间只读。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAskModel",
+      "value": "仍交给模型提问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAuto",
+      "value": "邮件自动化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAutoTip",
+      "value": "核对触发事件和要发送的内容。启用前检查触发条件与受众，避免与其他活动重复。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideBuild",
+      "value": "新建站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideBuildTip",
+      "value": "点击高亮的「新建站点」打开配置。核对所选工程，填写资料后再检查域名和语言。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideBuy",
+      "value": "采购入库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideBuyTip",
+      "value": "先核对工程、货源和入库仓库。提交采购单前检查 SKU、采购数量和单价，实际收货后再登记入库。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCats",
+      "value": "商品分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCatsTip",
+      "value": "核对分类层级和上级分类。调整分类之前，先检查关联商品与站点导航。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCheck",
+      "value": "站点 SEO 体检",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCheckTip",
+      "value": "确认目标站点后可在这里手动运行体检。结果针对已发布内容，修改草稿后还需要发布并复查。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCode",
+      "value": "优惠码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCodeTip",
+      "value": "核对优惠内容、适用范围、有效期与使用限制。发放前检查是否与其他优惠叠加。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideDepots",
+      "value": "仓库管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideDepotsTip",
+      "value": "核对仓库所属工程与用途。查看库存时进入对应仓库的 SKU 列表，区分实存与可用数量。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideDocs",
+      "value": "知识库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideDocsTip",
+      "value": "资料按工程归属。导入前核对来源和授权，导入后检查文档版本与分块，避免把敏感信息写入资料库。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideEmpty",
+      "value": "没有匹配的菜单。换个词，或向下方的 AI 提问。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideExit",
+      "value": "结束讲解",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideFilter",
+      "value": "筛选条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideFilterTip",
+      "value": "用关键词或筛选项缩小范围。找不到记录时，先检查筛选条件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideFind",
+      "value": "找功能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideFollow",
+      "value": "追问这里",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideForm",
+      "value": "填写资料",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideFormTip",
+      "value": "检查必填项和字段说明。讲解不会读取输入值。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideGroup",
+      "value": "新建分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideGroupTip",
+      "value": "打开高亮的分类表单，核对工程和上级分类后再保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideHint",
+      "value": "试试「库存预警在哪」",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideImport",
+      "value": "导入文档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideImportTip",
+      "value": "在这里导入资料。请检查工程和文档来源，不要导入密钥或客户隐私。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideIndex",
+      "value": "索引与收录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideIndexTip",
+      "value": "核对目标站点和页面路径。发布成功并不保证搜索引擎已完成抓取和收录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideIntro",
+      "value": "认识此页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideIntroTip",
+      "value": "先了解工作范围，再逐步查看高亮区域。可随时结束，页面内容不会被修改。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideItems",
+      "value": "商品管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideItemsTip",
+      "value": "先核对工程。按关键词或状态查找商品，检查商品资料、可售库存与上架状态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideLang",
+      "value": "多语言内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideLangTip",
+      "value": "选择工程与目标语言，核对来源内容及译文。译文修改后记得检查站点实际发布结果。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideLaunch",
+      "value": "新建活动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideLaunchTip",
+      "value": "这里可创建邮件活动。先准备草稿，确认受众和内容后再决定是否发送。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideLocal",
+      "value": "仅在当前授权菜单内查找，不调用模型。点击后继续讲解。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMail",
+      "value": "邮箱管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMailTip",
+      "value": "核对发送账户与发件人信息。配置凭据时直接在系统填写，不要将密码发给助手。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMake",
+      "value": "新建商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMakeTip",
+      "value": "先核对工程，再点高亮的「新建商品」。我会在新建页继续讲解。创建前请确认是否会立即上架。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMedia",
+      "value": "媒体管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMediaTip",
+      "value": "查找并复用已有素材。上传前核对文件类型和使用权，删除前检查正在使用此素材的内容。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideNext",
+      "value": "下一步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideOrder",
+      "value": "新建采购单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideOrderTip",
+      "value": "在这里新建采购单。先核对货源与仓库，再逐项检查 SKU、数量和单价。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideOrders",
+      "value": "订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideOrdersTip",
+      "value": "先按订单号或状态缩小范围。处理发货、退款之前核对订单、金额与当前状态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePage",
+      "value": "新建页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePageTip",
+      "value": "核对工程和站点，再打开高亮的新建入口。确认页面类型与路径，在编辑器内预览后再发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePager",
+      "value": "翻页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePagerTip",
+      "value": "在符合条件的结果中翻页，留意当前显示范围和总条数。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePages",
+      "value": "页面管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePagesTip",
+      "value": "核对工程和站点。选择页面进入编辑器，预览草稿后再决定是否发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePost",
+      "value": "创建文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePostTip",
+      "value": "从这里进入文章编辑。先核对工程与语言，再填写标题和正文。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePosts",
+      "value": "文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePostsTip",
+      "value": "核对工程与语言。起草文章时先确认标题和正文，再检查分类与发布状态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePrev",
+      "value": "上一步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideProduct",
+      "value": "商品上线向导",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideProj",
+      "value": "工程设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideProjTip",
+      "value": "工程决定数据归属，一个工程可包含多个站点。调整语言或全局配置前，先确认受影响的站点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideQuery",
+      "value": "搜索我能访问的页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideRank",
+      "value": "搜索表现",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideRankTip",
+      "value": "先核对站点和日期范围，再比较曝光与点击的变化。注意不同日期的数据完整性。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideRenew",
+      "value": "进度暂未更新，请点这里重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideRule",
+      "value": "新建折扣规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideRuleTip",
+      "value": "打开高亮的规则表单，逐项核对条件和优惠动作。保存前检查是否启用与叠加。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSale",
+      "value": "折扣规则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSaleTip",
+      "value": "核对工程、规则条件、生效时间和叠加方式。优先级数字越小，越先评估。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSave",
+      "value": "提交前检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSaveTip",
+      "value": "先核对修改范围和内容，再自行决定是否提交。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideScope",
+      "value": "工作范围",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideScopeTip",
+      "value": "这里决定你正在查看的工程或站点。切换前先保存未提交的内容。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSend",
+      "value": "群发活动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSendTip",
+      "value": "先准备收件人和邮件内容。正式启动前核对受众、发件人和发送时间，避免重复发送。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSeo",
+      "value": "SEO 控制台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSeoTip",
+      "value": "先核对工程和站点。产物体检用于检查已发布页面，热门路径和抓取证据可帮助定位问题。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSetup",
+      "value": "新建站点工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSetupTip",
+      "value": "这里创建独立工程。若需在现有工程下增加网站，请进入站点管理。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSites",
+      "value": "站点管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSitesTip",
+      "value": "先选择工程，再按权限新建站点。检查站点的域名、证书和语言，确认配置后再启用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSource",
+      "value": "货源管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSourceTip",
+      "value": "在采购前检查供货方资料。确认目标工程及货源可用状态，再到采购入库选择货源。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStats",
+      "value": "关键指标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStatsTip",
+      "value": "这里汇总数据。比较数值前，请核对统计周期和筛选范围。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStock",
+      "value": "仓库商品 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStockTip",
+      "value": "按仓库和 SKU 核对库存。出现数量差异时，先查库存流水，再决定是否需要调整。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStore",
+      "value": "新建仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStoreTip",
+      "value": "打开高亮的仓库表单。先确认工程与仓库用途，避免重复建仓。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTable",
+      "value": "结果列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTableTip",
+      "value": "按列查看记录。对单行或多行操作前，核对目标记录和所选数量。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTabs",
+      "value": "切换视图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTabsTip",
+      "value": "点击标签可切换内容。讲解会根据当前可见区域更新。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideText",
+      "value": "邮件模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTextOnly",
+      "value": "上线向导只发送文字提问。请移除图片和引用，或先退出向导。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTextTip",
+      "value": "在这里维护可复用的邮件内容。检查模板变量与预览，再将模板用于活动。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTour",
+      "value": "讲解此页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTrHere",
+      "value": "打开当前内容的译文编辑器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai"
+    },
+    {
+      "key": "guideTrInfo",
+      "value": "使用已保存的原文，在新标签页选择目标语言后再提交。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai"
+    },
+    {
+      "key": "guideTrList",
+      "value": "请在翻译中心选择要翻译的内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai"
+    },
+    {
+      "key": "guideUpload",
+      "value": "上传文件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideUploadTip",
+      "value": "这里进入上传页。检查文件格式、大小和使用授权后再上传。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideUsers",
+      "value": "客户列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideUsersTip",
+      "value": "使用筛选定位客户。查看资料前确认目标与授权范围，不要在对话里粘贴个人资料。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideVerify",
+      "value": "此页未沿用全部范围，操作前请核对工程和站点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideViews",
+      "value": "流量总览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideViewsTip",
+      "value": "核对统计时间和站点。浏览量可能包含重复访问，解读趋势时一并参考访客数。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "mcpAccessSet",
       "value": "接入设置",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/mcp.html"
+    },
+    {
+      "key": "opAccept",
+      "value": "采纳建议",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opActionFailed",
+      "value": "执行失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opActive",
+      "value": "主动经营",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveAdd",
+      "value": "设置主动巡检",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveAsk",
+      "value": "保存主动经营巡检？每个排期会检查当前范围，必要时向所选模型发起最多三次报告请求，可能产生费用。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveCost",
+      "value": "按计划检查异常和到期复查，记录提醒。没有新事项时不请求模型。每轮只分析一项，通常请求一次，高优先级最多三次，可能产生费用。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveGuard",
+      "value": "按指标分配专家，不使用个人角色或页面发布事件。不会自动改商品、下单、发邮件或发布内容。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveIdle",
+      "value": "本轮无需生成报告",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActivePrompt",
+      "value": "检查经营异常和到期的复查事项。优先分析一项，给出证据、可执行的建议和复查条件。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveScope",
+      "value": "只读分析，业务变更仍需确认",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opAddProducts",
+      "value": "先录入首个商品。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opAlertEmpty",
+      "value": "暂无提醒。设置主动巡检后，新的风险和到期复查会出现在这里。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opAlertHint",
+      "value": "每个指标保留最近一次提醒。查看或标为已读不会调用模型，也不会更改行动状态。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opAlertReview",
+      "value": "复核",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opAlertTitle",
+      "value": "主动经营提醒",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opAll",
+      "value": "全部订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opAssistant",
+      "value": "登记处理结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opBaseline",
+      "value": "立项时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opBefore",
+      "value": "上期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opBound",
+      "value": "已关联经营行动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opBusy",
+      "value": "请先处理工作台中未发送的内容、附件或正在运行的任务。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opBuyCard",
+      "value": "保存采购草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opBuyCode",
+      "value": "采购单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opBuyNote",
+      "value": "请选择仍有预警的仓库和 SKU。确认后只保存采购草稿，不下单、不入库。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opBuyPreview",
+      "value": "预演采购补货",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opBuyPrompt",
+      "value": "预演采购草稿「[code]」。来源「[sourceId]」，仓库「[warehouseId]」，SKU「[skuCode]」，数量 [quantity]，单价 [currency] [unitPrice]。仅生成确认卡，不下单、不入库。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opBuyState",
+      "value": "不下单、不入库，不改变库存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opBuys",
+      "value": "查看采购单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opByAssistant",
+      "value": "助手执行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opByManual",
+      "value": "人工处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCancelled",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCardParams",
+      "value": "查看完整参数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCardRate",
+      "value": "优惠比例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCardState",
+      "value": "不会自动启用，不可叠加",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCardTitle",
+      "value": "创建停用折扣草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opChange",
+      "value": "变化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCheck",
+      "value": "复查指标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckIndex",
+      "value": "核实未收录原因、抓取限制与站点地图。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckOrders",
+      "value": "按来源核对订单变化，优先排查下单路径。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckPayment",
+      "value": "核查支付方式和结账流程，确认失败原因。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckReserve",
+      "value": "检查预留占用与未完成订单，先核实再释放。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckRevenue",
+      "value": "核对退款与客单价，区分销量和价格影响。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckTraffic",
+      "value": "检查流量来源与主要落地页。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckedAt",
+      "value": "复查时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opChoose",
+      "value": "去选工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opChooseText",
+      "value": "选择工程后查看经营变化，或进一步限定到某个站点。查看和人工登记无需模型。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opChosen",
+      "value": "本轮优先",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opCollectIndex",
+      "value": "先同步站点索引报告。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCollectSales",
+      "value": "先验证下单与支付流程，积累真实成交。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCollectVisit",
+      "value": "确认访问统计已启用并能收到浏览记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCopyCard",
+      "value": "更新商品草稿的副标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opCopyNote",
+      "value": "选中草稿后系统会核对版本。确认后保存草稿，不发布。若已开启自动预译，保存可能触发预译。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opCopyPreview",
+      "value": "优化商品副标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opCopyPrompt",
+      "value": "请预演将商品草稿「[productId]」的副标题改为「[subtitle]」。只生成确认卡，不发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opCopyState",
+      "value": "仅更新该版本的草稿，不发布。若已开启自动预译，保存可能触发预译。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opCount",
+      "value": "待处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCurrency",
+      "value": "币种代码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opDepotPick",
+      "value": "收货仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opDetach",
+      "value": "解除绑定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opDiscount",
+      "value": "优惠百分比（1–99）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opDiscounts",
+      "value": "查看工程折扣",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opDismiss",
+      "value": "搁置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opDismissed",
+      "value": "已搁置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opDraft",
+      "value": "请先保存或清空其他正在编辑的字段，再继续。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opDraftNote",
+      "value": "发送后由助手核对条件。只有确认卡执行成功才创建停用草稿，不会启用折扣。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opDraftTitle",
+      "value": "折扣名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opDrafts",
+      "value": "草稿商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opDueReview",
+      "value": "到期复查",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opEmpty",
+      "value": "暂无可用记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opEvidence",
+      "value": "查看依据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opEvidenceOff",
+      "value": "当前无法确认指标仍有改善，本次不引用历史经验。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_review.html"
+    },
+    {
+      "key": "opExecuted",
+      "value": "已执行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opExecuting",
+      "value": "执行中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opExpertBasis",
+      "value": "仅统计本人在当前范围仍有权查看的行动。每轮取最后一次复查，同一专家只计一次，多人参与时分别统计。参与不代表采纳，指标变化不能证明因果。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opExpertReview",
+      "value": "专家参与与复查结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opExpired",
+      "value": "已过期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opFailed",
+      "value": "读取失败，请稍后刷新。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opFall",
+      "value": "下降",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opFirst",
+      "value": "仅首单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opFixed",
+      "value": "查看已锁定的预演参数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opFixedHint",
+      "value": "只按表单预演，不调用模型。修改参数请解除绑定，再从经营行动重新填写。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opForReview",
+      "value": "核对后发送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opForbidden",
+      "value": "没有查看此项的权限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opForget",
+      "value": "撤销经验",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opForgetAsk",
+      "value": "确定撤销这条经验？以后的方案与巡检将不再引用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opGlobal",
+      "value": "先选择工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opGuide",
+      "value": "按优先级处理异常。查看和登记不调用模型，发送给助手前可编辑任务。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opHandled",
+      "value": "待复查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opHandledAt",
+      "value": "处理时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opHandledText",
+      "value": "做了什么？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opHasLesson",
+      "value": "该指标已有可复用的经验。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opImproved",
+      "value": "指标改善",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opInbox",
+      "value": "经营待办",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opIncomparable",
+      "value": "暂不可比",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opInvalidCopy",
+      "value": "请填写单行纯文本，不要使用尖括号。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opInventorySrc",
+      "value": "库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opJump",
+      "value": "查看指标与行动",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opLatest",
+      "value": "复查时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLearn",
+      "value": "记录有效经验",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLearnHint",
+      "value": "哪些做法值得复用？请写明适用条件，不含客户信息或密钥。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLearnScope",
+      "value": "仅供本人在同一工程、站点范围和指标下拟方案与巡检时参考。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLearned",
+      "value": "已记录经验",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLesson",
+      "value": "复盘经验",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLevel",
+      "value": "持平",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opMakePreview",
+      "value": "准备预演任务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opManual",
+      "value": "登记人工处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opManualHint",
+      "value": "例如，已核实预留单并安排调拨。请勿填写客户信息。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opManualID",
+      "value": "填写对应的 UUID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opNetSales",
+      "value": "净销售额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opNewRisk",
+      "value": "发现风险",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opNewSeoDesc",
+      "value": "新 SEO 描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opNewSeoTitle",
+      "value": "新 SEO 标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opNextAt",
+      "value": "最早复查时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoBase",
+      "value": "暂无可比上期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoCause",
+      "value": "仅比较指标变化，不能据此判断处理效果或因果关系。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoEvidence",
+      "value": "缺少同口径数据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opNoExpert",
+      "value": "无专家参与记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoMetrics",
+      "value": "尚无可展示的指标。请核对数据来源和查看权限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoModel",
+      "value": "请先在工作台选择可用的模型。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoProject",
+      "value": "没有可选工程，请联系管理员开通权限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoReport",
+      "value": "暂无报告，请在自动化巡检中核对执行状态。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opNoReviews",
+      "value": "还没有可见的复查记录。立项后可选择专家拟方案，登记处理后再复查。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoWrite",
+      "value": "仅记录处理情况，不修改业务数据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNotIndexed",
+      "value": "未收录网址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opNow",
+      "value": "本次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opOldSeoDesc",
+      "value": "原 SEO 描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opOldSeoTitle",
+      "value": "原 SEO 标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opOldSubtitle",
+      "value": "原副标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opOpen",
+      "value": "处理中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opOpenTools",
+      "value": "去「我的工具」管理复查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opOrders",
+      "value": "订单数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opOrdersBasis",
+      "value": "按下单日归集，净销售额为主币成交收入扣除退款。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opOrdersSrc",
+      "value": "订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opOtherID",
+      "value": "手动填写 ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opPaid",
+      "value": "已支付订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opPartial",
+      "value": "仅检查前 50 件商品，不能代表全部商品。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPending",
+      "value": "待确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opPeriod",
+      "value": "统计日期按 UTC 计算。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPeriodOnly",
+      "value": "当前快照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPick",
+      "value": "请选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opPlan",
+      "value": "请助手拟方案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPlanBy",
+      "value": "已完成方案",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPlanGeneral",
+      "value": "通用助手",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPlanRole",
+      "value": "方案角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPlanText",
+      "value": "请根据这项经营行动的指标和证据，给出优先级、可操作的处理步骤和复查方式。只分析，不发起变更。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPreview",
+      "value": "预演折扣草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opPreviewText",
+      "value": "预演停用的折扣草稿「[name]」，优惠 [rate]%，适用范围「[scope]」。只生成确认卡，不启用或发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opPriorityHigh",
+      "value": "优先处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPriorityInfo",
+      "value": "观察",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPriorityMed",
+      "value": "需要关注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opProductPick",
+      "value": "商品草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opProducts",
+      "value": "查看商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opProductsSrc",
+      "value": "商品目录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opProposed",
+      "value": "巡检建议",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opQty",
+      "value": "采购数量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opRankHigh",
+      "value": "优先处理高风险或复查后变差的指标。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRankMedium",
+      "value": "需要关注的风险或复查持平的指标。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRankNormal",
+      "value": "常规观察项，优先级低于高风险和需关注的指标。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRankRule",
+      "value": "同级优先复查，再看异常加重或复发、曾经变差或持平、可复用经验。历史变化不能证明因果。",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRankWhy",
+      "value": "为什么这样排序？",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opReadDone",
+      "value": "已读",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opReadNow",
+      "value": "标为已读",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRelapse",
+      "value": "异常再次出现",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRemark",
+      "value": "备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opReopen",
+      "value": "重新跟进",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opRepeat",
+      "value": "定期查看此指标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opRepeatText",
+      "value": "每次重点复核该指标，比较上一完整周期并标注变化、异常和数据缺口。只读巡检，不执行变更。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opReplenish",
+      "value": "核对各仓实物数量，安排补货或调拨。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opReport",
+      "value": "查看经营行动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opReportDate",
+      "value": "报告日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opReserved",
+      "value": "可用库存已被预留完",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opReviewDraft",
+      "value": "核对草稿商品资料和上架计划。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opReviewHint",
+      "value": "读取最新指标，不调用模型，不改写行动复查记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "opReviewed",
+      "value": "已复查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opRevision",
+      "value": "草稿版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opRise",
+      "value": "上升",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opRiskCleared",
+      "value": "后续巡检已恢复",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRiskWorse",
+      "value": "异常加重",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRunPreview",
+      "value": "发起预演",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opRunReview",
+      "value": "立即只读复查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "opSample",
+      "value": "样本量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opSaveHandled",
+      "value": "标记已处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSchedule",
+      "value": "定期检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opScheduleText",
+      "value": "检查订单、销售额、流量和库存，列出优先处理的异常以及数据缺口。不执行任何变更。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opScopeChanged",
+      "value": "范围或样本发生变化。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opScopeGuard",
+      "value": "请先解除经营行动绑定，再切换范围或添加资料。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opScopeLost",
+      "value": "工作台范围已变化，请关闭后重新打开。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSeoApply",
+      "value": "带入商品 SEO",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opSeoCard",
+      "value": "更新商品草稿的 SEO",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opSeoDesc",
+      "value": "SEO 描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSeoEdit",
+      "value": "已带入建议。选好商品后，可在下方修改文案，再单独发起预演。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSeoManual",
+      "value": "仅填写文案，请自行选择商品并核对。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opSeoNoTarget",
+      "value": "未带入。请检查当前工程是否有可编辑的商品草稿、可跟进的行动及相应权限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSeoNote",
+      "value": "草稿优化不会改变已发布网页或立即改善收录。请先核对目标商品。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSeoPreview",
+      "value": "优化商品 SEO",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSeoPrompt",
+      "value": "请预演更新商品草稿「[productId]」的 SEO 标题「[seoTitle]」和描述「[seoDescription]」。只生成确认卡，不发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSeoProposal",
+      "value": "商品 SEO 建议",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opSeoSrc",
+      "value": "索引报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opSeoStale",
+      "value": "任务或范围已变化，请回到原工程重新打开这份报告。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSeoStart",
+      "value": "请先为此项立项。完成后将带入建议，仍需自行选商品并核对文案。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSeoTitle",
+      "value": "SEO 标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSkipped",
+      "value": "此范围不支持该指标。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opSku",
+      "value": "商品 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSnapshotDate",
+      "value": "快照日期",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSourcePick",
+      "value": "采购来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opStart",
+      "value": "立项跟进",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opStockBasis",
+      "value": "按已跟踪库存的仓库和 SKU 组合计数。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opStockOut",
+      "value": "实物库存不足",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opSubtitle",
+      "value": "新副标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opTask",
+      "value": "查看任务与确认卡",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opTitle",
+      "value": "经营行动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opToolAbout",
+      "value": "只读复查当前指标，仅在指标仍有改善时参考经验。复查不再改善、撤销经验或重新立项会停用此工具。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opToolHint",
+      "value": "记录改善经验后，可在「我的工具」确认启用同一指标的只读复查。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opToolNext",
+      "value": "确认启用后，可手动只读复查或让助手调用。撤销经验会同时停用工具。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opToolReview",
+      "value": "经营复查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opToolSuggest",
+      "value": "记录改善经验后，也可以在这里确认启用对应的经营复查工具。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opTrackStock",
+      "value": "先为需要管理的商品启用库存跟踪。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opTrafficSrc",
+      "value": "访问统计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opUnchanged",
+      "value": "指标持平",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opUnique",
+      "value": "周期内去重访客。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opUnit",
+      "value": "单价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opUnitChanged",
+      "value": "统计单位或币种发生变化。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opUnread",
+      "value": "未读",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opViewReport",
+      "value": "查看专家报告",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opViews",
+      "value": "页面浏览量",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opVisitorDays",
+      "value": "按日累加访客人次，同一人跨天会重复计入。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opVisitors",
+      "value": "访客",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opWaiting",
+      "value": "尚未到复查时间。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opWatch",
+      "value": "保持观察，关注下一周期的变化。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opWho",
+      "value": "适用订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opWindow",
+      "value": "暂缺完整的处理后周期。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opWorse",
+      "value": "指标变差",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
     },
     {
       "key": "skCatalog",

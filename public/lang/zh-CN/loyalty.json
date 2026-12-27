@@ -1,0 +1,297 @@
+{
+  "module": "loyalty",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "bnfChoose",
+      "value": "选择",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfNoRecords",
+      "value": "暂无记录。",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfNoSite",
+      "value": "请先为该工程建立站点。",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfProject",
+      "value": "工程",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfSave",
+      "value": "保存规则",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfSite",
+      "value": "站点",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfSource",
+      "value": "业务来源",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfTime",
+      "value": "时间",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "bnfUser",
+      "value": "用户",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyAvailable",
+      "value": "当前积分余额",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyBalance",
+      "value": "变动后余额",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyBalanceCap",
+      "value": "余额上限",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyChange",
+      "value": "积分变动",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyConflict",
+      "value": "积分业务身份冲突，请刷新并核对原记录",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyCoupon",
+      "value": "个人券",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyCouponDays",
+      "value": "个人券有效天数",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyCoupons",
+      "value": "最近50次个人券兑换",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyCurrency",
+      "value": "奖励币种",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyDays",
+      "value": "积分有效天数",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyDebt",
+      "value": "此前奖励已因退款撤回，后续购买奖励将先抵清债务。",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyEarn",
+      "value": "购买奖励",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyEnable",
+      "value": "启用购买奖励与兑换",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyExchange",
+      "value": "每积分可兑最小货币单位",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyExpire",
+      "value": "到期",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyInvalid",
+      "value": "积分参数或站点归属无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyKind",
+      "value": "类型",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyLedger",
+      "value": "最近100条积分流水",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyLogin",
+      "value": "请先登录本人账号",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyOrderCap",
+      "value": "单笔奖励上限",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyPoints",
+      "value": "积分",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRate",
+      "value": "每100最小货币单位奖励积分",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRedeem",
+      "value": "兑换个人券",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRedeemMax",
+      "value": "单次兑换最多积分",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRedeemMin",
+      "value": "单次兑换最少积分",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRefund",
+      "value": "取消或退款冲正",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyRules",
+      "value": "仅奖励启用后真实登录用户的已付款订单，按折后未税商品净额计算；取消与累计退款撤回奖励。先抵退款债务，再累积可用积分。每笔奖励按原规则到期；个人券仅限本人在本站使用。停用不抹除退款与到期记录。",
+      "scope": "admin_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyTitle",
+      "value": "积分与个人券",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyUnavailable",
+      "value": "积分计划未开启、兑换超限或可用余额不足",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyUntil",
+      "value": "到期",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyUse",
+      "value": "兑换后在下方取得单次个人优惠码，结算时填入；需要登录同一账号并在本站使用。",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    },
+    {
+      "key": "loyValue",
+      "value": "券面额",
+      "scope": "site_ui",
+      "category": "loyalty",
+      "remark": ""
+    }
+  ]
+}

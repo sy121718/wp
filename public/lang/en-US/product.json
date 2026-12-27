@@ -819,6 +819,279 @@
       "remark": "admin/product_brands.html"
     },
     {
+      "key": "buyAdjustLine",
+      "value": "Adjust the quantity, or remove this item and choose its options again.",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyAllowed",
+      "value": "Allowed variants (leave all unchecked to allow any)",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyAutoVar",
+      "value": "Select the first option automatically",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyAvailable",
+      "value": "Available quantity",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyDefault",
+      "value": "Default product rule",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyDefaultQty",
+      "value": "Default selection quantity",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyDefaultVar",
+      "value": "Default variant",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyExtra",
+      "value": "Extra charge per component",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyExtraHelp",
+      "value": "Extra charges apply to the components in each set, multiplied by the number of sets. The server confirms the final price.",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyFixed",
+      "value": "Fixed unit price",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyInherit",
+      "value": "No variant rule is saved. The product default applies. Saving this form creates a complete override.",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则继承状态"
+    },
+    {
+      "key": "buyItemMax",
+      "value": "Maximum quantity for this item (blank for unlimited)",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyItemMin",
+      "value": "Minimum quantity for this item",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyManualMode",
+      "value": "Manual SKU composition (separate permission; operator and reason are recorded)",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "交易购买选项"
+    },
+    {
+      "key": "buyMin",
+      "value": "Minimum order quantity",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyOff",
+      "value": "Discount",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyOptions",
+      "value": "Refresh purchase options",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyPercent",
+      "value": "Percentage discount",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyPreview",
+      "value": "Cart preview: actual purchases appear on the published site.",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyPriceKind",
+      "value": "Tier pricing method",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyPricePending",
+      "value": "Price needs confirmation",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyQty",
+      "value": "Purchase quantity",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyQuote",
+      "value": "Check option price",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyReload",
+      "value": "Reload product",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyResolveCart",
+      "value": "Resolve unavailable items and quantity changes before checking out.",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyRuleDelete",
+      "value": "Delete this rule and use the default",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyRuleHelp",
+      "value": "Tiers apply to each cart line separately. Variant rules replace the default product rule. Use the matching fixed-price or percentage column, then reload to review the saved rules.",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyRules",
+      "value": "Purchase quantities and bundle rules",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyStockBound",
+      "value": "Known stock limit (some component stock is unknown)",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "交易购买选项"
+    },
+    {
+      "key": "buyStockUnknown",
+      "value": "Stock is unknown and will be checked at checkout.",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "未知库存事实"
+    },
+    {
+      "key": "buyThreshold",
+      "value": "Starting quantity",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyTierAdd",
+      "value": "Add tier",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyTierHit",
+      "value": "Applied quantity tier",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyTotalMax",
+      "value": "Maximum selections per set",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyTotalMin",
+      "value": "Minimum selections per set",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyUnavailable",
+      "value": "This item is no longer available. Remove it before checking out.",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyUnitPrice",
+      "value": "Actual unit price",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyUnits",
+      "value": "units or more",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyUnsaved",
+      "value": "Quantity changes are not saved. Prices still reflect the saved quantity.",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
       "key": "catActions",
       "value": "Actions",
       "scope": "admin_ui",
@@ -1759,6 +2032,110 @@
       "remark": "stage-d2"
     },
     {
+      "key": "pCheckActive",
+      "value": "Detail page active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckDisabled",
+      "value": "Site inactive",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckGuard",
+      "value": "Access restricted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckHint",
+      "value": "Check active product pages for saved target sites. Verify public access, purchasing and search indexing separately.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckLimit",
+      "value": "Too many site and language combinations. Review the publication records by site.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckLive",
+      "value": "Check publication",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckMismatch",
+      "value": "Page and publication record differ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckMissing",
+      "value": "No active page found",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckNoSites",
+      "value": "This project has no sites. Set up a site first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckNoTarget",
+      "value": "No sites targeted. Review the target sites and save.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckOff",
+      "value": "The product is not listed. If a page is still active, check withdrawal progress.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckStale",
+      "value": "Rebuild needed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckUnknown",
+      "value": "Unable to verify. Try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
       "key": "pClickDisable",
       "value": "Click to disable",
       "scope": "admin_ui",
@@ -1987,6 +2364,14 @@
       "remark": "admin/product/products_new.html: 「详情页模板」区标题"
     },
     {
+      "key": "pDraftChanged",
+      "value": "The product has changed or is no longer a draft. Reload it and preview the changes again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
       "key": "pEditNav",
       "value": "Page sections",
       "scope": "admin_ui",
@@ -2087,6 +2472,342 @@
       "httpCode": 409,
       "category": "product",
       "remark": "product delete guard"
+    },
+    {
+      "key": "pLaunchAsk",
+      "value": "Ask AI about this step",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchBasic",
+      "value": "Check the name and description. Set up redirects before changing a slug used by external links.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchCheck",
+      "value": "Unverified",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchCount",
+      "value": "Step {position} of {total}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchCreate",
+      "value": "Enter a name. Choose Simple for one option, Variable for sizes or colors, or Bundle for items sold together.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchDraft",
+      "value": "New products are saved as drafts. Finish setting up the product before listing it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchExit",
+      "value": "Exit guide",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchHide",
+      "value": "Minimize",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchImages",
+      "value": "Product photos",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchLang",
+      "value": "Check names, descriptions, and search snippets in each target language. Revisit translations after editing the primary language.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchLive",
+      "value": "This project lists new products immediately. Check prices and target sites before creating the product.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchLook",
+      "value": "The preview uses saved content. Check the main image, prices, and options. Verify the live page separately.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchMain",
+      "value": "Edit in the primary language",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchMiss",
+      "value": "Missing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchNext",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchNoSites",
+      "value": "Target sites could not be verified. Check the site settings and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchNoStock",
+      "value": "Stock could not be verified. Check inventory access, active SKUs, and warehouse stock.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchOnSale",
+      "value": "When ready, select the listed status and save manually. Saving may affect the live product. Check pricing, stock, and target sites first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchOpt",
+      "value": "Optional",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPhoto",
+      "value": "You have {count} saved images. Choose a clear main image, add close-ups, and include alt text.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPrev",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPreview",
+      "value": "Preview saved product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPrice",
+      "value": "{priced} of {enabled} enabled variants have a positive price. Check each selling price and confirm any zero prices are intentional.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPriceNew",
+      "value": "Select the default price option and enter an amount. After creation, verify prices and stock for each variant.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPrices",
+      "value": "Variant prices",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPublish",
+      "value": "View publishing settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchReady",
+      "value": "Ready",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchResult",
+      "value": "Verify publication",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchResume",
+      "value": "Continue the checks in the editor after creation.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchReview",
+      "value": "Review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchSEO",
+      "value": "Write a title that distinguishes this product from similar ones. Highlight key specifications, uses, and benefits in the description.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchSKU",
+      "value": "Among enabled variants, {missing} need SKU checks and {stocked} have stock. Review quantities per item and stock tracking.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchSaved",
+      "value": "Only saved changes are checked. Save product details and the variant list separately.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchSites",
+      "value": "Select the sites where you plan to sell. Visibility also depends on listing status and publication on each site.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchStart",
+      "value": "AI launch guide",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchStatus",
+      "value": "Listing status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchStock",
+      "value": "SKUs and stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchSubmit",
+      "value": "Review your entries and click Create product in the form. The guide will not submit it for you.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchTargets",
+      "value": "{active} of {total} selected sites are active. Verify publication on each sales site.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchTitle",
+      "value": "Product launch checklist",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchUnsure",
+      "value": "The default status could not be verified. New products may be listed immediately. Check project settings first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchVerify",
+      "value": "Live visibility is unverified. Check publication records for each site, then open each localized product link as a visitor.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
     },
     {
       "key": "pListEmpty",

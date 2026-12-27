@@ -275,6 +275,14 @@
       "remark": "internal/module/seo/enums/seo_enums.go"
     },
     {
+      "key": "seoPaidConfirm",
+      "value": "请确认允许本次关键词研究调用付费接口。",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
       "key": "seoPathEmptyTip",
       "value": "页面被访问后，这里按浏览量列出前 30 天的路径。",
       "scope": "admin_ui",
@@ -335,6 +343,14 @@
       "value": "不支持的连接类型",
       "scope": "response",
       "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoRepeatHold",
+      "value": "相同条件的请求正在执行或近期失败。请先查看历史记录，十分钟后再试。",
+      "scope": "response",
+      "httpCode": 409,
       "category": "error",
       "remark": "internal/module/seo/enums/seo_enums.go"
     },

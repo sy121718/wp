@@ -928,7 +928,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "cartclear",
@@ -936,7 +936,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "cartempty",
@@ -944,7 +944,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "cartqtyaria",
@@ -952,7 +952,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "carttotalprefix",
@@ -960,7 +960,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "cartupdate",
@@ -968,7 +968,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "catBulkNoneSel",
@@ -992,7 +992,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/checkout_result.jet"
+      "remark": "fragments/checkout_result.html"
     },
     {
       "key": "chkorderno",
@@ -1000,7 +1000,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/checkout_result.jet"
+      "remark": "fragments/checkout_result.html"
     },
     {
       "key": "chkpaid",
@@ -1008,7 +1008,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/checkout_result.jet"
+      "remark": "fragments/checkout_result.html"
     },
     {
       "key": "chkpending",
@@ -1016,7 +1016,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/checkout_result.jet"
+      "remark": "fragments/checkout_result.html"
     },
     {
       "key": "chktotal",
@@ -1024,7 +1024,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/checkout_result.jet"
+      "remark": "fragments/checkout_result.html"
     },
     {
       "key": "chkunavail",
@@ -2123,6 +2123,22 @@
       "remark": "admin/system/permissions.html"
     },
     {
+      "key": "pgListGoSites",
+      "value": "前往站点管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "pgListNoSite",
+      "value": "请先创建并启用站点，再新建页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
       "key": "reterr",
       "value": "提交未完成",
       "scope": "admin_ui",
@@ -3136,7 +3152,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/gallery.jet"
+      "remark": "internal/templates/components/gallery.html"
     },
     {
       "key": "siteGalleryPrev",
@@ -3144,7 +3160,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/gallery.jet"
+      "remark": "internal/templates/components/gallery.html"
     },
     {
       "key": "siteNavLabel",
@@ -3152,7 +3168,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/nav.jet"
+      "remark": "internal/templates/components/nav.html"
     },
     {
       "key": "siteSlideLabel",
@@ -3160,7 +3176,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/slider.jet + internal/builder/enhance.js"
+      "remark": "internal/templates/components/slider.html + internal/builder/enhance.js"
     },
     {
       "key": "siteSliderNext",
@@ -3168,7 +3184,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/slider.jet"
+      "remark": "internal/templates/components/slider.html"
     },
     {
       "key": "siteSliderPrev",
@@ -3176,7 +3192,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/slider.jet"
+      "remark": "internal/templates/components/slider.html"
     },
     {
       "key": "siteWait",
@@ -5505,6 +5521,142 @@
       "remark": "canvas iframe title attribute"
     },
     {
+      "key": "wbCardArticle",
+      "value": "文章示例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardBack",
+      "value": "返回列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardBody",
+      "value": "卡片模板",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardDetails",
+      "value": "查看详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardEdit",
+      "value": "编辑卡片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardFailed",
+      "value": "搜索失败，请重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardFields",
+      "value": "卡片字段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardGlow",
+      "value": "卡片光影与图片放大",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "页面动效"
+    },
+    {
+      "key": "wbCardImage",
+      "value": "主图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardLight",
+      "value": "卡片光影",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "页面动效"
+    },
+    {
+      "key": "wbCardLink",
+      "value": "详情链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardProduct",
+      "value": "商品示例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardPublic",
+      "value": "筛选和翻页时，只能使用公开的商品字段。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardRead",
+      "value": "阅读全文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardShared",
+      "value": "修改此模板会同步到列表中的全部卡片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardShow",
+      "value": "卡片显示",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardSummary",
+      "value": "文章摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbCat001",
       "value": "基础组件",
       "scope": "admin_ui",
@@ -5578,7 +5730,7 @@
     },
     {
       "key": "wbCat010",
-      "value": "需要对应内容模板的实体上下文",
+      "value": "请在对应的详情模板中选择预览内容后再添加。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -5905,6 +6057,14 @@
       "remark": "settings panel: SEO title placeholder"
     },
     {
+      "key": "wbCheckRetry",
+      "value": "暂时无法校验布局，请检查网络后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbCollapsePrev",
       "value": "收起面板并预览",
       "scope": "admin_ui",
@@ -5919,6 +6079,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "panel loading placeholder"
+    },
+    {
+      "key": "wbCopyRetry",
+      "value": "无法复制区块，请刷新区块列表后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbCornerBotL",
@@ -6243,30 +6411,6 @@
     {
       "key": "wbCtl037",
       "value": "继承桌面",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "editor UI text"
-    },
-    {
-      "key": "wbCtl038",
-      "value": "桌",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "editor UI text"
-    },
-    {
-      "key": "wbCtl039",
-      "value": "平",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "editor UI text"
-    },
-    {
-      "key": "wbCtl040",
-      "value": "手",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -6961,6 +7105,14 @@
       "remark": "component edit panel aria-label"
     },
     {
+      "key": "wbEditBlocked",
+      "value": "本次操作未完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbEditEditing",
       "value": "正在编辑",
       "scope": "admin_ui",
@@ -6975,6 +7127,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector empty state"
+    },
+    {
+      "key": "wbEditKept",
+      "value": "校验未通过，已保留输入",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbEditLocked",
+      "value": "组件已锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbEditOpenLib",
@@ -7010,11 +7178,19 @@
     },
     {
       "key": "wbEditTabStyle",
-      "value": "样式",
+      "value": "外观",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector tab label"
+    },
+    {
+      "key": "wbEditUndone",
+      "value": "本次调整已撤销",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbEditorActBack",
@@ -7121,6 +7297,54 @@
       "remark": "promote panel entity option"
     },
     {
+      "key": "wbExitAdmin",
+      "value": "返回管理后台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbExitAsk",
+      "value": "返回前保存修改？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbExitChanged",
+      "value": "保存期间又有修改，请确认后再返回。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbExitDiscard",
+      "value": "不保存返回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbExitHint",
+      "value": "当前画布有未保存的修改。不保存返回会放弃这些修改。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbExitSave",
+      "value": "保存并返回",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbExpandTree",
       "value": "展开结构树",
       "scope": "admin_ui",
@@ -7129,12 +7353,1476 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbFeedArchived",
+      "value": "已归档表示下架并保留记录，可重新发布。草稿和归档商品仅供预览。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedArticles",
+      "value": "后台文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedAttrCond",
+      "value": "规格属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedBar",
+      "value": "工具栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedBounds",
+      "value": "价格范围",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedBrandRule",
+      "value": "品牌匹配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedBrands",
+      "value": "多选品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedBy",
+      "value": "筛选项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedByRule",
+      "value": "不指定时按下方条件展示。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedCatRule",
+      "value": "分类匹配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedCats",
+      "value": "多选分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedColHint",
+      "value": "{width}px 按{device}预览 · {min}–{max}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedCollapse",
+      "value": "默认开合",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedContext",
+      "value": "在分类、品牌、标签页自动按当前页面筛选。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedCount",
+      "value": "已选 {count}/50 件 · 仅按所选顺序展示",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedDeskHint",
+      "value": "仅桌面 · {min}–{max}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedDraft",
+      "value": "草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedEmpty",
+      "value": "暂无可选项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedExpanded",
+      "value": "展开",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedFeatures",
+      "value": "购物功能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedFilters",
+      "value": "数据与筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedFollow",
+      "value": "跟随页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedHits",
+      "value": "找到 {count} 件商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedKeep",
+      "value": "在下方添加条目。切回后台时，手动内容会保留。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedLeft",
+      "value": "左侧",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedLimits",
+      "value": "请填写非负价格，上限须高于下限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedManual",
+      "value": "手填卡片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedMax",
+      "value": "选项过多，请减少选择。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedMore",
+      "value": "更多条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedMulti",
+      "value": "多选 · 属性 · 价格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedNoAttrs",
+      "value": "暂无可选属性，请先在商品中设置规格属性。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedNoMatch",
+      "value": "原选项 {index} 已不可用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPageSize",
+      "value": "每页条数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPerRow",
+      "value": "每行几件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPerView",
+      "value": "每屏几件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPickGoods",
+      "value": "指定商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPickPosts",
+      "value": "指定文章",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPosition",
+      "value": "筛选位置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPriceErr",
+      "value": "请填写非负价格。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPrices",
+      "value": "价格档位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedProducts",
+      "value": "后台商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPublish",
+      "value": "前台仅显示已投放到本站且已发布详情的商品。请在「商品编辑 → 投放站点」中设置。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPublished",
+      "value": "已发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedRangeEnd",
+      "value": "以上可留空",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedRangeErr",
+      "value": "请填写非负价格，上限不能低于下限。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedRatingErr",
+      "value": "评分须为 0 到 5 之间的数值。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedReset",
+      "value": "按布局默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedRestore",
+      "value": "全部移除后恢复原筛选条件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedRight",
+      "value": "右侧",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedSale",
+      "value": "促销",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedSearch",
+      "value": "搜索商品名称或 SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedSlider",
+      "value": "价格滑块",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedStars",
+      "value": "评分档位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedStatus",
+      "value": "商品状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedStep",
+      "value": "每页条数大于 0 时可用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedSwapCols",
+      "value": "访客换列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedTagRule",
+      "value": "标签匹配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedTags",
+      "value": "多选标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedTerm",
+      "value": "商品搜索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedToolbar",
+      "value": "访客筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedValue",
+      "value": "属性值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldAttr",
+      "value": "属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldAttrs",
+      "value": "参数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldAutoTitle",
+      "value": "跟随标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldAvatar",
+      "value": "作者头像",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBio",
+      "value": "作者简介",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBodyBlock",
+      "value": "正文区块编号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBodyMode",
+      "value": "正文类型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBrand",
+      "value": "品牌",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBrandID",
+      "value": "品牌编号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBrandLogo",
+      "value": "品牌标志",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBrandName",
+      "value": "品牌名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCatID",
+      "value": "分类编号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCatIds",
+      "value": "分类编号列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCatName",
+      "value": "分类名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCatSlug",
+      "value": "分类别名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCatSlugs",
+      "value": "分类别名列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCategory",
+      "value": "分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCats",
+      "value": "分类列表",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCompare",
+      "value": "划线价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldConflict",
+      "value": "子组件绑定的字段在新集合中不可用，请先修改绑定。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCover",
+      "value": "默认主图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCreated",
+      "value": "创建时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCustom",
+      "value": "自定义",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldDesc",
+      "value": "描述",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldExcerpt",
+      "value": "摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldExtra",
+      "value": "附加区块编号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldFailed",
+      "value": "字段加载失败，点击重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldFeatAlt",
+      "value": "封面说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldFeatImage",
+      "value": "封面图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldHigh",
+      "value": "最高价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldImgAlt",
+      "value": "图片说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldImgAlts",
+      "value": "图集说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldInvalid",
+      "value": "该集合没有此字段，请重新选择。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldKey",
+      "value": "属性名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldKeyword",
+      "value": "关键词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldLogo",
+      "value": "标志",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldLow",
+      "value": "最低价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldNext",
+      "value": "下一篇",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldOrder",
+      "value": "排序号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldParent",
+      "value": "上级编号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldPostCat",
+      "value": "文章分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldPrev",
+      "value": "上一篇",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldPrice",
+      "value": "售价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldProdCat",
+      "value": "商品分类",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldProdImage",
+      "value": "商品主图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldProdLink",
+      "value": "商品链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldProdName",
+      "value": "商品名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldProdTags",
+      "value": "商品标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldPublished",
+      "value": "发布时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldRange",
+      "value": "售价区间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldRating",
+      "value": "评分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldRead",
+      "value": "阅读分钟数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldRelated",
+      "value": "关联商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldReset",
+      "value": "新集合缺少部分字段，已隐藏对应内容。可撤销。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldReviews",
+      "value": "评价数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSKU",
+      "value": "商品编码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSeoDesc",
+      "value": "搜索摘要",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSeoTitle",
+      "value": "搜索标题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSlug",
+      "value": "网址别名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSource",
+      "value": "{source} · {field}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSpecs",
+      "value": "规格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldTag",
+      "value": "标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldTagIDs",
+      "value": "标签编号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldTags",
+      "value": "标签",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldToc",
+      "value": "文章目录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldUpdated",
+      "value": "更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldValues",
+      "value": "属性值",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldVariants",
+      "value": "款式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldWords",
+      "value": "字数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowAddClass",
+      "value": "给「{target}」添加类名 {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowAddElse",
+      "value": "＋ 加否则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowAddIf",
+      "value": "＋ 加条件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowAnd",
+      "value": "且",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowBadIndex",
+      "value": "{at}：请填写 0~999 的数字或 next / prev",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowBadTarget",
+      "value": "{at}：请选择可用弹窗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowBlock",
+      "value": "阻止默认跳转",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowBody",
+      "value": "编辑 · {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowChoose",
+      "value": "选择目标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowClick",
+      "value": "点击谁",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowClickOn",
+      "value": "点击「{name}」",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowClose",
+      "value": "关闭弹窗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowCompare",
+      "value": "{source}{op}{value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowConfirm",
+      "value": "确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowCreate",
+      "value": "＋ 新建弹窗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDefTxt",
+      "value": "已更新",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowDevice",
+      "value": "使用{value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDismiss",
+      "value": "关闭",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDo",
+      "value": "执行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDoLine",
+      "value": "则 {text}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDropClass",
+      "value": "从「{target}」移除类名 {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowEdit",
+      "value": "编辑弹窗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowElse",
+      "value": "否则",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowElseLine",
+      "value": "否则 {text}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowEvent",
+      "value": "事件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowGo",
+      "value": "跳转到 {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowIdxLbl",
+      "value": "切换目标项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowIf",
+      "value": "如果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowIfLine",
+      "value": "如果 {text}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowInView",
+      "value": "「{name}」露出 {ratio}% 时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowIndexPh",
+      "value": "next / prev 或 0 起索引",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowInvert",
+      "value": "取反",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowKeepElse",
+      "value": "请先移除否则动作，再删除最后一个条件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowLimit",
+      "value": "每个分支最多 {max} 个动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowMore",
+      "value": "更多内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNeedIf",
+      "value": "请先添加条件，再设置否则动作。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNeedIndex",
+      "value": "{at}：请选择可切换项目的组件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNeedText",
+      "value": "{at}：请选择标题、纯文本或有文字的按钮",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNext",
+      "value": "{name} · 触发器 →",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNextItem",
+      "value": "下一项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
       "key": "wbFlowNoStock",
       "value": "缺货",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "wbFlowNot",
+      "value": "不满足（{text}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNthItem",
+      "value": "第 {num} 项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowOpen",
+      "value": "打开弹窗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowOr",
+      "value": "或",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowOrigin",
+      "value": "← 来自 {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowPickAct",
+      "value": "请选择动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowPrevItem",
+      "value": "上一项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowPrompt",
+      "value": "确定要继续吗？",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowQuick",
+      "value": "＋ 点击打开新弹窗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowReplace",
+      "value": "将「{target}」改为「{value}」",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowSelf",
+      "value": "当前组件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowStart",
+      "value": "先选触发事件，再添加动作。需要分支时可加条件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowStep",
+      "value": "第 {num} 步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbFlowSubmit",
@@ -7151,6 +8839,54 @@
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "wbFlowSwLine",
+      "value": "将「{target}」切到{item}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowSwitch",
+      "value": "切换组件项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowTarget",
+      "value": "{action}「{target}」",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowThen",
+      "value": "成立时",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowTitle",
+      "value": "请确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowWait",
+      "value": "停留 {time} 秒后",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbFocusKeyword",
@@ -10585,6 +12321,22 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbInsAftNamed",
+      "value": "放到「{name}」下方",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "insert placement after named node"
+    },
+    {
+      "key": "wbInsBefNamed",
+      "value": "放到「{name}」上方",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "insert placement before named node"
+    },
+    {
       "key": "wbInsBpDesktop",
       "value": "桌面",
       "scope": "admin_ui",
@@ -10673,6 +12425,14 @@
       "remark": "editor inspector"
     },
     {
+      "key": "wbInsInNamed",
+      "value": "放进「{name}」里面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "insert placement inside named node"
+    },
+    {
       "key": "wbInsNavAny",
       "value": "（不限）",
       "scope": "admin_ui",
@@ -10695,6 +12455,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector css declarations placeholder"
+    },
+    {
+      "key": "wbInsPickHint",
+      "value": "点选画布组件后，可插到其上方/下方或容器内",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "insert placement empty selection hint"
     },
     {
       "key": "wbInsPickMedia",
@@ -10825,6 +12593,654 @@
       "remark": "settings panel: no main landmark option"
     },
     {
+      "key": "wbLayActions",
+      "value": "更多",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayAddLeft",
+      "value": "左侧加栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayAddRight",
+      "value": "右侧加栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayAdjust",
+      "value": "左右拖动或用方向键调整",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayAlign",
+      "value": "对齐",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayArrange",
+      "value": "排列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayAuto",
+      "value": "自适应",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayBatch",
+      "value": "排列所选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCard",
+      "value": "编辑卡片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCenter",
+      "value": "中间宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCols",
+      "value": "栏数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayColumn",
+      "value": "分栏区域",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCopy",
+      "value": "创建副本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCopyMotion",
+      "value": "复制动效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCopyStyle",
+      "value": "复制样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCustom",
+      "value": "手调栏宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDefault",
+      "value": "默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDeskCols",
+      "value": "桌面列数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDeskView",
+      "value": "桌面每屏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDir",
+      "value": "方向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDist",
+      "value": "分布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDistX",
+      "value": "水平等距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDistY",
+      "value": "垂直等距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayEnd",
+      "value": "靠右",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayEven",
+      "value": "等分栏宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFit",
+      "value": "适应内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFlex",
+      "value": "弹性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFlexHelp",
+      "value": "按行或列排列，空间不够时可换行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFlow",
+      "value": "排列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFour",
+      "value": "四栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFull",
+      "value": "整栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayGap",
+      "value": "间距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayGapX",
+      "value": "栏距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayGapY",
+      "value": "行距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayGrid",
+      "value": "网格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayGroup",
+      "value": "组合为容器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayHeader",
+      "value": "顶栏三段",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayHide",
+      "value": "隐藏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayInherit",
+      "value": "继承当前端几何",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayInset",
+      "value": "插入此栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayInside",
+      "value": "选择子项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayLeft",
+      "value": "左宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayLock",
+      "value": "锁定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMerge",
+      "value": "合并相邻栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMiddle",
+      "value": "居中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMode",
+      "value": "切换自由 / 排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMore",
+      "value": "更多比例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMotion",
+      "value": "动效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMotionDone",
+      "value": "动效已复制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayOneCol",
+      "value": "单列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPadCols",
+      "value": "平板列数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPadView",
+      "value": "平板每屏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPadding",
+      "value": "内距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayParent",
+      "value": "选择父级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPasteStyle",
+      "value": "粘贴样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPhoneCols",
+      "value": "手机列数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPhoneView",
+      "value": "手机每屏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayRatio",
+      "value": "锁定缩放比例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayReject",
+      "value": "无法调整布局，请检查锁定、层级、定位或所选组件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayResize",
+      "value": "拖动调宽，双击等分",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayRight",
+      "value": "右宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayRow",
+      "value": "横排",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySelect",
+      "value": "选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySideL",
+      "value": "左栏 260px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySideR",
+      "value": "右栏 280px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySize",
+      "value": "尺寸",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySort",
+      "value": "按视觉排序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySpacing",
+      "value": "间距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySplit",
+      "value": "分栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayStack",
+      "value": "竖排",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayStart",
+      "value": "靠左",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayStyle",
+      "value": "样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayThree",
+      "value": "三栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayTools",
+      "value": "编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayTwo",
+      "value": "两栏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayUnit",
+      "value": "切换宽度单位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayWide",
+      "value": "适应全宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayWideL",
+      "value": "左 60%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayWideR",
+      "value": "右 60%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayWidth",
+      "value": "栏宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayWrap",
+      "value": "包裹为容器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbLibCategories",
       "value": "组件分类",
       "scope": "admin_ui",
@@ -10905,6 +13321,14 @@
       "remark": "media picker upload button"
     },
     {
+      "key": "wbMobFallback",
+      "value": "留空沿用主图",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "图片轮播手机配图"
+    },
+    {
       "key": "wbMobFooter",
       "value": "页脚（移动端）",
       "scope": "admin_ui",
@@ -10919,6 +13343,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "navigation position label"
+    },
+    {
+      "key": "wbMobImage",
+      "value": "手机图片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "图片轮播手机配图"
     },
     {
       "key": "wbModeDocument",
@@ -11001,6 +13433,166 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbNoDelete",
+      "value": "未能删除组件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNoDialogHint",
+      "value": "当前页面还没有弹窗，可切到「触发器」页签点「＋ 点击打开新弹窗」。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbNoDraft",
+      "value": "草稿未保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNoInsert",
+      "value": "未能插入组件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNoPaste",
+      "value": "未能套用样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNoPreview",
+      "value": "画布预览未就绪",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNoPublish",
+      "value": "页面未发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptEmpty",
+      "value": "显示提示",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptIconFirst",
+      "value": "图标在前",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptLink",
+      "value": "常规链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptNatural",
+      "value": "原顺序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptNumCols",
+      "value": "{count} 列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptOff",
+      "value": "不启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptOneRow",
+      "value": "占 1 行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptOneSpan",
+      "value": "占 1 列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptParent",
+      "value": "随父容器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptPerView",
+      "value": "每屏 {count} 项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptTheme",
+      "value": "随主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptTrigger",
+      "value": "触发器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptType",
+      "value": "沿用字体样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbOrphanDone",
       "value": "已修复 {count} 个游离节点。",
       "scope": "admin_ui",
@@ -11039,6 +13631,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "editor UI text"
+    },
+    {
+      "key": "wbOutDragTip",
+      "value": "按住拖拽可调整顺序或拖入容器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree drag handle tooltip"
+    },
+    {
+      "key": "wbOutDropIn",
+      "value": "放入内部",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree drop inside hint"
     },
     {
       "key": "wbOutHiddenHint",
@@ -11169,6 +13777,22 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbPauseTracks",
+      "value": "停用本层动效轨道",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "页面动效"
+    },
+    {
+      "key": "wbPickDialog",
+      "value": "选择本页弹窗",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
       "key": "wbPrevIncomp",
       "value": "待完善内容",
       "scope": "admin_ui",
@@ -11191,6 +13815,14 @@
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "wbPreviewRetry",
+      "value": "画布未响应，请检查网络和页面内容后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbPromote",
@@ -11271,6 +13903,454 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "promote panel submit"
+    },
+    {
+      "key": "wbPropAlpha",
+      "value": "不透明度",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropAnchor",
+      "value": "页内锚点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropBg",
+      "value": "底色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropChanged",
+      "value": "已修改",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropChoose",
+      "value": "选择样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropClear",
+      "value": "复位",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropClip",
+      "value": "溢出",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropColSpan",
+      "value": "跨列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropCustom",
+      "value": "自定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropDrop",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropDup",
+      "value": "名称已存在，请换一个",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropEdge",
+      "value": "边线位置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropFill",
+      "value": "填满",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropFit",
+      "value": "适应",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropFollow",
+      "value": "沿用默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropFont",
+      "value": "字体",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropGrow",
+      "value": "占比",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropHue",
+      "value": "色相",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropInk",
+      "value": "文字色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLayer",
+      "value": "层级",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLetter",
+      "value": "字距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLimit",
+      "value": "尺寸限制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLine",
+      "value": "线型",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLineC",
+      "value": "线色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLineW",
+      "value": "线宽",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLink",
+      "value": "整块链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLinkName",
+      "value": "链接说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropMask",
+      "value": "遮罩",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropMore",
+      "value": "高级布局",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropName",
+      "value": "样式名",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropNoDiff",
+      "value": "没有可套用的改动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropNoStore",
+      "value": "此处无法保存本机样式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropNoStyle",
+      "value": "请先调整颜色、字体或边框",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropNone",
+      "value": "本页签无匹配属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropOrder",
+      "value": "次序",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropOverride",
+      "value": "组件覆盖",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropPlay",
+      "value": "重播动画",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropPos",
+      "value": "位置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropRemoved",
+      "value": "已删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropReset",
+      "value": "恢复默认 · {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropRowSpan",
+      "value": "跨行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSave",
+      "value": "保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSaved",
+      "value": "已保存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropScale",
+      "value": "填充",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropScope",
+      "value": "本机 · 当前工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropScroll",
+      "value": "滚动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSearch",
+      "value": "搜索属性",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSides",
+      "value": "四边统一为 {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSize",
+      "value": "尺寸",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSpace",
+      "value": "间距",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSpecific",
+      "value": "组件外观",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropStick",
+      "value": "吸顶",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropStyles",
+      "value": "样式库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropTheme",
+      "value": "编辑主题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropTile",
+      "value": "平铺",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropUse",
+      "value": "套用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbRepBatchAria",
@@ -11433,6 +14513,14 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbSaveRetry",
+      "value": "请检查网络后重试，当前修改仍保留在画布中。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbSavedVer",
       "value": "已保存 · 版本 {version}",
       "scope": "admin_ui",
@@ -11455,6 +14543,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "wbScrollStage",
+      "value": "分层滚动舞台",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "页面动效"
     },
     {
       "key": "wbSecArrow",
@@ -11506,7 +14602,7 @@
     },
     {
       "key": "wbSecLogic",
-      "value": "逻辑",
+      "value": "触发规则",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -11575,6 +14671,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: OG image label"
+    },
+    {
+      "key": "wbSlideName",
+      "value": "第 {num} 屏",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
     },
     {
       "key": "wbSlotCannot",
@@ -11759,6 +14863,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "canvas structure template badge"
+    },
+    {
+      "key": "wbSyncPeers",
+      "value": "同组联动：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbSyncSuggest",
+      "value": "可选已有组：",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
     },
     {
       "key": "wbSys001",
@@ -13602,7 +16722,7 @@
     },
     {
       "key": "wbSys231",
-      "value": "插入位置",
+      "value": "添加位置",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13610,7 +16730,7 @@
     },
     {
       "key": "wbSys232",
-      "value": "插到根级",
+      "value": "放到页面末尾",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13618,7 +16738,7 @@
     },
     {
       "key": "wbSys233",
-      "value": "插到选中节点内部",
+      "value": "放进所选容器里",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13626,7 +16746,7 @@
     },
     {
       "key": "wbSys234",
-      "value": "插到选中节点之前",
+      "value": "放到所选组件上方",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13634,7 +16754,7 @@
     },
     {
       "key": "wbSys235",
-      "value": "插到选中节点之后",
+      "value": "放到所选组件下方",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13833,6 +16953,14 @@
       "remark": "outline tree search placeholder"
     },
     {
+      "key": "wbUnlockFirst",
+      "value": "请在页面结构中解锁组件或其上级容器，再重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbWid001",
       "value": "商品 · 名称 (product.name)",
       "scope": "admin_ui",
@@ -13874,7 +17002,7 @@
     },
     {
       "key": "wbWid006",
-      "value": "商品 · 品牌 (product.brand)",
+      "value": "商品 · 品牌 (product.brandName)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13882,7 +17010,7 @@
     },
     {
       "key": "wbWid007",
-      "value": "商品 · 分类 (product.category)",
+      "value": "商品 · 分类 (product.categoryName)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13986,7 +17114,7 @@
     },
     {
       "key": "wbWid020",
-      "value": "文章 · 封面图 (article.cover)",
+      "value": "文章 · 封面图 (article.featuredImage)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -16097,16 +19225,8 @@
       "remark": "editor UI text"
     },
     {
-      "key": "wbWid284",
-      "value": "还没有指定文章",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "editor UI text"
-    },
-    {
       "key": "wbWid285",
-      "value": "在上方搜索标题，点一下结果就加进来；不选则按组件的默认取文逻辑。",
+      "value": "不指定时按下方条件展示文章。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

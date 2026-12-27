@@ -411,6 +411,286 @@
       "remark": "stage-b pages"
     },
     {
+      "key": "batActAdjIn",
+      "value": "Adjust in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batActAdjOut",
+      "value": "Adjust out",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batActIn",
+      "value": "Inbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batActOut",
+      "value": "Outbound",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batActPurRet",
+      "value": "Purchase return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batActRetIn",
+      "value": "Return in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batActRevIn",
+      "value": "Reverse in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batActTrfIn",
+      "value": "Transfer in",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batActTrfOut",
+      "value": "Transfer out",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batAllocEmpty",
+      "value": "No batch allocation trace yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batAllocTtl",
+      "value": "Recent batch trace",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batColAction",
+      "value": "Action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batColBase",
+      "value": "Base cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batColCost",
+      "value": "Unit / Freight",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batColNo",
+      "value": "Batch No.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batColQty",
+      "value": "Rem. / Init.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batColRecAt",
+      "value": "Received at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batColRef",
+      "value": "Reference",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batColSrc",
+      "value": "Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batColTotal",
+      "value": "Total cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batCountUnit",
+      "value": "active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "batDrawerTtl",
+      "value": "Batch details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batEmpty",
+      "value": "No batches yet",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batMismatch",
+      "value": "Stock & batch mismatch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batNoActive",
+      "value": "No active batch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "batRemTotal",
+      "value": "Batch remaining",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batSrcImport",
+      "value": "Import",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batSrcManual",
+      "value": "Manual",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batSrcPur",
+      "value": "Purchase",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batSrcRecon",
+      "value": "Reconcile",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batSrcRet",
+      "value": "Return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batSrcTrf",
+      "value": "Transfer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batStActive",
+      "value": "Active",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batStClosed",
+      "value": "Closed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
+      "key": "batStDepleted",
+      "value": "Depleted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_list.html"
+    },
+    {
       "key": "commonDetail",
       "value": "Detail",
       "scope": "admin_ui",
@@ -483,6 +763,14 @@
       "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
     },
     {
+      "key": "impJumpHint",
+      "value": "Click to cycle through unmatched rows",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_stock_import_preview.html"
+    },
+    {
       "key": "impLead",
       "value": "File: ",
       "scope": "admin_ui",
@@ -545,6 +833,30 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "internal/templates/admin/inventory/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impSumMatch",
+      "value": "Matched",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impSumTotal",
+      "value": "Total rows",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_stock_import_preview.html"
+    },
+    {
+      "key": "impSumUnmatch",
+      "value": "Unmatched",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_stock_import_preview.html"
     },
     {
       "key": "impTitle",
@@ -1649,6 +1961,30 @@
       "remark": "internal/templates/admin/inventory/inventory_transfers.html"
     },
     {
+      "key": "invTrDiffPh",
+      "value": "Required when discrepancy exists",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_action.html"
+    },
+    {
+      "key": "invTrDiffQty",
+      "value": "Discrepancy",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_detail.html"
+    },
+    {
+      "key": "invTrDiffWhy",
+      "value": "Discrepancy Reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_detail.html"
+    },
+    {
       "key": "invTrFilterKwPh",
       "value": "Number or remark",
       "scope": "admin_ui",
@@ -1721,6 +2057,30 @@
       "remark": "internal/templates/admin/inventory/inventory_transfers.html"
     },
     {
+      "key": "invTrRecvHint",
+      "value": "Defaults to full shipped quantity; a discrepancy reason is required for any shortage.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_action.html"
+    },
+    {
+      "key": "invTrRecvLines",
+      "value": "Line-by-Line Receipt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_action.html"
+    },
+    {
+      "key": "invTrRecvQty",
+      "value": "Received Qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_detail.html"
+    },
+    {
       "key": "invTrRecvSubmit",
       "value": "Confirm receipt",
       "scope": "admin_ui",
@@ -1785,6 +2145,62 @@
       "remark": "internal/templates/admin/inventory/inventory_transfers.html"
     },
     {
+      "key": "invTrRetAt",
+      "value": "Returned At",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_detail.html"
+    },
+    {
+      "key": "invTrRetHint",
+      "value": "Returning restores all in-transit quantities to source stock and source batches.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_action.html"
+    },
+    {
+      "key": "invTrRetSubmit",
+      "value": "Confirm Return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_action.html"
+    },
+    {
+      "key": "invTrRetWhy",
+      "value": "Return Reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_detail.html"
+    },
+    {
+      "key": "invTrRetWhyPh",
+      "value": "Explain why returning: lost/intercepted, damaged, destination refused...",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_action.html"
+    },
+    {
+      "key": "invTrReturn",
+      "value": "Return to Source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_detail.html"
+    },
+    {
+      "key": "invTrReturned",
+      "value": "Returned",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_detail.html"
+    },
+    {
       "key": "invTrSameWhHint",
       "value": "Source and target must differ — moving stock to itself is not a transfer.",
       "scope": "admin_ui",
@@ -1799,6 +2215,30 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "internal/templates/admin/inventory/inventory_transfers.html"
+    },
+    {
+      "key": "invTrShipCurr",
+      "value": "Freight Currency",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_action.html"
+    },
+    {
+      "key": "invTrShipFee",
+      "value": "Transfer Freight",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_detail.html"
+    },
+    {
+      "key": "invTrShipQty",
+      "value": "Shipped Qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_transfer_detail.html"
     },
     {
       "key": "invTrShipSubmit",
@@ -2081,6 +2521,22 @@
       "remark": "internal/templates/admin/inventory/inventory_movements.html"
     },
     {
+      "key": "odAdjTtl",
+      "value": "Reversal & cost adjustments",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_detail.html"
+    },
+    {
+      "key": "odAllocTtl",
+      "value": "Batch allocations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_detail.html"
+    },
+    {
       "key": "odCarrier",
       "value": "Carrier",
       "scope": "admin_ui",
@@ -2095,6 +2551,14 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-e"
+    },
+    {
+      "key": "odColBatch",
+      "value": "Batch (FIFO)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
     },
     {
       "key": "odColCode",
@@ -2185,12 +2649,76 @@
       "remark": "stage-e"
     },
     {
+      "key": "odDraftClear",
+      "value": "Clear and refill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odDraftRestored",
+      "value": "Restored unsaved shipment draft from the last 30 minutes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
       "key": "odEstProfit",
       "value": "Est. profit",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-e"
+    },
+    {
+      "key": "odFifoConfirm",
+      "value": "Confirm all batches (FIFO)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odFifoDone",
+      "value": "All batches confirmed (FIFO)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odFifoLow",
+      "value": "Batch stock insufficient; deficit uses avg cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odFifoMismatch",
+      "value": "Picked batch qty does not match ship qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odFifoNone",
+      "value": "No active batches; fallback to warehouse avg cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odFifoPickWh",
+      "value": "Select warehouse first",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
     },
     {
       "key": "odFilterKw",
@@ -2287,6 +2815,14 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-e"
+    },
+    {
+      "key": "odReceiverCheck",
+      "value": "Recipient verification",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
     },
     {
       "key": "odRefundAmount",
@@ -2423,6 +2959,62 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-e"
+    },
+    {
+      "key": "odRevBtn",
+      "value": "Reverse shipment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_detail.html"
+    },
+    {
+      "key": "odRevConfirm",
+      "value": "Reverse this shipment? Batch remaining and on-hand stock will be restored with an immutable reversal record.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_detail.html"
+    },
+    {
+      "key": "odRevReason",
+      "value": "Reversal reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_detail.html"
+    },
+    {
+      "key": "odRevReasonPh",
+      "value": "Enter reversal reason (required)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_detail.html"
+    },
+    {
+      "key": "odReversed",
+      "value": "Reversed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_detail.html"
+    },
+    {
+      "key": "odShipBatchWh",
+      "value": "Set ship warehouse for all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
+    },
+    {
+      "key": "odShipBatchWhPh",
+      "value": "Pick to fill all line items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_outbound_ship.html"
     },
     {
       "key": "odShipCost",
@@ -2849,6 +3441,78 @@
       "remark": "internal/templates/admin/inventory/inventory_purchases.html"
     },
     {
+      "key": "recColBatch",
+      "value": "Batch remaining",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_reconcile.html"
+    },
+    {
+      "key": "recColCost",
+      "value": "Avg unit cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_reconcile.html"
+    },
+    {
+      "key": "recColDiff",
+      "value": "Diff (Stock - Batch)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_reconcile.html"
+    },
+    {
+      "key": "recColStock",
+      "value": "On-hand stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_reconcile.html"
+    },
+    {
+      "key": "recEmpty",
+      "value": "All warehouse SKUs match their batch totals",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_reconcile.html"
+    },
+    {
+      "key": "recRepairBtn",
+      "value": "Repair",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_reconcile.html"
+    },
+    {
+      "key": "recRepairHint",
+      "value": "Repair this stock-batch mismatch? System will create a reconcile batch or deduct excess FIFO with an audit record.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_reconcile.html"
+    },
+    {
+      "key": "recSub",
+      "value": "Locked comparison of warehouse on-hand stock vs active batch remaining; repair mismatches with full audit trail.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_reconcile.html"
+    },
+    {
+      "key": "recTitle",
+      "value": "Batch reconciliation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_reconcile.html"
+    },
+    {
       "key": "revalCost",
       "value": "New cost (base currency)",
       "scope": "admin_ui",
@@ -2897,6 +3561,46 @@
       "remark": "stage-b rework"
     },
     {
+      "key": "skuAdjFillAll",
+      "value": "Apply to all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_adjust.html"
+    },
+    {
+      "key": "skuAdjFillPh",
+      "value": "Enter quantity and apply to all rows",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_adjust.html"
+    },
+    {
+      "key": "skuAdjFillQty",
+      "value": "Fill quantity for all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_adjust.html"
+    },
+    {
+      "key": "skuAdjLead",
+      "value": "Selected warehouse SKUs share direction, reason, vouchers, and note in one transaction.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_adjust.html"
+    },
+    {
+      "key": "skuAdjSubmit",
+      "value": "Submit batch movement",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_batch_adjust.html"
+    },
+    {
       "key": "skuBarcode",
       "value": "Barcode",
       "scope": "admin_ui",
@@ -2915,6 +3619,14 @@
     {
       "key": "skuBold",
       "value": "one SKU can exist in several warehouses, and one warehouse can hold several rows for the same product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuBulkAdjust",
+      "value": "Batch stock movement",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -2961,6 +3673,14 @@
       "remark": "internal/templates/admin/inventory/inventory.html"
     },
     {
+      "key": "skuColBatch",
+      "value": "Batches",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
       "key": "skuColCode",
       "value": "SKU code",
       "scope": "admin_ui",
@@ -2971,6 +3691,14 @@
     {
       "key": "skuColCost",
       "value": "Cost / freight",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
+    },
+    {
+      "key": "skuColCostPrice",
+      "value": "Cost",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "inventory",
@@ -3007,6 +3735,14 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "stage-b pages"
+    },
+    {
+      "key": "skuColOnHand",
+      "value": "On hand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
     },
     {
       "key": "skuColQty",
@@ -3055,6 +3791,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/inventory.html"
+    },
+    {
+      "key": "skuColWhCode",
+      "value": "Warehouse code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/inventory_stock_skus.html"
     },
     {
       "key": "skuCost",
@@ -3415,6 +4159,86 @@
       "httpCode": 200,
       "category": "inventory",
       "remark": "sys_menus 267 title_key"
+    },
+    {
+      "key": "trPickConfirm",
+      "value": "Add to transfer lines",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
+      "key": "trPickEmpty",
+      "value": "No matching transferable items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
+      "key": "trPickFoldAll",
+      "value": "Collapse all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
+      "key": "trPickNeedWh",
+      "value": "Select a source warehouse first",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
+      "key": "trPickOpen",
+      "value": "Batch pick by product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
+      "key": "trPickOpenAll",
+      "value": "Expand all",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
+      "key": "trPickPicked",
+      "value": "{n} selected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
+      "key": "trPickQtyPh",
+      "value": "Qty",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
+      "key": "trPickSearchPh",
+      "value": "Search product, variant, or SKU code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
+    },
+    {
+      "key": "trPickTitle",
+      "value": "Batch pick by product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "inventory",
+      "remark": "internal/templates/admin/inventory/drawers/inventory_transfer_new.html"
     },
     {
       "key": "trRecvFileHint",

@@ -928,7 +928,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "cartclear",
@@ -936,7 +936,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "cartempty",
@@ -944,7 +944,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "cartqtyaria",
@@ -952,7 +952,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "carttotalprefix",
@@ -960,7 +960,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "cartupdate",
@@ -968,7 +968,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/cart_view.jet"
+      "remark": "fragments/cart_view.html"
     },
     {
       "key": "catBulkNoneSel",
@@ -992,7 +992,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/checkout_result.jet"
+      "remark": "fragments/checkout_result.html"
     },
     {
       "key": "chkorderno",
@@ -1000,7 +1000,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/checkout_result.jet"
+      "remark": "fragments/checkout_result.html"
     },
     {
       "key": "chkpaid",
@@ -1008,7 +1008,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/checkout_result.jet"
+      "remark": "fragments/checkout_result.html"
     },
     {
       "key": "chkpending",
@@ -1016,7 +1016,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/checkout_result.jet"
+      "remark": "fragments/checkout_result.html"
     },
     {
       "key": "chktotal",
@@ -1024,7 +1024,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "fragments/checkout_result.jet"
+      "remark": "fragments/checkout_result.html"
     },
     {
       "key": "chkunavail",
@@ -2123,6 +2123,22 @@
       "remark": "admin/system/permissions.html"
     },
     {
+      "key": "pgListGoSites",
+      "value": "Go to Sites",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "pgListNoSite",
+      "value": "Create and enable a site before creating a page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
       "key": "reterr",
       "value": "Submission incomplete",
       "scope": "admin_ui",
@@ -3136,7 +3152,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/gallery.jet"
+      "remark": "internal/templates/components/gallery.html"
     },
     {
       "key": "siteGalleryPrev",
@@ -3144,7 +3160,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/gallery.jet"
+      "remark": "internal/templates/components/gallery.html"
     },
     {
       "key": "siteNavLabel",
@@ -3152,7 +3168,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/nav.jet"
+      "remark": "internal/templates/components/nav.html"
     },
     {
       "key": "siteSlideLabel",
@@ -3160,7 +3176,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/slider.jet + internal/builder/enhance.js"
+      "remark": "internal/templates/components/slider.html + internal/builder/enhance.js"
     },
     {
       "key": "siteSliderNext",
@@ -3168,7 +3184,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/slider.jet"
+      "remark": "internal/templates/components/slider.html"
     },
     {
       "key": "siteSliderPrev",
@@ -3176,7 +3192,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/templates/components/slider.jet"
+      "remark": "internal/templates/components/slider.html"
     },
     {
       "key": "siteWait",
@@ -5505,6 +5521,142 @@
       "remark": "canvas iframe title attribute"
     },
     {
+      "key": "wbCardArticle",
+      "value": "Sample article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardBack",
+      "value": "Back to list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardBody",
+      "value": "Card template",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardDetails",
+      "value": "View details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardEdit",
+      "value": "Edit card",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardFailed",
+      "value": "Search failed. Try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardFields",
+      "value": "Card fields",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardGlow",
+      "value": "Card glow and image zoom",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "页面动效"
+    },
+    {
+      "key": "wbCardImage",
+      "value": "Main image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardLight",
+      "value": "Card glow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "页面动效"
+    },
+    {
+      "key": "wbCardLink",
+      "value": "Detail link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardProduct",
+      "value": "Sample product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardPublic",
+      "value": "Filtering and paging use only public product fields.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardRead",
+      "value": "Read more",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardShared",
+      "value": "Changes apply to all cards in this list",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardShow",
+      "value": "Card display",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbCardSummary",
+      "value": "Article excerpt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbCat001",
       "value": "Basic",
       "scope": "admin_ui",
@@ -5578,7 +5730,7 @@
     },
     {
       "key": "wbCat010",
-      "value": "Requires an entity context with a matching content template",
+      "value": "Select a preview item in the matching detail template before adding this component.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -5905,6 +6057,14 @@
       "remark": "settings panel: SEO title placeholder"
     },
     {
+      "key": "wbCheckRetry",
+      "value": "Unable to validate the layout. Check your connection and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbCollapsePrev",
       "value": "Collapse panel and preview",
       "scope": "admin_ui",
@@ -5919,6 +6079,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "panel loading placeholder"
+    },
+    {
+      "key": "wbCopyRetry",
+      "value": "Could not copy the block. Refresh the block list and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbCornerBotL",
@@ -6243,30 +6411,6 @@
     {
       "key": "wbCtl037",
       "value": "Inherit from desktop",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "editor UI text"
-    },
-    {
-      "key": "wbCtl038",
-      "value": "D",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "editor UI text"
-    },
-    {
-      "key": "wbCtl039",
-      "value": "T",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "editor UI text"
-    },
-    {
-      "key": "wbCtl040",
-      "value": "M",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -6961,6 +7105,14 @@
       "remark": "component edit panel aria-label"
     },
     {
+      "key": "wbEditBlocked",
+      "value": "Action not completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbEditEditing",
       "value": "Editing",
       "scope": "admin_ui",
@@ -6975,6 +7127,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector empty state"
+    },
+    {
+      "key": "wbEditKept",
+      "value": "Validation failed. Your input is preserved.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbEditLocked",
+      "value": "Component locked",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbEditOpenLib",
@@ -7015,6 +7183,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector tab label"
+    },
+    {
+      "key": "wbEditUndone",
+      "value": "This change was undone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbEditorActBack",
@@ -7121,6 +7297,54 @@
       "remark": "promote panel entity option"
     },
     {
+      "key": "wbExitAdmin",
+      "value": "Back to admin",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbExitAsk",
+      "value": "Save changes before leaving?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbExitChanged",
+      "value": "The canvas changed while saving. Review the latest edits before leaving.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbExitDiscard",
+      "value": "Leave without saving",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbExitHint",
+      "value": "There are unsaved changes on this canvas. Leaving without saving will discard them.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbExitSave",
+      "value": "Save and return",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbExpandTree",
       "value": "Expand structure tree",
       "scope": "admin_ui",
@@ -7129,12 +7353,1476 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbFeedArchived",
+      "value": "Archived products are off sale and can be republished. Drafts and archived products are for preview only.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedArticles",
+      "value": "Site articles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedAttrCond",
+      "value": "Variant attributes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedBar",
+      "value": "Toolbar",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedBounds",
+      "value": "Price range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedBrandRule",
+      "value": "Brand match",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedBrands",
+      "value": "Brands",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedBy",
+      "value": "Filter by",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedByRule",
+      "value": "Leave empty to use the filters below.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedCatRule",
+      "value": "Category match",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedCats",
+      "value": "Categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedColHint",
+      "value": "{width}px · {device} preview · {min}–{max}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedCollapse",
+      "value": "Initial state",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedContext",
+      "value": "Automatically match the current category, brand or tag page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedCount",
+      "value": "{count}/50 selected · Show only these, in order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedDeskHint",
+      "value": "Desktop only · {min}–{max}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedDraft",
+      "value": "Draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedEmpty",
+      "value": "No options available",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedExpanded",
+      "value": "Expanded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedFeatures",
+      "value": "Shopping tools",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedFilters",
+      "value": "Data & filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedFollow",
+      "value": "Match page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedHits",
+      "value": "{count} products found",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedKeep",
+      "value": "Add items below. Switching back preserves manual entries.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedLeft",
+      "value": "Left",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedLimits",
+      "value": "Use nonnegative prices, with a maximum above the minimum.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedManual",
+      "value": "Manual cards",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedMax",
+      "value": "Too many options. Choose fewer.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedMore",
+      "value": "More filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedMulti",
+      "value": "Multiple · Attributes · Price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedNoAttrs",
+      "value": "No attributes available. Set up product variation attributes first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedNoMatch",
+      "value": "Previous option {index} is unavailable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPageSize",
+      "value": "Page size",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPerRow",
+      "value": "Items per row",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPerView",
+      "value": "Items per view",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPickGoods",
+      "value": "Pick products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPickPosts",
+      "value": "Pick articles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPosition",
+      "value": "Filter position",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPriceErr",
+      "value": "Enter a nonnegative price.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPrices",
+      "value": "Price ranges",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedProducts",
+      "value": "Site products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPublish",
+      "value": "Only products assigned to this site with a published detail page appear. Set sites in the product editor.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedPublished",
+      "value": "Published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedRangeEnd",
+      "value": "Optional upper limit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedRangeErr",
+      "value": "Use nonnegative prices. The maximum cannot be below the minimum.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedRatingErr",
+      "value": "Enter a rating between 0 and 5.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedReset",
+      "value": "Use layout defaults",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedRestore",
+      "value": "Remove all to restore your filters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedRight",
+      "value": "Right",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedSale",
+      "value": "On sale",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedSearch",
+      "value": "Search by name or SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedSlider",
+      "value": "Price slider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedStars",
+      "value": "Rating thresholds",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedStatus",
+      "value": "Product status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedStep",
+      "value": "Available when page size is above 0.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedSwapCols",
+      "value": "Column switcher",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedTagRule",
+      "value": "Tag match",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedTags",
+      "value": "Tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedTerm",
+      "value": "Product search",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedToolbar",
+      "value": "Visitor filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFeedValue",
+      "value": "Attribute value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldAttr",
+      "value": "Attribute",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldAttrs",
+      "value": "Attributes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldAutoTitle",
+      "value": "Use title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldAvatar",
+      "value": "Author avatar",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBio",
+      "value": "Author bio",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBodyBlock",
+      "value": "Body block ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBodyMode",
+      "value": "Body type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBrand",
+      "value": "Brand",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBrandID",
+      "value": "Brand ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBrandLogo",
+      "value": "Brand logo",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldBrandName",
+      "value": "Brand name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCatID",
+      "value": "Category ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCatIds",
+      "value": "Category IDs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCatName",
+      "value": "Category name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCatSlug",
+      "value": "Category slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCatSlugs",
+      "value": "Category slugs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCategory",
+      "value": "Category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCats",
+      "value": "Categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCompare",
+      "value": "List price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldConflict",
+      "value": "The new collection lacks fields used by nested components. Update their bindings first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCover",
+      "value": "Default image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCreated",
+      "value": "Created at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldCustom",
+      "value": "Custom",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldDesc",
+      "value": "Description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldExcerpt",
+      "value": "Excerpt",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldExtra",
+      "value": "Extra block ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldFailed",
+      "value": "Couldn’t load fields. Retry",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldFeatAlt",
+      "value": "Cover alt text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldFeatImage",
+      "value": "Cover image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldHigh",
+      "value": "Maximum price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldImgAlt",
+      "value": "Alt text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldImgAlts",
+      "value": "Gallery alt text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldInvalid",
+      "value": "This field is not in the collection. Choose another field.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldKey",
+      "value": "Attribute key",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldKeyword",
+      "value": "Keyword",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldLogo",
+      "value": "Logo",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldLow",
+      "value": "Minimum price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldNext",
+      "value": "Next post",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldOrder",
+      "value": "Sort order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldParent",
+      "value": "Parent ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldPostCat",
+      "value": "Article category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldPrev",
+      "value": "Previous post",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldPrice",
+      "value": "Price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldProdCat",
+      "value": "Product category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldProdImage",
+      "value": "Product image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldProdLink",
+      "value": "Product link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldProdName",
+      "value": "Product name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldProdTags",
+      "value": "Product tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldPublished",
+      "value": "Published at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldRange",
+      "value": "Price range",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldRating",
+      "value": "Rating",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldRead",
+      "value": "Read time (min)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldRelated",
+      "value": "Related products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldReset",
+      "value": "Some fields are missing from this collection. Their content is now hidden. You can undo this change.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldReviews",
+      "value": "Review count",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSKU",
+      "value": "SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSeoDesc",
+      "value": "Search description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSeoTitle",
+      "value": "Search title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSlug",
+      "value": "URL slug",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSource",
+      "value": "{source} · {field}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldSpecs",
+      "value": "Specifications",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldTag",
+      "value": "Tag",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldTagIDs",
+      "value": "Tag IDs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldTags",
+      "value": "Tags",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldToc",
+      "value": "Table of contents",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldUpdated",
+      "value": "Updated at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldValues",
+      "value": "Attribute values",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldVariants",
+      "value": "Variants",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFldWords",
+      "value": "Word count",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowAddClass",
+      "value": "Add class {value} to “{target}”",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowAddElse",
+      "value": "＋ Add else",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowAddIf",
+      "value": "＋ Add condition",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowAnd",
+      "value": "and",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowBadIndex",
+      "value": "{at}: enter 0-999 or next / prev",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowBadTarget",
+      "value": "{at} — Choose an available dialog.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowBlock",
+      "value": "Prevent link navigation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowBody",
+      "value": "Edit · {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowChoose",
+      "value": "Choose target",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowClick",
+      "value": "Click target",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowClickOn",
+      "value": "Click “{name}”",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowClose",
+      "value": "Close dialog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowCompare",
+      "value": "{source} {op} {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowConfirm",
+      "value": "Confirm",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowCreate",
+      "value": "＋ New dialog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDefTxt",
+      "value": "Updated",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowDevice",
+      "value": "Using {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDismiss",
+      "value": "Close",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDo",
+      "value": "Do",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDoLine",
+      "value": "Then {text}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowDropClass",
+      "value": "Remove class {value} from “{target}”",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowEdit",
+      "value": "Edit dialog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowElse",
+      "value": "Else",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowElseLine",
+      "value": "Else {text}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowEvent",
+      "value": "Event",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowGo",
+      "value": "Go to {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowIdxLbl",
+      "value": "Target item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowIf",
+      "value": "If",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowIfLine",
+      "value": "If {text}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowInView",
+      "value": "When {ratio}% of “{name}” is visible",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowIndexPh",
+      "value": "next / prev or 0-based index",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowInvert",
+      "value": "Negate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowKeepElse",
+      "value": "Remove the else actions before deleting the last condition.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowLimit",
+      "value": "Each branch can have up to {max} actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowMore",
+      "value": "Show more",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNeedIf",
+      "value": "Add a condition before adding an else action.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNeedIndex",
+      "value": "{at}: Choose a component with switchable items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNeedText",
+      "value": "{at}: Choose a heading, plain text, or a button with text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNext",
+      "value": "{name} · Triggers →",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNextItem",
+      "value": "Next item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
       "key": "wbFlowNoStock",
       "value": "Out of stock",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "wbFlowNot",
+      "value": "Not ({text})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowNthItem",
+      "value": "Item {num}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowOpen",
+      "value": "Open dialog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowOr",
+      "value": "or",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowOrigin",
+      "value": "← From {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowPickAct",
+      "value": "Choose action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowPrevItem",
+      "value": "Previous item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowPrompt",
+      "value": "Would you like to continue?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowQuick",
+      "value": "＋ Open a new dialog on click",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowReplace",
+      "value": "Change “{target}” to “{value}”",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowSelf",
+      "value": "This component",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowStart",
+      "value": "Choose an event and add actions. Add conditions for branching.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowStep",
+      "value": "Step {num}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbFlowSubmit",
@@ -7151,6 +8839,54 @@
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "wbFlowSwLine",
+      "value": "Switch \"{target}\" to {item}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowSwitch",
+      "value": "Switch component item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbFlowTarget",
+      "value": "{action} “{target}”",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowThen",
+      "value": "Then",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowTitle",
+      "value": "Please confirm",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbFlowWait",
+      "value": "After {time} s",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbFocusKeyword",
@@ -10585,6 +12321,22 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbInsAftNamed",
+      "value": "Below \"{name}\"",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "insert placement after named node"
+    },
+    {
+      "key": "wbInsBefNamed",
+      "value": "Above \"{name}\"",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "insert placement before named node"
+    },
+    {
       "key": "wbInsBpDesktop",
       "value": "Desktop",
       "scope": "admin_ui",
@@ -10673,6 +12425,14 @@
       "remark": "editor inspector"
     },
     {
+      "key": "wbInsInNamed",
+      "value": "Inside \"{name}\"",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "insert placement inside named node"
+    },
+    {
       "key": "wbInsNavAny",
       "value": "(Any)",
       "scope": "admin_ui",
@@ -10695,6 +12455,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "inspector css declarations placeholder"
+    },
+    {
+      "key": "wbInsPickHint",
+      "value": "Select an item on canvas to insert relative to it",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "insert placement empty selection hint"
     },
     {
       "key": "wbInsPickMedia",
@@ -10825,6 +12593,654 @@
       "remark": "settings panel: no main landmark option"
     },
     {
+      "key": "wbLayActions",
+      "value": "More",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayAddLeft",
+      "value": "Insert left",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayAddRight",
+      "value": "Insert right",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayAdjust",
+      "value": "Drag left or right, or use the arrow keys to adjust",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayAlign",
+      "value": "Align",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayArrange",
+      "value": "Arrange",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayAuto",
+      "value": "Auto",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayBatch",
+      "value": "Arrange selection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCard",
+      "value": "Edit card",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCenter",
+      "value": "Wide center",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCols",
+      "value": "Columns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayColumn",
+      "value": "Column",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCopy",
+      "value": "Duplicate",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCopyMotion",
+      "value": "Copy motion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCopyStyle",
+      "value": "Copy style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayCustom",
+      "value": "Custom width",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDefault",
+      "value": "Default",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDeskCols",
+      "value": "Desktop cols",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDeskView",
+      "value": "Desktop view",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDir",
+      "value": "Direction",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDist",
+      "value": "Distribute",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDistX",
+      "value": "Space horizontally",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayDistY",
+      "value": "Space vertically",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayEnd",
+      "value": "Right",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayEven",
+      "value": "Equal widths",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFit",
+      "value": "Fit content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFlex",
+      "value": "Flex",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFlexHelp",
+      "value": "Arrange items in rows or columns, with optional wrapping",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFlow",
+      "value": "Layout",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFour",
+      "value": "Four",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayFull",
+      "value": "Full",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayGap",
+      "value": "Gap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayGapX",
+      "value": "Col gap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayGapY",
+      "value": "Row gap",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayGrid",
+      "value": "Grid",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayGroup",
+      "value": "Group in container",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayHeader",
+      "value": "Header thirds",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayHide",
+      "value": "Hide",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayInherit",
+      "value": "Inherit size and position",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayInset",
+      "value": "Insert here",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayInside",
+      "value": "Select child",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayLeft",
+      "value": "Wide left",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayLock",
+      "value": "Lock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMerge",
+      "value": "Merge with next column",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMiddle",
+      "value": "Center",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMode",
+      "value": "Free / flow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMore",
+      "value": "More ratios",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMotion",
+      "value": "Motion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayMotionDone",
+      "value": "Motion copied",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayOneCol",
+      "value": "1 column",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPadCols",
+      "value": "Tablet cols",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPadView",
+      "value": "Tablet view",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPadding",
+      "value": "Padding",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayParent",
+      "value": "Select parent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPasteStyle",
+      "value": "Paste style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPhoneCols",
+      "value": "Mobile cols",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayPhoneView",
+      "value": "Mobile view",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayRatio",
+      "value": "Lock proportions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayReject",
+      "value": "Can't change layout. Check locks, nesting, positioning or selection.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayResize",
+      "value": "Drag to resize, double-click for equal widths",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayRight",
+      "value": "Wide right",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayRow",
+      "value": "Row",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySelect",
+      "value": "Select",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySideL",
+      "value": "Left 260px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySideR",
+      "value": "Right 280px",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySize",
+      "value": "Size",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySort",
+      "value": "Sort by position",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySpacing",
+      "value": "Spacing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLaySplit",
+      "value": "Columns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayStack",
+      "value": "Stack",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayStart",
+      "value": "Left",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayStyle",
+      "value": "Style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayThree",
+      "value": "Three",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayTools",
+      "value": "Edit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayTwo",
+      "value": "Two",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayUnit",
+      "value": "Switch width unit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayWide",
+      "value": "Fill width",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayWideL",
+      "value": "Left 60%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayWideR",
+      "value": "Right 60%",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayWidth",
+      "value": "Column width",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbLayWrap",
+      "value": "Wrap in container",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbLibCategories",
       "value": "Element categories",
       "scope": "admin_ui",
@@ -10905,6 +13321,14 @@
       "remark": "media picker upload button"
     },
     {
+      "key": "wbMobFallback",
+      "value": "Leave blank to use the main image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "图片轮播手机配图"
+    },
+    {
       "key": "wbMobFooter",
       "value": "Footer (mobile)",
       "scope": "admin_ui",
@@ -10919,6 +13343,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "navigation position label"
+    },
+    {
+      "key": "wbMobImage",
+      "value": "Mobile image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "图片轮播手机配图"
     },
     {
       "key": "wbModeDocument",
@@ -11001,6 +13433,166 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbNoDelete",
+      "value": "Component not deleted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNoDialogHint",
+      "value": "No dialogs on this page yet. Open Triggers and click \"+ Open new dialog\".",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbNoDraft",
+      "value": "Draft not saved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNoInsert",
+      "value": "Component not inserted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNoPaste",
+      "value": "Style not applied",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNoPreview",
+      "value": "Canvas preview unavailable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbNoPublish",
+      "value": "Page not published",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptEmpty",
+      "value": "Show message",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptIconFirst",
+      "value": "Icon first",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptLink",
+      "value": "Regular link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptNatural",
+      "value": "Natural order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptNumCols",
+      "value": "{count} cols",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptOff",
+      "value": "Off",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptOneRow",
+      "value": "Span 1 row",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptOneSpan",
+      "value": "Span 1 column",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptParent",
+      "value": "Parent alignment",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptPerView",
+      "value": "{count} / view",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptTheme",
+      "value": "Theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptTrigger",
+      "value": "Triggers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbOptType",
+      "value": "Use text style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbOrphanDone",
       "value": "Fixed {count} orphan node(s).",
       "scope": "admin_ui",
@@ -11039,6 +13631,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "editor UI text"
+    },
+    {
+      "key": "wbOutDragTip",
+      "value": "Drag to reorder or nest",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree drag handle tooltip"
+    },
+    {
+      "key": "wbOutDropIn",
+      "value": "Drop inside",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "outline tree drop inside hint"
     },
     {
       "key": "wbOutHiddenHint",
@@ -11169,6 +13777,22 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbPauseTracks",
+      "value": "Disable animation tracks on this layer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "页面动效"
+    },
+    {
+      "key": "wbPickDialog",
+      "value": "Choose a dialog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
       "key": "wbPrevIncomp",
       "value": "Content to complete",
       "scope": "admin_ui",
@@ -11191,6 +13815,14 @@
       "httpCode": 0,
       "category": "",
       "remark": ""
+    },
+    {
+      "key": "wbPreviewRetry",
+      "value": "The canvas did not respond. Check your connection and page content, then try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbPromote",
@@ -11271,6 +13903,454 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "promote panel submit"
+    },
+    {
+      "key": "wbPropAlpha",
+      "value": "Opacity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropAnchor",
+      "value": "Anchor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropBg",
+      "value": "Fill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropChanged",
+      "value": "Edited",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropChoose",
+      "value": "Choose a style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropClear",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropClip",
+      "value": "Overflow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropColSpan",
+      "value": "Col span",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropCustom",
+      "value": "Custom",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropDrop",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropDup",
+      "value": "Choose an unused name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropEdge",
+      "value": "Edges",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropFill",
+      "value": "Fill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropFit",
+      "value": "Fit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropFollow",
+      "value": "Defaults",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropFont",
+      "value": "Font",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropGrow",
+      "value": "Grow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropHue",
+      "value": "Hue",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropInk",
+      "value": "Text color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLayer",
+      "value": "Layer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLetter",
+      "value": "Tracking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLimit",
+      "value": "Size limits",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLine",
+      "value": "Style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLineC",
+      "value": "Color",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLineW",
+      "value": "Width",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLink",
+      "value": "Block link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropLinkName",
+      "value": "Link label",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropMask",
+      "value": "Overlay",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropMore",
+      "value": "Position & order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropName",
+      "value": "Style name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropNoDiff",
+      "value": "No matching changes to apply",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropNoStore",
+      "value": "Local styles are unavailable here",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropNoStyle",
+      "value": "Set a color, font or border first",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropNone",
+      "value": "No matching properties on this tab",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropOrder",
+      "value": "Order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropOverride",
+      "value": "Overrides",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropPlay",
+      "value": "Replay",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropPos",
+      "value": "Position",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropRemoved",
+      "value": "Style removed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropReset",
+      "value": "Reset · {name}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropRowSpan",
+      "value": "Row span",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSave",
+      "value": "Save",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSaved",
+      "value": "Style saved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropScale",
+      "value": "Fit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropScope",
+      "value": "This browser · Project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropScroll",
+      "value": "Scroll",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSearch",
+      "value": "Find a property",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSides",
+      "value": "Set all sides to {value}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSize",
+      "value": "Size",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSpace",
+      "value": "Spacing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropSpecific",
+      "value": "Component style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropStick",
+      "value": "Sticky",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropStyles",
+      "value": "Style library",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropTheme",
+      "value": "Edit theme",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropTile",
+      "value": "Repeat",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
+      "key": "wbPropUse",
+      "value": "Apply",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
     },
     {
       "key": "wbRepBatchAria",
@@ -11433,6 +14513,14 @@
       "remark": "editor UI text"
     },
     {
+      "key": "wbSaveRetry",
+      "value": "Check your connection and try again. Your changes are still on the canvas.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbSavedVer",
       "value": "Saved · version {version}",
       "scope": "admin_ui",
@@ -11455,6 +14543,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: schema type option"
+    },
+    {
+      "key": "wbScrollStage",
+      "value": "Layered scroll stage",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "页面动效"
     },
     {
       "key": "wbSecArrow",
@@ -11506,7 +14602,7 @@
     },
     {
       "key": "wbSecLogic",
-      "value": "Logic",
+      "value": "Trigger rules",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -11575,6 +14671,14 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "settings panel: OG image label"
+    },
+    {
+      "key": "wbSlideName",
+      "value": "Slide {num}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
     },
     {
       "key": "wbSlotCannot",
@@ -11759,6 +14863,22 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "canvas structure template badge"
+    },
+    {
+      "key": "wbSyncPeers",
+      "value": "Synced with: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
+    },
+    {
+      "key": "wbSyncSuggest",
+      "value": "Existing groups: ",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "canvas UX and linkage"
     },
     {
       "key": "wbSys001",
@@ -13610,7 +16730,7 @@
     },
     {
       "key": "wbSys232",
-      "value": "Insert at root",
+      "value": "End of page",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13618,7 +16738,7 @@
     },
     {
       "key": "wbSys233",
-      "value": "Insert inside selected node",
+      "value": "Inside selected container",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13626,7 +16746,7 @@
     },
     {
       "key": "wbSys234",
-      "value": "Insert before selected node",
+      "value": "Above selected item",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13634,7 +16754,7 @@
     },
     {
       "key": "wbSys235",
-      "value": "Insert after selected node",
+      "value": "Below selected item",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13833,6 +16953,14 @@
       "remark": "outline tree search placeholder"
     },
     {
+      "key": "wbUnlockFirst",
+      "value": "Unlock the component or its parent in the navigator, then try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "editor UI text"
+    },
+    {
       "key": "wbWid001",
       "value": "Product · Name (product.name)",
       "scope": "admin_ui",
@@ -13874,7 +17002,7 @@
     },
     {
       "key": "wbWid006",
-      "value": "Product · Brand (product.brand)",
+      "value": "Product · Brand (product.brandName)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13882,7 +17010,7 @@
     },
     {
       "key": "wbWid007",
-      "value": "Product · Category (product.category)",
+      "value": "Product · Category (product.categoryName)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -13986,7 +17114,7 @@
     },
     {
       "key": "wbWid020",
-      "value": "Article · Cover (article.cover)",
+      "value": "Article · Cover (article.featuredImage)",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
@@ -16097,16 +19225,8 @@
       "remark": "editor UI text"
     },
     {
-      "key": "wbWid284",
-      "value": "No articles specified",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "ui",
-      "remark": "editor UI text"
-    },
-    {
       "key": "wbWid285",
-      "value": "Search titles above and click a result to add it; if none selected, the component default applies.",
+      "value": "Leave empty to use the article filters below.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",

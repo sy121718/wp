@@ -235,6 +235,14 @@
       "remark": "internal/module/purchase/enums"
     },
     {
+      "key": "ErrPurRetMiss",
+      "value": "Purchase return not found",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
       "key": "ErrPurSrcMiss",
       "value": "Purchase source not found",
       "scope": "response",
@@ -769,6 +777,46 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "purchase.ui.pdAttachTitle"
+    },
+    {
+      "key": "pdRcptAt",
+      "value": "Received at",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
+      "key": "pdRcptBaseCost",
+      "value": "Base unit cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
+      "key": "pdRcptBatch",
+      "value": "Inbound batch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
+      "key": "pdRcptNo",
+      "value": "Receipt no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
+      "key": "pdRcptTitle",
+      "value": "Receipt items & batches",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
     },
     {
       "key": "pdReturnsEmpty",
@@ -1955,6 +2003,22 @@
       "remark": "purchase.ui.purchaseOrderNo"
     },
     {
+      "key": "retBaseTotal",
+      "value": "Base total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
+      "key": "retColAmt",
+      "value": "Return amount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
       "key": "retColCost",
       "value": "Original cost",
       "scope": "admin_ui",
@@ -1987,12 +2051,28 @@
       "remark": "purchase.ui.retCreatedAt"
     },
     {
+      "key": "retDetail",
+      "value": "Return details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/components/purchase_returns_panel.html"
+    },
+    {
       "key": "retEmpty",
       "value": "No received SKU on this order yet",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c-fix"
+    },
+    {
+      "key": "retFxRate",
+      "value": "FX rate snapshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
     },
     {
       "key": "retHint",
@@ -2003,6 +2083,14 @@
       "remark": "stage-c-fix"
     },
     {
+      "key": "retItemsTitle",
+      "value": "Return line items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
       "key": "retNo",
       "value": "Return no.",
       "scope": "admin_ui",
@@ -2011,12 +2099,124 @@
       "remark": "purchase.ui.retNo"
     },
     {
+      "key": "retNoItems",
+      "value": "No return items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
+      "key": "retNoVoucher",
+      "value": "No vouchers attached",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
+      "key": "retOrigTotal",
+      "value": "Original total",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
+      "key": "retRcptLine",
+      "value": "Source receipt line",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
       "key": "retReason",
       "value": "Return reason",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c-fix"
+    },
+    {
+      "key": "retReasonNote",
+      "value": "Reason details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retReasonPick",
+      "value": "Select or enter reason below",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retReasonType",
+      "value": "Common return reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnDamaged",
+      "value": "Transit damage",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnExcess",
+      "value": "Over-shipment / excess",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnExpiry",
+      "value": "Expiry / shelf-life issue",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnOther",
+      "value": "Other reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnQuality",
+      "value": "Quality defect",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnWrong",
+      "value": "Wrong item / spec mismatch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retSrcBatch",
+      "value": "Source batch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
     },
     {
       "key": "retSubmit",
@@ -2033,6 +2233,30 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c-fix"
+    },
+    {
+      "key": "retView",
+      "value": "View details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/components/purchase_returns_panel.html"
+    },
+    {
+      "key": "retVoucher",
+      "value": "Return vouchers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retVouchers",
+      "value": "Return vouchers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
     },
     {
       "key": "srcAllWithOff",

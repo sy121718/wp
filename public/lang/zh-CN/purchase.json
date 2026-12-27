@@ -235,6 +235,14 @@
       "remark": "internal/module/purchase/enums"
     },
     {
+      "key": "ErrPurRetMiss",
+      "value": "采购退货单不存在",
+      "scope": "response",
+      "httpCode": 404,
+      "category": "purchase",
+      "remark": "internal/module/purchase/enums"
+    },
+    {
       "key": "ErrPurSrcMiss",
       "value": "货源不存在",
       "scope": "response",
@@ -769,6 +777,46 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "purchase.ui.pdAttachTitle"
+    },
+    {
+      "key": "pdRcptAt",
+      "value": "收货时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
+      "key": "pdRcptBaseCost",
+      "value": "本位币成本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
+      "key": "pdRcptBatch",
+      "value": "入库批次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
+      "key": "pdRcptNo",
+      "value": "收货单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
+    },
+    {
+      "key": "pdRcptTitle",
+      "value": "收货明细与批次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/purchase_detail.html"
     },
     {
       "key": "pdReturnsEmpty",
@@ -1955,6 +2003,22 @@
       "remark": "purchase.ui.purchaseOrderNo"
     },
     {
+      "key": "retBaseTotal",
+      "value": "本位币总额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
+      "key": "retColAmt",
+      "value": "退货金额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
       "key": "retColCost",
       "value": "原成本",
       "scope": "admin_ui",
@@ -1987,12 +2051,28 @@
       "remark": "purchase.ui.retCreatedAt"
     },
     {
+      "key": "retDetail",
+      "value": "退货详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/components/purchase_returns_panel.html"
+    },
+    {
       "key": "retEmpty",
       "value": "本单还没有已收的 SKU",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c-fix"
+    },
+    {
+      "key": "retFxRate",
+      "value": "汇率快照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
     },
     {
       "key": "retHint",
@@ -2003,6 +2083,14 @@
       "remark": "stage-c-fix"
     },
     {
+      "key": "retItemsTitle",
+      "value": "退货行明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
       "key": "retNo",
       "value": "退货单号",
       "scope": "admin_ui",
@@ -2011,12 +2099,124 @@
       "remark": "purchase.ui.retNo"
     },
     {
+      "key": "retNoItems",
+      "value": "暂无退货行明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
+      "key": "retNoVoucher",
+      "value": "未上传退货凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
+      "key": "retOrigTotal",
+      "value": "原币总额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
+      "key": "retRcptLine",
+      "value": "原收货行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
+    },
+    {
       "key": "retReason",
       "value": "退货原因",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c-fix"
+    },
+    {
+      "key": "retReasonNote",
+      "value": "原因补充说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retReasonPick",
+      "value": "请选择或下方手填原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retReasonType",
+      "value": "常见退货原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnDamaged",
+      "value": "运输破损",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnExcess",
+      "value": "数量超发/多发",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnExpiry",
+      "value": "临期/效期不符",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnOther",
+      "value": "其他原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnQuality",
+      "value": "质量不合格",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retRsnWrong",
+      "value": "发错货/规格不符",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retSrcBatch",
+      "value": "原批次",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
     },
     {
       "key": "retSubmit",
@@ -2033,6 +2233,30 @@
       "httpCode": 200,
       "category": "purchase",
       "remark": "stage-c-fix"
+    },
+    {
+      "key": "retView",
+      "value": "查看详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/components/purchase_returns_panel.html"
+    },
+    {
+      "key": "retVoucher",
+      "value": "退货凭证",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_form.html"
+    },
+    {
+      "key": "retVouchers",
+      "value": "退货凭证附件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "purchase",
+      "remark": "internal/templates/admin/purchase/drawers/purchase_return_detail.html"
     },
     {
       "key": "srcAllWithOff",

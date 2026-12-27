@@ -539,6 +539,30 @@
       "remark": "internal/templates/admin/ai/ui_blocks.html: empty state for the four block kinds"
     },
     {
+      "key": "aiBrowserBusy",
+      "value": "Browser busy. Please try again shortly.",
+      "scope": "response",
+      "httpCode": 429,
+      "category": "error",
+      "remark": "internal/module/ai/enums/ai_enums.go"
+    },
+    {
+      "key": "aiBrowserLink",
+      "value": "Connect the browser extension and authorize the tab again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/ai/enums/ai_enums.go"
+    },
+    {
+      "key": "aiBrowserTask",
+      "value": "This browser request was cancelled, expired or already claimed. Start a new one.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/ai/enums/ai_enums.go"
+    },
+    {
       "key": "aiBudgetCur",
       "value": "Currency",
       "scope": "admin_ui",
@@ -905,6 +929,62 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiExpertDenied",
+      "value": "Network policy blocked the GitHub request. Paste the role Markdown to preview it.",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertFetch",
+      "value": "Cannot read the GitHub document. Check that it is public or try again later.",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertImport",
+      "value": "Enter either a public GitHub URL or Markdown text. Use a valid text document up to 96 KiB.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertInvalid",
+      "value": "Check the role, reviewer and triggers. Protective roles only use material from this turn and cannot attach background or skills.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertLimit",
+      "value": "This scope has reached its profile limit. Delete unused profiles first.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertTaken",
+      "value": "This name or automatic trigger conflicts with another role in this scope. Change it and retry.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
+    },
+    {
+      "key": "aiExpertUnsafe",
+      "value": "Remove potential credentials or instructions that bypass permissions before trying again.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "ai",
+      "remark": "enums/ai_expert.go"
     },
     {
       "key": "aiFabActionErr",
@@ -1963,12 +2043,28 @@
       "remark": "admin/ai/provider_models.html: section title"
     },
     {
+      "key": "aiMyTools",
+      "value": "My tools",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiNoAccess",
       "value": "You have no access to any AI feature. Ask an administrator.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/ai/sessions.html: empty state"
+    },
+    {
+      "key": "aiNoBalance",
+      "value": "The model provider has insufficient credit. Switch providers or ask an administrator to top up the account and try again.",
+      "scope": "response",
+      "httpCode": 402,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
     },
     {
       "key": "aiNoEvents",
@@ -2003,6 +2099,30 @@
       "remark": "internal/templates/admin/ai/task_detail.html"
     },
     {
+      "key": "aiOpConflict",
+      "value": "The action changed. Refresh Operations before trying again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "经营行动"
+    },
+    {
+      "key": "aiOpNoData",
+      "value": "There is not enough data. Check the selected scope and metric.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "经营行动"
+    },
+    {
+      "key": "aiOpNotReady",
+      "value": "This step is not available yet. Check pending approvals and review timing.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "ai",
+      "remark": "经营行动"
+    },
+    {
       "key": "aiOperation",
       "value": "Operation",
       "scope": "admin_ui",
@@ -2012,7 +2132,7 @@
     },
     {
       "key": "aiOutputLimit",
-      "value": "The reply reached the model’s output limit. Narrow the analysis or retry with a model that supports longer output.",
+      "value": "The model reached its output limit. Narrow the request or use a model with longer output. For a long webpage, try “Recreate as draft”.",
       "scope": "response",
       "httpCode": 422,
       "category": "ai",
@@ -2243,6 +2363,14 @@
       "remark": "internal/templates/admin/ai/drawers/manage.html"
     },
     {
+      "key": "aiPlanExpert",
+      "value": "Personal role",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
+    },
+    {
       "key": "aiPlanFail",
       "value": "Failed",
       "scope": "admin_ui",
@@ -2403,6 +2531,14 @@
       "remark": "internal/templates/admin/ai/drawers/manage.html"
     },
     {
+      "key": "aiPlanPlain",
+      "value": "No personal role",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
+    },
+    {
       "key": "aiPlanRead",
       "value": "Read-only question",
       "scope": "admin_ui",
@@ -2425,6 +2561,14 @@
       "httpCode": 0,
       "category": "ai",
       "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanRoleHint",
+      "value": "Only enabled roles in this scope without skills or reviewers are available. Protective roles are excluded. Each run shares role preferences and background with the model and may incur charges. If the role changes, select it again and save.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
     },
     {
       "key": "aiPlanRun",
@@ -2473,6 +2617,22 @@
       "httpCode": 0,
       "category": "ai",
       "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiPlanStale",
+      "value": "This role has changed or is unavailable. Select a role again.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
+    },
+    {
+      "key": "aiPlanStopped",
+      "value": "Run skipped because the role is unavailable",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
     },
     {
       "key": "aiPlanSun",
@@ -2547,6 +2707,38 @@
       "remark": "internal/templates/admin/ai/providers.html"
     },
     {
+      "key": "aiReadPages",
+      "value": "Page search",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiReadProducts",
+      "value": "Product search",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiReadSales",
+      "value": "Daily sales",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiReadTraffic",
+      "value": "Traffic trends",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiRecallGuide",
       "value": "Use “记住品牌是晴窗”, “更新记忆：品牌是初晴”, or “忘记品牌” in the workbench to manage this scope’s brand memory.",
       "scope": "admin_ui",
@@ -2577,6 +2769,38 @@
       "httpCode": 0,
       "category": "ai",
       "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "aiReplicaDiff",
+      "value": "Could not compare desktop or mobile previews. Check the snapshots for missing content or try again later.",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
+    },
+    {
+      "key": "aiReplicaDraft",
+      "value": "Draft preview failed. Check whether the new path is taken, and verify images and links in the snapshot.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
+    },
+    {
+      "key": "aiReplicaInput",
+      "value": "Check the public HTTPS URL and new page path. Snapshots must match the URL. When uploading two files, use MHTML for both.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
+    },
+    {
+      "key": "aiReplicaRead",
+      "value": "Could not load the original page. Save it in your browser as a single file (MHTML), then upload the snapshot and try again.",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
     },
     {
       "key": "aiReportTasks",
@@ -2665,6 +2889,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/review.html"
+    },
+    {
+      "key": "aiRoleProtocol",
+      "value": "The model returned tool instructions instead of an answer. No action was taken or retried.",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "ai",
+      "remark": "internal/module/ai/enums"
     },
     {
       "key": "aiSaveProvider",
@@ -3370,12 +3602,84 @@
       "remark": "admin/ai/sessions.html: total tokens note"
     },
     {
+      "key": "aiToolAsk",
+      "value": "Save these queries as a shortcut the assistant can use in future conversations?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolBasis",
+      "value": "Successful requests",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolDenied",
+      "value": "Permission or scope has changed. This tool is currently unavailable.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolDisable",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolEmpty",
+      "value": "No suggestions here yet. Try asking the assistant about pages, products, daily sales or traffic.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolEnable",
+      "value": "Confirm and enable",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiToolFailed",
       "value": "Failed",
       "scope": "response",
       "httpCode": 400,
       "category": "ai",
       "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiToolGrants",
+      "value": "Required permissions",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolGuide",
+      "value": "After three separate requests successfully read the same kind of data here, the assistant asks whether to create a read-only shortcut. Only you can use it. Permissions are checked each time. The shortcut stores no search terms or results.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolIgnore",
+      "value": "Dismiss",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
     },
     {
       "key": "aiToolNone",
@@ -3386,6 +3690,22 @@
       "remark": "internal/templates/admin/ai/task_detail.html"
     },
     {
+      "key": "aiToolOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiToolOp",
       "value": "Operation",
       "scope": "admin_ui",
@@ -3394,12 +3714,60 @@
       "remark": "internal/templates/admin/ai/task_detail.html"
     },
     {
+      "key": "aiToolPages",
+      "value": "Search pages by keyword and page number. Check paths and draft versions.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolPending",
+      "value": "Awaiting approval",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolProducts",
+      "value": "Search products by keyword and page number. Review prices, stock and status.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolProject",
+      "value": "Select a project in the workbench first. When a site is selected, tools and suggestions apply only to that site.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiToolRead",
       "value": "Readback",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/task_detail.html"
+    },
+    {
+      "key": "aiToolRepo",
+      "value": "Enabled repository skills in this project can be queried using your current question. Repository code never runs.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "aiToolSales",
+      "value": "Review order counts, paid orders and net sales over 1 to 31 complete UTC days. No buyer details are read.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
     },
     {
       "key": "aiToolStarted",
@@ -3418,12 +3786,28 @@
       "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
     },
     {
+      "key": "aiToolTraffic",
+      "value": "Review page views, visitors and daily trends over 1 to 31 complete UTC days.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
       "key": "aiToolUnknown",
       "value": "Unknown",
       "scope": "response",
       "httpCode": 400,
       "category": "ai",
       "remark": "enums/ai_session_msg.go: ErrEventKindInvalid"
+    },
+    {
+      "key": "aiToolUses",
+      "value": "Tool uses",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
     },
     {
       "key": "aiTrendEmpty",
@@ -3698,12 +4082,2804 @@
       "remark": "internal/templates/admin/ai/audit.html: auditYes"
     },
     {
+      "key": "guideActions",
+      "value": "Page actions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideActionsTip",
+      "value": "Use the available actions here. If one is missing, check your scope and permissions.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAlerts",
+      "value": "Stock alerts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAlertsTip",
+      "value": "Review out-of-stock, low-stock and excess inventory separately. Check the warehouse and SKU before reordering.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAsk",
+      "value": "Ask about this area below. Tour questions are read-only.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAskModel",
+      "value": "Ask the model anyway",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAuto",
+      "value": "Email automation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideAutoTip",
+      "value": "Check the trigger and message. Review conditions and recipients before enabling to avoid overlapping campaigns.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideBuild",
+      "value": "New site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideBuildTip",
+      "value": "Open the highlighted New site form. Verify the project, fill in site details and check domains and languages.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideBuy",
+      "value": "Purchases",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideBuyTip",
+      "value": "Check the project, supplier and warehouse. Review SKUs, quantities and costs before submitting a purchase. Record stock only after receipt.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCats",
+      "value": "Product categories",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCatsTip",
+      "value": "Check the category hierarchy and parent category. Review related products and site navigation before making changes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCheck",
+      "value": "Site SEO audit",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCheckTip",
+      "value": "Confirm the site before running the audit. It checks published content. Publish draft changes and audit again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCode",
+      "value": "Coupons",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideCodeTip",
+      "value": "Verify the benefit, scope, validity period and usage limits. Check for stacking before distribution.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideDepots",
+      "value": "Warehouses",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideDepotsTip",
+      "value": "Check the project and purpose of each warehouse. Open its SKU list to compare physical and available stock.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideDocs",
+      "value": "Knowledge base",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideDocsTip",
+      "value": "Documents belong to a project. Verify source and permissions before importing, then check versions and chunks. Exclude sensitive information.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideEmpty",
+      "value": "No matching menu. Try a different term or ask AI below.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideExit",
+      "value": "End tour",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideFilter",
+      "value": "Filters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideFilterTip",
+      "value": "Narrow results using keywords or filters. Check active filters if a record is missing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideFind",
+      "value": "Find a page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideFollow",
+      "value": "Ask about this",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideForm",
+      "value": "Form",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideFormTip",
+      "value": "Check required fields and hints. The tour does not read your inputs.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideGroup",
+      "value": "New category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideGroupTip",
+      "value": "Open the highlighted form. Verify the project and parent category before saving.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideHint",
+      "value": "Try “Where are stock alerts?”",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideImport",
+      "value": "Import document",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideImportTip",
+      "value": "Import documents here. Check the project and source, and exclude credentials and private customer data.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideIndex",
+      "value": "Indexing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideIndexTip",
+      "value": "Check the site and page path. Successful publication does not guarantee crawling or indexing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideIntro",
+      "value": "Page overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideIntroTip",
+      "value": "Check your scope, then follow the highlighted areas. End at any time without changing this page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideItems",
+      "value": "Products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideItemsTip",
+      "value": "Check the project, then find products by keyword or status. Review product details, available stock and listing status.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideLang",
+      "value": "Translations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideLangTip",
+      "value": "Choose the project and language. Review the original and translation, then verify the published page.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideLaunch",
+      "value": "New campaign",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideLaunchTip",
+      "value": "Create a campaign here. Prepare a draft and verify the audience and message before sending.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideLocal",
+      "value": "Searches your available menu locally. Open a page to start its tour.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMail",
+      "value": "Mail accounts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMailTip",
+      "value": "Check the sending account and sender details. Enter credentials directly in settings and never send passwords to the assistant.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMake",
+      "value": "New product",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMakeTip",
+      "value": "Check the project and select the highlighted New product link. I’ll continue on the next page. Check whether the product will be listed immediately before creating it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMedia",
+      "value": "Media",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideMediaTip",
+      "value": "Find and reuse assets. Check file type and usage rights before uploading. Check references before deleting.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideNext",
+      "value": "Next",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideOrder",
+      "value": "New purchase",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideOrderTip",
+      "value": "Start a purchase here. Check the supplier and warehouse, then verify each SKU, quantity and unit cost.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideOrders",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideOrdersTip",
+      "value": "Narrow the list by order number or status. Confirm the order, amount and current state before shipping or refunding.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePage",
+      "value": "New page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePageTip",
+      "value": "Check the project and site, then open the highlighted creation form. Confirm page type and path and preview before publishing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePager",
+      "value": "Pagination",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePagerTip",
+      "value": "Browse matching results and check the displayed range and total.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePages",
+      "value": "Pages",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePagesTip",
+      "value": "Verify the project and site. Open a page in the editor and preview the draft before publishing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePost",
+      "value": "Create article",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePostTip",
+      "value": "Open the article editor here. Verify the project and language before writing the title and body.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePosts",
+      "value": "Articles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePostsTip",
+      "value": "Check the project and language. Review the title and body, then check categories and publication status.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guidePrev",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideProduct",
+      "value": "Product launch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideProj",
+      "value": "Project settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideProjTip",
+      "value": "A project owns data and can contain multiple sites. Check which sites will be affected before changing language or global settings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideQuery",
+      "value": "Search pages I can access",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideRank",
+      "value": "Search performance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideRankTip",
+      "value": "Check the site and date range before comparing impressions and clicks. Verify data coverage for each period.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideRenew",
+      "value": "Progress is out of date. Retry",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideRule",
+      "value": "New discount rule",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideRuleTip",
+      "value": "Open the highlighted form and review conditions and benefits. Check activation and stacking before saving.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSale",
+      "value": "Discounts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSaleTip",
+      "value": "Review the project, conditions, effective dates and stacking. Lower priority numbers are evaluated first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSave",
+      "value": "Review changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSaveTip",
+      "value": "Verify the scope and your changes before deciding whether to submit.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideScope",
+      "value": "Scope",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideScopeTip",
+      "value": "This sets the project or site in view. Save any unsaved work before switching.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSend",
+      "value": "Campaigns",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSendTip",
+      "value": "Prepare recipients and content. Verify the audience, sender and schedule before launching to avoid duplicate sends.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSeo",
+      "value": "SEO console",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSeoTip",
+      "value": "Check the project and site. Audit published pages, then use popular paths and crawl evidence to investigate issues.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSetup",
+      "value": "New project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSetupTip",
+      "value": "Create a separate project here. To add a site under an existing project, use Sites.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSites",
+      "value": "Sites",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSitesTip",
+      "value": "Choose a project, then create a site if allowed. Check domains, certificates and languages before enabling it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSource",
+      "value": "Suppliers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideSourceTip",
+      "value": "Review supplier details and confirm the project and supplier status before selecting a supplier for a purchase.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStats",
+      "value": "Key metrics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStatsTip",
+      "value": "Review the reporting period and filters before comparing these summaries.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStock",
+      "value": "Warehouse SKUs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStockTip",
+      "value": "Check inventory by warehouse and SKU. Review stock movements before making adjustments.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStore",
+      "value": "New warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideStoreTip",
+      "value": "Open the highlighted form. Verify the project and purpose to avoid duplicate warehouses.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTable",
+      "value": "Results",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTableTip",
+      "value": "Read records by column. Check the target records and selection count before acting.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTabs",
+      "value": "Views",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTabsTip",
+      "value": "Select a tab to switch views. The tour follows the areas currently visible.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideText",
+      "value": "Mail templates",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTextOnly",
+      "value": "The launch guide accepts text questions only. Remove images and quotes or exit the guide.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTextTip",
+      "value": "Manage reusable messages. Check template variables and preview the content before using it in a campaign.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTour",
+      "value": "Show me around",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideTrHere",
+      "value": "Open translation editor for this item",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai"
+    },
+    {
+      "key": "guideTrInfo",
+      "value": "Uses the saved source. Select a target language in the new tab before submitting.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai"
+    },
+    {
+      "key": "guideTrList",
+      "value": "Select an item in the translation center",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/ai"
+    },
+    {
+      "key": "guideUpload",
+      "value": "Upload file",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideUploadTip",
+      "value": "Open the upload page here. Verify file format, size and usage rights before uploading.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideUsers",
+      "value": "Customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideUsersTip",
+      "value": "Use filters to locate customers. Check scope and permissions, and keep personal details out of chat.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideVerify",
+      "value": "Some scope filters were not carried over. Check the project and site before acting.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideViews",
+      "value": "Traffic overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
+      "key": "guideViewsTip",
+      "value": "Check the period and site. Views can include repeat visits, so review visitor counts too.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": ""
+    },
+    {
       "key": "mcpAccessSet",
       "value": "Access settings",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/ai/mcp.html"
+    },
+    {
+      "key": "opAccept",
+      "value": "Accept suggestion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opActionFailed",
+      "value": "Execution failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opActive",
+      "value": "Proactive check",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveAdd",
+      "value": "Set up proactive checks",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveAsk",
+      "value": "Save this proactive check? Each run checks the current scope and may make up to three billable report requests to the selected model.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveCost",
+      "value": "Scheduled checks record alerts for risks and due reviews. No new items means no model calls. Each run analyzes one item with one call, or up to three for high priority. Charges may apply.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveGuard",
+      "value": "Experts are assigned by metric. Personal roles and page publication triggers are excluded. Products, orders, mail and published content will not be changed automatically.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveIdle",
+      "value": "No report needed",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActivePrompt",
+      "value": "Check for risks and due reviews. Analyze one priority item with evidence, a practical next step and review criteria.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opActiveScope",
+      "value": "Read-only analysis. Business changes still require confirmation.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opAddProducts",
+      "value": "Add a first product.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opAlertEmpty",
+      "value": "No alerts. Set up proactive checks to see new risks and due reviews here.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opAlertHint",
+      "value": "Only the latest alert for each metric is shown. Viewing or marking it read does not call the model or change the action.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opAlertReview",
+      "value": "Reviewer",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opAlertTitle",
+      "value": "Operating alerts",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opAll",
+      "value": "All orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opAssistant",
+      "value": "Log outcome",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opBaseline",
+      "value": "At start",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opBefore",
+      "value": "Previous",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opBound",
+      "value": "Linked to an operation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opBusy",
+      "value": "Resolve unsent text, attachments or running tasks in the workbench first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opBuyCard",
+      "value": "Save purchase draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opBuyCode",
+      "value": "Purchase order number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opBuyNote",
+      "value": "Choose a warehouse and SKU that still have this alert. Confirmation saves a draft only. It does not place the order or receive stock.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opBuyPreview",
+      "value": "Preview a replenishment draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opBuyPrompt",
+      "value": "Preview purchase draft “[code]” with source “[sourceId]”, warehouse “[warehouseId]”, SKU “[skuCode]”, quantity [quantity] and unit price [currency] [unitPrice]. Only prepare a confirmation card. Do not place the order or receive stock.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opBuyState",
+      "value": "Does not place an order, receive stock or change inventory.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opBuys",
+      "value": "View purchase orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opByAssistant",
+      "value": "Executed by assistant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opByManual",
+      "value": "Handled manually",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCancelled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCardParams",
+      "value": "Show all parameters",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCardRate",
+      "value": "Discount",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCardState",
+      "value": "Stays disabled and cannot be combined",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCardTitle",
+      "value": "Create a disabled discount draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opChange",
+      "value": "Change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCheck",
+      "value": "Review metric",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckIndex",
+      "value": "Review indexing issues, crawl restrictions and the sitemap.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckOrders",
+      "value": "Compare order sources and check the ordering path.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckPayment",
+      "value": "Check payment methods and the checkout flow for failures.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckReserve",
+      "value": "Check reservations and unfinished orders before releasing stock.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckRevenue",
+      "value": "Check refunds and average order value to separate price and volume effects.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckTraffic",
+      "value": "Review traffic sources and leading landing pages.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCheckedAt",
+      "value": "Reviewed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opChoose",
+      "value": "Select project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opChooseText",
+      "value": "Choose a project and optionally a site to inspect changes. Viewing and manual tracking do not need a model.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opChosen",
+      "value": "Top priority this run",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opCollectIndex",
+      "value": "Sync the site index report first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCollectSales",
+      "value": "Verify ordering and payment, then collect sales data.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCollectVisit",
+      "value": "Verify that traffic tracking is active and receiving visits.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opCopyCard",
+      "value": "Update draft product subtitle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opCopyNote",
+      "value": "Choose a product draft. The system checks its revision and only updates the draft after confirmation. It will not publish. Saving may start automatic pretranslation if enabled.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opCopyPreview",
+      "value": "Improve product subtitle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opCopyPrompt",
+      "value": "Preview changing the subtitle of draft product “[productId]” to “[subtitle]”. Only prepare a confirmation card. Do not publish.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opCopyState",
+      "value": "Only updates the specified product draft revision. Does not publish. Saving may start automatic pretranslation if enabled.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opCount",
+      "value": "To do",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opCurrency",
+      "value": "Currency code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opDepotPick",
+      "value": "Receiving warehouse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opDetach",
+      "value": "Unlink",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opDiscount",
+      "value": "Percent off (1–99)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opDiscounts",
+      "value": "View project discounts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opDismiss",
+      "value": "Set aside",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opDismissed",
+      "value": "Set aside",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opDraft",
+      "value": "Save or clear your edits in the other fields before continuing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opDraftNote",
+      "value": "After you send, the assistant checks eligibility. Only approving a valid preview creates a disabled draft.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opDraftTitle",
+      "value": "Discount name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opDrafts",
+      "value": "Draft products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opDueReview",
+      "value": "Scheduled review",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opEmpty",
+      "value": "No records available.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opEvidence",
+      "value": "Evidence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opEvidenceOff",
+      "value": "Continued improvement could not be verified. The saved lesson is omitted.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_review.html"
+    },
+    {
+      "key": "opExecuted",
+      "value": "Executed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opExecuting",
+      "value": "Executing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opExpertBasis",
+      "value": "Only your actions still visible in this scope are included. Each expert counts once per action, using its latest review. Participation does not imply adoption. Changes do not establish causation.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opExpertReview",
+      "value": "Expert participation and outcomes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opExpired",
+      "value": "Expired",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opFailed",
+      "value": "Could not load this data. Refresh later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opFall",
+      "value": "Down",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opFirst",
+      "value": "First order only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opFixed",
+      "value": "Review locked preview details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opFixedHint",
+      "value": "Preview uses the locked form without calling a model. To edit the values, detach and reopen Business actions.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opForReview",
+      "value": "Review before sending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opForbidden",
+      "value": "You do not have permission to view this metric.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opForget",
+      "value": "Remove lesson",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opForgetAsk",
+      "value": "Remove this lesson from future plans and checks?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opGlobal",
+      "value": "Choose a project first",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opGuide",
+      "value": "Work through issues by priority. Reviewing and tracking use no model. Edit the prompt before sending it to the assistant.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opHandled",
+      "value": "Awaiting review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opHandledAt",
+      "value": "Handled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opHandledText",
+      "value": "What changed?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opHasLesson",
+      "value": "A reusable lesson is available for this metric.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opImproved",
+      "value": "Improved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opInbox",
+      "value": "Operations inbox",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opIncomparable",
+      "value": "Not comparable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opInvalidCopy",
+      "value": "Enter a single line of plain text without angle brackets.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opInventorySrc",
+      "value": "Inventory",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opJump",
+      "value": "View metric and action",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opLatest",
+      "value": "At review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLearn",
+      "value": "Save a useful lesson",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLearnHint",
+      "value": "What worked and under which conditions? Avoid customer details and secrets.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLearnScope",
+      "value": "Only you can reuse this in plans and checks with the same project, site scope and metric.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLearned",
+      "value": "Lesson saved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLesson",
+      "value": "Lesson",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opLevel",
+      "value": "Flat",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opMakePreview",
+      "value": "Prepare preview task",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opManual",
+      "value": "Record manual work",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opManualHint",
+      "value": "For example, reviewed reservations and arranged a transfer. Do not include customer information.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opManualID",
+      "value": "Enter the matching UUID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opNetSales",
+      "value": "Net sales",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opNewRisk",
+      "value": "New risk",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opNewSeoDesc",
+      "value": "New SEO description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opNewSeoTitle",
+      "value": "New SEO title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opNextAt",
+      "value": "Review available",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoBase",
+      "value": "No comparable prior period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoCause",
+      "value": "A comparison shows change, not the effect or cause of that change.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoEvidence",
+      "value": "Matching evidence is not available.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opNoExpert",
+      "value": "No expert participation recorded",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoMetrics",
+      "value": "No metrics to show. Check data sources and access.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoModel",
+      "value": "Choose an available model in the workbench first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoProject",
+      "value": "No projects available. Ask an administrator for access.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoReport",
+      "value": "No report yet. Check the scheduled run status.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opNoReviews",
+      "value": "No reviews are visible yet. Start an action, ask an expert for a plan and record what you did before reviewing it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNoWrite",
+      "value": "Records the outcome without changing business data.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opNotIndexed",
+      "value": "Unindexed URLs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opNow",
+      "value": "Current",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opOldSeoDesc",
+      "value": "Previous SEO description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opOldSeoTitle",
+      "value": "Previous SEO title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opOldSubtitle",
+      "value": "Previous subtitle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opOpen",
+      "value": "In progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opOpenTools",
+      "value": "Manage reviews in My tools",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opOrders",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opOrdersBasis",
+      "value": "Grouped by order date. Net sales deduct refunds from revenue in the main currency.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opOrdersSrc",
+      "value": "Orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opOtherID",
+      "value": "Enter ID manually",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opPaid",
+      "value": "Paid orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opPartial",
+      "value": "Only the first 50 products are checked. This is a sample.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPending",
+      "value": "Awaiting approval",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opPeriod",
+      "value": "Reporting dates use UTC.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPeriodOnly",
+      "value": "Current snapshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPick",
+      "value": "Choose one",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opPlan",
+      "value": "Plan with assistant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPlanBy",
+      "value": "Plans provided by",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPlanGeneral",
+      "value": "General assistant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPlanRole",
+      "value": "Plan author",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPlanText",
+      "value": "Use this action’s measures and evidence to suggest priorities, concrete steps and a review plan. Analyze only.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPreview",
+      "value": "Preview discount draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opPreviewText",
+      "value": "Preview a disabled discount named “[name]”, [rate]% off, for “[scope]”. Generate a confirmation card without activating or publishing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opPriorityHigh",
+      "value": "High priority",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPriorityInfo",
+      "value": "Monitor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opPriorityMed",
+      "value": "Needs attention",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opProductPick",
+      "value": "Product draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opProducts",
+      "value": "View products",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opProductsSrc",
+      "value": "Catalog",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opProposed",
+      "value": "Suggested by a check",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opQty",
+      "value": "Purchase quantity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opRankHigh",
+      "value": "High risks and deteriorating review results come first.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRankMedium",
+      "value": "A risk needs attention or a review showed no change.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRankNormal",
+      "value": "Routine monitoring follows high and medium priority items.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRankRule",
+      "value": "Within a priority level, reviews come first, then worsening or recurring risks, past declines or flat results, and reusable lessons. Historical changes do not establish causation.",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRankWhy",
+      "value": "Why this priority?",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opReadDone",
+      "value": "Read",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opReadNow",
+      "value": "Mark as read",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRelapse",
+      "value": "Risk returned",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRemark",
+      "value": "Notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opReopen",
+      "value": "Reopen",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opRepeat",
+      "value": "Schedule checks for this metric",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opRepeatText",
+      "value": "Review this metric against the previous complete period, noting changes, anomalies and missing data. Read-only checks only.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opReplenish",
+      "value": "Check physical stock by warehouse and plan restocking or transfers.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opReport",
+      "value": "View operations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opReportDate",
+      "value": "Report date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opReserved",
+      "value": "Stock fully reserved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opReviewDraft",
+      "value": "Verify draft details and the release plan.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opReviewHint",
+      "value": "Reads the latest metric without calling a model or changing your action review.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "opReviewed",
+      "value": "Reviewed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opRevision",
+      "value": "Draft revision",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opRise",
+      "value": "Up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opRiskCleared",
+      "value": "Recovered on a later check",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRiskWorse",
+      "value": "Risk increased",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opRunPreview",
+      "value": "Preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opRunReview",
+      "value": "Run read-only review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/tools.html"
+    },
+    {
+      "key": "opSample",
+      "value": "Sample size",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opSaveHandled",
+      "value": "Mark handled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSchedule",
+      "value": "Schedule checks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opScheduleText",
+      "value": "Review orders, sales, traffic and inventory. List priority issues and missing data without making changes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opScopeChanged",
+      "value": "The scope or sample has changed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opScopeGuard",
+      "value": "Unlink the operation before changing scope or attaching materials.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opScopeLost",
+      "value": "The scope changed. Close and reopen this panel.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSeoApply",
+      "value": "Use for product SEO",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opSeoCard",
+      "value": "Update draft product SEO",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opSeoDesc",
+      "value": "SEO description",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSeoEdit",
+      "value": "Suggestion filled in. Choose a product, edit the text below and start a separate preview when ready.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSeoManual",
+      "value": "Only the text is filled in. Choose the product and check the copy.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opSeoNoTarget",
+      "value": "Nothing was filled in. Check for an editable product draft, an eligible action and the required permissions in this project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSeoNote",
+      "value": "Draft edits do not affect live pages or immediately improve indexing. Verify the target product first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSeoPreview",
+      "value": "Improve product SEO",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSeoPrompt",
+      "value": "Preview updating draft product “[productId]” with SEO title “[seoTitle]” and description “[seoDescription]”. Only prepare a confirmation card. Do not publish.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSeoProposal",
+      "value": "Product SEO suggestion",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "opSeoSrc",
+      "value": "Index report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opSeoStale",
+      "value": "The task or scope changed. Reopen this report in its original project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSeoStart",
+      "value": "Start tracking this action to fill in the suggestion. You will still need to choose the product and check the text.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSeoTitle",
+      "value": "SEO title",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSkipped",
+      "value": "Unavailable in this scope.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opSku",
+      "value": "Product SKU",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opSnapshotDate",
+      "value": "Snapshot date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opSourcePick",
+      "value": "Purchase source",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opStart",
+      "value": "Start tracking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opStockBasis",
+      "value": "Counts tracked warehouse and SKU pairs.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opStockOut",
+      "value": "Out of stock",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opSubtitle",
+      "value": "New subtitle",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opTask",
+      "value": "View task and approvals",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opTitle",
+      "value": "Operations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opToolAbout",
+      "value": "Recheck this metric without making changes. Use the lesson only while improvement persists. A review without improvement, removing the lesson or reopening the action disables the tool.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opToolHint",
+      "value": "Once a lesson is saved, enable read-only follow-up checks for this metric under My tools.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opToolNext",
+      "value": "After enabling, run a read-only review or let the assistant use it. Removing the lesson also disables the tool.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opToolReview",
+      "value": "Operations review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opToolSuggest",
+      "value": "After saving a lesson from an improvement, you can enable the matching review tool here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opTrackStock",
+      "value": "Enable inventory tracking for relevant products.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opTrafficSrc",
+      "value": "Traffic",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opUnchanged",
+      "value": "No change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opUnique",
+      "value": "Unique visitors over the period.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opUnit",
+      "value": "Unit price",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opUnitChanged",
+      "value": "The unit or currency has changed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opUnread",
+      "value": "Unread",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opViewReport",
+      "value": "View expert report",
+      "scope": "admin_ui",
+      "httpCode": 0,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai"
+    },
+    {
+      "key": "opViews",
+      "value": "Page views",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opVisitorDays",
+      "value": "Daily visitor totals count repeat visitors on different days.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/drawers/operations.html"
+    },
+    {
+      "key": "opVisitors",
+      "value": "Visitors",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opWaiting",
+      "value": "The review is not due yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opWatch",
+      "value": "Monitor the next period for changes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opWho",
+      "value": "Eligible orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_previews.html"
+    },
+    {
+      "key": "opWindow",
+      "value": "A full period after handling is not available yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
+    },
+    {
+      "key": "opWorse",
+      "value": "Worse",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "ai",
+      "remark": "internal/templates/admin/ai/components/operation_signals.html"
     },
     {
       "key": "skCatalog",

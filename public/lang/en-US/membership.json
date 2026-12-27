@@ -19,14 +19,6 @@
       "remark": "internal/module/membership/enums/membership_enums.go"
     },
     {
-      "key": "ErrLimitTaken",
-      "value": "Another tier already uses that threshold (unit: cents).",
-      "scope": "response",
-      "httpCode": 400,
-      "category": "error",
-      "remark": "internal/module/membership/enums/membership_enums.go"
-    },
-    {
       "key": "ErrMbrBadParam",
       "value": "Some required fields are missing or malformed.",
       "scope": "response",
@@ -102,7 +94,7 @@
       "key": "ErrMbrRecalcNA",
       "value": "Recalculation is unavailable: the order-side spend aggregate is not wired up yet.",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 500,
       "category": "error",
       "remark": "internal/module/membership/enums/membership_enums.go"
     },
@@ -132,7 +124,7 @@
     },
     {
       "key": "MsgMbrAssignSet",
-      "value": "Membership tier assigned; this account no longer takes part in automatic upgrades.",
+      "value": "Tier assigned manually until its expiry",
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
@@ -148,7 +140,7 @@
     },
     {
       "key": "MsgMbrUnlocked",
-      "value": "Manual lock removed; the next daily run recomputes it from spend.",
+      "value": "Automatic tier assignment restored and reassessed",
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
@@ -315,14 +307,6 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
-      "key": "mbrAsnTitle",
-      "value": "Memberships",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/membership/*.html"
-    },
-    {
       "key": "mbrAsnTotalLead",
       "value": "Memberships (",
       "scope": "admin_ui",
@@ -347,20 +331,47 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
-      "key": "mbrAssignLink",
-      "value": "Memberships",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/membership/*.html"
-    },
-    {
       "key": "mbrAssignMenu",
       "value": "Memberships",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "迁移整合前导入（463_membership_menu.sql，sys_menus.title_key）"
+    },
+    {
+      "key": "mbrAutoOn",
+      "value": "Allow automatic assignment (disable for manual assignment only)",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrCustomers",
+      "value": "Customers",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrDowngrade",
+      "value": "Downgrade policy",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrDropExpiry",
+      "value": "Keep tier until expiry, then reassess",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrDropNow",
+      "value": "Reassess immediately when no longer eligible",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
     },
     {
       "key": "mbrEntNone",
@@ -419,12 +430,18 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
-      "key": "mbrLinkTiers",
-      "value": "Tiers and benefits",
+      "key": "mbrLife",
+      "value": "Validity and downgrades",
       "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/membership/*.html"
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrLifetime",
+      "value": "Lifetime",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
     },
     {
       "key": "mbrLoadFailed",
@@ -435,12 +452,40 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
+      "key": "mbrManualOnly",
+      "value": "Manual assignment only",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrManualTerm",
+      "value": "Set expiry when assigning",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
       "key": "mbrMenuTiers",
       "value": "Membership tiers",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "迁移整合前导入（463_membership_menu.sql，sys_menus.title_key）"
+    },
+    {
+      "key": "mbrOrderLimit",
+      "value": "Qualifying order threshold",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrOrders",
+      "value": "Qualifying orders",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
     },
     {
       "key": "mbrPctShortHint",
@@ -451,12 +496,75 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
+      "key": "mbrPermanent",
+      "value": "Permanent",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRecentDays",
+      "value": "Last {days} days",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRenewHint",
+      "value": "Rule changes apply at the next assessment. Existing finite expiry dates remain until renewal. Permanent-to-finite changes start at the next assessment. Keeping a tier until expiry requires positive validity days.",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRuleAll",
+      "value": "Match all enabled conditions",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRuleAny",
+      "value": "Match any enabled condition",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRuleHint",
+      "value": "Spend excludes confirmed refunds. Partly refunded orders count once; fully refunded orders do not count. Windows use payment time. The default tier is a fallback.",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRuleMode",
+      "value": "Condition matching",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRules",
+      "value": "Upgrade rules",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
       "key": "mbrShipWaiver",
       "value": "Free shipping",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrSpend",
+      "value": "Net spend",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
     },
     {
       "key": "mbrTtl",
@@ -467,12 +575,54 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
+      "key": "mbrValidDays",
+      "value": "Automatic tier validity (days)",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrValidFor",
+      "value": "{days} days, reassess for renewal at expiry",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrValidHint",
+      "value": "0 means permanent. Renew only if eligible at expiry. Manual assignments have their own expiry.",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrWindowDays",
+      "value": "Evaluation window (days)",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrWindowHint",
+      "value": "0 means lifetime; 365 means the last year. Other day counts are accepted.",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
       "key": "mbrWriteNoJs",
       "value": "Writing on this page requires JavaScript. Please enable JavaScript and try again.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "membership JSON write controls"
+    },
+    {
+      "key": "mbrZeroSkip",
+      "value": "Enter 0 to disable this condition.",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
     },
     {
       "key": "memRecalcDone",
@@ -644,7 +794,7 @@
     },
     {
       "key": "tierSortHint",
-      "value": "Higher numbers rank above lower ones.",
+      "value": "Higher numbers mean higher tiers; ties prefer the tier created earlier.",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "admin.membership",

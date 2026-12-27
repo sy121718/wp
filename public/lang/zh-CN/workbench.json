@@ -67,6 +67,542 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "exAuto",
+      "value": "允许自动匹配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exBase",
+      "value": "基础角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exBrief",
+      "value": "专属背景",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exBriefHint",
+      "value": "目标市场、受众、品牌用词和已核实的事实。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exBuiltin",
+      "value": "按任务意图自动选择",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exCenter",
+      "value": "角色管理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exChoose",
+      "value": "选择要沿用的专业方向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exConflict",
+      "value": "多个角色同时匹配，请手动指定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exCreate",
+      "value": "从内置角色新建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exDefaultRev",
+      "value": "系统分配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exDisabled",
+      "value": "已关闭自动选角",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exDuties",
+      "value": "角色职责",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exDutiesHint",
+      "value": "说明工作目标、处理步骤、输出格式以及需要先核实的内容。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exEdit",
+      "value": "编辑角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exEmpty",
+      "value": "还没有个人角色。可以从内置角色开始，或先预览一个开源角色。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exEnable",
+      "value": "启用角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exExcluded",
+      "value": "当前流程独立处理",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exFabHelp",
+      "value": "普通提问按当前范围匹配个人角色，命中后只读。页面讲解和辅助填写不参与匹配。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "exFabMatch",
+      "value": "匹配个人角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "exFabRole",
+      "value": "个人角色 · 只读",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "exFree",
+      "value": "按已保存的角色试算，不调用模型。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exImport",
+      "value": "从 GitHub 或 Markdown 导入角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exImportHelp",
+      "value": "粘贴公开仓库或角色 Markdown 文件链接。先预览，不运行仓库脚本。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exKnowledge",
+      "value": "知识检索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exLimits",
+      "value": "安全与运维角色仅审阅本轮材料，不附加背景或技能。请选不同的复核人，安全与运维组内外不能互相复核。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exLinked",
+      "value": "关联技能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exManual",
+      "value": "手动指定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exMatchAuto",
+      "value": "自动选角",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exMd",
+      "value": "角色 Markdown 文件内容（最多 96 KiB）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exMine",
+      "value": "我的角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exMore",
+      "value": "专属背景、技能和团队复核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exName",
+      "value": "角色名称",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exNameHint",
+      "value": "例如，日本站商品编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exNoSkill",
+      "value": "不附加技能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exNone",
+      "value": "没有匹配的角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exNotice",
+      "value": "使用时，职责和背景会发给所选模型。请勿填写凭据、密钥或客户隐私。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exOff",
+      "value": "已停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exOn",
+      "value": "仅手动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exPartial",
+      "value": "只显示部分结果。请对照原文件核对完整性。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_preview.html"
+    },
+    {
+      "key": "exPaste",
+      "value": "粘贴 Markdown 正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exPasted",
+      "value": "来自粘贴的 Markdown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_preview.html"
+    },
+    {
+      "key": "exPlanCross",
+      "value": "跨领域分析，安排独立复核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exPlanRegular",
+      "value": "沿用原流程，不追加协作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exPlanReview",
+      "value": "按要求独立复核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exPlanSolo",
+      "value": "单人回答，不另请顾问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exPreview",
+      "value": "预览",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exPreviewMd",
+      "value": "预览粘贴内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exReadOnly",
+      "value": "个人角色只读，按预设使用所选资料。切换会话或范围后重置。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exRemove",
+      "value": "删除",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exRemoveAsk",
+      "value": "确定删除这个个人角色？删除后无法恢复。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exRepo",
+      "value": "仓库检索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exReview",
+      "value": "核对并编辑导入的角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_preview.html"
+    },
+    {
+      "key": "exReviewBy",
+      "value": "复核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exReviewNote",
+      "value": "外部文字可能包含不可信指令。保存前请核对内容，默认不启用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_preview.html"
+    },
+    {
+      "key": "exReviewer",
+      "value": "团队复核角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exSave",
+      "value": "保存角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exScope",
+      "value": "仅你在当前范围内可用。手选优先，启用并允许自动匹配后才会按匹配词选用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exSkill",
+      "value": "授权技能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exStart",
+      "value": "启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exStop",
+      "value": "停用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exTerms",
+      "value": "匹配词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exTermsHint",
+      "value": "用逗号分隔，最多 12 个，每个 2 至 40 字",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exTestHint",
+      "value": "例如，面向日本市场改写商品标题和卖点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exTrigger",
+      "value": "命中个人角色的匹配词",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exTry",
+      "value": "试匹配问题",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exTryRun",
+      "value": "试匹配",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exUrl",
+      "value": "GitHub 仓库或文件链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
       "key": "wbActiveTab",
       "value": "未归档",
       "scope": "admin_ui",
@@ -307,6 +843,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbAsmart",
+      "value": "智能协作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbAssist",
       "value": "工作方式",
       "scope": "admin_ui",
@@ -357,6 +901,14 @@
     {
       "key": "wbAutoCompact",
       "value": "自动压缩（≥80% 触发）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAutoExpert",
+      "value": "根据任务自动选择",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -421,6 +973,142 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbBriefContent",
+      "value": "经营背景",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
+    },
+    {
+      "key": "wbBriefEmpty",
+      "value": "待填写",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "wbBriefHint",
+      "value": "写下品牌、目标市场、受众、定位和内容红线。可分行填写。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
+    },
+    {
+      "key": "wbBriefScope",
+      "value": "仅供本人在上方所选范围使用。工程和各站点分别维护，不会自动共享。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "wbBriefTitle",
+      "value": "我的经营背景",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "wbBriefUse",
+      "value": "开启自动记忆后，工作台回答会优先参考这条背景，并会发给所选模型。请勿填写个人隐私、密码或密钥。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "wbBriefVersion",
+      "value": "版本 {version}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "wbBrowser",
+      "value": "本机浏览器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserGrant",
+      "value": "要让助手查看网页，请在另一个公开 HTTPS 页面点击扩展图标，授权后返回这里。只授权不含私人信息的页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserHelp",
+      "value": "解压 ZIP，在 Chrome 或 Edge 的扩展管理页开启开发者模式，加载解压后的文件夹，再点扩展图标连接当前工作台。复刻使用本机临时隔离页。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserNote",
+      "value": "仅限日常助手，本轮只使用浏览器工具，停用个人记忆和其他工具。可见文字与页面结构样本会发送给当前模型供应商。仅完整执行可逐次确认同页点击。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserOff",
+      "value": "未连接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserOn",
+      "value": "已连接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserSetup",
+      "value": "安装与连接本机扩展",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserStop",
+      "value": "断开连接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserUse",
+      "value": "本轮使用已授权页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserZip",
+      "value": "下载浏览器扩展 ZIP",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
       "key": "wbBtwHint",
       "value": "旁问 /btw（仅读快照，不改主任务）",
       "scope": "admin_ui",
@@ -469,12 +1157,148 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCanAll",
+      "value": "本类全部（{count}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanBasis",
+      "value": "仅列出本次账号获授权的 OpenAPI 操作，不涵盖全部后台功能。按预演确认模式判断，其他模式的限制可能不同。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanBlocked",
+      "value": "不可预演（{count}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanCSV",
+      "value": "需附商品 CSV",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanCheck",
+      "value": "预演后确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanChoose",
+      "value": "需在团队协作中选定报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanConfirm",
+      "value": "需确认（{count}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
       "key": "wbCanDo",
       "value": "我能做什么",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCanFilter",
+      "value": "按操作可用性筛选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanGlobal",
+      "value": "仅限全局范围",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanNoDry",
+      "value": "无法预演，此模式下不可执行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanNone",
+      "value": "没有匹配的操作，请更换筛选条件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanProject",
+      "value": "须选择工程且不限站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanRead",
+      "value": "可查询（{count}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanReport",
+      "value": "需选报告（{count}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanScope",
+      "value": "范围受限（{count}）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanSearch",
+      "value": "在本分类中搜索操作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanTotal",
+      "value": "授权目录共 {count} 项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
     },
     {
       "key": "wbCartAuto",
@@ -520,7 +1344,7 @@
     },
     {
       "key": "wbChooseNext",
-      "value": "选择商品后可继续配置规格。",
+      "value": "选好商品后即可预览规格。",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -720,7 +1544,7 @@
     },
     {
       "key": "wbCurrentHint",
-      "value": "使用商品详情页或商品卡片里的当前商品。普通页面请选择“指定商品”。",
+      "value": "跟随商品详情页展示。普通页面请切换到“指定商品”。",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -899,8 +1723,184 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbExAccess",
+      "value": "根据页面资料列出键盘操作和读屏检查项，标出必须实测的部分。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExAnalyst",
+      "value": "比较两个完整周期的订单和流量，标出数据缺口。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExCro",
+      "value": "找出结账页最可能阻碍下单的步骤，设计一次单变量测试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExDE",
+      "value": "用德语整理规格和适用场景，给出简洁的页面标题和摘要。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExDesigner",
+      "value": "查看这张截图，按影响程度列出移动端布局改进建议。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExEditor",
+      "value": "依据现有资料，起草一段商品介绍并指出待核实的卖点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExEmail",
+      "value": "设计三封新客欢迎邮件，说明发送条件、退订和停止规则。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExGB",
+      "value": "用英式英语改写商品详情，保留原有单位和价格，不添加配送承诺。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExIncident",
+      "value": "根据已脱敏的故障时间线，区分影响范围、已知事实和待核实原因。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExJP",
+      "value": "用自然的日语起草商品标题和常见问答，列出需要核实的术语。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExLocal",
+      "value": "对比同一款商品在两个市场的卖点和搜索用语，标出需要验证的假设。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExMarketing",
+      "value": "为新品策划一次小规模推广，说明受众、成本上限和停止条件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExPrivacy",
+      "value": "检查这份表单字段清单，标出可选、可删除或应缩短保存期限的数据。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExQuality",
+      "value": "逐条核对文案中的事实，标注缺少依据的说法。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExResearch",
+      "value": "归纳现有资料的结论、出处和相互矛盾之处。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExSecurity",
+      "value": "请检查这份已脱敏的权限清单，指出超出岗位需要的权限和复查方法。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExStrategy",
+      "value": "按搜索意图整理关键词，找出可能互相竞争的页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExSupply",
+      "value": "根据库存和交期，列出需要优先复查的商品及原因。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExSupport",
+      "value": "根据售后政策起草一份回复，列出需要升级人工处理的事项。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExSysOps",
+      "value": "根据这份发布计划，列出上线检查、暂停条件和回滚验证步骤。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExUS",
+      "value": "面向美国顾客，用美式英语改写商品标题和三条卖点，保留原始规格。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbExecuted",
       "value": "已执行",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExpertLead",
+      "value": "主责专家",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -1020,7 +2020,7 @@
     },
     {
       "key": "wbFixedHint",
-      "value": "搜索已发布的商品，再选择需要的规格。",
+      "value": "请选择已发布的商品，访客可在页面上切换规格。",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -1123,6 +2123,54 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbGrpBusiness",
+      "value": "经营与服务",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGrpGrowth",
+      "value": "营销与内容",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGrpMarkets",
+      "value": "市场与本地化",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGrpReview",
+      "value": "设计与复核",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGrpSafety",
+      "value": "安全与运维",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHandoff",
+      "value": "专家交接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbHdaily",
       "value": "每天按北京时间只读执行，结果进入会话。",
       "scope": "admin_ui",
@@ -1203,8 +2251,16 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbHsmart",
+      "value": "简单问题直接回答。跨领域分析或明确要求复核时，主责、复核与汇总最多调用 3 次模型。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbHteam",
-      "value": "两位专业顾问按任务分工，主助手汇总。额外调用两次模型。",
+      "value": "主责专家分析，独立复核后由主助手汇总。最多额外调用两次模型。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -1305,6 +2361,78 @@
       "value": "继续保存",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbKwHistory",
+      "value": "查看历史报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwLatest",
+      "value": "最近的可用报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwNone",
+      "value": "不附加报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwNumber",
+      "value": "报告编号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwPick",
+      "value": "指定报告编号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwPrompt",
+      "value": "请分析这份已保存的关键词报告，按搜索意图分组，指出机会和数据缺口，给出可人工核对的商品 SEO 标题和描述草案。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwRead",
+      "value": "只使用当前工程已保存的报告，不重新拉取数据。发送后将调用模型。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwScope",
+      "value": "请选择工程、取消站点限制。报告仅适用于普通团队分析或 SEO 任务，不与技能、文件或图片混用。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwSource",
+      "value": "关键词研究报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbListError",
@@ -1989,10 +3117,378 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbRepChanged",
+      "value": "差异像素占比",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepClipped",
+      "value": "页面过长，像素对比只覆盖截图范围。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepCompare",
+      "value": "草稿预演",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepConfirm",
+      "value": "确认创建草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepConnect",
+      "value": "请先点击 Go WP 浏览器助手扩展图标，连接当前工作台。上传快照也需要本机渲染。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepConnected",
+      "value": "已连接本机浏览器，原页和草稿将在临时隔离页中对比。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepDefault",
+      "value": "工程默认站点",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepDesk",
+      "value": "桌面端",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepDraft",
+      "value": "转换后",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepEdit",
+      "value": "打开草稿编辑器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRepError",
+      "value": "未能完成预演。请检查网址、工程和站点，或上传浏览器保存的单文件快照。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepFirst",
+      "value": "调整分区后未能同时改善桌面端和移动端的效果，已保留首版。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepFix",
+      "value": "已应用的修正",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepFrames",
+      "value": "部分轮播图的初始画面未对齐，对比图可能显示不同帧。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepGuide",
+      "value": "在浏览器打开原网页，选择「网页另存为」中的「网页，单个文件」（MHTML）。也支持 HTML，但可能缺少图片或样式。上传前请检查文件中没有私人信息。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepHint",
+      "value": "无需接入模型。请只复刻有权使用的公开网页。先对比预览，再确认创建可编辑的草稿。不会自动发布。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepJump",
+      "value": "查看确认项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepLimit",
+      "value": "合计上限 12 MiB。提供两份快照时，均须为 MHTML。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepLink",
+      "value": "填写公开 HTTPS 网址，去掉查询参数和锚点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepMean",
+      "value": "平均误差（首版 → 当前）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepMobile",
+      "value": "移动端",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepNoFix",
+      "value": "修正稿未通过渲染对比，已保留首版。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepNoImage",
+      "value": "部分快照图片只有地址，未在离线截图中加载。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepNotes",
+      "value": "限制与待检查项",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepOffline",
+      "value": "网络受限？上传离线快照（可选）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepOriginal",
+      "value": "原网页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepOther",
+      "value": "另有未识别的限制，请在编辑器中核对草稿。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepOtherFix",
+      "value": "已应用其他修正，请查看两种屏幕下的预览。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepPair",
+      "value": "使用移动端快照时，请同时选择桌面端和移动端的 MHTML 文件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepPath",
+      "value": "新页面路径",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepPathHint",
+      "value": "以 / 开头，使用本站未占用的路径。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepPhone",
+      "value": "移动端快照（可选）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepProject",
+      "value": "选择目标工程",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepReadonly",
+      "value": "当前为只读模式。请先切换到「预演确认」或「仅草稿」。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepResized",
+      "value": "已根据桌面端和移动端的分区尺寸调整内容宽度和留白。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepReview",
+      "value": "差异指标只反映预览图。请另行核实链接、交互和素材授权。确认后只创建草稿。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepScreen",
+      "value": "桌面端快照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepScroll",
+      "value": "原网页和草稿对比，可上下滚动",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepSections",
+      "value": "已转换分区",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepSource",
+      "value": "原网页网址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepStart",
+      "value": "转换并预演",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepTooBig",
+      "value": "快照合计不能超过 12 MiB。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepView",
+      "value": "预览尺寸",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepWait",
+      "value": "正在读取页面、转换分区并对比两种屏幕下的效果，请稍候。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepZoomGuess",
+      "value": "卡片光影来自原页。背景放大根据同一卡片的图片规则推断，可在悬浮效果里调整。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "页面动效"
+    },
+    {
       "key": "wbReplayEdits",
       "value": "基于最新版本重放我的修改",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbReplica",
+      "value": "复刻为草稿",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
     },
     {
       "key": "wbReport",
@@ -2043,8 +3539,72 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbRoleDefault",
+      "value": "默认助手",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRoleLimit",
+      "value": "仅审阅本轮提问和附件，请先脱敏。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRolePick",
+      "value": "预设角色",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRoleReset",
+      "value": "恢复默认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRoleSolo",
+      "value": "不调用工具。切换会话或范围后重置。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRoleTeam",
+      "value": "仅本轮生效，团队只读复核。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRoleTry",
+      "value": "试着问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbRunTime",
       "value": "执行时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSAccess",
+      "value": "无障碍审查员",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -2075,6 +3635,22 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSCro",
+      "value": "转化优化师",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSDE",
+      "value": "德国市场编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSDesigner",
       "value": "页面设计师",
       "scope": "admin_ui",
@@ -2091,8 +3667,48 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSEmail",
+      "value": "邮件运营专员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSGB",
+      "value": "英国市场编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSIncident",
+      "value": "事件响应员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSJP",
+      "value": "日本市场编辑",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSKnowledge",
       "value": "工程知识库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSLocal",
+      "value": "多市场本地化专家",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -2133,6 +3749,14 @@
     {
       "key": "wbSPlanner",
       "value": "业务规划",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSPrivacy",
+      "value": "隐私保护专员",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -2187,6 +3811,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSSecurity",
+      "value": "安全审计员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSSeo",
       "value": "搜索优化诊断",
       "scope": "admin_ui",
@@ -2205,6 +3837,30 @@
     {
       "key": "wbSSupply",
       "value": "采购与库存顾问",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSSupport",
+      "value": "客服专员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSSysOps",
+      "value": "系统运维员",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSUS",
+      "value": "美国市场编辑",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -2387,8 +4043,96 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSnapApply",
+      "value": "带入复刻",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapBound",
+      "value": "已绑定本机快照与原网址。核对工程、站点和路径后，再提交预演。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbSnapHelp",
+      "value": "部分资源未保存。如需补齐轮播、折叠内容和移动端布局，请先展开内容，分别保存桌面和移动端 MHTML，再从「复刻为草稿」手动上传。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapLocal",
+      "value": "本机快照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapMissing",
+      "value": "缺失资源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapNote",
+      "value": "无需模型。请确认有权使用，仅点击「转换并预演」后上传。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapRemove",
+      "value": "移除快照",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapSaved",
+      "value": "已保存资源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapStale",
+      "value": "快照、网址或目标范围已变化。请关闭窗口，重新核对快照。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbSnapTip",
+      "value": "也可在公开页点击扩展图标，选择带回页面快照。核对后可用于复刻，无需先授权对话。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
       "key": "wbStartHint",
       "value": "直接描述目标，或选一项只读任务开始。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbStockStep",
+      "value": "库存预警",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -2449,6 +4193,46 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbTabAsk",
+      "value": "请先用浏览器诊断（audit）检查已授权的公开页，报告 H1 数量和缺少 alt 的图片数及图片总数。从视觉与移动适配、SEO 和转化路径中只选最优先的 3 项，逐条给出证据和改法。注明采样边界，不推测流量或转化率。全文约 400 字。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbTabAudit",
+      "value": "一键诊断",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbTabExit",
+      "value": "退出诊断",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbTabKeep",
+      "value": "已保留输入。请先清空问题与附件，再填写诊断任务。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbTabReview",
+      "value": "本轮只读。请核对授权页，勾选使用并编辑问题后发送。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
     },
     {
       "key": "wbTaskList",

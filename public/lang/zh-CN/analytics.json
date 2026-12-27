@@ -27,6 +27,86 @@
       "remark": "internal/module/analytics/enums/analytics_enums.go: MsgCollectAccepted 此前无 zh-CN / en-US 词条"
     },
     {
+      "key": "dfsAuth",
+      "value": "认证未通过。请核对 API 登录名和 API 密码，勿填入网页密码或完整认证头。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsBlocked",
+      "value": "目标地址被网络安全策略拦截，请检查 DNS 或代理配置。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsFunds",
+      "value": "账户余额不足，请先核对余额和计费状态。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsInvalid",
+      "value": "服务返回的数据无法识别，请稍后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsMissing",
+      "value": "请先保存 DataForSEO 的 API 登录名和密码。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsNetwork",
+      "value": "无法连接 DataForSEO，请检查服务器网络。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsNoBalance",
+      "value": "账户已验证，接口未提供余额。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsRate",
+      "value": "接口请求过于频繁，请稍后再试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsService",
+      "value": "DataForSEO 暂时不可用，请稍后再试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsTimeout",
+      "value": "连接超时，请稍后再次测试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
       "key": "kwAction",
       "value": "动作",
       "scope": "admin_ui",
@@ -73,6 +153,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwAnalyze",
+      "value": "交给工作台专家分析",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/components/research_result.html"
     },
     {
       "key": "kwArtifacts",
@@ -205,6 +293,14 @@
     {
       "key": "kwCompDesc",
       "value": "查找与目标域名共享关键词的竞品。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwConsent",
+      "value": "我确认本次允许调用付费接口",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -376,6 +472,22 @@
       "remark": "internal/templates/admin/traffic/keywords.html"
     },
     {
+      "key": "kwOpenSaved",
+      "value": "打开已保存的报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/components/research_result.html"
+    },
+    {
+      "key": "kwOrigCost",
+      "value": "原始请求费用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/components/research_result.html"
+    },
+    {
       "key": "kwPull",
       "value": "直接拉取",
       "scope": "admin_ui",
@@ -398,6 +510,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwReport",
+      "value": "关键词研究报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwResultCol",
+      "value": "报告",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwReuseRule",
+      "value": "相同条件下优先复用 24 小时内的已完成或部分结果。发起新请求会按 DataForSEO 的实际用量收费。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwReused",
+      "value": "使用历史结果，未再次请求",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/components/research_result.html"
     },
     {
       "key": "kwRun",
@@ -490,6 +634,14 @@
     {
       "key": "kwTitle",
       "value": "关键词与机会",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwView",
+      "value": "查看报告",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -774,6 +926,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColUpdated",
+      "value": "供应商数据更新时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/seo/service/seo_research.go"
     },
     {
       "key": "rptCoverage",

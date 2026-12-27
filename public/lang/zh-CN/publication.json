@@ -57,6 +57,598 @@
       "httpCode": 200,
       "category": "ui",
       "remark": "internal/module/publication/enums/publication_enums.go"
+    },
+    {
+      "key": "auditBadAsset",
+      "value": "资源地址无效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditBasicClean",
+      "value": "基础检查未发现问题。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditByteValue",
+      "value": "{bytes} 字节",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditCoverage",
+      "value": "已检查 {scanned}/{expected} 个已激活内容页，公开可索引 {indexable} 页，访问受限 {restricted} 页。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditDepsPart",
+      "value": "部分静态依赖、外部或动态请求无法穷尽；已确认字节不能作为完整资源总量。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditDynOnly",
+      "value": "仅由动态导入可达的候选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditExternal",
+      "value": "外部资源未读取",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditFirstPaint",
+      "value": "首屏与延后声明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditFromPages",
+      "value": "来源页数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditHome",
+      "value": "首页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditHtmlBudget",
+      "value": "达到 HTML 读取预算；未检查部分不能推算为零。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditInLinks",
+      "value": "可索引页面入链与孤立页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditIncomplete",
+      "value": "覆盖不完整：入链数是已读范围内的观测，零值不能判定为孤立页。提高扫描上限后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditInline",
+      "value": "已包含在 HTML 中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditInlineN",
+      "value": "另有 {count} 项 data URI 已包含在 HTML 中。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditLinkScope",
+      "value": "只计本站可索引页面的可跟随链接，同一来源页只计一次；跳过自链接并解析本站有效重定向。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditLinkState",
+      "value": "判定",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditLinked",
+      "value": "已有入链",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditLoadFacts",
+      "value": "阻塞脚本 {blocking}，defer/async/module {deferred}；图片 eager {eager}、lazy {lazy}、高优先级 {high}；字面量动态导入 {dynamic}。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditMissing",
+      "value": "发布文件缺失",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditModuleUnk",
+      "value": "模块映射未解析",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditNoIndex",
+      "value": "本次未读到可索引内容页。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditNoPublic",
+      "value": "当前站点没有本次可检查的公开 HTML 产物。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditNoResource",
+      "value": "非本地发布资源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditObserved",
+      "value": "（已观测）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditOmitted",
+      "value": "达到检查预算，另有 {count} 项已发现的资源引用未检查。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditOrphan",
+      "value": "孤立页",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditOverlap",
+      "value": "资源量包含字面量动态导入候选及其依赖，不表示已经请求。内联脚本、样式和 data URI 已包含在 HTML 中，分项字节不能直接相加；图片字节只计独立资源。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditPageBytes",
+      "value": "HTML / JS / CSS / 独立图片（字节）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditPageLimit",
+      "value": "扫描页面上限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditParseLimit",
+      "value": "达到依赖解析预算",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditPerf",
+      "value": "发布产物性能诊断",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditResources",
+      "value": "实际引用资源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditResponsive",
+      "value": "有 {count} 处 srcset/picture 声明，实际候选选择未知。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditScope",
+      "value": "同时报告可索引页面入链、孤立页和实际发布资源字节；不抓取外部资源。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditSiteBytes",
+      "value": "本站外链按 URL 去重、内联脚本样式按页面计，已确认 JS {js} 字节、CSS {css} 字节、独立图片 {images} 字节；已列资源中 {unknown} 项字节未知。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditSources",
+      "value": "来源页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditStaticOnly",
+      "value": "以下是原始未压缩字节与静态加载声明，不是网络传输量、实际首屏可见性或浏览器运行时请求观测。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditUnknown",
+      "value": "未知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditUnknownN",
+      "value": "另有 {count} 项资源字节未知。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "auditUnread",
+      "value": "无法读取",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/analytics/components/seo_published_reports.html"
+    },
+    {
+      "key": "seoCanChain",
+      "value": "canonical 连续指向其他 canonical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanConflict",
+      "value": "head 内 canonical 指向不同目标",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanLang",
+      "value": "canonical 指向其他语言的页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanMany",
+      "value": "head 内重复声明 canonical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanRedirect",
+      "value": "canonical 指向重定向地址",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanScheme",
+      "value": "canonical 协议与本站主域名不一致",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoCanTarget",
+      "value": "目标页面存在多个 canonical",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestExternal",
+      "value": "站外目标未访问，状态未知",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestInvalid",
+      "value": "目标地址或声明无效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestMissing",
+      "value": "目标未发布或已取消发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestNoindex",
+      "value": "目标不允许索引",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestPrivate",
+      "value": "目标需要访问授权，未读取正文",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoDestUnread",
+      "value": "目标在路由快照内，但本次尚未读取",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixCanon",
+      "value": "在内容和 SEO 设置中保留唯一正确的 canonical。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixDest",
+      "value": "修正目标，或先发布允许公开索引的正确页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixDirect",
+      "value": "将来源直接指向最后有效可索引目标，并检查引用链接。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixLang",
+      "value": "核对当前语言的 canonical 与 hreflang，避免指向其他语言页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixLoop",
+      "value": "移除回指或环，统一指向一个独立有效页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixReview",
+      "value": "补齐扫描范围或人工核对；未访问的目标不能判定正常。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoFixScheme",
+      "value": "将声明协议与本站主域名协议保持一致。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoOriginUnk",
+      "value": "站点主域名不可用，无法确认目标归属，本项结果未知。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRedChain",
+      "value": "存在多跳重定向",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteAdvice",
+      "value": "处理建议",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteChain",
+      "value": "实际声明及异常链",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteClean",
+      "value": "本次已确认范围内未发现重定向或 canonical 异常。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteLimit",
+      "value": "目标链超出本次检查上限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteLoop",
+      "value": "目标形成循环",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRoutePartial",
+      "value": "HTML 覆盖不完整：未读取的目标标为未知，不据此判定正常。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteReview",
+      "value": "需要人工核对",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteScope",
+      "value": "仅核对本站路由快照与本次已读取的公开可索引 HTML；不访问站外目标，不修改线上配置。语言来自产物本身。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteSource",
+      "value": "来源 / 语言",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRouteStats",
+      "value": "已检查重定向 {redirects} 条、canonical 来源 {canonicals} 页，列出 {count} 项诊断，其中 {unknown} 项需补充确认。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
+    },
+    {
+      "key": "seoRoutes",
+      "value": "重定向与 canonical 诊断",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "publication",
+      "remark": ""
     }
   ]
 }

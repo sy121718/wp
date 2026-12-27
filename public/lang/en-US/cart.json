@@ -379,12 +379,173 @@
       "remark": "abandoned-carts"
     },
     {
+      "key": "crtCouponAuto",
+      "value": "Applied automatically",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "购物车优惠明细"
+    },
+    {
+      "key": "crtCouponOff",
+      "value": "Coupon discount",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "购物车优惠明细"
+    },
+    {
+      "key": "crtMemberOff",
+      "value": "Membership discount",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "购物车优惠明细"
+    },
+    {
       "key": "crtNoEmail",
       "value": "No email",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "cart",
       "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtPayChoose",
+      "value": "Choose a payment method",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "用户显式按正式报价准备支付"
+    },
+    {
+      "key": "crtPayRefresh",
+      "value": "Your payment discount changed the total. Choose a payment method again to confirm the new amount.",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "正式报价与已准备支付金额变化"
+    },
+    {
+      "key": "crtPriceChanged",
+      "value": "Pricing or checkout terms changed. Get a new quote before submitting.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteBasis",
+      "value": "Eligible item subtotal",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteCheck",
+      "value": "Review amount due",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "付款前只读核价"
+    },
+    {
+      "key": "crtQuoteCoupon",
+      "value": "Coupon discount",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteExists",
+      "value": "This checkout request already has an order. Continue with the original order.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteHeading",
+      "value": "Checkout estimate",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteMember",
+      "value": "Member discount",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteRules",
+      "value": "Promotion discount",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteScope",
+      "value": "This estimate creates no order and initiates no payment. Prices, discounts and delivery terms are checked again when you submit.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteShip",
+      "value": "Shipping",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteStale",
+      "value": "Your cart or checkout details have changed. Review the price again.",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "付款前只读核价"
+    },
+    {
+      "key": "crtQuoteSub",
+      "value": "Item subtotal",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteTotal",
+      "value": "Total due",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteUntil",
+      "value": "This quote is valid until {time}.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtRcvActType",
+      "value": "Action type",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvAddHead",
+      "value": "Log manual recovery action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
     },
     {
       "key": "crtRcvCol",
@@ -403,6 +564,22 @@
       "remark": "abandoned-recovery"
     },
     {
+      "key": "crtRcvCpnCode",
+      "value": "Recovery coupon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvCustCol",
+      "value": "Customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
       "key": "crtRcvEmail",
       "value": "Send recovery email",
       "scope": "admin_ui",
@@ -411,12 +588,428 @@
       "remark": "abandoned-recovery-email"
     },
     {
+      "key": "crtRcvGuestTag",
+      "value": "Unregistered visitor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogDetail",
+      "value": "Details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogOp",
+      "value": "Operator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogsBtn",
+      "value": "Recovery logs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogsEmpty",
+      "value": "No recovery actions recorded yet.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogsHead",
+      "value": "Recovery history",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogsTitle",
+      "value": "Recovery logs",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvNote",
+      "value": "Notes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvNotePh",
+      "value": "Record contact summary, customer feedback, or next step",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvOrderCol",
+      "value": "Converted order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvSaveNote",
+      "value": "Log recovery action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
       "key": "crtRcvSent",
       "value": "Email sent",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "cart",
       "remark": "abandoned-recovery-email"
+    },
+    {
+      "key": "crtRcvStConv",
+      "value": "Converted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvStFailed",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvStRec",
+      "value": "Followed up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvStSent",
+      "value": "Sent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvStatus",
+      "value": "Outcome",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvTypCpn",
+      "value": "Recovery coupon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvTypeCall",
+      "value": "Phone call",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvTypeEmail",
+      "value": "Recovery email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvTypeNote",
+      "value": "Manual note",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtSeqAccepted",
+      "value": "Accepted by provider",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqAckAsk",
+      "value": "Have provider records confirmed acceptance? This action does not send again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqActive",
+      "value": "Following up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqAttempts",
+      "value": "Recent sending attempts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqAuto",
+      "value": "Automatically follow up new carts abandoned after activation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqConfirm",
+      "value": "Confirm provider acceptance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqDelay",
+      "value": "Minutes to wait before sending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqDispatch",
+      "value": "Dispatch failed; the saved task will be dispatched again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqDone",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqDue",
+      "value": "Scheduled time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqEnable",
+      "value": "Enable this step",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqEvidence",
+      "value": "Review evidence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqFinal",
+      "value": "Final follow-up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqFirst",
+      "value": "First reminder",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqFollow",
+      "value": "Follow-up",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqHead",
+      "value": "Email follow-up sequence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqMeta",
+      "value": "Run details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqMuted",
+      "value": "Unsubscribed or suppressed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqNewOnly",
+      "value": "The server records activation time. Historical carts are excluded from automatic follow-up and require individual review.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqPending",
+      "value": "Awaiting dispatch",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqPrior",
+      "value": "Waiting for previous step confirmation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqQueued",
+      "value": "Dispatched; waiting for worker",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqRetry",
+      "value": "Retry after review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqRisk",
+      "value": "Have you checked the provider records? Resending an unknown result may duplicate the email.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqScheduled",
+      "value": "Scheduled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqSending",
+      "value": "Sending",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqStart",
+      "value": "Start follow-up sequence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqStep",
+      "value": "Step",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqStopped",
+      "value": "Previous run stopped",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqTiming",
+      "value": "The first delay starts at abandonment; later delays start when the previous message is accepted. Backlogs do not cause a burst. A new run also respects the 24-hour startup cooldown.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqUnknown",
+      "value": "Unknown result; review required",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
     },
     {
       "key": "crtSetMinHint",

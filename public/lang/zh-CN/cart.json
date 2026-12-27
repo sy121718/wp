@@ -379,12 +379,173 @@
       "remark": "abandoned-carts"
     },
     {
+      "key": "crtCouponAuto",
+      "value": "自动应用",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "购物车优惠明细"
+    },
+    {
+      "key": "crtCouponOff",
+      "value": "优惠券抵扣",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "购物车优惠明细"
+    },
+    {
+      "key": "crtMemberOff",
+      "value": "会员优惠",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "购物车优惠明细"
+    },
+    {
       "key": "crtNoEmail",
       "value": "未留邮箱",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "cart",
       "remark": "abandoned-carts"
+    },
+    {
+      "key": "crtPayChoose",
+      "value": "选择支付方式",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "用户显式按正式报价准备支付"
+    },
+    {
+      "key": "crtPayRefresh",
+      "value": "支付优惠已更新应付金额，请再次选择支付方式以确认新金额。",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "正式报价与已准备支付金额变化"
+    },
+    {
+      "key": "crtPriceChanged",
+      "value": "价格或结算条件已改变，请重新核价后提交。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteBasis",
+      "value": "优惠适用商品小计",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteCheck",
+      "value": "核对应付金额",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "付款前只读核价"
+    },
+    {
+      "key": "crtQuoteCoupon",
+      "value": "优惠券",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteExists",
+      "value": "此结算请求已有订单，请继续处理原订单。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteHeading",
+      "value": "本次应付试算",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteMember",
+      "value": "会员优惠",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteRules",
+      "value": "活动优惠",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteScope",
+      "value": "本次试算不会创建订单或发起支付。提交时将重新核对价格、优惠和配送条件。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteShip",
+      "value": "运费",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteStale",
+      "value": "购物车或结算信息已改变，请重新核价。",
+      "scope": "site_ui",
+      "category": "cart",
+      "remark": "付款前只读核价"
+    },
+    {
+      "key": "crtQuoteSub",
+      "value": "商品小计",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteTotal",
+      "value": "本次应付",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtQuoteUntil",
+      "value": "此报价有效至 {time}。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtRcvActType",
+      "value": "挽回方式",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvAddHead",
+      "value": "登记人工挽回动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
     },
     {
       "key": "crtRcvCol",
@@ -403,6 +564,22 @@
       "remark": "abandoned-recovery"
     },
     {
+      "key": "crtRcvCpnCode",
+      "value": "召回券码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvCustCol",
+      "value": "关联客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
       "key": "crtRcvEmail",
       "value": "发挽回邮件",
       "scope": "admin_ui",
@@ -411,12 +588,428 @@
       "remark": "abandoned-recovery-email"
     },
     {
+      "key": "crtRcvGuestTag",
+      "value": "弃购未建档",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogDetail",
+      "value": "详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogOp",
+      "value": "操作人",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogTime",
+      "value": "时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogsBtn",
+      "value": "挽回记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogsEmpty",
+      "value": "还没有挽回动作记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogsHead",
+      "value": "挽回动作流水",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvLogsTitle",
+      "value": "挽回记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvNote",
+      "value": "挽回说明",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvNotePh",
+      "value": "记录联系内容、客户反馈或下一步计划",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvOrderCol",
+      "value": "转化订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvSaveNote",
+      "value": "登记挽回动作",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
       "key": "crtRcvSent",
       "value": "已发邮件",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "cart",
       "remark": "abandoned-recovery-email"
+    },
+    {
+      "key": "crtRcvStConv",
+      "value": "已挽回成交",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvStFailed",
+      "value": "失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvStRec",
+      "value": "已跟进",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvStSent",
+      "value": "已发送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvStatus",
+      "value": "处理结果",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvTypCpn",
+      "value": "发召回券",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvTypeCall",
+      "value": "电话回访",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvTypeEmail",
+      "value": "挽回邮件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtRcvTypeNote",
+      "value": "人工备注",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": "abandoned-recovery-logs"
+    },
+    {
+      "key": "crtSeqAccepted",
+      "value": "提供方已接收",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqAckAsk",
+      "value": "已从提供方记录确认接收这封邮件？本操作不会再次发信。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqActive",
+      "value": "跟进中",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqAttempts",
+      "value": "最近发送尝试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqAuto",
+      "value": "自动跟进启用后新产生的弃购",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqConfirm",
+      "value": "确认提供方接收",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqDelay",
+      "value": "发送前等待分钟",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqDispatch",
+      "value": "派发失败，任务意图保留等待重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqDone",
+      "value": "已完成",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqDue",
+      "value": "计划时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqEnable",
+      "value": "启用此步骤",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqEvidence",
+      "value": "核对依据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqFinal",
+      "value": "最后跟进",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqFirst",
+      "value": "首次提醒",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqFollow",
+      "value": "再次跟进",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqHead",
+      "value": "邮件跟进序列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqMeta",
+      "value": "运行详情",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqMuted",
+      "value": "已退订或被抑制",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqNewOnly",
+      "value": "启用时间由服务端记录，历史购物车不会自动补发。每个历史购物车须单独人工决定。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqPending",
+      "value": "待派发",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqPrior",
+      "value": "等待前一步确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqQueued",
+      "value": "已交队列，等待执行器",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqRetry",
+      "value": "核对后重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqRisk",
+      "value": "已核对提供方记录？未知结果下再次发送可能产生重复邮件。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqScheduled",
+      "value": "计划待发",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqSending",
+      "value": "正在发送",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqStart",
+      "value": "启动跟进序列",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqStep",
+      "value": "步骤",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqStopped",
+      "value": "旧运行已终止",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqTiming",
+      "value": "首封从进入弃购起等待；后续每封从上一封实际被提供方接收起等待，不会集中补发。新运行首次发送另受24小时冷却约束。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
+    },
+    {
+      "key": "crtSeqUnknown",
+      "value": "结果未知，待核对",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "cart",
+      "remark": ""
     },
     {
       "key": "crtSetMinHint",

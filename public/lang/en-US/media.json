@@ -587,6 +587,254 @@
       "remark": "admin.media.noPreview"
     },
     {
+      "key": "medOptBytes",
+      "value": "Recorded source bytes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptCancel",
+      "value": "Cancel",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptCancelAsk",
+      "value": "Cancel unfinished items? Previously completed variants are retained.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptCancelled",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptChoose",
+      "value": "Select",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptCompleted",
+      "value": "Processing completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptDone",
+      "value": "Completed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptExplain",
+      "value": "Original files remain unchanged. Each batch freezes source versions; replacing a source invalidates old work. Dimensions and byte savings are shown separately. Savings may be negative.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptFailed",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptFormat",
+      "value": "Target variant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptFull",
+      "value": "Original-size JPEG",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptImage",
+      "value": "Image",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptJobs",
+      "value": "Optimization batches",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptLimit",
+      "value": "The latest 100 local images are listed. A batch accepts up to 200 selections and processes each attachment once.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptOrigBytes",
+      "value": "Source bytes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptOutput",
+      "value": "Output bytes of completed items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptPause",
+      "value": "Pause",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptPaused",
+      "value": "Paused",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptProgress",
+      "value": "Batch progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptQueued",
+      "value": "Waiting",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptReady",
+      "value": "Variant ready",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptResume",
+      "value": "Resume or retry failed items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptReused",
+      "value": "Reused identical output",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptRunning",
+      "value": "Optimizing",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptSaved",
+      "value": "Bytes saved (may be negative)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptSize",
+      "value": "Source / output dimensions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptSource",
+      "value": "Source bytes of completed items",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptStale",
+      "value": "Source changed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptStart",
+      "value": "Select images and start optimization",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptState",
+      "value": "State",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
+      "key": "medOptTitle",
+      "value": "Bulk image optimization",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "media",
+      "remark": ""
+    },
+    {
       "key": "medPageInfo",
       "value": "Page {page} of {pages} · Total: {count}",
       "scope": "admin_ui",

@@ -107,6 +107,150 @@
       "remark": "system"
     },
     {
+      "key": "growActive",
+      "value": "Active",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growAttention",
+      "value": "Needs review",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growBank",
+      "value": "Bank",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "手动收款公开指引"
+    },
+    {
+      "key": "growBankName",
+      "value": "Account holder",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "手动收款公开指引"
+    },
+    {
+      "key": "growBankNumber",
+      "value": "Bank account",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "手动收款公开指引"
+    },
+    {
+      "key": "growBankScope",
+      "value": "Transfer only the exact currency and amount with this order number. Staff confirm receipt after reconciliation. This page makes no automatic charge. These bank details are frozen instructions for this order.",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "手动收款公开指引"
+    },
+    {
+      "key": "growCancelled",
+      "value": "Cancelled",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growCompleted",
+      "value": "Completed",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growFailed",
+      "value": "Failed",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growPaid",
+      "value": "Paid",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growPartShip",
+      "value": "Partially shipped",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growPaused",
+      "value": "Paused",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growPending",
+      "value": "Awaiting payment",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growReady",
+      "value": "Ready to ship",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growRefunded",
+      "value": "Refunded",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growReship",
+      "value": "Reshipping",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growShipped",
+      "value": "Shipped",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growUnknown",
+      "value": "State needs review",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
       "key": "iban",
       "value": "IBAN",
       "scope": "admin_ui",

@@ -1082,6 +1082,176 @@
       "remark": "admin.l10n.slot.url"
     },
     {
+      "key": "trAIAll",
+      "value": "翻译到全部启用语言（{count} 条）",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIAllAsk",
+      "value": "确认向全部已启用的目标语言提交一批翻译？这可能产生模型费用。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIArticle",
+      "value": "AI 翻译本篇文章",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIAssure",
+      "value": "确认使用已保存的原文排队生成翻译草稿？这可能产生模型费用。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIBatch",
+      "value": "按已保存的原文生成草稿，可能产生模型费用。每次最多排队 {limit} 条，超出部分请分批提交。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIBlock",
+      "value": "AI 翻译此区块",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIChoose",
+      "value": "当前语种不是已启用的目标语言。请选择已启用的语种。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIDetails",
+      "value": "数量为打开页面时可排队的条目。完成后请先保存手工修改，再重新打开本页核对草稿。审核通过后译文才会生效。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIDraft",
+      "value": "AI 翻译当前内容",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAINone",
+      "value": "当前工程尚未启用其他语言。请先启用目标语言。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAINothing",
+      "value": "暂无可排队的条目。请检查已排队的任务或待审草稿。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIOne",
+      "value": "翻译到 {lang}（{count} 条）",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIPage",
+      "value": "AI 翻译本页",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIProduct",
+      "value": "AI 翻译此商品",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIProgress",
+      "value": "查看工程翻译进度",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAITargets",
+      "value": "已启用的目标语言",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIUnavailable",
+      "value": "AI 预译暂不可用。请核对翻译配置或稍后重试。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trEditSaved",
+      "value": "翻译已保存内容",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleAsk",
+      "value": "确认将这个字段的已保存原文交给模型生成一份候选文案？可能产生费用。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleCopy",
+      "value": "复制候选文案",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleField",
+      "value": "已保存的原文",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleHint",
+      "value": "仅列出适用于 {lang} 的角色和不超过 {limit} 个字符的文本字段。可以反复试写，每次可能产生费用。不会保存或替换译文。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleManual",
+      "value": "核对后粘贴到下方对应字段，再保存草稿。富文本候选保留 HTML 标签。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleOutput",
+      "value": "模型未返回完整有效的候选文案，请检查字段长度或更换模型。",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "trRolePersonal",
+      "value": "页面仅使用所属站点的个人角色，共享内容仅使用工程角色。只列出语种匹配且未绑定技能或复核人的市场角色。选中后会将其偏好和背景发给模型。",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRolePreview",
+      "value": "生成候选文案",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleResult",
+      "value": "候选文案",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleTry",
+      "value": "按市场角色试写一个字段",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "wbLangLabel",
       "value": "编辑语种",
       "scope": "admin_ui"

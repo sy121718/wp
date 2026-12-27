@@ -275,6 +275,14 @@
       "remark": "internal/module/seo/enums/seo_enums.go"
     },
     {
+      "key": "seoPaidConfirm",
+      "value": "Confirm that you authorize this paid keyword request.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
       "key": "seoPathEmptyTip",
       "value": "Once pages get traffic, the top paths of the last 30 days are listed here by views.",
       "scope": "admin_ui",
@@ -335,6 +343,14 @@
       "value": "Unsupported provider",
       "scope": "response",
       "httpCode": 400,
+      "category": "error",
+      "remark": "internal/module/seo/enums/seo_enums.go"
+    },
+    {
+      "key": "seoRepeatHold",
+      "value": "A matching request is in progress or recently failed. Check the history and try again after ten minutes.",
+      "scope": "response",
+      "httpCode": 409,
       "category": "error",
       "remark": "internal/module/seo/enums/seo_enums.go"
     },

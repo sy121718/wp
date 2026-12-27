@@ -19,14 +19,6 @@
       "remark": "internal/module/membership/enums/membership_enums.go"
     },
     {
-      "key": "ErrLimitTaken",
-      "value": "该门槛已被另一个等级使用（单位：分）",
-      "scope": "response",
-      "httpCode": 400,
-      "category": "error",
-      "remark": "internal/module/membership/enums/membership_enums.go"
-    },
-    {
       "key": "ErrMbrBadParam",
       "value": "参数不合法（必填项为空或格式不对）",
       "scope": "response",
@@ -102,7 +94,7 @@
       "key": "ErrMbrRecalcNA",
       "value": "归属重算当前不可用：消费额数据源（订单侧的批量聚合）还没接入",
       "scope": "response",
-      "httpCode": 400,
+      "httpCode": 500,
       "category": "error",
       "remark": "internal/module/membership/enums/membership_enums.go"
     },
@@ -132,7 +124,7 @@
     },
     {
       "key": "MsgMbrAssignSet",
-      "value": "已指定会员等级（该账号不再参与自动升级）",
+      "value": "已指定会员等级，未到期前保留手工设置",
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
@@ -148,7 +140,7 @@
     },
     {
       "key": "MsgMbrUnlocked",
-      "value": "已取消手工锁定，下次日结按消费额重算",
+      "value": "已恢复自动定级并重新评估",
       "scope": "response",
       "httpCode": 200,
       "category": "ui",
@@ -315,14 +307,6 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
-      "key": "mbrAsnTitle",
-      "value": "会员归属",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/membership/*.html"
-    },
-    {
       "key": "mbrAsnTotalLead",
       "value": "归属（",
       "scope": "admin_ui",
@@ -347,20 +331,47 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
-      "key": "mbrAssignLink",
-      "value": "会员归属",
-      "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/membership/*.html"
-    },
-    {
       "key": "mbrAssignMenu",
       "value": "会员归属",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "迁移整合前导入（463_membership_menu.sql，sys_menus.title_key）"
+    },
+    {
+      "key": "mbrAutoOn",
+      "value": "参与自动定级（取消后仅可手工指定）",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrCustomers",
+      "value": "客户管理",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrDowngrade",
+      "value": "降级方式",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrDropExpiry",
+      "value": "有效期内保级，到期重算",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrDropNow",
+      "value": "条件不足时立即重算",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
     },
     {
       "key": "mbrEntNone",
@@ -419,12 +430,18 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
-      "key": "mbrLinkTiers",
-      "value": "等级与权益",
+      "key": "mbrLife",
+      "value": "有效期与降级",
       "scope": "admin_ui",
-      "httpCode": 200,
-      "category": "admin",
-      "remark": "internal/templates/admin/membership/*.html"
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrLifetime",
+      "value": "累计",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
     },
     {
       "key": "mbrLoadFailed",
@@ -435,12 +452,40 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
+      "key": "mbrManualOnly",
+      "value": "仅手工指定",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrManualTerm",
+      "value": "有效期在指定时设置",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
       "key": "mbrMenuTiers",
       "value": "会员等级与权益",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "迁移整合前导入（463_membership_menu.sql，sys_menus.title_key）"
+    },
+    {
+      "key": "mbrOrderLimit",
+      "value": "有效订单数门槛",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrOrders",
+      "value": "有效订单数",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
     },
     {
       "key": "mbrPctShortHint",
@@ -451,12 +496,75 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
+      "key": "mbrPermanent",
+      "value": "永久",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRecentDays",
+      "value": "最近 {days} 天",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRenewHint",
+      "value": "规则修改在下次评估生效。已取得的有限有效期保持至到期；永久改有限从下次评估起计时。到期保级须配置正数有效天数。",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRuleAll",
+      "value": "满足全部已启用条件",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRuleAny",
+      "value": "满足任一已启用条件",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRuleHint",
+      "value": "消费额扣除已生效退款；部分退款仍计一单，全额退款不计。周期按付款时间计算。默认等级仅作兜底。",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRuleMode",
+      "value": "条件组合",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrRules",
+      "value": "升级规则",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
       "key": "mbrShipWaiver",
       "value": "免运费",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/membership/*.html"
+    },
+    {
+      "key": "mbrSpend",
+      "value": "消费净额",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
     },
     {
       "key": "mbrTtl",
@@ -467,12 +575,54 @@
       "remark": "internal/templates/admin/membership/*.html"
     },
     {
+      "key": "mbrValidDays",
+      "value": "自动等级有效期（天）",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrValidFor",
+      "value": "{days} 天，到期评估续期",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrValidHint",
+      "value": "0 为永久；到期达标才续期。手工指定的有效期另行设置。",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrWindowDays",
+      "value": "统计周期（天）",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
+      "key": "mbrWindowHint",
+      "value": "0 为累计；365 为最近一年，也可填写其他天数。",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
+    },
+    {
       "key": "mbrWriteNoJs",
       "value": "本页的写操作需要 JavaScript，请开启 JavaScript 后重试。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "membership JSON write controls"
+    },
+    {
+      "key": "mbrZeroSkip",
+      "value": "填 0 表示不启用此条件。",
+      "scope": "admin_ui",
+      "category": "label",
+      "remark": "会员规则与生命周期"
     },
     {
       "key": "memRecalcDone",
@@ -644,7 +794,7 @@
     },
     {
       "key": "tierSortHint",
-      "value": "数字越大等级越高。",
+      "value": "数字越大等级越高；相同数字时较早创建的等级优先。",
       "scope": "admin_ui",
       "httpCode": 0,
       "category": "admin.membership",

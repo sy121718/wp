@@ -107,6 +107,150 @@
       "remark": "system"
     },
     {
+      "key": "growActive",
+      "value": "生效中",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growAttention",
+      "value": "待核对",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growBank",
+      "value": "开户银行",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "手动收款公开指引"
+    },
+    {
+      "key": "growBankName",
+      "value": "收款人",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "手动收款公开指引"
+    },
+    {
+      "key": "growBankNumber",
+      "value": "收款账号",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "手动收款公开指引"
+    },
+    {
+      "key": "growBankScope",
+      "value": "请严格按当前订单的币种、金额和订单号转账。到账由运营核对后确认；页面不会自动扣款。银行资料属于此订单冻结的收款指引。",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "手动收款公开指引"
+    },
+    {
+      "key": "growCancelled",
+      "value": "已取消",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growCompleted",
+      "value": "已完成",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growFailed",
+      "value": "处理失败",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growPaid",
+      "value": "已付款",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growPartShip",
+      "value": "部分发货",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growPaused",
+      "value": "已暂停",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growPending",
+      "value": "待付款",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growReady",
+      "value": "待发货",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growRefunded",
+      "value": "已退款",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growReship",
+      "value": "补发中",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growShipped",
+      "value": "已发货",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
+      "key": "growUnknown",
+      "value": "状态待核对",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "payment",
+      "remark": "交易生命周期固定界面状态"
+    },
+    {
       "key": "iban",
       "value": "IBAN",
       "scope": "admin_ui",

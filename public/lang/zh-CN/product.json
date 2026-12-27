@@ -819,6 +819,279 @@
       "remark": "admin/product_brands.html"
     },
     {
+      "key": "buyAdjustLine",
+      "value": "请调整数量，或移除后重新选择商品选项。",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyAllowed",
+      "value": "允许的变体（不勾选表示全部）",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyAutoVar",
+      "value": "自动选择第一项",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyAvailable",
+      "value": "可售数量",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyDefault",
+      "value": "商品默认规则",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyDefaultQty",
+      "value": "默认选择数量",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyDefaultVar",
+      "value": "默认变体",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyExtra",
+      "value": "每子件加价",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyExtraHelp",
+      "value": "加价按每套所选子件数收取，再乘套餐数量；核对价格后以服务器重新计价为准。",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyFixed",
+      "value": "固定单价",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyInherit",
+      "value": "未保存变体规则，当前继承商品默认规则；保存此表单将建立完整覆盖规则。",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则继承状态"
+    },
+    {
+      "key": "buyItemMax",
+      "value": "本项最多数量（空为不限）",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyItemMin",
+      "value": "本项最少数量",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyManualMode",
+      "value": "手工 SKU 构成（独立授权，将记录操作人和原因）",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "交易购买选项"
+    },
+    {
+      "key": "buyMin",
+      "value": "最少起订量",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyOff",
+      "value": "折扣",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyOptions",
+      "value": "刷新购买选项",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyPercent",
+      "value": "减价百分比",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyPreview",
+      "value": "预览购物车：实际购买内容在发布站点显示。",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyPriceKind",
+      "value": "阶梯方式",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyPricePending",
+      "value": "金额需重新确认",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyQty",
+      "value": "购买数量",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyQuote",
+      "value": "核对选项价格",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyReload",
+      "value": "重新载入商品",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyResolveCart",
+      "value": "请先处理不可购买或需要调整的商品，再继续结算。",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyRuleDelete",
+      "value": "删除该级规则并使用默认规则",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyRuleHelp",
+      "value": "阶梯按独立购物车行命中；变体规则完整覆盖商品默认规则。固定单价或减价百分比使用对应输入列。保存后重新载入可查看结果。",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyRules",
+      "value": "购买数量与套餐规则",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyStockBound",
+      "value": "已知库存上限（部分组件库存未知）",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "交易购买选项"
+    },
+    {
+      "key": "buyStockUnknown",
+      "value": "库存未知，以结算时核验为准。",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "未知库存事实"
+    },
+    {
+      "key": "buyThreshold",
+      "value": "起始件数",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyTierAdd",
+      "value": "增加档位",
+      "scope": "admin_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyTierHit",
+      "value": "已命中数量档位",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyTotalMax",
+      "value": "每套最多选择",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyTotalMin",
+      "value": "每套最少选择",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyUnavailable",
+      "value": "此商品已不可购买，请移除后再继续结算。",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyUnitPrice",
+      "value": "实际单价",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyUnits",
+      "value": "件起",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
+      "key": "buyUnsaved",
+      "value": "数量尚未保存；金额仍按已保存数量显示。",
+      "scope": "site_ui",
+      "category": "product",
+      "remark": "购买规则与交易界面"
+    },
+    {
       "key": "catActions",
       "value": "操作",
       "scope": "admin_ui",
@@ -1759,6 +2032,110 @@
       "remark": "stage-d2"
     },
     {
+      "key": "pCheckActive",
+      "value": "详情页已生效",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckDisabled",
+      "value": "站点未启用",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckGuard",
+      "value": "访问受限",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckHint",
+      "value": "按已保存的投放范围检查当前生效的商品详情页。请另用访客身份确认外网访问、购买和收录情况。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckLimit",
+      "value": "站点与语言组合超出单次核验范围。请逐站查看发布记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckLive",
+      "value": "核验站点发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckMismatch",
+      "value": "发布记录与页面不符",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckMissing",
+      "value": "未找到生效页面",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckNoSites",
+      "value": "工程内没有站点。请先配置站点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckNoTarget",
+      "value": "商品未投放到任何站点。请核对投放范围并保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckOff",
+      "value": "商品尚未上架。若仍有生效的页面，请核对下架及撤回进度。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckStale",
+      "value": "页面待重建",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pCheckUnknown",
+      "value": "暂时无法核验，请重试",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
       "key": "pClickDisable",
       "value": "点击停用",
       "scope": "admin_ui",
@@ -1987,6 +2364,14 @@
       "remark": "admin/product/products_new.html: 「详情页模板」区标题"
     },
     {
+      "key": "pDraftChanged",
+      "value": "商品已变化或不再是草稿，请重新读取后预演。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "product",
+      "remark": "internal/module/product/enums"
+    },
+    {
       "key": "pEditNav",
       "value": "页面导航",
       "scope": "admin_ui",
@@ -2087,6 +2472,342 @@
       "httpCode": 409,
       "category": "product",
       "remark": "product delete guard"
+    },
+    {
+      "key": "pLaunchAsk",
+      "value": "问 AI 这一步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchBasic",
+      "value": "核对名称和商品描述。商品已有外部链接时，修改 URL 段前请安排旧地址跳转。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchCheck",
+      "value": "待确认",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchCount",
+      "value": "第 {position} 步，共 {total} 步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchCreate",
+      "value": "填写商品名称。一个规格选简单商品，多种颜色或尺寸选可变商品，多件组合销售选套装。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchDraft",
+      "value": "新建后保存为草稿。完善信息后再决定何时上架。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchExit",
+      "value": "退出向导",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchHide",
+      "value": "收起",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchImages",
+      "value": "商品图片",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchLang",
+      "value": "按目标站点的语言逐一核对名称、描述和搜索摘要，尤其留意主语言改动后的旧译文。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchLive",
+      "value": "本工程设置为新建后立即上架。请先核对价格和投放站点。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchLook",
+      "value": "预览只读取保存后的内容。请检查主图、价格和规格，预览成功也要单独核对线上页面。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchMain",
+      "value": "在主语言下编辑商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchMiss",
+      "value": "待补齐",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchNext",
+      "value": "下一步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchNoSites",
+      "value": "暂时无法确认站点范围。请核对站点配置后重试。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchNoStock",
+      "value": "暂时无法确认库存。请检查库存查看权限、SKU 启用状态和仓库库存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchOnSale",
+      "value": "准备销售时，选择「已上架」后手动保存。保存可能影响线上商品，请先核对售价、库存和投放范围。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchOpt",
+      "value": "可选",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPhoto",
+      "value": "已有 {count} 张图片。挑选清晰的主图，补充细节图和图片替代文字。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPrev",
+      "value": "上一步",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPreview",
+      "value": "预览已保存商品",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPrice",
+      "value": "已启用 {enabled} 个变体，其中 {priced} 个售价大于零。逐项核对实际售价，确认零元设置符合预期。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPriceNew",
+      "value": "勾选设置默认价格后填写金额。创建后请逐个核对变体的实际售价和库存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPrices",
+      "value": "变体售价",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchPublish",
+      "value": "查看发布设置",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchReady",
+      "value": "已具备",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchResult",
+      "value": "核对站点发布",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchResume",
+      "value": "创建成功后可在编辑页继续检查。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchReview",
+      "value": "待核对",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchSEO",
+      "value": "搜索标题要能区分同类商品。描述中写出关键规格、用途和购买理由。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchSKU",
+      "value": "启用的变体中，{missing} 个需核对 SKU 配置，{stocked} 个有库存。请核对每件用量和库存跟踪方式。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchSaved",
+      "value": "仅检查已保存的内容。商品信息和变体清单需分别保存。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchSites",
+      "value": "只勾选计划销售的站点。勾选决定投放范围，访客能否看到商品还取决于上架状态和各站点发布结果。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchStart",
+      "value": "AI 上线向导",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchStatus",
+      "value": "上架状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchStock",
+      "value": "SKU 与库存",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchSubmit",
+      "value": "确认无误后，手动点击表单中的「新建商品」。向导不会替你提交。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchTargets",
+      "value": "已选择 {total} 个站点，其中 {active} 个启用。投放决定销售范围，仍需逐站检查发布结果。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchTitle",
+      "value": "商品上线检查",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchUnsure",
+      "value": "未能确认工程默认状态，新建后可能立即上架。请先核对工程设置。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
+    },
+    {
+      "key": "pLaunchVerify",
+      "value": "这里尚未确认线上可见性。请逐站核对发布记录，再用访客身份打开对应语言的商品链接。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "admin/product/components/product_launch"
     },
     {
       "key": "pListEmpty",

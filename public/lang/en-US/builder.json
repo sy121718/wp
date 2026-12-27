@@ -8,7 +8,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/authorbox/author_box.jet"
+      "remark": "internal/builder/extensions/authorbox/author_box.html"
     },
     {
       "key": "abempty",
@@ -16,7 +16,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/authorbox/author_box.jet"
+      "remark": "internal/builder/extensions/authorbox/author_box.html"
     },
     {
       "key": "abrole",
@@ -24,7 +24,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/authorbox/author_box.jet"
+      "remark": "internal/builder/extensions/authorbox/author_box.html"
     },
     {
       "key": "acaria",
@@ -32,7 +32,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articlecontent/article_content.jet"
+      "remark": "internal/builder/extensions/articlecontent/article_content.html"
     },
     {
       "key": "acempty",
@@ -40,7 +40,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articlecontent/article_content.jet"
+      "remark": "internal/builder/extensions/articlecontent/article_content.html"
     },
     {
       "key": "addcartbtn",
@@ -48,7 +48,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.html"
     },
     {
       "key": "addcartunavail",
@@ -56,7 +56,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.html"
     },
     {
       "key": "afterimage",
@@ -64,7 +64,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/compareimage/compareimage.jet"
+      "remark": "pkg/builder/components/compareimage/compareimage.html"
     },
     {
       "key": "agnext",
@@ -72,7 +72,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/arcgallery/arcgallery.jet"
+      "remark": "pkg/builder/components/arcgallery/arcgallery.html"
     },
     {
       "key": "agprev",
@@ -80,7 +80,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/arcgallery/arcgallery.jet"
+      "remark": "pkg/builder/components/arcgallery/arcgallery.html"
     },
     {
       "key": "ahcopied",
@@ -88,7 +88,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+      "remark": "internal/builder/extensions/articleheader/article_header.html"
     },
     {
       "key": "ahempty",
@@ -96,7 +96,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+      "remark": "internal/builder/extensions/articleheader/article_header.html"
     },
     {
       "key": "ahminread",
@@ -104,7 +104,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+      "remark": "internal/builder/extensions/articleheader/article_header.html"
     },
     {
       "key": "ahshare",
@@ -112,7 +112,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articleheader/article_header.jet"
+      "remark": "internal/builder/extensions/articleheader/article_header.html"
     },
     {
       "key": "alall",
@@ -144,7 +144,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/announcementbar/announcementbar.jet"
+      "remark": "pkg/builder/components/announcementbar/announcementbar.html"
     },
     {
       "key": "aoNext",
@@ -152,7 +152,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/acrylicorbit/acrylicorbit.jet"
+      "remark": "pkg/builder/components/acrylicorbit/acrylicorbit.html"
     },
     {
       "key": "aoPrev",
@@ -160,7 +160,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/acrylicorbit/acrylicorbit.jet"
+      "remark": "pkg/builder/components/acrylicorbit/acrylicorbit.html"
     },
     {
       "key": "ataria",
@@ -168,7 +168,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+      "remark": "internal/builder/extensions/articletags/article_tags.html"
     },
     {
       "key": "atcopied",
@@ -176,7 +176,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+      "remark": "internal/builder/extensions/articletags/article_tags.html"
     },
     {
       "key": "atcopy",
@@ -184,7 +184,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+      "remark": "internal/builder/extensions/articletags/article_tags.html"
     },
     {
       "key": "atlabel",
@@ -192,7 +192,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+      "remark": "internal/builder/extensions/articletags/article_tags.html"
     },
     {
       "key": "atocempty",
@@ -200,7 +200,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articletoc/article_toc.jet"
+      "remark": "internal/builder/extensions/articletoc/article_toc.html"
     },
     {
       "key": "atoctitle",
@@ -208,7 +208,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articletoc/article_toc.jet"
+      "remark": "internal/builder/extensions/articletoc/article_toc.html"
     },
     {
       "key": "atshare",
@@ -216,7 +216,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/articletags/article_tags.jet"
+      "remark": "internal/builder/extensions/articletags/article_tags.html"
     },
     {
       "key": "avMore",
@@ -224,7 +224,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/avatarstack/avatarstack.jet"
+      "remark": "pkg/builder/components/avatarstack/avatarstack.html"
     },
     {
       "key": "beforeimage",
@@ -232,7 +232,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/compareimage/compareimage.jet"
+      "remark": "pkg/builder/components/compareimage/compareimage.html"
     },
     {
       "key": "bpVoteOpt",
@@ -240,7 +240,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/balancepoll/balancepoll.jet"
+      "remark": "pkg/builder/components/balancepoll/balancepoll.html"
     },
     {
       "key": "buynowbtn",
@@ -248,7 +248,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.html"
     },
     {
       "key": "cardopenlink",
@@ -288,7 +288,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/carticon/cart_icon.jet"
+      "remark": "internal/builder/extensions/carticon/cart_icon.html"
     },
     {
       "key": "cartloading",
@@ -296,7 +296,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/carticon/{cart_icon.jet,site_cart.jet}"
+      "remark": "internal/builder/extensions/carticon/{cart_icon.html,site_cart.html}"
     },
     {
       "key": "cartnoscript",
@@ -304,7 +304,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.html"
     },
     {
       "key": "cartnotice",
@@ -312,7 +312,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/carticon/{cart_icon.jet,site_cart.jet}"
+      "remark": "internal/builder/extensions/carticon/{cart_icon.html,site_cart.html}"
     },
     {
       "key": "cartremove",
@@ -320,7 +320,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/carticon/site_cart.jet"
+      "remark": "internal/builder/extensions/carticon/site_cart.html"
     },
     {
       "key": "catalogInvalid",
@@ -336,7 +336,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "cebrands",
@@ -344,7 +344,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "cecats",
@@ -352,7 +352,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "ceclear",
@@ -360,7 +360,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "cecloseflt",
@@ -368,7 +368,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "ceempty",
@@ -376,7 +376,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "cefilters",
@@ -384,7 +384,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "ceopenflt",
@@ -392,7 +392,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "ceprice",
@@ -400,7 +400,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "ceresults",
@@ -408,7 +408,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "cesale",
@@ -416,7 +416,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "cesort",
@@ -424,7 +424,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "cesortasc",
@@ -432,7 +432,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "cesortdef",
@@ -440,7 +440,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "cesortdesc",
@@ -448,7 +448,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "ceview",
@@ -456,7 +456,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.jet"
+      "remark": "internal/builder/extensions/catalogexplorer/catalog_explorer.html"
     },
     {
       "key": "chatAgentFail",
@@ -592,7 +592,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.html"
     },
     {
       "key": "checkoutnojs",
@@ -600,7 +600,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.html"
     },
     {
       "key": "checkoutsubmit",
@@ -608,7 +608,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.html"
     },
     {
       "key": "checkoutunavail",
@@ -616,7 +616,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.html"
     },
     {
       "key": "comparepos",
@@ -624,7 +624,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/compareimage/compareimage.jet"
+      "remark": "pkg/builder/components/compareimage/compareimage.html"
     },
     {
       "key": "cookienotice",
@@ -632,7 +632,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/cookiebanner/cookiebanner.jet"
+      "remark": "pkg/builder/components/cookiebanner/cookiebanner.html"
     },
     {
       "key": "cookiepolicy",
@@ -640,7 +640,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/cookiebanner/cookiebanner.jet"
+      "remark": "pkg/builder/components/cookiebanner/cookiebanner.html"
     },
     {
       "key": "countDays",
@@ -680,7 +680,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.html"
     },
     {
       "key": "couponph",
@@ -688,7 +688,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.html"
     },
     {
       "key": "crumbHome",
@@ -712,7 +712,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/ditherbg/ditherbg.jet"
+      "remark": "pkg/builder/components/ditherbg/ditherbg.html"
     },
     {
       "key": "demoAddress",
@@ -960,7 +960,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/dialog/dialog.jet"
+      "remark": "pkg/builder/components/dialog/dialog.html"
     },
     {
       "key": "dragsortlist",
@@ -968,7 +968,63 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/dragsort/dragsort.jet"
+      "remark": "pkg/builder/components/dragsort/dragsort.html"
+    },
+    {
+      "key": "dsAll",
+      "value": "All",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/deckstage/deckstage.html"
+    },
+    {
+      "key": "dsDeckAria",
+      "value": "Deck stage (click side cards, drag, or use arrow keys)",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/deckstage/deckstage.html"
+    },
+    {
+      "key": "dsEmpty",
+      "value": "No showcase items",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/deckstage/deckstage.html"
+    },
+    {
+      "key": "dsFilterAria",
+      "value": "Filter showcase cards by category",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/deckstage/deckstage.html"
+    },
+    {
+      "key": "dsNext",
+      "value": "Next",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/deckstage/deckstage.html"
+    },
+    {
+      "key": "dsOpen",
+      "value": "Open",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/deckstage/deckstage.html"
+    },
+    {
+      "key": "dsPrev",
+      "value": "Previous",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "site",
+      "remark": "pkg/builder/components/deckstage/deckstage.html"
     },
     {
       "key": "ecaria",
@@ -976,7 +1032,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "eccancel",
@@ -984,7 +1040,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ecclosed",
@@ -992,7 +1048,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "pkg/builder/components/entitycomments/entity_comments.jet"
+      "remark": "pkg/builder/components/entitycomments/entity_comments.html"
     },
     {
       "key": "eccomment",
@@ -1000,7 +1056,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ecempty",
@@ -1008,7 +1064,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ecerror",
@@ -1016,7 +1072,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ecloading",
@@ -1024,7 +1080,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "eclogin",
@@ -1032,7 +1088,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ecpending",
@@ -1040,7 +1096,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ecplaceholder",
@@ -1048,7 +1104,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ecrate",
@@ -1056,7 +1112,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "pkg/builder/components/entitycomments/entity_comments.jet"
+      "remark": "pkg/builder/components/entitycomments/entity_comments.html"
     },
     {
       "key": "ecrating",
@@ -1064,7 +1120,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ecreply",
@@ -1072,7 +1128,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ecstar",
@@ -1080,7 +1136,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ecsubmit",
@@ -1088,7 +1144,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ectitle",
@@ -1096,7 +1152,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ectotalrev",
@@ -1104,7 +1160,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/entitycomments/entity_comments.jet"
+      "remark": "internal/builder/extensions/entitycomments/entity_comments.html"
     },
     {
       "key": "ecverified",
@@ -1112,7 +1168,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "pkg/builder/components/entitycomments/entity_comments.jet"
+      "remark": "pkg/builder/components/entitycomments/entity_comments.html"
     },
     {
       "key": "fabqrclose",
@@ -1120,7 +1176,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/fabmenu/fabmenu.jet"
+      "remark": "pkg/builder/components/fabmenu/fabmenu.html"
     },
     {
       "key": "fabqrimage",
@@ -1128,7 +1184,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/fabmenu/fabmenu.jet"
+      "remark": "pkg/builder/components/fabmenu/fabmenu.html"
     },
     {
       "key": "formScriptHint",
@@ -1144,7 +1200,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/genevapager/genevapager.jet"
+      "remark": "pkg/builder/components/genevapager/genevapager.html"
     },
     {
       "key": "gpNext",
@@ -1152,7 +1208,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/genevapager/genevapager.jet"
+      "remark": "pkg/builder/components/genevapager/genevapager.html"
     },
     {
       "key": "gpPrev",
@@ -1160,7 +1216,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/genevapager/genevapager.jet"
+      "remark": "pkg/builder/components/genevapager/genevapager.html"
     },
     {
       "key": "grpbilling",
@@ -1168,7 +1224,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.html"
     },
     {
       "key": "grpcontact",
@@ -1176,7 +1232,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.html"
     },
     {
       "key": "grpshipping",
@@ -1184,7 +1240,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/checkoutform/checkoutform.jet"
+      "remark": "internal/builder/extensions/checkoutform/checkoutform.html"
     },
     {
       "key": "ipClockAria",
@@ -1192,7 +1248,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+      "remark": "pkg/builder/components/interactivepad/interactivepad.html"
     },
     {
       "key": "ipMagnetArea",
@@ -1200,7 +1256,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+      "remark": "pkg/builder/components/interactivepad/interactivepad.html"
     },
     {
       "key": "ipRippleAria",
@@ -1208,7 +1264,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+      "remark": "pkg/builder/components/interactivepad/interactivepad.html"
     },
     {
       "key": "ipRippleCore",
@@ -1216,7 +1272,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+      "remark": "pkg/builder/components/interactivepad/interactivepad.html"
     },
     {
       "key": "ipSnapCell",
@@ -1224,7 +1280,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+      "remark": "pkg/builder/components/interactivepad/interactivepad.html"
     },
     {
       "key": "ipSnapGridAria",
@@ -1232,7 +1288,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+      "remark": "pkg/builder/components/interactivepad/interactivepad.html"
     },
     {
       "key": "ipStringAria",
@@ -1240,7 +1296,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+      "remark": "pkg/builder/components/interactivepad/interactivepad.html"
     },
     {
       "key": "ipVinylAria",
@@ -1248,7 +1304,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/interactivepad/interactivepad.jet"
+      "remark": "pkg/builder/components/interactivepad/interactivepad.html"
     },
     {
       "key": "keepscrolling",
@@ -1256,7 +1312,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/timeline/timeline.jet"
+      "remark": "pkg/builder/components/timeline/timeline.html"
     },
     {
       "key": "loaderlabel",
@@ -1264,7 +1320,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/loader/loader.jet"
+      "remark": "pkg/builder/components/loader/loader.html"
     },
     {
       "key": "loopPager",
@@ -1272,7 +1328,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/collectionloop/collectionloop.jet"
+      "remark": "pkg/builder/components/collectionloop/collectionloop.html"
     },
     {
       "key": "loopempty",
@@ -1288,7 +1344,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/liquidslider/liquidslider.jet"
+      "remark": "pkg/builder/components/liquidslider/liquidslider.html"
     },
     {
       "key": "mbNavAccount",
@@ -1360,7 +1416,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/matrixdigits/matrixdigits.jet"
+      "remark": "pkg/builder/components/matrixdigits/matrixdigits.html"
     },
     {
       "key": "navclose",
@@ -1392,7 +1448,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/timeline/timeline.jet"
+      "remark": "pkg/builder/components/timeline/timeline.html"
     },
     {
       "key": "numstepdecrease",
@@ -1400,7 +1456,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/numberstepper/numberstepper.jet"
+      "remark": "pkg/builder/components/numberstepper/numberstepper.html"
     },
     {
       "key": "numstepincrease",
@@ -1408,7 +1464,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/numberstepper/numberstepper.jet"
+      "remark": "pkg/builder/components/numberstepper/numberstepper.html"
     },
     {
       "key": "olAllOrders",
@@ -1520,7 +1576,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/orderlist/{i18n.go,orders_widget.jet}"
+      "remark": "internal/builder/components/orderlist/{i18n.go,orders_widget.html}"
     },
     {
       "key": "olLoginText",
@@ -1528,7 +1584,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/orderlist/{i18n.go,orders_widget.jet}"
+      "remark": "internal/builder/components/orderlist/{i18n.go,orders_widget.html}"
     },
     {
       "key": "olNext",
@@ -1816,7 +1872,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/pager/pager.jet"
+      "remark": "pkg/builder/components/pager/pager.html"
     },
     {
       "key": "payAuthFailed",
@@ -1880,7 +1936,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productbrands/product_brands.jet"
+      "remark": "internal/builder/extensions/productbrands/product_brands.html"
     },
     {
       "key": "pbempty",
@@ -1888,7 +1944,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productbrands/product_brands.jet"
+      "remark": "internal/builder/extensions/productbrands/product_brands.html"
     },
     {
       "key": "pcaria",
@@ -1896,7 +1952,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productcategories/product_categories.jet"
+      "remark": "internal/builder/extensions/productcategories/product_categories.html"
     },
     {
       "key": "pcempty",
@@ -1904,7 +1960,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productcategories/product_categories.jet"
+      "remark": "internal/builder/extensions/productcategories/product_categories.html"
     },
     {
       "key": "pgclose",
@@ -1912,7 +1968,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+      "remark": "internal/builder/extensions/productgallery/product_gallery.html"
     },
     {
       "key": "pgempty",
@@ -1920,7 +1976,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+      "remark": "internal/builder/extensions/productgallery/product_gallery.html"
     },
     {
       "key": "pgthumb",
@@ -1928,7 +1984,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+      "remark": "internal/builder/extensions/productgallery/product_gallery.html"
     },
     {
       "key": "pgzoom",
@@ -1936,7 +1992,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productgallery/product_gallery.jet"
+      "remark": "internal/builder/extensions/productgallery/product_gallery.html"
     },
     {
       "key": "pharia",
@@ -1944,7 +2000,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.html"
     },
     {
       "key": "phclose",
@@ -1952,7 +2008,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.html"
     },
     {
       "key": "phempty",
@@ -1960,7 +2016,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.html"
     },
     {
       "key": "phview",
@@ -1968,7 +2024,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/producthotspot/product_hotspot.jet"
+      "remark": "internal/builder/extensions/producthotspot/product_hotspot.html"
     },
     {
       "key": "plAll",
@@ -1992,7 +2048,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/postnav/post_nav.jet"
+      "remark": "internal/builder/extensions/postnav/post_nav.html"
     },
     {
       "key": "pnhome",
@@ -2000,7 +2056,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+      "remark": "internal/builder/extensions/productnav/product_nav.html"
     },
     {
       "key": "pnnext",
@@ -2008,7 +2064,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/postnav/post_nav.jet"
+      "remark": "internal/builder/extensions/postnav/post_nav.html"
     },
     {
       "key": "pnprev",
@@ -2016,7 +2072,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/postnav/post_nav.jet"
+      "remark": "internal/builder/extensions/postnav/post_nav.html"
     },
     {
       "key": "pnvaria",
@@ -2024,7 +2080,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+      "remark": "internal/builder/extensions/productnav/product_nav.html"
     },
     {
       "key": "pnvnext",
@@ -2032,7 +2088,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+      "remark": "internal/builder/extensions/productnav/product_nav.html"
     },
     {
       "key": "pnvprev",
@@ -2040,7 +2096,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productnav/product_nav.jet"
+      "remark": "internal/builder/extensions/productnav/product_nav.html"
     },
     {
       "key": "prevslide",
@@ -2048,7 +2104,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/timeline/timeline.jet"
+      "remark": "pkg/builder/components/timeline/timeline.html"
     },
     {
       "key": "pscopied",
@@ -2056,7 +2112,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+      "remark": "internal/builder/extensions/productsummary/product_summary.html"
     },
     {
       "key": "pspecaria",
@@ -2064,7 +2120,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productspecs/product_specs.jet"
+      "remark": "internal/builder/extensions/productspecs/product_specs.html"
     },
     {
       "key": "pspecempty",
@@ -2072,7 +2128,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productspecs/product_specs.jet"
+      "remark": "internal/builder/extensions/productspecs/product_specs.html"
     },
     {
       "key": "psrating",
@@ -2080,7 +2136,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+      "remark": "internal/builder/extensions/productsummary/product_summary.html"
     },
     {
       "key": "psreviews",
@@ -2088,7 +2144,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+      "remark": "internal/builder/extensions/productsummary/product_summary.html"
     },
     {
       "key": "psshare",
@@ -2096,7 +2152,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+      "remark": "internal/builder/extensions/productsummary/product_summary.html"
     },
     {
       "key": "pssku",
@@ -2104,7 +2160,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/productsummary/product_summary.jet"
+      "remark": "internal/builder/extensions/productsummary/product_summary.html"
     },
     {
       "key": "ptaria",
@@ -2112,7 +2168,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/producttabs/product_tabs.jet"
+      "remark": "internal/builder/extensions/producttabs/product_tabs.html"
     },
     {
       "key": "ptempty",
@@ -2120,7 +2176,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/producttabs/product_tabs.jet"
+      "remark": "internal/builder/extensions/producttabs/product_tabs.html"
     },
     {
       "key": "ptsaria",
@@ -2128,7 +2184,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/producttabssection/product_tabs_section.jet"
+      "remark": "internal/builder/extensions/producttabssection/product_tabs_section.html"
     },
     {
       "key": "ptsempty",
@@ -2136,7 +2192,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/producttabssection/product_tabs_section.jet"
+      "remark": "internal/builder/extensions/producttabssection/product_tabs_section.html"
     },
     {
       "key": "ptview",
@@ -2144,7 +2200,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/producttabs/product_tabs.jet"
+      "remark": "internal/builder/extensions/producttabs/product_tabs.html"
     },
     {
       "key": "qtyaria",
@@ -2152,7 +2208,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.html"
     },
     {
       "key": "qtydec",
@@ -2160,7 +2216,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.html"
     },
     {
       "key": "qtyinc",
@@ -2168,7 +2224,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "site",
-      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.html"
     },
     {
       "key": "quickview",
@@ -2192,7 +2248,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/rangeslider/rangeslider.jet"
+      "remark": "pkg/builder/components/rangeslider/rangeslider.html"
     },
     {
       "key": "rangelow",
@@ -2200,7 +2256,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/rangeslider/rangeslider.jet"
+      "remark": "pkg/builder/components/rangeslider/rangeslider.html"
     },
     {
       "key": "reactGroup",
@@ -2208,7 +2264,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/reaction/reaction.jet"
+      "remark": "pkg/builder/components/reaction/reaction.html"
     },
     {
       "key": "searchInvalid",
@@ -2272,7 +2328,39 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
+    },
+    {
+      "key": "sitePrdsBrand",
+      "value": "Brand",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/productlist/product_list.html"
+    },
+    {
+      "key": "sitePrdsCat",
+      "value": "Category",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/productlist/product_list.html"
+    },
+    {
+      "key": "sitePrdsClear",
+      "value": "Clear search",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/productlist/product_list.html"
+    },
+    {
+      "key": "sitePrdsCols",
+      "value": "%s cols",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/productlist/product_list.html"
     },
     {
       "key": "sitePrdsCurPage",
@@ -2280,7 +2368,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
     },
     {
       "key": "sitePrdsFilters",
@@ -2288,7 +2376,31 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
+    },
+    {
+      "key": "sitePrdsFind",
+      "value": "Search products",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/productlist/product_list.html"
+    },
+    {
+      "key": "sitePrdsGo",
+      "value": "Search",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/productlist/product_list.html"
+    },
+    {
+      "key": "sitePrdsList",
+      "value": "List",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/productlist/product_list.html"
     },
     {
       "key": "sitePrdsMax",
@@ -2296,7 +2408,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
     },
     {
       "key": "sitePrdsMaxAria",
@@ -2304,7 +2416,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
     },
     {
       "key": "sitePrdsMin",
@@ -2312,7 +2424,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
     },
     {
       "key": "sitePrdsMinAria",
@@ -2320,7 +2432,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
     },
     {
       "key": "sitePrdsNew",
@@ -2336,7 +2448,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
     },
     {
       "key": "sitePrdsOnSale",
@@ -2344,7 +2456,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
     },
     {
       "key": "sitePrdsPager",
@@ -2352,7 +2464,15 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
+    },
+    {
+      "key": "sitePrdsPanel",
+      "value": "Show filters",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/productlist/product_list.html"
     },
     {
       "key": "sitePrdsPgSize",
@@ -2360,7 +2480,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
     },
     {
       "key": "sitePrdsPrev",
@@ -2368,7 +2488,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
     },
     {
       "key": "sitePrdsPrice",
@@ -2376,7 +2496,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
     },
     {
       "key": "sitePrdsRating",
@@ -2384,7 +2504,15 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
+    },
+    {
+      "key": "sitePrdsReset",
+      "value": "Reset filters",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/productlist/product_list.html"
     },
     {
       "key": "sitePrdsSort",
@@ -2392,7 +2520,15 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
+    },
+    {
+      "key": "sitePrdsTag",
+      "value": "Tags",
+      "scope": "site_ui",
+      "httpCode": 200,
+      "category": "ui",
+      "remark": "internal/builder/extensions/productlist/product_list.html"
     },
     {
       "key": "sitePrdsView",
@@ -2400,7 +2536,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/productlist/{i18n.go,product_list.jet}"
+      "remark": "internal/builder/components/productlist/{i18n.go,product_list.html}"
     },
     {
       "key": "siteRatingLabel",
@@ -2424,7 +2560,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/searchresults/{i18n.go,search_widget.jet}"
+      "remark": "internal/builder/components/searchresults/{i18n.go,search_widget.html}"
     },
     {
       "key": "siteSearchSend",
@@ -2432,7 +2568,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/searchresults/{i18n.go,search_widget.jet}"
+      "remark": "internal/builder/components/searchresults/{i18n.go,search_widget.html}"
     },
     {
       "key": "siteStockNote",
@@ -2440,7 +2576,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/product/{i18n.go,product.jet}"
+      "remark": "internal/builder/components/product/{i18n.go,product.html}"
     },
     {
       "key": "skipLink",
@@ -2448,7 +2584,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "builder",
-      "remark": "pkg/builder/document.jet"
+      "remark": "pkg/builder/document.html"
     },
     {
       "key": "skipsession",
@@ -2456,7 +2592,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/timeline/timeline.jet"
+      "remark": "pkg/builder/components/timeline/timeline.html"
     },
     {
       "key": "skyLbPreview",
@@ -2496,7 +2632,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.html}"
     },
     {
       "key": "stackClose",
@@ -2504,7 +2640,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.html}"
     },
     {
       "key": "stackCloseZoom",
@@ -2512,7 +2648,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.html}"
     },
     {
       "key": "stackDeckAria",
@@ -2520,7 +2656,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.html}"
     },
     {
       "key": "stackDragAria",
@@ -2528,7 +2664,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.html}"
     },
     {
       "key": "stackNext",
@@ -2536,7 +2672,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.html}"
     },
     {
       "key": "stackPrev",
@@ -2544,7 +2680,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.html}"
     },
     {
       "key": "stackZoomAria",
@@ -2552,7 +2688,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.jet}"
+      "remark": "internal/builder/components/cardstack/{i18n.go,cardstack.html}"
     },
     {
       "key": "stackZoomTitle",
@@ -2576,7 +2712,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/table/table.jet + pkg/builder/components/text/text.jet"
+      "remark": "pkg/builder/components/table/table.html + pkg/builder/components/text/text.html"
     },
     {
       "key": "tablesupported",
@@ -2584,7 +2720,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/table/table.jet"
+      "remark": "pkg/builder/components/table/table.html"
     },
     {
       "key": "tableunsupport",
@@ -2592,7 +2728,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/table/table.jet"
+      "remark": "pkg/builder/components/table/table.html"
     },
     {
       "key": "taginputlabel",
@@ -2600,7 +2736,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/taginput/taginput.jet"
+      "remark": "pkg/builder/components/taginput/taginput.html"
     },
     {
       "key": "timelinenav",
@@ -2608,7 +2744,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/timeline/timeline.jet"
+      "remark": "pkg/builder/components/timeline/timeline.html"
     },
     {
       "key": "treemenu",
@@ -2616,7 +2752,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/treemenu/treemenu.jet"
+      "remark": "pkg/builder/components/treemenu/treemenu.html"
     },
     {
       "key": "ufPrevEmpty",
@@ -2704,7 +2840,7 @@
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "internal/builder/extensions/addtocart/add_to_cart.jet"
+      "remark": "internal/builder/extensions/addtocart/add_to_cart.html"
     },
     {
       "key": "videoembed",
@@ -2712,7 +2848,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/video/video.jet"
+      "remark": "pkg/builder/components/video/video.html"
     },
     {
       "key": "videopause",
@@ -2720,7 +2856,7 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/video/video.jet"
+      "remark": "pkg/builder/components/video/video.html"
     },
     {
       "key": "videoplay",
@@ -2728,7 +2864,199 @@
       "scope": "site_ui",
       "httpCode": 200,
       "category": "ui",
-      "remark": "pkg/builder/components/video/video.jet"
+      "remark": "pkg/builder/components/video/video.html"
+    },
+    {
+      "key": "wbAskAI",
+      "value": "Ask AI",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockAfter",
+      "value": "Suggested value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockApply",
+      "value": "Apply to canvas",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockAsk",
+      "value": "Ask AI about the selected block or suggest changes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockBefore",
+      "value": "Current value",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockCopy",
+      "value": "Text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockEditor",
+      "value": "Visual editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockErr",
+      "value": "Could not get a suggestion. Check the model and your permissions, then try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockField",
+      "value": "Field to change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockHelp",
+      "value": "Ask for help",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockHint",
+      "value": "How do I set the button link? Or write a shorter headline for a new product.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockInherit",
+      "value": "Inherited style",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockInvalid",
+      "value": "The suggestion is unchanged or invalid. Revise your request and try again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockPrivacy",
+      "value": "Your question, component type, language and breakpoint will be sent. Do not include sensitive details.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockRead",
+      "value": "Ask a question, or select one unlocked heading, button or plain text block without a binding to change its text or typography.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockSave",
+      "value": "Personal memory was not used automatically. Verify claims and promises. Changes autosave as a draft and can be undone. Nothing is published.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockShare",
+      "value": "Include the value above in the request to the model",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockSize",
+      "value": "Font size",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockStale",
+      "value": "The selection, model or draft has changed. Close this dialog and reopen it.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockStop",
+      "value": "Stop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockSuggest",
+      "value": "Suggest a change",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockTask",
+      "value": "Your question or change request",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockWait",
+      "value": "Getting a suggestion…",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
+    },
+    {
+      "key": "wbBlockWeight",
+      "value": "Font weight",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/workbench/block_assistant.html"
     },
     {
       "key": "wbSearchToggle",

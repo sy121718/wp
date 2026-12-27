@@ -723,12 +723,156 @@
       "remark": "customer overview"
     },
     {
+      "key": "custChnAbdEmp",
+      "value": "当前条件下没有弃购记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnAbdPh",
+      "value": "邮箱、访客标识或券码",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnCartOff",
+      "value": "弃购监控服务未接线。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnCust",
+      "value": "客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnDayUnit",
+      "value": "天",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnFailAll",
+      "value": "异常单合计",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnFailEmp",
+      "value": "当前条件下没有下单失败或已取消订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnGuest",
+      "value": "游客下单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnLast",
+      "value": "最近成交单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnPhone",
+      "value": "联系电话",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnProg",
+      "value": "挽回进展",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnRecov",
+      "value": "挽回成交",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnStCan",
+      "value": "已取消",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnTabAbd",
+      "value": "弃购与挽回追踪",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnTabChn",
+      "value": "流失客户明细",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnTabFail",
+      "value": "下单失败 / 取消监控",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
       "key": "custChurnBlack",
       "value": "9 个月以上",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnColAmt",
+      "value": "历史成交总额",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnColCnt",
+      "value": "历史成交单数",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
     },
     {
       "key": "custChurnDays",
@@ -739,6 +883,38 @@
       "remark": "admin/user/customer_activity.html"
     },
     {
+      "key": "custChurnEmpty",
+      "value": "当前区间没有符合条件的流失客户。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnFailPh",
+      "value": "单号、姓名或邮箱",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnFailSt",
+      "value": "订单状态",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnLink",
+      "value": "流失与弃购监控",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer activity link to churn monitor"
+    },
+    {
       "key": "custChurnOrange",
       "value": "3 ~ 6 个月",
       "scope": "admin_ui",
@@ -747,12 +923,76 @@
       "remark": "admin/user/customer_activity.html"
     },
     {
+      "key": "custChurnOrdAt",
+      "value": "下单时间",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnOrdNo",
+      "value": "订单号",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnReason",
+      "value": "取消 / 失败原因",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
       "key": "custChurnRed",
       "value": "6 ~ 9 个月",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnRegTag",
+      "value": "已建档客户",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnSearch",
+      "value": "搜索",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnStFail",
+      "value": "下单失败",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnTabs",
+      "value": "监控视角",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor tabs"
+    },
+    {
+      "key": "custChurnTitle",
+      "value": "流失与弃购监控",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
     },
     {
       "key": "custChurnYellow",
@@ -915,6 +1155,22 @@
       "remark": "admin/user/drawers/customer_form.html"
     },
     {
+      "key": "custDtlAbdEmp",
+      "value": "当前工程下暂无关联弃购记录。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer detail risk section"
+    },
+    {
+      "key": "custDtlAbdHead",
+      "value": "关联弃购记录",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer detail risk section"
+    },
+    {
       "key": "custDtlActsHead",
       "value": "操作",
       "scope": "admin_ui",
@@ -945,6 +1201,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlFailEmp",
+      "value": "当前工程下暂无失败或取消订单。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer detail risk section"
+    },
+    {
+      "key": "custDtlFailHead",
+      "value": "最近失败 / 取消订单",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer detail risk section"
     },
     {
       "key": "custDtlHeading",
@@ -1155,14 +1427,6 @@
       "remark": "客户列表消费分段维度整维失败（user_page.go）"
     },
     {
-      "key": "custFiltTierCut",
-      "value": "该会员等级的人数超过筛选上限，无法作为筛选项使用。请配合其它条件一起筛。",
-      "scope": "response",
-      "httpCode": 422,
-      "category": "admin",
-      "remark": "客户列表会员等级维度达到翻页上限后整维作失败（user_page.go）"
-    },
-    {
       "key": "custFiltTierNA",
       "value": "按会员等级筛选暂时不可用（会员模块没接上），请先用其它条件。",
       "scope": "response",
@@ -1323,6 +1587,22 @@
       "remark": "admin/user/drawers/customer_form.html"
     },
     {
+      "key": "custMbrAssign",
+      "value": "指定等级",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
+      "key": "custMbrAuto",
+      "value": "自动定级",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrBenefits",
       "value": "权益",
       "scope": "admin_ui",
@@ -1331,8 +1611,16 @@
       "remark": "internal/templates/admin/user/customer_detail.html"
     },
     {
+      "key": "custMbrDateHint",
+      "value": "留空表示永久手工指定；填写时间后，到期恢复自动定级。保存会按本次输入更新有效期。",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrDefTier",
-      "value": "默认等级（这个客户还没有会员归属）",
+      "value": "默认等级",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1347,12 +1635,28 @@
       "remark": "internal/templates/admin/user/customer_detail.html"
     },
     {
+      "key": "custMbrEdit",
+      "value": "调整会员等级",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrFailed",
       "value": "会员等级暂时读不出来 —— 客户资料本身不受影响。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/module/user/inbound/http/customer_membership.go"
+    },
+    {
+      "key": "custMbrForever",
+      "value": "长期有效",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
     },
     {
       "key": "custMbrFreeShip",
@@ -1371,6 +1675,30 @@
       "remark": "internal/templates/admin/user/customer_detail.html"
     },
     {
+      "key": "custMbrLockHint",
+      "value": "手工指定有效期间不会被自动定级覆盖；也可在客户详情恢复自动定级。",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
+      "key": "custMbrManual",
+      "value": "手工指定",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
+      "key": "custMbrNewTier",
+      "value": "指定等级",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrNoPerks",
       "value": "该等级没有配置权益",
       "scope": "admin_ui",
@@ -1387,6 +1715,30 @@
       "remark": "internal/module/user/inbound/http/customer_membership.go"
     },
     {
+      "key": "custMbrResume",
+      "value": "恢复自动定级",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
+      "key": "custMbrSince",
+      "value": "生效时间",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
+      "key": "custMbrSource",
+      "value": "定级方式",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrTier",
       "value": "当前等级",
       "scope": "admin_ui",
@@ -1395,12 +1747,28 @@
       "remark": "internal/templates/admin/user/customer_detail.html"
     },
     {
+      "key": "custMbrTimezone",
+      "value": "输入时间使用站点时区：{timezone}",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrUnavail",
       "value": "会员模块尚未接入，这里看不到等级。",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/module/user/inbound/http/customer_membership.go"
+    },
+    {
+      "key": "custMbrUntil",
+      "value": "有效至",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
     },
     {
       "key": "custMinOrdAny",
@@ -2081,6 +2449,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "Customer JSON write"
+    },
+    {
+      "key": "navCustChurn",
+      "value": "流失与弃购监控",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor nav"
     },
     {
       "key": "regMailQueued",

@@ -1082,6 +1082,176 @@
       "remark": "admin.l10n.slot.url"
     },
     {
+      "key": "trAIAll",
+      "value": "Translate to all enabled languages ({count} entries)",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIAllAsk",
+      "value": "Queue a batch for all enabled target languages? Model charges may apply.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIArticle",
+      "value": "Translate this article with AI",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIAssure",
+      "value": "Queue translation drafts from the saved source? Model charges may apply.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIBatch",
+      "value": "Drafts use the saved source. Model charges may apply. Queue up to {limit} entries at a time and submit any remaining entries in later batches.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIBlock",
+      "value": "Translate this block with AI",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIChoose",
+      "value": "Select an enabled target language.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIDetails",
+      "value": "Counts reflect eligible entries at page load. Save any manual edits before reopening this page to review drafts. Translations take effect only after approval.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIDraft",
+      "value": "Translate this content with AI",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAINone",
+      "value": "Enable at least one target language in this project first.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAINothing",
+      "value": "No eligible entries. Check pending jobs or drafts awaiting review.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIOne",
+      "value": "Translate to {lang} ({count} entries)",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIPage",
+      "value": "Translate this page with AI",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIProduct",
+      "value": "Translate this product with AI",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIProgress",
+      "value": "Check project translation progress",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAITargets",
+      "value": "Enabled target languages",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trAIUnavailable",
+      "value": "AI translation is unavailable. Check your translation settings or try again later.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trEditSaved",
+      "value": "Translate saved content",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleAsk",
+      "value": "Send the saved source of this field to the model for a suggestion? Charges may apply.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleCopy",
+      "value": "Copy suggestion",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleField",
+      "value": "Saved source",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleHint",
+      "value": "Only roles for {lang} and text fields of up to {limit} characters are shown. You can try again. Each request may incur charges. Translations will not be saved or replaced.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleManual",
+      "value": "Review and paste into the matching field below, then save your draft. Rich text suggestions include HTML tags.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleOutput",
+      "value": "The model did not return a complete, valid suggestion. Check the field length or try another model.",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "admin",
+      "remark": "l10n/enums"
+    },
+    {
+      "key": "trRolePersonal",
+      "value": "Pages use only personal roles for their site. Shared content uses project-level roles. Only matching market roles without skills or reviewers are available. Selecting one shares its preferences and background with the model.",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRolePreview",
+      "value": "Generate suggestion",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleResult",
+      "value": "Suggested copy",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
+      "key": "trRoleTry",
+      "value": "Try a market role for one field",
+      "scope": "admin_ui",
+      "remark": "admin/l10n"
+    },
+    {
       "key": "wbLangLabel",
       "value": "Editing language",
       "scope": "admin_ui"

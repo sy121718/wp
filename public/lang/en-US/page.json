@@ -547,6 +547,34 @@
       "remark": "admin/page/form_inbox.html"
     },
     {
+      "key": "formMailForm",
+      "value": "Form: {form}",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formMailPage",
+      "value": "Page: {path}",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formMailSite",
+      "value": "Site: {site}",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formMailSubject",
+      "value": "[{site}] New form submission",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
       "key": "formMarkDone",
       "value": "Handled",
       "scope": "admin_ui",
@@ -569,6 +597,161 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formNoteAccept",
+      "value": "Accepted by provider",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteAckAsk",
+      "value": "Have you confirmed acceptance in provider records? This will not send another email.",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteAllSite",
+      "value": "All sites",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteAsk",
+      "value": "Have you reviewed delivery and decided to retry? Unknown outcomes may result in duplicate mail.",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteBasis",
+      "value": "Review evidence",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "page",
+      "remark": ""
+    },
+    {
+      "key": "formNoteBlocked",
+      "value": "Configuration required",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteChanged",
+      "value": "The notification state changed. Refresh before retrying.",
+      "scope": "response",
+      "category": "page",
+      "httpCode": 409
+    },
+    {
+      "key": "formNoteConfirm",
+      "value": "Confirm provider acceptance",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteCount",
+      "value": "Send attempts: {count}",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteDetails",
+      "value": "Delivery details",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteFailed",
+      "value": "Sending failed",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteLegacy",
+      "value": "No notification record",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteMuted",
+      "value": "Recipient suppressed",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteQueue",
+      "value": "Dispatch failed. The submission is saved and dispatch will be retried.",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteQueued",
+      "value": "Awaiting worker",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteRetry",
+      "value": "Retry after review",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteReview",
+      "value": "Review the unknown delivery outcome before confirming recovery.",
+      "scope": "response",
+      "category": "page",
+      "httpCode": 409
+    },
+    {
+      "key": "formNoteSending",
+      "value": "Sending",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteSite",
+      "value": "Site",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteTitle",
+      "value": "Notification delivery",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteUnknown",
+      "value": "Unknown outcome; review required",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteWarn",
+      "value": "Review provider records first. Sending again may produce duplicate mail.",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
     },
     {
       "key": "formSourceCol",

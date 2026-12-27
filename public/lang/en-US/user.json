@@ -723,12 +723,156 @@
       "remark": "customer overview"
     },
     {
+      "key": "custChnAbdEmp",
+      "value": "No abandoned cart snapshots match the current filter.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnAbdPh",
+      "value": "Email, visitor key, or coupon",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnCartOff",
+      "value": "Abandoned cart monitor is not connected.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnCust",
+      "value": "Customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnDayUnit",
+      "value": "days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnFailAll",
+      "value": "Total failed/cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnFailEmp",
+      "value": "No failed or cancelled orders match the current filter.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnGuest",
+      "value": "Guest order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnLast",
+      "value": "Last order",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnPhone",
+      "value": "Phone",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnProg",
+      "value": "Recovery progress",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnRecov",
+      "value": "Recovered",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnStCan",
+      "value": "Cancelled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnTabAbd",
+      "value": "Abandoned carts & recovery",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnTabChn",
+      "value": "Churned customers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChnTabFail",
+      "value": "Failed / cancelled orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
       "key": "custChurnBlack",
       "value": "9+ months",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnColAmt",
+      "value": "Total spent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnColCnt",
+      "value": "Paid orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
     },
     {
       "key": "custChurnDays",
@@ -739,6 +883,38 @@
       "remark": "admin/user/customer_activity.html"
     },
     {
+      "key": "custChurnEmpty",
+      "value": "No churned customers found in this period.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnFailPh",
+      "value": "Order no., name, or email",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnFailSt",
+      "value": "Order status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnLink",
+      "value": "Churn & abandonment monitor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer activity link to churn monitor"
+    },
+    {
       "key": "custChurnOrange",
       "value": "3 ~ 6 months",
       "scope": "admin_ui",
@@ -747,12 +923,76 @@
       "remark": "admin/user/customer_activity.html"
     },
     {
+      "key": "custChurnOrdAt",
+      "value": "Order time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnOrdNo",
+      "value": "Order no.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnReason",
+      "value": "Cancel / failure reason",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
       "key": "custChurnRed",
       "value": "6 ~ 9 months",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/user/customer_activity.html"
+    },
+    {
+      "key": "custChurnRegTag",
+      "value": "Registered customer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnSearch",
+      "value": "Search",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnStFail",
+      "value": "Failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
+    },
+    {
+      "key": "custChurnTabs",
+      "value": "Monitoring view",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor tabs"
+    },
+    {
+      "key": "custChurnTitle",
+      "value": "Churn & abandonment monitor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor"
     },
     {
       "key": "custChurnYellow",
@@ -915,6 +1155,22 @@
       "remark": "admin/user/drawers/customer_form.html"
     },
     {
+      "key": "custDtlAbdEmp",
+      "value": "No related abandoned cart snapshots in this project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer detail risk section"
+    },
+    {
+      "key": "custDtlAbdHead",
+      "value": "Related abandoned carts",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer detail risk section"
+    },
+    {
       "key": "custDtlActsHead",
       "value": "Actions",
       "scope": "admin_ui",
@@ -945,6 +1201,22 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/customer_detail.html"
+    },
+    {
+      "key": "custDtlFailEmp",
+      "value": "No failed or cancelled orders in this project.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer detail risk section"
+    },
+    {
+      "key": "custDtlFailHead",
+      "value": "Recent failed / cancelled orders",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer detail risk section"
     },
     {
       "key": "custDtlHeading",
@@ -1155,14 +1427,6 @@
       "remark": "Customer list: spending segment dimension failed (user_page.go)"
     },
     {
-      "key": "custFiltTierCut",
-      "value": "This membership tier exceeds the filtering limit and cannot be used as a filter. Narrow it with other conditions.",
-      "scope": "response",
-      "httpCode": 422,
-      "category": "admin",
-      "remark": "Customer list: tier dimension hit the paging cap, whole dimension fails (user_page.go)"
-    },
-    {
       "key": "custFiltTierNA",
       "value": "Membership tier filtering is unavailable right now. Use other filters.",
       "scope": "response",
@@ -1323,6 +1587,22 @@
       "remark": "admin/user/drawers/customer_form.html"
     },
     {
+      "key": "custMbrAssign",
+      "value": "Assign tier",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
+      "key": "custMbrAuto",
+      "value": "Automatic grading",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrBenefits",
       "value": "Benefits",
       "scope": "admin_ui",
@@ -1331,8 +1611,16 @@
       "remark": "internal/templates/admin/user/customer_detail.html"
     },
     {
+      "key": "custMbrDateHint",
+      "value": "Leave blank for a permanent manual assignment. A dated assignment returns to automatic grading when it expires. Saving replaces the validity with this input.",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrDefTier",
-      "value": "Default tier (this customer has no membership assignment yet)",
+      "value": "Default tier",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -1347,12 +1635,28 @@
       "remark": "internal/templates/admin/user/customer_detail.html"
     },
     {
+      "key": "custMbrEdit",
+      "value": "Adjust membership tier",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrFailed",
       "value": "The membership tier could not be loaded - the customer record itself is unaffected.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/module/user/inbound/http/customer_membership.go"
+    },
+    {
+      "key": "custMbrForever",
+      "value": "No expiry",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
     },
     {
       "key": "custMbrFreeShip",
@@ -1371,6 +1675,30 @@
       "remark": "internal/templates/admin/user/customer_detail.html"
     },
     {
+      "key": "custMbrLockHint",
+      "value": "Automatic grading does not override an active manual assignment. You can also restore automatic grading from the customer detail.",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
+      "key": "custMbrManual",
+      "value": "Manual assignment",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
+      "key": "custMbrNewTier",
+      "value": "Assigned tier",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrNoPerks",
       "value": "No benefits configured for this tier",
       "scope": "admin_ui",
@@ -1387,6 +1715,30 @@
       "remark": "internal/module/user/inbound/http/customer_membership.go"
     },
     {
+      "key": "custMbrResume",
+      "value": "Restore automatic grading",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
+      "key": "custMbrSince",
+      "value": "Effective since",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
+      "key": "custMbrSource",
+      "value": "Grading source",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrTier",
       "value": "Current tier",
       "scope": "admin_ui",
@@ -1395,12 +1747,28 @@
       "remark": "internal/templates/admin/user/customer_detail.html"
     },
     {
+      "key": "custMbrTimezone",
+      "value": "Times use the site timezone: {timezone}",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
+    },
+    {
       "key": "custMbrUnavail",
       "value": "The membership module is not wired up yet, so no tier is shown here.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/module/user/inbound/http/customer_membership.go"
+    },
+    {
+      "key": "custMbrUntil",
+      "value": "Valid until",
+      "scope": "admin_ui",
+      "category": "admin.user",
+      "remark": "客户会员等级管理",
+      "httpCode": 0
     },
     {
       "key": "custMinOrdAny",
@@ -2081,6 +2449,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "Customer JSON write"
+    },
+    {
+      "key": "navCustChurn",
+      "value": "Churn & abandonment monitor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "user",
+      "remark": "customer churn monitor nav"
     },
     {
       "key": "regMailQueued",

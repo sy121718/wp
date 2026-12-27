@@ -1,0 +1,958 @@
+{
+  "module": "security",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "navSecurity",
+      "value": "WAF protection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secActiveBudget",
+      "value": "Active body budget",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secActivePL",
+      "value": "Active paranoia level",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secActiveState",
+      "value": "Active observation state",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secActiveVer",
+      "value": "Active policy version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secAll",
+      "value": "All",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secAsOf",
+      "value": "Statistics as of",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secBodyLimit",
+      "value": "Body inspection budget (bytes)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secBudgetHint",
+      "value": "Range: 65536–2097152. Body inspection is budgeted; limited coverage is explicitly recorded.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCleanFails",
+      "value": "Cleanup failures",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secConfigBad",
+      "value": "Invalid observation policy or filter",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secConflict",
+      "value": "The observation policy changed. Refresh and try again.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCountry",
+      "value": "Country code",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCountryData",
+      "value": "Country observation details",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovError",
+      "value": "Inspection error",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovFull",
+      "value": "Body inspected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovLarge",
+      "value": "Body exceeds inspection budget",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovMeta",
+      "value": "Metadata exceeds inspection budget",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovNone",
+      "value": "No request body",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovType",
+      "value": "Body type not inspected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCovUpload",
+      "value": "Upload: headers and query only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCoverage",
+      "value": "Inspection coverage",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCoverageHint",
+      "value": "Editor JSON and forms are inspected within budget without changing their bytes. Upload file bodies are not read. SSE and WebSocket responses are neither inspected nor buffered. Only rule IDs and necessary metadata are stored.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secCoverageRank",
+      "value": "Inspection coverage",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secDate",
+      "value": "Date",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secDropped",
+      "value": "Events dropped: queue full",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secEnabled",
+      "value": "Enable request observation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secEngine",
+      "value": "Engine",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secEngineError",
+      "value": "Engine error",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secErrors",
+      "value": "Inspection errors",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secEventHint",
+      "value": "Only matches, limited coverage and errors are recorded. Normal requests with complete inspection are not stored individually. A match is not a confirmed attack.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secEvents",
+      "value": "Observation events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secExitScreen",
+      "value": "Exit fullscreen (Esc)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secFilter",
+      "value": "Filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secFullscreen",
+      "value": "Enter fullscreen",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGeoErrors",
+      "value": "Instance location errors",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGeoHint",
+      "value": "Unconfigured databases, private addresses and historical unlocated events are not assigned guessed locations.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGeoOff",
+      "value": "Offline location disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGeoReady",
+      "value": "Offline location ready",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGeoState",
+      "value": "Offline location status",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secGlobalPolicy",
+      "value": "Shared observation policy",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secHitEvents",
+      "value": "Matching events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secIP",
+      "value": "Client IP",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secIPRank",
+      "value": "Source IP ranking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secLimited",
+      "value": "Limited inspection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secListsHint",
+      "value": "The WAF currently enforces no IP allow/block lists or persistent allow exceptions. Observations do not automatically ban sources. Review the request and rule in protection events first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMapError",
+      "value": "Map could not load. The country table remains available.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMapHover",
+      "value": "Hover over a country to inspect its observation events.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMapLegend",
+      "value": "Highlighted countries have located observation events. Color intensity represents event count only.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMapLoading",
+      "value": "The world map loads on demand. Country statistics are listed below.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMatched",
+      "value": "Matched requests",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMethod",
+      "value": "Method",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secMode",
+      "value": "Mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNoCountry",
+      "value": "No located observation events for this country in the selected period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNoEvents",
+      "value": "No matching observation events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNoGeo",
+      "value": "No located observation events in this period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNoRuleHits",
+      "value": "No saved rule matches in this period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNotConnected",
+      "value": "Not connected to enforcement",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secNotReady",
+      "value": "Security observation is not ready",
+      "scope": "response",
+      "httpCode": 503,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secObserve",
+      "value": "Observe",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secObserveHint",
+      "value": "Observation only: WAF matches do not reject requests. Existing authorization, CSRF and upload validation remain active.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secObserveHits",
+      "value": "Observed matching events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secOn",
+      "value": "Enabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secPL",
+      "value": "CRS paranoia level",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secPLHint",
+      "value": "Higher levels may produce more matches. All levels remain observation only.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secPeriod",
+      "value": "Period",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secPolicy",
+      "value": "Request observation policy",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secQueued",
+      "value": "Queued events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReadError",
+      "value": "Body read error",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRefresh",
+      "value": "Refresh statistics",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRefreshHint",
+      "value": "Changes apply to this instance immediately; other instances refresh every 15 seconds. Events are retained for 7 days and pruned in batches above 100000 records.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRegionHint",
+      "value": "Country location is used for observation statistics only. Requests are not rejected by country. Unavailable offline location remains unlocated.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRequestID",
+      "value": "Request ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRequests",
+      "value": "Observed requests",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReset",
+      "value": "Reset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secReviewEvents",
+      "value": "Review observation events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRoute",
+      "value": "Route pattern",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRouteRank",
+      "value": "Observed routes",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRule",
+      "value": "Rule ID",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRuleHint",
+      "value": "The application uses a pinned OWASP CRS. Arbitrary rule scripts and custom enforcement rules are not enabled. Adjust observation level and body budget, and trace actual matches by rule ID.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRuleMatches",
+      "value": "Rule matches",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRuleRank",
+      "value": "Rule match ranking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRules",
+      "value": "Rules / severity",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secRuntime",
+      "value": "This instance",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSaved",
+      "value": "Security observation policy saved.",
+      "scope": "response",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSavedEvents",
+      "value": "Saved observation events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSevenDays",
+      "value": "Last 7 days",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSinceStart",
+      "value": "Since this process started",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSiteHint",
+      "value": "The current policy covers sites and administrative requests received by this instance. Per-site WAF policies are not available. Reports group saved events by route pattern.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSkipped",
+      "value": "Bodies not inspected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSnapshot",
+      "value": "Statistics snapshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSpecHint",
+      "value": "Generic CRS is enabled without additional site-specific or WordPress plugin vulnerability rule packs. Editor, upload and streaming response boundaries are implemented explicitly in the application.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secStatsScope",
+      "value": "These statistics include saved observation events only and are affected by queue drops, write failures and retention. They do not represent total traffic, confirmed attacks or blocked requests.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secStoredVer",
+      "value": "Stored policy version",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSuperOnly",
+      "value": "Only super administrators can access global security management",
+      "scope": "response",
+      "httpCode": 403,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSyncFails",
+      "value": "Policy refresh failures",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secSyncWarn",
+      "value": "Policy refresh failed. The last successfully loaded policy remains active.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabEvents",
+      "value": "Protection events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabExclusive",
+      "value": "Specialized rules",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabLists",
+      "value": "Allow and block lists",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabOverview",
+      "value": "Overview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabRegions",
+      "value": "Region restrictions",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabReports",
+      "value": "Statistics reports",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabRules",
+      "value": "Custom rules",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabScreen",
+      "value": "Security display",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabSettings",
+      "value": "Global settings",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabTraffic",
+      "value": "Traffic limits",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTabWebsites",
+      "value": "Website protection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTime",
+      "value": "Time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secToday",
+      "value": "Today",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTrafficHint",
+      "value": "Cloudflare handles perimeter DDoS and CC protection. Existing application and business rate limits remain independent. No inactive traffic limit switches are offered here.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTrafficScope",
+      "value": "Reports show observation event sources, without QPS, attack rates or block rates that lack total request counts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTrend",
+      "value": "Observation event trend",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secTrendData",
+      "value": "Daily data",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secUnlocated",
+      "value": "Unlocated events",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secWaf",
+      "value": "WAF protection",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secWorld",
+      "value": "World observation map",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    },
+    {
+      "key": "secWriteFails",
+      "value": "Events lost: persistence failed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "security",
+      "remark": ""
+    }
+  ]
+}

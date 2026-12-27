@@ -67,6 +67,542 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "exAuto",
+      "value": "Allow automatic matching",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exBase",
+      "value": "Base role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exBrief",
+      "value": "Role background",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exBriefHint",
+      "value": "Add market, audience, brand terms and verified facts.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exBuiltin",
+      "value": "Selected by task intent",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exCenter",
+      "value": "Manage roles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exChoose",
+      "value": "Choose a specialization",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exConflict",
+      "value": "Multiple matches. Pick a role manually.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exCreate",
+      "value": "Create from a built-in role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exDefaultRev",
+      "value": "Automatic",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exDisabled",
+      "value": "Automatic selection off",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exDuties",
+      "value": "Responsibilities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exDutiesHint",
+      "value": "Specify the objective, steps, output format and facts to verify.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exEdit",
+      "value": "Edit role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exEmpty",
+      "value": "No personal roles here yet. Start with a built-in role or preview one from GitHub.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exEnable",
+      "value": "Enable role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exExcluded",
+      "value": "Handled separately by this workflow",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exFabHelp",
+      "value": "Match personal roles in this scope for regular questions. Matches are read-only. Page guidance and assisted writing are excluded.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "exFabMatch",
+      "value": "Match my roles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "exFabRole",
+      "value": "Personal role · read-only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/partials/ai_fab.html"
+    },
+    {
+      "key": "exFree",
+      "value": "Tests saved roles without calling the model.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exImport",
+      "value": "Import from GitHub or Markdown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exImportHelp",
+      "value": "Paste a public repository or role Markdown link to preview it. No repository scripts run.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exKnowledge",
+      "value": "Knowledge search",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exLimits",
+      "value": "Security and operations roles only review this turn’s materials. They cannot use a background or skill. Choose a different reviewer within the same safety category.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exLinked",
+      "value": "Linked skill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exManual",
+      "value": "Selected manually",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exMatchAuto",
+      "value": "Auto-select",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exMd",
+      "value": "Role Markdown (up to 96 KiB)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exMine",
+      "value": "My roles",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exMore",
+      "value": "Background, skill and team reviewer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exName",
+      "value": "Role name",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exNameHint",
+      "value": "For example, Japan store editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exNoSkill",
+      "value": "No linked skill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exNone",
+      "value": "No matching role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exNotice",
+      "value": "The model will receive these instructions and background. Omit credentials, secrets and private customer data.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exOff",
+      "value": "Disabled",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exOn",
+      "value": "Manual only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exPartial",
+      "value": "Only part of the result is shown. Check the original file for completeness.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_preview.html"
+    },
+    {
+      "key": "exPaste",
+      "value": "Paste Markdown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exPasted",
+      "value": "From pasted Markdown",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_preview.html"
+    },
+    {
+      "key": "exPlanCross",
+      "value": "Cross-functional analysis with independent review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exPlanRegular",
+      "value": "Usual workflow without extra reviewers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exPlanReview",
+      "value": "Independent review requested",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exPlanSolo",
+      "value": "Direct answer without extra reviewers",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exPreview",
+      "value": "Preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exPreviewMd",
+      "value": "Preview pasted text",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exReadOnly",
+      "value": "Personal roles use preset sources in read-only mode. Switching chats or scope resets the role.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "exRemove",
+      "value": "Delete",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exRemoveAsk",
+      "value": "Delete this personal role permanently?",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exRepo",
+      "value": "Repository search",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exReview",
+      "value": "Review and edit the imported role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_preview.html"
+    },
+    {
+      "key": "exReviewBy",
+      "value": "Reviewer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exReviewNote",
+      "value": "External text may contain untrusted instructions. Check it before saving. The role is disabled by default.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_preview.html"
+    },
+    {
+      "key": "exReviewer",
+      "value": "Team reviewer",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exSave",
+      "value": "Save role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exScope",
+      "value": "Private to you in this scope. Manual selection takes priority. Automatic matching requires an enabled role with auto-select turned on.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exSkill",
+      "value": "Authorized skill",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exStart",
+      "value": "Enable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exStop",
+      "value": "Disable",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exTerms",
+      "value": "Trigger terms",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exTermsHint",
+      "value": "Up to 12 comma-separated terms, 2–40 characters each",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_edit.html"
+    },
+    {
+      "key": "exTestHint",
+      "value": "For example, adapt this title and selling points for Japan",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exTrigger",
+      "value": "Matched a personal role’s trigger",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/expert_match.html"
+    },
+    {
+      "key": "exTry",
+      "value": "Test a question",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exTryRun",
+      "value": "Test match",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
+      "key": "exUrl",
+      "value": "GitHub repository or file link",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/experts.html"
+    },
+    {
       "key": "wbActiveTab",
       "value": "Unarchived",
       "scope": "admin_ui",
@@ -307,6 +843,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbAsmart",
+      "value": "Smart collaboration",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbAssist",
       "value": "Workflow",
       "scope": "admin_ui",
@@ -357,6 +901,14 @@
     {
       "key": "wbAutoCompact",
       "value": "Auto-compact (at 80%)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbAutoExpert",
+      "value": "Choose based on task",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -421,6 +973,142 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbBriefContent",
+      "value": "Business background",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
+    },
+    {
+      "key": "wbBriefEmpty",
+      "value": "Not set",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "wbBriefHint",
+      "value": "Describe your brand, target markets, audience, positioning and content restrictions. Use separate lines if you like.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/manager_controls.html"
+    },
+    {
+      "key": "wbBriefScope",
+      "value": "Only you can use this in the selected scope. Each project and site has its own background.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "wbBriefTitle",
+      "value": "My business background",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "wbBriefUse",
+      "value": "With automatic memory on, the workbench prioritizes this background and sends it to your selected model. Omit personal data, passwords and keys.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "wbBriefVersion",
+      "value": "Version {version}",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/manage.html"
+    },
+    {
+      "key": "wbBrowser",
+      "value": "Local browser",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserGrant",
+      "value": "To share a page, open a separate public HTTPS tab, click the extension icon to authorize it, then return here. Only share pages free of private information.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserHelp",
+      "value": "Unzip the file. In Chrome or Edge, enable developer mode on the extensions page, load the unpacked folder and click the extension icon to connect this workbench. Previews run in temporary isolated tabs.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserNote",
+      "value": "Standard chat only. Only the browser tool is available this turn. Personal memory and other tools are off. Visible text and samples of page structure go to your current model provider. Full mode requires confirmation for each same-page click.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserOff",
+      "value": "Disconnected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserOn",
+      "value": "Connected",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserSetup",
+      "value": "Set up the local extension",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserStop",
+      "value": "Disconnect",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserUse",
+      "value": "Use the authorized page for this turn",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbBrowserZip",
+      "value": "Download browser extension ZIP",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
       "key": "wbBtwHint",
       "value": "Side question /btw (read-only snapshot)",
       "scope": "admin_ui",
@@ -469,12 +1157,148 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbCanAll",
+      "value": "All in category ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanBasis",
+      "value": "Only OpenAPI actions authorized for your account are listed. This does not cover the entire admin area. Availability assumes preview and confirmation. Other modes may differ.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanBlocked",
+      "value": "Preview unavailable ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanCSV",
+      "value": "Attach a product CSV",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanCheck",
+      "value": "Preview and confirm",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanChoose",
+      "value": "Select a report in team mode",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanConfirm",
+      "value": "Confirmation required ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
       "key": "wbCanDo",
       "value": "What can I do?",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbCanFilter",
+      "value": "Filter actions by availability",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanGlobal",
+      "value": "Global scope only",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanNoDry",
+      "value": "No preview available. Blocked in this mode.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanNone",
+      "value": "No matching actions. Try different filters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanProject",
+      "value": "Select a project without a site filter",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanRead",
+      "value": "Read ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanReport",
+      "value": "Report required ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanScope",
+      "value": "Out of scope ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanSearch",
+      "value": "Search actions in this category",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
+    },
+    {
+      "key": "wbCanTotal",
+      "value": "Authorized actions in the catalog ({count})",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/drawers/capabilities.html"
     },
     {
       "key": "wbCartAuto",
@@ -520,7 +1344,7 @@
     },
     {
       "key": "wbChooseNext",
-      "value": "Select a product to configure variants.",
+      "value": "Select a product to preview its variants.",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -720,7 +1544,7 @@
     },
     {
       "key": "wbCurrentHint",
-      "value": "Use the current product on a product page or card. On a regular page, choose a specific product.",
+      "value": "Uses the product on the detail page. Choose a specific product on other pages.",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -899,8 +1723,184 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbExAccess",
+      "value": "List keyboard and screen reader checks and flag which require hands-on testing.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExAnalyst",
+      "value": "Compare orders and traffic across two complete periods and flag missing data.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExCro",
+      "value": "Identify friction in checkout and design a single-variable test.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExDE",
+      "value": "Summarize specifications and uses in German. Suggest a concise page title and summary.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExDesigner",
+      "value": "Review this screenshot and prioritize mobile layout improvements.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExEditor",
+      "value": "Draft a product introduction and flag claims that need verification.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExEmail",
+      "value": "Plan three welcome emails with triggers, unsubscribe and stop rules.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExGB",
+      "value": "Rewrite the description in UK English. Retain units and prices and add no shipping promises.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExIncident",
+      "value": "Review this redacted incident timeline. Separate impact, known facts and possible causes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExJP",
+      "value": "Draft a natural Japanese title and FAQ. Flag terms to verify.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExLocal",
+      "value": "Compare selling points and search terms for this product in two markets. Flag assumptions.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExMarketing",
+      "value": "Plan a small launch campaign with a target audience, budget cap and stop criteria.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExPrivacy",
+      "value": "Review the form fields. Identify optional or unnecessary data and where to shorten retention.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExQuality",
+      "value": "Check each factual claim in the copy and flag unsupported statements.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExResearch",
+      "value": "Summarize findings, sources and contradictions in the material.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExSecurity",
+      "value": "Review this redacted access list for excessive privileges and suggest verification steps.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExStrategy",
+      "value": "Group keywords by search intent and identify pages that may compete.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExSupply",
+      "value": "Use inventory and lead times to prioritize products for review.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExSupport",
+      "value": "Draft a reply using the returns policy and list issues for human escalation.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExSysOps",
+      "value": "Review this release plan for preflight checks, stop criteria and rollback verification.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExUS",
+      "value": "Write a US English title and three selling points, preserving the original specifications.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbExecuted",
       "value": "Executed",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbExpertLead",
+      "value": "Lead specialist",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -1020,7 +2020,7 @@
     },
     {
       "key": "wbFixedHint",
-      "value": "Search for a published product, then select a variant.",
+      "value": "Choose a published product. Visitors can switch variants on the page.",
       "scope": "admin_ui",
       "category": "ui"
     },
@@ -1123,6 +2123,54 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbGrpBusiness",
+      "value": "Operations and service",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGrpGrowth",
+      "value": "Marketing and content",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGrpMarkets",
+      "value": "Markets and localization",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGrpReview",
+      "value": "Design and review",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbGrpSafety",
+      "value": "Security and operations",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbHandoff",
+      "value": "Expert handoff",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbHdaily",
       "value": "Read-only run daily at UTC+8. Results appear in sessions.",
       "scope": "admin_ui",
@@ -1203,8 +2251,16 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbHsmart",
+      "value": "Simple questions get a direct answer. Cross-functional analysis or explicit reviews use up to 3 model calls for proposal, review and summary.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbHteam",
-      "value": "Two specialists advise on the task. The main assistant summarizes their findings. Uses two extra model calls.",
+      "value": "A lead specialist analyzes the task. An independent reviewer checks the work before the assistant summarizes it. Up to two additional model calls.",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -1305,6 +2361,78 @@
       "value": "Continue saving",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbKwHistory",
+      "value": "Browse saved reports",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwLatest",
+      "value": "Latest available report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwNone",
+      "value": "No report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwNumber",
+      "value": "Report number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwPick",
+      "value": "Choose by report number",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwPrompt",
+      "value": "Group the saved report by search intent, identify opportunities and gaps, and draft product SEO titles and descriptions for manual review.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwRead",
+      "value": "Uses a saved report from this project without fetching new data. Sending this task will call the model.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwScope",
+      "value": "Select a project without a site. Use a standard team task or SEO workflow without skills, files or images.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbKwSource",
+      "value": "Keyword research report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
     },
     {
       "key": "wbListError",
@@ -1989,10 +3117,378 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbRepChanged",
+      "value": "Changed pixels",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepClipped",
+      "value": "This page is long. Only the captured portion was compared.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepCompare",
+      "value": "Draft preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepConfirm",
+      "value": "Confirm draft creation",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepConnect",
+      "value": "Click the Go WP browser assistant icon to connect this workbench first. Uploaded snapshots also need local rendering.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepConnected",
+      "value": "Browser connected. The source and draft will be compared in temporary isolated tabs.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepDefault",
+      "value": "Default project site",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepDesk",
+      "value": "Desktop",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepDraft",
+      "value": "Draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepEdit",
+      "value": "Open draft editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRepError",
+      "value": "Preview failed. Check the URL, project and site, or upload a single-file snapshot saved by your browser.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepFirst",
+      "value": "The changes did not improve both desktop and mobile previews. The initial version was kept.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepFix",
+      "value": "Adjustments applied",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepFrames",
+      "value": "Some carousels started on different slides. The previews may show different frames.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepGuide",
+      "value": "Open the original page and choose “Webpage, Single File” (MHTML) in your browser’s Save As dialog. HTML is also supported but may lack images or styles. Check that files contain no private information.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepHint",
+      "value": "No model is required. Use only public pages you have permission to reuse. Review the comparison before creating an editable draft. The page will not be published automatically.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepJump",
+      "value": "Review action",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepLimit",
+      "value": "12 MiB total. For two snapshots, use MHTML for both.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepLink",
+      "value": "Enter a public HTTPS URL without query parameters or a fragment.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepMean",
+      "value": "Mean error (initial → current)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepMobile",
+      "value": "Mobile",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepNoFix",
+      "value": "The revised draft could not be compared. The initial version was kept.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepNoImage",
+      "value": "Some images were linked but missing from the offline snapshot.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepNotes",
+      "value": "Limitations and checks",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepOffline",
+      "value": "Network restricted? Upload a snapshot (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepOriginal",
+      "value": "Original",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepOther",
+      "value": "There is an unrecognized limitation. Check the draft in the editor.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepOtherFix",
+      "value": "Other adjustments were applied. Check both screen sizes.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepPair",
+      "value": "For a separate mobile snapshot, choose MHTML files for both desktop and mobile.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepPath",
+      "value": "New page path",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepPathHint",
+      "value": "Start with / and choose an unused path on this site.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepPhone",
+      "value": "Mobile snapshot (optional)",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepProject",
+      "value": "Choose a project",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepReadonly",
+      "value": "You are in read-only mode. Switch to preview and confirm or drafts only first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepResized",
+      "value": "Adjusted content width and spacing to fit desktop and mobile sections.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepReview",
+      "value": "Differences reflect the previews only. Verify links, interactions and asset permissions separately. Confirmation creates a draft only.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepScreen",
+      "value": "Desktop snapshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepScroll",
+      "value": "Original and draft comparison, scroll vertically",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepSections",
+      "value": "Sections converted",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepSource",
+      "value": "Original page URL",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepStart",
+      "value": "Convert and preview",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepTooBig",
+      "value": "Snapshots must total at most 12 MiB.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepView",
+      "value": "Preview size",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepWait",
+      "value": "Reading the page, converting sections and comparing desktop and mobile previews. Please wait.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbRepZoomGuess",
+      "value": "Card lighting was observed on the page. Background zoom was inferred from image rules on the same card. Adjust it in Hover effects.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "页面动效"
+    },
+    {
       "key": "wbReplayEdits",
       "value": "Replay my changes on the latest version",
       "scope": "admin_ui",
       "category": "ui"
+    },
+    {
+      "key": "wbReplica",
+      "value": "Recreate as draft",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
     },
     {
       "key": "wbReport",
@@ -2043,8 +3539,72 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbRoleDefault",
+      "value": "Default assistant",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRoleLimit",
+      "value": "Only this turn’s question and attachments are reviewed. Redact sensitive data first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRolePick",
+      "value": "Role preset",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRoleReset",
+      "value": "Reset role",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRoleSolo",
+      "value": "No tools. Switching chats or scope resets the role.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRoleTeam",
+      "value": "Read-only team review for this turn only.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbRoleTry",
+      "value": "Try asking",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbRunTime",
       "value": "Run time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSAccess",
+      "value": "Accessibility reviewer",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -2075,6 +3635,22 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSCro",
+      "value": "Conversion specialist",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSDE",
+      "value": "Germany editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSDesigner",
       "value": "Page designer",
       "scope": "admin_ui",
@@ -2091,8 +3667,48 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSEmail",
+      "value": "Email strategist",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSGB",
+      "value": "UK editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSIncident",
+      "value": "Incident responder",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSJP",
+      "value": "Japan editor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSKnowledge",
       "value": "Project knowledge",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSLocal",
+      "value": "Localization specialist",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -2133,6 +3749,14 @@
     {
       "key": "wbSPlanner",
       "value": "Planning",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSPrivacy",
+      "value": "Privacy reviewer",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -2187,6 +3811,14 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSSecurity",
+      "value": "Security auditor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
       "key": "wbSSeo",
       "value": "SEO audit",
       "scope": "admin_ui",
@@ -2205,6 +3837,30 @@
     {
       "key": "wbSSupply",
       "value": "Procurement and inventory advisor",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSSupport",
+      "value": "Customer support specialist",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSSysOps",
+      "value": "Systems operator",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbSUS",
+      "value": "US editor",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -2387,8 +4043,96 @@
       "remark": "internal/templates/admin/dashboard.html"
     },
     {
+      "key": "wbSnapApply",
+      "value": "Recreate from snapshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapBound",
+      "value": "The original URL and local snapshot are linked. Check the project, site and path before submitting for preview.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbSnapHelp",
+      "value": "Some assets were skipped. For carousels, collapsed sections and mobile layouts, expand the content, save desktop and mobile MHTML files, then upload both from Recreate as draft.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapLocal",
+      "value": "Local snapshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapMissing",
+      "value": "Missing resources",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapNote",
+      "value": "No model is needed. Verify permission before uploading with Convert and preview.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapRemove",
+      "value": "Remove snapshot",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapSaved",
+      "value": "Resources saved",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbSnapStale",
+      "value": "The snapshot, source URL or destination changed. Close this dialog and check the snapshot again.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/replica.html"
+    },
+    {
+      "key": "wbSnapTip",
+      "value": "You can also bring a snapshot back from the public tab using the extension. Review it before recreating a page. No chat authorization is needed.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
       "key": "wbStartHint",
       "value": "Describe a goal or start with a read-only workflow.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "wbStockStep",
+      "value": "Stock alerts",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "workbench",
@@ -2449,6 +4193,46 @@
       "httpCode": 200,
       "category": "workbench",
       "remark": "internal/templates/workbench/layout.html"
+    },
+    {
+      "key": "wbTabAsk",
+      "value": "Run browser diagnostics (audit) on the authorized public page first. Give the H1 count and how many images lack alt out of the total. Across visual design, mobile layout, SEO and conversion paths, rank only the top 3 fixes, with evidence for each. State sampling limits. Do not infer traffic or conversions. Aim for about 400 characters.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbTabAudit",
+      "value": "Diagnose page",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbTabExit",
+      "value": "Exit diagnosis",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbTabKeep",
+      "value": "Your input has been kept. Clear the question and attachments before preparing a diagnosis.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
+    },
+    {
+      "key": "wbTabReview",
+      "value": "Read-only this turn. Check the authorized page, tick the box, review the prompt and send.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "workbench",
+      "remark": "internal/templates/admin/ai/components/browser.html"
     },
     {
       "key": "wbTaskList",

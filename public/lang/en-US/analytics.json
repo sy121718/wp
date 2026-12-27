@@ -27,6 +27,86 @@
       "remark": "internal/module/analytics/enums/analytics_enums.go: MsgCollectAccepted had no i18n entry in any language"
     },
     {
+      "key": "dfsAuth",
+      "value": "Authentication failed. Use the API login and API password. Avoid website passwords and full authorization headers.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsBlocked",
+      "value": "Network security policy blocked this address. Check DNS and proxy settings.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsFunds",
+      "value": "Insufficient balance. Check your balance and billing status.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsInvalid",
+      "value": "Could not read the response. Try again later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsMissing",
+      "value": "Save your DataForSEO API login and password first.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsNetwork",
+      "value": "Cannot reach DataForSEO. Check the server network.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsNoBalance",
+      "value": "Account verified. No balance was returned.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsRate",
+      "value": "Too many requests. Try again later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsService",
+      "value": "DataForSEO is temporarily unavailable. Try again later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
+      "key": "dfsTimeout",
+      "value": "Connection timed out. Try again later.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/system/components/conn_test_result.html"
+    },
+    {
       "key": "kwAction",
       "value": "Action",
       "scope": "admin_ui",
@@ -73,6 +153,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwAnalyze",
+      "value": "Analyze with workbench specialists",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/components/research_result.html"
     },
     {
       "key": "kwArtifacts",
@@ -205,6 +293,14 @@
     {
       "key": "kwCompDesc",
       "value": "Domains sharing keywords with the target.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwConsent",
+      "value": "I authorize a paid API call for this request",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -376,6 +472,22 @@
       "remark": "internal/templates/admin/traffic/keywords.html"
     },
     {
+      "key": "kwOpenSaved",
+      "value": "Open saved report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/components/research_result.html"
+    },
+    {
+      "key": "kwOrigCost",
+      "value": "Original request cost",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/components/research_result.html"
+    },
+    {
       "key": "kwPull",
       "value": "Fetch now",
       "scope": "admin_ui",
@@ -398,6 +510,38 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwReport",
+      "value": "Keyword research report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwResultCol",
+      "value": "Report",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwReuseRule",
+      "value": "Matching complete or partial results from the past 24 hours are reused first. New requests incur DataForSEO usage charges.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwReused",
+      "value": "Saved result. No new request made.",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/components/research_result.html"
     },
     {
       "key": "kwRun",
@@ -490,6 +634,14 @@
     {
       "key": "kwTitle",
       "value": "Keywords & opportunities",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/templates/admin/traffic/keywords.html"
+    },
+    {
+      "key": "kwView",
+      "value": "View report",
       "scope": "admin_ui",
       "httpCode": 200,
       "category": "admin",
@@ -774,6 +926,14 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "internal/templates/admin/traffic/reports.html"
+    },
+    {
+      "key": "rptColUpdated",
+      "value": "Provider update time",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "admin",
+      "remark": "internal/module/seo/service/seo_research.go"
     },
     {
       "key": "rptCoverage",

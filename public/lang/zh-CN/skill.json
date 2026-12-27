@@ -547,6 +547,206 @@
       "remark": "internal/templates/admin/ai/components/skill_fields.html"
     },
     {
+      "key": "skRepoAsk",
+      "value": "切换到所选历史版本？启停状态将保留。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoConfirm",
+      "value": "仅当前工程可用。首次导入会启用，更新会保留启停状态。工作台使用时，相关片段会发给当前模型供应商。请在 20 分钟内确认。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoConflict",
+      "value": "预览已失效、版本未变化或当前技能已变更。请刷新页面后重新核对。",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skRepoCount",
+      "value": "可检索条目",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoData",
+      "value": "可检索资料样例",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoFetch",
+      "value": "无法读取公开仓库。请核对链接，或在 GitHub 的 Code 菜单选择 Download ZIP 后上传。",
+      "scope": "response",
+      "httpCode": 502,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skRepoFiles",
+      "value": "资料文件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoHelp",
+      "value": "无法连接时，请在 GitHub 的 Code 菜单选择 Download ZIP。上传后会直接读取本地文件，无需联网。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoHistory",
+      "value": "来源与版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoInstall",
+      "value": "确认导入此版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoIntent",
+      "value": "打开工程技能页，预览此 GitHub 仓库",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/dashboard.html"
+    },
+    {
+      "key": "skRepoInvalid",
+      "value": "请检查公开 GitHub 链接和 ZIP。指定目录必须包含 SKILL.md 与有效文本资料。",
+      "scope": "response",
+      "httpCode": 422,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skRepoLarge",
+      "value": "仓库超出读取上限。请上传不超过 16 MiB 的 ZIP，并缩小技能资料范围。",
+      "scope": "response",
+      "httpCode": 413,
+      "category": "error",
+      "remark": "internal/module/skill/enums/skill_enums.go"
+    },
+    {
+      "key": "skRepoLink",
+      "value": "公开仓库或技能目录链接",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoLocal",
+      "value": "离线上传，来源未核验",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoNote",
+      "value": "只索引 SKILL.md、Markdown、CSV 和 JSON，不运行脚本或安装依赖。多技能仓库会自动选择一个目录，也可粘贴对应子目录链接。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoOmit",
+      "value": "已过滤的条目或文件",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoOnline",
+      "value": "本次从 GitHub 公开仓库获取。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoRead",
+      "value": "预览并核对来源",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoRestore",
+      "value": "恢复此版本",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoSkip",
+      "value": "未运行的脚本或依赖（最多展示 16 项）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoTitle",
+      "value": "从 GitHub 导入工程技能",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoUpdate",
+      "value": "预览更新",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoUpload",
+      "value": "用户上传的 ZIP。仓库名和包内提交号未经 GitHub 核验，请核对来源和摘要。",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
+      "key": "skRepoZip",
+      "value": "离线 ZIP（可选，最大 16 MiB）",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "skill",
+      "remark": "internal/templates/admin/ai/skills.html"
+    },
+    {
       "key": "skRunFailed",
       "value": "运行失败，请核对资料与权限后重试。",
       "scope": "admin_ui",

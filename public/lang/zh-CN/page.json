@@ -547,6 +547,34 @@
       "remark": "admin/page/form_inbox.html"
     },
     {
+      "key": "formMailForm",
+      "value": "表单：{form}",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formMailPage",
+      "value": "页面：{path}",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formMailSite",
+      "value": "站点：{site}",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formMailSubject",
+      "value": "[{site}] 新表单提交",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
       "key": "formMarkDone",
       "value": "已处理",
       "scope": "admin_ui",
@@ -569,6 +597,161 @@
       "httpCode": 200,
       "category": "admin",
       "remark": "admin/page/form_inbox.html"
+    },
+    {
+      "key": "formNoteAccept",
+      "value": "提供方已接收",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteAckAsk",
+      "value": "已从提供方记录确认接收这封通知？本操作不会再次发信。",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteAllSite",
+      "value": "全部站点",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteAsk",
+      "value": "已核对投递状态并决定重试？未知结果下重试可能产生重复邮件。",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteBasis",
+      "value": "核对依据",
+      "scope": "admin_ui",
+      "httpCode": 200,
+      "category": "page",
+      "remark": ""
+    },
+    {
+      "key": "formNoteBlocked",
+      "value": "缺少可用配置",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteChanged",
+      "value": "通知状态已变化，请刷新后重试。",
+      "scope": "response",
+      "category": "page",
+      "httpCode": 409
+    },
+    {
+      "key": "formNoteConfirm",
+      "value": "确认提供方已接收",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteCount",
+      "value": "发送尝试：{count}",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteDetails",
+      "value": "投递详情",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteFailed",
+      "value": "发送失败",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteLegacy",
+      "value": "无通知记录",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteMuted",
+      "value": "收件人已被抑制",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteQueue",
+      "value": "派发失败，线索已保存，将自动再次派发。",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteQueued",
+      "value": "待执行器发送",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteRetry",
+      "value": "核对后重试",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteReview",
+      "value": "请先核对未知的发送结果，再明确确认恢复操作。",
+      "scope": "response",
+      "category": "page",
+      "httpCode": 409
+    },
+    {
+      "key": "formNoteSending",
+      "value": "正在发送",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteSite",
+      "value": "站点",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteTitle",
+      "value": "通知投递",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteUnknown",
+      "value": "结果未知，待核对",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
+    },
+    {
+      "key": "formNoteWarn",
+      "value": "请先核对提供方记录；再次发送可能产生重复邮件。",
+      "scope": "admin_ui",
+      "category": "page",
+      "httpCode": 200
     },
     {
       "key": "formSourceCol",
