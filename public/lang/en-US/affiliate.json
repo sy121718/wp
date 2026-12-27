@@ -1,0 +1,290 @@
+{
+  "module": "affiliate",
+  "lang": "en-US",
+  "entries": [
+    {
+      "key": "affAdjusted",
+      "value": "After refund adjustments",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affAfter",
+      "value": "After adjustment",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affApprove",
+      "value": "Approve",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affApproved",
+      "value": "Approved",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affAudit",
+      "value": "Latest 200 commission adjustment records",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affBalances",
+      "value": "Complete balances by currency",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affBefore",
+      "value": "Before adjustment",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affCode",
+      "value": "Referral code",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affConfirm",
+      "value": "Confirmation time",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affConflict",
+      "value": "Affiliate operation conflicts with an existing record. Review the original record.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affContinue",
+      "value": "Continue browsing this site",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affEnable",
+      "value": "Enable affiliate program",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affFirst",
+      "value": "The first referral is retained during its validity period. Buyers must sign in before checkout.",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affHold",
+      "value": "Confirmation days after payment",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affHolding",
+      "value": "Waiting for confirmation",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affInvalid",
+      "value": "Invalid affiliate parameters, site scope or reconciliation reference.",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affInvite",
+      "value": "Open my referral entry (share this link)",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affJoin",
+      "value": "Apply to become an affiliate on this site",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affLogin",
+      "value": "Establish a visitor session on this site or sign in first.",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affMember",
+      "value": "Affiliate",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affMembers",
+      "value": "Latest 100 affiliates",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affOrder",
+      "value": "Source order",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affOrders",
+      "value": "Latest 200 commissions",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affOriginal",
+      "value": "Initial commission",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affPause",
+      "value": "Pause",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affPaused",
+      "value": "Paused",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affPayable",
+      "value": "Available for reconciliation",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affPending",
+      "value": "Pending review",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affRate",
+      "value": "Commission rate in basis points",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affRecorded",
+      "value": "Referral source recorded",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affReference",
+      "value": "Reconciliation reference",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affRules",
+      "value": "Affiliates apply while signed in and require approval. First-touch attribution is scoped to this site and visitor session, with authenticated buyers only and self-purchases excluded. Commissions use discounted merchandise value before tax and become eligible after the confirmation period. Cumulative refunds adjust commissions; recorded reconciliations remain and negative balances offset future amounts.",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affSettle",
+      "value": "Record reconciliation",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affSettleNote",
+      "value": "Record reconciliation only; no transfer is initiated. Refund debits offset future payable amounts.",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affSettled",
+      "value": "Recorded reconciliation",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affState",
+      "value": "Status",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affStatements",
+      "value": "Latest 100 reconciliations",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affTitle",
+      "value": "Affiliate program",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affUnavailable",
+      "value": "The affiliate program, eligibility or payable balance does not meet the requirements.",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affWindow",
+      "value": "First attribution validity in days",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    }
+  ]
+}

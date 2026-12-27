@@ -1,0 +1,290 @@
+{
+  "module": "affiliate",
+  "lang": "zh-CN",
+  "entries": [
+    {
+      "key": "affAdjusted",
+      "value": "退款调整后",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affAfter",
+      "value": "调整后",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affApprove",
+      "value": "批准",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affApproved",
+      "value": "已批准",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affAudit",
+      "value": "最近200条佣金调整证据",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affBalances",
+      "value": "完整币种对账余额",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affBefore",
+      "value": "调整前",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affCode",
+      "value": "推广码",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affConfirm",
+      "value": "确认时刻",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affConflict",
+      "value": "推广业务身份冲突，请核对原记录",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affContinue",
+      "value": "继续浏览本站",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affEnable",
+      "value": "启用推广计划",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affFirst",
+      "value": "有效期内保留首次推荐，结算时需登录买家账号。",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affHold",
+      "value": "支付后确认天数",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affHolding",
+      "value": "等待确认期",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affInvalid",
+      "value": "推广参数、站点归属或操作依据无效",
+      "scope": "response",
+      "httpCode": 400,
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affInvite",
+      "value": "打开我的推荐入口（可分享此链接）",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affJoin",
+      "value": "申请成为本站推广人",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affLogin",
+      "value": "请先建立本站访客会话或登录本人账号",
+      "scope": "response",
+      "httpCode": 401,
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affMember",
+      "value": "推广人",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affMembers",
+      "value": "最近100位推广人",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affOrder",
+      "value": "来源订单",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affOrders",
+      "value": "最近200笔佣金",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affOriginal",
+      "value": "初始佣金",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affPause",
+      "value": "暂停",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affPaused",
+      "value": "已暂停",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affPayable",
+      "value": "本轮可对账",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affPending",
+      "value": "待审核",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affRate",
+      "value": "佣金万分比",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affRecorded",
+      "value": "推荐来源已记录",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affReference",
+      "value": "对账依据",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affRules",
+      "value": "推广人须本人登录申请并经后台批准。首次推荐按本站访客会话保存，仅对已登录买家归因，排除本人购买。佣金按折后未税商品额冻结，确认期后可对账，退款按累计已退比例调整；旧对账记录保留，负余额继续抵扣。",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affSettle",
+      "value": "登记对账",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affSettleNote",
+      "value": "仅登记已核对的佣金，不发起打款；退款负调整将抵扣后续应付。",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affSettled",
+      "value": "已登记对账",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affState",
+      "value": "状态",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affStatements",
+      "value": "最近100次对账",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affTitle",
+      "value": "推广联盟",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affUnavailable",
+      "value": "推广计划、资格或当前可对账金额不满足条件",
+      "scope": "response",
+      "httpCode": 409,
+      "category": "affiliate",
+      "remark": ""
+    },
+    {
+      "key": "affWindow",
+      "value": "首次归因有效天数",
+      "scope": "site_ui",
+      "category": "affiliate",
+      "remark": ""
+    }
+  ]
+}

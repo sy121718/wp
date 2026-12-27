@@ -1,0 +1,76 @@
+<section data-affiliate-card class="stack">
+<h3 t="affTitle">推广联盟</h3>
+<form x-if="len(.Members)==0" data-write method="post" action="/api/site/affiliate/join" data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+<button class="btn" type="submit" t="affJoin">申请成为本站推广人</button>
+<div data-write-status role="status" hidden>
+</div>
+</form>
+<div x-for="member in .Members">
+<p>
+<span t="affCode">推广码</span>：<code>{{member.Code}}
+</code>
+</p>
+<p x-if='member.Status=="pending"' t="affPending">待审核</p>
+<p x-if='member.Status=="paused"' t="affPaused">已暂停</p>
+<a x-if='member.Status=="approved"' :href='queryURL("/api/site/affiliate/invite","code",member.Code)' t="affInvite">打开我的推荐入口（可分享此链接）</a>
+</div>
+<p class="hint" t="affRules">推广人须本人登录申请并经后台批准。首次推荐按本站访客会话保存，仅对已登录买家归因，排除本人购买。佣金按折后未税商品额冻结，确认期后可对账，退款按累计已退比例调整；旧对账记录保留，负余额继续抵扣。</p>
+<table x-table :selectable="false" :actions="false">
+<template x-slot="head">
+<th t="affOrder">来源订单</th>
+<th t="affOriginal">初始佣金</th>
+<th t="affAdjusted">退款调整后</th>
+<th t="affSettled">已登记对账</th>
+<th t="affPayable">本轮可对账</th>
+<th t="affConfirm">确认时刻</th>
+</template>
+<tr x-for="item in .Commissions">
+<td>{{item.OrderNo}}
+<br>
+<code>{{item.AffiliateID}}
+</code>
+</td>
+<td>{{money(item.Gross,currencyPrefix(item.Currency))}}
+</td>
+<td>{{money(item.Amount,currencyPrefix(item.Currency))}}
+</td>
+<td>{{money(item.Settled,currencyPrefix(item.Currency))}}
+</td>
+<td>{{money(item.Payable,currencyPrefix(item.Currency))}}
+<span x-if="!item.Confirmed" t="affHolding">等待确认期</span>
+</td>
+<td>{{dateTime(item.MatureAt)}}
+</td>
+</tr>
+<tr x-if="len(.Commissions)==0">
+<td x-empty-cell>
+<div x-empty><p class="empty-title" t="bnfNoRecords">暂无记录。</p></div>
+</td>
+</tr>
+</table>
+<table x-table :selectable="false" :actions="false">
+<template x-slot="head">
+<th t="bnfTime">时间</th>
+<th t="affMember">推广人</th>
+<th t="affSettled">已登记对账</th>
+<th t="affReference">对账依据</th>
+</template>
+<tr x-for="item in .Settlements">
+<td>{{dateTime(item.CreateTime)}}
+</td>
+<td>
+<code>{{item.AffiliateID}}
+</code>
+</td>
+<td>{{money(item.Amount,currencyPrefix(item.Currency))}}
+</td>
+<td>{{item.Reference}}
+</td>
+</tr>
+<tr x-if="len(.Settlements)==0">
+<td x-empty-cell>
+<div x-empty><p class="empty-title" t="bnfNoRecords">暂无记录。</p></div>
+</td>
+</tr>
+</table>
+</section>

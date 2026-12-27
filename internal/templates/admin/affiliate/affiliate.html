@@ -1,0 +1,175 @@
+{{extends "../layout.html"}}{{block pageTitle()}}{{t("affTitle","推广联盟")}}{{end}}{{block body()}}
+<div class="stack">
+<div class="action-row">
+<form method="get" class="filter-fields">
+<select x-field class="form-select" id="benefit-project" name="projectId" t:label="bnfProject|工程" :value=".ProjectID">
+<option x-for="project in .Projects" :value="project.ID">{{project.Name}}
+</option>
+</select>
+<button type="submit" class="btn" t="bnfChoose">选择</button>
+</form>
+<form method="get" class="filter-fields" x-if="len(.Sites)>0">
+<input type="hidden" name="projectId" :value=".ProjectID">
+<select x-field class="form-select" id="benefit-site" name="siteId" t:label="bnfSite|站点" :value=".SiteID">
+<option x-for="site in .Sites" :value="site.ID">{{site.Name}}
+</option>
+</select>
+<button type="submit" class="btn" t="bnfChoose">选择</button>
+</form>
+</div>
+<p x-if='.SiteID==""' t="bnfNoSite">请先为该工程建立站点。</p>{{if .Program}}
+<section class="card card-body">
+<form x-action method="post" action="/admin/affiliate/settings" reload>
+<div class="form-grid">
+<input type="hidden" name="projectId" :value=".ProjectID">
+<input type="hidden" name="siteId" :value=".SiteID">
+<label class="form-field form-field--wide">
+<input type="checkbox" name="enabled" value="1" :checked=".Program.Enabled"> <span t="affEnable">启用推广计划</span>
+</label>
+<input x-field class="form-input" id="aff-rate" type="number" name="rateBP" min="0" max="10000" :value=".Program.RateBP" t:label="affRate|佣金万分比" required>
+<input x-field class="form-input" id="aff-hold" type="number" name="holdDays" min="0" max="365" :value=".Program.HoldDays" t:label="affHold|支付后确认天数" required>
+<input x-field class="form-input" id="aff-window" type="number" name="windowDays" min="1" max="365" :value=".Program.WindowDays" t:label="affWindow|首次归因有效天数" required>
+<button class="btn btn-primary" type="submit" t="bnfSave">保存规则</button></div>
+</form>
+</section>
+<p class="hint" t="affRules">推广人须本人登录申请并经后台批准。首次推荐按本站访客会话保存，仅对已登录买家归因，排除本人购买。佣金按折后未税商品额冻结，确认期后可对账，退款按累计已退比例调整；旧对账记录保留，负余额继续抵扣。</p>
+<h2 t="affMembers">最近100位推广人</h2>
+<table x-table :selectable="false" :actions="true">
+<template x-slot="head">
+<th t="bnfUser">用户</th>
+<th t="affCode">推广码</th>
+<th t="affState">状态</th>
+</template>
+<tr x-for="member in .Members">
+<td>{{member.UserID}}
+</td>
+<td>
+<code>{{member.Code}}
+</code>
+</td>
+<td>
+<template x-switch="member.Status">
+<span x-case="pending" t="affPending">待审核</span>
+<span x-case="approved" t="affApproved">已批准</span>
+<span x-case="paused" t="affPaused">已暂停</span>
+</template>
+</td>
+<td x-row-actions>
+<form x-action action="/admin/affiliate/member" method="post" reload>
+<input type="hidden" name="projectId" :value=".ProjectID">
+<input type="hidden" name="siteId" :value=".SiteID">
+<input type="hidden" name="id" :value="member.ID">
+<button class="btn btn-sm" type="submit" name="status" value="approved" t="affApprove">批准</button>
+<button class="btn btn-sm" type="submit" name="status" value="paused" t="affPause">暂停</button>
+</form>
+</td>
+</tr>
+<tr x-if="len(.Members)==0">
+<td x-empty-cell>
+<div x-empty><p class="empty-title" t="bnfNoRecords">暂无记录。</p></div>
+</td>
+</tr>
+</table>
+<h2 t="affBalances">完整币种对账余额</h2>
+<div class="card card-body" x-for="balance in .Balances">
+<p>
+<code>{{balance.AffiliateID}}
+</code> · {{balance.Currency}} · <span t="affPayable">本轮可对账</span>：{{money(balance.Payable,currencyPrefix(balance.Currency))}}
+</p>{{if balance.CanSettle && canAccess("/admin/affiliate/settle","POST")}}
+<form x-action method="post" action="/admin/affiliate/settle" reload>
+<input type="hidden" name="projectId" :value=".ProjectID">
+<input type="hidden" name="siteId" :value=".SiteID">
+<input type="hidden" name="affiliateId" :value="balance.AffiliateID">
+<input type="hidden" name="currency" :value="balance.Currency">
+<input type="hidden" name="id" :value="balance.RequestID">
+<input x-field class="form-input" :id='"aff-ref-"+balance.RequestID' name="reference" maxlength="255" t:label="affReference|对账依据" required>
+<label>
+<input type="checkbox" name="confirmed" value="1" required> <span t="affSettleNote">仅登记已核对的佣金，不发起打款；退款负调整将抵扣后续应付。</span>
+</label>
+<button type="submit" class="btn" t="affSettle">登记对账</button>
+</form>{{end}}
+</div>
+<h2 t="affOrders">最近200笔佣金</h2>
+<table x-table :selectable="false" :actions="false">
+<template x-slot="head">
+<th t="affOrder">来源订单</th>
+<th t="affOriginal">初始佣金</th>
+<th t="affAdjusted">退款调整后</th>
+<th t="affSettled">已登记对账</th>
+<th t="affPayable">本轮可对账</th>
+<th t="affConfirm">确认时刻</th>
+</template>
+<tr x-for="item in .Commissions">
+<td>{{item.OrderNo}}
+<br>
+<code>{{item.AffiliateID}}
+</code>
+</td>
+<td>{{money(item.Gross,currencyPrefix(item.Currency))}}
+</td>
+<td>{{money(item.Amount,currencyPrefix(item.Currency))}}
+</td>
+<td>{{money(item.Settled,currencyPrefix(item.Currency))}}
+</td>
+<td>{{money(item.Payable,currencyPrefix(item.Currency))}}
+<span x-if="!item.Confirmed" t="affHolding">等待确认期</span>
+</td>
+<td>{{dateTime(item.MatureAt)}}
+</td>
+</tr>
+<tr x-if="len(.Commissions)==0">
+<td x-empty-cell>
+<div x-empty><p class="empty-title" t="bnfNoRecords">暂无记录。</p></div>
+</td>
+</tr>
+</table>
+<h2 t="affStatements">最近100次对账</h2>
+<table x-table :selectable="false" :actions="false">
+<template x-slot="head">
+<th t="bnfTime">时间</th>
+<th t="affMember">推广人</th>
+<th t="affSettled">已登记对账</th>
+<th t="affReference">对账依据</th>
+</template>
+<tr x-for="item in .Settlements">
+<td>{{dateTime(item.CreateTime)}}
+</td>
+<td>
+<code>{{item.AffiliateID}}
+</code>
+</td>
+<td>{{money(item.Amount,currencyPrefix(item.Currency))}}
+</td>
+<td>{{item.Reference}}
+</td>
+</tr>
+<tr x-if="len(.Settlements)==0">
+<td x-empty-cell>
+<div x-empty><p class="empty-title" t="bnfNoRecords">暂无记录。</p></div>
+</td>
+</tr>
+</table>
+<details>
+<summary t="affAudit">最近200条佣金调整证据</summary>
+<table x-table :selectable="false" :actions="false">
+<template x-slot="head">
+<th t="bnfSource">业务来源</th>
+<th t="affBefore">调整前</th>
+<th t="affAfter">调整后</th>
+</template>
+<tr x-for="event in .Events">
+<td>{{event.OrderID}} · {{event.Revision}} · {{dateTime(event.CreateTime)}}
+</td>
+<td>{{event.AmountBefore}}
+</td>
+<td>{{event.AmountAfter}}
+</td>
+</tr>
+<tr x-if="len(.Events)==0">
+<td x-empty-cell>
+<div x-empty><p class="empty-title" t="bnfNoRecords">暂无记录。</p></div>
+</td>
+</tr>
+</table>
+</details>{{end}}
+</div>{{end}}
