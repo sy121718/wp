@@ -311,16 +311,6 @@
           "name": "x-popover",
           "description": "/admin/partials/popover_shell.html · popoverOpen。必填 id、label。可选 trigger-cls、title、align",
           "valueSet": "v"
-        },
-        {
-          "name": "x-selection-count",
-          "description": "/admin/partials/badge_shell.html · badgeSelectionCount。必填 label",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-thumb",
-          "description": "/admin/partials/table_thumb.html · tableThumb。必填 src。可选 alt、size",
-          "valueSet": "v"
         }
       ]
     },

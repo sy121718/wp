@@ -1,6 +1,7 @@
 {* @route GET /admin/product-brands *}
 {* admin/product/product_brands.html — 品牌列表：顶栏新建走右抽屉，行内编辑直达完整编辑页（含 SEO 与落地页设置）。 *}
 {{extends "../layout.html"}}
+{{import "/admin/partials/table_thumb.html"}}
 {{block pageTitle()}}{{ t("brandTitle", "商品品牌") }}{{end}}
 {{block body()}}
 {{include "../partials/rich_words.html"}}
@@ -80,7 +81,7 @@
                             <td x-row-check :value='b.ID'></td>
                             <td t:data-label="brandNameCol|品牌">
                                 <div class="list-row-media">
-                                    <span x-thumb :src='b.Logo' :alt='b.Name' size="sm"></span>
+                                    {{yield tableThumb(src=b.Logo, alt=b.Name, size="sm")}}
                                     <div class="list-row-media-body">
                                         {{if canUpdate}}<a class="row-title-link" href="{{ queryURL("/admin/product-brands", "project", selectedProject, "edit", b.ID) }}"><strong>{{b.Name}}</strong></a>{{else}}<strong>{{b.Name}}</strong>{{end}}
                                     </div>

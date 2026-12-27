@@ -1,6 +1,7 @@
 {* @route GET /admin/products *}
 {* @route GET /admin/my/products *}
 {{extends "../layout.html"}}
+{{import "/admin/partials/table_thumb.html"}}
 {{import "components/product_status.html"}}
 {{import "../partials/list_export.html"}}
 {{block pageTitle()}}{{if .MineOnly}}{{ t("myProductsTitle", "我的商品") }}{{else}}{{ t("pTitle", "商品") }}{{end}}{{end}}
@@ -172,7 +173,7 @@
                     {{pThumb := p.DefaultImage}}{{if pThumb == "" && len(p.Images) > 0}}{{pThumb = p.Images[0]}}{{end}}
                     <td t:data-label="pNameCol|商品">
                         <div class="list-row-media">
-                            <span x-thumb :src='pThumb' :alt='p.Name'></span>
+                            {{yield tableThumb(src=pThumb, alt=p.Name)}}
                             <div class="list-row-media-body">
                                 <a class="row-title-link" href="{{ route("admin.product.detail", "project", selectedProject, "product", p.ID) }}"><strong>{{p.Name}}</strong></a>
                             </div>

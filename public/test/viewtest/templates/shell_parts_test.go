@@ -751,14 +751,14 @@ func TestCanAccessSupportsOptionalMethodInJet(t *testing.T) {
 }
 
 func TestNativeComponentHostsRender(t *testing.T) {
-	tpl, err := newAdminTestSet().Parse("admin/native-components.html", `
+	tpl, err := newAdminTestSet().Parse("admin/native-components.html", `{{import "/admin/partials/table_thumb.html"}}{{import "/admin/partials/badge_shell.html"}}
 <form method="post">
  <input x-csrf type="hidden">
  <table><tbody>
   <tr><td x-row-check value="row-1" selectable></td><td><span x-badge tone="info">{{.Title}}</span></td></tr>
-  <tr><td x-row-check value="row-2" form="outside"></td><td><span x-thumb :src=".Image" alt="占位"></span></td></tr>
+  <tr><td x-row-check value="row-2" form="outside"></td><td>{{yield tableThumb(src=.Image, alt="占位")}}</td></tr>
  </tbody></table>
- <span x-selection-count label="已选 {n} 项"></span>
+ {{yield badgeSelectionCount(label="已选 {n} 项")}}
 </form>
 <div x-dropdown id="row-menu" label="操作">
  <a x-dropdown-link :href=".Href" :label=".Title"></a>

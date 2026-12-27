@@ -50,7 +50,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<tr x-empty-row>` / `<td x-empty-cell>` | 标准空态行和自定义空态单元格，自动跨越公共表格实际输出的列 |
 | `<input x-field>` / `<select x-field>` / `<textarea x-field>` | 在原生控件外生成标签、必填标记、提示和错误区，见 [字段](#22-字段-form_fieldhtml) |
 | `<section x-card>` / `<dialog x-modal>` | 卡片与对话框 |
-| `<span x-badge>` / `<span x-selection-count>` / `<span x-thumb>` | 徽标、勾选数量和缩略图 |
+| `<span x-badge>` | 徽标 |
 | `<div x-alert>` / `<div x-stat-grid>` / `<div x-stat>` | 语义提示、指标网格和指标卡 |
 | `<dl x-data-list>` / `<div x-data-item>` / `<div x-data-item>` | 键值列表、纯文本项和带正文的项 |
 | `<div x-dropdown>` / `<span x-popover>` / `<div x-skeleton>` | 操作菜单、轻浮层和加载骨架 |
@@ -327,7 +327,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 - [内容模板列表](../internal/templates/admin/contenttemplate/content_templates.html)把批量表单放在表格外。用 `<table x-table :selectable="canBulk" check-form="ct-bulk-form">` 关联表头全选框，行内写 `<td x-row-check form="ct-bulk-form" :value="tpl.ID"></td>`。两个 ID 都用同一个静态值，批量提交只带选中的可用行。
 - [菜单树](../internal/templates/admin/system/menus.html)使用 `<table x-table data-tree-table>`。保留行的树节点 ID、深度、初始隐藏状态和展开按钮，验证收起分支后隐藏行不参与批量操作。
 - 勾选格的 `name` 默认是 `ids`，可按 DTO 写非空静态字段名。若要保留禁用框，可写 `<td x-row-check form="bulk-form" name="itemIds" :value="row.ID" :disabled="row.Locked"></td>`。始终禁用可直接写 `disabled`。验证全选计数与实际提交时，禁用行都应排除。
-- 表格可用 `class`、`wrap-cls`、`aria-label` 和 `key` 定制表格、滚动容器、可访问名称与列设置标识。`:pin-check="false"` 和 `:pin-actions="false"` 分别关闭默认固定首列和末列。缩略图使用 `<span x-thumb :src="row.Image" :alt="row.Name" size="sm"></span>`，小图为 28px，默认中图为 36px。
+- 表格可用 `class`、`wrap-cls`、`aria-label` 和 `key` 定制表格、滚动容器、可访问名称与列设置标识。`:pin-check="false"` 和 `:pin-actions="false"` 分别关闭默认固定首列和末列。缩略图使用 `{{yield tableThumb(src=row.Image, alt=row.Name, size="sm")}}`（先 `{{import "/admin/partials/table_thumb.html"}}`），小图为 28px，默认中图为 36px；勾选数量用 `{{yield badgeSelectionCount(label=...)}}`（`{{import "/admin/partials/badge_shell.html"}}`）。
 
 普通 `<table>` 独立使用空态控件时，必须用 `:cols` 指定除勾选列以外的列数，有勾选列时另传 `:selectable`。独立使用时，`x-row-check` 未指定 `form` 默认关闭、指定 `form` 默认开启，`x-row-actions` 仅可放在 `x-table` 内。
 
@@ -534,7 +534,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 ### 3.2 抽屉片段 `drawer_shell.html`
 
-[采购退货抽屉](../internal/templates/admin/purchase/drawers/purchase_return_form.html)使用 `x-table` 和 `x-empty-cell`。表格骨架不引入[缩略图预览](../pkg/view/ui/templates/admin/partials/table_thumb.html)。`x-thumb` 会单独导入含运行时 `<template>` 的预览块，在远程抽屉中展示图片时使用普通 `img`。
+[采购退货抽屉](../internal/templates/admin/purchase/drawers/purchase_return_form.html)使用 `x-table` 和 `x-empty-cell`。表格骨架不引入[缩略图预览](../pkg/view/ui/templates/admin/partials/table_thumb.html)。缩略图块会单独导入含运行时 `<template>` 的预览块，在远程抽屉中展示图片时使用普通 `img`。
 
 ```jet
 <form x-drawer x-can id="warehouse-edit-form" :action='sprintf("/admin/inventory/warehouse/update?%s", .ListQuery)'

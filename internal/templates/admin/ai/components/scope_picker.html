@@ -1,3 +1,4 @@
+{{import "/admin/partials/badge_shell.html"}}
 {* admin/ai/components/scope_picker.html — 令牌签发时的权限点（scope）复选清单。
 
    结构与「菜单绑定权限点」同源（分组 / 搜索 / 清空 / 计数，控件同为 ui/perm-picker.js），
@@ -12,7 +13,7 @@
             <input class="form-input" type="search" data-perm-picker-search autocomplete="off" :placeholder='searchPh' :aria-label='searchPh'>
             <button type="button" class="btn btn-sm btn-ghost" data-perm-picker-none t="rolePermActNone">清空</button>
             {* 计数复用批量条的通用词条（不新增 key）：新增未 seed 的词条会让中英成对判据变红。 *}
-            <span x-selection-count :label='t("uiBulkSelected", "已选 {n} 项")'></span>
+            {{yield badgeSelectionCount(label=t("uiBulkSelected", "已选 {n} 项"))}}
         </div>
         <div x-if="len(groups) > 0" class="perm-picker-list">
             <div x-for="g in groups" class="perm-picker-group" data-perm-picker-group>

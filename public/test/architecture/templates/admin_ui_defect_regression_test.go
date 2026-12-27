@@ -290,7 +290,7 @@ func TestDrawerTableDependencies(t *testing.T) {
 	if bad := violations(src); len(bad) != 0 {
 		t.Fatalf("普通表格不能引入缩略图预览：%v", bad)
 	}
-	withThumb := strings.Replace(src, "名称", `<span x-thumb :src=".Image"></span>`, 1)
+	withThumb := "{{import \"/admin/partials/table_thumb.html\"}}\n" + strings.Replace(src, "名称", `{{yield tableThumb(src=.Image)}}`, 1)
 	if bad := violations(withThumb); len(bad) != 1 || !strings.Contains(bad[0], "禁止标签 <template") {
 		t.Fatalf("漏检缩略图依赖中的运行时模板：%v", bad)
 	}

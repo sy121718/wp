@@ -1,3 +1,4 @@
+{{import "/admin/partials/badge_shell.html"}}
 {* 管理员菜单与角色权限共用树结构；只有管理员授权展示继承禁用态。 *}
 {{block grantMenuTree(showInherited=((.ShowInherited ?? false)))}}
 {{rows := .Rows ?? nil}}
@@ -8,7 +9,7 @@
         <button type="button" class="btn btn-sm btn-ghost" data-perm-none t="rolePermActNone">清空</button>
         <button type="button" class="btn btn-sm btn-ghost" data-perm-expand t="rolePermExpand">展开全部</button>
         <button type="button" class="btn btn-sm btn-ghost" data-perm-collapse t="rolePermFold">折叠全部</button>
-        <span x-selection-count :label='t("uiBulkSelected", "已选 {n} 项")'></span>
+        {{yield badgeSelectionCount(label=t("uiBulkSelected", "已选 {n} 项"))}}
     </div>
 </div>
 {{if len(rows) == 0}}
