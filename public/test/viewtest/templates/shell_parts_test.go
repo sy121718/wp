@@ -756,7 +756,7 @@ func TestNativeComponentHostsRender(t *testing.T) {
  <input x-csrf type="hidden">
  <table><tbody>
   <tr><td x-row-check value="row-1" selectable></td><td><span x-badge tone="info">{{.Title}}</span></td></tr>
-  <tr><td x-row-check-for value="row-2" form="outside"></td><td><span x-thumb :src=".Image" alt="占位"></span></td></tr>
+  <tr><td x-row-check value="row-2" form="outside"></td><td><span x-thumb :src=".Image" alt="占位"></span></td></tr>
  </tbody></table>
  <span x-selection-count label="已选 {n} 项"></span>
 </form>

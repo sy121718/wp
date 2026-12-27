@@ -196,7 +196,7 @@ func describe(spec engine.SugarComponent) string {
 		parts = append(parts, "head 只写业务列，check-form 指定全选框关联的外部表单 ID，与行勾选框的 form 保持一致，selectable 控制勾选列，actions 控制操作列。脚本从单行表头补齐普通单元格的 data-label，保留显式值")
 	case "x-row-actions":
 		parts = append(parts, "仅用于 x-table 内，单个按钮的条件写在格内")
-	case "x-row-check", "x-row-check-for":
+	case "x-row-check":
 		parts = append(parts, "继承 x-table 的勾选列，行级 selectable 为假时保留空格。name 默认为 ids，需用静态字段名，disabled 保留禁用框")
 	case "x-empty-cell", "x-empty-row":
 		parts = append(parts, "在 x-table 内自动跨列，独立使用时需指定 cols")

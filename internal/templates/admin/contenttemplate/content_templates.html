@@ -107,7 +107,7 @@
                 </td></tr>
                 {{else}}
                 <tr x-for="tpl in .Templates" data-filter-text="{{tpl.Name}} {{tpl.EntityType}}">
-                    <td x-row-check-for form="ct-bulk-form" :value='tpl.ID'></td>
+                    <td x-row-check form="ct-bulk-form" :value='tpl.ID'></td>
                     <td class="col-truncate-280" t:data-label="tplColName|名称">
                         {{if tpl.EditURL != ""}}
                             {{editHref := canUpdate ? tpl.EditURL : route("admin.contenttemplate.contentTemplatesEdit", "id", tpl.ID, "project", selectedProject)}}

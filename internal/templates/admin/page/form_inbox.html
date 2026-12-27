@@ -86,7 +86,7 @@
 </template>
                 {{range _, row := box.Rows}}
                     <tr>
-                        <td x-row-check-for form="inbox-bulk-form" name="ids" :value='row.ID' :selectable='canBulk'></td>
+                        <td x-row-check form="inbox-bulk-form" name="ids" :value='row.ID' :selectable='canBulk'></td>
                         <td x-if='box.PageID == ""'><code>{{row.PagePath}}</code><div class="text-mute text-sm">{{row.Instance}}</div></td>
                         <td>{{dateTime(row.CreatedAt)}}</td>
                         <td class="cell-wrap"><dl>{{range name, value := row.Fields}}<dt>{{name}}</dt><dd>{{value}}</dd>{{end}}</dl></td>

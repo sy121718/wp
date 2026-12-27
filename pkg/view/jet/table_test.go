@@ -20,7 +20,7 @@ func TestTableScopeDiagnostics(t *testing.T) {
 		`<td x-row-check value="1" name=""></td>`,
 		`<td x-row-check value="1" name="  "></td>`,
 		`<td x-row-check value="1" name="{{.Key}}"></td>`,
-		`<td x-row-check-for value="1" form="save" :name=".Key"></td>`,
+		`<td x-row-check value="1" form="save" :name=".Key"></td>`,
 		`<td x-row-check value="1" t:name="label"></td>`,
 		`<td x-empty-cell></td>`,
 		`<tr x-empty-row title="空" cols="0"></tr>`,
@@ -74,7 +74,7 @@ func TestRowCheckFieldNamesAndDisabled(t *testing.T) {
         <template x-slot="head"><th>名称</th></template>
         <tr><td x-row-check value="1"></td><td>A</td></tr>
         <tr><td x-row-check value="2" name="paths" disabled></td><td>B</td></tr>
-        <tr><td x-row-check-for value="3" name="modelIds" form="save" :disabled=".Locked"></td><td>C</td></tr>
+        <tr><td x-row-check value="3" name="modelIds" form="save" :disabled=".Locked"></td><td>C</td></tr>
         <tr><td x-row-check value="4" :selectable="false" disabled></td><td>D</td></tr>
     </table>`)
 	if err != nil {

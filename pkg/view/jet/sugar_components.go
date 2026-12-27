@@ -69,7 +69,7 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 				defs[i].CloseBlock = "tabButtonClose"
 			case "x-empty-cell", "x-empty-row":
 				defs[i].InScope = bindEmptySpan
-			case "x-row-check", "x-row-check-for":
+			case "x-row-check":
 				defs[i].InScope = bindRowCheck
 			case "x-row-actions":
 				defs[i].InScope = bindRowActions

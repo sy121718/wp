@@ -104,7 +104,7 @@ func TestNativeAttributes(t *testing.T) {
 		}
 	}
 	if !strings.Contains(lookup("tr", "x-empty-row").Description, "必填 title") ||
-		!strings.Contains(lookup("td", "x-row-check-for").Description, "必填 value、form") {
+		!strings.Contains(lookup("td", "x-row-check").Description, "必填 value") {
 		t.Error("表内空态标题与外部表单勾选框仍需必填参数提示")
 	}
 }

@@ -57,7 +57,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<div x-dropdown>` / `<span x-popover>` / `<div x-skeleton>` | 操作菜单、轻浮层和加载骨架 |
 | `<div x-scan-ring>` / `<div x-budget-gauge>` / `<div x-spending-donut>` / `<div x-dot-bars>` / `<span x-count-ring>` | 扫描进度、预算、支出和数量图示 |
 | `<input x-filter-field>` / `<select x-filter-field>` / `<textarea x-filter-field>` | 紧凑筛选字段，已有布局内用 `sr-only` 只加读屏标签 |
-| `<td x-row-check>` / `<td x-row-check-for>` | 行勾选框，可用 `form` 显式关联表格外的表单 |
+| `<td x-row-check>` | 行勾选框，可用 `form` 显式关联表格外的表单 |
 | `<div x-tabs>` / `<div x-tab-list>` / `<button x-tab type="button">` / `<div x-tab-panel>` | 标签页容器、标签栏、切换按钮与内容面板 |
 | `<div x-bulk-bar>` / `<button x-bulk-btn type="submit">` | 批量操作栏、选中计数和确认按钮 |
 | `<form x-write>` / `<form x-drawer>` | 提供 `id` 和 `action`，Jet 输出 POST 表单、CSRF、局部反馈和带权限判断的保存按钮 |
@@ -325,13 +325,13 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 窄屏需要的列名可从当前表格的单行表头取得。脚本在独立表格、同页多表和局部更新时各自匹配，保留显式的 `data-label`，包括空串。勾选格、空态跨列行及无法单独对应表头的合并单元格不自动取名。复杂表头、定制短标题以及无脚本也需列名时，在单元格上写 `t:data-label="discName|名称"`。
 
 - 行内有多个操作时，表级 `:actions` 传入可用入口的并集，包括只读详情。每个入口再分别检查授权和该行的业务资格。把条件写在单元格里面，避免某一行缺列。
-- 若只有部分行可选，在勾选格上写 `<td x-row-check :value="row.ID" :selectable="row.CanSelect"></td>`。表格启用多选时，不能勾选的行保留空格。表单在外部时改用 `<td x-row-check-for :value="row.ID" form="bulk-form"></td>`，由对应表单提交 `ids`。
-- [内容模板列表](../internal/templates/admin/contenttemplate/content_templates.html)把批量表单放在表格外。用 `<table x-table :selectable="canBulk" check-form="ct-bulk-form">` 关联表头全选框，行内写 `<td x-row-check-for form="ct-bulk-form" :value="tpl.ID"></td>`。两个 ID 都用同一个静态值，批量提交只带选中的可用行。
+- 若只有部分行可选，在勾选格上写 `<td x-row-check :value="row.ID" :selectable="row.CanSelect"></td>`。表格启用多选时，不能勾选的行保留空格。表单在外部时改用 `<td x-row-check :value="row.ID" form="bulk-form"></td>`，由对应表单提交 `ids`。
+- [内容模板列表](../internal/templates/admin/contenttemplate/content_templates.html)把批量表单放在表格外。用 `<table x-table :selectable="canBulk" check-form="ct-bulk-form">` 关联表头全选框，行内写 `<td x-row-check form="ct-bulk-form" :value="tpl.ID"></td>`。两个 ID 都用同一个静态值，批量提交只带选中的可用行。
 - [菜单树](../internal/templates/admin/system/menus.html)使用 `<table x-table data-tree-table>`。保留行的树节点 ID、深度、初始隐藏状态和展开按钮，验证收起分支后隐藏行不参与批量操作。
-- 两种勾选格的 `name` 默认是 `ids`，可按 DTO 写非空静态字段名。若要保留禁用框，可写 `<td x-row-check-for form="bulk-form" name="itemIds" :value="row.ID" :disabled="row.Locked"></td>`。始终禁用可直接写 `disabled`。验证全选计数与实际提交时，禁用行都应排除。
+- 勾选格的 `name` 默认是 `ids`，可按 DTO 写非空静态字段名。若要保留禁用框，可写 `<td x-row-check form="bulk-form" name="itemIds" :value="row.ID" :disabled="row.Locked"></td>`。始终禁用可直接写 `disabled`。验证全选计数与实际提交时，禁用行都应排除。
 - 表格可用 `class`、`wrap-cls`、`aria-label` 和 `key` 定制表格、滚动容器、可访问名称与列设置标识。`:pin-check="false"` 和 `:pin-actions="false"` 分别关闭默认固定首列和末列。缩略图使用 `<span x-thumb :src="row.Image" :alt="row.Name" size="sm"></span>`，小图为 28px，默认中图为 36px。
 
-普通 `<table>` 独立使用空态控件时，必须用 `:cols` 指定除勾选列以外的列数，有勾选列时另传 `:selectable`。独立使用时，`x-row-check` 默认关闭，`x-row-check-for` 默认开启，`x-row-actions` 仅可放在 `x-table` 内。
+普通 `<table>` 独立使用空态控件时，必须用 `:cols` 指定除勾选列以外的列数，有勾选列时另传 `:selectable`。独立使用时，`x-row-check` 未指定 `form` 默认关闭、指定 `form` 默认开启，`x-row-actions` 仅可放在 `x-table` 内。
 
 需要自定义空态时，用下面的行替换示例的 `tr x-empty-row`。空态和读取失败使用同一跨列方式，正文分别取词。
 

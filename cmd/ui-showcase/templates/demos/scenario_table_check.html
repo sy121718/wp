@@ -12,7 +12,7 @@
     </template>
     {{range _, r := .Rows}}
     <tr data-tree-id="{{r.ID}}" data-tree-depth="{{r.Depth}}"{{if r.ID == "r5"}} hidden{{end}}>
-        <td x-row-check-for :value="r.ID" form="sc-ext-bulk-form" :disabled="r.Locked"></td>
+        <td x-row-check :value="r.ID" form="sc-ext-bulk-form" :disabled="r.Locked"></td>
         <td>
             {{if r.ID == "r1" || r.ID == "r4"}}
             <button type="button" class="btn btn-sm btn-ghost" data-tree-toggle :aria-expanded="r.Expanded">

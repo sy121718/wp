@@ -545,7 +545,7 @@ func TestNativeTableColumnPermissions(t *testing.T) {
 <table x-table :selectable="canSelect()" :actions="canAct()" t:actions-label="mlCampsColActs|操作">
     <template x-slot="head"><th>名称</th></template>
     <tr>
-        <td x-row-check-for value="first" form="bulk"></td>
+        <td x-row-check value="first" form="bulk"></td>
         <td>普通</td>
         <td x-row-actions><button>{{actionBody()}}</button></td>
     </tr>

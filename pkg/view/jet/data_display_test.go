@@ -64,7 +64,7 @@ func TestDataDisplayAndTableFourPermissionCombos(t *testing.T) {
 		}
 		checkCell := ""
 		if selectable {
-			checkCell = `<td x-row-check-for value="101" form="` + checkForm + `"></td>`
+			checkCell = `<td x-row-check value="101" form="` + checkForm + `"></td>`
 		}
 		actCell := ""
 		if actions {

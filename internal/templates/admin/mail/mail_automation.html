@@ -50,7 +50,7 @@
         </td></tr>
         {{else}}
         <tr x-for="a in .Items">
-          <td x-row-check-for form="automation-bulk-form" :value='a.ID'></td>
+          <td x-row-check form="automation-bulk-form" :value='a.ID'></td>
           <td t:data-label="mlAutoColName|名称">
             {{a.Name}}
             {{if a.Description != ""}}<br><span class="text-mute text-sm">{{a.Description}}</span>{{end}}

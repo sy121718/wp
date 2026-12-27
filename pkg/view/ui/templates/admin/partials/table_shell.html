@@ -1,7 +1,7 @@
 {* table x-table 在 template x-slot="head" 内接收表头，普通数据行写在表格内。
    tr x-empty-row 渲染标准空态行。自定义空态由调用方写 tr，内部放 td x-empty-cell。
    表格内空态自动按实际表头跨列。普通表格独立使用时传业务列数 cols 与 selectable。
-   表单外的行勾选框使用 tableRowCheckFor 并指定 form。 *}
+   表单外的行勾选框使用 tableRowCheck 并指定 form。 *}
 
 {* tableOpen：滚动容器 + <table> + <thead><tr> + 可选全选列。 *}
 {{block tableOpen(cls="data-table data-table-wide", wrapCls="table-wrap table-scroll", selectable=false, key="", ariaLabel="", pinCheck=true, pinActions=true, actions=false, actionsLabel="", checkForm="")}}<div class="{{wrapCls}}" tabindex="0"{{if ariaLabel != ""}} role="region" aria-label="{{ariaLabel}}"{{end}}>
@@ -16,10 +16,8 @@
 
 {* 多选列由表格控制。行级 selectable=false 留空格，disabled 保留禁用的复选框。 *}
 {* @component x-row-check tableRowCheck +on:td *}
-{{block tableRowCheck(value, selectable=true, name="ids", disabled=false)}}<td class="col-check">{{if selectable}}<input type="checkbox" name="{{name}}" value="{{value}}" data-check-item{{if disabled}} disabled{{end}} t:aria-label="uiSelectListRow|选择该行">{{end}}</td>{{end}}
+{{block tableRowCheck(value, selectable=true, name="ids", disabled=false, form="")}}<td class="col-check">{{if selectable}}<input type="checkbox" name="{{name}}" value="{{value}}"{{if form}} form="{{form}}"{{end}} data-check-item{{if disabled}} disabled{{end}} t:aria-label="uiSelectListRow|选择该行">{{end}}</td>{{end}}
 
-{* @component x-row-check-for tableRowCheckFor +on:td *}
-{{block tableRowCheckFor(value, form, selectable=true, name="ids", disabled=false)}}<td class="col-check">{{if selectable}}<input type="checkbox" name="{{name}}" value="{{value}}" form="{{form}}" data-check-item{{if disabled}} disabled{{end}} t:aria-label="uiSelectListRow|选择该行">{{end}}</td>{{end}}
 
 {* @component x-row-actions tableRowActions +on:td +content *}
 {{block tableRowActions()}}<td class="col-actions" data-label="{{__table.Label}}">{{yield content}}</td>{{end}}
