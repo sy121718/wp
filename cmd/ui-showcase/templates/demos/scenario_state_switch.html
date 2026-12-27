@@ -13,6 +13,6 @@
 <p class="sc-status-log" id="sc-opt-log" role="status">{{t("scOptReady", "就绪：点击切换体验 aria-busy、慢转圈、失败回滚与迟到响应丢弃。")}}</p>
 
 <div class="sc-row">
-    <div x-guarded-switch id="sc-guarded-input" name="dangerMode" :label='t("scGuardLabel", "保险翻盖开关（防误触，Esc 合盖）")' :lidLabel='t("scGuardLidAria", "掀开保护盖")'></div>
+    <label class="ui-switch" for="sc-guarded-input"><input type="checkbox" role="switch" id="sc-guarded-input" name="dangerMode" value="1"><span>{{t("scGuardLabel", "保险翻盖开关（防误触，Esc 合盖）")}}</span></label>
     <span class="form-hint">{{t("scGuardNote", "提示：保护盖与动效仅防误触，不可替代服务端鉴权或危险操作二次确认。")}}</span>
 </div>

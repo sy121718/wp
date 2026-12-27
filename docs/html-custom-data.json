@@ -68,16 +68,6 @@
           "valueSet": "v"
         },
         {
-          "name": "x-hold-btn",
-          "description": "/ui/hold_button.html · holdButton。可选 label、type、class-name、duration、name、value、disabled、aria-label。空正文需提供 label",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-reset-dot",
-          "description": "/ui/reset_dot.html · resetDot。type=\"button\"。可选 label、dirty、class-name、aria-label",
-          "valueSet": "v"
-        },
-        {
           "name": "x-tab",
           "description": "/admin/partials/tabs_shell.html · tabButton。type=\"button\" 可省略。必填 panel。可选 label、active。空正文需提供 label。panel 对应面板 ID，正文可写文本、t 取词或子元素",
           "valueSet": "v"
@@ -100,11 +90,6 @@
         {
           "name": "x-alert",
           "description": "/admin/partials/alert_shell.html · alertOpen。可选 tone、title、live。插槽 actions",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-aspect-lock",
-          "description": "/ui/aspect_lock.html · aspectLock。可选 name-w、name-h、width、height、locked、presets、class-name",
           "valueSet": "v"
         },
         {
@@ -158,23 +143,8 @@
           "valueSet": "v"
         },
         {
-          "name": "x-forecast-band",
-          "description": "/ui/forecast_band.html · forecastBand。可选 actual、forecast、low、high、label、unit、class-name",
-          "valueSet": "v"
-        },
-        {
           "name": "x-form-actions",
           "description": "/admin/partials/form_shell.html · formActions。可选 form、cancel-href、cancel-label、save-label、allowed",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-guarded-switch",
-          "description": "/ui/guarded_switch.html · guardedSwitch。可选 name、id、label、checked、value、lid-label、class-name、disabled",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-push-range",
-          "description": "/ui/push_range.html · pushRange。可选 name-low、name-high、min、max、step、gap、low、high、unit、class-name",
           "valueSet": "v"
         },
         {
@@ -193,11 +163,6 @@
           "valueSet": "v"
         },
         {
-          "name": "x-split-btn",
-          "description": "/ui/split_button.html · splitButtonOpen。可选 label、type、class-name、name、value、disabled、toggle-label",
-          "valueSet": "v"
-        },
-        {
           "name": "x-stat",
           "description": "/admin/partials/stat_shell.html · statCard。必填 label、value。可选 note、delta、delta-tone、href",
           "valueSet": "v"
@@ -205,11 +170,6 @@
         {
           "name": "x-stat-grid",
           "description": "/admin/partials/stat_shell.html · statGridOpen。可选 cols",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-stepper",
-          "description": "/ui/stepper.html · numberStepper。可选 name、id、value、min、max、step、class-name、input-class、placeholder、aria-label、dec-label、inc-label、disabled、required",
           "valueSet": "v"
         },
         {
@@ -225,11 +185,6 @@
         {
           "name": "x-tabs",
           "description": "/admin/partials/tabs_shell.html · tabsOpen。可选 id、persist、active。active 填初始面板 ID，按钮与面板共用这一选择",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-token-search",
-          "description": "/ui/token_search.html · tokenSearch。可选 name、value、placeholder、suggestions、class-name",
           "valueSet": "v"
         },
         {
@@ -295,11 +250,6 @@
         {
           "name": "x-search",
           "description": "/admin/partials/filter_controls.html · searchField。type=\"search\"。可选 id、name、value、placeholder、aria-label、label、btn-mode、debounce、class-name。别名 class → class-name",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-vernier",
-          "description": "/ui/vernier_range.html · vernierRange。type=\"range\"。可选 name、id、value、min、max、step、unit、class-name、aria-label、disabled",
           "valueSet": "v"
         }
       ]
@@ -371,11 +321,6 @@
           "name": "x-segmented",
           "description": "/admin/partials/filter_controls.html · segmentedOpen。可选 label、aria-label、name、value、options。用 :value 统一匹配手写 option 或 :options，支持数字与字符串值，多选传值列表",
           "valueSet": "v"
-        },
-        {
-          "name": "x-select",
-          "description": "/admin/partials/filter_controls.html · selectFilterOpen。必填 name。可选 id、label、aria-label、searchable、threshold、value、options。用 :value 统一匹配手写 option 或 :options，支持数字与字符串值，多选传值列表",
-          "valueSet": "v"
         }
       ]
     },
@@ -393,23 +338,8 @@
           "valueSet": "v"
         },
         {
-          "name": "x-dismiss-chip",
-          "description": "/ui/dismiss_chip.html · dismissChip。必填 label。可选 value、undo-label、remove-label、class-name",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-inline-edit",
-          "description": "/ui/inline_edit.html · inlineEdit。可选 name、value、placeholder、type、class-name、aria-label",
-          "valueSet": "v"
-        },
-        {
           "name": "x-popover",
           "description": "/admin/partials/popover_shell.html · popoverOpen。必填 id、label。可选 trigger-cls、title、align",
-          "valueSet": "v"
-        },
-        {
-          "name": "x-private-val",
-          "description": "/ui/private_value.html · privateValue。可选 value、timeout、toggle-label、class-name",
           "valueSet": "v"
         },
         {

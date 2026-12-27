@@ -48,18 +48,12 @@ func TestAdminSugarRegistryBuiltins(t *testing.T) {
 		{`<form x-write method="post" id="f1" action=""></form>`, "action"},
 		{`<form x-drawer method="post" id="d1"></form>`, "action"},
 		{`<button x-bulk-btn type="submit"></button>`, "label"},
-		{`<select x-select></select>`, "name"},
 		{`<select x-multiselect multiple></select>`, "name"},
-		{`<button x-hold-btn></button>`, "label"},
 	}
 	for _, tc := range badCalls {
 		if _, err := ExpandAdminSugar("admin/probe.html", tc.src); err == nil || !strings.Contains(err.Error(), tc.want) {
 			t.Errorf("%s 应因必填属性 %q 报错，实际 err=%v", tc.src, tc.want, err)
 		}
-	}
-	// 容器态 <button x-hold-btn> 允许不传 label
-	if _, err := ExpandAdminSugar("admin/probe.html", `<button x-hold-btn><span>按住删除</span></button>`); err != nil {
-		t.Errorf("容器态 <button x-hold-btn> 不应要求 label，实际 err=%v", err)
 	}
 	// 动态表达式与 bare 共享属性应通过
 	gotForm, err := ExpandAdminSugar("admin/probe.html", `<form x-write method="post" id="f1" :action=".SaveURL" bare></form>`)
@@ -166,7 +160,6 @@ func TestNativeFilterElementContract(t *testing.T) {
 	}
 	for _, bad := range []string{
 		`<select x-segmented name="stage"><option checked>选项</option></select>`,
-		`<select x-select name="stage"><option :checked=".Check">选项</option></select>`,
 		`<x-multiselect name="ids"></x-multiselect>`, `<x-segmented name="state"></x-segmented>`, `<x-bulk-bar></x-bulk-bar>`,
 		`<select name="ids" x-multiselect multiple />`, `<select x-segmented name="state" />`,
 		`<select x-segmented multiple name="state"></select>`, `<div x-segmented name="state"></div>`,
@@ -189,39 +182,6 @@ func TestAdminRequiresNativeHosts(t *testing.T) {
 		}
 		if _, err := ExpandAdminSugar("legacy.html", "<"+tag+"></"+tag+">"); err == nil || !strings.Contains(err.Error(), "未知或未注册") {
 			t.Errorf("%s 不应再作为独立组件标签，实际 %v", tag, err)
-		}
-	}
-}
-
-func TestNativeHoldButtonAndInputs(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"ui/hold_button.html", "ui/vernier_range.html", "ui/reset_dot.html"}))
-	set.AddGlobal("t", func(key, fallback string) string { return fallback })
-	src := `<button x-hold-btn :label=".Label" type="submit" disabled></button>
-<button x-hold-btn t="hold">按住</button>
-<button x-hold-btn duration="320"><span>{{.Label}}</span></button>
-<input x-vernier type="range" name="zoom">
-<button x-reset-dot type="button" label="复位"></button>`
-	tpl, err := set.Parse("native.html", src)
-	if err != nil {
-		t.Fatal(err)
-	}
-	var out strings.Builder
-	if err := tpl.Execute(&out, nil, map[string]any{"Label": "<删除>"}); err != nil {
-		t.Fatal(err)
-	}
-	got := out.String()
-	for _, want := range []string{`<button type="submit"`, `disabled>&lt;删除&gt;</button>`, `>按住</button>`, `data-hold-confirm="320"><span>&lt;删除&gt;</span></button>`, `<input type="range"`, `name="zoom"`, `data-wb-reset-dot="1"`, `>复位</button>`} {
-		if !strings.Contains(got, want) {
-			t.Errorf("缺少 %s：%s", want, got)
-		}
-	}
-	for _, bad := range []string{
-		`<input x-vernier>`, `<input x-vernier type="text">`, `<button x-reset-dot type="submit"></button>`, `<button x-reset-dot></button>`,
-		`<div x-widget src="/w" />`, `<button x-hold-btn label="按住" />`, `<button x-hold-btn label="按住" t="hold">按住</button>`, `<span x-count-ring max="10" />`, `<nav x-pagination :page=".Page" />`,
-		`<span x-scan-ring></span>`, `<div x-count-ring></div>`, `<div x-modal id="m"></div>`,
-	} {
-		if _, err := ExpandAdminSugar("invalid.html", bad); err == nil {
-			t.Errorf("应拒绝 %s", bad)
 		}
 	}
 }

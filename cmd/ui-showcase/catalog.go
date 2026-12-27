@@ -279,7 +279,7 @@ var catalog = []showcaseItem{
 		SummaryZH:  "支持键盘上下键与四则算式、拖动调节、Esc/pointercancel 取消恢复初值、精度上下限一致及改动点复位。",
 		SummaryEN:  "Keyboard stepping, safe arithmetic, horizontal scrub, vernier drag cancel/Esc restore, step/min/max bounds, and reset dot.",
 		Template:   "demos/scenario_numeric_reset.html",
-		Minimal:    `<div x-stepper id="qty" name="qty" value="10" min="0" max="100" step="1" ariaLabel="Quantity"></div>`,
+		Minimal:    `<input type="number" class="form-input" id="qty" name="qty" value="10" min="0" max="100" step="1" aria-label="Quantity">`,
 		ComposedZH: "组合 stepper.html / vernier_range.html / reset_dot.html；reset_dot 通过 data-reset-for 声明式绑定默认值。",
 		ComposedEN: "Combines stepper.html, vernier_range.html, and reset_dot.html; reset_dot binds defaults via data-reset-for.",
 		States:     []string{"default", "dirty", "dragging", "cancelled-restored", "at-limit", "reset"},

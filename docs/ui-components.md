@@ -66,7 +66,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<div x-widget>` | 独立区域按需加载。示例为 `<div x-widget :src=".WidgetURL" trigger="intersect" lines="4" include="#filter"></div>`。默认按 `src` 检查路由权限，也可指定 `authz`，无权限时不输出占位。自带骨架、错误区和重试按钮 |
 | `<input x-checkbox-field type="checkbox">` | 单个复选字段的标签、提示与条件显示，保留原生勾选和提交行为 |
 | `<div x-filter-links>` | 同一路径按一个查询参数切换的原生链接组，示例见第 10 节 |
-| `<input x-search type="search">` / `<select x-segmented>` / `<select x-multiselect multiple>` / `<select x-select>` / `<a x-filter-reset>` | 搜索、分段单选、多选、下拉单选和筛选重置，示例见第 10 节 |
+| `<input x-search type="search">` / `<select x-segmented>` / `<select x-multiselect multiple>` / `<a x-filter-reset>` | 搜索、分段单选、多选、下拉单选和筛选重置，示例见第 10 节 |
 | `:attr="expr"` | 动态属性绑定：`:href` / `:src` / `:action` / `:formaction` 自动包裹 `safeURL((expr))`；`:checked` / `:selected` / `:disabled` / `:hidden` / `:required` 按布尔真假输出属性；其余输出 `attr="{{ expr }}"` |
 | `t="key"` 与 `t:attr="key\|中文兜底"` | `<th t="aiSessColTitle">标题</th>` → `<th>{{ t("aiSessColTitle", "标题") }}</th>`；`t:placeholder="k\|兜底"` → `placeholder="{{ t("k", "兜底") }}"` |
 | `x-if="cond"` 与缺键安全 `??` | `<a x-if="!mineOnly" :href="...">` 自动外包 `{{if (!mineOnly)}}...{{end}}`；`.SessionsAction ?? "/admin/ai/sessions"` 对 `nil` 与 `map` 缺键安全回落 |
@@ -920,7 +920,7 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
         t:label="aiSessColProv|供应商" t:placeholder="aiSessAllProv|全部"></select>
 ```
 
-原生 `select`、`select x-field`、`select x-filter-field` 及 `select x-select` 同样支持父级 `:value`。Jet 根据每项的 `value` 或 `:value` 输出选中状态。选项有额外条件、需要逐项判断时，省略父级 `:value` 并在选项上写 `selected` 或 `:selected`。
+原生 `select`、`select x-field`、`select x-filter-field` 同样支持父级 `:value`。Jet 根据每项的 `value` 或 `:value` 输出选中状态。选项有额外条件、需要逐项判断时，省略父级 `:value` 并在选项上写 `selected` 或 `:selected`。
 
 ```jet
 <select x-filter-field name="project" id="pending-project" t:label="owProject|站点工程" :value=".SelectedProject">
@@ -928,7 +928,7 @@ err := set.RenderContext(ctx, w, "admin/dashboard.html", vars, data)
 </select>
 ```
 
-Jet 按照 [筛选部件](../pkg/view/ui/templates/admin/partials/filter_controls.html) 把分段选项展开成同名单选按钮，把多选项展开成同名复选框。实际提交沿用控件的 `name` 和选项值。单选下拉用 `select x-select`，搜索框和重置链接分别用 `input x-search` 与 `a x-filter-reset`。
+Jet 按照 [筛选部件](../pkg/view/ui/templates/admin/partials/filter_controls.html) 把分段选项展开成同名单选按钮，把多选项展开成同名复选框。实际提交沿用控件的 `name` 和选项值。单选用 `select x-field`，搜索框和重置链接分别用 `input x-search` 与 `a x-filter-reset`。
 
 - **基础选择部件**：[select_field.html](../pkg/view/ui/templates/admin/partials/select_field.html) 提供通用的 `selectOpen / selectOpt / selectClose`（单选 `.wbs`）与 `multiSelectOpen / multiSelectOpt / multiSelectClose`（多选 `.wbms`），支持通过参数控制是否显示选项搜索框：
   - `searchable="auto" | "always" | "none"`（对应 `data-wb-search`），默认 `"auto"`；

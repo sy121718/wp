@@ -88,7 +88,6 @@ func hasAnyClass(class map[string]bool, want map[string]bool) bool {
 func TestAdminFormControlBaseFilterPartials(t *testing.T) {
 	// 真实执行 filter_controls.html，检查展开后由公共块生成的搜索输入框及单选下拉。
 	const src = `<input x-search type="search" name="q">
-<select x-select name="phase"><option value="active">启用</option></select>
 <select x-segmented name="state"><option value="all">全部</option></select>
 <select x-multiselect multiple name="tag"><option value="vip">会员</option></select>`
 	tpl, err := newAdminTestSet().Parse("admin/filter-probe.html", src)
@@ -100,7 +99,7 @@ func TestAdminFormControlBaseFilterPartials(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := scanFormMarkup(out.String(), false)
-	if got.total != 3 || got.base != 3 || got.bare != 0 || strings.Count(out.String(), `type="search"`) != 2 {
+	if got.total != 2 || got.base != 2 || got.bare != 0 || strings.Count(out.String(), `type="search"`) != 2 {
 		t.Fatalf("普通搜索框、单选下拉、多选搜索框必须带基座类：%+v\n%s", got, out.String())
 	}
 }
