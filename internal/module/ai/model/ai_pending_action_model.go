@@ -16,6 +16,7 @@ type AIPendingActionEntity struct {
 	ActionUID             string     `gorm:"column:action_uid"`
 	SessionID             int64      `gorm:"column:session_id"`
 	TaskID                *string    `gorm:"column:task_id"`
+	OperationID           *string    `gorm:"column:operation_id"`
 	StepUID               string     `gorm:"column:step_uid"`
 	UserID                int64      `gorm:"column:user_id"`
 	ProjectID             string     `gorm:"column:project_id"`

@@ -73,12 +73,13 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) (web.Result, error) {
 	if err != nil {
 		return nil, err
 	}
+	withEditorBridge := req.Editor != "0"
 	templateID := strings.TrimSpace(req.ID)
 	document := json.RawMessage(req.DraftDocument)
 	if req.InstanceID != "" && len(document) > 0 {
 		return h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
 			InstanceID: req.InstanceID, ProjectID: req.ProjectID, Lang: strings.TrimSpace(req.Lang), DraftDocument: document,
-		}, true)
+		}, withEditorBridge)
 	}
 	if templateID == "" || len(document) == 0 {
 		return nil, workbenchenums.Err(workbenchenums.ErrPreviewParamsIncomplete)
@@ -89,7 +90,7 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	if contenttemplatecontract.IsEntitylessTemplate(tpl.EntityType, tpl.TemplateRole) {
-		return h.renderStructureTemplatePreview(c, document, projectID, req.Lang, true)
+		return h.renderStructureTemplatePreview(c, document, projectID, req.Lang, withEditorBridge)
 	}
 	if h.templatePreview == nil {
 		return nil, workbenchenums.Err(workbenchenums.ErrContentTemplatePreviewNotAssembled)
@@ -102,7 +103,7 @@ func (h *Handle) TemplatePreviewDraft(c *web.Ctx) (web.Result, error) {
 	return h.renderEntityPreview(c, &presentationcontract.PreviewInstanceReq{
 		EntityType: entityType, EntityID: entityID, TemplateID: templateID,
 		ProjectID: projectID, Lang: strings.TrimSpace(req.Lang), DraftDocument: document,
-	}, true)
+	}, withEditorBridge)
 }
 
 func (h *Handle) renderStructureTemplatePreview(c *web.Ctx, document json.RawMessage,

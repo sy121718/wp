@@ -17,6 +17,7 @@ func CompileNodePreview(ctx context.Context, nodeJSON []byte, projectID, current
 	}
 	opts := []builder.CompileOption{
 		builder.WithComponentSet(set),
+		builder.WithCompileMode(builder.CompileModePreview),
 		builder.WithProjectID(projectID),
 		builder.WithCurrentPath(currentPath),
 		builder.WithLanguage(lang),

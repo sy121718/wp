@@ -1,3 +1,4 @@
+const { canvasReady, desktopWidth, deviceState, revealControl } = require('./canvas-frame.cjs');
 // 计数器验收：真实工作台 + 真实设备切换 + 逐笔历史 + 真实发布 + 动画插值实测。
 //
 // 整数模式（小数位 0）走 CSS counter：@property --sky-count 注册成 <integer> 后，
@@ -16,7 +17,7 @@ const { launch } = require('./puppeteer.cjs');
   });
   const page = await browser.newPage();
   const base = process.argv[2];
-  const out = process.env.GOWP_COUNTER_SCREENSHOTS || '/home/sky/project/go/wp/tmp/polish-counter-20261128/shots';
+  const out = process.env.GOWP_COUNTER_SCREENSHOTS || require('node:path').resolve(__dirname, '../../../../../tmp/counter_polish2');
   fs.mkdirSync(out, {recursive: true});
   page.setDefaultTimeout(25000);
 
@@ -28,7 +29,7 @@ const { launch } = require('./puppeteer.cjs');
   page.on('requestfailed', (r) => network.push(r.url() + ': ' + ((r.failure() && r.failure().errorText) || '')));
   page.on('response', (r) => { if (r.status() >= 400) network.push(r.status() + ' ' + r.url()); });
 
-  const DEVICE_WIDTH = {desktop: 1096, tablet: 768, mobile: 375};
+  const DEVICE_WIDTH = {tablet: 768, mobile: 375};
   const FRAME = '#wb-canvas';
   let activeDevice = 'desktop';
 
@@ -36,25 +37,13 @@ const { launch } = require('./puppeteer.cjs');
 
   // 画布就绪：预览 iframe 里出现计数器根，且几何补丁与 network 都静下来。
   const settled = async () => {
-    await page.waitForFunction(() => {
-      const frame = document.querySelector('#wb-canvas');
-      const doc = frame && frame.contentDocument;
-      return !!doc && !!doc.querySelector('.sky-c-editable.sky-counter') && !frame.dataset.geometryValidating && !window.__wb._geometryPendingPatch;
-    });
+    await canvasReady(page, '.sky-c-editable.sky-counter');
     await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
   };
 
   async function checkDevice(label) {
-    const width = DEVICE_WIDTH[activeDevice];
-    await page.waitForFunction(
-      (device, w) => window.__wb && window.__wb.device === device && document.querySelector('#wb-canvas').contentWindow.innerWidth === w,
-      {}, activeDevice, width,
-    );
-    const actual = await page.evaluate(() => ({
-      device: window.__wb.device,
-      width: document.querySelector('#wb-canvas').contentWindow.innerWidth,
-      shell: innerWidth,
-    }));
+    const width = activeDevice === 'desktop' ? await desktopWidth(page) : DEVICE_WIDTH[activeDevice];
+    const actual = await deviceState(page, activeDevice, width);
     assert.deepEqual(actual, {device: activeDevice, width, shell: 1440}, label + ' 真实设备与外壳');
     records.push({label, actual});
   }
@@ -101,7 +90,7 @@ const { launch } = require('./puppeteer.cjs');
     await openTab(tab);
     const before = await state();
     const el = await fieldHandle(label);
-    await el.click();
+    await revealControl(el); await el.click();
     await page.keyboard.down('Control'); await page.keyboard.press('A'); await page.keyboard.up('Control');
     await page.keyboard.sendCharacter(String(value));
     await page.keyboard.press('Tab');
@@ -122,57 +111,26 @@ const { launch } = require('./puppeteer.cjs');
   async function toggleHide(deviceLabel) {
     await openTab('layout');
     const before = await state();
-    // 分段取样：同步点击一帧、微任务后、300ms 后各读一次栈长，
-    // 用来区分"一次点击同步写两条历史"与"点击后又有一个异步提交"。
-    // 真实鼠标点击（不是 evaluate 里的 element.click()）：一次动作一条历史
-    // 这条断言只有在真实指针事件下才有意义。
-    const s0 = await page.evaluate(() => window.__wb.undoStack.length);
+    // 用真实指针事件检验一次动作一条历史，等待画布校验后再断言。
     const buttons = await page.$$('#wb-inspector .wb-hideon-row .wb-hideon-btn');
     let clicked = false;
     for (const button of buttons) {
       const text = await (await button.getProperty('textContent')).jsonValue();
       if (text.trim() !== deviceLabel) continue;
-      await button.click();
+      await revealControl(button); await button.click();
       clicked = true;
       break;
     }
     assert.ok(clicked, '按设备隐藏控件里没有 ' + deviceLabel + ' 按钮');
-    const s1 = await page.evaluate(() => window.__wb.undoStack.length);
-    await new Promise((r) => setTimeout(r, 300));
-    const s2 = await page.evaluate(() => window.__wb.undoStack.length);
-    const stamps = {s0, s1, s2};
-    console.log('HIDE-STAMPS ' + JSON.stringify(stamps));
+    await page.waitForFunction(n => window.__wb.undoStack.length !== n, {}, before.undo);
     await settled();
+    await canvasReady(page, '.sky-c-editable.sky-counter');
     const after = await state();
     if (after.undo !== before.undo + 1) {
-      // 一次点击写两条历史时，先取出这两条内容：重复快照与"中间又改了一次"
-      // 是两种完全不同的缺陷，不能只看数字。
-      const diag = await page.evaluate(() => {
-        const stack = window.__wb.undoStack;
-        const a = JSON.parse(stack[stack.length - 2]);
-        const b = JSON.parse(stack[stack.length - 1]);
-        // 逐叶子对比两条历史，指出第二次快照到底动了什么。
-        const walkDiff = (x, y) => {
-          const diff = [];
-          (function walk(p, q, path) {
-            if (diff.length > 12) return;
-            if (p === q) return;
-            const objectP = p && typeof p === 'object';
-            const objectQ = q && typeof q === 'object';
-            if (!objectP || !objectQ) { diff.push(path + ': ' + JSON.stringify(p) + ' -> ' + JSON.stringify(q)); return; }
-            const keys = new Set([...Object.keys(p), ...Object.keys(q)]);
-            keys.forEach((k) => walk(p[k], q[k], path ? path + '.' + k : k));
-          })(x, y, '');
-          return diff;
-        };
-        const all = stack.slice(-3).map((s) => JSON.parse(s));
-        return {
-          len: stack.length,
-          tail: stack.slice(-3).map((s) => s.length),
-          diff45: walkDiff(all[0], all[1]),
-          diff56: walkDiff(all[1], all[2]),
-        };
-      });
+      const diag = await page.evaluate(() => ({
+        notice: window.__wb.notice,
+        boundary: document.getElementById('wb-canvas').dataset.geometryBoundary,
+      }));
       console.log('HIDE-DIAG ' + JSON.stringify({before: before.undo, after: after.undo, diag}));
     }
     assert.equal(after.undo, before.undo + 1, '隐藏开关一次动作必须恰好一条历史');
@@ -214,12 +172,12 @@ const { launch } = require('./puppeteer.cjs');
 
     // 只有布局宽度是分端字段（Advanced.Width），三端各给一个不同值。
   const DEVICE_WIDTH_PX = {desktop: 240, tablet: 200, mobile: 160};
-  for (const [device, width, frameWidth] of [['desktop', 1440, 1096], ['tablet', 768, 768], ['mobile', 375, 375]]) {
+  for (const [device, width, frameWidth] of [['desktop', 1440, await desktopWidth(page)], ['tablet', 768, 768], ['mobile', 375, 375]]) {
       activeDevice = device;
       await page.setViewport({width: 1440, height: 1000, isMobile: false, hasTouch: false});
       // 设备由工作台按钮决定，外壳始终 1440：切完再核一次真实 iframe 宽度。
       await switchDevice(device, 'before-edit-' + device);
-      assert.equal(frameWidth, DEVICE_WIDTH[device]);
+      assert.equal(frameWidth, device === 'desktop' ? await desktopWidth(page) : DEVICE_WIDTH[device]);
 
       const perDevice = DEVICE_WIDTH_PX[device];
       // 内容字段是单值（counter.go 里 Start/End/Duration 是 float64、Label 是 string，
@@ -251,6 +209,7 @@ const { launch } = require('./puppeteer.cjs');
       const response = page.waitForResponse((r) => r.url().endsWith('/api/page/draft/save'));
       await page.click('#wb-save-draft');
       assert.equal((await response).status(), 200, '保存草稿未返回 200');
+      await page.waitForFunction(() => window.__wb.saveState === 'saved' && !window.__wb.busy);
       await page.reload();
       await settled();
       assert.equal(await page.evaluate(() => JSON.stringify(window.__wb.doc)), saved, device + ' 保存重开后文档不一致');

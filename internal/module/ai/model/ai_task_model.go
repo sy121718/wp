@@ -192,23 +192,46 @@ func (m *TaskModel) ListByOwner(ctx context.Context, ownerID int64, projectID, s
 	return rows, err
 }
 
-func (m *TaskModel) ListByOwnerWithArchive(ctx context.Context, ownerID int64, projectID, siteID string, statuses []string, archivedFilter string, limit int) ([]AITaskEntity, map[int64]bool, int64, error) {
+// TaskListScope 给列表和角标使用相同的可见范围，经营报告严格匹配站点。
+type TaskListScope struct {
+	OwnerID           int64
+	ProjectID, SiteID string
+	Sources, Previews []string
+}
+
+func (m *TaskModel) visibleTasks(ctx context.Context, f TaskListScope) *gorm.DB {
+	q := m.db.WithContext(ctx).Table(tableNameAITask+" AS t").
+		Joins("LEFT JOIN "+tableNameAISession+" AS s ON s.id = t.session_id").
+		Where("t.owner_id = ?", f.OwnerID)
+	if f.ProjectID != "" {
+		q = q.Where("t.project_id = ?", f.ProjectID)
+	}
+	if f.SiteID != "" {
+		q = q.Where("t.site_id = ?", f.SiteID)
+	}
+	if len(f.Sources) == 0 {
+		return q.Where("t.source_entry <> 'operation'")
+	}
+	return q.Where(`(t.source_entry <> 'operation' OR
+        (t.site_id = ? AND t.source_context->>'source' IN ? AND
+            (t.source_context->>'mode' IN ('plan','proactive') OR
+             (t.source_context->>'mode'='preview' AND t.source_context->>'kind' IN ?))))`, f.SiteID, f.Sources, f.Previews)
+}
+
+func (m *TaskModel) ScheduleReportIDs(ctx context.Context, f TaskListScope, ids []string) ([]string, error) {
+	var visible []string
+	err := m.visibleTasks(ctx, f).Where("t.id IN ? AND t.source_entry='operation' AND t.source_context->>'mode'='proactive'", ids).Pluck("t.id", &visible).Error
+	return visible, err
+}
+
+func (m *TaskModel) ListByOwnerWithArchive(ctx context.Context, f TaskListScope, statuses []string, archivedFilter string, limit int) ([]AITaskEntity, map[int64]bool, int64, error) {
 	if m == nil || m.db == nil {
 		return nil, nil, 0, errors.New("task db unavailable")
 	}
 	if limit <= 0 || limit > 100 {
 		limit = 30
 	}
-	base := m.db.WithContext(ctx).Table(tableNameAITask+" AS t").
-		Joins("LEFT JOIN "+tableNameAISession+" AS s ON s.id = t.session_id").
-		Where("t.owner_id = ?", ownerID)
-	if projectID != "" {
-		base = base.Where("t.project_id = ?", projectID)
-	}
-	if siteID != "" {
-		base = base.Where("t.site_id = ?", siteID)
-	}
-
+	base := m.visibleTasks(ctx, f)
 	var archivedCount int64
 	if err := base.Session(&gorm.Session{}).
 		Where("COALESCE(s.status, 1) = 0").
@@ -249,7 +272,7 @@ func (m *TaskModel) ListByOwnerWithArchive(ctx context.Context, ownerID int64, p
 	return rows, archivedMap, archivedCount, nil
 }
 
-func (m *TaskModel) CountByOwnerStatus(ctx context.Context, ownerID int64, projectID, siteID string) (map[string]int64, error) {
+func (m *TaskModel) CountByOwnerStatus(ctx context.Context, f TaskListScope) (map[string]int64, error) {
 	if m == nil || m.db == nil {
 		return nil, errors.New("task db unavailable")
 	}
@@ -257,16 +280,8 @@ func (m *TaskModel) CountByOwnerStatus(ctx context.Context, ownerID int64, proje
 		Status string `gorm:"column:status"`
 		Cnt    int64  `gorm:"column:cnt"`
 	}
-	q := m.db.WithContext(ctx).Table(tableNameAITask+" AS t").
-		Joins("LEFT JOIN "+tableNameAISession+" AS s ON s.id = t.session_id").
-		Select("t.status, count(*) AS cnt").
-		Where("t.owner_id = ? AND COALESCE(s.status, 1) <> 0", ownerID)
-	if projectID != "" {
-		q = q.Where("t.project_id = ?", projectID)
-	}
-	if siteID != "" {
-		q = q.Where("t.site_id = ?", siteID)
-	}
+	q := m.visibleTasks(ctx, f).Select("t.status, count(*) AS cnt").
+		Where("COALESCE(s.status, 1) <> 0")
 	var rows []row
 	if err := q.Group("t.status").Scan(&rows).Error; err != nil {
 		return nil, err

@@ -25,7 +25,10 @@ import {
   applyBridgeGeometryPreview,
   syncBridgeGeometryDocument,
 } from "../../../../../../pkg/builder/editor/src/js/editor/bridge-geometry.js";
-import type { EditorDocument } from "../../../../../../pkg/builder/editor/src/js/editor/contracts";
+import { gridPicker, gridChoice, gridOf, gridCount, layoutLabels } from "../../../../../../pkg/builder/editor/src/js/editor/grid-layout.js";
+import type { LayoutLabels } from "../../../../../../pkg/builder/editor/src/js/editor/grid-layout.ts";
+import { installColumnHandles, showGridPreview } from "../../../../../../pkg/builder/editor/src/js/editor/geometry-columns.js";
+import type { ComponentNode, EditorDocument } from "../../../../../../pkg/builder/editor/src/js/editor/contracts";
 
 /** 画布节点事实：由父窗口在每次文档变更后推下来。 */
 interface BridgeNode {
@@ -46,6 +49,12 @@ interface BridgeState {
     preview: boolean;
     selectedId?: string;
     selectedIds?: string[];
+    layoutLabels?: LayoutLabels;
+    canPasteStyle?: boolean;
+    device?: 'desktop'|'tablet'|'mobile';
+    doc?: EditorDocument;
+    busy?: boolean;
+    docRev?: number;
 }
 
 /**
@@ -132,6 +141,26 @@ function eventElement(target: EventTarget | null): Element | null {
     return d;
   }
 
+  // 不透明源不能携带后台身份。只向已握手的宿主发送目录参数，不传地址或请求头。
+  let catalogSequence = 0;
+  const catalogReads = new Map<number, (data: unknown) => void>();
+  if (window.parent !== window) {
+    (window as Window & {WBPreviewCatalog?: (query: string) => Promise<unknown>}).WBPreviewCatalog = query =>
+      new Promise((resolve, reject) => {
+        const reqId = ++catalogSequence;
+        const timer = window.setTimeout(() => {
+          catalogReads.delete(reqId);
+          reject(new Error());
+        }, 15000);
+        catalogReads.set(reqId, data => {
+          window.clearTimeout(timer);
+          if (data) resolve(data);
+          else reject(new Error());
+        });
+        send('wb-catalog-read', { reqId, query });
+      });
+  }
+
   // 编译器把节点 ID 编入 sky-c-* CSS 类；编辑器桥接层将其还原为选择标记。
   //
   // 前缀长度一律取 WB_SKY_PREFIX.length，不写死数字：这里曾是 slice(5)，
@@ -140,10 +169,44 @@ function eventElement(target: EventTarget | null): Element | null {
   // 就地插入）带的都是 findNode 查不到的 id：双击能进入编辑态，失焦后
   // 回写被静默丢弃（文字弹回），点选也毫无反应。
   var editorState: BridgeState = { nodes: [], preview: false };
+  const updateColumns=installColumnHandles();
+  // 列表卡片和循环复用同一节点 ID。当前点击的实例同时用于选择框、几何测量、插入和就地编辑。
+  let hitInstance:HTMLElement|null=null;
+  function selectedInstance(id:string):HTMLElement|null {
+    for(let el=hitInstance;el?.isConnected;el=el.parentElement) {
+      if(el.dataset.skyId===id) return el;
+    }
+    return null;
+  }
+  function rememberInstance(e:Event){
+    const el=eventElement(e.target)?.closest<HTMLElement>('[data-sky-id]');
+    if(el) hitInstance=el;
+  }
+  document.addEventListener('pointerdown',rememberInstance,true);
+  document.addEventListener('contextmenu',rememberInstance,true);
+  document.addEventListener('click',rememberInstance,true);
+  function locateNode(nodes:ComponentNode[],id:string):ComponentNode | undefined {
+    for (const node of nodes) {
+      if (node.id===id) return node;
+      const child=node.children && locateNode(node.children,id);
+      if(child)return child;
+    }
+  }
+  function syncColumnHandles(){
+    const selected=editorState.selectedId && !editorState.preview && !editorState.busy && (editorState.selectedIds?.length || 0)<2 ? queryElement(editorState.selectedId) : null;
+    const grid=selected?.closest<HTMLElement>('[data-wb-grid="true"]') || null;
+    updateColumns(grid,{device:editorState.device||'desktop',docRev:editorState.docRev||0,labels:editorState.layoutLabels||layoutLabels(),send});
+  }
   var WB_SKY_PREFIX = 'sky-c-';
   // 画布内联图标：iframe 不加载后台的图标库，菜单与快捷条只带这一小份 Lucide 常量。
   // 与 /static/js/icons.js 同源（24×24、stroke 宽度 2），保证两个界面的线条风格一致。
   var ICON_SVG: Record<string, string> = {
+    palette: '<path d="M12 3a9 9 0 1 0 0 18c2 0 3-1 2-3s0-4 3-4h1c5 0 5-11-6-11Z"/><circle cx="7" cy="12" r=".6"/><circle cx="10" cy="8" r=".6"/><circle cx="15" cy="8" r=".6"/>',
+    layers: '<path d="m12 3 10 5-10 5L2 8Z M2 12l10 5 10-5 M2 16l10 5 10-5"/>',
+    box: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M12 3v18"/>',
+    maximize: '<path d="M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6"/>',
+    ruler: '<path d="M3 6h18v12H3zM7 6v5M12 6v3M17 6v5"/>',
+    move: '<path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3 3M2 12l3-3M22 12l-3-3M22 12l-3 3"/>',
     pencil: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/>',
     copy: '<rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
     // 与 copy 区分：右键菜单里「复制到剪贴板」和「创建副本」相邻，同图标会误点。
@@ -170,7 +233,8 @@ function eventElement(target: EventTarget | null): Element | null {
       el.setAttribute('data-sky-id', cls.slice(WB_SKY_PREFIX.length));
     });
   });
-  document.querySelectorAll('[id]').forEach(function(el){
+  // 原生弹窗的 DOM id 只供访客触发器查找，画布选中的是外层组件。
+  document.querySelectorAll('[id]:not(dialog[data-dialog])').forEach(function(el){
     if (!el.getAttribute('data-sky-id')) el.setAttribute('data-sky-id', el.id);
   });
   document.querySelectorAll('[data-sky-id]').forEach(function(el){ el.setAttribute('draggable', 'true'); });
@@ -208,14 +272,20 @@ function eventElement(target: EventTarget | null): Element | null {
   // 拖放落点在本桥接内计算（iframe 每次刷新必然重新注入，
   // 不依赖父窗口绑定时序），通过 wb-canvas-drop 消息交父窗口执行 AST 变更。
   var dropCtx: DropContext | null = null;
+  function lockedTarget(el: Element | null): boolean {
+    if (!el?.closest('[data-wb-locked="true"]')) return false;
+    send('wb-editor-op', { op: 'rejected', cause: 'locked' });
+    return true;
+  }
   function clearDropMarks(){
+    showGridPreview();
     document.querySelectorAll('.wb-drop-before,.wb-drop-after,.wb-drop-inside').forEach(function(el){
       el.classList.remove('wb-drop-before','wb-drop-after','wb-drop-inside');
     });
   }
   document.addEventListener('dragstart', function(ev: DragEvent){
     var el = eventElement(ev.target);
-    if (editorState.preview || !el || el.closest('[data-wb-locked="true"]')) { ev.preventDefault(); return; }
+    if (editorState.preview || !el || lockedTarget(el)) { ev.preventDefault(); return; }
     // 槽位子树（页眉 / 页脚）不属于本页 AST：拖它只会得到一次无人响应 moveNode。
     if (el.closest('[data-sky-slot]')) return;
     var target = el.closest('[data-sky-id]') as HTMLElement | null;
@@ -227,10 +297,12 @@ function eventElement(target: EventTarget | null): Element | null {
   }, true);
   document.addEventListener('dragover', function(ev: DragEvent){
     var el = eventElement(ev.target);
+    dropCtx=null;
+    clearDropMarks();
     if (editorState.preview || !el || el.closest('[data-wb-locked="true"]')) return;
     // 槽位子树不接收落点：往里插组件等于往「站点结构里那份块」插，而这里改的是本页文档。
     if (el.closest('[data-sky-slot]')) { clearDropMarks(); dropCtx = null; return; }
-    var target = el.closest('[data-sky-id]');
+    var target = emptyOwner(el) || el.closest('[data-sky-id]');
     clearDropMarks();
     if(!target) return;
     ev.preventDefault();
@@ -238,8 +310,22 @@ function eventElement(target: EventTarget | null): Element | null {
     var offset = ev.clientY - rect.top;
     var inMiddle = offset > rect.height * .3 && offset < rect.height * .7;
     var placement = inMiddle ? 'inside' : (offset < rect.height / 2 ? 'before' : 'after');
-    // 容器判定由父窗口按 AST 进行；桥接按「有子元素且中带」粗略显示内部虚线。
-    target.classList.add('wb-drop-' + placement);
+    const x=ev.clientX-rect.left;
+    const edge=Math.min(72,rect.width*.22);
+    const empty=target.classList.contains('wb-empty-container');
+    const parent=target.parentElement?.closest<HTMLElement>('[data-sky-id]');
+    if (empty) { placement='inside'; inMiddle=true; }
+    else if(inMiddle && (x<edge || x>rect.width-edge) && (!parent || parent.dataset.wbContainer==='true') &&
+          !ev.dataTransfer?.types.includes('application/x-wb-preset') && !['absolute','fixed'].includes(getComputedStyle(target).position)) {
+      placement=x<edge?'left':'right';
+      inMiddle=false;
+      const gridParent=parent?.closest<HTMLElement>('[data-wb-split-parent="true"]');
+      const node=gridParent && editorState.doc && locateNode(editorState.doc.root,gridParent.dataset.skyId||'');
+      const grid=gridOf(node);
+      const count=grid ? (grid.split==='auto'? Math.min(3,(node?.children?.length||0)+1):gridCount(grid,editorState.device||'desktop')):2;
+      showGridPreview(gridParent||target,String(count||2),editorState.layoutLabels||layoutLabels(),x<edge?'left':'right');
+    }
+    if(placement!=='left' && placement!=='right') target.classList.add('wb-drop-' + placement);
     dropCtx = { targetID: target.getAttribute('data-sky-id'), placement: placement, inMiddle: inMiddle, hasChildren: target.children.length > 0 };
   });
   document.addEventListener('dragleave', function(ev: DragEvent){
@@ -249,7 +335,7 @@ function eventElement(target: EventTarget | null): Element | null {
     if (editorState.preview) return;
     ev.preventDefault();
     clearDropMarks();
-    if (!ev.dataTransfer) return;
+    if (!ev.dataTransfer || eventElement(ev.target)?.closest('[data-sky-slot]') || lockedTarget(eventElement(ev.target))) return;
     var ctx: DropContext = dropCtx || { targetID: null, placement: '', inMiddle: false, hasChildren: false };
     dropCtx = null;
     var componentType = ev.dataTransfer.getData('application/x-wb-component');
@@ -292,7 +378,7 @@ function eventElement(target: EventTarget | null): Element | null {
       values.push(`--wb-${name}:${color}`);
     }
     toolStyle.textContent = `
-      .wb-bridge-insert,.wb-slot-bar,.wb-ctx-menu,[data-wb-geometry],[data-wb-geometry-toolbar],
+      .wb-grid-preview,.wb-bridge-insert,.wb-slot-bar,.wb-ctx-menu,[data-wb-geometry],[data-wb-layout-tool],[data-wb-geometry-toolbar],
       [data-wb-geometry-move-badge],[data-wb-geometry-readout],[data-wb-geometry-handle],
       [data-wb-batch-toolbar],[data-wb-guides],[data-wb-marquee] {${values.join(';')}}
       [data-sky-id].wb-hover,[data-sky-id].wb-editing,[data-sky-id].wb-drop-inside,
@@ -317,7 +403,7 @@ function eventElement(target: EventTarget | null): Element | null {
     // 纯 CSS :hover 会把整条祖先链都描一圈，视觉上就是「每层都有边框」。
     '[data-sky-id].wb-hover{outline:1px dashed currentColor;outline-offset:2px;}',
     '.wb-bridge-insert{',
-    '  position:absolute;z-index:99998;left:50%;transform:translateX(-50%);',
+    '  position:fixed;z-index:99998;box-sizing:border-box;max-width:100%;overflow:clip;',
     '  padding:4px 12px;font-size:12px;line-height:1.6;white-space:nowrap;',
     '  color:var(--wb-contrast,#fff);background:var(--wb-action,#161617);border:none;border-radius:999px;cursor:pointer;',
     '  box-shadow:0 2px 10px rgba(24,24,27,.4);',
@@ -330,8 +416,8 @@ function eventElement(target: EventTarget | null): Element | null {
     '.wb-slot{outline:1px dashed currentColor;outline-offset:2px;}',
     '.wb-slot:hover{outline:2px dashed currentColor;}',
     '.wb-slot[data-sky-degrade]{min-height:44px;box-sizing:border-box;}',
-    '.wb-slot-bar{position:absolute;z-index:99999;display:inline-flex;align-items:center;gap:4px;padding:3px 6px;background:var(--wb-action,#161617);color:var(--wb-contrast,#fff);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);font:12px/1.4 system-ui,-apple-system,sans-serif;}',
-    '.wb-slot-bar-btn{border:0;background:transparent;color:inherit;font:inherit;padding:2px 6px;border-radius:4px;cursor:pointer;white-space:nowrap;}',
+    '.wb-slot-bar{position:fixed;z-index:99999;display:inline-flex;align-items:center;gap:4px;padding:3px 6px;background:var(--wb-action,#161617);color:var(--wb-contrast,#fff);border-radius:6px;box-shadow:0 4px 14px rgba(0,0,0,.2);font:12px/1.4 system-ui,-apple-system,sans-serif;}',
+    '.wb-slot-bar-btn{border:0;background:transparent;color:inherit;font:inherit;padding:2px 4px;border-radius:4px;cursor:pointer;white-space:nowrap;}',
     '.wb-slot-bar-btn:hover{background:rgba(255,255,255,.18);}',
     '.wb-slot-bar-btn.is-alt{opacity:.9;border-left:1px solid rgba(255,255,255,.25);padding-left:8px;border-radius:0 4px 4px 0;}',
     '.sky-preview-notice{display:none!important;}',
@@ -376,10 +462,10 @@ function eventElement(target: EventTarget | null): Element | null {
     slotEditBtn.textContent = '✎ 编辑' + label;
     slotEditBtn.style.display = payload.ref ? '' : 'none';
     var rect = slotEl.getBoundingClientRect();
-    slotBar.style.top = Math.max(4, Math.round(rect.top + window.scrollY + 6)) + 'px';
-    slotBar.style.left = Math.max(8, Math.round(rect.left + window.scrollX + rect.width / 2)) + 'px';
-    slotBar.style.transform = 'translateX(-50%)';
+    slotBar.style.top = Math.round(rect.top + 6) + 'px';
+    // 浮条靠右，给触屏预留槽位中央的点击区域，避免浏览器把轻触吸附到旁边的按钮。
     slotBar.style.display = 'inline-flex';
+    slotBar.style.left = Math.max(0, Math.min(document.documentElement.clientWidth, rect.right) - slotBar.offsetWidth - 6) + 'px';
   }
   slotEditBtn.addEventListener('click', function (ev: MouseEvent) {
     ev.preventDefault(); ev.stopPropagation();
@@ -413,7 +499,8 @@ function eventElement(target: EventTarget | null): Element | null {
     }
     setHover(overEl.closest('[data-sky-id]') as HTMLElement | null);
   }, true);
-  document.addEventListener('mouseleave', function(){ setHover(null); hideSlotBar(); }, true);
+  // 子节点之间移入工具条时也会触发 mouseleave，不能在捕获阶段清掉所属槽位。
+  document.addEventListener('mouseleave', function(){ setHover(null); hideSlotBar(); });
 
   // 画布内重播一次动效。
   // 入场动画绑了 view() 时间线之后，进度由滚动位置决定：元素一进视口就落在末帧，
@@ -460,9 +547,15 @@ function eventElement(target: EventTarget | null): Element | null {
     if (editorState.preview) return;
     // 槽位优先：点页眉 / 页脚（含它们内部的内容）走的不是「选中本页节点」，
     // 而是「这段 DOM 属于站点结构」——父窗口据此打开槽位面板。
-    var clickEl = eventElement(ev.target);
-    if (clickEl && clickEl.closest('.wb-slot-bar')) return;
-    if (clickEl?.closest("[data-wb-geometry],[data-wb-ruler],[data-wb-guides]")) return;
+    var hit = eventElement(ev.target);
+    var clickEl = emptyOwner(hit) || hit;
+    if (clickEl?.closest('.wb-slot-bar-btn')) return;
+    if (clickEl?.closest('.wb-slot-bar') && activeBarSlot) {
+      ev.preventDefault(); ev.stopPropagation();
+      send('wb-slot-select', slotPayloadOf('wb-slot-select',activeBarSlot));
+      return;
+    }
+    if (clickEl?.closest("[data-wb-geometry],[data-wb-layout-tool],[data-wb-ruler],[data-wb-guides]")) return;
     // 组件交互控件（轮播箭头 / 圆点 / 图册翻页）把事件还给组件脚本。
     // 这里在 capture 阶段：一旦 preventDefault + stopPropagation，元素自身的 click
     // 监听永远收不到 —— 画布里的箭头就会「点了没反应」（用户报的那个现象）。
@@ -487,7 +580,12 @@ function eventElement(target: EventTarget | null): Element | null {
     var target = clickEl ? clickEl.closest('[data-sky-id]') : null;
     if(!target) return;
     ev.preventDefault(); ev.stopPropagation();
-    if (target.closest('[data-wb-locked="true"]')) return;
+    if (lockedTarget(target)) return;
+    if(target.classList.contains('wb-empty-container')){
+      send('wb-select',{id:target.getAttribute('data-sky-id')});
+      send('wb-insert-here',{id:target.getAttribute('data-sky-id')});
+      return;
+    }
     send('wb-select', { id: target.getAttribute('data-sky-id'), shiftKey: ev.shiftKey, ctrlKey: ev.ctrlKey, metaKey: ev.metaKey });
   }, true);
 
@@ -534,6 +632,57 @@ function eventElement(target: EventTarget | null): Element | null {
     return best ? best.querySelector('[data-sky-id]') : null;
   }
 
+  // 选中节点不变时，断点切换、局部替换和图片加载也会改变插入位置。
+  let insertAnchor: HTMLElement | null = null;
+  const insertObserver = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(syncFloatingTools);
+  insertObserver?.observe(document.documentElement);
+  const emptyTargets = new Map<HTMLElement,HTMLButtonElement>();
+  function emptyOwner(el: Element | null) {
+    const id = el?.getAttribute('data-wb-empty-owner');
+    return id ? queryElement(id) : null;
+  }
+  // 没有自然高度的空栏仍可点选和接收拖放；投放按钮不参与页面排版和滚动范围。
+  function syncEmptyTargets(){
+    const limit = document.documentElement.clientWidth;
+    for (const [el,button] of emptyTargets) {
+      const box = el.getBoundingClientRect();
+      const width = Math.min(96,box.width,limit);
+      button.hidden = !width || box.height >= 18 || el === insertAnchor;
+      if (button.hidden) continue;
+      button.style.width = width + 'px';
+      button.style.left = (box.left + (box.width-width)/2) + 'px';
+      button.style.top = Math.min(box.top,document.documentElement.scrollHeight-window.scrollY-24) + 'px';
+    }
+  }
+  function syncFloatingTools(){
+    syncInsertButton();
+    syncEmptyTargets();
+    if (activeBarSlot) showSlotBar(activeBarSlot.isConnected ? activeBarSlot : null);
+  }
+  function syncInsertButton(){
+    const id = editorState.selectedId;
+    const el = !editorState.preview && id ? queryElement(id) : null;
+    if (el !== insertAnchor) {
+      if (insertAnchor && !emptyTargets.has(insertAnchor)) insertObserver?.unobserve(insertAnchor);
+      insertAnchor = el;
+      if (el) insertObserver?.observe(el);
+    }
+    if (!el || !id || el.hasAttribute('data-sky-slot')) {
+      insertBtn.style.display = 'none';
+      return;
+    }
+    const rect = el.getBoundingClientRect();
+    insertBtn.style.display = 'block';
+    insertBtn.setAttribute('data-target-id',visibleSlideOwner(el)?.getAttribute('data-sky-id') || id);
+    const width = insertBtn.offsetWidth;
+    const root = document.documentElement;
+    const left = Math.max(0,Math.min(rect.left + (rect.width-width)/2,root.clientWidth-width));
+    const bottom = root.scrollHeight - window.scrollY;
+    const top = Math.min(rect.bottom + (rect.height < 32 ? 12 : 4), bottom - insertBtn.offsetHeight - 2);
+    insertBtn.style.left = left + 'px';
+    insertBtn.style.top = top + 'px';
+  }
+
   window.addEventListener('message', function(ev: MessageEvent){
     var d = bridgeMessage(ev);
     if (!d) return;
@@ -542,34 +691,20 @@ function eventElement(target: EventTarget | null): Element | null {
       document.querySelectorAll('[data-sky-id].wb-selected').forEach(function (old) {
         old.classList.remove('wb-selected');
       });
+      if (d.firstInstance) hitInstance=null;
       var markedIds: string[] = Array.isArray(d.selectedIds)
         ? (d.selectedIds as string[]).slice()
         : (d.id ? [String(d.id)] : []);
       if (d.id && markedIds.indexOf(String(d.id)) < 0) markedIds.push(String(d.id));
       editorState.selectedId = String(d.id || '');
       editorState.selectedIds = markedIds;
+      syncColumnHandles();
       markedIds.forEach(function (markedId: string) {
-        var marked = document.querySelector('[data-sky-id="' + markedId + '"]');
+        var marked = queryElement(markedId);
         if (marked) marked.classList.add('wb-selected');
       });
-      var el = d.id ? document.querySelector('[data-sky-id="' + String(d.id) + '"]') : null;
-      if (el) {
-        setHover(null);
-        // 字体 / 图片可能在这一两帧内才落位：补一次同步，别让角标停在旧位置。
-        var rect = el.getBoundingClientRect();
-        // 槽位不挂「+ 插入组件」：它内部的内容属于全局块，不归本页文档。
-        if (el.hasAttribute('data-sky-slot')) {
-          insertBtn.style.display = 'none';
-        } else {
-          insertBtn.style.display = 'block';
-          var slideOwner = visibleSlideOwner(el);
-          insertBtn.setAttribute('data-target-id', String(slideOwner ? (slideOwner.getAttribute('data-sky-id') || d.id) : d.id));
-          insertBtn.style.top = (rect.bottom + window.scrollY + (rect.height < 32 ? 12 : 4)) + 'px';
-          insertBtn.style.left = (rect.left + rect.width / 2 + window.scrollX) + 'px';
-        }
-      } else {
-        insertBtn.style.display = 'none';
-      }
+      if (d.id) setHover(null);
+      syncFloatingTools();
     }
     // 父窗口切换「动效」页签时请求重播：见 replayAnimations 的说明。
     if (d.type === 'wb-replay-anim' && !editorState.preview) {
@@ -638,7 +773,7 @@ function eventElement(target: EventTarget | null): Element | null {
   // 表格节点外层是滚动容器（不在文本叶节点白名单里），直接对它派发双击只会静默无反应；
   // 有 data-wb-field 子元素时改的是那段文字（标题优先，其次第一个单元格）。
   function enterTextEdit(id: string): void {
-    var el = document.querySelector('[data-sky-id="' + id + '"]');
+    var el = queryElement(id);
     if (!el) return;
     var host = el.matches('[data-wb-field]') ? el : el.querySelector('[data-wb-field]');
     (host || el).dispatchEvent(new MouseEvent('dblclick', {bubbles: true}));
@@ -648,7 +783,7 @@ function eventElement(target: EventTarget | null): Element | null {
   //    contenteditable 就地编辑 → 失焦/回车回写 AST（wb-edit-text 消息）。
   document.addEventListener('dblclick', function(ev: MouseEvent){
     var dblEl = eventElement(ev.target);
-    if (editorState.preview || !dblEl || dblEl.closest('[data-wb-locked="true"]')) return;
+    if (editorState.preview || !dblEl || lockedTarget(dblEl)) return;
     // 双击槽位（页眉 / 页脚 / 公告条）直达对应结构模板编辑（类 Elementor）。
     var dblSlot = dblEl.closest('[data-sky-slot]');
     if (dblSlot) {
@@ -659,6 +794,11 @@ function eventElement(target: EventTarget | null): Element | null {
     var found = dblEl.closest('[data-sky-id]') as HTMLElement | null;
     if(!found) return;
     var nodeFact = editorState.nodes.find(function (node) { return node.id === found!.dataset.skyId; });
+    if (nodeFact && !nodeFact.locked && ['core.productList','core.articleList'].includes(nodeFact.type)) {
+      ev.preventDefault();ev.stopPropagation();
+      send('wb-ctx',{id:nodeFact.id,op:'edit-card'});
+      return;
+    }
     if (nodeFact && nodeFact.type === 'core.text' && !nodeFact.locked) {
       ev.preventDefault(); ev.stopPropagation();
       send('wb-open-text-panel', { id: nodeFact.id });
@@ -724,12 +864,13 @@ function eventElement(target: EventTarget | null): Element | null {
 
   // 2) 画布右键菜单：编辑/复制/粘贴到内部/删除/上移/下移/隐藏 + 动效快捷项。
   var ctxMenu: HTMLElement | null = null;
-  function closeCtxMenu(){ if (ctxMenu) { ctxMenu.remove(); ctxMenu = null; } }
+  function closeCtxMenu(){ if (ctxMenu) { ctxMenu.remove(); ctxMenu = null; send('wb-context-menu', { open: false }); showGridPreview(); } }
+  document.addEventListener('keydown',ev=>{if(ctxMenu && ev.key==='Escape'){ev.preventDefault();ev.stopImmediatePropagation();closeCtxMenu();}},true);
   document.addEventListener('contextmenu', function(ev: MouseEvent){
     var ctxEl = eventElement(ev.target);
     if (!ctxEl) return;
-    if (editorState.preview || ctxEl.closest('[data-wb-locked="true"]')) return;
-    var slotHit = ctxEl.closest('[data-sky-slot]');
+    if (editorState.preview || lockedTarget(ctxEl)) return;
+    var slotHit = ctxEl.closest('.wb-slot-bar') ? activeBarSlot : ctxEl.closest('[data-sky-slot]');
     closeCtxMenu();
     if (slotHit) {
       // 槽位没有「复制 / 删除 / 上下移」这类本页操作：它只有「去改那个块」。
@@ -743,11 +884,12 @@ function eventElement(target: EventTarget | null): Element | null {
       });
       return;
     }
-    var target = ctxEl.closest('[data-sky-id]');
+    var target = emptyOwner(ctxEl) || ctxEl.closest('[data-sky-id]');
     if(!target) return; // 画布空白处不拦截（浏览器原生菜单）。
     ev.preventDefault(); ev.stopPropagation();
     var id = target.getAttribute('data-sky-id');
-    send('wb-select', { id: id });
+    const multi=!!id && (editorState.selectedIds?.length||0)>1 && editorState.selectedIds?.includes(id);
+    if (!multi) send('wb-select', { id: id });
     ctxMenu = document.createElement('div');
     ctxMenu.className = 'wb-ctx-menu';
     function item(icon: string, label: string, action: () => void){
@@ -777,15 +919,18 @@ function eventElement(target: EventTarget | null): Element | null {
       var text = document.createElement('span'); text.textContent = label; b.appendChild(text);
       var sub = document.createElement('div'); sub.className = 'wb-ctx-sub';
       function open(){
+        ctxMenu?.querySelectorAll('.wb-ctx-sub-wrap.is-open').forEach(other=>other.classList.remove('is-open'));
         wrap.classList.add('is-open');
-        var r = sub.getBoundingClientRect();
-        wrap.classList.toggle('is-flip', r.right > window.innerWidth - 8);
+        const r=wrap.getBoundingClientRect();
+        sub.style.left=Math.max(4,Math.min(innerWidth-sub.offsetWidth-4,r.right+sub.offsetWidth>innerWidth-4?r.left-sub.offsetWidth:r.right))+'px';
+        sub.style.top=Math.max(4,Math.min(innerHeight-sub.offsetHeight-4,r.top))+'px';
       }
       b.addEventListener('click', function(e: MouseEvent){
         e.stopPropagation();
         if (wrap.classList.contains('is-open')) wrap.classList.remove('is-open'); else open();
       });
-      b.addEventListener('pointerenter', open);
+      b.addEventListener('pointerenter', event=>{if(event.pointerType==='mouse')open();});
+      b.addEventListener('keydown', event=>{if(event.key==='ArrowRight'){event.preventDefault();open();sub.querySelector('button')?.focus();}});
       wrap.addEventListener('pointerleave', function(){ wrap.classList.remove('is-open'); });
       build(function(icon2: string, label2: string, action2: () => void){
         var sb = document.createElement('button'); sb.type = 'button';
@@ -798,63 +943,109 @@ function eventElement(target: EventTarget | null): Element | null {
       });
       wrap.appendChild(b); wrap.appendChild(sub); ctxMenu!.appendChild(wrap);
     }
-    item('pencil', bridgeText('bridge.editText', '编辑文本'), function(){ // 触发双击编辑（表格落在字段标记上）。
-      enterTextEdit(id || '');
-    });
-    item('maximize', '适应内容大小', function(){document.dispatchEvent(new CustomEvent('wb-fit-content',{detail:{id:id}}));});
-    item('expand', '适应全宽', function(){ sendCtx({type:'wb-ctx', id:id, op:'fit-full-width'}); });
-    item('palette', '样式', function(){ sendCtx({type:'wb-ctx', id:id, op:'style'}); });
-    item('move', '切换自由 / 排序模式', function(){ sendCtx({type:'wb-ctx', id:id, op:'geometry-mode'}); });
-    item('arrow-up', '按视觉整理顺序', function(){ sendCtx({type:'wb-ctx', id:id, op:'sort-visual'}); });
-    item('box', '包裹为容器', function(){ sendCtx({type:'wb-ctx', id:id, op:'wrap-container'}); });
-    separator();
-    item('copy', bridgeText('bridge.copy', '复制'), function(){ sendCtx({type:'wb-ctx', id:id, op:'copy'}); });
-    // 快捷条被挤掉（组件贴着视口边缘）时，「创建副本」必须仍有入口：
-    // 快捷条发的就是这个 op，父窗口 canvas.ts 的 case 'duplicate' 已就绪。
-    item('copy-plus', DUPLICATE_LABEL, function(){ sendCtx({type:'wb-ctx', id:id, op:'duplicate'}); });
-    item('scissors', bridgeText('bridge.cut', '剪切'), function(){ sendCtx({type:'wb-ctx', id:id, op:'cut'}); });
-    item('clipboard', bridgeText('bridge.pasteInside', '粘贴到内部'), function(){ sendCtx({type:'wb-ctx', id:id, op:'paste-inside'}); });
-    separator();
-    submenu('arrow-up', '排列', function(add){
-      add('arrow-up', bridgeText('bridge.moveUp', '上移'), function(){ sendCtx({type:'wb-ctx', id:id, op:'move-up'}); });
-      add('arrow-down', bridgeText('bridge.moveDown', '下移'), function(){ sendCtx({type:'wb-ctx', id:id, op:'move-down'}); });
-    });
-    submenu('align-center', '对齐', function(add){
-      add('align-left', '靠左', function(){ sendCtx({type:'wb-ctx', id:id, op:'align-left'}); });
-      add('align-center', '水平居中', function(){ sendCtx({type:'wb-ctx', id:id, op:'align-center'}); });
-      add('align-right', '靠右', function(){ sendCtx({type:'wb-ctx', id:id, op:'align-right'}); });
-    });
-    submenu('layers', '选择', function(add){
-      add('', '选择父级', function(){ sendCtx({type:'wb-ctx', id:id, op:'select-parent'}); });
-      add('', '选择内部组件', function(){ sendCtx({type:'wb-ctx', id:id, op:'select-inside'}); });
-      add('', '继承当前端几何', function(){ sendCtx({type:'wb-ctx', id:id, op:'reset-geometry'}); });
-    });
-    submenu('move', '尺寸', function(add){
-      add('ruler', '切换宽度单位', function(){ sendCtx({type:'wb-ctx', id:id, op:'geometry-unit'}); });
-      add('maximize', '锁定缩放比例', function(){ sendCtx({type:'wb-ctx', id:id, op:'geometry-ratio'}); });
-    });
-    submenu('sparkles', '入场动画', function(add){
-      (['fade-in-up','zoom-in','slide-in-up','blur-in'] as string[]).forEach(function(eff: string){
-        add('', eff, function(){ sendCtx({type:'wb-ctx', id:id, op:'entrance', value:eff}); });
+    const action=(op:string,value='')=>()=>sendCtx({type:'wb-ctx',id,op,value});
+    const facts=editorState.nodes.find(node=>node.id===id);
+    const labels=editorState.layoutLabels || layoutLabels();
+    const parent=target.parentElement?.closest<HTMLElement>('[data-sky-id]');
+    const insideGrid=parent && parent.dataset.wbSplitParent==='true';
+    const isContainer=facts?.type==='core.container';
+    const isList=facts?.type==='core.articleList' || facts?.type==='core.productList';
+    const canPaste=isContainer || ['core.dialog','core.bottomsheet','core.slider','core.tabs','core.accordion','core.marquee','core.cardstack','core.slot','core.collectionLoop'].includes(facts?.type || '');
+    if (multi || isContainer) {
+      const title=document.createElement('div');
+      title.className='wb-ctx-group';
+      title.textContent=multi?labels.batch:labels.split;
+      const grid=gridOf(editorState.doc && locateNode(editorState.doc.root,id || ''));
+      const selected=grid && !multi ? gridChoice(grid,editorState.device||'desktop') : '';
+      ctxMenu.append(title,gridPicker(labels,selected,code=>{
+        closeCtxMenu();
+        action(multi?'arrange-selection':'split',code)();
+      },multi?undefined:code=>showGridPreview(target!,code,labels)));
+      separator();
+    }
+    if (multi) {
+      const batch=(op:string,opts?:Record<string,string>)=>()=>send('wb-batch-op',{op,...opts});
+      item('copy-plus',labels.copy,action('duplicate'));
+      submenu('scissors',labels.tools,add=>{
+        add('copy',bridgeText('bridge.copy','复制'),action('copy'));
+        add('scissors',bridgeText('bridge.cut','剪切'),action('cut'));
+        if(editorState.canPasteStyle)add('palette',labels.pasteStyle,action('paste-style'));
+        add('trash',bridgeText('bridge.delete','删除'),action('delete'));
       });
-    });
-    item('pointer', bridgeText('bridge.hoverLift', '悬浮上浮'), function(){ sendCtx({type:'wb-ctx', id:id, op:'hover', value:'lift'}); });
-    separator();
-    item('trash', bridgeText('bridge.delete', '删除'), function(){ sendCtx({type:'wb-ctx', id:id, op:'delete'}); });
+      submenu('arrow-up',labels.arrange,add=>{
+        add('arrow-up',bridgeText('bridge.moveUp','上移'),action('move-up'));
+        add('arrow-down',bridgeText('bridge.moveDown','下移'),action('move-down'));
+      });
+      item('box',labels.group,batch('group'));
+      item('align-left',labels.row,action('arrange-selection','row'));
+      item('align-center',labels.stack,action('arrange-selection','stack'));
+      item('',labels.groupX,batch('distribute',{axis:'x'}));
+      item('',labels.groupY,batch('distribute',{axis:'y'}));
+      item('',labels.lock,batch('toggle-locked'));
+      item('',labels.hide,batch('toggle-hidden'));
+    } else {
+      if (isList) item('pencil',labels.card,action('edit-card'));
+      if (facts?.type==='core.text' || facts?.type==='core.heading' || target.querySelector('[data-wb-field]')) {
+        item('pencil',bridgeText('bridge.editText','编辑文本'),()=>enterTextEdit(id || ''));
+      }
+      if (insideGrid && isContainer) {
+        submenu('box',labels.columns,add=>{
+          add('',labels.addLeft,action('column-left'));
+          add('',labels.addRight,action('column-right'));
+          add('',labels.merge,action('merge-column'));
+        });
+      }
+      item('palette',labels.style,action('style'));
+      submenu('sparkles',labels.motion,add=>{
+        add('sparkles',labels.motion,action('motion'));
+        add('copy',labels.copyMotion,action('copy-motion'));
+        add('pointer',bridgeText('bridge.hoverLift','悬浮上浮'),action('hover','lift'));
+      });
+      submenu('scissors',labels.tools,add=>{
+        add('copy',bridgeText('bridge.copy','复制'),action('copy'));
+        add('scissors',bridgeText('bridge.cut','剪切'),action('cut'));
+        if(canPaste)add('clipboard',bridgeText('bridge.pasteInside','粘贴到内部'),action('paste-inside'));
+        add('palette',labels.copyStyle,action('copy-style'));
+        if(editorState.canPasteStyle)add('palette',labels.pasteStyle,action('paste-style'));
+      });
+      item('copy-plus',labels.copy,action('duplicate'));
+      separator();
+      submenu('arrow-up',labels.arrange,add=>{
+        add('arrow-up',bridgeText('bridge.moveUp','上移'),action('move-up'));
+        add('arrow-down',bridgeText('bridge.moveDown','下移'),action('move-down'));
+        add('box',labels.wrap,action('wrap-container'));
+        add('move',labels.mode,action('geometry-mode'));
+        add('arrow-up',labels.sort,action('sort-visual'));
+      });
+      submenu('align-center',labels.align,add=>{
+        add('align-left',labels.start,action('align-left'));
+        add('align-center',labels.middle,action('align-center'));
+        add('align-right',labels.end,action('align-right'));
+      });
+      submenu('layers',labels.select,add=>{
+        if(parent)add('',labels.parent,action('select-parent'));
+        if(target!.querySelector('[data-sky-id]'))add('',labels.inside,action('select-inside'));
+        add('',labels.inherit,action('reset-geometry'));
+      });
+      submenu('expand',labels.size,add=>{
+        add('maximize',labels.fit,()=>document.dispatchEvent(new CustomEvent('wb-fit-content',{detail:{id}})));
+        add('expand',labels.wide,action('fit-full-width'));
+        add('ruler',labels.unit,action('geometry-unit'));
+        add('maximize',labels.ratio,action('geometry-ratio'));
+      });
+      separator();
+      item('trash',bridgeText('bridge.delete','删除'),action('delete'));
+    }
     document.body.appendChild(ctxMenu);
-    // 定位（不越界）。
-    var x = Math.min(ev.pageX, window.innerWidth - 180);
-    var y = Math.min(ev.pageY, window.innerHeight - 320);
-    ctxMenu.style.left = x + 'px'; ctxMenu.style.top = y + 'px';
+    send('wb-context-menu', { open: true });
+    const bounds=ctxMenu.getBoundingClientRect();
+    ctxMenu.style.left=Math.max(4,Math.min(ev.clientX,innerWidth-bounds.width-4))+'px';
+    ctxMenu.style.top=Math.max(4,Math.min(ev.clientY,innerHeight-bounds.height-4))+'px';
+
   });
   document.addEventListener('click', function(ev: MouseEvent){
     if (ctxMenu && !ctxMenu.contains(ev.target as Node)) closeCtxMenu();
   }, true);
-
-  // 快捷条与右键菜单共用的「创建副本」文案。
-  // editorBridgeTexts 里还没有对应的桥接 key（登记表不在本次修复的改动范围），
-  // 两处引用同一常量，保证同一操作在两条入口上叫法一致。
-  var DUPLICATE_LABEL = '创建副本';
 
   // 选择框与工具条由公共几何控制器统一管理。
 
@@ -862,7 +1053,7 @@ function eventElement(target: EventTarget | null): Element | null {
   var directStyle = document.createElement('style');
   directStyle.textContent = [
     '[data-sky-id].wb-editing{outline:2px solid currentColor !important;outline-offset:2px;cursor:text;}',
-    '.wb-ctx-menu{position:absolute;z-index:99999;min-width:160px;background:var(--wb-surface,#fff);',
+    '.wb-ctx-menu{position:fixed;z-index:100090;max-height:calc(100vh - 10px);overflow:auto;min-width:160px;background:var(--wb-surface,#fff);',
     '  border:1px solid var(--wb-divider,#e5e7eb);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);',
     '  padding:4px;font-size:13px;color:var(--wb-ink,#1a1d21);}',
     '.wb-ctx-menu button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;padding:6px 10px;',
@@ -873,10 +1064,9 @@ function eventElement(target: EventTarget | null): Element | null {
     '.wb-ctx-sep{height:1px;background:var(--wb-divider,#e5e7eb);margin:4px 0;}',
     '.wb-ctx-sub-wrap{position:relative;}',
     '.wb-ctx-parent::after{content:"›";margin-left:auto;color:var(--wb-muted,#9ca3af);font-size:14px;line-height:1;}',
-    '.wb-ctx-sub{position:absolute;left:calc(100% + 4px);top:-4px;display:none;min-width:170px;background:var(--wb-surface,#fff);',
+    '.wb-ctx-sub{position:fixed;max-height:calc(100vh - 8px);overflow:auto;display:none;min-width:170px;background:var(--wb-surface,#fff);',
     '  border:1px solid var(--wb-divider,#e5e7eb);border-radius:8px;box-shadow:0 8px 24px rgba(0,0,0,.14);padding:4px;z-index:100000;}',
     '.wb-ctx-sub-wrap.is-open>.wb-ctx-sub{display:block;}',
-    '.wb-ctx-sub-wrap.is-flip>.wb-ctx-sub{left:auto;right:calc(100% + 4px);}',
     '.wb-ctx-group{display:flex;align-items:center;gap:6px;padding:6px 10px 2px;font-size:11px;color:var(--wb-muted,#6b7280);font-weight:600;}',
     '.wb-ctx-group svg{width:13px;height:13px;flex:none;}',
   ].join('');
@@ -921,6 +1111,20 @@ function eventElement(target: EventTarget | null): Element | null {
   window.addEventListener('message', function (ev: MessageEvent) {
     var d = bridgeMessage(ev);
     if (!d || d.type !== 'wb-patch') return;
+    var nodeId = typeof d.id === 'string' ? d.id : '';
+    let fresh: Element | null = null;
+    if (nodeId && !d.removed && typeof d.html === 'string' && d.html) {
+      const tmp = document.createElement('div');
+      tmp.innerHTML = d.html;
+      fresh = tmp.firstElementChild;
+      // 按整页裁剪的公共样式不在节点补丁中。首次出现对应控件时由宿主补齐后再替换。
+      for (const selector of ['.btn', '.form-input,.form-select,.form-textarea,.checkbox,.radio,.wb-stepper,.wb-seg', '.pagination-pages']) {
+        if (fresh && (fresh.matches(selector) || fresh.querySelector(selector)) && !document.querySelector(selector)) {
+          send('wb-patch-miss', { id: nodeId });
+          return;
+        }
+      }
+    }
     cancelBridgeGeometry();
     // 整页样式先落盘：紧接着的局部替换要按新动画定义重播，顺序反了会读到旧关键帧。
     if (typeof d.css === 'string') {
@@ -930,7 +1134,6 @@ function eventElement(target: EventTarget | null): Element | null {
       // 始终置于 <head> 末尾，确保后续单节点或全量样式补丁不被早先创建的 data-node-style 压制。
       document.head.appendChild(st);
     }
-    var nodeId = typeof d.id === 'string' ? d.id : '';
     var el = nodeId ? document.querySelector('[data-sky-id="' + nodeId + '"]') : null;
     // 节点已被删除：只清样式，不动 DOM（DOM 由随后的整页刷新收敛）。
     if (d.removed || !el) {
@@ -938,36 +1141,31 @@ function eventElement(target: EventTarget | null): Element | null {
       if (!d.removed && nodeId) send('wb-patch-miss', { id: nodeId });
       return;
     }
-    if (typeof d.html === 'string' && d.html) {
-      var tmp = document.createElement('div');
-      tmp.innerHTML = d.html;
-      var fresh = tmp.firstElementChild;
-      if (fresh) {
-        syncNodeStyles(d.styles, '', !!d.fullStyles);
-        // 旧节点上的控件实例先显式销毁：增强用 data-*-bound 幂等守卫，但定时器、
-        // 观察者、事件监听不跟着 DOM 一起消失，替换前必须给它们一个收尾机会。
-        el.dispatchEvent(new CustomEvent('wb:node-dispose', { bubbles: true }));
-        fresh.setAttribute('data-sky-id', nodeId);
-        fresh.setAttribute('draggable', 'true');
-        if (el.classList.contains('wb-selected')) fresh.classList.add('wb-selected');
-        // 画布滚动位置与选中态挂在 iframe 的 document 上，替换单个节点不会动它们。
-        el.replaceWith(fresh);
-        applyEditorState();
-        // 局部替换的元素没有执行过期脚本：把整页增强初始化重跑一遍，
-        // 新元素上的开关 / 分段 / 滑块才有绑定。增强函数自带幂等守卫。
-        var reinit = (window as unknown as { __WB_REINIT_ENHANCE__?: () => void }).__WB_REINIT_ENHANCE__;
-        if (typeof reinit === 'function') reinit();
-        // 新节点子树重扫一遍（画布内的控件走同一套 scan 约定），并广播就绪事件。
-        var scan = (window as unknown as { WBUI?: { scan?: (root: Element) => void } }).WBUI;
-        if (scan && typeof scan.scan === 'function') {
-          try { scan.scan(fresh); } catch (_) { /* 画布里的控件扫描失败不影响替换结果 */ }
-        }
-        fresh.dispatchEvent(new CustomEvent('wb:node-ready', { bubbles: true }));
-        if (d.model && typeof d.model === 'object') {
-          syncBridgeGeometryDocument(d.model as unknown as EditorDocument);
-        }
-        // 作者刚在面板里改了动效，局部刷新后当场重播一次，改完就能看到。
+    if (fresh) {
+      syncNodeStyles(d.styles, '', !!d.fullStyles);
+      // 旧节点上的控件实例先显式销毁：增强用 data-*-bound 幂等守卫，但定时器、
+      // 观察者、事件监听不跟着 DOM 一起消失，替换前必须给它们一个收尾机会。
+      el.dispatchEvent(new CustomEvent('wb:node-dispose', { bubbles: true }));
+      fresh.setAttribute('data-sky-id', nodeId);
+      fresh.setAttribute('draggable', 'true');
+      if (el.classList.contains('wb-selected')) fresh.classList.add('wb-selected');
+      // 画布滚动位置与选中态挂在 iframe 的 document 上，替换单个节点不会动它们。
+      el.replaceWith(fresh);
+      applyEditorState();
+      // 局部替换的元素没有执行过期脚本：把整页增强初始化重跑一遍，
+      // 新元素上的开关 / 分段 / 滑块才有绑定。增强函数自带幂等守卫。
+      var reinit = (window as unknown as { __WB_REINIT_ENHANCE__?: () => void }).__WB_REINIT_ENHANCE__;
+      if (typeof reinit === 'function') reinit();
+      // 新节点子树重扫一遍（画布内的控件走同一套 scan 约定），并广播就绪事件。
+      var scan = (window as unknown as { WBUI?: { scan?: (root: Element) => void } }).WBUI;
+      if (scan && typeof scan.scan === 'function') {
+        try { scan.scan(fresh); } catch (_) { /* 画布里的控件扫描失败不影响替换结果 */ }
       }
+      fresh.dispatchEvent(new CustomEvent('wb:node-ready', { bubbles: true }));
+      if (d.model && typeof d.model === 'object') {
+        syncBridgeGeometryDocument(d.model as unknown as EditorDocument);
+      }
+      // 作者刚在面板里改了动效，局部刷新后当场重播一次，改完就能看到。
     }
   });
 
@@ -979,27 +1177,58 @@ function eventElement(target: EventTarget | null): Element | null {
         if (cls.indexOf(WB_SKY_PREFIX) === 0) (element as HTMLElement).dataset.skyId = cls.slice(WB_SKY_PREFIX.length);
       });
     });
+    const grids=new Map<string,boolean>();
+    function readGrids(nodes:ComponentNode[]){
+      for (const node of nodes) {
+        const grid=gridOf(node);
+        if (grid)grids.set(node.id,!!grid.split);
+        if(node.children)readGrids(node.children);
+      }
+    }
+    readGrids(editorState.doc?.root||[]);
+    const empty = new Set<HTMLElement>();
     (editorState.nodes as BridgeNode[]).forEach(function (node: BridgeNode) {
-      document.querySelectorAll('[data-sky-id="' + node.id + '"]').forEach(function (element) {
+      const instances=document.querySelectorAll('[data-sky-id="' + node.id + '"]');
+      const current=selectedInstance(node.id) || instances[0];
+      instances.forEach(function (element) {
         var el = element as HTMLElement;
+        el.dataset.wbGrid=String(grids.has(node.id));
+        el.dataset.wbSplitParent=String(grids.get(node.id)===true);
+        el.dataset.wbContainer=String(node.type==='core.container');
         el.dataset.wbLocked = String(node.locked);
         el.dataset.wbHidden = String(node.hidden);
         el.draggable = !editorState.preview && !node.locked;
         element.classList.toggle('wb-empty-container', node.type === 'core.container' && !element.querySelector('[data-sky-id]') && !element.textContent.trim());
-        element.classList.remove("wb-empty-placeholder");
-        var styleMap = (el as HTMLElement & {computedStyleMap?:()=>Map<string,{toString():string}>}).computedStyleMap?.();
-        var authoredHeight = styleMap?.get('height')?.toString() || 'auto';
-        var minHeight = getComputedStyle(el).minHeight;
-        element.classList.toggle('wb-empty-placeholder', el.classList.contains('wb-empty-container') && authoredHeight === 'auto' && (minHeight === '0px' || minHeight === 'auto'));
+        if (!editorState.preview && !node.locked && el.classList.contains('wb-empty-container') && !el.closest('[data-wb-locked="true"],[data-sky-slot]')) {
+          empty.add(el);
+          if (!emptyTargets.has(el)) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'wb-empty-placeholder';
+            button.textContent = insertBtn.textContent;
+            button.setAttribute('data-wb-empty-owner',node.id);
+            button.hidden = true;
+            emptyTargets.set(el,button);
+            document.body.appendChild(button);
+            insertObserver?.observe(el);
+          }
+        }
         var selectedSet = Array.isArray(editorState.selectedIds) && editorState.selectedIds.length
           ? editorState.selectedIds
           : (editorState.selectedId ? [editorState.selectedId] : []);
-        element.classList.toggle('wb-selected', !editorState.preview && selectedSet.indexOf(node.id) >= 0);
-        element.classList.toggle('wb-selected-primary', !editorState.preview && node.id === editorState.selectedId);
+        element.classList.toggle('wb-selected', element===current && !editorState.preview && selectedSet.indexOf(node.id) >= 0);
+        element.classList.toggle('wb-selected-primary', element===current && !editorState.preview && node.id === editorState.selectedId);
       });
     });
-    var selected = editorState.selectedId ? document.querySelector('[data-sky-id="' + editorState.selectedId + '"]') : null;
-    if (editorState.preview) { insertBtn.style.display = 'none'; hideSlotBar(); closeCtxMenu(); clearDropMarks(); setHover(null); }
+    for (const [el,button] of emptyTargets) {
+      if (empty.has(el)) continue;
+      button.remove();
+      if (el !== insertAnchor) insertObserver?.unobserve(el);
+      emptyTargets.delete(el);
+    }
+    syncColumnHandles();
+    syncFloatingTools();
+    if (editorState.preview) { hideSlotBar(); closeCtxMenu(); clearDropMarks(); setHover(null); }
   }
   var stateStyle = document.createElement('style');
   stateStyle.textContent = [
@@ -1008,8 +1237,8 @@ function eventElement(target: EventTarget | null): Element | null {
     'html:not([data-wb-preview]) [data-wb-hidden="true"]{display:block!important;opacity:.35;}',
     // 空容器占位：同样画在外侧；选中时让位给 .wb-selected 的实线轮廓（这条选择器权重更高）。
     'html:not([data-wb-preview]) .wb-empty-container:not(.wb-selected){outline:1px dashed currentColor;outline-offset:2px;}',
-    ':where(html:not([data-wb-preview]) .wb-empty-placeholder){min-height:96px;}',
-    'html:not([data-wb-preview]) .wb-empty-container::after{content:"+ ' + bridgeText('bridge.insert', '插入组件') + '";position:absolute;inset:0;display:grid;place-items:center;font:12px system-ui;color:#888;pointer-events:none;}',
+    '.wb-empty-placeholder{position:fixed;z-index:99997;height:24px;overflow:clip;white-space:nowrap;border:1px dashed currentColor;border-radius:4px;background:var(--wb-surface,#fff);color:var(--wb-muted,#656565);font:12px system-ui;cursor:pointer;}',
+    'html:not([data-wb-preview]) .wb-empty-container::after{content:"+ ' + bridgeText('bridge.insert', '插入组件') + '";position:absolute;inset:0;display:grid;place-items:center;overflow:clip;white-space:nowrap;font:12px system-ui;color:#888;pointer-events:none;}',
     '[data-wb-preview] [data-sky-id],[data-wb-preview] [data-sky-slot]{outline:none!important;cursor:revert!important;}',
     '[data-wb-preview] .wb-bridge-insert,[data-wb-preview] .wb-ctx-menu,[data-wb-preview] .wb-slot-bar{display:none!important;}'
   ].join('');
@@ -1029,6 +1258,8 @@ function eventElement(target: EventTarget | null): Element | null {
     applyEditorState();
     var model = (d.doc && typeof d.doc === 'object') ? d.doc as unknown as EditorDocument : null;
     installBridgeGeometry({
+      selectedInstance,
+      layoutLabels: state.layoutLabels,
       doc: model,
       device: (d.device === 'tablet' || d.device === 'mobile' ? d.device : 'desktop') as 'desktop' | 'tablet' | 'mobile',
       selectedId: String(d.selectedId || ''),
@@ -1038,20 +1269,57 @@ function eventElement(target: EventTarget | null): Element | null {
       docRev: typeof d.docRev === 'number' ? d.docRev : 0,
     });
   });
-  document.addEventListener('scroll', function () {
-    var selected = document.querySelector('[data-sky-id].wb-selected');
-    if (!selected || editorState.preview) return;
-  }, { capture: true, passive: true });
+  var scrollReportRaf = 0;
+  function reportBridgeScroll() {
+    syncFloatingTools();
+    var docEl = document.documentElement;
+    var x = Number.isFinite(window.scrollX) ? window.scrollX : ((docEl && docEl.scrollLeft) || 0);
+    var y = Number.isFinite(window.scrollY) ? window.scrollY : ((docEl && docEl.scrollTop) || 0);
+    send('wb-scroll', { x: Math.round(x), y: Math.round(y) });
+  }
+  function scheduleBridgeScrollReport() {
+    if (scrollReportRaf) return;
+    if (typeof requestAnimationFrame === 'function') {
+      scrollReportRaf = requestAnimationFrame(function () {
+        scrollReportRaf = 0;
+        reportBridgeScroll();
+      });
+      return;
+    }
+    reportBridgeScroll();
+  }
+  window.addEventListener('scroll', scheduleBridgeScrollReport, { passive: true });
+  document.addEventListener('scroll', scheduleBridgeScrollReport, { capture: true, passive: true });
   window.addEventListener('resize', applyEditorState);
+  document.addEventListener('wb-geometry-restored', syncFloatingTools);
 
   // ===== 画布查询协议：父页不再直接访问本文档 =====
   function queryElement(id: string): HTMLElement | null {
     if (!id) return null;
-    return (document.querySelector('.sky-c-' + id) || document.querySelector('[data-sky-id="' + id.replace(/"/g, '') + '"]')) as HTMLElement | null;
+    return selectedInstance(id) || (document.querySelector('.sky-c-' + id) || document.querySelector('[data-sky-id="' + id.replace(/"/g, '') + '"]')) as HTMLElement | null;
   }
   function queryRect(el: HTMLElement): Record<string, number> {
     var r = el.getBoundingClientRect();
     return { x: r.left, y: r.top, width: r.width, height: r.height, top: r.top, left: r.left, right: r.right, bottom: r.bottom };
+  }
+  // 只测页面的页眉，画布工具条、几何浮层和普通吸顶侧栏都不占用页面定位空间。
+  function headerInset(el: HTMLElement, rect: DOMRect, viewportH: number): number {
+    let inset = 0;
+    for (const header of document.querySelectorAll<HTMLElement>('header, [role="banner"], [data-sky-header], [data-sky-slot="header"]')) {
+      if (header.contains(el) || el.contains(header)) continue;
+      const style = getComputedStyle(header);
+      if (style.position !== 'sticky' && style.position !== 'fixed') continue;
+      if (style.visibility === 'hidden' || style.opacity === '0') continue;
+      const box = header.getBoundingClientRect();
+      if (!box.height || !box.width || box.bottom <= 0 || box.left >= rect.right || box.right <= rect.left) continue;
+      // 页眉上方可能还有公告栏。未吸顶时按 CSS top 推算吸顶后的底边，不能把公告栏的高度也加进去。
+      const sticky = style.position === 'sticky';
+      const top = sticky ? parseFloat(style.top) : box.top;
+      if (!Number.isFinite(top) || top >= viewportH / 2 || (sticky && box.top > top && box.top > rect.top)) continue;
+      const bottom = sticky ? top + box.height : box.bottom;
+      if (bottom < viewportH) inset = Math.max(inset, bottom);
+    }
+    return inset;
   }
   function scrollNodeIntoView(id: string): boolean {
     var el = queryElement(id);
@@ -1065,12 +1333,17 @@ function eventElement(target: EventTarget | null): Element | null {
     if (viewportH <= 0) return false;
     var scrollY = Number.isFinite(window.scrollY) ? window.scrollY : ((docEl && docEl.scrollTop) || 0);
     var scrollX = Number.isFinite(window.scrollX) ? window.scrollX : ((docEl && docEl.scrollLeft) || 0);
-    var marginY = Math.min(24, Math.floor(viewportH * 0.1));
+    var inset = headerInset(el, rect, viewportH);
+    var usableH = viewportH - inset;
+    var marginY = Math.min(24, Math.floor(usableH * 0.1));
     var nextTop = scrollY;
-    if (rect.height >= viewportH - marginY * 2) {
-      if (rect.bottom <= marginY || rect.top >= viewportH - marginY) nextTop = Math.max(0, Math.round(scrollY + rect.top - marginY));
-    } else if (rect.top < 0 || rect.bottom > viewportH) {
-      nextTop = Math.max(0, Math.round(scrollY + rect.top - (viewportH - rect.height) / 2));
+    if (rect.height >= usableH - marginY * 2) {
+      // 已在大容器中间时不跳回起点；顶部还在视口内但被页眉压住时才退让。
+      if (rect.bottom <= inset + marginY || rect.top >= viewportH - marginY || (rect.top >= 0 && rect.top < inset)) {
+        nextTop = Math.max(0, Math.round(scrollY + rect.top - inset - marginY));
+      }
+    } else if (rect.top < inset || rect.bottom > viewportH) {
+      nextTop = Math.max(0, Math.round(scrollY + rect.top - inset - (usableH - rect.height) / 2));
     }
     var nextLeft = scrollX;
     if (viewportW > 0) {
@@ -1084,6 +1357,7 @@ function eventElement(target: EventTarget | null): Element | null {
     if (nextTop === scrollY && nextLeft === scrollX) return false;
     var reduced = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     window.scrollTo({ top: nextTop, left: nextLeft, behavior: reduced ? 'auto' : 'smooth' });
+    scheduleBridgeScrollReport();
     return true;
   }
   function computedColorOf(id: string, path: string): string {
@@ -1205,6 +1479,19 @@ function eventElement(target: EventTarget | null): Element | null {
   window.addEventListener('message', function (ev: MessageEvent) {
     var d = bridgeMessage(ev);
     if (!d) return;
+    if (d.type === 'wb-restore-scroll') {
+      var targetX = Number(d.x);
+      var targetY = Number(d.y);
+      window.scrollTo({
+        left: Number.isFinite(targetX) && targetX > 0 ? Math.round(targetX) : 0,
+        top: Number.isFinite(targetY) && targetY > 0 ? Math.round(targetY) : 0,
+        behavior: 'auto'
+      });
+      applyEditorState();
+      if (typeof Event === 'function') window.dispatchEvent(new Event('scroll'));
+      reportBridgeScroll();
+      return;
+    }
     if (d.type === 'wb-geometry-command') {
       window.dispatchEvent(new CustomEvent('wb-geometry-command', { detail: { op: d.op, id: d.id, value: d.value } }));
       return;
@@ -1221,6 +1508,12 @@ function eventElement(target: EventTarget | null): Element | null {
         // 局部呈现失败退回整页刷新（父页按 node 重新提交预览）。
         send('wb-editor-op', { op: 'refresh-canvas' });
       }
+      return;
+    }
+    if (d.type === 'wb-catalog-result' && typeof d.reqId === 'number') {
+      const complete = catalogReads.get(d.reqId);
+      catalogReads.delete(d.reqId);
+      complete?.(d.data);
       return;
     }
     if (d.type !== 'wb-query') return;

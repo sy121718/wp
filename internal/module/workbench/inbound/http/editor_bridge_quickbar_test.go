@@ -79,7 +79,7 @@ try {
 }catch(e){document.getElementById('out').textContent='ERR:'+e.stack;}
 </script></body></html>`
 
-func TestEditorGeometryMoveBadgeReplacesToolbar(t *testing.T) {
+func TestEditorGeometryMoveBadgeAndToolbar(t *testing.T) {
 	raw, err := os.ReadFile("../../../../../pkg/builder/editor/src/js/editor/geometry-canvas.ts")
 	if err != nil {
 		t.Fatal(err)
@@ -87,12 +87,13 @@ func TestEditorGeometryMoveBadgeReplacesToolbar(t *testing.T) {
 	src := string(raw)
 	for _, want := range []string{
 		"wbGeometryMoveBadge",
-		"拖动移动组件",
+		"labels.moving",
+		"spacingPopover",
 		`bar.style.display = "none"`,
 		"chromePlacement",
 	} {
 		if !strings.Contains(src, want) {
-			t.Fatalf("移动标志替代工具条的契约缺少 %q", want)
+			t.Fatalf("移动标志与工具条的契约缺少 %q", want)
 		}
 	}
 }

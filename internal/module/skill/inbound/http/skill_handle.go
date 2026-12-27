@@ -47,3 +47,28 @@ func (h *SkillHandle) Run(c *web.Ctx) (any, error) {
 
 	return h.svc.Run(c.Context(), req, builtin.CurrentUserID(c))
 }
+
+// PreviewRepository 严格绑定公开仓库地址及可选离线归档。
+func (h *SkillHandle) PreviewRepository(c *web.Ctx) (any, error) {
+	req, err := binding.Form[skilldto.RepositoryPreviewReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.PreviewRepository(c.Context(), req, builtin.CurrentUserID(c))
+}
+
+func (h *SkillHandle) InstallRepository(c *web.Ctx) error {
+	req, err := binding.Form[skilldto.RepositoryActivateReq](c)
+	if err != nil {
+		return err
+	}
+	return h.svc.ActivateRepository(c.Context(), req, builtin.CurrentUserID(c), false)
+}
+
+func (h *SkillHandle) RestoreRepository(c *web.Ctx) error {
+	req, err := binding.Form[skilldto.RepositoryActivateReq](c)
+	if err != nil {
+		return err
+	}
+	return h.svc.ActivateRepository(c.Context(), req, builtin.CurrentUserID(c), true)
+}

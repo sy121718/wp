@@ -1,3 +1,4 @@
+const { canvasReady } = require('./canvas-frame.cjs');
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const { launch } = require('./puppeteer.cjs');
@@ -6,20 +7,24 @@ const { launch } = require('./puppeteer.cjs');
  const page=await browser.newPage(),base=process.argv[2],out=process.env.GOWP_FAQ_SCREENSHOTS||"/tmp/gowp-faq-polish";
  fs.mkdirSync(out,{recursive:true});page.setDefaultTimeout(12000);
  const crypto=require('node:crypto'),requests=new WeakMap(),previewEvidence=[],responseTasks=[];
- const errors=[],resourceErrors=[],network=[];let requestSeq=0,saveRequests=0;
+ const errors=[],resourceErrors=[],network=[];let requestSeq=0,saveRequests=0,invalidSave;
  const fingerprint=raw=>crypto.createHash('sha256').update(raw).digest('hex').slice(0,16);
  page.on('pageerror',e=>errors.push(e.message));
  page.on('console',m=>{if(m.type()==='error')resourceErrors.push({text:m.text(),url:m.location().url||''})});
  page.on('requestfailed',r=>errors.push(r.url()+' '+r.failure()?.errorText));
  page.on('request',r=>{
-  if(r.url().endsWith('/api/page/draft/save'))saveRequests++;
+  if(r.url().endsWith('/api/page/draft/save')){
+   saveRequests++;
+   const doc=JSON.parse(r.postData()).draftDocument;
+   if(doc.root.find(n=>n.id==='faq')?.props.items[3]?.question==='')invalidSave=r;
+  }
   if(!r.url().includes('/workbench/preview'))return;
   const raw=new URLSearchParams(r.postData()||'').get('draftDocument')||'';
   let items;try{items=JSON.parse(raw).root.find(n=>n.id==='faq')?.props?.items}catch{}
   requests.set(r,{id:++requestSeq,hash:fingerprint(raw),items,invalid:Array.isArray(items)&&items.some(x=>!x.question?.trim()||x.answer==='')});
  });
  page.on('response',r=>{
-  const request=requests.get(r.request()),expected=r.status()===422&&r.url().endsWith('/workbench/preview')&&request?.invalid===true;
+  const request=requests.get(r.request()),expected=r.status()===422&&(r.request()===invalidSave || r.url().endsWith('/workbench/preview')&&request?.invalid===true);
   network.push({status:r.status(),url:r.url().replace(base,''),expected});
   if(!request)return;
   responseTasks.push((async()=>{
@@ -32,11 +37,13 @@ const { launch } = require('./puppeteer.cjs');
  const verifyNetwork=async()=>{
   await Promise.all(responseTasks);
   fs.writeFileSync(out+'/preview-evidence.json',JSON.stringify(previewEvidence,null,2));
-  const expected=network.filter(r=>r.expected),actualResource=resourceErrors.filter(x=>x.text==='Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)'&&x.url.startsWith(base+'/workbench/preview'));
+  const expected=network.filter(r=>r.expected),actualResource=resourceErrors.filter(x=>x.text==='Failed to load resource: the server responded with a status of 422 (Unprocessable Entity)'&&(x.url.startsWith(base+'/workbench/preview')||x.url===base+'/api/page/draft/save'));
   assert.deepEqual(resourceErrors.filter(x=>!actualResource.includes(x)),[]);
   assert.equal(actualResource.length,expected.length,'每条预期资源错误均有对应的无效请求422');
   assert.deepEqual(network.filter(r=>r.status>=400&&!r.expected),[]);assert.deepEqual(errors,[]);
-  console.log('NETWORK-OK '+JSON.stringify({expectedInvalidPreview:expected.length,otherErrors:0}));
+  const invalidSaves=expected.filter(r=>r.url==='/api/page/draft/save').length;
+  assert.equal(invalidSaves,process.env.GOWP_FAQ_LAYOUT_ONLY==='1'?0:1);
+  console.log('NETWORK-OK '+JSON.stringify({expectedInvalidPreview:expected.length-invalidSaves,expectedInvalidSave:invalidSaves,otherErrors:0}));
  };
  const settled=async()=>{await page.waitForNetworkIdle({idleTime:250, timeout: 3000}).catch(()=>{});await page.waitForFunction(()=>!document.querySelector("#wb-canvas")?.dataset.geometryValidating&&!window.__wb?._geometryPendingPatch)};
  const stable=async()=>{await page.mouse.move(0,999);await page.waitForFunction(()=>document.getAnimations().every(a=>a.playState!=="running"))};
@@ -71,23 +78,49 @@ const { launch } = require('./puppeteer.cjs');
  }
  const node=()=>page.evaluate(()=>structuredClone(window.__wb.findNode('faq')));
  const flush=async()=>{assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),true);await settled()};
- const canvas=async()=>{await page.waitForFunction(()=>document.querySelector('#wb-canvas')?.contentDocument?.querySelector('[data-sky-id="faq"]'));return(await page.$('#wb-canvas')).contentFrame()};
- async function history(before,after,label,persist=true,rejectUndo=false){
+ const canvas=async()=>canvasReady(page,'[data-sky-id="faq"]');
+ async function history(before,after,label,persist=true){
   if(persist)await flush();else await settled();assert.deepEqual(await node(),after,label+' apply');
   await page.click('#wb-undo');await settled();assert.deepEqual(await node(),before,label+' undo');
-  if(rejectUndo){const count=saveRequests,doc=await page.evaluate(()=>JSON.stringify(window.__wb.doc));assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),false,'无效历史禁止保存');await settled();assert.equal(saveRequests,count,'无效历史未发送保存请求');assert.equal(await page.evaluate(()=>JSON.stringify(window.__wb.doc)),doc,'失败保存保留输入');console.log('INVALID-UNDO-SAVE-BLOCKED')}
-  await page.click('#wb-redo');await settled();assert.deepEqual(await node(),after,label+' redo');if(rejectUndo){await flush();console.log('VALID-REDO-SAVE-RESTORED')}console.log('HISTORY-OK '+label);
+  await page.click('#wb-redo');await settled();assert.deepEqual(await node(),after,label+' redo');
+  console.log('HISTORY-OK '+label);
  }
  try{
   if(process.env.GOWP_FAQ_EDITOR_ONLY!=='1')for(const width of [1440,768,375]){await page.setViewport({width,height:1000,isMobile:width===375,hasTouch:width===375});for(const variant of ['long','default','many'])await layout(width,variant);await interactions(width)}
   if(process.env.GOWP_FAQ_LAYOUT_ONLY==='1'){await verifyNetwork();console.log('FAQ-POLISH-OK');return;}
   await page.setViewport({width:1440,height:1000,isMobile:false,hasTouch:false});await page.goto(base+'/editor',{waitUntil:'networkidle0'});await canvas();await page.evaluate(()=>window.__wb.select('faq'));await settled();
   const input='#wb-inspector input[placeholder="问题1"]';const before=await node();await page.click(input,{count:3});await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.type('保存后的常见问题？');await page.keyboard.press('Tab');await settled();let after=await node();assert.equal(after.props.items[0].question,'保存后的常见问题？');await history(before,after,'question');
-  {const before=await node();await page.click('#wb-inspector .wb-faq-answer-field trix-editor');await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.sendCharacter('编辑后的富文本答案');await page.keyboard.press('Tab');await settled();const after=await node();assert.ok(after.props.items[0].answer.includes('编辑后的富文本答案'));await history(before,after,'answer');}
+  {const before=await node();await page.click('#wb-inspector .wb-faq-answer-field trix-editor');await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.sendCharacter('编辑后的富文本答案');await page.waitForFunction(()=>window.__wb.findNode('faq').props.items[0].answer.includes('编辑后的富文本答案'));await page.keyboard.press('Tab');await settled();const after=await node();assert.ok(after.props.items[0].answer.includes('编辑后的富文本答案'));await history(before,after,'answer');}
   {const before=await node();await page.click('#wb-inspector .wb-repeater-row input[type="checkbox"]');await settled();const after=await node();assert.equal(after.props.items[0].open,!before.props.items[0].open);await history(before,after,'default-open');}
   {const before=await node();await page.click('#wb-inspector .wb-repeater-add');const after=await node();assert.equal(after.props.items.length,before.props.items.length+1);await history(before,after,'add',false);}
   {const before=await node();await page.click('#wb-inspector input[placeholder="问题4"]',{count:3});await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.sendCharacter('新增保留的问题？');await page.keyboard.press('Tab');await settled();const after=await node();assert.equal(after.props.items[3].question,'新增保留的问题？');await history(before,after,'added-question',false);}
-  {const before=await node();const fields=await page.$$('#wb-inspector .wb-faq-answer-field trix-editor');await fields.at(-1).click();await page.keyboard.sendCharacter('新增条目的完整答案');await page.keyboard.press('Tab');await settled();const after=await node();console.log('VALID-ADDED-DRAFT '+JSON.stringify(after));assert.ok(after.props.items[3].answer.includes('新增条目的完整答案'));await history(before,after,'added-answer',true,true);}
+  {const before=await node();const fields=await page.$$('#wb-inspector .wb-faq-answer-field trix-editor');await fields.at(-1).click();await page.keyboard.down('Control');await page.keyboard.press('a');await page.keyboard.up('Control');await page.keyboard.sendCharacter('新增条目的完整答案');await page.waitForFunction(()=>window.__wb.findNode('faq').props.items[3].answer.includes('新增条目的完整答案'));await page.keyboard.press('Tab');await settled();const after=await node();console.log('VALID-ADDED-DRAFT '+JSON.stringify(after));assert.ok(after.props.items[3].answer.includes('新增条目的完整答案'));assert.ok(before.props.items[3].answer);await history(before,after,'added-answer');}
+  // 新增条目已有默认答案。显式清空问题，再独立修正，撤销后应保留未完成的草稿。
+  {
+   const input='#wb-inspector input[placeholder="问题4"]';
+   const valid=await node();
+   await page.click(input);await page.keyboard.down('Control');await page.keyboard.press('a');await page.keyboard.up('Control');
+   await page.keyboard.press('Backspace');await page.keyboard.press('Tab');
+   await page.waitForFunction(()=>window.__wb.findNode('faq').props.items[3].question==='');
+   await settled();
+   const incomplete=await node();
+   await page.evaluate(()=>window.__wb.commitPendingHistory());
+   await page.waitForFunction(()=>Date.now()-(window.__wb.undoStack.at(-1)?.at || 0)>500);
+   await page.click(input);await page.keyboard.sendCharacter(valid.props.items[3].question);await page.keyboard.press('Tab');
+   await settled();assert.deepEqual(await node(),valid);
+   await page.click('#wb-undo');await settled();assert.deepEqual(await node(),incomplete);
+   const count=saveRequests,doc=await page.evaluate(()=>JSON.stringify(window.__wb.doc));
+   const rejected=page.waitForResponse(r=>r.url().endsWith('/api/page/draft/save'));
+   assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),false);
+   const error=await rejected;assert.equal(error.status(),422);
+   assert.match(await page.$eval('#wb-alert[data-scope=save]:not([hidden]) [role=alert]',el=>el.textContent),/第 4 条缺少问题/);
+   assert.equal(saveRequests,count+1);assert.equal(await page.evaluate(()=>JSON.stringify(window.__wb.doc)),doc);
+   assert.equal(await page.$eval(input,el=>el.value),'');
+   console.log('INVALID-UNDO-SAVE-BLOCKED');
+   await page.click('#wb-redo');await settled();assert.deepEqual(await node(),valid);await flush();
+   assert.equal(await page.$('#wb-alert[data-scope=save]:not([hidden])'),null);
+   console.log('VALID-REDO-SAVE-RESTORED');
+  }
   await flush();
   {const before=await node();const buttons=await page.$$('#wb-inspector .wb-repeater-row .wb-icon-btn');await buttons[2].click();await settled();const after=await node();assert.equal(after.props.items.length,before.props.items.length-1);assert.equal(after.props.items.at(-1).question,'新增保留的问题？');await history(before,after,'remove');}
   await flush();const beforeSave=await page.evaluate(()=>JSON.stringify(window.__wb.doc));const saving=page.waitForResponse(r=>r.url().endsWith('/api/page/draft/save'));await page.click('#wb-save-draft');assert.equal((await saving).status(),200);await settled();await page.reload({waitUntil:'networkidle0'});await canvas();assert.equal(await page.evaluate(()=>JSON.stringify(window.__wb.doc)),beforeSave);assert.equal((await node()).props.items.at(-1).question,'新增保留的问题？');assert.ok((await node()).props.items.at(-1).answer.includes('新增条目的完整答案'));console.log('SAVE-REOPEN-OK');

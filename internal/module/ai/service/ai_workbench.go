@@ -174,6 +174,10 @@ func (s *TaskService) WorkbenchBootstrap(ctx context.Context, uid int64, q *aidt
 	if err != nil {
 		return nil, err
 	}
+	experts, err := s.assistant.expertProfiles(ctx, uid, scope)
+	if err != nil {
+		return nil, err
+	}
 	providers, err := s.assistant.workbenchProviders(ctx, "")
 	if err != nil {
 		return nil, err
@@ -186,6 +190,7 @@ func (s *TaskService) WorkbenchBootstrap(ctx context.Context, uid int64, q *aidt
 		}
 	}
 	out := &aidto.WorkbenchBootstrapResp{
+		Experts:   enabledExperts(experts, skills),
 		Providers: []aidto.WorkbenchProvider{}, Projects: scope.projects, Sites: scope.sites, Skills: skills, SuggestedPrompts: suggested,
 		ReasoningLevels: []string{ReasoningEffortAuto, ReasoningEffortLow, ReasoningEffortMedium, ReasoningEffortHigh, ReasoningEffortXHigh},
 		ExecutionModes:  []string{ExecModeReadOnly, ExecModeConfirm, ExecModeDraftOnly, ExecModeFull},
@@ -205,7 +210,11 @@ func (s *TaskService) WorkbenchBootstrap(ctx context.Context, uid int64, q *aidt
 		out.DefaultProvider = out.Providers[0].ProviderKey
 		out.DefaultModel = out.Providers[0].Models[0].ID
 	}
-	for _, sp := range tools.Specs() {
+	personal, err := tools.authorizedTools(ctx, uid, scope, skills)
+	if err != nil {
+		return nil, err
+	}
+	for _, sp := range append(tools.Specs(), personal.specs()...) {
 		if sp.Name == "knowledge_search" && (!scope.ListProjects || !scope.ReadKnowledge) {
 			continue
 		}
@@ -216,7 +225,7 @@ func (s *TaskService) WorkbenchBootstrap(ctx context.Context, uid int64, q *aidt
 
 // CreateWorkbenchTask 只允许从界面新建独立任务。复制任务时由 Control 从原任务取得绑定。
 func (s *TaskService) CreateWorkbenchTask(ctx context.Context, uid int64, req *aidto.TaskCreateReq) (*aidto.TaskResp, error) {
-	if req == nil || req.SessionID != 0 {
+	if req == nil || req.SessionID != 0 || strings.TrimSpace(req.SourceEntry) == "operation" {
 		return nil, ErrInvalidParam
 	}
 	if err := s.assistant.ValidateWorkbenchScope(ctx, uid, req.ProjectID, req.SiteID); err != nil {
@@ -238,7 +247,7 @@ func (s *TaskService) WorkbenchSession(ctx context.Context, uid int64, req *aidt
 	if err != nil {
 		return 0, err
 	}
-	if task.ProjectID != strings.TrimSpace(req.ProjectID) || task.SiteID != strings.TrimSpace(req.SiteID) ||
+	if task.SourceEntry == "operation" || task.ProjectID != strings.TrimSpace(req.ProjectID) || task.SiteID != strings.TrimSpace(req.SiteID) ||
 		(req.SessionID != 0 && task.SessionID != req.SessionID) {
 		return 0, enums.AuthError(enums.ErrPermissionDenied)
 	}
@@ -246,8 +255,13 @@ func (s *TaskService) WorkbenchSession(ctx context.Context, uid int64, req *aidt
 }
 
 type WorkbenchTurnInput struct {
+	Team                                     bool
+	RoleMatch                                *aidto.RoleMatch
+	ExpertID                                 string
+	ExpertVersion                            int64
+	ExpertAuto                               bool
 	SkillPlan                                []string
-	SkillKey                                 string
+	SkillKey, Specialist                     string
 	ReviewDraft                              bool
 	Goal                                     string
 	MemoryCommand                            string
@@ -255,6 +269,18 @@ type WorkbenchTurnInput struct {
 	Access                                   WorkbenchAccess
 	ExecutionMode                            string
 	Input, RuntimeContext, Knowledge, Memory string
+}
+
+// WithAttachment 角色审阅只读当前材料，不启用商品导入工具上下文。
+func (turn WorkbenchTurnInput) WithAttachment(ctx context.Context, name, text string) (context.Context, string) {
+	if text == "" || turn.SkillInput != "" {
+		return ctx, turn.Input
+	}
+	if turn.Specialist != "" {
+		return ctx, turn.Input + "\n" + FileContext(name, text)
+	}
+	ctx = WithProductFile(ctx, name, text)
+	return ctx, ProductFileContext(ctx, name, text, turn.Goal) + "\n" + turn.Input
 }
 
 // WorkbenchInput 由服务端核实作用域和可用技能，再将用户的选择写入模型输入。
@@ -269,6 +295,59 @@ func (s *Service) workbenchInput(ctx context.Context, uid int64, req *aidto.Work
 	if err != nil {
 		return WorkbenchTurnInput{}, err
 	}
+	turn.Team = req.AssistMode == "team"
+	if automatic || !req.DisableAutoRole {
+		choice, err := s.chooseRole(ctx, uid, scope, req)
+		if err != nil {
+			return turn, err
+		}
+		// 悬浮助手只复用个人角色。普通对话、导航和原有工具不因内置角色改道。
+		if !automatic && choice.id == "" && choice.match.Source != "ambiguous" {
+			choice = roleChoice{}
+		}
+		turn.Specialist = choice.match.Base
+		if choice.match.Source != "" && choice.match.Source != "none" || choice.match.Plan != "" {
+			turn.Team = turn.Team || choice.match.Plan == "cross" || choice.match.Plan == "review"
+			turn.RoleMatch = &choice.match
+		}
+		turn.ExpertID, turn.ExpertVersion, turn.ExpertAuto = choice.id, choice.version, choice.id != "" && choice.match.Source == "auto"
+	}
+	if req.ResearchID != "" && (req.FileName != "" || req.FileText != "" || len(req.Images) > 0 || len(req.ImageLabels) > 0 || req.OperationID != "" || req.BrowserKey != "") {
+		return turn, ErrInvalidParam
+	}
+	if materialsOnly(turn.Specialist) {
+		turn.Goal = RedactSensitiveText(turn.Goal)
+		turn.Input, turn.Access, turn.ExecutionMode = turn.Goal, scope.WorkbenchAccess, ExecModeReadOnly
+		return turn, nil
+	}
+	if op, ok := ctx.Value(operationKey{}).(*operationBinding); ok {
+		if op.Scope != operationScope(uid, scope) || op.ID != req.OperationID {
+			return turn, ErrInvalidParam
+		}
+		if op.Expert != "" {
+			turn.RoleMatch = &aidto.RoleMatch{Base: op.Expert, Source: "manual", Reason: "manual"}
+		}
+		if op.Mode == "preview" {
+			turn.Goal = op.previewGoal()
+		}
+		turn.Access = scope.WorkbenchAccess
+		turn.Input = turn.Goal
+		turn.ExecutionMode = ExecModeConfirm
+		return turn, nil
+	}
+	// 用户单独授权的标签页不参与技能路由、记忆管理、页面生成或工作流。
+	if req.BrowserKey != "" || req.BrowserOrigin != "" {
+		if !browserKeyPattern.MatchString(req.BrowserKey) || !publicTabOrigin(req.BrowserOrigin) {
+			return turn, ErrInvalidParam
+		}
+		if req.SkillKey != "" || req.SkillInput != "" || req.Workflow != "" || req.AssistMode != "" && req.AssistMode != "standard" {
+			return turn, ErrInvalidParam
+		}
+		turn.Access = scope.WorkbenchAccess
+		turn.Input = turn.Goal
+		turn.ExecutionMode = NormalizeExecutionMode(req.ExecutionMode)
+		return turn, nil
+	}
 	var b strings.Builder
 	if scope.project != "" {
 		fmt.Fprintf(&b, "（本次限定工程 %q，projectId=%s，回复正文禁止输出内部 UUID）\n", scope.name, scope.project)
@@ -279,7 +358,7 @@ func (s *Service) workbenchInput(ctx context.Context, uid int64, req *aidto.Work
 		b.WriteString("（后台全局管理视角，未限定单一工程或站点，回复正文禁止输出内部 UUID）\n")
 	}
 	skill := strings.TrimSpace(req.SkillKey)
-	if automatic && skill == "" && req.Workflow == "" && req.SkillInput == "" && req.FileText == "" && len(req.Images) == 0 && req.AssistMode != "canvas" {
+	if automatic && turn.Specialist == "" && !turn.Team && skill == "" && req.Workflow == "" && req.SkillInput == "" && req.FileText == "" && len(req.Images) == 0 && req.AssistMode != "canvas" {
 		if cmd := parseMemoryDirective(req.Input); cmd.action != "" {
 			if NormalizeExecutionMode(req.ExecutionMode) == ExecModeReadOnly {
 				return turn, enums.AuthError(enums.ErrPermissionDenied)
@@ -294,7 +373,7 @@ func (s *Service) workbenchInput(ctx context.Context, uid int64, req *aidto.Work
 			return turn, nil
 		}
 	}
-	if automatic && skill == "" {
+	if automatic && skill == "" && req.ResearchID == "" && req.Specialist == "" && turn.ExpertID == "" && (turn.Specialist == "" || req.DisableAutoRole) {
 		turn.SkillPlan, err = s.routeSkills(ctx, scope, req)
 		if err != nil {
 			return turn, err
@@ -313,7 +392,7 @@ func (s *Service) workbenchInput(ctx context.Context, uid int64, req *aidto.Work
 		return turn, ErrInvalidParam
 	}
 	turn.ExecutionMode = NormalizeExecutionMode(req.ExecutionMode)
-	if skill != "" {
+	if skill != "" || turn.Team || turn.Specialist != "" {
 		turn.ExecutionMode = ExecModeReadOnly
 	}
 	if req.Workflow != "" {
@@ -361,7 +440,7 @@ func (s *Service) workbenchInput(ctx context.Context, uid int64, req *aidto.Work
 	}
 	b.WriteString(input)
 	turn.Access, turn.Input = scope.WorkbenchAccess, b.String()
-	if req.AssistMode != "canvas" && skill != auditSkill {
+	if req.AssistMode != "canvas" && skill != auditSkill && turn.ExpertID == "" {
 		turn.Memory, err = s.RecallMemoryContext(ctx, uid, scope.project, scope.site, input)
 		if err != nil {
 			return WorkbenchTurnInput{}, err
@@ -382,13 +461,15 @@ func fabSessionKey(uid int64, project, site string) string {
 	return key
 }
 
-// FabInput 和工作台共用授权、记忆与执行模式。网页上下文和选区只给当前轮，不作为用户输入触发工具。
+// FabInput 和工作台共用授权。网页上下文和选区只给当前轮，不作为用户输入触发工具。
 func (s *Service) FabInput(ctx context.Context, uid int64, form *aidto.FabAskFormReq, input string) (aidto.SendMessageReq, WorkbenchAccess, error) {
-	mode := ExecModeConfirm
-	if form.Writing {
-		mode = ExecModeReadOnly
+	if form.Writing && form.Guide || form.Block && !form.Writing {
+		return aidto.SendMessageReq{}, WorkbenchAccess{}, ErrInvalidParam
 	}
-	turn, err := s.workbenchInput(ctx, uid, &aidto.WorkbenchStreamReq{ProjectID: form.ProjectID, SiteID: form.SiteID, Input: input, ExecutionMode: mode}, false)
+	if form.Guide || form.Writing {
+		return s.fabAssistedInput(ctx, uid, form, input)
+	}
+	turn, err := s.workbenchInput(ctx, uid, &aidto.WorkbenchStreamReq{ProjectID: form.ProjectID, SiteID: form.SiteID, Input: input, ExecutionMode: ExecModeConfirm, DisableAutoRole: form.DisableAutoRole}, false)
 	if err != nil {
 		return aidto.SendMessageReq{}, WorkbenchAccess{}, err
 	}
@@ -401,13 +482,14 @@ func (s *Service) FabInput(ctx context.Context, uid int64, form *aidto.FabAskFor
 	if quote := strings.TrimSpace(form.Quote); quote != "" {
 		advice.WriteString(WrapUntrustedData("page_selection", quote) + "\n")
 	}
-	if form.Writing {
-		advice.WriteString("仅当本轮用户明确要求生成多个字段并列出字段名时，严格按指定字段名和顺序只返回 JSON 字符串二维数组，每项为 [字段名,纯文本]，字段名原样保留，不得增减。否则只返回单个字段的纯文本正文。两种情况均不要附解释、代码围栏或 Markdown。")
+	if materialsOnly(turn.Specialist) {
+		advice.Reset()
 	}
 	return aidto.SendMessageReq{
+		Specialist: turn.Specialist, ExpertID: turn.ExpertID, ExpertVersion: turn.ExpertVersion, ExpertAuto: turn.ExpertAuto, RoleMatch: turn.RoleMatch,
 		SessionKey:       fabSessionKey(uid, form.ProjectID, form.SiteID),
-		AllowModelSwitch: true, Input: turn.Input, UserText: input, RuntimeContext: turn.RuntimeContext,
-		MemoryContext: turn.Memory, ExecutionMode: mode, TurnAdvice: advice.String(), UserID: uid,
+		AllowModelSwitch: true, Input: turn.Input, UserText: turn.Goal, RuntimeContext: turn.RuntimeContext,
+		MemoryContext: turn.Memory, ExecutionMode: turn.ExecutionMode, TurnAdvice: advice.String(), UserID: uid,
 	}, turn.Access, nil
 }
 

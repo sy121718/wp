@@ -32,7 +32,8 @@ type PreviewCardResp struct {
 
 // FabStreamChunk 是悬浮提问 SSE 出口的一段事实。
 type FabStreamChunk struct {
-	Kind string `json:"kind"`
+	RoleMatch *RoleMatch `json:"roleMatch,omitempty"`
+	Kind      string     `json:"kind"`
 
 	Text string `json:"text,omitempty"`
 

@@ -1,6 +1,7 @@
 package aidto
 
 type AppendEventReq struct {
+	RoleMatch   *RoleMatch     `json:"-" form:"-"`
 	SessionKey  string         `json:"sessionKey"`
 	SessionID   int64          `json:"sessionId"`
 	Kind        string         `json:"kind"`
@@ -69,12 +70,23 @@ type SessionEventsReq struct {
 }
 
 type SendMessageReq struct {
+	RoleMatch *RoleMatch `json:"-" form:"-"`
+	// 仅从工作台的授权选择传入。指令和背景在任务获得执行权后按版本重新读取。
+	ExpertID      string `json:"-" form:"-"`
+	ExpertVersion int64  `json:"-" form:"-"`
+	ExpertAuto    bool   `json:"-" form:"-"`
+	// 悬浮球的讲解与填表均只允许回答。服务端构造，普通会话不可传入。
+	FabGuide      bool     `json:"-" form:"-"`
+	FabWriting    bool     `json:"-" form:"-"`
+	Scheduled     bool     `json:"-" form:"-"`
 	SkillPlan     []string `json:"-" form:"-"`
 	ReviewDraft   bool     `json:"-" form:"-"`
 	MemoryCommand string   `json:"-" form:"-"`
 	SkillKey      string   `json:"-" form:"-"`
 	SkillInput    string   `json:"-" form:"-"`
 	Workflow      string   `json:"-" form:"-"`
+	ResearchID    string   `json:"-" form:"-"`
+	Specialist    string   `json:"-" form:"-"`
 	Team          bool     `json:"-" form:"-"`
 	SessionID     int64    `json:"sessionId" form:"sessionId"`
 	SessionKey    string   `json:"sessionKey" form:"sessionKey"`

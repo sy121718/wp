@@ -38,8 +38,30 @@ type WorkbenchModel struct {
 	ContextWindow int64  `json:"contextWindow,omitempty"`
 }
 
+// WorkbenchExpert 仅包含选角与版本校验所需的事实，不输出触发词、个人背景或指示。
+type WorkbenchExpert struct {
+	ID       string `json:"id"`
+	Version  int64  `json:"version"`
+	Name     string `json:"name"`
+	Base     string `json:"base"`
+	SkillKey string `json:"skillKey,omitempty"`
+	Reviewer string `json:"reviewer,omitempty"`
+}
+
+// RoleMatch 供试匹配和实际执行共用，不向前端返回模型指令或匹配原文。
+type RoleMatch struct {
+	Plan     string `json:"plan,omitempty"`
+	Base     string `json:"base"`
+	Source   string `json:"source"`
+	Reason   string `json:"reason"`
+	Name     string `json:"name,omitempty"`
+	SkillKey string `json:"skillKey,omitempty"`
+	Reviewer string `json:"reviewer,omitempty"`
+}
+
 // WorkbenchBootstrapResp 返回首页 AI 工作台底栏初始化所需的全部元数据。
 type WorkbenchBootstrapResp struct {
+	Experts          []WorkbenchExpert      `json:"experts"`
 	Providers        []WorkbenchProvider    `json:"providers"`
 	DefaultProvider  string                 `json:"defaultProvider"`
 	DefaultModel     string                 `json:"defaultModel"`
@@ -161,8 +183,18 @@ type WorkbenchTurnsResp struct {
 	Telemetry      *SessionTelemetryResp     `json:"telemetry,omitempty"`
 }
 
+// WorkbenchSEOSuggestion 只承载本轮研究来源和可编辑文案，不携带业务操作或目标商品。
+type WorkbenchSEOSuggestion struct {
+	ReportID    string `json:"reportId"`
+	ProjectID   string `json:"projectId"`
+	Title       string `json:"title"`
+	Description string `json:"description"`
+}
+
 // WorkbenchStreamChunk 是首页 AI 工作台 SSE 流式帧。
 type WorkbenchStreamChunk struct {
+	RoleMatch     *RoleMatch                `json:"roleMatch,omitempty"`
+	SEOSuggestion *WorkbenchSEOSuggestion   `json:"seoSuggestion,omitempty"`
 	WorkflowStep  *WorkbenchWorkflowStep    `json:"workflowStep,omitempty"`
 	Kind          string                    `json:"kind"`
 	TaskID        string                    `json:"taskId,omitempty"`

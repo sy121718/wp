@@ -244,6 +244,89 @@ const { launch } = require('./puppeteer.cjs');
       await ready();
     }
     await ready();
+    async function naturalScrollCases() {
+      await page.goto(origin + "/geometry?case=root", { waitUntil: "networkidle0" });
+      await ready();
+      await frame.evaluate(() => { document.body.style.minHeight = "117px"; });
+      await select("q");
+      // 临界高度下，选框、插入浮标、空容器提示都不能撑开文档。
+      for (const delta of [-1, 0, 1, 350, 0]) {
+        const state = await frame.evaluate(async delta => {
+          const root = document.documentElement;
+          const q = document.querySelector('[data-sky-id="q"]');
+          q.style.height = (innerHeight + delta) + "px";
+          scrollTo({ top: root.scrollHeight, behavior: "instant" });
+          await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+          return {
+            viewport: innerHeight, full: innerWidth, width: root.clientWidth,
+            height: root.scrollHeight, scrollWidth: root.scrollWidth, y: scrollY,
+            minHeight: document.body.style.minHeight,
+            gutter: getComputedStyle(root).scrollbarGutter,
+            bar: getComputedStyle(root).scrollbarWidth,
+            insertBottom: document.querySelector(".wb-bridge-insert").getBoundingClientRect().bottom,
+          };
+        }, delta);
+        const label = JSON.stringify({delta, state});
+        assert.equal(state.height, state.viewport + Math.max(0, delta), label);
+        assert.equal(state.y, Math.max(0, delta), label);
+        assert.equal(state.scrollWidth, state.width, label);
+        if (delta <= 0) assert.equal(state.width, state.full, label);
+        assert.equal(state.gutter, "auto", label);
+        assert.notEqual(state.bar, "none", label);
+        assert.equal(state.minHeight, "117px", label);
+        assert.ok(state.insertBottom > 0 && state.insertBottom <= state.viewport, label);
+      }
+      await select("a");
+      await frame.$eval('[data-sky-id="q"]', el => { el.style.height = "0px"; });
+      await frame.waitForFunction(() => document.querySelector('[data-wb-empty-owner="q"]')?.offsetHeight > 0);
+      assert.equal((await rect("q")).height, 0);
+      await frame.$eval('[data-sky-id="q"]', el => { el.style.height = ""; });
+      const handle = "[data-wb-geometry-move-badge]";
+      const start = await point(handle);
+      const original = await rect("a");
+      const before = await page.evaluate(() => JSON.stringify(window.__wb.doc));
+      const box = await (await page.$("#wb-canvas")).boundingBox();
+      const viewport = await frame.evaluate(() => innerHeight);
+      // 同一位置连续拖动，第一次取消，第二次放到原视口以下。
+      for (const cancel of [true, false]) {
+        await page.mouse.move(start.x, start.y);
+        await page.mouse.down();
+        await page.mouse.move(start.x + 15, start.y + 30, { steps: 4 });
+        assert.equal(await frame.evaluate(() => document.documentElement.scrollHeight), viewport);
+        await page.mouse.move(start.x + 25, box.y + box.height - 10, { steps: 8 });
+        await frame.waitForFunction(() => scrollY > 140 && !!document.querySelector('[data-wb-layout-tool="extension"]'));
+        if (cancel) await page.keyboard.press("Escape");
+        await page.mouse.up();
+        if (cancel) {
+          await frame.waitForFunction(() => {
+            const root = document.documentElement;
+            return !document.querySelector('[data-wb-layout-tool="extension"]') &&
+              scrollY === 0 && root.scrollHeight === innerHeight && root.clientWidth === innerWidth;
+          });
+          assert.deepEqual(await point(handle), start);
+          assert.deepEqual(await rect("a"), original);
+          assert.equal(await page.evaluate(() => JSON.stringify(window.__wb.doc)), before);
+          assert.equal(await frame.evaluate(() => document.body.style.minHeight), "117px");
+        } else {
+          await page.waitForFunction(h => parseFloat(window.__wb.doc.root[0].props.advanced.offsetY.desktop) > h, {}, viewport);
+          await settle();
+          const result = await frame.evaluate(() => ({
+            marker: !!document.querySelector('[data-wb-layout-tool="extension"]'),
+            bottom: document.querySelector('[data-sky-id="a"]').getBoundingClientRect().bottom + scrollY,
+            height: document.documentElement.scrollHeight, viewport: innerHeight,
+          }));
+          assert.equal(result.marker, false);
+          assert.ok(result.bottom > result.viewport && Math.abs(result.bottom - result.height) < 1, JSON.stringify(result));
+        }
+      }
+      console.log("NATURAL-SCROLL-OK");
+    }
+    if (process.env.GOWP_GEOMETRY_SCROLL_ONLY) {
+      await naturalScrollCases();
+      assert.deepEqual(errors, []);
+      console.log("GEOMETRY-BROWSER-OK scroll-only");
+      return;
+    }
     async function rulerCases() {
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const apart = (a, b) =>
@@ -516,12 +599,19 @@ const { launch } = require('./puppeteer.cjs');
                 (index + 1) +
                 ")";
               const before = await frame.$eval(item, (el) => el.open);
-              await frame.evaluate(() => { window.__navTrace=[];for(const name of ["pointerdown","pointerup","click","dblclick"]) document.addEventListener(name,e=>{ const entry={name,tag:e.target.tagName,detail:e.detail};window.__navTrace.push(entry);queueMicrotask(()=>{entry.prevented=e.defaultPrevented;}); },{once:true}); });
-              const hit = await frame.$eval(item + " > summary", el => { const r=el.getBoundingClientRect();return {rect:{x:r.x,y:r.y,width:r.width,height:r.height},hit:document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.outerHTML.slice(0,500)}; });
-              const p=await point(item + " > summary");
-              await page.mouse.click(p.x,p.y);
-              assert.equal(await frame.$eval(item, (el) => el.open), !before, JSON.stringify({index,before,hit,trace:await frame.evaluate(()=>window.__navTrace)}));
-              if (before) await frame.click(item + " > summary");
+              // 相邻折叠项的 ::details-content 会改变当前标题的纵坐标。
+              // 等本次展开和收起完成，再取下一行的实测点击位置。
+              const toggle = async (expected) => {
+                await frame.$eval(".sky-c-structure", async (el) => {
+                  const motions = el.getAnimations({subtree:true}).filter(a => a.effect?.getComputedTiming().iterations !== Infinity);
+                  await Promise.allSettled(motions.map(a => a.finished));
+                });
+                const pointOnTitle = await point(item + " > summary");
+                await page.mouse.click(pointOnTitle.x, pointOnTitle.y);
+                assert.equal(await frame.$eval(item, el => el.open), expected, "折叠项 " + index + " 点击状态");
+              };
+              await toggle(!before);
+              if (before) await toggle(true);
               assert.equal(
                 await frame.$eval(
                   item + " > .sky-accordion-body",
@@ -2191,12 +2281,12 @@ const { launch } = require('./puppeteer.cjs');
       );
       await frame.waitForFunction(() =>
         Array.from(document.querySelectorAll("button")).some((e) =>
-          e.textContent.includes("适应内容大小"),
+          e.textContent.includes("适应内容"),
         ),
       );
       await frame.evaluate(() =>
         Array.from(document.querySelectorAll("button"))
-          .find((e) => e.textContent.includes("适应内容大小"))
+          .find((e) => e.textContent.includes("适应内容"))
           .click(),
       );
       await settle();
@@ -2228,12 +2318,12 @@ const { launch } = require('./puppeteer.cjs');
       );
       await frame.waitForFunction(() =>
         Array.from(document.querySelectorAll("button")).some((e) =>
-          e.textContent.includes("适应内容大小"),
+          e.textContent.includes("适应内容"),
         ),
       );
       await frame.evaluate(() =>
         Array.from(document.querySelectorAll("button"))
-          .find((e) => e.textContent.includes("适应内容大小"))
+          .find((e) => e.textContent.includes("适应内容"))
           .click(),
       );
       await settle();
@@ -2307,6 +2397,7 @@ const { launch } = require('./puppeteer.cjs');
 
     await rulerCases();
     await structureCases();
+    await naturalScrollCases();
     assert.deepEqual(errors, []);
     console.log(
       "GEOMETRY-BROWSER-OK ruler-gutter ruler-ticks-scroll empty-height80 move body resize ratio cancel inflight-cancel nested cross-parent mobile inherit guide-create-move-delete-snap save reopen artifact-publish-rect fixed transformed autoheight root media one-undo",

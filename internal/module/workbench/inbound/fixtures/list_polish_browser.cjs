@@ -1,3 +1,4 @@
+const { canvasFrame, canvasReady, tabAfterSkip } = require('./canvas-frame.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { launch } = require('./puppeteer.cjs');
@@ -10,8 +11,8 @@ const { launch } = require('./puppeteer.cjs');
  page.on('response',r=>{if(r.status()>=400)network.push({url:r.url(),status:r.status()})});
  page.on('requestfailed',r=>network.push({url:r.url(),error:r.failure()?.errorText}));
  async function audit(label,editor=false){
-  const result=await page.evaluate(editor=>{
-   const d=editor?document.querySelector('#wb-canvas').contentDocument:document;
+  const result=await (editor?await canvasFrame(page):page).evaluate(editor=>{
+   const d=document;
    const rect=e=>{const r=e.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,bottom:r.bottom}};
    return {width:d.documentElement.clientWidth,scroll:d.documentElement.scrollWidth,overflow:editor?Array.from(d.querySelectorAll("body *")).filter(e=>e.getBoundingClientRect().right>d.documentElement.clientWidth+1).map(e=>({tag:e.tagName,id:e.id,cls:e.className,rect:rect(e)})):[],lists:Array.from(d.querySelectorAll('.sky-list')).map(a=>({id:a.className,rect:rect(a),display:getComputedStyle(a).display,font:getComputedStyle(a).fontSize,align:getComputedStyle(a).alignItems,rows:Array.from(a.querySelectorAll('.sky-list-item')).map(li=>{
     const marker=li.querySelector('.sky-list-marker'),text=li.querySelector('.sky-list-text'),range=d.createRange();range.selectNodeContents(text);
@@ -45,16 +46,16 @@ const { launch } = require('./puppeteer.cjs');
   }
   await page.evaluate(()=>scrollTo(0,0));await page.screenshot({path:out+'/'+label+'.png'});
  }
- const settled=async()=>{await page.waitForFunction(()=>!!document.querySelector('#wb-canvas')?.contentDocument?.querySelector('.sky-c-editable')&&!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb._geometryPendingPatch);await page.evaluate(()=>new Promise(requestAnimationFrame));};
+ const settled=async()=>{await canvasReady(page,'.sky-c-editable');await page.evaluate(()=>new Promise(requestAnimationFrame));};
  const state=()=>page.evaluate(()=>structuredClone(window.__wb.findNode('editable')));
  async function select(tab='content'){await page.evaluate(tab=>{window.__wb.select('editable');window.__wb.tab=tab;window.__wb.syncInspector();},tab);await settled();await page.waitForSelector('#wb-inspector input');}
  async function history(before,after,name){assert.notDeepEqual(after,before,name+' 有变化');assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),true);await settled();await page.click('#wb-undo');await settled();assert.deepEqual(await state(),before,name+' undo');await page.click('#wb-redo');await settled();assert.deepEqual(await state(),after,name+' redo');console.log('HISTORY-OK '+name);}
- async function typeInput(selector,value){const input=await page.$(selector);assert.ok(input,selector);await input.click();await input.focus();await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.sendCharacter(value);await page.keyboard.press('Tab');await settled();}
- async function field(label,value,tab='content'){await select(tab);const h=await page.evaluateHandle(label=>{const row=Array.from(document.querySelectorAll('#wb-inspector .wb-field')).find(e=>Array.from(e.querySelectorAll('label')).some(l=>l.textContent===label));if(!row)throw Error('缺字段 '+label);return row.querySelector('textarea,input:not([type=hidden]),select');},label);const input=h.asElement();assert.ok(input,label);if(await input.evaluate(e=>e.tagName)==='SELECT'){await input.select(value);}else{await input.click();await input.focus();await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.sendCharacter(value);await page.keyboard.press('Tab');}await settled();}
+ async function typeInput(selector,value){const input=await page.$(selector);assert.ok(input,selector);await input.click();await input.focus();await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.sendCharacter(value);await tabAfterSkip(page);await settled();}
+ async function field(label,value,tab='content'){await select(tab);const h=await page.evaluateHandle(label=>{const row=Array.from(document.querySelectorAll('#wb-inspector .wb-field')).find(e=>Array.from(e.querySelectorAll('label')).some(l=>l.textContent===label));if(!row)throw Error('缺字段 '+label);return row.querySelector('textarea,input:not([type=hidden]),select');},label);const input=h.asElement();assert.ok(input,label);if(await input.evaluate(e=>e.tagName)==='SELECT'){await input.select(value);}else{await input.click();await input.focus();await page.keyboard.down('Control');await page.keyboard.press('A');await page.keyboard.up('Control');await page.keyboard.sendCharacter(value);await tabAfterSkip(page);}await settled();}
  try{
   if(process.env.GOWP_LIST_EDITOR_ONLY!=='1')for(const mode of ['preview','default','compact'])for(const width of [1440,768,375]){
    await page.setViewport({width,height:1000,hasTouch:width===375});assert.equal((await page.goto(base+'/fixture/layout?mode='+mode,{waitUntil:'networkidle0'})).status(),200);await audit(mode+'-'+width);if(mode==='default'&&width===375)for(const style of ['number','dot']){await page.$eval('.sky-c-'+style+'-left',e=>e.scrollIntoView({block:'start'}));await page.screenshot({path:out+'/'+style+'-375.png'});}
-   await page.goto(base+'/fixture/layout?mode='+mode,{waitUntil:'networkidle0'});await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Same short label');assert.equal(await page.$eval('a:focus',e=>e.matches(':focus-visible')),true);await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>location.hash),'#destination');
+   await page.goto(base+'/fixture/layout?mode='+mode,{waitUntil:'networkidle0'});await tabAfterSkip(page);assert.equal(await page.evaluate(()=>document.activeElement.textContent),'Same short label');assert.equal(await page.$eval('a:focus',e=>e.matches(':focus-visible')),true);await page.keyboard.press('Enter');assert.equal(await page.evaluate(()=>location.hash),'#destination');
    await page.goto(base+'/fixture/layout?mode='+mode,{waitUntil:'networkidle0'});if(width===375)await page.tap('.sky-c-icon-left a');else await page.click('.sky-c-icon-left a');assert.equal(await page.evaluate(()=>location.hash),'#destination');
   }
   console.log('LIST-LAYOUT-MATRIX-OK');

@@ -254,7 +254,8 @@ ${error}`);
                     if (!retry || !/"confirmDetach":true/.test(retry.body || '')) {
                         throw new Error(`${label} 确认后重试未带 confirmDetach`);
                     }
-                    if ((await page.evaluate(() => window.__wb.draftVersion)) !== 2) throw new Error(`${label} 实例保存后版本未更新`);
+                    if (await page.$('#wb-alert[data-scope=save]:not([hidden])')) throw new Error(label + ' 保存重试成功后仍显示错误');
+                        if ((await page.evaluate(() => window.__wb.draftVersion)) !== 2) throw new Error(`${label} 实例保存后版本未更新`);
                 } else {
                     await page.click('#wb-save-draft');
                     if (modeName !== 'block') {
@@ -272,7 +273,7 @@ ${error}`);
                         const dbg = await page.evaluate(() => ({ saveState: window.__wb && window.__wb.saveState, busy: window.__wb && window.__wb.busy, notice: window.__wb && window.__wb.notice }));
                         throw new Error(label + ' 首次保存未进入错误态 ' + JSON.stringify(dbg));
                     }
-                    const conflictText = await page.$eval('#wb-status', el => el.textContent);
+                    const conflictText = await page.$eval('#wb-alert[data-scope=save]:not([hidden]) [role=alert]', el => el.textContent);
                     // 区块保存消费 HTML，只以状态码提示；其他宿主保留 JSON message。
                     const expectedConflict = mode.returns ? /保存失败（HTTP 409）/ : /版本冲突/;
                     if (!expectedConflict.test(conflictText)) throw new Error(`${label} 冲突后错误文案未保留: ${conflictText}`);
@@ -288,7 +289,11 @@ ${error}`);
                         if (landed !== mode.returns) throw new Error(`${label} 块保存未回跳：${landed}`);
                     } else {
                         await page.click('#wb-save-draft');
-                        await page.waitForFunction(() => window.__wb && window.__wb.saveState === 'saved');
+                        await page.waitForFunction(() => window.__wb && window.__wb.saveState === 'saved').catch(async error => {
+                            const status = await page.evaluate(() => ({state:window.__wb.saveState,busy:window.__wb.busy,notice:window.__wb.notice,version:window.__wb.draftVersion}));
+                            throw new Error(label + ' 重试保存未完成 ' + JSON.stringify({status,errors,attempts:writes.filter(w=>mode.save.test(w.url)).length}) + ' ' + error.message);
+                        });
+                        if (await page.$('#wb-alert[data-scope=save]:not([hidden])')) throw new Error(label + ' 保存重试成功后仍显示错误');
                         if ((await page.evaluate(() => window.__wb.draftVersion)) !== 2) throw new Error(`${label} 保存后版本未更新`);
                     }
                 }
@@ -300,7 +305,7 @@ ${error}`);
                     await page.click('.wb-confirm-ok');
                     await page.waitForFunction(() => window.__wb && window.__wb.saveState === 'error');
                     await page.waitForFunction(() => !window.__wb.busy);
-                    const publishText = await page.$eval('#wb-status', el => el.textContent);
+                    const publishText = await page.$eval('#wb-alert[data-scope=publish]:not([hidden]) [role=alert]', el => el.textContent);
                     if (!/构建失败|失败/.test(publishText)) throw new Error(`${label} 发布失败未反馈: ${publishText}`);
                 }
 

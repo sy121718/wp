@@ -172,7 +172,7 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		return
 	}
 	input := strings.TrimSpace(req.Input)
-	if input == "" {
+	if input == "" && req.OperationMode != "preview" {
 		writeWorkbenchStreamError(c, response.MsgText(c, facing.Msg{Key: aienums.MsgFabEmptyInput}))
 		return
 	}
@@ -182,10 +182,13 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		return
 	}
 
-	providerKey, model, err := h.svc.ResolveWorkbenchModel(ctx, req.ProviderKey, req.Model)
-	if err != nil {
-		writeWorkbenchStreamError(c, response.FailureText(c, aiErrScene, err))
-		return
+	var providerKey, model string
+	if req.OperationMode != "preview" {
+		providerKey, model, err = h.svc.ResolveWorkbenchModel(ctx, req.ProviderKey, req.Model)
+		if err != nil {
+			writeWorkbenchStreamError(c, response.FailureText(c, aiErrScene, err))
+			return
+		}
 	}
 
 	rawImgs, _ := json.Marshal(req.Images)
@@ -204,22 +207,37 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		return
 	}
 
+	ctx, err = h.tools.BindOperation(ctx, uid, req)
+	if err != nil {
+		writeWorkbenchStreamError(c, response.FailureText(c, aiErrScene, err))
+		return
+	}
 	turn, err := h.svc.WorkbenchInput(ctx, uid, req)
 	if err != nil {
 		writeWorkbenchStreamError(c, response.FailureText(c, aiErrScene, err))
 		return
 	}
 	ctx = aiservice.WithWorkbenchAccess(ctx, turn.Access)
+	ctx, closeBrowser, err := h.svc.OpenWorkbenchBrowser(ctx, uid, req)
+	if err != nil {
+		writeWorkbenchStreamError(c, response.FailureText(c, aiErrScene, err))
+		return
+	}
+	defer closeBrowser()
 	// 工作台的流式任务可能超过普通短请求的写超时，仍保留有限截止时间。
 	_ = http.NewResponseController(c.Writer()).SetWriteDeadline(time.Now().Add(11 * time.Minute))
 	var advice string
 	var adviceErr error
-	if turn.SkillInput == "" && turn.MemoryCommand == "" {
+	if req.OperationID == "" && req.BrowserKey == "" && turn.Specialist == "" && turn.SkillInput == "" && turn.MemoryCommand == "" {
 		advice, adviceErr = h.svc.WorkbenchAdvice(ctx, uid, req, providerKey, model)
 	}
 	var instructions string
-	if adviceErr == nil && req.Workflow == "" && turn.SkillKey == "" && turn.MemoryCommand == "" {
+	if req.OperationID == "" && req.BrowserKey == "" && adviceErr == nil && req.ResearchID == "" && turn.Specialist == "" && req.Workflow == "" && turn.SkillKey == "" && turn.MemoryCommand == "" {
 		instructions, adviceErr = h.svc.PageInstructions(ctx, uid, req.AssistMode, req.ProjectID, input)
+	}
+	if errors.Is(adviceErr, aiservice.ErrNoBalance) {
+		workbenchStreamFlusher(c)(workbenchTurnFailure(c, taskID, adviceErr))
+		return
 	}
 	if adviceErr != nil {
 		workbenchStreamFlusher(c)(aidto.WorkbenchStreamChunk{Kind: "assist_error"})
@@ -259,13 +277,12 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		Model:       model,
 	})
 
+	if turn.RoleMatch != nil {
+		flush(aidto.WorkbenchStreamChunk{Kind: "role_match", TaskID: taskID, SessionID: sessionID, RoleMatch: turn.RoleMatch})
+	}
 	ctx = aiservice.WithOverview(ctx, uid, req.ProjectID, req.SiteID)
 	ctx = aiservice.WithToolModel(ctx, providerKey, model)
-	composedInput := turn.Input
-	if req.FileText != "" && turn.SkillInput == "" {
-		ctx = aiservice.WithProductFile(ctx, req.FileName, req.FileText)
-		composedInput = aiservice.ProductFileContext(ctx, req.FileName, req.FileText, input) + "\n" + composedInput
-	}
+	ctx, composedInput := turn.WithAttachment(ctx, req.FileName, req.FileText)
 	streamCtx, cancel := aiservice.DetachedTurn(ctx)
 	connected := true
 	defer cancel()
@@ -292,7 +309,9 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		ReasoningEffort:  strings.TrimSpace(req.ReasoningEffort),
 		ExecutionMode:    turn.ExecutionMode,
 		SkillKey:         turn.SkillKey, SkillPlan: turn.SkillPlan, ReviewDraft: turn.ReviewDraft, MemoryCommand: turn.MemoryCommand, SkillInput: turn.SkillInput,
-		Workflow: req.Workflow, Team: req.AssistMode == "team",
+		Workflow: req.Workflow, Team: turn.Team,
+		ResearchID: req.ResearchID, Specialist: turn.Specialist,
+		RoleMatch: turn.RoleMatch, ExpertID: turn.ExpertID, ExpertVersion: turn.ExpertVersion, ExpertAuto: turn.ExpertAuto,
 		AutoCompact:         req.AutoCompact,
 		CompactThresholdPct: req.CompactThresholdPct,
 		UserID:              uid,
@@ -311,6 +330,7 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 			Compact:       ev.Compact,
 		}) {
 			connected = false
+			closeBrowser()
 		}
 	})
 	ctx = context.WithoutCancel(ctx)
@@ -346,14 +366,15 @@ func (h *aiWorkbenchHandle) Stream(c *web.Ctx) {
 		telemetry = tl
 	}
 	flush(aidto.WorkbenchStreamChunk{
-		Kind:        "done",
-		TaskID:      taskID,
-		SessionID:   finalSessionID,
-		ProviderKey: providerKey,
-		Model:       model,
-		Text:        strings.TrimSpace(res.AssistantEvent.Content),
-		Context:     ctxStatus,
-		Telemetry:   telemetry,
+		Kind:          "done",
+		TaskID:        taskID,
+		SessionID:     finalSessionID,
+		ProviderKey:   providerKey,
+		Model:         model,
+		Text:          strings.TrimSpace(res.AssistantEvent.Content),
+		SEOSuggestion: res.AssistantEvent.SEOSuggestion,
+		Context:       ctxStatus,
+		Telemetry:     telemetry,
 	})
 }
 
@@ -386,6 +407,10 @@ func writeWorkbenchStreamError(c *web.Ctx, text string) {
 func workbenchTurnFailure(c *web.Ctx, taskID string, err error) aidto.WorkbenchStreamChunk {
 	var msg string
 	switch {
+	case errors.Is(err, aiservice.ErrNoBalance):
+		msg = response.ResolveFailure(c, aienums.StatusOf(aienums.ErrNoBalance), aiErrScene, aiservice.ErrNoBalance).Message
+	case errors.Is(err, aiservice.ErrRoleProtocol):
+		msg = response.FailureText(c, aiErrScene, err)
 	case errors.Is(err, aiservice.ErrOutputLimit):
 		msg = response.ResolveFailure(c, aienums.StatusOf(aienums.ErrOutputLimit), aiErrScene, aiservice.ErrOutputLimit).Message
 	case errors.Is(err, aiservice.ErrContextLengthExceeded):

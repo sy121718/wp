@@ -358,7 +358,8 @@ func applySessionQuery(q *gorm.DB, f SessionQuery) *gorm.DB {
 }
 
 func (m *SessionModel) ListSessionsFiltered(ctx context.Context, f SessionQuery, resolve pagination.Range) (rows []AISessionEntity, total int64, err error) {
-	q := applySessionQuery(m.sessions(ctx), f)
+	// 经营行动会话仅从经指标授权的任务列表访问。
+	q := applySessionQuery(m.sessions(ctx), f).Where("session_key NOT LIKE ?", "wb-operation:%")
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err
 	}
@@ -564,4 +565,24 @@ type ActionState struct {
 func (m *SessionModel) ActionStates(ctx context.Context, user, session int64, ids []string) (rows []ActionState, err error) {
 	err = m.db.WithContext(ctx).Model(&AIPendingActionEntity{}).Select("action_uid, status, expires_at, result_json->'data'->>'created' AS created").Where("user_id = ? AND session_id = ? AND action_uid IN ?", user, session, ids).Order("id ASC").Find(&rows).Error
 	return
+}
+
+// WorkflowSessionScopes 查询曾取证成功的实际任务范围，避免回退或压缩隐藏历史权限依赖。
+func (m *SessionModel) WorkflowSessionScopes(ctx context.Context, session int64, kind, source string) ([]ToolScope, error) {
+	var scopes []ToolScope
+	err := m.db.WithContext(ctx).Table(tableNameAITask+" AS t").
+		Joins("JOIN "+tableNameAITaskEvent+" AS e ON e.task_id=t.id").
+		Where("t.session_id=? AND e.event_kind=? AND e.step_uid=? AND e.payload_json->>'status'='success'", session, kind, source).
+		Distinct("t.owner_id", "t.project_id", "t.site_id").Limit(2).Scan(&scopes).Error
+	return scopes, err
+}
+
+// SessionTaskPayloads 按会话和所有者批量读服务端任务记录，用于历史恢复。
+func (m *SessionModel) SessionTaskPayloads(ctx context.Context, session, owner int64, kind string) ([]string, error) {
+	var rows []string
+	err := m.db.WithContext(ctx).Table(tableNameAITask+" AS t").
+		Joins("JOIN "+tableNameAITaskEvent+" AS e ON e.task_id=t.id").
+		Where("t.session_id=? AND t.owner_id=? AND e.event_kind=?", session, owner, kind).
+		Pluck("e.payload_json", &rows).Error
+	return rows, err
 }

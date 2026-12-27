@@ -84,6 +84,9 @@ func (h *aiWorkbenchHandle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey
 	defer cancel()
 	req.ProviderKey, req.Model = providerKey, model
 	req.Images, req.ImageLabels = ask.images, ask.labels
+	if req.RoleMatch != nil && !flush(aidto.FabStreamChunk{Kind: "role_match", RoleMatch: req.RoleMatch}) {
+		return
+	}
 	res, err := h.sessions.SendMessageStream(streamCtx, req, func(ev aiservice.StreamEvent) {
 		if !flush(aidto.FabStreamChunk{
 			Kind:          ev.Kind,
@@ -95,7 +98,11 @@ func (h *aiWorkbenchHandle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey
 		}
 	})
 	if err != nil {
-		flush(aidto.FabStreamChunk{Kind: "error", Text: fabMsgText(c, aienums.MsgFabFailed)})
+		msg := fabMsgText(c, aienums.MsgFabFailed)
+		if errors.Is(err, aiservice.ErrRoleProtocol) {
+			msg = response.FailureText(c, aiErrScene, err)
+		}
+		flush(aidto.FabStreamChunk{Kind: "error", Text: msg})
 		return
 	}
 	flush(aidto.FabStreamChunk{
@@ -107,7 +114,7 @@ func (h *aiWorkbenchHandle) streamFabAnswer(c *web.Ctx, ask *fabAsk, providerKey
 
 // fabStreamFlusher 先写出 SSE 响应头，再返回逐条推送的函数；写出失败时返回 false 以便取消上游流。
 func fabStreamFlusher(c *web.Ctx) func(aidto.FabStreamChunk) bool {
-	c.SetHeader("Content-Type", "text/event-stream")
+	c.SetHeader("Content-Type", "text/event-stream; charset=utf-8")
 	web.SetNoCache(c.Header())
 	c.SetHeader("Connection", "keep-alive")
 	c.SetHeader("X-Accel-Buffering", "no")
@@ -153,12 +160,7 @@ func (h *aiWorkbenchHandle) FabHistory(c *web.Ctx) (any, error) {
 }
 
 func writeFabStreamError(c *web.Ctx, text string) {
-	c.SetHeader("Content-Type", "text/event-stream")
-	web.SetNoCache(c.Header())
-	c.WriteHeader(http.StatusOK)
-	payload, _ := json.Marshal(aidto.FabStreamChunk{Kind: "error", Text: text})
-	_, _ = c.Writer().Write([]byte("data: " + string(payload) + "\n\n"))
-	_ = web.Flush(c.Writer())
+	fabStreamFlusher(c)(aidto.FabStreamChunk{Kind: "error", Text: text})
 }
 
 const (

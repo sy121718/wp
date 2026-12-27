@@ -120,11 +120,11 @@ func hasPrivateContext(text string) bool {
 
 func isPrivateTool(name string) bool {
 	name = strings.TrimSpace(name)
-	return name == "personal_memory" || name == "knowledge_search"
+	return transientTool(name) || name == "personal_memory" || name == "knowledge_search"
 }
 
 func isPrivateToolCall(text string) bool {
-	return strings.HasPrefix(text, "调用 personal_memory") || strings.HasPrefix(text, "调用 knowledge_search")
+	return strings.HasPrefix(text, "调用 browser_tab") || strings.HasPrefix(text, "调用 my_") || strings.HasPrefix(text, "调用 repo_") || strings.HasPrefix(text, "调用 personal_memory") || strings.HasPrefix(text, "调用 knowledge_search")
 }
 
 func (s *SessionService) turnHistory(ctx context.Context, req aidto.SendMessageReq, id, seq int64, items []aidto.SessionItem, tools []aidto.ToolSpec) ([]aidto.ChatMessage, prefixPlan) {

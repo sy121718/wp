@@ -6,6 +6,7 @@ import (
 	json "go_wp/pkg/jsonx"
 	"net/url"
 	"strings"
+	"sync"
 
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
@@ -244,36 +245,34 @@ func (s *Service) InspectorSections(ctx context.Context, node *DocNode, tab, pro
 	if err != nil {
 		return nil, err
 	}
+	// 同一检查器中的单选、多选和属性候选共用一次工程查询；手填模式不查询。
+	options := sync.OnceValue(func() core.CollectionFilterOptions {
+		if s == nil || s.products == nil || projectID == "" {
+			return core.CollectionFilterOptions{}
+		}
+		opts, err := s.products.CollectionFilterOptions(ctx, productcontract.CollectionSourceProduct, projectID)
+		if err != nil {
+			return core.CollectionFilterOptions{}
+		}
+		return opts
+	})
 	return editor.BuildInspectorSections(ctx, editor.InspectorInput{
 		Node: node, Schemas: schemas, Tab: tab, ProjectID: projectID,
 		Device: device,
 		Ports: editor.Ports{
 			EntityRefOptions: func(ctx context.Context, projectID, refKind, selected string) []editor.InspectorOption {
-				return s.entityRefInspectorOptions(ctx, projectID, refKind, selected)
+				if refKind == "navigation" {
+					return s.navigationInspectorOptions(ctx, projectID, selected)
+				}
+				return entityRefInspectorOptions(options(), refKind, selected)
 			},
 			NavigationKinds: func() []editor.InspectorOption { return navigationKindOptions() },
 		},
 	})
 }
 
-func (s *Service) entityRefInspectorOptions(ctx context.Context, projectID, refKind, selected string) []InspectorOption {
-	out := []InspectorOption{{Value: "", Any: true, Selected: selected == ""}}
-
-	if refKind == "navigation" {
-		return s.navigationInspectorOptions(ctx, projectID, selected)
-	}
-	if s == nil || s.products == nil || projectID == "" {
-		return out
-	}
-	provider, ok := s.products.(core.CollectionFilterOptionsProvider)
-	if !ok {
-		return out
-	}
-
-	opts, err := provider.CollectionFilterOptions(ctx, productcontract.CollectionSourceProduct, projectID)
-	if err != nil {
-		return out
-	}
+func entityRefInspectorOptions(opts core.CollectionFilterOptions, refKind, selected string) []InspectorOption {
+	var out []InspectorOption
 	var choices []core.CollectionFilterChoice
 	switch refKind {
 	case "category":
@@ -282,6 +281,14 @@ func (s *Service) entityRefInspectorOptions(ctx context.Context, projectID, refK
 		choices = opts.Brands
 	case "tag":
 		choices = opts.Tags
+	case "attribute":
+		for _, attr := range opts.Attributes {
+			for _, value := range attr.Values {
+				out = append(out, InspectorOption{
+					Value: attr.Key + ":" + value.Key, Group: attr.Name, Label: value.Name,
+				})
+			}
+		}
 	default:
 		return out
 	}

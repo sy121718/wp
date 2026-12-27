@@ -8,7 +8,6 @@ import (
 	"mime"
 	"net/http"
 	"net/url"
-	"os"
 	"strings"
 	"time"
 
@@ -37,7 +36,7 @@ var pageClient = httpclient.New(httpclient.Config{
 })
 
 func Page(ctx context.Context, raw string) (*Outline, error) {
-	return inspect(ctx, pageClient, raw, os.Getenv("GOWP_CHROME"))
+	return inspect(ctx, pageClient, raw)
 }
 
 func fetchPage(ctx context.Context, client *httpclient.Client, raw string) (*Outline, error) {

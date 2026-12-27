@@ -53,9 +53,12 @@ func TestOutlineTreeRendersNestedNodes(t *testing.T) {
 		`data-id="sec1" data-type="core.container"`,
 		`data-wb-op="up"`,
 		`data-wb-op="del"`,
-		`class="wb-caret"`,
+		`class="wb-node-drag"`,
+		`class="wb-caret is-branch"`,
+		`class="wb-caret is-leaf"`,
+		`class="wb-node-count">2<`,
 		`data-named="1">主标题<`,
-		`data-named="">text<`,
+		`data-named="">文本<`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("结构树缺少 %q\n%s", want, body)

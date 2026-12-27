@@ -23,6 +23,20 @@ import (
 // 至少说明请求有问题。缺词的情况另有归口文案，不受这里影响。
 func StatusOf(key string) int {
 	switch key {
+	case ErrExpertInvalid, ErrExpertUnsafe, ErrExpertImport:
+		return http.StatusBadRequest
+	case ErrExpertLimit, ErrExpertTaken:
+		return http.StatusConflict
+	case ErrExpertDenied, ErrExpertFetch:
+		return http.StatusBadGateway
+	case ErrNoBalance:
+		return http.StatusPaymentRequired
+	case ErrOperationNoData:
+		return http.StatusUnprocessableEntity
+	case ErrOperationConflict, ErrOperationNotReady, ErrBrowserLink, ErrBrowserTask:
+		return http.StatusConflict
+	case ErrBrowserBusy:
+		return http.StatusTooManyRequests
 	case ErrProviderNotFound, ErrSessionNotFound, ErrTokenNotFound:
 		return http.StatusNotFound
 
@@ -44,7 +58,9 @@ func StatusOf(key string) int {
 
 	case ErrSearchDown, ErrPDFParser, MsgFabNoModel:
 		return http.StatusServiceUnavailable
-	case ErrOutputLimit, ErrContextLimit, ErrPDFText:
+	case ErrReplicaRead, ErrReplicaDiff:
+		return http.StatusBadGateway
+	case ErrReplicaInput, ErrReplicaDraft, ErrRoleProtocol, ErrOutputLimit, ErrContextLimit, ErrPDFText:
 		return http.StatusUnprocessableEntity
 	case ErrInvalidParam,
 		ErrProviderKeyRequired, ErrProviderKeyExists, ErrDisplayNameRequired,

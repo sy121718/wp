@@ -67,8 +67,20 @@ func (m *Model) filteredMemories(ctx context.Context, k MemoryScope, category, s
 	return q
 }
 
-func (m *Model) SearchMemories(ctx context.Context, k MemoryScope, category, search string, resolve pagination.Range) ([]Memory, int64, error) {
+func (m *Model) NamedMemory(ctx context.Context, k MemoryScope, category, key string) (*Memory, error) {
+	var row Memory
+	result := m.memories(ctx, k).Where("category=? AND memory_key=?", category, key).Limit(1).Find(&row)
+	if result.Error != nil || result.RowsAffected == 0 {
+		return nil, result.Error
+	}
+	return &row, nil
+}
+
+func (m *Model) SearchMemories(ctx context.Context, k MemoryScope, category, search, excludedID string, resolve pagination.Range) ([]Memory, int64, error) {
 	q := m.filteredMemories(ctx, k, category, search)
+	if excludedID != "" {
+		q = q.Where("id <> ?", excludedID)
+	}
 	var total int64
 	if err := q.Count(&total).Error; err != nil {
 		return nil, 0, err

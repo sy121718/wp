@@ -85,7 +85,7 @@ func (h *Handle) PreviewDraft(c *web.Ctx) (web.Result, error) {
 	if version != page.DraftVersion {
 		return nil, workbenchenums.Err(workbenchenums.ErrDraftVersionStale)
 	}
-	return h.renderPreviewPage(c, page.ID, document, page.ProjectID, page.DraftPath, true, previewLang(c, req.Lang), workbenchservice.PreviewDocPage)
+	return h.renderPreviewPage(c, page.ID, document, page.ProjectID, page.DraftPath, req.Editor != "0", previewLang(c, req.Lang), workbenchservice.PreviewDocPage)
 }
 
 // PreviewCandidate 在不创建 pages 记录、不占用正式路径、不写导航的前提下编译候选页面（P01）。

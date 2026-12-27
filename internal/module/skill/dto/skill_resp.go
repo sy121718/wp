@@ -8,12 +8,15 @@ type ProjectOption struct {
 
 // SkillRow 是技能目录的一行。
 type SkillRow struct {
-	Key         string
-	Name        string
-	Description string
-	Version     string
-	Enabled     bool
-	NextEnabled bool
+	Key                                           string
+	Name                                          string
+	Description                                   string
+	Version                                       string
+	Enabled                                       bool
+	NextEnabled                                   bool
+	Repository, Entry, Revision, Hash, Generation string
+	Offline                                       bool
+	History                                       []RepositoryHistory
 }
 
 // SkillRunRow 是最近运行的一行。
@@ -71,4 +74,17 @@ type SkillFinding struct {
 	URL      string   `json:"url,omitempty"`
 	Evidence []string `json:"evidence,omitempty"`
 	Line     int      `json:"line,omitempty"`
+}
+
+type RepositoryPreview struct {
+	Project, Skill, Version, Repository, Entry, Revision, Hash, Name, Description string
+	Offline                                                                       bool
+	Files, Records, Omitted                                                       int
+	Unsupported                                                                   []string
+	Samples                                                                       []SkillFinding
+}
+
+type RepositoryHistory struct {
+	Version, Revision, Hash string
+	Offline                 bool
 }

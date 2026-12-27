@@ -69,6 +69,9 @@ func TestEditorWorkflowPolishBrowser(t *testing.T) {
 		return builder.RenderDocument(cp)
 	}
 	router := newInspectorRouter(t)
+	router.GET("/api/content/collections", func(c *web.Ctx) {
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"collections": []any{}}})
+	})
 	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.StaticFS("/static", assets)
 	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(204) })

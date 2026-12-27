@@ -81,6 +81,9 @@ func (s *SessionService) ContextStatus(ctx context.Context, sessionID, ownerID i
 		if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
 			return nil, ErrSessionNotFound
 		}
+		if err := s.checkScopedSession(ctx, sess, ownerID); err != nil {
+			return nil, err
+		}
 		items, err = s.project(ctx, sessionID)
 		if err != nil {
 			return nil, err
@@ -264,11 +267,18 @@ func (s *SessionService) VisibleEvents(ctx context.Context, sessionID, ownerID i
 	if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
 		return nil, ErrSessionNotFound
 	}
+	if err := s.checkScopedSession(ctx, sess, ownerID); err != nil {
+		return nil, err
+	}
 	raw, err := s.model.ListEventsFrom(ctx, sessionID, 1, 0)
 	if err != nil {
 		return nil, err
 	}
-	return visibleEvents(raw, projectEvents(raw)), nil
+	events := visibleEvents(raw, projectEvents(raw))
+	if err := s.sessionSuggestions(ctx, sessionID, ownerID, events); err != nil {
+		return nil, err
+	}
+	return events, nil
 }
 
 func visibleEvents(raw []aimodel.AIEventEntity, projected []aidto.SessionItem) []aidto.SessionEventItem {
@@ -303,6 +313,9 @@ func (s *SessionService) SessionTelemetry(ctx context.Context, sessionID, ownerI
 	}
 	if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
 		return nil, ErrSessionNotFound
+	}
+	if err := s.checkScopedSession(ctx, sess, ownerID); err != nil {
+		return nil, err
 	}
 	raw, err := s.model.ListEventsFrom(ctx, sessionID, 1, 0)
 	if err != nil {
@@ -398,6 +411,9 @@ func (s *SessionService) RewindLastTurn(ctx context.Context, sessionID, ownerID 
 	if sessionID <= 0 || s == nil || s.model == nil {
 		return &aidto.WorkbenchRewindResp{Rewound: false, SessionID: sessionID, Items: []aidto.SessionEventItem{}}, nil
 	}
+	if err := s.checkResearchSession(ctx, sessionID, ownerID, false); err != nil {
+		return nil, err
+	}
 	var restored string
 	var rewound bool
 	err := s.model.Transaction(ctx, func(tx *gorm.DB) error {
@@ -405,7 +421,7 @@ func (s *SessionService) RewindLastTurn(ctx context.Context, sessionID, ownerID 
 		if err != nil {
 			return err
 		}
-		if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
+		if sess == nil || strings.HasPrefix(sess.SessionKey, operationSessionPrefix) || (ownerID > 0 && sess.CreateBy != ownerID) {
 			return ErrSessionNotFound
 		}
 		raw, err := s.model.ListEventsFromTx(tx, sessionID, 1)
@@ -497,6 +513,9 @@ func (s *SessionService) ExportSession(ctx context.Context, sessionID, ownerID i
 	if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
 		return nil, ErrSessionNotFound
 	}
+	if err := s.checkScopedSession(ctx, sess, ownerID); err != nil {
+		return nil, err
+	}
 	rawEvents, err := s.model.ListEventsFrom(ctx, sessionID, 1, 0)
 	if err != nil {
 		return nil, err
@@ -504,6 +523,9 @@ func (s *SessionService) ExportSession(ctx context.Context, sessionID, ownerID i
 	events := make([]aidto.SessionEventItem, 0, len(rawEvents))
 	for i := range rawEvents {
 		events = append(events, sessionEventItemOf(rawEvents[i]))
+	}
+	if err := s.sessionSuggestions(ctx, sessionID, ownerID, events); err != nil {
+		return nil, err
 	}
 	calls := make([]aidto.WorkbenchExportCallItem, 0)
 	if lister, ok := s.callLog.(sessionCallLogLister); ok && lister != nil {
@@ -572,6 +594,6 @@ func sessionEventItemOf(ev aimodel.AIEventEntity) aidto.SessionEventItem {
 		Content:        ev.Content,
 		ContentTokens:  ev.ContentTokens,
 		CreateTime:     utils.JSONTime(ev.CreateTime),
-		Meta:           ev.Meta,
+		Meta:           eventMetaForReader(ev.Meta),
 	}
 }

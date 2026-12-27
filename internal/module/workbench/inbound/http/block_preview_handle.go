@@ -21,7 +21,7 @@ func (h *Handle) BlockPreviewDraft(c *web.Ctx) (web.Result, error) {
 		return nil, err
 	}
 	return h.renderBlockPreview(c, block.ID, block.ProjectID, json.RawMessage(req.DraftDocument),
-		req.EntityType, req.EntityID, req.ProjectID, previewLang(c, req.Lang), true)
+		req.EntityType, req.EntityID, req.ProjectID, previewLang(c, req.Lang), req.Editor != "0")
 }
 
 func (h *Handle) renderBlockPreview(c *web.Ctx, blockID, blockProjectID string, doc json.RawMessage,

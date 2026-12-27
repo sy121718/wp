@@ -1,3 +1,4 @@
+const {revealControl}=require('./canvas-frame.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { launch } = require('./puppeteer.cjs');
@@ -127,8 +128,17 @@ const { launch } = require('./puppeteer.cjs');
   await flush();assert.equal((await prop('image')).props.alt,'单图保存后替代文字');
   await page.evaluate(()=>window.__wb.setDevice('desktop'));await select('images');await click('[data-wb-carousel-idx="0"]');
   await detail('标题','轮播保存后标题');
-  for(const label of ['桌面端每屏张数','平板端每屏张数','移动端每屏张数']) await field(label,'1');
-  await flush();assert.equal((await prop('images')).props.items[0].title,'轮播保存后标题');console.log('IMAGE-IMAGECAROUSEL-EDIT-OK');
+  await detail('手机图片',base+'/media/three.svg');
+  assert.equal((await prop('images')).props.items[0].mobileUrl,base+'/media/three.svg');
+  await click('[data-tab="layout"]');
+  for(const device of ['desktop','tablet','mobile']){
+   const carrier=await page.waitForSelector('[data-wb-path="perView.'+device+'"]');
+   const input=(await carrier.evaluateHandle(el=>el.closest('.wb-column-field').querySelector('input[type=number]'))).asElement();
+   await revealControl(input);await input.click();await page.keyboard.down('Control');await page.keyboard.press('a');await page.keyboard.up('Control');
+   await page.keyboard.type('1');await page.keyboard.press('Tab');
+   await page.waitForFunction(device=>window.__wb.findNode('images').props.perView[device]===1,{},device);
+  }
+  await flush();assert.deepEqual((await prop('images')).props.perView,{desktop:1,tablet:1,mobile:1});assert.equal((await prop('images')).props.items[0].title,'轮播保存后标题');console.log('IMAGE-IMAGECAROUSEL-EDIT-OK');
   const beforeSave=await page.evaluate(()=>JSON.stringify(window.__wb.doc));
   const response=page.waitForResponse(r=>r.url().endsWith('/api/page/draft/save'));
   await click('#wb-save-draft');assert.equal((await response).status(),200);await settled();
@@ -145,6 +155,7 @@ const { launch } = require('./puppeteer.cjs');
   for(const width of [1440,768,375]) {
    await page.setViewport({width,height:1000});await page.$eval('.sky-c-image',e=>e.scrollIntoView());
    await page.waitForFunction(()=>document.querySelector('.sky-c-image img').currentSrc.endsWith(innerWidth>1024?'one.svg':innerWidth>767?'two.svg':'three.svg'));
+   await page.waitForFunction(()=>document.querySelector('.sky-c-images .sky-ifc-slide img').currentSrc.endsWith(innerWidth>767?'one.svg':'three.svg'));
    await page.screenshot({path:out+'/published-'+width+'.png',fullPage:true});
    const boxes=await page.evaluate(()=>({overflow:document.documentElement.scrollWidth>innerWidth,images:Array.from(document.querySelectorAll('.sky-c-gallery img')).map(e=>({width:e.getBoundingClientRect().width,parentWidth:e.parentElement.getBoundingClientRect().width,right:e.getBoundingClientRect().right,parentRight:e.parentElement.getBoundingClientRect().right}))}));
    assert.equal(boxes.overflow,false,'发布页面横向溢出 '+width);for(const image of boxes.images)assert.ok(image.width<=image.parentWidth+1&&image.right<=image.parentRight+1,'图库图片在盒内');console.log('PUBLISH-DOM '+width+' '+JSON.stringify(boxes));

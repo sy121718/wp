@@ -36,6 +36,7 @@ func TestEditorMediaPolishBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	sources := editorPropertyUISources(t)
 	enhance, err := templates.StaticJS("enhance.js")
 	if err != nil {
 		t.Fatal(err)
@@ -57,7 +58,7 @@ func TestEditorMediaPolishBrowser(t *testing.T) {
 		if e != nil {
 			return "", e
 		}
-		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance))
+		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithUIStyle(templates.UICSS()), builder.WithUISources(sources))
 		if e != nil {
 			return "", e
 		}

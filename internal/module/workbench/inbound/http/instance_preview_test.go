@@ -43,4 +43,16 @@ func TestInstancePreviewUsesInstanceIdentityWithoutTemplateParameter(t *testing.
 	if w.Code != 200 || recorder.request.InstanceID != "instance-1" || string(recorder.request.DraftDocument) != form.Get("draftDocument") || recorder.request.EntityID != "" {
 		t.Fatalf("未保存实例草稿应保持实例身份并交唯一服务读取实体: status=%d request=%+v", w.Code, recorder.request)
 	}
+	if !strings.Contains(w.Body.String(), "editor_bridge.js") {
+		t.Fatal("嵌入画布的预览应带编辑桥")
+	}
+	form.Set("editor", "0")
+	form.Set("draftDocument", `{"settings":{},"root":[{"id":"new","type":"core.button"}]}`)
+	w = httptest.NewRecorder()
+	req = httptest.NewRequest(http.MethodPost, "/workbench/template/preview", strings.NewReader(form.Encode()))
+	req.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	router.ServeHTTP(w, req)
+	if w.Code != 200 || strings.Contains(w.Body.String(), "editor_bridge.js") || !strings.Contains(w.Body.String(), "INSTANCE-PREVIEW") || string(recorder.request.DraftDocument) != form.Get("draftDocument") {
+		t.Fatalf("独立预览应读取新快照且不注入编辑桥: status=%d request=%+v", w.Code, recorder.request)
+	}
 }

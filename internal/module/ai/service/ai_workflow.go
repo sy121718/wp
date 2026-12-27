@@ -2,6 +2,7 @@ package aiservice
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -10,6 +11,7 @@ import (
 	"github.com/cloudwego/eino/compose"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
+	"go_wp/pkg/enums"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -57,7 +59,18 @@ var workflowGraphs = func() map[workflowPlan]func() (compose.Runnable[workflowRe
 			graphs[workflowPlan{kind, team}] = sync.OnceValues(func() (compose.Runnable[workflowRead, workflowDigest], error) {
 				nodes := sources
 				if team {
-					nodes = append(nodes[:len(nodes):len(nodes)], "planner", "reviewer")
+					// 复核只在主责提案完成后发起。两位顾问不共享对话历史或工具权限。
+					return compose.NewChain[workflowRead, workflowDigest]().AppendLambda(compose.InvokableLambda(func(ctx context.Context, read workflowRead) (workflowDigest, error) {
+						hits := make(map[string]any, 2)
+						for _, source := range []string{"planner", "reviewer"} {
+							hit, err := read(ctx, source)
+							if err != nil {
+								return workflowDigest{}, err
+							}
+							hits[source] = hit
+						}
+						return summarizeWorkflow("team", []string{"planner", "reviewer"}, hits), nil
+					})).Compile(context.Background())
 				}
 				parallel := compose.NewParallel()
 				for _, source := range nodes {
@@ -76,19 +89,27 @@ var workflowGraphs = func() map[workflowPlan]func() (compose.Runnable[workflowRe
 }()
 
 type workflowRun struct {
-	teamEvidence string
-	sources      []skillSource
-	pages        []skillPage
-	sessions     *SessionService
-	req          aidto.SendMessageReq
-	turn         taskTurn
-	scope        overviewScope
-	session, seq int64
-	kind         string
-	emit         func(StreamEvent)
-	slots        chan struct{}
-	mu           sync.Mutex
-	closed       bool
+	expert           aidto.ExpertProfile
+	expertEvidence   string
+	teamEvidence     string
+	proposal         string
+	researchCitation string
+	researchGuide    string
+	seoReportID      string
+	reviewed         bool
+	sources          []skillSource
+	pages            []skillPage
+	sessions         *SessionService
+	req              aidto.SendMessageReq
+	turn             taskTurn
+	scope            overviewScope
+	metrics          *teamMetricWindow
+	session, seq     int64
+	kind             string
+	emit             func(StreamEvent)
+	slots            chan struct{}
+	mu               sync.Mutex
+	closed           bool
 }
 
 func newWorkflowRun(ctx context.Context, s *SessionService, req aidto.SendMessageReq, turn taskTurn, session, seq int64, emit func(StreamEvent)) *workflowRun {
@@ -97,48 +118,120 @@ func newWorkflowRun(ctx context.Context, s *SessionService, req aidto.SendMessag
 	if kind == "" {
 		kind = "team"
 	}
-	return &workflowRun{sessions: s, req: req, turn: turn, scope: scope, session: session, seq: seq, kind: kind, emit: emit, slots: make(chan struct{}, max(1, min(turn.Budget.MaxConcurrency, 3)))}
+	r := &workflowRun{sessions: s, req: req, turn: turn, scope: scope, session: session, seq: seq, kind: kind, emit: emit, slots: make(chan struct{}, max(1, min(turn.Budget.MaxConcurrency, 3)))}
+	// 一轮只定一次时间，避免两个只读请求跨过 UTC 零点后日期不同。
+	if req.Team && !req.Scheduled && req.ExpertID == "" && req.ResearchID == "" && scope.Project != "" && (kind == "team" || kind == "operations") {
+		role := r.specialist("planner")
+		if kind == "operations" || role == "analyst" || role == "supply" || role == "marketing" || role == "cro" {
+			r.metrics = completeTeamWeek(time.Now())
+			r.researchGuide = r.metrics.policy(scope)
+		}
+	}
+	return r
 }
 
 func (r *workflowRun) collect(ctx context.Context) (string, error) {
-	build := workflowGraphs[workflowPlan{r.kind, r.kind == "team"}]
-	if build == nil {
-		return "", ErrInvalidParam
+	defer func() {
+		r.mu.Lock()
+		r.closed = true
+		r.mu.Unlock()
+	}()
+	digest := workflowDigest{context: r.expertEvidence}
+	if r.metrics != nil {
+		digest.context = r.researchGuide + "\n"
 	}
-	graph, err := build()
-	if err != nil {
-		return "", err
+	if r.req.ResearchID != "" {
+		hit, err := r.read(ctx, "seo_research")
+		if err != nil {
+			return "", err
+		}
+		if hit.status == "forbidden" {
+			return "", enums.AuthError(enums.ErrPermissionDenied)
+		}
+		if hit.status != "success" {
+			return "", ErrInvalidParam
+		}
+		digest.context = researchPolicy + r.researchGuide + "\n" + WrapUntrustedData("seo_research", hit.text) + "\n"
 	}
-	digest, err := graph.Invoke(ctx, r.read)
-	if err == nil && ctx.Err() == nil {
-		var skillContext string
-		skillContext, err = r.runAnalysis(ctx)
-		digest.context += skillContext
-		// 专项团队只接收已裁剪的当前轮资料，不可获取作者历史、记忆、工具或其他顾问结果。
-		if err == nil && r.req.Team && r.kind != "team" {
-			r.teamEvidence = fmt.Sprintf("%.5000s", digest.context)
-			var team workflowDigest
-			parallel, e := workflowGraphs[workflowPlan{"team", true}]()
-			if e == nil {
-				team, e = parallel.Invoke(ctx, r.read)
+	if r.kind == "team" {
+		sources := r.specialistSources()
+		if len(sources) > 0 {
+			hits := make(map[string]any, len(sources))
+			for _, source := range sources {
+				hit, err := r.read(ctx, source)
+				if err != nil {
+					return "", err
+				}
+				hits[source] = hit
 			}
-			digest.advice = team.advice
-			digest.context += "\n" + team.context
-			err = e
+			digest.context += summarizeWorkflow("specialist", sources, hits).context
+		}
+	} else {
+		build := workflowGraphs[workflowPlan{r.kind, false}]
+		if build == nil {
+			return "", ErrInvalidParam
+		}
+		graph, err := build()
+		if err != nil {
+			return "", err
+		}
+		facts, err := graph.Invoke(ctx, r.read)
+		if err != nil {
+			return "", err
+		}
+		digest.context += facts.context
+		skillContext, err := r.runAnalysis(ctx)
+		if err != nil {
+			return "", err
+		}
+		digest.context += skillContext
+	}
+	if r.req.Team {
+		r.teamEvidence = fmt.Sprintf("%.7000s", digest.context)
+		graph, err := workflowGraphs[workflowPlan{"team", true}]()
+		if err != nil {
+			return "", err
+		}
+		team, err := graph.Invoke(ctx, r.read)
+		if err != nil {
+			return "", err
+		}
+		if err = r.step(ctx, "handoff", "running"); err != nil {
+			return "", err
+		}
+		digest.advice = team.advice
+		digest.context += "\n" + team.context
+		if r.seoReportID == "" {
+			digest.context += "\n默认先给结论，再简要交接一项有依据的建议、责任角色和验收指标。只在影响结论时说明复核异议或需补证的数据，不逐条复述检查规则或内部流程。不得宣称已执行、已通过审核或替用户授权。"
+		}
+		state := "success"
+		if !r.reviewed {
+			state = "failed"
+			if r.turn.Failed != nil {
+				*r.turn.Failed = true
+			}
+			digest.context += "\n必须明确告诉用户独立复核未完成，主答仅供参考，不能声称已完成交接。"
+			if r.seoReportID != "" {
+				digest.context += "本轮无法带入商品 SEO 建议，不输出固定的标题描述字段。"
+			}
+		}
+		if err = r.step(ctx, "handoff", state); err != nil {
+			return "", err
 		}
 	}
-	// 图取消后，迟到的来源不能再写步骤、扣预算或向已关闭的 SSE 流投递。
-	r.mu.Lock()
-	r.closed = true
-	r.mu.Unlock()
-	if err != nil {
-		return "", err
-	}
-	if err = ctx.Err(); err != nil {
+	if err := ctx.Err(); err != nil {
 		return "", err
 	}
 	if digest.advice != "" && r.emit != nil {
 		r.emit(StreamEvent{Kind: "advice", Text: digest.advice})
+	}
+	if r.kind == "operations" && r.req.Scheduled {
+		digest.context += "\n定时经营日报只提核查建议，不给预演指令，不建议直接调整库存。标注订单、成交与流量在处理后等待七个完整 UTC 日，库存处理后可立即复查，不共用复查时间。结尾引导到工作台的经营行动，能否立项、执行或复查以面板当前判断为准。"
+	} else if r.kind != "team" && r.kind != "skill" && r.req.ResearchID == "" {
+		digest.context += "\n最后给出一条用户下一轮可发送的具体预演请求，明确范围和待确认内容。"
+	}
+	if r.seoReportID != "" && r.reviewed {
+		digest.context += "\n" + seoSuggestionPolicy
 	}
 	return digest.context, nil
 }
@@ -185,7 +278,7 @@ func (r *workflowRun) reserve(source string) bool {
 }
 
 func (r *workflowRun) read(ctx context.Context, source string) (workflowFinding, error) {
-	skip := ((source == "overview" || source == "seo") && r.scope.Site != "") ||
+	skip := source == "reviewer" && r.proposal == "" || ((source == "overview" || source == "seo" || source == "inventory") && r.scope.Site != "") ||
 		(source == "knowledge" && r.scope.Project == "") ||
 		(source == "reference" && referenceURL(r.req.UserText) == "") ||
 		(source == "screenshot" && len(r.req.Images) == 0)
@@ -198,6 +291,11 @@ func (r *workflowRun) read(ctx context.Context, source string) (workflowFinding,
 	case <-ctx.Done():
 		return workflowFinding{}, ctx.Err()
 	}
+	if b, ok := ctx.Value(proactiveKey{}).(*proactiveBrief); ok {
+		if err := r.sessions.checkProactive(ctx, b, r.req.UserID); err != nil {
+			return workflowFinding{}, err
+		}
+	}
 	if !r.reserve(source) {
 		return workflowFinding{status: "skipped"}, r.step(ctx, source, "skipped")
 	}
@@ -209,13 +307,30 @@ func (r *workflowRun) read(ctx context.Context, source string) (workflowFinding,
 		timeout = 24 * time.Second
 	}
 	if source == "planner" || source == "reviewer" {
-		timeout = 90 * time.Second
+		timeout = streamHeaderTimeout
 	}
 	bounded, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	hit := r.inspect(bounded, source)
+	var hit workflowFinding
+	if source == "planner" || source == "reviewer" {
+		var err error
+		hit, err = r.consult(bounded, source)
+		if err != nil {
+			return hit, errors.Join(err, r.step(ctx, source, hit.status))
+		}
+	} else {
+		hit = r.inspect(bounded, source)
+	}
 	if bounded.Err() != nil {
 		hit = workflowFinding{status: "failed"}
+	}
+	if r.req.Scheduled && r.req.Team && hit.status != "success" {
+		return hit, errors.Join(ErrSessionChatUnavailable, r.step(ctx, source, hit.status))
+	}
+	if source == "planner" && hit.status == "success" {
+		r.proposal = hit.text
+	} else if source == "reviewer" && hit.status == "success" {
+		r.reviewed = true
 	}
 	return hit, r.step(ctx, source, hit.status)
 }
@@ -225,11 +340,13 @@ func (r *workflowRun) inspect(ctx context.Context, source string) workflowFindin
 	switch source {
 	case "screenshot":
 		return workflowFinding{"success", fmt.Sprintf("本轮随用户消息提交了 %d 张图片。仅依据清晰可见的内容分析。", len(r.req.Images))}
-	case "planner", "reviewer":
-		return r.consult(ctx, source)
+
 	}
 	if r.sessions.tools == nil {
 		return failed
+	}
+	if source == "seo_research" || source == "inventory" {
+		return r.readTeamSource(ctx, source)
 	}
 	query := r.req.UserText
 	if source == "knowledge" && r.req.SkillInput != "" {
@@ -242,7 +359,11 @@ func (r *workflowRun) inspect(ctx context.Context, source string) workflowFindin
 		}
 		query = strings.TrimSpace(strings.Join(in.Keywords, " ") + " " + in.Query)
 	}
-	tool, args := workflowTool(source, query, r.scope.Project)
+	measured := r.metrics != nil && (source == "orders" || source == "analytics")
+	if measured && (r.scope.Project == "" || r.scope.Owner <= 0 || r.scope.Owner != r.req.UserID || ctx.Value(overviewKey{}) != r.scope) {
+		return workflowFinding{status: "forbidden"}
+	}
+	tool, args := r.workflowTool(source, query)
 	if tool == "" {
 		return failed
 	}
@@ -274,14 +395,31 @@ func (r *workflowRun) inspect(ctx context.Context, source string) workflowFindin
 			}
 			return workflowFinding{"success", result.Text}
 		}
+		if measured {
+			return r.metrics.project(source, r.scope, result)
+		}
 		return projectWorkflowData(source, result)
 	default:
 		return failed
 	}
 }
 
-func workflowTool(source, text, project string) (string, any) {
-	args := callAPIArgs{Method: "GET", ProjectID: project}
+func (r *workflowRun) workflowTool(source, text string) (string, any) {
+	args := callAPIArgs{Method: "GET", ProjectID: r.scope.Project}
+	if r.metrics != nil && (source == "orders" || source == "analytics") {
+		// 订单列表的 counts 和 countsAll 统计全部日期。团队只取同权限的 UTC 日汇总。
+		args.Path = operationReadPaths[source]
+		args.Query = map[string]any{"from": r.metrics.From, "to": r.metrics.To}
+		siteField := "sourceSiteId"
+		if source == "analytics" {
+			siteField = "siteId"
+			args.Query["pathLimit"], args.Query["rankLimit"] = 1, 1
+		}
+		if r.scope.Site != "" {
+			args.Query[siteField] = r.scope.Site
+		}
+		return "call_api", args
+	}
 	switch source {
 	case "overview":
 		return "business_overview", map[string]string{"period": "week"}
@@ -319,6 +457,7 @@ func summarizeWorkflow(kind string, sources []string, hits map[string]any) workf
 	for _, source := range sources {
 		hit := hits[source].(workflowFinding)
 		if source == "planner" || source == "reviewer" {
+			fmt.Fprintf(&body, "%s: %s\n", source, hit.status)
 			if hit.status == "success" {
 				advice = append(advice, hit.text)
 			}
@@ -334,6 +473,9 @@ func summarizeWorkflow(kind string, sources []string, hits map[string]any) workf
 			body.WriteByte('\n')
 		}
 	}
+	if kind == "team" && len(advice) < 2 {
+		body.WriteString("独立复核未完成，保留待核实状态。\n")
+	}
 	joined := strings.Join(advice, "\n\n")
 	if joined != "" {
 		body.WriteString(TeamContext(joined))
@@ -346,9 +488,6 @@ func summarizeWorkflow(kind string, sources []string, hits map[string]any) workf
 		body.WriteString("SEO 方案：区分已收录快照、访问数据和页面草稿抽样，未做实时抓取。按影响和成本排序问题，给出目标页面、搜索意图、标题与描述草案、内链建议、验证指标。品牌事实标注知识标题与版本，资料缺口单列，禁止臆造搜索排名或流量。")
 	case "reference":
 		body.WriteString("品牌建站方案：分开标注网页结构、可见截图和知识库事实，提炼可借鉴的布局规律。给出原创定位、页面树和首页逐区块草案（目标、文案、组件、素材、行动按钮），说明移动端布局、可访问性和验收条件。不照搬商标、图片、原文，不虚构资质。")
-	}
-	if kind != "team" && kind != "skill" {
-		body.WriteString("最后给出一条用户下一轮可发送的具体预演请求，明确范围和待确认内容。")
 	}
 	return workflowDigest{context: body.String(), advice: joined}
 }

@@ -9,9 +9,9 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const test = require('node:test');
-const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || '/home/sky/.dsh/profiles/desktop/node_modules/puppeteer-core');
+const {launch}=require('../fixtures/puppeteer.cjs');
 
-const BRIDGE_JS = path.join(__dirname, 'scripts/assets/editor_bridge.js');
+const BRIDGE_JS = path.join(__dirname, '../../../../templates/static/js/workbench/editor_bridge.js');
 
 function bridgeSource() {
   // 词条占位符（{{Name}}）在 Go 侧被替换成译文；这里保留原样即可执行。
@@ -30,11 +30,7 @@ const PAGE = `<!doctype html><html><head><meta charset="utf-8">
 </body></html>`;
 
 test('bridge: 替换保留选中态与滚动、派发生命周期事件、同步节点样式', async (t) => {
-  const browser = await puppeteer.launch({
-    executablePath: process.env.GOWP_CHROME || '/usr/bin/google-chrome',
-    headless: true,
-    args: ['--no-sandbox', '--disable-gpu'],
-  });
+  const browser = await launch();
   t.after(() => browser.close());
   const server = http.createServer((req, res) => {
     res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -54,8 +50,9 @@ test('bridge: 替换保留选中态与滚动、派发生命周期事件、同步
     window.scrollTo(0, 120);
 
     const send = (data) =>
-      window.dispatchEvent(new MessageEvent('message', { origin: location.origin, data }));
+      window.dispatchEvent(new MessageEvent('message', { origin: location.origin, source: window, data: {wb:'editor-bridge',v:1,token:'node-test',...data} }));
 
+    send({type:'wb-bridge-init'});
     send({
       type: 'wb-patch',
       id: 'n1',
@@ -94,4 +91,55 @@ test('bridge: 替换保留选中态与滚动、派发生命周期事件、同步
   // removed 分支：DOM 不动，样式块清掉。
   assert.equal(out.nodeStillInDOM, true);
   assert.equal(out.nodeStyleAfterRemove, false);
+});
+
+test('bridge: 首次开启筛选和分页分别补入公共样式，保留当前节点直到刷新', async t => {
+  const browser = await launch();
+  t.after(() => browser.close());
+  const page = await browser.newPage();
+  await page.setContent(PAGE);
+  await page.addScriptTag({ content: bridgeSource() });
+  const result = await page.evaluate(async () => {
+    const send = data => window.dispatchEvent(new MessageEvent('message', {
+      origin: location.origin, source: window, data: {wb:'editor-bridge', v:1, token:'node-test', ...data},
+    }));
+    send({type:'wb-bridge-init'});
+    const patch = {type:'wb-patch', id:'n1', css:'.new{}',
+      html:'<div class="sky-c-n1"><label><span class="btn btn-secondary">筛选</span></label></div>'};
+    const misses = [];
+    window.addEventListener('message', e => {
+      if (e.data?.type === 'wb-patch-miss') misses.push(e.data.id);
+    });
+    send(patch);
+    const before = document.querySelector('#host').textContent.trim();
+    const css = document.querySelector('#wb-live-css').textContent;
+    // 同页已有按钮时，后续修改仍可只替换节点。
+    document.body.insertAdjacentHTML('beforeend', '<button class="btn">搜索</button>');
+    send(patch);
+    const after = document.querySelector('#host').textContent.trim();
+    // 已经有按钮也不能替代公共分页。单页时先显示隐藏宿主，以便筛选后扩为多页。
+    const pager = { ...patch, html:'<div class="sky-c-n1">商品<nav class="pagination-pages" hidden></nav></div>' };
+    send(pager);
+    const beforePager = document.querySelector('#host').textContent.trim();
+    document.body.insertAdjacentHTML('beforeend', '<nav class="pagination-pages" hidden></nav>');
+    send(pager);
+    const afterPager = document.querySelector('#host').textContent.trim();
+    // 表单基础样式按整段裁剪。首次任一类要整页补齐，有一类后新增其它输入不应再重载。
+    const fields = ['form-input','form-select','form-textarea','checkbox','radio','wb-stepper','wb-seg'];
+    for (const cls of fields) {
+      send({...patch, html:'<div class="sky-c-n1 '+cls+'">首个表单</div>'});
+      assertNotReplaced();
+    }
+    function assertNotReplaced() {
+      if (document.querySelector('#host').textContent.trim() !== afterPager) throw new Error('缺少公共样式时提前替换了节点');
+    }
+    document.body.insertAdjacentHTML('beforeend','<input class="form-input">');
+    send({...patch, html:'<div class="sky-c-n1"><textarea class="form-textarea">说明</textarea></div>'});
+    await new Promise(resolve => {
+      window.addEventListener('message', e => { if (e.data === 'done') resolve(); });
+      window.postMessage('done', '*');
+    });
+    return {before, css, misses, after, beforePager, afterPager, afterForm:document.querySelector('#host').textContent.trim()};
+  });
+  assert.deepEqual(result, {before:'旧内容', css:'.global{color:red}', misses:Array(9).fill('n1'), after:'筛选', beforePager:'筛选', afterPager:'商品', afterForm:'说明'});
 });

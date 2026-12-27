@@ -4,8 +4,13 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/tls"
+	"crypto/x509"
+	"errors"
 	json "go_wp/pkg/jsonx"
 	"io"
+	"net"
+	"net/http"
 	"strings"
 	"time"
 
@@ -18,6 +23,7 @@ import (
 const defaultChatMaxOutputTokens = 4096
 
 // 上游明确报告生成被截断，保留用量供对账，禁止执行不完整的工具参数。
+var ErrRoleProtocol = aienums.Err(aienums.ErrRoleProtocol)
 var ErrOutputLimit = aienums.Err(aienums.ErrOutputLimit)
 
 func chatOutputBudget(provider *aimodel.AIProviderEntity, model string, requested int64) int64 {
@@ -106,6 +112,90 @@ func isUnsupportedReasoningParam(status int, body []byte) bool {
 	return false
 }
 
+var ErrNoBalance = aienums.Err(aienums.ErrNoBalance)
+
+// 供应商错误可能包含地址、认证参数或原始响应，只向日志写入固定分类。
+func chatTransportFailure(err error) string {
+	switch {
+	case errors.Is(err, context.Canceled):
+		return "cancelled"
+	case errors.Is(err, ErrURLDenied):
+		return "address_denied"
+	case errors.Is(err, ErrURLUnresolvable):
+		return "dns"
+	case errors.Is(err, context.DeadlineExceeded):
+		return "timeout"
+	}
+	var dns *net.DNSError
+	var timeout net.Error
+	var verification *tls.CertificateVerificationError
+	var unknown x509.UnknownAuthorityError
+	var invalid x509.CertificateInvalidError
+	var hostname x509.HostnameError
+	var record tls.RecordHeaderError
+	var alert tls.AlertError
+	var op *net.OpError
+	switch {
+	case errors.As(err, &dns):
+		return "dns"
+	case errors.As(err, &timeout) && timeout.Timeout():
+		return "timeout"
+	case errors.As(err, &verification), errors.As(err, &unknown), errors.As(err, &invalid), errors.As(err, &hostname):
+		return "certificate"
+	case errors.As(err, &record), errors.As(err, &alert):
+		return "tls"
+	case errors.As(err, &op), errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
+		return "connection"
+	default:
+		return "transport"
+	}
+}
+
+// 普通及流式请求共用上游状态识别。仅参数不兼容时重试一次，不记录供应商响应原文。
+func (s *Service) requestChat(ctx context.Context, provider *aimodel.AIProviderEntity, in protocolRequestInput) (*http.Response, error) {
+	cli := s.client
+	if in.Stream && s.streamClient != nil {
+		cli = s.streamClient
+	}
+	log := logger.Scene("ai").With("stream", in.Stream)
+	for {
+		req, err := s.buildProtocolRequest(ctx, provider, in)
+		if err != nil {
+			if errors.Is(err, ErrURLUnresolvable) || errors.Is(err, ErrURLDenied) {
+				cause := err
+				if ctx.Err() != nil {
+					cause = ctx.Err()
+				}
+				log.With("failure", chatTransportFailure(cause)).Error(ErrInternal, "模型地址预检失败")
+			}
+			return nil, err
+		}
+		resp, err := cli.Do(req)
+		if err != nil {
+			log.With("failure", chatTransportFailure(err)).Error(ErrInternal, "模型请求失败")
+			return nil, ErrInternal
+		}
+		if resp.StatusCode >= 200 && resp.StatusCode < 300 {
+			return resp, nil
+		}
+		body, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
+		_ = resp.Body.Close()
+		if resp.StatusCode == http.StatusPaymentRequired {
+			return nil, ErrNoBalance
+		}
+		if in.ReasoningEffort != "" && isUnsupportedReasoningParam(resp.StatusCode, body) {
+			log.With("status", resp.StatusCode).Warn("上游不支持推理参数，移除后重试")
+			in.ReasoningEffort = ""
+			continue
+		}
+		if isContextLengthError(resp.StatusCode, body) {
+			return nil, ErrContextLengthExceeded
+		}
+		log.With("status", resp.StatusCode).Error(ErrInternal, "模型响应失败")
+		return nil, ErrInternal
+	}
+}
+
 func (s *Service) Chat(ctx context.Context, req *aidto.ChatReq) (res *aidto.ChatResult, err error) {
 	if req == nil {
 		return nil, ErrInvalidParam
@@ -160,52 +250,15 @@ func (s *Service) Chat(ctx context.Context, req *aidto.ChatReq) (res *aidto.Chat
 		MaxOutputTokens: maxTokens,
 		ReasoningEffort: effort,
 	}
-	httpReq, berr := s.buildProtocolRequest(reqCtx, provider, protoIn)
-	if berr != nil {
-		return nil, berr
+	resp, callErr := s.requestChat(reqCtx, provider, protoIn)
+	if callErr != nil {
+		return nil, callErr
 	}
-	log := logger.Scene("ai").With("provider", provider.ProviderKey).With("model", model)
-	resp, derr := s.client.Do(httpReq)
-	if derr != nil {
-		log.Error(derr, "对话失败：请求未发出")
-		return nil, ErrInternal
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		_ = resp.Body.Close()
-		if effort != "" && isUnsupportedReasoningParam(resp.StatusCode, errBody) {
-			log.With("status", resp.StatusCode).With("effort", effort).Warn("上游不支持 reasoning_effort 参数，自动回退重试")
-			protoIn.ReasoningEffort = ""
-			retryReq, rberr := s.buildProtocolRequest(reqCtx, provider, protoIn)
-			if rberr != nil {
-				return nil, rberr
-			}
-			resp, derr = s.client.Do(retryReq)
-			if derr != nil {
-				log.Error(derr, "对话回退重试失败：请求未发出")
-				return nil, ErrInternal
-			}
-			if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-				retryErrBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-				_ = resp.Body.Close()
-				if isContextLengthError(resp.StatusCode, retryErrBody) {
-					return nil, ErrContextLengthExceeded
-				}
-				log.With("status", resp.StatusCode).With("errHead", headSample(retryErrBody)).Error(ErrInternal, "对话失败：上游非 2xx")
-				return nil, ErrInternal
-			}
-		} else {
-			if isContextLengthError(resp.StatusCode, errBody) {
-				return nil, ErrContextLengthExceeded
-			}
-			log.With("status", resp.StatusCode).With("errHead", headSample(errBody)).Error(ErrInternal, "对话失败：上游非 2xx")
-			return nil, ErrInternal
-		}
-	}
+	log := logger.Scene("ai").With("stream", protoIn.Stream)
 	defer func() { _ = resp.Body.Close() }()
 	body, rerr := io.ReadAll(io.LimitReader(resp.Body, MaxModelsRead))
 	if rerr != nil {
-		log.Error(rerr, "对话失败：读取响应中断")
+		log.With("failure", chatTransportFailure(rerr)).Error(ErrInternal, "对话失败：读取响应中断")
 		return nil, ErrInternal
 	}
 	reply, perr := parseProtocolReply(provider.Protocol, body)
@@ -223,8 +276,12 @@ func (s *Service) Chat(ctx context.Context, req *aidto.ChatReq) (res *aidto.Chat
 	if reply.Truncated {
 		return nil, ErrOutputLimit
 	}
+	if req.ExpertOnly && (len(reply.ToolCalls) > 0 || roleProtocol.MatchString(reply.Content)) {
+		return nil, ErrRoleProtocol
+	}
 
 	return &aidto.ChatResult{
+		Incomplete:    reply.Incomplete,
 		ProviderKey:   provider.ProviderKey,
 		Model:         model,
 		Output:        reply.Content,
@@ -258,18 +315,6 @@ func catalogMaxOutputTokens(provider *aimodel.AIProviderEntity, model string) in
 const streamScanBufMax = 1 << 20
 
 const streamRawCap = 2 << 20
-
-func headSample(body []byte) string {
-	const cap = 240
-	s := strings.TrimSpace(string(body))
-	if idx := strings.IndexAny(s, "\r\n"); idx >= 0 && idx < cap {
-		s = s[:idx]
-	}
-	if len(s) > cap {
-		s = s[:cap] + "…"
-	}
-	return s
-}
 
 func rescueNonStream(body []byte, protocol string) (ProtocolReply, bool) {
 	trimmed := bytes.TrimSpace(body)
@@ -369,55 +414,28 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 		ReasoningEffort: effort,
 		Stream:          true,
 	}
-	httpReq, berr := s.buildProtocolRequest(reqCtx, provider, protoIn)
-	if berr != nil {
-		return fail(berr)
+	resp, callErr := s.requestChat(reqCtx, provider, protoIn)
+	if callErr != nil {
+		return fail(callErr)
 	}
-	log := logger.Scene("ai").With("provider", provider.ProviderKey).With("model", modelName)
-	streamCli := s.streamClient
-	if streamCli == nil {
-		streamCli = s.client
-	}
-	resp, derr := streamCli.Do(httpReq)
-	if derr != nil {
-		log.Error(derr, "流式对话失败：请求未发出")
-		return fail(ErrInternal)
-	}
-	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		errBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-		_ = resp.Body.Close()
-		if effort != "" && isUnsupportedReasoningParam(resp.StatusCode, errBody) {
-			log.With("status", resp.StatusCode).With("effort", effort).Warn("上游不支持 reasoning_effort 参数，流式请求自动回退重试")
-			protoIn.ReasoningEffort = ""
-			retryReq, rberr := s.buildProtocolRequest(reqCtx, provider, protoIn)
-			if rberr != nil {
-				return fail(rberr)
-			}
-			resp, derr = streamCli.Do(retryReq)
-			if derr != nil {
-				log.Error(derr, "流式对话回退重试失败：请求未发出")
-				return fail(ErrInternal)
-			}
-			if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-				retryErrBody, _ := io.ReadAll(io.LimitReader(resp.Body, 4096))
-				_ = resp.Body.Close()
-				if isContextLengthError(resp.StatusCode, retryErrBody) {
-					return fail(ErrContextLengthExceeded)
-				}
-				log.With("status", resp.StatusCode).With("errHead", headSample(retryErrBody)).Error(ErrInternal, "流式对话失败：上游非 2xx")
-				return fail(ErrInternal)
-			}
-		} else {
-			if isContextLengthError(resp.StatusCode, errBody) {
-				return fail(ErrContextLengthExceeded)
-			}
-			log.With("status", resp.StatusCode).With("errHead", headSample(errBody)).Error(ErrInternal, "流式对话失败：上游非 2xx")
-			return fail(ErrInternal)
-		}
-	}
+	log := logger.Scene("ai").With("stream", protoIn.Stream)
 	defer func() { _ = resp.Body.Close() }()
 
 	acc := newStreamAccumulator()
+	// 协议标记可能被拆成多帧，从首个尖括号起暂存，等完整结果通过验证后再交付余下的正文。
+	var deferredText strings.Builder
+	emit := onDelta
+	if req.ExpertOnly && emit != nil {
+		onDelta = func(d StreamDelta) {
+			if deferredText.Len() > 0 || strings.ContainsAny(d.Text, "<＜") {
+				deferredText.WriteString(d.Text)
+				d.Text = ""
+			}
+			if d.Text != "" || d.Reasoning != "" {
+				emit(d)
+			}
+		}
+	}
 
 	var raw bytes.Buffer
 	// 原始样本只用于非流式响应降级，不能拿样本容量当作 SSE 流长度。
@@ -425,7 +443,7 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 	body := io.MultiReader(io.TeeReader(io.LimitReader(wire, streamRawCap), &raw), wire)
 	if rerr := readStreamBody(body, provider.Protocol, acc, onDelta); rerr != nil {
 
-		log.Error(rerr, "流式对话失败：读取响应中断")
+		log.With("failure", chatTransportFailure(rerr)).Error(ErrInternal, "流式对话失败：读取响应中断")
 		return fail(ErrInternal)
 	}
 	if wire.N == 0 && !acc.done {
@@ -441,8 +459,7 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 			}
 		} else {
 			log.With("bytes", raw.Len()).
-				With("contentType", resp.Header.Get("Content-Type")).
-				With("head", headSample(raw.Bytes())).
+				With("failure", "invalid_stream").
 				Error(ErrInternal, "流式对话失败：整轮没有任何可识别的事件")
 			return fail(ErrInternal)
 		}
@@ -459,11 +476,18 @@ func (s *Service) ChatStream(ctx context.Context, req *aidto.ChatReq, onDelta fu
 	if reply.Truncated {
 		return fail(ErrOutputLimit)
 	}
+	if req.ExpertOnly && (len(reply.ToolCalls) > 0 || roleProtocol.MatchString(reply.Content)) {
+		return fail(ErrRoleProtocol)
+	}
+	if deferredText.Len() > 0 {
+		emit(StreamDelta{Text: deferredText.String()})
+	}
 	if acc.incomplete && strings.TrimSpace(reply.Content) == "" {
 		return fail(ErrInternal)
 	}
 
 	return &aidto.ChatResult{
+		Incomplete:    reply.Incomplete,
 		ProviderKey:   provider.ProviderKey,
 		Model:         modelName,
 		Output:        reply.Content,
@@ -706,7 +730,7 @@ func parseChatCompletionsReply(body []byte) (ProtocolReply, error) {
 	if strings.TrimSpace(text) == "" && len(calls) == 0 {
 		return ProtocolReply{Usage: usage}, ErrInternal
 	}
-	return ProtocolReply{Content: text, Reasoning: reasoning, ToolCalls: calls, Usage: usage}, nil
+	return ProtocolReply{Content: text, Reasoning: reasoning, ToolCalls: calls, Usage: usage, Incomplete: first["finish_reason"] == "content_filter"}, nil
 }
 
 func firstNonEmptyString(obj map[string]any, keys ...string) string {
@@ -758,8 +782,9 @@ const (
 )
 
 type ProtocolReply struct {
-	Truncated bool
-	Content   string
+	Incomplete bool
+	Truncated  bool
+	Content    string
 
 	Reasoning string
 
@@ -998,7 +1023,7 @@ func parseResponsesReply(body []byte) (ProtocolReply, error) {
 	if strings.TrimSpace(text) == "" && len(calls) == 0 {
 		return ProtocolReply{Usage: usage}, ErrInternal
 	}
-	return ProtocolReply{Content: text, Reasoning: reasoning, ToolCalls: calls, Usage: usage}, nil
+	return ProtocolReply{Content: text, Reasoning: reasoning, ToolCalls: calls, Usage: usage, Incomplete: root["status"] == "incomplete"}, nil
 }
 
 func parseResponsesOutputText(output []any) string {
@@ -1088,11 +1113,12 @@ func (a *streamAccumulator) Reply() ProtocolReply {
 		calls = append(calls, *call)
 	}
 	return ProtocolReply{
-		Content:   a.text.String(),
-		Truncated: a.truncated,
-		Reasoning: strings.TrimSpace(a.reasoning.String()),
-		ToolCalls: calls,
-		Usage:     a.usage,
+		Content:    a.text.String(),
+		Truncated:  a.truncated,
+		Incomplete: a.incomplete || !a.done,
+		Reasoning:  strings.TrimSpace(a.reasoning.String()),
+		ToolCalls:  calls,
+		Usage:      a.usage,
 	}
 }
 
@@ -1102,6 +1128,7 @@ func (a *streamAccumulator) isSilent() bool {
 
 func (a *streamAccumulator) adoptProtocolReply(reply ProtocolReply) {
 	a.truncated = reply.Truncated
+	a.incomplete = reply.Incomplete
 	a.text.Reset()
 	a.text.WriteString(reply.Content)
 	a.reasoning.Reset()
@@ -1158,6 +1185,9 @@ func feedChatChunk(data []byte, acc *streamAccumulator) (StreamDelta, bool) {
 		return StreamDelta{}, false
 	}
 	first, _ := choices[0].(map[string]any)
+	if first["finish_reason"] == "content_filter" {
+		acc.incomplete = true
+	}
 	if first["finish_reason"] == "length" {
 		acc.truncated = true
 	}

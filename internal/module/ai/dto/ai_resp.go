@@ -79,6 +79,7 @@ type ToolSpec struct {
 }
 
 type ChatResult struct {
+	Incomplete  bool   `json:"-"`
 	ProviderKey string `json:"provider_key"`
 	Model       string `json:"model"`
 	Output      string `json:"output"`

@@ -115,6 +115,7 @@ func TestEditorFAQPolishBrowser(t *testing.T) {
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
+	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type input struct {
 			DraftDocument   json.RawMessage `json:"draftDocument"`
@@ -130,7 +131,7 @@ func TestEditorFAQPolishBrowser(t *testing.T) {
 			e = builder.ValidatePage(p)
 		}
 		if e != nil {
-			c.String(422, "%s", e)
+			c.JSON(422, map[string]any{"code": 422, "message": e.Error()})
 			return
 		}
 		mu.Lock()

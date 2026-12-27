@@ -15,15 +15,19 @@ const { launch } = require('./puppeteer.cjs');
   page.on('requestfailed', r => network.push(r.url() + ': ' + ((r.failure() && r.failure().errorText) || '')));
   page.on('response', r => { if (r.status() >= 400) network.push(r.status() + ' ' + r.url()); });
   await page.setViewport({width: 1440, height: 1000});
+  // 预览使用隔离 iframe。通过浏览器测试句柄读取子文档，父页面无法直接访问它。
+  const canvas = async () => (await page.waitForSelector('#wb-canvas')).contentFrame();
   const settled = async () => {
-    await page.waitForFunction(() => !!document.querySelector('#wb-canvas') && !!document.querySelector('#wb-canvas').contentDocument && !!document.querySelector('#wb-canvas').contentDocument.querySelector('.sky-c-radius') && !document.querySelector('#wb-canvas').dataset.geometryValidating && !window.__wb._geometryPendingPatch);
+    await page.waitForFunction(() => !document.querySelector('#wb-canvas')?.dataset.geometryValidating && !window.__wb._geometryPendingPatch);
     await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
+    await (await canvas()).waitForFunction(() => !!document.querySelector('.sky-c-radius'));
   };
-  const DEVICE_WIDTH = {desktop: 1096, tablet: 768, mobile: 375};
+  const DEVICE_WIDTH = {desktop: 1072, tablet: 768, mobile: 375};
   async function checkDevice(device, label) {
     const width = DEVICE_WIDTH[device];
-    await page.waitForFunction((d, w) => window.__wb && window.__wb.device === d && document.querySelector('#wb-canvas').contentWindow.innerWidth === w, {}, device, width);
-    const actual = await page.evaluate(() => ({device: window.__wb.device, width: document.querySelector('#wb-canvas').contentWindow.innerWidth, shell: innerWidth}));
+    await page.waitForFunction(d => window.__wb.device === d, {}, device);
+    const actual = await page.evaluate(() => ({device: window.__wb.device, shell: innerWidth}));
+    actual.width = await (await canvas()).evaluate(() => innerWidth);
     assert.deepEqual(actual, {device: device, width: width, shell: 1440}, label + ' 真实设备与外壳');
     records.push({label: label, actual: actual});
   }
@@ -39,9 +43,51 @@ const { launch } = require('./puppeteer.cjs');
     return structuredClone((node.props.advanced && node.props.advanced.radius) || {});
   });
   const undoLen = () => page.evaluate(() => window.__wb.undoStack.length);
+  async function checkShortFields() {
+    for (const [tab, fields] of Object.entries({
+      style: {fontSize: '.wb-size-row', lineHeight: 'input[type=text]', fontWeight: '.wbs-trigger'},
+      layout: {position: '.wbs-trigger'},
+      motion: {'interaction.entranceDelay': 'input[type=number]', 'interaction.entranceDuration': '.wb-seg', 'interaction.hoverEffect': '.wbs-trigger'},
+    })) {
+      await page.click('.wb-tabs [data-tab="' + tab + '"]');
+      await settled();
+      for (const [key, selector] of Object.entries(fields)) {
+        const rects = await page.$eval('[data-prop-key="advanced.' + key + '"]', (row, selector) => {
+          row.closest('details').open = true;
+          const label = row.querySelector('label').getBoundingClientRect();
+          const control = row.querySelector(selector);
+          const box = control.getBoundingClientRect();
+          const range = row.querySelector('input[type=range]');
+          return {
+            aligned: box.width > 0 && label.right <= box.left && Math.abs(label.y + label.height / 2 - box.y - box.height / 2) < 3,
+            width: box.width, align: getComputedStyle(control).textAlign, slider: range?.offsetWidth,
+          };
+        }, selector);
+        assert.ok(rects.aligned, key + ' 标签与控件同行且不重叠');
+        if (key === 'fontSize') assert.ok(rects.slider >= 48, '字号滑块有足够拖动空间');
+        if (selector.startsWith('input')) {
+          assert.ok(rects.width <= 100, key + ' 使用紧凑数值框');
+          assert.equal(rects.align, 'right');
+        }
+      }
+    }
+    const fits = await page.$eval('[data-prop-key="advanced.interaction.entranceDelay"]', row => {
+      row.style.width = '184px';
+      row.querySelector('label').textContent = 'An exceptionally long translated animation delay label';
+      const reset = row.querySelector('.wb-prop-reset');
+      reset.hidden = false;
+      const input = row.querySelector('input').getBoundingClientRect();
+      const label = row.querySelector('label').getBoundingClientRect();
+      const button = reset.getBoundingClientRect();
+      return row.scrollWidth <= row.clientWidth && label.bottom <= input.top && button.right <= input.left;
+    });
+    assert.ok(fits, '窄面板长译文可折行，复位与输入框不重叠');
+    await openStyle();
+  }
   async function openStyle() {
     await page.evaluate(() => { window.__wb.select('radius'); window.__wb.tab = 'style'; window.__wb.syncInspector(); });
     await settled();
+    await page.$eval(SLOT, e => { e.closest('details').open = true; });
     await page.waitForSelector(SLOT + ' .wb-margin-side input');
   }
   async function setCorner(device, index, value) {
@@ -79,7 +125,15 @@ const { launch } = require('./puppeteer.cjs');
     return list.map(v => String(v).split(' ')[0]);
   }
   async function auditFrame(label, device) {
-    const frame = await (await page.$('#wb-canvas')).contentFrame();
+    const frame = await canvas();
+    // 重做后预览异步应用样式，先等到当前断点的四个角都已更新，再测量布局。
+    await frame.waitForFunction(expected => {
+      const el = document.querySelector('.sky-c-radius');
+      if (!el) return false;
+      const c = getComputedStyle(el);
+      return [c.borderTopLeftRadius, c.borderTopRightRadius, c.borderBottomRightRadius, c.borderBottomLeftRadius]
+        .every((value, index) => value.split(' ')[0] === expected[index]);
+    }, {}, VALUED[device]);
     const s = await frame.evaluate(() => {
       const e = document.querySelector('.sky-c-radius');
       const c = getComputedStyle(e);
@@ -115,8 +169,28 @@ const { launch } = require('./puppeteer.cjs');
       await settled();
       await checkDevice(device, 'switch-' + device);
       await openStyle();
+      if (device === 'desktop') await checkShortFields();
       const activeDevice = await page.$eval(SLOT + ' .wb-device-switcher .wb-device-btn.is-active', e => e.dataset.device);
       assert.equal(activeDevice, device, device + ' 合并控件的设备切换器当前端');
+      const selectors = ['.wb-inspector-device .wb-dev-pill', SLOT + ' .wb-device-switcher .wb-device-btn'];
+      for (const selector of selectors) {
+        const icons = await page.$$eval(selector, buttons => buttons.map(button => {
+          const device = button.dataset.wbSetDevice || button.dataset.device;
+          const svg = button.querySelector('svg');
+          return {
+            device, pressed: button.getAttribute('aria-pressed'),
+            matches: !!svg && svg.isEqualNode(document.querySelector('#wb-device-' + device + ' svg')),
+            label: button.getAttribute('aria-label'), title: button.title,
+            text: button.textContent.trim()
+          };
+        }));
+        assert.deepEqual(icons.map(icon => icon.device), ['desktop','tablet','mobile']);
+        for (const icon of icons) {
+          assert.ok(icon.matches && icon.label && icon.title, '复用顶栏设备图标并保留完整名称');
+          assert.equal(icon.text, '', '图标按钮无文字缩写');
+          assert.equal(icon.pressed, String(icon.device === device));
+        }
+      }
       if (device !== 'desktop') {
         const inherited = await docRadius();
         assert.equal(inherited[device], undefined, device + ' 初始继承：无覆盖键');
@@ -135,6 +209,36 @@ const { launch } = require('./puppeteer.cjs');
       await page.evaluate(sel => { const el = document.querySelector(sel); if (el) el.scrollIntoView({block: 'center'}); }, SLOT);
       await page.screenshot({path: out + '/editor-' + device + '.png'});
     }
+    const expected = {};
+    for (const device of ['desktop', 'tablet', 'mobile']) {
+      expected[device] = {};
+      CORNERS.forEach((corner, index) => { expected[device][corner] = VALUED[device][index]; });
+    }
+    // 命名样式不应携带标题内容、定位或间距。套用后单次撤销即可恢复。
+    await openStyle();
+    await page.click('.wb-style-library summary');
+    await page.type('[data-style-name]', '圆角');
+    await page.click('[data-style-save]');
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem('go_wp:styles:proj')));
+    assert.equal(stored[0].name, '圆角');
+    assert.deepEqual(Object.keys(stored[0].props), ['advanced']);
+    assert.deepEqual(Object.keys(stored[0].props.advanced).sort(), ['border','radius']);
+    await page.click(SLOT + ' .wb-prop-options button');
+    await settled();
+    const beforeApply = await docRadius(), beforeApplyHistory = await undoLen();
+    assert.equal(beforeApply.mobile.topLeft, '0px');
+    if (!await page.$eval('.wb-style-library', e => e.open)) await page.click('.wb-style-library summary');
+    await page.click('[data-style-use]');
+    await settled();
+    assert.deepEqual(await docRadius(), expected);
+    assert.equal(await undoLen(), beforeApplyHistory+1);
+    await page.click('#wb-undo');
+    await settled();
+    assert.deepEqual(await docRadius(), beforeApply);
+    await page.click('#wb-redo');
+    await settled();
+    assert.deepEqual(await docRadius(), expected);
+    console.log('STYLE-LIBRARY-OK');
     const savedJSON = await page.evaluate(() => JSON.stringify(window.__wb.doc));
     const saveResponse = page.waitForResponse(r => r.url().endsWith('/api/page/draft/save'));
     await page.click('#wb-save-draft');
@@ -142,11 +246,6 @@ const { launch } = require('./puppeteer.cjs');
     await page.reload();
     await settled();
     assert.equal(await page.evaluate(() => JSON.stringify(window.__wb.doc)), savedJSON, '保存重开 JSON 逐字一致');
-    const expected = {};
-    for (const device of ['desktop', 'tablet', 'mobile']) {
-      expected[device] = {};
-      CORNERS.forEach((corner, index) => { expected[device][corner] = VALUED[device][index]; });
-    }
     assert.deepEqual(await docRadius(), expected, '重开后三端圆角结构');
     console.log('SAVE-REOPEN-OK');
     assert.equal(await page.evaluate(async () => { const r = await fetch('/fixture/publish', {method: 'POST'}); await r.text(); return r.status; }), 204, '发布写产物');
@@ -185,6 +284,7 @@ const { launch } = require('./puppeteer.cjs');
       await page.screenshot({path: out + '/failure.png', fullPage: true});
       console.log('FAIL-DOM ' + JSON.stringify(await page.evaluate(() => ({device: window.__wb && window.__wb.device, inspector: document.querySelector('#wb-inspector') && document.querySelector('#wb-inspector').innerText, notice: window.__wb && window.__wb.notice}))));
     } catch (ignored) { /* 页面已关时不再盖住原始错误 */ }
+    console.error("FAIL-NETWORK", JSON.stringify(network));
     console.log('FAIL-RECORDS ' + JSON.stringify(records));
     throw e;
   } finally {

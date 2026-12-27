@@ -1,3 +1,4 @@
+const { canvasReady, desktopWidth, deviceState, revealControl } = require('./canvas-frame.cjs');
 // 形状分隔线与间隔验收：真实工作台 + 真实设备宽度 + 真实键鼠 + 真实发布回读。
 //
 // 覆盖：
@@ -21,7 +22,7 @@ const { launch } = require('./puppeteer.cjs');
   });
   const page = await browser.newPage();
   const base = process.argv[2];
-  const out = process.env.GOWP_SHAPE_SPACER_SCREENSHOTS || '/home/sky/project/go/wp/tmp/polish-shape-spacer-20261128/shots';
+  const out = process.env.GOWP_SHAPE_SPACER_SCREENSHOTS || require('node:path').resolve(__dirname, '../../../../../tmp/shapedivider_spacer');
   fs.mkdirSync(out, {recursive: true});
   page.setDefaultTimeout(25000);
 
@@ -39,7 +40,7 @@ const { launch } = require('./puppeteer.cjs');
   page.on('requestfailed', (r) => network.push(r.url() + ': ' + ((r.failure() && r.failure().errorText) || '')));
   page.on('response', (r) => { if (r.status() >= 400) network.push(r.status() + ' ' + r.url()); });
 
-  const DEVICE_WIDTH = {desktop: 1096, tablet: 768, mobile: 375};
+  const DEVICE_WIDTH = {tablet: 768, mobile: 375};
   const FRAME = '#wb-canvas';
   let activeDevice = 'desktop';
   let currentNode = 'space';
@@ -47,33 +48,13 @@ const { launch } = require('./puppeteer.cjs');
   await page.setViewport({width: 1440, height: 1000});
 
   const settled = async () => {
-    await page.waitForFunction(() => {
-      const frame = document.querySelector('#wb-canvas');
-      const doc = frame && frame.contentDocument;
-      return !!doc
-        && !!doc.querySelector('.sky-c-space')
-        && !!doc.querySelector('.sky-c-divider')
-        && !frame.dataset.geometryValidating
-        && !window.__wb._geometryPendingPatch;
-    });
-    try {
-      await page.waitForNetworkIdle({idleTime: 180, timeout: 2500}).catch(()=>{});
-    } catch (e) {
-      // 预览轮询不保证有 180ms 静默，超时由后续 DOM 断言兜底。
-    }
+    await canvasReady(page, '.sky-c-space', '.sky-c-divider');
+    await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
   };
 
   async function checkDevice(label) {
-    const width = DEVICE_WIDTH[activeDevice];
-    await page.waitForFunction(
-      (device, w) => window.__wb && window.__wb.device === device && document.querySelector('#wb-canvas').contentWindow.innerWidth === w,
-      {timeout: 8000}, activeDevice, width,
-    );
-    const actual = await page.evaluate(() => ({
-      device: window.__wb.device,
-      width: document.querySelector('#wb-canvas').contentWindow.innerWidth,
-      shell: innerWidth,
-    }));
+    const width = activeDevice === 'desktop' ? await desktopWidth(page) : DEVICE_WIDTH[activeDevice];
+    const actual = await deviceState(page, activeDevice, width);
     assert.deepEqual(actual, {device: activeDevice, width: width, shell: 1440}, label + ' 真实设备与外壳');
   }
 
@@ -126,7 +107,7 @@ const { launch } = require('./puppeteer.cjs');
     await openTab(tab);
     const before = await state();
     const el = await fieldHandle(label);
-    await el.click();
+    await revealControl(el); await el.click();
     await page.keyboard.down('Control');
     await page.keyboard.press('A');
     await page.keyboard.up('Control');
@@ -168,7 +149,7 @@ const { launch } = require('./puppeteer.cjs');
       console.log('SEGMENT-DIAG ' + JSON.stringify(diag));
     }
     assert.ok(el, '分段控件 ' + label + '/' + text);
-    await el.click();
+    await revealControl(el); await el.click();
     await settled();
     const after = await state();
     check(JSON.stringify(after.node) !== JSON.stringify(before.node), '分段 ' + label + '=' + text + ' 未落到文档');
@@ -193,7 +174,7 @@ const { launch } = require('./puppeteer.cjs');
     }, label);
     const el = handle.asElement();
     assert.ok(el, '复选框 ' + label + ' 不存在');
-    await el.click();
+    await revealControl(el); await el.click();
     await settled();
     const after = await state();
     check(JSON.stringify(after.node) !== JSON.stringify(before.node), '复选框 ' + label + ' 未落到文档');
@@ -453,13 +434,13 @@ const { launch } = require('./puppeteer.cjs');
 
     await switchDevice('desktop', 'layers-desktop');
     await clickSegment('动画', '无', 'style');
-    await editField('层数（波浪/弧线）', 1, 'content');
+    await editField('层数', 1, 'content');
     const l1 = await measureDividerDom('layers-1');
     check(l1.paths === 1, 'layers=1 输出 ' + l1.paths + ' 个 path');
     check(l1.opacity === 0, 'layers=1 仍输出 fill-opacity');
     check(l1.fills[0] === '#2563eb', 'layers=1 应只用前景色，实际 ' + JSON.stringify(l1.fills));
     console.log('LAYERS-1 paths=' + l1.paths + ' fill-opacity=' + l1.opacity);
-    await editField('层数（波浪/弧线）', 3, 'content');
+    await editField('层数', 3, 'content');
     await clickSegment('动画', '层漂移', 'style');
 
     await clickCheckbox('水平翻转', 'motion');
@@ -479,6 +460,7 @@ const { launch } = require('./puppeteer.cjs');
     await page.click('#wb-save-draft');
     const saveResp = await waitSave;
     check(saveResp.status() === 200, '保存草稿状态 ' + saveResp.status());
+    await page.waitForFunction(() => window.__wb.saveState === 'saved' && !window.__wb.busy);
     await page.reload();
     await settled();
     const reopened = await page.evaluate(() => JSON.stringify(window.__wb.doc));

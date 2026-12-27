@@ -7,6 +7,10 @@ import (
 )
 
 const (
+	ErrRepoInvalid     = "skRepoInvalid"
+	ErrRepoLarge       = "skRepoLarge"
+	ErrRepoFetch       = "skRepoFetch"
+	ErrRepoConflict    = "skRepoConflict"
 	ErrSkillInvalid    = "skillInvalid"
 	ErrSkillMissing    = "skillMissing"
 	ErrSkillDisabled   = "skillDisabled"
@@ -22,7 +26,13 @@ func Err(key string) error {
 		return facing.WithStatus(err, http.StatusBadRequest)
 	case ErrSkillMissing:
 		return facing.WithStatus(err, http.StatusNotFound)
-	case ErrSkillDisabled:
+	case ErrRepoInvalid:
+		return facing.WithStatus(err, http.StatusUnprocessableEntity)
+	case ErrRepoLarge:
+		return facing.WithStatus(err, http.StatusRequestEntityTooLarge)
+	case ErrRepoFetch:
+		return facing.WithStatus(err, http.StatusBadGateway)
+	case ErrSkillDisabled, ErrRepoConflict:
 		return facing.WithStatus(err, http.StatusConflict)
 	case ErrSkillDependency:
 		return facing.WithStatus(err, http.StatusServiceUnavailable)

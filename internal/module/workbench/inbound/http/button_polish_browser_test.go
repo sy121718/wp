@@ -39,6 +39,14 @@ func TestEditorButtonPolishBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	uiSources := make(map[string]string, len(builder.UIAssetFiles()))
+	for _, name := range builder.UIAssetFiles() {
+		source, e := templates.StaticJS("ui/" + name)
+		if e != nil {
+			t.Fatal(e)
+		}
+		uiSources[name] = source
+	}
 	schemas, err := builder.ComponentSchemas()
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +67,7 @@ func TestEditorButtonPolishBrowser(t *testing.T) {
 		if e != nil {
 			return "", e
 		}
-		opts := []builder.CompileOption{builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance)}
+		opts := []builder.CompileOption{builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithUISources(uiSources), builder.WithUIStyle(templates.UICSS())}
 		cp, e := builder.Compile(p, opts...)
 		if e != nil {
 			return "", e
@@ -67,6 +75,9 @@ func TestEditorButtonPolishBrowser(t *testing.T) {
 		return builder.RenderDocument(cp)
 	}
 	router := newInspectorRouter(t)
+	router.GET("/api/content/collections", func(c *web.Ctx) {
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": map[string]any{"collections": []any{}}})
+	})
 	router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 	router.StaticFS("/static", assets)
 	router.GET("/fixture/compile-count", func(c *web.Ctx) { c.JSON(200, map[string]any{"count": compilations.Load()}) })
@@ -124,6 +135,7 @@ func TestEditorButtonPolishBrowser(t *testing.T) {
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
+	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type input struct {
 			DraftDocument   json.RawMessage `json:"draftDocument"`
@@ -220,9 +232,9 @@ func buttonPolishDocument(t *testing.T, mode string) []byte {
 		suffix := string(rune('0' + mask))
 		roots = append(roots, wrap("pair-"+suffix, []any{node("hidden-"+suffix, "隐藏按钮", block, true), node("visible-"+suffix, "可见按钮", block, false)}))
 		advancedHidden := node("hidden-advanced-"+suffix, "高级隐藏按钮", block, true)
-		advancedHidden["props"].(map[string]any)["advanced"] = map[string]any{"customCSS": "display: flex", "tabletCSS": "display: flex", "mobileCSS": "display: flex", "margin": map[string]any{"desktop": map[string]string{"top": "1px"}}}
+		advancedHidden["props"].(map[string]any)["advanced"] = map[string]any{"customCss": "display: flex", "tabletCss": "display: flex", "mobileCss": "display: flex", "margin": map[string]any{"desktop": map[string]string{"top": "1px"}}}
 		advancedVisible := node("visible-advanced-"+suffix, "高级可见按钮", block, false)
-		advancedVisible["props"].(map[string]any)["advanced"] = map[string]any{"customCSS": "display: flex", "tabletCSS": "display: flex", "mobileCSS": "display: flex", "margin": map[string]any{"desktop": map[string]string{"top": "1px"}}}
+		advancedVisible["props"].(map[string]any)["advanced"] = map[string]any{"customCss": "display: flex", "tabletCss": "display: flex", "mobileCss": "display: flex", "margin": map[string]any{"desktop": map[string]string{"top": "1px"}}}
 		roots = append(roots, wrap("advanced-pair-"+suffix, []any{advancedHidden, advancedVisible}))
 	}
 	for _, pos := range []string{"prefix", "suffix", "top", "bottom"} {

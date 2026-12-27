@@ -149,7 +149,13 @@ func (p *OpenAPIToolProvider) getAssistant() *Service {
 }
 
 func NewOpenAPIToolProvider(tokens ActingAsIssuer, pending *PendingActionService) *OpenAPIToolProvider {
-	return &OpenAPIToolProvider{tokens: tokens, pending: pending}
+	p := &OpenAPIToolProvider{tokens: tokens, pending: pending}
+	if pending != nil {
+		pending.mu.Lock()
+		pending.checkOperation = p.checkOperationConfirmation
+		pending.mu.Unlock()
+	}
+	return p
 }
 
 func (p *OpenAPIToolProvider) SetRouter(h http.Handler) {
@@ -384,7 +390,26 @@ func (p *OpenAPIToolProvider) overview(ctx context.Context, uid int64, args stri
 }
 
 func (p *OpenAPIToolProvider) Run(ctx context.Context, userID int64, name, arguments string) (ToolRunResult, error) {
+	if op, ok := ctx.Value(operationKey{}).(*operationBinding); ok {
+		if op.Scope.OwnerID != userID || toolExecutionModeFromContext(ctx) != ExecModeConfirm || !op.validCall(name, arguments) {
+			return ToolRunResult{Status: aienums.ToolCallStatusForbidden}, nil
+		}
+		// 预演请求来自用户表单和已核实的目标，不转发模型构造的写入参数。
+		raw, err := json.Marshal(callAPIArgs{Method: http.MethodPost, Path: operationPath(op.Kind), ProjectID: op.Scope.ProjectID, Body: op.Body})
+		if err != nil {
+			return ToolRunResult{}, err
+		}
+		arguments = string(raw)
+	}
+	if ctx.Value(browserSessionKey{}) != nil && strings.TrimSpace(name) != "browser_tab" {
+		return ToolRunResult{Status: aienums.ToolCallStatusForbidden}, nil
+	}
+	if personalTool(name) {
+		return p.runPersonalRead(ctx, userID, name, arguments)
+	}
 	switch strings.TrimSpace(name) {
+	case "browser_tab":
+		return p.runBrowserTab(ctx, userID, arguments)
 	case "create_blank_page":
 		var page struct {
 			Project string `json:"projectId"`
@@ -794,6 +819,14 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 	}
 	queryMap := mergeQueryMap(rawPath, args.Query, args.ProjectID)
 	cleanPath, _, _ := strings.Cut(rawPath, "?")
+	// 研究报告必须经过明确选择、字段投影和持久取证记录，才能在历史重放时按原范围重新鉴权。
+	if cleanPath == researchRoute {
+		selection, _ := ctx.Value(researchSelectionKey{}).(string)
+		id, _ := queryMap["id"].(string)
+		if method != http.MethodGet || selection == "" || selection != "latest" && selection != id || selection == "latest" && id != "" {
+			return ToolRunResult{Status: aienums.ToolCallStatusForbidden, Text: "请在团队模式中选择历史研究报告。"}, nil
+		}
+	}
 	if cleanPath == draftRoute {
 		rows, _ := ctx.Value(draftFileKey{}).([]map[string]string)
 		if len(rows) == 0 || method != "POST" {
@@ -855,6 +888,11 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 		if code >= 400 {
 			return ToolRunResult{Text: fmt.Sprintf("HTTP %d: %s", code, string(body)), Status: aienums.ToolCallStatusFailed}, nil
 		}
+		if code == http.StatusOK {
+			if err := p.observeRead(ctx, userID, cleanPath, queryMap, body); err != nil {
+				return ToolRunResult{}, err
+			}
+		}
 		if projected, ok := projectList(cleanPath, body); ok {
 			return ToolRunResult{Text: projected, Status: aienums.ToolCallStatusOK, projectedList: true}, nil
 		}
@@ -883,8 +921,8 @@ func (p *OpenAPIToolProvider) runCallAPI(ctx context.Context, userID int64, argu
 			}, nil
 		}
 	case ExecModeFull:
-		// 内部业务代办仅允许预演后确认，完全权限也不自动落地。
-		if rt.Meta.ActingAsOnly {
+		// 内部业务代办及商品草稿文案仅允许预演后确认，完全权限也不自动落地。
+		if rt.Meta.ActingAsOnly || rt.Pattern == operationCopy {
 			break
 		}
 		// 完全权限模式：保留路径黑名单（sanitizeOpenAPIPath）与登录管理员自身 RBAC 鉴权，

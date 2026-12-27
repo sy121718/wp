@@ -65,6 +65,9 @@ func isValidGoalSuggestion(s string) bool {
 }
 
 func formatMemorySuggestion(r aimodel.Memory) (string, bool) {
+	if isProjectBackground(r) {
+		return "", false
+	}
 	rawKey := normalizeSuggestionText(r.MemoryKey)
 	rawContent := normalizeSuggestionText(r.Content)
 	if rawKey == "" || rawContent == "" {

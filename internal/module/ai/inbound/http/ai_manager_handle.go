@@ -11,7 +11,14 @@ func (h *aiWorkbenchHandle) Manager(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return h.svc.WorkbenchManager(c.Context(), userID(c), q)
+	out, err := h.svc.WorkbenchManager(c.Context(), userID(c), q)
+	if err != nil {
+		return nil, err
+	}
+	if err := h.tasks.AttachScheduleReports(c.Context(), userID(c), out); err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (h *aiWorkbenchHandle) WriteMemory(c *web.Ctx) error {
@@ -60,4 +67,56 @@ func (h *aiWorkbenchHandle) SwitchMemory(c *web.Ctx) error {
 		return err
 	}
 	return h.svc.SwitchMemory(c.Context(), userID(c), req)
+}
+
+func (h *aiWorkbenchHandle) ToolManager(c *web.Ctx) (any, error) {
+	q, err := binding.Query[aidto.ManagerScope](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.tools.ToolManager(c.Context(), userID(c), *q)
+}
+func (h *aiWorkbenchHandle) ToolSuggestions(c *web.Ctx) (any, error) {
+	q, err := binding.Query[aidto.ManagerScope](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.tools.ToolSuggestions(c.Context(), userID(c), *q)
+}
+func (h *aiWorkbenchHandle) DecideTool(c *web.Ctx) error {
+	req, err := binding.Form[aidto.ToolDecisionReq](c)
+	if err != nil {
+		return err
+	}
+	return h.tools.DecideTool(c.Context(), userID(c), req)
+}
+
+func (h *aiWorkbenchHandle) ReviewTool(c *web.Ctx) (any, error) {
+	req, err := binding.Form[aidto.ReviewToolReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.tools.ReviewTool(c.Context(), userID(c), req)
+}
+
+func (h *aiWorkbenchHandle) Operations(c *web.Ctx) (any, error) {
+	q, err := binding.Query[aidto.ManagerScope](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.tools.Operations(c.Context(), userID(c), q, false)
+}
+func (h *aiWorkbenchHandle) OperationCount(c *web.Ctx) (any, error) {
+	q, err := binding.Query[aidto.ManagerScope](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.tools.Operations(c.Context(), userID(c), q, true)
+}
+func (h *aiWorkbenchHandle) WriteOperation(c *web.Ctx) error {
+	req, err := binding.Form[aidto.OperationWriteReq](c)
+	if err != nil {
+		return err
+	}
+	return h.tools.WriteOperation(c.Context(), userID(c), req)
 }

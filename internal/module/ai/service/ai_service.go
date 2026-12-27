@@ -26,6 +26,7 @@ import (
 )
 
 type Service struct {
+	browser      browserHub
 	m            *aimodel.Model
 	cipherSecret string
 	client       *http.Client
@@ -36,11 +37,12 @@ type Service struct {
 }
 
 type PageSources struct {
-	PageEvents aicontract.PageCommitReader
-	Navigation admincontract.NavigationService
-	CanAccess  func(context.Context, int64, string, string) (bool, error)
-	Context    aicontract.WorkbenchContextPort
-	Access     func(int64) (WorkbenchAccess, error)
+	PageEvents   aicontract.PageCommitReader
+	DraftPreview aicontract.DraftPreviewCompiler
+	Navigation   admincontract.NavigationService
+	CanAccess    func(context.Context, int64, string, string) (bool, error)
+	Context      aicontract.WorkbenchContextPort
+	Access       func(int64) (WorkbenchAccess, error)
 }
 
 // NewService 构造 AI 供应商 / 对话服务：密钥与调用流水都是构造型依赖。
@@ -165,8 +167,6 @@ var (
 	ErrURLDenied            = aienums.Err(aienums.ErrURLDenied)
 )
 
-// isForbiddenIP 判定已直调 ssrf.IsForbiddenIP（与 webhook / mail 回调节点同一判据）。
-
 func dialAIContext(ctx context.Context, network, address string) (net.Conn, error) {
 	ctx, cancel := context.WithTimeout(ctx, DialTimeout)
 	defer cancel()
@@ -175,27 +175,53 @@ func dialAIContext(ctx context.Context, network, address string) (net.Conn, erro
 		return nil, err
 	}
 	ips, err := lookupIP(net.DefaultResolver, ctx, host)
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
 	if err != nil || len(ips) == 0 {
 		return nil, ErrURLUnresolvable
 	}
+	return dialAIAddresses(ctx, network, port, ips, (&net.Dialer{}).DialContext)
+}
 
+// 所有候选地址先一起校验，再用解析后剩余的同一拨号预算逐个直连。
+// 只在尚未建立 TCP 连接时切换地址，TLS 握手和 HTTP 请求均由上层负责。
+func dialAIAddresses(ctx context.Context, network, port string, ips []net.IPAddr, dial func(context.Context, string, string) (net.Conn, error)) (net.Conn, error) {
+	seen := make(map[string]bool, len(ips))
+	addresses := make([]string, 0, len(ips))
 	for _, addr := range ips {
 		if ssrf.IsForbiddenIP(addr.IP) || addr.Zone != "" {
 			return nil, ErrURLDenied
 		}
-	}
-	dialer := net.Dialer{Timeout: DialTimeout}
-	for _, addr := range ips {
-		var conn net.Conn
-		conn, err = dialer.DialContext(ctx, network, net.JoinHostPort(addr.IP.String(), port))
-		if err == nil {
-			return conn, nil
+		ip := addr.IP.String()
+		if !seen[ip] {
+			seen[ip] = true
+			addresses = append(addresses, net.JoinHostPort(ip, port))
 		}
+	}
+	deadline, _ := ctx.Deadline()
+	var lastErr error = ErrURLUnresolvable
+	for i, addr := range addresses {
 		if ctx.Err() != nil {
 			return nil, ctx.Err()
 		}
+		// 每次重算，前一个地址立即失败时，剩余时间仍可用于后续地址。
+		budget := time.Until(deadline) / time.Duration(len(addresses)-i)
+		if budget <= 0 {
+			return nil, context.DeadlineExceeded
+		}
+		attempt, cancel := context.WithTimeout(ctx, budget)
+		conn, err := dial(attempt, network, addr)
+		cancel()
+		if err == nil {
+			return conn, nil
+		}
+		lastErr = err
 	}
-	return nil, err
+	if ctx.Err() != nil {
+		return nil, ctx.Err()
+	}
+	return nil, lastErr
 }
 
 // isLoopbackHost 判断主机名是否为显式本地回环（仅用于在 HTTPS 校验中放行到下游 SSRF 判定）。
@@ -271,6 +297,9 @@ const (
 
 	StreamTimeout = 5 * time.Minute
 
+	// 深度推理可能在返回响应头前已耗时十余秒，首包等待上限与单轮顾问预算一致。
+	streamHeaderTimeout = 90 * time.Second
+
 	MaxModelsRead = 1 << 20
 )
 
@@ -283,7 +312,7 @@ func newAIClient(timeout time.Duration) *http.Client {
 		TLSClientConfig:     &tls.Config{MinVersion: tls.VersionTLS12},
 	}
 	if timeout == 0 {
-		tr.ResponseHeaderTimeout = ClientTimeout
+		tr.ResponseHeaderTimeout = streamHeaderTimeout
 	}
 	return &http.Client{
 		Timeout: timeout,

@@ -18,6 +18,7 @@ import (
 	admincontract "go_wp/internal/module/admin/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aimodel "go_wp/internal/module/ai/model"
+	"go_wp/pkg/database"
 	"go_wp/pkg/enums"
 	"go_wp/pkg/facing"
 	json "go_wp/pkg/jsonx"
@@ -115,11 +116,12 @@ func (s *Service) ValidateWorkbenchScope(ctx context.Context, uid int64, project
 
 // PendingActionService 管理 AI 预演写动作的入库、确认执行与取消。
 type PendingActionService struct {
-	model       *aimodel.PendingActionModel
-	tasks       *aimodel.TaskModel
-	tokens      ActingAsIssuer
-	adminStates admincontract.AdminStatusReader
-	checkScope  func(context.Context, int64, string, string) error
+	model          *aimodel.PendingActionModel
+	tasks          *aimodel.TaskModel
+	tokens         ActingAsIssuer
+	adminStates    admincontract.AdminStatusReader
+	checkScope     func(context.Context, int64, string, string) error
+	checkOperation func(context.Context, *aimodel.AIPendingActionEntity) error
 
 	mu     sync.RWMutex
 	router http.Handler
@@ -166,6 +168,12 @@ func (s *PendingActionService) CreatePending(ctx context.Context, in PendingCrea
 	if s == nil || s.model == nil {
 		return nil, facing.WithStatus(errors.New("pending action store unavailable"), http.StatusServiceUnavailable)
 	}
+	return database.WithTx(ctx, s.tasks.DB(), func(tx *gorm.DB) (*aimodel.AIPendingActionEntity, error) {
+		return s.createPendingTx(ctx, tx, in)
+	})
+}
+
+func (s *PendingActionService) createPendingTx(ctx context.Context, tx *gorm.DB, in PendingCreateInput) (*aimodel.AIPendingActionEntity, error) {
 	if in.UserID <= 0 || strings.TrimSpace(in.Method) == "" || !strings.HasPrefix(in.Path, "/api/v1/") {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
@@ -208,29 +216,34 @@ func (s *PendingActionService) CreatePending(ctx context.Context, in PendingCrea
 		Status:                "pending",
 		ExpiresAt:             &expires,
 	}
-	if err := s.tasks.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {
-		turn, linked := ctx.Value(turnKey{}).(taskTurn)
-		if linked {
-			row.TaskID = &turn.ID
-			row.StepUID = turn.Run
-			row.CandidateVersion = turn.Candidate
+	turn, linked := ctx.Value(turnKey{}).(taskTurn)
+	if linked {
+		row.TaskID = &turn.ID
+		row.StepUID = turn.Run
+		row.CandidateVersion = turn.Candidate
+	}
+	op, _ := ctx.Value(operationKey{}).(*operationBinding)
+	if op != nil {
+		if !linked || op.Mode != "preview" {
+			return nil, errOperationConflict
 		}
-		auto := row.TaskID == nil && row.SessionID > 0
-		if auto {
-			t, e := s.tasks.LatestBySessionTx(tx, row.UserID, row.SessionID)
-			if e == nil {
-				row.TaskID = &t.ID
-			} else if !errors.Is(e, gorm.ErrRecordNotFound) {
-				return e
-			}
+		row.OperationID = &op.ID
+	}
+	auto := row.TaskID == nil && row.SessionID > 0
+	if auto {
+		t, e := s.tasks.LatestBySessionTx(tx, row.UserID, row.SessionID)
+		if e == nil {
+			row.TaskID = &t.ID
+		} else if !errors.Is(e, gorm.ErrRecordNotFound) {
+			return nil, e
 		}
-		if row.TaskID != nil {
-			if e := s.checkPendingTask(tx, row, turn, auto); e != nil {
-				return e
-			}
+	}
+	if row.TaskID != nil {
+		if e := s.checkPendingTask(tx, row, turn, auto); e != nil {
+			return nil, e
 		}
-		return s.model.CreateTx(tx, row)
-	}); err != nil {
+	}
+	if err := s.model.CreateTx(tx, row); err != nil {
 		return nil, err
 	}
 	return row, nil
@@ -241,6 +254,18 @@ func (s *PendingActionService) checkPendingTask(tx *gorm.DB, row *aimodel.AIPend
 	t, e := s.tasks.GetForUpdateTx(tx, *row.TaskID)
 	if e != nil {
 		return e
+	}
+	if (t.SourceEntry == "operation") != (row.OperationID != nil) {
+		return errOperationConflict
+	}
+	if row.OperationID != nil {
+		var meta operationTaskMeta
+		if json.Unmarshal([]byte(t.SourceContext), &meta) != nil || meta.ID != *row.OperationID || meta.Mode != "preview" || t.ProjectID != row.ProjectID || t.SiteID != row.SiteID {
+			return errOperationConflict
+		}
+		if err := checkOperationTx(tx, row, meta, turn.Run != ""); err != nil {
+			return err
+		}
 	}
 	if t.OwnerID != row.UserID || (t.SessionID > 0 && row.SessionID > 0 && row.SessionID != t.SessionID) || (t.ProjectID != "" && row.ProjectID != "" && row.ProjectID != t.ProjectID) || (t.SiteID != "" && row.SiteID != "" && row.SiteID != t.SiteID) {
 		return enums.AuthError(enums.ErrPermissionDenied)
@@ -328,6 +353,17 @@ func (s *PendingActionService) Confirm(ctx context.Context, userID int64, action
 	}
 	if err := s.checkScope(ctx, userID, extractProjectScopeFromAction(row), row.SiteID); err != nil {
 		return nil, err
+	}
+	if row.OperationID != nil {
+		s.mu.RLock()
+		check := s.checkOperation
+		s.mu.RUnlock()
+		if check == nil {
+			return nil, errOperationConflict
+		}
+		if err := check(ctx, row); err != nil {
+			return nil, err
+		}
 	}
 	var claimed int64
 	err = s.tasks.DB().WithContext(ctx).Transaction(func(tx *gorm.DB) error {

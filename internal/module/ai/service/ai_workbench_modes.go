@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"gorm.io/gorm"
+	"math"
 	"slices"
 	"strings"
 	"time"
@@ -50,7 +51,7 @@ func (s *Service) WorkbenchAdvice(ctx context.Context, uid int64, req *aidto.Wor
 		return "", ErrSessionChatUnavailable
 	case "team":
 		return "", nil
-	case "", "standard":
+	case "", "standard", "smart":
 		if req.Workflow == "" && strings.TrimSpace(req.SkillKey) == "" && isPageBrief(input) {
 			return s.pageAdvice(ctx, uid, req.ProjectID, input, false)
 		}
@@ -111,6 +112,10 @@ func (s *Service) SavePersonalMemory(ctx context.Context, uid int64, projectID, 
 		return err
 	}
 	cat := normalizeMemoryCategory(category, key)
+	// 经营背景由带版本的记忆表单维护，禁止工具的无版本 upsert 覆盖它。
+	if k.ProjectID != "" && key == projectBackgroundKey && cat == "fact" {
+		return errManagerConflict
+	}
 	return s.m.DB(ctx).Transaction(func(tx *gorm.DB) error {
 		paused, err := s.m.LockMemorySettingTx(tx, k)
 		if err != nil {
@@ -152,6 +157,9 @@ func (s *Service) DeletePersonalMemory(ctx context.Context, uid int64, projectID
 	if key == "" || len([]rune(key)) > 80 || strings.ContainsAny(key, "\n\r") || RedactSensitiveText(key) != key {
 		return ErrInvalidParam
 	}
+	if k.ProjectID != "" && key == projectBackgroundKey && (strings.TrimSpace(category) == "" || normalizeMemoryCategory(category, key) == "fact") {
+		return errManagerConflict
+	}
 	if strings.TrimSpace(category) != "" {
 		cat := normalizeMemoryCategory(category, key)
 		n, e := s.m.ForgetMemory(ctx, k, cat, key)
@@ -181,21 +189,47 @@ func (s *Service) DeletePersonalMemory(ctx context.Context, uid int64, projectID
 	return ErrInvalidParam
 }
 
+// 独立名称防止普通“品牌”等事实被误认作用户主动设定的长期背景。
+const projectBackgroundKey = "project/background"
+
+func isProjectBackground(row aimodel.Memory) bool {
+	return row.ProjectID != "" && row.Category == "fact" && row.MemoryKey == projectBackgroundKey
+}
+
 // RecallMemoryContext 每轮按精确作用域重读，存储失败不能作为空记忆处理。
 func (s *Service) RecallMemoryContext(ctx context.Context, uid int64, projectID, siteID, query string) (string, error) {
 	k, err := normalizeMemoryScope(uid, projectID, siteID)
 	if err != nil {
 		return "", err
 	}
+	return s.recallMemories(ctx, k, query, true)
+}
+
+func (s *Service) recallMemories(ctx context.Context, k aimodel.MemoryScope, query string, includeBackground bool) (string, error) {
 	if s == nil || s.m == nil {
 		return "", ErrSessionChatUnavailable
 	}
 	if paused, err := s.m.MemoryPaused(ctx, k); paused || err != nil {
 		return "", err
 	}
-	rows, err := s.ListPersonalMemories(ctx, uid, projectID, siteID, 100)
-	if err != nil || len(rows) == 0 {
+	const recentLimit = 100
+	rows, err := s.m.Memories(ctx, k, recentLimit)
+	if err != nil {
 		return "", err
+	}
+	if k.ProjectID != "" {
+		if !includeBackground {
+			rows = slices.DeleteFunc(rows, isProjectBackground)
+		} else if len(rows) == recentLimit && !slices.ContainsFunc(rows, isProjectBackground) {
+			// 背景即使早于最近一百条个人记忆也不应被淘汰。
+			background, err := s.m.NamedMemory(ctx, k, "fact", projectBackgroundKey)
+			if err != nil {
+				return "", err
+			}
+			if background != nil {
+				rows = append(rows, *background)
+			}
+		}
 	}
 	return selectMemoryContext(rows, query), nil
 }
@@ -251,6 +285,10 @@ func selectMemoryContext(rows []aimodel.Memory, query string) string {
 	}
 	var matches []candidate
 	for _, r := range rows {
+		if isProjectBackground(r) {
+			matches = append(matches, candidate{r, math.MaxInt})
+			continue
+		}
 		key := r.MemoryKey
 		if _, suffix, ok := strings.Cut(key, "/"); ok {
 			key = suffix

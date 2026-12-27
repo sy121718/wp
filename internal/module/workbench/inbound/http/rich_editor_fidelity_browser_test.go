@@ -26,14 +26,16 @@ func TestRichEditorFidelityBrowser(t *testing.T) {
 		t.Fatal(err)
 	}
 	overlay := jet.NewInMemLoader()
-	formTemplate := `{{import "admin/partials/rich_editor.html"}}<!doctype html><html lang="zh-CN"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/vendor/trix/trix.css"><link rel="stylesheet" href="/static/css/rich-editor.css"><script src="/static/vendor/trix/trix.umd.min.js"></script></head><body><form id="ordinary" method="post" action="/save">{{yield richEditor(field="content", key="fidelity", value=.Value)}}<button id="save" type="submit">保存</button></form></body></html>`
-	overlay.Set("fidelity.html", formTemplate)
+	formTemplate := `{{import "admin/partials/rich_editor.html"}}<!doctype html><html lang="zh-CN"><head><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/vendor/trix/trix.css"><link rel="stylesheet" href="/static/css/rich-editor.css"><script src="/static/vendor/trix/trix.umd.min.js"></script></head><body><script src="/static/js/ui/_util.js"></script><form id="ordinary" method="post" action="/save">{{yield richEditor(field="content", key="fidelity", value=.Value)}}<button id="save" type="submit">保存</button></form><script src="/static/js/rich-editor/index.js"></script></body></html>`
+	ordinary := strings.Replace(formTemplate, `<script src="/static/vendor/trix/trix.umd.min.js"></script>`, "", 1)
+	ordinary = strings.Replace(ordinary, "/static/js/rich-editor/index.js", "/static/js/ui/rich-editor-boot.js", 1)
+	overlay.Set("fidelity.html", ordinary)
 	late := strings.Replace(formTemplate, `<script src="/static/vendor/trix/trix.umd.min.js"></script>`, "", 1)
 	late = strings.Replace(late, `<button id="save"`, `{{yield richEditor(field="second", key="repeated", value=.Value)}}<button id="save"`, 1)
 	late = strings.Replace(late, "</body>", `<script src="/static/vendor/trix/trix.umd.min.js"></script></body>`, 1)
 	overlay.Set("late.html", late)
 	loader := multi.NewLoader(overlay, jet.NewOSFileSystemLoader("../../../../templates"))
-	set := viewjet.NewJetSetFromLoader(loader, false, []string{"", ".html"})
+	set := viewjet.NewJetSetFromLoader(loader)
 	tpl, templateErr := set.GetTemplate("fidelity.html")
 	if templateErr != nil {
 		t.Fatal(templateErr)

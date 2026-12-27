@@ -32,11 +32,11 @@ func TestEditorBridgeInsertTargetIsVisibleSlide(t *testing.T) {
 	if at < 0 {
 		t.Fatal("找不到浮标设置 data-target-id 的位置")
 	}
-	from := at - 200
-	if from < 0 {
-		from = 0
+	end := strings.Index(src[at:], ");")
+	if end < 0 {
+		t.Fatal("浮标目标赋值缺少结束符")
 	}
-	seg := src[from:at]
+	seg := src[at : at+end]
 	if !strings.Contains(seg, "visibleSlideOwner(el)") {
 		t.Fatalf("浮标目标没有走 visibleSlideOwner：选中轮播时组件仍会插到轮播外面\n%s", seg)
 	}

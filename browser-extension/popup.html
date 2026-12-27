@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><link rel="stylesheet" href="panel.css"><title>Go WP 浏览器助手</title></head>
+<body>
+<header><span>Go WP</span><b id="status">检查连接</b></header>
+<main>
+<h1>本机浏览器助手</h1>
+<p id="address"></p>
+<section>
+<strong>工作台</strong><p id="admin">尚未连接</p>
+<button id="connect" hidden>连接当前工作台</button>
+<button id="disconnect" class="quiet" hidden>断开全部连接</button>
+</section>
+<section id="snapshotPanel" hidden>
+<strong>页面快照 · 仅暂存</strong>
+<p>将网址、公开可见正文、布局样式和已加载的同源图片带回上方工作台。请确认页面可公开分享。需要折叠内容时请先展开。工作台收到后，由你决定是否上传复刻。</p>
+<button id="snapshot" hidden>带回工作台复刻</button>
+</section>
+<section>
+<strong>公开页面 · 单轮授权</strong><p id="target">未授权</p>
+<p id="notice">仅授权可公开分享的页面。工作台可将当前屏幕内的文字、页面地址及公开页面审查结果发送给你的模型供应商。浏览器助手不读取表单内容。</p>
+<button id="grant" hidden>这是公开页，授权本轮使用</button>
+<button id="release" class="quiet" hidden>撤销页面授权</button>
+</section>
+<p id="message" role="status"></p>
+<p>复刻只在扩展新建的临时隔离标签页中使用调试权限。关闭或刷新工作台会自动断开连接。</p>
+</main>
+<script type="module" src="popup.js"></script>
+</body></html>

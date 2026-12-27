@@ -46,7 +46,8 @@ func nextSchedule(clock, frequency string, weekday int, now time.Time) (time.Tim
 func scheduleFromInput(k aimodel.MemoryScope, req *aidto.ScheduleWriteReq, provider, model string, now time.Time) (*aimodel.Schedule, error) {
 	goal := strings.TrimSpace(req.Goal)
 	if goal == "" || len([]rune(goal)) > 2000 || RedactSensitiveText(goal) != goal || provider == "" || model == "" ||
-		(req.Workflow != "" && (k.ProjectID == "" || (req.Workflow != "operations" && req.Workflow != "seo"))) {
+		(req.Workflow != "" && (k.ProjectID == "" || (req.Workflow != "operations" && req.Workflow != "seo" && req.Workflow != "proactive"))) ||
+		req.Workflow == "proactive" && (req.Frequency == "page_live" || req.Expert != "" && req.Expert != "none") {
 		return nil, ErrInvalidParam
 	}
 	day := req.Weekday
@@ -86,7 +87,7 @@ func (s *Service) CreateDailySchedule(ctx context.Context, uid int64, projectID,
 	if err != nil {
 		return "", err
 	}
-	return row.ID, s.saveSchedule(ctx, row, true)
+	return row.ID, s.saveSchedule(ctx, row, true, "")
 }
 
 // ListDailySchedules 列出同作用域下所有已启用的只读巡检。
@@ -175,6 +176,11 @@ func (r DailyRunner) Control(ctx context.Context, uid int64, req *aidto.Schedule
 			case "run":
 				return r.Tasks.claimScheduleTx(tx, item, now)
 			case "pause", "resume":
+				if req.Action == "resume" {
+					if err := r.Tasks.assistant.validateScheduleExpertTx(tx, item); err != nil {
+						return err
+					}
+				}
 				next := item.NextRun
 				if req.Action == "resume" && item.Frequency == "page_live" {
 					item.EventAfter, item.EventCursor, item.LastState = now, 0, "scheduled"
@@ -228,6 +234,7 @@ func (r DailyRunner) execute(ctx context.Context, item *aimodel.Schedule, manual
 	defer cancelRun()
 	state := TaskStatusFailed
 	var turn taskTurn
+	var brief *proactiveBrief
 	summary := "daily_failed"
 	var commits []aicontract.PageCommit
 	idle := false
@@ -243,6 +250,9 @@ func (r DailyRunner) execute(ctx context.Context, item *aimodel.Schedule, manual
 					return managerWriteResult(r.Tasks.model.FinishIdleCheckTx(tx, item))
 				}
 				var taskID *string
+				if state == "idle" {
+					taskID = item.LastTask
+				}
 				if turn.ID != "" {
 					taskID = &turn.ID
 					ent, err := r.Tasks.model.GetForUpdateTx(tx, turn.ID)
@@ -259,6 +269,11 @@ func (r DailyRunner) execute(ctx context.Context, item *aimodel.Schedule, manual
 							return err
 						}
 						state = ent.Status
+						if state == TaskStatusCompleted && brief != nil {
+							if err := brief.attachReportTx(tx, ent); err != nil {
+								return err
+							}
+						}
 					}
 				}
 				// 处理结果和事件游标一起提交。失败、中断和失权不推进，也不自动重复扣费。
@@ -291,6 +306,26 @@ func (r DailyRunner) execute(ctx context.Context, item *aimodel.Schedule, manual
 			return nil
 		}
 		return err
+	}
+	if item.Workflow == "proactive" && (item.ExpertRef != "" || item.Frequency == "page_live" || scope.project == "") {
+		return ErrInvalidParam
+	}
+	var roleAdvice string
+	if item.ExpertRef != "" {
+		profiles, err := r.Tasks.assistant.expertProfiles(ctx, uid, scope)
+		if err != nil {
+			return err
+		}
+		p, err := channelExpert(profiles, item.ExpertRef, "")
+		if err != nil {
+			state = "expert_invalid"
+			if manual {
+				return err
+			}
+			return nil
+		}
+		// 仅约束本次只读报告的表达；不写入任务目标，不额外执行技能、调用模型或扩大数据范围。
+		roleAdvice = "请从以下专业视角解读本次只读巡检证据，严格遵守巡检指定的格式和范围。\n" + specialistInstruction(p.Base) + "\n" + personalRoleAdvice(p)
 	}
 	var evidence string
 	var trigger []byte
@@ -336,9 +371,21 @@ func (r DailyRunner) execute(ctx context.Context, item *aimodel.Schedule, manual
 		return err
 	}
 	ctx = WithWorkbenchAccess(ctx, scope.WorkbenchAccess)
+	taskReq := &aidto.TaskCreateReq{Goal: item.Goal, ProjectID: item.ProjectID, SiteID: item.SiteID, SourceEntry: "daily"}
+	budget := DefaultTaskBudgetConfig()
+	if item.Workflow == "proactive" {
+		brief, err = r.proactiveTask(ctx, operationScope(uid, scope), taskReq, &budget)
+		if err != nil {
+			return err
+		}
+		if brief == nil {
+			state = "idle"
+			return nil
+		}
+	}
 	// 任务创建、激活和巡检关联共同提交。供应商请求在两个短事务之间执行。
 	turn, err = database.WithTx(ctx, r.Tasks.model.DB(), func(tx *gorm.DB) (taskTurn, error) {
-		task, err := r.Tasks.createTaskTx(tx, uid, &aidto.TaskCreateReq{Goal: item.Goal, ProjectID: item.ProjectID, SiteID: item.SiteID, SourceEntry: "daily"})
+		task, err := r.Tasks.createTaskTx(tx, uid, taskReq, budget)
 		if err != nil {
 			return taskTurn{}, err
 		}
@@ -362,9 +409,34 @@ func (r DailyRunner) execute(ctx context.Context, item *aimodel.Schedule, manual
 	// 复用任务停止入口，用户在报告页取消时也及时中止模型调用。
 	r.Tasks.active.Store(turn.Run, cancelRun)
 	defer r.Tasks.active.Delete(turn.Run)
+	if item.Workflow == "operations" && scope.project != "" {
+		if tools, ok := r.Sessions.tools.(*OpenAPIToolProvider); ok && tools.getAssistant() != nil {
+			scan, e := tools.suggestOperations(ctx, operationScope(uid, scope))
+			if e != nil {
+				return e
+			}
+			evidence += scan
+		}
+	}
 	runCtx := WithOverview(context.WithValue(ctx, turnKey{}, turn), uid, item.ProjectID, item.SiteID)
+	if brief != nil {
+		if err := r.runProactive(runCtx, item, turn.ID, brief); err != nil {
+			return err
+		}
+		summary, state = proactiveGoal, TaskStatusCompleted
+		return nil
+	}
 	input := fmt.Sprintf("只读巡检。北京时间 %s。限定 projectId=%q siteId=%q。查不到请说明缺失，不做写入。\n%s", time.Now().In(scheduleZone).Format("2006-01-02 15:04"), item.ProjectID, item.SiteID, item.Goal)
-	res, err := r.Sessions.SendMessage(runCtx, aidto.SendMessageReq{SessionKey: "wb-task:" + turn.ID, UserID: uid, ProviderKey: item.ProviderKey, Model: item.ModelID, Input: input, UserText: item.Goal, TurnAdvice: evidence, Workflow: item.Workflow, ExecutionMode: ExecModeReadOnly})
+	// 经营报告使用工作台相同的流式供应商链路，外层巡检截止时间仍是总上限。
+	var emit func(StreamEvent)
+	var maxOutput int64
+	if item.Workflow == "operations" {
+		// 推理与正文共用输出额度。模型目录仍然是硬上限；不指定推理参数，避免兼容重试。
+		maxOutput = 8192
+		input += "\n经营日报控制在400字以内，不展开思考过程。只列最重要的至多三项异常，合并同一原因的信号。每项写一组关键对照数字、一个可人工执行的建议及复查条件。无证据不推断、不重复列全表。经营行动以 signals 的完整 UTC 七日为准，其他日期范围仅作背景。lowStock 表示预留占满，不能写成低库存。订单、成交、流量变化不能直接归为同一原因，处理后须等次日起七个完整 UTC 日结束再复查。"
+		emit = func(StreamEvent) {}
+	}
+	res, err := r.Sessions.SendMessageStream(runCtx, aidto.SendMessageReq{Scheduled: true, SessionKey: "wb-task:" + turn.ID, UserID: uid, ProviderKey: item.ProviderKey, Model: item.ModelID, Input: input, UserText: item.Goal, TurnAdvice: roleAdvice + evidence, Workflow: item.Workflow, MaxOutputTokens: maxOutput, ExecutionMode: ExecModeReadOnly}, emit)
 	if err != nil {
 		return err
 	}

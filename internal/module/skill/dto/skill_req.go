@@ -1,8 +1,11 @@
 package skilldto
 
+import "mime/multipart"
+
 // SkillPageQuery 是 Skills 页的工程查询串。
 type SkillPageQuery struct {
-	Project string `form:"project"`
+	Project    string `form:"project"`
+	Repository string `form:"repository" binding:"max=512"`
 }
 
 // SkillToggleReq 是启停技能的请求。
@@ -60,4 +63,17 @@ type AnalysisMetric struct {
 	Difficulty  *float64 `json:"difficulty,omitempty"`
 	Clicks      *int64   `json:"clicks,omitempty"`
 	Impressions *int64   `json:"impressions,omitempty"`
+}
+
+type RepositoryPreviewReq struct {
+	Project    string                  `form:"project" binding:"required,uuid"`
+	Repository string                  `form:"repository" binding:"required,max=512"`
+	Archive    []*multipart.FileHeader `form:"archive" binding:"max=1"`
+}
+
+type RepositoryActivateReq struct {
+	Project    string `form:"project" binding:"required,uuid"`
+	Skill      string `form:"skill" binding:"required,max=100"`
+	Version    string `form:"version" binding:"required,uuid"`
+	Generation string `form:"generation" binding:"omitempty,uuid"`
 }

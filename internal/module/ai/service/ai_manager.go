@@ -3,12 +3,14 @@ package aiservice
 import (
 	"context"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
 	aimodel "go_wp/internal/module/ai/model"
@@ -21,18 +23,23 @@ import (
 var errManagerConflict = aienums.Err(aienums.ErrManagerConflict)
 
 type WorkbenchManager struct {
+	BackgroundKey         string
+	Background            *aimodel.Memory
 	MemoryAction          string
 	CanWatchPages         bool
 	Query                 aidto.ManagerQuery
 	ProjectName, SiteName string
 	Memories              []aimodel.Memory
 	Schedules             []ManagedSchedule
+	ScheduleExperts       []aicontract.ExpertOption
 	Paging                pagination.Page
 }
 
 type ManagedSchedule struct {
 	aimodel.Schedule
 	CanRun, CanChange bool
+	ExpertInvalid     bool
+	ExpertName        string
 	NextAction        string
 	TaskID            string
 }
@@ -50,7 +57,7 @@ func managedSchedule(r aimodel.Schedule) ManagedSchedule {
 		row.CanRun = r.Enabled
 		row.NextAction = nextPauseAction(r.Enabled)
 	}
-	if r.LastTask != nil {
+	if r.LastTask != nil && r.Workflow != "proactive" {
 		row.TaskID = *r.LastTask
 	}
 	return row
@@ -82,7 +89,18 @@ func (s *Service) WorkbenchManager(ctx context.Context, uid int64, q *aidto.Mana
 			return nil, err
 		}
 		out.MemoryAction = nextPauseAction(!paused)
-		rows, count, err := s.m.SearchMemories(ctx, k, q.Category, out.Query.Search, pagination.ByPage(q.Page, pageSize))
+		var excludedID string
+		if scope.project != "" {
+			out.BackgroundKey = projectBackgroundKey
+			out.Background, err = s.m.NamedMemory(ctx, k, "fact", projectBackgroundKey)
+			if err != nil {
+				return nil, err
+			}
+			if out.Background != nil {
+				excludedID = out.Background.ID
+			}
+		}
+		rows, count, err := s.m.SearchMemories(ctx, k, q.Category, out.Query.Search, excludedID, pagination.ByPage(q.Page, pageSize))
 		if err != nil {
 			return nil, err
 		}
@@ -92,6 +110,15 @@ func (s *Service) WorkbenchManager(ctx context.Context, uid int64, q *aidto.Mana
 			out.Memories[i].UpdateTime = out.Memories[i].UpdateTime.In(scheduleZone)
 		}
 	case "daily":
+		profiles, err := s.expertProfiles(ctx, uid, scope)
+		if err != nil {
+			return nil, err
+		}
+		out.ScheduleExperts = channelExperts(profiles, "")
+		names := make(map[string]string, len(out.ScheduleExperts))
+		for _, opt := range out.ScheduleExperts {
+			names[opt.Ref] = opt.Name
+		}
 		out.CanWatchPages = scope.site != "" && scope.ReadPages && s.pages.PageEvents != nil
 		rows, count, err := s.m.SchedulePage(ctx, k, pagination.ByPage(q.Page, pageSize))
 		if err != nil {
@@ -109,12 +136,53 @@ func (s *Service) WorkbenchManager(ctx context.Context, uid int64, q *aidto.Mana
 				r.FinishedAt = &local
 			}
 			row := managedSchedule(r)
+			row.ExpertName = names[r.ExpertRef]
+			row.ExpertInvalid = r.ExpertRef != "" && row.ExpertName == ""
+			if row.ExpertInvalid {
+				row.CanRun = false
+				if row.NextAction == "resume" {
+					row.NextAction = ""
+				}
+			}
 			out.Schedules = append(out.Schedules, row)
 		}
 	default:
 		return nil, ErrInvalidParam
 	}
 	return out, nil
+}
+
+// AttachScheduleReports 只对已经核验工程、站点的巡检分页补充仍可访问的报告编号。
+func (s *TaskService) AttachScheduleReports(ctx context.Context, uid int64, out *WorkbenchManager) error {
+	var ids []string
+	for _, row := range out.Schedules {
+		if row.Workflow == "proactive" && row.LastTask != nil {
+			ids = append(ids, *row.LastTask)
+		}
+	}
+	if len(ids) == 0 {
+		return nil
+	}
+	f, err := s.operationTaskScope(ctx, aimodel.ToolScope{OwnerID: uid, ProjectID: out.Query.ProjectID, SiteID: out.Query.SiteID}, false)
+	if err != nil {
+		return err
+	}
+	visible, err := s.model.ScheduleReportIDs(ctx, f, ids)
+	if err != nil {
+		return err
+	}
+	for i := range out.Schedules {
+		row := &out.Schedules[i]
+		if row.Workflow != "proactive" || row.LastTask == nil {
+			continue
+		}
+		if slices.Contains(visible, *row.LastTask) {
+			row.TaskID = *row.LastTask
+		} else {
+			row.LastTask = nil
+		}
+	}
+	return nil
 }
 
 func (s *Service) writableScope(ctx context.Context, uid int64, rec aidto.ManagerRecord, allowCreate bool) (aimodel.MemoryScope, error) {
@@ -188,16 +256,37 @@ func (s *Service) WriteSchedule(ctx context.Context, uid int64, req *aidto.Sched
 	if err != nil {
 		return err
 	}
-	return s.saveSchedule(ctx, row, req.ID == "")
+	return s.saveSchedule(ctx, row, req.ID == "", req.Expert)
 }
 
-func (s *Service) saveSchedule(ctx context.Context, row *aimodel.Schedule, create bool) error {
+func (s *Service) saveSchedule(ctx context.Context, row *aimodel.Schedule, create bool, ref string) error {
 	return s.m.DB(ctx).Transaction(func(tx *gorm.DB) error {
+		if ref != "" && ref != "none" {
+			if err := s.m.LockExpertsTx(tx, row.MemoryScope); err != nil {
+				return err
+			}
+			row.ExpertRef = ref
+			if err := s.validateScheduleExpertTx(tx, row); err != nil {
+				return err
+			}
+		}
 		if create {
 			return s.m.CreateScheduleTx(tx, row)
 		}
-		return managerWriteResult(s.m.UpdateScheduleTx(tx, row))
+		return managerWriteResult(s.m.UpdateScheduleTx(tx, row, ref == ""))
 	})
+}
+
+func (s *Service) validateScheduleExpertTx(tx *gorm.DB, row *aimodel.Schedule) error {
+	if row.ExpertRef == "" {
+		return nil
+	}
+	rows, err := s.m.ExpertsTx(tx, row.MemoryScope, expertLimit)
+	if err != nil {
+		return err
+	}
+	_, err = channelExpert(expertProfilesOf(rows), row.ExpertRef, "")
+	return err
 }
 
 func (s *Service) SwitchMemory(ctx context.Context, uid int64, req *aidto.MemorySwitchReq) error {

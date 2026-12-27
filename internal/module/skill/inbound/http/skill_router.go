@@ -8,6 +8,7 @@ import (
 	"go_wp/pkg/logger"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/platform"
+	"go_wp/pkg/web"
 )
 
 // SkillDeps 是技能模块依赖。
@@ -43,7 +44,15 @@ func (m *SkillModule) Setup() {
 	}
 	h := NewSkillHandle(m.Service)
 	adminPages := p.AdminPages.Scene("skill")
-	adminPages.GET("/ai/skills", mw.PageAuthz("/admin/ai/skills"), h.Page)
-	adminPages.Scene("skill.write").POST("/ai/skills/toggle", mw.CasbinMiddlewareForPath("/admin/ai/skills/toggle"), h.Toggle)
-	adminPages.Scene("skill.write").POST("/ai/skills/run", mw.CasbinMiddlewareForPath("/admin/ai/skills/run"), h.Run).Fragment()
+	adminPages.GET("/ai/skills", mw.PageAuthz("/admin/ai/skills"), mw.PageAuthz("/api/project/list"), h.Page)
+
+	write := adminPages.Scene("skill.write")
+	manage := mw.CasbinMiddlewareForPathAs("/admin/ai/skills/toggle", "POST")
+	read := mw.CasbinMiddlewareForPathAs("/admin/ai/skills", "GET")
+	projects := mw.CasbinMiddlewareForPathAs("/api/project/list", "GET")
+	write.POST("/ai/skills/toggle", manage, projects, h.Toggle)
+	write.POST("/ai/skills/run", mw.CasbinMiddlewareForPath("/admin/ai/skills/run"), projects, h.Run).Fragment()
+	write.POST("/ai/skills/preview", web.PrivateNoStore, manage, read, projects, mw.AllowUploadBody, mw.NoWriteTimeout, h.PreviewRepository).Fragment()
+	write.POST("/ai/skills/install", manage, read, projects, h.InstallRepository)
+	write.POST("/ai/skills/restore", manage, read, projects, h.RestoreRepository)
 }

@@ -49,8 +49,17 @@ const { launch } = require('./puppeteer.cjs');
     assert.equal(inner.bg,reverse?"rgb(255, 255, 0)":"rgb(0, 255, 0)","子项保留自己的底色");
     assert.equal(outer.font,reverse?"18px":"24px");
     assert.equal(inner.font,reverse?"24px":"18px","子项保留自己的字号");
-    assert.equal(outer.align,reverse?"flex-end":"center");
-    assert.equal(inner.align,reverse?"center":"flex-end","子项保留自己的对齐");
+    // 同一引擎可能将 flex-end 序列化为 flow-end，用独立声明读取它的计算值。
+    const end=await page.evaluate(()=>{
+      const probe=document.createElement('div');
+      probe.style.cssText='display:flex;justify-content:flex-end';
+      document.body.appendChild(probe);
+      const result=getComputedStyle(probe).justifyContent;
+      probe.remove();
+      return result;
+    });
+    assert.equal(outer.align,reverse?end:"center");
+    assert.equal(inner.align,reverse?"center":end,"子项保留自己的对齐");
     for(const [state,bare] of [[outer,outerBare],[inner,innerBare]]) {
       assert.equal(state.padding,bare?"0px":"18px");
       assert.equal(state.border,bare?"0px":"1px");
@@ -99,8 +108,9 @@ const { launch } = require('./puppeteer.cjs');
   const node = async () => page.evaluate(()=>structuredClone(window.__wb.findNode("outer")));
   const flush = async () => {assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),true);await settled();};
   const canvas = async () => {
-    await page.waitForFunction(()=>document.querySelector("#wb-canvas")?.contentDocument?.querySelector('[data-sky-id="outer"]'));
-    return (await page.$("#wb-canvas")).contentFrame();
+    const frame=await (await page.waitForSelector('#wb-canvas')).contentFrame();
+    await frame.waitForSelector('[data-sky-id="outer"]');
+    return frame;
   };
   async function history(before,after,label) {
     await flush();assert.deepEqual(await node(),after,label+" 应用");

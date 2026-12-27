@@ -1,3 +1,4 @@
+const { revealControl, canvasReady, tabAfterSkip } = require('./canvas-frame.cjs');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
@@ -41,24 +42,26 @@ const { launch } = require('./puppeteer.cjs');
   const index=1;
   await navigate(()=>page.click('.sky-breadcrumb-item:nth-of-type(3) a'),expected);
   await load(target,mode==='publish');
-  for(let i=0;i<=index;i++)await page.keyboard.press('Tab');
+  for(let i=0;i<=index;i++)await tabAfterSkip(page);
   const before=await page.evaluate(()=>{const e=document.activeElement;return {href:e.getAttribute('href'),open:e.open??null,outline:getComputedStyle(e).outlineStyle,focus:e.matches(':focus-visible')}});
   assert.equal(before.href,expected);assert.equal(before.focus,true);assert.notEqual(before.outline,'none');
   await navigate(()=>page.keyboard.press('Enter'),expected);
   const after=await page.evaluate(()=>document.activeElement.open??null);console.log('KEYBOARD '+JSON.stringify({name,mode,width,before,openAfter:after}));
   if(width===375){await load(target,mode==='publish');await navigate(()=>page.tap('.sky-breadcrumb-item:nth-of-type(3) a'),expected);}
   if(name==='normal'){
-   await load(target,mode==='publish');for(let i=0;i<3;i++)await page.keyboard.press('Tab');
+   await load(target,mode==='publish');for(let i=0;i<3;i++)await tabAfterSkip(page);
    assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-current')),'page');await navigate(()=>page.keyboard.press('Enter'),'/target/current?from=current#section');
   }else{
-   await load(target,mode==='publish');for(let i=0;i<3;i++)await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.tagName),'BODY','无URL当前项不进入Tab序');
+   await load(target,mode==='publish');for(let i=0;i<3;i++)await tabAfterSkip(page);assert.equal(await page.evaluate(()=>document.activeElement.tagName),'BODY','无URL当前项不进入Tab序');
   }
  }
  const node=()=>page.evaluate(()=>structuredClone(window.__wb.findNode('breadcrumb')));
- const settled=async()=>{try{await page.waitForFunction(()=>document.querySelector('#wb-canvas')?.contentDocument?.querySelector('.sky-breadcrumb')&&!document.querySelector('#wb-canvas')?.dataset.geometryValidating&&!window.__wb?._geometryPendingPatch);await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))))}catch(e){console.log('SETTLED-STATE '+JSON.stringify(await page.evaluate(()=>({canvasURL:document.querySelector('#wb-canvas')?.contentDocument?.URL,hasNav:!!document.querySelector('#wb-canvas')?.contentDocument?.querySelector('.sky-breadcrumb'),dataset:{...document.querySelector('#wb-canvas')?.dataset},pending:window.__wb?._geometryPendingPatch,ready:document.readyState}))));throw e}};
+ const settled=async()=>{await canvasReady(page,'.sky-breadcrumb');await page.evaluate(()=>new Promise(requestAnimationFrame));};
  async function field(label,tab='content'){
   await page.evaluate(()=>window.__wb.select('breadcrumb'));await settled();await page.click('#wb-inspector [data-tab="'+tab+'"]');await settled();
-  const handle=await page.evaluateHandle(label=>{const row=[...document.querySelectorAll('#wb-inspector .wb-field')].find(e=>[...e.querySelectorAll('label')].some(l=>l.textContent.trim()===label));if(!row)throw Error('缺少字段 '+label);return row.querySelector('input:not([type=hidden]),select')},label);assert.ok(handle.asElement());return handle.asElement();
+  await page.waitForSelector('#wb-inspector [data-wb-path="separator"]',{visible:true,timeout:4500});
+  const field=await page.$('#wb-inspector input[data-wb-path="separator"]');
+  assert.ok(field,label);return revealControl(field);
  }
  async function editHistory(label,tab,action,check){
   const input=await field(label,tab),before=await node(),historyBefore=await page.evaluate(()=>window.__wb.undoStack.length);
@@ -78,10 +81,10 @@ const { launch } = require('./puppeteer.cjs');
     if(name==='hidehome')assert.deepEqual(d.items.map(x=>x.text),['产品中心','当前页面']);
     if(name==='max20'){
      assert.equal(d.items.length,20);assert.equal(d.separators.length,19);
-     for(let i=1;i<=20;i++){await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'/target/level'+i);}
+     for(let i=1;i<=20;i++){await tabAfterSkip(page);assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('href')),'/target/level'+i);}
      assert.equal(await page.evaluate(()=>document.activeElement.getAttribute('aria-current')),'page');await navigate(()=>page.keyboard.press('Enter'),'/target/level20');
     }
-    if(hidden){await page.keyboard.press('Tab');assert.equal(await page.evaluate(()=>document.activeElement.tagName),'BODY');}
+    if(hidden){await tabAfterSkip(page);assert.equal(await page.evaluate(()=>document.activeElement.tagName),'BODY');}
    }
    for(const name of ['normal','word'])await interactions(name,mode,width);
   }
@@ -89,7 +92,7 @@ const { launch } = require('./puppeteer.cjs');
   let saved;
   for(const [device,width,separator] of [['desktop',1440,'-'],['tablet',768,':'],['mobile',375,'-']]){
    await page.click('#wb-device-'+device);await settled();
-   await editHistory('分隔符','style',async input=>{await input.click({clickCount:3});await page.keyboard.down('Control');await page.keyboard.press('a');await page.keyboard.up('Control');await input.type(separator);await page.keyboard.press('Tab')},n=>assert.equal(n.props.separator,separator));
+   await editHistory('分隔符','style',async input=>{await input.click({clickCount:3});await page.keyboard.down('Control');await page.keyboard.press('a');await page.keyboard.up('Control');await page.keyboard.sendCharacter(separator);await tabAfterSkip(page);await page.waitForFunction(v=>window.__wb.findNode('breadcrumb').props.separator===v,{},separator)},n=>assert.equal(n.props.separator,separator));
    const frame=await(await page.$('#wb-canvas')).contentFrame();await frame.waitForFunction(separator=>[...document.querySelectorAll('.sky-breadcrumb-separator')].every(e=>e.textContent===separator),{},separator);
    const d=await audit(frame,'editor-'+width);if(device!=='desktop')assert.equal(d.width,width);assert.equal(d.items[1].text,'W'.repeat(60));
    saved=await page.evaluate(()=>JSON.stringify(window.__wb.doc));const response=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/page/draft/save');await page.click('#wb-save-draft');assert.equal((await response).status(),200);await settled();

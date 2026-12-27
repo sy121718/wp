@@ -44,3 +44,8 @@ type PageCommit struct {
 type PageCommitReader interface {
 	PageCommits(ctx context.Context, project, site string, at time.Time, id int64) ([]PageCommit, error)
 }
+
+// DraftPreviewCompiler 按当前工程和站点的实际外观编译尚未保存的候选文档。
+type DraftPreviewCompiler interface {
+	CompileDraftPreview(ctx context.Context, document []byte, projectID, siteID, currentPath, lang string) ([]byte, error)
+}

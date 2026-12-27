@@ -10,10 +10,10 @@ import (
 	aimodel "go_wp/internal/module/ai/model"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/pagination"
 	"go_wp/pkg/uispec"
 	"gorm.io/gorm"
 	"slices"
-	"go_wp/pkg/pagination"
 	"strings"
 )
 
@@ -37,8 +37,11 @@ func (s *SessionService) FoldPlan(ctx context.Context, req aidto.FoldPlanReq, ow
 	if err != nil {
 		return nil, err
 	}
-	if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
+	if sess == nil || strings.HasPrefix(sess.SessionKey, operationSessionPrefix) || (ownerID > 0 && sess.CreateBy != ownerID) {
 		return nil, ErrSessionNotFound
+	}
+	if err := s.checkResearchSession(ctx, req.SessionID, ownerID, false); err != nil {
+		return nil, err
 	}
 	items, err := s.project(ctx, req.SessionID)
 	if err != nil {
@@ -110,6 +113,9 @@ func (s *SessionService) Fold(ctx context.Context, req aidto.FoldReq, ownerID in
 	if summaryTokens <= 0 {
 		summaryTokens = estimateTokens(summary)
 	}
+	if err := s.checkResearchSession(ctx, req.SessionID, ownerID, false); err != nil {
+		return nil, err
+	}
 	marker := fmt.Sprintf("fold %d..%d", req.FromSeq, req.ToSeq)
 
 	var (
@@ -122,7 +128,7 @@ func (s *SessionService) Fold(ctx context.Context, req aidto.FoldReq, ownerID in
 		if err != nil {
 			return err
 		}
-		if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
+		if sess == nil || strings.HasPrefix(sess.SessionKey, operationSessionPrefix) || (ownerID > 0 && sess.CreateBy != ownerID) {
 			return ErrSessionNotFound
 		}
 		if sess.Status != int16(aienums.SessionActive) {
@@ -271,10 +277,13 @@ func (s *SessionService) RecentDialogue(ctx context.Context, key string, limit i
 		return nil, err
 	}
 
-	if sess == nil || sess.CreateBy != userID {
+	if sess == nil || strings.HasPrefix(sess.SessionKey, operationSessionPrefix) || sess.CreateBy != userID {
 		return nil, nil
 	}
 
+	if err := s.checkResearchSession(ctx, sess.ID, userID, false); err != nil {
+		return nil, err
+	}
 	rows, _, err := s.model.ListEventsDesc(ctx, sess.ID, pagination.ByOffset(0, limit*4))
 	if err != nil {
 		return nil, err
@@ -297,8 +306,16 @@ func (s *SessionService) RecentDialogue(ctx context.Context, key string, limit i
 			if v, ok := rows[i].Meta[eventMetaReasoning].(string); ok {
 				turn.Reasoning = v
 			}
-		} else if labels := imageLabelsOf(rows[i].Meta); len(labels) > 0 {
-			turn.ImageLabels = labels
+		} else {
+			turn.ImageLabels = imageLabelsOf(rows[i].Meta)
+			if raw, ok := rows[i].Meta["roleMatch"]; ok {
+				if data, err := json.Marshal(raw); err == nil {
+					var match aidto.RoleMatch
+					if json.Unmarshal(data, &match) == nil && match.Source != "" {
+						turn.RoleMatch = &match
+					}
+				}
+			}
 		}
 		turns = append(turns, turn)
 	}

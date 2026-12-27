@@ -38,14 +38,15 @@ type SessionDetail struct {
 }
 
 type SessionEventItem struct {
-	Seq            int64          `json:"seq"`
-	Kind           string         `json:"kind"`
-	SurfaceOp      string         `json:"surfaceOp"`
-	ReplaceFromSeq int64          `json:"replaceFromSeq"`
-	ReplaceToSeq   int64          `json:"replaceToSeq"`
-	Content        string         `json:"content"`
-	ContentTokens  int64          `json:"contentTokens"`
-	CreateTime     utils.JSONTime `json:"createTime"`
+	SEOSuggestion  *WorkbenchSEOSuggestion `json:"seoSuggestion,omitempty"`
+	Seq            int64                   `json:"seq"`
+	Kind           string                  `json:"kind"`
+	SurfaceOp      string                  `json:"surfaceOp"`
+	ReplaceFromSeq int64                   `json:"replaceFromSeq"`
+	ReplaceToSeq   int64                   `json:"replaceToSeq"`
+	Content        string                  `json:"content"`
+	ContentTokens  int64                   `json:"contentTokens"`
+	CreateTime     utils.JSONTime          `json:"createTime"`
 
 	Meta map[string]any `json:"meta,omitempty"`
 }
@@ -197,9 +198,10 @@ type SessionModelUsage struct {
 }
 
 type DialogueTurn struct {
-	Role      string `json:"role"`
-	Text      string `json:"text"`
-	Reasoning string `json:"reasoning,omitempty"`
+	RoleMatch *RoleMatch `json:"roleMatch,omitempty"`
+	Role      string     `json:"role"`
+	Text      string     `json:"text"`
+	Reasoning string     `json:"reasoning,omitempty"`
 
 	ImageLabels []string `json:"imageLabels,omitempty"`
 }

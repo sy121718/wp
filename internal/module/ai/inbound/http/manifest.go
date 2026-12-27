@@ -11,6 +11,7 @@ func Manifest() modulekit.Manifest {
 			"ai_access_token",
 			"ai_call_log",
 			"ai_event",
+			"ai_expert",
 			"ai_provider",
 			"ai_session",
 			"ai_tool_call_log",

@@ -24,7 +24,7 @@ func TestWorkbenchTurnFailureSSE(t *testing.T) {
 	}
 	entries := map[string]map[string]string{}
 	codes := map[string]int{}
-	for _, key := range []string{aienums.ErrOutputLimit, aienums.ErrContextLimit, aienums.MsgFabFailed} {
+	for _, key := range []string{aienums.ErrNoBalance, aienums.ErrOutputLimit, aienums.ErrContextLimit, aienums.MsgFabFailed} {
 		entries[key] = map[string]string{}
 		for _, locale := range []string{lang.LangZhCN, lang.LangEnUS} {
 			entry, ok := seed.Lookup(locale, key)
@@ -42,6 +42,7 @@ func TestWorkbenchTurnFailureSSE(t *testing.T) {
 			err error
 			key string
 		}{
+			{fmt.Errorf("private balance details: %w", aiservice.ErrNoBalance), aienums.ErrNoBalance},
 			{fmt.Errorf("private provider details: %w", aiservice.ErrOutputLimit), aienums.ErrOutputLimit},
 			{fmt.Errorf("private model details: %w", aiservice.ErrContextLengthExceeded), aienums.ErrContextLimit},
 			{errors.New("private provider secret"), aienums.MsgFabFailed},

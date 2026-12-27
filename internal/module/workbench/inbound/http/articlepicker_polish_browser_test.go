@@ -6,12 +6,14 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	_ "go_wp/internal/builder/extensions/productlist"
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	"go_wp/internal/templates"
 	"go_wp/pkg/binding"
@@ -26,9 +28,25 @@ import (
 const articlePickerInitial = "11111111-1111-4111-8111-111111111111"
 const articlePickerLatest = "22222222-2222-4222-8222-222222222222"
 
+var pickerProducts = []map[string]any{
+	{"id": articlePickerInitial, "name": "青瓷杯", "sku": "TEA-101", "slug": "cup", "defaultImage": "", "url": "/cup", "priceRange": "20"},
+	{"id": articlePickerLatest, "name": "白瓷壶", "sku": "TEA-102", "slug": "pot", "defaultImage": "", "url": "/pot", "priceRange": "50"},
+	{"id": "33333333-3333-4333-8333-333333333333", "name": "青瓷杯", "sku": "", "slug": "cup-alt", "defaultImage": "", "url": "/cup-alt", "priceRange": "22"},
+}
+
 type articlePickerPolishSource struct{}
 
-func (articlePickerPolishSource) ResolveCollection(context.Context, string, map[string]string) ([]map[string]any, error) {
+func (articlePickerPolishSource) ResolveCollection(_ context.Context, source string, filter map[string]string) ([]map[string]any, error) {
+	if source == "content:product" {
+		var rows []map[string]any
+		ids := strings.Split(filter["ids"], ",")
+		for _, item := range pickerProducts {
+			if filter["ids"] == "" || slices.Contains(ids, item["id"].(string)) {
+				rows = append(rows, item)
+			}
+		}
+		return rows, nil
+	}
 	return []map[string]any{
 		{"id": articlePickerInitial, "title": "已选旧文章标题", "slug": "original", "excerpt": "原始文章摘要"},
 		{"id": articlePickerLatest, "title": "最新搜索文章标题", "slug": "latest", "excerpt": "最新文章摘要"},
@@ -37,6 +55,15 @@ func (articlePickerPolishSource) ResolveCollection(context.Context, string, map[
 
 // TestEditorArticlePickerPolishBrowser 使用独立 HTTP 闸门控制真实宿主请求乱序，不触碰运行中的工作台。
 func TestEditorArticlePickerPolishBrowser(t *testing.T) {
+	testListPickerBrowser(t, false)
+}
+
+func TestEditorProductPickerPolishBrowser(t *testing.T) {
+	testListPickerBrowser(t, true)
+}
+
+func testListPickerBrowser(t *testing.T, products bool) {
+	t.Helper()
 	if os.Getenv("GOWP_EDITOR_BROWSER") != "1" {
 		t.Skip("设置 GOWP_EDITOR_BROWSER=1 使用独立 Chromium")
 	}
@@ -48,6 +75,7 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	sources := editorPropertyUISources(t)
 	enhance, err := templates.StaticJS("enhance.js")
 	if err != nil {
 		t.Fatal(err)
@@ -62,13 +90,18 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 	}
 	var mu sync.Mutex
 	version := 1
-	saved := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"articles","type":"core.articleList","props":{"collectionSource":"content:article","pickedIds":"11111111-1111-4111-8111-111111111111","showImage":"off","showExcerpt":"on"}},{"id":"other","type":"core.heading","props":{"text":"独立文章选择器验收"}}]}`)
+	saved := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"articles","type":"core.articleList","props":{"collectionSource":"content:article","pickedIds":"11111111-1111-4111-8111-111111111111","showImage":"off","showExcerpt":"on"}},{"id":"other","type":"core.heading","props":{"text":"独立列表选择器验收"}}]}`)
+	script, marker := "../fixtures/articlepicker_polish_browser.cjs", "ARTICLEPICKER-POLISH-OK"
+	if products {
+		script, marker = "../fixtures/productpicker_polish_browser.cjs", "PRODUCTPICKER-POLISH-OK"
+		saved = []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"products","type":"core.productList","props":{"dataMode":"collection","collectionSource":"content:product","staticItems":[{"title":"手填商品"}],"collectionLimit":3,"orderBy":"newest","filterFromArchive":"on","pageSize":16,"page":1}},{"id":"articles","type":"core.articleList","props":{"dataMode":"collection","collectionSource":"content:article","staticItems":[{"title":"手填文章"}]}}]}`)
+	}
 	compile := func(raw []byte, mode builder.CompileMode) (string, error) {
 		p, e := builder.ParsePage(raw)
 		if e != nil {
 			return "", e
 		}
-		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithCollectionResolver(articlePickerPolishSource{}))
+		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithUIStyle(templates.UICSS()), builder.WithUISources(sources), builder.WithCollectionResolver(articlePickerPolishSource{}))
 		if e != nil {
 			return "", e
 		}
@@ -102,6 +135,29 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 	if err := router.Group("/workbench").BindViews(); err != nil {
 		t.Fatal(err)
 	}
+	router.POST("/workbench/product-search", func(c *web.Ctx) {
+		type query struct {
+			Q   string   `json:"q"`
+			IDs []string `json:"ids"`
+		}
+		q, e := binding.JSON[query](c)
+		if e != nil || len(q.IDs) > 50 {
+			c.WriteHeader(400)
+			return
+		}
+		rows := []map[string]any{}
+		for _, item := range pickerProducts {
+			if len(q.IDs) > 0 {
+				if !slices.Contains(q.IDs, item["id"].(string)) {
+					continue
+				}
+			} else if !strings.Contains(item["name"].(string), q.Q) && !strings.Contains(item["sku"].(string), q.Q) {
+				continue
+			}
+			rows = append(rows, item)
+		}
+		c.JSON(200, map[string]any{"code": 200, "message": "", "data": rows})
+	})
 	router.POST("/workbench/article-search", func(c *web.Ctx) {
 		type query struct {
 			Q   string   `json:"q"`
@@ -175,7 +231,7 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 		v := version
 		mu.Unlock()
 		meta, _ := json.Marshal(map[string]any{"pageId": "articlepicker-polish", "projectId": "proj", "version": v, "draftPath": "/published", "target": map[string]any{"type": "page", "save": map[string]any{"path": "/api/page/draft/save"}, "saveBody": map[string]any{"versionKey": "expectedVersion"}}})
-		c.HTML(200, "workbench/layout.html", map[string]any{"title": "文章选择器验收", "pageId": "articlepicker-polish", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": string(raw), "meta": string(meta), "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }})
+		c.HTML(200, "workbench/layout.html", map[string]any{"title": "列表选择器验收", "pageId": "articlepicker-polish", "csrf_token": "test", "lang": "zh-CN", "jsVer": "test", "previewURL": "/workbench/preview?editor=1", "document": string(raw), "meta": string(meta), "schemas": string(schemaJSON), "isBlock": false, "isTemplate": false, "t": func(_, f string) string { return f }})
 	})
 	preview := func(c *web.Ctx) {
 		raw := []byte(c.PostFormValue("draftDocument"))
@@ -260,14 +316,14 @@ func TestEditorArticlePickerPolishBrowser(t *testing.T) {
 	defer server.Close()
 	ctx, cancel := context.WithTimeout(t.Context(), 150*time.Second)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, "node", "../fixtures/articlepicker_polish_browser.cjs", server.URL)
+	cmd := exec.CommandContext(ctx, "node", script, server.URL)
 	cmd.Env = os.Environ()
 	out, e := cmd.CombinedOutput()
 	t.Log(string(out))
 	if e != nil {
-		t.Fatalf("文章选择器浏览器验收失败: %v", e)
+		t.Fatalf("列表选择器浏览器验收失败: %v", e)
 	}
-	if !strings.Contains(string(out), "ARTICLEPICKER-POLISH-OK") {
+	if !strings.Contains(string(out), marker) {
 		t.Fatal("浏览器未完成全部断言")
 	}
 }

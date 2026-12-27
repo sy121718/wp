@@ -28,6 +28,7 @@ type Handle struct {
 	projects projectcontract.ProjectReader
 
 	collection core.CollectionResolver
+	catalog    productcontract.PreviewCatalogReader
 
 	templatePreview presentationcontract.InstancePreviewer
 
@@ -79,6 +80,7 @@ func setupWorkbenchRoutes(g *web.Router, h *Handle) {
 		h.Diagnostics)
 
 	apis := g.Scene(workbenchErrScene).JSON()
+	apis.GET("/workbench/preview/catalog", web.NoStore, mw.CasbinMiddlewareForPathAs("/api/page/draft/save", http.MethodPost), h.PreviewCatalog)
 	apis.POST("/workbench/preview/node", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.NodePreview)
 	apis.POST("/workbench/preview/candidate", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.PreviewCandidate)
 	apis.POST("/workbench/seo-score", mw.CasbinMiddlewareForPath("/api/page/draft/save"), h.SEOScore)
@@ -119,6 +121,7 @@ type WorkbenchDeps struct {
 	Blocks      blockcontract.BlockService
 	Templates   contenttemplatecontract.ContentTemplateService
 	Products    productcontract.ProductDataSource
+	Catalog     productcontract.PreviewCatalogReader
 	Collections core.CollectionResolver
 	Instances   presentationcontract.PresentationService
 	Blueprints  blueprintcontract.BlueprintService
@@ -148,6 +151,7 @@ func NewWorkbenchModule(d WorkbenchDeps) *WorkbenchModule {
 	svc := workbenchservice.New(d.Pages, projects, d.Blocks, d.Templates, d.Products)
 	svc.Link(workbenchservice.WorkbenchLinkDeps{Articles: d.Articles})
 	h := New(svc, d.Pages, projects, d.Collections, d.Instances, d.Blueprints, d.Instances)
+	h.catalog = d.Catalog
 	h.dashboard = workbenchservice.NewDashboard(projects, d.Orders, d.Analytics, d.PageKinds, d.Currencies)
 	h.homePrefs = d.HomePrefs
 	h.aiConfig = d.AIConfig

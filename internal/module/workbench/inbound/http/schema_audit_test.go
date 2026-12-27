@@ -32,8 +32,8 @@ var clientSupportedKinds = map[string]bool{
 	"datetime":       true,
 	"workflow":       true,
 
-	// 文章选择器：搜标题 → 多选 → 调顺序，值是逗号分隔文章 uuid。
-	"articlepicker": true,
+	// 文章、商品选择器均按展示顺序存储逗号分隔的 UUID。
+	"articlepicker": true, "productpicker": true,
 	// 键值数组绑定槽（core.table.rows / core.list.items）：挂载 ⚡ 动态绑定。
 	"kv": true,
 }

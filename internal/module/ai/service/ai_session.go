@@ -106,6 +106,9 @@ func (s *SessionService) EnsureSession(ctx context.Context, key, providerKey, mo
 
 func (s *SessionService) ensureSession(ctx context.Context, key, providerKey, modelID, title string, userID int64, allowModelSwitch bool) (*aimodel.AISessionEntity, error) {
 	key = strings.TrimSpace(key)
+	if !operationSessionWritable(ctx, key) {
+		return nil, ErrSessionNotFound
+	}
 	if key == "" {
 		return nil, ErrSessionKeyMissing
 	}
@@ -188,6 +191,9 @@ func (s *SessionService) GetSession(ctx context.Context, id int64, ownerID int64
 	if sess == nil || (ownerID > 0 && sess.CreateBy != ownerID) {
 		return nil, ErrSessionNotFound
 	}
+	if err := s.checkScopedSession(ctx, sess, ownerID); err != nil {
+		return nil, err
+	}
 	items, err := s.project(ctx, id)
 	if err != nil {
 		return nil, err
@@ -210,14 +216,12 @@ func (s *SessionService) ArchiveSession(ctx context.Context, id, version, userID
 }
 
 func (s *SessionService) RenameSession(ctx context.Context, req aidto.RenameSessionReq, ownerID int64) (*aidto.Session, error) {
-	if ownerID > 0 {
-		sess, err := s.model.FindSessionByID(ctx, req.ID)
-		if err != nil {
-			return nil, err
-		}
-		if sess == nil || sess.CreateBy != ownerID {
-			return nil, ErrSessionNotFound
-		}
+	sess, err := s.model.FindSessionByID(ctx, req.ID)
+	if err != nil {
+		return nil, err
+	}
+	if sess == nil || ownerID > 0 && sess.CreateBy != ownerID || strings.HasPrefix(sess.SessionKey, operationSessionPrefix) {
+		return nil, ErrSessionNotFound
 	}
 	fields := map[string]any{}
 	if t := strings.TrimSpace(req.Title); t != "" {
@@ -254,14 +258,15 @@ func (s *SessionService) RenameSession(ctx context.Context, req aidto.RenameSess
 }
 
 func (s *SessionService) ListEvents(ctx context.Context, sessionID int64, page, size int, ownerID int64) ([]aidto.SessionEventItem, int64, error) {
-	if ownerID > 0 {
-		sess, err := s.model.FindSessionByID(ctx, sessionID)
-		if err != nil {
-			return nil, 0, err
-		}
-		if sess == nil || sess.CreateBy != ownerID {
-			return nil, 0, ErrSessionNotFound
-		}
+	sess, err := s.model.FindSessionByID(ctx, sessionID)
+	if err != nil {
+		return nil, 0, err
+	}
+	if sess == nil || ownerID > 0 && sess.CreateBy != ownerID {
+		return nil, 0, ErrSessionNotFound
+	}
+	if err = s.checkScopedSession(ctx, sess, ownerID); err != nil {
+		return nil, 0, err
 	}
 	page, size = pagination.NormalizePageOrDefault(page, size, 50, 200)
 	rows, total, err := s.model.ListEventsDesc(ctx, sessionID, pagination.ByPage(page, size))
@@ -270,17 +275,10 @@ func (s *SessionService) ListEvents(ctx context.Context, sessionID int64, page, 
 	}
 	out := make([]aidto.SessionEventItem, 0, len(rows))
 	for i := range rows {
-		out = append(out, aidto.SessionEventItem{
-			Seq:            rows[i].Seq,
-			Kind:           rows[i].Kind,
-			SurfaceOp:      rows[i].SurfaceOp,
-			ReplaceFromSeq: rows[i].ReplaceFromSeq,
-			ReplaceToSeq:   rows[i].ReplaceToSeq,
-			Content:        rows[i].Content,
-			ContentTokens:  rows[i].ContentTokens,
-			CreateTime:     utils.JSONTime(rows[i].CreateTime),
-			Meta:           eventMetaForReader(rows[i].Meta),
-		})
+		out = append(out, sessionEventItemOf(rows[i]))
+	}
+	if err = s.sessionSuggestions(ctx, sessionID, ownerID, out); err != nil {
+		return nil, 0, err
 	}
 	return out, total, nil
 }
@@ -291,15 +289,16 @@ func (s *SessionService) ListEvents(ctx context.Context, sessionID int64, page, 
 // replyError 是我们自己的**诊断字段** —— 新写入只放错误 key，但历史行里存过 cause.Error()
 // 原文（URL、回显片段）。直接整份透传，等于让存量数据继续泄漏内部细节。
 //
-// 处理范围刻意只限这一个诊断字段：tool / reasoning / userText / imageLabels 是业务内容，
-// 原样保留；不在这里做通用的 meta 白名单（那会把「哪些键算业务」变成第二处需要维护的真相）。
+// 建议只从服务端任务记录恢复，不能从通用元数据传入。其他业务内容原样保留。
 func eventMetaForReader(meta aimodel.JSONMap) map[string]any {
 	if len(meta) == 0 {
 		return nil
 	}
 	out := make(map[string]any, len(meta))
 	for k, v := range meta {
-		out[k] = v
+		if k != "seoSuggestion" {
+			out[k] = v
+		}
 	}
 	if _, ok := out[eventMetaReplyError]; ok {
 		out[eventMetaReplyError] = stableReplyErrorKey(out[eventMetaReplyError])
@@ -412,7 +411,24 @@ func (s *SessionService) AppendEvent(ctx context.Context, req aidto.AppendEventR
 	if req.UserID <= 0 {
 		return nil, ErrUserRequired
 	}
+	if _, forged := req.Meta["seoSuggestion"]; forged {
+		return nil, ErrInvalidParam
+	}
+	if _, forged := req.Meta["roleMatch"]; forged {
+		return nil, ErrInvalidParam
+	}
 	kind := strings.TrimSpace(req.Kind)
+	if req.RoleMatch != nil {
+		if kind != string(aienums.EventKindUser) {
+			return nil, ErrInvalidParam
+		}
+		meta := make(map[string]any, len(req.Meta)+1)
+		for k, v := range req.Meta {
+			meta[k] = v
+		}
+		meta["roleMatch"] = req.RoleMatch
+		req.Meta = meta
+	}
 	if !aienums.IsValidEventKind(aienums.EventKind(kind)) {
 		return nil, ErrEventKindInvalid
 	}
@@ -453,6 +469,9 @@ func (s *SessionService) appendInTx(ctx context.Context, req aidto.AppendEventRe
 			return err
 		}
 
+		if !operationSessionWritable(ctx, sess.SessionKey) {
+			return ErrSessionNotFound
+		}
 		if sess.Status != int16(aienums.SessionActive) {
 			return ErrSessionArchived
 		}

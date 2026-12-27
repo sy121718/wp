@@ -19,6 +19,7 @@ type OutlineTreeReq struct {
 }
 
 type TemplatePreviewDraftReq struct {
+	Editor        string `form:"editor" binding:"omitempty,oneof=0 1"`
 	InstanceID    string `form:"instance"`
 	ID            string `form:"id"`
 	DraftDocument string `form:"draftDocument"`
@@ -41,6 +42,7 @@ type SEOScoreReq struct {
 }
 
 type PreviewDraftReq struct {
+	Editor          string `form:"editor" binding:"omitempty,oneof=0 1"`
 	ID              string `form:"id"`
 	DraftDocument   string `form:"draftDocument"`
 	ExpectedVersion string `form:"expectedVersion"`
@@ -49,6 +51,7 @@ type PreviewDraftReq struct {
 }
 
 type BlockPreviewDraftReq struct {
+	Editor          string `form:"editor" binding:"omitempty,oneof=0 1"`
 	ID              string `form:"id"`
 	ProjectID       string `form:"projectId"`
 	DraftDocument   string `form:"draftDocument"`

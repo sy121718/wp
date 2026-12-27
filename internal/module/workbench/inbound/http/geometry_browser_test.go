@@ -23,6 +23,15 @@ import (
 )
 
 func TestEditorGeometryBrowser(t *testing.T) {
+	runEditorGeometryBrowser(t, "geometry_browser.cjs", "GEOMETRY-BROWSER-OK")
+}
+
+func TestEditorAlertBrowser(t *testing.T) {
+	runEditorGeometryBrowser(t, "editor_alert_browser.cjs", "EDITOR-ALERT-OK")
+}
+
+func runEditorGeometryBrowser(t *testing.T, fixture, marker string) {
+	t.Helper()
 	if os.Getenv("GOWP_EDITOR_BROWSER") != "1" {
 		t.Skip("按需启用 GOWP_EDITOR_BROWSER=1")
 	}
@@ -316,7 +325,7 @@ func TestEditorGeometryBrowser(t *testing.T) {
 	server := httptest.NewServer(router)
 	mediaBase = server.URL
 	defer server.Close()
-	script, err := filepath.Abs("../fixtures/geometry_browser.cjs")
+	script, err := filepath.Abs(filepath.Join("../fixtures", fixture))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -332,7 +341,7 @@ func TestEditorGeometryBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatalf("几何浏览器失败: %v\n%s", err, out)
 	}
-	if !strings.Contains(string(out), "GEOMETRY-BROWSER-OK") {
+	if !strings.Contains(string(out), marker) {
 		t.Fatalf("未报告完成: %s", out)
 	}
 	t.Log(string(out))

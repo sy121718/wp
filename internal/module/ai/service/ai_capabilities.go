@@ -18,11 +18,16 @@ type WorkbenchCapabilities struct {
 	Domains               []mw.OpenAPIDomain
 	Actions               []WorkbenchCapability
 	Pages                 []AuthorizedAdminPage
+	Counts                CapabilityCounts
+}
+
+type CapabilityCounts struct {
+	Total, Read, Confirm, Scope, Unsupported, Report int
 }
 
 type WorkbenchCapability struct {
-	Summary                                string
-	ReadOnly, SupportsDryRun, ScopeAllowed bool
+	Summary, Availability, RequiredScope string
+	NeedsCSV                             bool
 }
 
 // 每次只读取当前标签需要的数据，发现端点与真正执行共用本人短期令牌和权限检查。
@@ -83,12 +88,16 @@ func (s *Service) WorkbenchCapabilities(ctx context.Context, uid int64, q *aidto
 			return nil, ErrSessionChatUnavailable
 		}
 		out.Domains = data.Data.Domains
+		for _, d := range out.Domains {
+			out.Counts.Total += d.Count
+		}
 		return out, nil
 	}
 	if data.Domain != domain || data.Endpoints == nil {
 		return nil, ErrSessionChatUnavailable
 	}
 	current := overviewScope{Owner: uid, Project: scope.project, Site: scope.site}
+	search := strings.ToLower(out.Query.Search)
 	for _, ep := range data.Endpoints {
 		clean, err := sanitizeOpenAPIPath(ep.Path)
 		if err != nil || strings.TrimSpace(ep.Summary) == "" {
@@ -97,8 +106,60 @@ func (s *Service) WorkbenchCapabilities(ctx context.Context, uid int64, q *aidto
 		if clean == "/api/v1/projects/{id}" && scope.project != "" {
 			clean = "/api/v1/projects/" + scope.project
 		}
-		fits := p.bindWorkspaceScope(current, ep.Method, clean, &callAPIArgs{}, map[string]any{})
-		out.Actions = append(out.Actions, WorkbenchCapability{Summary: ep.Summary, ReadOnly: ep.Method == http.MethodGet, SupportsDryRun: ep.SupportsDryRun, ScopeAllowed: fits})
+		entry := p.classifyCapability(current, ep, clean)
+		// 统计完整授权分类，搜索和状态筛选只缩小明细，不改变盘点基数。
+		out.Counts.Total++
+		switch entry.Availability {
+		case "read":
+			out.Counts.Read++
+		case "confirm":
+			out.Counts.Confirm++
+		case "scope":
+			out.Counts.Scope++
+		case "report":
+			out.Counts.Report++
+		case "unsupported":
+			out.Counts.Unsupported++
+		}
+		if q.Availability != "" && q.Availability != entry.Availability || !strings.Contains(strings.ToLower(ep.Summary), search) {
+			continue
+		}
+		out.Actions = append(out.Actions, entry)
 	}
 	return out, nil
+}
+
+// 盘点以预演确认模式为准，权限来自发现端点，范围和预演能力按 call_api 实际接线判定。
+// 这里只校验静态条件，不代填业务参数、分派调用或替用户切换操作范围。
+func (p *OpenAPIToolProvider) classifyCapability(current overviewScope, ep mw.OpenAPIEndpoint, route string) WorkbenchCapability {
+	entry := WorkbenchCapability{Summary: ep.Summary, Availability: "unsupported"}
+	rt, ok := p.lookupRoute(ep.Method, route)
+	if !ok {
+		return entry
+	}
+	if !p.bindWorkspaceScope(current, ep.Method, route, &callAPIArgs{}, map[string]any{}) {
+		entry.Availability = "scope"
+		switch {
+		case rt.Meta.ActingAsOnly && rt.Meta.Domain == "mail":
+			entry.RequiredScope = "global"
+		case current.Project == "" && rt.Meta.ActingAsOnly:
+			entry.RequiredScope = "project"
+		case current.Site != "" && p.bindWorkspaceScope(overviewScope{Owner: current.Owner, Project: current.Project}, ep.Method, route, &callAPIArgs{}, map[string]any{}):
+			entry.RequiredScope = "project"
+		}
+		return entry
+	}
+	switch ep.Method {
+	case http.MethodGet:
+		entry.Availability = "read"
+		if route == researchRoute {
+			entry.Availability = "report"
+		}
+	case http.MethodPost, http.MethodPatch, http.MethodPut, http.MethodDelete:
+		if rt.Meta.SupportsDryRun && ep.SupportsDryRun {
+			entry.Availability = "confirm"
+			entry.NeedsCSV = route == draftRoute
+		}
+	}
+	return entry
 }

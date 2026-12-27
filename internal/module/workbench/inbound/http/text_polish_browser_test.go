@@ -52,6 +52,14 @@ func TestEditorTextPolishBrowser(t *testing.T) {
 	version := 1
 	saved := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"text","type":"core.text","props":{"text":"<p>保留段落 <a href=\"BASE/target\">正文链接</a></p><table><caption>交付清单</caption><thead><tr><th>项目</th><th>说明</th><th>状态</th></tr></thead><tbody><tr><td>界面</td><td>完整说明</td><td>完成</td></tr></tbody></table><p><img src=\"BASE/wide.svg\" alt=\"测试图片\" width=\"2000\" height=\"1000\"></p><pre>保留代码</pre>"}}]}`)
 	complexDocument := append([]byte(nil), saved...)
+	sources := map[string]string{}
+	for _, name := range builder.UIAssetFiles() {
+		js, e := templates.StaticJS("ui/" + name)
+		if e != nil {
+			t.Fatal(e)
+		}
+		sources[name] = js
+	}
 	base := ""
 	var compileCount atomic.Int64
 	compile := func(raw []byte, mode builder.CompileMode) (string, error) {
@@ -60,7 +68,7 @@ func TestEditorTextPolishBrowser(t *testing.T) {
 		if e != nil {
 			return "", e
 		}
-		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance))
+		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithUIStyle(templates.UICSS()), builder.WithUISources(sources))
 		if e != nil {
 			return "", e
 		}

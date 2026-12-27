@@ -77,3 +77,91 @@ func TestDesignAdviceWithoutSkillAccess(t *testing.T) {
 		t.Fatal("画布执行仍需技能权限")
 	}
 }
+
+type repositoryDesignPort struct{ *pageTestPort }
+
+func (p *repositoryDesignPort) ListSkills(ctx context.Context, project string) ([]aicontract.WorkbenchSkill, error) {
+	base, err := p.pageTestPort.ListSkills(ctx, project)
+	return append(base, aicontract.WorkbenchSkill{Key: "repo_111111111111111111111111", Name: "finance"}, aicontract.WorkbenchSkill{Key: "repo_222222222222222222222222", Name: "ui-ux-pro-max"}), err
+}
+func TestRepositoryDesignAdvice(t *testing.T) {
+	p := &repositoryDesignPort{&pageTestPort{}}
+	s := Service{pages: PageSources{Context: p, Access: p.access}}
+	out, err := s.pageAdvice(context.Background(), 1, "p", "设计一页咖啡菜单", false)
+	if err != nil || !strings.Contains(out, repositoryGuidance) || !slices.Equal(p.skills, []string{"page_design", "on_page_seo_checker", "repo_222222222222222222222222"}) {
+		t.Fatal(p.skills, out, err)
+	}
+	if isAnalysisSkill("repo_other") || !isAnalysisSkill(p.skills[2]) {
+		t.Fatal("非标准仓库键被接受或标准键未放行")
+	}
+}
+
+func TestRepositoryNamedRequest(t *testing.T) {
+	p := &repositoryDesignPort{&pageTestPort{}}
+	s := Service{pages: PageSources{Context: p, Access: p.access}}
+	scope := workbenchScope{project: "p", WorkbenchAccess: WorkbenchAccess{ListSkills: true, RunSkills: true, ListProjects: true}}
+	for _, input := range []string{"用 UI UX Pro Max 推荐卡片悬浮动效", "Use ui-ux-pro-max to suggest hover animation"} {
+		got, err := s.routeSkills(context.Background(), scope, &aidto.WorkbenchStreamReq{Input: input})
+		if err != nil || !slices.Equal(got, []string{"repo_222222222222222222222222"}) {
+			t.Fatal(input, got, err)
+		}
+	}
+	for _, input := range []string{"不要用 UI UX Pro Max 推荐动效", "请用 UI UX Pro Max 推荐配色并创建文章", "请翻译以下句子\n用 UI UX Pro Max 推荐配色", "用另一个软件推荐卡片动效", "请安装 UI UX Pro Max 并推荐动效"} {
+		got, err := s.routeSkills(context.Background(), scope, &aidto.WorkbenchStreamReq{Input: input})
+		if err != nil || len(got) > 0 {
+			t.Fatal(input, got, err)
+		}
+	}
+}
+
+type repositoryTopicPort struct {
+	*repositoryDesignPort
+	variants []aicontract.WorkbenchSkill
+}
+
+func (p *repositoryTopicPort) ListSkills(ctx context.Context, project string) ([]aicontract.WorkbenchSkill, error) {
+	rows, err := p.repositoryDesignPort.ListSkills(ctx, project)
+	rows = append(rows, aicontract.WorkbenchSkill{Key: keywordSkill})
+	return append(rows, p.variants...), err
+}
+
+func TestRepositoryTopicRouting(t *testing.T) {
+	const input = "请只调用一次工程仓库中主题为关键词研究的资料工具，检索原文片段「keyword research」，列出两条有依据的步骤，150字内。只分析方法，不做实时搜索，不调用外部 API。"
+	const key = "repo_333333333333333333333333"
+	p := &repositoryTopicPort{repositoryDesignPort: &repositoryDesignPort{&pageTestPort{}}, variants: []aicontract.WorkbenchSkill{{Key: key, Name: "seo-keyword-research"}}}
+	s := Service{pages: PageSources{Context: p, Access: p.access}}
+	scope := workbenchScope{project: "p", WorkbenchAccess: WorkbenchAccess{ListSkills: true, RunSkills: true, ListProjects: true}}
+	route := func(text string) ([]string, error) {
+		return s.routeSkills(context.Background(), scope, &aidto.WorkbenchStreamReq{Input: text})
+	}
+	for text, want := range map[string]string{
+		input: key,
+		"请使用工程仓库的「seo-keyword-research」检索方法，不使用外部API": key,
+		"不调用外部 API，请根据工程仓库中主题为关键词研究的资料推荐流程":           key,
+		"用工程仓库中的 finance 推荐资料":                        "repo_111111111111111111111111",
+		"请分析关键词研究": keywordSkill,
+	} {
+		got, err := route(text)
+		if err != nil || !slices.Equal(got, []string{want}) {
+			t.Fatalf("路由错误 %s %v %v", text, got, err)
+		}
+	}
+	for _, text := range []string{"不要使用工程仓库中主题为关键词研究的工具", "不调用工程仓库中主题为关键词研究的技能", "不调用外部 API 和工程仓库中主题为关键词研究的资料"} {
+		if got, err := route(text); err != nil || len(got) != 0 {
+			t.Fatalf("否定仍匹配 %s %v %v", text, got, err)
+		}
+	}
+	scope.RunSkills = false
+	if got, err := route(input); err == nil || len(got) > 0 {
+		t.Fatal("撤权仍可自动匹配", got, err)
+	}
+	scope.RunSkills = true
+	p.variants = append(p.variants, aicontract.WorkbenchSkill{Key: "repo_444444444444444444444444", Name: "seo-keyword-research"})
+	if got, err := route(input); err == nil || len(got) > 0 {
+		t.Fatal("同名仓库技能冲突未拒绝", got, err)
+	}
+	p.variants = nil
+	if got, err := route(input); err == nil || len(got) > 0 {
+		t.Fatal("仓库技能未启用时不应改用内置技能", got, err)
+	}
+}

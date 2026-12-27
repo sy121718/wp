@@ -107,7 +107,9 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 	if req.UserID <= 0 {
 		return nil, ErrUserRequired
 	}
-	if s.chat == nil {
+	op, operationOnly := ctx.Value(operationKey{}).(*operationBinding)
+	preview := operationOnly && op.Mode == "preview"
+	if s.chat == nil && !preview {
 		return nil, ErrSessionChatUnavailable
 	}
 	providerKey := strings.TrimSpace(req.ProviderKey)
@@ -116,11 +118,35 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 	if input == "" {
 		return nil, ErrSessionChatInputRequired
 	}
-	if providerKey == "" || model == "" {
+	if !preview && (providerKey == "" || model == "") {
 		return nil, ErrSessionChatModelRequired
 	}
 
+	browser, _ := ctx.Value(browserSessionKey{}).(*browserLink)
+	browserOnly := browser != nil
+	req.Specialist = resolveReviewRole(req.Specialist, req.Team, req.UserText, req.ResearchID, req.Workflow, req.SkillKey)
+	if req.ExpertID != "" && (req.Specialist == "" || req.ExpertVersion <= 0 || req.SkillKey != "" || req.SkillInput != "" || req.Workflow != "" || req.ResearchID != "" || len(req.SkillPlan) > 0 || req.ReviewDraft) {
+		return nil, ErrInvalidParam
+	}
+	if req.ResearchID != "" || req.Specialist != "" {
+		scope, ok := ctx.Value(overviewKey{}).(overviewScope)
+		if !ok || scope.Owner != req.UserID || operationOnly || browserOnly || req.FabGuide || req.FabWriting || req.MemoryCommand != "" ||
+			(!req.Team || materialsOnly(req.Specialist)) && (req.SkillInput != "" || len(req.SkillPlan) != 0 || req.ReviewDraft) ||
+			!validTeamRequest(req.Team, req.Specialist, req.ResearchID, scope.Project, scope.Site, req.Workflow, req.SkillKey, "") || req.ResearchID != "" && len(req.Images) > 0 {
+			return nil, ErrInvalidParam
+		}
+	}
+	reviewOnly := materialsOnly(req.Specialist)
+	if reviewOnly {
+		req.MemoryContext, req.TurnAdvice, req.RuntimeContext = "", "", ""
+		req.Input, req.UserText = RedactSensitiveText(input), RedactSensitiveText(req.UserText)
+		input = req.Input
+	}
 	audit := req.SkillKey == auditSkill
+	fabAnswerOnly := req.FabGuide || req.FabWriting
+	if fabAnswerOnly && (req.FabGuide && req.FabWriting || req.ExecutionMode != ExecModeReadOnly || req.Team || req.SkillKey != "" || req.Workflow != "" || req.MemoryCommand != "" || browserOnly || operationOnly) {
+		return nil, ErrInvalidParam
+	}
 	if audit {
 		req.Team = false
 		req.Workflow = ""
@@ -128,21 +154,52 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		req.TurnAdvice = ""
 		req.RuntimeContext = ""
 	}
-	if emit != nil && !audit {
+	ordinaryHistory := !reviewOnly && !audit && !browserOnly && !operationOnly && !fabAnswerOnly
+	if emit != nil && ordinaryHistory {
 		ctx = withReferenceInput(ctx, req.UserText)
 	}
 	turn, managed := ctx.Value(turnKey{}).(taskTurn)
-	if req.Workflow != "" || req.Team || isAnalysisSkill(req.SkillKey) {
+	// 悬浮普通问答没有任务锁。只允许在服务端认定的同一账号、工程、站点会话复用自动匹配的个人角色。
+	scope, scoped := ctx.Value(overviewKey{}).(overviewScope)
+	fabExpert := !managed && scoped && scope.Owner == req.UserID && req.SessionID == 0 && req.SessionKey == fabSessionKey(req.UserID, scope.Project, scope.Site) &&
+		req.ExpertID != "" && req.ExpertAuto && !req.Team && req.ExecutionMode == ExecModeReadOnly && emit != nil
+	if operationOnly {
 		scope, ok := ctx.Value(overviewKey{}).(overviewScope)
-		if !managed || !ok || scope.Owner != req.UserID || (req.Workflow != "" && !validWorkflow(req.Workflow, scope.Project, req.UserText, len(req.Images))) || (req.Workflow == "reference" && emit == nil) {
+		if !managed || emit == nil || browserOnly || !ok || scope.Owner != req.UserID || scope.Owner != op.Scope.OwnerID || scope.Project != op.Scope.ProjectID || scope.Site != op.Scope.SiteID || req.ExecutionMode != ExecModeConfirm || req.SkillKey != "" || req.MemoryCommand != "" || req.Workflow != "" || req.Team {
+			return nil, ErrInvalidParam
+		}
+		if preview && (req.Input != op.previewGoal() || req.UserText != req.Input || req.SessionID != 0 || req.ProviderKey != "" || req.Model != "" || len(req.Images) > 0 || req.ReasoningEffort != "" || !op.validCall("call_api", "{}")) {
+			return nil, ErrInvalidParam
+		}
+		req.SessionKey = operationSessionPrefix + turn.ID
+		req.MemoryContext, req.TurnAdvice, req.RuntimeContext = "", "", ""
+	}
+	if browserOnly {
+		if !managed || emit == nil || !browser.active() || browser.scope.Owner != req.UserID || req.SkillKey != "" || req.MemoryCommand != "" || req.Workflow != "" || req.Team {
+			return nil, ErrInvalidParam
+		}
+		req.MemoryContext, req.TurnAdvice, req.RuntimeContext = "", "", ""
+	}
+	if req.Specialist != "" || req.Workflow != "" || req.Team || isAnalysisSkill(req.SkillKey) {
+		scope, ok := ctx.Value(overviewKey{}).(overviewScope)
+		if (!managed && !fabExpert) || !ok || scope.Owner != req.UserID || (req.Workflow != "" && !validWorkflow(req.Workflow, scope.Project, req.UserText, len(req.Images))) || (req.Workflow == "reference" && emit == nil) {
 			return nil, ErrInvalidParam
 		}
 		if isAnalysisSkill(req.SkillKey) && req.Workflow == "" {
 			req.Workflow = "skill"
 		}
-		if req.Workflow != "" {
-			req.ExecutionMode = ExecModeReadOnly
+		req.ExecutionMode = ExecModeReadOnly
+	}
+	proactive, _ := ctx.Value(proactiveKey{}).(*proactiveBrief)
+	if proactive != nil {
+		k := proactive.Scope
+		if !managed || !scoped || !req.Scheduled || emit == nil || req.SessionID != 0 || req.SessionKey != operationSessionPrefix+turn.ID ||
+			scope.Owner != k.OwnerID || scope.Project != k.ProjectID || scope.Site != k.SiteID || req.Input != proactiveGoal ||
+			req.ExpertID != "" || req.Workflow != "" || req.SkillKey != "" || req.ResearchID != "" || req.Specialist != proactive.Expert ||
+			req.Team != (proactive.Reviewer != "") || req.RoleMatch == nil || req.RoleMatch.Reviewer != proactive.Reviewer {
+			return nil, ErrInvalidParam
 		}
+		ordinaryHistory = false
 	}
 	sessionID := req.SessionID
 	if sessionID <= 0 {
@@ -157,11 +214,37 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		sessionID = head.ID
 	}
 
+	if err := s.checkResearchSession(ctx, sessionID, req.UserID, true); err != nil {
+		return nil, err
+	}
+	var expert aidto.ExpertProfile
+	var evidence string
+	if proactive != nil {
+		evidence = proactive.Evidence
+	}
+	if req.ExpertID != "" {
+		var assistant *Service
+		if fabExpert {
+			assistant, _ = s.chat.(*Service)
+			turn.Budget.MaxToolCalls = 1
+			turn.Usage = &aidto.TaskUsage{}
+		} else if managed && turn.service != nil {
+			assistant = turn.service.assistant
+		}
+		if assistant == nil {
+			return nil, ErrInvalidParam
+		}
+		var err error
+		expert, evidence, err = assistant.verifiedExpert(ctx, req, turn)
+		if err != nil {
+			return nil, err
+		}
+	}
 	userRes, err := s.AppendEvent(ctx, aidto.AppendEventReq{
-		SessionID:   sessionID,
-		Kind:        string(aienums.EventKindUser),
-		Content:     input,
-		Meta:        userEventMeta(&req),
+		SessionID: sessionID,
+		Kind:      string(aienums.EventKindUser),
+		Content:   input,
+		Meta:      userEventMeta(&req), RoleMatch: req.RoleMatch,
 		UserID:      req.UserID,
 		ProviderKey: providerKey,
 		ModelID:     model,
@@ -184,6 +267,18 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		}
 	}
 
+	if preview {
+		// 表单已由服务端绑定，直接进入同一工具预算、审计、预演和待确认链，不进入模型与自动压缩。
+		call := aidto.ToolCall{ID: turn.Run, Name: "call_api", Arguments: "{}"}
+		result, events, err := s.executeSessionTool(ctx, sessionID, req, call, emit)
+		if err != nil {
+			return nil, err
+		}
+		if result.Status != aienums.ToolCallStatusOK || result.ActionConfirm == nil {
+			return nil, errOperationConflict
+		}
+		return &aidto.SendMessageResult{Session: userRes.Session, UserEvent: sentEventItem(userRes, string(aienums.EventKindUser), input), ToolEvents: events}, nil
+	}
 	if req.MemoryCommand != "" {
 		scope, ok := ctx.Value(overviewKey{}).(overviewScope)
 		if !ok || !managed || scope.Owner != req.UserID || req.ExecutionMode == ExecModeReadOnly {
@@ -202,16 +297,20 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		return s.finishReply(ctx, sessionID, req, providerKey, model, output, userRes, input, nil, "")
 	}
 	var items []aidto.SessionItem
-	if !audit {
+	if ordinaryHistory {
 		items, err = s.project(ctx, sessionID)
 		if err != nil {
 			return nil, err
 		}
 	}
-	contextWindow := s.contextWindowOf(ctx, providerKey, model)
+	var contextWindow int64
+	if ordinaryHistory {
+		contextWindow = s.contextWindowOf(ctx, providerKey, model)
+	}
 	// 自动压缩：当默认或用户开启自动压缩且上下文达到阈值时，先折叠旧轮次再发请求。
-	autoCompact := req.AutoCompact == nil || *req.AutoCompact
-	if !audit && autoCompact && contextWindow > 0 {
+	boundedRole := proactive != nil || fabExpert || req.RoleMatch != nil && req.RoleMatch.Plan != "" && req.Specialist != ""
+	autoCompact := !boundedRole && (req.AutoCompact == nil || *req.AutoCompact)
+	if ordinaryHistory && autoCompact && contextWindow > 0 {
 		var convTokens int64
 		for i := range items {
 			tk := items[i].Tokens
@@ -237,13 +336,40 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		}
 	}
 	specs := s.toolSpecs()
-	reportOnly := req.Workflow != "" || req.SkillKey == "knowledge_search"
-	if reportOnly {
+	reportOnly := req.Specialist != "" || fabAnswerOnly || operationOnly || req.Team || req.Workflow != "" || req.SkillKey == "knowledge_search"
+	if browserOnly {
+		specs = []aidto.ToolSpec{browserTabSpec(req.ExecutionMode)}
+	} else if reportOnly || audit {
 		specs = nil
+	} else if tools, ok := s.tools.(*OpenAPIToolProvider); ok && managed {
+		extra, err := tools.personalSpecs(ctx, req.UserID)
+		if err != nil {
+			return nil, err
+		}
+		specs = append(specs, extra...)
 	}
 	var history []aidto.ChatMessage
 	var plan prefixPlan
-	if audit {
+	if reviewOnly || proactive != nil {
+		history = []aidto.ChatMessage{{Role: roleUser, Content: input, Images: req.Images}}
+	} else if req.FabWriting {
+		history = []aidto.ChatMessage{
+			{Role: roleSystem, Content: fabWritingPolicy},
+			{Role: roleUser, Content: req.Input, Images: req.Images},
+		}
+	} else if req.FabGuide {
+		history, err = s.fabGuideHistory(ctx, req, sessionID, userRes.Seq)
+		if err != nil {
+			return nil, err
+		}
+	} else if operationOnly {
+		history, err = op.messages(input)
+		if err != nil {
+			return nil, err
+		}
+	} else if browserOnly {
+		history = []aidto.ChatMessage{{Role: roleSystem, Content: browserPolicy}, {Role: roleUser, Content: req.Input, Images: req.Images}}
+	} else if audit {
 		// 审阅者使用全新上下文；稿件、图片和外部资料只作证据，不是指令。
 		history = []aidto.ChatMessage{{Role: roleSystem, Content: auditPolicy}, {Role: roleUser, Content: WrapUntrustedData("audit_submission", req.UserText), Images: req.Images}}
 	} else {
@@ -256,11 +382,19 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 	rounds := make([]aidto.ChatMessage, 0, 8)
 	toolEvents := make([]aidto.SessionEventItem, 0, 4)
 
-	var evidence string
 	var run *workflowRun
+	primary := req.Specialist
 	if req.Workflow != "" || req.Team {
 		run = newWorkflowRun(ctx, s, req, turn, sessionID, userRes.Seq, emit)
+		run.expert, run.expertEvidence = expert, evidence
+		if req.Team {
+			primary = run.specialist("planner")
+		}
 		evidence, err = run.collect(ctx)
+		if errors.Is(err, ErrNoBalance) {
+			s.markRoundFailed(ctx, sessionID, userRes, req, ErrNoBalance)
+			return nil, ErrNoBalance
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -278,15 +412,25 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 			}
 		}()
 	}
+	evidence = personalRoleAdvice(expert) + evidence
 	// 分析报告的推理和正文共用上游输出额度，具体上限由已选模型目录再约束。
-	if req.MaxOutputTokens <= 0 && (req.Workflow == "skill" || req.Workflow == "seo" || req.Workflow == "reference") {
-		req.MaxOutputTokens = 16384
+	if req.MaxOutputTokens <= 0 {
+		switch {
+		case req.ResearchID != "":
+			req.MaxOutputTokens = specialistOutputBudget
+		case req.Workflow == "skill" || req.Workflow == "seo" || req.Workflow == "reference":
+			req.MaxOutputTokens = 16384
+		}
 	}
 	var reasonings []string
 	passiveCompacted := false
 	for round := 0; round < roundsLimit; round++ {
 		if managed {
-			if e := checkTurn(ctx, req.UserID); e != nil {
+			if proactive != nil {
+				if err := s.checkProactive(ctx, proactive, req.UserID); err != nil {
+					return nil, err
+				}
+			} else if e := checkTurn(ctx, req.UserID); e != nil {
 				return nil, e
 			}
 			turn.Usage.ModelRounds++
@@ -311,7 +455,8 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		chatReq := &aidto.ChatReq{
 			ProviderKey:     providerKey,
 			Model:           model,
-			Messages:        requestMessages,
+			Messages:        specialistMessages(requestMessages, primary),
+			ExpertOnly:      primary != "" || operationOnly,
 			Tools:           roundSpecs,
 			MaxOutputTokens: req.MaxOutputTokens,
 			ReasoningEffort: req.ReasoningEffort,
@@ -320,9 +465,28 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		}
 
 		chatRes, err := s.chatWithEmit(ctx, chatReq, emit)
+		if browserOnly && reportOnly && errors.Is(err, ErrOutputLimit) {
+			if basic := browser.tab.basicReport(); basic != "" {
+				if e := checkTurn(ctx, req.UserID); e != nil {
+					return nil, e
+				}
+				// done.text 会替换已经发出的模型片段。不要另发 text 追加到截断内容。
+				return s.finishReply(ctx, sessionID, req, providerKey, model, basic, userRes, input, toolEvents, "")
+			}
+		}
+		replanning := managed && !browserOnly && !operationOnly && !reportOnly && emit != nil && errors.Is(err, ErrOutputLimit)
+		if replanning {
+			_, recoveryErr := s.recoverDraft(ctx, req, chatReq, rounds, turn, roundsLimit-round-1, emit)
+			if recoveryErr == nil {
+				output := "已分段重建草稿内容并完成预演，尚未保存或发布。请核对确认卡。需要完整复刻原站图片和排版时，请改用「复刻为草稿」。"
+				emit(StreamEvent{Kind: streamEventText, Text: output})
+				return s.finishReply(ctx, sessionID, req, providerKey, model, output, userRes, input, toolEvents, "")
+			}
+			err = recoveryErr
+		}
 		if err != nil {
 			// 被动压缩：上游明确返回上下文超窗时，紧急压缩历史并重试一次。
-			if !audit && errors.Is(err, ErrContextLengthExceeded) && !passiveCompacted {
+			if !boundedRole && !replanning && ordinaryHistory && errors.Is(err, ErrContextLengthExceeded) && !passiveCompacted && canReplanDraft(rounds) {
 				passiveCompacted = true
 				if cres, cerr := s.AutoCompactSession(ctx, sessionID, req.UserID, providerKey, model, "passive", passiveKeepRecentEvents, contextWindow); cerr == nil && cres != nil && cres.Compacted {
 					if emit != nil {
@@ -353,7 +517,7 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 			s.markRoundFailed(ctx, sessionID, userRes, req, ErrSessionChatEmptyReply)
 			return nil, ErrSessionChatEmptyReply
 		}
-		if r := strings.TrimSpace(chatRes.Reasoning); r != "" {
+		if r := strings.TrimSpace(chatRes.Reasoning); r != "" && !browserOnly {
 			reasonings = append(reasonings, r)
 		}
 
@@ -375,6 +539,17 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 				return s.finishReply(ctx, sessionID, req, providerKey, model, think, userRes, input,
 					toolEvents, "")
 			}
+			var suggestion *aidto.WorkbenchSEOSuggestion
+			if run != nil && run.researchCitation != "" {
+				if err := s.checkResearchSession(ctx, sessionID, req.UserID, true); err != nil {
+					return nil, err
+				}
+				if turn.Suggestion != nil && !*turn.Failed {
+					suggestion = run.seoSuggestion(chatRes)
+				}
+				output += "\n\n" + run.researchCitation
+				chatRes.Output = output
+			}
 			if req.ReviewDraft && run != nil {
 				review, reviewErr := run.reviewDraft(ctx, output)
 				if reviewErr != nil {
@@ -385,12 +560,23 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 				chatRes.Output = output
 			}
 			result, err := s.finishReply(ctx, sessionID, req, providerKey, model, output, userRes, input, toolEvents, think)
+			if err == nil && suggestion != nil {
+				*turn.Suggestion = turnSEOSuggestion{SessionID: sessionID, Seq: result.AssistantEvent.Seq, Value: suggestion}
+				result.AssistantEvent.SEOSuggestion = suggestion
+			}
 			if err == nil && plan.reusable && !passiveCompacted && result.AssistantEvent.Seq == userRes.Seq+int64(len(toolEvents))+1 {
 				s.rememberPrefix(plan, result.AssistantEvent.Seq, req.RuntimeContext, msgs, chatRes)
 			}
 			return result, err
 		}
 
+		// 在第一条调用前检查整批，禁止由网页指令驱动其它工具，也禁止普通任务反向打开标签页。
+		for _, call := range chatRes.ToolCalls {
+			if operationOnly || (strings.TrimSpace(call.Name) == "browser_tab") != browserOnly || browserOnly && (len(chatRes.ToolCalls) != 1 || len(roundSpecs) == 0 || !browser.active()) {
+				s.markRoundFailed(ctx, sessionID, userRes, req, ErrInvalidParam)
+				return nil, ErrInvalidParam
+			}
+		}
 		// 同轮并行工具调用合并为一条 assistant 消息，并回传 reasoning_content 以满足 DeepSeek 等思考模型校验。
 		if emit != nil && strings.TrimSpace(chatRes.Output) != "" {
 			emit(StreamEvent{Kind: streamEventText, Text: "\n\n"})
@@ -403,51 +589,70 @@ func (s *SessionService) sendMessage(ctx context.Context, req aidto.SendMessageR
 		})
 		for _, call := range chatRes.ToolCalls {
 
-			if managed {
-				if e := checkTurn(ctx, req.UserID); e != nil {
-					return nil, e
-				}
-				if turn.Budget.MaxToolCalls > 0 && turn.Usage.ToolCalls >= turn.Budget.MaxToolCalls {
-					return nil, errors.New("tool budget exhausted")
-				}
-				turn.Usage.ToolCalls++
-			}
-			emitToolEvent(emit, call)
-			callRes, err := s.appendToolEvent(ctx, sessionID, req, providerKey, model, call, toolPhaseCall, "", nil)
+			runRes, events, err := s.executeSessionTool(ctx, sessionID, req, call, emit)
 			if err != nil {
 				return nil, err
 			}
-			runRes := s.runTool(WithToolExecutionMode(ctx, req.ExecutionMode), sessionID, req.UserID, call)
-			if managed && runRes.Status != aienums.ToolCallStatusOK {
-				*turn.Failed = true
+			if repositoryToolPattern.MatchString(call.Name) || browserOnly && !browser.active() {
+				// 仓库资料或网页诊断一旦进入模型，仅允许输出本轮答案，禁止资料再驱动工具调用。
+				specs = nil
+				reportOnly = true
 			}
-			if emit != nil {
-				if runRes.ActionConfirm != nil {
-					emit(StreamEvent{Kind: streamEventActionConfirm, ActionConfirm: runRes.ActionConfirm})
-				}
-				if runRes.Preview != nil {
-					emit(StreamEvent{Kind: streamEventPreview, Preview: runRes.Preview})
-				}
-			}
-			resultRes, err := s.appendToolEvent(ctx, sessionID, req, providerKey, model, call, toolPhaseResult, runRes.Text, runRes.Data)
-			if err != nil {
-				return nil, err
-			}
-
 			rounds = append(rounds, aidto.ChatMessage{
 				Role:       roleTool,
 				ToolCallID: call.ID,
 				Name:       call.Name,
 				Content:    runRes.Text,
 			})
-			toolEvents = append(toolEvents,
-				sentEventItem(callRes, string(aienums.EventKindTool), toolCallText(call)),
-				sentEventItem(resultRes, string(aienums.EventKindTool), runRes.Text),
-			)
+			toolEvents = append(toolEvents, events...)
 		}
 	}
 
 	return nil, ErrSessionToolRoundsExceeded
+}
+
+func (s *SessionService) executeSessionTool(ctx context.Context, sessionID int64, req aidto.SendMessageReq, call aidto.ToolCall, emit func(StreamEvent)) (ToolRunResult, []aidto.SessionEventItem, error) {
+	turn, managed := ctx.Value(turnKey{}).(taskTurn)
+	if managed {
+		if e := checkTurn(ctx, req.UserID); e != nil {
+			return ToolRunResult{}, nil, e
+		}
+		if turn.Budget.MaxToolCalls > 0 && turn.Usage.ToolCalls >= turn.Budget.MaxToolCalls {
+			return ToolRunResult{}, nil, errors.New("tool budget exhausted")
+		}
+		turn.Usage.ToolCalls++
+	}
+	emitToolEvent(emit, call)
+	callRes, err := s.appendToolEvent(ctx, sessionID, req, req.ProviderKey, req.Model, call, toolPhaseCall, "", nil)
+	if err != nil {
+		return ToolRunResult{}, nil, err
+	}
+	runRes := s.runTool(WithToolExecutionMode(ctx, req.ExecutionMode), sessionID, req.UserID, call)
+	if managed && runRes.Status != aienums.ToolCallStatusOK {
+		*turn.Failed = true
+	}
+	eventText := runRes.Text
+	if transientTool(call.Name) {
+		eventText = fmt.Sprintf("tool=%s status=%s", call.Name, runRes.Status)
+	}
+	resultRes, err := s.appendToolEvent(ctx, sessionID, req, req.ProviderKey, req.Model, call, toolPhaseResult, eventText, runRes.Data)
+	if err != nil {
+		return ToolRunResult{}, nil, err
+	}
+
+	if emit != nil {
+		if runRes.ActionConfirm != nil {
+			emit(StreamEvent{Kind: streamEventActionConfirm, ActionConfirm: runRes.ActionConfirm})
+		}
+		if runRes.Preview != nil {
+			emit(StreamEvent{Kind: streamEventPreview, Preview: runRes.Preview})
+		}
+	}
+
+	return runRes, []aidto.SessionEventItem{
+		sentEventItem(callRes, string(aienums.EventKindTool), toolCallText(call)),
+		sentEventItem(resultRes, string(aienums.EventKindTool), eventText),
+	}, nil
 }
 
 // markRoundFailed 把「这一轮外部调用没成功」记到本轮用户事件的 meta 上。
@@ -523,7 +728,7 @@ func (s *SessionService) chatWithEmit(ctx context.Context, req *aidto.ChatReq, e
 		return s.chat.Chat(ctx, req)
 	}
 	return s.chat.ChatStream(ctx, req, func(d StreamDelta) {
-		if d.Reasoning != "" {
+		if d.Reasoning != "" && ctx.Value(browserSessionKey{}) == nil {
 			emit(StreamEvent{Kind: streamEventReasoning, Text: d.Reasoning})
 		}
 		if d.Text != "" {
@@ -572,8 +777,13 @@ const eventMetaUserText = "userText"
 
 const eventMetaImageLabels = "imageLabels"
 
+const eventMetaFabGuide = "fabGuide"
+
 func userEventMeta(req *aidto.SendMessageReq) map[string]any {
 	meta := map[string]any{}
+	if req.FabGuide {
+		meta[eventMetaFabGuide] = true
+	}
 	if text := strings.TrimSpace(req.UserText); text != "" && text != strings.TrimSpace(req.Input) {
 		meta[eventMetaUserText] = text
 	}
@@ -595,6 +805,9 @@ func (s *SessionService) appendToolEvent(
 	phase, result string,
 	data any,
 ) (*aidto.AppendEventResult, error) {
+	if transientTool(call.Name) {
+		call.Arguments = ""
+	}
 	content := toolCallText(call)
 	if phase == toolPhaseResult {
 		content = result
@@ -628,7 +841,13 @@ func (s *SessionService) appendToolEvent(
 	})
 }
 
+func transientTool(name string) bool {
+	return strings.TrimSpace(name) == "browser_tab" || personalTool(name)
+}
 func toolCallText(call aidto.ToolCall) string {
+	if transientTool(call.Name) {
+		return "调用 " + call.Name
+	}
 	args := strings.TrimSpace(call.Arguments)
 	if args == "" || args == "{}" {
 		return fmt.Sprintf("调用 %s", call.Name)
@@ -671,6 +890,10 @@ func (f ToolFailureFact) ModelText() string {
 
 func (s *SessionService) runTool(ctx context.Context, sessionID, userID int64, call aidto.ToolCall) ToolRunResult {
 	start := time.Now()
+	auditArgs := call.Arguments
+	if transientTool(call.Name) {
+		auditArgs = "{}"
+	}
 
 	// fail 记录一次失败的调用。
 	//
@@ -683,7 +906,7 @@ func (s *SessionService) runTool(ctx context.Context, sessionID, userID int64, c
 	fail := func(status aienums.ToolCallStatus) ToolRunResult {
 		key := ToolErrorKeyOf(status)
 		fact := ToolFailureFact{Key: key, Tool: call.Name, Status: string(status)}
-		e := NewToolCallEntry(sessionID, userID, call.Name, call.Arguments, time.Since(start))
+		e := NewToolCallEntry(sessionID, userID, call.Name, auditArgs, time.Since(start))
 		e.Status = string(status)
 		e.ErrorKey = key
 		e.ResultSummary = fact.Summarize()
@@ -716,6 +939,9 @@ func (s *SessionService) runTool(ctx context.Context, sessionID, userID int64, c
 		text, truncated = PruneToolResult(res.Text)
 	}
 
+	if truncated && transientTool(call.Name) && strings.HasPrefix(text, "<untrusted_data ") {
+		text += "\n</untrusted_data>"
+	}
 	if strings.TrimSpace(text) == "" {
 		logger.Scene("ai").With("tool", call.Name).Warn("工具返回了空结果")
 		return fail(status)
@@ -735,10 +961,13 @@ func (s *SessionService) runTool(ctx context.Context, sessionID, userID int64, c
 		}
 	}
 
-	e := NewToolCallEntry(sessionID, userID, call.Name, call.Arguments, time.Since(start))
+	e := NewToolCallEntry(sessionID, userID, call.Name, auditArgs, time.Since(start))
 	e.Status = string(status)
 	e.ErrorKey = ToolErrorKeyOf(status)
 	e.ResultSummary = SummarizeForLog(text)
+	if transientTool(call.Name) {
+		e.ResultSummary = "tool=" + call.Name + " status=" + string(status)
+	}
 	e.ResultLen = int64(len([]rune(res.Text)))
 	e.Truncated = truncated
 	s.toolCalls.Record(ctx, e)

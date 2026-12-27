@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Go WP · 本机浏览器助手",
+  "description": "由用户连接当前工作台，将公开页面快照带回工作台，在隔离页预览草稿。单独授权一个公开网页后可读取可见文字并执行有限交互。",
+  "version": "1.1.0",
+  "minimum_chrome_version": "106",
+  "permissions": ["activeTab", "scripting", "storage", "alarms", "tabs", "debugger"],
+  "background": {"service_worker": "worker.js", "type": "module"},
+  "action": {"default_title": "连接 Go WP 工作台", "default_popup": "popup.html"},
+  "content_security_policy": {"extension_pages": "script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; connect-src 'none'"}
+}

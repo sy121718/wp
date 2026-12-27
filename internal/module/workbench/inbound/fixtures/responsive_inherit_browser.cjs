@@ -2,11 +2,12 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const { launch } = require('./puppeteer.cjs');
+const { canvasFrame, canvasReady, desktopWidth } = require('./canvas-frame.cjs');
 (async () => {
   const browser = await launch({headless: true, args: ['--no-sandbox', '--disable-gpu']});
   const page = await browser.newPage();
   const base = process.argv[2];
-  const out = process.env.GOWP_INHERIT_SCREENSHOTS || '/home/sky/project/go/wp/tmp/responsive-inherit-20261128/shots';
+  const out = process.env.GOWP_INHERIT_SCREENSHOTS || '/tmp/gowp-responsive-inherit';
   fs.mkdirSync(out, {recursive: true});
   page.setDefaultTimeout(20000);
   const errors = [], network = [], records = [];
@@ -15,24 +16,19 @@ const { launch } = require('./puppeteer.cjs');
   page.on('requestfailed', r => network.push(r.url() + ': ' + ((r.failure() && r.failure().errorText) || '')));
   page.on('response', r => { if (r.status() >= 400) network.push(r.status() + ' ' + r.url()); });
   await page.setViewport({width: 1440, height: 1000});
+  // 预览使用隔离 iframe。通过浏览器测试句柄读取子文档，父页面无法直接访问它。
+  const canvas = () => canvasFrame(page);
   const settled = async () => {
-    await page.waitForFunction(() => {
-      const f = document.querySelector('#wb-canvas');
-      return !!f && !!f.contentDocument && !!f.contentDocument.querySelector('.sky-c-sd')
-        && !f.dataset.geometryValidating && !window.__wb._geometryPendingPatch;
-    });
-    await page.waitForNetworkIdle({idleTime: 180}).catch(() => {});
+    await canvasReady(page, '.sky-c-sd');
+    await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(() => {});
   };
-  const DEVICE_WIDTH = {desktop: 1096, tablet: 768, mobile: 375};
-  const computedHeight = () => page.evaluate(() => {
-    const f = document.querySelector('#wb-canvas');
-    const el = f.contentDocument.querySelector('.sky-c-sd');
-    return Math.round(el.getBoundingClientRect().height);
-  });
+  const DEVICE_WIDTH = {tablet: 768, mobile: 375};
+  const computedHeight = async () => (await canvas()).$eval('.sky-c-sd', el => Math.round(el.getBoundingClientRect().height));
   async function switchDevice(d) {
     await page.click('#wb-device-' + d);
-    await page.waitForFunction((dev, w) => window.__wb.device === dev && document.querySelector('#wb-canvas').contentWindow.innerWidth === w, {}, d, DEVICE_WIDTH[d]);
+    await page.waitForFunction(dev => window.__wb.device === dev, {}, d);
     await settled();
+    assert.equal(await (await canvas()).evaluate(() => innerWidth), d === 'desktop' ? await desktopWidth(page) : DEVICE_WIDTH[d]);
   }
   const docHeight = () => page.evaluate(() => {
     const adv = window.__wb.findNode('sd').props.advanced || {};
@@ -70,6 +66,28 @@ const { launch } = require('./puppeteer.cjs');
     await switchDevice('desktop');
     await page.evaluate(() => { window.__wb.select('sd'); window.__wb.tab = 'layout'; window.__wb.syncInspector(); });
     await settled();
+    // 快捷尺寸、已修改筛选和组复位走与手输一致的撤销链路。
+    const width = '[data-prop-key="advanced.width"]';
+    const original = await undoLen();
+    await page.click(width+' [data-size-mode="100%"]');
+    await settled();
+    const widthOf = () => page.evaluate(() => window.__wb.findNode('sd').props.advanced?.width?.desktop);
+    assert.equal(await widthOf(), '100%');
+    await page.type('[data-prop-search]', 'width');
+    await page.click('[data-prop-changed]');
+    assert.equal(await page.$eval(SLOT, e => e.getClientRects().length), 0, '筛选隐藏无关字段');
+    await page.click('[data-wb-section="size"] summary .wb-prop-reset');
+    await settled();
+    assert.equal(await widthOf(), undefined);
+    assert.equal(await undoLen(), original+2);
+    await page.click('#wb-undo');
+    await settled();
+    assert.equal(await widthOf(), '100%');
+    await page.click(width+' .wb-prop-reset');
+    await settled();
+    assert.equal(await widthOf(), undefined);
+    await page.click('[data-prop-changed]');
+    await page.$eval('[data-prop-search]', e => {e.value='';e.dispatchEvent(new Event('input'))});
     const desktopWrite = await typeHeight('140px');
     assert.deepEqual(desktopWrite.doc, {desktop: '140px'}, '文档只落桌面一端');
     assert.equal(desktopWrite.undo, desktopWrite.beforeUndo + 1, '桌面写入恰好一步历史');
@@ -127,6 +145,7 @@ const { launch } = require('./puppeteer.cjs');
     const saveResponse = page.waitForResponse(r => r.url().endsWith('/api/page/draft/save'));
     await page.click('#wb-save-draft');
     assert.equal((await saveResponse).status(), 200, '保存草稿');
+    await page.waitForFunction(() => window.__wb.saveState === 'saved' && !window.__wb.busy);
     await page.reload();
     await settled();
     assert.equal(await page.evaluate(() => JSON.stringify(window.__wb.doc)), savedJSON, '保存重开 JSON 逐字一致');

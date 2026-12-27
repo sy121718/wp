@@ -288,3 +288,128 @@ func TestSessionChatWithoutToolsOmitsToolsField(t *testing.T) {
 		t.Fatalf("未接工具时不该出现工具名：%s", body)
 	}
 }
+
+func TestFabGuideHistoryAndToolIsolation(t *testing.T) {
+	ctx := context.Background()
+	tools := &stubToolProvider{specs: []aidto.ToolSpec{ordersSummarySpec()}}
+	sess, svc := newSessionChatServiceWired(t, sessionChatWiring{Tools: tools})
+	svc.Link(aiservice.AILinkDeps{Pages: aiservice.PageSources{Access: func(uid int64) (aiservice.WorkbenchAccess, error) {
+		return aiservice.WorkbenchAccess{Chat: uid == testUserID}, nil
+	}}})
+	newChatProvider(t, svc, "fab-guide", aienums.ProtocolOpenAIResponses)
+	bodies := sessionChatUpstreamSeq(t, svc,
+		responsesAssistantText("已进入商品列表"),
+		responsesAssistantText("核对商品类型"),
+		responsesFunctionCall("a", "orders_summary", "{}"),
+		responsesFunctionCall("b", "orders_summary", "{}"),
+	)
+	form := &aidto.FabAskFormReq{Guide: true, CtxTitle: "商品列表的筛选区", Quote: "这次临时选区"}
+	req, _, err := svc.FabInput(ctx, testUserID, form, "如何添加第一件商品")
+	if err != nil {
+		t.Fatal(err)
+	}
+	req.ProviderKey, req.Model = "fab-guide", "muse"
+	_, err = sess.AppendEvent(ctx, aidto.AppendEventReq{SessionKey: req.SessionKey, UserID: testUserID, Kind: "user", Content: "之前业务内容", ProviderKey: req.ProviderKey, ModelID: req.Model})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i := 0; i < 4; i++ {
+		if i == 1 {
+			form.CtxTitle, form.Quote = "新建商品的操作区", ""
+			req, _, err = svc.FabInput(ctx, testUserID, form, "接下来呢")
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.ProviderKey, req.Model = "fab-guide", "muse"
+		} else if i == 3 {
+			form.Guide, form.Writing = false, true
+			req, _, err = svc.FabInput(ctx, testUserID, form, "起草一段文案")
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.ProviderKey, req.Model = "fab-guide", "muse"
+		}
+		_, err = sess.SendMessage(ctx, req)
+		if i < 2 && err != nil || i >= 2 && !errors.Is(err, aiservice.ErrSessionChatEmptyReply) {
+			t.Fatalf("第 %d 轮结果异常 %v", i, err)
+		}
+		raw := waitBody(t, bodies)
+		if strings.Contains(raw, `"tools"`) || len(tools.runs) > 0 {
+			t.Fatalf("第 %d 轮不应声明或执行工具 %v", i, tools.runs)
+		}
+		if i == 3 && (strings.Contains(raw, "之前业务内容") || strings.Contains(raw, "如何添加第一件商品") || strings.Contains(raw, "这次临时选区") || !strings.Contains(raw, "起草一段文案")) {
+			t.Fatal("填表不应回放历史业务内容、先前讲解或旧选区")
+		}
+		if i == 0 && (!strings.Contains(raw, "这次临时选区") || !strings.Contains(raw, "库存预警") || strings.Contains(raw, "之前业务内容")) {
+			t.Fatal("讲解应携带选区和后台手册，并隔离普通历史")
+		}
+		if i == 1 && (!strings.Contains(raw, "已进入商品列表") || !strings.Contains(raw, "如何添加第一件商品") || !strings.Contains(raw, "新建商品的操作区") || strings.Contains(raw, "这次临时选区") || strings.Contains(raw, "商品列表的筛选区")) {
+			t.Fatal("跨页仅应保留讲解问答，位置及引用必须更新")
+		}
+	}
+}
+
+// 在 HTTP 传输边界检查两种真实供应商协议的流式请求，不依靠模型能否恰好说中某一句文案。
+func TestFabWritingPolicyOnStreamWire(t *testing.T) {
+	ctx := context.Background()
+	sess, svc := newSessionChatService(t)
+	for _, protocol := range []string{aienums.ProtocolOpenAIChatCompletions, aienums.ProtocolOpenAIResponses} {
+		key := "write-" + strings.ReplaceAll(protocol, "_", "-")
+		newChatProvider(t, svc, key, protocol)
+		var wire []byte
+		client := &http.Client{Transport: roundTripFunc(func(r *http.Request) (*http.Response, error) {
+			var err error
+			wire, err = io.ReadAll(r.Body)
+			if err != nil {
+				return nil, err
+			}
+			data := "data: " + `{"choices":[{"delta":{"content":"建议值"},"finish_reason":"stop"}]}` + "\n\ndata: [DONE]\n\n"
+			if protocol == aienums.ProtocolOpenAIResponses {
+				data = "event: response.output_text.delta\ndata: " + `{"type":"response.output_text.delta","delta":"建议值"}` + "\n\nevent: response.completed\ndata: " + `{"type":"response.completed","response":{"status":"completed"}}` + "\n\n"
+			}
+			return &http.Response{StatusCode: http.StatusOK, Header: http.Header{"Content-Type": {"text/event-stream"}}, Body: io.NopCloser(strings.NewReader(data))}, nil
+		})}
+		svc.Link(aiservice.AILinkDeps{Pages: aiservice.PageSources{Access: func(int64) (aiservice.WorkbenchAccess, error) { return aiservice.WorkbenchAccess{Chat: true}, nil }}, HTTPClient: client})
+		for _, tc := range []struct{ input, quote string }{
+			{"润色商品标题，保留已有功能", "自动浇水花盆"},
+			{"仅返回 12 至 96 的整数像素值并带 px 单位，例如 24px。", ""},
+			{"仅返回 100 至 900 之间的一个整百数字，例如 600。", ""},
+		} {
+			wire = nil
+			req, _, err := svc.FabInput(ctx, testUserID, &aidto.FabAskFormReq{Writing: true, Block: true, Quote: tc.quote}, tc.input)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.ProviderKey, req.Model = key, "muse"
+			if _, err = sess.SendMessageStream(ctx, req, func(aiservice.StreamEvent) {}); err != nil {
+				t.Fatalf("%s 写作流请求失败 %v", protocol, err)
+			}
+			var body struct {
+				Stream       bool   `json:"stream"`
+				Instructions string `json:"instructions"`
+				Messages     []struct {
+					Role    string `json:"role"`
+					Content string `json:"content"`
+				} `json:"messages"`
+			}
+			if err = json.Unmarshal(wire, &body); err != nil || !body.Stream || !strings.Contains(string(wire), tc.input) || strings.Contains(string(wire), `"tools"`) {
+				t.Fatalf("%s 流式请求或字段要求不正确 %v", protocol, err)
+			}
+			policy := body.Instructions
+			if protocol == aienums.ProtocolOpenAIChatCompletions {
+				if len(body.Messages) < 2 || body.Messages[0].Role != "system" {
+					t.Fatal("缺少首条系统指令")
+				}
+				policy = body.Messages[0].Content
+			}
+			for _, want := range []string{"明确提供的事实", "不增加事实", "免维护", "免打理", "时效", "效果", "促销", "认证", "字号", "字重", "单个合法值"} {
+				if !strings.Contains(policy, want) {
+					t.Fatalf("%s 最终系统指令缺少 %q", protocol, want)
+				}
+			}
+			if strings.Contains(policy, "自动浇水花盆") || strings.Contains(string(wire), "自动浇水花盆") != (tc.quote != "") || strings.Contains(string(wire), "建议值") {
+				t.Fatalf("%s 当前素材必须与系统约束隔离，不得回传上次原文或回复", protocol)
+			}
+		}
+	}
+}

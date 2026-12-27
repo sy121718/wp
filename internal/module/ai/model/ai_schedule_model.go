@@ -25,6 +25,7 @@ type Schedule struct {
 	Frequency   string
 	Weekday     int
 	Workflow    string
+	ExpertRef   string
 	Version     int64
 	RunID       *string
 	StartedAt   *time.Time
@@ -71,11 +72,17 @@ func editableSchedule(tx *gorm.DB, k MemoryScope, id string, version int64) *gor
 	return schedules(tx, k).Where("id=? AND version=? AND run_id IS NULL", id, version)
 }
 
-func (m *Model) UpdateScheduleTx(tx *gorm.DB, r *Schedule) (int64, error) {
-	q := editableSchedule(tx, r.MemoryScope, r.ID, r.Version).Updates(map[string]any{
+func (m *Model) UpdateScheduleTx(tx *gorm.DB, r *Schedule, requireUnbound bool) (int64, error) {
+	q := editableSchedule(tx, r.MemoryScope, r.ID, r.Version)
+	if requireUnbound {
+		q = q.Where("expert_ref = ''")
+	}
+	q = q.Updates(map[string]any{
 		"event_after":  gorm.Expr("CASE WHEN frequency=? THEN event_after ELSE ? END", r.Frequency, r.EventAfter),
 		"event_cursor": gorm.Expr("CASE WHEN frequency=? THEN event_cursor ELSE 0 END", r.Frequency),
-		"last_state":   gorm.Expr("CASE WHEN frequency=? THEN last_state ELSE ? END", r.Frequency, r.LastState),
+		"last_state":   gorm.Expr("CASE WHEN frequency=? AND workflow=? AND last_state<>'expert_invalid' THEN last_state ELSE ? END", r.Frequency, r.Workflow, r.LastState),
+		"last_task":    gorm.Expr("CASE WHEN frequency=? AND workflow=? THEN last_task ELSE NULL END", r.Frequency, r.Workflow),
+		"expert_ref":   r.ExpertRef,
 		"goal":         r.Goal, "frequency": r.Frequency, "weekday": r.Weekday, "workflow": r.Workflow, "next_run": r.NextRun,
 		"provider_key": r.ProviderKey, "model_id": r.ModelID, "version": gorm.Expr("version+1")})
 	return q.RowsAffected, q.Error

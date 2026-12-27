@@ -30,7 +30,7 @@ async function sourceAudit(dir) {
     const browser = await launch({ headless: true, args: ['--no-sandbox', '--disable-gpu'] });
     const errors = [], completed = [];
     const rule = (id, value = 'success', options = {}) => ({ trigger: { type: 'submit', target: id }, actions: [{ type: 'settext', target: 'output-' + id, value }], ...options });
-    const form = (id, endpoint = '/save', options = {}) => '<form id="' + id + '" data-wb-wf-target="' + id + '" method="post" action="' + endpoint + '" data-write-target="' + (options.outer ? 'this' : options.target || '#result-' + id) + '" data-write-swap="' + (options.outer ? 'outerHTML' : 'innerHTML') + '" data-write-sync="replace" data-write data-write-session="visitor"><input name="title" value="keep"><input name="kind" value="vip"><button type="submit">保存 ' + id + '</button><div data-write-status hidden></div></form><div id="result-' + id + '">original</div><p data-wb-wf-target="output-' + id + '">unchanged</p><script type="application/json" data-wb-wf="' + id + '" ' + (options.preview ? 'data-wb-wf-preview' : '') + '>' + JSON.stringify({ rules: options.rules || [rule(id)] }) + '</script>';
+    const form = (id, endpoint = '/save', options = {}) => '<form id="' + id + '" data-wb-wf-target="' + id + '" method="post" action="' + endpoint + '" data-write-target="' + (options.outer ? 'this' : options.target || '#result-' + id) + '" data-write-swap="' + (options.outer ? 'outerHTML' : 'innerHTML') + '" data-write-sync="replace" data-write data-write-session="visitor"><input name="title" value="keep"><input name="kind" value="vip"><button type="submit">保存 ' + id + '</button><div data-write-status hidden></div></form><div id="result-' + id + '">original</div><p data-wb-wf-text="heading" data-wb-wf-target="output-' + id + '">unchanged</p><script type="application/json" data-wb-wf="' + id + '" ' + (options.preview ? 'data-wb-wf-preview' : '') + '>' + JSON.stringify({ rules: options.rules || [rule(id)] }) + '</script>';
     async function setup(markup, options = {}) {
         const p = await browser.newPage();
         p.on('pageerror', error => errors.push(error.message));
@@ -59,6 +59,25 @@ async function sourceAudit(dir) {
     async function waitReceived(key) { if (!received.has(key)) await new Promise(resolve => waiting.set(key, resolve)); }
     async function test(name, fn) { await fn(); completed.push(name); console.log('SOURCE-PASS ' + name); }
     try {
+        await test('替换文字只改文本载体，保留图标、副标题和旧结构', async () => {
+            const p = await setup(form('legacy') + `
+                <section data-wb-wf-target="group"><dialog data-wb-wf-target="modal"><strong>对话框</strong></dialog></section>
+                <button data-wb-wf-target="button" data-wb-wf-text="button"><i></i><span class="bt-text">确认</span></button>
+                <h2 data-wb-wf-target="title" data-wb-wf-text="heading"><span class="sky-heading-main"><em class="sky-heading-highlight" aria-label="旧"><span class="sky-h-seg">旧</span></em></span><small>副标题</small></h2>
+                <div data-wb-wf-target="plain" data-wb-wf-text="plaintext"><p>内容</p></div>
+                <div data-wb-wf-target="rich" data-wb-wf-text="plaintext"><p><b>富文本</b></p></div>`);
+            await p.evaluate(() => window.__wbWorkflow.run({actions:
+                ['legacy','group','modal','button','title','plain','rich'].map(target => ({type:'settext',target,value:'<新>'}))}));
+            assert.equal(await p.$eval('form input', e => e.value),'keep');
+            assert.equal(await p.$eval('section dialog strong', e => e.textContent),'对话框');
+            for (const selector of ['button > i + .bt-text','h2 .sky-heading-highlight','[data-wb-wf-target="plain"] > p']) {
+                assert.equal(await p.$eval(selector, e => e.innerHTML), '&lt;新&gt;');
+            }
+            assert.equal(await p.$('h2 [aria-label]'),null);
+            assert.equal(await p.$eval('h2 small', e => e.textContent),'副标题');
+            assert.equal(await p.$eval('p b', e => e.textContent),'富文本');
+            await p.close();
+        });
         await test('文末双脚本按所属节点绑定默认 submit', async () => {
             const markup = ['a', 'b'].map(id => form(id, '/save', { rules: [rule(id, 'success', { trigger: { type: 'submit' } })] }).replace('data-wb-wf-target="' + id + '"', 'class="sky-c-' + id + '"')).join('');
             const scripts = markup.match(/<script\b[^>]*>[\s\S]*?<\/script>/g);
@@ -205,7 +224,8 @@ async function editorAudit(base) {
             await page.tap('.wb-mobile-library');
         }
         await page.evaluate(() => window.__wb.select('formA')); await settled();
-        const tab = await page.$('[data-tab="motion"]'); if (tab) { await tab.focus(); await page.keyboard.press('Enter'); await settled(); }
+        const tab = await page.waitForSelector('[data-tab="logic"]', { visible: true });
+        await tab.focus(); await page.keyboard.press('Enter'); await settled();
         await page.waitForSelector('.wb-wf', { visible: true });
     }
     async function workflow() { return page.evaluate(() => JSON.parse(JSON.stringify(window.__wb.findNode('formA').props.advanced.workflow))); }
@@ -253,6 +273,86 @@ async function editorAudit(base) {
         }
         // 开关往返后编辑器仍可能标为 dirty。核对文档未变，离开时只确认原生离页提示。
         assert.equal(await page.evaluate(() => JSON.stringify(window.__wb.doc)), saved);
+        // 插入一枚按钮，用可见入口创建带确认、取消按钮的弹窗，沿着确认按钮继续配置分支。
+        await page.setViewport({ width:1440, height:1000, hasTouch:true });
+        const owner = await page.evaluate(() => {
+            window.__wb.insertComponent({type:'core.button',props:{text:'申请资料',action:'internal',value:'/'}});
+            return window.__wb.selectedId;
+        });
+        await settled();
+        await page.click('[data-tab=logic]');
+        await page.waitForSelector('.wb-wf-quick', {visible:true});
+        const selectedRule = () => page.evaluate(() => window.__wb.findNode(window.__wb.selectedId).props.advanced.workflow.rules[0]);
+        const create = async () => { await page.click('.wb-wf-quick'); await settled(); };
+        const dialogs = () => page.evaluate(() => window.__wb.doc.root.filter(n => n.type === 'core.dialog'));
+        await create();
+        const first = (await dialogs())[0];
+        assert.ok(first.props.hideTrigger && !first.props.modalId);
+        assert.equal((await selectedRule()).trigger.block,true);
+        assert.deepEqual((await selectedRule()).actions,[{type:'openDialog',target:first.id}]);
+        await page.click('#wb-undo'); await settled();
+        assert.equal((await dialogs()).length,0);
+        await page.click('#wb-redo'); await settled();
+        assert.equal((await dialogs()).length,1);
+        const [confirm,cancel] = first.children[1].children;
+        const jump = async id => {
+            await page.click('.wb-wf-jump[data-node="' + id + '"]');
+            await page.waitForFunction(id => window.__wb.selectedId === id, {}, id);
+            await settled();
+        };
+        await audit('dialog-created','.wb-wf');
+        assert.match(await page.$eval('.wb-wf-summary', el => el.textContent),/点击「申请资料」.*打开弹窗「请确认」/s);
+        // 打开弹窗切到替换文字，不能继承弹窗目标或破坏内部结构。
+        await page.select('.wb-wf-act select[aria-label="动作"]', 'settext'); await settled();
+        assert.equal((await selectedRule()).actions[0].target, undefined);
+        const textTargets = await page.$$eval('.wb-wf-act select[aria-label="目标"] option', opts => opts.map(o => o.value));
+        assert.ok(textTargets.includes(confirm.id) && !textTargets.includes(first.id) && !textTargets.includes(first.children[1].id));
+        await page.click('#wb-undo'); await settled();
+        assert.deepEqual((await selectedRule()).actions,[{type:'openDialog',target:first.id}]);
+        await jump(confirm.id);
+        assert.equal((await selectedRule()).actions[0].type,'closeDialog');
+        await button('＋ 加条件');
+        await page.select('.wb-wf-cond select[aria-label="来源"]', 'viewport'); await settled();
+        assert.equal((await selectedRule()).when.leaves[0].value,'768');
+        await page.select('.wb-wf-cond select[aria-label="来源"]', 'device'); await settled();
+        await page.select('.wb-wf-cond select[aria-label="比较"]', 'in'); await settled();
+        await page.click('.wb-wf-devices input'); await settled();
+        assert.equal((await selectedRule()).when.leaves[0].value,'mobile,desktop');
+        await page.select('.wb-wf-cond select[aria-label="比较"]', 'eq'); await settled();
+        assert.equal((await selectedRule()).when.leaves[0].value,'mobile');
+        await button('＋ 加否则');
+        await button('删除这条条件');
+        assert.ok((await selectedRule()).when && (await selectedRule()).otherwise.length === 1);
+        await button('＋ 添加动作','[data-branch=otherwise]');
+        await page.select('[data-branch=otherwise] .wb-wf-act .wb-wf-field select', 'closeDialog');
+        await settled();
+        await button('下移','[data-branch=otherwise] .wb-wf-act');
+        assert.deepEqual((await selectedRule()).otherwise.map(a => a.type),['show','closeDialog']);
+        await button('删除这个动作','[data-branch=otherwise] .wb-wf-act');
+        assert.deepEqual((await selectedRule()).otherwise,[{type:'closeDialog',target:first.id}]);
+        const summary = await page.$eval('.wb-wf-summary', el => el.textContent);
+        for (const label of ['确认','手机','否则','关闭弹窗','请确认']) assert.ok(summary.includes(label), summary);
+        await audit('dialog-branch','.wb-wf');
+        await create();
+        const second = (await dialogs())[1];
+        assert.ok(second && second.id !== first.id);
+        assert.notEqual(first.props.title, second.props.title);
+        const targets = await page.$$eval('.wb-wf-rule:nth-child(2) .wb-wf-act select[aria-label="目标"] option', opts => opts.map(o => o.value));
+        assert.ok(!targets.includes(first.id) && targets.includes(second.id), '打开弹窗不允许选择当前按钮的上级弹窗');
+        await jump(owner);
+        assert.equal((await selectedRule()).actions[0].target,first.id);
+        await jump(cancel.id);
+        assert.equal((await selectedRule()).actions[0].target,first.id);
+        await page.evaluate(id => { window.__wb.toggleLocked(id); window.__wb.syncInspector(); },cancel.id); await settled();
+        assert.ok(await page.$eval('.wb-wf-quick', b => b.disabled));
+        await page.evaluate(id => { window.__wb.toggleLocked(id); window.__wb.syncInspector(); },cancel.id); await settled();
+        const response = page.waitForResponse(r => r.url().endsWith('/api/page/draft/save'));
+        await page.click('#wb-save-draft');
+        assert.equal((await response).status(),200);
+        await settled();
+        await page.reload({waitUntil:'networkidle0'});
+        assert.equal((await dialogs()).length,2);
+        console.log('EDITOR-DIALOG-BRANCH-OK');
         assert.equal(await page.evaluate(async base => { const response = await fetch(base + '/publish', { method: 'POST' }); await response.text(); return response.status; }, base), 204);
         console.log('STATIC-PUBLICATION-OK');
         leavingVerifiedEditor = true;
@@ -274,6 +374,14 @@ async function editorAudit(base) {
             await page.click('.sky-c-formB button'); await page.waitForFunction(() => document.querySelector('.sky-c-outputB')?.textContent === '申请 B 已提交');
             assert.equal(await page.evaluate(() => window.successes.length), 2);
             await audit('submitted-' + width, '.sky-c-outputA');
+            const open = () => page.click('.sky-c-' + owner);
+            const opened = (id, value) => page.waitForFunction((id,value) => document.getElementById('sky-dlg-' + id)?.open === value, {}, id, value);
+            await open(); await opened(first.id,true);
+            await page.click('.sky-c-' + cancel.id); await opened(first.id,false);
+            await open(); await opened(first.id,true);
+            await page.click('.sky-c-' + confirm.id); await opened(second.id,true);
+            await page.keyboard.press('Escape'); await opened(second.id,false);
+            assert.equal(page.url(),base + '/published');
         }
         assert.deepEqual(errors, []); assert.deepEqual(consoleErrors, []); assert.deepEqual(responses, []);
         console.log('NETWORK-CONSOLE-ERRORS []'); console.log('SCREENSHOTS ' + out); console.log('WORKFLOW-POLISH-OK');

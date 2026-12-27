@@ -29,6 +29,10 @@ import (
 
 type languagesPolishProject struct{ projectcontract.ProjectService }
 
+func (languagesPolishProject) Detail(_ context.Context, req *projectcontract.DetailReq) (*projectcontract.ProjectResp, error) {
+	return &projectcontract.ProjectResp{ID: req.ID, Name: "多语验收"}, nil
+}
+
 func (languagesPolishProject) EnabledLangs(context.Context, string) ([]string, error) {
 	return []string{"zh-CN", "en-US"}, nil
 }
@@ -52,6 +56,7 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	sources := editorPropertyUISources(t)
 	enhance, err := templates.StaticJS("enhance.js")
 	if err != nil {
 		t.Fatal(err)
@@ -102,7 +107,7 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 			return "", e
 		}
 		opts = append(opts, pipeline.LocaleCompileOptions(lang)...)
-		opts = append(opts, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance))
+		opts = append(opts, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithUIStyle(templates.UICSS()), builder.WithUISources(sources))
 		compilations.Add(1)
 		cp, e := builder.Compile(page, opts...)
 		if e != nil {
@@ -197,6 +202,7 @@ func TestEditorLanguagesPolishBrowser(t *testing.T) {
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
+	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		lang := langOf(c)
 		if lang == "" {

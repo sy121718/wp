@@ -1,6 +1,7 @@
 package workbenchhttp
 
 import (
+	productcontract "go_wp/internal/module/product/contract"
 	workbenchdto "go_wp/internal/module/workbench/dto"
 	"go_wp/pkg/binding"
 	"go_wp/pkg/response"
@@ -18,4 +19,16 @@ func (h *Handle) ProductSearch(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	return h.svc.ProductSearchItems(c.Context(), req.ProjectID, req.Q, req.IDs, req.Limit)
+}
+
+// PreviewCatalog 只交付工作台商品预览所需的目录数据。
+func (h *Handle) PreviewCatalog(c *web.Ctx) (any, error) {
+	req, err := binding.Query[productcontract.PreviewCatalogReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if h.catalog == nil {
+		return nil, response.ErrUnavailable
+	}
+	return h.catalog.PreviewCatalog(c.Context(), req)
 }

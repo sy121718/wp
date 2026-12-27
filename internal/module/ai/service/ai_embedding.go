@@ -108,6 +108,9 @@ func (s *Service) Embed(ctx context.Context, req *aidto.EmbeddingReq) (res *aidt
 	if err != nil {
 		return nil, aienums.Err(aienums.ErrEmbeddingFailed)
 	}
+	if resp.StatusCode == http.StatusPaymentRequired {
+		return nil, ErrNoBalance
+	}
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		return nil, aienums.Err(aienums.ErrEmbeddingFailed)
 	}

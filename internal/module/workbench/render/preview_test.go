@@ -2,6 +2,7 @@ package workbenchrender
 
 import (
 	"context"
+	"strings"
 	"testing"
 )
 
@@ -42,5 +43,16 @@ func TestCompileNodePreviewForwardsContextToCollectionResolver(t *testing.T) {
 	}
 	if html == "" {
 		t.Fatal("expected non-empty compiled HTML")
+	}
+}
+
+func TestCompileNodePreviewAllowsPreviewModeWorkflowRefs(t *testing.T) {
+	nodeJSON := []byte(`{"id":"btn-1","type":"core.button","props":{"text":"打开弹窗","advanced":{"workflow":{"rules":[{"trigger":{"type":"click","block":true},"actions":[{"type":"openDialog","target":"dlg-outside"}]}]}}}}`)
+	html, _, err := CompileNodePreview(context.Background(), nodeJSON, "proj-1", "/page", "zh-CN", nil)
+	if err != nil {
+		t.Fatalf("CompileNodePreview should tolerate cross-node workflow refs in preview mode, got: %v", err)
+	}
+	if !strings.Contains(html, `data-wb-wf-preview="1"`) {
+		t.Fatalf("expected preview workflow marker data-wb-wf-preview=\"1\", got:\n%s", html)
 	}
 }

@@ -125,6 +125,7 @@ func TestEditorInfoboxPolishBrowser(t *testing.T) {
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
+	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type input struct {
 			DraftDocument   json.RawMessage `json:"draftDocument"`

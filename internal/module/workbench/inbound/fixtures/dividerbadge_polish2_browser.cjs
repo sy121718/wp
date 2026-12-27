@@ -1,3 +1,4 @@
+const { revealControl, canvasReady, deviceState, desktopWidth } = require('./canvas-frame.cjs');
 // 分隔线 / 徽章验收：真实工作台 + 真实设备切换 + 逐笔历史 + 真实发布 + 静态回读。
 //
 // 分隔线：
@@ -20,7 +21,7 @@ const { launch } = require('./puppeteer.cjs');
   });
   const page = await browser.newPage();
   const base = process.argv[2];
-  const out = process.env.GOWP_DIVIDER_SCREENSHOTS || '/home/sky/project/go/wp/tmp/polish-dividerbadge-20261128/shots';
+  const out = process.env.GOWP_DIVIDER_SCREENSHOTS || '/tmp/gowp-dividerbadge-polish';
   fs.mkdirSync(out, {recursive: true});
   page.setDefaultTimeout(25000);
 
@@ -32,7 +33,7 @@ const { launch } = require('./puppeteer.cjs');
   page.on('requestfailed', (r) => network.push(r.url() + ': ' + ((r.failure() && r.failure().errorText) || '')));
   page.on('response', (r) => { if (r.status() >= 400) network.push(r.status() + ' ' + r.url()); });
 
-  const DEVICE_WIDTH = {desktop: 1096, tablet: 768, mobile: 375};
+  const DEVICE_WIDTH = {tablet: 768, mobile: 375};
   let activeDevice = 'desktop';
   await page.setViewport({width: 1440, height: 1000});
 
@@ -42,27 +43,13 @@ const { launch } = require('./puppeteer.cjs');
   assert.equal([...LONG_BADGE].length, 50, '徽章长文案必须正好 50 字（控件上限）');
 
   const settled = async () => {
-    await page.waitForFunction(() => {
-      const frame = document.querySelector('#wb-canvas');
-      const doc = frame && frame.contentDocument;
-      if (!doc || !window.__wb) return false;
-      return !!doc.querySelector('.sky-c-dv1') && !!doc.querySelector('.sky-c-bd1')
-        && !frame.dataset.geometryValidating && !window.__wb._geometryPendingPatch;
-    });
+    await canvasReady(page, '.sky-c-dv1', '.sky-c-bd1');
     await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
   };
 
   async function checkDevice(label) {
-    const width = DEVICE_WIDTH[activeDevice];
-    await page.waitForFunction(
-      (device, w) => window.__wb && window.__wb.device === device && document.querySelector('#wb-canvas').contentWindow.innerWidth === w,
-      {}, activeDevice, width,
-    );
-    const actual = await page.evaluate(() => ({
-      device: window.__wb.device,
-      width: document.querySelector('#wb-canvas').contentWindow.innerWidth,
-      shell: innerWidth,
-    }));
+    const width = activeDevice === 'desktop' ? await desktopWidth(page) : DEVICE_WIDTH[activeDevice];
+    const actual = await deviceState(page, activeDevice, width);
     assert.deepEqual(actual, {device: activeDevice, width, shell: 1440}, label + ' 真实设备与外壳');
     records.push({label, actual});
   }
@@ -122,6 +109,7 @@ const { launch } = require('./puppeteer.cjs');
     await page.waitForSelector(selector);
     const el = await page.$(selector);
     assert.ok(el, '输入控件 ' + path);
+    await revealControl(el);
     await el.click();
     await page.keyboard.down('Control');
     await page.keyboard.press('A');
@@ -156,6 +144,7 @@ const { launch } = require('./puppeteer.cjs');
     }, sideLabel);
     const el = input.asElement();
     assert.ok(el, label + ' 方向输入 ' + sideLabel);
+    await revealControl(el);
     await el.click();
     await page.keyboard.down('Control');
     await page.keyboard.press('A');
@@ -168,6 +157,7 @@ const { launch } = require('./puppeteer.cjs');
   // 枚举字段：分段单选优先（服务端已平铺），否则走自绘下拉（真实点 trigger + option）。
   async function chooseOption(path, value, labelText) {
     await ensurePath(path);
+    await revealControl(await fieldRow(path));
     const kind = await page.evaluate((p, v) => {
       const carrier = document.querySelector('#wb-inspector [data-wb-path="' + p + '"]');
       if (!carrier) return 'missing';
@@ -258,7 +248,7 @@ const { launch } = require('./puppeteer.cjs');
       const lines = dv2 ? [...dv2.querySelectorAll('.dt-line')] : [];
       return {
         viewport: innerWidth,
-        client: page.clientWidth,
+        client: document.body.clientWidth,
         scroll: page.scrollWidth,
         bodyW: document.body.getBoundingClientRect().width,
         dv1: box(dv1), dv2: box(dv2), dv3: box(dv3), bd1: box(bd1),

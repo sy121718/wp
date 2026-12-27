@@ -2,6 +2,7 @@ package aihttp
 
 import (
 	"go_wp/pkg/web/webtest"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -63,5 +64,34 @@ func TestFabQuoteLimit(t *testing.T) {
 	c.SetRequest(httptestNewForm(map[string]string{"input": "问题", "quote": strings.Repeat("字", 2001)}))
 	if _, err := binding.Form[aidto.FabAskFormReq](c); err == nil {
 		t.Fatal("不应接受超过两千字的页面选区")
+	}
+}
+
+func TestFabGuideUsesExplicitMode(t *testing.T) {
+	form := fabForm(t, map[string]string{"guide": "true", "ctxTitle": "商品列表 · 筛选", "input": "下一步呢"})
+	if !form.Guide || form.Writing || form.CtxTitle != "商品列表 · 筛选" {
+		t.Fatalf("向导表单错误 %+v", form)
+	}
+	if b := fabForm(t, map[string]string{"input": "润色", "writing": "true", "block": "true"}); !b.Block || !b.Writing || b.Guide {
+		t.Fatalf("编辑器区块模式错误 %+v", b)
+	}
+	if fabForm(t, map[string]string{"input": "执行"}).Guide {
+		t.Fatal("普通问答不能默认为向导")
+	}
+}
+
+func TestFabStreamUsesUTF8(t *testing.T) {
+	for _, failed := range []bool{false, true} {
+		rec := httptest.NewRecorder()
+		c := webtest.Context(nil, rec)
+		c.SetRequest(httptestNewForm(nil))
+		if failed {
+			writeFabStreamError(c, "模型不可用")
+		} else {
+			fabStreamFlusher(c)(aidto.FabStreamChunk{Kind: "text", Text: "工作范围"})
+		}
+		if rec.Header().Get("Content-Type") != "text/event-stream; charset=utf-8" || !rec.Flushed || !strings.Contains(rec.Body.String(), map[bool]string{true: "模型不可用", false: "工作范围"}[failed]) {
+			t.Fatalf("字符集或事件不匹配 %v %s", rec.Header(), rec.Body)
+		}
 	}
 }

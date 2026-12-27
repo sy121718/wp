@@ -260,6 +260,7 @@ func renderCanvas(c *web.Ctx, meta *workbenchdto.CanvasMeta, document json.RawMe
 		return nil, workbenchenums.Err(workbenchenums.ErrEditorMetaEncodeFailed)
 	}
 	view.PageID = meta.PageID
+	view.ProjectID = meta.ProjectID
 	view.Document = utils.JsonSafe(string(document))
 	view.Meta = utils.JsonSafe(string(metaJSON))
 	view.Schemas = schemas

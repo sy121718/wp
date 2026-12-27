@@ -51,11 +51,12 @@ func DefaultTaskBudgetConfig() aidto.TaskBudgetConfig {
 
 // TaskService 管理 AI 工作台统一持久任务（单一状态权威、事件流、候选版本、旁问、租约回收与预算检查）。
 type TaskService struct {
-	assistant *Service
-	model     *aimodel.TaskModel
-	pending   *aimodel.PendingActionModel
-	sessions  *aimodel.SessionModel
-	active    sync.Map
+	operations *OpenAPIToolProvider
+	assistant  *Service
+	model      *aimodel.TaskModel
+	pending    *aimodel.PendingActionModel
+	sessions   *aimodel.SessionModel
+	active     sync.Map
 }
 
 func NewTaskService(db *gorm.DB, assistants ...*Service) *TaskService {
@@ -72,6 +73,8 @@ func NewTaskService(db *gorm.DB, assistants ...*Service) *TaskService {
 	}
 }
 
+func (s *TaskService) Link(tools *OpenAPIToolProvider) { s.operations = tools }
+
 func (s *TaskService) checkSessionTx(tx *gorm.DB, owner, session int64) error {
 	if session == 0 {
 		return nil
@@ -80,7 +83,7 @@ func (s *TaskService) checkSessionTx(tx *gorm.DB, owner, session int64) error {
 	if err != nil {
 		return err
 	}
-	if sess == nil || sess.CreateBy != owner {
+	if sess == nil || sess.CreateBy != owner || strings.HasPrefix(sess.SessionKey, operationSessionPrefix) {
 		return ErrSessionNotFound
 	}
 	if sess.Status != int16(aienums.SessionActive) {
@@ -95,11 +98,24 @@ func (s *TaskService) Create(ctx context.Context, ownerID int64, req *aidto.Task
 		return nil, facing.WithStatus(errors.New("task store unavailable"), http.StatusServiceUnavailable)
 	}
 	return database.WithTx(ctx, s.model.DB(), func(tx *gorm.DB) (*aidto.TaskResp, error) {
-		return s.createTaskTx(tx, ownerID, req)
+		if op, ok := ctx.Value(operationKey{}).(*operationBinding); ok {
+			if req == nil || ownerID != op.Scope.OwnerID || req.ProjectID != op.Scope.ProjectID || req.SiteID != op.Scope.SiteID {
+				return nil, ErrInvalidParam
+			}
+			copyReq := *req
+			copyReq.SourceEntry = "operation"
+			raw, e := json.Marshal(op.taskMeta())
+			if e != nil {
+				return nil, e
+			}
+			copyReq.SourceContext = raw
+			req = &copyReq
+		}
+		return s.createTaskTx(tx, ownerID, req, DefaultTaskBudgetConfig())
 	})
 }
 
-func (s *TaskService) createTaskTx(tx *gorm.DB, ownerID int64, req *aidto.TaskCreateReq) (*aidto.TaskResp, error) {
+func (s *TaskService) createTaskTx(tx *gorm.DB, ownerID int64, req *aidto.TaskCreateReq, budget aidto.TaskBudgetConfig) (*aidto.TaskResp, error) {
 	if ownerID <= 0 || req == nil || strings.TrimSpace(req.Goal) == "" {
 		return nil, enums.Err(enums.ErrInvalidParams)
 	}
@@ -118,7 +134,6 @@ func (s *TaskService) createTaskTx(tx *gorm.DB, ownerID int64, req *aidto.TaskCr
 	acceptance := nonNilStrings(req.Acceptance)
 	forbBytes, _ := json.Marshal(forbidden)
 	accBytes, _ := json.Marshal(acceptance)
-	budget := DefaultTaskBudgetConfig()
 	budgetBytes, _ := json.Marshal(budget)
 	usageBytes, _ := json.Marshal(aidto.TaskUsage{})
 	plan := aidto.TaskPlan{
@@ -180,7 +195,16 @@ func (s *TaskService) Get(ctx context.Context, ownerID int64, taskID string) (*a
 	if ent.OwnerID != ownerID {
 		return nil, enums.AuthError(enums.ErrPermissionDenied)
 	}
-	return taskEntityToDTO(ent), nil
+	task := taskEntityToDTO(ent)
+	if task.SourceEntry == "operation" {
+		if s.operations == nil {
+			return nil, enums.AuthError(enums.ErrPermissionDenied)
+		}
+		if err := s.operations.operationHistoryAccess(ctx, ownerID, task); err != nil {
+			return nil, err
+		}
+	}
+	return task, nil
 }
 
 // TaskTurns 在同一只读快照核验任务、会话归属，读取事件和可执行预演。历史工具文本不具有授权效力。
@@ -198,7 +222,7 @@ func (s *TaskService) TaskTurns(ctx context.Context, ownerID int64, id string, s
 	out := &aidto.WorkbenchTurnsResp{Items: []aidto.SessionEventItem{}}
 	var sess *aimodel.AISessionEntity
 	var raw []aimodel.AIEventEntity
-	var steps []string
+	var steps, suggestions []string
 	err := sessions.model.TransactionWithOptions(ctx, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true}, func(tx *gorm.DB) error {
 		task, err := s.model.GetByIDTx(tx, id)
 		if errors.Is(err, gorm.ErrRecordNotFound) {
@@ -217,7 +241,7 @@ func (s *TaskService) TaskTurns(ctx context.Context, ownerID int64, id string, s
 			if err != nil {
 				return err
 			}
-			if sess == nil || sess.CreateBy != ownerID {
+			if sess == nil || sess.CreateBy != ownerID || strings.HasPrefix(sess.SessionKey, operationSessionPrefix) && (task.SourceEntry != "operation" || sess.SessionKey != operationSessionPrefix+task.ID) {
 				return ErrSessionNotFound
 			}
 			out.Task.Archived = sess.Status == int16(aienums.SessionArchived)
@@ -229,12 +253,18 @@ func (s *TaskService) TaskTurns(ctx context.Context, ownerID int64, id string, s
 			if err != nil {
 				return err
 			}
+			if len(steps) > 0 {
+				suggestions, err = s.model.EventPayloadsTx(tx, task.ID, seoSuggestionKind)
+				if err != nil {
+					return err
+				}
+			}
 		}
 		rows, err := s.pending.OpenForTaskTx(tx, task, time.Now().UTC())
 		if err != nil {
 			return err
 		}
-		out.CanSend = !out.Task.Archived && canBeginTurn(task.Status, rows)
+		out.CanSend = task.SourceEntry != "operation" && !out.Task.Archived && canBeginTurn(task.Status, rows)
 		if acceptsConfirmation(task.Status) {
 			out.PendingActions, err = restoreConfirmCards(rows)
 		}
@@ -243,9 +273,24 @@ func (s *TaskService) TaskTurns(ctx context.Context, ownerID int64, id string, s
 	if err != nil {
 		return nil, err
 	}
+	if out.Task.SourceEntry == "operation" {
+		p, ok := sessions.tools.(*OpenAPIToolProvider)
+		if !ok {
+			return nil, enums.AuthError(enums.ErrPermissionDenied)
+		}
+		if err := p.operationHistoryAccess(ctx, ownerID, out.Task); err != nil {
+			return nil, err
+		}
+	}
 	if sess != nil {
+		if err := sessions.checkResearchSession(ctx, sess.ID, ownerID, false); err != nil {
+			return nil, err
+		}
 		items := projectEvents(raw)
 		out.Items = visibleEvents(raw, items)
+		if err = restoreSEOSuggestions(out.Items, suggestions); err != nil {
+			return nil, err
+		}
 		if err = restoreWorkflowSteps(out, steps); err != nil {
 			return nil, err
 		}
@@ -258,12 +303,62 @@ func (s *TaskService) TaskTurns(ctx context.Context, ownerID int64, id string, s
 	return out, nil
 }
 
+// 按来源授权一次，不为列表中的每条任务重复查询工程、站点和路由权限。
+func (s *TaskService) taskListScope(ctx context.Context, uid int64, project, site string) (aimodel.TaskListScope, error) {
+	f := aimodel.TaskListScope{OwnerID: uid, ProjectID: strings.TrimSpace(project), SiteID: strings.TrimSpace(site)}
+	if f.ProjectID == "" || s.operations == nil || s.assistant == nil {
+		return f, nil
+	}
+	scope, err := s.assistant.workbenchScope(ctx, uid, f.ProjectID, f.SiteID, false)
+	if err != nil {
+		if code, ok := facing.StatusOf(err); ok && (code == http.StatusForbidden || code == http.StatusNotFound) {
+			return f, nil
+		}
+		return f, err
+	}
+	return s.operationTaskScope(ctx, operationScope(uid, scope), true)
+}
+
+func (s *TaskService) operationTaskScope(ctx context.Context, k aimodel.ToolScope, includePreviews bool) (aimodel.TaskListScope, error) {
+	f := aimodel.TaskListScope{OwnerID: k.OwnerID, ProjectID: k.ProjectID, SiteID: k.SiteID}
+	if s.operations == nil || k.ProjectID == "" {
+		return f, nil
+	}
+	for source, path := range operationReadPaths {
+		ok, err := s.operations.operationAllowed(ctx, k, http.MethodGet, path)
+		if err != nil {
+			return f, err
+		}
+		if !ok {
+			continue
+		}
+		f.Sources = append(f.Sources, source)
+		if !includePreviews {
+			continue
+		}
+		for _, kind := range operationKinds(source) {
+			allowed, err := s.operations.previewAllowed(ctx, k, kind)
+			if err != nil {
+				return f, err
+			}
+			if allowed {
+				f.Previews = append(f.Previews, kind)
+			}
+		}
+	}
+	return f, nil
+}
+
 // ListWithCounts 返回当前账号按状态聚合角标与会话列表（默认排除已归档；archived=1 仅已归档，archived=all 全部）。
 func (s *TaskService) ListWithCounts(ctx context.Context, ownerID int64, projectID, siteID, status, archived string, limit int) (*aidto.TaskListCountsResp, error) {
 	if s == nil || s.model == nil {
 		return nil, facing.WithStatus(errors.New("task store unavailable"), http.StatusServiceUnavailable)
 	}
-	counts, err := s.model.CountByOwnerStatus(ctx, ownerID, strings.TrimSpace(projectID), strings.TrimSpace(siteID))
+	f, err := s.taskListScope(ctx, ownerID, projectID, siteID)
+	if err != nil {
+		return nil, err
+	}
+	counts, err := s.model.CountByOwnerStatus(ctx, f)
 	if err != nil {
 		return nil, err
 	}
@@ -276,13 +371,16 @@ func (s *TaskService) ListWithCounts(ctx context.Context, ownerID int64, project
 	default:
 		statuses = []string{status}
 	}
-	rows, archivedMap, archivedCount, err := s.model.ListByOwnerWithArchive(ctx, ownerID, strings.TrimSpace(projectID), strings.TrimSpace(siteID), statuses, strings.ToLower(strings.TrimSpace(archived)), limit)
+	rows, archivedMap, archivedCount, err := s.model.ListByOwnerWithArchive(ctx, f, statuses, strings.ToLower(strings.TrimSpace(archived)), limit)
 	if err != nil {
 		return nil, err
 	}
 	items := make([]aidto.TaskResp, 0, len(rows))
 	for i := range rows {
 		dto := *taskEntityToDTO(&rows[i])
+		if dto.SourceEntry == "operation" {
+			dto.SourceContext = json.RawMessage("{}")
+		}
 		dto.Archived = archivedMap[rows[i].SessionID]
 		items = append(items, dto)
 	}
@@ -308,6 +406,9 @@ func (s *TaskService) SetArchived(ctx context.Context, ownerID int64, taskID str
 	if s == nil || s.model == nil {
 		return nil, facing.WithStatus(errors.New("task store unavailable"), http.StatusServiceUnavailable)
 	}
+	if _, err := s.Get(ctx, ownerID, taskID); err != nil {
+		return nil, err
+	}
 	var out *aidto.TaskResp
 	_, err := database.WithTx(ctx, s.model.DB(), func(tx *gorm.DB) (struct{}, error) {
 		return struct{}{}, func() error {
@@ -330,6 +431,9 @@ func (s *TaskService) SetArchived(ctx context.Context, ownerID int64, taskID str
 			}
 			ent.SessionID = sid
 			out = taskEntityToDTO(ent)
+			if out.SourceEntry == "operation" {
+				out.SourceContext = json.RawMessage("{}")
+			}
 			out.Archived = archived
 			return nil
 		}()
@@ -342,12 +446,20 @@ func (s *TaskService) SetArchived(ctx context.Context, ownerID int64, taskID str
 
 // EventsAfter 校验所有者后返回 seq > afterSeq 的单调事件切片，支持 SSE 断点续传与去重（T06）。
 func (s *TaskService) EventsAfter(ctx context.Context, ownerID int64, taskID string, afterSeq int64, limit int) ([]aidto.TaskEventResp, error) {
-	if _, err := s.Get(ctx, ownerID, taskID); err != nil {
+	task, err := s.Get(ctx, ownerID, taskID)
+	if err != nil {
 		return nil, err
 	}
 	rows, err := s.model.ListEventsAfter(ctx, strings.TrimSpace(taskID), afterSeq, limit)
 	if err != nil {
 		return nil, err
+	}
+	// 断点补发的 turn_completed 摘要也可能带有研究数据，不能绕过会话回看的授权。
+	if task.SessionID > 0 {
+		scope := overviewScope{Owner: ownerID, Project: task.ProjectID, Site: task.SiteID}
+		if err := s.assistant.researchHistoryAccess(ctx, s.sessions, task.SessionID, ownerID, &scope); err != nil {
+			return nil, err
+		}
 	}
 	out := make([]aidto.TaskEventResp, 0, len(rows))
 	for _, r := range rows {
@@ -438,6 +550,9 @@ func (s *TaskService) Control(ctx context.Context, ownerID int64, taskID string,
 	cur, err := s.Get(ctx, ownerID, taskID)
 	if err != nil {
 		return nil, err
+	}
+	if cur.SourceEntry == "operation" && action != "cancel" {
+		return nil, errOperationConflict
 	}
 	if action == "fork" {
 		goal := cur.Goal
@@ -748,12 +863,13 @@ func (s *TaskService) Metrics(ctx context.Context, projectID, siteID string) (*a
 
 type turnKey struct{}
 type taskTurn struct {
-	service   *TaskService
-	Budget    aidto.TaskBudgetConfig
-	Usage     *aidto.TaskUsage
-	Failed    *bool
-	ID, Run   string
-	Candidate int
+	service    *TaskService
+	Budget     aidto.TaskBudgetConfig
+	Usage      *aidto.TaskUsage
+	Failed     *bool
+	Suggestion *turnSEOSuggestion
+	ID, Run    string
+	Candidate  int
 }
 
 func canBeginTurn(status string, open []aimodel.AIPendingActionEntity) bool {
@@ -774,7 +890,7 @@ func (s *TaskService) BeginTurn(ctx context.Context, owner int64, id string, ses
 }
 
 func (s *TaskService) beginTurnTx(tx *gorm.DB, owner int64, id string, session int64) (taskTurn, error) {
-	turn := taskTurn{service: s, ID: id, Run: uuid.NewString(), Budget: DefaultTaskBudgetConfig(), Usage: &aidto.TaskUsage{}, Failed: new(bool)}
+	turn := taskTurn{service: s, ID: id, Run: uuid.NewString(), Budget: DefaultTaskBudgetConfig(), Usage: &aidto.TaskUsage{}, Failed: new(bool), Suggestion: new(turnSEOSuggestion)}
 	t, e := s.model.GetForUpdateTx(tx, id)
 	if e != nil {
 		return taskTurn{}, e
@@ -879,6 +995,23 @@ func (s *TaskService) markTurnOutcomeTx(ctx context.Context, tx *gorm.DB, ent *a
 		}
 		if status == TaskStatusCompleted && *t.Failed {
 			status = TaskStatusPartialCompleted
+		}
+		if op, ok := ctx.Value(operationKey{}).(*operationBinding); ok && op.Expert != "" && status == TaskStatusCompleted && t.Usage != nil && t.Usage.ModelRounds > 0 && strings.TrimSpace(summary) != "" {
+			if err := op.recordExpertTx(tx, ent); err != nil {
+				return err
+			}
+		}
+		if draft := t.Suggestion; status == TaskStatusCompleted && draft != nil && draft.Value != nil {
+			if draft.SessionID != ent.SessionID || draft.Value.ProjectID != ent.ProjectID || ent.SiteID != "" {
+				return ErrSessionConflict
+			}
+			data, e := json.Marshal(draft)
+			if e != nil {
+				return e
+			}
+			if _, e = s.model.AppendEventTx(tx, id, seoSuggestionKind, "", ent.PlanVersion, string(data), ""); e != nil {
+				return e
+			}
 		}
 		usage, _ := json.Marshal(t.Usage)
 		if e := s.model.UpdateFieldsTx(tx, id, map[string]any{"usage_json": string(usage)}); e != nil {

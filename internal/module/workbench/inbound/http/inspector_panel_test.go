@@ -29,7 +29,7 @@ func newInspectorRouter(t *testing.T) *web.Router {
 
 func TestInspectorPanelRendersFields(t *testing.T) {
 	router := newInspectorRouter(t)
-	doc := `{"settings":{},"root":[{"id":"h1","type":"core.heading","props":{"text":"你好","tag":"h2","color":"#ff0000","advanced":{"opacity":80,"radius":{"desktop":{"topLeft":"8px"}}}}}]}`
+	doc := `{"settings":{},"root":[{"id":"h1","type":"core.heading","props":{"text":"你好","tag":"h2","advanced":{"opacity":80,"radius":{"desktop":{"topLeft":"8px"}},"color":{"desktop":"#ff0000"}}}}]}`
 	form := url.Values{"nodeId": {"h1"}, "document": {doc}}
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/workbench/inspector", strings.NewReader(form.Encode()))
@@ -51,7 +51,7 @@ func TestInspectorPanelRendersFields(t *testing.T) {
 		`value="80"`,
 		"wb-inspector-group",
 
-		`data-wb-slot="color"`,
+		`data-wb-slot="advanced.color"`,
 		`data-wb-enhance="corners"`,
 		// 通用层圆角是三端结构：合并控件挂在桌面左上，客户端按当前设备读写。
 		`data-wb-slot="advanced.radius.desktop.topLeft"`,
@@ -136,7 +136,7 @@ func TestInspectorPanelEmptyState(t *testing.T) {
 
 func fetchInspectorPanel(t *testing.T, router *web.Router, tab string) string {
 	t.Helper()
-	doc := `{"settings":{},"root":[{"id":"h1","type":"core.heading","props":{"text":"你好","tag":"h2","color":"#ff0000","advanced":{"opacity":80}}}]}`
+	doc := `{"settings":{},"root":[{"id":"h1","type":"core.heading","props":{"text":"你好","tag":"h2","advanced":{"opacity":80,"color":{"desktop":"#ff0000"}}}}]}`
 	form := url.Values{"nodeId": {"h1"}, "document": {doc}, "tab": {tab}}
 	recorder := httptest.NewRecorder()
 	req := httptest.NewRequest(http.MethodPost, "/workbench/inspector", strings.NewReader(form.Encode()))
@@ -165,6 +165,37 @@ func TestInspectorPanelTabFiltering(t *testing.T) {
 	}
 	if strings.Contains(style, `data-wb-path="text"`) {
 		t.Errorf("style 页签不应包含内容字段\n%s", style)
+	}
+
+	logic := fetchInspectorPanel(t, router, "logic")
+	if !strings.Contains(logic, `data-wb-slot="advanced.workflow"`) {
+		t.Errorf("触发器页签缺少 advanced.workflow")
+	}
+	for _, key := range []string{`data-wb-path="advanced.syncGroup"`, `data-wb-path="advanced.syncRole"`} {
+		if strings.Contains(logic, key) {
+			t.Errorf("不支持联动的文本节点不应显示 %s", key)
+		}
+	}
+	// 支持联动的组件（tabs）应完整显示工作流与联动组/角色。
+	tabsDoc := `{"settings":{},"root":[{"id":"tb1","type":"core.tabs","props":{"tabs":[{"label":"甲"}]}}]}`
+	tabsForm := url.Values{"nodeId": {"tb1"}, "document": {tabsDoc}, "tab": {"logic"}}
+	tabsRec := httptest.NewRecorder()
+	tabsReq := httptest.NewRequest(http.MethodPost, "/workbench/inspector", strings.NewReader(tabsForm.Encode()))
+	tabsReq.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	router.ServeHTTP(tabsRec, tabsReq)
+	tabsLogic := tabsRec.Body.String()
+	for _, key := range []string{`data-wb-slot="advanced.workflow"`, `data-wb-path="advanced.syncGroup"`, `data-wb-path="advanced.syncRole"`} {
+		if !strings.Contains(tabsLogic, key) {
+			t.Errorf("tabs 触发器页签缺少 %s", key)
+		}
+	}
+	if strings.Count(logic, "data-wb-section=") != 1 {
+		t.Error("触发器页签混入其它分组")
+	}
+	for _, tab := range []string{"content", "layout", "style", "motion"} {
+		if strings.Contains(fetchInspectorPanel(t, router, tab), `data-wb-section="logic"`) {
+			t.Errorf("%s 页签不应重复显示触发器", tab)
+		}
 	}
 
 	all := fetchInspectorPanel(t, router, "")

@@ -86,6 +86,7 @@ type ProviderActionReq struct {
 }
 
 type ChatReq struct {
+	ExpertOnly      bool   `json:"-" form:"-"`
 	ProviderKey     string `json:"provider_key" form:"provider_key" binding:"required,max=50"`
 	Model           string `json:"model"        form:"model"        binding:"required,max=120"`
 	Input           string `json:"input"        form:"input"        binding:"required,max=200000"`

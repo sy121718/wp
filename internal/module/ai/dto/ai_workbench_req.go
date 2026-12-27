@@ -22,6 +22,19 @@ type WorkbenchCompactReq struct {
 
 // WorkbenchStreamReq 是首页 AI 工作台发起流式对话任务的请求体。
 type WorkbenchStreamReq struct {
+	ExpertID            string   `json:"expertId,omitempty" form:"expertId" binding:"omitempty,uuid"`
+	ExpertVersion       int64    `json:"expertVersion,omitzero" form:"expertVersion" binding:"min=0,max=9007199254740991"`
+	DisableAutoRole     bool     `json:"disableAutoRole,omitempty" form:"disableAutoRole"`
+	ResearchID          string   `json:"researchId,omitempty" form:"researchId" binding:"omitempty,max=19"`
+	Specialist          string   `json:"specialist,omitempty" form:"specialist" binding:"omitempty,oneof=supply marketing analyst strategy_seo editor designer researcher quality security privacy sysops incident accessibility support cro email localization market_us market_gb market_jp market_de"`
+	OperationExpert     string   `json:"operationExpert,omitempty" form:"operationExpert" binding:"max=32"`
+	OperationID         string   `json:"operationId,omitempty" form:"operationId" binding:"omitempty,uuid"`
+	OperationVersion    int64    `json:"operationVersion,omitzero" form:"operationVersion" binding:"min=0"`
+	OperationKind       string   `json:"operationKind,omitempty" form:"operationKind" binding:"omitempty,oneof=discount purchase product seo"`
+	OperationBody       string   `json:"operationBody,omitempty" form:"operationBody" binding:"max=4096"`
+	OperationMode       string   `json:"operationMode,omitempty" form:"operationMode" binding:"omitempty,oneof=plan preview"`
+	BrowserOrigin       string   `json:"browserOrigin,omitempty" form:"browserOrigin" binding:"omitempty,max=300"`
+	BrowserKey          string   `json:"browserKey,omitempty" form:"browserKey" binding:"omitempty,len=64,hexadecimal"`
 	SkillInput          string   `json:"skillInput,omitempty" form:"skillInput" binding:"max=32000"`
 	Workflow            string   `json:"workflow,omitempty" form:"workflow" binding:"omitempty,oneof=operations seo reference"`
 	FileText            string   `json:"fileText" form:"fileText" binding:"max=65536"`

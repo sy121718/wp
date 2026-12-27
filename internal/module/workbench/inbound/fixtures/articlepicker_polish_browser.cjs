@@ -16,20 +16,31 @@ const { launch } = require('./puppeteer.cjs');
  }
  async function release(r, expected=200) {const done=page.waitForResponse(x=>x.url().endsWith('/workbench/article-search')&&JSON.parse(x.request().postData()).q===r.q&&(JSON.parse(x.request().postData()).ids.length>0)===(r.ids?.length>0));assert.equal(await page.evaluate(id=>fetch('/fixture/release/'+id,{method:'POST'}).then(r=>r.status),r.id),204);assert.equal((await done).status(),expected);await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));}
  async function drain() {await page.evaluate(()=>fetch('/fixture/auto',{method:'POST'}));for(const r of await requests()) {observed.add(r.id);if(!r.done) await page.evaluate(id=>fetch('/fixture/release/'+id,{method:'POST'}),r.id);}await page.waitForNetworkIdle({idleTime:100, timeout: 3000}).catch(()=>{});}
- async function select() {await page.evaluate(()=>{window.__wb.select('articles');const tabs=Array.from(document.querySelectorAll('[data-wb-tab]'));tabs.find(e=>e.textContent.includes('集合'))?.click();});await page.waitForSelector('.wb-ap-q');}
- async function search(text) {await page.$eval('.wb-ap-q',(e,text)=>{e.value=text;e.dispatchEvent(new Event('input',{bubbles:true}));},text);return request(text);}
+ async function select() {
+  await page.evaluate(()=>window.__wb.select('articles'));
+  if(await page.evaluate(()=>window.__wb.tab!=='content')) await page.click('[data-tab="content"]');
+  await page.waitForSelector('.wb-ap input[type=search]');
+  assert.equal(await page.$eval('.wb-ap input[type=search]',el=>el.closest('details[open]')?.dataset.wbSection),'content');
+  await page.$eval('.wb-ap input[type=search]',el=>{
+   el.scrollIntoView({block:'center'});
+  });
+  await page.waitForSelector('.wb-ap input[type=search]',{visible:true});
+ }
+ async function search(text) {await page.$eval('.wb-ap input[type=search]',(e,text)=>{e.value=text;e.dispatchEvent(new Event('input',{bubbles:true}));},text);return request(text);}
  const picked=()=>page.$$eval('.wb-ap-title',els=>els.map(e=>e.textContent));
  const value=()=>page.evaluate(()=>window.__wb.findNode('articles').props.pickedIds || '');
  async function save() {await drain();assert.equal(await page.evaluate(()=>window.__wb.saveDraft()),true);await page.waitForNetworkIdle({idleTime:100, timeout: 3000}).catch(()=>{});}
  try {
   await page.setViewport({width:1440,height:1000});await page.goto(base+'/editor',{waitUntil:'networkidle0'});await page.waitForFunction(()=>window.__wb?.doc);await select();
-  const fill=await request('',true), initial=await request('');
+  const fill=await request('',true);
+  assert.equal((await requests()).some(r=>!r.ids?.length),false,'未开始搜索时仅请求已选标题');
+  await page.focus('.wb-ap input[type=search]');const initial=await request('');
   await release(initial);await release(fill);
   console.log('BOOTSTRAP '+JSON.stringify({requests:await requests(),picked:await picked()}));
   assert.deepEqual(await picked(),['已选旧文章标题'],'已选文章回填必须独立于默认搜索代次');
   console.log('SEARCH-OLD');const old=await search('old');console.log('SEARCH-LATEST');const latest=await search('latest');console.log('RELEASE-LATEST');await release(latest);console.log('RELEASE-OLD');await release(old);
   assert.equal(await page.$eval('.wb-ap-hits',e=>e.textContent.includes('最新搜索文章标题')),true,'乱序旧搜索不得覆盖最新候选');
-  await page.click('.wb-ap-hit');await save();assert.equal((await value()).split(',').length,2);
+  await page.$eval('.wb-ap-hit',el=>el.scrollIntoView({block:'center'}));await page.click('.wb-ap-hit');await save();assert.equal((await value()).split(',').length,2);
   await page.click('.wb-ap-row:nth-child(2) [title="上移"]');await save();assert.ok((await value()).startsWith('22222222'));
   await page.evaluate(()=>window.__wb.undo());await save();assert.ok((await value()).startsWith('11111111'));
   await page.evaluate(()=>window.__wb.redo());await save();assert.ok((await value()).startsWith('22222222'));

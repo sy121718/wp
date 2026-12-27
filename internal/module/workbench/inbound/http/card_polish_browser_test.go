@@ -35,6 +35,7 @@ func TestEditorCardPolishBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	sources := editorPropertyUISources(t)
 	enhance, err := templates.StaticJS("enhance.js")
 	if err != nil {
 		t.Fatal(err)
@@ -59,7 +60,7 @@ func TestEditorCardPolishBrowser(t *testing.T) {
 		if e != nil {
 			return "", e
 		}
-		opts := []builder.CompileOption{builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance)}
+		opts := []builder.CompileOption{builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithUIStyle(templates.UICSS()), builder.WithUISources(sources)}
 		if compact {
 			opts = append(opts, builder.WithThemeSettings(&builder.ThemeSettings{Surface: builder.ThemeSurface{Density: "compact"}}))
 		}
@@ -121,6 +122,7 @@ func TestEditorCardPolishBrowser(t *testing.T) {
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
+	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type input struct {
 			DraftDocument   json.RawMessage `json:"draftDocument"`

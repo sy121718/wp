@@ -41,6 +41,7 @@ func TestEditorRadiusPolish2Browser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	uiSources := editorPropertyUISources(t)
 	schemas, err := builder.ComponentSchemas()
 	if err != nil {
 		t.Fatal(err)
@@ -62,7 +63,7 @@ func TestEditorRadiusPolish2Browser(t *testing.T) {
 		if e != nil {
 			return "", e
 		}
-		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance))
+		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithUISources(uiSources), builder.WithUIStyle(templates.UICSS()))
 		if e != nil {
 			return "", e
 		}
@@ -118,6 +119,7 @@ func TestEditorRadiusPolish2Browser(t *testing.T) {
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
+	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type input struct {
 			DraftDocument   json.RawMessage `json:"draftDocument"`
@@ -205,4 +207,18 @@ func TestEditorRadiusPolish2Browser(t *testing.T) {
 	if !strings.Contains(string(out), "RADIUS-EDITOR-POLISH-OK") {
 		t.Fatal("浏览器未完成全部断言")
 	}
+}
+
+// 编辑器预览和发布都需要加载与真实画布相同的 UI 资产。
+func editorPropertyUISources(t *testing.T) map[string]string {
+	t.Helper()
+	sources := make(map[string]string, len(builder.UIAssetFiles()))
+	for _, name := range builder.UIAssetFiles() {
+		source, err := templates.StaticJS("ui/" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		sources[name] = source
+	}
+	return sources
 }

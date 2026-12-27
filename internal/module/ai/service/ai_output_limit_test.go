@@ -11,7 +11,7 @@ func TestOutputLimitCatalog(t *testing.T) {
 	for _, tc := range []struct {
 		model         string
 		request, want int64
-	}{{"large", 0, 4096}, {"large", 16384, 16384}, {"small", 16384, 1024}, {"small", 0, 1024}, {"small", 256, 256}} {
+	}{{"large", 0, 4096}, {"large", specialistOutputBudget, 8192}, {"small", specialistOutputBudget, 1024}, {"large", 16384, 16384}, {"small", 16384, 1024}, {"small", 0, 1024}, {"small", 256, 256}} {
 		if got := chatOutputBudget(provider, tc.model, tc.request); got != tc.want {
 			t.Fatalf("%+v 实际 %d", tc, got)
 		}
@@ -39,5 +39,23 @@ func TestOutputLimitBothProtocols(t *testing.T) {
 	feedChatChunk([]byte(`{"choices":[],"usage":{"completion_tokens":4000}}`), acc)
 	if !acc.Reply().Truncated || acc.Reply().Usage.OutputTokens != 4000 {
 		t.Fatal(acc.Reply())
+	}
+}
+
+func TestOutputLimitPartialFallback(t *testing.T) {
+	responses, err := parseResponsesReply([]byte(`{"status":"incomplete","output_text":"partial","incomplete_details":{"reason":"content_filter"}}`))
+	if err != nil || !responses.Incomplete {
+		t.Fatal(responses, err)
+	}
+	chat, err := parseChatCompletionsReply([]byte(`{"choices":[{"message":{"content":"partial"},"finish_reason":"content_filter"}]}`))
+	if err != nil || !chat.Incomplete {
+		t.Fatal(chat, err)
+	}
+	for _, reply := range []ProtocolReply{responses, chat} {
+		acc := newStreamAccumulator()
+		acc.adoptProtocolReply(reply)
+		if restored := acc.Reply(); !restored.Incomplete || restored.Content != "partial" || restored.Truncated {
+			t.Fatalf("降级后不得把已中止的片段解释为完整报告 %+v", restored)
+		}
 	}
 }

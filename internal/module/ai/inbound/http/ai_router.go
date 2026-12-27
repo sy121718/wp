@@ -18,10 +18,11 @@ import (
 
 // AIDeps 是 ai 模块构造与挂载所需的依赖。
 type AIDeps struct {
-	PageEvents aicontract.PageCommitReader
-	Navigation admincontract.NavigationService
-	CanAccess  func(context.Context, int64, string, string) (bool, error)
-	Platform   *platform.Platform
+	PageEvents   aicontract.PageCommitReader
+	DraftPreview aicontract.DraftPreviewCompiler
+	Navigation   admincontract.NavigationService
+	CanAccess    func(context.Context, int64, string, string) (bool, error)
+	Platform     *platform.Platform
 
 	Secret        string
 	Settings      sysconfigcontract.Service
@@ -53,7 +54,7 @@ func NewAIModule(d AIDeps) *AIModule {
 	db := d.Platform.DB
 	calls := aiservice.NewCallLogPort(db)
 	ai := aiservice.NewService(db, d.Secret, calls)
-	ai.Link(aiservice.AILinkDeps{Pages: aiservice.PageSources{Context: d.WorkbenchCtx, Access: workbenchAccess, PageEvents: d.PageEvents,
+	ai.Link(aiservice.AILinkDeps{Pages: aiservice.PageSources{Context: d.WorkbenchCtx, Access: workbenchAccess, PageEvents: d.PageEvents, DraftPreview: d.DraftPreview,
 		Navigation: d.Navigation, CanAccess: d.CanAccess}})
 	toolCalls := aiservice.NewToolCallLogPort(db)
 	tokens := aiservice.NewAccessTokenService(db, NewScopeValidator(d.PermDirectory), d.AdminStates)
@@ -62,6 +63,7 @@ func NewAIModule(d AIDeps) *AIModule {
 	taskSvc := aiservice.NewTaskService(db, ai)
 	tools := aiservice.NewOpenAPIToolProvider(tokens, pending)
 	tools.LinkAssistant(ai)
+	taskSvc.Link(tools)
 	sessions := aiservice.NewSessionService(db, ai, tools, calls, toolCalls, toolCalls)
 	sessions.Link(aiservice.SessionLinkDeps{Admins: d.Admins})
 	recorder := aiservice.NewToolCallRecorder(toolCalls)
@@ -234,8 +236,24 @@ func setupAIPages(adminPages *web.Router, svc aicontract.AIService,
 		guard := mw.CasbinMiddlewareForPath("/api/ai/chat")
 		private.GET("/ai/workbench/manage", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Manager).Fragment("admin/ai/drawers/manage.html")
 		private.POST("/ai/workbench/search", guard, wh.PublicSearch).Fragment("admin/ai/components/public_results.html")
+		private.POST("/ai/workbench/browser/claim", guard, mw.NoWriteTimeout, wh.ClaimBrowser).JSON()
+		private.POST("/ai/workbench/browser/result", guard, mw.AllowUploadBody, wh.SubmitBrowser).JSON()
+		private.POST("/ai/workbench/replica", guard, mw.CasbinMiddlewareForPath("/api/page/create"), mw.AllowUploadBody, mw.NoWriteTimeout, wh.Replica).JSON()
 		private.POST("/ai/workbench/file/import", guard, mw.AllowUploadBody, wh.ImportFile).JSON()
 		private.POST("/ai/workbench/file/export", guard, wh.ExportFile).Stream()
+		experts := private.Group("/ai/workbench/manage/experts")
+		experts.GET("", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Experts).Fragment("admin/ai/drawers/experts.html")
+		experts.POST("/save", guard, wh.SaveExpert).Fragment("admin/ai/drawers/experts.html")
+		experts.POST("/change", guard, wh.ChangeExpert).Fragment("admin/ai/drawers/experts.html")
+		experts.POST("/preview", guard, wh.PreviewExpert).Fragment("admin/ai/components/expert_preview.html")
+		experts.POST("/match", guard, wh.MatchRole).Fragment("admin/ai/components/expert_match.html")
+		private.GET("/ai/workbench/manage/tools", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.ToolManager).Fragment("admin/ai/drawers/tools.html")
+		private.POST("/ai/workbench/manage/review", guard, wh.ReviewTool).Fragment("admin/ai/components/operation_review.html")
+		private.GET("/ai/workbench/manage/tool-count", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.ToolSuggestions).Fragment("admin/ai/components/tool_count.html")
+		private.GET("/ai/workbench/manage/operations", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.Operations).Fragment("admin/ai/drawers/operations.html")
+		private.GET("/ai/workbench/manage/operation-count", mw.CasbinMiddlewareForPathAs("/api/ai/chat", http.MethodPost), wh.OperationCount).Fragment("admin/ai/components/operation_count.html")
+		manager.POST("/operation", guard, wh.WriteOperation)
+		manager.POST("/tool", guard, wh.DecideTool)
 		manager.POST("/memory", guard, wh.WriteMemory)
 		manager.POST("/recall", guard, wh.SwitchMemory)
 		manager.POST("/forget", guard, wh.RemoveMemory)

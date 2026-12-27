@@ -1,3 +1,4 @@
+const { revealControl, desktopWidth, canvasReady, deviceState } = require('./canvas-frame.cjs');
 // 视频组件验收：真实工作台 + 真实三端 + 逐笔历史 + 真发布 + 静态回读。
 //
 // 六条缺陷各自有对应的浏览器断言：
@@ -21,7 +22,7 @@ const CLIP = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAOwbW9vdg
   });
   const page = await browser.newPage();
   const base = process.argv[2];
-  const out = process.env.GOWP_VIDEO_SCREENSHOTS || '/home/sky/project/go/wp/tmp/polish-video-20261128/shots';
+  const out = process.env.GOWP_VIDEO_SCREENSHOTS || '/tmp/gowp-video-polish';
   fs.mkdirSync(out, {recursive: true});
   page.setDefaultTimeout(25000);
 
@@ -50,7 +51,7 @@ const CLIP = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAOwbW9vdg
     request.continue().catch(() => {});
   });
 
-  const DEVICE_WIDTH = {desktop: 1096, tablet: 768, mobile: 375};
+  const DEVICE_WIDTH = {tablet: 768, mobile: 375};
   const FRAME = '#wb-canvas';
   const ROOT = '.sky-c-vid.sky-video';
   let activeDevice = 'desktop';
@@ -58,25 +59,13 @@ const CLIP = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAOwbW9vdg
   await page.setViewport({width: 1440, height: 1000});
 
   const settled = async () => {
-    await page.waitForFunction(() => {
-      const frame = document.querySelector('#wb-canvas');
-      const doc = frame && frame.contentDocument;
-      return !!doc && !!doc.querySelector('.sky-c-vid.sky-video') && !frame.dataset.geometryValidating && !window.__wb._geometryPendingPatch;
-    });
+    await canvasReady(page, '.sky-c-vid.sky-video');
     await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
   };
 
   async function checkDevice(label) {
-    const width = DEVICE_WIDTH[activeDevice];
-    await page.waitForFunction(
-      (device, w) => window.__wb && window.__wb.device === device && document.querySelector('#wb-canvas').contentWindow.innerWidth === w,
-      {}, activeDevice, width,
-    );
-    const actual = await page.evaluate(() => ({
-      device: window.__wb.device,
-      width: document.querySelector('#wb-canvas').contentWindow.innerWidth,
-      shell: innerWidth,
-    }));
+    const width = activeDevice==='desktop' ? await desktopWidth(page) : DEVICE_WIDTH[activeDevice];
+    const actual = await deviceState(page, activeDevice, width);
     assert.deepEqual(actual, {device: activeDevice, width, shell: 1440}, label + ' 真实设备与外壳');
     records.push({label, actual});
   }
@@ -111,7 +100,7 @@ const CLIP = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAOwbW9vdg
     }, label);
     const el = handle.asElement();
     assert.ok(el, '真实字段 ' + label + '，现有标签 ' + JSON.stringify(await page.$$eval('#wb-inspector .wb-field label', (a) => a.map((e) => e.textContent.trim()))));
-    return el;
+    return revealControl(el);
   }
 
   async function assertHistory(label, before, after) {
@@ -317,8 +306,8 @@ const CLIP = Buffer.from('AAAAIGZ0eXBpc29tAAACAGlzb21pc28yYXZjMW1wNDEAAAOwbW9vdg
     console.log('SAVE-REOPEN-OK');
 
     // 构建期拒绝：危险协议与非媒体扩展名各一条，错误必须带节点与原因。
-    await probe({settings: {layout: {mode: 'full'}}, root: [{id: 'bad', type: 'core.video', props: {url: 'javascript:alert(1)'}}]}, ['bad', 'javascript']);
-    await probe({settings: {layout: {mode: 'full'}}, root: [{id: 'bad', type: 'core.video', props: {url: 'data:video/mp4;base64,AAAA'}}]}, ['bad', 'data:']);
+    await probe({settings: {layout: {mode: 'full'}}, root: [{id: 'bad', type: 'core.video', props: {url: 'javascript:alert(1)'}}]}, ['bad', 'url', '完整 HTTP(S) 地址']);
+    await probe({settings: {layout: {mode: 'full'}}, root: [{id: 'bad', type: 'core.video', props: {url: 'data:video/mp4;base64,AAAA'}}]}, ['bad', 'url', '完整 HTTP(S) 地址']);
     await probe({settings: {layout: {mode: 'full'}}, root: [{id: 'bad', type: 'core.video', props: {url: 'https://example.test/page.html'}}]}, ['bad', '不是可播放的视频文件']);
     await probe({settings: {layout: {mode: 'full'}}, root: [{id: 'bad', type: 'core.video', props: {url: 'https://vimeo.com/showcase/123'}}]}, ['bad', 'Vimeo']);
 

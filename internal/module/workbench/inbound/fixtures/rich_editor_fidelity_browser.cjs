@@ -7,7 +7,7 @@ async function bootSourceCases(){
  for(const missing of ['trix','blocks']){
   const errors=[],timers=[],SRE={toolbar:{},blocks:missing==='blocks'?undefined:{}};
   const document={querySelectorAll:()=>[],addEventListener:()=>{},createElement:()=>({}),head:{appendChild:s=>queueMicrotask(()=>s.onload())}};
-  const context=vm.createContext({window:{SkyRichEditor:SRE,Trix:missing==='trix'?undefined:{config:{}}},document,console:{error:m=>errors.push(m)},setTimeout:fn=>timers.push(fn),WeakMap,Promise});
+  const context=vm.createContext({window:{WBUI:{assetURL:url=>url},SkyRichEditor:SRE,Trix:missing==='trix'?undefined:{config:{}}},document,console:{error:m=>errors.push(m)},setTimeout:fn=>timers.push(fn),WeakMap,Promise});
   const drain=async()=>{for(let i=0;i<100;i++)await Promise.resolve();};
   vm.runInContext(source,context);await drain();
   assert.equal(timers.length,1);for(let i=0;i<5;i++)SRE.boot();assert.equal(timers.length,1);assert.deepEqual(errors,[]);

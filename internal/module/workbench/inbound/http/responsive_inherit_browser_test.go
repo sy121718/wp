@@ -42,6 +42,7 @@ func TestEditorResponsiveInheritBrowser(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	uiSources := editorPropertyUISources(t)
 	schemas, err := builder.ComponentSchemas()
 	if err != nil {
 		t.Fatal(err)
@@ -64,7 +65,7 @@ func TestEditorResponsiveInheritBrowser(t *testing.T) {
 		if e != nil {
 			return "", e
 		}
-		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance))
+		cp, e := builder.Compile(p, builder.WithComponentSet(set), builder.WithCompileMode(mode), builder.WithEnhanceSource(enhance), builder.WithUISources(uiSources), builder.WithUIStyle(templates.UICSS()))
 		if e != nil {
 			return "", e
 		}
@@ -120,6 +121,7 @@ func TestEditorResponsiveInheritBrowser(t *testing.T) {
 	}
 	router.GET("/workbench/preview", preview)
 	router.POST("/workbench/preview", preview)
+	router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 	router.POST("/api/page/draft/save", func(c *web.Ctx) {
 		type input struct {
 			DraftDocument   json.RawMessage `json:"draftDocument"`

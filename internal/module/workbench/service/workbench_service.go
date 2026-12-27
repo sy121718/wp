@@ -129,81 +129,99 @@ func (s *Service) ProductSearchItems(ctx context.Context, projectID, keyword str
 		return nil, nil
 	}
 	pid := strings.TrimSpace(projectID)
-	if pid != "" {
-		ctx = core.WithBuildProjectID(ctx, pid)
+	if pid == "" || (core.BuildProjectID(ctx) != "" && core.BuildProjectID(ctx) != pid) {
+		return []workbenchdto.ProductSearchItem{}, nil
 	}
-	if limit <= 0 || limit > 50 {
+	ctx = core.WithBuildProjectID(ctx, pid)
+	if limit <= 0 {
 		limit = 20
 	}
-	if len(ids) > 0 && pid != "" && s.products != nil {
-		rows, err := s.products.ResolveCollection(ctx, "product", map[string]string{
-			"ids": strings.Join(ids, ","),
-		})
+	limit = min(limit, productcontract.MaxPickedProducts)
+	if kw := strings.TrimSpace(keyword); kw != "" && len(ids) == 0 {
+		search, ok := s.products.(productcontract.SearchPort)
+		if !ok {
+			return []workbenchdto.ProductSearchItem{}, nil
+		}
+		hits, err := search.SearchPublishedProducts(ctx, pid, kw, limit)
 		if err != nil {
 			return nil, err
 		}
-		items := make([]workbenchdto.ProductSearchItem, 0, len(rows))
-		for _, row := range rows {
-			items = append(items, workbenchdto.ProductSearchItem{
-				ID:           strVal(row["id"]),
-				Name:         strVal(row["name"]),
-				Slug:         strVal(row["slug"]),
-				DefaultImage: strVal(row["defaultImage"]),
-			})
-		}
-		return items, nil
-	}
-	if kw := strings.TrimSpace(keyword); kw != "" {
-		if searchPort, ok := s.products.(productcontract.SearchPort); ok && searchPort != nil && pid != "" {
-			hits, err := searchPort.SearchPublishedProducts(ctx, pid, kw, limit)
-			if err != nil {
-				return nil, err
-			}
-			items := make([]workbenchdto.ProductSearchItem, 0, len(hits))
-			for _, h := range hits {
-				if h == nil {
-					continue
-				}
+		items := make([]workbenchdto.ProductSearchItem, 0, len(hits))
+		for _, hit := range hits {
+			if hit != nil {
 				items = append(items, workbenchdto.ProductSearchItem{
-					ID:           h.ID,
-					Name:         h.Name,
-					Slug:         h.Slug,
-					DefaultImage: h.DefaultImage,
+					ID: hit.ID, Name: hit.Name, SKU: hit.SKU,
+					Slug: hit.Slug, DefaultImage: hit.DefaultImage,
 				})
 			}
-			return items, nil
 		}
+		return s.completePickerSKUs(ctx, pid, items)
 	}
-	if s.products != nil && pid != "" {
-		var rows []map[string]any
-		if pager, ok := s.products.(core.CollectionPager); ok {
-			page, err := pager.ResolveCollectionPage(ctx, "product", core.CollectionQuery{Limit: limit})
-			if err != nil {
-				return nil, err
-			}
-			rows = page.Items
-		} else {
-			all, err := s.products.ResolveCollection(ctx, "product", nil)
-			if err != nil {
-				return nil, err
-			}
-			if len(all) > limit {
-				all = all[:limit]
-			}
-			rows = all
+	filter := map[string]string{productcontract.CollectionFilterStatus: "published"}
+	if len(ids) > 0 {
+		// 回填显式选择不受关键词搜索的默认页大小限制。
+		filter[productcontract.CollectionFilterIDs] = strings.Join(ids, ",")
+		limit = min(len(ids), productcontract.MaxPickedProducts)
+	}
+	var rows []map[string]any
+	if pager, ok := s.products.(core.CollectionPager); ok {
+		page, err := pager.ResolveCollectionPage(ctx, productcontract.CollectionSourceProduct, core.CollectionQuery{Filter: filter, Limit: limit})
+		if err != nil {
+			return nil, err
 		}
-		items := make([]workbenchdto.ProductSearchItem, 0, len(rows))
-		for _, row := range rows {
-			items = append(items, workbenchdto.ProductSearchItem{
-				ID:           strVal(row["id"]),
-				Name:         strVal(row["name"]),
-				Slug:         strVal(row["slug"]),
-				DefaultImage: strVal(row["defaultImage"]),
-			})
+		rows = page.Items
+	} else {
+		all, err := s.products.ResolveCollection(ctx, productcontract.CollectionSourceProduct, filter)
+		if err != nil {
+			return nil, err
 		}
+		rows = all[:min(len(all), limit)]
+	}
+	items := make([]workbenchdto.ProductSearchItem, 0, len(rows))
+	for _, row := range rows {
+		items = append(items, workbenchdto.ProductSearchItem{
+			ID: strVal(row["id"]), Name: strVal(row["name"]),
+			Slug: strVal(row["slug"]), DefaultImage: strVal(row["defaultImage"]),
+		})
+	}
+	return s.completePickerSKUs(ctx, pid, items)
+}
+
+// 公开集合的 sku 代表首个规格。选品器优先展示商品本身的编码，
+// 仅对尚缺编码的本页商品批量取基础事实，不把商品内部编码添加到公开集合。
+func (s *Service) completePickerSKUs(ctx context.Context, projectID string, items []workbenchdto.ProductSearchItem) ([]workbenchdto.ProductSearchItem, error) {
+	reader, ok := s.products.(productcontract.BasicProductReader)
+	if !ok {
 		return items, nil
 	}
-	return []workbenchdto.ProductSearchItem{}, nil
+	var ids []string
+	for _, item := range items {
+		if item.SKU == "" && item.ID != "" {
+			ids = append(ids, item.ID)
+		}
+	}
+	if len(ids) == 0 {
+		return items, nil
+	}
+	products, err := reader.ByIDs(ctx, projectID, ids)
+	if err != nil {
+		return nil, err
+	}
+	for i, item := range items {
+		p := products[item.ID]
+		if p == nil || p.ProjectID != projectID || p.Status != "published" {
+			continue
+		}
+		sku := strings.TrimSpace(p.SKUCode)
+		// 基础读口与集合都按 sort 排序，但同序时的次级排序不同。
+		// 仅当首个规格已启用且优先级唯一时才回填，不能把任意命中规格误认为商品编码。
+		v := p.Variants
+		if sku == "" && len(v) > 0 && v[0].Enabled && (len(v) == 1 || v[0].Sort != v[1].Sort) {
+			sku = strings.TrimSpace(v[0].SKUCode)
+		}
+		items[i].SKU = sku
+	}
+	return items, nil
 }
 
 func strVal(v any) string {

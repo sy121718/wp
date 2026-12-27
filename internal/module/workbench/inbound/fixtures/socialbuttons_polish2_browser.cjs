@@ -1,8 +1,9 @@
+const { canvasReady, desktopWidth, deviceState, revealControl } = require('./canvas-frame.cjs');
 // 社交图标组验收：真实工作台 + 三端设备 + 真实发布回读。
 //
 // 重点四条（都是"静态看不出来、只有在浏览器里量才暴露"的）：
 //   1) 品牌色钩子是 data-platform 而不是 aria-label —— 改可访问名称不该让整套品牌色消失；
-//   2) 没有 SVG 的平台用首字母兜底，不再在构建期被判非法；
+//   2) GitHub 使用品牌 SVG，保留可访问名称；
 //   3) 空链接渲染成 span，页面上不允许出现 a[href=""]（点了会跳回当前页、丢掉未保存草稿）；
 //   4) 窄容器里按钮要换行，不能横向溢出。
 const assert = require('node:assert/strict');
@@ -20,7 +21,7 @@ const { launch } = require('./puppeteer.cjs');
   });
   const page = await browser.newPage();
   const base = process.argv[2];
-  const out = process.env.GOWP_SOCIAL_SCREENSHOTS || '/home/sky/project/go/wp/tmp/polish-social-20261128/shots';
+  const out = process.env.GOWP_SOCIAL_SCREENSHOTS || require('node:path').resolve(__dirname, '../../../../../tmp/socialbuttons_polish2');
   fs.mkdirSync(out, {recursive: true});
   page.setDefaultTimeout(25000);
 
@@ -32,7 +33,7 @@ const { launch } = require('./puppeteer.cjs');
   page.on('requestfailed', (r) => network.push(r.url() + ': ' + ((r.failure() && r.failure().errorText) || '')));
   page.on('response', (r) => { if (r.status() >= 400) network.push(r.status() + ' ' + r.url()); });
 
-  const DEVICE_WIDTH = {desktop: 1096, tablet: 768, mobile: 375};
+  const DEVICE_WIDTH = {tablet: 768, mobile: 375};
   const FRAME = '#wb-canvas';
   // 40px 按钮 + 8px 间距：4 个图标需要 184px。桌面/平板给得下，手机只给 120px 必须换行。
   const DEVICE_BOX = {desktop: 480, tablet: 240, mobile: 120};
@@ -41,46 +42,13 @@ const { launch } = require('./puppeteer.cjs');
   await page.setViewport({width: 1440, height: 1000});
 
   const settled = async () => {
-    try {
-      await page.waitForFunction(() => {
-        const frame = document.querySelector('#wb-canvas');
-        const doc = frame && frame.contentDocument;
-        return !!doc && !!doc.querySelector('.sky-c-social.sky-social') && !frame.dataset.geometryValidating && !window.__wb._geometryPendingPatch;
-      });
-    } catch (e) {
-      // 画布没就绪时把现场打出来：缺的是根节点、还是设备壳没切、还是补丁没停。
-      const diag = await page.evaluate(() => {
-        const frame = document.querySelector('#wb-canvas');
-        const doc = frame && frame.contentDocument;
-        return {
-          hasFrame: !!frame,
-          bodyLen: doc ? doc.body.innerHTML.length : 0,
-          classes: doc ? [...doc.querySelectorAll('[class*="sky-c-"]')].slice(0, 6).map((el) => el.className) : [],
-          hasWb: !!window.__wb,
-          device: window.__wb && window.__wb.device,
-          pending: !!(window.__wb && window.__wb._geometryPendingPatch),
-          innerWidth: frame && frame.contentWindow && frame.contentWindow.innerWidth,
-        };
-      });
-      console.error('SETTLE-FAIL ' + JSON.stringify(diag));
-      throw e;
-    }
-    // 画布补丁是持续请求，网络永远可能不"安静"：这一步只是给补丁一个
-    // 收敛窗口，等不到就继续（真正的事实由后面的 DOM 断言校验）。
-    await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(() => {});
+    await canvasReady(page, '.sky-c-social.sky-social');
+    await page.waitForNetworkIdle({idleTime: 180, timeout: 3000}).catch(()=>{});
   };
 
   async function checkDevice(label) {
-    const width = DEVICE_WIDTH[activeDevice];
-    await page.waitForFunction(
-      (device, w) => window.__wb && window.__wb.device === device && document.querySelector('#wb-canvas').contentWindow.innerWidth === w,
-      {}, activeDevice, width,
-    );
-    const actual = await page.evaluate(() => ({
-      device: window.__wb.device,
-      width: document.querySelector('#wb-canvas').contentWindow.innerWidth,
-      shell: innerWidth,
-    }));
+    const width = activeDevice === 'desktop' ? await desktopWidth(page) : DEVICE_WIDTH[activeDevice];
+    const actual = await deviceState(page, activeDevice, width);
     assert.deepEqual(actual, {device: activeDevice, width, shell: 1440}, label + ' 真实设备与外壳');
     records.push({label, actual});
   }
@@ -125,7 +93,7 @@ const { launch } = require('./puppeteer.cjs');
     await openTab(tab);
     const before = await state();
     const el = await fieldHandle(label);
-    await el.click();
+    await revealControl(el); await el.click();
     await page.keyboard.down('Control'); await page.keyboard.press('A'); await page.keyboard.up('Control');
     await page.keyboard.sendCharacter(String(value));
     await page.keyboard.press('Tab');
@@ -164,7 +132,8 @@ const { launch } = require('./puppeteer.cjs');
           width: Math.round(box.width),
           height: Math.round(box.height),
           text: (el.textContent || '').trim(),
-          hasSvg: !!el.querySelector('svg'),
+          hasSvg: !!el.querySelector('svg path[d]'),
+          label: el.getAttribute('aria-label'),
         };
       };
       return {
@@ -202,12 +171,13 @@ const { launch } = require('./puppeteer.cjs');
   assert.equal(m.facebook.tag, 'a', 'facebook 应是链接');
   assert.equal(m.facebook.color, 'rgb(24, 119, 242)', '品牌色没命中 facebook: ' + m.facebook.color);
   assert.equal(m.facebook.radius, '10px', 'rounded 形状应跟站点圆角令牌: ' + m.facebook.radius);
-  assert.equal(m.github.hasSvg, false, 'github 没有 SVG，不该凭空出现图标');
-  assert.equal(m.github.text, 'G', '无图标平台应用首字母兜底: ' + JSON.stringify(m.github.text));
+  assert.equal(m.github.hasSvg, true, 'GitHub 使用品牌图标');
+  assert.match(m.github.label, /^github$/i);
+  assert.equal(m.github.text, '', '已有图标不应重复显示字母: ' + JSON.stringify(m.github.text));
   assert.equal(m.github.color, 'rgb(24, 23, 23)', 'github 的品牌色也要生效: ' + m.github.color);
   assert.equal(m.spotify.tag, 'span', '空链接必须是 span');
   assert.equal(m.spotify.href, null, '空链接不能带 href');
-  console.log('SOCIAL-RENDER-OK fallback=' + m.github.text + ' emptyLink=' + m.spotify.tag);
+  console.log('SOCIAL-RENDER-OK svg=' + m.github.hasSvg + ' emptyLink=' + m.spotify.tag);
   await page.screenshot({path: out + '/editor-desktop.png'});
 
   // 三端各自设置宽度：手机给 120px，四个图标必须换行。
@@ -229,6 +199,7 @@ const { launch } = require('./puppeteer.cjs');
     const response = page.waitForResponse((r) => r.url().endsWith('/api/page/draft/save'));
     await page.click('#wb-save-draft');
     assert.equal((await response).status(), 200, '保存草稿未返回 200');
+    await page.waitForFunction(() => window.__wb.saveState === 'saved' && !window.__wb.busy);
     await page.reload();
     await settled();
     assert.equal(await page.evaluate(() => JSON.stringify(window.__wb.doc)), saved, device + ' 保存重开后文档不一致');
@@ -262,6 +233,8 @@ const { launch } = require('./puppeteer.cjs');
         hasBridge: document.querySelectorAll('[data-wb-field],[data-wb-bridge],#wb-inspector').length,
         facebookColor: getComputedStyle(facebook).backgroundColor,
         githubText: (github.textContent || '').trim(),
+        githubIcon: !!github.querySelector('svg path[d]'),
+        githubLabel: github.getAttribute('aria-label'),
         spotifyTag: spotify.tagName.toLowerCase(),
         spotifyHref: spotify.getAttribute('href'),
         page: document.documentElement.scrollWidth,
@@ -273,7 +246,9 @@ const { launch } = require('./puppeteer.cjs');
     assert.ok(view.page <= view.width + 1, device + ' 发布页横向滚动');
     assert.equal(view.emptyLinks, 0, device + ' 发布页出现 a[href=""]');
     assert.equal(view.facebookColor, 'rgb(24, 119, 242)', device + ' 发布页品牌色丢失: ' + view.facebookColor);
-    assert.equal(view.githubText, 'G', device + ' 发布页首字母兜底丢失: ' + view.githubText);
+    assert.equal(view.githubText, '');
+    assert.ok(view.githubIcon, device + ' 发布页 GitHub 图标丢失');
+    assert.match(view.githubLabel, /^github$/i);
     assert.equal(view.spotifyTag, 'span', device + ' 发布页空链接应渲染成 span');
     assert.equal(view.spotifyHref, null, device + ' 发布页空链接带上了 href');
     assert.ok(Math.abs(view.rootWidth - DEVICE_BOX[device]) <= 1, device + ' 发布页根宽度不对: ' + view.rootWidth);

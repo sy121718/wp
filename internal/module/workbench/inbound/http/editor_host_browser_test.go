@@ -1,6 +1,7 @@
 package workbenchhttp
 
 import (
+	"html"
 	"net"
 	"net/http"
 	"os"
@@ -25,6 +26,15 @@ import (
 // 生产应用鉴权环境不可得时，这是「编辑器工具 + 应用宿主适配」的行为验收；
 // 不冒充真实后台登录链路的验收。
 func TestEditorHostBrowserFixture(t *testing.T) {
+	runEditorHostBrowser(t, "editor_host_browser.cjs", "EDITOR-BROWSER-OK")
+}
+
+func TestEditorExitBrowser(t *testing.T) {
+	runEditorHostBrowser(t, "editor_exit_browser.cjs", "EDITOR-EXIT-OK")
+}
+
+func runEditorHostBrowser(t *testing.T, filename, marker string) {
+	t.Helper()
 	if os.Getenv("GOWP_EDITOR_BROWSER") != "1" {
 		t.Skip("浏览器夹具按需启用：GOWP_EDITOR_BROWSER=1 go test ./internal/module/workbench/inbound/http -run TestEditorHostBrowserFixture")
 	}
@@ -36,6 +46,10 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 	router.StaticFS("/static", staticFS)
+	router.GET("/favicon.ico", func(c *web.Ctx) { c.WriteHeader(http.StatusNoContent) })
+	router.GET("/api/media/list", func(c *web.Ctx) {
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "message": "", "data": map[string]any{"list": []any{}, "total": 0}})
+	})
 
 	// 宿主桩：保存第一次冲突、第二次成功；构建失败；发布成功。
 	// 每个视口先调 /qa/reset 开始新一代；每代第一次保存返回 409，重试成功。
@@ -57,7 +71,7 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 				})
 				return
 			}
-			c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"draftVersion": 2, "renderMode": "document"}})
+			c.JSON(http.StatusOK, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": 2, "renderMode": "document"}})
 			return
 		}
 		block := c.Request().URL.Path == "/admin/blocks/save-content"
@@ -73,7 +87,7 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 			c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<p role="status">已保存</p>`))
 			return
 		}
-		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"draftVersion": 2}})
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": 2}})
 	}
 	for _, path := range []string{
 		"/api/page/draft/save", "/admin/blocks/save-content",
@@ -85,29 +99,29 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 		c.JSON(http.StatusInternalServerError, map[string]any{"code": 500, "message": "构建失败：请重试"})
 	})
 	router.POST("/api/page/publish", func(c *web.Ctx) {
-		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{}})
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "message": "", "data": map[string]any{}})
 	})
 	router.POST("/workbench/inspector", func(c *web.Ctx) {
-		c.SetHeader("Content-Type", "text/html; charset=utf-8")
-		c.String(http.StatusOK, `<details class="wb-inspector-group" data-wb-section="content" open><summary class="wb-inspector-section">内容</summary><div class="wb-field"><label>文本</label><input type="text" data-wb-path="text" data-wb-kind="text" value="你好"></div></details>`)
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<details class="wb-inspector-group" data-wb-section="content" open><summary class="wb-inspector-section">内容</summary><div class="wb-field"><label>文本</label><input type="text" data-wb-path="text" data-wb-kind="text" value="你好"></div></details>`))
 	})
 	router.POST("/workbench/outline", func(c *web.Ctx) {
-		c.SetHeader("Content-Type", "text/html; charset=utf-8")
-		c.String(http.StatusOK, `<ul><li><div class="wb-node is-selected" role="treeitem" tabindex="0" data-id="n1" data-type="core.text" draggable="true"><button class="wb-caret"></button><span class="wb-node-name" data-named="1">标题文本</span><span class="wb-node-actions"><button type="button" class="wb-node-action" data-wb-op="del">✕</button></span></div></li></ul>`)
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<ul><li><div class="wb-node is-selected" role="treeitem" tabindex="0" data-id="n1" data-type="core.text" draggable="true"><button class="wb-caret"></button><span class="wb-node-name" data-named="1">标题文本</span><span class="wb-node-actions"><button type="button" class="wb-node-action" data-wb-op="del">✕</button></span></div></li></ul>`))
 	})
 	preview := func(c *web.Ctx) {
 		// 回显本次提交的文档，夹具据此区分「初始加载」与「刷新后重新渲染」。
 		submitted := c.PostFormValue("draftDocument")
-		c.SetHeader("Content-Type", "text/html; charset=utf-8")
-		c.String(http.StatusOK, `<!doctype html><html lang="zh-CN"><body><div data-sky-id="n1" class="sky-c-n1" style="height:1600px">预览正文</div><pre id="preview-doc">%s</pre></body></html>`, submitted)
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte(`<!doctype html><html lang="zh-CN"><body><div data-sky-id="n1" class="sky-c-n1" style="height:1600px">预览正文</div><pre id="preview-doc">`+html.EscapeString(submitted)+`</pre></body></html>`))
 	}
 	for _, path := range []string{"/workbench/preview", "/workbench/block/preview", "/workbench/template/preview"} {
 		router.GET(path, preview)
 		router.POST(path, preview)
 	}
 	// 块保存成功后的安全回跳目标。
+	router.GET("/admin", func(c *web.Ctx) {
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte("<!doctype html><title>后台首页</title><link rel=stylesheet href=/static/css/theme.min.css>"))
+	})
 	router.GET("/admin/blocks", func(c *web.Ctx) {
-		c.String(http.StatusOK, "<!doctype html><title>块列表</title>")
+		c.Bytes(http.StatusOK, "text/html; charset=utf-8", []byte("<!doctype html><title>块列表</title>"))
 	})
 
 	doc := `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"n1","type":"core.text","props":{"text":"你好"}}]}`
@@ -118,7 +132,7 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 			c.JSON(http.StatusNotFound, map[string]any{"code": 404})
 			return
 		}
-		c.JSON(http.StatusOK, map[string]any{"code": 200, "data": map[string]any{"draftVersion": 2, "draftDocument": json.RawMessage(doc)}})
+		c.JSON(http.StatusOK, map[string]any{"code": 200, "message": "", "data": map[string]any{"draftVersion": 2, "draftDocument": json.RawMessage(doc)}})
 	})
 	type mode struct {
 		name, preview, meta string
@@ -180,7 +194,7 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 	if err != nil {
 		t.Fatal("浏览器夹具需要 node")
 	}
-	script, err := filepath.Abs("../fixtures/editor_host_browser.cjs")
+	script, err := filepath.Abs("../fixtures/" + filename)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +204,7 @@ func TestEditorHostBrowserFixture(t *testing.T) {
 	if err != nil {
 		t.Fatalf("浏览器夹具失败: %v\n%s", err, out)
 	}
-	if !strings.Contains(string(out), "EDITOR-BROWSER-OK") {
+	if !strings.Contains(string(out), marker) {
 		t.Fatalf("浏览器夹具未报告成功:\n%s", out)
 	}
 	t.Log(string(out))

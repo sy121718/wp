@@ -12,7 +12,7 @@ with sync_playwright() as pw:
         args=['--disable-background-networking', '--disable-component-update', '--disable-sync', '--no-first-run',
               '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE 127.0.0.1'])
     context = browser.new_context(viewport={'width': width, 'height': 800 if width == 360 else 839 if mobile else 850},
-                                  has_touch=mobile, is_mobile=mobile, device_scale_factor=2.625 if mobile else 1, service_workers='block')
+                                  has_touch=mobile, is_mobile=mobile, device_scale_factor=2.625 if mobile else 1)
     def isolate(ctx):
         ctx.route('**/*', lambda route: route.continue_() if route.request.url.startswith(origin + '/') else route.abort())
     isolate(context)
@@ -38,15 +38,14 @@ with sync_playwright() as pw:
             click(page.locator('#wb-library-close'))
             assert not panel.is_visible() and not page.evaluate('__wb.immersive')
 
+    def canvas_ready():
+        # 页面壳和节点可见时，画布仍可能在握手或即将换文档，首触必须落在已接管交互的画布上。
+        page.wait_for_function('window.__wb?._canvasBridgeAlive && !__wb._canvasTimer && !__wb._geometryPendingPatch')
+
     def select_node(node):
-        def sample(stage):
-            return page.evaluate("""([node,stage])=>{const f=document.querySelector('#wb-canvas'),d=f.contentDocument,e=d.querySelector('.sky-c-'+node),r=e?.getBoundingClientRect(),fr=f.getBoundingClientRect();const out=x=>x?{tag:x.tagName,id:x.id,cls:String(x.className),rect:x.getBoundingClientRect().toJSON()}:null;return {stage,node,selected:__wb.selectedId,frame:fr.toJSON(),nodeRect:r?.toJSON(),hit:r?out(d.elementFromPoint(r.x+r.width/2,r.y+r.height/2)):null,outer:r?out(document.elementFromPoint(fr.x+(r.x+r.width/2)*fr.width/f.clientWidth,fr.y+(r.y+r.height/2)*fr.height/f.clientHeight)):null,tools:[...document.querySelectorAll('[class*=quick],[class*=safe],[class*=toolbar]')].filter(x=>x.getBoundingClientRect().width).map(out),events:window.__headingEvents||[],innerEvents:d.__headingEvents||[]}}""", [node, stage])
-        print('选择诊断', sample('关闭前'), flush=True)
         close_mobile()
-        page.evaluate("""()=>{window.__headingEvents=[];const d=document.querySelector('#wb-canvas').contentDocument;d.__headingEvents=[];for(const doc of [document,d]){if(doc.__headingHook)continue;doc.__headingHook=true;for(const type of ['pointerdown','pointerup','click','touchstart'])doc.addEventListener(type,e=>{const t=e.target;(doc===document?window:doc).__headingEvents.push({type,x:e.clientX,y:e.clientY,tag:t.tagName,id:t.id,cls:String(t.className)})},true)}}""")
-        print('选择诊断', sample('点击前'), flush=True)
+        canvas_ready()
         click(canvas_node(node))
-        print('选择诊断', sample('点击后'), flush=True)
         page.wait_for_function('id => __wb.selectedId === id', arg=node)
         assert panel.is_visible()
 
@@ -54,6 +53,7 @@ with sync_playwright() as pw:
         page.wait_for_function(expr)
 
     # 用真实视口坐标，不调用编辑器 select()，也不从侧栏点结构树绕过遮挡。
+    canvas_ready()
     heading = canvas_node('intro')
     heading.wait_for()
     box = heading.bounding_box()
@@ -71,16 +71,26 @@ with sync_playwright() as pw:
         close_mobile()
         click(page.get_by_label('页面菜单'))
         click(page.locator('[data-wb-view=settings]'))
+        page.locator('#wb-settings-content').wait_for()
         page.locator('#wb-settings-content [data-wb-setting="settings.seo.title"]').wait_for()
         close_mobile()
         click(page.locator('#wb-device-tablet'))
         wrap = page.locator('.wb-canvas-wrap')
         assert wrap.evaluate('e=>e.scrollWidth>e.clientWidth') and page.evaluate('document.documentElement.scrollWidth===innerWidth')
-        # 真实 Chromium 触屏滑动，只有内部画布会横向滚动。
+        # 切换宽度后等待内外两层完成布局。逐帧滑动，确保浏览器在抬手前收到连续触点。
+        frame.locator('body').evaluate("el => new Promise(done => requestAnimationFrame(() => requestAnimationFrame(() => done())))")
+        assert frame.locator('body').evaluate('el => el.ownerDocument.defaultView.innerWidth') == 768
+        swipe_y = round(wrap.evaluate('el => {const b=el.getBoundingClientRect();return b.top+b.height*0.62}'))
+        start, end = width - 36, 42
+        assert page.evaluate('([x,y])=>document.elementFromPoint(x,y)?.id', [start, swipe_y]) == 'wb-canvas'
+        before = wrap.evaluate('e=>e.scrollLeft')
         cdp = context.new_cdp_session(page)
-        for phase, px in [('touchStart', width - 25), ('touchMove', width - 90), ('touchMove', 30), ('touchEnd', 0)]:
-            cdp.send('Input.dispatchTouchEvent', {'type': phase, 'touchPoints': [] if phase == 'touchEnd' else [{'x': px, 'y': 500}]})
-        page.wait_for_function('document.querySelector(".wb-canvas-wrap").scrollLeft > 0')
+        for step in range(10):
+            px = round(start + (end - start) * step / 9)
+            cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove' if step else 'touchStart', 'touchPoints': [{'x': px, 'y': swipe_y}]})
+            page.evaluate('() => new Promise(done => requestAnimationFrame(done))')
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+        page.wait_for_function('left => document.querySelector(".wb-canvas-wrap").scrollLeft > left', arg=before)
         assert page.evaluate('scrollX === 0')
         print("真实横划：内部 scrollLeft", wrap.evaluate("e=>e.scrollLeft"), "外层 scrollX", page.evaluate("scrollX"))
         click(page.locator('#wb-device-desktop'))
@@ -118,6 +128,7 @@ with sync_playwright() as pw:
     wait_props('__wb.findNode("jump").props.value === "custom-section"')
     page.wait_for_function('document.querySelector("[data-wb-heading-link]")?.value === ""')
     pick.select_option(label=second_label)
+    page.wait_for_function('id => __wb.findNode("jump").props.value === id', arg=anchor)
     select_node('second')
     title_text = page.locator('#inspector-panel [data-wb-path=text]')
     title_text.fill('更新后的课程说明'); title_text.press('Tab')
@@ -140,7 +151,7 @@ with sync_playwright() as pw:
     click(page.locator('#wb-publish')); click(page.locator('.wb-confirm-ok'))
     page.wait_for_function('!__wb.busy && __wb.notice.includes("已发布")')
     assert writes[-3:] == ['/api/page/draft/save','/api/page/build','/api/page/publish'], writes
-    visitor = browser.new_context(service_workers='block'); isolate(visitor)
+    visitor = browser.new_context(); isolate(visitor)
     public = visitor.new_page(); public.goto(origin + '/course'); assert public.locator('meta[name=site-preview-mode]').count() == 0
     public.get_by_role('link', name='查看详情').click()
     assert urlsplit(public.url).fragment == anchor and public.locator(':target').inner_text() == '更新后的课程说明'

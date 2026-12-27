@@ -2,11 +2,14 @@ package aiservice
 
 import (
 	"context"
+	"errors"
+	"math"
+	"regexp"
+	"time"
+
 	aienums "go_wp/internal/module/ai/enums"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/utils"
-	"math"
-	"time"
 )
 
 type saleMetrics struct {
@@ -69,53 +72,9 @@ func (p *OpenAPIToolProvider) businessAnalysis(ctx context.Context, uid int64, a
 			return bad, nil
 		}
 	}
-	n := input.Days
-	date := func(offset int) string { return end.AddDate(0, 0, offset).Format(time.DateOnly) }
-	out := businessReport{Project: scope.Project, Site: scope.Site, Current: businessPeriod{From: date(1 - n), To: date(0)}, Previous: businessPeriod{From: date(1 - 2*n), To: date(-n)}, Daily: make([]businessDay, n)}
-	for i := range out.Daily {
-		out.Daily[i].Day = date(1 - n + i)
-	}
-	read := func(path, from, to string, dst any) (aienums.ToolCallStatus, error) {
-		data, err := json.Marshal(callAPIArgs{Method: "GET", Path: path, Query: map[string]any{"from": from, "to": to}})
-		if err != nil {
-			return aienums.ToolCallStatusFailed, err
-		}
-		r, err := p.runCallAPI(ctx, uid, string(data))
-		if err != nil || r.Status != aienums.ToolCallStatusOK {
-			return r.Status, err
-		}
-		if json.Unmarshal([]byte(r.Text), dst) != nil {
-			return aienums.ToolCallStatusFailed, nil
-		}
-		return r.Status, nil
-	}
-	var sales struct {
-		Data dailySales `json:"data"`
-	}
-	var err error
-	out.SalesStatus, err = read("/api/v1/orders/metrics/daily", out.Previous.From, out.Current.To, &sales)
+	out, err := readBusinessReport(ctx, p, scope, end, input.Days, "")
 	if err != nil {
 		return ToolRunResult{}, err
-	}
-	if out.SalesStatus == aienums.ToolCallStatusOK && !out.includeSales(sales.Data) {
-		out.SalesStatus = aienums.ToolCallStatusFailed
-	}
-	var current, previous struct {
-		Data trafficPeriod `json:"data"`
-	}
-	out.TrafficStatus, err = read("/api/v1/analytics/summary", out.Current.From, out.Current.To, &current)
-	if err != nil {
-		return ToolRunResult{}, err
-	}
-	// 两个窗口分别统计访客，绝不将每天的 UV 相加冒充窗口内去重数。
-	if out.TrafficStatus == aienums.ToolCallStatusOK {
-		out.TrafficStatus, err = read("/api/v1/analytics/summary", out.Previous.From, out.Previous.To, &previous)
-		if err != nil {
-			return ToolRunResult{}, err
-		}
-		if out.TrafficStatus == aienums.ToolCallStatusOK && !out.includeTraffic(current.Data, previous.Data) {
-			out.TrafficStatus = aienums.ToolCallStatusFailed
-		}
 	}
 	if out.Current.Sales == nil && out.Current.Traffic == nil {
 		status := aienums.ToolCallStatusFailed
@@ -124,10 +83,58 @@ func (p *OpenAPIToolProvider) businessAnalysis(ctx context.Context, uid int64, a
 		}
 		return ToolRunResult{Status: status, Text: "未取得授权范围内的订单或流量指标，不能当作零值。"}, nil
 	}
-	out.comparePeriods()
 	data, err := json.Marshal(out)
 	return ToolRunResult{Status: aienums.ToolCallStatusOK, Text: string(data)}, err
 }
+
+// 对话分析和经营检测共用相同的完整日、来源校验和比较规则。单项复查只访问对应来源。
+func readBusinessReport(ctx context.Context, tools ToolProvider, scope overviewScope, end time.Time, n int, source string) (businessReport, error) {
+	date := func(offset int) string { return end.AddDate(0, 0, offset).Format(time.DateOnly) }
+	out := businessReport{Project: scope.Project, Site: scope.Site, Current: businessPeriod{From: date(1 - n), To: date(0)}, Previous: businessPeriod{From: date(1 - 2*n), To: date(-n)}, Daily: make([]businessDay, n)}
+	for i := range out.Daily {
+		out.Daily[i].Day = date(1 - n + i)
+	}
+	read := func(path, from, to string, dst any) (aienums.ToolCallStatus, error) {
+		query := map[string]any{"from": from, "to": to}
+		if path == operationTraffic {
+			query["pathLimit"], query["rankLimit"] = 1, 1
+		}
+		r, err := readOperation(ctx, tools, scope, path, query)
+		if err != nil {
+			return aienums.ToolCallStatusFailed, err
+		}
+		if r.Status != aienums.ToolCallStatusOK {
+			return r.Status, nil
+		}
+		if !decodeOperation(r, dst) {
+			return aienums.ToolCallStatusFailed, nil
+		}
+		return r.Status, nil
+	}
+	var salesErr, trafficErr error
+	if source == "" || source == "orders" {
+		var sales dailySales
+		out.SalesStatus, salesErr = read(operationSales, out.Previous.From, out.Current.To, &sales)
+		if out.SalesStatus == aienums.ToolCallStatusOK && !out.includeSales(sales) {
+			out.SalesStatus = aienums.ToolCallStatusFailed
+		}
+	}
+	if source == "" || source == "analytics" {
+		var current, previous trafficPeriod
+		out.TrafficStatus, trafficErr = read(operationTraffic, out.Current.From, out.Current.To, &current)
+		// 两个窗口分别统计访客，绝不将每天的 UV 相加冒充窗口内去重数。
+		if out.TrafficStatus == aienums.ToolCallStatusOK {
+			out.TrafficStatus, trafficErr = read(operationTraffic, out.Previous.From, out.Previous.To, &previous)
+			if out.TrafficStatus == aienums.ToolCallStatusOK && !out.includeTraffic(current, previous) {
+				out.TrafficStatus = aienums.ToolCallStatusFailed
+			}
+		}
+	}
+	out.comparePeriods()
+	return out, errors.Join(salesErr, trafficErr)
+}
+
+var operationCurrency = regexp.MustCompile(`^[A-Z]{3}$`)
 
 type dailySales struct {
 	Project  string `json:"projectId"`
@@ -137,15 +144,15 @@ type dailySales struct {
 	To       string `json:"to"`
 	Points   []struct {
 		Day    string `json:"day"`
-		Orders int64  `json:"orderCount"`
-		Paid   int64  `json:"paidOrderCount"`
-		Net    int64  `json:"netSales"`
+		Orders *int64 `json:"orderCount"`
+		Paid   *int64 `json:"paidOrderCount"`
+		Net    *int64 `json:"netSales"`
 	} `json:"points"`
 }
 
 func (out *businessReport) includeSales(s dailySales) bool {
 	n := len(out.Daily)
-	if s.Project != out.Project || s.Site != out.Site || s.From != out.Previous.From || s.To != out.Current.To || len(s.Points) != 2*n || s.Currency == "" {
+	if s.Project != out.Project || s.Site != out.Site || s.From != out.Previous.From || s.To != out.Current.To || len(s.Points) != 2*n || !operationCurrency.MatchString(s.Currency) {
 		return false
 	}
 	var previous, current saleMetrics
@@ -154,7 +161,7 @@ func (out *businessReport) includeSales(s dailySales) bool {
 		return false
 	}
 	for i, v := range s.Points {
-		if v.Day != first.AddDate(0, 0, i).Format(time.DateOnly) || v.Orders < 0 || v.Paid < 0 || v.Paid > v.Orders {
+		if v.Day != first.AddDate(0, 0, i).Format(time.DateOnly) || v.Orders == nil || v.Net == nil || v.Paid == nil || *v.Orders < 0 || *v.Paid < 0 || *v.Paid > *v.Orders {
 			return false
 		}
 		period := &previous
@@ -164,17 +171,17 @@ func (out *businessReport) includeSales(s dailySales) bool {
 				return false
 			}
 		}
-		if period.Orders > math.MaxInt64-v.Orders || v.Net > 0 && period.Net > math.MaxInt64-v.Net || v.Net < 0 && period.Net < math.MinInt64-v.Net {
+		if period.Orders > math.MaxInt64-*v.Orders || *v.Net > 0 && period.Net > math.MaxInt64-*v.Net || *v.Net < 0 && period.Net < math.MinInt64-*v.Net {
 			return false
 		}
-		period.Orders += v.Orders
-		period.Paid += v.Paid
-		period.Net += v.Net
+		period.Orders += *v.Orders
+		period.Paid += *v.Paid
+		period.Net += *v.Net
 	}
 	out.Currency = s.Currency
 	out.Previous.Sales, out.Current.Sales = &previous, &current
 	for i, v := range s.Points[n:] {
-		out.Daily[i].Sales = &saleMetrics{v.Orders, v.Paid, v.Net}
+		out.Daily[i].Sales = &saleMetrics{*v.Orders, *v.Paid, *v.Net}
 	}
 	return true
 }
@@ -184,38 +191,46 @@ type trafficPeriod struct {
 	Site     string `json:"siteId"`
 	From     string `json:"from"`
 	To       string `json:"to"`
-	Views    int64  `json:"total"`
-	Visitors int64  `json:"visitors"`
+	Views    *int64 `json:"total"`
+	Visitors *int64 `json:"visitors"`
 	Metric   string `json:"visitorsMetric"`
 	Daily    []struct {
 		Day      string `json:"day"`
-		Views    int64  `json:"views"`
-		Visitors int64  `json:"visitors"`
+		Views    *int64 `json:"views"`
+		Visitors *int64 `json:"visitors"`
 	} `json:"daily"`
 }
 
 func (out *businessReport) includeTraffic(c, p trafficPeriod) bool {
-	valid := func(r trafficPeriod, w businessPeriod) bool {
-		return r.Project == out.Project && r.Site == out.Site && r.From == w.From && r.To == w.To && (r.Metric == "unique" || r.Metric == "visitor_days")
-	}
-	if !valid(c, out.Current) || !valid(p, out.Previous) {
-		return false
-	}
-
-	days := make(map[string]trafficMetrics, len(c.Daily))
-	var total int64
-	for _, d := range c.Daily {
-		if _, exists := days[d.Day]; exists || d.Day < c.From || d.Day > c.To || d.Views < 0 || d.Visitors < 0 || total > math.MaxInt64-d.Views {
-			return false
+	// 流量接口允许没有访问的日期不返回日行，但两个窗口的已返回行都必须与汇总吻合。
+	period := func(r trafficPeriod, w businessPeriod) (map[string]trafficMetrics, bool) {
+		if r.Project != out.Project || r.Site != out.Site || r.From != w.From || r.To != w.To || (r.Metric != "unique" && r.Metric != "visitor_days") ||
+			r.Views == nil || r.Visitors == nil || *r.Views < 0 || *r.Visitors < 0 || *r.Visitors > *r.Views || r.Daily == nil || len(r.Daily) > len(out.Daily) {
+			return nil, false
 		}
-		total += d.Views
-		days[d.Day] = trafficMetrics{d.Views, d.Visitors}
+		days := make(map[string]trafficMetrics, len(r.Daily))
+		var total int64
+		for _, d := range r.Daily {
+			if _, err := utils.ParseDateOnlyUTC(d.Day); err != nil || d.Day < r.From || d.Day > r.To || d.Views == nil || d.Visitors == nil || *d.Views < 0 || *d.Visitors < 0 || *d.Visitors > *d.Views || total > math.MaxInt64-*d.Views {
+				return nil, false
+			}
+			if _, exists := days[d.Day]; exists {
+				return nil, false
+			}
+			total += *d.Views
+			days[d.Day] = trafficMetrics{*d.Views, *d.Visitors}
+		}
+		return days, total == *r.Views
 	}
-	if total != c.Views {
+	days, ok := period(c, out.Current)
+	if !ok {
 		return false
 	}
-	out.Current.Traffic, out.Current.Metric = &trafficMetrics{c.Views, c.Visitors}, c.Metric
-	out.Previous.Traffic, out.Previous.Metric = &trafficMetrics{p.Views, p.Visitors}, p.Metric
+	if _, ok = period(p, out.Previous); !ok {
+		return false
+	}
+	out.Current.Traffic, out.Current.Metric = &trafficMetrics{*c.Views, *c.Visitors}, c.Metric
+	out.Previous.Traffic, out.Previous.Metric = &trafficMetrics{*p.Views, *p.Visitors}, p.Metric
 	for i, d := range out.Daily {
 		v := days[d.Day]
 		out.Daily[i].Traffic = &v

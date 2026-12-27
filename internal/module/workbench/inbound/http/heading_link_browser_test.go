@@ -54,6 +54,8 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 			store := &publish.LocalStore{Root: dir}
 			active := &publish.LocalPublicationStore{ActiveRoot: filepath.Join(dir, "public", "active")}
 			router := newInspectorRouter(t)
+			view.SetAdminPort(view.AdminPort{CSRFToken: func(*web.Ctx) string { return "test" }})
+			t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 			router.Use(func(c *web.Ctx) { view.AttachScope(c); c.Next() })
 			router.Group("").Fragment().POST("/workbench/outline", (&Handle{}).OutlineTree)
 			view.InstallOnRouter(router)
@@ -67,7 +69,9 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 				t.Fatal(err)
 			}
 			router.StaticFS("/static", assets)
-			ok := func(c *web.Ctx, data any) { c.JSON(http.StatusOK, map[string]any{"code": 200, "data": data}) }
+			ok := func(c *web.Ctx, data any) {
+				c.JSON(http.StatusOK, map[string]any{"code": 200, "message": "", "data": data})
+			}
 			compile := func(raw []byte, mode builder.CompileMode) (string, error) {
 				p, err := builder.ParsePage(raw)
 				if err != nil {
@@ -113,6 +117,7 @@ func TestEditorHeadingLinkBrowser(t *testing.T) {
 			}
 			router.GET("/workbench/preview", preview)
 			router.POST("/workbench/preview", preview)
+			router.POST("/workbench/preview/node", (&Handle{}).NodePreview).JSON()
 			router.POST("/api/page/draft/save", func(c *web.Ctx) {
 				type saveInput struct {
 					DraftDocument   json.RawMessage `json:"draftDocument"`

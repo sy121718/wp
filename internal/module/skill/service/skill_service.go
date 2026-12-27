@@ -20,6 +20,7 @@ import (
 	"go_wp/pkg/enums"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/rls"
 )
 
 const (
@@ -124,6 +125,13 @@ func (s *Service) Page(ctx context.Context, projectID string) (*skilldto.SkillPa
 			Version: pkg.Version, Enabled: enabled, NextEnabled: !enabled,
 		})
 	}
+	if projects != nil {
+		installed, err := s.repositoryRows(ctx, selected)
+		if err != nil {
+			return nil, err
+		}
+		resp.Skills = append(resp.Skills, installed...)
+	}
 	runs, err := s.m.ListRuns(ctx, selected, runListLimit)
 	if err != nil {
 		return nil, err
@@ -155,6 +163,21 @@ func (s *Service) Toggle(ctx context.Context, req *skilldto.SkillToggleReq) erro
 	if err = validateProject(projectID, projects); err != nil {
 		return err
 	}
+	if strings.HasPrefix(skillKey, "repo_") {
+		if projects == nil {
+			return enums.AuthError(enums.ErrPermissionDenied)
+		}
+		return rls.InProjectScope(ctx, s.m.DB(), projectID, func(tx *gorm.DB) error {
+			ok, err := s.m.ToggleRepositoryTx(tx, projectID, skillKey, uuid.NewString(), enabled)
+			if err != nil {
+				return err
+			}
+			if !ok {
+				return skillenums.Err(skillenums.ErrSkillMissing)
+			}
+			return nil
+		})
+	}
 	exists, err := s.m.PackageExists(ctx, skillKey)
 	if err != nil {
 		return err
@@ -182,32 +205,52 @@ func (s *Service) Run(ctx context.Context, req *skilldto.SkillRunReq, actorID ui
 	if err = validateProject(projectID, projects); err != nil {
 		return nil, err
 	}
-	bindings, err := s.m.BindingMap(ctx, projectID)
-	if err != nil {
-		return nil, err
-	}
-	packages, err := s.m.ListPackages(ctx)
-	if err != nil {
-		return nil, err
-	}
+	var repo *skillmodel.RepositoryVersion
 	version := ""
-	for _, pkg := range packages {
-		if pkg.SkillKey == skillKey {
-			version = pkg.Version
-			break
-		}
-	}
 	analysis := lookupAnalysis(skillKey)
-	if version == "" || analysis != nil && version != analysisVersion || analysis == nil && skillKey != skillKnowledgeSearch {
-		return nil, skillenums.Err(skillenums.ErrSkillMissing)
-	}
-	if !skillEnabled(bindings, skillKey) {
-		return nil, skillenums.Err(skillenums.ErrSkillDisabled)
+	if strings.HasPrefix(skillKey, "repo_") {
+		if actorID == 0 || projects == nil {
+			return nil, enums.AuthError(enums.ErrPermissionDenied)
+		}
+		repo, err = s.m.ActiveRepository(ctx, projectID, skillKey)
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			return nil, skillenums.Err(skillenums.ErrSkillMissing)
+		}
+		if err != nil {
+			return nil, err
+		}
+		if !repo.Enabled {
+			return nil, skillenums.Err(skillenums.ErrSkillDisabled)
+		}
+		version = repo.ContentHash
+	} else {
+		bindings, err := s.m.BindingMap(ctx, projectID)
+		if err != nil {
+			return nil, err
+		}
+		packages, err := s.m.ListPackages(ctx)
+		if err != nil {
+			return nil, err
+		}
+
+		for _, pkg := range packages {
+			if pkg.SkillKey == skillKey {
+				version = pkg.Version
+				break
+			}
+		}
+
+		if version == "" || analysis != nil && version != analysisVersion || analysis == nil && skillKey != skillKnowledgeSearch {
+			return nil, skillenums.Err(skillenums.ErrSkillMissing)
+		}
+		if !skillEnabled(bindings, skillKey) {
+			return nil, skillenums.Err(skillenums.ErrSkillDisabled)
+		}
 	}
 	var input skilldto.AnalysisInput
 	params := map[string]any{}
 	var raw []byte
-	if analysis != nil {
+	if analysis != nil || repo != nil {
 		input, err = parseAnalysis(req.Params)
 		if err != nil {
 			return nil, err
@@ -227,12 +270,17 @@ func (s *Service) Run(ctx context.Context, req *skilldto.SkillRunReq, actorID ui
 		ParamsHash: digest(raw), Status: "running", StartedAt: time.Now().UTC(),
 	}
 	evidence := map[string]any{"skill": skillKey, "version": version, "actor": actorID}
-	if analysis != nil {
+	if analysis != nil || repo != nil {
 		// 工程日志不是原文的保存位置。仅绑定输入、证据数量、审核目标和结果摘要。
 		run.Params, err = json.Marshal(map[string]int{"queryLength": utf8.RuneCountInString(input.Query), "textLength": utf8.RuneCountInString(input.Text),
 			"keywords": len(input.Keywords), "pages": len(input.Pages), "metrics": len(input.Metrics), "sources": len(input.Sources), "serp": len(input.SERP)})
 		if err != nil {
 			return nil, err
+		}
+		if repo != nil {
+			evidence["versionID"] = repo.ID
+			evidence["repository"] = repo.Repository
+			evidence["entry"] = repo.Entry
 		}
 		if skillKey == "content_auditor" {
 			body := auditTarget(input)
@@ -254,7 +302,9 @@ func (s *Service) Run(ctx context.Context, req *skilldto.SkillRunReq, actorID ui
 		return nil, err
 	}
 	result := &skilldto.SkillRunResp{RunID: run.ID, Skill: skillKey, Hits: []skilldto.SkillHitRow{}}
-	if analysis != nil {
+	if repo != nil {
+		result.Report, err = repositoryReport(repo, input)
+	} else if analysis != nil {
 		result.Report = analysis.run(input)
 		err = ctx.Err()
 	} else {

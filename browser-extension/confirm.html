@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><link rel="stylesheet" href="panel.css"><title>确认本次页面操作</title></head>
+<body>
+<header><span>Go WP</span><b>等待确认</b></header>
+<main>
+<h1>允许本次同页操作？</h1>
+<p id="origin"></p>
+<section><strong id="kind"></strong><p id="label"></p></section>
+<p>只定位到当前页锚点，或展开、收起详情。不会提交表单或打开其他页面。</p>
+<button id="deny" class="quiet">拒绝</button><button id="approve" disabled>仅允许这一次</button>
+<p id="message" role="status"></p>
+</main>
+<script type="module" src="confirm.js"></script>
+</body></html>
