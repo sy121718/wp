@@ -7,16 +7,16 @@
 - **开工基线 HEAD**：`69368a8af`（保留工作区已有 [enhance.ts](../../pkg/builder/components/matrixdigits/enhance.ts) 两处 `var` → `const` 修复，未覆盖、未夹带提交）。
 - **本轮本地提交序列**（均未推送）：
   - `0ad20b9a7` — A 组：`.input-group` / `.form-fieldset` / `.repeat-rows`；`dirty_guard.ts` reset 同步；`order_lines.ts` 克隆行唯一 ID。
-  - `50d632ef9` — B 组：新增公共 `upload_queue.jet` 与按需懒加载 `upload_queue.ts`。
+  - `50d632ef9` — B 组：新增公共 `upload_queue.html` 与按需懒加载 `upload_queue.ts`。
   - `b38548aa8` — C 组：`daterange.ts` 按 `locale()` 隔离缓存、非法顺序保留输入并提示；`auto_filter.ts` 增加 `refreshSeq` 防迟到覆盖。
-  - `3f1064f8c` — D 组：新增 `data_display.jet` 与四组合权限真实 Jet 表格渲染夹具。
+  - `3f1064f8c` — D 组：新增 `data_display.html` 与四组合权限真实 Jet 表格渲染夹具。
   - `b49855306` — E 组：对齐 `editor.css` 检查器 2px `:focus-visible` 与 `--sky-c-border-input`，新增真实 `inspector_panel.html` 渲染与零后台泄漏测试。
   - `656a5bdcc` — F 组：扩展 `cmd/ui-showcase` 六个第四期交互场景、剪贴板降级、最小源码编译测试与 17 条 `common.json` 短词条种子。
   - `acbee260d` — 门禁修复：`--sky-c-primary` 兜底统一为浅色真值 `#3d444f` 并登记 19 个新增公共类至 `cssUnusedAllowed`。
   - `d9fdfe446` — 初版六张 TSV 与 README。
   - `4d50f9b83` — **复验必修 B/F**：
     - `upload_queue.ts`：默认传输严格对齐 `request.ts` `readJSON`（同源、`redirect: 'error'`、拒 `X-UI-Action`、要求 `application/json`、`body.code === resp.status`、字符串 `message`、对象 `data`、可选 `data.id`）；每次尝试动态读取 `data-uq-action` / 字段名（不篡改在途请求）；所有入口统一校验 `maxBytes`（超限 1 字节零请求、`retryable=false` 禁重试，仅可移除）。
-    - `upload_queue.jet`：`fieldName` 留空默认跟随原生 `input[name]`，新增可选 `requireId`。
+    - `upload_queue.html`：`fieldName` 留空默认跟随原生 `input[name]`，新增可选 `requireId`。
     - `cmd/ui-showcase/main.go`：模拟上传端点改用限量流式 `r.MultipartReader()`（5 MiB 上限、零落临时文件），拒绝空 POST（415）、缺文件/非法字段（400）、超限（413），严格返回 JSON `{code, message, data}`。
     - `compile_iv_test.go`：扩为 19 项 `minimal` + 19 项 `source` 全量独立编译渲染校验，并重测空上传拒绝与 5 MiB 边界。
     - `.gitignore`：仅暂存并提交 `assetbuild` 托管的 `upload_queue.js` 与 `upload_queue.js.gz` 两行。

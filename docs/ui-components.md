@@ -709,7 +709,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 访客页面在发布时生成静态 HTML。构建器按实际使用的属性挑选脚本，`data-write` 引入 `request.js` 和 `native-form.js`，`data-site-read` 引入 `site-data.js`。发布时可以将这些脚本合并到按内容寻址的运行时文件，纯展示页无需加载表单提交逻辑。资源选择见 [ui_script.go](../pkg/builder/ui_script.go)。
 
-访客表单用原生 `method="post"` 和 `action` 指向已注册的界面端点。`data-write-session="visitor"` 让写请求从当前访客会话读取 CSRF 令牌，通过 `X-CSRF-Token` 提交。页面不能把后台令牌写入静态文件。以[账号组件](../pkg/builder/components/userforms/user_forms_widget.jet)的找回密码表单为例，外层组件负责读取会话并启用字段。
+访客表单用原生 `method="post"` 和 `action` 指向已注册的界面端点。`data-write-session="visitor"` 让写请求从当前访客会话读取 CSRF 令牌，通过 `X-CSRF-Token` 提交。页面不能把后台令牌写入静态文件。以[账号组件](../pkg/builder/components/userforms/user_forms_widget.html)的找回密码表单为例，外层组件负责读取会话并启用字段。
 
 ```jet
 <form method="post" action="/api/site/user/ui/forgot" data-user-flow="forgot"
@@ -725,7 +725,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 ```
 
 - 账号、购物车和订单表单用 `data-write-target="result"` 更新表单内的 `[data-write-result]`，保留各自的业务标记。动态插入的设备撤销表单也由同一个提交监听器处理。
-- [通用表单](../pkg/builder/components/form/form.jet)用 `data-site-read="/api/site/user/session"` 和 `data-site-view="visitorSession"` 准备会话。提交成功后，`data-write-target="this"` 配合 `data-write-swap="outerHTML"` 将整张表单换成回执。失败只更新 `[data-write-status]` 并保留输入。
+- [通用表单](../pkg/builder/components/form/form.html)用 `data-site-read="/api/site/user/session"` 和 `data-site-view="visitorSession"` 准备会话。提交成功后，`data-write-target="this"` 配合 `data-write-swap="outerHTML"` 将整张表单换成回执。失败只更新 `[data-write-status]` 并保留输入。
 - [工作流](../pkg/builder/workflow/enhance.ts)在 `write:start` 时记录满足条件的规则，在响应通过校验且交换完成后，收到同一次提交的 `write:success` 才执行。两个事件的 `detail.owner` 指向原表单，`detail.requestKey` 是仅用于比对身份的对象。整表替换后，成功事件改由 `document` 派发。请求期间继续修改字段不会改变本次规则，失败、取消和已被取代的响应不会触发成功动作。普通同步表单仍在 `submit` 时执行规则。
 
 运行 `bash scripts/check-write-attributes.sh`、`bash scripts/check-write-fields.sh`、`bash scripts/check-write-endpoints.sh` 和 `bash scripts/check-write-combinations.sh` 核对声明、字段、路由与动作组合。
@@ -950,16 +950,16 @@ Jet 按照 [筛选部件](../pkg/view/ui/templates/admin/partials/filter_control
 
 以下块不新增 `x-*` 模板语法，直接 `import` + `yield` 使用，无 JS 亦可工作：
 
-- `button.jet`：`uiButton(label, variant, size, disabled, ...)`
-- `input.jet`：`uiInput`、`uiSelectOpen` / `uiSelectClose`
-- `radio.jet`：`nativeRadio`（对应 `.radio`）
-- `switch.jet`：`nativeSwitch`（纯 CSS `role="switch"`，保留 `name` / `value` / `FormData`；`optimistic=true` 时挂载 `[data-wb-opt-switch]` 异步状态钩子）
-- `separator.jet`：`uiSeparator(orientation="horizontal"|"vertical")`
-- `spinner.jet`：`uiSpinner(size="sm"|"md"|"lg", label="")`（传 `label` 输出 `role="status"`，省略保持 `aria-hidden`；减动效模式静止虚环）
+- `button.html`：`uiButton(label, variant, size, disabled, ...)`
+- `input.html`：`uiInput`、`uiSelectOpen` / `uiSelectClose`
+- `radio.html`：`nativeRadio`（对应 `.radio`）
+- `switch.html`：`nativeSwitch`（纯 CSS `role="switch"`，保留 `name` / `value` / `FormData`；`optimistic=true` 时挂载 `[data-wb-opt-switch]` 异步状态钩子）
+- `separator.html`：`uiSeparator(orientation="horizontal"|"vertical")`
+- `spinner.html`：`uiSpinner(size="sm"|"md"|"lg", label="")`（传 `label` 输出 `role="status"`，省略保持 `aria-hidden`；减动效模式静止虚环）
 
 ### 11.3 四个微交互场景与弹层加固
 
-- **拆分按钮**（`split_button.jet` / `split_button.ts`）：新增 `showToggle=true`、`disabled=false` 与 `splitButtonLink`；无可用菜单项时自动隐藏空箭头并标 `data-split-single="1"`，键盘漫游跳过禁用项，`Tab` 关闭非模态菜单，链接点击不抢焦点。
+- **拆分按钮**（`split_button.html` / `split_button.ts`）：新增 `showToggle=true`、`disabled=false` 与 `splitButtonLink`；无可用菜单项时自动隐藏空箭头并标 `data-split-single="1"`，键盘漫游跳过禁用项，`Tab` 关闭非模态菜单，链接点击不抢焦点。
 - **数值精调与复位**（`scrub.ts` / `vernier.ts` / `reset_dot.ts`）：`pointercancel` / `lostpointercapture` / `Escape` 恢复拖动前初值且不派发 `change`（`WBUI.dispose` 保留当前值）；`reset_dot` 迁移 `WBUI.mount`，支持 `data-reset-for` / `data-reset-default` 声明式绑定默认值。
 - **表格跨行勾选与树表隐藏**（`swipe_check.ts` / `check_count.ts`）：跳过 `pointerType === 'touch'` 避免手机滚屏误选；排除 `disabled` 与 `tr[hidden]` 行；支持外部 `form` 关联的批量表单与 `data-check-all[form]`。
 - **乐观状态开关与保险盖**（`guarded_switch.ts`）：增加单调 `seq` 乱序响应丢弃、`aria-busy="true"` 与 220ms 延迟转圈、`wbui:switch-cancel` 事件及定时器清理；保护盖按 `Escape` 合盖并恢复焦点。保护盖与动画不可替代服务端鉴权或危险操作二次确认。
@@ -1024,7 +1024,7 @@ node --test pkg/view/ui/assets/js/ui/design-system-browser.test.cjs
 
 [媒体上传页](../internal/templates/admin/media/media_upload.html) 负责上传地址、分类和限制事实。其他业务页面通过媒体库选取资源。离线展示页只访问模拟接口。
 
-- [队列模板](../pkg/view/ui/templates/ui/upload_queue.jet) 提供原生文件输入、拖拽区域、状态列表和操作按钮。模板参数 `maxBytes` 使用字节数，`accept` 用于浏览器选择提示，服务端仍会验证文件。
+- [队列模板](../pkg/view/ui/templates/ui/upload_queue.html) 提供原生文件输入、拖拽区域、状态列表和操作按钮。模板参数 `maxBytes` 使用字节数，`accept` 用于浏览器选择提示，服务端仍会验证文件。
 - 媒体页使用 `serial=true`、`retry=false`、`requireId=true`。选取或拖入文件时记录同一队列内带有 `data-uq-field-value` 的具名字段。更改分类只影响之后选取的文件，未分类不发送 `category_id`。
 - [上传脚本](../pkg/view/ui/src/js/ui/upload_queue.ts) 按需加载。成功条目的 `wb:upload:settled` 事件在 `detail.data` 中提供回执对象。取消只中止浏览器请求，不能保证服务器已经回滚。
 - [浏览器测试](../internal/templates/static/js/media-admin-upload.test.cjs) 使用真实 Jet 页面与模拟 HTTP 回执。[隔离库测试](../public/test/media/feature/media_queue_test.go) 验证真实文件、分类、CSRF 和撤权后的数据状态。

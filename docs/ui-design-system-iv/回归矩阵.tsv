@@ -18,8 +18,8 @@ C04	起止逆序、单边为空	符合已声明约束，错误可理解且保留
 C05	快速切换并逆序返回	仅最后有效结果显示	Chromium 151 无认证夹具	浏览器夹具	daterange-and-filter-iv.test.cjs	mock 忽略 abort 时迟到响应仍被 refreshSeq 丢弃（afterStale=NEW）	internal/templates/static/js/ui/daterange-and-filter-iv.test.cjs	通过	b38548aa8	—
 C06	销毁再挂载，键盘及无脚本	原生字段可用，快捷按钮无重复事件	Chromium 151 无认证夹具	浏览器夹具	daterange-browser.test.cjs; showcase 10x remount	销毁再挂保留原生结构，无重复触发器或监听	internal/templates/static/js/ui/daterange-browser.test.cjs	通过	b38548aa8	—
 D01	头像加载失败、超长中英文和空值	稳定兜底，全文可访问，零值不消失	真实 Jet 渲染	模板渲染单测	TestDataDisplayAndTableFourPermissionCombos	无图稳定 fallback、details 键盘展开全文、零值 0 与缺失 — 区分	pkg/view/jet/data_display_test.go	通过	3f1064f8c	—
-D02	初次加载和已有列表刷新	加载状态可读，旧内容不无故清空	真实 showcase HTTP + Jet	展示页夹具	scenario-iv-data-states	loading skeleton 与保旧刷新 aria-busy=true 可切换且不清空旧行	cmd/ui-showcase/templates/demos/scenario_iv_data_states.jet	通过	656a5bdcc	—
-D03	空数据、无匹配、局部失败重试	状态可区分，重试保留筛选与输入	真实 showcase HTTP + Jet	展示页夹具	scenario-iv-data-states	empty/no-match/partial-error+retry 独立区分	cmd/ui-showcase/templates/demos/scenario_iv_data_states.jet	通过	656a5bdcc	—
+D02	初次加载和已有列表刷新	加载状态可读，旧内容不无故清空	真实 showcase HTTP + Jet	展示页夹具	scenario-iv-data-states	loading skeleton 与保旧刷新 aria-busy=true 可切换且不清空旧行	cmd/ui-showcase/templates/demos/scenario_iv_data_states.html	通过	656a5bdcc	—
+D03	空数据、无匹配、局部失败重试	状态可区分，重试保留筛选与输入	真实 showcase HTTP + Jet	展示页夹具	scenario-iv-data-states	empty/no-match/partial-error+retry 独立区分	cmd/ui-showcase/templates/demos/scenario_iv_data_states.html	通过	656a5bdcc	—
 D04	四种权限组合及外部批量表单	列数、空态跨列、操作入口与提交ID正确	真实 Jet 渲染	模板渲染单测	TestDataDisplayAndTableFourPermissionCombos; TestNativeTable*	无权/只读/编辑/批量 colspan 4 与 6，外部 form 绑定准确	pkg/view/jet/data_display_test.go	通过	3f1064f8c	—
 D05	长表窄屏与放大	页面无整体横滚，表内可滚动，标签对应	Playwright Chromium 151	真实展示服务	320/768/1440/200%  Matrices	6 场景 × 5 环境 30/30 页面无横向溢出	docs/ui-design-system-iv/资产与性能.tsv	通过	656a5bdcc	—
 D06	确定、不定、零进度、完成	原生语义和文本一致，无伪造数值	真实 Jet 渲染	模板渲染单测	TestDataDisplayAndTableFourPermissionCombos	确定 value=65/max=100、不定态无 value、减动效静态斜纹	pkg/view/jet/data_display_test.go	通过	3f1064f8c	—

@@ -69,12 +69,12 @@
         },
         {
           "name": "x-hold-btn",
-          "description": "/ui/hold_button.jet · holdButton。可选 label、type、class-name、duration、name、value、disabled、aria-label。空正文需提供 label",
+          "description": "/ui/hold_button.html · holdButton。可选 label、type、class-name、duration、name、value、disabled、aria-label。空正文需提供 label",
           "valueSet": "v"
         },
         {
           "name": "x-reset-dot",
-          "description": "/ui/reset_dot.jet · resetDot。type=\"button\"。可选 label、dirty、class-name、aria-label",
+          "description": "/ui/reset_dot.html · resetDot。type=\"button\"。可选 label、dirty、class-name、aria-label",
           "valueSet": "v"
         },
         {
@@ -104,12 +104,12 @@
         },
         {
           "name": "x-aspect-lock",
-          "description": "/ui/aspect_lock.jet · aspectLock。可选 name-w、name-h、width、height、locked、presets、class-name",
+          "description": "/ui/aspect_lock.html · aspectLock。可选 name-w、name-h、width、height、locked、presets、class-name",
           "valueSet": "v"
         },
         {
           "name": "x-budget-gauge",
-          "description": "/ui/budget_gauge.jet · budgetGauge。可选 value、warn、danger、segments、label、sub、class-name",
+          "description": "/ui/budget_gauge.html · budgetGauge。可选 value、warn、danger、segments、label、sub、class-name",
           "valueSet": "v"
         },
         {
@@ -134,7 +134,7 @@
         },
         {
           "name": "x-dot-bars",
-          "description": "/ui/dot_bars.jet · dotBarsOpen。可选 title、unit、class-name",
+          "description": "/ui/dot_bars.html · dotBarsOpen。可选 title、unit、class-name",
           "valueSet": "v"
         },
         {
@@ -159,7 +159,7 @@
         },
         {
           "name": "x-forecast-band",
-          "description": "/ui/forecast_band.jet · forecastBand。可选 actual、forecast、low、high、label、unit、class-name",
+          "description": "/ui/forecast_band.html · forecastBand。可选 actual、forecast、low、high、label、unit、class-name",
           "valueSet": "v"
         },
         {
@@ -169,17 +169,17 @@
         },
         {
           "name": "x-guarded-switch",
-          "description": "/ui/guarded_switch.jet · guardedSwitch。可选 name、id、label、checked、value、lid-label、class-name、disabled",
+          "description": "/ui/guarded_switch.html · guardedSwitch。可选 name、id、label、checked、value、lid-label、class-name、disabled",
           "valueSet": "v"
         },
         {
           "name": "x-push-range",
-          "description": "/ui/push_range.jet · pushRange。可选 name-low、name-high、min、max、step、gap、low、high、unit、class-name",
+          "description": "/ui/push_range.html · pushRange。可选 name-low、name-high、min、max、step、gap、low、high、unit、class-name",
           "valueSet": "v"
         },
         {
           "name": "x-scan-ring",
-          "description": "/ui/scan_ring.jet · scanRing。可选 progress、state、label、class-name",
+          "description": "/ui/scan_ring.html · scanRing。可选 progress、state、label、class-name",
           "valueSet": "v"
         },
         {
@@ -189,12 +189,12 @@
         },
         {
           "name": "x-spending-donut",
-          "description": "/ui/spending_donut.jet · spendingDonutOpen。可选 title、total、class-name",
+          "description": "/ui/spending_donut.html · spendingDonutOpen。可选 title、total、class-name",
           "valueSet": "v"
         },
         {
           "name": "x-split-btn",
-          "description": "/ui/split_button.jet · splitButtonOpen。可选 label、type、class-name、name、value、disabled、toggle-label",
+          "description": "/ui/split_button.html · splitButtonOpen。可选 label、type、class-name、name、value、disabled、toggle-label",
           "valueSet": "v"
         },
         {
@@ -209,7 +209,7 @@
         },
         {
           "name": "x-stepper",
-          "description": "/ui/stepper.jet · numberStepper。可选 name、id、value、min、max、step、class-name、input-class、placeholder、aria-label、dec-label、inc-label、disabled、required",
+          "description": "/ui/stepper.html · numberStepper。可选 name、id、value、min、max、step、class-name、input-class、placeholder、aria-label、dec-label、inc-label、disabled、required",
           "valueSet": "v"
         },
         {
@@ -229,7 +229,7 @@
         },
         {
           "name": "x-token-search",
-          "description": "/ui/token_search.jet · tokenSearch。可选 name、value、placeholder、suggestions、class-name",
+          "description": "/ui/token_search.html · tokenSearch。可选 name、value、placeholder、suggestions、class-name",
           "valueSet": "v"
         },
         {
@@ -299,7 +299,7 @@
         },
         {
           "name": "x-vernier",
-          "description": "/ui/vernier_range.jet · vernierRange。type=\"range\"。可选 name、id、value、min、max、step、unit、class-name、aria-label、disabled",
+          "description": "/ui/vernier_range.html · vernierRange。type=\"range\"。可选 name、id、value、min、max、step、unit、class-name、aria-label、disabled",
           "valueSet": "v"
         }
       ]
@@ -319,7 +319,7 @@
       "attributes": [
         {
           "name": "x-choice",
-          "description": "/ui/select.jet · selectOption。必填 value、label",
+          "description": "/ui/select.html · selectOption。必填 value、label",
           "valueSet": "v"
         }
       ]
@@ -364,7 +364,7 @@
         },
         {
           "name": "x-options",
-          "description": "/ui/select.jet · nativeSelect。必填 name、id、current。可选 class-name、required、aria-describedby、aria-invalid。别名 class → class-name",
+          "description": "/ui/select.html · nativeSelect。必填 name、id、current。可选 class-name、required、aria-describedby、aria-invalid。别名 class → class-name",
           "valueSet": "v"
         },
         {
@@ -384,22 +384,22 @@
       "attributes": [
         {
           "name": "x-badge",
-          "description": "/admin/partials/badge_shell.html · badgeOpen。必填 tone。可选 tooltip。tone 指定外观，正文取词可用 t 配合标签内的兜底文本",
+          "description": "/admin/partials/badge_shell.html · badgeOpen。必填 tone。可选 tooltip、hidden。tone 指定外观，正文取词可用 t 配合标签内的兜底文本",
           "valueSet": "v"
         },
         {
           "name": "x-count-ring",
-          "description": "/ui/count_ring.jet · countRing。可选 for-id、max、class-name、aria-label",
+          "description": "/ui/count_ring.html · countRing。可选 for-id、max、class-name、aria-label",
           "valueSet": "v"
         },
         {
           "name": "x-dismiss-chip",
-          "description": "/ui/dismiss_chip.jet · dismissChip。必填 label。可选 value、undo-label、remove-label、class-name",
+          "description": "/ui/dismiss_chip.html · dismissChip。必填 label。可选 value、undo-label、remove-label、class-name",
           "valueSet": "v"
         },
         {
           "name": "x-inline-edit",
-          "description": "/ui/inline_edit.jet · inlineEdit。可选 name、value、placeholder、type、class-name、aria-label",
+          "description": "/ui/inline_edit.html · inlineEdit。可选 name、value、placeholder、type、class-name、aria-label",
           "valueSet": "v"
         },
         {
@@ -409,7 +409,7 @@
         },
         {
           "name": "x-private-val",
-          "description": "/ui/private_value.jet · privateValue。可选 value、timeout、toggle-label、class-name",
+          "description": "/ui/private_value.html · privateValue。可选 value、timeout、toggle-label、class-name",
           "valueSet": "v"
         },
         {
@@ -502,7 +502,7 @@
       "attributes": [
         {
           "name": "x-bind",
-          "description": "/ui/textarea.jet · nativeTextarea。必填 name、id、value。可选 class-name、rows、placeholder、min-length、max-length、required。别名 class → class-name",
+          "description": "/ui/textarea.html · nativeTextarea。必填 name、id、value。可选 class-name、rows、placeholder、min-length、max-length、required。别名 class → class-name",
           "valueSet": "v"
         },
         {

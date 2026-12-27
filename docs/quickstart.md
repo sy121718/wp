@@ -8,7 +8,7 @@
    ```bash
    go run ./cmd/make-component -interactive mycard
    ```
-2. 编辑 `pkg/builder/components/mycard/` 下的 `.go` / `.jet` / `.css` 与测试，并在 `public/lang/{zh-CN,en-US}/<module>.json` 补齐词条。
+2. 编辑 `pkg/builder/components/mycard/` 下的 `.go` / `.html` / `.css` 与测试，并在 `public/lang/{zh-CN,en-US}/<module>.json` 补齐词条。
 3. 脚手架会刷新注册表。根据改动更新编辑器契约及前端资产，检查生成差异并验证目标组件。
 
    ```bash

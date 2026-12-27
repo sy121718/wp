@@ -3,19 +3,19 @@
 1	Accordion	布局与导航	直接复用	原生 <details>/<summary>	多处模板直接使用	浏览器原生	有	原生	零JS	真实页面 + 展示夹具	design-system-browser.test.cjs	原生折叠足够时禁止额外写折叠脚本
 2	Alert	反馈	直接复用	pkg/view/ui/templates/admin/partials/alert_shell.html	后台多处	ui.min.css	有	x-alert	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	tone=info/success/warning/danger，支持 live=polite/assertive
 3	Alert Dialog	弹层	直接复用	pkg/view/ui/src/js/ui/confirm.ts	全局 data-confirm / WBUI.confirm	admin-ui.bundle.min.js	有	data-confirm	是	真实页面 + 展示夹具	pkg/view/ui/assets/js/ui/confirm.test.cjs; design-system-browser.test.cjs	已补齐 WBUI.layer 入/出栈与取消恢复焦点
-4	Aspect Ratio	布局	统一现有实现	pkg/view/ui/templates/ui/aspect_lock.jet	internal/templates 0处	admin-ui.bundle.min.js	有	x-aspect-lock	是（随首包）	仅源代码（未入真实页）	ui_css_test.go	纯比例锁定控件已存在，通用容器用 CSS aspect-ratio
+4	Aspect Ratio	布局	统一现有实现	pkg/view/ui/templates/ui/aspect_lock.html	internal/templates 0处	admin-ui.bundle.min.js	有	x-aspect-lock	是（随首包）	仅源代码（未入真实页）	ui_css_test.go	纯比例锁定控件已存在，通用容器用 CSS aspect-ratio
 5	Attachment	AI/会话	暂缓	无独立部件	后台高频场景无需求	—	无	无	否	无	无	本期不新增附件消息卡片实现；表单上传沿用原生 input[type=file]
 6	Avatar	数据展示	暂缓	无独立部件	后台暂无高频头像组件需求	—	无	无	否	无	无	需要时使用原生 img + 圆角类，不新增抽象
 7	Badge	数据展示	统一现有实现	pkg/view/ui/templates/admin/partials/{badge.html,badge_shell.html}	后台高频	ui.min.css	有	x-badge/badge()	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	5档语义色+active，不单靠颜色表达
 8	Breadcrumb	导航	暂缓	内部模板按需原生 nav	低频	—	无	无	否	无	无	保持原生 nav[aria-label] + ol，不单建公共部件
 9	Bubble	AI/会话	暂缓	无独立部件	后台无对话气泡公共需求	—	无	无	否	无	无	任务书明确独立 AI 聊天界面不在本期范围
-10	Button	基础控件	统一现有实现	pkg/view/ui/assets/css/ui.css; pkg/view/ui/templates/ui/button.jet	全局高频	ui.min.css	有	.btn/uiButton	是	真实页面 + 展示夹具	design-system-browser.test.cjs; cmd/ui-showcase/main_test.go	统一 sm=28/md=36/lg=42 与 --sky-c-border-input 边界
-11	Button Group	基础控件	补齐缺口	pkg/view/ui/templates/ui/split_button.jet; split_button.ts	internal/templates 0处	admin-ui.bundle.min.js	有	splitButtonOpen/x-split-btn	是	仅展示夹具	design-system-browser.test.cjs	场景①覆盖拆分按钮与权限收敛单按钮
+10	Button	基础控件	统一现有实现	pkg/view/ui/assets/css/ui.css; pkg/view/ui/templates/ui/button.html	全局高频	ui.min.css	有	.btn/uiButton	是	真实页面 + 展示夹具	design-system-browser.test.cjs; cmd/ui-showcase/main_test.go	统一 sm=28/md=36/lg=42 与 --sky-c-border-input 边界
+11	Button Group	基础控件	补齐缺口	pkg/view/ui/templates/ui/split_button.html; split_button.ts	internal/templates 0处	admin-ui.bundle.min.js	有	splitButtonOpen/x-split-btn	是	仅展示夹具	design-system-browser.test.cjs	场景①覆盖拆分按钮与权限收敛单按钮
 12	Calendar	日期时间	直接复用	pkg/view/ui/src/js/ui/daterange.ts	后台筛选高频	admin-ui.bundle.min.js	有	x-date-range	是	真实页面 + 展示夹具	daterange.test.cjs; daterange-browser.test.cjs	底层保留两个原生 input[type=date]
 13	Card	布局	直接复用	pkg/view/ui/templates/admin/partials/card_shell.html	后台高频	ui.min.css	有	.card/card_shell	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	保持既有边框与表面令牌
 14	Carousel	数据展示	不适用	无	后台高频场景无需求	—	无	无	否	无	无	不在本期范围
-15	Chart	数据展示	暂缓	pkg/view/ui/templates/ui/{budget_gauge,spending_donut,dot_bars,forecast_band}.jet	部分业务页各1处	未入后台首包	有	x-*	部分	真实页面（ai/order概览）	ui_css_test.go	任务书明确不引入新图表引擎
-16	Checkbox	表单	直接复用	pkg/view/ui/templates/ui/checkbox.jet; ui.css .checkbox	后台高频	ui.min.css	有	nativeCheckbox	是	真实页面 + 展示夹具	design-system-browser.test.cjs	原生 input[type=checkbox]，完整保留 FormData
+15	Chart	数据展示	暂缓	pkg/view/ui/templates/ui/{budget_gauge,spending_donut,dot_bars,forecast_band}.html	部分业务页各1处	未入后台首包	有	x-*	部分	真实页面（ai/order概览）	ui_css_test.go	任务书明确不引入新图表引擎
+16	Checkbox	表单	直接复用	pkg/view/ui/templates/ui/checkbox.html; ui.css .checkbox	后台高频	ui.min.css	有	nativeCheckbox	是	真实页面 + 展示夹具	design-system-browser.test.cjs	原生 input[type=checkbox]，完整保留 FormData
 17	Code Block	内容/AI	暂缓	无独立高亮部件	仅展示页 .sc-code 使用原生 pre/code	showcase.css	仅演示样式	无	否（生产未加）	仅展示夹具	cmd/ui-showcase/main_test.go	本期不引入语法高亮库；生产用原生 pre/code
 18	Collapsible	布局与导航	直接复用	原生 <details>/<summary>	后台多处	浏览器原生	有	原生	零JS	真实页面 + 展示夹具	design-system-browser.test.cjs	与 Accordion 一致使用原生元素
 19	Combobox	表单	统一现有实现	pkg/view/ui/src/js/ui/select.ts (data-wb-search)	后台高频	admin-ui.bundle.min.js	有	data-ui-select	是	真实页面 + 展示夹具	design-system-browser.test.cjs	保留隐藏原生 select + 搜索框
@@ -31,8 +31,8 @@
 29	Field	表单	直接复用	pkg/view/ui/templates/admin/partials/form_field.html	后台高频	ui.min.css	有	x-field	是	真实页面 + 展示夹具	pkg/view/jet	自动关联 label/required/help/aria-invalid
 30	Typography	视觉基础	统一现有实现	pkg/view/ui/assets/css/{theme,ui}.css	全局高频	theme/ui.min.css	有	--ui-fs-*	是	真实页面 + 展示夹具	check-contrast.py	保留既有字号层级，补齐 --ui-sp-xxs/xs 回退对齐（按二期交接要求归入 66 项主表；额外 Form 移至 extra-gowp-controls.tsv）
 31	Hover Card	弹层	直接复用	pkg/view/ui/src/js/ui/hovercard.ts	后台多处	admin-ui.bundle.min.js	有	data-wb-hover	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	悬停与聚焦可见，Esc 可关闭
-32	Input	表单	统一现有实现	pkg/view/ui/assets/css/ui.css; pkg/view/ui/templates/ui/input.jet	全局高频	ui.min.css	有	.form-input/uiInput	是	真实页面 + 展示夹具	design-system-browser.test.cjs	统一 28/36/42 高度与焦点环 outline
-33	Input Group	表单	统一现有实现	pkg/view/ui/templates/ui/stepper.jet; ui.css .wb-stepper	0处真实页（仅展示夹具）	ui.min.css	有	x-stepper	是	仅展示夹具	design-system-browser.test.cjs	统一外盒 36px 高度与 --sky-c-border-input
+32	Input	表单	统一现有实现	pkg/view/ui/assets/css/ui.css; pkg/view/ui/templates/ui/input.html	全局高频	ui.min.css	有	.form-input/uiInput	是	真实页面 + 展示夹具	design-system-browser.test.cjs	统一 28/36/42 高度与焦点环 outline
+33	Input Group	表单	统一现有实现	pkg/view/ui/templates/ui/stepper.html; ui.css .wb-stepper	0处真实页（仅展示夹具）	ui.min.css	有	x-stepper	是	仅展示夹具	design-system-browser.test.cjs	统一外盒 36px 高度与 --sky-c-border-input
 34	Input OTP	表单	不适用	无	后台无验证码分格需求	—	无	无	否	无	无	不在本期范围
 35	Item	布局	暂缓	列表行/kv 由原生语义表达	后台按页排版	ui.min.css	部分	无	是	真实页面	无	无需单建泛型 Item 部件
 36	Kbd	数据展示	暂缓	无独立部件	低频	—	无	无	否	无	无	直接使用原生 <kbd>
@@ -41,28 +41,28 @@
 39	Menubar	导航	不适用	无	后台采用侧栏+顶栏导航	—	无	无	否	无	无	无桌面菜单栏需求
 40	Message	AI/会话	暂缓	无独立部件	后台无通用会话消息流需求	—	无	无	否	无	无	独立 AI 聊天界面不在本期范围；系统提示用 Alert/Toast
 41	Message Scroller	AI/会话	暂缓	无独立部件	无聊天消息滚动器需求	—	无	无	否	无	无	同 Message，独立 AI 聊天界面不在本期范围
-42	Native Select	表单	统一现有实现	pkg/view/ui/assets/css/ui.css; ui/input.jet (uiSelectOpen)	全局高频	ui.min.css	有	.form-select	是	真实页面 + 展示夹具	design-system-browser.test.cjs	保留 .form-select--sm=36px 历史契约，补 compact=28px / lg=42px
+42	Native Select	表单	统一现有实现	pkg/view/ui/assets/css/ui.css; ui/input.html (uiSelectOpen)	全局高频	ui.min.css	有	.form-select	是	真实页面 + 展示夹具	design-system-browser.test.cjs	保留 .form-select--sm=36px 历史契约，补 compact=28px / lg=42px
 43	Navigation Menu	导航	暂缓	pkg/view/ui/templates/admin/partials/{sidebar,nav-nodes}.html	后台布局专用	ui.min.css	有	partial	是	真实页面	TestMenuTreeTableBrowser	不另建顶部 mega menu
 44	Pagination	导航	直接复用	pkg/view/ui/templates/admin/partials/pagination.html	后台高频	ui.min.css	有	include/pagination.Result	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	纯渲染业务层计算结果
 45	Popover	弹层	统一现有实现	pkg/view/ui/templates/admin/partials/popover_shell.html; primitives.ts	后台高频	admin-ui.bundle.min.js	有	x-popover	是	真实页面 + 展示夹具	primitives.test.cjs; design-system-browser.test.cjs	补齐 resize/capture scroll 自动清理与断链裁剪
-46	Progress	反馈	暂缓	ui/scan_ring.jet; .request-progress	真实页2处（seo/seo_audit_result）+全局进度条	ui.min.css	有	x-scan-ring	部分	真实页面	request-progress.test.cjs	已有进度条足够
+46	Progress	反馈	暂缓	ui/scan_ring.html; .request-progress	真实页2处（seo/seo_audit_result）+全局进度条	ui.min.css	有	x-scan-ring	部分	真实页面	request-progress.test.cjs	已有进度条足够
 47	Questionnaire	AI/表单	暂缓	无独立部件	无多步问卷向导需求	—	无	无	否	无	无	普通表单直接复用 x-write 与 x-field
-48	Radio Group	表单	补齐缺口	pkg/view/ui/assets/css/ui.css (.radio); pkg/view/ui/templates/ui/radio.jet	后台表单可用	ui.min.css	有	nativeRadio	是	仅展示夹具	cmd/ui-showcase/main_test.go	本期新增与 .checkbox 对齐的 .radio 样式与 Jet 块
+48	Radio Group	表单	补齐缺口	pkg/view/ui/assets/css/ui.css (.radio); pkg/view/ui/templates/ui/radio.html	后台表单可用	ui.min.css	有	nativeRadio	是	仅展示夹具	cmd/ui-showcase/main_test.go	本期新增与 .checkbox 对齐的 .radio 样式与 Jet 块
 49	Resizable	布局	暂缓	工作台自有分割条	仅编辑器	editor-app	有	专用	仅画布	编辑器画布	workbench	不扩至公共后台 UI
 50	Scroll Area	布局	直接复用	原生 overflow + .table-scroll	后台高频	ui.min.css	有	CSS	是	真实页面 + 展示夹具	design-system-browser.test.cjs	避免自绘滚动条替代原生滚动
 51	Select	表单	统一现有实现	pkg/view/ui/templates/admin/partials/select_field.html; select.ts	后台高频	admin-ui.bundle.min.js	有	x-select/data-ui-select	是	真实页面 + 展示夹具	design-system-browser.test.cjs	补齐 .wbs:has(> .form-select--compact|--lg) 高度继承
-52	Separator	布局	补齐缺口	pkg/view/ui/assets/css/ui.css (.ui-separator); ui/separator.jet	后台/展示页	ui.min.css	有	uiSeparator	是	仅展示夹具	cmd/ui-showcase/main_test.go	本期新增水平 <hr> 与垂直 role=separator
+52	Separator	布局	补齐缺口	pkg/view/ui/assets/css/ui.css (.ui-separator); ui/separator.html	后台/展示页	ui.min.css	有	uiSeparator	是	仅展示夹具	cmd/ui-showcase/main_test.go	本期新增水平 <hr> 与垂直 role=separator
 53	Sheet	弹层	直接复用	pkg/view/ui/templates/admin/partials/drawer_shell.html	后台高频	admin-ui.bundle.min.js	有	x-drawer	是	真实页面 + 展示夹具	drawer.test.cjs; design-system-browser.test.cjs	Drawer 即本仓 Sheet 等价物
 54	Sidebar	导航	直接复用	pkg/view/ui/templates/admin/partials/sidebar.html	后台布局	ui.min.css	有	partial	是	真实页面	TestFollowupReviewPageBrowser	保持既有后台侧栏结构
 55	Skeleton	反馈	直接复用	pkg/view/ui/templates/admin/partials/skeleton.html	后台高频	ui.min.css	有	x-skeleton	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	aria-hidden=true 占位
-56	Slider	表单	统一现有实现	pkg/view/ui/templates/ui/vernier_range.jet; vernier.ts; push_range.ts	0处真实页（仅展示夹具）	admin-ui.bundle.min.js	有	x-vernier	是	仅展示夹具	design-system-browser.test.cjs	补齐 Esc/pointercancel/lostpointercapture 恢复初值
-57	Spinner	反馈	补齐缺口	pkg/view/ui/assets/css/ui.css (.ui-spinner); ui/spinner.jet	展示页/按钮忙碌态	ui.min.css	有	uiSpinner	是	仅展示夹具	design-system-browser.test.cjs	本期新增 sm/md/lg，减动效模式静止虚环
-58	Switch	表单	补齐缺口	pkg/view/ui/assets/css/ui.css (.ui-switch); ui/switch.jet; guarded_switch.ts	0处真实页（仅展示夹具）	ui.min.css+bundle	有	nativeSwitch/data-wb-opt-switch	是	仅展示夹具	design-system-browser.test.cjs	纯 CSS role=switch；异步态已修复终态一次锁定与无序号拒绝
+56	Slider	表单	统一现有实现	pkg/view/ui/templates/ui/vernier_range.html; vernier.ts; push_range.ts	0处真实页（仅展示夹具）	admin-ui.bundle.min.js	有	x-vernier	是	仅展示夹具	design-system-browser.test.cjs	补齐 Esc/pointercancel/lostpointercapture 恢复初值
+57	Spinner	反馈	补齐缺口	pkg/view/ui/assets/css/ui.css (.ui-spinner); ui/spinner.html	展示页/按钮忙碌态	ui.min.css	有	uiSpinner	是	仅展示夹具	design-system-browser.test.cjs	本期新增 sm/md/lg，减动效模式静止虚环
+58	Switch	表单	补齐缺口	pkg/view/ui/assets/css/ui.css (.ui-switch); ui/switch.html; guarded_switch.ts	0处真实页（仅展示夹具）	ui.min.css+bundle	有	nativeSwitch/data-wb-opt-switch	是	仅展示夹具	design-system-browser.test.cjs	纯 CSS role=switch；异步态已修复终态一次锁定与无序号拒绝
 59	Table	数据展示	直接复用	pkg/view/ui/templates/admin/partials/table_shell.html	后台高频	ui.min.css	有	x-table	是	真实页面 + 展示夹具	TestMenuTreeTableBrowser; TestContentTableBrowser	保留表头常驻与水平滚动
 60	Tabs	导航	直接复用	pkg/view/ui/templates/admin/partials/tabs_shell.html; tabs.ts	后台高频	admin-ui.bundle.min.js	有	x-tabs	是	真实页面 + 展示夹具	ui_micro_controls.test.cjs	←/→/Home/End 键盘漫游
-61	Textarea	表单	统一现有实现	pkg/view/ui/assets/css/ui.css; pkg/view/ui/templates/ui/textarea.jet	全局高频	ui.min.css	有	.form-textarea	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	统一边框/焦点环/错误态，保留原生 resize
+61	Textarea	表单	统一现有实现	pkg/view/ui/assets/css/ui.css; pkg/view/ui/templates/ui/textarea.html	全局高频	ui.min.css	有	.form-textarea	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	统一边框/焦点环/错误态，保留原生 resize
 62	Toast	反馈	直接复用	pkg/view/ui/src/js/ui/toast.ts	全局高频	admin-ui.bundle.min.js	有	WBUI.toast	是	真实页面 + 展示夹具	segmented_and_feedback.test.cjs; cmd/ui-showcase/main_test.go	对应原表 Sonner（本仓等价物为 Toast，不引入第三方库）
 63	Toggle	基础控件	暂缓	.btn + aria-pressed	低频	ui.min.css	无	无	否	无	无	直接用原生 button[aria-pressed]
-64	Toggle Group	表单	直接复用	pkg/view/ui/templates/ui/segmented.jet; segmented.ts	后台筛选高频	admin-ui.bundle.min.js	有	x-segmented	是	真实页面	segmented_and_feedback.test.cjs	即分段单选控件
+64	Toggle Group	表单	直接复用	pkg/view/ui/templates/ui/segmented.html; segmented.ts	后台筛选高频	admin-ui.bundle.min.js	有	x-segmented	是	真实页面	segmented_and_feedback.test.cjs	即分段单选控件
 65	Tooltip	弹层	统一现有实现	pkg/view/ui/src/js/ui/hovercard.ts	后台多处	admin-ui.bundle.min.js	有	data-wb-hover	是	真实页面 + 展示夹具	cmd/ui-showcase/main_test.go	复用现有 hovercard，不建第二套 tooltip
 66	Trace	AI/可观测	暂缓	无独立部件	后台无统一链路追踪面板部件需求	—	无	无	否	无	无	日志/审计走现有列表与抽屉，本期不新增 Trace 组件

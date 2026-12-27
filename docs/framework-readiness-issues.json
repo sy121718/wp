@@ -4171,7 +4171,7 @@
           "observation": "源码原样拼接到普通函数并登记初始化"
         },
         {
-          "path": "pkg/builder/document.jet",
+          "path": "pkg/builder/document.html",
           "line_start": 29,
           "line_end": 31,
           "observation": "内联到普通脚本"

@@ -58,7 +58,7 @@ go run ./cmd/ui-showcase
 
 ## 6. 未完成项与原因
 
-- 未对现有业务页面批量替换为新 `ui/*.jet` 块（任务书明确无需批量替换，且避免与并行会话冲突）。
+- 未对现有业务页面批量替换为新 `ui/*.html` 块（任务书明确无需批量替换，且避免与并行会话冲突）。
 - 仅在 `cmd/ui-showcase` 与回归测试中验证了 4 个微交互场景（采用回环内存模拟端点，未连接真实业务数据库写入）。
 - 冷门目录项（Avatar / Breadcrumb / Command / Context Menu / Kbd / Charts / 3D 等）已按任务书要求在对照表中明确标为 `暂缓` 或 `不适用`。
 
@@ -75,7 +75,7 @@ go run ./cmd/ui-showcase
    - 通过隔离 `git archive` 新检出验证 `go run ./cmd/assetbuild && go run ./cmd/assetbuild -check && git status --short` 零漂移。
 
 3. **展示页英文补齐与最小/组合源码**
-   - `cmd/ui-showcase/{catalog.go,main.go}` 与全部 12 个 `demos/*.jet`、`drawer_demo.html`、`showcase.html`、`showcase.js` 完成中英文切换（`?lang=en-US` 经 `cmd/ui-showcase/main_test.go` 全项零中文泄漏验证，剔除源码展示块本身与语言切换选项“中文”）。
+   - `cmd/ui-showcase/{catalog.go,main.go}` 与全部 12 个 `demos/*.html`、`drawer_demo.html`、`showcase.html`、`showcase.js` 完成中英文切换（`?lang=en-US` 经 `cmd/ui-showcase/main_test.go` 全项零中文泄漏验证，剔除源码展示块本身与语言切换选项“中文”）。
    - 每项新增独立可复制的“最小写法”代码块（`Minimal`），与“实时组合源码（与上方示例同源）”并列展示。
 
 4. **对照表结构修订**

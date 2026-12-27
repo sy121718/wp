@@ -75,7 +75,7 @@
 | `pkg/view/ui/templates` | 61 | 公共组件契约、插槽、短标签和调用者联动 |
 | `pkg/builder`、`internal/builder` 生产模板 | 108 | 审查同类问题并验证引擎变更；只修适用缺陷，不把后台权限、布局、脚本或组件依赖引入访客产物 |
 
-**统计口径**：从表中四个不重叠的扫描根（应用模板、公共 UI、两个 Builder 根）递归读取 `.html` 和 `.jet`，不依赖 Git 跟踪状态，跳过目录 `static`、`vendor`、`testdata`、`fixtures`、`golden`，不跟随符号链接。应用模板中后台以外的 37 个 = 21 HTML + 16 Jet；粗数的 29 HTML 含 8 个测试夹具。后台 340 个中 162 个有继承声明，另 178 个只做文件清点；直接搜 extends 的第 163 个命中是 [rich_editor 的注释](../internal/templates/admin/partials/rich_editor.html#L7)。磁盘扫描不是加载器覆盖率证明，仍须按第 2 节对账。
+**统计口径**：从表中四个不重叠的扫描根（应用模板、公共 UI、两个 Builder 根）递归读取 `.html`，不依赖 Git 跟踪状态，跳过目录 `static`、`vendor`、`testdata`、`fixtures`、`golden`，不跟随符号链接。应用模板中后台以外的 37 个 = 21 HTML + 16 Jet；粗数的 29 HTML 含 8 个测试夹具。后台 340 个中 162 个有继承声明，另 178 个只做文件清点；直接搜 extends 的第 163 个命中是 [rich_editor 的注释](../internal/templates/admin/partials/rich_editor.html#L7)。磁盘扫描不是加载器覆盖率证明，仍须按第 2 节对账。
 
 合计 546 个是历史扫描值，不是固定配额。数量不符时列出新增、移除或统计口径变化，不能跳过新文件或通过修改分母达标。引擎、公共上下文、业务数据出口及测试不计入模板数，但在工作范围内。
 

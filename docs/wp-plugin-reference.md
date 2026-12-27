@@ -1,5 +1,7 @@
 # WordPress / WooCommerce 电商插件产品解析（go_wp 借鉴清单）
 
+> 本文保留此前一轮研究与交付记录，不代表当前完整功能状态。本次全部资料的覆盖清单、源码证据与迁入验证见 [插件全量解析](plugin-research/README.md)。
+
 来源：本机 WordPress 站点 `/home/sky/project/php/wp_ipi_shop`（WooCommerce + Woodmart）与
 `/home/sky/115open/资料备份/wp插件/插件/` 下的插件包（解压到 `/tmp/wpplugins` 阅读源码）。
 

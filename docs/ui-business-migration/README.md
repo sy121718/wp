@@ -122,7 +122,7 @@ node --test internal/templates/static/js/media-admin-upload.test.cjs internal/te
 2. **多视口真实浏览器截图与 build-tag 用例（`F03`/`F04`）**：`320/768/1440` + 200% 缩放截图及暗色/减少动画视觉验收未全量执行；`TestFollowupWarehouseOverviewBrowser`、`TestRound2IndexingLazyLoadAndViewportsBrowser` 处于 build tag 后未执行。
 3. **非本轮改动导致的既有架构/功能测试失败（未越权修改）**：
    - `TestBadgeMarkupStaysInPartial`：受保护并行文件 `internal/templates/admin/content/components/article_import.html:7` 1 处手写 `<span class="badge badge-mute">`。
-   - `TestMediaSingleSourceGate`：`internal/tools/writecontracts/browser.go:58` 与 `pkg/view/ui/templates/ui/upload_queue.jet:20`（注：`media_single_source_gate_test.go` 处于工作区并行修改中）。
+   - `TestMediaSingleSourceGate`：`internal/tools/writecontracts/browser.go:58` 与 `pkg/view/ui/templates/ui/upload_queue.html:20`（注：`media_single_source_gate_test.go` 处于工作区并行修改中）。
    - `public/test/mail/feature` 预存 2 处失败：`TestMailContactsPageRendersEmpty`（硬编码 `"<thead><tr>"`）与 `TestMailCampaignsPageRenders`（未改动的 `mail_campaigns.html`）。
 4. **验收矩阵分布（`验收记录.tsv`，38 行）**：通过 `18` / 部分通过 `18` / 未验（无隔离库） `1` / 受阻 `1`。
 
@@ -158,7 +158,7 @@ node --test internal/templates/static/js/media-admin-upload.test.cjs internal/te
 | `TestMailCampaignsPageRenders` | `mail_campaigns.html` 自 `9b4362a19` 到 `26bbb196f` **零改动** | 测试路由未注册 `GET /admin/mail/campaign/plan-form` 且缺 `AdminPort.Resource`。已修复 `public/test/mail/feature/mail_marketing_page_test.go` 并补齐 1 项允许 + 3 项拒绝子场景（无 POST 启动权、无 GET 抽屉资源、无 GET 抽屉权）。 | **4/4 PASS**（完整 `./public/test/mail/feature` 35.459s EXIT=0） |
 | `TestMailContactsPageRendersEmpty` | `mail_contacts.html` 仅第 152 行补 `{{csrfField()}}` | 原断言字面量 `"<thead><tr>"` 依赖标签间空白。已改用 `golang.org/x/net/html` 解析真实 DOM（保留全部语义断言：thead/tr/th、colspan=8 cell-wrap、空态分档、导入入口、清空筛选）。 | **3/3 PASS** |
 | `TestBadgeMarkupStaysInPartial` | 命中 `internal/templates/admin/content/components/article_import.html:7`（开工前已有并行新增文件） | 属并行目录整理方范围，严禁越权改写或提高 `badgeBudget`。 | 外部单列（未改动） |
-| `TestMediaSingleSourceGate` | 命中 `internal/tools/writecontracts/browser.go:58` 与 `pkg/view/ui/templates/ui/upload_queue.jet:20`（门禁文件本身处于并行修改中） | 严禁扩白名单或绕过扫描。 | 外部单列（未改动） |
+| `TestMediaSingleSourceGate` | 命中 `internal/tools/writecontracts/browser.go:58` 与 `pkg/view/ui/templates/ui/upload_queue.html:20`（门禁文件本身处于并行修改中） | 严禁扩白名单或绕过扫描。 | 外部单列（未改动） |
 
 ### 2. 新增可重复运行复验测试
 

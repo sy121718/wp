@@ -7,7 +7,7 @@
   **不授予 `allow-same-origin`**：文档运行在不透明源（opaque origin）中。
 - 父页（后台编辑器）**永不**读取画布 iframe 的 `contentDocument` / `contentWindow.document`，
   也不在画布文档上注册事件；所有读取、滚动、落点判断与几何编辑都经 `postMessage` 交给画布内桥脚本。
-- 预览文档的 CSP 继续使用 `pkg/csp.VisitorPolicy`（发布产物共用同一份 `document.jet` 与内联
+- 预览文档的 CSP 继续使用 `pkg/csp.VisitorPolicy`（发布产物共用同一份 `document.html` 与内联
   增强脚本，改策略会改变产物字节）。隔离由 iframe `sandbox` 承担，不依赖预览文档的内联脚本策略。
 - 编辑桥脚本只由服务端在预览文档末尾注入，且是**外链同源静态脚本**
   `/static/js/workbench/editor_bridge.js`；文案经非执行的
@@ -48,6 +48,7 @@ interface WbBridgeMessage {
 | `wb-mark-selected` | `id, selectedIds` | 选中描边与浮标定位 |
 | `wb-patch` | `id, html, css, styles, removed, revision` | 节点级局部回写 |
 | `wb-replay-anim` | — | 重播选中节点入场动效 |
+| `wb-catalog-result` | `reqId, data` | 只向发起请求的原画布会话返回商品目录，失败时数据为空 |
 | `wb-query` | `reqId, op, args` | 画布 DOM 查询/滚动（见下） |
 | `wb-geometry-command` | `op, id, value` | 右键菜单/标尺下发的几何工具命令（`ruler-toggle` / `ruler-step` / `geometry-*` 等） |
 | `wb-geometry-cancel` / `wb-geometry-refresh` | — | 父页请求取消当前几何手势 / 刷新几何叠层 |
@@ -59,6 +60,7 @@ interface WbBridgeMessage {
 |---|---|---|
 | `wb-bridge-hello` | — | 桥脚本已加载、等待 init |
 | `wb-bridge-ready` | `token` | 已接受令牌 |
+| `wb-catalog-read` | `reqId, query` | 仅传筛选、排序、搜索、分页与语言，由宿主指定当前工程并只读查询工作台商品目录 |
 | `wb-select` | `id, shiftKey, ctrlKey, metaKey` | 点击选中 |
 | `wb-slot-select` / `wb-slot-edit` / `wb-slot-configure` | 见桥脚本 | 结构槽位交互 |
 | `wb-insert-here` | `id` | 「+ 插入组件」浮标 |
@@ -66,7 +68,7 @@ interface WbBridgeMessage {
 | `wb-drop-component` | `type, presetID, targetID, placement, inMiddle` | 组件库/预设拖入画布 |
 | `wb-edit-text` / `wb-edit-field` / `wb-open-text-panel` | 见桥脚本 | 画布就地编辑 |
 | `wb-ctx` | `id, op, value` | 画布右键/快捷条 |
-| `wb-patch-miss` | `id` | 局部回写目标节点已不在文档中，父页整页刷新 |
+| `wb-patch-miss` | `id` | 局部回写目标缺失，或首次使用公共按钮需要装入样式时，父页刷新预览文档 |
 | `wb-query-result` | `reqId, ok, value` 或 `reqId, ok:false, error` | 查询应答 |
 | `wb-editor-op` | `op, ...` | 画布桥内几何层请求父页执行模型操作：`snapshot` / `backup-doc`（含 `editor.guides`）/ `render-ui` / `render-tree` / `sync-inspector` / `select` / `select-many` / `duplicate` / `delete-selected` / `show-edit-panel` / `show-edit` / `refresh-canvas` / `patch-canvas` / `flush-canvas` / `invalidate-inspector` / `notice` / `tab` / `save-state` / `keydown` |
 | `wb-geometry-commit` | `kind: "commit-edit"` + `id, changes`；或 `kind: "commit-geometry"` + `commit` | 几何手势/输入结束：请求父页做测量校验、日志与落地（父页 `commitGeometryEdit` / `submitGeometryCommit`） |
@@ -90,7 +92,7 @@ interface WbBridgeMessage {
 ## 代码落点
 
 - 桥脚本：`internal/module/workbench/inbound/http/scripts/editor_bridge.ts`（由 assetbuild 打包为
-  `/static/js/workbench/editor_bridge.js`；注入模板 `internal/templates/fragments/workbench_editor_bridge.jet`）。
+  `/static/js/workbench/editor_bridge.js`；注入模板 `internal/templates/fragments/workbench_editor_bridge.html`）。
 - 父页通道：`pkg/builder/editor/src/js/editor/bridge-channel.ts`（token、信封、请求/应答、事件订阅）。
 - 父页所有画布交互：`pkg/builder/editor/src/js/editor/methods/canvas.ts`、`shortcuts.ts`、
   `workspace.ts`、`preview.ts`、`actions.ts`、`methods/controls/color.ts`。

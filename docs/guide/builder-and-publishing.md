@@ -5,6 +5,38 @@
 
 可直接运行[最小提示组件](../adding-a-component.md)，再按[契约与构建指南](../frontend-typescript.md)核验生成声明和浏览器交互。
 
+## 在画布上排版
+
+- **先分栏**。右键单击容器，选「分栏」，点两栏、三栏、四栏或左右宽窄比例。原有内容会保留，空栏可以直接放组件。「布局」面板还能输入 1 到 12 栏。拖动栏间分隔线调整宽度，双击恢复等分。
+- **边拖边排**。把组件拖到目标的左侧或右侧，看到并排提示后松开。第一次并排生成两栏，继续从侧边拖入第三个就排成一行，第四个默认换行。手动分栏后按指定栏数排列。首次在桌面分栏时，未设置过栏数的手机端默认单栏。只想把组件放进现有栏时，拖到栏内。
+- **找属性**。内容、布局、外观、动效各有独立的搜索范围。点「已修改」只看当前页签已有值的项目。尺寸可选自动、填满、适应或自定。动效小样可悬停预览，点选后用「重播动画」检查画布效果。
+- **改回原值**。按需切换桌面、平板和手机。字段旁的回转箭头清除这一项，组标题旁的「复位」只清除当前显示且可复位的设置。响应式属性只清除当前端的覆盖，手机优先继承平板，再继承桌面。误操作可撤销。
+- **复用外观**。打开「外观 → 样式库」，输入名称保存。选中另一个组件，选样式并点「套用」，一次撤销即可还原。命名样式保存在当前浏览器，按工程隔离，工程内各页面可用。只带入匹配的字体、颜色、边框、圆角等外观值，不带入图片地址、间距、定位、内容或工作流。保存样式不会同步修改其他组件。「编辑主题」打开全局主题设置。
+
+## 商品与文章卡片
+
+列表预设适合直接选择图片、标题和摘要等选项。要换顺序、增删字段或给价格单独调色，选中商品列表或文章列表，点「编辑卡片」。首次进入时会生成一份由容器、图片、标题、文本和按钮组成的模板。
+
+在子组件的「动态字段」里选择当前条目的目标字段。例如把文本绑定到商品价格 `product.price`，或把图片绑定到文章封面 `article.featuredImage`。模板结构与外观会应用到该列表的每一张卡片，字段值按条目分别读取。点「返回列表」修改来源、筛选和分页。自定义卡片启用后，已由子组件处理的预设选项会隐藏。
+
+## 开发时使用公共属性
+
+页面与组件的 `.html` 模板仍由 Jet 编译，模板引用、嵌入和路由绑定都使用 `.html` 路径。访客读取发布后的静态产物。
+
+组件通过 [AdvancedProps](../../pkg/builder/core/base.go) 共享尺寸、间距、排版、颜色、边框、圆角和动效。公共控件按字段路径读写，组件只补充自身需要的设置，例如容器的图片、渐变或视频背景。列表的自定义卡片存放在列表节点的 `children` 中，字段绑定保存在子节点的 `bindings` 中。
+
+**旧文档不会自动迁移改名的字段。** 修改旧草稿前先备份，逐个核对 `root` 及各级 `children` 中的节点类型与 `props`。下表路径相对于 `props`，已有平板和手机值要分别保留。
+
+| 原设置 | 现用路径 |
+|---|---|
+| 标题、文本、按钮的独立字号 | `advanced.fontSize.desktop`，按需填写 `tablet`、`mobile` |
+| 容器 `visual.bgColor` | `advanced.backgroundColor.desktop` |
+| 容器 `visual.borderWidth`、`visual.borderStyle`、`visual.borderColor` | `advanced.border.width`、`advanced.border.style`、`advanced.border.color` |
+| 容器 `visual.radius` 或单独四角 | `advanced.radius.desktop` 下的 `topLeft`、`topRight`、`bottomRight`、`bottomLeft`。统一圆角要填满四项 |
+| 容器 `visual.shadow` | `advanced.shadow`，自定义参数位于同级的 `shadowX`、`shadowY`、`shadowBlur`、`shadowSpread`、`shadowColor` |
+
+核对时一并查看自建预设、区块和导入脚本生成的文档。保存后重新打开草稿，在桌面、平板、手机三端分别检查样式、换行和卡片链接，再发布。
+
 ## 组件规范 `core.AtomSpec[P]`
 
 ```go
@@ -32,7 +64,7 @@ func init() {
 `PaletteCategory`、`DefaultProps`、`ContentKeys`、`PaletteEntityContext`。
 
 - `Props` 是编辑器/文档里的结构化事实；`Validate` 校验节点 id、props 与高级样式。
-- 组件模板只做结构/样式；取词走 `t(key, 兜底)`，文案 key 需登记 `sys_i18n`。
+- 组件模板负责结构与显示。用 `t(key, 兜底)` 取词，默认译文维护在 `public/lang`。
 - `jet.go` 暴露 `CompileCSS` / `BuildView` 等编译期视图；不要在模板里做业务计算。
 
 ## 新建组件
@@ -41,7 +73,7 @@ func init() {
 go run ./cmd/make-component [-display "显示名"] [-hint "提示"] [-interactive] <name>
 ```
 
-生成：`<name>.go`、`jet.go`、`<name>.jet`、`<name>.css`、`<name>_test.go`；
+生成：`<name>.go`、`jet.go`、`<name>.html`、`<name>.css`、`<name>_test.go`；
 `-interactive` 额外生成 `enhance.ts` 与 `assets/enhance.js`。
 
 生成后必须刷新注册与资产：
@@ -104,7 +136,7 @@ type PropBinding struct {
 
 ## 集合循环 `core.collectionLoop`
 
-商品/文章列表、关联推荐、图册都用它：一个组件把「取哪个集合」与「每项长什么样」分开，
+除商品列表和文章列表外，关联推荐、图册等场景也可以使用集合循环。它把「取哪个集合」与「每项长什么样」分开，
 子节点在每项上下文里渲染。它只依赖 `core.CollectionRegistry` 与 `core.RenderContext`，不认识业务模块。
 
 | 属性 | 取值 |

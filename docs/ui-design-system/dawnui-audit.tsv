@@ -18,14 +18,14 @@
 其余微模块	token_search.ts	暂缓	pkg/view/ui/src/js/ui/token_search.ts	是	10025B / 2392B	0处	admin-ui.bundle.min.js	无	无	仅 2.4KB gz，保留待筛选升级
 其余微模块	privacy_mask.ts	直接复用	pkg/view/ui/src/js/ui/privacy_mask.ts	是	3790B / 1230B	internal/templates/admin/ai/components/mcp_token_created.html	admin-ui.bundle.min.js	真实页面	internal/templates/static/js/ui/native-write-browser.test.cjs	已有真实业务消费
 其余微模块	priority_toolbar.ts	暂缓	pkg/view/ui/src/js/ui/priority_toolbar.ts	是	5416B / 1691B	0处	admin-ui.bundle.min.js	无	无	仅 1.7KB gz，保留待工具栏接入
-11类	1. 按钮 (Buttons)	统一现有实现	ui.css; ui/button.jet; split_button.ts	是	—	真实页面（.btn）；拆分按钮0处	ui.min.css + bundle	真实页面 + 展示夹具	design-system-browser.test.cjs	优先高频主/次/危险/忙碌态与拆分按钮；纯装饰特效暂缓
-11类	2. 勾选与开关 (Checks/Switches)	统一现有实现	ui/checkbox,radio,switch.jet; swipe_check.ts; guarded_switch.ts	是	—	真实页面（checkbox）；switch/swipe 0处	ui.min.css + bundle	真实页面 + 展示夹具	design-system-browser.test.cjs	场景③与场景④均已实做并通过 Chrome 验收
+11类	1. 按钮 (Buttons)	统一现有实现	ui.css; ui/button.html; split_button.ts	是	—	真实页面（.btn）；拆分按钮0处	ui.min.css + bundle	真实页面 + 展示夹具	design-system-browser.test.cjs	优先高频主/次/危险/忙碌态与拆分按钮；纯装饰特效暂缓
+11类	2. 勾选与开关 (Checks/Switches)	统一现有实现	ui/checkbox,radio,switch.html; swipe_check.ts; guarded_switch.ts	是	—	真实页面（checkbox）；switch/swipe 0处	ui.min.css + bundle	真实页面 + 展示夹具	design-system-browser.test.cjs	场景③与场景④均已实做并通过 Chrome 验收
 11类	3. 滑块与数值 (Sliders/Numeric)	统一现有实现	scrub.ts; vernier.ts; reset_dot.ts	是	—	0处	bundle	仅展示夹具	interaction-browser.test.cjs; design-system-browser.test.cjs	场景②已实做拖动取消恢复与复位
 11类	4. 表单 (Forms)	直接复用	form_field.html; form_shell.html; request.ts	是	—	全局真实页面	ui.min.css + bundle	真实页面 + 展示夹具	native-write-browser.test.cjs; design-system-browser.test.cjs	保留原生 POST/FormData 与 403 保留输入
 11类	5. 导航与弹层 (Navigation/Overlays)	统一现有实现	modal/drawer/dropdown/popover/tabs.ts	是	—	全局真实页面	bundle	真实页面 + 展示夹具	drawer.test.cjs; primitives.test.cjs; design-system-browser.test.cjs	统一走 WBUI.layer/popover/roving
 11类	6. 列表与表格 (Lists/Tables)	统一现有实现	table_shell.html; tree-table.ts; swipe_check.ts	是	—	全局真实页面	ui.min.css + bundle	真实页面 + 展示夹具	tree-table.test.cjs; TestMenuTreeTableBrowser; design-system-browser.test.cjs	跳过隐藏/禁用行，触屏不误选
-11类	7. 加载 (Loading)	补齐缺口	ui.css (.ui-spinner); ui/spinner.jet; skeleton.html	是	—	skeleton 真实页面；spinner 0处	ui.min.css	真实页面 + 展示夹具	design-system-browser.test.cjs	减动效模式静止虚环，不跑空转动画
+11类	7. 加载 (Loading)	补齐缺口	ui.css (.ui-spinner); ui/spinner.html; skeleton.html	是	—	skeleton 真实页面；spinner 0处	ui.min.css	真实页面 + 展示夹具	design-system-browser.test.cjs	减动效模式静止虚环，不跑空转动画
 11类	8. 反馈 (Feedback)	统一现有实现	alert_shell.html; toast.ts; confirm.ts	是	—	全局真实页面	ui.min.css + bundle	真实页面 + 展示夹具	confirm.test.cjs; segmented_and_feedback.test.cjs; design-system-browser.test.cjs	错误区不丢输入，确认框入 layer 栈
 11类	9. 文字与数字 (Text/Digits)	暂缓	pkg/builder/components/matrixdigits	否（仅构建器）	—	仅站点画布	builder按需	画布组件	matrixdigits 既有 TS 诊断单列	不引入后台纯装饰文字动效
-11类	10. 图表 (Charts)	暂缓	budget_gauge/spending_donut/dot_bars/forecast_band.jet	否	—	ai/order 概览各1处	未进首包	真实页面	ui_css_test.go	任务书明确不引入新图表引擎
+11类	10. 图表 (Charts)	暂缓	budget_gauge/spending_donut/dot_bars/forecast_band.html	否	—	ai/order 概览各1处	未进首包	真实页面	ui_css_test.go	任务书明确不引入新图表引擎
 11类	11. 三维模型 (3D Models)	不适用	无	否	—	0处	无	无	无	任务书明确排除三维模型
