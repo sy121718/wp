@@ -36,7 +36,7 @@
 </div>
 <ul x-if="len(sec.Issues) > 0" class="wb-seo-issues">
     {{range _, issue := sec.Issues}}
-    <li{{if issue.Target != ""}} class="is-jump" data-wb-jump="{{issue.Target}}" title="{{t("seoJumpHint", "点击定位到需要修改的位置")}}"{{end}}>{{yield seoIssueLine(key=issue.Key, actual=issue.Actual)}}</li>
+    <li{{if issue.Target != ""}} class="is-jump" data-wb-jump="{{issue.Target}}" t:title="seoJumpHint|点击定位到需要修改的位置"{{end}}>{{yield seoIssueLine(key=issue.Key, actual=issue.Actual)}}</li>
     {{end}}
 </ul>
 {{end}}

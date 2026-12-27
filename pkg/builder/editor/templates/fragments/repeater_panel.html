@@ -44,7 +44,7 @@
 {* 批量导入 / 清空预设：用 data-wb-rep-op 的既有委托，客户端按 spec.field 把 JSON
    归一成对象数组后一次 commit；结构化组件同时补齐/裁剪 children，保持双写一致。 *}
 <div class="wb-rep-batch">
-<textarea rows="3" class="form-textarea" data-wb-rep-batch aria-label="{{t("wbRepBatchAria", "批量 JSON 导入")}}" placeholder="{{t("wbRepBatchPh", "粘贴 JSON 数组（如 [{\"{field}\":\"文案\"}]）或每行一个文本", map("field", fieldName))}}"></textarea>
+<textarea rows="3" class="form-textarea" data-wb-rep-batch t:aria-label="wbRepBatchAria|批量 JSON 导入" placeholder="{{t("wbRepBatchPh", "粘贴 JSON 数组（如 [{\"{field}\":\"文案\"}]）或每行一个文本", map("field", fieldName))}}"></textarea>
 <div class="wb-rep-batch-acts">
 <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-rep-op="import">{{t("wbRepBatchImp", "批量导入")}}</button>
 <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" data-wb-rep-op="clear">{{t("wbRepBatchClr", "清空全部")}}</button>

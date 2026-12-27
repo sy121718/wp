@@ -43,7 +43,10 @@ func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(im
 	if strings.HasPrefix(slash, "internal/templates/admin/") && reHandwrittenDataList.MatchString(content) {
 		errs = append(errs, slash+": 后台模板禁止手写 dl.kv / .kv-item，请改用 <dl x-data-list>、<div x-data-item>、<div x-data-cell>")
 	}
-	if strings.HasPrefix(slash, "internal/templates/") {
+	for _, prefix := range []string{"internal/templates/", "pkg/view/ui/templates/", "pkg/builder/editor/templates/", "internal/builder/"} {
+		if !strings.HasPrefix(slash, prefix) {
+			continue
+		}
 		// 跳过开标签内 {{if ...}} 条件属性，仅拦截纯单键 t("k", "fb") 属性插值。
 		for _, line := range strings.Split(content, "\n") {
 			if strings.Contains(line, "{{if ") {
@@ -54,6 +57,7 @@ func scanTemplateLegacyViolations(relPath, content string, resolveBlocks func(im
 				break
 			}
 		}
+		break
 	}
 	if strings.Contains(content, "list_tools.html") || strings.Contains(content, "select_field.html") {
 		errs = append(errs, slash+": 引用了已删除的废弃公共部件 list_tools.html / select_field.html")
@@ -131,7 +135,7 @@ func TestTemplateLegacyMigrationGate(t *testing.T) {
 		return names
 	}
 
-	for _, base := range []string{"internal/templates", "pkg/view/ui/templates"} {
+	for _, base := range []string{"internal/templates", "pkg/view/ui/templates", "pkg/builder/editor/templates", "internal/builder"} {
 		err := filepath.WalkDir(filepath.Join(root, base), func(path string, d os.DirEntry, err error) error {
 			if err != nil {
 				return err

@@ -28,7 +28,7 @@
         <header class="wb-modal-head" data-slot="dialog-header">
             <strong{{if title != ""}} id="{{id}}-title"{{end}}>{{title}}</strong>{{if hasSlot("header")}}
             <div class="action-row">{{yieldSlot("header")}}</div>{{end}}
-            <button type="button" class="wb-modal-x" data-modal-close aria-label="{{t("wbActionClose", "关闭")}}"><span aria-hidden="true">×</span></button>
+            <button type="button" class="wb-modal-x" data-modal-close t:aria-label="wbActionClose|关闭"><span aria-hidden="true">×</span></button>
         </header>
         <div class="wb-modal-body" data-slot="dialog-body">{{end}}
 

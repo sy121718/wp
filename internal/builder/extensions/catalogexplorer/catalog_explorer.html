@@ -8,25 +8,25 @@
 </div>
 <div class="sky-ce-top-right">
 <label class="sky-ce-sort-wrap"><span class="sky-ce-sr">{{ t("cesort", "排序方式") }}</span>
-<select class="sky-ce-sort form-select" data-ce-sort aria-label="{{ t("cesort", "排序方式") }}">
+<select class="sky-ce-sort form-select" data-ce-sort t:aria-label="cesort|排序方式">
 <option value="default">{{ t("cesortdef", "默认推荐") }}</option>
 <option value="price-asc">{{ t("cesortasc", "价格从低到高") }}</option>
 <option value="price-desc">{{ t("cesortdesc", "价格从高到低") }}</option>
 </select>
 </label>
-<div class="sky-ce-cols" hidden role="group" aria-label="{{ t("ceview", "视图切换") }}">
+<div class="sky-ce-cols" hidden role="group" t:aria-label="ceview|视图切换">
 <button type="button" class="sky-ce-col-btn btn btn-ghost" aria-pressed="false" aria-label="{{ sprintf(t("sitePrdsCols", "%s 列"), "1") }}" data-ce-view="1">1</button>
 <button type="button" class="sky-ce-col-btn btn btn-ghost" aria-pressed="false" aria-label="{{ sprintf(t("sitePrdsCols", "%s 列"), "2") }}" data-ce-view="2">2</button>
 <button type="button" class="sky-ce-col-btn btn btn-ghost" aria-pressed="false" aria-label="{{ sprintf(t("sitePrdsCols", "%s 列"), "3") }}" data-ce-view="3">3</button>
 <button type="button" class="sky-ce-col-btn btn btn-ghost" aria-pressed="false" aria-label="{{ sprintf(t("sitePrdsCols", "%s 列"), "4") }}" data-ce-view="4">4</button>
-<button type="button" class="sky-ce-col-btn btn btn-ghost" aria-pressed="false" aria-label="{{ t("sitePrdsList", "列表") }}" data-ce-view="list">☰</button>
+<button type="button" class="sky-ce-col-btn btn btn-ghost" aria-pressed="false" t:aria-label="sitePrdsList|列表" data-ce-view="list">☰</button>
 </div>
 </div>
 </div>
 <div class="sky-ce-active" data-ce-active-bar hidden></div>
 <div class="sky-ce-body">
-<aside class="sky-ce-aside" data-ce-panel aria-label="{{ t("cefilters", "筛选条件") }}">
-<div class="sky-ce-aside-head"><strong>{{ t("cefilters", "筛选条件") }}</strong><button type="button" class="sky-ce-drawer-close btn btn-ghost btn-icon btn-sm" data-ce-drawer-close aria-label="{{ t("cecloseflt", "关闭筛选") }}">×</button></div>
+<aside class="sky-ce-aside" data-ce-panel t:aria-label="cefilters|筛选条件">
+<div class="sky-ce-aside-head"><strong>{{ t("cefilters", "筛选条件") }}</strong><button type="button" class="sky-ce-drawer-close btn btn-ghost btn-icon btn-sm" data-ce-drawer-close t:aria-label="cecloseflt|关闭筛选">×</button></div>
 {{ if len(.V.Categories) > 0 }}
 <fieldset class="sky-ce-group"><legend>{{ t("cecats", "分类") }}</legend>
 {{- range _, c := .V.Categories -}}

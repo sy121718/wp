@@ -18,7 +18,7 @@
 <form id="purchase-{{ .NodeID }}" class="sky-cart-add-row" method="post" action="/api/site/cart/ui/add" data-cart-operation="add" data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
 <input type="hidden" name="projectId" value="{{ .V.ProjectID }}">
 {{ if .V.ChooseVariant -}}
-    <label class="sky-cart-add-choice"><span>{{ t("variantaria", "请选择规格") }}</span><select class="form-select form-select--lg" name="variantId" aria-label="{{ t("variantaria", "请选择规格") }}" required><option value="">{{ t("variantaria", "请选择规格") }}</option>
+    <label class="sky-cart-add-choice"><span>{{ t("variantaria", "请选择规格") }}</span><select class="form-select form-select--lg" name="variantId" t:aria-label="variantaria|请选择规格" required><option value="">{{ t("variantaria", "请选择规格") }}</option>
     {{- range _, row := .V.Rows -}}
         <option value="{{ row.VariantID }}">{{ row.Label }}</option>
     {{- end -}}

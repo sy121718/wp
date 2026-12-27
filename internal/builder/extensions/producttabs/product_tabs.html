@@ -4,7 +4,7 @@
 <div class="sky-ptabs-header">
 {{ if .V.Heading }}<h2 class="sky-ptabs-heading">{{ .V.Heading }}</h2>{{ end }}
 {{ if !.V.Empty -}}
-    <div class="sky-ptabs-nav" role="tablist" aria-label="{{ t("ptaria", "商品多页签展示") }}">
+    <div class="sky-ptabs-nav" role="tablist" t:aria-label="ptaria|商品多页签展示">
     {{- range idx, tab := .V.Tabs -}}
         <button type="button" :class='classList("sky-ptabs-tab", "is-active", idx == 0)' role="tab" id="ptabs-{{ .NodeID }}-{{ tab.ID }}" aria-controls="ptabs-panel-{{ .NodeID }}-{{ tab.ID }}" :aria-selected="idx == 0" data-ptabs-tab="{{ tab.ID }}">{{ tab.Title }}</button>
     {{- end -}}

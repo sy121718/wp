@@ -195,7 +195,7 @@
     {{else if f.UI == "cssdecls"}}
     <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="cssdecls" placeholder="{{if f.Placeholder}}{{f.Placeholder}}{{else}}{{t("wbInsCssDecls", "只写属性、不写选择器，分号分隔，如 padding:20px; color:#333")}}{{end}}" class="form-textarea">{{f.Value}}</textarea></div>
     {{else if f.UI == "mediaList"}}
-    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="mediaList" placeholder="{{ t("wbMediaListHint", "每行一个图片地址") }}" class="form-textarea">{{f.Value}}</textarea></div>
+    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="mediaList" t:placeholder="wbMediaListHint|每行一个图片地址" class="form-textarea">{{f.Value}}</textarea></div>
     {{else if f.UI == "datetime"}}
     <div class="wb-field"><label>{{f.Label}} (UTC)<input type="datetime-local" data-wb-path="{{f.Key}}" data-wb-kind="datetime" value="{{f.Value}}" step="0.001" aria-label="{{f.Label}} (UTC)" class="form-input form-input--sm"></label></div>
     {{else if f.UI == "slider"}}

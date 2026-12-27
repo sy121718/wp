@@ -13,7 +13,7 @@
     <div id="{{id}}" class="wb-popover-panel" data-popover-panel data-slot="popover-content" data-state="closed" hidden>{{if title != ""}}
         <div class="wb-popover-head">
             <strong class="wb-popover-title">{{title}}</strong>
-            <button type="button" class="wb-modal-x" data-popover-close aria-label="{{t("wbActionClose", "关闭")}}">×</button>
+            <button type="button" class="wb-modal-x" data-popover-close t:aria-label="wbActionClose|关闭">×</button>
         </div>{{end}}
         <div class="wb-popover-body">{{end}}
 

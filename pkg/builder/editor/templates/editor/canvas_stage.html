@@ -47,7 +47,7 @@
     <div class="wb-canvas-wrap">
         <div data-wb-viewport-shell>
             <div class="wb-canvas-frame" id="wb-canvas-frame">
-                <iframe id="wb-canvas" name="wb-canvas" title="{{ t("wbCanvasTitle", "画布") }}" sandbox="allow-scripts" :src='.previewURL ?? "about:blank"'></iframe>
+                <iframe id="wb-canvas" name="wb-canvas" t:title="wbCanvasTitle|画布" sandbox="allow-scripts" :src='.previewURL ?? "about:blank"'></iframe>
             </div>
         </div>
         <div id="wb-empty-canvas" role="group" aria-labelledby="wb-empty-title" hidden>

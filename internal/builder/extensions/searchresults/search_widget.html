@@ -19,7 +19,7 @@
           {{ t("siteSearchLabel", "搜索") }}
       {{- end -}}
       </span>
-      <button type="button" class="sky-search-close btn btn-ghost btn-icon" data-search-close aria-label="{{ t("dialogclose", "关闭") }}">×</button>
+      <button type="button" class="sky-search-close btn btn-ghost btn-icon" data-search-close t:aria-label="dialogclose|关闭">×</button>
     </div>
     <form class="sky-search-form" method="get" action="" role="search" data-site-search-form>
       <label class="sky-search-label"><span class="sky-search-sr">{{ t("siteSearchLabel", "搜索") }}</span><input class="sky-search-input form-input form-input--lg" type="search" name="q" placeholder="{{ if .V.Placeholder }}{{ .V.Placeholder }}{{ else }}{{ t("srchplaceholder", "搜索站内内容") }}{{ end }}" autocomplete="off" enterkeyhint="search" maxlength="64"></label>

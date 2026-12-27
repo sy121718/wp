@@ -29,7 +29,7 @@
 {{- end -}}
 </div></fieldset>
 {{- end }}
-<fieldset class="sky-checkout-group sky-checkout-coupon" data-group="coupon"><div class="sky-checkout-grid"><div class="sky-checkout-field is-wide"><label for="sky-checkout-{{ .NodeID }}-couponCode">{{ t("couponlabel", "优惠码") }}</label><input class="form-input form-input--lg" id="sky-checkout-{{ .NodeID }}-couponCode" type="text" name="couponCode" placeholder="{{ t("couponph", "有优惠码就填在这里") }}"></div></div></fieldset>
+<fieldset class="sky-checkout-group sky-checkout-coupon" data-group="coupon"><div class="sky-checkout-grid"><div class="sky-checkout-field is-wide"><label for="sky-checkout-{{ .NodeID }}-couponCode">{{ t("couponlabel", "优惠码") }}</label><input class="form-input form-input--lg" id="sky-checkout-{{ .NodeID }}-couponCode" type="text" name="couponCode" t:placeholder="couponph|有优惠码就填在这里"></div></div></fieldset>
 <noscript>{{ t("checkoutnojs", "请启用 JavaScript 后提交订单。") }}</noscript><button type="submit" formaction="/api/site/cart/ui/checkout/quote" class="btn btn-secondary btn-lg" data-cart-checkout-quote data-cart-submit data-write-session="visitor" data-write-target="#checkout-quote-{{ .NodeID }}" data-write-swap="innerHTML" data-write-sync="replace" disabled t="crtQuoteCheck">核对应付金额</button>
 <section id="checkout-quote-{{ .NodeID }}" data-checkout-quote-result aria-live="polite"></section>
 <p data-checkout-quote-stale hidden t="crtQuoteStale">购物车或结算信息已改变，请重新核价。</p>
