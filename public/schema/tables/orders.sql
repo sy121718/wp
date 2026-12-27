@@ -10,16 +10,11 @@ CREATE SEQUENCE public.orders_id_seq
 
 -- @phase ddl
 CREATE TABLE public.orders (
- tax_snapshot jsonb DEFAULT '{}' NOT NULL,
- tax_added_total bigint DEFAULT 0 NOT NULL,
- prices_include_tax boolean DEFAULT false NOT NULL,
- net_subtotal bigint DEFAULT 0 NOT NULL,
     original_refund_ref character varying(100) DEFAULT '' NOT NULL,
     id bigint NOT NULL,
     project_id uuid NOT NULL,
     source_site_id uuid,
     source_domain text DEFAULT ''::text NOT NULL,
-    checkout_actor_hash text DEFAULT ''::text NOT NULL,
     order_no character varying(40) NOT NULL,
     status character varying(20) DEFAULT 'pending'::character varying NOT NULL,
     user_id bigint,
@@ -87,6 +82,11 @@ CREATE TABLE public.orders (
     discount_details jsonb DEFAULT '[]'::jsonb NOT NULL,
     reserve_status character varying(24) DEFAULT 'reserved'::character varying NOT NULL,
     fulfill_error text DEFAULT ''::text NOT NULL,
+ tax_snapshot jsonb DEFAULT '{}' NOT NULL,
+ tax_added_total bigint DEFAULT 0 NOT NULL,
+ prices_include_tax boolean DEFAULT false NOT NULL,
+ net_subtotal bigint DEFAULT 0 NOT NULL,
+    checkout_actor_hash text DEFAULT ''::text NOT NULL,
     CONSTRAINT orders_reserve_status_check CHECK (((reserve_status)::text = ANY ((ARRAY['reserved'::character varying, 'failed'::character varying, 'none'::character varying])::text[]))),
     CONSTRAINT orders_status_check CHECK (((status)::text = ANY ((ARRAY['pending'::character varying, 'paid'::character varying, 'shipped'::character varying, 'ready_to_ship'::character varying, 'partial_shipped'::character varying, 'reshipping'::character varying, 'completed'::character varying, 'cancelled'::character varying, 'refunded'::character varying, 'failed'::character varying])::text[])))
 );

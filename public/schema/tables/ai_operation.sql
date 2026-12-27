@@ -17,13 +17,6 @@ CREATE TABLE public.ai_operation (
     handled_by varchar(12) NOT NULL DEFAULT '' CHECK (handled_by IN ('','manual','assistant')),
     note varchar(200) NOT NULL DEFAULT '',
     lesson varchar(200) NOT NULL DEFAULT '',
-    expert_tasks jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(expert_tasks) = 'object'),
-    observed_at timestamptz,
-    recovered boolean NOT NULL DEFAULT false,
-    notice_id uuid,
-    notice_data jsonb,
-    notice_read boolean NOT NULL DEFAULT false,
-    notice_task_id uuid,
     CONSTRAINT ck_ai_operation_notice CHECK (
       (notice_id IS NULL AND notice_data IS NULL AND notice_task_id IS NULL AND NOT notice_read)
       OR (notice_id IS NOT NULL AND notice_data IS NOT NULL AND jsonb_typeof(notice_data) = 'object' AND observed_at IS NOT NULL)
@@ -31,7 +24,14 @@ CREATE TABLE public.ai_operation (
     handled_at timestamptz,
     checked_at timestamptz,
     create_time timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    update_time timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP
+    update_time timestamptz NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expert_tasks jsonb NOT NULL DEFAULT '{}'::jsonb CHECK (jsonb_typeof(expert_tasks) = 'object'),
+    observed_at timestamptz,
+    recovered boolean NOT NULL DEFAULT false,
+    notice_id uuid,
+    notice_data jsonb,
+    notice_read boolean NOT NULL DEFAULT false,
+    notice_task_id uuid
 );
 ALTER TABLE ONLY public.ai_operation FORCE ROW LEVEL SECURITY;
 ALTER TABLE public.ai_operation ENABLE ROW LEVEL SECURITY;

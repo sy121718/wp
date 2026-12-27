@@ -10,7 +10,6 @@ CREATE SEQUENCE public.order_returns_id_seq
 
 -- @phase ddl
 CREATE TABLE public.order_returns (
- tax_refund_amount bigint DEFAULT -1 NOT NULL CHECK(tax_refund_amount>=-1),
     id bigint NOT NULL,
     project_id uuid NOT NULL,
     order_id bigint NOT NULL,
@@ -40,6 +39,7 @@ CREATE TABLE public.order_returns (
     post_adjustment_id uuid,
     adjust_day varchar(10) DEFAULT '' NOT NULL,
     reship_items jsonb DEFAULT '[]'::jsonb NOT NULL,
+ tax_refund_amount bigint DEFAULT -1 NOT NULL CHECK(tax_refund_amount>=-1),
     CONSTRAINT ck_order_returns_type CHECK (service_type IN ('return_refund', 'refund_only', 'exchange', 'reship', 'gift')),
     CONSTRAINT ck_order_returns_stage CHECK (order_stage IN ('pre_complete', 'post_complete')),
     CONSTRAINT ck_order_returns_amount CHECK ((refund_amount >= 0)),

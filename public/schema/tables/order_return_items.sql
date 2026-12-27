@@ -10,7 +10,6 @@ CREATE SEQUENCE public.order_return_items_id_seq
 
 -- @phase ddl
 CREATE TABLE public.order_return_items (
- tax_refund_amount bigint DEFAULT 0 NOT NULL CHECK(tax_refund_amount>=0),
     id bigint NOT NULL,
     return_id bigint NOT NULL,
     order_item_id bigint NOT NULL,
@@ -24,6 +23,7 @@ CREATE TABLE public.order_return_items (
     received_quantity integer DEFAULT 0 NOT NULL,
     refund_amount bigint DEFAULT 0 NOT NULL,
     create_time timestamp with time zone DEFAULT now() NOT NULL,
+ tax_refund_amount bigint DEFAULT 0 NOT NULL CHECK(tax_refund_amount>=0),
     CONSTRAINT ck_order_return_items_amount CHECK (((refund_amount >= 0) AND (unit_price >= 0))),
     CONSTRAINT ck_order_return_items_qty CHECK (((quantity > 0) AND (received_quantity >= 0) AND (received_quantity <= quantity)))
 );

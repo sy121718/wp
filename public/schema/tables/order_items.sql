@@ -10,7 +10,6 @@ CREATE SEQUENCE public.order_items_id_seq
 
 -- @phase ddl
 CREATE TABLE public.order_items (
- tax_snapshot jsonb DEFAULT '{}' NOT NULL,
     id bigint NOT NULL,
     order_id bigint NOT NULL,
     product_id uuid NOT NULL,
@@ -22,11 +21,6 @@ CREATE TABLE public.order_items (
     quantity integer DEFAULT 0 NOT NULL,
     line_subtotal bigint DEFAULT 0 NOT NULL,
     line_discount bigint DEFAULT 0 NOT NULL,
-    coupon_discount bigint DEFAULT 0 NOT NULL CHECK (coupon_discount>=0),
-    membership_discount bigint DEFAULT 0 NOT NULL CHECK (membership_discount>=0),
-    rule_discount bigint DEFAULT 0 NOT NULL CHECK (rule_discount>=0),
-    discount_snapshot jsonb DEFAULT '{}'::jsonb NOT NULL CHECK (jsonb_typeof(discount_snapshot)='object'),
-    coupon_snapshot jsonb DEFAULT '{}'::jsonb NOT NULL CHECK (jsonb_typeof(coupon_snapshot)='object'),
     line_tax bigint DEFAULT 0 NOT NULL,
     line_total bigint DEFAULT 0 NOT NULL,
     category_snapshot jsonb DEFAULT '[]'::jsonb NOT NULL,
@@ -35,10 +29,16 @@ CREATE TABLE public.order_items (
     parent_item_id bigint,
     is_bundle boolean DEFAULT false NOT NULL,
     sku_lines jsonb DEFAULT '[]'::jsonb NOT NULL,
-    purchase_snapshot jsonb DEFAULT '{}'::jsonb NOT NULL CHECK (jsonb_typeof(purchase_snapshot)='object'),
     is_reship boolean DEFAULT false NOT NULL,
     reship_source_item_id bigint,
-    create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL
+    create_time timestamp with time zone DEFAULT CURRENT_TIMESTAMP NOT NULL,
+ tax_snapshot jsonb DEFAULT '{}' NOT NULL,
+    coupon_discount bigint DEFAULT 0 NOT NULL CHECK (coupon_discount>=0),
+    membership_discount bigint DEFAULT 0 NOT NULL CHECK (membership_discount>=0),
+    rule_discount bigint DEFAULT 0 NOT NULL CHECK (rule_discount>=0),
+    discount_snapshot jsonb DEFAULT '{}'::jsonb NOT NULL CHECK (jsonb_typeof(discount_snapshot)='object'),
+    coupon_snapshot jsonb DEFAULT '{}'::jsonb NOT NULL CHECK (jsonb_typeof(coupon_snapshot)='object'),
+    purchase_snapshot jsonb DEFAULT '{}'::jsonb NOT NULL CHECK (jsonb_typeof(purchase_snapshot)='object')
 );
 
 ALTER SEQUENCE public.order_items_id_seq OWNED BY public.order_items.id;
