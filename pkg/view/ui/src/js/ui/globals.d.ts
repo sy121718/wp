@@ -242,7 +242,7 @@ interface WBSiteSessionApi {
 /** 站点数据视图基座。 */
 interface WBSiteDataApi {
     register(name: string, render: (root: Element, data: unknown) => void, prepare?: (input: unknown) => unknown): void;
-    registerPreview(name: string, render: (root: Element, state: string) => void, states?: string[]): void;
+    registerPreview(name: string, render: (root: Element, state: string, current: () => boolean) => void | Promise<void>, states?: string[]): void;
     supportedPreviewStates(root?: Element | null): string[];
     refresh(root: Element): unknown;
 }
@@ -655,6 +655,8 @@ interface WBUIGlobalHost {
     WPIcons?: WBControlIconsApi | WBMinimalIconsApi;
     /** 站点预览事实（site-preview.js 注册）。 */
     WPSitePreview?: WBSitePreviewApi;
+    /** 隔离画布由编辑器宿主代读当前工程的商品预览。 */
+    WBPreviewCatalog?: (query: string) => Promise<unknown>;
     /** 访客会话。 */
     WPSiteSession?: WBSiteSessionApi | null;
     /** 站点数据视图基座（site-data.js 注册）。 */

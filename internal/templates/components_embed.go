@@ -50,5 +50,5 @@ func newComponentSet(fsys fs.FS) (*jet.Set, error) {
 	if err != nil {
 		return nil, err
 	}
-	return jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"}), nil
+	return jetpkg.NewJetSetFromLoader(loader), nil
 }

@@ -13,6 +13,19 @@
         （{{ .WarehouseCode }}）
     </p>
 
+    <div class="action-row" data-import-summary>
+        <span x-badge tone="info">{{ t("impSumTotal", "总行数") }} {{ .TotalCount }}</span>
+        <span x-badge tone="success">{{ t("impSumMatch", "已匹配") }} {{ .MatchedCount }}</span>
+        {{if .UnmatchedCount > 0}}
+        <button type="button" class="btn btn-sm" data-import-unmatched-next t:title="impJumpHint|点击循环定位下一条未匹配行">
+            {{ t("impSumUnmatch", "未匹配") }} <span data-import-unmatched-count>{{ .UnmatchedCount }}</span>
+            <span data-import-unmatched-pos></span>
+        </button>
+        {{else}}
+        <span x-badge tone="mute">{{ t("impSumUnmatch", "未匹配") }} 0</span>
+        {{end}}
+    </div>
+
     <table x-table class="data-table data-table-wide">
         <template x-slot="head">
             <th t="impColRow">行</th>
@@ -22,7 +35,7 @@
             <th t="impColTarget">目标在库</th>
             <th t="impColDelta">差额</th>
         </template>
-        <tr x-for="r in .Rows" data-import-row>
+        <tr x-for="r in .Rows" data-import-row{{if r.MatchedStockID == ""}} data-import-unmatched{{end}}>
             <td t:data-label="impColRow|行">{{ r.Index }}</td>
             <td t:data-label="impColRaw|表中的编码 / 名称">
                 <div class="cell-stack">

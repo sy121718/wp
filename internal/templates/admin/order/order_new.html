@@ -203,8 +203,8 @@
                     <div class="form-stack">
                         <input x-field t:label="ordNewPayMethod|支付方式（码）" class="form-input" type="text" id="order-new-pay-method" name="paymentMethod" :value='.Form.PayMethod' t:placeholder="ordPayWayPh|如 paypal" autocomplete="off">
                         <input x-field t:label="ordNewPayTitle|支付方式（展示名）" class="form-input" type="text" id="order-new-pay-title" name="paymentMethodTitle" :value='.Form.PayTitle' t:placeholder="ordNewPhPayTtl|如 PayPal（模拟）" autocomplete="off">
-                        <textarea x-field t:label="ordNewRemark|客户备注" class="form-input" id="order-new-remark" name="remark" rows="2" maxlength="500" t:placeholder="ordNewPhRemark|客户说的话（可选）">{{.Form.Remark}}</textarea>
-                        <textarea x-field t:label="ordNewAdminNote|后台备注" class="form-input" id="order-new-admin-note" name="adminNote" rows="2" maxlength="500" t:placeholder="ordAdminNotePh|这单的来龙去脉（如「电话单，客户要求顺丰」）">{{.Form.AdminNote}}</textarea>
+                        <textarea x-field t:label="ordNewRemark|客户备注" class="form-textarea" id="order-new-remark" name="remark" rows="2" maxlength="500" t:placeholder="ordNewPhRemark|客户说的话（可选）">{{.Form.Remark}}</textarea>
+                        <textarea x-field t:label="ordNewAdminNote|后台备注" class="form-textarea" id="order-new-admin-note" name="adminNote" rows="2" maxlength="500" t:placeholder="ordAdminNotePh|这单的来龙去脉（如「电话单，客户要求顺丰」）">{{.Form.AdminNote}}</textarea>
                     </div>
                 </section>
 

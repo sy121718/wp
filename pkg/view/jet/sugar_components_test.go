@@ -123,7 +123,7 @@ func TestNativeListShellDirectives(t *testing.T) {
 }
 
 func TestNativeFilterAndBulkBar(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/filter_controls.html", "admin/partials/bulk_bar.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/filter_controls.html", "admin/partials/bulk_bar.html"}))
 	set.AddGlobal("t", func(key, fallback string) string { return fallback })
 	const src = `<select x-segmented name="stage" :options=".Choices" :value=".Stage">
 <option value="x" :selected="false">额外</option></select>
@@ -194,14 +194,14 @@ func TestAdminRequiresNativeHosts(t *testing.T) {
 }
 
 func TestNativeHoldButtonAndInputs(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"ui/hold_button.jet", "ui/vernier_range.jet", "ui/reset_dot.jet"}), false, []string{"", ".jet"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"ui/hold_button.html", "ui/vernier_range.html", "ui/reset_dot.html"}))
 	set.AddGlobal("t", func(key, fallback string) string { return fallback })
 	src := `<button x-hold-btn :label=".Label" type="submit" disabled></button>
 <button x-hold-btn t="hold">按住</button>
 <button x-hold-btn duration="320"><span>{{.Label}}</span></button>
 <input x-vernier type="range" name="zoom">
 <button x-reset-dot type="button" label="复位"></button>`
-	tpl, err := set.Parse("native.jet", src)
+	tpl, err := set.Parse("native.html", src)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -227,7 +227,7 @@ func TestNativeHoldButtonAndInputs(t *testing.T) {
 }
 
 func TestBadgeTranslatedBody(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/badge_shell.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/badge_shell.html"}))
 	calls := 0
 	set.AddGlobal("t", func(key, fallback string) string { calls++; return "<" + key + ":" + fallback + ">" })
 	src := `<span x-if="r.Status == 1" x-badge tone="success" t="discOn">启用</span>

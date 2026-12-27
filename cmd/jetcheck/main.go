@@ -10,7 +10,7 @@
 //
 //	go run ./cmd/jetcheck -file internal/templates/admin/dashboard.html
 //	go run ./cmd/jetcheck -dir internal/templates
-//	go run ./cmd/jetcheck -dir internal/templates -root internal/templates -ext .html,.jet
+//	go run ./cmd/jetcheck -dir internal/templates -root internal/templates -ext .html
 //
 // 退出码：0 通过，1 发现问题。单文件模式按「绝对路径:行:列: 说明」报告首个指令错误。
 package main
@@ -36,7 +36,7 @@ func main() {
 	file := flag.String("file", "", "只展开单个模板的原生元素指令和属性，不解析引用、路由或 DTO")
 	dir := flag.String("dir", "internal/templates", "模板目录")
 	root := flag.String("root", "", "模板根（用于解析以 / 开头的引用；默认等于 -dir）")
-	exts := flag.String("ext", ".html,.jet", "模板扩展名（逗号分隔）")
+	exts := flag.String("ext", ".html", "模板扩展名（逗号分隔）")
 	shared := flag.String("shared", "pkg/view/ui/templates,pkg/builder/editor/templates", "其余模板根（逗号分隔，公共 partial 与编辑器源）")
 	allow := flag.String("allow", "", "忽略的模板函数名（逗号分隔；用于已知待修缺陷，慎用）")
 	langDir := flag.String("lang-dir", "public/lang", "词条默认源目录（空串关闭缺词对账）")
@@ -161,7 +161,7 @@ func run(dir string, roots []string, shared []string, exts []string, allowed map
 	if len(loaders) > 1 {
 		loader = multi.NewLoader(loaders...)
 	}
-	set := jet.NewSet(loader, jet.WithSafeWriter(nil), jet.InDevelopmentMode(), viewjet.WithAdminSugar())
+	set := jet.NewSet(loader, jet.WithSafeWriter(nil), jet.InDevelopmentMode(), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	for _, file := range files {
 		rel, err := filepath.Rel(dir, file)
 		if err != nil {
@@ -279,11 +279,8 @@ func existsTemplate(roots []string, ref string) bool {
 		if fileExists(base) {
 			return true
 		}
-		// 引擎 extensions：省略扩展名时按候选后缀补齐。
-		for _, suffix := range []string{".jet", ".html.jet", ".jet.html", ".html"} {
-			if fileExists(base + suffix) {
-				return true
-			}
+		if fileExists(base + ".html") {
+			return true
 		}
 	}
 	return false

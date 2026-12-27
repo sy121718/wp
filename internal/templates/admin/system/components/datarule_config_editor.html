@@ -6,7 +6,7 @@
         <div class="checkbox-grid" data-datarule-fields>
         {{if .Editor}}
         {{range _, f := .Editor.Fields}}
-            <label class="checkbox-item" data-datarule-field>
+            <label class="checkbox checkbox-item" data-datarule-field>
                 <input type="checkbox" name="omit_fields" :value="f.Field" :checked="has(.Detail.Config.OmitFields, f.Field)">
                 <span data-field-label>{{f.Label}}{{t("ruleParenOpen", "（")}}{{f.Field}}{{t("ruleParenClose", "）")}}</span>
                 <span data-field-operators hidden><option x-for="op in f.Operators" :value="op">{{op}}</option></span>
@@ -50,7 +50,7 @@
 <div class="datarule-prototypes" data-datarule-prototypes hidden>
     <div data-rule-field-placeholder><option value="" t="ruleEdFieldHint">请选择字段</option></div>
     <div data-rule-op-placeholder><option value="" t="ruleEdFieldNeed">请先选择字段</option></div>
-    <div data-rule-field-template><label class="checkbox-item" data-datarule-field><input type="checkbox" name="omit_fields"><span data-field-label></span><span data-field-operators hidden></span></label></div>
+    <div data-rule-field-template><label class="checkbox checkbox-item" data-datarule-field><input type="checkbox" name="omit_fields"><span data-field-label></span><span data-field-operators hidden></span></label></div>
     <div data-rule-option-template><option></option></div>
     <div data-rule-label-template><span data-schema-label></span>{{t("ruleParenOpen", "（")}}<span data-schema-field></span>{{t("ruleParenClose", "）")}}</div>
     <div data-rule-row-template>

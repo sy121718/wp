@@ -1,0 +1,12 @@
+{* @route GET /admin/customers/membership/edit *}
+<form x-drawer id="customer-membership-form" method="post" action="/api/membership/assign/set" close="[data-drawer]" reload t:saveLabel="custMbrAssign|指定等级" t:cancelLabel="uiActionCancel|取消" :allowed="true">
+    <input type="hidden" name="projectId" :value=".ProjectID">
+    <input type="hidden" name="userId" :value=".Customer.ID">
+    <p>{{textOr(.Customer.DisplayName, .Customer.Email)}} · <span t="custMbrTier">当前等级</span>：{{.Membership.TierName}}</p>
+    <select x-field class="form-select" id="customer-membership-tier" name="tierId" required t:label="custMbrNewTier|指定等级" :value=".Membership.TierID">
+        <option x-for="tier in .Tiers" :value="tier.ID">{{tier.Name}}</option>
+    </select>
+    <input x-field class="form-input" id="customer-membership-expiry" type="datetime-local" step="1" name="expiresAt" :value="siteDateTimeLocal(.Membership.ExpiresAt)" t:label="custMbrUntil|有效至" t:help="custMbrDateHint|留空表示永久手工指定；填写时间后，到期恢复自动定级。保存会按本次输入更新有效期。">
+    <p class="form-hint">{{t("custMbrTimezone", "输入时间使用站点时区：{timezone}", map("timezone", .Timezone))}}</p>
+    <p class="form-hint" t="custMbrLockHint">手工指定有效期间不会被自动定级覆盖；也可在客户详情恢复自动定级。</p>
+</form>

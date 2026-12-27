@@ -97,6 +97,42 @@
                 </table>
     </section>
 
+    <section x-if="len(.Receipts) > 0" class="card list-card">
+        <div class="card-header">
+            <span class="card-title" t="pdRcptTitle">收货明细与批次</span>
+        </div>
+        <table x-table class="data-table data-table-wide">
+            <template x-slot="head">
+                <th t="pdRcptNo">收货单号</th>
+                <th t="purColWarehouse">仓库</th>
+                <th>SKU</th>
+                <th t="purColReceived">已入库</th>
+                <th t="purColUnitPrice">单价</th>
+                <th t="pdRcptBaseCost">本位币成本</th>
+                <th t="pdRcptBatch">入库批次</th>
+                <th t="pdRcptAt">收货时间</th>
+            </template>
+            <tr x-for="rc in .Receipts">
+                <td t:data-label="pdRcptNo|收货单号"><code>{{rc.ReceiptCode}}</code></td>
+                <td t:data-label="purColWarehouse|仓库">{{textOr(rc.WarehouseName, "—")}}</td>
+                <td data-label="SKU"><code>{{rc.SKUCode}}</code></td>
+                <td t:data-label="purColReceived|已入库">{{rc.Quantity}}</td>
+                <td t:data-label="purColUnitPrice|单价">{{rc.UnitPrice}}</td>
+                <td t:data-label="pdRcptBaseCost|本位币成本">{{textOr(rc.BaseUnitCost, "—")}}</td>
+                <td t:data-label="pdRcptBatch|入库批次">
+                    {{if rc.BatchNo}}
+                    <code :title="rc.BatchID">{{rc.BatchNo}}</code>
+                    {{else if rc.BatchID}}
+                    <code>{{rc.BatchID}}</code>
+                    {{else}}
+                    —
+                    {{end}}
+                </td>
+                <td t:data-label="pdRcptAt|收货时间">{{rc.ReceivedAt}}</td>
+            </tr>
+        </table>
+    </section>
+
     <section class="card card-body">
         <h2 class="card-title" t="uiColActions">操作</h2>
         {{canUpdatePO := canAccess("/api/inventory/purchase/update", "POST")}}

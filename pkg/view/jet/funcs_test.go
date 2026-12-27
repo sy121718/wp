@@ -16,10 +16,10 @@ import (
 func renderGlobal(t *testing.T, src string, vars jet.VarMap) (string, error) {
 	t.Helper()
 	loader := jet.NewInMemLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".jet"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
 	injectGlobals(set)
-	loader.Set("t.jet", src)
-	tpl, err := set.GetTemplate("t.jet")
+	loader.Set("t.html", src)
+	tpl, err := set.GetTemplate("t.html")
 	if err != nil {
 		t.Fatalf("取模板失败: %v", err)
 	}
@@ -122,11 +122,11 @@ func TestUnregisteredGlobalFails(t *testing.T) {
 
 func TestNumericLiteralIsFloat64(t *testing.T) {
 	loader := jet.NewInMemLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".jet"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
 	injectGlobals(set)
 	set.AddGlobal("typeOf", func(v any) string { return fmt.Sprintf("%T", v) })
-	loader.Set("t.jet", `{{ typeOf(1000) }}`)
-	tpl, err := set.GetTemplate("t.jet")
+	loader.Set("t.html", `{{ typeOf(1000) }}`)
+	tpl, err := set.GetTemplate("t.html")
 	if err != nil {
 		t.Fatalf("取模板失败: %v", err)
 	}
@@ -402,5 +402,31 @@ func TestFillLeavesUnknownPlaceholderVisible(t *testing.T) {
 func TestFillRejectsNonStringName(t *testing.T) {
 	if _, err := renderGlobal(t, `{{ fill("减 {value}%", 1, 20) }}`, nil); err == nil {
 		t.Fatal("非字符串占位符名应当渲染失败")
+	}
+}
+
+func TestSiteDateTimeLocalRoundTripsWithSiteTimezone(t *testing.T) {
+	useShanghaiSiteAndUTCLocal(t)
+	at := time.Date(2026, 10, 7, 1, 5, 7, 0, time.UTC)
+	jt := utils.NewJSONTime(at)
+	var empty *utils.JSONTime
+	for _, tc := range []struct {
+		value any
+		want  string
+	}{
+		{at, "2026-10-07T09:05:07"}, {&jt, "2026-10-07T09:05:07"}, {empty, ""},
+	} {
+		vars := jet.VarMap{}
+		vars.Set("value", tc.value)
+		got, err := renderGlobal(t, `{{ siteDateTimeLocal(value) }}`, vars)
+		if err != nil || got != tc.want {
+			t.Fatalf("站点时间回显=%q，期望=%q，错误=%v", got, tc.want, err)
+		}
+		if got != "" {
+			parsed, err := sitetz.ParseDateTime(got)
+			if err != nil || !parsed.Equal(at) {
+				t.Fatalf("输入回读=%v，不等于原时刻%v，错误=%v", parsed, at, err)
+			}
+		}
 	}
 }

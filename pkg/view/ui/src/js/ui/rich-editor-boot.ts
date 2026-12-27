@@ -41,7 +41,7 @@
 
     type RichBootGlobal = typeof global & {
         Trix?: unknown;
-        SkyRichEditor?: { __booting?: boolean; boot?: () => void; rescan?: () => void };
+        SkyRichEditor?: { initialValues?: WeakMap<Element, string>; __booting?: boolean; boot?: () => void; rescan?: () => void };
     };
     var g = global as RichBootGlobal;
 
@@ -83,6 +83,16 @@
         document.head.appendChild(tag);
     }
 
+    // Trix 在注册自定义元素时就可能改写关联的隐藏输入。先保留每个编辑器的
+    // 原始 HTML，供稍后到达的表格、图片等扩展装载，不能用 Trix 的纯文本替代。
+    const sre = g.SkyRichEditor ??= {};
+    if (!sre.__booting) {
+        const originals = sre.initialValues ??= new WeakMap<Element, string>();
+        document.querySelectorAll('[data-rich-editor] trix-editor[input]').forEach(editor => {
+            const input = document.getElementById(editor.getAttribute('input') || '');
+            if (input instanceof HTMLInputElement && !originals.has(editor)) originals.set(editor, input.value);
+        });
+    }
     CSS.forEach(ensureCss);
     whenVendorReady(whenExtensionReady);
 })(window as WBUIGlobalHost);

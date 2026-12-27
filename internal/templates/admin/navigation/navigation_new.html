@@ -66,7 +66,7 @@
                 <div data-write-result></div>
                 <p class="form-hint" data-write-status role="status" hidden></p>
                 {{range _, it := g.Items}}
-                <label class="nav-source-item">
+                <label class="checkbox nav-source-item">
                     <input type="checkbox" name="ids" :value="it.ID" :disabled='it.URL == ""'>
                     <span class="nav-source-title">{{it.Title}}</span>
                     {{if it.URL == ""}}<em t="navNoPublicPath">（暂无公开路径，先发布后再添加）</em>{{else}}<code>{{it.URL}}</code>{{end}}

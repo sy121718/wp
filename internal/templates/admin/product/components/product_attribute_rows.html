@@ -6,7 +6,7 @@
 <input data-attribute-field="key" class="form-input" :value="value.Key" t:aria-label="attrKeyCol|标识">
 <input data-attribute-field="label" class="form-input" :value="value.Label" required t:aria-label="attrValueLabel|显示名">
 <input class="form-input" data-attribute-field="sort" type="number" :value='value.Sort' t:aria-label="attrValsSort|排序">
-<label><input data-attribute-field="enabled" type="checkbox" :checked="value.Enabled"> {{t("attrValsOn", "启用")}}</label>
+<label class="checkbox"><input data-attribute-field="enabled" type="checkbox" :checked="value.Enabled"> {{t("attrValsOn", "启用")}}</label>
 <button type="button" class="btn btn-sm" data-attribute-remove t="uiActDel">删除</button>
 </div>
 </div>
@@ -16,7 +16,7 @@
 <input data-attribute-field="key" class="form-input" value="" t:aria-label="attrKeyCol|标识">
 <input data-attribute-field="label" class="form-input" value="" t:aria-label="attrValueLabel|显示名">
 <input class="form-input" data-attribute-field="sort" type="number" value="0" t:aria-label="attrValsSort|排序">
-<label><input data-attribute-field="enabled" type="checkbox" checked> {{t("attrValsOn", "启用")}}</label>
+<label class="checkbox"><input data-attribute-field="enabled" type="checkbox" checked> {{t("attrValsOn", "启用")}}</label>
 <button type="button" class="btn btn-sm" data-attribute-remove t="uiActDel">删除</button>
 </div>
 </div>

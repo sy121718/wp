@@ -1,0 +1,12 @@
+{{import "operation_signals.html"}}
+<div class="aop-history" data-operation-review>
+    <strong>{{yield opMetric(code=.Current.Metric)}} · {{yield opResult(code=.Comparison)}}</strong>
+    <div>{{t("opNow","本次")}} <b>{{yield opSample(signal=.Current)}}</b></div>
+    {{if .Baseline}}
+    <div>{{t("opBaseline","立项时")}} <b>{{yield opSample(signal=.Baseline)}}</b></div>
+    <p><b t="opLearned">已记录经验</b> {{.Experience}}</p>
+    {{else}}
+    <p t="opEvidenceOff">当前无法确认指标仍有改善，本次不引用历史经验。</p>
+    {{end}}
+    <p t="opNoCause">仅比较指标变化，不能据此判断处理效果或因果关系。</p>
+</div>

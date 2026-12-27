@@ -1,0 +1,69 @@
+{* @route GET /admin/inventory/reconcile *}
+{* admin/inventory/inventory_reconcile.html — 库存批次对账巡检页：比对仓库在库数与活跃批次余量合计，支持一键平账留痕。 *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{ t("recTitle", "批次对账巡检") }}{{end}}
+{{block body()}}
+{{selectedProject := .SelectedProject}}
+{{canRepair := canAccess("/api/inventory/stock/change", "POST")}}
+<div class="stack">
+    <section x-list-card>
+        <template x-slot="actions">
+            <a class="btn btn-sm btn-ghost" :href='queryURL("/admin/inventory/skus", "project", selectedProject)' t="invBackList">库存列表</a>
+            <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/reconcile">
+                <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="rec-project" name="project" data-auto-submit :value="selectedProject">
+                    <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
+                </select>
+            </form>
+        </template>
+        <p class="hint" t="recSub">实时加锁比对仓库在库数与活跃批次余量合计，发现异常可一键平账留痕。</p>
+
+        <table x-table class="data-table data-table-wide" :actions="true">
+            <template x-slot="head">
+                <th t="skuColWarehouse">仓库</th>
+                <th t="skuColCode">SKU 编码</th>
+                <th t="recColStock">仓库在库数</th>
+                <th t="recColBatch">批次余量合计</th>
+                <th t="recColDiff">差异（在库-批次）</th>
+                <th t="recColCost">仓库均价</th>
+            </template>
+            {{if len(.Mismatches) == 0}}
+            <tr x-empty-row t:title="recEmpty|全部仓库 SKU 在库量与批次余量完全一致"></tr>
+            {{else}}
+            <tr x-for="m in .Mismatches">
+                <td t:data-label="skuColWarehouse|仓库">{{m.WarehouseName}}</td>
+                <td t:data-label="skuColCode|SKU 编码"><code>{{m.SKUCode}}</code></td>
+                <td t:data-label="recColStock|仓库在库数">{{m.StockQuantity}}</td>
+                <td t:data-label="recColBatch|批次余量合计">{{m.BatchRemaining}}</td>
+                <td t:data-label="recColDiff|差异（在库-批次）">
+                    {{if m.Diff > 0}}<span x-badge tone="warning">+{{m.Diff}}</span>
+                    {{else}}<span x-badge tone="danger">{{m.Diff}}</span>{{end}}
+                </td>
+                <td t:data-label="recColCost|仓库均价">{{fixed(m.StockUnitCost, 4)}}</td>
+                <td x-row-actions>
+                    <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                            :src='queryURL("/admin/inventory/batches/drawer", "project", selectedProject, "stockId", m.StockID)'
+                            t:title="batDrawerTtl|批次库存详情" t="commonDetail">详情</button>
+                    {{if canRepair}}
+                    <button type="submit" form="rec-repair-{{m.StockID}}" class="btn btn-sm btn-primary" t="recRepairBtn">一键平账</button>
+                    {{end}}
+                </td>
+            </tr>
+            {{end}}
+        </table>
+
+        {{if canRepair}}
+        {{range _, m := .Mismatches}}
+        <form data-write id="rec-repair-{{m.StockID}}" method="post" action="/admin/inventory/reconcile/repair" class="hidden-form"
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload
+              t:data-confirm="recRepairHint|确认按当前在库量一键平账？系统将自动补建平账批或按 FIFO 核销多余批次并留痕。">
+            {{csrfField()}}
+            <input type="hidden" name="projectId" :value="selectedProject">
+            <input type="hidden" name="stockId" :value="m.StockID">
+            <input type="hidden" name="reason" value="reconcile_repair">
+            <div data-write-result></div>
+        </form>
+        {{end}}
+        {{end}}
+    </section>
+</div>
+{{end}}

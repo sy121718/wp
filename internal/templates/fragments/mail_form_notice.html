@@ -1,0 +1,10 @@
+{{if .Part == "subject" -}}
+{{t("formMailSubject", "[{site}] 新表单提交", map("site", .Input.SiteName)) | unsafe}}
+{{- else -}}
+{{t("formMailSite", "站点：{site}", map("site", .Input.SiteName)) | unsafe}}
+{{t("formMailPage", "页面：{path}", map("path", .Input.PagePath)) | unsafe}}
+{{t("formMailForm", "表单：{form}", map("form", .Input.Instance)) | unsafe}}
+
+{{range name, value := .Input.Fields}}{{name | unsafe}}: {{value | unsafe}}
+{{end -}}
+{{end -}}

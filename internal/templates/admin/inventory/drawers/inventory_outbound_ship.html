@@ -1,14 +1,41 @@
 {* @route GET /admin/inventory/outbound/ship-form *}
-{* admin/inventory/drawers/inventory_outbound_ship.html — 发包宽抽屉（drawer_shell + form_field）：商品型号/口味与实际出库 SKU 分列，选实发仓与实发数量，物流凭证必填。 *}
+{* admin/inventory/drawers/inventory_outbound_ship.html — 发包宽抽屉：收件人核对卡、统一实发仓、FIFO 默认批次预填与一键确认、30 分钟本地草稿恢复、实发数量与必传物流凭证。 *}
 {{o := .Outbound}}
 {{if o.CanShip}}
-<form x-drawer method="post" id="outbound-ship-form" action="/admin/inventory/outbound/ship" enctype="multipart/form-data" t:saveLabel="odShipSubmit|确认发包" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/inventory/outbound/ship", "POST")'>
+<form x-drawer method="post" id="outbound-ship-form" action="/admin/inventory/outbound/ship" enctype="multipart/form-data"
+      data-outbound-ship-form
+      :data-outbound-id="o.ID"
+      data-batch-options-url="/admin/inventory/batches/options"
+      t:data-msg-pick-wh="odFifoPickWh|请先选择实发仓"
+      t:data-msg-none="odFifoNone|该仓暂无可用批次，将按仓均价回退"
+      t:data-msg-low="odFifoLow|批次余量不足，差额将按仓均价回退"
+      t:data-msg-mismatch="odFifoMismatch|批次分配总数与实发数不一致"
+      t:data-msg-done="odFifoDone|已按 FIFO 确认全部批次"
+      t:saveLabel="odShipSubmit|确认发包" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/inventory/outbound/ship", "POST")'>
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="id" :value="o.ID">
-    <dl x-data-list>
-        <div x-data-item t:label="odColReceiver|收件人" :value='sprintf("%s %s", o.ReceiverName, o.ReceiverPhone)'></div>
-        <div x-data-item t:label="odColAddress|收货地址" :value="o.ReceiverAddress" wide></div>
-    </dl>
+
+    <div class="action-row" data-outbound-draft-banner hidden role="status">
+        <span x-badge tone="warning" t="odDraftRestored">已自动恢复 30 分钟内未提交的发包草稿</span>
+        <button type="button" class="btn btn-sm btn-ghost" data-outbound-draft-clear t="odDraftClear">清除并重填</button>
+    </div>
+
+    <section class="card card-body" aria-label="receiver-verification">
+        <div class="stat-label" t="odReceiverCheck">收件信息核对</div>
+        <div class="stat-value">{{o.ReceiverName}} · {{o.ReceiverPhone}}</div>
+        <p class="card-title">{{o.ReceiverAddress}}</p>
+    </section>
+
+    <div class="action-row">
+        <label class="form-label" for="out-batch-wh" t="odShipBatchWh">统一设置实发仓</label>
+        <select class="form-select" id="out-batch-wh" data-outbound-batch-wh>
+            <option value="" t="odShipBatchWhPh">选择后一键填充全部明细行</option>
+            <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}（{{w.Code}}）</option>
+        </select>
+        <button type="button" class="btn btn-sm btn-ghost" data-outbound-fifo-confirm t="odFifoConfirm">一键确认全部批次 (FIFO)</button>
+        <span x-badge tone="success" data-outbound-fifo-status hidden role="status"></span>
+    </div>
+
     <table x-table class="data-table">
         <template x-slot="head">
             <th t="odColModel">商品型号 / 口味</th>
@@ -16,8 +43,9 @@
             <th t="ordColQuantity">数量</th>
             <th t="odShipQty">实发数量</th>
             <th t="odShipWh">实发仓</th>
+            <th t="odColBatch">出库批次 (FIFO)</th>
         </template>
-        <tr x-for="it in o.Items">
+        <tr x-for="it in o.Items" :data-outbound-item-id="it.ID" :data-sku-code="it.SKUCode" :data-req-qty="it.Quantity">
             <td t:data-label="odColModel|商品型号 / 口味"><input type="hidden" name="itemId" :value="it.ID">{{it.ProductName}} {{it.VariantLabel}}</td>
             <td t:data-label="odColSku|实际出库 SKU"><code>{{it.SKUCode}}</code></td>
             <td t:data-label="ordColQuantity|数量">{{it.Quantity}}</td>
@@ -27,6 +55,14 @@
                     <option value="" t="odShipWhPh">选择实发仓</option>
                     <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}（{{w.Code}}）</option>
                 </select>
+            </td>
+            <td t:data-label="odColBatch|出库批次 (FIFO)">
+                <input type="hidden" name="itemBatchPicks" value="" data-outbound-batch-input>
+                <div class="cell-stack" data-outbound-batch-cell>
+                    <span class="move-meta" data-outbound-batch-summary t="odFifoPickWh">请先选择实发仓</span>
+                    <span x-badge tone="warning" data-outbound-batch-warn hidden></span>
+                    <div class="cell-stack" data-outbound-batch-list></div>
+                </div>
             </td>
         </tr>
     </table>

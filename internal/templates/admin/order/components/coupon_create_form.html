@@ -1,3 +1,4 @@
+{{import "coupon_eligibility.html"}}
 {* admin/order/components/coupon_create_form.html — 新建优惠码的字段集（右抽屉内使用）。
 
    本片段**不含** `<form>`：表单根由 `drawers/coupon_form.html` 的 drawer_shell 产出
@@ -26,3 +27,5 @@
     <input x-field t:label="cpnPhEndsAt|结束时间（留空 = 不限）" class="form-input" type="datetime-local" step="1" id="coupon-create-ends-at" name="endsAt">
     <input x-field t:label="cpnColRemark|备注" wide class="form-input" type="text" id="coupon-create-remark" name="remark" autocomplete="off" maxlength="255" t:placeholder="cpnPhRemark|备注（活动说明 / 内部口径）">
 </div>
+
+{{yield couponEligibility(project=.SelectedProject)}}

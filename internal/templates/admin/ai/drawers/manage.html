@@ -24,6 +24,22 @@
             <button type="submit" class="btn btn-sm btn-ghost" t="aiRecallStop">暂停自动记忆</button>
             {{end}}
         </form>
+        {{if .BackgroundKey != ""}}
+        <details class="aim-new" data-business-background>
+            <summary>
+                <span t="wbBriefTitle">我的经营背景</span>
+                {{if .Background}}
+                <span class="aim-tag">{{t("wbBriefVersion","版本 {version}",map("version",.Background.Version))}}</span>
+                {{else}}
+                <span class="aim-tag" t="wbBriefEmpty">待填写</span>
+                {{end}}
+            </summary>
+            <p class="aim-intro" t="wbBriefScope">仅供本人在上方所选范围使用。工程和各站点分别维护，不会自动共享。</p>
+            <p class="aim-intro" t="wbBriefUse">开启自动记忆后，工作台回答会优先参考这条背景，并会发给所选模型。请勿填写个人隐私、密码或密钥。</p>
+            {{yield memoryEditor(item=.Background, backgroundKey=.BackgroundKey)}}
+            {{if .Background}}{{yield forgetMemory(item=.Background)}}{{end}}
+        </details>
+        {{end}}
         <p class="aim-intro" t="aiRecallGuide">在工作台输入「记住品牌是晴窗」「更新记忆：品牌是初晴」或「忘记品牌」，即可管理当前范围的记忆。</p>
         <details class="aim-new">
             <summary t="aiMemAdd">新增记忆</summary>
@@ -83,6 +99,8 @@
                 <span x-if='item.Enabled && item.Frequency != "page_live"'>{{t("aiPlanNext","下次运行")}} {{dateTime(item.NextRun)}}</span>
                 <span x-if="item.StartedAt">{{t("aiPlanLast","上次启动")}} {{dateTime(item.StartedAt)}}</span>
                 <span>{{item.ProviderKey}} / {{item.ModelID}}</span>
+                <span x-if='item.ExpertName != ""'>{{item.ExpertName}}</span>
+                <span x-if="item.ExpertInvalid" t="aiPlanStale">角色已变更或不可用，请重新选择</span>
             </div>
             <div class="aim-commands">
                 {{if item.CanChange}}
@@ -94,18 +112,20 @@
                     {{if item.Frequency == "page_live"}}{{yield planAction(item=item,action="run",label=t("aiCheckNew","检查新发布"))}}
                     {{else}}{{yield planAction(item=item,action="run",label=t("aiPlanRun","立即执行"))}}{{end}}
                 {{end}}
-                {{yield planAction(item=item,action=item.NextAction,label=(item.NextAction == "pause" ? t("aiPlanPause","暂停") : t("aiPlanResume","恢复")))}}
+                {{if item.NextAction != ""}}
+                    {{yield planAction(item=item,action=item.NextAction,label=(item.NextAction == "pause" ? t("aiPlanPause","暂停") : t("aiPlanResume","恢复")))}}
+                {{end}}
                 {{yield planAction(item=item,action="delete",label=t("aiManageRemove","删除"))}}
                 {{end}}
                 {{if item.TaskID != "" && canAccess("/api/ai/session/events","GET")}}
-                <a class="btn btn-sm" :href='queryURL("/admin","tab","ai","task",item.TaskID,"projectId",q.ProjectID,"siteId",q.SiteID)' t="aiPlanResult">查看结果</a>
+                <a class="btn btn-sm" :href='queryURL("/admin","tab","ai","task",item.TaskID,"project",q.ProjectID,"site",q.SiteID)' t="aiPlanResult">查看结果</a>
                 {{end}}
             </div>
         </article>
     {{end}}
-    <nav x-if="page.HasPagination" class="aim-pages">
-        <button type="button" class="btn btn-sm" :disabled="!page.HasPrev" :data-read-src='queryURL(base,"page",page.PrevPage)' data-read-target="#ai-manager" data-read-swap="outerHTML" t="aiManagePrev">上一页</button>
-        <span>{{page.Page}} / {{page.Pages}}</span>
-        <button type="button" class="btn btn-sm" :disabled="!page.HasNext" :data-read-src='queryURL(base,"page",page.NextPage)' data-read-target="#ai-manager" data-read-swap="outerHTML" t="aiManageNext">下一页</button>
+    <nav x-if="page.HasPagination" class="pagination-pages" t:aria-label="pagerLabel|分页">
+        <button type="button" class="pagination-btn" :disabled="!page.HasPrev" :data-read-src='queryURL(base,"page",page.PrevPage)' data-read-target="#ai-manager" data-read-swap="outerHTML" t="aiManagePrev">上一页</button>
+        <span class="pagination-info" aria-current="page">{{page.Page}} / {{page.Pages}}</span>
+        <button type="button" class="pagination-btn" :disabled="!page.HasNext" :data-read-src='queryURL(base,"page",page.NextPage)' data-read-target="#ai-manager" data-read-swap="outerHTML" t="aiManageNext">下一页</button>
     </nav>
 </section>

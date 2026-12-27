@@ -17,7 +17,7 @@ function widget(id) {
  root.setAttribute('data-orders-list-url',root.getAttribute('data-site-read'));
  root._ordersAuthenticated=true;root._ordersToken='test-session';
  const session=node({'data-orders-session':'','data-site-read':'/api/site/user/session'});session.closest=()=>root;q.set('[data-orders-session]',session);
- for(const s of ['[data-orders-list]','[data-orders-empty]','[data-orders-prev]','[data-orders-next]','[data-orders-count]','[data-orders-guest]','[data-site-status]','[data-orders-retry]','[data-detail-number]','[data-detail-items]','[data-orders-apply]','[data-orders-no-returnable]'])q.set(s,node());
+ for(const s of ['[data-orders-list]','[data-orders-empty]','[data-orders-prev]','[data-orders-next]','[data-orders-count]','[data-orders-pager]','[data-orders-current]','[data-orders-guest]','[data-site-status]','[data-orders-retry]','[data-detail-number]','[data-detail-items]','[data-orders-apply]','[data-orders-no-returnable]'])q.set(s,node());
  q.get('[data-orders-guest]').hidden=true;
  q.set('template[data-orders-row]',template(['[data-order-number]','[data-order-time]','[data-order-status]','[data-order-total]','[data-order-open]']));
  for(const name of ['list','detail','return','result']) {const p=node({'data-orders-panel':name});p.hidden=true;panels[name]=p;q.set('[data-orders-panel="'+name+'"]',p);}
@@ -49,10 +49,11 @@ function environment() {
 const orderId='9007199254740993', itemId='9007199254740995';
 function detail(id=orderId) {return {head:{id,orderNo:'ORDER-'+id,status:'paid',currency:'CNY',total:9999,subtotal:8800,discountTotal:100,shippingTotal:20,taxTotal:40,createTime:1793232000000},items:[{id:itemId,productName:'<img src=x onerror=bad()>',variantLabel:'黑色',quantity:2,lineTotal:8800}],logs:[]};}
 function click(e,w,attrs){const trigger=node(attrs);trigger.closest=()=>w.root;e.events.click({target:{closest:()=>trigger}});}
-function prepare(e,w){e.views.ordersList(w.root,{list:[detail().head],total:1});w.root._ordersSelected=orderId;e.views.orderDetail(w.hosts.detail,detail());e.views.orderReturnable(w.hosts.returnable,{canRequest:true,items:[{orderItemId:itemId,returnable:2}]});click(e,w,{'data-orders-apply':''});}
+const singlePage={Page:1,HasPagination:false,HasPrev:false,HasNext:false};
+function prepare(e,w){e.views.ordersList(w.root,{list:[detail().head],total:1,pagination:singlePage});w.root._ordersSelected=orderId;e.views.orderDetail(w.hosts.detail,detail());e.views.orderReturnable(w.hosts.returnable,{canRequest:true,items:[{orderItemId:itemId,returnable:2}]});click(e,w,{'data-orders-apply':''});}
 test('列表与详情只展示服务金额，商品名作为纯文本插入',()=>{
  const e=environment(),w=widget('orders-a');e.widgets.push(w);
- e.views.ordersList(w.root,{list:[detail().head],total:1});
+ e.views.ordersList(w.root,{list:[detail().head],total:1,pagination:singlePage});
  assert.equal(w.q.get('[data-orders-list]').children[0].querySelector('[data-order-total]').textContent,'CNY 99.99');
  w.root._ordersSelected=orderId;e.views.orderDetail(w.hosts.detail,detail());
  assert.equal(w.hosts.detail.querySelector('[data-detail-total]').textContent,'CNY 99.99');
@@ -86,7 +87,7 @@ test('未登录隐藏私有面板，服务确认新身份后才读取本人列�
  assert.ok(Object.values(a.panels).every(p=>p.hidden));
  e.views.ordersSession(a.q.get('[data-orders-session]'),{authenticated:false});await Promise.resolve();assert.equal(a.root.hasAttribute('data-site-read'),false);assert.equal(e.refreshed.length,0);
  e.views.ordersSession(a.q.get('[data-orders-session]'),{authenticated:true});await Promise.resolve();assert.deepEqual(e.refreshed,[a.root]);
- e.views.ordersList(a.root,{list:[],total:0});assert.equal(a.panels.list.hidden,false);assert.equal(a.q.get('[data-orders-empty]').hidden,false);assert.equal(b.panels.return.hidden,false);
+ e.views.ordersList(a.root,{list:[],total:0,pagination:singlePage});assert.equal(a.panels.list.hidden,false);assert.equal(a.q.get('[data-orders-empty]').hidden,false);assert.equal(b.panels.return.hidden,false);
  e.events['site:data']({target:{hasAttribute:()=>true},detail:{data:null}});
 });
 test('预览成功使用示例事实，不生成真实请求键或发起私有刷新',()=>{
@@ -114,4 +115,31 @@ test('商品srcdoc预览使用文档base解析订单读取URL，opaque origin仍
  click(e,w,{'data-order-open':'','data-order-id':open.getAttribute('data-order-id')});
  assert.equal(w.hosts.detail.getAttribute('data-site-read'),'/api/site/orders/detail?projectId=project&orderId=1001');
  assert.ok(e.refreshed.includes(w.hosts.detail));
+});
+
+test('访客订单翻页只提交服务端目标，筛选回第一页，单页不留旧翻页动作',()=>{
+ const e=environment(),w=widget('pages');e.widgets.push(w);
+ const render=pagination=>e.views.ordersList(w.root,{list:[detail().head],total:100,pagination});
+ const next=w.q.get('[data-orders-next]'),prev=w.q.get('[data-orders-prev]');
+ const pager=w.q.get('[data-orders-pager]');
+ render({Page:4,HasPagination:true,HasPrev:true,HasNext:true,PrevPage:3,NextPage:5});
+ assert.equal(pager.hidden,false);
+ assert.equal(w.q.get('[data-orders-current]').textContent,'4');
+ assert.equal(prev.getAttribute('data-orders-page'),'3');
+ assert.equal(next.getAttribute('data-orders-page'),'5');
+ next.closest=()=>w.root;
+ e.events.click({target:{closest:()=>next}});
+ const url=()=>new URL(w.root.getAttribute('data-site-read'),'https://example.test').searchParams;
+ assert.equal(url().get('page'),'5');
+ assert.equal(url().get('limit'),'10');
+ assert.equal(url().has('offset'),false);
+ const filter=node({'data-orders-filter':''});filter.value='paid';filter.closest=()=>w.root;
+ e.events.change({target:filter});
+ assert.equal(url().has('page'),false);
+ assert.equal(url().get('status'),'paid');
+ render(singlePage);
+ assert.equal(pager.hidden,true);
+ assert.equal(next.disabled,true);
+ assert.equal(next.hasAttribute('data-orders-page'),false);
+ assert.throws(()=>render({...singlePage,HasNext:true,NextPage:0}));
 });

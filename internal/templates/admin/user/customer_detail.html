@@ -5,6 +5,9 @@
 {{block body()}}
 {{canStatus := canAccess("/api/customer/status", "POST")}}
 {{canUnlock := canAccess("/api/customer/unlock", "POST")}}
+{{canReadCustomer := canAccess("/api/customer/list", "GET")}}
+{{canAssignMember := canReadCustomer && canAccess("/api/membership/assign/set", "POST") && canAccess("/api/membership/tier/list", "GET")}}
+{{canUnlockMember := canReadCustomer && canAccess("/api/membership/assign/unlock", "POST")}}
 <div class="stack customer-detail-page">
     <header class="page-head">
         <div class="page-actions">
@@ -92,6 +95,83 @@
         {{end}}
     </section>
 
+    {{if .HasProjects}}
+    <section class="card card-body">
+        <h2 t="custDtlFailHead">最近失败 / 取消订单</h2>
+        {{if len(.FailedOrders) > 0}}
+        <table x-table class="data-table">
+            <template x-slot="head">
+                <th t="custChurnOrdNo">订单号</th>
+                <th t="custChurnFailSt">订单状态</th>
+                <th t="custChurnReason">取消 / 失败原因</th>
+                <th class="col-num" t="crtAdvTotal">金额</th>
+                <th t="custChurnOrdAt">下单时间</th>
+            </template>
+            {{range _, r := .FailedOrders}}
+            <tr>
+                <td t:data-label="custChurnOrdNo|订单号">
+                    <a href="{{ route("admin.order.index", "project", .SelectedProject, "orderId", r.OrderID) }}"><code>{{r.OrderNo}}</code></a>
+                </td>
+                <td t:data-label="custChurnFailSt|订单状态">
+                    <template x-switch="r.Status">
+                        <span x-case="failed" x-badge tone="danger" t="custChurnStFail">下单失败</span>
+                        <span x-default x-badge tone="mute" t="custChnStCan">已取消</span>
+                    </template>
+                </td>
+                <td t:data-label="custChurnReason|取消 / 失败原因">{{textOr(r.CancelReason, "—")}}</td>
+                <td class="col-num" t:data-label="crtAdvTotal|金额">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
+                <td t:data-label="custChurnOrdAt|下单时间">{{dateTime(r.CreatedAt)}}</td>
+            </tr>
+            {{end}}
+        </table>
+        {{else}}
+        <div x-empty><p class="empty-title" t="custDtlFailEmp">当前工程下暂无失败或取消订单。</p></div>
+        {{end}}
+    </section>
+
+    <section class="card card-body">
+        <h2 t="custDtlAbdHead">关联弃购记录</h2>
+        {{if len(.AbandonedCarts) > 0}}
+        {{canCartLogs := canAccess("/admin/cart/abandoned/logs", "GET")}}
+        <table x-table class="data-table" :actions="canCartLogs" t:actionsLabel="crtRcvCol|挽回">
+            <template x-slot="head">
+                <th t="crtAdvVisitor">访客</th>
+                <th t="crtAdvStatus">状态</th>
+                <th t="crtAdvItems">商品</th>
+                <th class="col-num" t="crtAdvTotal">金额</th>
+                <th t="custChnProg">挽回进展</th>
+                <th t="crtAdvLast">最后活跃</th>
+            </template>
+            {{range _, r := .AbandonedCarts}}
+            <tr>
+                <td t:data-label="crtAdvVisitor|访客"><code>{{r.VisitorKey}}</code></td>
+                <td t:data-label="crtAdvStatus|状态">
+                    <template x-switch="r.Status">
+                        <span x-case="abandoned" x-badge tone="warn" t="crtAdvAbandoned">已弃购</span>
+                        <span x-case="completed" x-badge tone="success" t="crtAdvCompleted">已下单</span>
+                        <span x-default x-badge tone="mute" t="crtAdvActive">进行中</span>
+                    </template>
+                </td>
+                <td t:data-label="crtAdvItems|商品">{{r.LineCount}} {{ t("crtAdvKinds", "种") }} · {{r.ItemCount}} {{ t("crtAdvPieces", "件") }}</td>
+                <td class="col-num" t:data-label="crtAdvTotal|金额">{{money(r.Total, currencyPrefix(r.Currency))}}</td>
+                <td t:data-label="custChnProg|挽回进展">
+                    {{if r.RecoveryCouponCode}}<code>{{r.RecoveryCouponCode}}</code>{{else if r.RecoveryEmailSentAt}}{{ t("crtRcvSent", "已发邮件") }}{{else}}—{{end}}
+                </td>
+                <td t:data-label="crtAdvLast|最后活跃">{{dateTime(r.LastActiveAt)}}</td>
+                <td x-row-actions>
+                    <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
+                            :src='queryURL("/admin/cart/abandoned/logs", "project", .SelectedProject, "snapshotId", r.SnapshotID)'
+                            t:title="crtRcvLogsTitle|挽回记录">{{ t("crtRcvLogsBtn", "挽回记录") }}{{if r.RecoveryLogCount > 0}} ({{r.RecoveryLogCount}}){{end}}</button>
+                </td>
+            </tr>
+            {{end}}
+        </table>
+        {{else}}
+        <div x-empty><p class="empty-title" t="custDtlAbdEmp">当前工程下暂无关联弃购记录。</p></div>
+        {{end}}
+    </section>
+    {{end}}
+
     <section class="card card-body">
         <h2 t="custMbrHeading">会员等级</h2>
         {{if .HasMembershipNotice}}
@@ -102,14 +182,29 @@
         <dl x-data-list>
             <div x-data-cell t:label="custMbrTier|当前等级">
                 <span x-badge tone="info">{{.MembershipTierName}}</span>
-                <span x-if=".MembershipIsDefault" x-badge tone="mute" t="custMbrDefTier">默认等级（这个客户还没有会员归属）</span>
+                <span x-if=".MembershipIsDefault" x-badge tone="mute" t="custMbrDefTier">默认等级</span>
             </div>
+            <div x-data-cell t:label="custMbrSource|定级方式">
+                {{if .MembershipSource == "manual"}}<span t="custMbrManual">手工指定</span>{{else}}<span t="custMbrAuto">自动定级</span>{{end}}
+            </div>
+            <div x-data-cell t:label="custMbrSince|生效时间">{{if .MembershipAssignedAt}}{{siteDateTime(.MembershipAssignedAt)}}{{else}}—{{end}}</div>
+            <div x-data-cell t:label="custMbrUntil|有效至">{{if .MembershipExpiresAt}}{{siteDateTime(.MembershipExpiresAt)}}{{else}}<span t="custMbrForever">长期有效</span>{{end}}</div>
             <div x-data-cell t:label="custMbrBenefits|权益">
                 <span x-if=".MembershipFreeShipping" x-badge tone="success" t="custMbrFreeShip">免运费</span>
                 <span x-if=".MembershipDiscountPercent" x-badge tone="info">{{sprintf("%v %v%%", t("custMbrDiscount", "折扣"), .MembershipDiscountPercent)}}</span>
                 <span x-if="!.MembershipFreeShipping && !.MembershipDiscountPercent" x-badge tone="mute" t="custMbrNoPerks">该等级没有配置权益</span>
             </div>
         </dl>
+        <div class="action-row">
+            <button x-if="canAssignMember && .SelectedProject" x-drawer-trigger type="button" class="btn btn-sm btn-primary"
+                    :src='queryURL("/admin/customers/membership/edit", "project", .SelectedProject, "id", .ID)'
+                    t:title="custMbrEdit|调整会员等级" t="custMbrEdit">调整会员等级</button>
+            <form x-if='canUnlockMember && .MembershipSource == "manual"' x-action method="post" action="/api/membership/assign/unlock" reload>
+                <input type="hidden" name="projectId" :value=".SelectedProject">
+                <input type="hidden" name="userId" :value=".ID">
+                <button type="submit" class="btn btn-sm" t="custMbrResume">恢复自动定级</button>
+            </form>
+        </div>
         {{end}}
     </section>
 

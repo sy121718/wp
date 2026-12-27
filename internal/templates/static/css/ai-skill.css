@@ -61,3 +61,10 @@
     border-radius: var(--r-md);
 }
 .skill-action { padding-top: 5px; font-weight: 550; }
+
+.skill-repo summary, .skill-repo-history summary, .skill-repo-review summary { cursor: pointer; }
+.skill-repo[open] > summary, .skill-repo-history[open] > summary { margin-bottom: 1rem; }
+.skill-repo-review { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1rem; overflow-wrap: anywhere; }
+.skill-repo-history { max-width: 24rem; white-space: normal; overflow-wrap: anywhere; }
+.skill-repo-review code, .skill-repo-history code { white-space: normal; overflow-wrap: anywhere; font-size: .82rem; }
+.skill-repo-review .skill-findings { max-height: 20rem; overflow: auto; }

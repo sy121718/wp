@@ -1,10 +1,12 @@
 
+{{import "product_launch.html"}}
 {{cfProject := .Scope.ProjectID}}
 
 {{cfWarehouses := .["WarehouseOptions"]}}
 
         <form data-write data-dirty-guard method="post" action="/api/product/create" data-write-target="result" data-write-swap="innerHTML"
-              id="product-create-form" class="form-stack" data-write-nav="[data-product-created-link]"
+              id="product-create-form" class="form-stack"
+              {{if canAccess("/api/product/update", "POST")}}data-write-nav="[data-product-created-link]"{{end}}
               data-product-create-form>
             <input type="hidden" name="projectId" :value="cfProject">
 
@@ -33,8 +35,8 @@
                 <option value="simple" t="pTypeSimple">简单商品</option>
                 <option value="bundle" t="pTypeBundle">套装</option>
             </select>
-            <label class="var-value">
-                <input type="checkbox" data-default-price-switch> {{t("pNewSetDefPrice", "设置默认价格")}}
+            <label class="checkbox var-value">
+                <input type="checkbox" id="create-price-switch" data-default-price-switch> {{t("pNewSetDefPrice", "设置默认价格")}}
             </label>
             <input class="form-input" type="number" name="defaultPrice" data-default-price-input min="0" step="any" disabled t:placeholder="pDefPrice|默认价格（首个变体继承）">
 
@@ -42,7 +44,7 @@
             <fieldset class="var-group">
                 <legend t="pNewAttrs">引用的属性组（可多选，可留空）</legend>
                 {{range _, a := .Attributes}}
-                <label class="var-value">
+                <label class="checkbox var-value">
                     <input type="checkbox" name="attributeIds" :value="a.ID">
                     {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
                     {{if a.IsVariation}} <span x-badge tone="mute" t="attrIsVar">参与变体</span>{{end}}
@@ -55,11 +57,11 @@
             
             {{if len(.Sites) > 0}}
             <input type="hidden" name="targetSitesPresent" value="1">
-            {{include "../../partials/publish_targets.html" .}}
+            <div id="create-targets">{{include "../../partials/publish_targets.html" .}}</div>
             {{end}}
 
+            {{yield launchNotice(status=.DefaultProductStatus ?? "")}}
             <div class="action-row">
-
-                <button type="submit" class="btn btn-primary" data-requires-js hidden disabled t="pNewSubmit">新建商品</button>
+                <button id="create-product-submit" type="submit" class="btn btn-primary" data-requires-js hidden disabled t="pNewSubmit">新建商品</button>
             </div>
         </form>

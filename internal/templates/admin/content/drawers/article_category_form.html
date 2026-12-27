@@ -28,7 +28,7 @@
                 <option x-for="p in .ParentOptions" :value="p.ID">{{repeat("　", p.Depth)}}{{if p.Depth > 0}}└ {{end}}{{p.Title}}</option>
             </select>
         <input x-field t:label="artCatSortLbl|排序" class="form-input" id="artcat-sort" type="number" name="sortOrder" :value='form.SortOrder'>
-        <textarea x-field t:label="artCatDescLbl|分类简介" wide class="form-input" id="artcat-desc" name="description" rows="2" maxlength="500">{{form.Description}}</textarea>
+        <textarea x-field t:label="artCatDescLbl|分类简介" wide class="form-textarea" id="artcat-desc" name="description" rows="2" maxlength="500">{{form.Description}}</textarea>
         <details class="form-field form-field--wide article-seo-fold">
             <summary class="article-seo-summary">
                 <span t="artSeoLabel">SEO 设置</span>
@@ -36,7 +36,7 @@
             </summary>
             <div class="article-seo-body">
                 <input x-field t:label="artSeoTitle|SEO 标题" class="form-input" id="artcat-seo-title" type="text" name="seoTitle" :value='form.SEOTitle' maxlength="200" t:placeholder="artSeoTitleHint|留空则用分类名称">
-                <textarea x-field t:label="artSeoDesc|SEO 描述" class="form-input" id="artcat-seo-desc" name="seoDescription" rows="2" maxlength="500" t:placeholder="artSeoDescHint|留空则用分类简介">{{form.SEODescription}}</textarea>
+                <textarea x-field t:label="artSeoDesc|SEO 描述" class="form-textarea" id="artcat-seo-desc" name="seoDescription" rows="2" maxlength="500" t:placeholder="artSeoDescHint|留空则用分类简介">{{form.SEODescription}}</textarea>
             </div>
         </details>
         <div class="form-field form-field--wide" data-media-with-alt>

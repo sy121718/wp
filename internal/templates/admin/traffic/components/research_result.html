@@ -1,18 +1,32 @@
 {* @route POST /admin/traffic/keywords/run *}
 {{import "report_output.html"}}
-<div class="stack">
-    <h2>{{t(.TitleKey, .TitleFallback)}}</h2>
+{{result := .}}
+<div class="stack" data-kw-report :data-run-id="result.RunID">
+    <div class="action-row">
+        <h2>{{t(result.TitleKey, result.TitleFallback)}} #{{result.RunID}}</h2>
+        {{taskBadge(result.Status)}}
+        <span x-if="result.Reused" x-badge tone="success" t="kwReused">使用历史结果，未再次请求</span>
+    </div>
     <p class="form-hint">
-        {{taskBadge(.Status)}}
-        · {{t("kwCost", "费用")}}：{{if .CostKnown}}{{.Cost}} {{.Currency}}{{else}}{{t("kwCostUnknown", "未知")}}{{end}}
-        · {{t("kwDuration", "耗时")}}：{{.DurationMS}} ms
-        · {{t("kwArtifacts", "原始记录")}}：{{.Artifacts}}
+        {{if result.ObservedAt}}{{t("rptObserved", "采集时间")}} {{result.ObservedAt}} · {{end}}
+        {{if result.Country}}{{result.Country}} · {{end}}
+        {{if result.Language}}{{result.Language}} · {{end}}
+        {{if result.Device}}{{result.Device}} · {{end}}
+        {{t("kwOrigCost", "原始请求费用")}} {{if result.CostKnown}}{{result.Cost}} {{result.Currency}}{{else}}{{t("kwCostUnknown", "未知")}}{{end}}
+        · {{t("kwDuration", "耗时")}} {{result.DurationMS}} ms
+        · {{t("kwArtifacts", "原始记录")}} {{result.Artifacts}}
     </p>
-
-    {{yield reportOutput(output=.Output, emptyMessage=t("kwNoResults", "没有结果"))}}
-
+    {{if result.ProjectID && result.RunID && (result.Status == "completed" || result.Status == "partial") && canAccess("/admin/traffic/keywords","GET")}}
+    <div class="action-row">
+        {{if canAccess("/admin","GET") && canAccess("/api/ai/chat","POST")}}
+        <a class="btn btn-primary btn-sm" data-kw-analyze :href='queryURL("/admin","tab","ai","project",result.ProjectID,"research",result.RunID)' t="kwAnalyze">交给工作台专家分析</a>
+        {{end}}
+        <a class="btn btn-sm" x-if="!result.Reused" :href='queryURL("/admin/traffic/keywords","project",result.ProjectID,"id",result.RunID)' t="kwOpenSaved">打开已保存的报告</a>
+    </div>
+    {{end}}
+    {{yield reportOutput(output=result.Output, emptyMessage=t("kwNoResults", "没有结果"))}}
     <p class="form-hint">
-        {{t("rptProvenance", "数据来源")}} {{.Output.Provenance.Source}}
-        {{if .Output.Provenance.RowCount}} · {{t("rptRows", "行数")}} {{.Output.Provenance.RowCount}}{{end}}
+        {{t("rptProvenance", "数据来源")}} {{result.Output.Provenance.Source}}
+        {{if result.Output.Provenance.RowCount}} · {{t("rptRows", "行数")}} {{result.Output.Provenance.RowCount}}{{end}}
     </p>
 </div>

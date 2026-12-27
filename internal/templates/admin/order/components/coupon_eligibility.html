@@ -1,0 +1,36 @@
+{{block couponScopePicker(field, label, kind, prefix, project, ids=nil, names=nil)}}
+<div class="form-field form-field--wide" data-variant-picker data-vp-mode="coupon" :data-project-id="project" :data-vp-field="field" :data-vp-kind="kind" t:data-vp-empty="odVpEmpty|未找到匹配的启用商品变体" t:data-vp-remove="odAdjRemove|移除">
+<label :for='sprintf("coupon-%s-%s-search", prefix, field)' class="form-label">{{label}}</label>
+<div class="customer-pick">
+<input type="search" class="form-input" :id='sprintf("coupon-%s-%s-search", prefix, field)' data-vp-search autocomplete="off" t:placeholder="odVpSearch|搜索商品 / SKU / 规格">
+<div class="customer-pick-results wbs-menu" role="listbox" data-vp-results hidden></div>
+</div>
+<div class="stack" data-vp-coupon-selected>
+{{range _, value := ids}}<div class="action-row" data-vp-coupon-item :data-value="value"><input type="hidden" :name="field" :value="value">
+{{if names != nil && names[value]}}<span>{{names[value]}}</span>{{else}}<code>{{value}}</code><span class="hint" t="cpnItemUnknown">名称不可用，请核实或移除</span>{{end}}
+<button type="button" class="btn btn-sm btn-ghost" data-vp-coupon-remove t="odAdjRemove">移除</button></div>{{end}}
+</div></div>
+{{end}}
+
+{{block couponEligibility(cp=nil, project="", prefix="new")}}
+<section class="stack" data-coupon-eligibility>
+<h3 t="cpnEligibility">商品与客户资格</h3>
+<p class="form-hint" t="cpnScopeHelp">留空表示不限制；排除条件优先。门槛和优惠只按符合条件的商品金额计算。</p>
+<div class="form-grid">
+{{yield couponScopePicker(field="productIds", label=t("cpnProducts", "适用商品"), kind="product", prefix=prefix, project=project, ids=cp == nil ? nil : cp.ProductIDs, names=cp == nil ? nil : cp.ProductNames)}}
+{{yield couponScopePicker(field="excludedProductIds", label=t("cpnExcludeProd", "排除商品"), kind="product", prefix=prefix, project=project, ids=cp == nil ? nil : cp.ExcludedProductIDs, names=cp == nil ? nil : cp.ProductNames)}}
+{{yield couponScopePicker(field="variantIds", label=t("cpnVariants", "适用规格"), kind="variant", prefix=prefix, project=project, ids=cp == nil ? nil : cp.VariantIDs, names=cp == nil ? nil : cp.VariantNames)}}
+{{yield couponScopePicker(field="excludedVariantIds", label=t("cpnExcludeVar", "排除规格"), kind="variant", prefix=prefix, project=project, ids=cp == nil ? nil : cp.ExcludedVariantIDs, names=cp == nil ? nil : cp.VariantNames)}}
+<input x-field class="form-input" t:label="cpnMinQuantity|符合条件的商品最少件数" type="number" :id='sprintf("coupon-%s-min-quantity", prefix)' name="minimumQuantity" min="0" max="100000" step="1" :value="cp == nil ? 0 : cp.MinimumQuantity">
+<textarea x-field class="form-textarea" wide t:label="cpnEmails|可用客户邮箱" t:help="cpnEmailsHelp|每行一个邮箱，或以逗号分隔；留空表示不限制。" :id='sprintf("coupon-%s-emails", prefix)' name="allowedEmails" rows="3" maxlength="20000">{{if cp}}{{join(cp.AllowedEmails, "\n")}}{{end}}</textarea>
+<textarea x-field class="form-textarea" wide t:label="cpnExcludeMail|排除客户邮箱" :id='sprintf("coupon-%s-excluded-emails", prefix)' name="excludedEmails" rows="3" maxlength="20000">{{if cp}}{{join(cp.ExcludedEmails, "\n")}}{{end}}</textarea>
+<textarea x-field t:label="cpnCountries|适用收货国家 ISO 两位码" :id='sprintf("cpn-%s-countries",prefix)' name="countries" rows="2">{{if cp}}{{join(cp.Countries,"\n")}}{{end}}</textarea>
+<textarea x-field t:label="cpnProvinces|适用收货省份（国家码:省份代码或名称）" :id='sprintf("cpn-%s-provinces",prefix)' name="provinces" rows="2">{{if cp}}{{join(cp.Provinces,"\n")}}{{end}}</textarea>
+<textarea x-field t:label="cpnNoCountries|排除收货国家" :id='sprintf("cpn-%s-excludedCountries",prefix)' name="excludedCountries" rows="2">{{if cp}}{{join(cp.ExcludedCountries,"\n")}}{{end}}</textarea>
+<textarea x-field t:label="cpnNoProvinces|排除收货省份（国家码:省份）" :id='sprintf("cpn-%s-excludedProvinces",prefix)' name="excludedProvinces" rows="2">{{if cp}}{{join(cp.ExcludedProvinces,"\n")}}{{end}}</textarea>
+<label :for='sprintf("coupon-%s-registered",prefix)'><input :id='sprintf("coupon-%s-registered",prefix)' type="checkbox" name="registeredOnly" value="1" :checked="cp != nil && cp.RegisteredOnly"> <span t="cpnSignedOnly">仅已登录客户可用</span></label>
+<label :for='sprintf("coupon-%s-auto",prefix)'><input :id='sprintf("coupon-%s-auto",prefix)' type="checkbox" name="autoApply" value="1" :checked="cp != nil && cp.AutoApply"> <span t="cpnAutoApply">自动应用此券</span></label>
+</div>
+<p class="form-hint" t="cpnAutoHelp">未输入优惠码时，系统从符合资格的自动券中选取优惠最多的一张；输入的优惠码优先，同一订单不叠加多张券。</p>
+</section>
+{{end}}

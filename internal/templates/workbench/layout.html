@@ -22,7 +22,7 @@
     <meta charset="UTF-8">
 {{include "../partials/ui_words.html"}}
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{wbTitle}} — go_wp {{t("wbBrand", "工作台")}}</title>
+    <title>{{wbTitle}} — {{t("wbBrand", "工作台")}}</title>
     {* CSRF token 注入：workbench.js 的所有 POST fetch 与画布预览表单从此读取。
        渲染数据由 shell.Prepare 注入，缺 key 时输出空串（chain 索引安全），JS 兜底 sessionStorage。 *}
     <meta name="csrf-token" content="{{ .["csrf_token"] }}">
@@ -57,16 +57,29 @@
     {* ===== 顶栏 ===== *}
     <header class="wb-topbar">
         <div class="wb-topbar-left">
-            <a href="/admin/pages" class="wb-brand" t:aria-label="wbNavBack|返回后台"><span class="wb-brand-mark">w</span><strong>go_wp</strong><span class="wb-brand-caption">CANVAS</span></a>
+            <a href="/admin" class="wb-exit" data-wb-exit t:aria-label="wbExitAdmin|返回管理后台" t:title="wbExitAdmin|返回管理后台">
+                <span data-wb-icon="arrow-left" aria-hidden="true">{{ icon("arrow-left") }}</span>
+                <span t="wbExitAdmin">返回管理后台</span>
+            </a>
             <span class="wb-topbar-divider"></span>
             <details class="wb-document-menu">
                 <summary t:aria-label="wbNavPageMenu|页面菜单"><span class="wb-document-name">{{wbTitle}}</span><span data-wb-icon="chevron-down" aria-hidden="true">{{ icon("chevron-down") }}</span></summary>
                 <div class="wb-document-options">
-                    <button type="button" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true">{{ icon("settings-2") }}</span>{{t("wbNavPgSettings", "页面设置")}}</button>
-                    <button type="button" data-wb-view="global"><span data-wb-icon="palette" aria-hidden="true">{{ icon("palette") }}</span>{{t("wbNavGlobal", "全局设置（主题）")}}</button>
-                    <button type="button" data-wb-view="history"><span data-wb-icon="rotate-ccw" aria-hidden="true">{{ icon("rotate-ccw") }}</span>{{t("wbNavHistory", "修订历史")}}</button>
-                    <button type="button" data-wb-view="diagnostics" id="wb-nav-diagnostics"><span data-wb-icon="list-checks" aria-hidden="true">{{ icon("list-checks") }}</span>{{t("wbNavDiag", "检查")}}</button>
-                    <a href="/admin/pages"><span data-wb-icon="arrow-left" aria-hidden="true">{{ icon("arrow-left") }}</span>{{t("wbNavBack", "返回后台")}}</a>
+                    {{if (.projectId ?? "") != "" && (.pageId ?? "") != "" && (.titleKind == "page" || .titleKind == "block") && canAccess("/api/translations/list", "GET")}}
+                    <a class="wb-btn wb-btn-ghost" target="_blank" rel="noopener noreferrer"
+                       :href='route("admin.l10n.translationsEdit", "projectId", .projectId, "type", .titleKind, "entityId", .pageId)' t="trEditSaved">翻译已保存内容</a>
+                    {{end}}
+                    <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="settings"><span data-wb-icon="settings-2" aria-hidden="true">{{ icon("settings-2") }}</span>{{t("wbNavPgSettings", "页面设置")}}</button>
+                    <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="global"><span data-wb-icon="palette" aria-hidden="true">{{ icon("palette") }}</span>{{t("wbNavGlobal", "全局设置（主题）")}}</button>
+                    <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="history"><span data-wb-icon="rotate-ccw" aria-hidden="true">{{ icon("rotate-ccw") }}</span>{{t("wbNavHistory", "修订历史")}}</button>
+                    <button type="button" class="wb-btn wb-btn-ghost" data-wb-view="diagnostics" id="wb-nav-diagnostics"><span data-wb-icon="list-checks" aria-hidden="true">{{ icon("list-checks") }}</span>{{t("wbNavDiag", "检查")}}</button>
+                    {* 另存为云模板收进页面菜单，避免顶栏在 1440px 折成两行。 *}
+                    <button type="button" class="wb-btn wb-btn-ghost" id="wb-promote-template"
+                            data-promote-endpoint="/api/contenttemplate/create"
+                            data-promote-msg="{{t("wbPromoteDone", "已另存为云模板，可在内容模板页继续编辑。")}}"
+                            data-promote-empty="{{t("wbPromoteEmpty", "当前画布没有内容，无法另存为云模板。")}}"
+                            data-promote-noname="{{t("wbPromoteNoName", "请先填写云模板名称。")}}"><span data-wb-icon="layout-template" aria-hidden="true">{{ icon("layout-template") }}</span>{{t("wbPromote", "另存为云模板")}}</button>
+                    <a href="/admin" data-wb-exit class="wb-btn wb-btn-ghost"><span data-wb-icon="arrow-left" aria-hidden="true">{{ icon("arrow-left") }}</span>{{t("wbNavBack", "返回后台")}}</a>
                 </div>
             </details>
         </div>
@@ -82,7 +95,7 @@
         {{curLang := .editorLang ?? lang}}
         <div class="wb-topbar-lang" role="group" t:aria-label="wbLangLabel|编辑语种">
             <label class="wb-lang-label" for="wb-lang">{{t("wbLangLabel", "编辑语种")}}</label>
-            <select id="wb-lang" class="wb-lang-select" data-wb-default-lang="{{.defaultLang}}">
+            <select id="wb-lang" class="wb-lang-select form-select form-select--compact" data-wb-default-lang="{{.defaultLang}}">
                 {{hasCurrent := false}}
                 {{range _, code := .projectLangs}}
                     <option value="{{code}}"{{if code == curLang}}{{hasCurrent = true}} selected{{end}}>{{code}}</option>
@@ -99,7 +112,7 @@
             <button type="button" class="wb-icon-btn" id="wb-undo" disabled t:aria-label="wbBottomUndo|撤销" title="Ctrl / ⌘ Z"><span data-wb-icon="undo-2" aria-hidden="true">{{ icon("undo-2") }}</span></button>
             <button type="button" class="wb-icon-btn" id="wb-redo" disabled t:aria-label="wbBottomRedo|重做" title="Ctrl / ⌘ Shift Z"><span data-wb-icon="redo-2" aria-hidden="true">{{ icon("redo-2") }}</span></button>
             <button type="button" class="wb-icon-btn" id="wb-ruler-toggle" aria-pressed="true" t:aria-label="rulerLabel|刻度线" t:title="wbGeo060|隐藏刻度线"><span data-wb-icon="ruler" aria-hidden="true">{{ icon("ruler") }}</span></button>
-            <label class="wb-grid-step" id="wb-ruler-step-wrap" t:title="gridSnapPx|网格吸附步长（px）">{{ t("wbIns010", "网格") }} <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" t:aria-label="gridSnapStep|网格吸附步长"></label>
+            <label class="wb-grid-step" id="wb-ruler-step-wrap" t:title="gridSnapPx|网格吸附步长（px）">{{ t("wbIns010", "网格") }} <input id="wb-ruler-step" type="number" min="1" max="200" step="1" value="10" inputmode="numeric" t:aria-label="gridSnapStep|网格吸附步长" class="form-input form-input--sm"></label>
 {{if .instanceMode}}
             {* 双轨状态条：模板直接按 renderMode 取词，不依赖 Go 侧预翻译文案。 *}
             {{modeText := t("wbModeFollow", "跟随模板中（模板更新会同步到这里）")}}
@@ -120,14 +133,6 @@
             <button type="button" class="wb-btn wb-btn-secondary" id="wb-ai-page" t="wbAiPage">AI 写页面</button>
             {{end}}
             <button type="button" class="wb-btn wb-btn-secondary" id="wb-save-draft">{{t("wbActSaveDraft", "存草稿")}}</button>
-            {* 另存为云模板（T63-D）：把当前画布的组件与字段绑定原样沉淀成一套 ContentTemplate。
-               端点与三段文案走 data-* 下发，交互在 editor-app/promote-template.ts；画布没有实体
-               类型时由面板里的实体类型下拉补选（自由页也能沉淀成商品/文章模板）。 *}
-            <button type="button" class="wb-btn wb-btn-secondary" id="wb-promote-template"
-                    data-promote-endpoint="/api/contenttemplate/create"
-                    data-promote-msg="{{t("wbPromoteDone", "已另存为云模板，可在内容模板页继续编辑。")}}"
-                    data-promote-empty="{{t("wbPromoteEmpty", "当前画布没有内容，无法另存为云模板。")}}"
-                    data-promote-noname="{{t("wbPromoteNoName", "请先填写云模板名称。")}}">{{t("wbPromote", "另存为云模板")}}</button>
             {{if isTemplate}}
             {* 结构模板（页眉 / 页脚）没有实体来源：预览不解析字段绑定。这条提示要在编辑器里
                看得见，否则作者会以为「该出现的实体字段没出现」是渲染坏了。多端：纯文本状态条，
@@ -136,7 +141,7 @@
             <span class="wb-status" id="wb-template-mode" t:title="wbStructTplHint|结构模板（页眉 / 页脚）不是内容实体：画布按模板文档本身渲染，不解析字段绑定。">{{t("wbStructureTpl", "结构模板")}}</span>
             {{end}}
             <div class="wb-entity-switcher" id="wb-entity-switcher" data-empty-text="{{t("wbSwitchEmpty", "暂无匹配结果")}}" hidden>
-                <input type="search" class="wb-entity-switcher-input" id="wb-entity-switcher-input" t:placeholder="wbSwitchPh|搜索并切换预览实体…" t:aria-label="wbSwitchEnt|预览实体" autocomplete="off">
+                <input type="search" class="wb-entity-switcher-input form-input form-input--sm" id="wb-entity-switcher-input" t:placeholder="wbSwitchPh|搜索并切换预览实体…" t:aria-label="wbSwitchEnt|预览实体" autocomplete="off">
                 <div class="wb-entity-switcher-list" id="wb-entity-switcher-list" hidden></div>
             </div>
             <a class="wb-btn wb-btn-ghost" id="wb-preview-link" :href='sprintf("/workbench/template/preview?%s", .previewQS)' target="_blank">{{t("wbActionPreview", "预览")}}</a>
@@ -152,16 +157,16 @@
         <div class="wb-promote" id="wb-promote-panel" hidden role="dialog" t:aria-label="wbPromote|另存为云模板">
             <div id="wb-promote-form">
                 <label class="wb-promote-field">{{t("wbPromoteName", "云模板名称")}}
-                    <input type="text" id="wb-promote-name" maxlength="80" autocomplete="off">
+                    <input type="text" id="wb-promote-name" maxlength="80" autocomplete="off" class="form-input form-input--sm">
                 </label>
                 <label class="wb-promote-field">{{t("wbPromoteEntity", "内容类型")}}
-                    <select id="wb-promote-entity">
+                    <select id="wb-promote-entity" class="form-select form-select--compact">
                         <option value="product">{{t("wbEntProduct", "商品")}}</option>
                         <option value="article">{{t("wbEntArticle", "文章")}}</option>
                     </select>
                 </label>
                 <label class="wb-promote-field">{{t("wbPromoteRole", "模板角色")}}
-                    <select id="wb-promote-role">
+                    <select id="wb-promote-role" class="form-select form-select--compact">
                         <option value="detail">{{t("wbRoleDetail", "详情模板")}}</option>
                         <option value="archive">{{t("wbRoleArchive", "列表模板")}}</option>
                     </select>
@@ -175,12 +180,25 @@
             </div>
         </div>
     </header>
+
+    <dialog id="wb-exit-dialog" aria-labelledby="wb-exit-title" aria-describedby="wb-exit-detail">
+        <h2 id="wb-exit-title" t="wbExitAsk">返回前保存修改？</h2>
+        <p id="wb-exit-detail" t="wbExitHint">当前画布有未保存的修改。不保存返回会放弃这些修改。</p>
+        <form method="dialog">
+            <button type="submit" value="cancel" class="wb-btn wb-btn-ghost" autofocus t="uiActCancel">取消</button>
+            <button type="submit" value="discard" class="wb-btn wb-btn-secondary" t="wbExitDiscard">不保存返回</button>
+            <button type="submit" value="save" class="wb-btn wb-btn-primary" t="wbExitSave">保存并返回</button>
+        </form>
+    </dialog>
+{{if canAccess("/api/ai/chat", "POST")}}
+    {{include "block_assistant.html"}}
+    {{end}}
 {{if showAI}}
     <dialog id="wb-ai-draft" aria-labelledby="wb-ai-title" data-stream="/admin/ai/workbench/stream"
             data-error="{{t("wbAiRetry","无法生成或画布已变化，请重新生成")}}" data-wait="{{t("wbAiWait","正在生成页面…")}}">
         <h2 id="wb-ai-title" t="wbAiPage">AI 写页面</h2>
         <label class="wb-field"><span t="wbAiBrief">描述页面目标、读者和已核实的卖点</span>
-            <textarea rows="4" maxlength="3000"></textarea>
+            <textarea rows="4" maxlength="3000" class="form-textarea"></textarea>
         </label>
         <p class="wb-hint" t="wbAiNote">自动匹配设计规范、SEO 和画布组件。应用后可撤销。</p>
         <article aria-live="polite"></article>
@@ -308,12 +326,12 @@
             </div>
             <div class="wb-media-body">
                 <aside class="wb-media-tree">
-                    <input type="search" class="wb-search" id="wb-media-tree-search" t:placeholder="wbMediaFindCat|搜索分类…">
+                    <input type="search" class="wb-search form-input form-input--sm" id="wb-media-tree-search" t:placeholder="wbMediaFindCat|搜索分类…">
                     <div class="wb-media-tree-list" id="wb-media-tree-list"></div>
                 </aside>
                 <section class="wb-media-main">
                     <div class="wb-media-toolbar">
-                        <input type="search" class="wb-search" id="wb-media-search" t:placeholder="wbMediaFindFile|搜索文件名…">
+                        <input type="search" class="wb-search form-input form-input--sm" id="wb-media-search" t:placeholder="wbMediaFindFile|搜索文件名…">
                     </div>
                     <div class="wb-media-grid" id="wb-media-grid"><p class="wb-empty">{{t("wbCommonLoading", "加载中…")}}</p></div>
                 </section>
@@ -339,6 +357,15 @@
         <span data-wb-icon-sprite="space">{{ icon("space") }}</span>
         <span data-wb-icon-sprite="shapes">{{ icon("shapes") }}</span>
         <span data-wb-icon-sprite="table-2">{{ icon("table-2") }}</span>
+        <span data-wb-icon-sprite="credit-card">{{ icon("credit-card") }}</span>
+        <span data-wb-icon-sprite="tag">{{ icon("tag") }}</span>
+        <span data-wb-icon-sprite="clipboard-list">{{ icon("clipboard-list") }}</span>
+        <span data-wb-icon-sprite="app-window">{{ icon("app-window") }}</span>
+        <span data-wb-icon-sprite="panels-top-left">{{ icon("panels-top-left") }}</span>
+        <span data-wb-icon-sprite="list-collapse">{{ icon("list-collapse") }}</span>
+        <span data-wb-icon-sprite="images">{{ icon("images") }}</span>
+        <span data-wb-icon-sprite="gallery-horizontal">{{ icon("gallery-horizontal") }}</span>
+        <span data-wb-icon-sprite="gauge">{{ icon("gauge") }}</span>
         <span data-wb-icon-sprite="component">{{ icon("component") }}</span>
         <span data-wb-icon-sprite="blocks">{{ icon("blocks") }}</span>
     </div>

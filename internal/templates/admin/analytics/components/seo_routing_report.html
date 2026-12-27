@@ -1,0 +1,44 @@
+<section class="card card-body stack" data-audit-routing>
+    <h3 t="seoRoutes">重定向与 canonical 诊断</h3>
+    <p class="form-help" t="seoRouteScope">仅核对本站路由快照与本次已读取的公开可索引 HTML；不访问站外目标，不修改线上配置。语言来自产物本身。</p>
+    {{if !.Available}}
+    <span x-badge tone="warn" t="seoOriginUnk">站点主域名不可用，无法确认目标归属，本项结果未知。</span>
+    {{else}}
+    <p>{{t("seoRouteStats", "已检查重定向 {redirects} 条、canonical 来源 {canonicals} 页，列出 {count} 项诊断，其中 {unknown} 项需补充确认。",map("redirects",.Redirects,"canonicals",.Canonicals,"count",.Count,"unknown",.Unknown))}}</p>
+    <p x-if="!.Complete" class="form-help" t="seoRoutePartial">HTML 覆盖不完整：未读取的目标标为未知，不据此判定正常。</p>
+    <table x-table>
+        <template x-slot="head"><th t="seoRouteSource">来源 / 语言</th><th t="seoColIssue">问题</th><th t="seoRouteChain">实际声明及异常链</th><th t="seoRouteAdvice">处理建议</th></template>
+        <tr x-for="finding in .Findings" :data-routing-code="finding.Code">
+            <td><code>{{finding.Source}}</code><p>{{textOr(finding.Lang,"—")}}</p></td>
+            <td>
+                <template x-switch="finding.Code">
+                    <span x-case="redirect_chain" t="seoRedChain">存在多跳重定向</span>
+                    <span x-case="canonical_chain" t="seoCanChain">canonical 连续指向其他 canonical</span>
+                    <span x-case="canonical_redirect" t="seoCanRedirect">canonical 指向重定向地址</span>
+                    <span x-case="redirect_loop" t="seoRouteLoop">目标形成循环</span><span x-case="canonical_loop" t="seoRouteLoop">目标形成循环</span>
+                    <span x-case="redirect_missing" t="seoDestMissing">目标未发布或已取消发布</span><span x-case="canonical_missing" t="seoDestMissing">目标未发布或已取消发布</span>
+                    <span x-case="redirect_invalid" t="seoDestInvalid">目标地址或声明无效</span><span x-case="redirect_invalid_source" t="seoDestInvalid">目标地址或声明无效</span><span x-case="redirect_invalid_status" t="seoDestInvalid">目标地址或声明无效</span><span x-case="canonical_invalid" t="seoDestInvalid">目标地址或声明无效</span><span x-case="canonical_invalid_status" t="seoDestInvalid">目标地址或声明无效</span>
+                    <span x-case="redirect_restricted" t="seoDestPrivate">目标需要访问授权，未读取正文</span><span x-case="canonical_restricted" t="seoDestPrivate">目标需要访问授权，未读取正文</span>
+                    <span x-case="redirect_noindex" t="seoDestNoindex">目标不允许索引</span><span x-case="canonical_noindex" t="seoDestNoindex">目标不允许索引</span>
+                    <span x-case="redirect_external" t="seoDestExternal">站外目标未访问，状态未知</span><span x-case="canonical_external" t="seoDestExternal">站外目标未访问，状态未知</span>
+                    <span x-case="redirect_unscanned" t="seoDestUnread">目标在路由快照内，但本次尚未读取</span><span x-case="canonical_unscanned" t="seoDestUnread">目标在路由快照内，但本次尚未读取</span>
+                    <span x-case="redirect_limit" t="seoRouteLimit">目标链超出本次检查上限</span><span x-case="canonical_limit" t="seoRouteLimit">目标链超出本次检查上限</span>
+                    <span x-case="canonical_duplicate" t="seoCanMany">head 内重复声明 canonical</span><span x-case="canonical_conflict" t="seoCanConflict">head 内 canonical 指向不同目标</span><span x-case="canonical_target_conflict" t="seoCanTarget">目标页面存在多个 canonical</span>
+                    <span x-case="canonical_scheme" t="seoCanScheme">canonical 协议与本站主域名不一致</span><span x-case="canonical_language" t="seoCanLang">canonical 指向其他语言的页面</span>
+                    <span x-default t="seoRouteReview">需要人工核对</span>
+                </template>
+                <span x-if="finding.Unknown" x-badge tone="mute" t="auditUnknown">未知</span>
+            </td>
+            <td class="cell-wrap"><ul><li x-for="declared in finding.Declared"><code>{{declared}}</code></li></ul><ol><li x-for="hop in finding.Chain"><code>{{hop.From}}</code> → <code>{{hop.Target}}</code> <span x-if="hop.Status > 0">({{hop.Status}})</span></li></ol><p><code>{{finding.Target}}</code></p></td>
+            <td class="cell-wrap"><template x-switch="finding.Code">
+                <span x-case="redirect_chain" t="seoFixDirect">将来源直接指向最后有效可索引目标，并检查引用链接。</span><span x-case="canonical_chain" t="seoFixDirect">将来源直接指向最后有效可索引目标，并检查引用链接。</span><span x-case="canonical_redirect" t="seoFixDirect">将来源直接指向最后有效可索引目标，并检查引用链接。</span>
+                <span x-case="redirect_loop" t="seoFixLoop">移除回指或环，统一指向一个独立有效页面。</span><span x-case="canonical_loop" t="seoFixLoop">移除回指或环，统一指向一个独立有效页面。</span>
+                <span x-case="canonical_duplicate" t="seoFixCanon">在内容和 SEO 设置中保留唯一正确的 canonical。</span><span x-case="canonical_conflict" t="seoFixCanon">在内容和 SEO 设置中保留唯一正确的 canonical。</span><span x-case="canonical_target_conflict" t="seoFixCanon">在内容和 SEO 设置中保留唯一正确的 canonical。</span>
+                <span x-case="canonical_language" t="seoFixLang">核对当前语言的 canonical 与 hreflang，避免指向其他语言页面。</span><span x-case="canonical_scheme" t="seoFixScheme">将声明协议与本站主域名协议保持一致。</span>
+                <span x-default>{{if finding.Unknown}}{{t("seoFixReview","补齐扫描范围或人工核对；未访问的目标不能判定正常。")}}{{else}}{{t("seoFixDest","修正目标，或先发布允许公开索引的正确页面。")}}{{end}}</span>
+            </template></td>
+        </tr>
+        <tr x-if="len(.Findings) == 0" x-empty-row t:title="seoRouteClean|本次已确认范围内未发现重定向或 canonical 异常。"></tr>
+    </table>
+    {{end}}
+</section>

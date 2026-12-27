@@ -1,0 +1,114 @@
+{{extends "../layout.html"}}
+{{import "../../site/components/growth_labels.html"}}
+
+
+{{block pageTitle()}}
+{{t("subTitle","订阅与续费")}}
+{{end}}
+{{block body()}}<div class="stack">
+<div class="action-row">
+<form class="page-context" method="get" action="/admin/subscriptions">
+<select x-filter-field t:label="uiFieldProject|站点工程" class="form-select" id="sub-project" name="projectId" data-auto-submit :value=".ProjectID">
+<option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
+</select>
+<noscript>
+<button type="submit" t="spChoose">切换</button>
+</noscript>
+</form>
+<form class="page-context" method="get" action="/admin/subscriptions">
+<input type="hidden" name="projectId" :value=".ProjectID">
+<select x-filter-field t:label="siteFilterLabel|站点" class="form-select" id="sub-site" name="siteId" data-auto-submit :value=".SiteID">
+<option x-for="site in .Sites" :value="site.ID">{{site.Name}}</option>
+</select>
+<noscript>
+<button type="submit" t="spChoose">切换</button>
+</noscript>
+</form>
+</div>
+<p class="form-hint" t="subManual">仅在本人明确同意的上限内生成待支付续费单，不自动扣款；未付款不重复建单。</p>
+<section class="card card-body" x-if='.ProjectID != "" && .SiteID != ""'>
+<h2 t="subNewPlan">新增订阅计划</h2>
+<form x-action method="post" action="/admin/subscriptions/plans/save" reload>
+<input type="hidden" name="projectId" :value=".ProjectID">
+<input type="hidden" name="siteId" :value=".SiteID">
+<input x-field id="sub-plan-name" class="form-input" name="name" required maxlength="120" t:label="subPlanName|计划名称">
+<div class="form-field" data-variant-picker :data-project-id=".ProjectID">
+<label :for='sprintf("%s-variantId", "sub-new")' class="form-label">{{t("subVariant","订阅商品规格")}}</label>
+<div class="customer-pick">
+<input type="search" class="form-input" :id='sprintf("%s-variantId", "sub-new")' data-vp-search autocomplete="off" t:placeholder="odVpSearch|搜索商品 / SKU / 规格">
+<div class="customer-pick-results wbs-menu" role="listbox" data-vp-results hidden>
+</div>
+</div>
+<input type="hidden" name="variantId" value="" data-vp-variant-id>
+<p data-vp-selected>{{""}}</p>
+</div>
+<select x-field id="sub-plan-unit" class="form-select" name="intervalUnit" t:label="subInterval|续费周期">
+<option value="day" t="subDay">天</option>
+<option value="week" t="subWeek">周</option>
+<option value="month" t="subMonth">月</option>
+</select>
+<input x-field id="sub-plan-count" class="form-input" name="intervalCount" type="number" min="1" max="36" value="1" required t:label="subEvery|周期数量">
+<label class="checkbox">
+<input id="sub-plan-enabled" type="checkbox" name="enabled" value="true" checked >
+<span t="subEnabled">启用计划</span>
+</label>
+<div x-form-actions :allowed='canAccess("/admin/subscriptions/plans/save","POST")'>
+</div>
+</form>
+</section>
+<section class="card card-body">
+<h2 t="subPlans">计划</h2>
+<div x-empty x-if="len(.Plans) == 0" >
+<p t="subEmpty">暂无订阅计划，先新增计划并在本站完成一次本人购买。</p>
+</div>
+<details x-for="p in .Plans">
+<summary>{{p.Name}} · {{p.Version}}</summary>
+<form x-action method="post" action="/admin/subscriptions/plans/save" reload>
+<input type="hidden" name="projectId" :value="p.ProjectID">
+<input type="hidden" name="siteId" :value="p.SiteID">
+<input type="hidden" name="id" :value="p.ID">
+<input type="hidden" name="version" :value="p.Version">
+<input x-field :id='sprintf("sub-name-%s",p.ID)' class="form-input" name="name" :value="p.Name" required t:label="subPlanName|计划名称">
+<div class="form-field" data-variant-picker :data-project-id="p.ProjectID">
+<label :for='sprintf("%s-variantId", p.ID)' class="form-label">{{t("subVariant","订阅商品规格")}}</label>
+<div class="customer-pick">
+<input type="search" class="form-input" :id='sprintf("%s-variantId", p.ID)' data-vp-search autocomplete="off" t:placeholder="odVpSearch|搜索商品 / SKU / 规格">
+<div class="customer-pick-results wbs-menu" role="listbox" data-vp-results hidden>
+</div>
+</div>
+<input type="hidden" name="variantId" :value="p.VariantID" data-vp-variant-id>
+<p data-vp-selected>{{p.VariantID}}</p>
+</div>
+<select x-field :id='sprintf("sub-unit-%s",p.ID)' class="form-select" name="intervalUnit" t:label="subInterval|续费周期">
+<option value="day" :selected='p.IntervalUnit == "day"' t="subDay">天</option>
+<option value="week" :selected='p.IntervalUnit == "week"' t="subWeek">周</option>
+<option value="month" :selected='p.IntervalUnit == "month"' t="subMonth">月</option>
+</select>
+<input x-field :id='sprintf("sub-count-%s",p.ID)' class="form-input" name="intervalCount" type="number" min="1" max="36" :value="p.IntervalCount" required t:label="subEvery|周期数量">
+<label class="checkbox">
+<input :id='sprintf("sub-enabled-%s",p.ID)' type="checkbox" name="enabled" value="true" :checked="p.Enabled" >
+<span t="subEnabled">启用计划</span>
+</label>
+<div x-form-actions :allowed='canAccess("/admin/subscriptions/plans/save","POST")'>
+</div>
+</form>
+</details>
+</section>
+<section class="card card-body">
+<h2 t="subContracts">授权合约（最近200条）</h2>
+<table x-table>
+<template x-slot="head">
+<th t="subPlanName">计划名称</th>
+<th t="subState">状态</th>
+<th t="subNext">下次续费</th>
+<th t="subCapLabel">每期授权上限</th>
+</template>
+<tr x-for="c in .Contracts">
+<td>{{c.Name}}</td>
+<td>{{yield growthState(state=c.State)}}</td>
+<td>{{dateTime(c.NextAt)}}</td>
+<td>{{money(c.MaximumTotal,currencyPrefix(c.Currency))}} {{c.Currency}}</td>
+</tr>
+</table>
+</section>
+</div>{{end}}

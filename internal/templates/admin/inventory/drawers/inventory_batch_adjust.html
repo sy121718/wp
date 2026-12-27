@@ -1,0 +1,77 @@
+{* @route GET /admin/inventory/adjust/batch *}
+{* admin/inventory/drawers/inventory_batch_adjust.html — 仓库 SKU 批量库存变动（共用方向、原因、凭证与备注，单事务整批提交）。 *}
+{{selectedDirection := .SelectedDirection}}
+<form x-drawer method="post" id="inventory-batch-adjust-form" action="/admin/inventory/stock/batch-change" builder="inventory-batch-adjust" data-batch-adjust-form t:saveLabel="skuAdjSubmit|提交批量变动" t:cancelLabel="uiActionCancel|取消" :allowed='canAccess("/api/inventory/stock/change", "POST")'>
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+
+    <p class="perm-intro" t="skuAdjLead">已选仓库 SKU 共用本次方向、原因、凭证与备注，整批同一事务提交。</p>
+
+    <div class="form-grid">
+        <select x-field t:label="invMoveColDir|方向" class="form-select" id="batch-adj-direction" name="direction" required data-batch-adjust-direction :value="selectedDirection">
+            <option x-for="d in .AdjustDirections" :value="d.Value">
+                <template x-switch="d.Value">
+                    <template x-case="adjust" t="adjDirectionAdj">盘点（填目标绝对量）</template>
+                    <template x-case="out" t="adjDirectionOut">报损（填本次减少量）</template>
+                    <template x-case="in" t="invDirIn">入库（填本次增加量）</template>
+                    <template x-default>{{d.Value}}</template>
+                </template>
+            </option>
+        </select>
+        <select x-field t:label="invChangeLblWhy|变动原因" class="form-select" id="batch-adj-reason" name="reasonCode" required data-batch-adjust-reason>
+            <option value="" t="invChangeOptWhy">（选择原因）</option>
+            <option x-for="r in .AdjustReasons" :value="r.Code" :data-direction="r.Direction">
+                [<template x-switch="r.Direction">
+                    <template x-case="in" t="invDirectionIn">入库</template>
+                    <template x-case="out" t="invDirectionOut">出库</template>
+                    <template x-case="adjust" t="invDirectionAdj">调整</template>
+                    <template x-default>{{r.Direction}}</template>
+                </template>] {{ t(r.Name, r.Code) }}（{{r.Code}}）
+            </option>
+        </select>
+        <input x-field t:label="invChangeSrcRef|来源引用" class="form-input" id="batch-adj-source" type="text" name="sourceRef" t:placeholder="invSrcRefHint|单据号等" autocomplete="off">
+        <input x-field t:label="invChangeRemark|备注" wide class="form-input" id="batch-adj-remark" type="text" name="remark" t:placeholder="adjPhRemark|必填：说明这次调整的依据" required autocomplete="off">
+    </div>
+
+    <div class="action-row">
+        <label class="form-label" for="batch-adj-fill-qty" t="skuAdjFillQty">统一填充数量</label>
+        <input class="form-input" id="batch-adj-fill-qty" type="number" min="0" step="1" inputmode="numeric" data-batch-adjust-fill-input t:placeholder="skuAdjFillPh|输入数量后点击应用到全部行">
+        <button type="button" class="btn btn-sm" data-batch-adjust-fill-btn t="skuAdjFillAll">应用到全部</button>
+    </div>
+
+    <table x-table class="data-table data-table-wide">
+        <template x-slot="head">
+            <th t="skuColItem">货品</th>
+            <th t="skuColWarehouse">仓库</th>
+            <th t="skuColQty">在库·可售·预占</th>
+            <th t="invChangeLblQty">数量</th>
+        </template>
+        <tr x-for="r in .Items" data-batch-adjust-row :data-stock-id="r.ID" :data-available="r.AvailableQuantity" :data-reserved="r.ReservedQuantity">
+            <td t:data-label="skuColItem|货品">
+                <div class="cell-stack">
+                    {{if r.Name}}<span class="cell-title">{{r.Name}}</span>{{end}}
+                    <code>{{r.SKUCode}}</code>
+                </div>
+                <input type="hidden" name="stockId" :value="r.ID">
+            </td>
+            <td t:data-label="skuColWarehouse|仓库">{{r.WarehouseName}} <code>{{r.WarehouseCode}}</code></td>
+            <td t:data-label="skuColQty|在库·可售·预占">
+                {{if r.TrackQuantity}}{{r.QuantityText}}{{else}}∞ {{ t("stkUnlimited", "无限") }}{{end}}
+                {{if r.TrackQuantity}}<span class="move-meta">{{ t("skuColReserved", "预占") }} {{r.ReservedQuantity}} · {{ t("skuColAvailable", "可售") }} {{r.AvailableQuantity}}</span>{{end}}
+            </td>
+            <td t:data-label="invChangeLblQty|数量">
+                <input class="form-input" type="number" name="quantity" min="0" step="1" inputmode="numeric" required data-batch-adjust-qty>
+            </td>
+        </tr>
+    </table>
+
+    <div class="form-field">
+        <label class="form-label" t="invTrAttach">凭证</label>
+        <p class="hint" t="invAttachHint">手工出入库与盘点调整都要求上传凭证（出库单 / 盘点表照片）。没有凭证的调整事后无法证明货是谁动过的。</p>
+        <div class="attach-pick" data-attach-pick>
+            <div class="attach-grid" data-attach-grid></div>
+            <p class="attach-empty" data-attach-empty t="invTrAttachNil">还没有选凭证</p>
+            <button type="button" class="btn btn-sm" data-attach-add t="invTrAttachAdd">从媒体库选凭证</button>
+            <div data-attach-values data-attach-name="attachmentIds"></div>
+        </div>
+    </div>
+</form>

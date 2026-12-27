@@ -13,7 +13,7 @@ func memSet(t *testing.T, files map[string]string) *jet.Set {
 	for name, src := range files {
 		loader.Set(name, src)
 	}
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".jet"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
 	injectGlobals(set)
 	return set
 }

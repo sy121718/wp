@@ -1,0 +1,103 @@
+{* @route GET /admin/inventory/batches/drawer *}
+{* admin/inventory/drawers/inventory_batch_list.html — SKU 批次库存详情抽屉：展示全量批次余量、入库时间、来源单号、单位成本/运费与最近追溯流水。 *}
+{{st := .Stock}}
+<div data-drawer-fragment data-drawer-readonly class="form-stack">
+    {{if st}}
+    <dl x-data-list>
+        <div x-data-cell t:label="skuColCode|SKU 编码"><code>{{st.SKUCode}}</code></div>
+        <div x-data-item t:label="skuColWarehouse|仓库" :value='sprintf("%s (%s)", st.WarehouseName, st.WarehouseCode)'></div>
+        <div x-data-item t:label="skuColOnHand|在库数量" :value="st.Quantity"></div>
+        <div x-data-cell t:label="batRemTotal|批次余量合计">
+            {{.TotalBatchRemaining}}
+            <span x-if=".HasMismatch" x-badge tone="warning" t="batMismatch">在库与批次余量存在差异</span>
+        </div>
+    </dl>
+    {{end}}
+
+    <section class="stack">
+        <h4 class="card-title" t="batDrawerTtl">批次库存详情</h4>
+        <table x-table class="data-table">
+            <template x-slot="head">
+                <th t="batColNo">批次号</th>
+                <th t="batColSrc">来源</th>
+                <th t="batColRef">关联单号</th>
+                <th t="batColRecAt">入库时间</th>
+                <th t="batColQty">余量 / 初始</th>
+                <th t="batColCost">单价 / 运费</th>
+                <th t="batColBase">主币成本</th>
+                <th t="invColStatus">状态</th>
+            </template>
+            {{if len(.Batches) == 0}}
+            <tr x-empty-row t:title="batEmpty|暂无批次记录"></tr>
+            {{else}}
+            <tr x-for="b in .Batches">
+                <td t:data-label="batColNo|批次号"><code>{{b.BatchNo}}</code></td>
+                <td t:data-label="batColSrc|来源">
+                    <template x-switch="b.SourceType">
+                        <template x-case="purchase" t="batSrcPur">采购入库</template>
+                        <template x-case="transfer" t="batSrcTrf">调拨签收</template>
+                        <template x-case="import" t="batSrcImport">批量导入</template>
+                        <template x-case="return" t="batSrcRet">退货回库</template>
+                        <template x-case="reconcile" t="batSrcRecon">对账平账</template>
+                        <template x-default t="batSrcManual">手工入库</template>
+                    </template>
+                </td>
+                <td t:data-label="batColRef|关联单号">{{if b.SourceRef}}<code>{{b.SourceRef}}</code>{{else}}—{{end}}</td>
+                <td t:data-label="batColRecAt|入库时间">{{dateTime(b.ReceivedAt)}}</td>
+                <td t:data-label="batColQty|余量 / 初始">{{b.RemainingQuantity}} / {{b.InitialQuantity}}</td>
+                <td t:data-label="batColCost|单价 / 运费">{{fixed(b.UnitCost, 4)}} / {{fixed(b.UnitFreight, 4)}} {{b.Currency}}</td>
+                <td t:data-label="batColBase|主币成本">{{fixed(b.BaseUnitCost, 4)}}</td>
+                <td t:data-label="invColStatus|状态">
+                    <template x-switch="b.Status">
+                        <template x-case="active"><span x-badge tone="success" t="batStActive">可用</span></template>
+                        <template x-case="depleted"><span x-badge tone="mute" t="batStDepleted">已耗尽</span></template>
+                        <template x-default><span x-badge tone="mute" t="batStClosed">已关闭</span></template>
+                    </template>
+                </td>
+            </tr>
+            {{end}}
+        </table>
+    </section>
+
+    <section class="stack">
+        <h4 class="card-title" t="batAllocTtl">最近批次追溯流水</h4>
+        <table x-table class="data-table">
+            <template x-slot="head">
+                <th t="invTrCreatedAt">创建时间</th>
+                <th t="batColNo">批次号</th>
+                <th t="batColAction">动作</th>
+                <th t="batColRef">关联单号</th>
+                <th t="ordColQuantity">数量</th>
+                <th t="batColBase">主币成本</th>
+                <th t="batColTotal">小计成本</th>
+                <th t="invChangeRemark">备注</th>
+            </template>
+            {{if len(.Allocations) == 0}}
+            <tr x-empty-row t:title="batAllocEmpty|暂无批次追溯流水"></tr>
+            {{else}}
+            <tr x-for="al in .Allocations">
+                <td t:data-label="invTrCreatedAt|创建时间">{{dateTime(al.CreateTime)}}</td>
+                <td t:data-label="batColNo|批次号"><code>{{al.BatchNo}}</code></td>
+                <td t:data-label="batColAction|动作">
+                    <template x-switch="al.ActionType">
+                        <template x-case="inbound"><span x-badge tone="success" t="batActIn">入库建批</span></template>
+                        <template x-case="outbound"><span x-badge tone="info" t="batActOut">出库扣减</span></template>
+                        <template x-case="return_in"><span x-badge tone="success" t="batActRetIn">退货回批</span></template>
+                        <template x-case="reverse_in"><span x-badge tone="warning" t="batActRevIn">冲销回批</span></template>
+                        <template x-case="purchase_return"><span x-badge tone="warning" t="batActPurRet">采购退货</span></template>
+                        <template x-case="transfer_out"><span x-badge tone="info" t="batActTrfOut">调拨出库</span></template>
+                        <template x-case="transfer_in"><span x-badge tone="success" t="batActTrfIn">调拨签收</span></template>
+                        <template x-case="adjust_out"><span x-badge tone="warning" t="batActAdjOut">盘亏/调出</span></template>
+                        <template x-default><span x-badge tone="info" t="batActAdjIn">盘盈/调入</span></template>
+                    </template>
+                </td>
+                <td t:data-label="batColRef|关联单号"><code>{{al.RefID}}</code></td>
+                <td t:data-label="ordColQuantity|数量">{{al.Quantity}}</td>
+                <td t:data-label="batColBase|主币成本">{{fixed(al.BaseUnitCost, 4)}}</td>
+                <td t:data-label="batColTotal|小计成本">{{fixed(al.TotalBaseCost, 4)}}</td>
+                <td t:data-label="invChangeRemark|备注">{{if al.Remark}}{{al.Remark}}{{else}}—{{end}}</td>
+            </tr>
+            {{end}}
+        </table>
+    </section>
+</div>

@@ -40,7 +40,7 @@ class Element {
     async fire(key) { return this.events[key]({ key: '', preventDefault() {} }); }
 }
 function elements(root) { return [root, ...root.children.flatMap(elements)]; }
-function setup(fetch, props = { productSource: 'specific' }, type = 'core.productSelector') {
+function setup(fetch, props = { productSource: 'specific' }, type = 'core.productSelector', context = {}) {
     const panel = new Element('div'), node = { id: 'a', type, props };
     const state = { snapshots: 0, syncs: 0 };
     const get = (ctx, path) => path.split('.').reduce((v, key) => v && v[key], ctx.node);
@@ -50,9 +50,10 @@ function setup(fetch, props = { productSource: 'specific' }, type = 'core.produc
     // 顶层 function 声明在 vm 里会挂到 context 上。只换加载方式，断言不动。
     const script = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/controls/product.js', 'utf8'));
     const sandbox = vm.createContext({ window: { addEventListener() {} }, document: { addEventListener() {}, createElement: tag => new Element(tag) }, URLSearchParams, setTimeout, clearTimeout, fetch,
-        meta: { projectId: 'project', lang: 'zh-CN' }, get, set, commit(c, path, value, after) { state.snapshots++; set(c, path, value); if (after) after(); } });
+        meta: { projectId: 'project', lang: 'zh-CN', ...context }, get, set, commit(c, path, value, after) { state.snapshots++; set(c, path, value); if (after) after(); } });
     vm.runInContext(fs.readFileSync(__dirname + '/../../../../../pkg/view/ui/assets/js/ui/request.js', 'utf8'), sandbox);
     Object.assign(sandbox, require('../../../../../pkg/builder/editor/assets/js/editor/i18n.js'));
+    Object.assign(sandbox, require('../../../../../pkg/builder/editor/assets/js/editor/catalog.js'));
     vm.runInContext(script, sandbox); sandbox.productBindingPanel(ctx);
     const byLabel = label => elements(panel).find(el => el.attributes['aria-label'] === label);
     return { panel, node, state, sandbox, byLabel };
@@ -67,7 +68,7 @@ test('规格展示器搜索使用公开事实，名称按纯文本且没有作�
 });
 
 test('切换规格展示器来源一次历史清理旧引用',async()=>{
- const ui=setup(async()=>response({items:[]}),{productSource:'specific',productId:'one'});
+ const ui=setup(async()=>response({items:[]}),{productSource:'specific',productId:'one'}, 'core.productSelector', {target:{type:'template'},entityType:'product',entityId:'one'});
  await elements(ui.panel).find(el=>el.tagName==='BUTTON'&&el.textContent==='当前商品').fire('click');
  assert.equal(ui.state.snapshots,1);assert.equal(ui.state.syncs,1);assert.equal(ui.node.props.productId,'');await flush();
 });
@@ -101,4 +102,24 @@ test('选品拒绝错误类型的目录和规格，不清空已选商品或改�
             assert.equal(ui.state.snapshots, 0);
         }
     }
+});
+
+test('普通页只可指定商品，详情模板与实例跟随当前商品，切换上下文不污染原始目录',async()=>{
+    const type='core.productSelector';
+    const catalog={[type]:{defaultProps:{currency:'¥'}}};
+    const ui=setup(async()=>response({items:[]}));
+    assert.equal(ui.sandbox.productPalette(catalog)[type].defaultProps.productSource,'specific');
+    assert.deepEqual(catalog[type].defaultProps,{currency:'¥'});
+    const button=elements(ui.panel).find(el=>el.tagName==='BUTTON'&&el.textContent==='当前商品');
+    assert.equal(button.disabled,true);
+    await button.fire('click');
+    assert.equal(ui.state.snapshots,0);
+    assert.ok(ui.byLabel('已发布商品'));
+    for(const target of ['template','instance']){
+        Object.assign(ui.sandbox.meta,{target:{type:target},entityType:'product',entityId:'1',noEntity:false});
+        assert.equal(ui.sandbox.productPalette(catalog),catalog);
+        ui.sandbox.meta.noEntity=true;
+        assert.equal(ui.sandbox.productPalette(catalog)[type].defaultProps.productSource,'specific');
+    }
+    await flush();
 });

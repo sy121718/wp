@@ -9,7 +9,7 @@ import (
 )
 
 func TestNativeFieldRender(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html"}))
 	set.AddGlobal("t", func(key, fallback string) string { return fallback })
 	src := `<input x-field id="name" required :label='t("title","名称")' :help=".Help" :error=".Error" wide
   type="text" name="name" value="{{.Value}}" {{if .Locked}}readonly{{end}} aria-describedby="name-hint name-error" data-custom="keep">
@@ -42,7 +42,7 @@ func TestNativeFieldRender(t *testing.T) {
 }
 
 func TestNativeFieldScopeAndSingleEvaluation(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html"}))
 	ids, checks := 0, 0
 	set.AddGlobal("newID", func(i int) string { ids++; return fmt.Sprintf("id-%d", i) })
 	set.AddGlobal("needed", func(i int) bool { checks++; return i == 2 })
@@ -97,7 +97,7 @@ func TestNativeFieldContract(t *testing.T) {
 }
 
 func TestNativeFieldAndOptions(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html", "ui/select.jet"}), false, []string{"", ".html", ".jet"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html", "ui/select.html"}))
 	set.AddGlobal("t", func(key, fallback string) string { return fallback })
 	tpl, err := set.Parse("combo.html", `<select x-field :label='t("navFieldTarget", "打开方式")' x-options :current=".Target" id="target" name="target" class="form-select">
 <option x-choice value="self" t="navTargetSelf">当前窗口</option>
@@ -118,7 +118,7 @@ func TestNativeFieldAndOptions(t *testing.T) {
 }
 
 func TestNativeFieldDynamicAttributes(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html"}))
 	tpl, err := set.Parse("price.html", `<input x-for="v in .Rows" x-field :id='sprintf("ve-price-%s", v.ID)' label="价格" :required='!(.IsEdit)' :readonly=".IsEdit" value="{{if .IsEdit}}{{v.Price}}{{end}}">`)
 	if err != nil {
 		t.Fatal(err)
@@ -140,7 +140,7 @@ func TestNativeFieldDynamicAttributes(t *testing.T) {
 }
 
 func TestNativeFieldDescriptions(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html", "ui/select.jet"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html", "ui/select.html"}))
 	calls := 0
 	set.AddGlobal("message", func(s string) string { calls++; return s })
 	tpl, err := set.Parse("field.html", `<input x-field :id=".ID" label="名称" :help="message(.Help)" :error="message(.Error)" :aria-describedby=".Existing" :aria-invalid="false">
@@ -178,7 +178,7 @@ func TestNativeFieldDescriptions(t *testing.T) {
 }
 
 func TestNativeFieldConditionalContainer(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html"}))
 	tpl, err := set.Parse("field.html", `<input x-field id="a" label="名称" name="name" data-show-if-field="mode" data-show-if-value="" data-show-if-key="alias" field-hidden>
 <select x-field id="b" label="类型" :data-show-if-field=".Source" :data-show-if-value=".Modes" :field-hidden=".Hide" wide disabled></select>
 <textarea x-field id="c" label="备注" hidden></textarea>`)
@@ -204,7 +204,7 @@ func TestNativeFieldConditionalContainer(t *testing.T) {
 }
 
 func TestNativeFilterField(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/filter_controls.html", "admin/partials/date_range.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/filter_controls.html", "admin/partials/date_range.html"}))
 	set.AddGlobal("t", func(key, fallback string) string { return "译" + fallback })
 	calls := 0
 	set.AddGlobal("filterID", func() string { calls++; return "keyword" })

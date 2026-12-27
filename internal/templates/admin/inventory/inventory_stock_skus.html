@@ -1,6 +1,7 @@
 {* @route GET /admin/inventory/skus *}
 {* admin/inventory/inventory_stock_skus.html — 仓库商品 SKU 工作台；新建 / 编辑 / 入库 / 出库 / 盘点调整 / 发起调拨都开远程抽屉。 *}
 {{extends "../layout.html"}}
+{{import "../partials/list_export.html"}}
 {{block pageTitle()}}{{ t("skuTtl", "仓库商品 SKU") }}{{end}}
 {{block body()}}
 {{selectedProject := .SelectedProject}}
@@ -66,12 +67,36 @@
                         :src='queryURL("/admin/inventory/skus/batch-import/new", "project", selectedProject)'
                         t:title="impTitle|Excel 批量更新库存" t="impTitle">Excel 批量更新库存</button>
                 {{end}}
+                {{if canAccess("/api/inventory/stock/list", "GET")}}
+                <a class="btn btn-sm btn-ghost"
+                   :href='queryURL("/admin/inventory/reconcile", "project", selectedProject)'
+                   t="recTitle">批次对账巡检</a>
+                {{end}}
                 <form x-if="len(.Projects) > 1" class="page-context form-inline" method="get" action="/admin/inventory/skus">
                     <select x-filter-field sr-only t:label="invFieldProject|站点工程" class="form-select" id="sk-project" name="project" data-auto-submit :value="selectedProject">
                         <option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option>
                     </select>
                 </form>
             </template>
+        {{if canAccess("/api/inventory/stock/list", "GET")}}
+        {{yield listExport(url="/admin/inventory/skus/export") content}}
+            {{yield exportColumn(name="skuCode", label=t("skuColCode", "SKU 编码"))}}
+            {{yield exportColumn(name="name", label=t("skuColName", "商品名称"))}}
+            {{yield exportColumn(name="warehouseName", label=t("skuColWarehouse", "仓库"))}}
+            {{yield exportColumn(name="warehouseCode", label=t("skuColWhCode", "仓库编码"))}}
+            {{yield exportColumn(name="externalSku", label=t("skuColExtSku", "外部编码"))}}
+            {{yield exportColumn(name="barcode", label=t("skuBarcode", "条码"))}}
+            {{yield exportColumn(name="quantity", label=t("skuColOnHand", "在库数量"))}}
+            {{yield exportColumn(name="reservedQuantity", label=t("skuColReserved", "预占"))}}
+            {{yield exportColumn(name="availableQuantity", label=t("skuColAvailable", "可售"))}}
+            {{yield exportColumn(name="alertThreshold", label=t("invColAlert", "预警阈值"))}}
+            {{yield exportColumn(name="costPrice", label=t("skuColCostPrice", "成本"))}}
+            {{yield exportColumn(name="freightPrice", label=t("skuColFreight", "运费"))}}
+            {{yield exportColumn(name="status", label=t("invColStatus", "状态"))}}
+            {{yield exportColumn(name="remark", label=t("invChangeRemark", "备注"))}}
+            {{yield exportColumn(name="updatedAt", label=t("skuColUpdatedAt", "更新时间"))}}
+        {{end}}
+        {{end}}
         {{if canBulk}}
         <form data-write method="post" :action='sprintf("/admin/inventory/skus/bulk-alert-threshold?%s", .ListQuery)'
               data-write-target="result" data-write-swap="innerHTML" data-write-reload>
@@ -81,6 +106,13 @@
         <div x-bulk-bar>
             <input x-filter-field sr-only t:label="invColAlert|预警阈值" class="form-input" id="sk-bulk-alert" type="number" name="alertThreshold" min="0" step="1" value="0" t:aria-label="invColAlert|预警阈值">
             <button x-bulk-btn type="submit" class="btn btn-sm btn-primary" t="skuBulkAlert">批量设置预警</button>
+            <button type="button" class="btn btn-sm"
+                    data-drawer-open data-drawer-size="wide"
+                    t:data-drawer-title="skuBulkAdjust|批量库存变动"
+                    data-batch-adjust-trigger
+                    :data-batch-adjust-base='queryURL("/admin/inventory/adjust/batch", "project", selectedProject)'
+                    :data-drawer-src='queryURL("/admin/inventory/adjust/batch", "project", selectedProject)'
+                    t="skuBulkAdjust">批量库存变动</button>
         </div>
         {{end}}
         {{end}}
@@ -90,6 +122,7 @@
                 <th t="skuColItem">货品</th>
                 <th t="skuColWarehouse">仓库</th>
                 <th t="skuColQty">在库·可售·预占</th>
+                <th t="skuColBatch">批次</th>
                 <th t="invColAlert">预警阈值</th>
                 <th t="skuColCost">成本 / 运费</th>
                 <th t="skuColVariants">被商品引用</th>
@@ -116,6 +149,36 @@
                 <td t:data-label="skuColQty|在库·可售·预占">
                     {{if r.TrackQuantity}}{{r.QuantityText}}{{else}}∞ {{ t("stkUnlimited", "无限") }}{{end}}
                     {{if r.TrackQuantity}}<span class="move-meta">{{ t("skuColReserved", "预占") }} {{r.ReservedQuantity}} · {{ t("skuColAvailable", "可售") }} {{r.AvailableQuantity}}</span>{{end}}
+                </td>
+                <td t:data-label="skuColBatch|批次">
+                    {{hasBS := .BatchSummaries && isset(.BatchSummaries[r.ID])}}
+                    {{if hasBS}}
+                        {{bs := .BatchSummaries[r.ID]}}
+                        {{tip := ""}}
+                        {{range i, tb := bs.TopBatches}}
+                            {{if i > 0}}{{tip = tip + "\n"}}{{end}}
+                            {{tip = tip + sprintf("%s · %v/%v · %s", tb.BatchNo, tb.RemainingQuantity, tb.InitialQuantity, date(tb.ReceivedAt))}}
+                        {{end}}
+                        <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                                :src='queryURL("/admin/inventory/batches/drawer", "project", selectedProject, "stockId", r.ID)'
+                                t:title="batDrawerTtl|批次库存详情">
+                            <span class="cell-stack" :title="tip">
+                                {{if bs.LatestBatchNo}}<code>{{bs.LatestBatchNo}}</code>{{end}}
+                                {{if bs.LatestReceivedAt}}<span class="move-meta">{{dateTime(bs.LatestReceivedAt)}}</span>{{end}}
+                                {{if bs.ActiveBatchCount > 0}}
+                                <span x-badge tone="info">{{bs.ActiveBatchCount}} {{t("batCountUnit", "批可用")}}</span>
+                                {{else}}
+                                <span x-badge tone="mute" t="batNoActive">暂无可用批次</span>
+                                {{end}}
+                            </span>
+                        </button>
+                    {{else}}
+                        <button x-drawer-trigger type="button" size="wide" class="btn btn-sm btn-ghost"
+                                :src='queryURL("/admin/inventory/batches/drawer", "project", selectedProject, "stockId", r.ID)'
+                                t:title="batDrawerTtl|批次库存详情">
+                            <span x-badge tone="mute" t="batNoActive">暂无可用批次</span>
+                        </button>
+                    {{end}}
                 </td>
                 <td t:data-label="invColAlert|预警阈值">{{if r.AlertThreshold}}{{r.AlertThreshold}}{{else}}—{{end}}</td>
                 <td t:data-label="skuColCost|成本 / 运费">

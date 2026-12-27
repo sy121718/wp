@@ -1,0 +1,201 @@
+{{extends "../layout.html"}}
+{{import "../partials/hub_tab.html"}}
+{{import "../system/components/system_tabs.html"}}
+{{block pageTitle()}}{{ t("secWaf", "WAF 防护") }}{{end}}
+{{block pageStyles()}}
+<link rel="stylesheet" :href='assetURL("/static/css/system-settings.css")'>
+<link rel="stylesheet" :href='assetURL("/static/css/security-waf.css")'>
+{{end}}
+
+{{block coverage(value)}}
+    {{if value == "full"}}{{ t("secCovFull", "正文已检查") }}
+    {{else if value == "none"}}{{ t("secCovNone", "无正文") }}
+    {{else if value == "multipart"}}{{ t("secCovUpload", "上传：仅头与查询") }}
+    {{else if value == "too_large"}}{{ t("secCovLarge", "正文超过预算") }}
+    {{else if value == "unsupported"}}{{ t("secCovType", "正文类型未检查") }}
+    {{else if value == "metadata_limit"}}{{ t("secCovMeta", "元信息超过预算") }}
+    {{else if value == "read_error"}}{{ t("secReadError", "正文读取异常") }}
+    {{else}}{{ t("secCovError", "检查异常") }}{{end}}
+{{end}}
+
+{{block metrics(stats)}}
+<div class="waf-metrics">
+    <article class="waf-metric"><span t="secSavedEvents">已保存观察事件</span><strong>{{stats.Period.Events}}</strong><small>{{ t("secToday", "今日") }} {{stats.Today.Events}}</small></article>
+    <article class="waf-metric waf-metric--accent"><span t="secObserveHits">观察命中事件</span><strong>{{stats.Period.MatchedEvents}}</strong><small>{{ t("secToday", "今日") }} {{stats.Today.MatchedEvents}}</small></article>
+    <article class="waf-metric"><span t="secLimited">检查范围受限</span><strong>{{stats.Period.LimitedEvents}}</strong><small>{{ t("secToday", "今日") }} {{stats.Today.LimitedEvents}}</small></article>
+    <article class="waf-metric"><span t="secErrors">检查异常</span><strong>{{stats.Period.ErrorEvents}}</strong><small>{{ t("secToday", "今日") }} {{stats.Today.ErrorEvents}}</small></article>
+</div>
+{{end}}
+
+{{block trend(stats)}}
+<section class="card card-body waf-panel" data-waf-trend>
+    <div class="waf-panel-head"><h2 t="secTrend">观察事件趋势</h2><span class="waf-muted">UTC · {{ t("secSnapshot", "统计快照") }}</span></div>
+    <div class="waf-chart" hidden data-waf-chart aria-hidden="true"></div>
+    <div class="waf-legend"><span class="waf-dot waf-dot--events"></span><span t="secSavedEvents">已保存观察事件</span><span class="waf-dot waf-dot--hits"></span><span t="secObserveHits">观察命中事件</span><span class="waf-dot waf-dot--limited"></span><span t="secLimited">检查范围受限</span></div>
+    <details class="waf-chart-data" open><summary t="secTrendData">逐日数据</summary>
+        <table class="data-table waf-compact" data-waf-trend-data>
+            <thead><tr><th t="secDate">日期</th><th t="secSavedEvents">已保存观察事件</th><th t="secObserveHits">观察命中事件</th><th t="secLimited">检查范围受限</th><th t="secErrors">检查异常</th></tr></thead>
+            <tbody><tr x-for="day in stats.Trend" :data-day="day.Day" :data-events="day.Events" :data-matched="day.MatchedEvents" :data-limited="day.LimitedEvents"><td>{{day.Day}}</td><td>{{day.Events}}</td><td>{{day.MatchedEvents}}</td><td>{{day.LimitedEvents}}</td><td>{{day.ErrorEvents}}</td></tr></tbody>
+        </table>
+    </details>
+</section>
+{{end}}
+
+{{block dimension(items, title, kind="value")}}
+<section class="card card-body waf-panel">
+    <div class="waf-panel-head"><h2>{{title}}</h2><span class="waf-muted">TOP 10</span></div>
+    <table class="data-table waf-compact"><thead><tr><th>{{title}}</th><th t="secEvents">观察事件</th><th t="secObserveHits">观察命中事件</th></tr></thead><tbody>
+    {{if len(items) == 0}}<tr><td colspan="3"><div x-empty><span t="secNoEvents">没有符合条件的观察事件</span></div></td></tr>
+    {{else}}
+    <tr x-for="item in items"><td>{{if kind == "coverage"}}{{yield coverage(value=item.Value)}}{{else}}<code>{{item.Value}}</code>{{end}}</td><td>{{item.Events}}</td><td>{{item.MatchedEvents}}</td></tr>
+    {{end}}
+    </tbody></table>
+</section>
+{{end}}
+
+{{block rules(stats)}}
+<section class="card card-body waf-panel">
+    <div class="waf-panel-head"><h2 t="secRuleRank">规则命中排行</h2><span class="waf-muted">TOP 10</span></div>
+    <table class="data-table waf-compact"><thead><tr><th t="secRule">规则编号</th><th t="secHitEvents">命中事件数</th><th t="secRuleMatches">规则命中次数</th></tr></thead><tbody>
+    {{if len(stats.TopRules) == 0}}<tr><td colspan="3"><div x-empty><span t="secNoRuleHits">当前期间没有已保存的规则命中</span></div></td></tr>
+    {{else}}<tr x-for="rule in stats.TopRules"><td><a :href='"/admin/security/events?ruleId=" + sprintf("%d", rule.RuleID)'><code>{{rule.RuleID}}</code></a></td><td>{{rule.Events}}</td><td>{{rule.Matches}}</td></tr>{{end}}
+    </tbody></table>
+</section>
+{{end}}
+
+{{block world(stats, geo, featured=false)}}
+<section :class='classList("card card-body waf-panel waf-world", "waf-world--featured", featured)' data-waf-world :data-map-src='assetURL("/static/data/security-world.svg")' t:data-map-error="secMapError|地图素材加载失败，国家数据表仍可使用。" t:data-no-country="secNoCountry|该国家在当前期间没有已定位观察事件">
+    <div class="waf-panel-head"><h2 t="secWorld">观察事件世界分布</h2><span x-badge :tone='geo.Ready ? "success" : "mute"'>{{if geo.Ready}}{{ t("secGeoReady", "离线定位可用") }}{{else}}{{ t("secGeoOff", "离线定位未启用") }}{{end}}</span></div>
+    <div class="waf-world-stage" data-waf-map role="img" t:aria-label="secWorld|观察事件世界分布"><p class="waf-muted" t="secMapLoading">世界地图按需加载；国家统计见下表。</p></div>
+    <p class="waf-map-caption"><span class="waf-dot waf-dot--hits"></span><span t="secMapLegend">高亮国家有已定位的观察事件，颜色深浅仅表示事件数量。</span></p>
+    <p class="waf-muted">{{ t("secUnlocated", "未定位事件") }}：{{stats.UnlocatedEvents}} · <span t="secGeoHint">未配置离线数据库、私网地址及历史未定位事件不会猜测地理位置。</span></p>
+    <p class="waf-muted" data-waf-map-status aria-live="polite" t="secMapHover">移动到国家查看观察事件。</p>
+    <details class="waf-chart-data" open><summary t="secCountryData">国家观察事件明细</summary>
+        <table class="data-table waf-compact" data-waf-country-data><thead><tr><th t="secCountry">国家代码</th><th t="secEvents">观察事件</th><th t="secObserveHits">观察命中事件</th><th t="secLimited">检查范围受限</th></tr></thead><tbody>
+        {{if len(stats.Countries) == 0}}<tr><td colspan="4"><div x-empty><span t="secNoGeo">当前期间没有已定位的观察事件</span></div></td></tr>
+        {{else}}<tr x-for="country in stats.Countries" :data-country="country.CountryCode" :data-events="country.Events"><td><code>{{country.CountryCode}}</code></td><td>{{country.Events}}</td><td>{{country.MatchedEvents}}</td><td>{{country.LimitedEvents}}</td></tr>{{end}}
+        </tbody></table>
+    </details>
+</section>
+{{end}}
+
+{{block runtime()}}
+<section class="card card-body waf-panel">
+    <div class="waf-panel-head"><h2 t="secRuntime">本实例运行状态</h2><span class="waf-muted" t="secSinceStart">自进程启动累计</span></div>
+    <dl class="waf-runtime-grid">
+        <div><dt t="secRequests">已观察请求</dt><dd>{{.Runtime.Requests}}</dd></div>
+        <div><dt t="secMatched">命中请求</dt><dd>{{.Runtime.Matched}}</dd></div>
+        <div><dt t="secSkipped">正文未检查</dt><dd>{{.Runtime.Skipped}}</dd></div>
+        <div><dt t="secErrors">检查异常</dt><dd>{{.Runtime.Errors}}</dd></div>
+        <div><dt t="secQueued">待写入事件</dt><dd>{{.QueueSize}}</dd></div>
+        <div><dt t="secDropped">队列满丢弃事件</dt><dd>{{.Dropped}}</dd></div>
+        <div><dt t="secWriteFails">写入失败事件</dt><dd>{{.PersistFailures}}</dd></div>
+        <div><dt t="secSyncFails">配置刷新失败次数</dt><dd>{{.SyncFailures}}</dd></div>
+        <div><dt t="secCleanFails">清理失败次数</dt><dd>{{.CleanupFailures}}</dd></div>
+        <div><dt t="secActiveVer">本实例生效版本</dt><dd>{{.RuntimeVersion}}</dd></div>
+        <div><dt t="secActiveBudget">本实例正文预算</dt><dd>{{.Runtime.BodyLimit}}</dd></div>
+        <div><dt t="secActivePL">本实例规则等级</dt><dd>{{.Runtime.ParanoiaLevel}}</dd></div>
+    </dl>
+</section>
+{{end}}
+
+{{block settings()}}
+<section class="card card-body waf-panel">
+    <div class="waf-panel-head"><h2 t="secPolicy">请求观察策略</h2><span>{{ t("secStoredVer", "已保存配置版本") }} {{.Settings.Version}}</span></div>
+    <form x-write x-can id="security-settings" action="/admin/security/settings" method="post" reload bare>
+        <input type="hidden" name="version" :value=".Settings.Version">
+        <div class="form-grid">
+            <select x-field id="security-enabled" name="enabled" t:label="secEnabled|启用请求观察" :value=".Settings.Enabled"><option value="true" t="secOn">启用</option><option value="false" t="secOff">停用</option></select>
+            <input x-field id="security-bodyLimit" name="bodyLimit" type="number" min="65536" max="2097152" step="1" required :value=".Settings.BodyLimit" t:label="secBodyLimit|正文检查预算（字节）" t:help="secBudgetHint|范围 65536–2097152。正文检查受预算限制，超出时明确记录检查范围。">
+            <select x-field id="security-paranoiaLevel" name="paranoiaLevel" :value=".Settings.ParanoiaLevel" t:label="secPL|CRS 规则等级" t:help="secPLHint|等级越高越容易产生观察命中；当前所有等级均不拦截请求。"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select>
+        </div>
+    </form>
+    <p class="form-hint" t="secRefreshHint">配置保存后本实例立即生效，其他实例每 15 秒刷新。观察记录保留 7 天，按 100000 条水位分批清理。</p>
+</section>
+{{end}}
+
+{{block events()}}
+<section x-list-filter>
+    <form class="filter-fields" method="get" action="/admin/security/events">
+        <input x-filter-field id="security-requestId" name="requestId" type="search" maxlength="128" :value=".Filter.RequestID" t:label="secRequestID|请求 ID">
+        <input x-filter-field id="security-ruleId" name="ruleId" type="number" min="0" max="99999999" :value=".Filter.RuleID" t:label="secRule|规则编号">
+        <select x-filter-field id="security-coverage" name="coverage" :value=".Filter.Coverage" t:label="secCoverage|检查范围">
+            <option value="" t="secAll">全部</option><option value="full" t="secCovFull">正文已检查</option><option value="none" t="secCovNone">无正文</option><option value="multipart" t="secCovUpload">上传：仅头与查询</option><option value="too_large" t="secCovLarge">正文超过预算</option><option value="unsupported" t="secCovType">正文类型未检查</option><option value="metadata_limit" t="secCovMeta">元信息超过预算</option><option value="read_error" t="secReadError">正文读取异常</option><option value="engine_error" t="secEngineError">检测引擎异常</option>
+        </select>
+        <button type="submit" class="btn" t="secFilter">筛选</button><a class="btn" href="/admin/security/events" t="secReset">重置</a>
+    </form>
+</section>
+<section x-list-card t:title="secTabEvents|防护事件">
+    <p class="form-hint" t="secEventHint">仅记录规则命中、检查范围受限和异常；正常且完整检查的请求不逐条保存。命中不等于已确认攻击。</p>
+    <table x-table class="data-table">
+        <template x-slot="head"><th t="secTime">时间</th><th t="secRequestID">请求 ID</th><th t="secRoute">路由模式</th><th t="secMethod">方法</th><th t="secIP">客户端 IP</th><th t="secCountry">国家代码</th><th t="secCoverage">检查范围</th><th t="secRules">规则与严重度</th></template>
+        {{if len(.Events.Items) == 0}}<tr><td x-empty-cell><div x-empty><span t="secNoEvents">没有符合条件的观察事件</span></div></td></tr>
+        {{else}}<tr x-for="event in .Events.Items"><td>{{dateTimeSecond(event.CreateTime)}}</td><td><code>{{event.RequestID}}</code></td><td><code>{{event.Route}}</code></td><td>{{event.Method}}</td><td>{{event.ClientIP}}</td><td>{{event.CountryCode}}</td><td>{{yield coverage(value=event.BodyInspection)}}</td><td><span x-for="match in event.Matches" class="badge">{{match.ID}} / {{match.Severity}}</span></td></tr>{{end}}
+    </table>
+    <nav x-pagination :page=".Events.PageFacts" path="/admin/security/events"></nav>
+</section>
+{{end}}
+
+{{block body()}}
+{{path := .["NavCurrentPath"] ?? "/admin/security"}}
+{{screen := path == "/admin/security/screen"}}
+<div class="stack waf-shell" {{if screen}}data-waf-screen{{end}}>
+    {{yield systemTabs(act="security")}}
+    <header class="waf-header">
+        <div><p class="waf-eyebrow">Coraza {{.Runtime.EngineVersion}} · OWASP CRS {{.Runtime.CRSVersion}}</p><h1 t="secWaf">WAF 防护</h1><p class="waf-muted" t="secObserveHint">当前仅观察，不因 WAF 命中拒绝请求。权限、CSRF、上传校验等原有防护继续生效。</p></div>
+        <div class="waf-status"><span x-badge :tone='.Runtime.Enabled ? "success" : "mute"'>{{if .Runtime.Enabled}}{{ t("secObserve", "观察") }}{{else}}{{ t("secOff", "停用") }}{{end}}</span><a class="btn btn-sm" href="/admin/security/settings" x-can t="secTabSettings">全局设置</a><button x-if="screen" type="button" class="btn btn-sm" data-waf-fullscreen hidden t:data-enter="secFullscreen|进入全屏" t:data-exit="secExitScreen|退出全屏（Esc）" t="secFullscreen">进入全屏</button></div>
+    </header>
+    <nav class="system-hub-tabs waf-tabs" t:aria-label="secWaf|WAF 防护">
+        {{yield hubTab(href="/admin/security", label=t("secTabOverview", "概览"), active=(path == "/admin/security"))}}
+        {{yield hubTab(href="/admin/security/websites", label=t("secTabWebsites", "网站防护"), active=(path == "/admin/security/websites"))}}
+        {{yield hubTab(href="/admin/security/events", label=t("secTabEvents", "防护事件"), active=(path == "/admin/security/events"))}}
+        {{yield hubTab(href="/admin/security/lists", label=t("secTabLists", "黑白名单"), active=(path == "/admin/security/lists"))}}
+        {{yield hubTab(href="/admin/security/screen", label=t("secTabScreen", "防护大屏"), active=(path == "/admin/security/screen"))}}
+        {{yield hubTab(href="/admin/security/regions", label=t("secTabRegions", "地区限制"), active=(path == "/admin/security/regions"))}}
+        {{yield hubTab(href="/admin/security/traffic", label=t("secTabTraffic", "流量限制"), active=(path == "/admin/security/traffic"))}}
+        {{yield hubTab(href="/admin/security/rules", label=t("secTabRules", "自定义规则"), active=(path == "/admin/security/rules"))}}
+        {{yield hubTab(href="/admin/security/exclusive", label=t("secTabExclusive", "专属规则"), active=(path == "/admin/security/exclusive"))}}
+        {{yield hubTab(href="/admin/security/reports", label=t("secTabReports", "统计报表"), active=(path == "/admin/security/reports"))}}
+        {{yield hubTab(href="/admin/security/settings", label=t("secTabSettings", "全局设置"), active=(path == "/admin/security/settings"))}}
+    </nav>
+    <div x-if="!.SyncHealthy" x-alert tone="warning"><span t="secSyncWarn">配置刷新异常，当前仍使用上次成功载入的观察策略。</span></div>
+    {{if path == "/admin/security/events"}}
+        {{yield events()}}
+    {{else if path == "/admin/security/settings"}}
+        {{yield settings()}}
+        {{yield runtime()}}
+        <section class="card card-body"><h2 class="card-title" t="secCoverage">检查范围</h2><p class="form-hint" t="secCoverageHint">编辑器 JSON、表单按预算检查并保留原字节；上传不读取文件正文；SSE 与 WebSocket 不检查或缓冲响应。只存规则编号与必要元信息。</p></section>
+    {{else if path == "/admin/security" || screen || path == "/admin/security/reports"}}
+        {{stats := .Statistics}}
+        <div class="waf-period-bar"><form method="get" :action="path" class="waf-period-form"><label for="waf-period" t="secPeriod">统计期间</label><select id="waf-period" name="range" class="form-select" :value="stats.Range"><option value="7d" t="secSevenDays">近 7 天</option><option value="today" t="secToday">今日</option></select><button type="submit" class="btn btn-sm" t="secRefresh">刷新统计</button></form><span class="waf-muted">{{ t("secAsOf", "统计截至") }} {{stats.AsOf.Format("2006-01-02 15:04:05")}} UTC</span></div>
+        <p class="waf-data-note" t="secStatsScope">以下统计仅来自已保存的观察事件，受队列丢弃、写入失败与保留期限影响；不代表全量流量、已确认攻击或拦截数量。</p>
+        {{yield metrics(stats=stats)}}
+        {{if path == "/admin/security" || screen}}
+            {{if screen}}
+                <div class="waf-grid waf-grid--world">{{yield world(stats=stats, geo=.GeoIP)}}{{yield trend(stats=stats)}}</div>
+            {{else}}
+                {{yield world(stats=stats, geo=.GeoIP, featured=true)}}
+                {{yield trend(stats=stats)}}
+            {{end}}
+            <div class="waf-grid waf-grid--three">{{yield dimension(items=stats.TopIPs, title=t("secIPRank", "来源 IP 排行"))}}{{yield rules(stats=stats)}}{{yield dimension(items=stats.TopRoutes, title=t("secRouteRank", "路由观察排行"))}}</div>
+            {{if !screen}}{{yield runtime()}}{{end}}
+        {{else}}
+            {{yield trend(stats=stats)}}
+            <div class="waf-grid">{{yield rules(stats=stats)}}{{yield dimension(items=stats.TopCoverage, title=t("secCoverageRank", "检查范围分布"), kind="coverage")}}{{yield dimension(items=stats.TopIPs, title=t("secIPRank", "来源 IP 排行"))}}{{yield dimension(items=stats.TopRoutes, title=t("secRouteRank", "路由观察排行"))}}</div>
+        {{end}}
+    {{else if path == "/admin/security/websites"}}
+        <section class="card card-body waf-panel"><div class="waf-panel-head"><h2 t="secGlobalPolicy">全站共用观察策略</h2><span x-badge tone="info" t="secObserve">观察</span></div><p t="secSiteHint">当前策略覆盖此实例接收的站点与后台请求。尚未提供按站点独立的 WAF 策略；可在报表中按路由查看已保存事件。</p><p class="form-hint" t="secCoverageHint">编辑器 JSON、表单按预算检查并保留原字节；上传不读取文件正文；SSE 与 WebSocket 不检查或缓冲响应。只存规则编号与必要元信息。</p><div class="waf-status"><a class="btn btn-sm" href="/admin/security/settings" x-can t="secTabSettings">全局设置</a><a class="btn btn-sm" href="/admin/security/reports" t="secTabReports">统计报表</a></div></section>
+        {{yield runtime()}}
+    {{else if path == "/admin/security/lists"}}
+        <section class="card card-body waf-panel"><div class="waf-panel-head"><h2 t="secTabLists">黑白名单</h2><span x-badge tone="mute" t="secNotConnected">尚未接入执行</span></div><p t="secListsHint">当前没有由 WAF 执行的 IP 黑白名单，也没有持久化放行例外。观察命中不会自动封禁来源；请先在防护事件中核对请求与规则。</p><a class="btn btn-sm" href="/admin/security/events" t="secReviewEvents">查看观察事件</a></section>
+    {{else if path == "/admin/security/regions"}}
+        <section class="card card-body waf-panel"><div class="waf-panel-head"><h2 t="secTabRegions">地区限制</h2><span x-badge tone="mute" t="secNotConnected">尚未接入执行</span></div><p t="secRegionHint">国家归属仅用于观察统计，当前不会按国家拒绝请求。离线定位不可用时保留未定位状态。</p><dl class="waf-runtime-grid"><div><dt t="secGeoState">离线定位状态</dt><dd>{{if .GeoIP.Ready}}{{ t("secGeoReady", "离线定位可用") }}{{else}}{{ t("secGeoOff", "离线定位未启用") }}{{end}}</dd></div><div><dt t="secGeoErrors">本实例定位异常</dt><dd>{{.GeoIP.LookupErrors}}</dd></div></dl><p><a class="btn btn-sm" href="/admin/security/screen" t="secWorld">观察事件世界分布</a></p></section>
+    {{else if path == "/admin/security/traffic"}}
+        <section class="card card-body waf-panel"><div class="waf-panel-head"><h2 t="secTabTraffic">流量限制</h2><span x-badge tone="info">Cloudflare</span></div><p t="secTrafficHint">外围 DDoS 与 CC 防护由 Cloudflare 处理。项目已有请求和业务限流继续独立生效；此处不提供未接入执行的流量限制开关。</p><p class="form-hint" t="secTrafficScope">报表展示观察事件来源，不提供缺少全量请求分母的 QPS、攻击率或拦截率。</p><a class="btn btn-sm" href="/admin/security/reports" t="secTabReports">统计报表</a></section>
+    {{else if path == "/admin/security/rules"}}
+        <section class="card card-body waf-panel"><div class="waf-panel-head"><h2 t="secTabRules">自定义规则</h2><span x-badge tone="mute" t="secNotConnected">尚未接入执行</span></div><p t="secRuleHint">当前使用随程序锁定的 OWASP CRS，未开放任意规则脚本或自定义执行规则。可以调整观察等级与正文检查预算，并按规则编号追踪真实命中。</p><div class="waf-status"><a class="btn btn-sm" href="/admin/security/settings" x-can t="secPolicy">请求观察策略</a><a class="btn btn-sm" href="/admin/security/reports" t="secRuleRank">规则命中排行</a></div></section>
+    {{else if path == "/admin/security/exclusive"}}
+        <section class="card card-body waf-panel"><div class="waf-panel-head"><h2 t="secTabExclusive">专属规则</h2><span x-badge tone="info">OWASP CRS {{.Runtime.CRSVersion}}</span></div><p t="secSpecHint">当前接入通用 CRS，没有额外的站点专属或 WordPress 插件漏洞规则包。编辑器、上传与流式响应的处理边界在项目内显式实现。</p><dl class="waf-runtime-grid"><div><dt t="secEngine">引擎</dt><dd>Coraza {{.Runtime.EngineVersion}}</dd></div><div><dt t="secActivePL">本实例规则等级</dt><dd>{{.Runtime.ParanoiaLevel}}</dd></div></dl></section>
+    {{end}}
+</div>
+{{end}}

@@ -1,0 +1,96 @@
+{{block replicaDraft()}}
+<dialog class="ai-wb-reader wb-replica" data-wb-replica aria-labelledby="wb-replica-title">
+    <header>
+        <strong id="wb-replica-title" t="wbReplica">复刻为草稿</strong>
+        <button type="button" class="btn btn-ghost" data-replica-close t:aria-label="navActClose|关闭">{{ icon("x") }}</button>
+    </header>
+    <div class="ai-wb-reader-body">
+        <form id="wb-replica-form" method="post" enctype="multipart/form-data" action="/admin/ai/workbench/replica"
+              t:data-loading="wbRepWait|正在读取页面、转换分区并对比两种屏幕下的效果，请稍候。"
+              t:data-connection="wbRepConnect|请先点击 Go WP 浏览器助手扩展图标，连接当前工作台。上传快照也需要本机渲染。"
+              t:data-stale="wbSnapStale|快照、网址或目标范围已变化。请关闭窗口，重新核对快照。"
+              t:data-error="wbRepError|未能完成预演。请检查网址、工程和站点，或上传浏览器保存的单文件快照。"
+              t:data-too-big="wbRepTooBig|快照合计不能超过 12 MiB。"
+              t:data-pair="wbRepPair|使用移动端快照时，请同时选择桌面端和移动端的 MHTML 文件。">
+            <p class="form-hint" t="wbRepHint">无需接入模型。请只复刻有权使用的公开网页。先对比预览，再确认创建可编辑的草稿。不会自动发布。</p>
+            <details class="wb-rep-install">
+                <summary t="wbBrowserSetup">安装与连接本机扩展</summary>
+                <a :href='assetURL("/static/download/go-wp-browser.zip")' download="go-wp-browser.zip" t="wbBrowserZip">下载浏览器扩展 ZIP</a>
+                <p class="form-hint" t="wbBrowserHelp">解压 ZIP，在 Chrome 或 Edge 的扩展管理页开启开发者模式，加载解压后的文件夹，再点扩展图标连接当前工作台。复刻使用本机临时隔离页。</p>
+            </details>
+            <p class="form-hint" data-replica-browser role="status" t:data-on="wbRepConnected|已连接本机浏览器，原页和草稿将在临时隔离页中对比。" t:data-off="wbRepConnect|请先点击 Go WP 浏览器助手扩展图标，连接当前工作台。上传快照也需要本机渲染。"></p>
+            <p class="form-hint" data-replica-bound hidden t="wbSnapBound">已绑定本机快照与原网址。核对工程、站点和路径后，再提交预演。</p>
+            <fieldset class="form-stack">
+                <input x-field class="form-input" t:label="wbRepSource|原网页网址" type="url" name="url" id="replica-url" required
+                       maxlength="2048" autocomplete="off" placeholder="https://example.com/" t:help="wbRepLink|填写公开 HTTPS 网址，去掉查询参数和锚点。">
+                <div class="wb-rep-grid">
+                    <select x-field class="form-select" t:label="wbScopeProject|工程" data-wb-native name="projectId" id="replica-project" required>
+                        <option value="" t="wbRepProject">选择目标工程</option>
+                    </select>
+                    <select x-field class="form-select" t:label="wbScopeSite|站点" data-wb-native name="siteId" id="replica-site">
+                        <option value="" t="wbRepDefault">工程默认站点</option>
+                    </select>
+                </div>
+                <input x-field class="form-input" t:label="wbRepPath|新页面路径" type="text" name="path" id="replica-path" maxlength="255"
+                       required autocomplete="off" placeholder="/new-home" t:help="wbRepPathHint|以 / 开头，使用本站未占用的路径。">
+                <input type="hidden" name="executionMode">
+                <details class="wb-rep-files">
+                    <summary t="wbRepOffline">网络受限？上传离线快照（可选）</summary>
+                    <p class="form-hint" t="wbRepGuide">在浏览器打开原网页，选择「网页另存为」中的「网页，单个文件」（MHTML）。也支持 HTML，但可能缺少图片或样式。上传前请检查文件中没有私人信息。</p>
+                    <div class="wb-rep-grid">
+                        <input x-field type="file" class="form-input" name="snapshot" id="replica-file" accept=".mhtml,.mht,.html,.htm" t:label="wbRepScreen|桌面端快照">
+                        <input x-field type="file" class="form-input" name="mobileSnapshot" id="replica-mobile" accept=".mhtml,.mht" t:label="wbRepPhone|移动端快照（可选）">
+                    </div>
+                    <p class="form-hint" t="wbRepLimit">合计上限 12 MiB。提供两份快照时，均须为 MHTML。</p>
+                </details>
+            </fieldset>
+            <p class="form-error" data-replica-readonly hidden t="wbRepReadonly">当前为只读模式。请先切换到「预演确认」或「仅草稿」。</p>
+            <p role="status" data-replica-status hidden></p>
+        </form>
+    </div>
+    <footer>
+        <button type="button" class="btn btn-ghost" data-replica-close t="commonCancel">取消</button>
+        <button type="submit" class="btn btn-primary" form="wb-replica-form" data-replica-submit t="wbRepStart">转换并预演</button>
+    </footer>
+</dialog>
+<template data-wb-replica-result>
+    <article class="wb-rep-result" tabindex="-1" t:data-save-label="wbRepConfirm|确认创建草稿">
+        <header>
+            <strong t="wbRepCompare">草稿预演</strong>
+            <span><span t="wbRepSections">已转换分区</span> <b data-rep-sections></b></span>
+        </header>
+        <p data-rep-target></p>
+        <div class="wb-rep-switch" role="group" t:aria-label="wbRepView|预览尺寸">
+            <button type="button" class="btn btn-sm" data-rep-view="desktop" aria-pressed="true">{{icon("monitor")}} {{t("wbRepDesk", "桌面端")}}</button>
+            <button type="button" class="btn btn-sm" data-rep-view="mobile" aria-pressed="false">{{icon("smartphone")}} {{t("wbRepMobile", "移动端")}}</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-rep-forward t="wbRepJump">查看确认项</button>
+        </div>
+        <div class="wb-rep-grid wb-rep-pair" tabindex="0" role="region" t:aria-label="wbRepScroll|原网页和草稿对比，可上下滚动">
+            <figure><figcaption t="wbRepOriginal">原网页</figcaption><img alt="" data-rep-original></figure>
+            <figure><figcaption t="wbRepDraft">转换后</figcaption><img alt="" data-rep-draft></figure>
+        </div>
+        <div class="wb-rep-metrics" aria-live="polite">
+            <span><span t="wbRepChanged">差异像素占比</span> <b data-rep-change></b></span>
+            <span><span t="wbRepMean">平均误差（首版 → 当前）</span> <b data-rep-error></b></span>
+        </div>
+        <section hidden>
+            <strong t="wbRepFix">已应用的修正</strong>
+            <ul data-rep-fixes
+                t:data-resized="wbRepResized|已根据桌面端和移动端的分区尺寸调整内容宽度和留白。"
+                t:data-unknown="wbRepOtherFix|已应用其他修正，请查看两种屏幕下的预览。"></ul>
+        </section>
+        <section hidden>
+            <strong t="wbRepNotes">限制与待检查项</strong>
+            <ul data-rep-notes
+                t:data-frame-mismatch="wbRepFrames|部分轮播图的初始画面未对齐，对比图可能显示不同帧。"
+                t:data-clipped="wbRepClipped|页面过长，像素对比只覆盖截图范围。"
+                t:data-background-zoom-inferred="wbRepZoomGuess|卡片光影来自原页。背景放大根据同一卡片的图片规则推断，可在悬浮效果里调整。"
+                t:data-image-missing="wbRepNoImage|部分快照图片只有地址，未在离线截图中加载。"
+                t:data-revision-failed="wbRepNoFix|修正稿未通过渲染对比，已保留首版。"
+                t:data-kept-first="wbRepFirst|调整分区后未能同时改善桌面端和移动端的效果，已保留首版。"
+                t:data-unknown="wbRepOther|另有未识别的限制，请在编辑器中核对草稿。"></ul>
+        </section>
+        <p class="form-hint" t="wbRepReview">差异指标只反映预览图。请另行核实链接、交互和素材授权。确认后只创建草稿。</p>
+    </article>
+</template>
+{{end}}

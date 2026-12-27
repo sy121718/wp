@@ -1,0 +1,32 @@
+{* @route GET /admin/orders/reserve-form *}
+{* admin/order/drawers/order_reserve_form.html — 库存预占异常处理抽屉：展示缺货原因、带 SKU 跳仓库补库，以及一键重试预占。 *}
+{{canRetry := .CanRetry && canAccess("/api/order/update", "POST")}}
+<form x-drawer method="post" id="order-reserve-form" action="/admin/orders/retry-reserve" t:saveLabel="ordResRetryBtn|重新尝试预占" t:cancelLabel="commonCancel|取消" :allowed="canRetry">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="orderId" :value=".OrderID">
+    <dl x-data-list>
+        <div x-data-item t:label="odFinishOrder|订单号" :value=".OrderNo"></div>
+        <div x-data-cell t:label="ordResStatus|预占状态">
+            {{if .ReserveStatus == "failed"}}
+                <span x-badge tone="danger" t="ordResFailed">预占异常</span>
+            {{else if .ReserveStatus == "reserved"}}
+                <span x-badge tone="success" t="ordResOk">已预占</span>
+            {{else}}
+                <span x-badge tone="mute" t="ordResNone">未预占</span>
+            {{end}}
+        </div>
+        <div x-data-item x-if=".FulfillError" t:label="ordResReason|异常原因" :value=".FulfillError"></div>
+    </dl>
+    <section x-if="len(.MissingSKUs) > 0" class="stack">
+        <p class="form-hint" t="ordResRestock">请先前往仓库补充以下缺货 SKU 的可用库存，补库后点击下方「重新尝试预占」：</p>
+        <div class="action-row">
+            <a x-for="sku in .MissingSKUs" class="btn btn-sm"
+               :href='queryURL("/admin/inventory/skus", "project", .SelectedProject, "keyword", sku)'
+               target="_blank" rel="noopener noreferrer">
+                {{t("ordResGoWh", "去仓库补充库存")}}：<code>{{sku}}</code>
+            </a>
+        </div>
+    </section>
+    <p x-if='!canRetry && .ReserveStatus == "reserved"' class="hint" t="ordResDone">该订单已完成库存预占，无需重试。</p>
+    <p x-if="canRetry" class="hint" t="ordResTip">预占成功后将自动清除异常标记；若已开启自动推仓且订单已支付、仓库 SKU 状态正常，将自动生成默认单包并推送待发包。</p>
+</form>

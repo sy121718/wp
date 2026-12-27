@@ -6,6 +6,7 @@
 {{import "../partials/media_field.html"}}
 {{import "../partials/rich_editor.html"}}
 {{block pageStyles()}}
+<link x-if='canAccess("/api/ai/chat", "POST")' rel="stylesheet" :href='assetURL("/static/css/product-launch.css")'>
 <link rel="stylesheet" :href='assetURL("/static/css/product-edit.css")'>
 <link rel="stylesheet" :href='assetURL("/static/css/taxonomy-media.css")'>
 <link rel="stylesheet" :href='assetURL("/static/css/translations.css")'>
@@ -21,7 +22,7 @@
 {{canVariantGenerate := canAccess("/api/product/variant/generate", "POST")}}
 {{canVariantSave := canAccess("/api/product/variant/save", "POST")}}
 {{canSEO := canAccess("/api/product/seo-score", "POST")}}
-{{canRating := canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST")}}
+{{canRating := canAccess("/api/product/get", "GET") && (canAccess("/api/product/rating/add", "POST") || canAccess("/api/product/rating/delete", "POST"))}}
 {{hasVariantActions := canUpdate || canVariantSave}}
 {{variantCols := 7 + (hasVariantActions ? 1 : 0)}}
 <link rel="stylesheet" :href='assetURL("/static/css/rich-editor.css")'>
@@ -46,19 +47,22 @@
     <header class="page-head">
         <div class="page-head-nav">
             {{yield productStatus(status=p.Status)}}
+            {{if canUpdate && canAccess("/api/ai/chat", "POST") && .Launch}}
+            {{include "components/product_launch_edit.html"}}
+            {{end}}
         </div>
         <div class="page-actions wb-pbar" data-wb-priority-bar>
-            <a class="btn btn-ghost" data-priority="1" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
-            <a class="btn" data-priority="1" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetail">详情</a>
-            <a class="btn" data-priority="2" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", .Product.ID) }}" t="pRowTrans">多语言</a>
-            <a class="btn" data-priority="2" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetailTpl">详情页模板</a>
+            <a x-if='canAccess("/api/product/list", "GET")' class="btn btn-ghost" data-priority="1" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
+            <a x-if='canAccess("/api/product/list", "GET")' class="btn" data-priority="1" href="{{ route("admin.product.detail", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetail">详情</a>
+            <a x-if='canAccess("/api/translations/list", "GET")' class="btn" data-priority="2" data-translate-entity="product" target="_blank" rel="noopener noreferrer" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", .Product.ID) }}" t="pRowTrans">多语言</a>
+            <a x-if='canAccess("/api/product/get", "GET")' class="btn" data-priority="2" href="{{ route("admin.product.template", "project", selectedProject, "product", .Product.ID) }}" t="pRowDetailTpl">详情页模板</a>
             {{if canRating}}
             <a class="btn" data-priority="3" href="{{ route("admin.product.rating", "project", selectedProject, "product", .Product.ID) }}" t="pRating">评分</a>
             {{end}}
             {{if canSEO}}
             <a class="btn" data-priority="3" href="{{ route("admin.product.seo", "project", selectedProject, "product", .Product.ID) }}" t="pRowSeoScore">SEO 评分</a>
             {{end}}
-            <a class="btn btn-ghost" data-priority="4" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}" t="pPubTitle">发布记录</a>
+            <a x-if='canAccess("/api/product/list", "GET")' class="btn btn-ghost" data-priority="4" href="{{ route("admin.product.publishRecords", "project", selectedProject, "keyword", .Product.Slug) }}" t="pPubTitle">发布记录</a>
             <div class="wb-pbar-more-wrap">
                 <button type="button" class="btn btn-sm btn-ghost wb-pbar-more" data-priority-more aria-haspopup="menu" aria-expanded="false" hidden>{{ t("uiActMore", "更多") }} ▾</button>
                 <div class="wb-pbar-menu" data-priority-menu hidden></div>
@@ -129,7 +133,7 @@
                 <fieldset class="var-group">
                     <legend t="pTaxCats">挂载分类（可多选，一个都不勾即解绑全部）</legend>
                     {{range _, c := .Categories}}
-                    <label class="var-value">
+                    <label class="checkbox var-value">
                         <input type="checkbox" name="categoryIds" :value="c.ID" :checked="has(p.CategoryIDs, c.ID)"> {{repeat("　", c.Depth)}}{{c.Name}}
                     </label>
                     {{end}}
@@ -183,7 +187,7 @@
                         <label class="form-label" for="product-edit-seo-desc" t="pSEODescF">SEO 描述</label>
                         <span x-count-ring forId="product-edit-seo-desc" max="400"></span>
                     </div>
-                    <textarea class="form-input" id="product-edit-seo-desc" name="seoDescription" rows="3" maxlength="400">{{p.SEODescription}}</textarea>
+                    <textarea class="form-textarea" id="product-edit-seo-desc" name="seoDescription" rows="3" maxlength="400">{{p.SEODescription}}</textarea>
                 </div>
             </div>
         </details>
@@ -215,7 +219,7 @@
         <fieldset class="var-group">
             <legend t="pTagsManual">手工标签（可多选，一个都不勾即解绑全部手工标签）</legend>
             {{range _, tag := .Tags}}{{if tag.Kind == "manual"}}
-            <label class="var-value">
+            <label class="checkbox var-value">
                 <input type="checkbox" name="tagIds" :value="tag.ID" :checked="has(p.TagIDs, tag.ID)"> {{tag.Name}}
             </label>
             {{end}}{{end}}
@@ -232,7 +236,7 @@
 
         {{if len(.Sites) > 0}}
         <input type="hidden" name="targetSitesPresent" value="1">
-        {{include "../partials/publish_targets.html" .}}
+        <div id="pd-targets">{{include "../partials/publish_targets.html" .}}</div>
         {{end}}
 
         <div x-form-actions form="product-edit-main" :cancel-href='queryURL("/admin/products", "project", selectedProject)' :allowed="canUpdate" t:cancel-label="uiActCancel|取消" t:save-label="uiActSave|保存"></div>
@@ -272,7 +276,7 @@
                 <div class="variant-attr-list">
                 <details x-for="a in .Attributes" class="variant-attr-fold">
                     <summary class="variant-attr-summary">
-                        <label class="var-value">
+                        <label class="checkbox var-value">
                             <input type="checkbox" name="attributeIds" form="product-edit-main" :value="a.ID" :checked="has(p.AttributeIDs, a.ID)">
                             {{a.Name}}{{if a.Key != ""}}（{{a.Key}}）{{end}}
                         </label>
@@ -282,7 +286,7 @@
                     {{if len(a.Values) > 0}}
                     <div class="variant-attr-values">
                         {{range _, v := a.Values}}{{if v.Enabled}}
-                        <label class="var-value">
+                        <label class="checkbox var-value">
                             <input type="checkbox" :data-attr-val="a.ID" :value="v.ID" checked> {{v.Label}}
                         </label>
                         {{end}}{{end}}
@@ -390,6 +394,8 @@
         </template>
     </section>
 
+    <section class="card card-body"><h2 t="buyRules">购买数量与套餐规则</h2>
+<div id="purchase-rules" :data-read-src='queryURL("/admin/products/purchase-rules", "project", selectedProject, "productId", p.ID)' data-read-trigger="load" data-read-swap="innerHTML" data-read-target="this"></div></section>
     <section x-if='p.ProductType == "bundle"' class="card card-body" id="pd-bundle">
         <h2 class="card-title" t="pBundleTitle">套装明细</h2>
         {{if len(.BundleItems) == 0}}
@@ -424,20 +430,20 @@
             <h3 class="card-title" t="pBdlConfigTitle">整套配置</h3>
             <div class="form-grid">
                 <select x-field t:label="pBdlPricing|定价方式" class="form-select" id="bdl-pricing" name="pricingMode">
-                        <option value="fixed" t="pBdlPriceFix">固定价</option>
-                        <option value="discount" t="pBdlPriceDisc">按所选合计折扣</option>
+                        <option value="fixed" :selected='.BundlePricing != "discount"' t="pBdlPriceFix">固定价</option>
+                        <option value="discount" :selected='.BundlePricing == "discount"' t="pBdlPriceDisc">按所选合计折扣</option>
                     </select>
-                <input x-field t:label="pBdlDiscount|折扣率（%）" class="form-input" id="bdl-discount" type="number" name="discountPct" value="" min="0" max="100">
-                <input x-field t:label="pBdlMinTotal|整套最少件数" class="form-input" id="bdl-min" type="number" name="minTotalQty" value="" min="0">
-                <input x-field t:label="pBdlMaxTotal|整套最多件数" class="form-input" id="bdl-max" type="number" name="maxTotalQty" value="" min="0">
+                <input x-field t:label="pBdlDiscount|折扣率（%）" class="form-input" id="bdl-discount" type="number" name="discountPct" value="{{.BundleDiscount}}" min="0" max="100">
+                <input x-field t:label="pBdlMinTotal|整套最少件数" class="form-input" id="bdl-min" type="number" name="minTotalQty" value="{{.BundleMinimum}}" min="0">
+                <input x-field t:label="pBdlMaxTotal|整套最多件数" class="form-input" id="bdl-max" type="number" name="maxTotalQty" value="{{.BundleMaximum}}" min="0">
                 <select x-field t:label="pSetBdlLayout|展示样式" class="form-select" id="bdl-layout" name="layout" :value='textOr(.BundleLayout ?? "", "list")'>
                         <option value="list" t="pSetLayoutList">列表</option>
                         <option value="table" t="pSetLayoutTable">表格</option>
                         <option value="grid" t="pSetLayoutGrid">网格</option>
                     </select>
                 <div class="form-field form-field--wide">
-                    <label class="checkbox"><input type="checkbox" name="showThumb" value="1" checked> {{ t("pBdlShowThumb", "显示缩略图") }}</label>
-                    <label class="checkbox"><input type="checkbox" name="showQty" value="1" checked> {{ t("pBdlShowQty", "显示数量选择") }}</label>
+                    <label class="checkbox"><input type="checkbox" name="showThumb" value="1" :checked=".BundleShowThumb"> {{ t("pBdlShowThumb", "显示缩略图") }}</label>
+                    <label class="checkbox"><input type="checkbox" name="showQty" value="1" :checked=".BundleShowQuantity"> {{ t("pBdlShowQty", "显示数量选择") }}</label>
                 </div>
             </div>
             <div x-form-actions :allowed="true" t:saveLabel="commonSave|保存"></div>

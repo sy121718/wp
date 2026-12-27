@@ -1,0 +1,101 @@
+{{block opMetric(code)}}
+<template x-switch="code">
+    <template x-case="orders" t="opOrders">订单数</template>
+    <template x-case="paidOrders" t="opPaid">已支付订单</template>
+    <template x-case="netSalesCents" t="opNetSales">净销售额</template>
+    <template x-case="views" t="opViews">页面浏览量</template>
+    <template x-case="visitors" t="opVisitors">访客</template>
+    <template x-case="notIndexed" t="opNotIndexed">未收录网址</template>
+    <template x-case="draftProducts" t="opDrafts">草稿商品</template>
+    <template x-case="outOfStock" t="opStockOut">实物库存不足</template>
+    <template x-case="lowStock" t="opReserved">可用库存已被预留完</template>
+</template>
+{{end}}
+
+{{block opSource(code)}}
+<template x-switch="code">
+    <template x-case="orders" t="opOrdersSrc">订单</template>
+    <template x-case="analytics" t="opTrafficSrc">访问统计</template>
+    <template x-case="seo" t="opSeoSrc">索引报告</template>
+    <template x-case="products" t="opProductsSrc">商品目录</template>
+    <template x-case="inventory" t="opInventorySrc">库存</template>
+</template>
+{{end}}
+
+{{block opStatus(code)}}
+<template x-switch="code">
+    <template x-case="failed" t="opFailed">读取失败，请稍后刷新。</template>
+    <template x-case="forbidden" t="opForbidden">没有查看此项的权限。</template>
+    <template x-case="empty" t="opEmpty">暂无可用记录。</template>
+    <template x-case="skipped" t="opSkipped">此范围不支持该指标。</template>
+</template>
+{{end}}
+
+{{block opAdvice(code)}}
+<template x-switch="code">
+    <template x-case="watch" t="opWatch">保持观察，关注下一周期的变化。</template>
+    <template x-case="checkOrders" t="opCheckOrders">按来源核对订单变化，优先排查下单路径。</template>
+    <template x-case="checkPayment" t="opCheckPayment">核查支付方式和结账流程，确认失败原因。</template>
+    <template x-case="checkRevenue" t="opCheckRevenue">核对退款与客单价，区分销量和价格影响。</template>
+    <template x-case="checkTraffic" t="opCheckTraffic">检查流量来源与主要落地页。</template>
+    <template x-case="checkIndex" t="opCheckIndex">核实未收录原因、抓取限制与站点地图。</template>
+    <template x-case="reviewDrafts" t="opReviewDraft">核对草稿商品资料和上架计划。</template>
+    <template x-case="replenish" t="opReplenish">核对各仓实物数量，安排补货或调拨。</template>
+    <template x-case="checkReserved" t="opCheckReserve">检查预留占用与未完成订单，先核实再释放。</template>
+    <template x-case="collectSales" t="opCollectSales">先验证下单与支付流程，积累真实成交。</template>
+    <template x-case="collectTraffic" t="opCollectVisit">确认访问统计已启用并能收到浏览记录。</template>
+    <template x-case="collectIndex" t="opCollectIndex">先同步站点索引报告。</template>
+    <template x-case="addProducts" t="opAddProducts">先录入首个商品。</template>
+    <template x-case="trackStock" t="opTrackStock">先为需要管理的商品启用库存跟踪。</template>
+</template>
+{{end}}
+
+{{block opState(code)}}
+<template x-switch="code">
+    <template x-case="suggested" t="opProposed">巡检建议</template>
+    <template x-case="open" t="opOpen">处理中</template>
+    <template x-case="handled" t="opHandled">待复查</template>
+    <template x-case="reviewed" t="opReviewed">已复查</template>
+    <template x-case="dismissed" t="opDismissed">已搁置</template>
+</template>
+{{end}}
+
+{{block opResult(code)}}
+<template x-switch="code">
+    <template x-case="improved" t="opImproved">指标改善</template>
+    <template x-case="unchanged" t="opUnchanged">指标持平</template>
+    <template x-case="worse" t="opWorse">指标变差</template>
+    <template x-case="incomparable" t="opIncomparable">暂不可比</template>
+</template>
+{{end}}
+
+{{block opReason(code)}}
+<template x-switch="code">
+    <template x-case="waiting" t="opWaiting">尚未到复查时间。</template>
+    <template x-case="window" t="opWindow">暂缺完整的处理后周期。</template>
+    <template x-case="scope" t="opScopeChanged">范围或样本发生变化。</template>
+    <template x-case="unit" t="opUnitChanged">统计单位或币种发生变化。</template>
+    <template x-case="empty" t="opNoEvidence">缺少同口径数据。</template>
+</template>
+{{end}}
+
+{{block opAttempt(code)}}
+<template x-switch="code">
+    <template x-case="pending" t="opPending">待确认</template>
+    <template x-case="executing" t="opExecuting">执行中</template>
+    <template x-case="executed" t="opExecuted">已执行</template>
+    <template x-case="failed" t="opActionFailed">执行失败</template>
+    <template x-case="expired" t="opExpired">已过期</template>
+    <template x-case="cancelled" t="opCancelled">已取消</template>
+</template>
+{{end}}
+
+{{block opValue(signal, value)}}
+{{if signal.Unit == "cents"}}{{signal.Currency}} {{money(value,"")}}{{else}}{{value}}{{end}}
+{{end}}
+
+{{block opSample(signal)}}
+{{if signal.HasValue}}{{yield opValue(signal=signal, value=signal.Value)}}{{else}}—{{end}}
+{{if signal.From}}<small>{{signal.From}}{{if signal.To && signal.From != signal.To}} – {{signal.To}}{{end}}</small>{{end}}
+{{if signal.HasSample}}<small>{{t("opSample", "样本量")}} {{signal.Sample}}</small>{{end}}
+{{end}}

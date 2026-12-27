@@ -4,6 +4,11 @@
 {{block pageTitle()}}{{ t("custActTitle", "活跃流失") }}{{end}}
 {{block body()}}
 <div class="stack fill-page customers-page">
+    <header class="page-head">
+        <div class="page-actions">
+            <a x-can class="btn btn-sm btn-ghost" :href='route("admin.user.customersChurn")' t="custChurnLink">流失与弃购监控</a>
+        </div>
+    </header>
 
     <form method="get" action="/admin/customers/activity" data-auto-filter>
         <div x-date-range>

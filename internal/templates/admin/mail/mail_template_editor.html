@@ -47,13 +47,13 @@
     </div>
 
     <div class="mail-canvas-bar-right">
-      <div class="tpl-seg" role="group" t:aria-label="mlTplViewMode|视图模式">
-        <button type="button" id="tplModeEdit" class="tpl-seg-btn" data-active="1" t="mlTplModeEdit">可视化编辑</button>
-        <button type="button" id="tplModePreview" class="tpl-seg-btn" t="mlTplModePrev">发信预览</button>
+      <div class="wb-seg" data-wb-seg="1" role="group" t:aria-label="mlTplViewMode|视图模式">
+        <button type="button" id="tplModeEdit" class="wb-seg-item wb-seg-btn is-active" aria-pressed="true" t="mlTplModeEdit">可视化编辑</button>
+        <button type="button" id="tplModePreview" class="wb-seg-item wb-seg-btn" aria-pressed="false" t="mlTplModePrev">发信预览</button>
       </div>
-      <div class="tpl-seg" role="group" t:aria-label="mlTplWidth|画布宽度">
-        <button type="button" id="tplWidthDesktop" class="tpl-seg-btn" data-active="1" t:title="mlTplDeskTit|桌面 600px" t="mlTplDesk">桌面</button>
-        <button type="button" id="tplWidthMobile" class="tpl-seg-btn" t:title="mlTplMobTit|手机 375px" t="mlTplMob">手机</button>
+      <div class="wb-seg" data-wb-seg="1" role="group" t:aria-label="mlTplWidth|画布宽度">
+        <button type="button" id="tplWidthDesktop" class="wb-seg-item wb-seg-btn is-active" aria-pressed="true" t:title="mlTplDeskTit|桌面 600px" t="mlTplDesk">桌面</button>
+        <button type="button" id="tplWidthMobile" class="wb-seg-item wb-seg-btn" aria-pressed="false" t:title="mlTplMobTit|手机 375px" t="mlTplMob">手机</button>
       </div>
       <div class="mail-canvas-zoom-group" role="group" t:aria-label="mlZoom|缩放">
         <button type="button" id="tplZoomOut" class="btn btn-sm" t:title="mlZoomOut|缩小">−</button>

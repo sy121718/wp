@@ -21,7 +21,7 @@ func TestJetInstanceRenderPassesRequestContext(t *testing.T) {
 	t.Cleanup(func() { i18n.InjectForTest(nil, nil) })
 
 	loader := engine.NewInMemLoader()
-	loader.Set("ctx.jet", "{{probe()}}")
+	loader.Set("ctx.html", "{{probe()}}")
 	set := engine.NewSet(loader, engine.WithSafeWriter(nil))
 	set.AddGlobal("probe", engine.Func(func(a engine.Arguments) reflect.Value {
 		tr, ok := i18n.TranslatorFromContext(a.Runtime().RequestContext())
@@ -31,7 +31,7 @@ func TestJetInstanceRenderPassesRequestContext(t *testing.T) {
 		return reflect.ValueOf(tr.T("navHome", ""))
 	}))
 
-	inst := &jetInstance{set: set, name: "ctx.jet"}
+	inst := &jetInstance{set: set, name: "ctx.html"}
 	ctx := i18n.WithTranslator(context.Background(), i18n.TranslatorFor("en-US"))
 	rec := httptest.NewRecorder()
 	gc := webtest.Context(nil, rec)
@@ -48,7 +48,7 @@ func TestJetInstanceRenderPassesRequestContext(t *testing.T) {
 // 没有请求 context 时模板函数仍能工作（RequestContext 回落 Background）。
 func TestJetInstanceRenderWithoutRequestContext(t *testing.T) {
 	loader := engine.NewInMemLoader()
-	loader.Set("noctx.jet", "{{probe()}}")
+	loader.Set("noctx.html", "{{probe()}}")
 	set := engine.NewSet(loader, engine.WithSafeWriter(nil))
 	set.AddGlobal("probe", engine.Func(func(a engine.Arguments) reflect.Value {
 		if a.Runtime().RequestContext() == nil {
@@ -57,7 +57,7 @@ func TestJetInstanceRenderWithoutRequestContext(t *testing.T) {
 		return reflect.ValueOf("ok")
 	}))
 
-	inst := &jetInstance{set: set, name: "noctx.jet"}
+	inst := &jetInstance{set: set, name: "noctx.html"}
 	rec := httptest.NewRecorder()
 	gc := webtest.Context(nil, rec)
 	if err := inst.Render(&ScopeWriter{ResponseWriter: gc.Writer()}); err != nil {

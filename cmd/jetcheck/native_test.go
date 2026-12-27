@@ -34,11 +34,11 @@ func TestCheckNativeFile(t *testing.T) {
 
 func TestURLGateReportsDirectiveFailures(t *testing.T) {
 	const valid = `{* <div x-typo></div> *}<a :href=".URL">链接</a>`
-	if issues := checkNativeAndURLs("ok.jet", valid); len(issues) != 0 {
+	if issues := checkNativeAndURLs("ok.html", valid); len(issues) != 0 {
 		t.Fatal(issues)
 	}
-	issues := checkNativeAndURLs("bad.jet", valid+"\n"+`<div x-typo></div>`+"\n"+`<a href="{{.URL}}">链接</a>`)
-	if len(issues) != 2 || !strings.Contains(issues[0], "bad.jet:2:") || !strings.Contains(issues[1], "bad.jet:3: URL") {
+	issues := checkNativeAndURLs("bad.html", valid+"\n"+`<div x-typo></div>`+"\n"+`<a href="{{.URL}}">链接</a>`)
+	if len(issues) != 2 || !strings.Contains(issues[0], "bad.html:2:") || !strings.Contains(issues[1], "bad.html:3: URL") {
 		t.Fatalf("未同时报告指令和原始 URL 错误 %v", issues)
 	}
 }

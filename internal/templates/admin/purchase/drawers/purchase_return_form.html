@@ -32,12 +32,34 @@
         </tr>
         <tr x-for="r in .Rows">
             <td t:data-label="skuColCode|SKU 编码"><code>{{ r.SKUCode }}</code>
-                <input type="hidden" name="skuCode" :value="r.SKUCode"></td>
+                <input type="hidden" name="skuCode" :value="r.SKUCode">
+                <input type="hidden" name="receiptItemId" :value="r.ReceiptItemID">
+                <input type="hidden" name="sourceBatchId" :value="r.SourceBatchID">
+                <div x-if="r.SourceBatchNo || r.SourceBatchID" class="hint">{{ t("retSrcBatch", "原批次") }}: <code>{{ textOr(r.SourceBatchNo, r.SourceBatchID) }}</code></div>
+            </td>
             <td t:data-label="retColReceived|已收">{{ r.ReceivedQty }}</td>
             <td t:data-label="retReturnable|可退数量">{{ r.ReturnableQty }}</td>
             <td t:data-label="retColCost|原成本">{{ r.BaseUnitCost }}</td>
             <td t:data-label="retColQty|退货数量"><input class="form-input" type="number" name="quantity" value="0" min="0" :max='r.ReturnableQty' step="1"></td>
         </tr>
     </table>
-    <textarea x-field t:label="retReason|退货原因" class="form-textarea" id="ret-reason" name="reason" rows="3" required maxlength="500"></textarea>
+    <select x-field t:label="retReasonType|常见退货原因" class="form-select" id="ret-reason-code" name="reasonCode">
+        <option value="" t="retReasonPick">请选择或下方手填原因</option>
+        <option :value='t("retRsnQuality", "质量不合格")' t="retRsnQuality">质量不合格</option>
+        <option :value='t("retRsnDamaged", "运输破损")' t="retRsnDamaged">运输破损</option>
+        <option :value='t("retRsnWrong", "发错货/规格不符")' t="retRsnWrong">发错货/规格不符</option>
+        <option :value='t("retRsnExpiry", "临期/效期不符")' t="retRsnExpiry">临期/效期不符</option>
+        <option :value='t("retRsnExcess", "数量超发/多发")' t="retRsnExcess">数量超发/多发</option>
+        <option :value='t("retRsnOther", "其他原因")' t="retRsnOther">其他原因</option>
+    </select>
+    <textarea x-field t:label="retReasonNote|原因补充说明" class="form-textarea" id="ret-reason" name="reason" rows="3" maxlength="500"></textarea>
+    <div class="form-group">
+        <label class="form-label" t="retVoucher">退货凭证</label>
+        <div class="attach-pick" data-attach-pick>
+            <div class="attach-grid" data-attach-grid></div>
+            <p class="attach-empty" data-attach-empty t="invTrAttachNil">还没有选凭证</p>
+            <button type="button" class="btn btn-sm" data-attach-add t="invTrAttachAdd">从媒体库选凭证</button>
+            <div data-attach-values data-attach-name="attachmentIds"></div>
+        </div>
+    </div>
 </form>

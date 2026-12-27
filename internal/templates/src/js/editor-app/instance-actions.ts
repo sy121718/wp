@@ -7,6 +7,7 @@ type RequestFn = (url: string, body: unknown) => Promise<Record<string, unknown>
 
 interface InstanceCanvasHost {
     doc?: unknown;
+    feedback?: import('../../../../../pkg/builder/editor/src/js/editor/feedback.ts').EditorFeedback;
     setNotice?: (text: string) => void;
 }
 
@@ -40,7 +41,7 @@ export function initInstanceActions(meta: EditorMeta, request: RequestFn): void 
                     window.location.reload();
                 }).catch(function (err: Error) {
                     freezeBtn!.disabled = false;
-                    if (typeof wb.setNotice === 'function') wb.setNotice(err && err.message ? err.message : (freezeBtn!.dataset.failMsg || wbText('wbFreezeFail', '固化失败，请重试。')));
+                    wb.feedback?.fail('instance', wb.feedback.requestReason(err, freezeBtn!.dataset.failMsg || wbText('wbFreezeFail', '固化失败，请重试。')));
                 });
             };
             window.WBUI.confirm(ask, runFreeze);
@@ -65,7 +66,7 @@ export function initInstanceActions(meta: EditorMeta, request: RequestFn): void 
                 }).catch(function (err: Error) {
                     reapplyBtn!.disabled = false;
                     var wb = wbHost();
-                    if (typeof wb.setNotice === 'function') wb.setNotice(err && err.message ? err.message : (reapplyBtn!.dataset.failMsg || wbText('wbRelinkFail', '恢复失败，请重试。')));
+                    wb.feedback?.fail('instance', wb.feedback.requestReason(err, reapplyBtn!.dataset.failMsg || wbText('wbRelinkFail', '恢复失败，请重试。')));
                 });
             };
             window.WBUI.confirm(ask, runReapply);

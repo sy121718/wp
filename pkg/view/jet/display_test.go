@@ -9,7 +9,7 @@ import (
 )
 
 func TestSwitchDirectElementAndText(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/badge_shell.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/badge_shell.html"}))
 	set.AddGlobal("t", func(key, fallback string) string { return key + "<" + fallback })
 	const src = `<template x-switch=".State">
 	<span x-case="ok" x-badge tone="success" t="yes">启用</span>

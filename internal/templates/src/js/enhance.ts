@@ -234,16 +234,22 @@ function skyBindDialogOpeners(): void {
     if (document.documentElement.dataset.skyDialogOpenBound) return;
     document.documentElement.dataset.skyDialogOpenBound = '1';
     document.addEventListener('click', event => {
-        if (!(event.target instanceof Element)) return;
+        if (event.defaultPrevented || !(event.target instanceof Element)) return;
         const opener = event.target.closest('[data-dialog-open],[data-sheet-open],[data-modal-open]');
         if (!opener) return;
         const local = opener.getAttribute('data-dialog-open') ?? opener.getAttribute('data-sheet-open');
         const id = local?.replace(/^#/, '') ?? opener.getAttribute('data-modal-open');
         if (!id) return;
         let target: Element | null = document.getElementById(id);
+        if (!(target instanceof HTMLDialogElement)) {
+            target = document.getElementById('sky-dlg-' + id);
+        }
         if (!(target instanceof HTMLDialogElement) && local == null) {
             target = Array.from(document.querySelectorAll('dialog[data-modal-id]'))
                 .find(el => el.getAttribute('data-modal-id') === id) ?? null;
+        }
+        if (!(target instanceof HTMLDialogElement) && /^[A-Za-z0-9_-]+$/.test(id)) {
+            target = document.querySelector('.sky-c-' + id + ' > dialog[data-dialog], .sky-c-' + id + ' > dialog[data-bottom-sheet]');
         }
         if (!(target instanceof HTMLDialogElement) || !target.matches('[data-dialog],[data-bottom-sheet]')) return;
         event.preventDefault();
@@ -256,7 +262,7 @@ function skyBindDialog(el: HTMLDialogElement, opts: { closeSelector: string; fal
     el.setAttribute('data-state', el.open ? 'open' : 'closed');
     el.addEventListener('click', function (e: MouseEvent) {
         const target = e.target;
-        if (!(target instanceof Element)) return;
+        if (!(target instanceof Element) || target.closest('dialog') !== el) return;
         if (target === el || target.closest(opts.closeSelector)) {
             skyCloseDialog(el);
         }
@@ -266,6 +272,8 @@ function skyBindDialog(el: HTMLDialogElement, opts: { closeSelector: string; fal
         skyCloseDialog(el);
     });
     el.addEventListener('close', function () {
+        // close 事件可能在同一轮动作已重新打开弹窗后才送达。
+        if (el.open) return;
         el.removeAttribute('data-closing');
         el.setAttribute('data-state', 'closed');
         const holder = el as HTMLDialogElement & { __skyOpener?: HTMLElement | null };
@@ -671,4 +679,23 @@ function skyLightboxDialog(dialog: HTMLDialogElement, opts?: SkyLightboxOptions)
     });
 
     return ctl;
+}
+
+// ---------- 多组件索引联动辅助：无 data-sync-group 时零开销 ----------
+function skySyncEmit(el: HTMLElement, index: number): void {
+    if (!el || !el.hasAttribute('data-sync-group')) return;
+    if (el.getAttribute('data-sync-role') === 'target') return;
+    if (!Number.isFinite(index)) return;
+    el.dispatchEvent(new CustomEvent('sky:sync-change', {
+        bubbles: true,
+        detail: { index: Math.max(0, Math.round(index)) }
+    }));
+}
+
+function skySyncInitial(el: HTMLElement, fallback: number): number {
+    if (!el || !el.dataset || el.dataset.syncIndex === undefined || el.dataset.syncIndex === '') {
+        return fallback;
+    }
+    var n = parseInt(el.dataset.syncIndex, 10);
+    return !isNaN(n) && n >= 0 ? n : fallback;
 }

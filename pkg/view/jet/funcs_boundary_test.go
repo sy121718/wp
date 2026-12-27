@@ -21,7 +21,7 @@ func bpSet(t *testing.T, files map[string]string) *jet.Set {
 	for name, src := range files {
 		l.Set(name, src)
 	}
-	set := jet.NewSet(l, jet.WithTemplateNameExtensions([]string{"", ".jet"}))
+	set := jet.NewSet(l, jet.WithTemplateNameExtensions([]string{"", ".html"}))
 	injectGlobals(set)
 	return set
 }
@@ -48,10 +48,10 @@ func bpRender(t *testing.T, set *jet.Set, name string, data map[string]any) (out
 func TestBoundaryEscapeMapAndStructContexts(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"esc.jet": `MAP=[{{ .["v"] }}] MAPRAW=[{{ .["v"]|raw }}] STRUCT=[{{ .Row.Name }}] STRUCTRAW=[{{ .Row.Name|raw }}]`,
+		"esc.html": `MAP=[{{ .["v"] }}] MAPRAW=[{{ .["v"]|raw }}] STRUCT=[{{ .Row.Name }}] STRUCTRAW=[{{ .Row.Name|raw }}]`,
 	})
 	data := map[string]any{"v": `<b>x</b> & "q"`, "Row": bpRow{Name: "<i>n</i>&x"}}
-	out, err := bpRender(t, set, "esc.jet", data)
+	out, err := bpRender(t, set, "esc.html", data)
 	if err != nil {
 		t.Fatalf("转义路径不该报错，实际 %v", err)
 	}
@@ -64,9 +64,9 @@ func TestBoundaryEscapeMapAndStructContexts(t *testing.T) {
 func TestBoundaryRawDisablesEscapingOnURLText(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"u.jet": `A=[{{ queryURL("/a?x=1", "k", "a b&c") }}] B=[{{ queryURL("/a?x=1", "k", "a b&c")|raw }}]`,
+		"u.html": `A=[{{ queryURL("/a?x=1", "k", "a b&c") }}] B=[{{ queryURL("/a?x=1", "k", "a b&c")|raw }}]`,
 	})
-	out, err := bpRender(t, set, "u.jet", nil)
+	out, err := bpRender(t, set, "u.html", nil)
 	if err != nil {
 		t.Fatalf("不预设转义的返回值不该报错，实际 %v", err)
 	}
@@ -82,10 +82,10 @@ func TestBoundaryRawDisablesEscapingOnURLText(t *testing.T) {
 func TestBoundaryTypedNilPointerRendersNilLiteral(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"n.jet": `DIRECT=[{{ .Row.NilPtr }}] VIA_FN=[{{ trim(.Row.NilPtr) }}]`,
+		"n.html": `DIRECT=[{{ .Row.NilPtr }}] VIA_FN=[{{ trim(.Row.NilPtr) }}]`,
 	})
 	data := map[string]any{"Row": bpRow{NilPtr: nil}}
-	out, err := bpRender(t, set, "n.jet", data)
+	out, err := bpRender(t, set, "n.html", data)
 	if err != nil {
 		t.Fatalf("不该报错，实际 %v", err)
 	}
@@ -111,8 +111,8 @@ func TestBoundaryNilLiteralIsNotAValidArgument(t *testing.T) {
 			var set *jet.Set
 			if tc.name == "dateTime(字符串时间)" {
 
-				set = bpSet(t, map[string]string{"c.jet": `T=[` + tc.tpl + `]`})
-				out, err := bpRender(t, set, "c.jet", nil)
+				set = bpSet(t, map[string]string{"c.html": `T=[` + tc.tpl + `]`})
+				out, err := bpRender(t, set, "c.html", nil)
 				if err == nil {
 					t.Fatalf("字面量时间必须失败，实际渲染出 %q", out)
 				}
@@ -121,8 +121,8 @@ func TestBoundaryNilLiteralIsNotAValidArgument(t *testing.T) {
 				}
 				return
 			}
-			set = bpSet(t, map[string]string{"c.jet": `T=[` + tc.tpl + `]`})
-			out, err := bpRender(t, set, "c.jet", nil)
+			set = bpSet(t, map[string]string{"c.html": `T=[` + tc.tpl + `]`})
+			out, err := bpRender(t, set, "c.html", nil)
 			if err == nil {
 				t.Fatalf("裸 nil 字面量必须失败，实际渲染出 %q", out)
 			}
@@ -139,13 +139,13 @@ func TestBoundaryNilLiteralIsNotAValidArgument(t *testing.T) {
 func TestBoundaryTypedNilArgumentIsFine(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"t.jet": `TIME=[{{ dateTime(.T) }}] PCT=[{{ percentChange(.N, 1) }}] TRIM=[{{ trim(.S) }}] IF=[{{ if .T }}has{{ else }}none{{ end }}]`,
+		"t.html": `TIME=[{{ dateTime(.T) }}] PCT=[{{ percentChange(.N, 1) }}] TRIM=[{{ trim(.S) }}] IF=[{{ if .T }}has{{ else }}none{{ end }}]`,
 	})
 	var nilTime *time.Time
 	var nilFloat *float64
 	var nilStr *string
 	data := map[string]any{"T": nilTime, "N": nilFloat, "S": nilStr}
-	out, err := bpRender(t, set, "t.jet", data)
+	out, err := bpRender(t, set, "t.html", data)
 	if err != nil {
 		t.Fatalf("typed nil 是正常入参，不该报错，实际 %v", err)
 	}
@@ -158,10 +158,10 @@ func TestBoundaryTypedNilArgumentIsFine(t *testing.T) {
 func TestBoundaryPercentChangeSign(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"p.jet": `UP=[{{ percentChange(1.5, 1) }}] DOWN=[{{ percentChange(-3, 1) }}] ZERO=[{{ percentChange(0, 1) }}] NOBASE=[{{ percentChange(.N, 1) }}]`,
+		"p.html": `UP=[{{ percentChange(1.5, 1) }}] DOWN=[{{ percentChange(-3, 1) }}] ZERO=[{{ percentChange(0, 1) }}] NOBASE=[{{ percentChange(.N, 1) }}]`,
 	})
 	var nilFloat *float64
-	out, err := bpRender(t, set, "p.jet", map[string]any{"N": nilFloat})
+	out, err := bpRender(t, set, "p.html", map[string]any{"N": nilFloat})
 	if err != nil {
 		t.Fatalf("不该报错，实际 %v", err)
 	}
@@ -174,9 +174,9 @@ func TestBoundaryPercentChangeSign(t *testing.T) {
 func TestBoundaryUnknownEnumPassedToNumericFnFailsLoudly(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"e.jet": `MONEY=[{{ money("published", "¥") }}]`,
+		"e.html": `MONEY=[{{ money("published", "¥") }}]`,
 	})
-	out, err := bpRender(t, set, "e.jet", nil)
+	out, err := bpRender(t, set, "e.html", nil)
 	if err == nil {
 		t.Fatalf("未知枚举必须失败，实际渲染出 %q", out)
 	}
@@ -191,9 +191,9 @@ func TestBoundaryUnknownEnumPassedToNumericFnFailsLoudly(t *testing.T) {
 func TestBoundaryCurrencyPrefixUnknownEnum(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"c.jet": `BLANK=[{{ currencyPrefix("   ") }}] UNKNOWN=[{{ currencyPrefix("jpy") }}]`,
+		"c.html": `BLANK=[{{ currencyPrefix("   ") }}] UNKNOWN=[{{ currencyPrefix("jpy") }}]`,
 	})
-	out, err := bpRender(t, set, "c.jet", nil)
+	out, err := bpRender(t, set, "c.html", nil)
 	if err != nil {
 		t.Fatalf("不该报错，实际 %v", err)
 	}
@@ -206,14 +206,14 @@ func TestBoundaryCurrencyPrefixUnknownEnum(t *testing.T) {
 func TestBoundaryJSONRawMessageIsRenderedUnvalidated(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"j.jet": `OK=[{{ .Doc }}] BAD=[{{ .Bad }}] NULL=[{{ .NilDoc }}] OKRAW=[{{ .Doc|raw }}] BADRAW=[{{ .Bad|raw }}]`,
+		"j.html": `OK=[{{ .Doc }}] BAD=[{{ .Bad }}] NULL=[{{ .NilDoc }}] OKRAW=[{{ .Doc|raw }}] BADRAW=[{{ .Bad|raw }}]`,
 	})
 	data := map[string]any{
 		"Doc":    json.RawMessage(`{"a":1}`),
 		"Bad":    json.RawMessage(`{"a":`),
 		"NilDoc": json.RawMessage(nil),
 	}
-	out, err := bpRender(t, set, "j.jet", data)
+	out, err := bpRender(t, set, "j.html", data)
 	if err != nil {
 		t.Fatalf("渲染层不该对 JSON 内容做校验（解析责任在 Go 侧），实际报错 %v", err)
 	}
@@ -226,9 +226,9 @@ func TestBoundaryJSONRawMessageIsRenderedUnvalidated(t *testing.T) {
 func TestBoundaryOverflowingIntegerLiteralFailsBeforeRender(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"big.jet": `BIG=[{{ money(100000000000000000000, "Y") }}]`,
+		"big.html": `BIG=[{{ money(100000000000000000000, "Y") }}]`,
 	})
-	out, err := bpRender(t, set, "big.jet", nil)
+	out, err := bpRender(t, set, "big.html", nil)
 	if err == nil {
 		t.Fatalf("越界整数字面量必须失败，实际渲染出 %q", out)
 	}
@@ -243,9 +243,9 @@ func TestBoundaryOverflowingIntegerLiteralFailsBeforeRender(t *testing.T) {
 func TestBoundaryOverflowingFloatLiteralFailsAtRender(t *testing.T) {
 
 	set := bpSet(t, map[string]string{
-		"f.jet": `F=[{{ money(1e30, "Y") }}]`,
+		"f.html": `F=[{{ money(1e30, "Y") }}]`,
 	})
-	out, err := bpRender(t, set, "f.jet", nil)
+	out, err := bpRender(t, set, "f.html", nil)
 	if err == nil {
 		t.Fatalf("越界浮点入参必须失败，实际渲染出 %q", out)
 	}

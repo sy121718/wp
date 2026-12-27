@@ -1,0 +1,100 @@
+{{import "components/growth_labels.html"}}
+{{import "components/manual_payment.html"}}
+<section :id='sprintf("funnel-card-%s",.ProjectID)' data-funnel-card class="stack" data-write-host>
+<h3 t="funTitle">销售活动与漏斗</h3>
+<div data-write-status role="status" hidden>
+</div>
+<button type="button" class="btn btn-secondary" data-read-src="/api/site/funnel/card" data-read-target="#funnel-card-{{ .ProjectID }}" data-read-swap="outerHTML" t="funRefresh">查看活动与我的订单</button>
+<ul x-if="len(.Campaigns) > 0">
+<li x-for="c in .Campaigns">
+<button type="button" class="btn btn-secondary" :data-read-src='queryURL("/api/site/funnel/card","campaignId",c.ID)' data-read-target="#funnel-card-{{ .ProjectID }}" data-read-swap="outerHTML">{{c.Name}}</button>
+</li>
+</ul>
+<ul x-if="len(.Runs) > 0">
+<li x-for="r in .Runs">
+<button type="button" class="btn btn-ghost" :data-read-src='queryURL("/api/site/funnel/card","runId",r.ID)' data-read-target="#funnel-card-{{ .ProjectID }}" data-read-swap="outerHTML">{{r.OrderNo}} · {{yield growthState(state=r.State)}}</button>
+</li>
+</ul>
+{{if .Version}}<h4>{{.Version.Name}} · {{t("funVersion","版本")}} {{.Version.Version}}</h4>
+<p>{{.Version.MainName}}</p>{{end}}
+{{if .Version && !.Run}}<form class="sky-user-fields" method="post" action="/api/site/funnel/quote" data-funnel-quote data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
+<input type="hidden" name="campaignId" :value=".Version.CampaignID">
+<input type="hidden" name="version" :value=".Version.Version">
+<label x-if='.Version.BumpName != ""'>
+<input type="checkbox" name="bumpAccepted" value="true"> {{t("funAddChoice","我选择额外加购")}} {{.Version.BumpName}}</label>
+<label>{{t("funEmail","邮箱")}}<input class="form-input" type="email" name="email" required>
+</label>
+<label>{{t("funContact","收件人")}}<input class="form-input" name="name" required>
+</label>
+<label>{{t("funPhone","联系电话")}}<input class="form-input" name="phone">
+</label>
+<label>{{t("funCountry","国家代码")}}<input class="form-input" name="country" value="CN" minlength="2" maxlength="2" required>
+</label>
+<label>{{t("funProvince","省份")}}<input class="form-input" name="province">
+</label>
+<label>{{t("funCity","城市")}}<input class="form-input" name="city">
+</label>
+<label>{{t("funAddress","收货地址")}}<input class="form-input" name="address" required>
+</label>
+<label>{{t("funZip","邮编")}}<input class="form-input" name="zip">
+</label>
+<button type="submit" class="btn btn-secondary" t="funQuote">核价，不创建订单</button>
+<div data-write-status role="status" hidden>
+</div>
+</form>{{end}}
+{{if .Quote}}<section data-funnel-quote-result :data-quote-total=".Quote.Total">
+<h4 t="funQuoteTotal">本次订单应付</h4>
+<p>
+<strong>{{money(.Quote.Total,currencyPrefix(.Quote.Currency))}} {{.Quote.Currency}}</strong>
+</p>
+<p>{{t("funShip","运费")}} {{money(.Quote.ShippingTotal,currencyPrefix(.Quote.Currency))}}</p>
+<p>{{t("funTax","税额")}} {{money(.Quote.TaxTotal,currencyPrefix(.Quote.Currency))}}</p>
+<p t="funQuoteLife">报价10分钟内有效，确认时重新核对价格、税费、库存和配送。此处不自动发起支付。</p>
+</section>{{end}}
+{{if .Run}}<section data-funnel-run :data-run-id=".Run.ID" :data-state=".Run.State">
+{{if .CanConfirm}}<form class="sky-user-fields" method="post" action="/api/site/funnel/confirm" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
+<input type="hidden" name="runId" :value=".Run.ID">
+<label>
+<input type="checkbox" name="consent" value="true" required>
+<span t="funAgree">我确认本次金额并同意创建待支付订单。</span>
+</label>
+<button type="submit" class="btn btn-primary" t="funConfirm">确认订单</button>
+<div data-write-status role="status" hidden>
+</div>
+</form>{{end}}
+{{if .Order}}<p data-funnel-order>{{.Order.OrderNo}} · {{yield growthState(state=.Order.Status)}} · {{money(.Order.Total,currencyPrefix(.Order.Currency))}} {{.Order.Currency}}</p>{{if .OrderNeedsPayment}}
+{{yield bankInstructions(bank=.Payment)}}
+{{end}}
+{{end}}
+{{if .CanPostQuote}}<h4>{{.Version.PostName}}</h4>
+<form class="sky-user-fields" method="post" action="/api/site/funnel/post-quote" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
+<input type="hidden" name="runId" :value=".Run.ID">
+<label>
+<input type="checkbox" name="consent" value="true" required>
+<span t="funPostAgree">我愿意查看购后加购报价，确认后将另建订单。</span>
+</label>
+<button type="submit" class="btn btn-secondary" t="funPostQuote">查看购后报价</button>
+<div data-write-status role="status" hidden>
+</div>
+</form>{{end}}
+{{if .CanConfirmPost}}<form class="sky-user-fields" method="post" action="/api/site/funnel/post-confirm" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
+<input type="hidden" name="runId" :value=".Run.ID">
+<label>
+<input type="checkbox" name="consent" value="true" required>
+<span t="funAgree">我确认本次金额并同意创建待支付订单。</span>
+</label>
+<button type="submit" class="btn btn-primary" t="funPostConfirm">确认购后独立订单</button>
+<div data-write-status role="status" hidden>
+</div>
+</form>{{end}}
+{{if .CanDecline}}<form class="sky-user-fields" method="post" action="/api/site/funnel/decline" data-write data-write-session="visitor" data-write-target="#funnel-card-{{ .ProjectID }}" data-write-swap="outerHTML">
+<input type="hidden" name="runId" :value=".Run.ID">
+<button type="submit" class="btn btn-ghost" t="funDecline">不加购，保留原订单</button>
+<div data-write-status role="status" hidden>
+</div>
+</form>{{end}}
+{{if .PostOrder}}<p data-funnel-post-order>{{.PostOrder.OrderNo}} · {{yield growthState(state=.PostOrder.Status)}} · {{money(.PostOrder.Total,currencyPrefix(.PostOrder.Currency))}} {{.PostOrder.Currency}}</p>{{if .PostNeedsPayment}}
+{{yield bankInstructions(bank=.PostPayment)}}
+{{end}}
+{{end}}</section>{{end}}
+</section>

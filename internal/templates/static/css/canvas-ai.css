@@ -18,3 +18,46 @@
 #wb-ai-draft iframe { width: 100%; height: min(52vh, 620px); border: 0; margin-bottom: 12px; }
 #wb-ai-draft article strong { display: block; }
 #wb-ai-draft article p { margin: 2px 0; }
+
+#wb-block-ask {
+    position: fixed;
+    z-index: 39;
+    inset-inline-end: 24px;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    min-height: 42px;
+    padding-inline: 16px;
+    border-radius: 24px;
+    box-shadow: 0 4px 18px #1118272b;
+}
+.wb-body:has(#wb-main.is-immersive) #wb-block-ask { display: none; }
+#wb-ai-block {
+    width: min(490px, 94vw);
+    max-height: 88dvh;
+    box-sizing: border-box;
+    overflow: auto;
+    border: 1px solid var(--sky-c-border);
+    border-radius: 18px;
+    padding: clamp(14px, 3vw, 24px);
+    background: var(--sky-c-surface);
+    color: var(--sky-c-text);
+    box-shadow: 0 18px 72px #0003;
+    line-height: 1.55;
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+#wb-ai-block::backdrop { background: #11182766; }
+#wb-ai-block [hidden] { display: none; }
+#wb-ai-block header, #wb-ai-block footer { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: space-between; }
+#wb-ai-block header { margin-bottom: 12px; }
+#wb-ai-block h2 { margin: 0; font-size: 18px; flex: 1; }
+#wb-ai-block footer { margin-top: 12px; }
+#wb-ai-block [data-approval] small { flex: 1 1 180px; }
+#wb-ai-block p { margin: 4px 0 10px; }
+#wb-ai-block small, #wb-ai-block p { color: var(--sky-c-text-secondary); font-size: 13px; }
+#wb-ai-block label { display: block; margin-top: 12px; }
+#wb-ai-block select, #wb-ai-block textarea { display: block; width: 100%; margin-top: 6px; }
+#wb-ai-block textarea { resize: vertical; }
+#wb-ai-block section { background: var(--sky-c-bg); padding: 12px; border-radius: 10px; margin-top: 10px; }
+#wb-ai-block [data-before], #wb-ai-block [data-answer] { white-space: pre-wrap; }
+#wb-ai-block [data-before] { max-height: 110px; overflow-y: auto; }
+#wb-ai-block [data-status]:not(:empty) { margin-top: 12px; }

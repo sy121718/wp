@@ -8,7 +8,7 @@
 
 {{selectedProject := .SelectedProject}}
 {{base := .MineOnly ? "/admin/my/orders" : "/admin/orders"}}
-{{resetURL := queryURL(base, "project", selectedProject)}}
+{{resetURL := queryURL(base, "project", selectedProject, "reset", "1")}}
 {{filterURL := base}}
 {{detailBase := "/admin/orders/detail"}}
 {{if .ListQuery}}
@@ -21,23 +21,29 @@
     {{filterURL = queryURL(filterURL, "sourceSiteId", .SelectedSiteID)}}
     {{detailBase = queryURL(detailBase, "sourceSiteId", .SelectedSiteID)}}
 {{end}}
-{{if .FilterFrom}}
-    {{filterURL = queryURL(filterURL, "from", .FilterFrom)}}
-    {{detailBase = queryURL(detailBase, "dateFrom", .FilterFrom)}}
-{{end}}
-{{if .FilterTo}}
-    {{filterURL = queryURL(filterURL, "to", .FilterTo)}}
-    {{detailBase = queryURL(detailBase, "to", .FilterTo)}}
+{{allDatesURL := queryURL(filterURL, "status", .FilterStatus, "allDates", "1")}}
+{{if .AllDates}}
+    {{filterURL = queryURL(filterURL, "allDates", "1")}}
+{{else}}
+    {{if .FilterFrom}}
+        {{filterURL = queryURL(filterURL, "from", .FilterFrom)}}
+        {{detailBase = queryURL(detailBase, "dateFrom", .FilterFrom)}}
+    {{end}}
+    {{if .FilterTo}}
+        {{filterURL = queryURL(filterURL, "to", .FilterTo)}}
+        {{detailBase = queryURL(detailBase, "to", .FilterTo)}}
+    {{end}}
 {{end}}
 {{if .MineOnly}}{{detailBase = queryURL(detailBase, "from", "mine")}}{{end}}
 {{statusLabels := .OrderStatusLabels}}
 {{canCreate := canAccess("/api/order/create", "POST")}}
+{{canUpdateOrder := canAccess("/api/order/update", "POST")}}
 {{canBulkStatus := canAccess("/api/order/status", "POST")}}
 {{canBulkCancel := canAccess("/api/order/cancel", "POST")}}
 {{hasActions := canBulkStatus || canBulkCancel || canCreate || canAccess("/api/order/refund", "POST") || canAccess("/api/order/note", "POST")}}
 {{canBulkFinish := canAccess("/admin/orders/bulk-finish", "POST")}}
 {{canBulk := canBulkStatus || canBulkCancel || canBulkFinish}}
-<div class="stack orders-page">
+<div class="stack orders-page" data-order-list-prefs :data-project="selectedProject" :data-list-path="base">
 
     {* ===== 筛选工具行 ===== *}
     <section x-list-filter>
@@ -66,6 +72,7 @@
             <input type="hidden" name="status" :value=".FilterStatus">
             {* 商品筛选来自商品概览页的带参跳转：保留在其它筛选条件里。 *}
             <input x-if=".FilterProductID" type="hidden" name="productId" :value=".FilterProductID">
+            <input x-if=".AllDates" type="hidden" name="allDates" value="1">
             <div class="filter-field">
                 <span class="filter-axis-label" t="oeOvDay">日期</span>
                 <div x-date-range>
@@ -94,6 +101,15 @@
             <input x-filter-field t:label="ordColPayment|支付方式" class="form-input" type="text" id="orders-filter-payment" name="paymentMethod" :value='.FilterPayment' t:placeholder="ordPhPayShort|如 paypal" autocomplete="off">
             <a x-filter-reset :href="resetURL" :active=".HasFilter"></a>
         </form>
+        <p x-if=".DefaultDateWindow" class="hint">
+            {{ t("ordDef30dHint", "当前默认展示近 30 天（UTC）订单") }}
+            · <a class="link-inline" :href="allDatesURL" t="ordAllHistBtn">查看全部历史</a>
+        </p>
+        <p x-if=".AllDates" class="hint">
+            {{ t("ordAllHistHint", "当前正在查看全部历史订单") }}
+            · <a class="link-inline" :href="resetURL" data-order-filter-reset t="ordBack30dBtn">回到近 30 天</a>
+        </p>
+        <p class="hint" data-order-prefs-badge hidden t="ordPrefsHint">已自动恢复上次筛选条件</p>
         <p x-if=".FilterProductID" class="hint">{{ t("ordProdFilterOn", "已按商品筛选") }}：<code>{{.FilterProductID}}</code></p>
     </section>
 
@@ -106,6 +122,12 @@
                 </select>
             </form>
             {{end}}
+            <button x-if="canCreate" type="button" class="btn btn-sm"
+                    data-drawer-open
+                    :data-drawer-src='queryURL("/admin/orders/import/new", "project", selectedProject)'
+                    t:data-drawer-title="ordImpTitle|Excel 批量导入订单"
+                    data-drawer-size="wide"
+                    t="ordImpBtn">Excel 导入订单</button>
             <a x-if="canCreate" class="btn btn-sm btn-primary" :href='route("admin.order.new", "project", selectedProject)'>＋ {{t("ordActionCreate", "代客建单")}}</a>
             {* 销售概览入口带着当前工程过去：否则概览页会落回第一个工程。 *}
             <a x-can class="btn btn-sm btn-ghost" :href='route("admin.order.overview", "project", selectedProject)' t="ordDtlSalesTtl">销售概览</a>
@@ -178,6 +200,7 @@
                 <template x-slot="head">
                     <th t="ordColOrderNo">订单号</th>
                     <th t="ordColStatus">状态</th>
+                    <th t="ordColTracking">运单号</th>
                     <th t="ordCreatedVia">来源</th>
                     <th t="ordColCustomer">客户</th>
                     <th t="ordColAmount">金额</th>
@@ -197,7 +220,7 @@
                         <p class="empty-title">{{if selectedProject}}{{t("ordListEmptyPrj", "这个工程还没有订单")}}{{else}}{{t("ordListNilNoPrj", "还没有站点工程")}}{{end}}</p>
                         <div x-if="canCreate || .HasFilter" class="empty-actions">
                             <a x-if="canCreate" class="btn btn-primary" :href='route("admin.order.new", "project", selectedProject)'>＋ {{t("ordActionCreate", "代客建单")}}</a>
-                            <a x-if=".HasFilter" class="btn" :href="resetURL" t="ordFilterReset">重置</a>
+                            <a x-if=".HasFilter" class="btn" :href="resetURL" data-order-filter-reset t="ordFilterReset">重置</a>
                         </div>
                     </div>
                     {{end}}
@@ -209,6 +232,21 @@
                     <td><a class="row-title-link" :href="detailURL"><code>{{o.OrderNo}}</code></a></td>
                     <td>
                         {{yield orderStatus(o=o, labels=statusLabels)}}
+                        <div x-if='o.ReserveStatus == "failed"' class="cell-stack">
+                            <button x-if="canUpdateOrder" type="button" class="btn btn-sm btn-danger"
+                                    x-drawer-trigger
+                                    :src='queryURL("/admin/orders/reserve-form", "project", selectedProject, "orderId", o.ID)'
+                                    t:title="ordResTitle|库存预占异常处理"
+                                    t="ordResFixBtn">预占异常 · 处理</button>
+                            <span x-if="!canUpdateOrder" x-badge tone="danger" t="ordResFailed">预占异常</span>
+                        </div>
+                    </td>
+                    <td t:data-label="ordColTracking|运单号">
+                        {{if len(o.TrackingNos) > 0}}
+                        <div class="cell-stack">
+                            <code x-for="tn in o.TrackingNos">{{tn}}</code>
+                        </div>
+                        {{else}}—{{end}}
                     </td>
                     <td>
                         {{cvfact := .CreatedViaLabels[o.CreatedVia]}}

@@ -3,6 +3,7 @@
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{t("formInbox", "表单收件")}}{{end}}
 {{block body()}}
+{{canNotify := canAccess("/admin/pages/form-inbox/notification-retry", "POST") && canAccess("/admin/pages/form-inbox", "GET")}}
 {{canUpdate := canAccess("/admin/pages/form-inbox/status", "POST")}}
 {{canDelete := canAccess("/api/page/delete", "POST")}}
 {{canExport := canAccess("/api/page/form-inbox/export", "GET")}}
@@ -32,6 +33,10 @@
             <input type="hidden" name="project" :value="box.ProjectID">
             {{end}}
         {{end}}
+        <select x-if='box.PageID == "" && len(box.Sites) > 0' x-filter-field id="inbox-site" name="siteId" :value="box.SiteID" t:label="formNoteSite|站点">
+            <option value="" t="formNoteAllSite">全部站点</option>
+            <option x-for="site in box.Sites" :value="site.ID">{{site.Name}}</option>
+        </select>
         <select x-segmented name="status" :value="curStatus" t:label="formInboxSt|状态">
             <option value="" t="formStAll">全部状态</option>
             <option value="unread" t="formStUnread">未读</option>
@@ -48,7 +53,7 @@
     <template x-slot="actions">
         <span class="text-mute text-sm">{{box.ProjectName}}{{if box.PageID != ""}} · <code>{{box.Path}}</code> · {{box.Locale}}{{end}}</span>
         {{if canExport}}
-        <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}" t="formExportCsv">导出 CSV</a>
+        <a class="btn btn-sm btn-ghost" href="{{ queryURL("/admin/pages/form-inbox/export", "project", box.ProjectID, "siteId",box.SiteID, "pageId", box.PageID, "locale", box.Locale, "instance", box.Instance, "status", curStatus) }}" t="formExportCsv">导出 CSV</a>
         {{end}}
         <a class="btn btn-sm btn-ghost" href="{{ route("admin.page.index", "project", box.ProjectID) }}" t="pgListListHead">页面列表</a>
     </template>
@@ -59,27 +64,29 @@
         <div data-write-result hidden></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         {{end}}
+        </form>
         {{if canBulk && len(box.Rows) > 0}}
         <div x-bulk-bar>
             {{if canUpdate}}
-            <button x-bulk-btn type="submit" name="status" value="handled" class="btn btn-sm btn-primary" t:confirm="formBulkDoneAsk|把选中的表单收件标记为已处理？" t="formBulkDone">标记已处理</button>
-            <button x-bulk-btn type="submit" name="status" value="read" class="btn btn-sm" t:confirm="formBulkReadAsk|把选中的表单收件标记为已读？" t="formBulkRead">标记已读</button>
+            <button x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="handled" class="btn btn-sm btn-primary" t:confirm="formBulkDoneAsk|把选中的表单收件标记为已处理？" t="formBulkDone">标记已处理</button>
+            <button x-bulk-btn type="submit" form="inbox-bulk-form" name="status" value="read" class="btn btn-sm" t:confirm="formBulkReadAsk|把选中的表单收件标记为已读？" t="formBulkRead">标记已读</button>
             {{end}}
             {{if canDelete}}
             <button x-bulk-btn type="submit" form="inbox-bulk-del" class="btn btn-sm btn-danger" t="uiBulkDelete">批量删除</button>
             {{end}}
         </div>
         {{end}}
-        <table x-table class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="formColAct|操作" t:ariaLabel="formInbox|表单收件">
+        <table x-table check-form="inbox-bulk-form" class="data-table" :selectable='canBulk' :actions='hasActions' t:actionsLabel="formColAct|操作" t:ariaLabel="formInbox|表单收件">
 <template x-slot="head">
     <th x-if='box.PageID == ""' t="formSourceCol">来源页面</th>
     <th t="formReceivedAt">收件时间</th>
     <th t="formAnswers">提交内容</th>
     <th t="formInboxSt">状态</th>
+    <th t="formNoteTitle">通知投递</th>
 </template>
                 {{range _, row := box.Rows}}
                     <tr>
-                        <td x-row-check :value='row.ID' :selectable='canBulk'></td>
+                        <td x-row-check-for form="inbox-bulk-form" name="ids" :value='row.ID' :selectable='canBulk'></td>
                         <td x-if='box.PageID == ""'><code>{{row.PagePath}}</code><div class="text-mute text-sm">{{row.Instance}}</div></td>
                         <td>{{dateTime(row.CreatedAt)}}</td>
                         <td class="cell-wrap"><dl>{{range name, value := row.Fields}}<dt>{{name}}</dt><dd>{{value}}</dd>{{end}}</dl></td>
@@ -89,6 +96,38 @@
                                 <span x-case="read" x-badge tone="info" t="formStRead">已读</span>
                                 <span x-default x-badge tone="warn" t="formStUnread">未读</span>
                             </template>
+                        </td>
+                        <td class="cell-wrap">
+                            {{note := row.Notification}}
+                            {{if note}}
+                            <template x-switch="note.State">
+                                <span x-case="queued" x-badge tone="info" t="formNoteQueued">待执行器发送</span>
+                                <span x-case="sending" x-badge tone="info" t="formNoteSending">正在发送</span>
+                                <span x-case="accepted" x-badge tone="success" t="formNoteAccept">提供方已接收</span>
+                                <span x-case="blocked" x-badge tone="warn" t="formNoteBlocked">缺少可用配置</span>
+                                <span x-case="suppressed" x-badge tone="warn" t="formNoteMuted">收件人已被抑制</span>
+                                <span x-case="unknown" x-badge tone="warn" t="formNoteUnknown">结果未知，待核对</span>
+                                <span x-default x-badge tone="danger" t="formNoteFailed">发送失败</span>
+                            </template>
+                            <p x-if='note.FailureKind == "queue_unavailable"' class="form-hint" t="formNoteQueue">派发失败，线索已保存，将自动再次派发。</p>
+                            <p x-if="note.NeedsReview" class="form-hint" t="formNoteWarn">请先核对提供方记录；再次发送可能产生重复邮件。</p>
+                            <details><summary t="formNoteDetails">投递详情</summary>
+                                <p>{{t("formNoteCount", "发送尝试：{count}", map("count",note.Attempts))}}</p>
+                                <p>{{note.Recipient}}</p><code>{{note.ID}}</code>
+                                <p x-if='note.ProviderMessageID != ""'><code>{{note.ProviderMessageID}}</code></p>
+                                <p>{{dateTime(note.UpdatedAt)}}</p>
+                            </details>
+                            <form x-if="canNotify && note.CanRetry" x-action method="post" :id='sprintf("inbox-notice-%s-retry", note.ID)' action="/admin/pages/form-inbox/notification-retry" reload t:confirm="formNoteAsk|已核对投递状态并决定此操作？未知结果下重试可能产生重复邮件。">
+                                <input type="hidden" name="id" :value="note.ID"><input type="hidden" name="projectId" :value="box.ProjectID"><input type="hidden" name="siteId" :value="note.SiteID"><input type="hidden" name="round" :value="note.Round"><input type="hidden" name="decision" value="retry"><input type="hidden" name="confirmed" value="true">
+                                <textarea x-field :id='sprintf("inbox-review-%s-retry",note.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="formNoteBasis|核对依据"></textarea>
+                                <button type="submit" class="btn btn-sm" t="formNoteRetry">核对后重试</button>
+                            </form>
+                            <form x-if="canNotify && note.CanRetry && note.NeedsReview" x-action method="post" :id='sprintf("inbox-notice-%s-accepted", note.ID)' action="/admin/pages/form-inbox/notification-retry" reload t:confirm="formNoteAsk|已核对投递状态并决定此操作？未知结果下重试可能产生重复邮件。">
+                                <input type="hidden" name="id" :value="note.ID"><input type="hidden" name="projectId" :value="box.ProjectID"><input type="hidden" name="siteId" :value="note.SiteID"><input type="hidden" name="round" :value="note.Round"><input type="hidden" name="decision" value="accepted"><input type="hidden" name="confirmed" value="true">
+                                <textarea x-field :id='sprintf("inbox-review-%s-accepted",note.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="formNoteBasis|核对依据"></textarea>
+                                <button type="submit" class="btn btn-sm" t="formNoteConfirm">确认提供方已接收</button>
+                            </form>
+                            {{else}}<span class="text-mute" t="formNoteLegacy">无通知记录</span>{{end}}
                         </td>
                         <td x-row-actions>
                             {{range _, target := row.StatusTargets}}
@@ -104,7 +143,6 @@
                     <tr><td x-empty-cell><div x-empty><p class="empty-title">{{if box.PageID != "" && len(box.Forms) == 0}}{{t("formNoneOnPage", "此发布页面没有表单")}}{{else}}{{t("formInboxEmpty", "此表单尚未收到提交")}}{{end}}</p></div></td></tr>
                 {{end}}
         </table>
-        </form>
         <nav x-pagination :page='box.Pagination' :path='.["req_path"]'></nav>
     </section>
 

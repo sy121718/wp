@@ -1,67 +1,38 @@
-/* 购物车只读视图消费服务端快照；写操作由写基座提交，成功必须有本表单刚交换的 Jet 回执。 */
-
-type CartItem = import('./browser-contracts.generated.d.ts').CartItem;
-type CartSnapshot = import('./browser-contracts.generated.d.ts').CartSnapshot;
-
-/** 数量输入框的额外标记：用户本次改过、以及上次提交时的值。 */
-interface CartQuantityInput extends HTMLInputElement {
-    /** 本次输入尚未确认。 */
-    _cartDirty?: string;
-}
-
-/** 写基座派发的表单。 */
-interface CartWriteForm extends HTMLFormElement {
-    /** 提交那刻的数量（回执到达后比对，避免把新输入误认成已保存）。 */
-    _cartSentQuantity?: string;
-}
-
-/** 视图注册表：名字 → 渲染函数。 */
-type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
-
 (function (global: WBUITemplatesHost) {
     'use strict';
     const uiWords = globalThis.document?.getElementById?.('words-site-commerce')?.dataset;
     if (global.__wpSiteCommerceReady) return;
     global.__wpSiteCommerceReady = true;
-    var views: Record<string, CartViewRenderer> = {}, handled = new WeakSet<Element>(), refreshing = new Map<string, Promise<unknown>>();
-    function isSnapshot(data: unknown): data is CartSnapshot {
-        return !!data && typeof data === 'object' && 'items' in data && Array.isArray(data.items) &&
-            'itemCount' in data && typeof data.itemCount === 'number' && 'total' in data && typeof data.total === 'number' &&
-            'empty' in data && typeof data.empty === 'boolean' && 'currency' in data && typeof data.currency === 'string';
-    }
-    function registerView(name: string, renderer: CartViewRenderer): void {
-        views[name] = renderer;
-        global.WPSiteData!.register(name, function (root: Element, data: unknown) {
-            if (!isSnapshot(data)) throw new Error((uiWords?.cartBadData || '无效的购物车数据'));
-            renderer(root, data);
-        });
-    }
-    function text(root: Element, selector: string, value: unknown): void {
-        var node = root.querySelector(selector);
-        if (node) node.textContent = value == null ? '' : String(value);
-    }
-    function money(cents: number | undefined, currency: string | undefined): string {
-        if (!Number.isSafeInteger(cents)) return '';
-        var digits = String(Math.abs(cents as number)).padStart(3, '0');
-        return (currency || '') + ' ' + ((cents as number) < 0 ? '-' : '') + digits.slice(0, -2) + '.' + digits.slice(-2);
-    }
-    function label(root: Element, name: string): string { return root.getAttribute('data-label-' + name) || ''; }
-    function visible(root: Element, selector: string, show: boolean): void {
-        root.querySelectorAll<HTMLElement>(selector).forEach(function (node) { node.hidden = !show; });
-    }
-    function stock(root: Element, item: CartItem): string {
-        if (item.missing) return label(root, 'off-shelf');
-        if (item.available === null || item.available === undefined || !Number.isSafeInteger(item.available)) return label(root, 'unknown');
-        if (item.available <= 0) return label(root, 'out');
-        if (item.available <= 5 || item.available < item.quantity) return label(root, 'low').replace('%d', String(item.available));
-        return label(root, 'in');
-    }
+    const handled = new WeakSet<Element>();
+    type CheckoutFact = {total: string; currency: string; empty: boolean; canCheckout: boolean; quoteToken: string; paymentMethod: string; country: string; expires: number};
+    const acceptedQuotes = new WeakMap<HTMLFormElement, CheckoutFact>();
+    const quoteRequests = new WeakMap<HTMLElement, {method: string; country: string}>();
+    const paymentReady = new WeakSet<HTMLFormElement>();
+    const quoteTimers = new WeakMap<HTMLFormElement, number>();
+    function text(root: Element, selector: string, value: unknown): void { const el = root.querySelector(selector); if (el) el.textContent = value == null ? '' : String(value); }
     function simulated(): boolean { return !!global.WPSitePreview?.active; }
+    function stateDriver(reader: HTMLElement): HTMLElement {
+        const peers = Array.from(document.querySelectorAll<HTMLElement>('[data-cart-state-reader]')).filter(peer => peer.dataset.readSrc === reader.dataset.readSrc);
+        return peers.find(peer => peer.getClientRects().length !== 0 && !peer.closest('[hidden]')) || peers[0] || reader;
+    }
+    function stateReady(root: Element): boolean {
+        const reader = root.querySelector<HTMLElement>('[data-cart-state-reader]');
+        if (!reader) return true;
+        const driver = stateDriver(reader);
+        return driver.dataset.cartStatePending !== 'true' && !driver.querySelector('[data-read-error]') && !!reader.querySelector('[data-cart-state]');
+    }
     function enableWrites(root: Element): void {
         if (!simulated() && !global.WPSiteSession?.csrfToken) throw new Error((uiWords?.cartWait || '访客会话尚未就绪，请刷新页面重试'));
         root.querySelectorAll<HTMLButtonElement>('[data-cart-submit]').forEach(function (button) {
             var form = button.form;
-            if (form && !form.hasAttribute('aria-busy')) button.disabled = false;
+            if (form && !form.hasAttribute('aria-busy')) {
+                const checkout = form.dataset.cartOperation === 'checkout';
+                const facts = root.querySelector<HTMLElement>('[data-cart-state]');
+                const purchase = form.dataset.cartOperation === 'add';
+                const quote = acceptedQuotes.get(form);
+                const ready = quote && (quote.total === '0' || paymentReady.has(form));
+                button.disabled = (checkout && (facts?.dataset.cartCanCheckout !== 'true' || !stateReady(root) || button.hasAttribute('data-cart-order') && !ready)) || (purchase && !form.querySelector('[data-purchase-facts]'));
+            }
         });
     }
     const paymentMethodsPath = '/api/site/checkout/payment-methods';
@@ -84,7 +55,7 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
     }
     const cardScripts = new Map<string, Promise<void>>();
     const checkoutChannels = new WeakMap<Element, CheckoutChannel[]>();
-    const paymentFields = new WeakMap<Element, (snapshot: CartSnapshot) => void>();
+    const paymentFields = new WeakMap<Element, (snapshot: CheckoutFact | null, activate?: boolean) => void>();
     const approvedCard = new WeakSet<HTMLFormElement>();
     function cardSDK(): CardSDK | undefined {
         return (global as unknown as { Cartadicreditopay?: CardSDK }).Cartadicreditopay;
@@ -117,168 +88,146 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         }
         input.value = value;
     }
-    function initCheckout(root: Element, data: CartSnapshot): void {
+    // 通道与 iframe 令牌只由用户的“选择支付方式”动作初始化，金额来自已接受的正式报价。
+    function initCheckout(root: Element, initial: CheckoutFact): void {
         const form = root.querySelector<HTMLFormElement>('form[data-cart-operation="checkout"]');
         const fieldset = form?.querySelector('[data-component-part="checkout"]');
         if (!form || !fieldset) return;
         const update = paymentFields.get(form);
-        if (update) { update(data); return; }
-        if (data.empty || data.total === 0) return;
-        const select = global.document.createElement('select');
-        select.name = 'paymentMethod';
-        select.required = true;
-        form.querySelector('input[type="hidden"][name="paymentMethod"]')?.remove();
-        const wrapper = global.document.createElement('label');
-        wrapper.textContent = (uiWords?.payMethod || '支付方式');
-        wrapper.append(select);
-        fieldset.prepend(wrapper);
+        if (update) { update(initial, true); return; }
+        const wrapper = fieldset.querySelector<HTMLElement>('[data-payment-choice]');
+        const method = wrapper?.querySelector<HTMLSelectElement>('select[name="paymentMethod"]');
+        if (!wrapper || !method) return;
+        const select = method;
+        const choices = wrapper;
+        const reprepare = form.querySelector<HTMLElement>('[data-payment-reprepare]');
         const card = global.document.createElement('div');
-        wrapper.after(card);
-        const country = form.querySelector<HTMLSelectElement>('[name="country"]');
+        choices.after(card);
+        let data = initial;
         let version = 0;
         let inflight: AbortController | null = null;
-        function showCheckoutError(msg: string): void {
+        let loaded: {total: string; currency: string; method: string; country: string} | null = null;
+        let preferred = select.value;
+        let loadedReady = false;
+        function showCheckoutError(message: string): void {
             const status = form!.querySelector<HTMLElement>('[data-write-status]');
-            if (status) {
-                status.textContent = msg;
-                status.hidden = false;
-            }
+            if (status) { status.textContent = message; status.hidden = false; }
         }
         function clearCheckoutError(): void {
             const status = form!.querySelector<HTMLElement>('[data-write-status]');
-            if (status) {
-                status.textContent = '';
-                status.hidden = true;
-            }
+            if (status) { status.textContent = ''; status.hidden = true; }
         }
-        async function renderCard(): Promise<void> {
+        function matches(snapshot: CheckoutFact): boolean {
+            return loadedReady && !!loaded && loaded.total === snapshot.total && loaded.currency === snapshot.currency &&
+                loaded.country === snapshot.country && loaded.method === select.value && snapshot.paymentMethod === select.value;
+        }
+        function prepareState(snapshot: CheckoutFact | null): void {
+            paymentReady.delete(form!);
+            if (snapshot) {
+                data = snapshot;
+                if (snapshot.total === '0' || matches(snapshot)) paymentReady.add(form!);
+            }
+            if (reprepare) reprepare.hidden = !snapshot || snapshot.total === '0' || !loaded || matches(snapshot);
+            card.hidden = !snapshot || snapshot.total === '0' || !paymentReady.has(form!);
+            choices.hidden = snapshot?.total === '0';
+            enableWrites(root);
+        }
+        async function renderCard(current: number): Promise<void> {
             card.replaceChildren();
-            const channel = checkoutChannels.get(form!)?.find((item) => item.code === select.value);
+            const channel = checkoutChannels.get(form!)?.find(item => item.code === select.value);
             if (!channel?.iframe_js_url || !channel.client_token) return;
-            const current = version;
             const chosen = select.value;
             await loadCardScript(channel.iframe_js_url);
             if (channel.sdk_params?.shield_script_url) await loadCardScript(channel.sdk_params.shield_script_url);
-            if (current !== version || select.value !== chosen || !cardSDK()) return;
-            cardSDK()!.elements().create('card', { token: channel.client_token }).mount(card);
+            if (current !== version || chosen !== select.value || !cardSDK()) return;
+            cardSDK()!.elements().create('card', {token: channel.client_token}).mount(card);
         }
-        const loadFailed = (uiWords?.payLoadFailed || '支付方式加载失败，请稍后重试。');
-        function resetSelection(): void {
-            ++version;
-            inflight?.abort();
-            inflight = null;
-            checkoutChannels.delete(form!);
-            select.replaceChildren();
-            select.disabled = true;
-            card.replaceChildren();
-        }
-        async function refresh(current: number): Promise<void> {
-            inflight = typeof AbortController === 'function' ? new AbortController() : null;
-            if (!Number.isSafeInteger(data.total)) {
-                showCheckoutError(loadFailed);
-                return;
-            }
+        async function refresh(current: number, snapshot: CheckoutFact): Promise<void> {
+            inflight = new AbortController();
             const query = new URLSearchParams({
-                project: root.getAttribute('data-project-id') || '',
-                currency: data.currency,
-                amount: `${BigInt(data.total)}`,
-                country: country?.value || '',
+                project: root.getAttribute('data-project-id') || '', currency: snapshot.currency,
+                amount: `${BigInt(snapshot.total)}`, country: snapshot.country || '',
             } satisfies PaymentMethodsEndpoint['input']);
-            const init: RequestInit = inflight
-                ? { cache: 'no-store', credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' }, signal: inflight.signal }
-                : { cache: 'no-store', credentials: 'same-origin', redirect: 'error', headers: { Accept: 'application/json' } };
-            const response = await global.fetch(paymentMethodsPath + '?' + query, init);
+            const response = await global.fetch(paymentMethodsPath + '?' + query, {
+                cache: 'no-store', credentials: 'same-origin', redirect: 'error', signal: inflight.signal, headers: {Accept: 'application/json'},
+            });
+            const payload: unknown = await global.WBUI?.writeBase?.readJSON(response).catch(() => null);
             if (current !== version) return;
-            const reader = global.WBUI?.writeBase;
-            let payload: unknown = null;
-            if (reader && typeof reader.readJSON === 'function') {
-                payload = await reader.readJSON(response).catch(() => null);
-                if (current !== version) return;
-                if (!response.ok || !payload) {
-                    showCheckoutError(loadFailed);
-                    return;
-                }
-            } else {
-                if (!response.ok || response.headers.get('Content-Type')?.split(';')[0].trim().toLowerCase() !== 'application/json') {
-                    showCheckoutError(loadFailed);
-                    return;
-                }
-                payload = await response.json().catch(() => null);
-                if (current !== version) return;
-            }
-            if (!payload || typeof payload !== 'object' || !('code' in payload) || payload.code !== response.status ||
-                !('message' in payload) || typeof payload.message !== 'string' ||
-                !('data' in payload) || !Array.isArray(payload.data) || !payload.data.every(isCheckoutChannel)) {
-                showCheckoutError(loadFailed);
+            if (!response.ok || !payload || typeof payload !== 'object' || !('code' in payload) || payload.code !== response.status ||
+                !('message' in payload) || typeof payload.message !== 'string' || !('data' in payload) ||
+                !Array.isArray(payload.data) || !payload.data.every(isCheckoutChannel)) {
+                showCheckoutError(uiWords?.payLoadFailed || '支付方式加载失败，请稍后重试。');
                 return;
             }
             const channels: CheckoutChannel[] = payload.data;
-            if (channels.length === 0) {
-                showCheckoutError((uiWords?.payNone || '当前暂无可用支付方式。'));
+            if (!channels.length) {
+                select.replaceChildren(); select.disabled = true; checkoutChannels.delete(form!); loaded = null;
+                showCheckoutError(uiWords?.payNone || '当前暂无可用支付方式。');
                 return;
             }
             checkoutChannels.set(form!, channels);
+            select.replaceChildren(...channels.map(channel => new Option(channel.title, channel.code)));
+            if (channels.some(channel => channel.code === preferred)) select.value = preferred;
             select.disabled = false;
+            preferred = select.value;
+            loaded = {total: snapshot.total, currency: snapshot.currency, country: snapshot.country || '', method: select.value};
             clearCheckoutError();
-            select.replaceChildren(...channels.map((channel) => new Option(channel.title, channel.code)));
-            await renderCard();
+            await renderCard(current);
+            if (current !== version) return;
+            loadedReady = true;
+            if (snapshot.paymentMethod !== select.value) {
+                // 首次选择或更换渠道可能命中 PaymentMethod 优惠，保留选择并仅重新核价。
+                invalidateCheckoutQuote(form!);
+                const quoteButton = form!.querySelector<HTMLButtonElement>('button[data-cart-checkout-quote]');
+                if (quoteButton) form!.requestSubmit(quoteButton);
+            } else prepareState(snapshot);
         }
-        const refreshSelection = () => {
-            resetSelection();
-            if (data.empty || data.total === 0) return;
+        function activate(snapshot: CheckoutFact): void {
+            ++version; inflight?.abort(); inflight = null;
+            preferred = select.value || preferred;
+            loadedReady = false;
+            paymentReady.delete(form!); approvedCard.delete(form!);
+            setCheckoutField(form!, 'paymentToken', ''); setCheckoutField(form!, 'paymentSession', '');
+            card.hidden = true; select.disabled = true; choices.hidden = false;
             const current = version;
-            void refresh(current).catch((err) => {
-                if (current !== version) return;
-                if (err && typeof err === 'object' && 'name' in err && (err as { name?: string }).name === 'AbortError') return;
-                showCheckoutError((uiWords?.payNetwork || '网络异常，无法更新支付方式，请重试。'));
+            if (reprepare) reprepare.hidden = true;
+            enableWrites(root);
+            void refresh(current, snapshot).catch(error => {
+                if (current !== version || error && typeof error === 'object' && 'name' in error && error.name === 'AbortError') return;
+                showCheckoutError(uiWords?.payNetwork || '网络异常，无法更新支付方式，请重试。');
             });
-        };
-        paymentFields.set(form, (snapshot) => {
-            const changed = snapshot.currency !== data.currency || snapshot.total !== data.total || snapshot.empty !== data.empty;
-            data = snapshot;
-            wrapper.hidden = snapshot.empty || snapshot.total === 0;
-            if (wrapper.hidden) resetSelection();
-            else if (changed) refreshSelection();
+        }
+        paymentFields.set(form, (snapshot, start = false) => {
+            if (start && snapshot) { activate(snapshot); return; }
+            ++version; inflight?.abort(); inflight = null;
+            approvedCard.delete(form);
+            setCheckoutField(form, 'paymentToken', ''); setCheckoutField(form, 'paymentSession', '');
+            prepareState(snapshot);
         });
-        country?.addEventListener('change', refreshSelection);
-        select.addEventListener('change', () => {
-            void renderCard().catch(() => {
-                showCheckoutError((uiWords?.payWidgetFail || '支付组件加载失败，请刷新页面或切换支付方式。'));
-            });
-        });
-        form.addEventListener('submit', (event) => {
+        select.addEventListener('change', () => { preferred = select.value; });
+        form.addEventListener('submit', event => {
+            if ((event as SubmitEvent).submitter?.hasAttribute('data-cart-checkout-quote')) return;
             if (approvedCard.delete(form)) return;
-            const channel = checkoutChannels.get(form)?.find((item) => item.code === select.value);
-            if (!data.empty && data.total !== 0 && !channel) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                return;
+            const quote = acceptedQuotes.get(form);
+            const channel = checkoutChannels.get(form)?.find(item => item.code === select.value);
+            if (!quote || quote.total !== '0' && (!paymentReady.has(form) || !channel || !matches(quote))) {
+                event.preventDefault(); event.stopImmediatePropagation(); return;
             }
             if (!channel?.iframe_js_url) { setCheckoutField(form, 'paymentToken', ''); return; }
-            event.preventDefault();
-            event.stopImmediatePropagation();
+            event.preventDefault(); event.stopImmediatePropagation();
             const sdk = cardSDK();
-            if (!sdk) {
-                showCheckoutError((uiWords?.payWidgetWait || '支付组件尚未就绪，请稍候重试。'));
-                return;
-            }
-            void sdk.confirmPay().then((result) => {
-                if (!checkoutChannels.get(form)?.includes(channel) || channel.code !== select.value) return;
-                if (!result.token) {
-                    showCheckoutError((uiWords?.payAuthFailed || '支付授权未完成，请核对银行卡信息后重试。'));
-                    return;
-                }
+            if (!sdk) { showCheckoutError(uiWords?.payWidgetWait || '支付组件尚未就绪，请稍候重试。'); return; }
+            const token = quote.quoteToken;
+            void sdk.confirmPay().then(result => {
+                if (!paymentReady.has(form) || acceptedQuotes.get(form)?.quoteToken !== token || !checkoutChannels.get(form)?.includes(channel) || channel.code !== select.value) return;
+                if (!result.token) { showCheckoutError(uiWords?.payAuthFailed || '支付授权未完成，请核对银行卡信息后重试。'); return; }
                 setCheckoutField(form, 'paymentToken', result.token);
                 const shield = (global as unknown as {cartaDiCreditoPayShield?: {getSessionId(): string}}).cartaDiCreditoPayShield;
                 setCheckoutField(form, 'paymentSession', shield?.getSessionId() || '');
-                approvedCard.add(form);
-                form.requestSubmit();
-            }).catch((err) => {
-                const detail = err instanceof Error && err.message ? err.message : ((uiWords?.payCardFailed || '银行卡校验失败，请检查卡信息后重试。'));
-                showCheckoutError(detail);
-            });
+                approvedCard.add(form); form.requestSubmit();
+            }).catch(error => showCheckoutError(error instanceof Error && error.message ? error.message : (uiWords?.payCardFailed || '银行卡校验失败，请检查卡信息后重试。')));
         }, true);
-        refreshSelection();
+        activate(initial);
     }
     function runPaymentAction(receipt: Element): boolean {
         const type = receipt.getAttribute('data-payment-action');
@@ -306,80 +255,167 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         HTMLFormElement.prototype.submit.call(form);
         return true;
     }
-    registerView('cartState', function (root: Element, data: CartSnapshot) {
-        if (!simulated()) initCheckout(root, data);
-        var key = root.querySelector<HTMLInputElement>('[name="requestId"]');
-        if (key && !key.value) key.value = global.crypto.randomUUID();
-        enableWrites(root);
-        visible(root, '[data-cart-submit]', true);
-        text(root, '[data-site-status]', '');
-    });
-    registerView('cartCount', function (root: Element, data: CartSnapshot) { root.textContent = String(data.itemCount); });
-    registerView('cart', function (root: Element, data: CartSnapshot) {
-        var host = root.querySelector('[data-cart-items]');
-        // const 让判空收窄在回调里继续成立。
-        const template = root.querySelector<HTMLTemplateElement>('template[data-cart-row]');
-        if (!host || !template || !Array.isArray(data.items)) return;
-        var old = new Map<string, Element>();
-        host.querySelectorAll('[data-variant-id]').forEach(function (row) { old.set(row.getAttribute('data-variant-id') || '', row); });
-        data.items.forEach(function (item) {
-            if (!item) return;
-            var row = old.get(item.variantId);
-            if (!row) {
-                row = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
-                row.setAttribute('data-variant-id', item.variantId);
-                row.querySelectorAll<HTMLInputElement>('[name="variantId"]').forEach(function (field) { field.value = item.variantId; });
-                host!.appendChild(row);
-            }
-            old.delete(item.variantId);
-            row.classList.toggle('is-missing', !!item.missing);
-            text(row, '[data-cart-name]', item.productName || (item.missing ? label(root, 'off-shelf') : ''));
-            text(row, '[data-cart-variant]', item.variantLabel);
-            text(row, '[data-cart-unit]', item.missing ? '—' : money(item.unitPrice, data.currency));
-            text(row, '[data-cart-line]', item.missing ? '—' : money(item.lineTotal, data.currency));
-            text(row, '[data-cart-stock]', stock(root, item));
-            var quantity = row.querySelector('.sky-cart-qty-input') as CartQuantityInput | null;
-            if (quantity) {
-                if (global.document.activeElement !== quantity && !quantity.hasAttribute('data-cart-dirty')) quantity.value = String(item.quantity);
-                quantity.max = String(item.maxQuantity);
-                quantity.disabled = !!item.missing;
-            }
-            var update = row.querySelector<HTMLElement>('[data-cart-update]');
-            if (update) update.hidden = !!item.missing;
-        });
-        old.forEach(function (row) { row.remove(); });
-        visible(root, '[data-cart-empty]', !!data.empty);
-        visible(root, '[data-cart-total-wrap], [data-cart-clear], [data-cart-checkout]', !data.empty);
-        var discount = !data.empty && (data.ruleDiscount || 0) > 0 ? data.ruleDiscount : 0;
-        visible(root, '[data-cart-discount-wrap]', discount > 0);
-        text(root, '[data-cart-discount]', discount > 0 ? '-' + money(discount, data.currency) : '');
-        visible(root, '[data-cart-freeship]', !data.empty && !!data.freeShipping);
-        var payable = discount > 0 ? (typeof data.payableTotal === 'number' ? data.payableTotal : Math.max(0, data.total - discount)) : data.total;
-        text(root, '[data-cart-total]', money(payable, data.currency));
-        enableWrites(root);
-        text(root, '[data-site-status]', '');
-    });
-    function refreshCarts(project: string): void {
-        // 同一工程的前次刷新结束再读，避免共享 GET 去重把新写入误认成旧快照。
-        var work = (refreshing.get(project) || Promise.resolve()).then(function () {
-            var reads: unknown[] = [];
-            global.document.querySelectorAll('[data-site-cart][data-site-read]').forEach(function (node) {
-                if (node.getAttribute('data-project-id') === project) reads.push(global.WPSiteData!.refresh(node));
-            });
-            return Promise.all(reads);
-        });
-        refreshing.set(project, work);
-        work.finally(function () { if (refreshing.get(project) === work) refreshing.delete(project); });
+    // 每次输入变化都换掉独立报价宿主，原生请求的 isCurrent 会拒绝旧目标上的迟到结果。
+    function invalidateCheckoutQuote(form: HTMLFormElement): void {
+        const timer = quoteTimers.get(form); if (timer !== undefined) global.clearTimeout(timer); quoteTimers.delete(form);
+        acceptedQuotes.delete(form); paymentReady.delete(form); paymentFields.get(form)?.(null);
+        const token = form.querySelector<HTMLInputElement>('[name="quoteToken"]');
+        if (token) token.value = '';
+        const target = form.querySelector<HTMLElement>('[data-checkout-quote-result]');
+        if (!target) return;
+        const hadQuote = !!target.childElementCount || target.hasAttribute('aria-busy');
+        const next = target.cloneNode(false) as HTMLElement;
+        next.removeAttribute('aria-busy');
+        target.replaceWith(next);
+        if (hadQuote) form.querySelector<HTMLElement>('[data-checkout-quote-stale]')?.removeAttribute('hidden');
     }
-    global.document.addEventListener('input', function (event) {
-        var input = event.target;
-        if (input instanceof Element && input.matches('.sky-cart-qty-input')) input.setAttribute('data-cart-dirty', '');
+    document.addEventListener('input', event => {
+        const field = event.target;
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
+        if (field.form?.dataset.cartOperation === 'checkout') invalidateCheckoutQuote(field.form);
     });
-    global.document.addEventListener('submit', function (event) {
-        var form = event.target;
-        if (form instanceof HTMLFormElement && form.matches('form[data-cart-update]') && !form.hasAttribute('aria-busy')) {
-            var input = form.querySelector<HTMLInputElement>('.sky-cart-qty-input');
-            (form as CartWriteForm)._cartSentQuantity = input ? input.value : '';
+    document.addEventListener('change', event => {
+        const field = event.target;
+        if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
+        if (field.form?.dataset.cartOperation === 'checkout') invalidateCheckoutQuote(field.form);
+    });
+    document.addEventListener('submit', event => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !(event as SubmitEvent).submitter?.hasAttribute('data-cart-checkout-quote')) return;
+        invalidateCheckoutQuote(form);
+        form.querySelector<HTMLElement>('[data-checkout-quote-stale]')?.setAttribute('hidden','');
+        const target = form.querySelector<HTMLElement>('[data-checkout-quote-result]');
+        if (target) quoteRequests.set(target, {method: form.querySelector<HTMLSelectElement>('[name="paymentMethod"]')?.value || '', country: form.querySelector<HTMLSelectElement>('[name="country"]')?.value || ''});
+    }, true);
+    const unsavedQuantities = new WeakMap<Element, Map<string, {value: string; focused: boolean}>>();
+    function refreshCarts(project: string): void {
+        document.querySelectorAll<HTMLButtonElement>('button[data-cart-refresh]').forEach(button => {
+            const target = document.querySelector(button.dataset.readTarget || ':not(*)');
+            const owner = target?.closest('[data-site-cart]');
+            if (owner && owner.getAttribute('data-project-id') !== project) return;
+            if (!(target instanceof HTMLElement) || target.getClientRects().length === 0 || target.closest('[hidden]')) return;
+            if (target.matches('[data-cart-state-reader]')) {
+                if (stateDriver(target) !== target) return;
+                target.dataset.cartStatePending = 'true';
+            }
+            document.querySelectorAll<HTMLButtonElement>('form[data-cart-operation="checkout"] [data-cart-submit]').forEach(button => { button.disabled = true; });
+            button.click();
+        });
+    }
+    function scanCartUI(): void {
+        if (!simulated() && global.WPSiteSession?.csrfToken) {
+            let activated = false;
+            document.querySelectorAll<HTMLElement>('[data-cart-read], [data-purchase-options]').forEach(host => {
+                if (host.hasAttribute('data-read-trigger')) return;
+                if (host.matches('[data-cart-state-reader]') && stateDriver(host) !== host) return;
+                host.dataset.readTrigger = 'load';
+                activated = true;
+            });
+            if (activated) global.WBUI?.scan(document);
+        }
+        document.querySelectorAll<HTMLElement>('[data-site-cart]').forEach(root => {
+            const facts = root.querySelector<HTMLElement>('[data-cart-state]');
+            if (simulated()) {
+                root.querySelectorAll<HTMLElement>('[data-cart-read]').forEach(el => {
+                    el.removeAttribute('data-read-trigger');
+                    el.querySelector<HTMLElement>('[data-cart-loading]')?.setAttribute('hidden', '');
+                    el.querySelector<HTMLElement>('[data-cart-preview]')?.removeAttribute('hidden');
+                });
+                return;
+            }
+            if (!global.WPSiteSession?.csrfToken) return;
+
+            const changes = unsavedQuantities.get(root);
+            if (changes) {
+                root.querySelectorAll<HTMLElement>('[data-cart-line-id]').forEach(row => {
+                    const change = changes.get(row.dataset.cartLineId || '');
+                    const input = row.querySelector<HTMLInputElement>('.sky-cart-qty-input');
+                    if (!change || !input) return;
+                    input.value = change.value;
+                    input.setAttribute('data-cart-dirty', '');
+                    row.querySelector<HTMLElement>('[data-cart-unsaved]')?.removeAttribute('hidden');
+                    if (change.focused && document.activeElement === document.body) input.focus({preventScroll: true});
+                });
+                for (const key of changes.keys()) {
+                    if (!Array.from(root.querySelectorAll<HTMLElement>('[data-cart-line-id]')).some(row => row.dataset.cartLineId === key)) changes.delete(key);
+                }
+            }
+            const key = root.querySelector<HTMLInputElement>('[name="requestId"]');
+            if (key && !key.value) key.value = global.crypto.randomUUID();
+            enableWrites(root);
+            const paymentButton = root.querySelector<HTMLButtonElement>('[data-cart-payment-start]');
+            const checkoutForm = paymentButton?.form;
+            const quote = checkoutForm ? acceptedQuotes.get(checkoutForm) : undefined;
+            if (paymentButton) { paymentButton.disabled = !quote || facts?.dataset.cartCanCheckout !== 'true'; paymentButton.hidden = quote?.total === '0'; }
+            root.querySelectorAll<HTMLElement>('[data-cart-submit]').forEach(el => { el.hidden = false; });
+        });
+    }
+    document.addEventListener('wb:content-ready', event => {
+        const reader = (event as CustomEvent<WBRescanDetail>).detail?.el;
+        if (reader instanceof HTMLElement && reader.matches('[data-checkout-quote-result]')) {
+            const form = reader.closest('form');
+            const quote = reader.querySelector<HTMLElement>('[data-checkout-quote-token]');
+            const token = form?.querySelector<HTMLInputElement>('[name="quoteToken"]');
+            const source = quoteRequests.get(reader);
+            if (form && quote && token && quote.dataset.checkoutQuoteToken && source && /^\d+$/.test(quote.dataset.quoteTotal || '') && quote.dataset.quoteCurrency) {
+                const expires = Number(quote.dataset.quoteExpiresUnix);
+                if (!Number.isSafeInteger(expires) || expires * 1000 <= Date.now()) { invalidateCheckoutQuote(form); return; }
+                token.value = quote.dataset.checkoutQuoteToken;
+                const snapshot: CheckoutFact = {total: quote.dataset.quoteTotal!, currency: quote.dataset.quoteCurrency, empty: false, canCheckout: true, quoteToken: token.value, paymentMethod: source.method, country: source.country, expires};
+                acceptedQuotes.set(form, snapshot);
+                quoteTimers.set(form, global.setTimeout(() => {
+                    if (acceptedQuotes.get(form) !== snapshot) return;
+                    invalidateCheckoutQuote(form); scanCartUI();
+                }, expires * 1000 - Date.now()));
+                if (snapshot.total === '0') paymentReady.add(form);
+                paymentFields.get(form)?.(snapshot);
+                form.querySelector<HTMLElement>('[data-checkout-quote-stale]')?.setAttribute('hidden','');
+                scanCartUI();
+            }
+            return;
+        }
+        if (!(reader instanceof HTMLElement) || !reader.matches('[data-cart-state-reader]') || !reader.querySelector('[data-cart-state]')) return;
+        delete reader.dataset.cartStatePending;
+        document.querySelectorAll<HTMLElement>('[data-cart-state-reader]').forEach(peer => {
+            if (peer === reader || peer.dataset.readSrc !== reader.dataset.readSrc) return;
+            peer.replaceChildren(...Array.from(reader.childNodes, node => node.cloneNode(true)));
+        });
+        scanCartUI();
+    });
+    document.addEventListener('click', event => {
+        const source = event.target;
+        if (!(source instanceof Element) || simulated()) return;
+        const button = source.closest<HTMLButtonElement>('[data-cart-payment-start]');
+        const form = button?.form;
+        const quote = form ? acceptedQuotes.get(form) : undefined;
+        const root = form?.closest('[data-site-cart]');
+        if (button && !button.disabled && root && quote) initCheckout(root, quote);
+    });
+    (global.WBUI as WBUIRuntime | undefined)?.registerControl<HTMLFormElement>('form[data-cart-operation="checkout"]', 'CheckoutQuoteLease', (form, signal) => {
+        signal.addEventListener('abort', () => {
+            const timer = quoteTimers.get(form); if (timer !== undefined) global.clearTimeout(timer);
+            quoteTimers.delete(form); paymentFields.get(form)?.(null);
+        }, {once: true});
+    });
+    global.WBUI?.register(scanCartUI);
+    global.WPSiteData?.register('visitorSession', scanCartUI);
+    document.addEventListener('input', event => {
+        const input = event.target;
+        if (!(input instanceof HTMLInputElement) || !input.matches('.sky-cart-qty-input')) return;
+        const root = input.closest('[data-site-cart]');
+        const row = input.closest<HTMLElement>('[data-cart-line-id]');
+        if (!root || !row?.dataset.cartLineId) return;
+        const changes = unsavedQuantities.get(root) || new Map();
+        changes.set(row.dataset.cartLineId, {value: input.value, focused: document.activeElement === input});
+        unsavedQuantities.set(root, changes);
+        input.setAttribute('data-cart-dirty', '');
+        row.querySelector<HTMLElement>('[data-cart-unsaved]')?.removeAttribute('hidden');
+    });
+    const sentQuantities = new WeakMap<HTMLFormElement, string>();
+    document.addEventListener('submit', event => {
+        if (event.target instanceof HTMLFormElement) {
+            const quantity = event.target.querySelector<HTMLInputElement>('.sky-cart-qty-input');
+            if (quantity) sentQuantities.set(event.target, quantity.value);
         }
     }, true);
     global.document.addEventListener('write:success', function (event) {
@@ -390,9 +426,13 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
         var receipt = result?.firstElementChild;
         if (!result || result.childElementCount !== 1 || !receipt || !receipt.matches('[role="status"][data-cart-receipt]') || receipt.getAttribute('data-cart-receipt') !== op || handled.has(receipt)) return;
         handled.add(receipt);
-        // 等待回执期间仍可编辑数量，不把新输入误认成刚保存的值。
-        var quantity = form.querySelector<HTMLInputElement>('.sky-cart-qty-input');
-        if (quantity && quantity.value === (form as CartWriteForm)._cartSentQuantity) quantity.removeAttribute('data-cart-dirty');
+        const quantity = form.querySelector<HTMLInputElement>('.sky-cart-qty-input');
+        if (quantity && quantity.value === sentQuantities.get(form)) {
+            quantity.removeAttribute('data-cart-dirty');
+            const root = form.closest('[data-site-cart]');
+            const row = form.closest<HTMLElement>('[data-cart-line-id]');
+            if (root && row?.dataset.cartLineId) unsavedQuantities.get(root)?.delete(row.dataset.cartLineId);
+        }
         if (op === 'checkout') {
             result.hidden = false;
             if (receipt.hasAttribute('data-payment-error')) return;
@@ -406,45 +446,12 @@ type CartViewRenderer = (root: Element, data: CartSnapshot) => void;
             if (!runPaymentAction(receipt)) global.WPSiteActions?.run(form, 'success');
         }
         var cart = form.closest('[data-site-cart]');
-        if (cart) refreshCarts(cart.getAttribute('data-project-id') || '');
-    });
-    // 预览基座是可选能力：只有确实提供了 registerPreview 才挂预览。
-    if (typeof global.WPSiteData!.registerPreview === 'function') {
-        function previewSnapshot(state: string): CartSnapshot {
-            if (state === 'empty') return { items: [], lineCount: 0, total: 0, ruleDiscount: 0, freeShipping: false, payableTotal: 0, itemCount: 0, currency: 'CNY', empty: true };
-            return {
-                items: [{
-                    variantId: 'preview-item', productId: 'preview-product', sku: '', productName: (uiWords?.demoCartBag || '预览商品 · 亚麻手提包'), variantLabel: (uiWords?.demoCartStyle || '自然色 · 标准款'),
-                    unitPrice: 4900, lineTotal: 9800, quantity: 2, available: state === 'out-of-stock' ? 0 : null,
-                    maxQuantity: state === 'out-of-stock' ? 0 : 99, missing: false
-                }],
-                lineCount: 1, total: 9800, ruleDiscount: 0, freeShipping: false, payableTotal: 9800, itemCount: 2, currency: 'CNY', empty: false
-            };
+        if (cart) {
+            const project = cart.getAttribute('data-project-id') || '';
+            document.querySelectorAll<HTMLFormElement>('form[data-cart-operation="checkout"]').forEach(checkout => {
+                if (checkout.closest('[data-site-cart]')?.getAttribute('data-project-id') === project) invalidateCheckoutQuote(checkout);
+            });
+            refreshCarts(project);
         }
-        var cartPreviewStates = ['default', 'loading', 'empty', 'service-error', 'validation-error', 'submitting', 'out-of-stock'];
-        var checkoutPreviewStates = ['default', 'success', 'validation-error', 'service-error', 'variant-required', 'submitting'];
-        global.WPSiteData!.registerPreview('cart', function (root: Element, state: string) {
-            views.cart(root, previewSnapshot(state));
-            var status: Record<string, string> = {
-                loading: (uiWords?.cartloading || '正在加载购物车…'), 'service-error': (uiWords?.demoCartFail || '预览：购物车暂时无法读取，请重试。'),
-                'validation-error': (uiWords?.demoCartQty || '预览：请填写有效数量。'), submitting: (uiWords?.cartUpdating || '正在更新购物车…')
-            };
-            if (status[state]) text(root, '[data-site-status]', status[state]);
-            if (state === 'loading') visible(root, '[data-cart-items], [data-cart-discount-wrap], [data-cart-freeship], [data-cart-total-wrap], [data-cart-clear], [data-cart-checkout]', false);
-        }, cartPreviewStates);
-        global.WPSiteData!.registerPreview('cartCount', function (root: Element, state: string) { views.cartCount(root, previewSnapshot(state)); }, ['default', 'empty']);
-        global.WPSiteData!.registerPreview('cartState', function (root: Element, state: string) {
-            enableWrites(root);
-            visible(root, '[data-cart-submit]', true);
-            var message: Record<string, string> = {
-                'validation-error': (uiWords?.demoCheckInput || '预览：请检查必填信息。'), 'service-error': (uiWords?.demoCheckFail || '预览：服务暂时不可用，填写内容已保留。'),
-                'variant-required': (uiWords?.demoVariant || '预览：请选择商品规格。'), submitting: (uiWords?.demoSubmitting || '预览：正在提交…')
-            };
-            if (message[state]) { text(root, '[data-write-status]', message[state]); visible(root, '[data-write-status]', true); }
-            if (state === 'success' && root.querySelector('[data-checkout-result]')) {
-                text(root, '[data-checkout-result]', (uiWords?.demoPaid || '预览：示例订单 PREVIEW-ORDER 已付款，合计 CNY 98.00。'));
-                visible(root, '[data-checkout-result]', true);
-            }
-        }, checkoutPreviewStates);
-    }
+    });
 })(window as WBUITemplatesHost);

@@ -235,7 +235,7 @@
 </datalist>
             {{if (.LocaleImpactTotal ?? 0) > 0}}
             <div x-alert tone="warning" live="assertive"><p>{{ sprintf(t("cfgRetireWarn", "当前站点有 %s 条已激活路径；禁用对应语言会下线这些 URL 并撤回发布产物，需勾选下方确认框后提交。"), .LocaleImpactTotal) }}</p></div>
-            <label class="locale-flag">
+            <label class="checkbox locale-flag">
                 <input type="checkbox" name="confirmRetire" value="true">
                 {{ t("cfgConfirmRet", "确认下线被禁用语言的已激活路径") }}
             </label>

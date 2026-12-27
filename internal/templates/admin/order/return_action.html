@@ -92,7 +92,7 @@
                                 <option x-for="w in .Warehouses" :value="w.ID">{{w.Name}}{{if w.Code}}（{{w.Code}}）{{end}}{{if w.IsDefault}}{{t("retFormDefWh", " · 默认仓")}}{{end}}</option>
                             </select>
                         <input x-field t:label="retDtlTxn|退款流水号" class="form-input" id="return-receive-txn" type="text" name="transactionId" t:placeholder="retOptTxnHint|退款流水号（可选，留空则沿用原流水号）" autocomplete="off">
-                        <label><input type="checkbox" name="original" value="true">{{t("payOrigRefund", "原路退款")}}</label>
+                        <label class="checkbox"><input type="checkbox" name="original" value="true">{{t("payOrigRefund", "原路退款")}}</label>
                         <input x-field t:label="ordColRemark|备注" wide class="form-input" id="return-receive-remark" type="text" name="remark" t:placeholder="retOptNoteHint|备注（可选，如「外箱破损已拍照」）" autocomplete="off">
                     </div>
                     <div class="form-actions">

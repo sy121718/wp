@@ -9,10 +9,10 @@ import (
 
 func TestRawPipeSafeWriter(t *testing.T) {
 	loader := jet.NewInMemLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".jet"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
 	injectGlobals(set)
-	loader.Set("t.jet", `<div>{{ v | raw }}</div>`)
-	tpl, terr := set.GetTemplate("t.jet")
+	loader.Set("t.html", `<div>{{ v | raw }}</div>`)
+	tpl, terr := set.GetTemplate("t.html")
 	if terr != nil {
 		t.Fatalf("取模板失败: %v", terr)
 	}

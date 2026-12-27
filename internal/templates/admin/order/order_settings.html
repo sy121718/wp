@@ -49,6 +49,12 @@
                 <div class="form-grid">
                     <input x-field t:label="oeSetUnpaid|未支付自动取消（分钟）" t:help="oeSetUnpaidHint|下单后超过该分钟数仍未支付，订单自动取消并释放占用库存。" class="form-input" id="oe-unpaid" type="number" name="unpaidCancelMinutes" min="1" required :value='st.UnpaidCancelMinutes'>
                     <input x-field t:label="oeSetRemind|待完结提醒（天）" t:help="oeSetRemindHint|待处理订单超过该天数后计入工作台提醒；0 表示不提醒。" class="form-input" id="oe-remind" type="number" name="pendingRemindDays" min="0" required :value='st.PendingRemindDays'>
+                    <input x-checkbox-field wide t:label="oeSetUnres|允许缺货保留订单"
+                               t:help="oeSetUnresTip|库存不足时仍保留订单并标记为预占异常，待仓库补货后一键重试预占；默认关闭，缺货时建单直接回滚。"
+                               id="oe-allow-unreserved" name="allowUnreservedOrder" type="checkbox" value="true" :checked="st.AllowUnreservedOrder">
+                    <input x-checkbox-field wide t:label="oeSetAutoDisp|预占充足自动推仓"
+                               t:help="oeSetAutoTip|已支付且完成库存预占的订单，当全部 SKU 在启用可售仓状态正常时自动生成默认单包并推送待发包给仓库。"
+                               id="oe-auto-dispatch" name="autoDispatchOnReserved" type="checkbox" value="true" :checked="st.AutoDispatchOnReserved">
                 </div>
                 <div x-form-actions :allowed="canSaveOrder" t:saveLabel="commonSave|保存"></div>
             </section>

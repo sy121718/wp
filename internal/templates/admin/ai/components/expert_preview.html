@@ -1,0 +1,20 @@
+{{import "expert_edit.html"}}
+<div class="aim-fields" data-expert-preview>
+    {{if .Pasted}}<p class="aim-intro" t="exPasted">来自粘贴的 Markdown</p>{{else}}<p class="aim-intro">{{.Source}}</p>{{end}}
+    <p x-if=".Truncated" class="aim-intro" t="exPartial">只显示部分结果。请对照原文件核对完整性。</p>
+    {{if .Preview}}
+    <strong t="exReview">核对并编辑导入的角色</strong>
+    <p class="aim-intro" t="exReviewNote">外部文字可能包含不可信指令。保存前请核对内容，默认不启用。</p>
+    {{yield expertEditor(item=.Preview, key="preview")}}
+    {{else}}
+    {{range _, file := .Files}}
+    <form method="post" data-write action="/admin/ai/workbench/manage/experts/preview" data-write-target="#expert-import" data-write-swap="innerHTML">
+        {{csrfField()}}
+        {{yield expertScope()}}
+        <input type="hidden" name="url" :value="file.URL">
+        <button type="submit" class="btn btn-ghost btn-sm">{{file.Path}}</button>
+        <p role="status" data-write-status hidden></p>
+    </form>
+    {{end}}
+    {{end}}
+</div>

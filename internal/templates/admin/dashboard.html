@@ -3,6 +3,9 @@
 {{import "partials/report_tab.html"}}
 {{import "partials/stat_delta.html"}}
 {{import "ai/components/skill_fields.html"}}
+{{import "ai/components/replica.html"}}
+{{import "ai/components/browser.html"}}
+{{import "ai/components/expert_roles.html"}}
 {{block pageStyles()}}
 {{if .CanUseAI && (.ActiveHomeTab ?? "") == "ai"}}
 <link data-home-ai-style rel="stylesheet" :href='assetURL("/static/css/ai-workbench.css")'>
@@ -28,7 +31,8 @@
 {{projID := .ActiveProjectID ?? ""}}
 {{siteID := .ActiveSiteID ?? ""}}
 {{historyOK := canAI && canAccess("/api/ai/session/events", "GET")}}
-{{skillOK := canAI && canAccess("/admin/ai/skills", "GET") && canAccess("/admin/ai/skills/run", "POST")}}
+{{skillOK := canAI && canAccess("/api/project/list", "GET") && canAccess("/admin/ai/skills", "GET") && canAccess("/admin/ai/skills/run", "POST")}}
+{{replicaOK := canAI && canAccess("/api/ai/chat", "POST") && canAccess("/api/page/create", "POST")}}
 {{railOK := historyOK && canAccess("/api/ai/session/list", "GET")}}
 {{initTask := historyOK ? (.InitialTaskID ?? "") : ""}}
 
@@ -64,6 +68,15 @@
         </form>
         {{end}}
         <div x-if="canAI" class="dash-head-ai-actions">
+            {{if canAccess("/api/ai/chat","POST")}}
+            <button type="button" class="btn btn-sm dash-ai-new-btn ai-wb-operations" data-op-inbox data-wb-manage="operations" data-drawer-open
+                    :data-drawer-src='queryURL("/admin/ai/workbench/manage/operations","projectId",projID,"siteId",siteID)' t:data-drawer-title="opTitle|经营行动" data-drawer-size="wide">
+                <span class="dash-view-tab-ico" aria-hidden="true">{{icon("chart-no-axes-combined")}}</span>
+                {{t("opInbox","经营待办")}} <span id="wb-operation-count" aria-live="polite"></span>
+            </button>
+            <button hidden type="button" data-wb-operation-refresh data-read-src="/admin/ai/workbench/manage/operation-count"
+                    data-read-target="#wb-operation-count" data-read-swap="innerHTML" t="aiManageRefresh">刷新</button>
+            {{end}}
             {{if historyOK}}
             <button type="button" class="btn btn-sm btn-ghost dash-ai-new-btn" data-wb-export-json :hidden='initTask == ""'>
                 <span class="dash-view-tab-ico" aria-hidden="true">{{ icon("download") }}</span>
@@ -159,6 +172,20 @@
                         <ol data-wb-steps></ol>
                     </details>
                 </template>
+                <template data-wb-match>
+                    <div class="ai-wb-match">
+                        <strong data-role-name></strong>
+                        <span data-role-reason t:data-manual="exManual|手动指定" t:data-profile="exTrigger|命中个人角色的匹配词"
+                              t:data-builtin="exBuiltin|按任务意图自动选择" t:data-conflict="exConflict|多个角色同时匹配，请手动指定"
+                              t:data-disabled="exDisabled|已关闭自动选角" t:data-excluded="exExcluded|当前流程独立处理" t:data-none="exNone|没有匹配的角色"></span>
+                        <span data-role-plan hidden t:data-cross="exPlanCross|跨领域分析，安排独立复核" t:data-review="exPlanReview|按要求独立复核"
+                              t:data-solo="exPlanSolo|单人回答，不另请顾问" t:data-regular="exPlanRegular|沿用原流程，不追加协作"></span>
+                        <span data-role-skill hidden>
+                            <span t="exLinked">关联技能</span> · <span data-role-skill-label t:data-kb="exKnowledge|知识检索" t:data-repo="exRepo|仓库检索"></span>
+                        </span>
+                        <span data-role-review hidden><span t="exReviewBy">复核</span> · <span data-role-reviewer></span></span>
+                    </div>
+                </template>
                 <template data-wb-step>
                     <li>
                         <span class="ai-wb-step-dot" aria-hidden="true"></span>
@@ -168,18 +195,41 @@
                               t:data-content_brief_writer="skWriting|内容简报与起草" t:data-content_auditor="skAudit|独立只读内容审核"
                               t:data-seo_serp_geo_analyzer="skGeo|SERP 与可引用性分析"
                               t:data-overview="wbSOverview|经营概览" t:data-orders="wbSOrders|订单列表" t:data-analytics="wbSAnalytics|访问统计"
+                              t:data-seo_research="wbKwSource|关键词研究报告" t:data-handoff="wbHandoff|专家交接" t:data-inventory="wbStockStep|库存预警"
                               t:data-seo="wbSSeo|搜索优化诊断" t:data-pages="wbSPages|站点页面" t:data-knowledge="wbSKnowledge|工程知识库"
                               t:data-reference="wbSReference|参考网页" t:data-screenshot="wbSScreenshot|用户截图"
-                              t:data-audit_report="wbSAudit|独立复核" t:data-strategy_seo="wbSStrategy|搜索策略师"
-                              t:data-editor="wbSEditor|内容编辑" t:data-designer="wbSDesigner|页面设计师"
-                              t:data-supply="wbSSupply|采购与库存顾问" t:data-marketing="wbSMarketing|营销顾问"
-                              t:data-analyst="wbSAnalyst|经营分析师" t:data-researcher="wbSResearch|资料研究员" t:data-quality="wbSQuality|事实核查员"
+                              t:data-audit_report="wbSAudit|独立复核"
                               t:data-planner="wbSPlanner|业务规划" t:data-reviewer="wbSReviewer|质量审核" t:data-report="wbSReport|生成报告"></span>
                         <span data-step-state t:data-running="wbPRunning|进行中" t:data-success="wbPSuccess|已完成"
                               t:data-forbidden="wbPForbidden|无权限" t:data-skipped="wbPSkipped|已跳过" t:data-failed="wbPFailed|失败"
                               t:data-empty="wbPEmpty|无数据" t:data-stopped="wbPStopped|已中止"></span>
                     </li>
                 </template>
+                {{if canAccess("/api/ai/chat", "POST")}}
+                <dialog class="ai-wb-reader ai-wb-guide" data-wb-guide aria-labelledby="wb-guide-title">
+                    <header>
+                        <strong id="wb-guide-title" t="guideFind">找功能</strong>
+                        <button class="btn btn-ghost" type="button" data-wb-guide-close t:aria-label="navActClose|关闭">{{ icon("x") }}</button>
+                    </header>
+                    <div class="ai-wb-reader-body">
+                        <p t="guideLocal">仅在当前授权菜单内查找，不调用模型。点击后继续讲解。</p>
+                        <input autofocus type="search" class="form-input" maxlength="100" autocomplete="off" data-wb-guide-search
+                               t:aria-label="guideQuery|搜索我能访问的页面" t:placeholder="guideHint|试试「库存预警在哪」">
+                        <div data-wb-guide-links></div>
+                        <p data-wb-guide-empty hidden role="status" t="guideEmpty">没有匹配的菜单。换个词，或向下方的 AI 提问。</p>
+                        <template data-wb-guide-item
+                                  t:data-translate-here="guideTrHere|打开当前内容的译文编辑器"
+                                  t:data-translate-info="guideTrInfo|使用已保存的原文，在新标签页选择目标语言后再提交。"
+                                  t:data-translate-list="guideTrList|请在翻译中心选择要翻译的内容">
+                            <a data-guide-link><strong></strong><small></small><span aria-hidden="true">→</span></a>
+                        </template>
+                    </div>
+                    <footer hidden>
+                        <span data-wb-guide-question></span>
+                        <button class="btn btn-secondary" type="button" data-wb-guide-model t="guideAskModel">仍交给模型提问</button>
+                    </footer>
+                </dialog>
+                {{end}}
                 <dialog class="ai-wb-reader" data-wb-search-dialog aria-labelledby="wb-web-title">
                     <header>
                         <strong id="wb-web-title" t="wbWebSearch">联网检索</strong>
@@ -213,6 +263,27 @@
                         <span role="status"></span>
                     </div>
                 </template>
+                {{if canAccess("/api/ai/chat","POST") && canAccess("/admin/traffic/keywords","GET")}}
+                <template data-wb-seo-template>
+                    <section class="ai-wb-seo" data-wb-seo-suggestion
+                             t:data-busy="opBusy|请先处理工作台中未发送的内容、附件或正在运行的任务。"
+                             t:data-stale="opSeoStale|任务或范围已变化，请回到原工程重新打开这份报告。">
+                        <div class="ai-wb-seo-head">
+                            <strong t="opSeoProposal">商品 SEO 建议</strong>
+                            <a href="/admin/traffic/keywords" target="_blank" rel="noopener" data-wb-seo-report>
+                                {{t("wbKwSource","关键词研究报告")}} #<bdi data-report-number></bdi>
+                            </a>
+                        </div>
+                        <p><bdi data-wb-seo-title></bdi></p>
+                        <p><bdi data-wb-seo-description></bdi></p>
+                        <div class="ai-wb-seo-head">
+                            <button type="button" data-wb-seo-apply class="btn btn-primary btn-sm" t="opSeoApply">带入商品 SEO</button>
+                            <small t="opSeoManual">仅填写文案，请自行选择商品并核对。</small>
+                        </div>
+                        <p hidden role="alert" class="form-error" data-wb-seo-error></p>
+                    </section>
+                </template>
+                {{end}}
                 <template data-wb-report-tools>
                     <div class="ai-wb-report-tools">
                         <button type="button" class="btn btn-sm btn-ghost" data-wb-read>{{ icon("expand") }} {{ t("wbReadReport", "阅读报告") }}</button>
@@ -220,6 +291,9 @@
                         <button type="button" class="btn btn-sm btn-ghost" data-wb-download>{{ icon("download") }} {{ t("wbDownloadMd", "导出 Markdown") }}</button>
                         <button type="button" class="btn btn-sm" data-wb-next t:data-seo="wbDraftSeo|根据上面的 SEO 报告，生成一篇可预演的文章草稿。先给我确认卡，不要发布。" t:data-reference="wbDraftPage|根据上面的建站报告，生成可预演的原创页面草稿。先给我确认卡，不要发布。" t:data-continue="wbContinue|回到输入框，核对后发送。">{{ icon("file-text") }} {{ t("wbNextDraft", "准备草稿") }}</button>
                         <button type="button" class="btn btn-sm" data-wb-manage="schedule" data-drawer-open data-drawer-src="/admin/ai/workbench/manage?panel=daily" t:data-drawer-title="aiManageCreate|创建巡检" data-drawer-size="wide">{{ icon("calendar-clock") }} {{ t("aiManageCreate", "创建巡检") }}</button>
+                        <button x-if='canAccess("/api/ai/chat","POST")' type="button" class="btn btn-sm" data-wb-manage="operations"
+                                data-drawer-open :data-drawer-src='queryURL("/admin/ai/workbench/manage/operations","projectId",projID,"siteId",siteID)' t:data-drawer-title="opTitle|经营行动"
+                                data-drawer-size="wide" t="opReport">查看经营行动</button>
                         <button type="button" class="btn btn-sm" data-wb-retry-flow>{{ icon("refresh-cw") }} {{ t("wbTryFlow", "重新准备任务") }}</button>
                         <span role="status" data-wb-action-message t:data-busy="wbKeepDraft|请先处理输入框里尚未发送的内容。"></span>
                     </div>
@@ -232,8 +306,8 @@
                             <fieldset class="form-stack">
                                 <input x-field t:label="kbDocTitle|标题" class="form-input" name="title" id="wb-doc-title" required maxlength="200">
                                 <textarea x-field t:label="kbContent|正文" class="form-textarea" name="content" id="wb-doc-content" rows="12" required></textarea>
-                                <label class="ai-wb-review">
-                                    <input type="checkbox" required class="form-check-input">
+                                <label class="checkbox ai-wb-review">
+                                    <input type="checkbox" required>
                                     <span t="wbKBAccept">我已复核内容，同意向工程成员共享。</span>
                                 </label>
                                 <button type="submit" class="btn btn-primary" t="wbKBSave">确认新建文档</button>
@@ -256,6 +330,53 @@
                         {{end}}
                     </footer>
                 </dialog>
+                <template data-wb-draft>
+                    <div class="ai-wb-confirm-head">
+                        <span data-draft-only="discount" t="opCardTitle">创建停用折扣草稿</span>
+                        <span data-draft-only="purchase" t="opBuyCard">保存采购草稿</span>
+                        <span data-draft-only="product" t="opCopyCard">更新商品草稿的副标题</span>
+                        <span data-draft-only="seo" t="opSeoCard">更新商品草稿的 SEO</span>
+                    </div>
+                    <div data-draft-only="purchase" data-draft-summary></div>
+                    <dl class="ai-wb-draft">
+                        <div><dt t="wbScopeProject">工程</dt><dd><bdi data-project-name></bdi> <code data-draft-key="projectId"></code></dd></div>
+                        <div data-draft-only="discount">
+                            <dt t="opDraftTitle">折扣名称</dt><dd><bdi data-draft-key="name"></bdi></dd>
+                            <dt t="opCardRate">优惠比例</dt><dd><strong data-draft-key="percentOff"></strong>%</dd>
+                            <dt t="opWho">适用订单</dt><dd><span data-first t="opFirst">仅首单</span><span data-all t="opAll">全部订单</span></dd>
+                        </div>
+                        <div data-draft-only="purchase">
+                            <dt t="opBuyCode">采购单号</dt><dd><bdi data-draft-key="code"></bdi></dd>
+                            <dt t="opSourcePick">采购来源</dt><dd><code data-draft-key="sourceId"></code></dd>
+                            <dt t="opDepotPick">收货仓库</dt><dd><code data-draft-key="warehouseId"></code></dd>
+                            <dt t="opSku">商品 SKU</dt><dd><bdi data-draft-key="skuCode"></bdi></dd>
+                            <dt t="opQty">采购数量</dt><dd><strong data-draft-key="quantity"></strong></dd>
+                            <dt t="opUnit">单价</dt><dd><bdi data-draft-key="currency"></bdi> <bdi data-draft-key="unitPrice"></bdi></dd>
+                            <dt t="opRemark">备注</dt><dd><bdi data-draft-key="remark"></bdi></dd>
+                        </div>
+                        <div data-draft-only="product seo">
+                            <dt t="opProductPick">商品草稿</dt><dd><bdi data-draft-key="name"></bdi> <code data-draft-key="productId"></code></dd>
+                            <dt t="opRevision">草稿版本</dt><dd><code data-draft-key="revision"></code></dd>
+                        </div>
+                        <div data-draft-only="product">
+                            <dt t="opOldSubtitle">原副标题</dt><dd><bdi data-draft-key="before.subtitle"></bdi></dd>
+                            <dt t="opSubtitle">新副标题</dt><dd><strong data-draft-key="after.subtitle"></strong></dd>
+                        </div>
+                        <div data-draft-only="seo">
+                            <dt t="opOldSeoTitle">原 SEO 标题</dt><dd><bdi data-draft-key="before.seoTitle"></bdi></dd>
+                            <dt t="opNewSeoTitle">新 SEO 标题</dt><dd><strong data-draft-key="after.seoTitle"></strong></dd>
+                            <dt t="opOldSeoDesc">原 SEO 描述</dt><dd><bdi data-draft-key="before.seoDescription"></bdi></dd>
+                            <dt t="opNewSeoDesc">新 SEO 描述</dt><dd><strong data-draft-key="after.seoDescription"></strong></dd>
+                        </div>
+                    </dl>
+                    <span data-draft-only="discount" t="opCardState">不会自动启用，不可叠加</span>
+                    <span data-draft-only="purchase" t="opBuyState">不下单、不入库，不改变库存。</span>
+                    <span data-draft-only="product seo" t="opCopyState">仅更新该版本的草稿，不发布。若已开启自动预译，保存可能触发预译。</span>
+                    <details class="ai-wb-draft-params">
+                        <summary t="opCardParams">查看完整参数</summary>
+                        <pre class="ai-wb-confirm-diff"></pre>
+                    </details>
+                </template>
                 <template data-wb-batch>
                     <div class="ai-wb-batch-header">
                         <strong data-import t="wbDraftBatch">导入商品草稿</strong>
@@ -292,9 +413,11 @@
                         <button type="button" class="btn btn-primary" data-wb-skill-close t="skBack">返回填写目标</button>
                     </footer>
                 </dialog>
+                {{if replicaOK}}{{yield replicaDraft()}}{{end}}
                 <template data-wb-decision>
                     <div class="ai-wb-confirm-actions">
                         <span role="status" class="text-mute text-sm" t:data-executed="wbExecuted|已执行" t:data-cancelled="aiTaskCancelled|已取消"></span>
+                        <a x-if='canAccess("/api/page/list", "GET")' class="btn btn-sm" data-wb-open-draft href="/workbench" hidden t="wbRepEdit">打开草稿编辑器</a>
                         <button type="button" class="btn btn-sm btn-ghost" data-cancel t="commonCancel">取消</button>
                         <button type="button" class="btn btn-sm btn-primary" data-ok t="wbConfirmNow">确认执行</button>
                     </div>
@@ -309,6 +432,7 @@
                     </button>
                     {{end}}
                     <span class="text-mute text-sm" data-wb-task-note hidden></span>
+                    <button x-if='canAccess("/api/ai/chat","POST")' type="button" class="btn btn-sm" data-operation-return hidden t="opReport">查看经营行动</button>
                 </div>
                 <div class="ai-wb-stream">
                     <div class="ai-wb-turns" data-wb-turns aria-live="polite"></div>
@@ -326,6 +450,7 @@
                         </div>
                         <div class="wb-popover-body ai-wb-pop-body">
                             <p class="form-hint" t="wbFileHint">XLSX、DOCX、PDF 选中后上传到本站提取文本，点击发送后交给模型。支持单张工作表，不读取扫描件。</p>
+                            <button x-if="replicaOK" type="button" class="btn btn-sm" data-wb-replica-open t="wbReplica">复刻为草稿</button>
                             <button class="btn btn-sm" type="button" data-wb-search-open t="wbWebSearch">联网检索</button>
                             <select class="form-select ai-wb-pop-select" data-wb-project-select data-wb-native t:aria-label="wbScopeProject|工程">
                                 <option value="" t="wbScopeAll">全局（未指定工程）</option>
@@ -446,8 +571,8 @@
                                     <span class="ai-wb-ctx-val" data-wb-ctx-avail>128K</span>
                                 </div>
                             </div>
-                            <label class="ai-wb-ctx-toggle">
-                                <input type="checkbox" class="form-check-input" data-wb-auto-compact checked>
+                            <label class="checkbox ai-wb-ctx-toggle">
+                                <input type="checkbox" data-wb-auto-compact checked>
                                 <span t="wbAutoCompact">自动压缩（≥80% 触发）</span>
                             </label>
                             <button type="button" class="btn btn-sm ai-wb-compact-btn" data-wb-compact-now t="wbCompactNow">立即压缩上下文</button>
@@ -494,19 +619,64 @@
                         </button>
                     </div>
                     <div class="ai-wb-composer">
+                        {{if canAccess("/api/ai/chat", "POST")}}{{yield browserPanel(replica=replicaOK)}}{{end}}
                         <div class="ai-wb-compose-head">
                             <div class="ai-wb-assist" role="radiogroup" t:aria-label="wbAssist|工作方式">
                                 <button type="button" class="ai-wb-workflow-btn is-active" role="radio" aria-checked="true" data-wb-assist="standard" t="wbAstandard">日常助手</button>
-                                <button type="button" class="ai-wb-workflow-btn" role="radio" aria-checked="false" data-wb-assist="team" t:data-help="wbHteam|两位专业顾问按任务分工，主助手汇总。额外调用两次模型。" t="wbAteam">团队协作</button>
-                                <span class="ai-wb-workflow-help" data-wb-help aria-live="polite"></span>
+                                <button type="button" class="ai-wb-workflow-btn" role="radio" aria-checked="false" data-wb-assist="smart" t:data-help="wbHsmart|简单问题直接回答。跨领域分析或明确要求复核时，主责、复核与汇总最多调用 3 次模型。" t="wbAsmart">智能协作</button>
+                                <button type="button" class="ai-wb-workflow-btn" role="radio" aria-checked="false" data-wb-assist="team" t:data-help="wbHteam|主责专家分析，独立复核后由主助手汇总。最多额外调用两次模型。" t="wbAteam">团队协作</button>
                             </div>
+                            <label class="ai-wb-role">
+                                <span data-wb-role-label t="wbRolePick">预设角色</span>
+                                <span data-wb-lead-label hidden t="wbExpertLead">主责专家</span>
+                                <select class="form-select" data-wb-native data-wb-specialist aria-describedby="wb-role-info">
+                                    <option value="" t:data-team="wbAutoExpert|根据任务自动选择" t="wbRoleDefault">默认助手</option>
+                                    <optgroup hidden data-wb-custom-roles t:label="exMine|我的角色"></optgroup>
+                                    {{yield expertChoices()}}
+                                </select>
+                            </label>
+                            <label class="ai-wb-auto-role"><input type="checkbox" checked data-wb-auto-role>
+                                <span t="exMatchAuto">自动选角</span>
+                            </label>
+                            <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="experts" data-drawer-open
+                                    data-drawer-src="/admin/ai/workbench/manage/experts" t:data-drawer-title="exCenter|角色管理" data-drawer-size="wide" t="exCenter">角色管理</button>
+                            <span class="ai-wb-workflow-help" data-wb-help aria-live="polite"></span>
                             <div class="ai-wb-attached" data-wb-attached></div>
+                        </div>
+                        <div class="ai-wb-role-info" id="wb-role-info" data-wb-role-info aria-live="polite" hidden>
+                            <span data-wb-role-solo t="wbRoleSolo">不调用工具。切换会话或范围后重置。</span>
+                            <span data-wb-role-custom hidden t="exReadOnly">个人角色只读，按预设使用所选资料。切换会话或范围后重置。</span>
+                            <span data-wb-role-team hidden t="wbRoleTeam">仅本轮生效，团队只读复核。</span>
+                            <span data-wb-role-limit hidden t="wbRoleLimit">仅审阅本轮提问和附件，请先脱敏。</span>
+                            <button type="button" class="btn btn-ghost btn-sm" data-wb-role-reset t="wbRoleReset">恢复默认</button>
+                            <button type="button" class="ai-wb-role-example" data-wb-role-example>
+                                <span t="wbRoleTry">试着问</span> <span data-wb-role-text></span>
+                            </button>
+                        </div>
+                        <div class="ai-wb-experts" data-wb-experts hidden
+                             t:data-prompt="wbKwPrompt|请分析这份已保存的关键词报告，按搜索意图分组，指出机会和数据缺口，给出可人工核对的商品 SEO 标题和描述草案。">
+                            {{if canAccess("/admin/traffic/keywords","GET")}}
+                            <label><span t="wbKwSource">关键词研究报告</span>
+                                <select class="form-select" data-wb-native data-wb-research>
+                                    <option value="" t="wbKwNone">不附加报告</option>
+                                    <option value="latest" t="wbKwLatest">最近的可用报告</option>
+                                    <option value="id" t="wbKwPick">指定报告编号</option>
+                                </select>
+                            </label>
+                            <label hidden data-wb-research-number><span t="wbKwNumber">报告编号</span>
+                                <input class="form-input" type="text" inputmode="numeric" pattern="[1-9][0-9]{0,18}" maxlength="19" data-wb-research-id required disabled>
+                            </label>
+                            <a href="/admin/traffic/keywords" target="_blank" rel="noopener" data-wb-research-link t="wbKwHistory">查看历史报告</a>
+                            <small data-wb-research-info hidden t="wbKwRead">只使用当前工程已保存的报告，不重新拉取数据。发送后将调用模型。</small>
+                            <small data-wb-research-help hidden t="wbKwScope">请选择工程、取消站点限制。报告仅适用于普通团队分析或 SEO 任务，不与技能、文件或图片混用。</small>
+                            {{end}}
                         </div>
                         {{if skillOK}}
                         <div class="ai-wb-skill-edit" data-wb-skill-edit hidden>
                             <span t="wbFlowOnly">本轮只读</span>
                             <button type="button" class="btn btn-sm" data-wb-skill-edit-btn t="skMaterials">资料与示例</button>
                         </div>
+                        <a x-if='canAccess("/admin/ai/skills/toggle", "POST")' class="btn btn-sm" hidden href="/admin/ai/skills" target="_blank" rel="noopener" data-repo-intent t="skRepoIntent">打开工程技能页，预览此 GitHub 仓库</a>
                         <p hidden class="ai-wb-flow-error" data-wb-skill-error role="alert" t:data-missing="skMissing|所选技能已不可用，请重新选择。" t:data-limit="skInputLimit|技能目标和正文分别最多 12,000 字符，文件正文也受此限制。"></p>
                         {{end}}
                         <div hidden class="ai-wb-load-error text-sm" data-wb-bootstrap-error role="alert">
@@ -520,6 +690,20 @@
                             </span>
                             <button class="btn btn-sm btn-ghost" type="button" data-wb-reload t="wbReload">重新加载</button>
                         </div>
+                        <div class="ai-wb-flow-editor" data-wb-operation hidden role="status"
+                             t:data-discount="opPreview|预演折扣草稿" t:data-purchase="opBuyPreview|预演采购补货"
+                             t:data-product="opCopyPreview|优化商品副标题" t:data-seo="opSeoPreview|优化商品 SEO">
+                            <strong t="opBound">已关联经营行动</strong>
+                            <bdi data-wb-operation-label></bdi>
+                            <span data-op-plan-hint t="opForReview">核对后发送</span>
+                            <span hidden data-op-preview-hint t="opFixedHint">只按表单预演，不调用模型。修改参数请解除绑定，再从经营行动重新填写。</span>
+                            <details hidden data-op-locked>
+                                <summary t="opFixed">查看已锁定的预演参数</summary>
+                                <p data-op-values></p>
+                            </details>
+                            <button type="button" class="btn btn-sm btn-ghost" data-wb-operation-clear t="opDetach">解除绑定</button>
+                        </div>
+                        <p hidden role="alert" class="ai-wb-flow-error" data-wb-operation-error t="opScopeGuard">请先解除经营行动绑定，再切换范围或添加资料。</p>
                         <div class="ai-wb-flow-editor" data-wb-flow-editor hidden>
                             <strong data-wb-flow-caption></strong>
                             <span t:title="wbReadOnlyHint|仅整理资料与建议，不会提交业务变更。" t="wbFlowOnly">本轮只读</span>
@@ -560,17 +744,23 @@
                                 </button>
                                 <button type="button" class="btn btn-primary ai-wb-send-btn" data-wb-task-create>
                                     <span class="ai-wb-send-ico" data-wb-send-ico aria-hidden="true">{{ icon("arrow-up") }}</span>
-                                    <span data-wb-send-label t="wbSend">发送</span>
+                                    <span data-wb-send-label t:data-preview="opRunPreview|发起预演" t="wbSend">发送</span>
                                 </button>
                             </div>
                         </div>
                     </div>
                     <div class="ai-wb-shortcuts">
+                        <button type="button" class="btn btn-ghost btn-sm" x-if='canAccess("/api/ai/chat", "POST")' data-wb-guide-open>{{icon("search")}} {{t("guideFind", "找功能")}}</button>
+                        <button x-if="replicaOK" type="button" class="btn btn-ghost btn-sm" data-wb-replica-open>{{icon("copy")}} {{t("wbReplica", "复刻为草稿")}}</button>
                         {{if skillOK}}
                         <button type="button" class="btn btn-ghost btn-sm" data-wb-skill-open>{{icon("book-open")}} {{t("skContent", "内容技能")}}</button>
                         {{end}}
                         <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="daily" data-drawer-open data-drawer-src="/admin/ai/workbench/manage?panel=daily" t:data-drawer-title="aiManageAuto|自动化巡检" data-drawer-size="wide">{{ icon("calendar-clock") }} {{ t("aiManageAuto", "自动化巡检") }}</button>
                         <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="memory" data-drawer-open data-drawer-src="/admin/ai/workbench/manage?panel=memory" t:data-drawer-title="aiManageMemory|个人记忆" data-drawer-size="wide">{{ icon("notebook-tabs") }} {{ t("aiManageMemory", "个人记忆") }}</button>
+                        <button type="button" class="btn btn-ghost btn-sm" data-wb-manage="tools" data-drawer-open data-drawer-src="/admin/ai/workbench/manage/tools" t:data-drawer-title="aiMyTools|我的工具" data-drawer-size="wide">
+                            {{icon("wrench")}} {{t("aiMyTools", "我的工具")}} <span id="wb-tool-count" aria-live="polite"></span>
+                        </button>
+                        <button hidden type="button" data-wb-tool-count-refresh data-read-src="/admin/ai/workbench/manage/tool-count" data-read-target="#wb-tool-count" data-read-swap="innerHTML" t="aiManageRefresh">刷新</button>
                         <button type="button" class="btn btn-ghost btn-sm" data-wb-capabilities data-wb-manage="capabilities" data-drawer-open data-drawer-src="/admin/ai/workbench/capabilities" t:data-drawer-title="wbCanDo|我能做什么" data-drawer-size="wide">{{ icon("circle-question-mark") }} {{ t("wbCanDo", "我能做什么") }}</button>
                         <details hidden data-wb-suggestions>
                             <summary t="wbSuggLabel">常用提问</summary>

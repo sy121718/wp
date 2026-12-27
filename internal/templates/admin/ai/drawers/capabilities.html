@@ -1,3 +1,4 @@
+{{import "../components/capability_filter.html"}}
 {{q := .Query}}
 {{base := queryURL("/admin/ai/workbench/capabilities", "projectId", q.ProjectID, "siteId", q.SiteID)}}
 <section id="ai-capabilities" class="aim" data-drawer-fragment data-drawer-readonly>
@@ -33,8 +34,10 @@
         {{end}}
     </div>
     {{else}}
+    <p class="aim-intro" t="wbCanBasis">仅列出本次账号获授权的 OpenAPI 操作，不涵盖全部后台功能。按预演确认模式判断，其他模式的限制可能不同。</p>
     <p class="aim-intro" t="aiCanExplain">以下操作已获账号授权。执行时还会检查工程、站点、执行模式及业务条件。仅查询模式不会写入数据。</p>
     {{if q.Domain == ""}}
+    <strong>{{t("wbCanTotal","授权目录共 {count} 项",map("count",.Counts.Total))}}</strong>
     <div x-if="!.Domains" x-empty>{{t("aiCanEmpty","当前账号没有可列出的助手操作。")}}</div>
     <div class="aim-tiles">
         {{range _, entry := .Domains}}
@@ -48,14 +51,44 @@
     {{else}}
     <div><button type="button" class="btn btn-sm btn-ghost" :data-read-src="base" data-read-target="#ai-capabilities"
                  data-read-swap="outerHTML" t="aiCanBack">返回全部分类</button></div>
-    <div x-if="!.Actions" x-empty>{{t("aiCanEmpty","当前账号没有可列出的助手操作。")}}</div>
+    {{filterBase := queryURL(base,"domain",q.Domain,"search",q.Search)}}
+    <div class="aim-top" role="group" t:aria-label="wbCanFilter|按操作可用性筛选">
+        {{yield availabilityFilter(baseURL=filterBase, selected=q.Availability, state="", text=t("wbCanAll","本类全部（{count}）",map("count",.Counts.Total)))}}
+        {{yield availabilityFilter(baseURL=filterBase, selected=q.Availability, state="read", text=t("wbCanRead","可查询（{count}）",map("count",.Counts.Read)))}}
+        {{yield availabilityFilter(baseURL=filterBase, selected=q.Availability, state="confirm", text=t("wbCanConfirm","需确认（{count}）",map("count",.Counts.Confirm)))}}
+        {{yield availabilityFilter(baseURL=filterBase, selected=q.Availability, state="scope", text=t("wbCanScope","范围受限（{count}）",map("count",.Counts.Scope)))}}
+        {{yield availabilityFilter(baseURL=filterBase, selected=q.Availability, state="unsupported", text=t("wbCanBlocked","不可预演（{count}）",map("count",.Counts.Unsupported)))}}
+        {{if .Counts.Report || q.Availability == "report"}}
+        {{yield availabilityFilter(baseURL=filterBase, selected=q.Availability, state="report", text=t("wbCanReport","需选报告（{count}）",map("count",.Counts.Report)))}}
+        {{end}}
+    </div>
+    <form method="get" action="/admin/ai/workbench/capabilities" class="aim-page-search" data-read-target="#ai-capabilities" data-read-swap="outerHTML">
+        <input type="hidden" name="projectId" :value="q.ProjectID">
+        <input type="hidden" name="siteId" :value="q.SiteID">
+        <input type="hidden" name="domain" :value="q.Domain">
+        <input type="hidden" name="availability" :value="q.Availability">
+        <input type="search" class="form-input" name="search" maxlength="80" :value="q.Search"
+               t:aria-label="wbCanSearch|在本分类中搜索操作" t:placeholder="wbCanSearch|在本分类中搜索操作">
+        <button type="submit" class="btn btn-sm" t="aiManageFind">搜索</button>
+    </form>
+    <div x-if="!.Actions" x-empty>{{t("wbCanNone","没有匹配的操作，请更换筛选条件。")}}</div>
     <article x-for="entry in .Actions" class="aim-action">
         <strong>{{entry.Summary}}</strong>
         <span class="aim-top">
-            {{if !entry.ScopeAllowed}}<span x-badge tone="mute" t="aiCanNoScope">当前范围不可用</span>
-            {{else if entry.ReadOnly}}<span x-badge tone="success" t="aiCanRead">查询</span>
-            {{else if entry.SupportsDryRun}}<span x-badge tone="info" t="aiCanPreview">可预演的修改</span>
-            {{else}}<span x-badge tone="warning" t="aiCanWrite">修改</span>{{end}}
+            {{if entry.Availability == "scope"}}
+                <span x-badge tone="mute" t="aiCanNoScope">当前范围不可用</span>
+                <small x-if='entry.RequiredScope == "project"' t="wbCanProject">须选择工程且不限站点</small>
+                <small x-if='entry.RequiredScope == "global"' t="wbCanGlobal">仅限全局范围</small>
+            {{else if entry.Availability == "read"}}
+                <span x-badge tone="success" t="aiCanRead">查询</span>
+            {{else if entry.Availability == "confirm"}}
+                <span x-badge tone="info" t="wbCanCheck">预演后确认</span>
+                <small x-if="entry.NeedsCSV" t="wbCanCSV">需附商品 CSV</small>
+            {{else if entry.Availability == "report"}}
+                <span x-badge tone="info" t="wbCanChoose">需在团队协作中选定报告</span>
+            {{else}}
+                <span x-badge tone="warning" t="wbCanNoDry">无法预演，此模式下不可执行</span>
+            {{end}}
         </span>
     </article>
     {{end}}

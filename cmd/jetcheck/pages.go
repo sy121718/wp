@@ -274,7 +274,7 @@ func checkPageFields(opt pageCheckOptions) (*pageFieldReport, error) {
 	if len(loaders) > 1 {
 		loader = multi.NewLoader(loaders...)
 	}
-	set := jet.NewSet(loader, jet.WithSafeWriter(nil), jet.InDevelopmentMode(), viewjet.WithAdminSugar())
+	set := jet.NewSet(loader, jet.WithSafeWriter(nil), jet.InDevelopmentMode(), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
 	for _, path := range paths {
 		content, readErr := os.ReadFile(path)
 		if readErr != nil {
@@ -1007,11 +1007,8 @@ func resolveTemplatePath(roots []string, name string) (string, string, bool) {
 		if fileExists(base) {
 			return base, relTemplatePath(root, base), true
 		}
-		for _, suffix := range []string{".jet", ".html.jet", ".jet.html", ".html"} {
-			if fileExists(base + suffix) {
-				path := base + suffix
-				return path, relTemplatePath(root, path), true
-			}
+		if path := base + ".html"; fileExists(path) {
+			return path, relTemplatePath(root, path), true
 		}
 	}
 	return "", "", false

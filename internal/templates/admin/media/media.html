@@ -14,6 +14,7 @@
 {{canDelete := canAccess("/api/media/delete", "POST")}}
 {{canBulk := canBatchDl || canDelete}}
 <div class="stack">
+ <a x-if='canAccess("/api/media/list","GET")' class="btn" href="/admin/media/optimization" t="medOptTitle">批量图片优化</a>
 <div class="media-lib" id="media-lib" data-page="1" data-type="all" data-category="0"
      {{if canBulk}} data-can-bulk="1"{{end}}
      {{if canDelete}} data-can-delete="1"{{end}}
@@ -57,9 +58,9 @@
         {{end}}
         {* 媒体库的网格 / 列表切换就是本页唯一的视图开关：标记 data-list-custom-view，
            admin.js 不再补一份通用「卡片」切换，只补字段显示与刷新。 *}
-        <div class="media-view-toggle" data-list-custom-view>
-            <button type="button" class="is-active" id="ml-view-grid" t:title="medViewGrid|网格视图" t:aria-label="medViewGrid|网格视图" aria-pressed="true">▦</button>
-            <button type="button" id="ml-view-list" t:title="medViewList|列表视图" t:aria-label="medViewList|列表视图" aria-pressed="false">☰</button>
+        <div class="wb-seg" data-wb-seg="1" data-list-custom-view>
+            <button type="button" class="wb-seg-item wb-seg-btn is-active" id="ml-view-grid" t:title="medViewGrid|网格视图" t:aria-label="medViewGrid|网格视图" aria-pressed="true">▦</button>
+            <button type="button" class="wb-seg-item wb-seg-btn" id="ml-view-list" t:title="medViewList|列表视图" t:aria-label="medViewList|列表视图" aria-pressed="false">☰</button>
         </div>
     </template>
         <div x-if="canBulk" class="bulk-bar" id="ml-bulk-bar" hidden>
@@ -69,7 +70,7 @@
         </div>
 
         {* 网格 / 列表容器 *}
-        <div x-if="canBulk" class="media-grid-select"><label><input type="checkbox" id="ml-check-all-grid" t:aria-label="medBulkAllAria|全选当前页附件"> {{ t("medBulkAll", "全选当前页") }}</label></div>
+        <div x-if="canBulk" class="media-grid-select"><label class="checkbox"><input type="checkbox" id="ml-check-all-grid" t:aria-label="medBulkAllAria|全选当前页附件"> {{ t("medBulkAll", "全选当前页") }}</label></div>
         <div class="media-grid" id="ml-grid"></div>
         <div class="media-table-wrap table-wrap table-scroll" id="ml-table" hidden tabindex="0" role="region" t:aria-label="medListAria|媒体列表">
             <table class="data-table">

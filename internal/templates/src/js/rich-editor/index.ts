@@ -32,11 +32,12 @@
     // 子模块 URL 沿用页面现有 /static/ 资源上的资产版本（模板注入的 jsVer，以 ?v= 暴露），
     const versioned = (window.WBUI as WBUIRuntime).assetURL;
 
-    var initialValues = new WeakMap<Element, string>();
+    var initialValues = SRE.initialValues ?? new WeakMap<Element, string>();
+    delete SRE.initialValues;
     var originalValues = new WeakMap<Element, string>();
     var hydratedValues = new WeakMap<Element, string>();
     document.querySelectorAll<RichTrixEditorElement>('trix-editor').forEach(function (editor) {
-        if (editor.inputElement) initialValues.set(editor, editor.inputElement.value);
+        if (editor.inputElement && !initialValues.has(editor)) initialValues.set(editor, editor.inputElement.value);
     });
 
     // 重复执行（partial 里被多次输出、抽屉每次打开）时只做一次启动，之后只补扫新编辑器。

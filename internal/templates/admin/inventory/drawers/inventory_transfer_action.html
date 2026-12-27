@@ -2,7 +2,8 @@
 {* @route GET /admin/inventory/transfers/action/reject *}
 {* @route GET /admin/inventory/transfers/action/ship *}
 {* @route GET /admin/inventory/transfers/action/receive *}
-{* admin/inventory/drawers/inventory_transfer_action.html — 调拨单审批 / 驳回 / 出货 / 签收抽屉片段（单根 data-drawer-fragment）。 *}
+{* @route GET /admin/inventory/transfers/action/return *}
+{* admin/inventory/drawers/inventory_transfer_action.html — 调拨单审批 / 驳回 / 出货 / 签收 / 退回抽屉片段（单根 data-drawer-fragment）。 *}
 {{tr := .Transfer}}
 {{if .Action == "approve" && tr.Actions.CanReview}}
 <form x-drawer method="post" class="perm-drawer" id="tr-approve-form" action="/api/inventory/transfer/approve"
@@ -34,6 +35,10 @@
       t:saveLabel="invTrShipSubmit|确认出货" t:cancelLabel="uiActionCancel|取消">
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="id" :value="tr.ID">
+    <div class="form-grid">
+        <input x-field t:label="invTrShipCurr|运费币种" class="form-input" id="tr-ship-currency" type="text" name="shippingCurrency" value="CNY" maxlength="10" autocomplete="off">
+        <input x-field t:label="invTrShipFee|调拨运费" class="form-input" id="tr-ship-cost" type="number" name="shippingCost" step="0.01" min="0" value="0" autocomplete="off">
+    </div>
     <div class="form-group">
         <label class="form-label req" t="invTrAttach">出货凭证</label>
         <p class="hint" t="trShipFileHint">至少上传一张出货凭证（交货单 / 出库单照片）。没有凭证的移库事后无法证明货是谁交出去的。</p>
@@ -61,6 +66,31 @@
             <option x-if="w.ID != tr.FromWarehouseID && w.ID != tr.ToWarehouseID" :value="w.ID">{{w.Name}} ({{w.Code}})</option>
             {{end}}
         </select>
+    <div x-if="len(tr.Items) > 0" class="form-group">
+        <label class="form-label" t="invTrRecvLines">逐行签收明细</label>
+        <p class="hint" t="invTrRecvHint">默认按应发数量全额签收；如实收少于应发，必须填写差异原因。</p>
+        <table x-table class="data-table">
+            <template x-slot="head">
+                <th>SKU</th>
+                <th t="invTrShipQty">应发数量</th>
+                <th t="invTrRecvQty">实收数量</th>
+                <th t="invTrDiffWhy">差异原因</th>
+            </template>
+            <tr x-for="it in tr.Items">
+                <td data-label="SKU">
+                    <input type="hidden" name="itemIds" :value="it.ID">
+                    <code>{{it.SKUCode}}</code>
+                </td>
+                <td t:data-label="invTrShipQty|应发数量">{{it.Quantity}}</td>
+                <td t:data-label="invTrRecvQty|实收数量">
+                    <input class="form-input" type="number" name="receivedQuantities" min="0" :max="it.Quantity" :value="it.Quantity" required>
+                </td>
+                <td t:data-label="invTrDiffWhy|差异原因">
+                    <input class="form-input" type="text" name="discrepancyReasons" maxlength="300" t:placeholder="invTrDiffPh|存在差异时必填" autocomplete="off">
+                </td>
+            </tr>
+        </table>
+    </div>
     <div class="form-group">
         <label class="form-label req" t="invTrAttach">签收凭证</label>
         <p class="hint" t="trRecvFileHint">至少上传一张签收凭证（签收单 / 收货人签字照片）。没有凭证的移库事后无法证明是谁签收的。</p>
@@ -72,6 +102,14 @@
         </div>
     </div>
     <input x-field t:label="invTrRemark|备注" class="form-input" id="tr-receive-remark" type="text" name="remark" maxlength="200" autocomplete="off">
+</form>
+{{else if .Action == "return" && tr.Actions.CanReceive}}
+<form x-drawer method="post" class="perm-drawer" id="tr-return-form" action="/api/inventory/transfer/return"
+      t:saveLabel="invTrRetSubmit|确认退回源仓" t:cancelLabel="uiActionCancel|取消">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="id" :value="tr.ID">
+    <p class="hint" t="invTrRetHint">在途异常退回会将本次全部调拨数量加回源仓在库，并还原源仓原批次余量。</p>
+    <textarea x-field t:label="invTrRetWhy|退回原因" class="form-textarea" id="tr-return-reason" name="reason" rows="3" required maxlength="500" t:placeholder="invTrRetWhyPh|写明在途退回原因：丢件拦截 / 破损退回 / 目的仓拒收……"></textarea>
 </form>
 {{else}}
 <div data-drawer-fragment data-drawer-readonly role="alert" t="ErrTrfStatusBad">调拨单当前状态不允许这个操作</div>

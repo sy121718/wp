@@ -431,7 +431,9 @@ test("发布按保存→构建→发布顺序，失败保留错误并恢复忙�
     persistDraft(doc) {
       return host.save(this, doc);
     },
-    afterSave() {},
+    afterSave() {
+      this.saveState = "saved";
+    },
   };
   assert.equal(await host.publish(wb), false);
   assert.deepEqual(
@@ -440,6 +442,27 @@ test("发布按保存→构建→发布顺序，失败保留错误并恢复忙�
   );
   assert.equal(wb.busy, false);
   assert.equal(wb.saveState, "error");
+
+  // 发布构建失败时若保存后又有新修改，不得用 error 覆盖 dirty（否则退出保护会误判为无未保存修改）。
+  const dirtyWb = {
+    draftVersion: 1,
+    doc: { root: [] },
+    busy: false,
+    saveState: "dirty",
+    renderUI() {},
+    setNotice(t) {
+      this.notice = t;
+    },
+    persistDraft(doc) {
+      return host.save(this, doc);
+    },
+    afterSave() {
+      this.saveState = "dirty";
+    },
+  };
+  assert.equal(await host.publish(dirtyWb), false);
+  assert.equal(dirtyWb.busy, false);
+  assert.equal(dirtyWb.saveState, "dirty");
 });
 
 test("模板/块发布退化为保存草稿", () => {
@@ -798,6 +821,11 @@ test("浏览器契约读口拒绝非 2xx、坏信封、错误字段类型与缺�
   await assert.rejects(host.searchProducts({ q: "cup" }), /无权限/);
   resp = mkRes(200, { code: 200, message: "成功", data: [{ id: "p1", name: "Cup", slug: "cup" }] });
   await assert.rejects(host.searchProducts({ q: "cup" }), /商品搜索返回格式异常/);
+  const product={id:"p1",name:"Cup",slug:"cup",sku:"CUP-001",defaultImage:""};
+  resp = mkRes(200, {code:200,message:"成功",data:[product]});
+  assert.deepEqual(await host.searchProducts({ q:"CUP-001" }),[product]);
+  resp = mkRes(200, {code:200,message:"成功",data:[{...product,sku:123}]});
+  await assert.rejects(host.searchProducts({ q:"cup" }),/商品搜索返回格式异常/);
   resp = mkRes(200, { code: 200, message: "成功", data: null });
   assert.deepEqual(await host.searchProducts({ q: "cup" }), []);
 
@@ -863,4 +891,108 @@ test('属性面板只合并同一宿主的相同在途请求，旧请求完成�
   calls[3].resolve(html('重试'));
   calls[4].resolve(html('已编辑'));
   assert.deepEqual(await Promise.all([retry, edited]), ['重试', '已编辑']);
+});
+
+test("同一节点只切页签复用全量片段，文档、设备、节点变化及主动刷新重新读取", async () => {
+  let count = 0;
+  const {host} = loadHost(pageMeta(), {fetch: async () => new Response(String(++count), {headers: {"Content-Type":"text/html"}})});
+  const wb = {doc:{root:[]}, device:"desktop"};
+  const read = (id, reason) => host.fetchInspector(wb, {id}, reason);
+  await read("a");
+  for (const tab of ["layout","style","motion","logic"]) {
+    wb.tab = tab;
+    await read("a","tab");
+  }
+  assert.equal(count,1);
+  wb.doc.root.push({id:"b"});
+  assert.equal(await read("a","tab"),"2");
+  wb.device = "tablet";
+  assert.equal(await read("a","tab"),"3");
+  assert.equal(await read("b","tab"),"4");
+  assert.equal(await read("b"),"5");
+});
+
+test("面板请求迟到或刷新失败，切页签不会回退到旧片段", async () => {
+  const calls = [];
+  const {host} = loadHost(pageMeta(), {fetch: () => new Promise(resolve => calls.push(resolve))});
+  const wb = {doc:{root:[]}, device:"desktop"};
+  const read = (id,reason) => host.fetchInspector(wb,{id},reason);
+  const html = text => new Response(text,{headers:{"Content-Type":"text/html"}});
+  const older = read("a");
+  const newer = read("b");
+  calls[1](html("当前节点"));
+  await newer;
+  calls[0](html("上一次选中"));
+  await older;
+  const switched = read("b","tab");
+  assert.equal(calls.length,2);
+  assert.equal(await switched,"当前节点");
+  const failed = read("b");
+  calls[2](new Response("错误",{status:500}));
+  await assert.rejects(failed,/面板请求失败/);
+  const retry = read("b","tab");
+  assert.equal(calls.length,4);
+  calls[3](html("重试成功"));
+  assert.equal(await retry,"重试成功");
+});
+
+test("新标签预览使用当前快照，后续画布提交恢复编辑桥和目标，不写入草稿", () => {
+  for (const base of ["page","template","instance"]) {
+    const meta = {pageId:"doc",saveBase:base,projectId:"proj",lang:"en-US",entityType:"product",entityId:"p1"};
+    const {host,document,requests} = loadHost(meta);
+    const inputs = {};
+    const submissions = [];
+    const form = {
+      style:{}, elements:{namedItem: name => inputs[name]},
+      appendChild(el){inputs[el.name] = el;},
+      submit() {
+        submissions.push({
+          target:this.target, rel:this.rel, action:this.action, method:this.method,
+          fields:Object.fromEntries(Object.entries(inputs).map(([key,input]) => [key,input.value])),
+        });
+      },
+    };
+    let mounted = null;
+    document.createElement = tag => tag === "form" ? form : {};
+    document.body.appendChild = el => { mounted = el; };
+    document.getElementById = id => id === "wb-preview-form" ? mounted : null;
+    const wb = {doc:{root:[]},draftVersion:7,previewState:"empty"};
+    host.submitPreview(wb,{name:"wb-canvas"});
+    wb.doc.root.push({id:"btn",type:"core.button",props:{text:"尚未保存"}});
+    host.submitPreview(wb,null);
+    host.submitPreview(wb,{name:"wb-canvas"});
+    assert.deepEqual(submissions.map(row => [row.target,row.rel,row.fields.editor]),[
+      ["wb-canvas","","1"],["_blank","noopener","0"],["wb-canvas","","1"],
+    ]);
+    const standalone = submissions[1];
+    assert.equal(standalone.method,"POST");
+    assert.equal(standalone.action,"/workbench/"+(base==="page"?"":"template/")+"preview?previewState=empty");
+    assert.equal(standalone.fields.draftDocument,JSON.stringify(wb.doc));
+    assert.equal(standalone.fields.csrf_token,"csrf");
+    assert.equal(standalone.fields.lang,"en-US");
+    assert.equal(standalone.fields.projectId,"proj");
+    assert.equal(standalone.fields[base==="instance"?"instance":"id"],"doc");
+    if(base==="page") assert.equal(standalone.fields.expectedVersion,"7");
+    else assert.equal(standalone.fields.entityId,"p1");
+    assert.equal(requests.length,0);
+    assert.equal(wb.draftVersion,7);
+  }
+});
+
+test('依赖整页上下文的节点及容器直接触发完整预览，普通子树仍请求节点片段', async () => {
+  const calls = [];
+  const {host} = loadHost({projectId: 'project'}, {fetch: async (path, opts) => {
+    calls.push(JSON.parse(opts.body).node);
+    return Response.json({code: 200, message: '成功', data: {html: '<p>片段</p>', css: '.p{}'}});
+  }});
+  const preview = node => host.fetchNodePreview({findNode: () => node}, 'root');
+  for (const type of ['core.checkoutForm','core.globalref','core.entityExtraSlot','core.languages','core.addToCart','core.productSelector','core.productGallery']) {
+    const target = {type, props: {dataMode: 'current'}};
+    assert.deepEqual(await preview(target), {html:'', css:''});
+    assert.deepEqual(await preview({type:'core.container',children:[{type:'core.dialog',children:[target]}]}), {html:'', css:''});
+  }
+  assert.deepEqual(calls, []);
+  const standalone = {type:'core.container',children:[{type:'core.productGallery',props:{dataMode:'static'}},{type:'core.text'}]};
+  assert.deepEqual(await preview(standalone),{html:'<p>片段</p>',css:'.p{}'});
+  assert.deepEqual(calls,[standalone]);
 });

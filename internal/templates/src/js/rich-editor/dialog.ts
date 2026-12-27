@@ -23,10 +23,12 @@
         var input: HTMLInputElement | HTMLTextAreaElement;
         if (field.type === 'textarea') {
             input = document.createElement('textarea');
+            input.className = 'form-textarea sre-dialog-input--area';
             input.rows = field.rows || 6;
             input.value = field.value == null ? '' : String(field.value);
         } else {
             input = document.createElement('input');
+            input.className = 'form-input';
             input.type = field.type === 'number' ? 'number' : 'text';
             if (field.type === 'number') {
                 input.min = String(field.min == null ? 1 : field.min);
@@ -35,11 +37,11 @@
             }
             input.value = field.value == null ? '' : String(field.value);
         }
+        input.setAttribute('data-sre-field', '');
         input.name = field.name;
         if (field.placeholder) {
             input.placeholder = field.placeholder;
         }
-        input.className = field.type === 'textarea' ? 'sre-dialog-input sre-dialog-input--area' : 'sre-dialog-input';
         wrap.appendChild(input);
         return wrap;
     }
@@ -78,7 +80,7 @@
 
         function readValues() {
             var values: RichDialogValues = {};
-            var inputs = body.querySelectorAll<HTMLInputElement>('.sre-dialog-input');
+            var inputs = body.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('[data-sre-field]');
             for (var j = 0; j < inputs.length; j++) {
                 var raw = inputs[j].value;
                 values[inputs[j].name] = inputs[j].type === 'number' ? parseInt(raw, 10) : raw;
@@ -98,7 +100,7 @@
                     btn.addEventListener('click', function () {
                         item.onClick(readValues(), {
                             set: function (name, value) {
-                                var input = body.querySelector<HTMLInputElement>('.sre-dialog-input[name="' + name + '"]');
+                                var input = body.querySelector<HTMLInputElement | HTMLTextAreaElement>('[data-sre-field][name="' + name + '"]');
                                 if (input) {
                                     input.value = String(value);
                                 }

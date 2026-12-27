@@ -1,0 +1,41 @@
+{* @route POST /admin/ai/skills/preview *}
+<article class="stack skill-repo-review" data-skill-review>
+    <header>
+        <h3 class="card-title">{{.Name}}</h3>
+        <p>{{.Description}}</p>
+    </header>
+    <p x-if=".Offline" class="form-hint" t="skRepoUpload">用户上传的 ZIP。仓库名和包内提交号未经 GitHub 核验，请核对来源和摘要。</p>
+    <p x-if="!.Offline" class="form-hint" t="skRepoOnline">本次从 GitHub 公开仓库获取。</p>
+    <code>{{.Repository}} · {{.Entry}}</code>
+    <code x-if=".Revision">Git · {{.Revision}}</code>
+    <code>SHA-256 · {{.Hash}}</code>
+    <div class="action-row">
+        <span>{{t("skRepoFiles", "资料文件")}} · {{.Files}}</span>
+        <span>{{t("skRepoCount", "可检索条目")}} · {{.Records}}</span>
+        <span>{{t("skRepoOmit", "已过滤的条目或文件")}} · {{.Omitted}}</span>
+    </div>
+    <details x-if="len(.Unsupported) > 0">
+        <summary>{{t("skRepoSkip", "未运行的脚本或依赖（最多展示 16 项）")}}</summary>
+        <ul><li x-for="file in .Unsupported">{{file}}</li></ul>
+    </details>
+    <details open>
+        <summary>{{t("skRepoData", "可检索资料样例")}}</summary>
+        <ol class="skill-findings">
+            <li x-for="sample in .Samples">
+                <p>{{sample.Detail}}</p>
+                <small x-for="fact in sample.Evidence">{{fact}}</small>
+            </li>
+        </ol>
+    </details>
+    <form x-if='canAccess("/admin/ai/skills/toggle", "POST") && canAccess("/admin/ai/skills", "GET") && canAccess("/api/project/list", "GET")'
+          data-write method="post" action="/admin/ai/skills/install" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack">
+        {{csrfField()}}
+        <input type="hidden" name="project" :value=".Project">
+        <input type="hidden" name="skill" :value=".Skill">
+        <input type="hidden" name="version" :value=".Version">
+        <p class="form-hint" t="skRepoConfirm">仅当前工程可用。首次导入会启用，更新会保留启停状态。工作台使用时，相关片段会发给当前模型供应商。请在 20 分钟内确认。</p>
+        <button type="submit" class="btn btn-primary" t="skRepoInstall">确认导入此版本</button>
+        <p class="form-hint" data-write-status role="status" hidden></p>
+        <div data-write-result aria-live="polite"></div>
+    </form>
+</article>

@@ -1,5 +1,5 @@
 {* admin/system/components/system_tabs.html — 系统设置跨模块统一标签栏（路由式，保持各自模块权限与表单边界）。
-   active 可选：settings | google | dataforseo | extensions | fx | diagnostics *}
+   active 可选：settings | google | dataforseo | extensions | fx | diagnostics | security *}
 {{import "../../partials/hub_tab.html"}}
 {{block systemTabs(act="")}}
 <nav class="system-hub-tabs" t:aria-label="sysTitle|系统设置">
@@ -14,6 +14,9 @@
     {{end}}
     {{if canAccess("/admin/system/diagnostics", "GET")}}
     {{yield hubTab(href="/admin/system/diagnostics", label=t("diagTitle", "运行诊断"), active=(act == "diagnostics"))}}
+    {{end}}
+    {{if canAccess("/admin/security", "GET")}}
+    {{yield hubTab(href="/admin/security", label=t("navSecurity", "WAF 防护"), active=(act == "security"))}}
     {{end}}
 </nav>
 {{end}}

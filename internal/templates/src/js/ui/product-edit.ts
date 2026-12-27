@@ -223,3 +223,37 @@ function productFormText(fields: FormData, key: string): string | null {
         return payload;
     });
 })(window as WBUITemplatesHost);
+
+// 档位增行仅复制原生表单控件，不计算业务价格。
+document.addEventListener('click', function(event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const remove = target.closest<HTMLButtonElement>('[data-purchase-tier-remove]');
+    if (remove) {
+        const row = remove.closest('[data-purchase-tier]');
+        if (row?.parentElement?.querySelectorAll('[data-purchase-tier]').length === 1) row.querySelectorAll<HTMLInputElement>('input').forEach(input => { input.value = ''; });
+        else row?.remove();
+        return;
+    }
+    const button = target.closest<HTMLButtonElement>('[data-purchase-tier-add]');
+    const box = button?.form?.querySelector('[data-purchase-tiers]');
+    const source = box?.querySelector('[data-purchase-tier]');
+    if (!box || !source) return;
+    const row = source.cloneNode(true) as HTMLElement;
+    const suffix = crypto.randomUUID();
+    const ids = new Map<string, string>();
+    row.querySelectorAll<HTMLElement>('[id]').forEach(element => {
+        const next = element.id + '-' + suffix;
+        ids.set(element.id, next);
+        element.id = next;
+    });
+    row.querySelectorAll<HTMLElement>('[for], [aria-describedby], [aria-labelledby]').forEach(element => {
+        for (const attr of ['for', 'aria-describedby', 'aria-labelledby']) {
+            const value = element.getAttribute(attr);
+            if (value) element.setAttribute(attr, value.split(/\s+/).map(id => ids.get(id) || id).join(' '));
+        }
+    });
+    row.querySelectorAll<HTMLInputElement>('input').forEach(field => { field.value = ''; field.removeAttribute('aria-invalid'); });
+    row.querySelectorAll<HTMLElement>('.form-error').forEach(error => { error.textContent = ''; error.hidden = true; });
+    box.appendChild(row);
+});

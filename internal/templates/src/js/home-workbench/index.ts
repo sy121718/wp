@@ -2,12 +2,16 @@ import { bindPublicSearch, documentTools, readAttachment, FileReadError } from '
 import { bindSkills } from './skills';
 import { bindWorkflows } from './workflow';
 import { bindReports, type Workflow } from './reports';
+import { bindReplica } from './replica';
+import { bindBrowser } from './browser';
 import { prepareManager } from './manage';
+import { appendDraftCard, bindOperations, type OperationDraft } from './operations';
+import { guideIntent, matches, menu, renderGuideLinks } from '../ui/ai-fab-guide';
 import { bindSessionRail } from './session-rail';
 import { isSafeHref, renderMarkdownInto } from './markdown';
 
-import { isBootstrap, isChunk, isSummary, isTurns, responseData, type ActionCard as ActionConfirmCard, type EventRow as SessionEventRow } from './protocol';
-import type { WorkbenchWorkflowStep, WorkbenchProjectItem, WorkbenchSiteItem, WorkbenchProvider, SessionContextStatusResp as ContextStatus, SessionTelemetryResp as TelemetryResp } from '../ui/browser-contracts.generated';
+import { isBootstrap, isRoleMatch, isChunk, isSummary, isTurns, responseData, type ActionCard as ActionConfirmCard, type EventRow as SessionEventRow } from './protocol';
+import type { WorkbenchExpert, WorkbenchWorkflowStep, WorkbenchProjectItem, WorkbenchSiteItem, WorkbenchProvider, SessionContextStatusResp as ContextStatus, SessionTelemetryResp as TelemetryResp } from '../ui/browser-contracts.generated';
 import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/application-json.generated';
 
 (function (global: WBUIGlobalHost) {
@@ -60,6 +64,10 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         var activeSessionID = 0;
 
         var shell = host.querySelector<HTMLElement>('[data-wb-bootstrap-url]');
+        const localBrowser = bindBrowser(host,pageToken,()=>{
+            if (!bootstrapLoaded || bootstrapPending || projectSelect?.value!==projectId || siteSelect?.value!==siteId) return;
+            return {project:projectId,site:siteId};
+        },syncSendButton);
         const historyAllowed = !shell?.hasAttribute('data-wb-no-history');
         const statusAllowed = !shell?.hasAttribute('data-wb-no-status');
         var bootstrapURL = (shell && shell.getAttribute('data-wb-bootstrap-url')) || '/admin/ai/workbench/bootstrap';
@@ -102,12 +110,17 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         var openPopover = '';
         let canSend = !activeTaskID;
         let taskStatus = '';
+        let operationTask = false;
+        const operationReturn = host.querySelector<HTMLButtonElement>('[data-operation-return]');
+        operationReturn?.addEventListener('click', () => {
+            host.querySelector<HTMLButtonElement>('[data-wb-manage="operations"]')?.click();
+        });
         let followTimer: number | undefined;
         let followRequest: AbortController | undefined;
         let stopping = false;
         let decisionPending = false;
         let taskVersion = 0;
-        const drafts = new Map<string, {input:string; workflow?:Workflow}>();
+        const drafts = new Map<string, {input:string; workflow?:Workflow; diagnosis:boolean; operation?:OperationDraft}>();
         const isActive = () => host.isConnected && host.dataset.activeTab === 'ai' && !document.hidden;
         const bootstrapError = host.querySelector<HTMLElement>('[data-wb-bootstrap-error]');
         const refreshTaskBtn = host.querySelector<HTMLButtonElement>('[data-wb-refresh-task]');
@@ -150,9 +163,42 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         var taskInput = host.querySelector<HTMLTextAreaElement>('[data-wb-task-input]');
         var taskCreateBtn = host.querySelector<HTMLButtonElement>('[data-wb-task-create]');
         var sendLabel = host.querySelector<HTMLElement>('[data-wb-send-label]');
+        const finder = host.querySelector<HTMLDialogElement>('[data-wb-guide]');
         var attachedBox = host.querySelector<HTMLElement>('[data-wb-attached]');
         var fileInput = host.querySelector<HTMLInputElement>('[data-wb-file-input]');
         var pickImagesBtn = host.querySelector<HTMLButtonElement>('[data-wb-pick-images]');
+        let diagnosis=false;
+        let operation:OperationDraft|undefined;
+        const auditButton=host.querySelector<HTMLButtonElement>('[data-wb-browser-diagnose]');
+        const auditReview=host.querySelector<HTMLElement>('[data-wb-browser-review]');
+        const auditKeep=host.querySelector<HTMLElement>('[data-wb-browser-keep]');
+        function changeDiagnosis(enable:boolean) {
+            diagnosis=enable;
+            if (auditReview) auditReview.hidden=!enable;
+            if (auditButton) auditButton.hidden=enable;
+            if (auditKeep) auditKeep.hidden=true;
+            syncControlLabels();
+            syncSendButton();
+        }
+        auditButton?.addEventListener('click',()=>{
+            if (!taskInput||!auditButton.dataset.prompt||auditButton.disabled||diagnosis) return;
+            if (taskInput.value || attachment || pendingFiles || attachedImages.length || ctxNoteInput?.value) {
+                if (auditKeep) auditKeep.hidden=false;
+                return;
+            }
+            taskInput.value=auditButton.dataset.prompt;
+            taskInput.dispatchEvent(new Event('input',{bubbles:true}));
+            changeDiagnosis(true);
+            taskInput.focus();
+        });
+        host.querySelector('[data-wb-browser-cancel]')?.addEventListener('click',()=>{
+            if(taskInput && taskInput.value===auditButton?.dataset.prompt) {
+                taskInput.value='';
+                taskInput.dispatchEvent(new Event('input',{bubbles:true}));
+            }
+            localBrowser.resetConsent();
+            changeDiagnosis(false);
+        });
         const projectSelect = host.querySelector<HTMLSelectElement>('[data-wb-project-select]');
         const siteSelect = host.querySelector<HTMLSelectElement>('[data-wb-site-select]');
         var ctxNoteInput = host.querySelector<HTMLInputElement>('[data-wb-ctx-note]');
@@ -196,11 +242,142 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             if (rewindBtn) { rewindBtn.hidden = !hasTask; }
         }
 
-        var selectedAssist: 'standard' | 'team' = 'standard';
+        var selectedAssist: 'standard' | 'smart' | 'team' = 'standard';
         var assistBtns = host.querySelectorAll<HTMLButtonElement>('[data-wb-assist]');
         var help = host.querySelector<HTMLElement>('[data-wb-help]');
-        function setAssist(next: 'standard' | 'team') {
-            selectedAssist = next === 'team' ? 'team' : 'standard';
+        const experts = host.querySelector<HTMLElement>('[data-wb-experts]');
+        const specialist = host.querySelector<HTMLSelectElement>('[data-wb-specialist]');
+        const autoRole = host.querySelector<HTMLInputElement>('[data-wb-auto-role]');
+        const customRoles = specialist?.querySelector<HTMLOptGroupElement>('[data-wb-custom-roles]');
+        const roleCustom = host.querySelector<HTMLElement>('[data-wb-role-custom]');
+        const skillNames = new Map<string,string>();
+        const matchTemplate = host.querySelector<HTMLTemplateElement>('template[data-wb-match]');
+        const baseRoles = new Map(Array.from(specialist?.options || [], option => [option.value, option]));
+        const personalRole = () => !!specialist?.selectedOptions[0]?.dataset.version;
+        function renderPersonalRoles(rows: WorkbenchExpert[]) {
+            if (!specialist || !customRoles) return;
+            const current = specialist.value;
+            const priorVersion = specialist.selectedOptions[0]?.dataset.version;
+            customRoles.replaceChildren();
+            for (const row of rows) {
+                const option = new Option(row.name, row.id);
+                option.dataset.version = String(row.version);
+                option.dataset.base = row.base;
+                if (baseRoles.get(row.base)?.hasAttribute('data-materials-only')) option.dataset.materialsOnly = '';
+                customRoles.append(option);
+            }
+            customRoles.hidden = !rows.length;
+            specialist.value = !priorVersion || rows.some(row => row.id === current && String(row.version) === priorVersion) ? current : '';
+        }
+        function showRoleMatch(target: HTMLElement, match: unknown) {
+            if (!matchTemplate || !isRoleMatch(match) || match.source === 'none' && !match.plan) return;
+            const node = matchTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
+            const reason = node.querySelector<HTMLElement>('[data-role-reason]')!;
+            reason.textContent = reason.dataset[match.source === 'manual' ? 'manual' : match.reason] || '';
+            node.querySelector<HTMLElement>('[data-role-name]')!.textContent = match.name || baseRoles.get(match.base)?.text || '';
+            if (match.plan) {
+                const plan = node.querySelector<HTMLElement>('[data-role-plan]')!;
+                plan.textContent = plan.dataset[match.plan] || '';
+                plan.hidden = false;
+                if (match.source === 'none') reason.hidden = true;
+            }
+            if (match.skillKey) {
+                const label = node.querySelector<HTMLElement>('[data-role-skill-label]')!;
+                label.textContent = match.skillKey === 'knowledge_search' ? label.dataset.kb || '' : skillNames.get(match.skillKey) || label.dataset.repo || '';
+                node.querySelector<HTMLElement>('[data-role-skill]')!.hidden = false;
+            }
+            if (match.reviewer) {
+                node.querySelector<HTMLElement>('[data-role-reviewer]')!.textContent = baseRoles.get(match.reviewer)?.text || '';
+                node.querySelector<HTMLElement>('[data-role-review]')!.hidden = false;
+            }
+            target.append(node);
+        }
+        const defaultRole = specialist?.options[0];
+        const defaultRoleText = defaultRole?.text || '';
+        const roleInfo = host.querySelector<HTMLElement>('[data-wb-role-info]');
+        const roleSolo = roleInfo?.querySelector<HTMLElement>('[data-wb-role-solo]');
+        const roleTeam = roleInfo?.querySelector<HTMLElement>('[data-wb-role-team]');
+        const roleLimit = roleInfo?.querySelector<HTMLElement>('[data-wb-role-limit]');
+        const roleReset = roleInfo?.querySelector<HTMLButtonElement>('[data-wb-role-reset]');
+        const roleExample = roleInfo?.querySelector<HTMLButtonElement>('[data-wb-role-example]');
+        const roleText = roleExample?.querySelector<HTMLElement>('[data-wb-role-text]');
+        const materialsOnly = () => !!specialist?.selectedOptions[0]?.hasAttribute('data-materials-only');
+        const roleExclusive = () => selectedAssist === 'smart' || !!specialist?.value && (selectedAssist === 'standard' || materialsOnly() || personalRole());
+        const readOnlyAssist = () => selectedAssist === 'team' || !!specialist?.value;
+
+        const research = experts?.querySelector<HTMLSelectElement>('[data-wb-research]');
+        const researchNumber = experts?.querySelector<HTMLInputElement>('[data-wb-research-id]');
+        const researchField = experts?.querySelector<HTMLElement>('[data-wb-research-number]');
+        const researchHelp = experts?.querySelector<HTMLElement>('[data-wb-research-help]');
+        const researchInfo = experts?.querySelector<HTMLElement>('[data-wb-research-info]');
+        const researchLink = experts?.querySelector<HTMLAnchorElement>('[data-wb-research-link]');
+        const initialReport = new URL(global.location.href).searchParams;
+        function forgetReport() {
+            if (research) research.value = '';
+            if (researchNumber) researchNumber.value = '';
+        }
+        function researchAllowed() {
+            return selectedAssist === 'team' && !materialsOnly() && !personalRole() && !!projectId && !siteId && (!workflows.current() || workflows.current() === 'seo') &&
+                !skills.key() && !operation && !pendingFiles && !attachment && !attachedImages.length && !diagnosis;
+        }
+        function syncExperts(locked: boolean) {
+            const team = selectedAssist === 'team';
+            const hasSource = !!workflows.current() || !!skills.key();
+            if (specialist) {
+                specialist.disabled = locked || !!operation || diagnosis || localBrowser.consented() || skills.audit() || (!team && hasSource);
+                for (const option of specialist.querySelectorAll<HTMLOptionElement>('[data-materials-only]')) {
+                    option.disabled = hasSource || !!research?.value;
+                }
+            }
+            if (customRoles) customRoles.disabled = hasSource || !!research?.value;
+            if (autoRole) autoRole.disabled = locked || !!operation || diagnosis || hasSource || !!research?.value || !!specialist?.value || localBrowser.consented();
+            if (roleCustom) roleCustom.hidden = team || !personalRole();
+            if (roleInfo) roleInfo.hidden = !specialist?.value;
+            if (roleSolo) roleSolo.hidden = team || personalRole();
+            if (roleTeam) roleTeam.hidden = !team;
+            if (roleLimit) roleLimit.hidden = !materialsOnly();
+            if (roleReset) roleReset.disabled = locked;
+            if (roleExample) roleExample.disabled = locked || !!taskInput?.value;
+            const chosen = specialist?.selectedOptions[0];
+            const example = chosen?.dataset.example || baseRoles.get(chosen?.dataset.base || '')?.dataset.example || '';
+            if (roleText && roleText.textContent !== example) roleText.textContent = example;
+            if (!research || !researchNumber || !team) return;
+            const allowed = researchAllowed();
+            const byNumber = research.value === 'id';
+            research.disabled = locked || (!allowed && !research.value);
+            researchNumber.disabled = locked || !byNumber;
+            if (researchField) researchField.hidden = !byNumber;
+            if (researchHelp) researchHelp.hidden = allowed || materialsOnly() || personalRole();
+            if (researchInfo) researchInfo.hidden = !allowed || !research.value;
+            if (researchLink) {
+                const url = new URL(researchLink.href);
+                url.search = '';
+                if (projectId) url.searchParams.set('project',projectId);
+                if (projectId && byNumber && researchNumber.validity.valid && researchNumber.value) url.searchParams.set('id',researchNumber.value);
+                researchLink.href = url.href;
+            }
+        }
+        specialist?.addEventListener('change', () => {
+            syncControlLabels();
+            syncSendButton();
+        });
+        roleReset?.addEventListener('click', () => {
+            if (!specialist) return;
+            specialist.value = '';
+            specialist.dispatchEvent(new Event('change', {bubbles:true}));
+            specialist.focus();
+        });
+        roleExample?.addEventListener('click', () => {
+            if (!taskInput || taskInput.value || !roleText?.textContent) return;
+            taskInput.value = roleText.textContent;
+            taskInput.dispatchEvent(new Event('input', {bubbles:true}));
+            taskInput.focus();
+        });
+        research?.addEventListener('change', syncSendButton);
+        researchNumber?.addEventListener('input', syncSendButton);
+        function setAssist(next: 'standard' | 'smart' | 'team') {
+            if (selectedAssist !== next && specialist) specialist.value = '';
+            selectedAssist = next;
             var activeHelp = '';
             assistBtns.forEach(function (btn) {
                 var isAct = btn.getAttribute('data-wb-assist') === selectedAssist;
@@ -209,11 +386,22 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                 if (isAct) { activeHelp = btn.getAttribute('data-help') || ''; }
             });
             if (help) { help.textContent = activeHelp; }
+            const team = selectedAssist === 'team';
+            const soloLabel = host.querySelector<HTMLElement>('[data-wb-role-label]');
+            const leadLabel = host.querySelector<HTMLElement>('[data-wb-lead-label]');
+            if (defaultRole) defaultRole.text = team && defaultRole.dataset.team || defaultRoleText;
+            if (soloLabel) soloLabel.hidden = team;
+            if (leadLabel) leadLabel.hidden = !team;
+            if (experts) experts.hidden = !team;
+            if (!team) forgetReport();
         }
         assistBtns.forEach(function (btn) {
             btn.addEventListener('click', function () {
                 if (isStreaming) { return; }
-                setAssist(btn.getAttribute('data-wb-assist') === 'team' ? 'team' : 'standard');
+                const next = btn.dataset.wbAssist;
+                setAssist(next === 'team' || next === 'smart' ? next : 'standard');
+                syncControlLabels();
+                syncSendButton();
                 taskInput?.focus();
             });
         });
@@ -225,7 +413,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                 projectSelect?.focus();
             },
             pickImage: () => fileInput?.click(),
-            modeChanged: syncControlLabels,
+            modeChanged() { syncControlLabels(); syncSendButton(); },
         });
 
         const skills = bindSkills(host, taskInput, {
@@ -247,11 +435,12 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         });
 
         // 公共抽屉在 document 的捕获阶段解析入口。先在 window 捕获范围，问题正文仅存于当前页面。
-        const schedules = new WeakMap<HTMLButtonElement, {input:string; workflow:Workflow}>();
+        const schedules = new WeakMap<HTMLButtonElement, {input:string; workflow:Workflow|'proactive'}>();
         global.addEventListener('click', event => {
             const button = event.target instanceof Element && event.target.closest<HTMLButtonElement>('[data-wb-manage]');
             if (!button || button.disabled || !host.contains(button)) return;
             const draft = schedules.get(button);
+            if(draft&&button.dataset.wbManage==='daily')schedules.delete(button);
             if (!document.querySelector('[data-wb-manager-style]')) {
                 const link = document.createElement('link');
                 link.rel = 'stylesheet';
@@ -262,10 +451,89 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             const ready = bootstrapLoaded && !bootstrapPending && hasModel();
             prepareManager(button, {
                 projectId, siteId, providerKey: ready ? selectedProvider : '', model: ready ? selectedModel : '',
-                workflow: draft?.workflow || workflows.current(),
+                workflow: draft?.workflow || workflows.current(), assistMode: selectedAssist,
                 input: draft?.input ?? (taskInput?.value.trim() || ''),
             });
         }, true);
+
+        const operationBar=host.querySelector<HTMLElement>('[data-wb-operation]');
+        const operationLabel=operationBar?.querySelector<HTMLElement>('[data-wb-operation-label]');
+        const operationError=host.querySelector<HTMLElement>('[data-wb-operation-error]');
+        function operationGoal(text: string, fromAction: boolean) {
+            if (!fromAction) return text;
+            const match = /^operation:(discount|purchase|product|seo):preview$/.exec(text);
+            return match && operationBar?.dataset[match[1]] || text;
+        }
+        function operationScope(){
+            if(!bootstrapLoaded || bootstrapPending || projectSelect?.value!==projectId || siteSelect?.value!==siteId)return;
+            return {project:projectId,site:siteId};
+        }
+        function setOperation(draft?:OperationDraft){
+            operation=draft;
+            if(operationBar)operationBar.hidden=!draft;
+            if(operationLabel)operationLabel.textContent=draft?.label||'';
+            const locked=operationBar?.querySelector<HTMLDetailsElement>('[data-op-locked]');
+            const fixed = draft?.binding.operationMode === 'preview';
+            if (taskInput) taskInput.readOnly = fixed;
+            const hint = operationBar?.querySelector<HTMLElement>('[data-op-preview-hint]');
+            if (hint) hint.hidden = !fixed;
+            if(locked) {
+                locked.hidden=!fixed;
+                locked.open=false;
+                locked.querySelector('[data-op-values]')!.textContent=fixed?draft?.prompt||'':'';
+                operationBar!.querySelector<HTMLElement>('[data-op-plan-hint]')!.hidden=fixed;
+            }
+            if(operationError)operationError.hidden=true;
+            if(ctxNoteInput)ctxNoteInput.disabled=!!draft;
+            if(pickImagesBtn)pickImagesBtn.disabled=!!draft;
+            syncControlLabels();
+            syncBootstrapState();
+        }
+        function blockedByOperation(){
+            if(!operation)return false;
+            if(operationError)operationError.hidden=false;
+            return true;
+        }
+        host.querySelector('[data-wb-operation-clear]')?.addEventListener('click',()=>{
+            if(taskInput&&operation?.prompt===taskInput.value) {
+                taskInput.value='';
+                taskInput.dispatchEvent(new Event('input',{bubbles:true}));
+            }
+            setOperation();
+            taskInput?.focus();
+        });
+        const {refresh:refreshOperations,pause:pauseOperationCount,appendSuggestion}=bindOperations(host,{
+            task:()=>[taskVersion,activeTaskID,projectId,siteId].join('/'),
+            scope:operationScope,
+            check(action){
+                if(action==='choose'&&(!projectSelect||projectSelect.length<2))return 'none';
+                if(action!=='choose' && action!=='preview' && !hasModel())return 'model';
+                if(action==='schedule')return;
+                if(!taskInput||isStreaming||followingRun()||stopping||decisionPending||taskStreamAbort||pendingFiles||
+                    taskInput.value||attachment||attachedImages.length||ctxNoteInput?.value||operation||diagnosis||skills.key()||
+                    localBrowser.consented()||readOnlyAssist()||(activeTaskID&&drafts.get('')?.input))return 'busy';
+            },
+            choose(){
+                if(openPopover!=='attach')togglePopover('attach');
+                projectSelect?.focus();
+            },
+            schedule(input,workflow){
+                const button=host.querySelector<HTMLButtonElement>('[data-wb-manage="daily"]');
+                if(!button)return;
+                schedules.set(button,{input,workflow});
+                button.click();
+            },
+            assist(draft){
+                if(!taskInput)return;
+                if(activeTaskID)clearCurrentStage();
+                closePopovers();
+                workflows.select();
+                setOperation(draft);
+                taskInput.value=draft.prompt;
+                taskInput.dispatchEvent(new Event('input',{bubbles:true}));
+                taskInput.focus();
+            },
+        });
 
         const reports = bindReports(host, {
             csv: labelCsv,
@@ -276,7 +544,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                 return {id: projectId, name: projectSelect.selectedOptions[0]?.textContent || projectId, task: activeTaskID, version: taskVersion};
             },
             prepare(input: string, retry?: Workflow) {
-                if (!taskInput || taskInput.value.trim() && taskInput.value.trim() !== input) return false;
+                if (operation || roleExclusive() || !taskInput || taskInput.value.trim() && taskInput.value.trim() !== input) return false;
                 if (!canSend && retry && !followingRun()) clearCurrentStage();
                 if (!retry) {
                     selectedMode = 'confirm';
@@ -407,9 +675,10 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                 effortLabelEl.textContent = labelForEffort(selectedEffort);
             }
             if (modeLabelEl) {
-                modeLabelEl.textContent = labelForMode(workflows.current() || skills.native() ? 'readonly' : selectedMode);
+                const readOnly = readOnlyAssist() || diagnosis || !!workflows.current() || skills.native();
+                modeLabelEl.textContent = labelForMode(operation ? 'confirm' : readOnly ? 'readonly' : selectedMode);
                 const modeBtn = modeLabelEl.closest('button');
-                if (modeBtn) modeBtn.disabled = !!workflows.current() || skills.native();
+                if (modeBtn) modeBtn.disabled = !!operation || readOnly;
             }
             host.querySelectorAll<HTMLButtonElement>('[data-wb-effort]').forEach(function (btn) {
                 var active = btn.getAttribute('data-wb-effort') === selectedEffort;
@@ -626,7 +895,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
 
         function syncBootstrapState() {
             if (bootstrapError) {
-                bootstrapError.hidden = bootstrapPending || (bootstrapLoaded && hasModel());
+                bootstrapError.hidden = bootstrapPending || (bootstrapLoaded && (hasModel() || operation?.binding.operationMode === 'preview'));
                 const failed = bootstrapError.querySelector<HTMLElement>('[data-wb-load-failed]');
                 const noModel = bootstrapError.querySelector<HTMLElement>('[data-wb-bad-model]');
                 if (failed) failed.hidden = bootstrapLoaded;
@@ -645,7 +914,20 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             select.value = id;
         }
 
+        const toolRefresh = host.querySelector<HTMLButtonElement>('[data-wb-tool-count-refresh]');
+        const toolBadge = host.querySelector<HTMLElement>('#wb-tool-count');
+        function refreshToolCount() {
+            if (!toolRefresh || !toolBadge || !toolRefresh.dataset.readSrc) return;
+            const url = new URL(toolRefresh.dataset.readSrc, location.href);
+            url.search = new URLSearchParams({projectId, siteId}).toString();
+            toolRefresh.dataset.readSrc = url.pathname + url.search;
+            toolBadge.hidden = !projectId;
+            if (projectId) toolRefresh.click();
+        }
+
         async function loadBootstrap() {
+            if (toolBadge) toolBadge.hidden = true;
+            refreshOperations();
             const version = ++bootstrapRequest;
             bootstrapPending = true;
             syncBootstrapState();
@@ -658,6 +940,11 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                 if (!isBootstrap(data) || (projectId && !data.projects?.some(p => p.id === projectId)) ||
                     (siteId && (!projectId || !data.sites?.some(site => site.id === siteId)))) throw new Error('bootstrap');
                 bootstrapLoaded = true;
+                refreshToolCount();
+                refreshOperations({project:projectId,site:siteId});
+                skillNames.clear();
+                for (const skill of data.skills || []) skillNames.set(skill.key, skill.name);
+                renderPersonalRoles(data.experts || []);
                 providersData = data.providers || [];
                 renderSuggestedChips(data.suggestedPrompts || []);
 
@@ -693,6 +980,8 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             } catch {
                 if (version !== bootstrapRequest) return;
                 bootstrapLoaded = false;
+                skillNames.clear();
+                renderPersonalRoles([]);
                 providersData = [];
                 skillListBox?.replaceChildren();
                 toolListBox?.replaceChildren();
@@ -708,6 +997,16 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         }
 
         function setScope(project: string, site: string) {
+            if(project!==projectId||site!==siteId){
+                finder?.close();
+                skillNames.clear();
+                renderPersonalRoles([]);
+                if (specialist) specialist.value = '';
+                forgetReport();
+                syncControlLabels();
+                localBrowser.snapshot.clear();
+                localBrowser.resetConsent();
+            }
             if (projectId !== project && siteSelect) siteSelect.length = 1;
             projectId = project;
             siteId = site;
@@ -721,6 +1020,11 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         }
 
         function changeScope(project: string, site: string) {
+            if(blockedByOperation()){
+                if(projectSelect)projectSelect.value=projectId;
+                if(siteSelect)siteSelect.value=siteId;
+                return;
+            }
             if (isStreaming || stopping || decisionPending || followingRun()) return;
             if (activeTaskID || taskStreamAbort) clearCurrentStage();
             else clearAttachments();
@@ -728,6 +1032,12 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         }
         projectSelect?.addEventListener('change', () => changeScope(projectSelect.value, ''));
         siteSelect?.addEventListener('change', () => changeScope(projectId, siteSelect.value));
+        document.addEventListener('write:success', event => {
+            const owner = (event as CustomEvent).detail?.owner;
+            if (!(owner instanceof HTMLFormElement) || !owner.hasAttribute('data-expert-save') || !host.isConnected) return;
+            const fields = new FormData(owner);
+            if (fields.get('projectId') === projectId && fields.get('siteId') === siteId) void loadBootstrap();
+        });
         host.querySelector('[data-wb-reload]')?.addEventListener('click', () => void loadBootstrap());
         if (refreshBootBtn) {
             refreshBootBtn.addEventListener('click', function () { void loadBootstrap(); });
@@ -738,11 +1048,37 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         let pendingFiles = 0;
         let documentRequest:AbortController|undefined;
         const clearSearch = bindPublicSearch(host,closePopovers,content => {
-            if (attachment || documentRequest || new TextEncoder().encode(content).length > 65536) return false;
+            if (blockedByOperation() || attachment || documentRequest || new TextEncoder().encode(content).length > 65536) return false;
             attachment = {name:'sources.txt',content};
             renderAttachedChips();
             taskInput?.focus();
             return true;
+        });
+        const closeReplica = bindReplica(host, {
+            localBrowser,
+            bootstrapURL, pageToken, closePopovers, mode: () => selectedMode,
+            present(data, project, site, report) {
+                leaveTask(data.taskId);
+                if (project !== projectId || site !== siteId) setScope(project,site);
+                syncHistory(true);
+                const target = report.querySelector('[data-rep-target]')?.textContent || data.summary;
+                if (goalEl) goalEl.textContent = target;
+                setTaskState('waiting_confirm');
+                if (turnsBox) {
+                    turnsBox.append(report);
+                    const card = appendConfirmCard(turnsBox, {...data.actionConfirm, summary:target, diffPreview:undefined});
+                    const jump = report.querySelector<HTMLButtonElement>('[data-rep-forward]')!;
+                    const confirm = card.querySelector<HTMLButtonElement>('[data-ok]')!;
+                    if (report.dataset.saveLabel) confirm.textContent = report.dataset.saveLabel;
+                    jump.addEventListener('click', () => {
+                        card.scrollIntoView({block:'nearest'});
+                        card.querySelector<HTMLButtonElement>('[data-cancel]')?.focus({preventScroll:true});
+                    });
+                    report.focus();
+                    report.scrollIntoView({block:'start'});
+                }
+                void refreshTaskList();
+            },
         });
         function followingRun() {
             return taskStatus === 'running' || taskStatus === 'queued';
@@ -751,30 +1087,38 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         function syncSendButton() {
             const running = isStreaming || followingRun();
             const blocked = !!taskStreamAbort || stopping || decisionPending;
+            localBrowser.allowed(!operation && !running && !blocked && !workflows.current() && !skills.key() && !readOnlyAssist() && selectedAssist !== 'smart');
             const ready = !bootstrapPending && bootstrapLoaded && hasModel();
+            const fixedPreview = operation?.binding.operationMode === 'preview';
+            const canSubmit = fixedPreview ? !!operationScope() : ready || wantsGuide(taskInput?.value.trim() || '');
+            syncExperts(running || blocked || !ready);
             if (taskCreateBtn) {
-                taskCreateBtn.disabled = blocked || (running ? !activeTaskID : !canSend || !ready || pendingFiles > 0 || !skills.available());
+                taskCreateBtn.disabled = blocked || (running ? !activeTaskID : !canSend || !canSubmit || (!!research?.value && !researchAllowed()) || (diagnosis && !localBrowser.consented()) || pendingFiles > 0 || !skills.available());
                 taskCreateBtn.classList.toggle('is-streaming', running);
             }
-            if (sendLabel) sendLabel.textContent = running ? labelStop : labelSend;
+            if (sendLabel) sendLabel.textContent = running ? labelStop : fixedPreview ? sendLabel.dataset.preview || labelSend : labelSend;
             if (refreshTaskBtn) refreshTaskBtn.disabled = blocked || isStreaming || !activeTaskID;
             if (rewindBtn) rewindBtn.disabled = blocked || running || !canSend || !ready || !activeSessionID;
             if (compactNowBtn) compactNowBtn.disabled = blocked || running || !canSend || !ready || !activeSessionID;
             if (btwBtn) btwBtn.disabled = blocked || !activeTaskID || !ready;
-            if (projectSelect) projectSelect.disabled = blocked || running;
+            if (projectSelect) projectSelect.disabled = !!operation || blocked || running;
             if (siteSelect) {
                 siteSelect.hidden = !projectId;
-                siteSelect.disabled = !projectId || blocked || running || siteSelect.length < 2;
+                siteSelect.disabled = !!operation || !projectId || blocked || running || siteSelect.length < 2;
             }
-            assistBtns.forEach(btn => { btn.disabled = running || blocked || (skills.audit() && btn.dataset.wbAssist === 'team'); });
+            host.querySelectorAll<HTMLButtonElement>('[data-wb-replica-open]').forEach(btn => {
+                btn.disabled = !!operation || running || blocked || bootstrapPending || !bootstrapLoaded;
+            });
+            assistBtns.forEach(btn => { btn.disabled = !!operation || running || blocked || ((skills.audit() || diagnosis || localBrowser.consented()) && btn.dataset.wbAssist !== 'standard') ||
+                (btn.dataset.wbAssist === 'smart' && (!!skills.key() || !!workflows.current() || !!research?.value)); });
             host.querySelectorAll<HTMLButtonElement>('[data-wb-skill-open],[data-wb-skill-edit-btn],[data-skill-key]').forEach(btn => {
-                btn.disabled = running || blocked || bootstrapPending;
+                btn.disabled = !!operation || roleExclusive() || running || blocked || bootstrapPending;
             });
             host.querySelectorAll<HTMLButtonElement>('[data-wb-next],[data-wb-retry-flow],[data-wb-manage="schedule"]').forEach(btn => {
                 btn.disabled = running || blocked || !ready || (btn.hasAttribute('data-wb-next') && !canSend);
             });
             host.querySelectorAll<HTMLButtonElement>('[data-wb-workflow]').forEach(btn => {
-                btn.disabled = running || blocked || bootstrapPending || skills.audit();
+                btn.disabled = !!operation || roleExclusive() || running || blocked || bootstrapPending || skills.audit();
             });
             turnsBox?.querySelectorAll<HTMLButtonElement>('[data-ok], [data-cancel]').forEach(btn => {
                 btn.disabled = blocked || running;
@@ -800,12 +1144,13 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             if (jump) jump.hidden = true;
             if (btwInput) btwInput.value = '';
             if (btwOut) btwOut.textContent = '';
+            if (specialist) specialist.value = '';
             setAssist('standard');
             workflows.select();
         }
 
         function appendImages(files: FileList | null) {
-            if (!files) { return; }
+            if (!files || blockedByOperation()) { return; }
             const version = draftVersion;
             function finish() {
                 if (version !== draftVersion) return;
@@ -819,7 +1164,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                         const reject = (message=labelFileErr) => {
                             if (fileError) { fileError.hidden = false; fileError.textContent = message; }
                         };
-                        if (attachment || documentRequest) {reject(); return;}
+                        if (blockedByOperation() || attachment || documentRequest) {reject(); return;}
                         const job = documentRequest = new AbortController();
                         pendingFiles++;
                         syncSendButton();
@@ -901,6 +1246,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         const { refreshTaskList, syncActiveTaskButtons, taskStatusLabel, cancel: cancelTaskList } =
             bindSessionRail(host, tasksURL, {
                 isActive,
+                operationGoal,
                 selectedID: () => activeTaskID,
                 openTask: id => void openTask(id, true), clearCurrentStage, csrfToken: pageToken,
             });
@@ -1045,7 +1391,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         function appendConfirmCard(parent: HTMLElement, card: ActionConfirmCard) {
             const box = document.createElement('div');
             box.className = 'ai-wb-confirm-card';
-            if (!appendBatchTable(box, card)) {
+            if (!appendDraftCard(host, box, card, projectSelect) && !appendBatchTable(box, card)) {
                 const head = document.createElement('div');
                 head.className = 'ai-wb-confirm-head';
                 head.textContent = card.summary || ((card.method || '') + ' ' + (card.path || ''));
@@ -1075,6 +1421,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             const cancelBtn = actions.querySelector<HTMLButtonElement>('[data-cancel]')!;
             const stateEl = actions.querySelector<HTMLElement>('[role=status]')!;
 
+            const editor = actions.querySelector<HTMLAnchorElement>('[data-wb-open-draft]');
             async function sendDecision(verb: 'confirm' | 'cancel') {
                 if (decisionPending || !box.isConnected || !activeTaskID || isStreaming || taskStreamAbort) return;
                 const version = taskVersion;
@@ -1091,6 +1438,18 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                         throw new Error('decision');
                     }
                     stateEl.textContent = (verb === 'confirm' ? stateEl.dataset.executed : stateEl.dataset.cancelled) || '';
+                    if (editor && verb === 'confirm' && card.method === 'POST' && card.path === '/api/v1/pages' &&
+                        'result' in result && result.result && typeof result.result === 'object' && 'data' in result.result) {
+                        const page = result.result.data;
+                        if (page && typeof page === 'object' && 'id' in page && typeof page.id === 'string' && page.id) {
+                            const url = new URL(editor.href);
+                            url.searchParams.set('id',page.id);
+                            editor.href = url.href;
+                            editor.hidden = false;
+                        }
+                    }
+                    box.previousElementSibling?.querySelector('[data-rep-forward]')?.remove();
+                    refreshOperations(operationScope());
                     okBtn.remove();
                     cancelBtn.remove();
                     if (historyAllowed) void openTask(activeTaskID, false, true);
@@ -1110,6 +1469,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
 
             box.appendChild(actions);
             parent.appendChild(box);
+            return box;
         }
 
         function appendPreviewCard(parent: HTMLElement, pv: PreviewCard) {
@@ -1149,7 +1509,8 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             items.forEach(function (ev) {
                 if (ev.kind === 'user') {
                     report?.finish(turnsBox!, '', true);
-                    appendUserBubble(ev.content);
+                    appendUserBubble(operationGoal(ev.content, operationTask));
+                    if (ev.meta?.roleMatch) showRoleMatch(turnsBox!, ev.meta.roleMatch);
                     report = reports.start(turnsBox!, ev.content);
                     byTurn.get(ev.seq)?.forEach(report.update);
                 } else if (ev.kind === 'compact_summary') {
@@ -1163,6 +1524,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                     renderMarkdownInto(t.answerEl, ev.content, labelCsv);
                     documentTools(host,t.answerEl,ev.content);
                     report?.finish(t.wrap, ev.content);
+                    appendSuggestion(t.wrap,ev.seoSuggestion,projectId,siteId);
                     report = undefined;
                 } else if (ev.kind === 'tool' && ev.meta?.phase !== 'result' && ev.content) {
                     appendToolPill(turnsBox!, ev.content);
@@ -1190,6 +1552,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
 
         function setTaskState(status: string, note?: string) {
             taskStatus = status;
+            if (operationReturn) operationReturn.hidden = !operationTask || followingRun();
             if (detailBox) detailBox.dataset.status = status;
             if (stateEl) stateEl.textContent = taskStatusLabel(status);
             if (noteEl) {
@@ -1202,6 +1565,9 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
 
         // 切换会话只停止接收旧数据。只有显式停止按钮可以向服务端取消任务。
         function leaveTask(nextID: string) {
+            closeReplica?.();
+            finder?.close();
+            localBrowser.resetConsent();
             reports.close();
             taskVersion++;
             contextRequest++;
@@ -1212,13 +1578,14 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             taskStreamAbort = null;
             stopping = decisionPending = false;
             if (taskInput) {
-                if (taskInput.value) drafts.set(activeTaskID, {input:taskInput.value, workflow:workflows.current()});
+                if (taskInput.value) drafts.set(activeTaskID, {input:taskInput.value, workflow:workflows.current(), diagnosis, operation});
                 else drafts.delete(activeTaskID);
                 taskInput.value = drafts.get(nextID)?.input || '';
             }
             host.dataset.currentTask = activeTaskID = nextID;
             activeSessionID = 0;
             canSend = !nextID;
+            operationTask = false;
             if (goalEl) goalEl.textContent = '';
             if (turnsBox) turnsBox.replaceChildren();
             if (eventsOut) eventsOut.textContent = '';
@@ -1228,6 +1595,9 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             setTaskState('');
             resetSessionInputs();
             const draft = drafts.get(nextID);
+            if(draft?.operation&&(draft.operation.project!==projectId||draft.operation.site!==siteId))setScope(draft.operation.project,draft.operation.site);
+            setOperation(draft?.operation);
+            changeDiagnosis(!!draft?.diagnosis);
             if (draft?.workflow) workflows.select(draft.workflow);
             syncActiveTaskButtons();
             setStageTask(!!nextID);
@@ -1295,7 +1665,8 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                 else if (!bootstrapLoaded && !bootstrapPending) void loadBootstrap();
                 activeSessionID = data.sessionId;
                 canSend = data.canSend;
-                if (goalEl) goalEl.textContent = task.goal;
+                operationTask = task.sourceEntry === 'operation';
+                if (goalEl) goalEl.textContent = operationGoal(task.goal, operationTask);
                 setTaskState(task.status);
                 if (!keepTranscript || scopeChanged) renderHistoricalEvents(data.items || [], data.workflowSteps);
                 if (turnsBox) {
@@ -1358,19 +1729,111 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         }
 
         function finishLiveTask() {
-            canSend = !turnsBox?.querySelector('[data-ok]');
-            setTaskState(canSend ? 'completed' : 'waiting_confirm');
+            const pending = !!turnsBox?.querySelector('[data-ok]');
+            canSend = !operationTask && !pending;
+            setTaskState(pending ? 'waiting_confirm' : 'completed');
         }
 
-        async function submitTask() {
-            if (taskCreateBtn?.disabled || isStreaming || followingRun() || !canSend || !hasModel()) return;
+        // 与悬浮助手共用当前账号菜单。查入口保留输入，只有单独点击模型按钮才创建任务。
+        function plainQuestion() {
+            return !activeTaskID && !activeSessionID && !operation && !diagnosis && !workflows.current() &&
+                !skills.key() && !readOnlyAssist() && !localBrowser.consented() && !pendingFiles &&
+                !attachment && !attachedImages.length && !ctxNoteInput?.value && !documentRequest;
+        }
+
+        function wantsGuide(goal: string) {
+            return !!finder && !!goal && plainQuestion() && guideIntent(goal, menu()) === 'find';
+        }
+
+        function findFeature(goal = '') {
+            if (!finder || finder.open || !isActive()) return;
+            const current = finder;
+            const pages = menu();
+            const search = current.querySelector<HTMLInputElement>('[data-wb-guide-search]')!;
+            const links = current.querySelector<HTMLElement>('[data-wb-guide-links]')!;
+            const empty = current.querySelector<HTMLElement>('[data-wb-guide-empty]')!;
+            const layout = current.querySelector<HTMLTemplateElement>('[data-wb-guide-item]')!;
+            const ask = current.querySelector<HTMLButtonElement>('[data-wb-guide-model]')!;
+            const state = () => JSON.stringify([taskVersion, draftVersion, projectId, siteId, selectedProvider, selectedModel, selectedMode]);
+            const before = state();
+            const render = () => {
+                const hits = matches(pages, search.value).slice(0, 12);
+                const trusted = bootstrapLoaded && !bootstrapPending && projectSelect?.value === projectId && siteSelect?.value === siteId;
+                const scope = trusted ? {projectId, siteId} : projectId || siteId ? null : undefined;
+                renderGuideLinks(links, layout, hits, search.value, undefined, scope);
+                empty.hidden = hits.length > 0;
+            };
+            closePopovers();
+            current.querySelector('footer')!.hidden = !goal || !hasModel() || bootstrapPending;
+            current.querySelector<HTMLElement>('[data-wb-guide-question]')!.textContent = goal;
+            search.value = goal;
+            search.oninput = render;
+            ask.onclick = () => {
+                current.close();
+                if (goal && isActive() && plainQuestion() && taskInput?.value.trim() === goal && before === state()) {
+                    void submitTask(true);
+                }
+            };
+            current.onclose = () => {
+                ask.onclick = search.oninput = null;
+                links.replaceChildren();
+                search.value = '';
+                current.querySelector<HTMLElement>('[data-wb-guide-question]')!.textContent = '';
+            };
+            render();
+            current.showModal();
+            search.select();
+        }
+        host.querySelector('[data-wb-guide-open]')?.addEventListener('click', () => findFeature());
+        finder?.querySelector('[data-wb-guide-close]')?.addEventListener('click', () => finder.close());
+
+        async function submitTask(askModel = false) {
+            if (finder?.open) return;
+            if (!askModel && !isStreaming && canSend && !taskStreamAbort && !followingRun() &&
+                wantsGuide(taskInput?.value.trim() || '')) {
+                findFeature(taskInput!.value.trim());
+                return;
+            }
+            const preview = operation?.binding.operationMode === 'preview' ? operation : undefined;
+            if (taskCreateBtn?.disabled || isStreaming || followingRun() || !canSend || (!preview && !hasModel())) return;
             if (!taskInput || pendingFiles || taskStreamAbort) { return; }
+            const action=operation;
+            if(action&&((preview && taskInput.value !== preview.prompt)||activeTaskID||activeSessionID||action.project!==projectId||action.site!==siteId||!operationScope()||
+                workflows.current()||skills.key()||readOnlyAssist()||localBrowser.consented()||attachment||
+                attachedImages.length||ctxNoteInput?.value||diagnosis)){
+                blockedByOperation();
+                return;
+            }
+            const diagnose=diagnosis;
+            if(diagnose&&!localBrowser.consented())return;
             const workflow = workflows.current();
             const assistMode = selectedAssist;
+            const expert: Pick<WorkbenchStreamReq,'specialist'|'researchId'|'expertId'|'expertVersion'|'disableAutoRole'> = {
+                disableAutoRole: autoRole?.checked === false,
+            };
+            if (specialist?.value) {
+                if (specialist.disabled || specialist.selectedOptions[0]?.disabled || (roleExclusive() && (workflow || skills.key()))) return;
+                if (personalRole()) {
+                    if (customRoles?.disabled) return;
+                    expert.expertId = specialist.value;
+                    expert.expertVersion = Number(specialist.selectedOptions[0]?.dataset.version);
+                } else expert.specialist = specialist.value;
+            }
+            if (assistMode === 'team') {
+                if (research?.value) {
+                    if (!researchAllowed() || !researchNumber || !researchNumber.reportValidity()) return;
+                    expert.researchId = research.value === 'latest' ? 'latest' : researchNumber.value;
+                }
+            }
             var goal = taskInput.value.trim();
             if (!workflows.validate(goal, attachedImages.length > 0)) return;
             const skillInput = skills.input(goal, attachment?.content);
             if (skillInput === null) return;
+            const controller = new AbortController();
+            const requested=localBrowser.consented();
+            const browserTurn = requested&&!workflow&&!skills.key()&&!readOnlyAssist()
+                ? localBrowser.start(projectId,siteId,false,!diagnose&&selectedMode==='full',controller.signal) : undefined;
+            if (requested&&!browserTurn) return;
             closePopovers();
             taskInput.value = '';
             if (jump) {
@@ -1413,13 +1876,13 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             var sentSkill = skills.key();
             var sentNote = ctxNoteInput ? ctxNoteInput.value.trim() : '';
 
-            clearAttachments(true);
-
-            var controller = new AbortController();
             streamAbort = controller;
             let accepted = false;
             let done = false;
             let failed = false;
+            clearAttachments(true);
+            if (diagnose) changeDiagnosis(false);
+            if (action) setOperation();
             setStreaming(true);
             setTaskState('running');
 
@@ -1429,13 +1892,17 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                     credentials: 'same-origin',
                     signal: streamAbort.signal, redirect: 'error',
                     headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': pageToken() },
-                    body: JSON.stringify({
+                    body: JSON.stringify(preview ? {
+                        ...preview.binding, projectId, executionMode:'confirm',
+                    } satisfies Pick<WorkbenchStreamReq, keyof OperationDraft['binding'] | 'projectId' | 'executionMode'> : {
                         taskId: activeTaskID,
                         sessionId: activeSessionID,
                         providerKey: selectedProvider,
                         model: selectedModel,
                         reasoningEffort: selectedEffort,
-                        executionMode: workflow || skillInput ? 'readonly' : selectedMode,
+                        ...action?.binding,
+                        ...expert,
+                        executionMode: action ? 'confirm' : diagnose || workflow || skillInput || assistMode === 'team' || expert.specialist || expert.expertId ? 'readonly' : selectedMode,
                         assistMode,
                         workflow,
                         fileText: sentFile?.content || '',
@@ -1451,18 +1918,23 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                         input: goal,
                         images: sentImages,
                         imageLabels: sentLabels,
+                        browserKey:browserTurn?.key,
+                        browserOrigin:browserTurn?.origin,
                     } satisfies WorkbenchStreamReq),
                 };
                 const url = (global.WBUI as WBUIRuntime).assetURL('/static/js/ui/ai-stream.js');
                 const { readEvents }: typeof import('../ui/ai-stream.js') = await import(url);
                 if (streamAbort !== controller || controller.signal.aborted) return;
-                const resp = await fetch(streamURL, request);
+                const pendingResponse = fetch(streamURL, request);
+                browserTurn?.poll();
+                const resp = await pendingResponse;
                 if (!resp.ok || !resp.body || resp.headers.get('Content-Type')?.split(';')[0].trim() !== 'text/event-stream') {
                     throw new Error('stream');
                 }
                 await readEvents(resp.body, controller.signal, chunk => {
                     if (streamAbort !== controller || failed || done) return;
                     if (!isChunk(chunk) || (chunk.taskId && activeTaskID && chunk.taskId !== activeTaskID)) throw new Error('chunk');
+                    if (chunk.kind === 'role_match') showRoleMatch(turn.toolsWrap, chunk.roleMatch);
                     if (chunk.kind === 'meta' && chunk.taskId) {
                         accepted = true;
                         host.dataset.currentTask = activeTaskID = chunk.taskId;
@@ -1488,7 +1960,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                         failed = true;
                         turn.answerEl.textContent = chunk.text || labelFailed;
                         turn.answerEl.classList.add('ai-wb-note');
-                        if (taskInput && !taskInput.value) { taskInput.value = goal; }
+                        if ((!preview || !accepted) && taskInput && !taskInput.value) { taskInput.value = goal; }
                     } else if (chunk.kind === 'reasoning' && chunk.text) {
                         rawThink += chunk.text;
                         turn.thinkWrap.hidden = false;
@@ -1508,11 +1980,14 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                     } else if (chunk.kind === 'context' && chunk.context) {
                         applyContextStatus(chunk.context);
                     } else if (chunk.kind === 'done') {
+                        refreshToolCount();
+                        if(action||workflow==='operations')refreshOperations(operationScope());
                         done = true;
                         if (chunk.text) rawAnswer = chunk.text;
                         flushAnswer();
                         documentTools(host,turn.answerEl,rawAnswer);
                         report.finish(turn.wrap, rawAnswer);
+                        if (expert.researchId) appendSuggestion(turn.wrap,chunk.seoSuggestion,projectId,siteId,expert.researchId);
                         if (chunk.context) { applyContextStatus(chunk.context); }
                         if (chunk.telemetry) applyTelemetry(chunk.telemetry);
                     }
@@ -1526,15 +2001,22 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                     if (!accepted && taskInput && !taskInput.value) taskInput.value = goal;
                 }
             } finally {
+                browserTurn?.close();
                 if (answerRaf) cancelAnimationFrame(answerRaf);
                 if (streamAbort !== controller) return;
                 streamAbort = null;
+                if(failed&&action&&!accepted&&taskInput.value===goal)setOperation(action);
+                if(failed&&diagnose&&taskInput.value===goal)changeDiagnosis(true);
                 if (failed) report.finish(turn.wrap, '', true);
                 else skills.clear();
-                setAssist('standard');
+                if (!failed || accepted || taskInput.value !== goal) setAssist('standard');
                 workflows.select(failed && taskInput.value === goal ? workflow : undefined);
                 setStreaming(false);
                 if (!historyAllowed) {
+                    if (action && (accepted || done)) {
+                        operationTask = true;
+                        canSend = false;
+                    }
                     if (done) finishLiveTask();
                     else setTaskState('failed');
                 } else if (accepted || activeTaskID) {
@@ -1625,6 +2107,8 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         }
         if (taskInput) {
             taskInput.addEventListener('input', function () {
+                if (!hasModel()) syncSendButton();
+                if (roleExample && specialist?.value) roleExample.disabled = !!taskInput!.value || specialist.disabled;
                 if (taskInput!.value === '/') {
                     togglePopover('attach');
                 }
@@ -1636,7 +2120,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
             });
             // H08: IME 组合输入期间回车不得误发任务。
             taskInput.addEventListener('keydown', function (e: KeyboardEvent) {
-                if (e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) { return; }
+                if (taskInput?.readOnly || e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) { return; }
                 e.preventDefault();
                 void submitTask();
             });
@@ -1673,9 +2157,34 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
 
         syncControlLabels();
         setStageTask(activeTaskID !== '');
+        const linkedReport = initialReport.get('research') || '';
+        if (linkedReport) {
+            const url = new URL(global.location.href);
+            url.searchParams.delete('research');
+            global.history.replaceState(global.history.state, '', url);
+            if (research && researchNumber && !activeTaskID && projectId && projectId === initialReport.get('project') &&
+                !siteId && taskInput && !taskInput.value && /^[1-9][0-9]{0,18}$/.test(linkedReport)) {
+                setAssist('team');
+                research.value = 'id';
+                researchNumber.value = linkedReport;
+                if (specialist) specialist.value = 'strategy_seo';
+                syncControlLabels();
+                taskInput.value = experts?.dataset.prompt || '';
+                taskInput.dispatchEvent(new Event('input', {bubbles:true}));
+                syncSendButton();
+            }
+        }
         let initialTask = activeTaskID;
         function activate(event?: Event) {
             if (!isActive()) {
+                pauseOperationCount();
+                if (host.dataset.activeTab !== 'ai' || !host.isConnected) {
+                    closeReplica?.();
+                    finder?.close();
+                    localBrowser.snapshot.clear();
+                    localBrowser.resetConsent();
+                    syncSendButton();
+                }
                 stopFollowing();
                 cancelTaskList();
                 closePopovers();
@@ -1689,6 +2198,7 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
                 }
             }
             if (!bootstrapLoaded && !bootstrapPending && !initialTask) void loadBootstrap();
+            else if (event && bootstrapLoaded && !bootstrapPending && !initialTask) refreshOperations(operationScope(), true);
             void refreshTaskList();
             if (initialTask) {
                 void openTask(initialTask);
@@ -1700,6 +2210,8 @@ import type { PreviewCardResp as PreviewCard, WorkbenchStreamReq } from '../ui/a
         activate();
 
         global.addEventListener('beforeunload', function () {
+            pauseOperationCount();
+            closeReplica?.();
             stopFollowing();
             cancelTaskList();
             if (streamAbort) { streamAbort.abort(); }

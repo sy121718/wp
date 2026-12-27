@@ -1,0 +1,45 @@
+{{block browserPanel(replica=false)}}
+<details data-wb-browser class="wb-browser" data-claim="/admin/ai/workbench/browser/claim" data-result="/admin/ai/workbench/browser/result">
+    <summary>
+        <strong t="wbBrowser">本机浏览器</strong>
+        <span data-wb-browser-status role="status" t:data-on="wbBrowserOn|已连接" t:data-off="wbBrowserOff|未连接"></span>
+    </summary>
+    <div data-wb-browser-install>
+        <a :href='assetURL("/static/download/go-wp-browser.zip")' download="go-wp-browser.zip" t="wbBrowserZip">下载浏览器扩展 ZIP</a>
+        <p class="form-hint" t="wbBrowserHelp">解压 ZIP，在 Chrome 或 Edge 的扩展管理页开启开发者模式，加载解压后的文件夹，再点扩展图标连接当前工作台。复刻使用本机临时隔离页。</p>
+    </div>
+    <p class="form-hint" data-wb-browser-grant t="wbBrowserGrant">要让助手查看网页，请在另一个公开 HTTPS 页面点击扩展图标，授权后返回这里。只授权不含私人信息的页面。</p>
+    {{if replica}}
+    <p hidden data-wb-snapshot-tip t="wbSnapTip">也可在公开页点击扩展图标，选择带回页面快照。核对后可用于复刻，无需先授权对话。</p>
+    <section hidden data-wb-snapshot aria-live="polite">
+        <strong t="wbSnapLocal">本机快照</strong>
+        <bdi data-wb-snapshot-url dir="ltr"></bdi>
+        <div class="wb-browser-row">
+            <span data-wb-snapshot-size></span>
+            <span>{{t("wbSnapSaved", "已保存资源")}} <b data-wb-snapshot-count></b></span>
+            <span>{{t("wbSnapMissing", "缺失资源")}} <b data-wb-snapshot-missing></b></span>
+        </div>
+        <p class="form-hint" t="wbSnapNote">无需模型。请确认有权使用，仅点击「转换并预演」后上传。</p>
+        <p class="form-hint" data-wb-snapshot-help hidden t="wbSnapHelp">部分资源未保存。如需补齐轮播、折叠内容和移动端布局，请先展开内容，分别保存桌面和移动端 MHTML，再从「复刻为草稿」手动上传。</p>
+        <div class="wb-browser-row">
+            <button type="button" class="btn btn-sm btn-primary" data-wb-snapshot-apply data-wb-replica-open t="wbSnapApply">带入复刻</button>
+            <button type="button" class="btn btn-sm btn-ghost" data-wb-snapshot-remove t="wbSnapRemove">移除快照</button>
+        </div>
+    </section>
+    {{end}}
+    <div hidden data-wb-browser-consent>
+        <div class="wb-browser-row">
+            <label class="checkbox"><input type="checkbox" data-wb-browser-use> {{t("wbBrowserUse", "本轮使用已授权页面")}}</label>
+            <button type="button" class="btn btn-sm" data-wb-browser-diagnose t="wbTabAudit"
+                t:data-prompt="wbTabAsk|请先用浏览器诊断（audit）检查已授权的公开页，报告 H1 数量和缺少 alt 的图片数及图片总数。从视觉与移动适配、SEO 和转化路径中只选最优先的 3 项，逐条给出证据和改法。注明采样边界，不推测流量或转化率。全文约 400 字。">一键诊断</button>
+        </div>
+        <p class="form-hint" t="wbBrowserNote">仅限日常助手，本轮只使用浏览器工具，停用个人记忆和其他工具。可见文字与页面结构样本会发送给当前模型供应商。仅完整执行可逐次确认同页点击。</p>
+    </div>
+    <p hidden role="status" data-wb-browser-keep t="wbTabKeep">已保留输入。请先清空问题与附件，再填写诊断任务。</p>
+    <div hidden data-wb-browser-review>
+        <strong t="wbTabReview">本轮只读。请核对授权页，勾选使用并编辑问题后发送。</strong>
+        <button type="button" class="btn btn-ghost btn-sm" data-wb-browser-cancel t="wbTabExit">退出诊断</button>
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm" hidden data-wb-browser-disconnect t="wbBrowserStop">断开连接</button>
+</details>
+{{end}}

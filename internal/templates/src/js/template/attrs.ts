@@ -12,6 +12,11 @@ export interface AttrRenderOptions {
     onAttr?(key: string, attr: string, value: string): void;
 }
 
+export function setSegmentActive(button: HTMLElement | null, active: boolean): void {
+    button?.classList.toggle('is-active', active);
+    button?.setAttribute('aria-pressed', String(active));
+}
+
 var ATTR_LABEL: Record<string, string> = {
     'background-color': mailText('mcBackground', '背景色'),
     'padding': mailText('mcPadding', '内边距'),
@@ -153,16 +158,18 @@ function buildAttrControl(doc: Document, node: TemplateNode, attr: string, o: At
 
     if (attr === 'text-align') {
         var seg = doc.createElement('div');
-        seg.className = 'tpl-seg';
+        seg.className = 'wb-seg';
+        seg.dataset.wbSeg = '1';
+        seg.setAttribute('role', 'group');
+        seg.setAttribute('aria-label', ATTR_LABEL[attr]);
         [{ v: 'left', t: mailText('mcAlignLeft', '左对齐') }, { v: 'center', t: mailText('mcAlignCenter', '居中') }, { v: 'right', t: mailText('mcAlignRight', '右对齐') }].forEach(function (it) {
             var b = doc.createElement('button');
             b.type = 'button';
-            b.className = 'tpl-seg-btn';
+            b.className = 'wb-seg-item wb-seg-btn';
             b.textContent = it.t;
-            if ((val || 'left') === it.v) { b.setAttribute('data-active', '1'); }
+            setSegmentActive(b, (val || 'left') === it.v);
             b.addEventListener('click', function () {
-                Array.from(seg.querySelectorAll('button')).forEach(function (x) { x.removeAttribute('data-active'); });
-                b.setAttribute('data-active', '1');
+                seg.querySelectorAll('button').forEach(x => setSegmentActive(x, x === b));
                 emit(it.v);
             });
             seg.appendChild(b);

@@ -2,6 +2,7 @@ import { wbText, wbFormat } from '../editor/i18n.js';
 import type {
   BlockSummary,
   BusinessPreset,
+  ComponentNode,
   EditorDocument,
   EditorMeta,
 } from "../../../../../pkg/builder/editor/src/js/editor/contracts.ts";
@@ -191,18 +192,18 @@ function showConflictDialog(
   dlg.appendChild(statusPara);
   dlg.appendChild(hintPara);
   var actions = document.createElement("div");
-  actions.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
+  actions.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end";
   var cancelBtn = document.createElement("button");
-  cancelBtn.type = "button"; cancelBtn.textContent = wbText('uiActCancel', '取消');
+  cancelBtn.type = "button"; cancelBtn.className = "wb-btn wb-btn-secondary"; cancelBtn.textContent = wbText('uiActCancel', '取消');
   var copyBtn = document.createElement("button");
-  copyBtn.type = "button"; copyBtn.textContent = wbText('wbSaveCopy', '另存副本');
+  copyBtn.type = "button"; copyBtn.className = "wb-btn wb-btn-secondary"; copyBtn.textContent = wbText('wbSaveCopy', '另存副本');
   var replayBtn = document.createElement("button");
   replayBtn.type = "button"; replayBtn.textContent = wbText('wbReplayEdits', '基于最新版本重放我的修改');
-  replayBtn.className = "btn-primary";
+  replayBtn.className = "wb-btn wb-btn-primary";
   actions.appendChild(cancelBtn);
   if (onReload) {
     var reloadBtn = document.createElement("button");
-    reloadBtn.type = "button"; reloadBtn.textContent = wbText('wbLoadLatest', '加载服务器最新版本');
+    reloadBtn.type = "button"; reloadBtn.className = "wb-btn wb-btn-secondary"; reloadBtn.textContent = wbText('wbLoadLatest', '加载服务器最新版本');
     reloadBtn.addEventListener("click", function () { finish(); onReload(); });
     actions.appendChild(reloadBtn);
   }
@@ -248,6 +249,24 @@ interface TreeNodeLike {
   slots?: Record<string, TreeNodeLike | null> | null;
 }
 
+// 节点片段端点仅提供集合，不包含站点语言、结算国家、当前实体或引用块。
+// 这些子树由画布从完整预览提取局部补丁，避免先发必然失败的片段请求。
+function needsPagePreview(node: ComponentNode): boolean {
+  switch (node.type) {
+    case "core.checkoutForm":
+    case "core.languages":
+    case "core.globalref":
+    case "core.entityExtraSlot":
+    case "core.addToCart":
+    case "core.productSelector":
+      return true;
+    case "core.productGallery":
+      if (node.props?.dataMode === "current") return true;
+      break;
+  }
+  return !!node.children?.some(needsPagePreview);
+}
+
 function missingProductCommerceWidgets(doc: EditorDocument): string[] {
   var hasAddToCart = false;
   var hasSelector = false;
@@ -282,12 +301,17 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
   var request = deps.request;
   var csrfHeaders = deps.csrfHeaders;
 
-  // 每个宿主仅合并仍在途、请求内容完全相同的面板读取，不缓存已完成的片段。
+  // 属性接口返回全部页签。仅切换页签可复用最近一次成功片段，主动刷新总会重新取数。
+  let inspector: {body: string; html: string} | undefined;
   const pendingPanels = new Map<string, { body: string; result: Promise<string> }>();
-  function readPanel(path: string, fields: URLSearchParams, error: string) {
+  function readPanel(path: string, fields: URLSearchParams, error: string, reason?: 'tab') {
     const body = fields.toString();
     const pending = pendingPanels.get(path);
     if (pending?.body === body) return pending.result;
+    if (path === "/workbench/inspector") {
+      if (reason === "tab" && inspector?.body === body) return Promise.resolve(inspector.html);
+      inspector = undefined;
+    }
     const result = fetch(path, {
       method: "POST", credentials: "same-origin", redirect: "error",
       headers: csrfHeaders({ "Content-Type": "application/x-www-form-urlencoded", Accept: "text/html" }),
@@ -295,6 +319,9 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     }).then(response => {
       if (!response.ok || response.headers.get("X-UI-Action") !== null || !/^text\/html(?:;|$)/i.test(response.headers.get("Content-Type") || "")) throw new Error(error);
       return response.text();
+    }).then(html => {
+      if (path === "/workbench/inspector" && pendingPanels.get(path)?.result === result) inspector = {body, html};
+      return html;
     }).finally(() => {
       if (pendingPanels.get(path)?.result === result) pendingPanels.delete(path);
     });
@@ -632,7 +659,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         editLabel: isTemplate ? wbText('wbStructureTpl', '结构模板') : wbText('wbSys020', '全局块'),
       };
     },
-    fetchInspector: function (wb: EditorInstance, node: { id: string }) {
+    fetchInspector: function (wb: EditorInstance, node: { id: string }, reason?: 'tab') {
       var body = new URLSearchParams();
       body.set("nodeId", node.id);
       body.set("document", JSON.stringify(wb.doc));
@@ -642,7 +669,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
       if (meta.lang) body.set("lang", meta.lang);
       if (meta.entityType) body.set("entityType", meta.entityType);
       if (meta.entityId) body.set("entityId", meta.entityId);
-      return readPanel("/workbench/inspector", body, wbText('wbPanelFailed', '面板请求失败'));
+      return readPanel("/workbench/inspector", body, wbText('wbPanelFailed', '面板请求失败'), reason);
     },
     fetchOutline: function (wb: EditorInstance) {
       var body = new URLSearchParams();
@@ -756,20 +783,16 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           var items: ProductOption[] = [];
           for (var i = 0; i < raw.length; i++) {
             var row: unknown = raw[i];
-            if (!isStringRecord(row, ["id", "name", "slug", "defaultImage"]))
+            if (!isStringRecord(row, ["id", "name", "sku", "slug", "defaultImage"]))
               throw new Error(wbText('wbProductData', '商品搜索返回格式异常，请稍后重试。'));
             var typed: Item = {
               id: String(row["id"]),
               name: String(row["name"]),
+              sku: String(row["sku"]),
               slug: String(row["slug"]),
               defaultImage: String(row["defaultImage"]),
             };
-            items.push({
-              id: typed.id,
-              name: typed.name,
-              slug: typed.slug,
-              defaultImage: typed.defaultImage,
-            });
+            items.push(typed);
           }
           return items;
         });
@@ -943,7 +966,8 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
               },
               function () {
                 saveLocalCopy(wb);
-                reject(new Error(wbText('wbCopySaved', '已另存副本到本地，未覆盖服务器版本。')));
+                const message = wbText('wbCopySaved', '已另存副本到本地，未覆盖服务器版本。');
+                reject(Object.assign(new Error(message), { userMessage: message }));
               },
               function () { reject(error); },
               function () { window.location.reload(); },
@@ -957,6 +981,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     },
     afterSave: function (wb: EditorInstance, savedDocument: string) {
       if (
+        wb._exitPending ||
         !meta.target ||
         meta.target.type !== "block" ||
         savedDocument !== JSON.stringify(wb.doc)
@@ -1031,6 +1056,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
                   Partial<Pick<PublishReq, "documentDigest">>);
               })
               .then(function () {
+                wb.feedback?.clear('publish');
                 wb.setNotice(
                   wb.saveState === "dirty"
                     ? wbText('wbVersionLive', '已发布保存时的版本；后续修改尚未保存。')
@@ -1039,8 +1065,8 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
                 return true;
               })
               .catch(function (error) {
-                wb.saveState = "error";
-                wb.setNotice(error.message || wbText('wbPublishFail', '发布失败，请重试。'));
+                if (wb.saveState !== "dirty") wb.saveState = "error";
+                wb.feedback?.fail('publish', wb.feedback.requestReason(error, wbText('wbPublishFail', '发布失败，请重试。')));
                 return false;
               })
               .finally(function () {
@@ -1061,7 +1087,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         ok: wbText('wbSavePublish', '保存并发布'),
       });
     },
-    submitPreview: function (wb: EditorInstance, frame: HTMLIFrameElement) {
+    submitPreview: function (wb: EditorInstance, frame: HTMLIFrameElement | null) {
       var form = document.getElementById(
         "wb-preview-form",
       ) as HTMLFormElement | null;
@@ -1073,6 +1099,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         [
           "id",
           "expectedVersion",
+          "editor",
           "draftDocument",
           "csrf_token",
           "projectId",
@@ -1082,13 +1109,16 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           "lang",
         ].forEach(function (name: string) {
           var el = document.createElement("input");
+          el.type = "hidden";
           el.name = name;
           form!.appendChild(el);
         });
         document.body.appendChild(form);
       }
       var f = form as HTMLFormElement;
-      f.target = frame.name || "wb-canvas";
+      // 同一表单用于画布和新标签。每次提交重设目标与桥接模式，防止下次画布刷新打开新标签。
+      f.target = frame ? frame.name || "wb-canvas" : "_blank";
+      f.rel = frame ? "" : "noopener";
       var field = function (name: string): HTMLInputElement {
         return f.elements.namedItem(name) as HTMLInputElement;
       };
@@ -1116,6 +1146,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
           field("entityId").value = meta.entityId;
         }
       }
+      field("editor").value = frame ? "1" : "0";
       field("projectId").value = meta.projectId || "";
       field("lang").value = meta.lang || "";
       field("draftDocument").value = JSON.stringify(wb.doc);
@@ -1125,6 +1156,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
     fetchNodePreview: function (wb: EditorInstance, nodeId: string): Promise<{ html: string; css: string }> {
       var node = wb.findNode(nodeId);
       if (!node) return Promise.reject(new Error(wbText('wbNodeAbsent', '找不到待刷新节点')));
+      if (needsPagePreview(node)) return Promise.resolve({ html: "", css: "" });
       const path = "/workbench/preview/node";
       type Endpoint = WPBrowserEndpoints[`POST ${typeof path}`];
       var payload = {
@@ -1183,6 +1215,7 @@ export function createEditorHost(deps: EditorHostDeps): EditorHost {
         }
       }
       if (meta.lang) body.set("lang", meta.lang);
+      body.set("editor", "1");
       var documentFingerprint = JSON.stringify(wb.doc);
       body.set("draftDocument", documentFingerprint);
       body.set("csrf_token", deps.csrfToken ? deps.csrfToken() : "");

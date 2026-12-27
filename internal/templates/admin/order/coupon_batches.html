@@ -1,0 +1,19 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("cpnBatchTitle","批量发券")}}{{end}}
+{{block body()}}
+<section class="stack">
+<a :href='queryURL("/admin/coupons","project",.ProjectID)' t="cpnHeading">优惠码</a>
+<p t="cpnBatchHelp">从已启用的模板生成独立单次券，保留商品、区域与客户限制，自动应用关闭。可填写每行一个接收邮箱限制每张券，不会发送邮件。同一批次请求标识重试只返回原批次，输入改变会拒绝。最多生成200张。</p>
+{{if len(.Templates) > 0}}
+<form id="coupon-batch-form" x-write method="post" action="/admin/coupons/batches/create" target="#coupon-batch-result" swap="innerHTML" t:saveLabel="cpnBatchCreate|生成本批优惠券" x-can>
+<input type="hidden" name="projectId" :value=".ProjectID"><input type="hidden" name="requestId" :value=".RequestID">
+<select class="form-select" x-field t:label="cpnBatchTpl|优惠券模板" id="batch-templateId" name="templateId" :value=".SelectedTemplateID" required><option x-for="c in .Templates" :value="c.ID">{{c.Code}} · {{c.Name}}</option></select>
+<input class="form-input" x-field t:label="cpnBatchCount|生成数量" type="number" id="batch-count" name="count" min="1" max="200" value="1" required>
+<input class="form-input" x-field t:label="cpnBatchPrefix|券码前缀（字母数字或短横线）" id="batch-prefix" name="prefix" maxlength="20">
+<textarea class="form-textarea" x-field t:label="cpnBatchEmails|接收邮箱（可选，每行一个，数量须等于生成数量）" id="batch-recipientEmails" name="recipientEmails" rows="5"></textarea>
+
+</form>
+{{else}}<div x-empty><p t="cpnBatchNoTpl">请先创建并启用一张优惠券作为发放模板。</p></div>{{end}}
+<div id="coupon-batch-result" aria-live="polite"></div>
+<section x-list-card><table x-table :selectable="false" :actions="false"><template x-slot="head"><th t="cpnBatchTitle">批量发券</th><th t="cpnBatchCount">生成数量</th><th t="cpnUseColTime">时间</th><th t="uiActions">操作</th></template><tr x-for="b in .Batches"><td><code>{{b.ID}}</code></td><td>{{b.Count}}</td><td>{{dateTime(b.CreateTime)}}</td><td><button type="button" :data-read-src='queryURL("/admin/coupons/batches/detail","projectId",.ProjectID,"id",b.ID)' data-read-target="#coupon-batch-result" data-read-swap="innerHTML" class="btn btn-sm" t="commonDetail">详情</button></td></tr></table><nav x-pagination :page=".Pagination" :path='queryURL("/admin/coupons/batches","projectId",.ProjectID)'></nav></section>
+</section>{{end}}

@@ -61,12 +61,6 @@
     .media-lib { flex-direction: column; min-height: 0; }
     .media-tree-panel { flex-basis: auto; max-height: min(230px, 35dvh); }
 }
-.media-view-toggle { display: inline-flex; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: 8px; overflow: hidden; }
-.media-view-toggle button {
-    border: none; background: var(--sky-c-surface, #fff); padding: 6px 10px; cursor: pointer; font-size: 14px;
-}
-.media-view-toggle button.is-active { background: var(--sky-c-primary-bg, #eff6ff); color: var(--sky-c-primary, #2563eb); }
-
 /* 网格 */
 .media-grid {
     display: grid;

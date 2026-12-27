@@ -1,11 +1,11 @@
 {* @route POST /api/publication/seo-audit *}
 {* 产物 SEO 体检结果：结论档位与行结构都在 Jet 里，前端不再解释 JSON。 *}
 {{if .Scanned == 0}}
-<div data-seo-audit-state="empty"><div x-empty><p class="empty-title" t="seoNoArtifacts">当前站点还没有可检查的产物。</p></div></div>
+<div data-seo-audit-state="empty"><div x-empty><p class="empty-title" t="auditNoPublic">当前站点没有本次可检查的公开 HTML 产物。</p></div></div>
 {{else if .Count == 0}}
 <div class="stack" data-seo-audit-state="clean">
-    <div class="action-row"><div x-scan-ring progress="100" state="done" t:label="seoClean|未发现 SEO 问题。"></div></div>
-    <div x-empty><p class="empty-title" t="seoClean">未发现 SEO 问题。</p></div>
+    <div class="action-row"><div x-scan-ring progress="100" state="done" t:label="auditBasicClean|基础检查未发现问题。"></div></div>
+    <div x-empty><p class="empty-title" t="auditBasicClean">基础检查未发现问题。</p></div>
 </div>
 {{else}}
 <div class="stack" data-seo-audit-state="issues">
@@ -52,4 +52,8 @@
             </tr>
     </table>
 </div>
+{{end}}
+
+{{if .Coverage.Available}}
+{{include "seo_published_reports.html" .}}
 {{end}}

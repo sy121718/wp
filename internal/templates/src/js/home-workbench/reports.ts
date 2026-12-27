@@ -17,6 +17,7 @@ type ReportOptions = {
 
 // 同一轮的实时步骤和历史回放共用渲染逻辑。来源与状态仅取自已验证的服务端事件。
 export function bindReports(host: HTMLElement, options: ReportOptions) {
+    const roleNames = new Map(Array.from(host.querySelectorAll<HTMLOptionElement>('[data-wb-specialist] option'), option => [option.value, option.text]));
     const stepTemplate = host.querySelector<HTMLTemplateElement>('template[data-wb-step]');
     const progressTemplate = host.querySelector<HTMLTemplateElement>('template[data-wb-progress]');
     const actionTemplate = host.querySelector<HTMLTemplateElement>('template[data-wb-report-tools]');
@@ -65,7 +66,7 @@ export function bindReports(host: HTMLElement, options: ReportOptions) {
                 row = stepTemplate.content.firstElementChild!.cloneNode(true) as HTMLElement;
                 row.dataset.stepSource = step.source;
                 const name = row.querySelector<HTMLElement>('[data-step-name]')!;
-                name.textContent = name.getAttribute('data-' + step.source) || step.source;
+                name.textContent = roleNames.get(step.source) || name.getAttribute('data-' + step.source) || step.source;
                 rows.set(key, row);
                 progress.querySelector('ol')!.append(row);
             }
@@ -89,7 +90,9 @@ export function bindReports(host: HTMLElement, options: ReportOptions) {
                 const copy = controls.querySelector<HTMLButtonElement>('[data-wb-copy]')!;
                 const download = controls.querySelector<HTMLButtonElement>('[data-wb-download]')!;
                 const next = controls.querySelector<HTMLButtonElement>('[data-wb-next]')!;
-                const schedule = controls.querySelector<HTMLButtonElement>('[data-wb-manage]')!;
+                const schedule = controls.querySelector<HTMLButtonElement>('[data-wb-manage="schedule"]')!;
+                const operations=controls.querySelector<HTMLButtonElement>('[data-wb-manage="operations"]');
+                if(inReader || !final || (flow !== 'operations' && flow !== 'seo' && workflow !== 'team')) operations?.remove();
                 const again = controls.querySelector<HTMLButtonElement>('[data-wb-retry-flow]')!;
                 read.hidden = inReader || !final;
                 copy.hidden = download.hidden = !final;

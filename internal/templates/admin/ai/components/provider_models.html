@@ -82,8 +82,8 @@
                 </div>
                 <div class="form-group">
                     <span class="form-label" t="aiFieldTypes">输入类型</span>
-                    <label class="var-value"><input type="checkbox" name="input_text_0" data-index-name="input_text" data-check="text" value="text" checked> {{t("aiInputText", "文本")}}</label>
-                    <label class="var-value"><input type="checkbox" name="input_image_0" data-index-name="input_image" data-check="image" value="image"> {{t("aiInputImage", "图片")}}</label>
+                    <label class="checkbox var-value"><input type="checkbox" name="input_text_0" data-index-name="input_text" data-check="text" value="text" checked> {{t("aiInputText", "文本")}}</label>
+                    <label class="checkbox var-value"><input type="checkbox" name="input_image_0" data-index-name="input_image" data-check="image" value="image"> {{t("aiInputImage", "图片")}}</label>
                 </div>
             </div>
         </details>
@@ -138,8 +138,8 @@
                            reindex 要能重写这一行的 input_text_N / input_image_N ——
                            服务端直出的行和前端克隆的行必须用同一套标记，否则序号错位，
                            collectModels 按新序号找 input_image_N 会取不到，图片标记被悄悄丢掉。 *}
-                        <label class="var-value"><input type="checkbox" name="input_text_{{i}}" data-index-name="input_text" data-check="text" value="text" :checked='has(row.InputTypes, "text")'> {{t("aiInputText", "文本")}}</label>
-                        <label class="var-value"><input type="checkbox" name="input_image_{{i}}" data-index-name="input_image" data-check="image" value="image" :checked='has(row.InputTypes, "image")'> {{t("aiInputImage", "图片")}}</label>
+                        <label class="checkbox var-value"><input type="checkbox" name="input_text_{{i}}" data-index-name="input_text" data-check="text" value="text" :checked='has(row.InputTypes, "text")'> {{t("aiInputText", "文本")}}</label>
+                        <label class="checkbox var-value"><input type="checkbox" name="input_image_{{i}}" data-index-name="input_image" data-check="image" value="image" :checked='has(row.InputTypes, "image")'> {{t("aiInputImage", "图片")}}</label>
                     </div>
                 </div>
             </details>

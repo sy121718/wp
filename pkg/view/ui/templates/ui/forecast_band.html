@@ -1,0 +1,9 @@
+{* forecast_band.html — 实线+预测虚线与置信区间带图表原子 *}
+{{ block forecastBand(actual="", forecast="", low="", high="", label="", unit="", className="") -}}
+<div class="{{ classList("wb-forecast", className) }}" data-wb-forecast data-actual="{{ actual }}" data-forecast="{{ forecast }}" data-low="{{ low }}" data-high="{{ high }}"{{ if unit }} data-unit="{{ unit }}"{{ end }}>
+    <div class="wb-fc-head">{{ if label }}<span class="wb-fc-label">{{ label }}</span>{{ end }}<span class="wb-fc-readout"></span>
+    </div>
+    <svg class="wb-forecast-svg" viewBox="0 0 320 110" aria-label="{{ label }}">
+    </svg>
+</div>
+{{- end}}

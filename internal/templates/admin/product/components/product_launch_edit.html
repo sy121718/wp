@@ -1,0 +1,77 @@
+{{import "product_launch.html"}}
+{{import "product_status.html"}}
+{{summary := .Launch}}
+{{projectID := .Scope.ProjectID}}
+{{item := .Product}}
+{{yield launchPanel(project=projectID, product=item.ID, next=summary.Next) content}}
+    <p class="form-hint" t="pLaunchSaved">仅检查已保存的内容。商品信息和变体清单需分别保存。</p>
+    {{if .L10n.Localized}}
+        <a class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.edit", "project", projectID, "product", item.ID) }}" t="pLaunchMain">在主语言下编辑商品</a>
+    {{end}}
+    {{range _, step := summary.Steps}}
+        {{if step.Key == "basic"}}
+            {{yield launchStep(key=step.Key, state=step.State, title=t("pdBasicTitle", "基本信息"), target="#product-edit-name") content}}
+                <p t="pLaunchBasic">核对名称和商品描述。商品已有外部链接时，修改 URL 段前请安排旧地址跳转。</p>
+            {{end}}
+        {{else if step.Key == "images"}}
+            {{yield launchStep(key=step.Key, state=step.State, title=t("pLaunchImages", "商品图片"), target="#pd-media") content}}
+                <p>{{ t("pLaunchPhoto", "已有 {count} 张图片。挑选清晰的主图，补充细节图和图片替代文字。", map("count", summary.ImageCount)) }}</p>
+            {{end}}
+        {{else if step.Key == "price"}}
+            {{yield launchStep(key=step.Key, state=step.State, title=t("pLaunchPrices", "变体售价"), target="#pd-variants") content}}
+                <p>{{ t("pLaunchPrice", "已启用 {enabled} 个变体，其中 {priced} 个售价大于零。逐项核对实际售价，确认零元设置符合预期。", map("enabled", summary.EnabledVariants, "priced", summary.PricedVariants)) }}</p>
+            {{end}}
+        {{else if step.Key == "stock"}}
+            {{yield launchStep(key=step.Key, state=step.State, title=t("pLaunchStock", "SKU 与库存"), target="#pd-variants") content}}
+                {{if step.State == "unknown"}}
+                    <p t="pLaunchNoStock">暂时无法确认库存。请检查库存查看权限、SKU 启用状态和仓库库存。</p>
+                {{else}}
+                    <p>{{ t("pLaunchSKU", "启用的变体中，{missing} 个需核对 SKU 配置，{stocked} 个有库存。请核对每件用量和库存跟踪方式。", map("missing", summary.UnconfiguredVariants, "stocked", summary.InStockVariants)) }}</p>
+                {{end}}
+            {{end}}
+        {{else if step.Key == "seo"}}
+            {{yield launchStep(key=step.Key, state=step.State, title="SEO", target="#pd-seo") content}}
+                <p t="pLaunchSEO">搜索标题要能区分同类商品。描述中写出关键规格、用途和购买理由。</p>
+                <a x-if='canAccess("/api/product/seo-score", "POST")' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.seo", "project", projectID, "product", item.ID) }}" t="pRowSeoScore">SEO 评分</a>
+            {{end}}
+        {{else if step.Key == "language"}}
+            {{yield launchStep(key=step.Key, state=step.State, title=t("pRowTrans", "多语言")) content}}
+                <p t="pLaunchLang">按目标站点的语言逐一核对名称、描述和搜索摘要，尤其留意主语言改动后的旧译文。</p>
+                <a x-if='canAccess("/api/translations/list", "GET")' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.l10n.translationsEdit", "projectId", projectID, "type", "product", "entityId", item.ID) }}" t="pRowTrans">多语言</a>
+            {{end}}
+        {{else if step.Key == "targets"}}
+            {{yield launchStep(key=step.Key, state=step.State, title=t("pubTargets", "投放站点"), target="#pd-targets") content}}
+                {{if step.State == "unknown"}}
+                    <p t="pLaunchNoSites">暂时无法确认站点范围。请核对站点配置后重试。</p>
+                {{else}}
+                    <p>{{ t("pLaunchTargets", "已选择 {total} 个站点，其中 {active} 个启用。投放决定销售范围，仍需逐站检查发布结果。", map("total", summary.TargetCount, "active", summary.ActiveTargetCount)) }}</p>
+                {{end}}
+            {{end}}
+        {{else if step.Key == "preview"}}
+            {{yield launchStep(key=step.Key, state=step.State, title=t("pLaunchPreview", "预览已保存商品")) content}}
+                <p t="pLaunchLook">预览只读取保存后的内容。请检查主图、价格和规格，预览成功也要单独核对线上页面。</p>
+                <a x-if='canAccess("/api/presentation/preview", "POST")' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.previewFrame", "project", projectID, "productId", item.ID) }}" t="pLaunchPreview">预览已保存商品</a>
+            {{end}}
+        {{else if step.Key == "status"}}
+            {{yield launchStep(key=step.Key, state=step.State, title=t("pLaunchStatus", "上架状态"), target="#product-edit-status") content}}
+                {{yield productStatus(status=item.Status)}}
+                <p t="pLaunchOnSale">准备销售时，选择「已上架」后手动保存。保存可能影响线上商品，请先核对售价、库存和投放范围。</p>
+            {{end}}
+        {{else if step.Key == "publication"}}
+            {{yield launchStep(key=step.Key, state=step.State, title=t("pLaunchResult", "核对站点发布")) content}}
+                {{if canAccess("/api/product/list", "GET") && canAccess("/api/product/update", "POST") && canAccess("/api/ai/chat", "POST")}}
+                    <p t="pCheckHint">按已保存的投放范围检查当前生效的商品详情页。请另用访客身份确认外网访问、购买和收录情况。</p>
+                    <button type="button" class="btn btn-sm btn-primary" data-launch-check
+                            :data-read-src='route("admin.product.launchPublication", "project", projectID, "product", item.ID)'
+                            data-read-target="#launch-publication" data-read-swap="innerHTML"
+                            aria-controls="launch-publication" t="pCheckLive">核验站点发布</button>
+                    <div id="launch-publication" aria-live="polite"></div>
+                {{else}}
+                    <p t="pLaunchVerify">这里尚未确认线上可见性。请逐站核对发布记录，再用访客身份打开对应语言的商品链接。</p>
+                {{end}}
+                <a x-if='canAccess("/api/product/get", "GET") && canAccess("/api/product/detail-template/publish", "POST")' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.template", "project", projectID, "product", item.ID) }}" t="pLaunchPublish">查看发布设置</a>
+                <a x-if='canAccess("/api/product/list", "GET")' class="btn btn-sm" target="_blank" rel="noopener noreferrer" href="{{ route("admin.product.publishRecords", "project", projectID, "keyword", item.Slug) }}" t="pPubTitle">发布记录</a>
+            {{end}}
+        {{end}}
+    {{end}}
+{{end}}

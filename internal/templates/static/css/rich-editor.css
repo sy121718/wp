@@ -412,17 +412,6 @@ dialog.sre-dialog::backdrop {
     color: var(--sky-c-text-mute, #5b6472);
 }
 
-.sre-dialog-input {
-    box-sizing: border-box;
-    width: 100%;
-    padding: 7px 9px;
-    border: 1px solid var(--sky-c-border, #d5d9e0);
-    border-radius: 6px;
-    background: var(--sky-c-bg, #ffffff);
-    color: var(--sky-c-text, #1f2430);
-    font-size: 14px;
-}
-
 .sre-dialog-input--area {
     min-height: 96px;
     resize: vertical;

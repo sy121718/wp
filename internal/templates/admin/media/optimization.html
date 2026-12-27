@@ -1,0 +1,26 @@
+{* @route GET /admin/media/optimization *}
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("medOptTitle","批量图片优化")}}{{end}}
+{{block body()}}
+<div class="stack">
+    <p class="form-hint" t="medOptExplain">原图只读保留。批次按冻结的图片版本生成变体，换图后旧任务失效。尺寸变化和字节节省分别显示，节省可能为负。</p>
+    <section class="card card-body">
+        <h2 t="medOptStart">选择图片开始优化</h2>
+        <form x-action method="post" action="/admin/media/optimization/start" reload>
+            <select x-field id="media-opt-type" name="variantType" t:label="medOptFormat|目标变体">
+                <option value="webp">WebP</option><option value="full" t="medOptFull">原尺寸 JPEG</option><option value="medium">1280px JPEG</option><option value="small">768px JPEG</option><option value="thumb">320px JPEG</option>
+            </select>
+            <p class="form-hint" t="medOptLimit">列出最近100张本地图片。最多选择200项，同一附件在一批内只处理一次。</p>
+            <table x-table><template x-slot="head"><th t="medOptChoose">选择</th><th t="medOptImage">图片</th><th t="medOptBytes">原始记录字节</th></template>
+                <tr x-for="item in .Attachments"><td><input type="checkbox" name="ids" :value="item.ID" :aria-label="item.Name"></td><td>{{item.Name}}</td><td>{{item.Bytes}}</td></tr>
+            </table>
+            <div x-form-actions :allowed='canAccess("/admin/media/optimization/start","POST")' t:saveLabel="medOptStart|选择图片开始优化"></div>
+        </form>
+    </section>
+    <section class="card card-body">
+        <h2 t="medOptJobs">优化批次</h2>
+        <ul><li x-for="job in .Jobs"><a :href='queryURL("/admin/media/optimization","job",job.ID)'>{{dateTime(job.CreateTime)}} · {{job.VariantType}}</a></li></ul>
+    </section>
+    {{if .Report}}{{include "components/optimization_status.html" .Report}}{{end}}
+</div>
+{{end}}

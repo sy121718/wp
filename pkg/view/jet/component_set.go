@@ -16,10 +16,10 @@ func NewComponentSet(dir string) (*jet.Set, error) {
 	if err != nil {
 		return nil, err
 	}
-	return NewJetSetFromLoader(loader, false, []string{"", ".jet"}), nil
+	return NewJetSetFromLoader(loader), nil
 }
 
-// NewComponentLoader 将组件源与公共 ui/*.jet 控件装到同一逻辑根，不引入后台模板。
+// NewComponentLoader 将组件源与公共 ui/*.html 控件装到同一逻辑根，不引入后台模板。
 func NewComponentLoader(fsys fs.FS) (*FSLoader, error) {
 	var files []string
 	err := fs.WalkDir(fsys, ".", func(name string, entry fs.DirEntry, err error) error {
@@ -33,7 +33,7 @@ func NewComponentLoader(fsys fs.FS) (*FSLoader, error) {
 	}
 	loader := NewFSLoader(fsys, files)
 	shared := ui.TemplatesFS()
-	controls, err := fs.Glob(shared, "ui/*.jet")
+	controls, err := fs.Glob(shared, "ui/*.html")
 	if err != nil {
 		return nil, err
 	}

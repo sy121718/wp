@@ -44,19 +44,7 @@ func (m mergedFS) Open(name string) (fs.File, error) {
 type fsLoader struct{ fsys fs.FS }
 
 func (l fsLoader) Open(name string) (io.ReadCloser, error) {
-	clean := strings.TrimPrefix(name, "/")
-	if f, err := l.fsys.Open(clean); err == nil {
-		return f, nil
-	}
-	if !strings.HasSuffix(clean, ".html") && !strings.HasSuffix(clean, ".jet") {
-		if f, err := l.fsys.Open(clean + ".html"); err == nil {
-			return f, nil
-		}
-		if f, err := l.fsys.Open(clean + ".jet"); err == nil {
-			return f, nil
-		}
-	}
-	return nil, fs.ErrNotExist
+	return l.fsys.Open(strings.TrimPrefix(name, "/"))
 }
 
 func (l fsLoader) Exists(name string) bool {
@@ -108,8 +96,7 @@ func newShowcaseHandler() (http.Handler, error) {
 		return nil, err
 	}
 	jsVer := templates.StaticJSVersion()
-	set := engine.NewSet(fsLoader{fsys: mergedFS{layers: []fs.FS{sub, ui.TemplatesFS()}}}, viewjet.WithAdminSugar())
-	viewjet.InjectGlobalsForTest(set)
+	set := viewjet.NewJetSetFromLoader(fsLoader{fsys: mergedFS{layers: []fs.FS{sub, ui.TemplatesFS()}}})
 
 	var writeHits atomic.Int64
 	mux := http.NewServeMux()

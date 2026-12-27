@@ -19,6 +19,11 @@
 
     {{if sel}}
     {{canPullKw := canAccess("/admin/traffic/keywords/run", "POST")}}
+    {{if .Result}}
+    <section x-list-card t:title="kwReport|关键词研究报告">
+        {{include "components/research_result.html" .Result}}
+    </section>
+    {{end}}
     <section x-list-card t:title="kwRecent|最近拉取">
         {{if canPullKw}}
         <template x-slot="actions">
@@ -33,6 +38,7 @@
                     <th t="kwStatus">状态</th>
                     <th t="kwCost">费用</th>
                     <th t="kwColStarted">开始</th>
+                    <th t="kwResultCol">报告</th>
                 </template>
                     {{range _, r := .Runs}}
                     <tr>
@@ -41,6 +47,11 @@
                         <td t:data-label="kwStatus|状态">{{taskBadge(r.Status)}}</td>
                         <td t:data-label="kwCost|费用">{{if r.CostKnown}}{{r.Cost}} {{r.Currency}}{{else}}—{{end}}</td>
                         <td t:data-label="kwColStarted|开始">{{r.StartedAt}}</td>
+                        <td t:data-label="kwResultCol|报告">
+                            {{if r.CanView}}
+                            <a class="btn btn-sm" :href='queryURL("/admin/traffic/keywords","project",sel,"id",r.ID)' t="kwView">查看报告</a>
+                            {{else}}—{{end}}
+                        </td>
                     </tr>
                     {{else}}
                     <tr><td x-empty-cell><div x-empty><p class="empty-title" t="kwNoRuns">还没有拉取记录</p></div></td></tr>
@@ -73,7 +84,7 @@
             {{if !.DataForSEOReady}}
             <div x-alert tone="warning" t:title="kwNoCredT|还没有配置 DataForSEO" live="polite">
                 <p t="kwNoCredB">关键词研究走 DataForSEO 接口；凭据没配好时提交必然失败。</p>
-                <template x-slot="actions"><a class="btn btn-sm btn-primary" href="/admin/system/dataforseo" t="kwGoCred">去配置 DataForSEO</a></template>
+                <template x-slot="actions"><a x-can class="btn btn-sm btn-primary" href="/admin/system/dataforseo" t="kwGoCred">去配置 DataForSEO</a></template>
             </div>
             {{end}}
             <div class="form-grid">
@@ -93,9 +104,16 @@
             </div>
             <textarea x-field t:label="kwKeywords|关键词" class="form-textarea" id="kw-keywords" name="keywords" rows="4" maxlength="4000" t:placeholder="kwKeywordsPh|每行一个关键词，SERP 最多 5 个"
                       data-show-if-field="action" :data-show-if-value="kwIDs" :field-hidden='kwHidden != ""'></textarea>
+            {{if .DataForSEOReady}}
+            <p class="form-hint" id="kw-cost-note" t="kwReuseRule">相同条件下优先复用 24 小时内的已完成或部分结果。发起新请求会按 DataForSEO 的实际用量收费。</p>
+            <label class="checkbox check-line">
+                <input type="checkbox" name="confirmPaid" required value="1" aria-describedby="kw-cost-note">
+                <span t="kwConsent">我确认本次允许调用付费接口</span>
+            </label>
             <div class="action-row">
                 <button type="submit" class="btn btn-primary" t="kwRun">拉取</button>
             </div>
+            {{end}}
             <div class="stack" data-research-result data-write-result aria-live="polite">
                 <div x-empty><p class="empty-title" t="kwNoResult">还没有拉取结果</p></div>
             </div>

@@ -1,0 +1,26 @@
+{{import "expert_roles.html"}}
+<div class="aim-meta" data-expert-match-result>
+    {{if .Name}}<strong>{{.Name}}</strong>{{end}}
+    {{if .Base}}<span class="aim-tag">{{yield expertName(code=.Base)}}</span>{{end}}
+    <template x-switch=".Reason">
+        <span x-case="profile" t="exTrigger">命中个人角色的匹配词</span>
+        <span x-case="builtin" t="exBuiltin">按任务意图自动选择</span>
+        <span x-case="conflict" t="exConflict">多个角色同时匹配，请手动指定</span>
+        <span x-case="manual" t="exManual">手动指定</span>
+        <span x-case="disabled" t="exDisabled">已关闭自动选角</span>
+        <span x-case="excluded" t="exExcluded">当前流程独立处理</span>
+        <span x-default t="exNone">没有匹配的角色</span>
+    </template>
+    <template x-switch=".Plan">
+        <span x-case="cross" t="exPlanCross">跨领域分析，安排独立复核</span>
+        <span x-case="review" t="exPlanReview">按要求独立复核</span>
+        <span x-case="solo" t="exPlanSolo">单人回答，不另请顾问</span>
+        <span x-case="regular" t="exPlanRegular">沿用原流程，不追加协作</span>
+    </template>
+    {{if .SkillKey}}
+    <span><span t="exLinked">关联技能</span> ·
+        {{if .SkillKey == "knowledge_search"}}<span t="exKnowledge">知识检索</span>{{else}}<span t="exRepo">仓库检索</span>{{end}}
+    </span>
+    {{end}}
+    {{if .Reviewer}}<span><span t="exReviewBy">复核</span> · {{yield expertName(code=.Reviewer)}}</span>{{end}}
+</div>

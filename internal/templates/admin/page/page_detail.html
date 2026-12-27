@@ -12,8 +12,9 @@
         <div class="page-actions">
             <a class="btn btn-ghost" href="{{ route("admin.page.index", "project", selectedProject) }}" t="pgListListHead">页面列表</a>
             <a class="btn" :href='sprintf("/workbench?id=%s", .ID)' t="pgListActEdit">编辑</a>
-            <a class="btn btn-ghost" :href='.ActivePath != "" ? (.ActivePath) : sprintf("/workbench/preview?id=%s", .ID)' target="_blank" rel="noopener" t="pgListActOpen">打开页面</a>
-            <a class="btn btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "page", "entityId", .ID) }}" t="pgListActionTrs">多语言</a>
+            <a x-if='canAccess("/api/page/draft/save", "POST")' class="btn btn-ghost" :href='queryURL("/workbench/preview", "id", .ID)' target="_blank" rel="noopener" t:title="pgListDraft|草稿" t="wbActionPreview">预览</a>
+            <a x-if='.ActivePath != ""' class="btn btn-ghost" :href=".ActivePath" target="_blank" rel="noopener" t:title="pgListActLive|线上" t="pgListActOpen">打开页面</a>
+            <a x-if='canAccess("/api/translations/list", "GET")' class="btn btn-ghost" data-translate-entity="page" target="_blank" rel="noopener noreferrer" href="{{ route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "page", "entityId", .ID) }}" t="pgListActionTrs">多语言</a>
         </div>
     </header>
 

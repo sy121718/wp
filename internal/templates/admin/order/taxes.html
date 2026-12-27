@@ -1,0 +1,33 @@
+{{extends "../layout.html"}}
+{{block pageTitle()}}{{t("taxHeading","税区规则")}}{{end}}
+{{block body()}}
+<section class="stack">
+<form method="get" action="/admin/order-taxes" class="filter-fields"><select x-filter-field t:label="uiFieldProject|工程" name="projectId" data-auto-submit :value=".Taxes.ProjectID" id="tax-new-projectId"><option x-for="p in .Projects" :value="p.ID">{{p.Name}}</option></select></form>
+<p class="form-hint" t="taxScopeHelp">默认不收税，不提供法定税率。按收货国家与省份匹配；本站规则优先于工程规则，省份规则优先于国家与通配规则。税率最多四位小数，半分向上。省份可使用代码或完整名称，须与收货地址一致。</p>
+<p class="form-hint" t="taxModeHelp">仅支持标准单一非复合税率。商品和运费使用同一含税模式；不支持多税类、复合税或邮编税区。税务订单不允许普通改单与换品，请走冻结售后退款。</p>
+<form x-action method="post" action="/admin/order-taxes/save" reload>
+<input type="hidden" name="projectId" :value=".Taxes.ProjectID">
+<div class="form-grid">
+<input x-field t:label="taxName|名称" name="name" required maxlength="80" class="form-input" id="tax-new-name">
+<select x-field t:label="taxSite|站点（空为工程通用）" name="siteId" id="tax-new-siteId"><option value="" t="taxProject">工程通用</option><option x-for="s in .Taxes.Sites" :value="s.ID">{{s.Name}}</option></select>
+<input x-field t:label="taxCountry|国家 ISO 两位码（* 为所有）" name="country" value="*" maxlength="2" class="form-input" id="tax-new-country">
+<input x-field t:label="taxProvince|省份代码或名称（* 为所有）" name="province" value="*" maxlength="60" class="form-input" id="tax-new-province">
+<input x-field t:label="taxRate|税率百分比" name="rate" type="text" inputmode="decimal" value="0" required class="form-input" id="tax-new-rate">
+<label><input type="checkbox" name="pricesIncludeTax" value="1"> <span t="taxIncluded">价格已含税</span></label>
+<label><input type="checkbox" name="taxShipping" value="1"> <span t="taxShipping">运费计税</span></label>
+<label><input type="checkbox" name="enabled" value="1" checked> <span t="cpnFormEnabled">启用</span></label>
+</div><div x-form-actions :allowed='canAccess("/admin/order-taxes/save","POST")'></div>
+</form>
+<section x-list-card><table x-table :selectable="false" :actions="true"><template x-slot="head"><th t="taxName">名称</th><th t="taxRegion">范围</th><th t="taxRate">税率百分比</th><th t="taxIncluded">价格已含税</th><th t="taxShipping">运费计税</th></template>
+<tr x-for="r in .Taxes.Rules"><td>{{r.Name}} {{if !r.Enabled}}<span t="cpnFormDisabled">停用</span>{{end}}</td><td>{{if r.SiteID == ""}}<span t="taxProject">工程通用</span>{{else}}{{r.SiteName}}{{end}} · {{r.Country}} / {{r.Province}}</td><td>{{r.Rate}}%</td><td>{{if r.PricesIncludeTax}}<span t="commonYes">是</span>{{else}}<span t="commonNo">否</span>{{end}}</td><td>{{if r.TaxShipping}}<span t="commonYes">是</span>{{else}}<span t="commonNo">否</span>{{end}}</td><td x-row-actions><details><summary t="uiActionEdit">编辑</summary><form x-action method="post" action="/admin/order-taxes/save" reload x-can>
+<input type="hidden" name="projectId" :value="r.ProjectID"><input type="hidden" name="siteId" :value="r.SiteID"><input type="hidden" name="id" :value="r.ID">
+<input x-field t:label="taxName|名称" name="name" :value="r.Name" required maxlength="80" :id='sprintf("tax-%s-name",r.ID)'>
+<input x-field t:label="taxCountry|国家 ISO 两位码（* 为所有）" name="country" :value="r.Country" required maxlength="2" :id='sprintf("tax-%s-country",r.ID)'>
+<input x-field t:label="taxProvince|省份代码或名称（* 为所有）" name="province" :value="r.Province" maxlength="60" :id='sprintf("tax-%s-province",r.ID)'>
+<input x-field t:label="taxRate|税率百分比" name="rate" :value="r.Rate" required :id='sprintf("tax-%s-rate",r.ID)'>
+<label><input type="checkbox" name="pricesIncludeTax" value="1" :checked="r.PricesIncludeTax"> <span t="taxIncluded">价格已含税</span></label>
+<label><input type="checkbox" name="taxShipping" value="1" :checked="r.TaxShipping"> <span t="taxShipping">运费计税</span></label>
+<label><input type="checkbox" name="enabled" value="1" :checked="r.Enabled"> <span t="cpnFormEnabled">启用</span></label>
+<button type="submit" class="btn btn-sm" t="uiActionSave">保存</button></form></details><form x-action method="post" action="/admin/order-taxes/delete" reload x-can><input type="hidden" name="projectId" :value="r.ProjectID"><input type="hidden" name="siteId" :value="r.SiteID"><input type="hidden" name="id" :value="r.ID"><button type="submit" class="btn btn-sm btn-danger" t="uiActionDelete">删除</button></form></td></tr>
+</table></section>
+</section>{{end}}

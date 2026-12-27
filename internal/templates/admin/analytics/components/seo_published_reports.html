@@ -1,0 +1,64 @@
+<div class="stack" data-published-audit>
+ {{include "seo_routing_report.html" .Routing}}
+    <p role="status">{{t("auditCoverage", "已检查 {scanned}/{expected} 个已激活内容页，公开可索引 {indexable} 页，访问受限 {restricted} 页。", map("scanned", .Coverage.Scanned, "expected", .Coverage.Expected, "indexable", .Coverage.Indexable, "restricted", .Coverage.Restricted))}}</p>
+    <p x-if="!.Coverage.Complete" class="form-help" t="auditIncomplete">覆盖不完整：入链数是已读范围内的观测，零值不能判定为孤立页。提高扫描上限后重试。</p>
+    <p x-if='.Coverage.TruncatedBy == "html_budget"' class="form-help" t="auditHtmlBudget">达到 HTML 读取预算；未检查部分不能推算为零。</p>
+    <section class="card card-body" data-audit-inbound>
+        <h3 t="auditInLinks">可索引页面入链与孤立页</h3>
+        <p class="form-help" t="auditLinkScope">只计本站可索引页面的可跟随链接，同一来源页只计一次；跳过自链接并解析本站有效重定向。</p>
+        <table x-table>
+            <template x-slot="head"><th t="seoColPath">路径</th><th t="auditFromPages">来源页数</th><th t="auditLinkState">判定</th><th t="auditSources">来源页面</th></template>
+            <tr x-for="page in .Inbound" :data-audit-path="page.Path">
+                <td><code>{{page.Path}}</code></td>
+                <td :data-audit-inbound="page.Inbound">{{page.Inbound}}<span x-if="!page.InboundKnown" t="auditObserved">（已观测）</span></td>
+                <td>
+                    <span x-if="page.Home" x-badge tone="info" t="auditHome">首页</span>
+                    <span x-if="page.Orphan" x-badge tone="warn" t="auditOrphan">孤立页</span>
+                    <span x-if="!page.Home && !page.Orphan && page.InboundKnown" x-badge tone="success" t="auditLinked">已有入链</span>
+                    <span x-if="!page.InboundKnown" x-badge tone="mute" t="auditUnknown">未知</span>
+                </td>
+                <td><details x-if="len(page.Sources) > 0"><summary t="auditSources">来源页面</summary><ul><li x-for="source in page.Sources"><code>{{source}}</code></li></ul></details></td>
+            </tr>
+            <tr x-if="len(.Inbound) == 0" x-empty-row t:title="auditNoIndex|本次未读到可索引内容页。"></tr>
+        </table>
+    </section>
+    <section class="card card-body" data-audit-performance>
+        <h3 t="auditPerf">发布产物性能诊断</h3>
+        <p class="form-help" t="auditStaticOnly">以下是原始未压缩字节与静态加载声明，不是网络传输量、实际首屏可见性或浏览器运行时请求观测。</p>
+        <p class="form-help" t="auditOverlap">资源量包含字面量动态导入候选及其依赖，不表示已经请求。内联脚本、样式和 data URI 已包含在 HTML 中，分项字节不能直接相加；图片字节只计独立资源。</p>
+        <p>{{t("auditSiteBytes", "本站外链按 URL 去重、内联脚本样式按页面计，已确认 JS {js} 字节、CSS {css} 字节、独立图片 {images} 字节；已列资源中 {unknown} 项字节未知。", map("js", .Performance.JSBytes, "css", .Performance.CSSBytes, "images", .Performance.ImageBytes, "unknown", .Performance.Unknown))}}</p>
+        <p x-if="!.Performance.DependenciesComplete" class="form-help" t="auditDepsPart">部分静态依赖、外部或动态请求无法穷尽；已确认字节不能作为完整资源总量。</p>
+        <table x-table>
+            <template x-slot="head"><th t="seoColPath">路径</th><th t="auditPageBytes">HTML / JS / CSS / 独立图片（字节）</th><th t="auditFirstPaint">首屏与延后声明</th><th t="auditResources">实际引用资源</th></template>
+            <tr x-for="page in .Performance.Pages" :data-perf-path="page.Path">
+                <td><code>{{page.Path}}</code></td>
+                <td>{{page.HTMLBytes}} / {{page.JSBytes}} / {{page.CSSBytes}} / {{page.ImageBytes}}<p x-if="page.Unknown > 0">{{t("auditUnknownN", "另有 {count} 项资源字节未知。", map("count", page.Unknown))}}</p></td>
+                <td>{{t("auditLoadFacts", "阻塞脚本 {blocking}，defer/async/module {deferred}；图片 eager {eager}、lazy {lazy}、高优先级 {high}；字面量动态导入 {dynamic}。", map("blocking", page.BlockingScripts, "deferred", page.DeferredScripts, "eager", page.EagerImages, "lazy", page.LazyImages, "high", page.HighPriorityImages, "dynamic", page.DynamicImports))}}
+                    <p x-if="page.InlineResources > 0">{{t("auditInlineN", "另有 {count} 项 data URI 已包含在 HTML 中。", map("count", page.InlineResources))}}</p>
+                    <p x-if="page.ResponsiveSets > 0">{{t("auditResponsive", "有 {count} 处 srcset/picture 声明，实际候选选择未知。", map("count", page.ResponsiveSets))}}</p>
+                    <p x-if="page.OmittedResources > 0">{{t("auditOmitted", "达到检查预算，另有 {count} 项已发现的资源引用未检查。", map("count", page.OmittedResources))}}</p>
+                </td>
+                <td><details><summary t="auditResources">实际引用资源</summary>
+                    <ul><li x-for="asset in page.Assets">
+                        <code x-if='asset.State != "inline"'>{{asset.URL}}</code> <span>{{asset.Kind}}</span> <span>{{asset.Loading}}</span>
+                        <span x-if="asset.DynamicCandidate" x-badge tone="info" t="auditDynOnly">仅由动态导入可达的候选</span>
+                        <span x-if="asset.SizeKnown">{{t("auditByteValue", "{bytes} 字节", map("bytes", asset.Bytes))}}</span>
+                        <span x-if='!asset.SizeKnown && asset.State != "inline"' t="auditUnknown">未知</span>
+                        <template x-switch="asset.State">
+                            <span x-case="external" t="auditExternal">外部资源未读取</span>
+                            <span x-case="missing" t="auditMissing">发布文件缺失</span>
+                            <span x-case="unreadable" t="auditUnread">无法读取</span>
+                            <span x-case="unavailable" t="auditNoResource">非本地发布资源</span>
+                            <span x-case="parse_limit" t="auditParseLimit">达到依赖解析预算</span>
+                            <span x-case="parse_incomplete" t="auditDepsPart">部分静态依赖、外部或动态请求无法穷尽；已确认字节不能作为完整资源总量。</span>
+                            <span x-case="inline" t="auditInline">已包含在 HTML 中</span>
+                            <span x-case="invalid" t="auditBadAsset">资源地址无效</span>
+                            <span x-case="unresolved" t="auditModuleUnk">模块映射未解析</span>
+                        </template>
+                    </li></ul>
+                </details></td>
+            </tr>
+            <tr x-if="len(.Performance.Pages) == 0" x-empty-row t:title="seoNoArtifacts|当前站点还没有可检查的产物。"></tr>
+        </table>
+    </section>
+</div>

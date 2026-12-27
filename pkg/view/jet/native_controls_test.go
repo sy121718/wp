@@ -12,7 +12,7 @@ func TestNativeControlsKeepFormSemantics(t *testing.T) {
 		"admin/partials/date_range.html", "admin/partials/empty_state_shell.html",
 		"admin/partials/form_shell.html", "admin/partials/csrf_field.html",
 	})
-	set := NewJetSetFromLoader(loader, false, []string{"", ".html"})
+	set := NewJetSetFromLoader(loader)
 	set.AddGlobal("t", func(key, fallback string) string { return "译" + fallback })
 	tpl, err := set.Parse("controls.html", `
 <form method="get">

@@ -162,9 +162,34 @@ test('下拉只显示实际支持的状态，切换不触碰草稿和撤销栈',
     assert.equal(reloads, 0);
     e.ctx.previewMethods.setPreviewState.call(self, 'empty');
     assert.equal(reloads, 1);
+    assert.equal(self._canvasNeedsFull, true);
     assert.deepEqual(self.doc, { root: [] });
     assert.deepEqual(self.undoStack, ['original']);
     assert.equal(self.previewState, 'empty');
+});
+
+test('画布重载后，旧预览状态超时或迟到不能隐藏当前工具栏', async () => {
+    const e = env(), select = new e.Element('select'), wrapper = new e.Element('label');
+    select.children = [{ value: 'default' }, { value: 'empty' }, { value: 'service-error' }];
+    e.elements['wb-preview-state'] = select; e.elements['wb-preview-states'] = wrapper;
+    const pending = [], self = {previewState: 'empty'};
+    e.frame.contentWindow = { WPSitePreview: { active: true }, WPSiteData: {
+        supportedPreviewStates: () => new Promise((resolve, reject) => pending.push({resolve, reject})),
+    }};
+    for (let i = 0; i < 3; i++) e.ctx.previewMethods.syncPreviewControls.call(self);
+    pending[2].resolve(['default', 'empty']);
+    await settle();
+    assert.equal(wrapper.hidden, false);
+    pending[1].reject(new Error('过期查询超时'));
+    pending[0].resolve([]);
+    await settle();
+    assert.equal(wrapper.hidden, false);
+    assert.equal(select.value, 'empty');
+    assert.deepEqual(self._previewStates, ['default', 'empty']);
+    e.ctx.previewMethods.syncPreviewControls.call(self);
+    pending[3].resolve([]);
+    await settle();
+    assert.equal(wrapper.hidden, true);
 });
 
 test('存量无效目标只提示不改绑定，默认流程可恢复', async () => {

@@ -3,6 +3,7 @@ import { isSummary, responseData, type Summary } from './protocol';
 export function bindSessionRail(host: HTMLElement, tasksURL: string, options: {
     isActive(): boolean;
     selectedID(): string;
+    operationGoal(text: string, fromAction: boolean): string;
     openTask(id: string): void;
     clearCurrentStage(): void;
     csrfToken(): string;
@@ -134,7 +135,7 @@ export function bindSessionRail(host: HTMLElement, tasksURL: string, options: {
             if (errorBox) errorBox.hidden = true;
             if (previousRows && rows.length === previousRows.length && rows.every((row, index) => {
                 const last = previousRows?.[index];
-                return last && row.id === last.id && row.goal === last.goal && row.status === last.status && row.archived === last.archived;
+                return last && row.id === last.id && row.goal === last.goal && row.sourceEntry === last.sourceEntry && row.status === last.status && row.archived === last.archived;
             })) return;
             previousRows = rows;
             const fragment = document.createDocumentFragment();
@@ -149,7 +150,7 @@ export function bindSessionRail(host: HTMLElement, tasksURL: string, options: {
                 const item = row.querySelector<HTMLButtonElement>('.ai-wb-task-item')!;
                 item.dataset.taskId = t.id;
                 item.dataset.status = t.status;
-                item.querySelector('.ai-wb-task-goal')!.textContent = t.goal;
+                item.querySelector('.ai-wb-task-goal')!.textContent = options.operationGoal(t.goal, t.sourceEntry === 'operation');
                 item.querySelector('.ai-wb-task-status')!.textContent = taskStatusLabel(t.status);
                 item.addEventListener('click', () => {
                     options.openTask(t.id);

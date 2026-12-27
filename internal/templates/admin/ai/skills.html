@@ -23,6 +23,24 @@
     </header>
 
     {{if sel}}
+    {{if canToggle && canAccess("/admin/ai/skills", "GET") && canAccess("/api/project/list", "GET")}}
+    <details class="card card-body skill-repo" data-repo-import>
+        <summary class="card-title" t="skRepoTitle">从 GitHub 导入工程技能</summary>
+        <form data-write method="post" action="/admin/ai/skills/preview" enctype="multipart/form-data" data-write-target="#skill-review" data-write-swap="innerHTML" class="form-stack">
+            {{csrfField()}}
+            <input type="hidden" name="project" :value="sel">
+            <p class="form-hint" t="skRepoNote">只索引 SKILL.md、Markdown、CSV 和 JSON，不运行脚本或安装依赖。多技能仓库会自动选择一个目录，也可粘贴对应子目录链接。</p>
+            <input x-field class="form-input" t:label="skRepoLink|公开仓库或技能目录链接" type="url" required maxlength="512" name="repository" data-repo-address id="repo-url" placeholder="https://github.com/nextlevelbuilder/ui-ux-pro-max-skill">
+            <input x-field class="form-input" t:label="skRepoZip|离线 ZIP（可选，最大 16 MiB）" type="file" id="repo-zip" name="archive" accept=".zip,application/zip">
+            <p class="form-hint" t="skRepoHelp">无法连接时，请在 GitHub 的 Code 菜单选择 Download ZIP。上传后会直接读取本地文件，无需联网。</p>
+            <div class="action-row">
+                <button class="btn btn-primary" type="submit" t="skRepoRead">预览并核对来源</button>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+            </div>
+        </form>
+        <div id="skill-review" data-write-result aria-live="polite" tabindex="-1"></div>
+    </details>
+    {{end}}
     <section x-if="canRun" class="card card-body stack skill-runner" data-skill-run>
         <header class="skill-run-head">
             <div>
@@ -73,7 +91,37 @@
                     <tr>
                         <td t:data-label="skColName|技能">{{s.Name}}</td>
                         <td t:data-label="skColDesc|说明">{{s.Description}}</td>
-                        <td t:data-label="skColVersion|版本">{{s.Version}}</td>
+                        <td t:data-label="skColVersion|版本">
+                            {{s.Version}}
+                            <details x-if="s.Repository" class="skill-repo-history">
+                                <summary t="skRepoHistory">来源与版本</summary>
+                                <div class="stack">
+                                    <code>{{s.Repository}} · {{s.Entry}}</code>
+                                    <p x-if="s.Offline" t="skRepoUpload">用户上传的 ZIP。仓库名和包内提交号未经 GitHub 核验，请核对来源和摘要。</p>
+                                    <p x-if="!s.Offline" t="skRepoOnline">本次从 GitHub 公开仓库获取。</p>
+                                    <code x-if="s.Revision">Git · {{s.Revision}}</code>
+                                    <code>SHA-256 · {{s.Hash}}</code>
+                                    {{if canToggle && canAccess("/admin/ai/skills", "GET") && canAccess("/api/project/list", "GET")}}
+                                    <button type="button" class="btn btn-sm" :data-repo-update="s.Repository" :data-repo-entry="s.Entry" t="skRepoUpdate">预览更新</button>
+                                    {{range _, version := s.History}}
+                                    <form data-write method="post" action="/admin/ai/skills/restore" data-write-target="result" data-write-swap="innerHTML" data-write-reload class="form-stack" t:data-confirm="skRepoAsk|切换到所选历史版本？启停状态将保留。">
+                                        {{csrfField()}}
+                                        <input type="hidden" name="project" :value="sel">
+                                        <input type="hidden" name="skill" :value="s.Key">
+                                        <input type="hidden" name="version" :value="version.Version">
+                                        <input type="hidden" name="generation" :value="s.Generation">
+                                        <small x-if="version.Offline" t="skRepoLocal">离线上传，来源未核验</small>
+                                        <code x-if="version.Revision">Git · {{version.Revision}}</code>
+                                        <code>SHA-256 · {{version.Hash}}</code>
+                                        <button type="submit" class="btn btn-sm" t="skRepoRestore">恢复此版本</button>
+                                        <p data-write-status role="status" hidden></p>
+                                        <div data-write-result aria-live="polite"></div>
+                                    </form>
+                                    {{end}}
+                                    {{end}}
+                                </div>
+                            </details>
+                        </td>
                         <td t:data-label="skColStatus|启用">{{if s.Enabled}}<span x-badge tone="success" t="skEnabled">已启用</span>{{else}}<span x-badge tone="mute" t="skDisabled">未启用</span>{{end}}</td>
                         <td x-row-actions>
                             {{if canRun && s.Enabled}}

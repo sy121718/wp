@@ -40,7 +40,7 @@
                     <div data-picker-rows>
                     {{if .Candidates}}
                     {{range _, id := .Candidates}}
-                    <label class="var-value ai-picker-row" :data-filter-text="id">
+                    <label class="checkbox var-value ai-picker-row" :data-filter-text="id">
                         <input type="checkbox" name="modelIds" :value="id" data-check-item :disabled="has(.Existing, id)">
                         <code>{{id}}</code>
                         {{spec := .CandidateSpecs[id] ?? nil}}

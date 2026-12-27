@@ -28,12 +28,11 @@ func TestShowcaseAllMinimalAndSourceCompile(t *testing.T) {
 				t.Errorf("minimal snippet leaked demo wrapper/token: %s", spec.Minimal)
 			}
 			loader := memShowcaseLoader{
-				mem:    map[string]string{"snippet.jet": spec.Minimal},
+				mem:    map[string]string{"snippet.html": spec.Minimal},
 				layers: []fs.FS{sub, ui.TemplatesFS()},
 			}
-			set := engine.NewSet(loader, viewjet.WithAdminSugar())
-			viewjet.InjectGlobalsForTest(set)
-			tpl, err := set.GetTemplate("snippet.jet")
+			set := viewjet.NewJetSetFromLoader(loader)
+			tpl, err := set.GetTemplate("snippet.html")
 			if err != nil {
 				t.Fatalf("minimal compile failed for %s: %v\nsnippet:\n%s", spec.ID, err, spec.Minimal)
 			}
@@ -63,8 +62,7 @@ func TestShowcaseAllMinimalAndSourceCompile(t *testing.T) {
 				mem:    map[string]string{spec.Template: string(raw)},
 				layers: []fs.FS{sub, ui.TemplatesFS()},
 			}
-			set := engine.NewSet(loader, viewjet.WithAdminSugar())
-			viewjet.InjectGlobalsForTest(set)
+			set := viewjet.NewJetSetFromLoader(loader)
 			tpl, err := set.GetTemplate(spec.Template)
 			if err != nil {
 				t.Fatalf("source compile failed for %s: %v", spec.ID, err)

@@ -111,8 +111,10 @@ interface WPIconsApi {
 
             var search = document.createElement('input');
             search.type = 'text';
-            search.className = 'sky-ip-search';
+            search.className = 'form-input form-input--sm sky-ip-search';
             search.placeholder = (uiWords?.uiFindIcon || '搜索图标（名称或中文）');
+
+            search.setAttribute('aria-label', search.placeholder);
 
             var cats = document.createElement('div');
             cats.className = 'sky-ip-cats';

@@ -1,3 +1,7 @@
+import { isRoleMatch } from './ai-role.js';
+import { bindGuide } from './ai-fab-guide.js';
+import { readModelChoice } from './ai-model-choice.js';
+
 /* ai-fab.js — 全局 AI 悬浮球。
  *
  * 用 fetch 和 ReadableStream 向同一节点追加增量，保留输入框与滚动位置。
@@ -42,6 +46,7 @@
     interface FabHost extends HTMLElement {
         /** 当前待发送图片。 */
         __fabImages?: FabImage[];
+        __fabGuide?: ReturnType<typeof bindGuide>;
         /** 在途请求的取消句柄。 */
         __fabAbort?: AbortController | null;
         __fabScope?: string | null;
@@ -323,14 +328,7 @@
     }
 
     function selectedModel(root: FabHost) {
-        let providerKey = '', model = '';
-        try {
-            const raw: unknown = JSON.parse(global.localStorage.getItem('gowp.ai.wb.prefs.v1') || 'null');
-            if (raw && typeof raw === 'object' && 'providerKey' in raw && 'model' in raw) {
-                providerKey = strOf(raw.providerKey).trim();
-                model = strOf(raw.model).trim();
-            }
-        } catch { /* 隐私模式下使用默认模型。 */ }
+        const {providerKey, model} = readModelChoice();
         const label = root.querySelector<HTMLElement>('[data-ai-fab-model]');
         const display = model && providerKey ? providerKey + ' / ' + model : root.dataset.aiFabDefault || '';
         const changed = !!label && label.textContent !== display;
@@ -495,6 +493,16 @@
         var panel = panelOf(root);
         var btn = buttonOf(root);
         if (!panel) { return; }
+        if (btn?.hasAttribute('data-guide-resume')) {
+            const launch = btn.dataset.guideResume === 'launch';
+            const create = btn.dataset.guideResume === 'create';
+            btn.removeAttribute('data-guide-resume');
+            const checkScope = btn.hasAttribute('data-guide-check');
+            btn.removeAttribute('data-guide-check');
+            if (launch ? !root.__fabGuide?.launch?.open() : !root.__fabGuide?.resume(create, checkScope)) return;
+        } else if (root.__fabGuide?.launch?.active() && !root.__fabGuide.launch.open()) {
+            root.__fabGuide.close();
+        }
         panel.hidden = false;
         syncScope(root);
         if (!root.__fabAbort) {
@@ -502,9 +510,11 @@
             selectedModel(root);
             listTargets(root);
         }
-        if (btn) { btn.setAttribute('aria-expanded', 'true'); }
+        if (btn) btn.setAttribute('aria-expanded', 'true');
         var input = inputOf(root);
-        if (input) { input.focus(); }
+        if (root.__fabGuide?.launch?.active()) {
+            root.querySelector<HTMLButtonElement>('[data-launch-pick][aria-expanded="true"]')?.focus();
+        } else if (input) { input.focus(); }
     }
 
     function close(root: FabHost) {
@@ -512,6 +522,7 @@
         var btn = buttonOf(root);
         if (!panel) { return; }
         resetQuote(root);
+        root.__fabGuide?.minimize();
         panel.hidden = true;
         if (btn) {
             btn.setAttribute('aria-expanded', 'false');
@@ -609,17 +620,17 @@
                 if (currentScope() !== scope || !root.isConnected || turns.childElementCount || body?.code !== 200) return;
                 // 一条提问后面可能没有回答（上一轮中断了）：那就只画提问，
                 // 不要凭空造一个空回答块。
-                var pending: string | null = null;
-                items.forEach(function (it) {
+                var pending: FabHistoryItem | null = null;
+                for (const it of items) {
                     if (it.role === 'user') {
-                        pending = it.text;
-                        return;
+                        pending = it;
+                        continue;
                     }
-                    if (pending === null) { pending = ''; }
-                    appendTurn(root, pending, it.text, it.reasoning || '', it.imageLabels || null);
+                    const turn = appendTurn(root, pending?.text || '', it.text, it.reasoning || '', pending?.imageLabels || null);
+                    showFabRole(root, turn, pending?.roleMatch);
                     pending = null;
-                });
-                if (pending !== null) { beginTurn(root, pending, null); }
+                }
+                if (pending) showFabRole(root, beginTurn(root, pending.text, pending.imageLabels || null), pending.roleMatch);
                 var scroller = root.querySelector<HTMLElement>('[data-ai-fab-body]');
                 if (scroller) { scroller.scrollTop = scroller.scrollHeight; }
             })
@@ -876,6 +887,7 @@
         var record = value as Record<string, unknown>;
         return {
             kind: strOf(record['kind']),
+            roleMatch: isRoleMatch(record.roleMatch) ? record.roleMatch : undefined,
             text: strOf(record['text']),
             answer: strOf(record['answer']),
             note: strOf(record['note']),
@@ -897,16 +909,36 @@
         var labels = record['imageLabels'];
         return {
             role: strOf(record['role']),
+            roleMatch: isRoleMatch(record.roleMatch) ? record.roleMatch : undefined,
             text: strOf(record['text']),
             reasoning: strOf(record['reasoning']),
             imageLabels: Array.isArray(labels) ? labels.map(strOf) : undefined,
         };
     }
 
+    function showFabRole(root: FabHost, turn: FabTurn | null, match: FabChunk['roleMatch']) {
+        if (!turn || !match || (!match.name && match.source !== 'ambiguous')) return;
+        const template = root.querySelector<HTMLTemplateElement>('[data-fab-role-note]');
+        if (!template || turn.think.parentElement?.querySelector('[data-fab-role]')) return;
+        const note = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+        note.querySelector<HTMLElement>('[data-fab-role-name]')!.textContent = match.name || '';
+        note.querySelector<HTMLElement>('[data-fab-role-hit]')!.hidden = !match.name;
+        note.querySelector<HTMLElement>('[data-fab-role-conflict]')!.hidden = match.source !== 'ambiguous';
+        if (match.skillKey) {
+            const skill = note.querySelector<HTMLElement>('[data-fab-role-skill]')!;
+            skill.textContent = (match.skillKey === 'knowledge_search' ? skill.dataset.kb : skill.dataset.repo) || '';
+            skill.hidden = false;
+        }
+        turn.think.before(note);
+    }
+
     // handleChunk 处理一条 SSE 数据（cur 是 beginTurn 返回的当前轮节点）。
     function handleChunk(root: FabHost, chunk: FabChunk, cur: FabTurn) {
         var answer = cur.answer;
         switch (chunk.kind) {
+        case 'role_match':
+            showFabRole(root, cur, chunk.roleMatch);
+            break;
         case 'reasoning':
             if (cur.think) { cur.think.hidden = false; }
             appendText(cur.thinkBody, chunk.text);
@@ -966,6 +998,22 @@
         var text = input.value.trim();
         const endpoint = root.dataset.aiFabUrl;
         if (!text || !endpoint || root.__fabAbort) return;
+        const launch = root.__fabGuide?.launch;
+        if (launch?.active()) {
+            if (!launch.context()) {
+                setState(root, root.dataset.aiFabStale || '');
+                return;
+            }
+            if (targetOf(root)?.value || root.__fabQuote || imagesOf(root).length) {
+                setState(root, root.querySelector<HTMLElement>('[data-guide]')?.dataset.guideTextOnly || '');
+                return;
+            }
+        }
+        if (!targetOf(root)?.value && !root.__fabQuote && !imagesOf(root).length && root.__fabGuide?.local(text)) {
+            input.value = '';
+            autoGrow(input);
+            return;
+        }
         if (root.__fabScope !== currentScope()) {
             syncScope(root);
             listTargets(root);
@@ -1016,7 +1064,15 @@
 
         const scope = root.__fabScope;
         var params = new URLSearchParams(scope);
+        const guide = !targets.length && root.__fabGuide?.context(text);
         if (targets.length) params.set('writing', 'true');
+        if (!targets.length && !guide && root.querySelector<HTMLInputElement>('[data-ai-fab-auto-role]')?.checked === false) {
+            params.set('disableAutoRole', 'true');
+        }
+        if (guide) {
+            params.set('guide', 'true');
+            params.set('ctxTitle', guide);
+        }
         if (root.__fabQuote) params.set('quote', root.__fabQuote.text);
         resetQuote(root);
         const multi = targets.length > 1;
@@ -1094,7 +1150,7 @@
                     completed = true;
                     answer = chunk.answer;
                 }
-                if (targets.length && (chunk.kind === 'action_confirm' || chunk.kind === 'preview')) throw new Error('unexpected writing action');
+                if ((targets.length || guide) && (chunk.kind === 'action_confirm' || chunk.kind === 'preview')) throw new Error('unexpected writing action');
                 if (!multi || (chunk.kind !== 'text' && chunk.kind !== 'done')) handleChunk(root, chunk, turn);
             });
             if (controller.signal.aborted || root.__fabAbort !== controller || !root.isConnected) return;
@@ -1122,8 +1178,12 @@
             if (root.getAttribute('data-ai-fab-ready') === '1') { return; }
             root.setAttribute('data-ai-fab-ready', '1');
 
+            root.__fabGuide = bindGuide(root, currentScope);
             bindQuote(root);
-            targetOf(root)?.addEventListener('change', () => showHint(root));
+            targetOf(root)?.addEventListener('change', () => {
+                if (targetOf(root)?.value) root.__fabGuide?.close();
+                showHint(root);
+            });
 
             // 表单只由按钮点击与 Enter 键触发流式提问；拦截原生 submit，避免浏览器刷新页面。
             var form = root.querySelector<HTMLFormElement>('[data-ai-fab-form]');
@@ -1135,7 +1195,7 @@
             if (btn) {
                 btn.addEventListener('click', function () {
                     var panel = panelOf(root);
-                    if (panel && panel.hidden) { open(root); } else { close(root); }
+                    if (panel && (panel.hidden || btn?.hasAttribute('data-guide-resume'))) { open(root); } else { close(root); }
                 });
             }
             var closer = root.querySelector<HTMLElement>('[data-ai-fab-close]');

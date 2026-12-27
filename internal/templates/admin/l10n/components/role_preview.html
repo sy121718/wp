@@ -1,0 +1,13 @@
+{* @route POST /api/translations/ai/role-preview *}
+{{import "role_name.html"}}
+<div class="form-stack">
+    <strong>{{if .ExpertName != ""}}{{.ExpertName}} · {{end}}{{yield marketRole(code=.Role)}} · {{.Lang}} · {{t(slotKey(.SlotPath), .SlotPath)}}</strong>
+    <div class="form-grid">
+        <textarea x-field t:label="l10nColSource|主语言原文" id="l10n-role-original" class="form-textarea" rows="4" readonly>{{.Source}}</textarea>
+        <textarea x-field t:label="trRoleResult|候选文案" id="l10n-role-candidate" class="form-textarea" rows="4" readonly>{{.Text}}</textarea>
+    </div>
+    <div class="action-row">
+        <button type="button" class="btn btn-sm" data-copy="#l10n-role-candidate" t:data-copy-done="uiCopied|已复制" t="trRoleCopy">复制候选文案</button>
+        <span class="form-hint" t="trRoleManual">核对后粘贴到下方对应字段，再保存草稿。富文本候选保留 HTML 标签。</span>
+    </div>
+</div>

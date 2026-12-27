@@ -29,7 +29,7 @@ func TestCheckComponentDTOFlagsUnknownField(t *testing.T) {
 		"demo.go": "package demo\n\ntype View struct {\n\tTitle string\n}\n",
 	})
 
-	issues := checkComponentDTO("demo/demo.jet", `<h2>{{ .V.Title }}</h2><p>{{ .V.Missing }}</p>`, dir)
+	issues := checkComponentDTO("demo/demo.html", `<h2>{{ .V.Title }}</h2><p>{{ .V.Missing }}</p>`, dir)
 	if len(issues) != 1 {
 		t.Fatalf("应报 1 条问题，实际 %d：%v", len(issues), issues)
 	}
@@ -47,7 +47,7 @@ func TestCheckComponentDTOResolvesEmbeddedView(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dir, "layoutslot.go")); err != nil {
 		t.Skipf("仓库内组件目录不可用: %v", err)
 	}
-	issues := checkComponentDTO("layoutslot.jet", `{{ .V.Slot }}{{ .V.RefID }}{{ .V.Reason }}{{ .V.HasHeaderShell }}`, dir)
+	issues := checkComponentDTO("layoutslot.html", `{{ .V.Slot }}{{ .V.RefID }}{{ .V.Reason }}{{ .V.HasHeaderShell }}`, dir)
 	if len(issues) != 0 {
 		t.Fatalf("跨包嵌入字段被误报：%v", issues)
 	}
@@ -58,7 +58,7 @@ func TestCheckComponentDTOSkipsWithoutView(t *testing.T) {
 	dir := writeComponent(t, map[string]string{
 		"demo.go": "package demo\n\ntype Props struct {\n\tTitle string\n}\n",
 	})
-	if issues := checkComponentDTO("demo/demo.jet", `{{ .V.Anything }}`, dir); len(issues) != 0 {
+	if issues := checkComponentDTO("demo/demo.html", `{{ .V.Anything }}`, dir); len(issues) != 0 {
 		t.Fatalf("没有 View 时不应报问题：%v", issues)
 	}
 }

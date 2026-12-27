@@ -7,6 +7,11 @@ export interface JSONResponse {
 }
 
 export interface CartSnapshot {
+    couponName: string;
+    automaticCoupon: boolean;
+    couponDiscount: number;
+    membershipDiscount: number;
+    canCheckout: boolean;
     items: Array<CartItem | null> | null;
     lineCount: number;
     itemCount: number;
@@ -19,6 +24,7 @@ export interface CartSnapshot {
 }
 
 export interface VisitorOrderListResp {
+    pagination: Page;
     list: Array<VisitorOrderResp | null> | null;
     total: number;
 }
@@ -42,6 +48,7 @@ export interface VisitorReturnListResp {
 
 export interface SiteSessionResp {
     authenticated: boolean;
+    subject: string;
 }
 
 export interface AccountResp {
@@ -159,6 +166,7 @@ export interface ProductResp {
     slug: string;
     skuCode: string;
     status: string;
+    draftRevision?: string;
     publishedAt: number | null;
     sort: number;
     unit: string;
@@ -245,6 +253,9 @@ export interface RuleDomainDetail {
 
 export interface TransferStockOptionResp {
     stockId: string;
+    productId: string;
+    productName: string;
+    variantLabel: string;
     name: string;
     skuCode: string;
     variantId: string;
@@ -270,6 +281,7 @@ export interface ArticleSearchItem {
 
 export interface ProductSearchItem {
     id: string;
+    sku: string;
     name: string;
     slug: string;
     defaultImage: string;
@@ -390,6 +402,7 @@ export interface WorkbenchTurnsResp {
 }
 
 export interface WorkbenchBootstrapResp {
+    experts: Array<WorkbenchExpert> | null;
     providers: Array<WorkbenchProvider> | null;
     defaultProvider: string;
     defaultModel: string;
@@ -444,6 +457,10 @@ export interface AttachmentResp {
 }
 
 export interface CartItem {
+    lineId: string;
+    selections?: Array<PurchaseSelectionReq>;
+    purchase: PurchaseSnapshot;
+    minimumQuantity: number;
     variantId: string;
     productId: string;
     productName: string;
@@ -452,9 +469,30 @@ export interface CartItem {
     unitPrice: number;
     quantity: number;
     lineTotal: number;
+    hasAvailabilityBound: boolean;
+    availabilityBound: number;
+    availabilityKnown: boolean;
     available: number | null;
-    missing: boolean;
+    state: string;
+    priceValid: boolean;
+    canChangeQuantity: boolean;
+    canDelete: boolean;
     maxQuantity: number;
+}
+
+export interface Page {
+    Total: number;
+    Page: number;
+    Limit: number;
+    Pages: number;
+    Start: number;
+    End: number;
+    HasPagination: boolean;
+    HasPrev: boolean;
+    HasNext: boolean;
+    PrevPage: number;
+    NextPage: number;
+    window: Array<Item> | null;
 }
 
 export interface VisitorOrderResp {
@@ -519,21 +557,6 @@ export interface VisitorReturnResp {
     receivedAt: number | null;
     refundedAt: number | null;
     createTime: number | null;
-}
-
-export interface Page {
-    Total: number;
-    Page: number;
-    Limit: number;
-    Pages: number;
-    Start: number;
-    End: number;
-    HasPagination: boolean;
-    HasPrev: boolean;
-    HasNext: boolean;
-    PrevPage: number;
-    NextPage: number;
-    window: Array<Item> | null;
 }
 
 export interface PublicCatalogItemResp {
@@ -721,6 +744,7 @@ export interface AutomationNodeItem {
 }
 
 export interface DialogueTurn {
+    roleMatch?: RoleMatch;
     role: string;
     text: string;
     reasoning?: string;
@@ -773,6 +797,7 @@ export interface TaskResp {
 }
 
 export interface SessionEventItem {
+    seoSuggestion?: WorkbenchSEOSuggestion;
     seq: number;
     kind: string;
     surfaceOp: string;
@@ -816,6 +841,15 @@ export interface SessionTelemetryResp {
     compactCount: number;
 }
 
+export interface WorkbenchExpert {
+    id: string;
+    version: number;
+    name: string;
+    base: string;
+    skillKey?: string;
+    reviewer?: string;
+}
+
 export interface WorkbenchProvider {
     providerKey: string;
     displayName: string;
@@ -844,6 +878,38 @@ export interface WorkbenchSiteItem {
     name: string;
 }
 
+export interface PurchaseSelectionReq {
+    itemId: string;
+    variantId: string;
+    quantity: number;
+}
+
+export interface PurchaseSnapshot {
+    categoryIds?: Array<string>;
+    compositionSource?: string;
+    compositionReason?: string;
+    compositionOperatorId?: number;
+    originalSkuLines?: Array<SKULineReq>;
+    manualSkuLines?: Array<SKULineReq>;
+    overrideUnitPrice?: number;
+    version: number;
+    baseUnitPrice: number;
+    unitPrice: number;
+    ruleId?: string;
+    minimumQuantity: number;
+    tierMinimumQuantity?: number;
+    pricingMode?: string;
+    discountPercent?: number;
+    extraPrice: number;
+    selections?: Array<PurchaseSelectionFact>;
+}
+
+export interface Item {
+    Gap: boolean;
+    Page: number;
+    Current: boolean;
+}
+
 export interface VisitorReturnItemResp {
     orderItemId: string;
     productName: string;
@@ -853,12 +919,6 @@ export interface VisitorReturnItemResp {
     receivedQuantity: number;
     unitPrice: number;
     refundAmount: number;
-}
-
-export interface Item {
-    Gap: boolean;
-    Page: number;
-    Current: boolean;
 }
 
 export interface PublicProductOptionValueResp {
@@ -904,6 +964,16 @@ export interface CollectionFilter {
     prefix?: boolean;
 }
 
+export interface RoleMatch {
+    plan?: string;
+    base: string;
+    source: string;
+    reason: string;
+    name?: string;
+    skillKey?: string;
+    reviewer?: string;
+}
+
 export interface TaskPlan {
     version: number;
     summary?: string;
@@ -931,10 +1001,34 @@ export interface TaskUsage {
     autoRevisions: number;
 }
 
+export interface WorkbenchSEOSuggestion {
+    reportId: string;
+    projectId: string;
+    title: string;
+    description: string;
+}
+
 export interface WorkbenchModel {
     id: string;
     displayName?: string;
     contextWindow?: number;
+}
+
+export interface SKULineReq {
+    skuCode: string;
+    qty: number;
+}
+
+export interface PurchaseSelectionFact {
+    itemId: string;
+    productId: string;
+    variantId: string;
+    productName: string;
+    variantLabel: string;
+    sku: string;
+    quantity: number;
+    unitPrice: number;
+    extraPrice: number;
 }
 
 export interface TaskPlanStep {

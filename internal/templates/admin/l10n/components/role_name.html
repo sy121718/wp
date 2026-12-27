@@ -1,0 +1,9 @@
+{{block marketRole(code)}}
+<template x-switch="code">
+    <template x-case="localization" t="wbSLocal">多市场本地化专家</template>
+    <template x-case="market_us" t="wbSUS">美国市场编辑</template>
+    <template x-case="market_gb" t="wbSGB">英国市场编辑</template>
+    <template x-case="market_jp" t="wbSJP">日本市场编辑</template>
+    <template x-case="market_de" t="wbSDE">德国市场编辑</template>
+</template>
+{{end}}

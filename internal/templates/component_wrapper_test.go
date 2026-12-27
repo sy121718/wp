@@ -63,13 +63,13 @@ func TestComponentWrapper(t *testing.T) {
 
 func wrapperSources(t *testing.T) (string, string) {
 	t.Helper()
-	nodewrap, err := os.ReadFile("components/_nodewrap.jet")
+	nodewrap, err := os.ReadFile("components/_nodewrap.html")
 	if err != nil {
-		t.Fatalf("读取 _nodewrap.jet: %v", err)
+		t.Fatalf("读取 _nodewrap.html: %v", err)
 	}
-	failure, err := os.ReadFile("components/_node_render_failure.jet")
+	failure, err := os.ReadFile("components/_node_render_failure.html")
 	if err != nil {
-		t.Fatalf("读取 _node_render_failure.jet: %v", err)
+		t.Fatalf("读取 _node_render_failure.html: %v", err)
 	}
 	return string(nodewrap), string(failure)
 }

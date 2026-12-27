@@ -9,7 +9,7 @@ import {
     findNode, toJSON, clone, extractVariables, dynamicFieldLabel,
     type TemplateNode, type TemplateTree
 } from './state.js';
-import { renderAttrs, insertAtCursor } from './attrs.js';
+import { renderAttrs, insertAtCursor, setSegmentActive } from './attrs.js';
 
 type TplEditorMeta = import('../ui/application-json.generated.d.ts').TemplateEditorMeta;
 type SaveTemplateReq = import('../ui/application-json.generated.d.ts').SaveTemplateReq;
@@ -103,14 +103,8 @@ leftPane?.addEventListener('wbui:tabs-change', event => {
 function switchMode(mode: 'edit' | 'preview'): void {
     if (editStage) { editStage.hidden = mode !== 'edit'; }
     if (previewStage) { previewStage.hidden = mode !== 'preview'; }
-    if (modeEditBtn) {
-        if (mode === 'edit') { modeEditBtn.setAttribute('data-active', '1'); }
-        else { modeEditBtn.removeAttribute('data-active'); }
-    }
-    if (modePreviewBtn) {
-        if (mode === 'preview') { modePreviewBtn.setAttribute('data-active', '1'); }
-        else { modePreviewBtn.removeAttribute('data-active'); }
-    }
+    setSegmentActive(modeEditBtn, mode === 'edit');
+    setSegmentActive(modePreviewBtn, mode === 'preview');
     if (mode === 'preview' && dirty) {
         setStatus(mailText('mcPreviewDirty', '当前有未保存改动，点「保存」后发信预览将同步最新编译结果'));
     }
@@ -121,14 +115,8 @@ if (modePreviewBtn) { modePreviewBtn.addEventListener('click', function () { swi
 function switchWidth(w: 'desktop' | 'mobile'): void {
     if (canvasBox) { canvasBox.setAttribute('data-width', w); }
     if (previewCard) { previewCard.setAttribute('data-width', w); }
-    if (widthDesktopBtn) {
-        if (w === 'desktop') { widthDesktopBtn.setAttribute('data-active', '1'); }
-        else { widthDesktopBtn.removeAttribute('data-active'); }
-    }
-    if (widthMobileBtn) {
-        if (w === 'mobile') { widthMobileBtn.setAttribute('data-active', '1'); }
-        else { widthMobileBtn.removeAttribute('data-active'); }
-    }
+    setSegmentActive(widthDesktopBtn, w === 'desktop');
+    setSegmentActive(widthMobileBtn, w === 'mobile');
 }
 if (widthDesktopBtn) { widthDesktopBtn.addEventListener('click', function () { switchWidth('desktop'); }); }
 if (widthMobileBtn) { widthMobileBtn.addEventListener('click', function () { switchWidth('mobile'); }); }

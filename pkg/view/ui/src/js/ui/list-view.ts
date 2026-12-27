@@ -613,7 +613,7 @@
 
         function addPinOption(kind: 'check' | 'actions', labelText: string, checked: boolean) {
             var label = document.createElement('label');
-            label.className = 'list-columns-item';
+            label.className = 'checkbox list-columns-item';
             var box = document.createElement('input');
             box.type = 'checkbox';
             box.checked = checked;
@@ -690,7 +690,7 @@
 
         cols.forEach(function (col) {
             var label = document.createElement('label');
-            label.className = 'list-columns-item';
+            label.className = 'checkbox list-columns-item';
             var box = document.createElement('input');
             box.type = 'checkbox';
             box.checked = hidden.indexOf(col.key) < 0;

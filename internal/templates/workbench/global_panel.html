@@ -68,13 +68,13 @@
     <summary>{{ t("thmExchange", "导入 / 复制主题") }}</summary>
     <form id="wb-global-import" data-write method="post" action="/admin/themes/import" data-write-target="#wb-global-save-result" data-write-swap="innerHTML">
         <input type="hidden" name="id" value="{{.ThemeID}}">
-        <div class="wb-field"><label>{{ t("thmImport", "导入主题 JSON") }}</label><textarea name="settings" rows="3" t:placeholder="thmImportPh|粘贴导出的主题 JSON"></textarea></div>
+        <div class="wb-field"><label>{{ t("thmImport", "导入主题 JSON") }}</label><textarea name="settings" rows="3" t:placeholder="thmImportPh|粘贴导出的主题 JSON" class="form-textarea"></textarea></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <button type="submit" class="wb-btn">{{ t("thmImportBtn", "导入覆盖") }}</button>
     </form>
     <form id="wb-global-copy" data-write method="post" action="/admin/themes/copy" data-write-target="#wb-global-save-result" data-write-swap="innerHTML">
         <input type="hidden" name="projectId" value="{{.ProjectID}}">
-        <div class="wb-field"><label>{{ t("thmCopy", "从其他工程复制主题") }}</label><input type="text" name="sourceId" t:placeholder="thmCopySrcPh|其他工程主题 ID"><input type="text" name="name" t:placeholder="thmCopyName|新主题名称（可留空沿用）"></div>
+        <div class="wb-field"><label>{{ t("thmCopy", "从其他工程复制主题") }}</label><input type="text" name="sourceId" t:placeholder="thmCopySrcPh|其他工程主题 ID" class="form-input form-input--sm"><input type="text" name="name" t:placeholder="thmCopyName|新主题名称（可留空沿用）" class="form-input form-input--sm"></div>
         <p class="form-hint" data-write-status role="status" hidden></p>
         <button type="submit" class="wb-btn">{{ t("thmCopyBtn", "复制到当前工程") }}</button>
     </form>

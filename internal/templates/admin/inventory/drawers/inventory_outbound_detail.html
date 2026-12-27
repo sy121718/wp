@@ -1,5 +1,5 @@
 {* @route GET /admin/inventory/outbound/detail *}
-{* admin/inventory/drawers/inventory_outbound_detail.html — 出库单只读详情：办结后仍能回看单号、承运与凭证。 *}
+{* admin/inventory/drawers/inventory_outbound_detail.html — 出库单只读详情：办结后回看单号、承运、批次消耗明细、冲销状态与发货冲销入口。 *}
 {{o := .Outbound}}
 <div data-drawer-fragment data-drawer-readonly class="form-stack">
     <dl x-data-list>
@@ -11,6 +11,7 @@
                 <template x-case="shipped" t="odStatusShipped">已发包</template>
                 <template x-default t="odStatusPending">待处理</template>
             </template>
+            <span x-if=".IsReversed" x-badge tone="warning" t="odReversed">已冲销</span>
         </div>
         <div x-data-item t:label="odColReceiver|收件人" :value='sprintf("%s %s", o.ReceiverName, o.ReceiverPhone)'></div>
         <div x-data-item t:label="odColAddress|收货地址" :value="o.ReceiverAddress" wide></div>
@@ -18,14 +19,100 @@
         <div x-if="o.TrackingNo" x-data-cell t:label="odTracking|运单号"><code>{{o.TrackingNo}}</code></div>
         <div x-if="o.Remark" x-data-item t:label="invChangeRemark|备注" :value="o.Remark" wide></div>
     </dl>
+
     <table x-table class="data-table">
         <template x-slot="head">
             <th t="odColSku">实际出库 SKU</th>
             <th t="ordColQuantity">数量</th>
+            <th t="odShipWh">实发仓</th>
+            <th t="batColBase">主币成本</th>
         </template>
         <tr x-for="it in o.Items">
             <td t:data-label="odColSku|实际出库 SKU"><code>{{it.SKUCode}}</code></td>
             <td t:data-label="ordColQuantity|数量">{{it.Quantity}}</td>
+            <td t:data-label="odShipWh|实发仓">{{if it.WarehouseName}}{{it.WarehouseName}}{{else}}—{{end}}</td>
+            <td t:data-label="batColBase|主币成本">{{if it.UnitCostSnapshotText}}{{it.UnitCostSnapshotText}}{{else}}—{{end}}</td>
         </tr>
     </table>
+
+    {{if len(.BatchAllocations) > 0}}
+    <section class="stack">
+        <h4 class="card-title" t="odAllocTtl">批次消耗明细</h4>
+        <table x-table class="data-table">
+            <template x-slot="head">
+                <th t="batColNo">批次号</th>
+                <th t="batColAction">动作</th>
+                <th t="odColSku">实际出库 SKU</th>
+                <th t="ordColQuantity">数量</th>
+                <th t="batColBase">主币成本</th>
+                <th t="batColTotal">小计成本</th>
+                <th t="invTrCreatedAt">创建时间</th>
+            </template>
+            <tr x-for="al in .BatchAllocations">
+                <td t:data-label="batColNo|批次号"><code>{{al.BatchNo}}</code></td>
+                <td t:data-label="batColAction|动作">
+                    <template x-switch="al.ActionType">
+                        <template x-case="outbound"><span x-badge tone="info" t="batActOut">出库扣减</span></template>
+                        <template x-case="reverse_in"><span x-badge tone="warning" t="batActRevIn">冲销回批</span></template>
+                        <template x-case="return_in"><span x-badge tone="success" t="batActRetIn">退货回批</span></template>
+                        <template x-default><span x-badge tone="mute">{{al.ActionType}}</span></template>
+                    </template>
+                </td>
+                <td t:data-label="odColSku|实际出库 SKU"><code>{{al.SKUCode}}</code></td>
+                <td t:data-label="ordColQuantity|数量">{{al.Quantity}}</td>
+                <td t:data-label="batColBase|主币成本">{{fixed(al.BaseUnitCost, 4)}}</td>
+                <td t:data-label="batColTotal|小计成本">{{fixed(al.TotalBaseCost, 4)}}</td>
+                <td t:data-label="invTrCreatedAt|创建时间">{{dateTime(al.CreateTime)}}</td>
+            </tr>
+        </table>
+    </section>
+    {{end}}
+
+    {{if len(.CostAdjustments) > 0}}
+    <section class="stack">
+        <h4 class="card-title" t="odAdjTtl">冲销与成本调整记录</h4>
+        <table x-table class="data-table">
+            <template x-slot="head">
+                <th t="invTrColNo">单号</th>
+                <th t="batColAction">动作</th>
+                <th t="ordColQuantity">数量</th>
+                <th t="batColTotal">小计成本</th>
+                <th t="corrReason">原因</th>
+                <th t="invTrCreatedAt">创建时间</th>
+            </template>
+            <tr x-for="adj in .CostAdjustments">
+                <td t:data-label="invTrColNo|单号"><code>{{adj.AdjustmentNo}}</code></td>
+                <td t:data-label="batColAction|动作">
+                    {{if adj.AdjustType == "outbound_reverse"}}<span x-badge tone="warning" t="odRevBtn">发货冲销</span>
+                    {{else}}<span x-badge tone="info">{{adj.AdjustType}}</span>{{end}}
+                </td>
+                <td t:data-label="ordColQuantity|数量">{{adj.QuantityDelta}}</td>
+                <td t:data-label="batColTotal|小计成本">{{fixed(adj.CostDelta, 4)}} {{adj.Currency}}</td>
+                <td t:data-label="corrReason|原因">{{adj.Reason}}</td>
+                <td t:data-label="invTrCreatedAt|创建时间">{{dateTime(adj.CreateTime)}}</td>
+            </tr>
+        </table>
+    </section>
+    {{end}}
+
+    {{if .CanReverse && canAccess("/api/inventory/outbound/ship", "POST")}}
+    <section class="card card-body stack">
+        <h4 class="card-title" t="odRevBtn">发货冲销</h4>
+        <form data-write method="post" action="/admin/inventory/outbound/reverse"
+              data-write-target="result" data-write-swap="innerHTML" data-write-reload
+              t:data-confirm="odRevConfirm|确认冲销此出库单？原批次余量与在库数量将全部回退，并生成不可变冲销单。">
+            {{csrfField()}}
+            <input type="hidden" name="projectId" :value=".SelectedProject">
+            <input type="hidden" name="outboundId" :value="o.ID">
+            <div class="form-grid">
+                <textarea x-field t:label="odRevReason|冲销原因" wide class="form-textarea" id="out-rev-reason" name="reason" rows="2" required maxlength="500" t:placeholder="odRevReasonPh|请填写发货冲销原因（必填）"></textarea>
+            </div>
+            <div class="action-row">
+                <button type="submit" class="btn btn-sm btn-danger" t="odRevBtn">发货冲销</button>
+            </div>
+            <div data-write-result hidden></div>
+            <p class="form-hint" data-write-status role="status" hidden></p>
+        </form>
+    </section>
+    {{end}}
 </div>

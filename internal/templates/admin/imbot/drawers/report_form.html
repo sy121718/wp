@@ -30,13 +30,13 @@
         <fieldset class="form-field form-field--wide fieldset-reset" id="rpt-metrics" aria-describedby="rpt-metrics-error">
             <legend class="form-label" t="imRptMetrics">汇报指标</legend>
             <div class="action-row">
-                <label><input type="checkbox" name="metricTraffic" value="1" :checked=".HasTraffic"> {{ t("imMetTraf", "流量访问") }}</label>
-                <label><input type="checkbox" name="metricOrders" value="1" :checked=".HasOrders"> {{ t("imMetOrd", "订单销售") }}</label>
-                <label><input type="checkbox" name="metricInventory" value="1" :checked=".HasInventory"> {{ t("imMetInv", "库存风险") }}</label>
+                <label class="checkbox"><input type="checkbox" name="metricTraffic" value="1" :checked=".HasTraffic"> {{ t("imMetTraf", "流量访问") }}</label>
+                <label class="checkbox"><input type="checkbox" name="metricOrders" value="1" :checked=".HasOrders"> {{ t("imMetOrd", "订单销售") }}</label>
+                <label class="checkbox"><input type="checkbox" name="metricInventory" value="1" :checked=".HasInventory"> {{ t("imMetInv", "库存风险") }}</label>
             </div>
             <p class="form-error" id="rpt-metrics-error" role="alert" hidden></p>
         </fieldset>
 
-        <input x-field t:label="imAiSummary|AI 经营简评" wide type="checkbox" id="rpt-ai" name="aiSummary" value="1" :checked="j.AISummary">
+        <input x-checkbox-field t:label="imAiSummary|AI 经营简评" wide type="checkbox" id="rpt-ai" name="aiSummary" value="1" :checked="j.AISummary">
     </div>
 </form>

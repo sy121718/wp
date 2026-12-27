@@ -1,7 +1,7 @@
 <div class="ai-wb-results" data-wb-results>
     <p class="form-hint" data-wb-provider>{{.Provider}} · {{if .Degraded}}{{ t("wbWebDegraded", "通用搜索失败，仅返回百科资料。") }}{{else}}{{ t("wbWebSource", "公开搜索摘要，未打开原文。") }}{{end}}</p>
     <article x-for="article in .Articles">
-        <label><input class="form-check-input" type="checkbox" data-wb-source> <strong>{{article.Title}}</strong></label>
+        <label class="checkbox"><input type="checkbox" data-wb-source> <strong>{{article.Title}}</strong></label>
         <p>{{article.Snippet}}</p>
         <a :href="article.Source" target="_blank" rel="noopener noreferrer">{{article.Source}}</a>
     </article>

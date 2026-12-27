@@ -1,4 +1,4 @@
-/* 静态产物的数据读取基座。业务数据只能进入前端视图，接口不携带 HTML。 */
+/* 结构化消费者与访客会话的数据读取基座；普通界面片段由共享 HTML 读取基座处理。 */
 (function (global: WBUIGlobalHost) {
     'use strict';
     const uiWords = globalThis.document?.getElementById?.('words-site-data')?.dataset;
@@ -8,7 +8,7 @@
     // 视图注册表：视图名 → 渲染函数 / 预处理 / 预览渲染。
     type ViewRender = (root: Element, data: unknown) => void;
     type ViewPrepare = (input: unknown) => unknown;
-    type PreviewRender = (root: Element, state: string) => void;
+    type PreviewRender = (root: Element, state: string, current: () => boolean) => void | Promise<void>;
 
     interface PreviewEntry {
         render: PreviewRender;
@@ -79,6 +79,7 @@
         target._siteGeneration = generation;
         el.setAttribute('aria-busy', 'true');
         return Promise.resolve().then(function () {
+                if (!el.isConnected || target._siteGeneration !== generation) return;
                 var name = el.getAttribute('data-site-view') as string;
                 if (global.WPSitePreview && global.WPSitePreview.active) {
                     el.setAttribute('data-site-simulated', 'true');
@@ -86,7 +87,7 @@
                     if (preview) {
                         var state = global.WPSitePreview.state;
                         if (preview.states && preview.states.indexOf(state) === -1) state = 'default';
-                        preview.render(el, state);
+                        return preview.render(el, state, () => el.isConnected && target._siteGeneration === generation);
                     }
                     return null;
                 }
@@ -123,26 +124,11 @@
         var target = el as SiteDataElement;
         var viewName = el.getAttribute('data-site-view') as string;
         if (target._siteMounted || !views[viewName]) return;
-        // 折叠态购物车：首屏只读摘要计数（cartCount），展开抽屉时再拉明细（cart）。
-        if (viewName === 'cart') {
-            const details = el.closest ? el.closest('details') as HTMLDetailsElement | null : null;
-            if (details && !details.open) {
-                const panel = details;
-                if (panel.getAttribute('data-cart-deferred-bound') === '1') return;
-                panel.setAttribute('data-cart-deferred-bound', '1');
-                panel.addEventListener('toggle', function () {
-                    if (!panel.open || panel.getAttribute('data-cart-deferred-bound') !== '1') return;
-                    panel.setAttribute('data-cart-deferred-bound', '0');
-                    target._siteMounted = false;
-                    mount(el);
-                });
-                return;
-            }
-        }
-        // 首屏商品卡已由服务端静态渲染：初始化不重复发 XHR 重拉第一页（筛选/翻页仍走 refresh）。
-        if (viewName === 'catalog' && !global.location.search &&
+        // 有静态商品卡时仍需按真实断点同步工具栏，省去首屏请求并保留卡片节点。
+        if (viewName === 'catalog' && !global.WPSitePreview?.active && !global.location.search &&
             el.querySelector('.sky-product-list-items [data-catalog-id]')) {
             target._siteMounted = true;
+            preparations[viewName]?.(el);
             return;
         }
         target._siteMounted = true;

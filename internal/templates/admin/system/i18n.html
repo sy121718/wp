@@ -39,7 +39,7 @@
             <option :value="l">{{l}}</option>
             {{end}}
         </select>
-        <label class="form-check"><input type="checkbox" name="customized" value="1" :checked="onlyCustomized"> {{ t("lngOnlyEdited", "仅看已改") }}</label>
+        <label class="checkbox"><input type="checkbox" name="customized" value="1" :checked="onlyCustomized"> {{ t("lngOnlyEdited", "仅看已改") }}</label>
         <a x-filter-reset href="/admin/i18n" :active="(.HasFilter ?? false)"></a>
     </form>
     </section>
@@ -68,7 +68,7 @@
             <table class="data-table">
                 <thead>
                     <tr>
-                        <th><input x-if="canManage" type="checkbox" data-check-all t:aria-label="uiSelectAllRows|全选">key</th>
+                        <th><label x-if="canManage" class="checkbox"><input type="checkbox" data-check-all t:aria-label="uiSelectAllRows|全选"></label>key</th>
                         <th t="lngLblScope">作用域</th>
                         <th t="lngLblCategory">分类</th>
                         <th x-for="l in langs">{{l}}</th>
@@ -107,7 +107,7 @@
                         <td t:data-label="lngLblCategory|分类">{{row.Category}}</td>
                         <td x-for="j, cell in row.Cells" class="cell-wrap">
                             <div class="cell-head">
-                                <input x-if="canManage && !cell.Missing" type="checkbox" form="i18n-bulk" name="ids" value="{{row.Key}}|{{cell.Lang}}" data-check-item t:aria-label="uiSelectListRow|选择该行">
+                                <label x-if="canManage && !cell.Missing" class="checkbox"><input type="checkbox" form="i18n-bulk" name="ids" value="{{row.Key}}|{{cell.Lang}}" data-check-item t:aria-label="uiSelectListRow|选择该行"></label>
                                 <span x-if="cell.Missing" x-badge tone="warn" t="lngCellMissing">缺译</span>
                                 <span x-if='cell.Customized && cell.HasDefault' x-badge tone="info" t="lngEditedTag">已改</span>
                             </div>

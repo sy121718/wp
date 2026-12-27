@@ -1,0 +1,143 @@
+{* @route GET /admin/cart/abandoned/logs *}
+{* admin/cart/drawers/recovery_logs.html — 弃购快照挽回流水抽屉（查看历史流水 + 登记人工跟进动作）。 *}
+{{s := .Snapshot}}
+{{canNote := canAccess("/admin/cart/abandoned/note", "POST")}}
+<div data-drawer-fragment class="stack">
+    {{if s}}
+    <section class="card card-body">
+        <dl x-data-list>
+            <div x-data-cell t:label="crtAdvVisitor|访客"><code>{{s.VisitorKey}}</code></div>
+            <div x-data-item t:label="crtAdvEmail|邮箱" :value='textOr(s.Email, "—")'></div>
+            <div x-data-cell t:label="crtAdvStatus|状态">
+                <template x-switch="s.Status">
+                    <span x-case="abandoned" x-badge tone="warn" t="crtAdvAbandoned">已弃购</span>
+                    <span x-case="completed" x-badge tone="success" t="crtAdvCompleted">已下单</span>
+                    <span x-default x-badge tone="mute" t="crtAdvActive">进行中</span>
+                </template>
+            </div>
+            <div x-data-cell t:label="crtAdvTotal|金额">{{money(s.Total, currencyPrefix(s.Currency))}}</div>
+            <div x-data-cell t:label="crtAdvItems|商品">{{s.LineCount}} {{ t("crtAdvKinds", "种") }} · {{s.ItemCount}} {{ t("crtAdvPieces", "件") }}</div>
+            <div x-data-cell t:label="crtRcvCustCol|关联客户">
+                {{if s.CustomerID > 0}}
+                <a :href='queryURL("/admin/customers/detail", "id", s.CustomerID, "project", .ProjectID)'>#{{s.CustomerID}}</a>
+                {{else}}
+                <span x-badge tone="mute" t="crtRcvGuestTag">弃购未建档</span>
+                {{end}}
+            </div>
+            <div x-data-cell t:label="crtRcvCpnCode|召回券码">
+                {{if s.RecoveryCouponCode}}<code>{{s.RecoveryCouponCode}}</code>{{else}}—{{end}}
+            </div>
+            <div x-data-cell t:label="crtRcvOrderCol|转化订单">
+                {{if s.OrderID > 0}}
+                <a :href='route("admin.order.index", "project", .ProjectID, "orderId", s.OrderID)'>#{{s.OrderID}}</a>
+                {{else}}—{{end}}
+            </div>
+        </dl>
+    </section>
+
+    {{if canNote}}
+    <section class="card card-body">
+        <h3 class="card-title" t="crtRcvAddHead">登记人工挽回动作</h3>
+        <form x-action method="post" action="/admin/cart/abandoned/note" reload>
+            <input type="hidden" name="projectId" :value=".ProjectID">
+            <input type="hidden" name="snapshotId" :value="s.ID">
+            <div class="form-grid">
+                <select x-field t:label="crtRcvActType|挽回方式" class="form-select" id="crt-rcv-type" name="actionType" value="note">
+                    <option value="note" t="crtRcvTypeNote">人工备注</option>
+                    <option value="call" t="crtRcvTypeCall">电话回访</option>
+                </select>
+                <select x-field t:label="crtRcvStatus|处理结果" class="form-select" id="crt-rcv-status" name="status" value="recorded">
+                    <option value="recorded" t="crtRcvStRec">已跟进</option>
+                    <option value="converted" t="crtRcvStConv">已挽回成交</option>
+                </select>
+                <textarea x-field t:label="crtRcvNote|挽回说明" wide class="form-textarea" id="crt-rcv-note" name="note" rows="3" maxlength="500" required t:placeholder="crtRcvNotePh|记录联系内容、客户反馈或下一步计划"></textarea>
+            </div>
+            <div class="action-row">
+                <button type="submit" class="btn btn-primary" t="crtRcvSaveNote">登记挽回动作</button>
+            </div>
+        </form>
+    </section>
+    {{end}}
+    {{end}}
+
+    <section class="card card-body" x-for="run in .Runs">
+        <h3 class="card-title" t="crtSeqHead">邮件跟进序列</h3>
+        <p>{{run.Email}} · <template x-switch="run.State"><span x-case="active" t="crtSeqActive">跟进中</span><span x-case="completed" t="crtSeqDone">已完成</span><span x-case="unknown" t="crtSeqUnknown">结果未知，待核对</span><span x-case="failed" t="crtRcvStFailed">失败</span><span x-case="suppressed" t="crtSeqMuted">已退订或被抑制</span><span x-default t="crtSeqStopped">旧运行已终止</span></template></p>
+        <details><summary t="crtSeqMeta">运行详情</summary><code>{{run.ID}}</code><p><code>{{run.Revision}}</code></p></details>
+        <p class="form-hint" t="crtSeqTiming">首封从进入弃购起等待；后续每封从上一封实际被提供方接收起等待，不会集中补发。新运行首次发送另受24小时冷却约束。</p>
+        <table x-table :actions='canAccess("/admin/cart/abandoned/email", "POST")'>
+            <template x-slot="head"><th t="crtSeqStep">步骤</th><th t="crtSeqDue">计划时间</th><th t="crtAdvStatus">状态</th></template>
+            <tr x-for="step in run.Steps">
+                <td><template x-switch="step.Key"><span x-case="reminder" t="crtSeqFirst">首次提醒</span><span x-case="followup" t="crtSeqFollow">再次跟进</span><span x-default t="crtSeqFinal">最后跟进</span></template><details><summary t="crtSeqMeta">运行详情</summary><code>{{step.ID}}</code><p>{{step.TemplateKey}}</p></details></td><td>{{dateTime(step.DueAt)}}</td>
+                <td><template x-switch="step.State">
+                    <template x-case="queued"><span x-if="step.WaitingForPrevious" x-badge tone="mute" t="crtSeqPrior">等待前一步确认</span><span x-if="!step.WaitingForPrevious && step.Scheduled" x-badge tone="info" t="crtSeqScheduled">计划待发</span><span x-if="!step.WaitingForPrevious && !step.Scheduled && step.Dispatched" x-badge tone="info" t="crtSeqQueued">已交队列，等待执行器</span><span x-if="!step.WaitingForPrevious && !step.Scheduled && !step.Dispatched" x-badge tone="info" t="crtSeqPending">待派发</span></template>
+                    <span x-case="sending" x-badge tone="info" t="crtSeqSending">正在发送</span>
+                    <span x-case="accepted" x-badge tone="success" t="crtSeqAccepted">提供方已接收</span>
+                    <span x-case="unknown" x-badge tone="warn" t="crtSeqUnknown">结果未知，待核对</span>
+                    <span x-case="suppressed" x-badge tone="mute" t="crtSeqMuted">已退订或被抑制</span>
+                    <span x-case="cancelled" x-badge tone="mute" t="crtSeqStopped">旧运行已终止</span>
+                    <span x-default x-badge tone="danger" t="crtRcvStFailed">失败</span>
+                </template><p x-if='step.FailureKind == "queue_unavailable"' class="form-hint" t="crtSeqDispatch">派发失败，任务意图保留等待重试。</p><code>{{step.MessageID}}</code>
+                <details x-if="len(step.Attempts) > 0"><summary t="crtSeqAttempts">最近发送尝试</summary>
+                    <div x-for="attempt in step.Attempts"><code>{{attempt.ID}}</code> · {{attempt.State}} · {{dateTime(attempt.CreateTime)}}<p>{{attempt.MessageID}}</p><p x-if='attempt.ReviewNote != ""'>#{{attempt.OperatorID}} · {{attempt.Resolution}} · {{attempt.ReviewNote}}</p></div>
+                </details></td>
+                <td x-row-actions>
+                    <form x-if="step.CanRetry" x-action method="post" action="/admin/cart/abandoned/email" reload t:confirm="crtSeqRisk|已核对提供方记录？未知结果下再次发送可能产生重复邮件。">
+                        <input type="hidden" name="projectId" :value=".ProjectID"><input type="hidden" name="snapshotId" :value="s.ID"><input type="hidden" name="runId" :value="run.ID"><input type="hidden" name="stepId" :value="step.ID"><input type="hidden" name="round" :value="step.Round"><input type="hidden" name="confirmed" value="true"><input type="hidden" name="decision" value="retry">
+                        <textarea x-field :id='sprintf("recovery-review-%s-retry",step.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="crtSeqEvidence|核对依据"></textarea>
+ <button type="submit" class="btn btn-sm" t="crtSeqRetry">核对后重试</button>
+                    </form>
+                    <form x-if="step.CanConfirm" x-action method="post" action="/admin/cart/abandoned/email" reload t:confirm="crtSeqAckAsk|已从提供方记录确认接收这封邮件？本操作不会再次发信。">
+                        <input type="hidden" name="projectId" :value=".ProjectID"><input type="hidden" name="snapshotId" :value="s.ID"><input type="hidden" name="runId" :value="run.ID"><input type="hidden" name="stepId" :value="step.ID"><input type="hidden" name="round" :value="step.Round"><input type="hidden" name="confirmed" value="true"><input type="hidden" name="decision" value="accepted">
+                        <textarea x-field :id='sprintf("recovery-review-%s-accepted",step.ID)' name="reviewNote" rows="2" maxlength="500" required t:label="crtSeqEvidence|核对依据"></textarea>
+ <button type="submit" class="btn btn-sm" t="crtSeqConfirm">确认提供方接收</button>
+                    </form>
+                </td>
+            </tr>
+        </table>
+    </section>
+
+    <section class="card card-body">
+        <h3 class="card-title" t="crtRcvLogsHead">挽回动作流水</h3>
+        <table x-table class="data-table">
+            <template x-slot="head">
+                <th t="crtRcvLogTime">时间</th>
+                <th t="crtRcvActType">挽回方式</th>
+                <th t="crtRcvStatus">处理结果</th>
+                <th t="crtRcvLogDetail">详情</th>
+                <th t="crtRcvLogOp">操作人</th>
+            </template>
+            {{if len(.Logs) > 0}}
+            {{range _, l := .Logs}}
+            <tr>
+                <td t:data-label="crtRcvLogTime|时间">{{dateTime(l.CreateTime)}}</td>
+                <td t:data-label="crtRcvActType|挽回方式">
+                    <template x-switch="l.ActionType">
+                        <span x-case="coupon" x-badge tone="info" t="crtRcvTypCpn">发召回券</span>
+                        <span x-case="email" x-badge tone="info" t="crtRcvTypeEmail">挽回邮件</span>
+                        <span x-case="call" x-badge tone="warn" t="crtRcvTypeCall">电话回访</span>
+                        <span x-default x-badge tone="mute" t="crtRcvTypeNote">人工备注</span>
+                    </template>
+                </td>
+                <td t:data-label="crtRcvStatus|处理结果">
+                    <template x-switch="l.Status">
+                        <span x-case="sent" x-badge tone="success" t="crtRcvStSent">已发送</span>
+                        <span x-case="failed" x-badge tone="danger" t="crtRcvStFailed">失败</span>
+                        <span x-case="converted" x-badge tone="success" t="crtRcvStConv">已挽回成交</span>
+                        <span x-default x-badge tone="mute" t="crtRcvStRec">已跟进</span>
+                    </template>
+                </td>
+                <td t:data-label="crtRcvLogDetail|详情">
+                    {{if l.CouponCode}}<code>{{l.CouponCode}}</code>{{end}}
+                    {{if l.Note}}<span>{{l.Note}}</span>{{end}}
+                    {{if !l.CouponCode && !l.Note}}—{{end}}
+                </td>
+                <td t:data-label="crtRcvLogOp|操作人">{{textOr(l.OperatorName, "system")}}</td>
+            </tr>
+            {{end}}
+            {{else}}
+            <tr x-empty-row t:title="crtRcvLogsEmpty|还没有挽回动作记录。"></tr>
+            {{end}}
+        </table>
+    </section>
+</div>

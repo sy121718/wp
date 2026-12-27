@@ -7,8 +7,9 @@
 {{st := .Settings}}
 {{canSettings := canAccess("/admin/cart/abandoned/settings/save", "POST")}}
 {{canCoupon := canAccess("/admin/cart/abandoned/coupon", "POST")}}
-{{canEmail := canAccess("/admin/cart/abandoned/email", "POST")}}
-{{hasActions := canCoupon || canEmail}}
+{{canEmail := canAccess("/admin/cart/abandoned/email", "POST") && canAccess("/admin/cart/abandoned", "GET")}}
+{{canLogs := canAccess("/admin/cart/abandoned/logs", "GET")}}
+{{hasActions := canCoupon || canEmail || canLogs}}
 <div class="stack">
     <section x-list-filter>
     <form class="filter-fields" method="get" action="/admin/cart/abandoned" data-auto-filter>
@@ -75,17 +76,22 @@
                         {{end}}
                         {{if r.EmailRecoveryEnabled}}
                         {{if r.RecoveryEmailSentAt}}
-                        <span class="hint">{{ t("crtRcvSent", "已发邮件") }} {{dateTime(r.RecoveryEmailSentAt)}}</span>
+                        <span class="hint">{{ t("crtSeqAccepted", "提供方已接收") }} {{dateTime(r.RecoveryEmailSentAt)}}</span>
                         {{else if canEmail && r.CanSendEmail}}
                         <form x-action method="post" action="/admin/cart/abandoned/email" reload>
                             <input type="hidden" name="projectId" :value="selectedProject">
                             <input type="hidden" name="snapshotId" :value="r.ID">
-                            <button class="btn btn-sm" type="submit" t="crtRcvEmail">发挽回邮件</button>
+                            <button class="btn btn-sm" type="submit" t="crtSeqStart">启动跟进序列</button>
                         </form>
                         {{else if !r.Email}}
                         <span class="hint" t="crtNoEmail">未留邮箱</span>
                         {{end}}
-                        {{else if !r.RecoveryCouponCode}}—{{end}}
+                        {{end}}
+                        {{if canLogs}}
+                        <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
+                                :src='queryURL("/admin/cart/abandoned/logs", "project", selectedProject, "snapshotId", r.ID)'
+                                t:title="crtRcvLogsTitle|挽回记录">{{ t("crtRcvLogsBtn", "挽回记录") }}{{if r.RecoveryLogCount > 0}} ({{r.RecoveryLogCount}}){{end}}</button>
+                        {{end}}
                     </div>
                 </td>
             </tr>
@@ -112,10 +118,34 @@
             </select>
         <input x-field t:label="crtSetRecAmount|券面额" class="form-input" id="crt-rec-amount" type="number" name="recoveryCouponAmount" min="0" :value='st.RecoveryCouponAmount'>
         <input x-field t:label="crtSetRecDays|有效期（天）" class="form-input" id="crt-rec-days" type="number" name="recoveryCouponExpireDays" min="1" max="365" :value='st.RecoveryCouponExpireDays' required>
+        <input x-checkbox-field type="checkbox" name="recoverySequenceEnabled" value="1" :checked="st.RecoverySequenceEnabled" wide t:label="crtSeqAuto|自动跟进启用后新产生的弃购" t:help="crtSeqNewOnly|启用时间由服务端记录，历史购物车不会自动补发。每个历史购物车须单独人工决定。">
         <input x-checkbox-field t:label="crtSetRecEmail|允许发挽回邮件" wide type="checkbox" name="recoveryEmailEnabled" value="1" :checked="st.RecoveryEmailEnabled">
-        <select x-field t:label="crtSetRecTpl|挽回邮件模板" wide t:help="crtSetTplHint|发挽回邮件时自动套用这里选中的邮件模板，可用变量见邮件模板说明。" class="form-select" id="crt-rec-tpl" name="recoveryEmailTemplateKey" :value="st.RecoveryEmailTemplateKey">
-                <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
-            </select>
+        <p class="form-hint" t="crtSeqTiming">首封从进入弃购起等待；后续每封从上一封实际被提供方接收起等待，不会集中补发。新运行首次发送另受24小时冷却约束。</p>
+        {{range _, step := st.RecoverySteps}}{{if step.Key == "reminder"}}
+        <fieldset class="form-field form-field--wide"><legend t="crtSeqFirst">首次提醒</legend>
+        <input x-field type="number" id="crt-first-delay" name="firstDelay" min="0" max="43200" :value="step.Minutes" required t:label="crtSeqDelay|发送前等待分钟">
+        <select x-field id="crt-first-template" name="firstTemplate" :value="step.TemplateKey" t:label="crtSetRecTpl|挽回邮件模板">
+            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
+        </select></fieldset>
+        {{end}}{{end}}
+
+        {{range _, step := st.RecoverySteps}}{{if step.Key == "followup"}}
+        <fieldset class="form-field form-field--wide"><legend t="crtSeqFollow">再次跟进</legend>
+        <input x-checkbox-field type="checkbox" name="followupEnabled" value="1" :checked="step.Enabled" t:label="crtSeqEnable|启用此步骤">
+        <input x-field type="number" id="crt-followup-delay" name="followupDelay" min="0" max="43200" :value="step.Minutes" required t:label="crtSeqDelay|发送前等待分钟">
+        <select x-field id="crt-followup-template" name="followupTemplate" :value="step.TemplateKey" t:label="crtSetRecTpl|挽回邮件模板">
+            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
+        </select></fieldset>
+        {{end}}{{end}}
+
+        {{range _, step := st.RecoverySteps}}{{if step.Key == "final"}}
+        <fieldset class="form-field form-field--wide"><legend t="crtSeqFinal">最后跟进</legend>
+        <input x-checkbox-field type="checkbox" name="finalEnabled" value="1" :checked="step.Enabled" t:label="crtSeqEnable|启用此步骤">
+        <input x-field type="number" id="crt-final-delay" name="finalDelay" min="0" max="43200" :value="step.Minutes" required t:label="crtSeqDelay|发送前等待分钟">
+        <select x-field id="crt-final-template" name="finalTemplate" :value="step.TemplateKey" t:label="crtSetRecTpl|挽回邮件模板">
+            <option x-for="o in .TemplateOptions" :value="o.Key">{{o.Name}}（{{o.Key}}）</option>
+        </select></fieldset>
+        {{end}}{{end}}
     </div>
     </form>
 </template>

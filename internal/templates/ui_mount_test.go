@@ -69,7 +69,7 @@ func TestComponentSetOnlyMountsPublicControls(t *testing.T) {
 		if err != nil || entry.IsDir() {
 			return err
 		}
-		want := path.Dir(name) == "ui" && path.Ext(name) == ".jet"
+		want := path.Dir(name) == "ui" && path.Ext(name) == ".html"
 		if got := loader.Exists(name); got != want {
 			t.Errorf("组件集中的 %s 可见=%t，期望 %t", name, got, want)
 		}

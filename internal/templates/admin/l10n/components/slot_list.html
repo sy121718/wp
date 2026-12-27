@@ -20,17 +20,17 @@
 <div class="card l10n-sheet">
     <div class="l10n-sheet-head">
         <div class="l10n-sheet-head-left">
-            <div class="l10n-filter-tabs" role="group" t:aria-label="l10nColState|完成度">
-                <button type="button" class="l10n-filter-tab is-active" data-l10n-filter="all" aria-pressed="true">{{ t("l10nOptAll", "全部") }} ({{totalCount}})</button>
-                <button type="button" class="l10n-filter-tab" data-l10n-filter="todo" aria-pressed="false">{{ t("l10nFilterTodo", "待处理") }} ({{.Slots.Todo}})</button>
-                <button type="button" class="l10n-filter-tab" data-l10n-filter="synced" aria-pressed="false">{{ t("l10nStateSynced", "已同步") }} ({{.Slots.Synced}})</button>
+            <div class="wb-seg" data-wb-seg="1" role="group" t:aria-label="l10nColState|完成度">
+                <button type="button" class="wb-seg-item wb-seg-btn is-active" data-l10n-filter="all" aria-pressed="true">{{ t("l10nOptAll", "全部") }} ({{totalCount}})</button>
+                <button type="button" class="wb-seg-item wb-seg-btn" data-l10n-filter="todo" aria-pressed="false">{{ t("l10nFilterTodo", "待处理") }} ({{.Slots.Todo}})</button>
+                <button type="button" class="wb-seg-item wb-seg-btn" data-l10n-filter="synced" aria-pressed="false">{{ t("l10nStateSynced", "已同步") }} ({{.Slots.Synced}})</button>
             </div>
             <div class="l10n-progress-inline">
                 <progress class="l10n-meter" :value=".Slots.Synced" max="{{totalCount}}"></progress>
                 <span class="l10n-progress-text"><strong>{{.Slots.Synced}}</strong> / {{totalCount}} {{ t("l10nStateSynced", "已同步") }}</span>
             </div>
         </div>
-        <button type="button" class="l10n-micro-btn" data-l10n-copy-all t="l10nCopyAll">一键复制原文</button>
+        <button type="button" class="btn btn-sm btn-ghost" data-l10n-copy-all t="l10nCopyAll">一键复制原文</button>
     </div>
 
     <div class="l10n-sheet-cols" aria-hidden="true">
@@ -81,9 +81,9 @@
             </template>
 
             <div class="l10n-row-tools">
-                <button type="button" class="l10n-micro-btn" :data-l10n-copy-slot='i' t="l10nCopySource">复制原文</button>
+                <button type="button" class="btn btn-sm btn-ghost" :data-l10n-copy-slot='i' t="l10nCopySource">复制原文</button>
                 {{if len(r.Suggestions) > 0}}
-                <button type="button" class="l10n-micro-btn" :data-l10n-tm-slot='i' :data-l10n-tm-text='r.Suggestions[0].Text' t="l10nActTM">套用记忆</button>
+                <button type="button" class="btn btn-sm btn-ghost" :data-l10n-tm-slot='i' :data-l10n-tm-text='r.Suggestions[0].Text' t="l10nActTM">套用记忆</button>
                 {{end}}
                 <form x-if='canAccess("/api/translations/ai", "POST")' class="l10n-inline-form" data-write method="post" action="/api/translations/ai" data-write-target="result" data-write-swap="innerHTML">
                     {{csrfField()}}
@@ -94,7 +94,7 @@
                     <input type="hidden" name="slotPath" :value="r.Path">
                     <input type="hidden" name="mode" value="manual">
                     <input type="hidden" name="action" value="enqueue">
-                    <button type="submit" class="l10n-micro-btn" t="l10nAITranslate">AI 翻译</button>
+                    <button type="submit" class="btn btn-sm btn-ghost" t="l10nAITranslate">AI 翻译</button>
                     <span class="form-hint l10n-inline-status" data-write-status role="status" hidden></span>
                     <div data-write-result></div>
                 </form>
@@ -107,7 +107,7 @@
                     <input type="hidden" name="lang" :value="lang">
                     <input type="hidden" name="slotPath" :value="r.Path">
                     <input type="hidden" name="action" value="clear">
-                    <button type="submit" class="l10n-micro-btn is-danger" t="l10nActClear">回退主语言</button>
+                    <button type="submit" class="btn btn-sm btn-danger" t="l10nActClear">回退主语言</button>
                     <span class="form-hint l10n-inline-status" data-write-status role="status" hidden></span>
                 </form>
             </div>

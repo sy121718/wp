@@ -1,0 +1,78 @@
+<section class="stack" data-loyalty-card>
+<h3 t="loyTitle">积分与个人券</h3>
+<p>
+<span t="loyAvailable">当前积分余额</span>：<strong>{{.Account.Balance}}
+</strong>
+</p>
+<p x-if=".Account.Balance<0" t="loyDebt">此前奖励已因退款撤回，后续购买奖励将先抵清债务。</p>
+<form data-write method="post" action="/api/site/loyalty/redeem" data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML" data-write-reload>
+<input type="hidden" name="id" :value=".RedemptionID">
+<input x-field class="form-input" id="loyalty-points" type="number" name="points" :min=".Policy.RedeemMin" :max=".Policy.RedeemMax" :value=".Policy.RedeemMin" t:label="loyPoints|积分" required>
+<button type="submit" class="btn" :disabled="!.Policy.Enabled" t="loyRedeem">兑换个人券</button>
+<div data-write-status role="status" hidden>
+</div>
+</form>
+<p class="hint" t="loyUse">兑换后在下方取得单次个人优惠码，结算时填入；需要登录同一账号并在本站使用。</p>
+<table x-table :selectable="false" :actions="false">
+<template x-slot="head">
+<th t="loyCoupon">个人券</th>
+<th t="loyPoints">积分</th>
+<th t="loyValue">券面额</th>
+<th t="loyUntil">到期</th>
+</template>
+<tr x-for="item in .Redemptions">
+<td>
+<code>{{item.CouponCode}}
+</code>
+</td>
+<td>{{item.Points}}
+</td>
+<td>{{money(item.Amount,currencyPrefix(.Policy.Currency))}}
+</td>
+<td>{{dateTime(item.ExpiresAt)}}
+</td>
+</tr>
+<tr x-if="len(.Redemptions)==0">
+<td x-empty-cell>
+<div x-empty><p class="empty-title" t="bnfNoRecords">暂无记录。</p></div>
+</td>
+</tr>
+</table>
+<table x-table :selectable="false" :actions="false">
+<template x-slot="head">
+<th t="bnfTime">时间</th>
+<th t="bnfUser">用户</th>
+<th t="loyKind">类型</th>
+<th t="loyChange">积分变动</th>
+<th t="loyBalance">变动后余额</th>
+<th t="bnfSource">业务来源</th>
+</template>
+<tr x-for="entry in .Entries">
+<td>{{dateTime(entry.CreateTime)}}
+</td>
+<td>{{entry.UserID}}
+</td>
+<td>
+<template x-switch="entry.Kind">
+<span x-case="earn" t="loyEarn">购买奖励</span>
+<span x-case="refund" t="loyRefund">取消或退款冲正</span>
+<span x-case="expire" t="loyExpire">到期</span>
+<span x-case="redeem" t="loyRedeem">兑换个人券</span>
+</template>
+</td>
+<td>{{entry.Delta}}
+</td>
+<td>{{entry.BalanceAfter}}
+</td>
+<td class="cell-wrap">
+<code>{{entry.SourceID}}
+</code>
+</td>
+</tr>
+<tr x-if="len(.Entries)==0">
+<td x-empty-cell>
+<div x-empty><p class="empty-title" t="bnfNoRecords">暂无记录。</p></div>
+</td>
+</tr>
+</table>
+</section>

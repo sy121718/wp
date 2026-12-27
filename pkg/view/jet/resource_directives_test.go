@@ -10,7 +10,7 @@ import (
 )
 
 func TestElementAccessAndIteration(t *testing.T) {
-	set := NewJetSetFromLoader(engine.NewInMemLoader(), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(engine.NewInMemLoader())
 	calls, urls, body := 0, 0, 0
 	set.AddGlobal("canAccess", func(url, method string) bool { calls++; return url == "/edit" && method == "POST" })
 	set.AddGlobal("endpoint", func(path string) string { urls++; return path })
@@ -28,7 +28,7 @@ func TestElementAccessAndIteration(t *testing.T) {
 	}
 }
 func TestDrawerAccessUsesSingleURL(t *testing.T) {
-	set := NewJetSetFromLoader(engine.NewInMemLoader(), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(engine.NewInMemLoader())
 	calls := 0
 	set.AddGlobal("canAccess", func(url, method string) bool {
 		return url == "/edit?x=1&y=2" && method == "GET"
@@ -48,7 +48,7 @@ func TestDrawerAccessUsesSingleURL(t *testing.T) {
 }
 
 func TestReadAccessUsesBoundURL(t *testing.T) {
-	set := NewJetSetFromLoader(engine.NewInMemLoader(), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(engine.NewInMemLoader())
 	calls := 0
 	set.AddGlobal("canAccess", func(url, method string) bool {
 		return url == "/list?q=1&sort=2" && method == "GET"
@@ -82,7 +82,7 @@ func TestRejectInvalidElementDirectives(t *testing.T) {
 
 func TestResourceControlsRender(t *testing.T) {
 	l := NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"})
-	set := NewJetSetFromLoader(l, false, []string{"", ".html", ".jet"})
+	set := NewJetSetFromLoader(l)
 	tpl, err := set.Parse("controls.html", `
  <button type="button" x-for="n in .Rows" class="tool" :data-key="n" aria-controls="list">{{n}}</button>
  <input class="form-input" type="search" id="filter" required :value=".Value" autocomplete="off">
@@ -128,7 +128,7 @@ func TestControlAttributeContracts(t *testing.T) {
 			t.Errorf("应拒绝 %s", s)
 		}
 	}
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), nil), false, []string{"", ".html", ".jet"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), nil))
 	tpl, err := set.Parse("test.html", `<form x-can method="post" action="/same" data-write data-write-target="result" data-write-swap="innerHTML"><input type="text" class="form-input" :readonly="false" :autofocus="true" :value="0" :data-id=".Key"></form>`)
 	if err != nil {
 		t.Fatal(err)
@@ -147,7 +147,7 @@ func TestControlAttributeContracts(t *testing.T) {
 
 func TestSharedActionAndCallerScope(t *testing.T) {
 	l := NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_shell.html", "admin/partials/csrf_field.html"})
-	set := NewJetSetFromLoader(l, false, []string{"", ".html", ".jet"})
+	set := NewJetSetFromLoader(l)
 	tpl, err := set.Parse("form.html", `{{id := "outer"}}<form x-write method="post" id="form" :action="endpoint()" save-label="提交" cancel-label="返回"><input type="text" class="form-input" id="inner" :value="id" :data-id="id"></form>`)
 	if err != nil {
 		t.Fatal(err)
@@ -170,7 +170,7 @@ func TestSharedActionAndCallerScope(t *testing.T) {
 }
 
 func TestSubmitAccessChecksSameBoundActionOnce(t *testing.T) {
-	set := NewJetSetFromLoader(engine.NewInMemLoader(), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(engine.NewInMemLoader())
 	calls := 0
 	set.AddGlobal("endpoint", func() string { calls++; return "/apply?x=1&y=2" })
 	set.AddGlobal("canAccess", func(path, method string) bool { return path == "/apply?x=1&y=2" && method == "POST" })
@@ -192,7 +192,7 @@ func TestSubmitAccessChecksSameBoundActionOnce(t *testing.T) {
 }
 
 func TestWriteGuardUsesActualFormMethod(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_shell.html", "admin/partials/drawer_shell.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html", ".jet"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_shell.html", "admin/partials/drawer_shell.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("guard.html", `<form x-write x-can id="create" action="/admin/create?a=1&amp;b=2" save-label="提交">创建</form><form x-can x-write id="update" :action="endpoint()" save-label="保存">编辑</form><form x-write x-can id="deny" action="/admin/deny">{{secret()}}</form><form x-can action="/search">查询</form>
  <form x-drawer x-can id="drawer" :action="endpoint()" :allowed="false" save-label="不可提交">抽屉内容</form>
  <form x-drawer method="post" x-can id="deny2" action="/admin/deny">{{secret()}}</form>`)
@@ -245,7 +245,7 @@ func TestGuardRejectsConflictingRequestAttributes(t *testing.T) {
 }
 
 func TestWriteFeedbackUsesNativeFormTargets(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html", "admin/partials/form_shell.html", "admin/partials/drawer_shell.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html", ".jet"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/form_field.html", "admin/partials/form_shell.html", "admin/partials/drawer_shell.html", "admin/partials/csrf_field.html"}))
 	vars := engine.VarMap{}
 	vars.Set("t", func(_, fallback string) string { return fallback })
 	vars.Set("canAccess", func(path, method string) bool { return path == "/save" && method == "POST" })
@@ -312,7 +312,7 @@ func TestNativeActionBooleanProps(t *testing.T) {
 }
 
 func TestResourceNativeBodies(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("native.html", `
 <form x-action x-for="row in .Rows" x-if='row != "skip"' method="post" :action="endpoint(row)" t:confirm="discDelAsk|确认删除" reload>
     <input type="hidden" name="id" :value="row">
@@ -375,7 +375,7 @@ func TestResourceNativeURL(t *testing.T) {
 			t.Errorf("未拒绝非法地址 %s", attr)
 		}
 	}
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("unsafe.html", `<form x-action method="post" :action=".URL"><button>保存</button></form><button x-drawer-trigger type="button" :src=".URL">打开</button>`)
 	if err != nil {
 		t.Fatal(err)
@@ -392,7 +392,7 @@ func TestResourceNativeURL(t *testing.T) {
 }
 
 func TestResourceActionFormAssociationAndSwap(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("rows.html", `
 <button type="submit" form="edit-7">修改</button>
 <form x-action method="post" :id='sprintf("edit-%s", .ID)' action="/edit" :target='sprintf("#row-%s", .ID)' swap="outerHTML">
@@ -441,7 +441,7 @@ func TestResourceActionRejectsInvalidSwap(t *testing.T) {
 }
 
 func TestResourceActionA0ScenariosAndDiagnostics(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("a0.html", `
 <form x-action method="post" action="/kb/del" confirm="确认删除？" reload><button type="submit">删除</button></form>
 <button type="submit" form="bot-del-7">删机器人</button>
@@ -609,7 +609,7 @@ func TestResourceActionBodyDuplicateHooksDiagnostic(t *testing.T) {
 	}
 
 	// 2) 合法写法必须保留：无正文、外部结果区、正文内独立 [data-write-host] 容器。
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("valid_hosts.html", `
 <form x-action method="post" id="ext-f" action="/save" target="#ext-out" hidden></form>
 <div id="ext-out" data-write-result></div>
@@ -644,7 +644,7 @@ func TestResourceActionBodyDuplicateHooksDiagnostic(t *testing.T) {
 }
 
 func TestResourceActionDangerConfirmDynamicFallback(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("danger_dyn.html", `
 <form x-action method="post" id="d-empty" action="/del" hidden :confirm=".Empty" danger><input type="hidden" name="id" value="1"></form>
 <form x-action method="post" id="d-space" action="/del" hidden :confirm=".Space" danger><input type="hidden" name="id" value="2"></form>

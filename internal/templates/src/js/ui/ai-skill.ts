@@ -2,7 +2,7 @@ import type { AnalysisInput } from './application-json.generated';
 
 const analysisKeys = ['seo_keyword_research', 'seo_content_gap', 'content_brief_writer', 'content_auditor', 'seo_serp_geo_analyzer', 'page_design', 'on_page_seo_checker'];
 export function isAnalysisKey(value: string) {
-    return analysisKeys.includes(value);
+    return analysisKeys.includes(value) || /^repo_[a-f0-9]{24}$/.test(value);
 }
 
 type Control = HTMLInputElement | HTMLTextAreaElement;
@@ -55,7 +55,7 @@ export function bindSkillFields(root: HTMLElement, goal: HTMLTextAreaElement) {
     function select(next: string) {
         if (next !== key) clear();
         key = next;
-        const active = isAnalysisKey(key);
+        const active = analysisKeys.includes(key);
         editor.hidden = !active;
         guides.forEach(el => {el.hidden = el.dataset.skillGuide !== key;});
         groups.forEach(group => {
@@ -197,5 +197,31 @@ if (document.querySelector('[data-skill-run]')) {
         const primary = enabled.find(option => isAnalysisKey(option.value)) || enabled[0];
         choice.value = primary?.value || '';
         select();
+    });
+}
+
+const repositoryBox = document.querySelector<HTMLDetailsElement>('[data-repo-import]');
+if (repositoryBox) {
+    const address = repositoryBox.querySelector<HTMLInputElement>('[data-repo-address]')!;
+    const preview = repositoryBox.querySelector<HTMLElement>('#skill-review')!;
+    const form = address.form!;
+    function fillRepository(url:string) {
+        form.reset();
+        preview.replaceChildren();
+        repositoryBox!.open = true;
+        address.value = url;
+        address.focus();
+    }
+    const source = new URLSearchParams(location.search).get('repository');
+    if (source?.startsWith('https://github.com/')) fillRepository(source);
+    form.addEventListener('formdata', event => {
+        const zip = event.formData.get('archive');
+        if (zip instanceof File && !zip.name && zip.size === 0) event.formData.delete('archive');
+    });
+    form.addEventListener('input', () => preview.replaceChildren());
+    form.addEventListener('submit', () => preview.replaceChildren());
+    form.addEventListener('write:success', () => preview.focus());
+    document.querySelectorAll<HTMLButtonElement>('[data-repo-update]').forEach(el => {
+        el.addEventListener('click', () => fillRepository('https://github.com/' + el.dataset.repoUpdate + '/blob/HEAD/' + el.dataset.repoEntry));
     });
 }

@@ -1,0 +1,47 @@
+{{block launchNotice(status)}}
+    <template x-switch="status">
+        <p x-case="published" class="form-hint" t="pLaunchLive">本工程设置为新建后立即上架。请先核对价格和投放站点。</p>
+        <p x-case="draft" class="form-hint" t="pLaunchDraft">新建后保存为草稿。完善信息后再决定何时上架。</p>
+        <p x-default class="form-hint" t="pLaunchUnsure">未能确认工程默认状态，新建后可能立即上架。请先核对工程设置。</p>
+    </template>
+{{end}}
+
+{{block launchPanel(project, product, next)}}
+<div data-product-launch :data-project="project" :data-product="product" :data-next="next">
+    <button type="button" class="btn btn-sm" data-launch-open aria-controls="ai-fab-panel" t="pLaunchStart">AI 上线向导</button>
+    <template data-launch-panel>
+        <section class="product-launch-panel" t:aria-label="pLaunchTitle|商品上线检查">
+            <div class="product-launch-bar">
+                <strong t="pLaunchTitle">商品上线检查</strong>
+                <button type="button" class="btn btn-sm btn-ghost" data-launch-minimize t="pLaunchHide">收起</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-launch-exit t="pLaunchExit">退出向导</button>
+            </div>
+            <div class="product-launch-position" data-launch-count aria-live="polite" t:data-format="pLaunchCount|第 {position} 步，共 {total} 步"></div>
+            <div class="product-launch-list">
+                {{yield content}}
+            </div>
+            <div class="product-launch-bar">
+                <button type="button" class="btn btn-sm" data-launch-prev t="pLaunchPrev">上一步</button>
+                <button type="button" class="btn btn-sm" data-launch-next t="pLaunchNext">下一步</button>
+                <button type="button" class="btn btn-sm btn-primary" data-launch-ask t="pLaunchAsk">问 AI 这一步</button>
+            </div>
+        </section>
+    </template>
+</div>
+{{end}}
+
+{{block launchStep(key, title, target="", state="")}}
+    <div :data-launch-step="key" :data-launch-target="target" :data-launch-state="state">
+        <button type="button" data-launch-pick aria-expanded="false">
+            <span data-launch-title>{{title}}</span>
+            <template x-switch="state">
+                <span x-case="ready" x-badge tone="success" t="pLaunchReady">已具备</span>
+                <span x-case="missing" x-badge tone="warning" t="pLaunchMiss">待补齐</span>
+                <span x-case="review" x-badge tone="info" t="pLaunchReview">待核对</span>
+                <span x-case="optional" x-badge tone="mute" t="pLaunchOpt">可选</span>
+                <span x-case="unknown" x-badge tone="mute" t="pLaunchCheck">待确认</span>
+            </template>
+        </button>
+        <div data-launch-help hidden>{{yield content}}</div>
+    </div>
+{{end}}

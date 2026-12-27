@@ -60,15 +60,19 @@ function grid(n:number, gap:string, preset='') {
     return {engine:'grid',grid:{columns:{desktop:n,tablet:Math.min(n,2),mobile:1},
         preset:dim(preset,''),columnGap:dim(gap,'16px'),rowGap:dim(gap,'20px')}};
 }
-function box(children:ComponentNode[],layout:object,visual:object={},advanced:object={},tag='div') {
-    return block('container',{tag,layout,visual,advanced:{padding:{desktop:space('0px')},...advanced}},children);
+const roundBox = (value:string) => ({desktop:{topLeft:value,topRight:value,bottomRight:value,bottomLeft:value}});
+function box(children:ComponentNode[],layout:object,advanced:object={},tag='div') {
+    return block('container',{tag,layout,advanced:{padding:{desktop:space('0px')},...advanced}},children);
 }
 function copy(text:string,color:string,size:number,mobile:number,tag='p') {
     const isTitle = tag.startsWith('h');
-    const style = (px:number) => ({fontSize:px+'px',lineHeight:isTitle?'1.23':'1.75'});
-    return block(isTitle?'heading':'text',{text,color,advanced:{margin},
-        typography:{desktop:style(size),tablet:style(Math.round((size+mobile)/2)),mobile:style(mobile)},
-        ...(isTitle?{tag,weight:'700'}:{mode:'plaintext',plainTag:tag,paragraphSpacing:'0px'})});
+    const advanced = {
+        margin, color: {desktop: color}, lineHeight: {desktop: isTitle ? '1.23' : '1.75'},
+        fontSize: dim(size+'px',mobile+'px',Math.round((size+mobile)/2)+'px'),
+        ...(isTitle ? {fontWeight: {desktop: '700'}} : {})
+    };
+    return block(isTitle?'heading':'text',{text,advanced,
+        ...(isTitle?{tag}:{mode:'plaintext',plainTag:tag,paragraphSpacing:'0px'})});
 }
 
 const icons=new Set(['book-open','graduation-cap','cpu','briefcase','utensils','compass','palette','leaf','shopping-bag','landmark','building-2','stethoscope']);
@@ -98,13 +102,13 @@ function composePage(draft:ReturnType<typeof readDraft>,hasTitle:boolean) {
                 throw err;
             }
         });
-        if (!outer) return box(children,layout,inset?{bgColor:bg,radius:'16px'}:{},
-            {minWidth:dim('0px'),...(inset?{padding:pad('26px','26px','18px')}:{})});
-        const content=box(children,layout,{},{
+        if (!outer) return box(children,layout,
+            {minWidth:dim('0px'),...(inset?{backgroundColor:dim(bg),radius:roundBox('16px'),padding:pad('26px','26px','18px')}:{})});
+        const content=box(children,layout,{
             maxWidth:dim(g.width==='reading'?'760px':'1140px'),width:dim('100%'),alignSelf:'center',minWidth:dim('0px')
         });
-        return box([content],column('0px'),{bgColor:bg},
-            {padding:pad(tight?'22px':airy?'74px':'44px','6%',tight?'16px':'28px')},'section');
+        return box([content],column('0px'),{backgroundColor:dim(bg),
+            padding:pad(tight?'22px':airy?'74px':'44px','6%',tight?'16px':'28px')},'section');
     }
     function node(raw:unknown,depth:number,bg:string):ComponentNode {
         if (++count>80||depth>6) throw Error();
@@ -112,7 +116,7 @@ function composePage(draft:ReturnType<typeof readDraft>,hasTitle:boolean) {
         const dark=bg===ink||bg===accent,fg=dark?white:ink;
         const text=(max=2400)=>plain(n.text,max);
         const surface=(widget:ComponentNode)=>dark||bg===highlight?
-            box([widget],column('0px'),{bgColor:white,radius:'14px'},{minWidth:dim('0px'),padding:pad('24px','24px','16px')}):widget;
+            box([widget],column('0px'),{backgroundColor:dim(white),radius:roundBox('14px'),minWidth:dim('0px'),padding:pad('24px','24px','16px')}):widget;
         switch(n.type) {
             case 'stack':case 'group':return group(n,depth,bg);
             case 'headline':
@@ -223,7 +227,7 @@ function composePage(draft:ReturnType<typeof readDraft>,hasTitle:boolean) {
     }
     const sections=draft.sections.map(s=>group(s,0,white));
     if(headlines!==1) throw Error();
-    return box(sections,column('0px'),{},{width:dim('100%')},'article');
+    return box(sections,column('0px'),{width:dim('100%')},'article');
 }
 
 export function installPageWriter(dialog: HTMLDialogElement, editor: EditorInstance, headers: (extra: Record<string,string>) => Record<string,string>,

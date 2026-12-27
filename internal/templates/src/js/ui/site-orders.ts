@@ -18,9 +18,9 @@ interface SiteOrdersRoot extends HTMLElement {
     _ordersReturns?: SiteOrderReturns | null;
     _ordersCompleted?: boolean;
     _ordersAuthenticated?: boolean | undefined;
+ _ordersSubject?: string;
     _ordersToken?: string | null;
     _ordersChecking?: object | null;
-    _ordersLimit?: number;
     _ordersRetryTarget?: Element | null;
 }
 
@@ -83,7 +83,7 @@ interface SiteOrderReadHost extends HTMLElement {
         url.searchParams.set('orderId', orderID || '');
         host.setAttribute('data-site-read', url.pathname + url.search); refresh(host as SiteOrdersRoot);
     }
-    function renderList(root: SiteOrdersRoot, data: SiteOrderList): void {
+    function renderList(root: SiteOrdersRoot, data: Pick<SiteOrderList, 'list' | 'total'>, paging?: SiteOrderList['pagination']): void {
         var list = root.querySelector('[data-orders-list]'), template = root.querySelector<HTMLTemplateElement>('template[data-orders-row]');
         if (!list || !template || !template.content.firstElementChild) return;
         if ((!root._ordersAuthenticated && !global.WPSitePreview?.active) || root._ordersChecking || !Array.isArray(data?.list)) return;
@@ -99,18 +99,24 @@ interface SiteOrderReadHost extends HTMLElement {
             if (openBtn) openBtn.setAttribute('data-order-id', item.id);
             list!.appendChild(row);
         });
-        var url = new URL(root.getAttribute('data-site-read') || '', document.baseURI || global.location.href), offset = Number(url.searchParams.get('offset') || 0), limit = Number(url.searchParams.get('limit') || 10);
-        var emptyEl = root.querySelector<HTMLElement>('[data-orders-empty]');
-        if (emptyEl) emptyEl.hidden = items.length !== 0;
-        var prevBtn = root.querySelector<HTMLButtonElement>('[data-orders-prev]');
-        if (prevBtn) prevBtn.disabled = offset === 0;
-        var nextBtn = root.querySelector<HTMLButtonElement>('[data-orders-next]');
-        if (nextBtn) nextBtn.disabled = offset + items.length >= Number(data && data.total || 0);
+        const empty=root.querySelector<HTMLElement>('[data-orders-empty]');
+        if (empty) empty.hidden=items.length!==0;
+        const nav=root.querySelector<HTMLElement>('[data-orders-pager]');
+        if (nav) nav.hidden=paging?.HasPagination!==true;
+        text(root,'[data-orders-current]',paging?.Page);
+        function setPage(selector: string, target: number | undefined) {
+            const btn=root.querySelector<HTMLButtonElement>(selector);
+            if (!btn) return;
+            btn.disabled=target===undefined;
+            if (target!==undefined) btn.setAttribute('data-orders-page',String(target));
+            else btn.removeAttribute('data-orders-page');
+        }
+        setPage('[data-orders-prev]',paging?.HasPrev ? paging.PrevPage : undefined);
+        setPage('[data-orders-next]',paging?.HasNext ? paging.NextPage : undefined);
         text(root, '[data-orders-count]', data && data.total || 0);
         var wasGuest = !root.querySelector<HTMLElement>('[data-orders-guest]')!.hidden;
         root.querySelector<HTMLElement>('[data-orders-guest]')!.hidden = true; clearStatus(root);
         if (wasGuest || !root.getAttribute('data-orders-active')) show(root, 'list', false);
-        root._ordersLimit = limit;
     }
     function renderDetail(host: Element, data: SiteOrderDetail | null | undefined): void {
         const root = owner(host); if (!root || !data || !data.head) return;
@@ -192,9 +198,10 @@ interface SiteOrderReadHost extends HTMLElement {
     }
     function confirmSession(root: SiteOrdersRoot, data: SiteOrderSession | null | undefined): void {
         var token = global.WPSiteSession?.csrfToken;
-        var authenticated = !!token && data?.authenticated === true;
-        if (root._ordersAuthenticated === authenticated && root._ordersToken === token) return;
-        root._ordersAuthenticated = authenticated; root._ordersToken = token;
+        var subject = typeof data?.subject === 'string' ? data.subject : '';
+ var authenticated = !!token && data?.authenticated === true && !!subject;
+        if (root._ordersAuthenticated === authenticated && root._ordersToken === token && root._ordersSubject === subject) return;
+        root._ordersAuthenticated = authenticated; root._ordersToken = token; root._ordersSubject = subject;
         // 与账号表单共用同一次 /session 读取；切换身份时先断开旧事实，等在途 GET 退出再读新列表。
         var check = root._ordersChecking = {};
         var old = root._ordersListRead;
@@ -211,11 +218,19 @@ interface SiteOrderReadHost extends HTMLElement {
         });
     }
     siteData!.register('ordersSession', function (host, data) {
-        if (!data || typeof data !== 'object' || !('authenticated' in data) || typeof data.authenticated !== 'boolean') return;
-        confirmSession(owner(host)!, {authenticated: data.authenticated});
+        if (!data || typeof data !== 'object' || !('authenticated' in data) || typeof data.authenticated !== 'boolean' || !('subject' in data) || typeof data.subject !== 'string') return;
+        confirmSession(owner(host)!, {authenticated: data.authenticated,subject:data.subject});
     });
     siteData!.register('ordersList', function (root, data) {
-        if (data && typeof data === 'object' && 'list' in data && Array.isArray(data.list)) renderList(root as SiteOrdersRoot, data as SiteOrderList);
+        const list=data as SiteOrderList | null;
+        const pg=list?.pagination;
+        const validPage=(page: number)=>Number.isSafeInteger(page) && page>0;
+        if (!list || !Array.isArray(list.list) || !Number.isSafeInteger(list.total) || !pg ||
+            typeof pg.HasPagination!=='boolean' || typeof pg.HasPrev!=='boolean' || typeof pg.HasNext!=='boolean' ||
+            !validPage(pg.Page) || (pg.HasPrev && !validPage(pg.PrevPage)) || (pg.HasNext && !validPage(pg.NextPage))) {
+            throw new Error(label(root,'unavailable'));
+        }
+        renderList(root as SiteOrdersRoot,list,pg);
     });
     siteData!.register('orderDetail', function (root, data) {
         if (data && typeof data === 'object' && 'head' in data) renderDetail(root, data as SiteOrderDetail);
@@ -245,12 +260,16 @@ interface SiteOrderReadHost extends HTMLElement {
         if (trigger.hasAttribute('data-orders-show')) { show(root,trigger.getAttribute('data-orders-show') || '',true); return; }
         if (trigger.hasAttribute('data-orders-apply')) { prepareReturn(root); return; }
         if (trigger.hasAttribute('data-orders-retry')) { refresh(root._ordersRetryTarget as SiteOrdersRoot || root); return; }
-        var url = new URL(root.getAttribute('data-site-read') || '',document.baseURI || global.location.href), limit = Number(url.searchParams.get('limit') || 10), offset = Number(url.searchParams.get('offset') || 0);
-        url.searchParams.set('offset',String(Math.max(0,offset + (trigger.hasAttribute('data-orders-next') ? limit : -limit)))); root.setAttribute('data-site-read',url.pathname + url.search); refresh(root);
+        const page=trigger.getAttribute('data-orders-page');
+        if (!page || trigger.hasAttribute('disabled')) return;
+        const url=new URL(root.getAttribute('data-site-read') || '',document.baseURI || global.location.href);
+        url.searchParams.set('page',page);
+        root.setAttribute('data-site-read',url.pathname+url.search);
+        refresh(root);
     });
     document.addEventListener('change',function(event){
         var target = event.target as HTMLInputElement, root = owner(target); if (!root) return;
-        if (target.hasAttribute('data-orders-filter')) { var url = new URL(root.getAttribute('data-site-read') || '',document.baseURI || global.location.href); url.searchParams.set('status',target.value); url.searchParams.delete('offset'); root.setAttribute('data-site-read',url.pathname + url.search); refresh(root); }
+        if (target.hasAttribute('data-orders-filter')) { var url = new URL(root.getAttribute('data-site-read') || '',document.baseURI || global.location.href); url.searchParams.set('status',target.value); url.searchParams.delete('page'); root.setAttribute('data-site-read',url.pathname + url.search); refresh(root); }
         if (target.hasAttribute('data-return-select')) target.closest('.sky-orders-return-line')!.querySelectorAll<HTMLInputElement>('[name="orderItemId"], [name="quantity"]').forEach(function(input){input.disabled = !target.checked;});
     });
     document.addEventListener('site:data:error',function(event){

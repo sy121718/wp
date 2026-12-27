@@ -32,11 +32,18 @@
 {{end}}
 {{end}}
 
-{{block memoryEditor(item=nil)}}
-{{key := item ? item.ID : "new"}}
+{{block memoryEditor(item=nil, backgroundKey="")}}
+{{key := item ? item.ID : (backgroundKey != "" ? "background" : "new")}}
 <form x-write method="post" bare :id='sprintf("ai-memory-%s", key)' action="/admin/ai/workbench/manage/memory"
       t:saveLabel="aiMemSave|保存记忆" :allowed='canAccess("/api/ai/chat", "POST")' data-write-feedback="toast">
     {{yield managerScope(item=item)}}
+    {{if backgroundKey != ""}}
+    <input type="hidden" name="category" value="fact">
+    <input type="hidden" name="key" :value="backgroundKey">
+    <textarea x-field class="form-textarea" rows="6" name="content" maxlength="800" required
+              :id='sprintf("aim-content-%s",key)' t:label="wbBriefContent|经营背景"
+              t:placeholder="wbBriefHint|写下品牌、目标市场、受众、定位和内容红线。可分行填写。">{{item.Content ?? ""}}</textarea>
+    {{else}}
     <div class="aim-grid">
         {{yield memoryCategory(category=(item ? item.Category : .Query.Category), id=sprintf("aim-category-%s",key))}}
         <input x-field type="text" class="form-input" name="key" :id='sprintf("aim-key-%s",key)' t:label="aiMemKey|名称"
@@ -45,6 +52,7 @@
     <textarea x-field class="form-textarea" rows="3" name="content" maxlength="800" required
               :id='sprintf("aim-content-%s",key)' t:label="aiMemContent|记忆内容"
               t:placeholder="aiMemHint|记录习惯、经验或事实，请勿填写密码及密钥。">{{item.Content ?? ""}}</textarea>
+    {{end}}
 </form>
 {{end}}
 
@@ -61,6 +69,7 @@
 
 {{block planKind(workflow)}}
 <template x-switch="workflow">
+    <template x-case="proactive" t="opActive">主动经营</template>
     <template x-case="operations" t="aiPlanOps">运营巡检</template>
     <template x-case="seo" t="aiPlanSeo">SEO 巡检</template>
     <template x-default t="aiPlanRead">只读问答</template>
@@ -72,17 +81,19 @@
 {{frequency := item ? item.Frequency : "daily"}}
 {{workflow := item ? item.Workflow : ""}}
 {{day := item ? item.Weekday : 1}}
+{{expert := item && item.ExpertRef != "" ? item.ExpertRef : "none"}}
 {{watch := .CanWatchPages ?? false}}
 <form x-write method="post" bare :id='sprintf("ai-schedule-%s", key)' action="/admin/ai/workbench/manage/schedule"
       t:saveLabel="aiPlanSave|保存巡检" :allowed='canAccess("/api/ai/chat", "POST")' data-write-feedback="toast">
     {{yield managerScope(item=item)}}
     <input type="hidden" name="providerKey" :value='item.ProviderKey ?? ""'>
     <input type="hidden" name="model" :value='item.ModelID ?? ""'>
-    <fieldset class="aim-fields" :disabled="!item">
+    <fieldset class="aim-fields" data-plan-fields :disabled="!item">
         <div class="aim-grid">
             <select x-field data-wb-native class="form-select" name="workflow" :id='sprintf("aim-kind-%s",key)' t:label="aiPlanKind|巡检内容" :value="workflow">
                 <option value="" t="aiPlanRead">只读问答</option>
                 {{if .Query.ProjectID != ""}}
+                <option value="proactive" t="opActive">主动经营</option>
                 <option value="operations" t="aiPlanOps">运营巡检</option>
                 <option value="seo" t="aiPlanSeo">SEO 巡检</option>
                 {{end}}
@@ -91,6 +102,20 @@
                 <span class="form-label" t="aiPlanModel">使用模型</span>
                 <span data-model-label>{{if item}}{{item.ProviderKey}} / {{item.ModelID}}{{else}}{{t("aiPlanNoModel", "请在工作台选择模型后重新打开。")}}{{end}}</span>
             </div>
+        </div>
+        <div class="aop-terms" data-plan-terms :hidden='workflow != "proactive"'
+             t:data-ask="opActiveAsk|保存主动经营巡检？每个排期会检查当前范围，必要时向所选模型发起最多三次报告请求，可能产生费用。">
+            <strong t="opActiveScope">只读分析，业务变更仍需确认</strong>
+            <p t="opActiveCost">按计划检查异常和到期复查，记录提醒。没有新事项时不请求模型。每轮只分析一项，通常请求一次，高优先级最多三次，可能产生费用。</p>
+            <p t="opActiveGuard">按指标分配专家，不使用个人角色或页面发布事件。不会自动改商品、下单、发邮件或发布内容。</p>
+        </div>
+        <div data-plan-expert :hidden='workflow == "proactive"'>
+        <select x-field data-wb-native class="form-select" name="expert" :id='sprintf("aim-expert-%s",key)' t:label="aiPlanExpert|个人角色" :value="expert">
+            <option x-if="item && item.ExpertInvalid" :value="expert" t="aiPlanStale">角色已变更或不可用，请重新选择</option>
+            <option value="none" t="aiPlanPlain">不使用个人角色</option>
+            <option x-for="opt in .ScheduleExperts" :value="opt.Ref">{{opt.Name}}</option>
+        </select>
+        <p class="aim-intro" t="aiPlanRoleHint">仅可选当前范围内已启用、未绑定技能或复核人的非防护角色。每次运行会将角色偏好与背景发给模型，可能产生费用。角色变更后须重新选择并保存。</p>
         </div>
         <textarea x-field class="form-textarea" name="goal" maxlength="2000" required rows="3"
                   :id='sprintf("aim-goal-%s",key)' t:label="aiPlanGoal|要解决的问题"
@@ -108,13 +133,14 @@
             </select>
             <input x-field class="form-input" name="clock" type="time" required :id='sprintf("aim-clock-%s",key)' t:label="aiPlanClock|北京时间" :value='(item ? item.NextRun.Format("15:04") : "09:00")'>
         </div>
-        <p x-if='watch || frequency == "page_live"' class="aim-intro aim-live-note" t="aiPageLiveHint">本站页面发布成功后，自动调用所选模型做只读 SEO 巡检。每批合并最多 32 条回执，可能产生费用。失败后请点「检查新发布」重试。恢复订阅时从恢复时间开始。</p>
+        <p x-if='watch || frequency == "page_live"' data-plan-event :hidden='workflow == "proactive"' class="aim-intro aim-live-note" t="aiPageLiveHint">本站页面发布成功后，自动调用所选模型做只读 SEO 巡检。每批合并最多 32 条回执，可能产生费用。失败后请点「检查新发布」重试。恢复订阅时从恢复时间开始。</p>
     </fieldset>
 </form>
 {{end}}
 
 {{block planState(state)}}
 <template x-switch="state">
+    <span x-case="idle" x-badge tone="mute" t="opActiveIdle">本轮无需生成报告</span>
     <span x-case="completed" x-badge tone="success" t="aiPlanDone">已完成</span>
     <span x-case="partial_completed" x-badge tone="warning" t="aiPlanPartial">部分完成</span>
     <span x-case="cancelled" x-badge tone="mute" t="aiPlanCancel">已取消</span>
@@ -122,6 +148,7 @@
     <span x-case="timed_out" x-badge tone="warning" t="aiPlanTimeout">执行超时</span>
     <span x-case="running" x-badge tone="info" t="aiPlanRunning">执行中</span>
     <span x-case="failed" x-badge tone="danger" t="aiPlanFail">执行失败</span>
+    <span x-case="expert_invalid" x-badge tone="warning" t="aiPlanStopped">角色失效，未执行</span>
     <span x-case="denied" x-badge tone="danger" t="aiPlanDenied">权限不足</span>
     <span x-case="interrupted" x-badge tone="warning" t="aiPlanHalted">执行中断</span>
     <span x-default x-badge tone="mute" t="aiPlanNotYet">尚未运行</span>

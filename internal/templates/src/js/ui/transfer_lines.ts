@@ -1,4 +1,4 @@
-/* ui/transfer_lines.js — 调拨建单的明细行控件（选源仓 → 拉该仓可售的货 → 逐行填件数）。
+/* ui/transfer_lines.js — 调拨建单的明细行控件（选源仓 → 拉该仓可售的货 → 逐行填件数 / 按商品分组批量选品）。
 
  * 控件按行编号，inventory_transfer.ts 在提交前将各行组装为 JSON 明细。
  * 候选来自 /api/inventory/transfer/stock-options?warehouseId=…（只回可售 > 0 的行）：
@@ -22,16 +22,34 @@
         '</div>'
     ].join('');
 
-    // 源仓可选的货品行（接口原样返回的字段）。
+    // 源仓可选的货品行（接口原样返回的字段 + 分组元数据）。
     type Endpoint = WPBrowserEndpoints['GET /api/inventory/transfer/stock-options'];
-    type StockOption = Pick<NonNullable<NonNullable<Endpoint['data']>[number]>, 'stockId' | 'name' | 'skuCode' | 'availableQuantity'>;
+    type StockOption = Pick<NonNullable<NonNullable<Endpoint['data']>[number]>, 'stockId' | 'name' | 'skuCode' | 'availableQuantity'> & {
+        productId?: string;
+        productName?: string;
+        variantLabel?: string;
+    };
     function validOptions(v: unknown): v is StockOption[] {
         return Array.isArray(v) && v.every(row => row && typeof row.stockId === 'string' &&
-            typeof row.name === 'string' && typeof row.skuCode === 'string' && Number.isSafeInteger(row.availableQuantity));
+            typeof row.name === 'string' && typeof row.skuCode === 'string' && Number.isSafeInteger(row.availableQuantity) &&
+            (row.productId === undefined || typeof row.productId === 'string') &&
+            (row.productName === undefined || typeof row.productName === 'string') &&
+            (row.variantLabel === undefined || typeof row.variantLabel === 'string'));
     }
 
-    // 控件根：候选缓存在根节点上，删行重绘时直接复用；_loadSeq 防止快切源仓时旧响应覆写。
-    type TransferRoot = HTMLElement & { _options?: StockOption[]; _loadSeq?: number };
+    interface ProductGroup {
+        key: string;
+        title: string;
+        items: StockOption[];
+    }
+
+    // 控件根：候选缓存在根节点上，删行重绘与批量选品直接复用；_loadSeq 防止快切源仓时旧响应覆写。
+    type TransferRoot = HTMLElement & {
+        _options?: StockOption[];
+        _loadSeq?: number;
+        _batchSelected?: Map<string, number>;
+        _renderBatch?: () => void;
+    };
 
     // elementOf 事件目标收窄：只有 Element 才有 closest。
     function elementOf(target: EventTarget | null): Element | null {
@@ -72,6 +90,7 @@
     function fillOptions(root: TransferRoot, options: StockOption[]) {
         root._options = options;
         lineEls(root).forEach(line => renderOptions(line, options));
+        root._renderBatch?.();
     }
 
     function loadOptions(root: TransferRoot, warehouseId: string, signal: AbortSignal) {
@@ -88,7 +107,7 @@
         var projectInput = form ? form.querySelector<HTMLInputElement>('input[name="projectId"]') : null;
         var projectID = projectInput ? projectInput.value : '';
         var sep = url.indexOf('?') >= 0 ? '&' : '?';
-        const params: Endpoint['input'] = {warehouseId};
+        const params: Endpoint['input'] = { warehouseId };
         if (projectID) params.projectId = projectID;
         fetch(url + sep + new URLSearchParams(params), { credentials: 'same-origin', redirect: 'error', signal })
             .then(WBUI.writeBase!.readJSON)
@@ -114,21 +133,252 @@
             });
     }
 
-    function addLine(root: TransferRoot) {
+    function addLine(root: TransferRoot, stockId?: string, quantity?: number): Element | null {
         var body = root.querySelector('[data-transfer-lines-body]');
-        if (!body) { return; }
+        if (!body) { return null; }
         var wrap = document.createElement('div');
         wrap.innerHTML = ROW_HTML;
         var line = wrap.firstElementChild as Element;
         body.appendChild(line);
         renderOptions(line, root._options || []);
+        if (stockId) {
+            const sel = line.querySelector<HTMLSelectElement>('[data-line-stock]');
+            if (sel) {
+                sel.value = stockId;
+                WBUI.select?.sync(sel);
+            }
+        }
+        if (quantity && quantity > 0) {
+            const qty = line.querySelector<HTMLInputElement>('[data-line-qty]');
+            if (qty) qty.value = String(quantity);
+        }
         ensureIndex(root);
+        return line;
+    }
+
+    function groupOptions(options: StockOption[], keyword: string): ProductGroup[] {
+        const q = keyword.trim().toLowerCase();
+        const groups: ProductGroup[] = [];
+        const byKey = new Map<string, ProductGroup>();
+        for (const opt of options) {
+            const productName = (opt.productName || opt.name || opt.skuCode).trim();
+            const variantLabel = (opt.variantLabel || opt.skuCode).trim();
+            if (q) {
+                const hay = (productName + ' ' + variantLabel + ' ' + opt.name + ' ' + opt.skuCode).toLowerCase();
+                if (!hay.includes(q)) continue;
+            }
+            const key = opt.productId ? 'pid:' + opt.productId : 'name:' + productName.toLowerCase();
+            let grp = byKey.get(key);
+            if (!grp) {
+                grp = { key, title: productName || opt.skuCode, items: [] };
+                byKey.set(key, grp);
+                groups.push(grp);
+            }
+            grp.items.push(opt);
+        }
+        return groups;
+    }
+
+    function setupBatchPicker(root: TransferRoot, from: HTMLSelectElement | null, signal: AbortSignal) {
+        const panel = root.querySelector<HTMLElement>('[data-transfer-batch-panel]');
+        const groupsBox = root.querySelector<HTMLElement>('[data-transfer-batch-groups]');
+        const hint = root.querySelector<HTMLElement>('[data-transfer-batch-hint]');
+        const search = root.querySelector<HTMLInputElement>('[data-transfer-batch-search]');
+        const countEl = root.querySelector<HTMLElement>('[data-transfer-batch-count]');
+        const confirmBtn = root.querySelector<HTMLButtonElement>('[data-transfer-batch-confirm]');
+        if (!panel || !groupsBox) return;
+
+        const selected = (root._batchSelected = new Map<string, number>());
+        const needWhText = root.getAttribute('data-batch-need-wh') || '请先选择源仓';
+        const emptyText = root.getAttribute('data-batch-empty') || '没有符合条件的可调货品';
+        const qtyPh = root.getAttribute('data-batch-qty-ph') || '调拨数';
+        const selectedTpl = root.getAttribute('data-batch-selected-tpl') || '已勾选 {n} 项';
+
+        const syncCount = () => {
+            if (countEl) countEl.textContent = selectedTpl.replace('{n}', String(selected.size));
+            if (confirmBtn) confirmBtn.disabled = selected.size === 0;
+        };
+
+        const render = () => {
+            groupsBox.replaceChildren();
+            if (!from || !from.value) {
+                if (hint) {
+                    hint.textContent = needWhText;
+                    hint.hidden = false;
+                }
+                syncCount();
+                return;
+            }
+            const options = root._options || [];
+            const groups = groupOptions(options, search ? search.value : '');
+            if (!groups.length) {
+                if (hint) {
+                    hint.textContent = emptyText;
+                    hint.hidden = false;
+                }
+                syncCount();
+                return;
+            }
+            if (hint) hint.hidden = true;
+
+            for (const grp of groups) {
+                const details = document.createElement('details');
+                details.className = 'card';
+                details.open = true;
+                details.setAttribute('data-batch-group', '');
+
+                const summary = document.createElement('summary');
+                summary.className = 'card-header';
+                const title = document.createElement('strong');
+                title.textContent = grp.title;
+                const badge = document.createElement('span');
+                badge.className = 'badge badge-info';
+                badge.textContent = String(grp.items.length);
+                summary.append(title, ' ', badge);
+                details.appendChild(summary);
+
+                const body = document.createElement('div');
+                body.className = 'card-body stack';
+
+                for (const item of grp.items) {
+                    const row = document.createElement('div');
+                    row.className = 'action-row';
+                    row.setAttribute('data-batch-item', item.stockId);
+
+                    const label = document.createElement('label');
+                    label.className = 'checkbox';
+                    const cb = document.createElement('input');
+                    cb.type = 'checkbox';
+                    cb.value = item.stockId;
+                    cb.checked = selected.has(item.stockId);
+                    cb.setAttribute('data-batch-check', '');
+                    const variantText = document.createElement('span');
+                    variantText.textContent = item.variantLabel || item.name || item.skuCode;
+                    const code = document.createElement('code');
+                    code.textContent = item.skuCode;
+                    const avail = document.createElement('span');
+                    avail.className = 'badge badge-mute';
+                    avail.textContent = String(item.availableQuantity);
+                    label.append(cb, ' ', variantText, ' ', code, ' ', avail);
+
+                    const qty = document.createElement('input');
+                    qty.type = 'number';
+                    qty.className = 'form-input';
+                    qty.min = '1';
+                    qty.max = String(item.availableQuantity);
+                    qty.step = '1';
+                    qty.inputMode = 'numeric';
+                    qty.placeholder = qtyPh;
+                    qty.value = String(selected.get(item.stockId) || 1);
+                    qty.setAttribute('data-batch-qty', '');
+
+                    cb.addEventListener('change', () => {
+                        if (cb.checked) {
+                            const n = Math.min(Math.max(parseInt(qty.value, 10) || 1, 1), item.availableQuantity);
+                            qty.value = String(n);
+                            selected.set(item.stockId, n);
+                        } else {
+                            selected.delete(item.stockId);
+                        }
+                        syncCount();
+                    });
+
+                    qty.addEventListener('input', () => {
+                        const raw = parseInt(qty.value, 10);
+                        if (Number.isFinite(raw) && raw > 0) {
+                            const clamped = Math.min(raw, item.availableQuantity);
+                            cb.checked = true;
+                            selected.set(item.stockId, clamped);
+                        } else {
+                            cb.checked = false;
+                            selected.delete(item.stockId);
+                        }
+                        syncCount();
+                    });
+
+                    row.append(label, qty);
+                    body.appendChild(row);
+                }
+
+                details.appendChild(body);
+                groupsBox.appendChild(details);
+            }
+            syncCount();
+        };
+
+        root._renderBatch = render;
+
+        search?.addEventListener('input', render, { signal });
+
+        root.addEventListener('click', ev => {
+            const target = elementOf(ev.target);
+            if (!target) return;
+            if (target.closest('[data-transfer-batch-toggle]')) {
+                panel.hidden = !panel.hidden;
+                if (!panel.hidden) {
+                    render();
+                    search?.focus();
+                }
+                return;
+            }
+            if (target.closest('[data-transfer-batch-close]')) {
+                panel.hidden = true;
+                return;
+            }
+            if (target.closest('[data-transfer-batch-expand]')) {
+                groupsBox.querySelectorAll<HTMLDetailsElement>('details[data-batch-group]').forEach(d => { d.open = true; });
+                return;
+            }
+            if (target.closest('[data-transfer-batch-collapse]')) {
+                groupsBox.querySelectorAll<HTMLDetailsElement>('details[data-batch-group]').forEach(d => { d.open = false; });
+                return;
+            }
+            if (target.closest('[data-transfer-batch-confirm]')) {
+                if (!selected.size) return;
+                const existingByStock = new Map<string, Element>();
+                const emptyLines: Element[] = [];
+                for (const line of lineEls(root)) {
+                    const sel = line.querySelector<HTMLSelectElement>('[data-line-stock]');
+                    const val = sel ? sel.value.trim() : '';
+                    if (val) existingByStock.set(val, line);
+                    else emptyLines.push(line);
+                }
+                for (const [stockId, qty] of selected.entries()) {
+                    const existing = existingByStock.get(stockId);
+                    if (existing) {
+                        const qtyEl = existing.querySelector<HTMLInputElement>('[data-line-qty]');
+                        if (qtyEl) qtyEl.value = String(qty);
+                        continue;
+                    }
+                    const reuse = emptyLines.shift();
+                    if (reuse) {
+                        const sel = reuse.querySelector<HTMLSelectElement>('[data-line-stock]');
+                        const qtyEl = reuse.querySelector<HTMLInputElement>('[data-line-qty]');
+                        if (sel) {
+                            sel.value = stockId;
+                            WBUI.select?.sync(sel);
+                        }
+                        if (qtyEl) qtyEl.value = String(qty);
+                        existingByStock.set(stockId, reuse);
+                        continue;
+                    }
+                    const created = addLine(root, stockId, qty);
+                    if (created) existingByStock.set(stockId, created);
+                }
+                ensureIndex(root);
+                selected.clear();
+                panel.hidden = true;
+                syncCount();
+            }
+        }, { signal });
     }
 
     WBUI.registerControl<TransferRoot>('[data-transfer-lines]', 'TransferLines', (root, signal) => {
-        const from = root.closest('form')?.querySelector<HTMLSelectElement>('[data-transfer-from]');
+        const from = root.closest('form')?.querySelector<HTMLSelectElement>('[data-transfer-from]') || null;
         const empty = root.querySelector<HTMLElement>('[data-transfer-lines-empty]');
         const emptyMessage = empty?.textContent || '';
+        setupBatchPicker(root, from, signal);
+
         root.addEventListener('click', e => {
             const target = elementOf(e.target);
             if (target?.closest('[data-transfer-line-add]')) {
@@ -142,14 +392,18 @@
             else addLine(root);
         }, { signal });
         from?.addEventListener('change', () => {
-            // 换仓后立即清空旧候选，避免请求返回前新行仍能选择上一个仓的商品。
+            // 换仓后立即清空旧候选与批量选品状态，避免请求返回前新行仍能选择上一个仓的商品。
             root._options = [];
+            root._batchSelected?.clear();
+            const search = root.querySelector<HTMLInputElement>('[data-transfer-batch-search]');
+            if (search) search.value = '';
             root.querySelector('[data-transfer-lines-body]')?.replaceChildren();
             if (empty) {
                 empty.hidden = true;
                 empty.textContent = emptyMessage;
             }
             addLine(root);
+            root._renderBatch?.();
             loadOptions(root, from.value, signal);
         }, { signal });
         ensureIndex(root);

@@ -1,0 +1,89 @@
+{{import "../components/expert_edit.html"}}
+{{import "../components/expert_roles.html"}}
+<section class="aim" id="ai-experts" data-drawer-fragment data-experts :data-project=".Scope.ProjectID" :data-site=".Scope.SiteID">
+    <header class="aim-header">
+        <strong class="aim-scope">{{if .Scope.ProjectID == ""}}{{t("aiManageGlobal", "全局")}}{{else}}{{.ProjectName}}{{if .Scope.SiteID != ""}} / {{.SiteName}}{{end}}{{end}}</strong>
+        <span class="aim-tag">{{len(.Profiles)}} / {{.Limit}}</span>
+    </header>
+    <p class="aim-intro" t="exScope">仅你在当前范围内可用。手选优先，启用并允许自动匹配后才会按匹配词选用。</p>
+    <form method="post" data-write action="/admin/ai/workbench/manage/experts/match" data-write-target="result" data-write-swap="innerHTML" class="aim-row" data-expert-try>
+        {{csrfField()}}
+        {{yield expertScope()}}
+        <label for="expert-query" t="exTry">试匹配问题</label>
+        <div class="aim-page-search">
+            <input class="form-input" id="expert-query" name="input" type="text" required maxlength="2000" t:placeholder="exTestHint|例如，面向日本市场改写商品标题和卖点">
+            <button type="submit" class="btn btn-sm" t="exTryRun">试匹配</button>
+        </div>
+        <div class="aim-meta">
+            <select class="form-select" name="assistMode" data-wb-native t:aria-label="wbAssist|工作方式">
+                <option value="standard" t="wbAstandard">日常助手</option>
+                <option value="smart" t="wbAsmart">智能协作</option>
+                <option value="team" t="wbAteam">团队协作</option>
+            </select>
+            <span t="exFree">按已保存的角色试算，不调用模型。</span>
+        </div>
+        <p role="status" data-write-status hidden></p>
+        <div data-write-result aria-live="polite"></div>
+    </form>
+    <details class="aim-new" data-expert-create>
+        <summary t="exCreate">从内置角色新建</summary>
+        {{yield expertEditor()}}
+    </details>
+    <details class="aim-new" data-expert-import>
+        <summary t="exImport">从 GitHub 或 Markdown 导入角色</summary>
+        <p class="aim-intro" t="exImportHelp">粘贴公开仓库或角色 Markdown 文件链接。先预览，不运行仓库脚本。</p>
+        <form method="post" data-write action="/admin/ai/workbench/manage/experts/preview" data-write-target="#expert-import" data-write-swap="innerHTML">
+            {{csrfField()}}
+            {{yield expertScope()}}
+            <div class="aim-page-search">
+                <input class="form-input" name="url" type="url" maxlength="512" required t:aria-label="exUrl|GitHub 仓库或文件链接" placeholder="https://github.com/owner/repo/blob/main/expert.md">
+                <button type="submit" class="btn btn-sm" t="exPreview">预览</button>
+            </div>
+            <p role="status" data-write-status hidden></p>
+        </form>
+        <details>
+            <summary t="exPaste">粘贴 Markdown 正文</summary>
+            <form method="post" data-write action="/admin/ai/workbench/manage/experts/preview" data-write-target="#expert-import" data-write-swap="innerHTML" class="aim-fields">
+                {{csrfField()}}
+                {{yield expertScope()}}
+                <textarea x-field name="markdown" class="form-textarea" rows="6" id="expert-markdown" maxlength="98304" required t:label="exMd|角色 Markdown 文件内容（最多 96 KiB）"></textarea>
+                <div><button type="submit" class="btn btn-sm" t="exPreviewMd">预览粘贴内容</button></div>
+                <p role="status" data-write-status hidden></p>
+            </form>
+        </details>
+        <div id="expert-import" aria-live="polite"></div>
+    </details>
+    <strong t="exMine">我的角色</strong>
+    <p x-if="!.Profiles" class="aim-intro" t="exEmpty">还没有个人角色。可以从内置角色开始，或先预览一个开源角色。</p>
+    {{range _, item := .Profiles}}
+    <article class="aim-row">
+        <div class="aim-top">
+            <strong>{{item.Name}}</strong>
+            <span class="aim-tag">{{yield expertName(code=item.Base)}}</span>
+            {{if !item.Enabled}}<small t="exOff">已停用</small>
+            {{else if item.Auto}}<small t="exMatchAuto">自动选角</small>
+            {{else}}<small t="exOn">仅手动</small>{{end}}
+        </div>
+        {{if item.Triggers}}<p class="aim-intro">{{item.Triggers}}</p>{{end}}
+        <div class="aim-commands">
+            <details>
+                <summary t="exEdit">编辑角色</summary>
+                {{yield expertEditor(item=item,key=item.ID)}}
+            </details>
+            <form method="post" action="/admin/ai/workbench/manage/experts/change" data-write data-write-target="#ai-experts" data-write-swap="outerHTML" data-expert-save>
+                {{csrfField()}}
+                {{yield expertScope()}}
+                <input type="hidden" name="id" :value="item.ID">
+                <input type="hidden" name="version" :value="item.Version">
+                {{if item.Enabled}}
+                    <button type="submit" name="action" value="disable" class="btn btn-sm" t="exStop">停用</button>
+                {{else}}
+                    <button type="submit" name="action" value="enable" class="btn btn-sm" t="exStart">启用</button>
+                {{end}}
+                <button type="submit" name="action" value="delete" class="btn btn-sm btn-ghost aim-remove" t:data-confirm="exRemoveAsk|确定删除这个个人角色？删除后无法恢复。" t="exRemove">删除</button>
+                <p role="status" data-write-status hidden></p>
+            </form>
+        </div>
+    </article>
+    {{end}}
+</section>

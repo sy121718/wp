@@ -33,6 +33,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("date", date)
 	set.AddGlobal("dateTimeLocal", dateTimeLocal)
 	set.AddGlobal("siteDateTime", siteDateTime)
+	set.AddGlobal("siteDateTimeLocal", siteDateTimeLocal)
 	set.AddGlobal("dateTimeSecond", dateTimeSecond)
 	set.AddGlobal("fill", fill)
 	set.AddGlobal("joinNonEmpty", joinNonEmpty)
@@ -214,6 +215,15 @@ func dateTimeLocal(v any) string {
 		return local.Format("2006-01-02T15:04:05")
 	}
 	return local.Format("2006-01-02T15:04")
+}
+
+// siteDateTimeLocal 为原生 datetime-local 控件按站点时区保留秒。
+func siteDateTimeLocal(v any) string {
+	t, ok := toTime("siteDateTimeLocal", v)
+	if !ok {
+		return ""
+	}
+	return t.In(sitetz.Location()).Format("2006-01-02T15:04:05")
 }
 
 func siteDateTime(v any) string {

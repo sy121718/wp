@@ -1,0 +1,92 @@
+{* @route GET /admin/orders/items-adjust-form *}
+{* admin/order/drawers/order_items_adjust_form.html — 待发货 / 部分发货订单商品明细编辑抽屉。 *}
+{{o := .Order}}
+<form x-drawer method="post" id="order-items-adjust-form" action="/admin/orders/items-adjust" builder="order-items-adjust" dirtyGuard
+      t:saveLabel="odAdjSave|保存明细" t:cancelLabel="commonCancel|取消" :allowed='.CanEdit && canAccess("/api/order/update", "POST")'
+      t:data-oia-col-prod="ordColProduct|商品"
+      t:data-oia-col-price="ordColUnitPrice|单价"
+      t:data-oia-col-qty="ordColQuantity|数量"
+      t:data-oia-col-shipped="odAdjShipped|已出库"
+      t:data-oia-col-act="ordColActions|操作"
+      t:data-oia-add-sku="odVpAddSku|添加组件 SKU"
+      t:data-oia-remove-label="odAdjRemove|移除">
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="orderId" :value="o.Head.ID">
+
+    <p class="hint" t="odAdjHint">仅未出库行可修改数量或删除，已出库行自动锁定；未发待包方案将自动作废，收货地址与客户运费不变。</p>
+
+    <table x-table class="data-table data-table-wide" wrap-cls="table-wrap" data-oia-table>
+        <template x-slot="head">
+            <th t="ordColProduct">商品</th>
+            <th t="ordColUnitPrice">单价</th>
+            <th t="ordColQuantity">数量</th>
+            <th t="odAdjShipped">已出库</th>
+            <th t="ordColActions">操作</th>
+        </template>
+        <tr x-for="row in .Rows"
+                data-oia-row
+                :data-item-id="row.ID"
+                :data-product-id="row.ProductID"
+                :data-variant-id="row.VariantID"
+                :data-sku="row.SKU"
+                :data-locked='row.CanDelete ? "0" : "1"'
+                :data-sku-lines="row.SKULinesJSON">
+                <td t:data-label="ordColProduct|商品">
+                    <div class="cell-stack">
+                        <strong>{{row.ProductName}}</strong>
+                        <span x-if="row.VariantLabel" class="move-meta">{{row.VariantLabel}}</span>
+                        <div class="action-row">
+                            <code>{{row.SKU}}</code>
+                            <span x-if="row.IsBundle" x-badge tone="info" t="odVpBundle">套餐</span>
+                            <span x-if="row.IsReship" x-badge tone="warn" t="odAdjReship">补发行</span>
+                            <span x-if="row.ShippedQty > 0" x-badge tone="mute" t="odAdjLocked">已出库锁定</span>
+                        </div>
+                    </div>
+                </td>
+                <td t:data-label="ordColUnitPrice|单价">
+                    <input class="form-input" type="text" inputmode="decimal" autocomplete="off"
+                           data-oia-price :value="row.UnitPriceText" :disabled="!row.CanDelete"
+                           :aria-label='sprintf("%s %s", t("ordColUnitPrice", "单价"), row.ProductName)'>
+                </td>
+                <td t:data-label="ordColQuantity|数量">
+                    <input class="form-input stock-qty" type="number" step="1" :min="row.MinQuantity"
+                           data-oia-qty :value="row.Quantity" :disabled="!row.CanDelete" required
+                           :aria-label='sprintf("%s %s", t("ordColQuantity", "数量"), row.ProductName)'>
+                </td>
+                <td t:data-label="odAdjShipped|已出库">{{row.ShippedQty}}</td>
+                <td t:data-label="ordColActions|操作">
+                    {{if row.CanDelete}}
+                    <button type="button" class="btn btn-sm btn-ghost" data-oia-remove t="odAdjRemove">移除</button>
+                    {{else}}
+                    <span class="hint">—</span>
+                    {{end}}
+                </td>
+            </tr>
+    </table>
+
+    {{if .CanEdit}}
+    <div class="form-field"
+         data-variant-picker
+         data-vp-selection-prefix=""
+         data-vp-mode="append"
+         :data-project-id=".SelectedProject"
+         t:data-vp-empty="odVpEmpty|未找到匹配的启用商品变体"
+         t:data-vp-bundle="odVpBundle|套餐"
+         t:data-vp-stock="odVpStock|可售">
+        <label for="oia-add-search" t="odAdjAddProd">新增商品</label>
+        <div class="customer-pick">
+            <input class="form-input" id="oia-add-search" type="search" autocomplete="off"
+                   data-vp-search t:placeholder="odVpSearch|搜索商品 / SKU / 规格"
+                   aria-controls="oia-add-results">
+            <div id="oia-add-results" class="customer-pick-results wbs-menu" role="listbox" data-vp-results hidden></div>
+<button type="button" hidden data-vp-options-refresh data-read-src="/admin/products/purchase-options" data-read-swap="innerHTML" data-read-target="#oia-purchase-options"></button>
+<div id="oia-purchase-options" data-vp-options></div>
+
+        </div>
+<button class="btn btn-secondary" type="button" data-vp-append disabled t="odAdjAddProd">新增商品</button>
+    </div>
+    {{end}}
+
+    {{if canAccess("/admin/orders/items/adjust/custom", "POST")}}<label><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/orders/items/adjust/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>{{end}}
+    <textarea x-field t:label="odAdjReason|改单说明（可选）" wide class="form-textarea" id="oia-reason" name="reason" rows="2" maxlength="255"></textarea>
+</form>

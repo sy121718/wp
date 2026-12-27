@@ -256,6 +256,8 @@ interface SkyRichEditor {
     rule?: RichRuleApi;
     image?: RichImageApi;
     attachment?: RichAttachmentApi;
+    /** 按需加载时在 Trix 接管输入前取得的原文。 */
+    initialValues?: WeakMap<Element, string>;
     /** 扩展入口的启动状态。 */
     __booting?: boolean;
     __booted?: boolean;

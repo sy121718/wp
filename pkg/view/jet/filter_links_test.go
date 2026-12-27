@@ -8,7 +8,7 @@ import (
 )
 
 func TestFilterLinkAndOptionRendering(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/filter_controls.html", "admin/partials/form_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/filter_controls.html", "admin/partials/form_field.html"}))
 	set.AddGlobal("t", func(key, fallback string) string { return fallback })
 	calls := 0
 	set.AddGlobal("readSelection", func() int { calls++; return 2 })
@@ -96,7 +96,7 @@ func TestFilterLinkAndOptionDiagnostics(t *testing.T) {
 }
 
 func TestNavigationLinksAndCheckboxField(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/filter_controls.html", "admin/partials/form_field.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/filter_controls.html", "admin/partials/form_field.html"}))
 	set.AddGlobal("t", func(key, fallback string) string { return fallback })
 	const src = `<div x-filter-links role="navigation" name="category" url="/list?project=3" value="product" aria-label="分类">
 	<a value="">全部</a>

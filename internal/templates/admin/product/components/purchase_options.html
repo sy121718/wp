@@ -1,0 +1,17 @@
+{{currency := .Currency}}
+<section data-purchase-facts :data-purchase-minimum=".MinimumQuantity">
+<p><span t="buyMin">最少起订量</span> {{.MinimumQuantity}}</p>
+{{if len(.Items) > 0}}
+<p><span t="buyTotalMin">每套最少选择</span> {{.MinimumTotalQuantity}}{{if .MaximumTotalQuantity > 0}} / <span t="buyTotalMax">每套最多选择</span> {{.MaximumTotalQuantity}}{{end}}</p>
+<p t="buyExtraHelp">加价按每套所选子件数收取，再乘套餐数量；核对价格后以服务器重新计价为准。</p>
+{{range _, item := .Items}}
+<fieldset><legend>{{item.Name}}</legend>
+<p><span t="buyItemMin">本项最少数量</span> {{item.MinimumQuantity}}{{if item.MaximumQuantity > 0}} / <span t="buyItemMax">本项最多数量（空为不限）</span> {{item.MaximumQuantity}}{{end}} / <span t="buyExtra">每子件加价</span> {{money(item.ExtraPrice, currencyPrefix(currency))}}</p>
+{{range _, choice := item.Choices}}
+<label data-purchase-selection>{{choice.Label}} · {{money(choice.Price, currencyPrefix(currency))}}
+<input type="hidden" name="selectionItemId" :value="item.ID"><input type="hidden" name="selectionVariantId" :value="choice.VariantID">
+<input class="form-input stock-qty" type="number" name="selectionQuantity" min="0" max="100000" :value="choice.Default ? item.DefaultQuantity : 0" required>
+</label>
+{{end}}</fieldset>{{end}}
+{{end}}
+</section>

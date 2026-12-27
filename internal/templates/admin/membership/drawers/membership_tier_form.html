@@ -13,10 +13,25 @@
     <div class="form-grid">
         <input x-field t:label="tierFieldName|等级名称" class="form-input" type="text" id="tier-name" name="name" maxlength="60" required autocomplete="off"
                    :value='isEdit ? tier.Name : ""' t:placeholder="tierPhName|如 白银会员">
-        <input x-field t:label="tierFieldLimit|升级门槛（元）" class="form-input" type="text" id="tier-threshold" name="thresholdYuan" inputmode="decimal" autocomplete="off"
+        <input x-field t:label="tierFieldLimit|升级门槛（元）" class="form-input" type="text" id="tier-threshold" name="thresholdYuan" t:help="mbrZeroSkip|填 0 表示不启用此条件。" inputmode="decimal" autocomplete="off"
                    :value='isEdit ? money(tier.ThresholdAmount, "") : "0"'>
-        <input x-field t:label="tierFieldSort|等级高低" t:help="tierSortHint|数字越大等级越高。" class="form-input" type="number" id="tier-sort" name="sortOrder" step="1" inputmode="numeric"
+        <input x-field t:label="tierFieldSort|等级高低" t:help="tierSortHint|数字越大等级越高；相同数字时较早创建的等级优先。" class="form-input" type="number" id="tier-sort" name="sortOrder" step="1" inputmode="numeric"
                    :value='isEdit ? tier.SortOrder : "0"'>
+        <input x-field class="form-input" t:label="mbrOrderLimit|有效订单数门槛" t:help="mbrZeroSkip|填 0 表示不启用此条件。" type="number" id="tier-thresholdOrders" name="thresholdOrders" min="0" step="1" :value='isEdit ? tier.ThresholdOrders : 0'>
+        <input x-field class="form-input" t:label="mbrWindowDays|统计周期（天）" t:help="mbrWindowHint|0 为累计；365 为最近一年，也可填写其他天数。" type="number" id="tier-windowDays" name="windowDays" min="0" max="36500" step="1" :value='isEdit ? tier.WindowDays : 0'>
+        <select x-field class="form-select" t:label="mbrRuleMode|条件组合" id="tier-ruleMode" name="ruleMode" :value='isEdit ? tier.RuleMode : "all"'>
+            <option value="all" t="mbrRuleAll">满足全部已启用条件</option>
+            <option value="any" t="mbrRuleAny">满足任一已启用条件</option>
+        </select>
+        <input x-field class="form-input" t:label="mbrValidDays|自动等级有效期（天）" t:help="mbrValidHint|0 为永久；到期达标才续期。手工指定的有效期另行设置。" type="number" id="tier-validityDays" name="validityDays" min="0" max="36500" step="1" :value='isEdit ? tier.ValidityDays : 0'>
+        <select x-field class="form-select" t:label="mbrDowngrade|降级方式" id="tier-downgradePolicy" name="downgradePolicy" :value='isEdit ? tier.DowngradePolicy : "immediate"'>
+            <option value="immediate" t="mbrDropNow">条件不足时立即重算</option>
+            <option value="expiry" t="mbrDropExpiry">有效期内保级，到期重算</option>
+        </select>
+        <label class="checkbox">
+            <input type="checkbox" name="autoUpgrade" value="1" :checked='!isEdit || tier.AutoUpgrade'>
+            <span t="mbrAutoOn">参与自动定级（取消后仅可手工指定）</span>
+        </label>
         <input x-field t:label="tierFieldRemark|备注" wide class="form-input" type="text" id="tier-remark" name="remark" maxlength="200" autocomplete="off"
                    :value='isEdit ? tier.Remark : ""'>
         <div class="form-field form-field--wide">
@@ -34,6 +49,8 @@
         </div>
     </div>
 
+    <p class="form-hint" t="mbrRuleHint">消费额扣除已生效退款；部分退款仍计一单，全额退款不计。周期按付款时间计算。默认等级仅作兜底。</p>
+    <p class="form-hint" t="mbrRenewHint">规则修改在下次评估生效。已取得的有限有效期保持至到期；永久改有限从下次评估起计时。到期保级须配置正数有效天数。</p>
     <div class="card card-body stack">
         <span class="card-title" t="mbrEntTitle">权益</span>
         <label class="checkbox">

@@ -828,10 +828,7 @@ a.pagination-btn:hover { background: var(--sky-c-bg-hover); color: var(--sky-c-t
     background: var(--sky-c-bg); border: 1px solid var(--sky-c-border); border-radius: 8px;
     box-shadow: 0 8px 24px rgba(16, 20, 26, .14); padding: 8px;
 }
-.sky-ip-search {
-    width: 100%; box-sizing: border-box; padding: 6px 8px; margin-bottom: 8px; font-size: 13px;
-    color: var(--sky-c-text); background: var(--sky-c-bg); border: 1px solid var(--sky-c-border); border-radius: 6px;
-}
+.sky-ip-search { margin-bottom: 8px; }
 .sky-ip-cats { display: flex; flex-wrap: wrap; gap: 4px; max-height: 66px; overflow-y: auto; margin-bottom: 8px; }
 .sky-ip-cat {
     padding: 3px 8px; font-size: 12px; font-family: inherit; cursor: pointer;

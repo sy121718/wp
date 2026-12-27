@@ -1,0 +1,27 @@
+{{block growthState(state)}}
+<template x-switch="state">
+<template x-case="active"><span t="growActive">生效中</span></template>
+<template x-case="paused"><span t="growPaused">已暂停</span></template>
+<template x-case="attention"><span t="growAttention">待核对</span></template>
+<template x-case="cancelled"><span t="growCancelled">已取消</span></template>
+<template x-case="pending"><span t="growPending">待付款</span></template>
+<template x-case="paid"><span t="growPaid">已付款</span></template>
+<template x-case="failed"><span t="growFailed">处理失败</span></template>
+<template x-case="refunded"><span t="growRefunded">已退款</span></template>
+<template x-case="completed"><span t="growCompleted">已完成</span></template>
+<template x-case="shipped"><span t="growShipped">已发货</span></template>
+<template x-case="ready_to_ship"><span t="growReady">待发货</span></template>
+<template x-case="partial_shipped"><span t="growPartShip">部分发货</span></template>
+<template x-case="reshipping"><span t="growReship">补发中</span></template>
+<template x-case="quoted"><span t="funQuoted">已报价</span></template>
+<template x-case="converted"><span t="funConverted">主单已付款</span></template>
+<template x-case="declined"><span t="funDeclined">已拒绝加购</span></template>
+<template x-case="post_quoted"><span t="funPostQuoted">购后已报价</span></template>
+<template x-case="post_pending"><span t="funPostWait">购后单待付款</span></template>
+<template x-case="post_converted"><span t="funPostDone">购后单已付款</span></template>
+<template x-default><span t="growUnknown">状态待核对</span></template>
+</template>
+{{end}}
+{{block subscriptionCycle(unit,count)}}
+{{if unit == "day"}}{{t("subCycleDay","每 {count} 天",map("count",count))}}{{else if unit == "week"}}{{t("subCycleWeek","每 {count} 周",map("count",count))}}{{else}}{{t("subCycleMonth","每 {count} 个月",map("count",count))}}{{end}}
+{{end}}

@@ -1,0 +1,52 @@
+<button type="button" id="wb-block-ask" class="wb-btn wb-btn-primary" aria-haspopup="dialog"
+        aria-controls="wb-ai-block" t:title="wbBlockAsk|询问 AI 或调整所选区块">
+    <span aria-hidden="true">✦</span> <span t="wbAskAI">问 AI</span>
+</button>
+<dialog id="wb-ai-block" aria-labelledby="wb-block-title" data-stream="/admin/ai/ask/stream"
+        t:data-error="wbBlockErr|无法获取建议，请检查模型和权限后重试。"
+        t:data-stale="wbBlockStale|选区、模型或草稿已变化，请关闭并重新打开。"
+        t:data-invalid="wbBlockInvalid|建议与原值相同或格式不合要求。请调整问题后重试。"
+        t:data-default="aiFabDefault|默认模型"
+        t:data-wait="wbBlockWait|正在获取建议…"
+        t:data-current="wbBlockEditor|可视化编辑器"
+        t:data-text-label="wbBlockCopy|文字"
+        t:data-size="wbBlockSize|字号"
+        t:data-weight="wbBlockWeight|字重"
+        t:data-inherit="wbBlockInherit|继承样式">
+    <header>
+        <h2 id="wb-block-title" t="wbBlockAsk">询问 AI 或调整所选区块</h2>
+        <button class="wb-btn wb-btn-ghost" type="button" data-close t:aria-label="navActClose|关闭">✕</button>
+    </header>
+    <strong data-component></strong>
+    <p data-description></p>
+    <p data-readonly t="wbBlockRead">可以直接提问。要调整文字或排版，请选中单个未锁定、未绑定的标题、按钮或纯文本区块。</p>
+    <div data-fields hidden>
+        <label><span t="wbBlockField">调整对象</span>
+            <select data-wb-native class="form-select"></select>
+        </label>
+        <section>
+            <small t="wbBlockBefore">当前值</small>
+            <div data-before></div>
+        </section>
+        <label class="checkbox" data-share-label><input type="checkbox" data-share> <span t="wbBlockShare">将上方原值随问题发给模型</span></label>
+    </div>
+    <label><span t="wbBlockTask">你的问题或修改要求</span>
+        <textarea class="form-textarea" autofocus rows="3" maxlength="2000"
+            t:placeholder="wbBlockHint|例如，按钮如何设置跳转？或为新品上市写一句更简短的标题。"></textarea>
+    </label>
+    <small><span data-model></span> · <span t="wbBlockPrivacy">会发送问题、组件类型、语种和断点。请勿输入敏感信息。</span></small>
+    <footer>
+        <button type="button" class="wb-btn wb-btn-secondary" data-explain t="wbBlockHelp">只问用法</button>
+        <button type="button" class="wb-btn wb-btn-primary" data-generate t="wbBlockSuggest">生成修改建议</button>
+        <button type="button" class="wb-btn wb-btn-ghost" data-stop hidden t="wbBlockStop">停止</button>
+    </footer>
+    <div data-status role="status"></div>
+    <section data-result hidden>
+        <small data-after t="wbBlockAfter">建议值</small>
+        <div data-answer aria-live="polite"></div>
+        <footer data-approval hidden>
+            <small t="wbBlockSave">未自动引用个人记忆，请核实卖点和承诺。应用后自动存草稿，可撤销，不发布。</small>
+            <button type="button" class="wb-btn wb-btn-primary" data-apply disabled t="wbBlockApply">应用到画布</button>
+        </footer>
+    </section>
+</dialog>

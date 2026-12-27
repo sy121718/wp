@@ -10,10 +10,10 @@ import (
 func renderIconTemplate(t *testing.T, src string, vars jet.VarMap) string {
 	t.Helper()
 	loader := jet.NewInMemLoader()
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".jet"}))
+	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".html"}))
 	injectGlobals(set)
-	loader.Set("t.jet", src)
-	tpl, err := set.GetTemplate("t.jet")
+	loader.Set("t.html", src)
+	tpl, err := set.GetTemplate("t.html")
 	if err != nil {
 		t.Fatalf("取模板失败：%v", err)
 	}

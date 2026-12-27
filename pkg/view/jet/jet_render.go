@@ -48,33 +48,16 @@ func NewJetHTMLRenderWithSource(src Source, isDev bool) *HTMLRender {
 		logger.Scene("init").Warn("release 未提供 embed loader，回退磁盘目录")
 		loader = jet.NewOSFileSystemLoader(src.Dir)
 	}
-	set := jet.NewSet(
-		loader,
-		jet.DevelopmentMode(isDev),
-		jet.WithTemplateNameExtensions([]string{"", ".html"}),
-		WithAdminSugar(),
-		// 页面渲染器的只读统计：AfterRender 钩子记录次数、慢渲染与最近错误，
-		// 诊断页经 PageRenderStats 读取。只有这里接钩子，其他 Set 不接，
-		// 它们的渲染路径零额外开销。
-		jet.WithRenderHooks(pageRenderStats.Hooks()),
-	)
-
-	// 这里只装「与请求无关」的函数：金额、时间、分页窗口等纯显示格式。
-	// t 不能装在这里 —— Jet 的 Set 在进程内被所有请求共用，
-	// 挂上去的取词函数会绑死一种语言，跨请求必然串。
-	injectGlobals(set)
+	// 仅页面渲染器记录次数、慢渲染与最近错误，组件和片段无此开销。
+	set := NewJetSetFromLoader(loader, jet.DevelopmentMode(isDev), jet.WithRenderHooks(pageRenderStats.Hooks()))
 	files, _ := loader.(*FSLoader)
 	return &HTMLRender{set: set, stats: pageRenderStats, files: files}
 }
 
-// NewJetSetFromLoader 用调用方提供的 loader 构造 Set（含纯显示全局函数）。
-func NewJetSetFromLoader(loader Loader, isDev bool, exts []string) *jet.Set {
-	set := jet.NewSet(
-		loader,
-		jet.DevelopmentMode(isDev),
-		jet.WithTemplateNameExtensions(exts),
-		WithAdminSugar(),
-	)
+// NewJetSetFromLoader 构造页面、组件或片段模板集，允许按完整文件名或省略 .html 后缀查找。
+func NewJetSetFromLoader(loader Loader, opts ...jet.Option) *jet.Set {
+	set := jet.NewSet(loader, append(opts, jet.WithTemplateNameExtensions([]string{"", ".html"}), WithAdminSugar())...)
+	// 全局函数只做显示格式化，请求语言由渲染作用域注入。
 	injectGlobals(set)
 	return set
 }

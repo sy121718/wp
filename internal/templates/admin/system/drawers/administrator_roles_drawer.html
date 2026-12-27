@@ -11,7 +11,7 @@
     {{else}}
     <div class="role-pick">
         {{range _, r := .Rows}}
-        <label class="role-pick-row">
+        <label class="checkbox role-pick-row">
             <input type="checkbox" class="perm-box" name="role_codes" :value="r.Code" :checked="r.Checked">
             <code class="perm-code">{{r.Code}}</code>
             <span class="perm-picker-name">{{r.Name}}</span>

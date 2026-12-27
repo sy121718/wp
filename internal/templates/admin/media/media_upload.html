@@ -2,7 +2,7 @@
 {* admin/media/media_upload.html — 媒体上传：上传是独立动作，不与浏览列表混在同一屏。
    公共队列逐个上传，分类按选择文件时的值提交。 *}
 {{extends "../layout.html"}}
-{{import "/ui/upload_queue.jet"}}
+{{import "/ui/upload_queue.html"}}
 {{block pageTitle()}}{{t("medActionUpload", "上传文件")}}{{end}}
 {{block body()}}
 <div class="stack">

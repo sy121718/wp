@@ -24,6 +24,55 @@
             </div>
         </div>
     </div>
+
+    <section class="card card-body stack" data-show-if-field="serviceType" data-show-if-value="reship" hidden>
+        <h3 class="card-title" t="owReshipCfg">补发换品与单价（可选）</h3>
+        <div class="form-grid">
+            <select x-field t:label="owReshipSrc|关联原订单行（可选）" class="form-select" id="as-reship-src" name="reshipSourceItemId">
+                <option value="0" t="owReshipNone">不指定原行</option>
+                <option x-for="item in o.Items" :value="item.ID">{{item.ProductName}}（{{item.SKUCode}} × {{item.Quantity}}）</option>
+            </select>
+            <input x-field t:label="owReshipQty2|换品补发数量" class="form-input" id="as-reship-new-qty" name="reshipNewQuantity" type="number" min="0" value="0">
+            <input x-field t:label="owReshipPrice|补发单价（元，默认 0 不增收入）" class="form-input" id="as-reship-price" name="reshipUnitPrice" type="text" inputmode="decimal" value="0" autocomplete="off">
+
+            <div class="form-field form-field--wide"
+                 data-variant-picker
+         data-vp-selection-prefix="reship"
+                 :data-project-id=".Project"
+                 t:data-vp-empty="odVpEmpty|未找到匹配的启用商品变体"
+                 t:data-vp-bundle="odVpBundle|套餐"
+                 t:data-vp-stock="odVpStock|可售"
+                 t:data-vp-sku-code="odVpSkuCode|组件 SKU"
+                 t:data-vp-sku-qty="odVpSkuQty|每套件数"
+                 t:data-vp-remove="odAdjRemove|移除">
+                <label for="as-reship-search" t="owReshipPick">补发目标商品（留空则按下方原行补发）</label>
+                <input type="hidden" name="reshipNewProductId" data-vp-product-id>
+                <input type="hidden" name="reshipNewVariantId" data-vp-variant-id>
+                <input type="hidden" name="reshipNewSkuCode" data-vp-sku>
+                <div class="customer-pick">
+                    <input class="form-input" id="as-reship-search" type="search" autocomplete="off"
+                           data-vp-search t:placeholder="odVpSearch|搜索商品 / SKU / 规格"
+                           aria-controls="as-reship-results">
+                    <div id="as-reship-results" class="customer-pick-results wbs-menu" role="listbox" data-vp-results hidden></div>
+<button type="button" hidden data-vp-options-refresh data-read-src="/admin/products/purchase-options" data-read-swap="innerHTML" data-read-target="#reship-purchase-options"></button>
+<div id="reship-purchase-options" data-vp-options></div>
+
+                </div>
+                <p class="form-hint" data-vp-selected hidden></p>
+
+                {{if canAccess("/admin/returns/create/custom", "POST")}}<label><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/returns/create/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>{{end}}
+            <div class="stack" data-vp-sku-lines data-vp-code-name="reshipSkuLineCode" data-vp-qty-name="reshipSkuLineQty" hidden>
+                    <div class="action-row">
+                        <strong t="odVpSkuLines">套餐组件（SKU × 每套件数）</strong>
+                        <button type="button" class="btn btn-sm" data-vp-sku-add t="odVpAddSku">添加组件 SKU</button>
+                    </div>
+                    <div class="stack" data-vp-sku-list></div>
+                </div>
+            </div>
+        </div>
+        <p class="hint" t="owReshipHint">默认单价 0 元不增加订单收入；填写大于 0 的单价时按单价 × 数量计入订单总额。补发将同步记入商品销量与实际出库成本。</p>
+    </section>
+
     {{if len(o.Items) > 0}}
     <table x-table class="data-table">
         <template x-slot="head"><th t="owProducts">商品</th><th t="owReturnQty">退货数量</th><th t="owReshipQty">换发 / 补寄数量</th></template><tr x-for="item in o.Items"><th scope="row">{{item.ProductName}} × {{item.Quantity}}</th>

@@ -1,0 +1,5 @@
+<section class="stack" data-coupon-batch>
+<h3 t="cpnBatchReady">优惠券批次已生成</h3><code>{{.ID}}</code>
+<div class="action-row"><a x-can :href='queryURL("/admin/coupons/batches/export","projectId",.ProjectID,"id",.ID)' class="btn btn-sm" t="cpnBatchExport">导出券码 CSV</a><a x-can :href='queryURL("/admin/coupons/batches","projectId",.ProjectID)' t="cpnBatchNext">新建下一批</a></div>
+<table x-table :selectable="false" :actions="false"><template x-slot="head"><th t="cpnColCode">优惠码</th><th t="cpnEmails">可用客户邮箱</th></template><tr x-for="v in .Items"><td><code>{{v.Code}}</code></td><td>{{v.Email}}</td></tr></table>
+</section>

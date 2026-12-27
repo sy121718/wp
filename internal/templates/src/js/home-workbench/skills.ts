@@ -14,6 +14,22 @@ export function bindSkills(host: HTMLElement, goal: HTMLTextAreaElement | null, 
     const error = host.querySelector<HTMLElement>('[data-wb-skill-error]');
     const editor = dialog && goal && bindSkillFields(dialog, goal);
     const params = new URLSearchParams(location.search);
+    const intent = host.querySelector<HTMLAnchorElement>('[data-repo-intent]');
+    let currentProject = '';
+    function suggestRepository() {
+        if (!intent) return;
+        const text = goal?.value || '';
+        const url = text.match(/https:\/\/github\.com\/[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+(?:\/(?:tree|blob)\/[A-Za-z0-9_./-]+)?(?=$|[\s，。！!）)])/i)?.[0];
+        intent.hidden = !currentProject || !url || !/(导入|安装|引入|import|install)/i.test(text) || /(不要|不想|禁止|don't|do not)\s*(导入|安装|引入|import|install)/i.test(text);
+        const dest = new URL(intent.href);
+        dest.search = '';
+        if (!intent.hidden && url) {
+            dest.searchParams.set('project', currentProject);
+            dest.searchParams.set('repository', url);
+        }
+        intent.href = dest.href;
+    }
+    goal?.addEventListener('input', suggestRepository);
     let requested = !params.has('task') ? params.get('skill') || '' : '';
     let key = '';
     let title = '';
@@ -24,7 +40,7 @@ export function bindSkills(host: HTMLElement, goal: HTMLTextAreaElement | null, 
         error.hidden = !reason;
     }
     function open() {
-        if (!dialog || !isAnalysisKey(key) || !allowed.has(key) || dialog.open) return;
+        if (!dialog || key.startsWith('repo_') || !isAnalysisKey(key) || !allowed.has(key) || dialog.open) return;
         void ((window as WBUIGlobalHost).WBUI as WBUIRuntime).loadStylesheet('/static/css/ai-skill.css');
         options.closePopovers();
         dialog.showModal();
@@ -34,7 +50,7 @@ export function bindSkills(host: HTMLElement, goal: HTMLTextAreaElement | null, 
         key = value;
         title = name;
         editor?.select(key);
-        if (edit) edit.hidden = !isAnalysisKey(key) || !allowed.has(key);
+        if (edit) edit.hidden = key.startsWith('repo_') || !isAnalysisKey(key) || !allowed.has(key);
         warn(key && !allowed.has(key) ? 'missing' : undefined);
         if (!value) dialog?.close();
         options.changed();
@@ -50,6 +66,8 @@ export function bindSkills(host: HTMLElement, goal: HTMLTextAreaElement | null, 
         options.choose();
     });
     function render(items: WorkbenchSkillItem[], project: string, site: string) {
+        currentProject = project;
+        suggestRepository();
         if (!list) return;
         list.replaceChildren();
         allowed = new Set(items.map(item => item.key));
@@ -79,7 +97,7 @@ export function bindSkills(host: HTMLElement, goal: HTMLTextAreaElement | null, 
                 options.closePopovers();
                 if (goal?.value.trim() === '/') goal.value = '';
                 select(item.key,item.name);
-                if (isAnalysisKey(key)) open();
+                if (isAnalysisKey(key) && !key.startsWith('repo_')) open();
                 else goal?.focus();
             });
             list.append(button);

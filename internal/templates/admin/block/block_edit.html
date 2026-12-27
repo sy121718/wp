@@ -9,6 +9,8 @@
 <div class="stack">
     <header class="page-head">
         <div class="page-actions">
+            <a x-if='canAccess("/api/translations/list", "GET")' class="btn btn-ghost" data-translate-entity="block" target="_blank" rel="noopener noreferrer"
+               :href='route("admin.l10n.translationsEdit", "projectId", .ProjectID, "type", "block", "entityId", .ID)' t="trEditSaved">翻译已保存内容</a>
             <a class="btn btn-ghost" :href="backURL" t="blkHeading">全局块</a>
             <a x-if="canUpdate" class="btn" :href='sprintf("/workbench?block=%s", .ID)' t="blkActionEdit">编辑</a>
         </div>

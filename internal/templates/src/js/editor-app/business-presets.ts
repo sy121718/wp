@@ -22,7 +22,6 @@ function insertReference(self: EditorInstance, block: BlockSummary, target: Pend
     if (target && self.findNode(target.id)) self.insertComponent(self.globalRefItem(block), target.id, target.placement);
     else self.insertComponent(self.globalRefItem(block));
     self.pendingInsertTarget = null;
-    self.showEdit();
 }
 
 function element(tag: string, className?: string, text?: string | null): HTMLElement {
@@ -48,9 +47,9 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
     if (!preset || !preset.presetKey || !Number.isInteger(preset.presetVersion) || (preset.presetVersion ?? 0) < 1) return;
     // 内容模板类预设是整页文档（entityType + templateRole），插入到画布里没有意义；
     // 它的使用入口是设置页的「前端模板绑定」。
-    if (preset.kind === 'template') { self.setNotice(wbText('wbContentPreset', '该预设是内容模板，请在商品或文章设置页勾选。')); return; }
-    if (!meta.projectId) { self.setNotice(wbText('wbChooseProject', '请先选择站点工程，再创建业务区块。')); return; }
-    if (!window.WBUI || !window.WBUI.writeBase) { self.setNotice(wbText('wbWriterMissing', '写入基座未就绪，请刷新编辑器后重试。')); return; }
+    if (preset.kind === 'template') { self.feedback?.fail('insert', wbText('wbContentPreset', '该预设是内容模板，请在商品或文章设置页勾选。')); return; }
+    if (!meta.projectId) { self.feedback?.fail('insert', wbText('wbChooseProject', '请先选择站点工程，再创建业务区块。')); return; }
+    if (!window.WBUI || !window.WBUI.writeBase) { self.feedback?.fail('insert', wbText('wbWriterMissing', '写入基座未就绪，请刷新编辑器后重试。')); return; }
     const previous = document.getElementById('wb-business-preset-dialog');
     if (previous) { (previous.querySelector('[name="name"]') as HTMLInputElement | null)?.focus(); return; }
     const opener = document.activeElement;
@@ -94,7 +93,7 @@ export function openBusinessPreset(self: EditorInstance, preset: BusinessPreset,
     const field = element('div', 'wb-field');
     const label = element('label', '', existing.length ? wbText('wbNewBlockName', '或创建另一份，填写新名称') : wbText('wbBlockName', '区块名称')) as HTMLLabelElement;
     label.htmlFor = 'wb-business-preset-name';
-    const name = element('input') as HTMLInputElement;
+    const name = element('input', 'form-input') as HTMLInputElement;
     name.id = 'wb-business-preset-name';
     name.type = 'text'; name.name = 'name'; name.required = true; name.maxLength = 100;
     name.value = preset.label || '';

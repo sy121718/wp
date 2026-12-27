@@ -1,0 +1,238 @@
+{{import "../components/expert_roles.html"}}
+{{import "../components/operation_previews.html"}}
+{{import "../components/operation_signals.html"}}
+<section id="ai-operations" data-drawer-fragment data-drawer-readonly data-ai-manager data-wb-operations
+         :data-project=".ProjectID" :data-site=".SiteID" class="aim aop"
+         t:data-unavailable="opSeoNoTarget|未带入。请检查当前工程是否有可编辑的商品草稿、可跟进的行动及相应权限。"
+         t:data-expired="opSeoStale|任务或范围已变化，请回到原工程重新打开这份报告。"
+         t:data-busy="opBusy|请先处理工作台中未发送的内容、附件或正在运行的任务。"
+         t:data-draft="opDraft|请先保存或清空其他正在编辑的字段，再继续。"
+         t:data-stale="opScopeLost|工作台范围已变化，请关闭后重新打开。"
+         t:data-model="opNoModel|请先在工作台选择可用的模型。"
+         t:data-none="opNoProject|没有可选工程，请联系管理员开通权限。">
+    <header class="aim-header">
+        <strong>{{if .ProjectID}}{{.ProjectName}}{{if .SiteID}} / {{.SiteName}}{{end}}{{else}}{{t("opGlobal","先选择工程")}}{{end}}</strong>
+        <div class="aim-top">
+            <span x-if=".Ready" class="aim-tag">{{t("opCount","待处理")}} {{.Count}}</span>
+            <button type="button" class="btn btn-sm" data-manager-refresh
+                    :data-read-src='queryURL("/admin/ai/workbench/manage/operations","projectId",.ProjectID,"siteId",.SiteID)'
+                    data-read-target="#ai-operations" data-read-swap="outerHTML" t="aiManageRefresh">刷新</button>
+        </div>
+    </header>
+    <p role="alert" class="form-error" data-operation-error hidden></p>
+    {{if !.Ready}}
+    <p class="aim-intro" t="opChooseText">选择工程后查看经营变化，或进一步限定到某个站点。查看和人工登记无需模型。</p>
+    <div><button type="button" data-operation-choose class="btn btn-primary" t="opChoose">去选工程</button></div>
+    {{else}}
+    <div class="aop-guide">
+        <p class="aim-intro" t="opGuide">按优先级处理异常。查看和登记不调用模型，发送给助手前可编辑任务。</p>
+        <button x-if=".CanSchedule" data-operation-schedule type="button" class="btn btn-sm"
+                t:data-prompt="opScheduleText|检查订单、销售额、流量和库存，列出优先处理的异常以及数据缺口。不执行任何变更。" t="opSchedule">定期检查</button>
+    </div>
+    {{include "../components/operation_notices.html"}}
+    <details class="aim-row aop-contributions" data-op-contributions>
+        <summary t="opExpertReview">专家参与与复查结果</summary>
+        <p class="aim-intro" t="opExpertBasis">仅统计本人在当前范围仍有权查看的行动。每轮取最后一次复查，同一专家只计一次，多人参与时分别统计。参与不代表采纳，指标变化不能证明因果。</p>
+        <p x-if="!.Contributions" class="aim-intro" t="opNoReviews">还没有可见的复查记录。立项后可选择专家拟方案，登记处理后再复查。</p>
+        {{range _,entry := .Contributions}}
+        <div class="aop-result" :data-reviewed-expert="entry.Expert">
+            <strong>{{if entry.Expert}}{{yield expertName(code=entry.Expert)}}{{else}}{{t("opNoExpert","无专家参与记录")}}{{end}}</strong>
+            <dl class="aop-data">
+                <div><dt>{{yield opResult(code="improved")}}</dt><dd>{{entry.Improved}}</dd></div>
+                <div><dt>{{yield opResult(code="unchanged")}}</dt><dd>{{entry.Unchanged}}</dd></div>
+                <div><dt>{{yield opResult(code="worse")}}</dt><dd>{{entry.Worse}}</dd></div>
+                <div><dt>{{yield opResult(code="incomparable")}}</dt><dd>{{entry.Incomparable}}</dd></div>
+            </dl>
+        </div>
+        {{end}}
+    </details>
+    <p x-if="!.Rows" class="aim-intro" t="opNoMetrics">尚无可展示的指标。请核对数据来源和查看权限。</p>
+    {{range _,row := .Rows}}
+    {{s := row.Signal}}
+    {{a := row.Action}}
+    <article class="aim-row aop-card" :data-operation-metric="s.Metric" :data-priority="s.Priority" :data-operation-state='a.State ?? ""' tabindex="-1">
+        <div class="aim-top">
+            <strong data-operation-name>{{yield opMetric(code=s.Metric)}}</strong>
+            {{if a}}<span class="aim-tag">{{yield opState(code=a.State)}}</span>{{end}}
+            {{if s.HasValue}}
+            <small class="aop-priority">
+                <template x-switch="s.Priority">
+                    <template x-case="high" t="opPriorityHigh">优先处理</template>
+                    <template x-case="medium" t="opPriorityMed">需要关注</template>
+                    <template x-default t="opPriorityInfo">观察</template>
+                </template>
+            </small>
+            {{end}}
+        </div>
+        {{if s.HasValue}}
+        <dl class="aop-data">
+            <div><dt>{{if s.Source == "orders" || s.Source == "analytics"}}{{t("opNow","本次")}}{{else}}{{t("opPeriodOnly","当前快照")}}{{end}}</dt>
+                <dd data-operation-value>{{yield opValue(signal=s,value=s.Value)}}</dd></div>
+            {{if s.HasPrevious}}
+            <div><dt t="opBefore">上期</dt><dd>{{yield opValue(signal=s,value=s.Previous)}}</dd></div>
+            {{if s.HasDifference}}
+            <div><dt t="opChange">变化</dt>
+                <dd>
+                    {{if s.Direction == "up"}}{{t("opRise","上升")}}{{else if s.Direction == "down"}}{{t("opFall","下降")}}{{else}}{{t("opLevel","持平")}}{{end}}
+                    {{yield opValue(signal=s,value=s.Difference)}}
+                    {{if s.HasPercent}}<small>{{fixed(s.Percent,2)}}%</small>{{end}}
+                </dd>
+            </div>
+            {{end}}
+            {{else if s.Source == "orders" || s.Source == "analytics"}}
+            <div><dt t="opNoBase">暂无可比上期</dt></div>
+            {{else if s.From}}
+            <div><dt>{{if s.Source == "seo"}}{{t("opReportDate","报告日期")}}{{else}}{{t("opSnapshotDate","快照日期")}}{{end}}</dt><dd>{{s.From}}</dd></div>
+            {{end}}
+        </dl>
+        {{else}}
+        <p class="aim-intro" data-operation-gap>{{yield opStatus(code=s.Status)}}</p>
+        {{end}}
+        {{if s.Advice}}<p class="form-hint">{{yield opAdvice(code=s.Advice)}}</p>{{end}}
+        <details data-operation-evidence>
+            <summary>{{t("opEvidence","查看依据")}} · {{yield opSource(code=s.Source)}}</summary>
+            <div class="aop-evidence">
+                {{if s.From && (s.Source == "orders" || s.Source == "analytics")}}
+                <span>{{t("opNow","本次")}} {{s.From}} – {{s.To}}</span>
+                {{if s.PreviousFrom}}<span>{{t("opBefore","上期")}} {{s.PreviousFrom}} – {{s.PreviousTo}}</span>{{end}}
+                <span t="opPeriod">统计日期按 UTC 计算。</span>
+                {{end}}
+                {{if s.Source == "seo" && !s.HasValue && s.From}}<span>{{t("opReportDate","报告日期")}} {{s.From}}</span>{{end}}
+                {{if s.HasSample}}<span>{{t("opSample","样本量")}} {{s.Sample}}</span>{{end}}
+                <span x-if="s.Partial" t="opPartial">仅检查前 50 件商品，不能代表全部商品。</span>
+                <span x-if='s.Source == "orders"' t="opOrdersBasis">按下单日归集，净销售额为主币成交收入扣除退款。</span>
+                <span x-if='s.Unit == "visitor_days"' t="opVisitorDays">按日累加访客人次，同一人跨天会重复计入。</span>
+                <span x-if='s.Unit == "unique"' t="opUnique">周期内去重访客。</span>
+                <span x-if='s.Unit == "stockRows"' t="opStockBasis">按已跟踪库存的仓库和 SKU 组合计数。</span>
+            </div>
+        </details>
+        {{if a}}
+        <div class="aop-history">
+            <div>{{t("opBaseline","立项时")}} <b>{{yield opSample(signal=a.Baseline)}}</b></div>
+            <div class="aim-top">
+                {{if a.Contributors}}
+                <span t="opPlanBy">已完成方案</span>
+                {{range _,plan := a.Contributors}}
+                <span class="aim-tag" :data-plan-by="plan.Expert">
+                    {{if plan.TaskID && canAccess("/api/ai/session/events","GET")}}
+                    <a :href='queryURL("/admin","tab","ai","task",plan.TaskID)' target="_blank" rel="noopener">{{yield expertName(code=plan.Expert)}}</a>
+                    {{else}}
+                    {{yield expertName(code=plan.Expert)}}
+                    {{end}}
+                </span>
+                {{end}}
+                {{else}}
+                <span t="opNoExpert">无专家参与记录</span>
+                {{end}}
+            </div>
+            {{if a.HandledAt}}
+            <div>{{if a.HandledBy == "assistant"}}{{t("opByAssistant","助手执行")}}{{else}}{{t("opByManual","人工处理")}}{{end}} · {{t("opHandledAt","处理时间")}} {{dateTime(a.HandledAt)}}</div>
+            {{end}}
+            {{if a.Note}}<p>{{a.Note}}</p>{{end}}
+            {{if a.CheckedAt}}<div>{{t("opCheckedAt","复查时间")}} {{dateTime(a.CheckedAt)}}</div>{{end}}
+            {{if a.Latest}}<div>{{t("opLatest","复查时")}} <b>{{yield opSample(signal=a.Latest)}}</b></div>{{end}}
+            {{if a.Comparison}}<div><b>{{yield opResult(code=a.Comparison)}}</b> {{t("opNoCause","仅比较指标变化，不能据此判断处理效果或因果关系。")}}</div>{{end}}
+            {{if a.RecheckAfter}}<div>{{t("opNextAt","最早复查时间")}} {{dateTime(a.RecheckAfter)}}</div>{{end}}
+            {{if a.Reason}}<div>{{yield opReason(code=a.Reason)}}</div>{{end}}
+            {{if a.Learned}}<p><b t="opLearned">已记录经验</b> {{a.Lesson}}</p>
+            {{if a.State == "reviewed" && canAccess("/admin/ai/workbench/manage/tools","GET")}}
+            <div class="aim-top">
+                <button type="button" data-op-tools class="btn btn-sm" t="opOpenTools">去「我的工具」管理复查</button>
+                <span t="opToolNext">确认启用后，可手动只读复查或让助手调用。撤销经验会同时停用工具。</span>
+            </div>
+            {{end}}
+            {{end}}
+            {{range _,attempt := row.Pending}}
+            <div class="aim-top" :data-operation-attempt="attempt.Status">
+                <strong>{{yield opAttempt(code=attempt.Status)}}</strong>
+                <code>{{attempt.Method}} {{attempt.Path}}</code>
+                {{if attempt.Status == "executed"}}
+                {{if attempt.Path == "/api/v1/discounts/drafts" && canAccess("/admin/discounts","GET")}}
+                <a :href='queryURL("/admin/discounts","project",.ProjectID)' target="_blank" rel="noopener" t="opDiscounts">查看工程折扣</a>
+                {{else if attempt.Path == "/api/v1/purchase/drafts" && canAccess("/admin/inventory/purchases","GET")}}
+                <a :href='queryURL("/admin/inventory/purchases","project",.ProjectID)' target="_blank" rel="noopener" t="opBuys">查看采购单</a>
+                {{else if attempt.Path == "/api/v1/products/draft-copy" && canAccess("/admin/products","GET")}}
+                <a :href='queryURL("/admin/products","project",.ProjectID)' target="_blank" rel="noopener" t="opProducts">查看商品</a>
+                {{end}}
+                {{end}}
+                {{if attempt.TaskID && canAccess("/api/ai/session/events","GET")}}
+                <a :href='queryURL("/admin","tab","ai","task",attempt.TaskID)' target="_blank" rel="noopener" t="opTask">查看任务与确认卡</a>
+                {{end}}
+            </div>
+            {{end}}
+        </div>
+        {{end}}
+        <div x-if="row.CanSuggestSEO" hidden class="aop-suggestion" data-op-suggestion role="status">
+            <strong>{{t("wbKwSource","关键词研究报告")}} #<bdi data-report-number></bdi></strong>
+            {{if row.CanStart}}
+            <p t="opSeoStart">请先为此项立项。完成后将带入建议，仍需自行选商品并核对文案。</p>
+            {{else}}
+            <p t="opSeoEdit">已带入建议。选好商品后，可在下方修改文案，再单独发起预演。</p>
+            {{end}}
+        </div>
+        {{if row.CanAssist || row.CanRepeat}}
+        <div class="aop-assist" :data-operation-id="a.ID" :data-operation-version="a.Version">
+            {{if row.CanAssist}}
+            <label class="aop-expert">
+                <span t="opPlanRole">方案角色</span>
+                <select class="form-select" data-wb-native data-op-expert>
+                    <option value="" t="opPlanGeneral">通用助手</option>
+                    {{range _,expert := .Experts}}
+                    <option :value="expert">{{yield expertName(code=expert)}}</option>
+                    {{end}}
+                </select>
+            </label>
+            <button type="button" class="btn btn-sm" data-operation-assist="plan"
+                    t:data-prompt="opPlanText|请根据这项经营行动的指标和证据，给出优先级、可操作的处理步骤和复查方式。只分析，不发起变更。" t="opPlan">请助手拟方案</button>
+            {{end}}
+            <button x-if="row.CanRepeat" type="button" class="btn btn-sm" data-operation-schedule
+                    t:data-prompt="opRepeatText|每次重点复核该指标，比较上一完整周期并标注变化、异常和数据缺口。只读巡检，不执行变更。" t="opRepeat">定期查看此指标</button>
+            {{range _,kind := row.PreviewKinds}}
+            {{yield opPreview(row=row,kind=kind)}}
+            {{end}}
+        </div>
+        {{end}}
+        {{if row.CanStart || row.CanAccept || row.CanDismiss || row.CanReopen || row.CanHandle || row.CanRecheck || row.CanLearn || row.CanForget}}
+        <form x-write method="post" bare :id='sprintf("op-%s",s.Metric)' action="/admin/ai/workbench/manage/operation"
+              :allowed="false" data-write-feedback="toast" class="aop-form">
+            <input type="hidden" name="projectId" :value=".ProjectID">
+            <input type="hidden" name="siteId" :value=".SiteID">
+            <input type="hidden" name="metric" :value="s.Metric">
+            {{if a}}
+            <input type="hidden" name="id" :value="a.ID">
+            <input type="hidden" name="version" :value="a.Version">
+            {{end}}
+            <div class="aop-buttons">
+                <button x-if="row.CanStart" type="submit" name="action" value="start" class="btn btn-sm btn-primary" t="opStart">立项跟进</button>
+                <button x-if="row.CanAccept" type="submit" name="action" value="accept" class="btn btn-sm btn-primary" t="opAccept">采纳建议</button>
+                <button x-if="row.CanReopen" type="submit" name="action" value="reopen" class="btn btn-sm" t="opReopen">重新跟进</button>
+                <button x-if="row.CanRecheck" type="submit" name="action" value="recheck" class="btn btn-sm btn-primary" t="opCheck">复查指标</button>
+                <button x-if="row.CanDismiss" type="submit" name="action" value="dismiss" class="btn btn-sm btn-ghost" t="opDismiss">搁置</button>
+                <button x-if="row.CanForget" type="submit" name="action" value="forget" class="btn btn-sm btn-ghost"
+                        t:data-confirm="opForgetAsk|确定撤销这条经验？以后的方案与巡检将不再引用。" t="opForget">撤销经验</button>
+                {{if row.CanHandle || row.CanLearn}}
+                <details class="aop-note">
+                    <summary>{{if row.CanLearn}}{{t("opLearn","记录有效经验")}}{{else if row.HasExecuted}}{{t("opAssistant","登记处理结果")}}{{else}}{{t("opManual","登记人工处理")}}{{end}}</summary>
+                    <fieldset disabled>
+                        {{if row.CanLearn}}
+                        <textarea x-field name="note" class="form-textarea" :id='sprintf("op-lesson-%s",s.Metric)' maxlength="200" required rows="3"
+                                  t:label="opLesson|复盘经验" t:placeholder="opLearnHint|哪些做法值得复用？请写明适用条件，不含客户信息或密钥。"></textarea>
+                        <p class="aim-intro" t="opLearnScope">仅供本人在同一工程、站点范围和指标下拟方案与巡检时参考。</p>
+                        <p class="aim-intro" t="opToolHint">记录改善经验后，可在「我的工具」确认启用同一指标的只读复查。</p>
+                        <button type="submit" name="action" value="learn" class="btn btn-sm btn-primary" t="opLearn">记录有效经验</button>
+                        {{else}}
+                        <textarea x-field name="note" class="form-textarea" :id='sprintf("op-note-%s",s.Metric)' maxlength="200" :required="!row.HasExecuted" rows="3"
+                                  t:label="opHandledText|做了什么？" t:placeholder="opManualHint|例如，已核实预留单并安排调拨。请勿填写客户信息。"></textarea>
+                        <p class="aim-intro" t="opNoWrite">仅记录处理情况，不修改业务数据。</p>
+                        <button type="submit" name="action" value="handled" class="btn btn-sm btn-primary" t="opSaveHandled">标记已处理</button>
+                        {{end}}
+                    </fieldset>
+                </details>
+                {{end}}
+            </div>
+        </form>
+        {{end}}
+    </article>
+    {{end}}
+    {{end}}
+</section>

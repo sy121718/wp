@@ -125,6 +125,57 @@ export const alignedRepeaters = {
         ],
         "plain": true
     },
+    "core.deckstage": {
+        "type": "core.deckstage",
+        "alignKey": "items",
+        "field": "title",
+        "noun": "展台卡片",
+        "label": "标题",
+        "addText": "+ 添加展台卡片",
+        "extra": [
+            {
+                "key": "subtitle",
+                "label": "来源/副标题",
+                "kind": "text"
+            },
+            {
+                "key": "category",
+                "label": "分类标签",
+                "kind": "text"
+            },
+            {
+                "key": "desc",
+                "label": "详细描述",
+                "kind": "text"
+            },
+            {
+                "key": "cover",
+                "label": "封面图",
+                "kind": "media"
+            },
+            {
+                "key": "badge",
+                "label": "底部徽标",
+                "kind": "text"
+            },
+            {
+                "key": "meta",
+                "label": "元信息/路径",
+                "kind": "text"
+            },
+            {
+                "key": "buttonText",
+                "label": "按钮文字",
+                "kind": "text"
+            },
+            {
+                "key": "link",
+                "label": "跳转链接",
+                "kind": "text"
+            }
+        ],
+        "plain": true
+    },
     "core.dockmenu": {
         "type": "core.dockmenu",
         "alignKey": "items",
@@ -377,6 +428,11 @@ export const alignedRepeaters = {
             {
                 "key": "value",
                 "label": "提交值",
+                "kind": "text"
+            },
+            {
+                "key": "category",
+                "label": "筛选分类",
                 "kind": "text"
             },
             {
@@ -796,6 +852,7 @@ export const alignedRepeaters = {
 export const paletteSpec = {
     "items": {
         "core.accordion": {
+            "workflowSwitch": true,
             "type": "core.accordion",
             "displayName": "手风琴",
             "hint": "折叠展开",
@@ -810,6 +867,7 @@ export const paletteSpec = {
             }
         },
         "core.acrylicorbit": {
+            "workflowSwitch": true,
             "type": "core.acrylicorbit",
             "displayName": "亚克力环形卡",
             "hint": "半透明 3D 环形轨道聚焦卡",
@@ -855,6 +913,7 @@ export const paletteSpec = {
             }
         },
         "core.addToCart": {
+            "workflowSwitch": false,
             "type": "core.addToCart",
             "displayName": "加购按钮",
             "hint": "加入购物车（价格与库存由服务校验）",
@@ -862,9 +921,13 @@ export const paletteSpec = {
             "defaultProps": {
                 "label": "加入购物车",
                 "showQuantity": false
-            }
+            },
+            "requiredEntityTypes": [
+                "product"
+            ]
         },
         "core.announcementbar": {
+            "workflowSwitch": false,
             "type": "core.announcementbar",
             "displayName": "公告条",
             "hint": "顶部促销/通知条",
@@ -877,6 +940,7 @@ export const paletteSpec = {
             }
         },
         "core.arcgallery": {
+            "workflowSwitch": true,
             "type": "core.arcgallery",
             "displayName": "弧面画廊",
             "hint": "卡片弧形排布，可拖动吸附",
@@ -915,6 +979,7 @@ export const paletteSpec = {
             }
         },
         "core.articleContent": {
+            "workflowSwitch": false,
             "type": "core.articleContent",
             "displayName": "文章正文",
             "hint": "富文本深度排版容器，内置标题锚点间距、代码块与引用样式及顶部阅读进度条",
@@ -927,9 +992,10 @@ export const paletteSpec = {
             }
         },
         "core.articleList": {
+            "workflowSwitch": false,
             "type": "core.articleList",
             "displayName": "文章列表",
-            "hint": "静态录入或按集合源铺开文章卡片",
+            "hint": "显示后台已发布文章，也可手填卡片",
             "category": "basic",
             "defaultProps": {
                 "arrowPosition": "inside",
@@ -937,7 +1003,7 @@ export const paletteSpec = {
                 "collectionLimit": 6,
                 "collectionSource": "content:article",
                 "columns": "3",
-                "dataMode": "static",
+                "dataMode": "collection",
                 "display": "grid",
                 "effect": "slide",
                 "imageSize": "large",
@@ -954,6 +1020,7 @@ export const paletteSpec = {
             }
         },
         "core.articleTags": {
+            "workflowSwitch": false,
             "type": "core.articleTags",
             "displayName": "文章标签与分享栏",
             "hint": "文章底部关键词标签胶囊组与零追踪社交分享/一键复制按钮",
@@ -967,6 +1034,7 @@ export const paletteSpec = {
             }
         },
         "core.articleToc": {
+            "workflowSwitch": false,
             "type": "core.articleToc",
             "displayName": "文章目录",
             "hint": "自动解析正文 H2-H4 锚点，支持吸顶、Scroll-Spy 高亮与移动端折叠",
@@ -980,6 +1048,7 @@ export const paletteSpec = {
             }
         },
         "core.avatarstack": {
+            "workflowSwitch": false,
             "type": "core.avatarstack",
             "displayName": "头像堆叠",
             "hint": "悬停展开波浪头像组",
@@ -1020,6 +1089,7 @@ export const paletteSpec = {
             }
         },
         "core.badge": {
+            "workflowSwitch": false,
             "type": "core.badge",
             "displayName": "徽章 / 角标",
             "hint": "文本胶囊、状态圆点或数字计数角标",
@@ -1030,6 +1100,7 @@ export const paletteSpec = {
             }
         },
         "core.balancepoll": {
+            "workflowSwitch": false,
             "type": "core.balancepoll",
             "displayName": "天平投票",
             "hint": "双选项动态天平投票",
@@ -1053,6 +1124,7 @@ export const paletteSpec = {
             }
         },
         "core.barlist": {
+            "workflowSwitch": false,
             "type": "core.barlist",
             "displayName": "条形分布图",
             "hint": "水平条形排行或分段占比条",
@@ -1078,6 +1150,7 @@ export const paletteSpec = {
             }
         },
         "core.bottomsheet": {
+            "workflowSwitch": false,
             "type": "core.bottomsheet",
             "displayName": "底部弹出",
             "hint": "自由容器底部上滑面板",
@@ -1090,6 +1163,7 @@ export const paletteSpec = {
             }
         },
         "core.brandlogo": {
+            "workflowSwitch": false,
             "type": "core.brandlogo",
             "displayName": "品牌标识",
             "hint": "图片或文字字标 + 链接",
@@ -1101,12 +1175,15 @@ export const paletteSpec = {
             }
         },
         "core.breadcrumb": {
+            "workflowSwitch": false,
             "type": "core.breadcrumb",
             "displayName": "面包屑",
             "hint": "当前页层级（自动按路径派生或手工指定）",
             "category": "basic"
         },
         "core.button": {
+            "workflowText": "button",
+            "workflowSwitch": false,
             "type": "core.button",
             "displayName": "按钮",
             "hint": "行动按钮",
@@ -1118,6 +1195,7 @@ export const paletteSpec = {
             }
         },
         "core.card": {
+            "workflowSwitch": false,
             "type": "core.card",
             "displayName": "卡片",
             "hint": "多向图文卡片",
@@ -1125,12 +1203,12 @@ export const paletteSpec = {
             "defaultProps": {
                 "buttonLink": "/",
                 "label": "了解更多",
-                "layout": "vertical",
                 "text": "卡片正文内容。",
                 "title": "卡片标题"
             }
         },
         "core.cardstack": {
+            "workflowSwitch": true,
             "type": "core.cardstack",
             "displayName": "卡片堆叠",
             "hint": "悬停扇形/直排 · 滚动堆叠",
@@ -1145,6 +1223,7 @@ export const paletteSpec = {
             }
         },
         "core.cartIcon": {
+            "workflowSwitch": false,
             "type": "core.cartIcon",
             "displayName": "购物车图标",
             "hint": "页头购物车入口（下拉 / 抽屉 / 弹窗 / 悬停）",
@@ -1160,6 +1239,7 @@ export const paletteSpec = {
             }
         },
         "core.catalogExplorer": {
+            "workflowSwitch": false,
             "type": "core.catalogExplorer",
             "displayName": "商城多维筛选目录",
             "hint": "集成分类/品牌/价格/特惠筛选、已选条件清除条、排序与 2/3/4/列表视图切换",
@@ -1175,6 +1255,7 @@ export const paletteSpec = {
             }
         },
         "core.checkoutForm": {
+            "workflowSwitch": false,
             "type": "core.checkoutForm",
             "displayName": "结算表单",
             "hint": "购物车结算：字段来自订单契约，标签与顺序可配",
@@ -1241,6 +1322,7 @@ export const paletteSpec = {
             }
         },
         "core.collectionLoop": {
+            "workflowSwitch": false,
             "type": "core.collectionLoop",
             "displayName": "集合循环",
             "hint": "按数据集合逐项复刻子节点（商品列表 / 文章列表 / 图片墙）",
@@ -1252,6 +1334,7 @@ export const paletteSpec = {
             }
         },
         "core.compareimage": {
+            "workflowSwitch": false,
             "type": "core.compareimage",
             "displayName": "前后对比",
             "hint": "拖动比较两张图",
@@ -1264,6 +1347,7 @@ export const paletteSpec = {
             }
         },
         "core.container": {
+            "workflowSwitch": false,
             "type": "core.container",
             "displayName": "容器",
             "hint": "布局容器",
@@ -1294,6 +1378,7 @@ export const paletteSpec = {
             }
         },
         "core.cookiebanner": {
+            "workflowSwitch": false,
             "type": "core.cookiebanner",
             "displayName": "Cookie 提示",
             "hint": "同意浮层与本地持久化",
@@ -1308,6 +1393,7 @@ export const paletteSpec = {
             }
         },
         "core.countdown": {
+            "workflowSwitch": false,
             "type": "core.countdown",
             "displayName": "倒计时",
             "hint": "营销倒计时",
@@ -1318,6 +1404,7 @@ export const paletteSpec = {
             }
         },
         "core.counter": {
+            "workflowSwitch": false,
             "type": "core.counter",
             "displayName": "计数器",
             "hint": "数字统计",
@@ -1329,6 +1416,7 @@ export const paletteSpec = {
             }
         },
         "core.datalist": {
+            "workflowSwitch": false,
             "type": "core.datalist",
             "displayName": "详情键值表",
             "hint": "参数规格与结构化键值清单",
@@ -1354,7 +1442,91 @@ export const paletteSpec = {
                 "title": "产品参数"
             }
         },
+        "core.deckstage": {
+            "workflowSwitch": true,
+            "type": "core.deckstage",
+            "displayName": "叠卡展台",
+            "hint": "左叠卡切换 + 右侧详情展台",
+            "category": "marketing",
+            "icon": "component",
+            "keywords": [
+                "叠卡",
+                "展台",
+                "卡片",
+                "切换",
+                "详情",
+                "deck",
+                "stage",
+                "showcase"
+            ],
+            "defaultProps": {
+                "cardRatio": "3:4",
+                "detailStyle": "card",
+                "items": [
+                    {
+                        "badge": "STUDIO",
+                        "buttonText": "Open",
+                        "category": "Video",
+                        "cover": "/static/img/arc-sample-1.svg",
+                        "desc": "把四段光影剪成五秒成片，点击封面进入时间线编排。",
+                        "link": "#remotion",
+                        "meta": "plugins/video/remotion",
+                        "subtitle": "plugins/video",
+                        "title": "Remotion for Studio"
+                    },
+                    {
+                        "badge": "WEBGL",
+                        "buttonText": "Open",
+                        "category": "3D",
+                        "cover": "/static/img/arc-sample-2.svg",
+                        "desc": "实时调校材质折射与光斑层级，导出轻量 CSS/WebGL 预设。",
+                        "link": "#orbit",
+                        "meta": "plugins/3d/orbit-shader",
+                        "subtitle": "plugins/3d",
+                        "title": "Orbit Shader Lab"
+                    },
+                    {
+                        "badge": "MOTION",
+                        "buttonText": "Open",
+                        "category": "Motion",
+                        "cover": "/static/img/arc-sample-3.svg",
+                        "desc": "阻尼弹簧物理曲线驱动叠卡位移，支持拖动、滚轮与键盘联动。",
+                        "link": "#spring",
+                        "meta": "plugins/motion/spring-deck",
+                        "subtitle": "plugins/motion",
+                        "title": "Spring Deck Engine"
+                    },
+                    {
+                        "badge": "AUDIO",
+                        "buttonText": "Open",
+                        "category": "Sound",
+                        "cover": "/static/img/arc-sample-4.svg",
+                        "desc": "按节拍吸附关键帧，自动匹配转场时长与微交互反馈声。",
+                        "link": "#wave",
+                        "meta": "plugins/sound/waveform-cut",
+                        "subtitle": "plugins/sound",
+                        "title": "Waveform Cut"
+                    },
+                    {
+                        "badge": "SHIP",
+                        "buttonText": "Open",
+                        "category": "Video",
+                        "cover": "/static/img/arc-sample-5.svg",
+                        "desc": "一键编译为确定性静态 HTML/CSS/按需增强脚本，零冗余打包。",
+                        "link": "#ship",
+                        "meta": "plugins/ship/static-canvas",
+                        "subtitle": "plugins/ship",
+                        "title": "Static Canvas Ship"
+                    }
+                ],
+                "loop": false,
+                "showArrows": true,
+                "showCounter": true,
+                "showFilter": true
+            }
+        },
         "core.dialog": {
+            "workflowSwitch": false,
             "type": "core.dialog",
             "displayName": "对话框",
             "hint": "自由容器弹窗+外部唤起",
@@ -1370,6 +1542,7 @@ export const paletteSpec = {
             }
         },
         "core.ditherbg": {
+            "workflowSwitch": false,
             "type": "core.ditherbg",
             "displayName": "像素氛围背景",
             "hint": "5 种预设动态背景（Dither / ASCII 双风格）",
@@ -1402,6 +1575,7 @@ export const paletteSpec = {
             }
         },
         "core.divider": {
+            "workflowSwitch": false,
             "type": "core.divider",
             "displayName": "分隔线",
             "hint": "内容分隔",
@@ -1412,6 +1586,7 @@ export const paletteSpec = {
             }
         },
         "core.dockmenu": {
+            "workflowSwitch": false,
             "type": "core.dockmenu",
             "displayName": "Dock 放大菜单",
             "hint": "光标邻近图标放大",
@@ -1444,6 +1619,7 @@ export const paletteSpec = {
             }
         },
         "core.entityComments": {
+            "workflowSwitch": false,
             "type": "core.entityComments",
             "displayName": "访客评论区",
             "hint": "对接 /api/site/comments 访客评论流与发表表单，支持嵌套回复与审核提示",
@@ -1457,12 +1633,14 @@ export const paletteSpec = {
             }
         },
         "core.entityExtraSlot": {
+            "workflowSwitch": false,
             "type": "core.entityExtraSlot",
             "displayName": "单品附加区块槽位",
             "hint": "自动渲染当前商品或文章挂载的附加全局区块",
             "category": "basic"
         },
         "core.fabmenu": {
+            "workflowSwitch": false,
             "type": "core.fabmenu",
             "displayName": "浮动菜单",
             "hint": "FAB 展开子操作",
@@ -1491,6 +1669,7 @@ export const paletteSpec = {
             }
         },
         "core.faq": {
+            "workflowSwitch": false,
             "type": "core.faq",
             "displayName": "常见问题",
             "hint": "问答折叠",
@@ -1510,6 +1689,7 @@ export const paletteSpec = {
             }
         },
         "core.filterchips": {
+            "workflowSwitch": true,
             "type": "core.filterchips",
             "displayName": "筛选标签",
             "hint": "多选筛选胶囊",
@@ -1529,6 +1709,7 @@ export const paletteSpec = {
             }
         },
         "core.flowmenu": {
+            "workflowSwitch": false,
             "type": "core.flowmenu",
             "displayName": "流动菜单",
             "hint": "大字导航行，色带滑入",
@@ -1559,6 +1740,7 @@ export const paletteSpec = {
             }
         },
         "core.form": {
+            "workflowSwitch": false,
             "type": "core.form",
             "displayName": "表单",
             "hint": "联系/订阅表单，提交进入站点表单记录",
@@ -1588,6 +1770,7 @@ export const paletteSpec = {
             }
         },
         "core.gallery": {
+            "workflowSwitch": false,
             "type": "core.gallery",
             "displayName": "图集",
             "hint": "图片网格 / 轮播",
@@ -1611,6 +1794,7 @@ export const paletteSpec = {
             }
         },
         "core.genevapager": {
+            "workflowSwitch": true,
             "type": "core.genevapager",
             "displayName": "槽轮翻页",
             "hint": "马耳他十字机构创意翻页卡",
@@ -1655,6 +1839,7 @@ export const paletteSpec = {
             }
         },
         "core.glassmetrics": {
+            "workflowSwitch": false,
             "type": "core.glassmetrics",
             "displayName": "流体玻璃指标卡",
             "hint": "指针光影与磨砂玻璃数据卡",
@@ -1698,6 +1883,7 @@ export const paletteSpec = {
             }
         },
         "core.hamburger": {
+            "workflowSwitch": false,
             "type": "core.hamburger",
             "displayName": "汉堡菜单",
             "hint": "三横线展开菜单",
@@ -1720,6 +1906,8 @@ export const paletteSpec = {
             }
         },
         "core.heading": {
+            "workflowText": "heading",
+            "workflowSwitch": false,
             "type": "core.heading",
             "displayName": "标题",
             "hint": "文字标题",
@@ -1730,6 +1918,7 @@ export const paletteSpec = {
             }
         },
         "core.icon": {
+            "workflowSwitch": false,
             "type": "core.icon",
             "displayName": "图标",
             "hint": "通用 SVG 图标",
@@ -1747,6 +1936,7 @@ export const paletteSpec = {
             }
         },
         "core.image": {
+            "workflowSwitch": false,
             "type": "core.image",
             "displayName": "图片",
             "hint": "外部图片",
@@ -1765,6 +1955,7 @@ export const paletteSpec = {
             }
         },
         "core.imagecarousel": {
+            "workflowSwitch": true,
             "type": "core.imagecarousel",
             "displayName": "图片轮播",
             "hint": "多图滑动（标题/链接）",
@@ -1804,6 +1995,7 @@ export const paletteSpec = {
             }
         },
         "core.infobox": {
+            "workflowSwitch": false,
             "type": "core.infobox",
             "displayName": "信息框",
             "hint": "图标+标题+文本",
@@ -1816,6 +2008,7 @@ export const paletteSpec = {
             }
         },
         "core.infoboxcarousel": {
+            "workflowSwitch": false,
             "type": "core.infoboxcarousel",
             "displayName": "信息框轮播",
             "hint": "多张信息卡横向滑动",
@@ -1856,6 +2049,7 @@ export const paletteSpec = {
             }
         },
         "core.interactivepad": {
+            "workflowSwitch": false,
             "type": "core.interactivepad",
             "displayName": "物理互动画板",
             "hint": "6 种指针与触控物理微互动装置",
@@ -1880,6 +2074,7 @@ export const paletteSpec = {
             }
         },
         "core.languages": {
+            "workflowSwitch": false,
             "type": "core.languages",
             "displayName": "语言切换",
             "hint": "多语言站点切换链接",
@@ -1890,6 +2085,7 @@ export const paletteSpec = {
             }
         },
         "core.list": {
+            "workflowSwitch": false,
             "type": "core.list",
             "displayName": "列表",
             "hint": "图标/序号/圆点列表",
@@ -1905,6 +2101,7 @@ export const paletteSpec = {
             }
         },
         "core.marquee": {
+            "workflowSwitch": false,
             "type": "core.marquee",
             "displayName": "跑马灯",
             "hint": "无缝滚动内容",
@@ -1916,6 +2113,7 @@ export const paletteSpec = {
             }
         },
         "core.matrixdigits": {
+            "workflowSwitch": false,
             "type": "core.matrixdigits",
             "displayName": "点阵数字屏",
             "hint": "5×7 LED 点阵读数切换",
@@ -1938,6 +2136,7 @@ export const paletteSpec = {
             }
         },
         "core.miniCart": {
+            "workflowSwitch": false,
             "type": "core.miniCart",
             "displayName": "Mini-Cart 侧滑抽屉",
             "hint": "加购后自动滑出的迷你购物车，展示小计与去结算入口",
@@ -1952,6 +2151,7 @@ export const paletteSpec = {
             }
         },
         "core.motionart": {
+            "workflowSwitch": false,
             "type": "core.motionart",
             "displayName": "灵动几何摆件",
             "hint": "10 种纯 CSS 几何与加载动效艺术",
@@ -1982,6 +2182,7 @@ export const paletteSpec = {
             }
         },
         "core.multicard": {
+            "workflowSwitch": false,
             "type": "core.multicard",
             "displayName": "多选卡片",
             "hint": "整卡多选",
@@ -2007,6 +2208,7 @@ export const paletteSpec = {
             }
         },
         "core.nav": {
+            "workflowSwitch": false,
             "type": "core.nav",
             "displayName": "导航菜单",
             "hint": "站点菜单（支持二级）",
@@ -2046,6 +2248,7 @@ export const paletteSpec = {
             }
         },
         "core.orderList": {
+            "workflowSwitch": false,
             "type": "core.orderList",
             "displayName": "订单与售后",
             "hint": "订单列表、详情、退货申请与进度，自动衔接完整流程",
@@ -2056,6 +2259,7 @@ export const paletteSpec = {
             }
         },
         "core.postNav": {
+            "workflowSwitch": false,
             "type": "core.postNav",
             "displayName": "上下篇导航",
             "hint": "文章末尾前一篇/后一篇双栏卡片导航，支持缩略图与空态自适应",
@@ -2074,6 +2278,7 @@ export const paletteSpec = {
             }
         },
         "core.pricingtoggle": {
+            "workflowSwitch": true,
             "type": "core.pricingtoggle",
             "displayName": "定价套餐表",
             "hint": "月付/年付多档联动",
@@ -2121,6 +2326,7 @@ export const paletteSpec = {
             }
         },
         "core.productBrands": {
+            "workflowSwitch": false,
             "type": "core.productBrands",
             "displayName": "品牌 Logo 墙",
             "hint": "网格或滚动带展示合作品牌 Logo，支持灰度悬停还原与同步商城真实品牌库",
@@ -2162,6 +2368,7 @@ export const paletteSpec = {
             }
         },
         "core.productCategories": {
+            "workflowSwitch": false,
             "type": "core.productCategories",
             "displayName": "商品分类橱窗",
             "hint": "网格/圆图/胶囊/悬停子分类遮罩展示商品类目与数量角标",
@@ -2209,6 +2416,7 @@ export const paletteSpec = {
             }
         },
         "core.productGallery": {
+            "workflowSwitch": false,
             "type": "core.productGallery",
             "displayName": "商品画廊",
             "hint": "主图切换、缩略图条、悬停放大与灯箱（支持绑定当前商品图库与规格切图）",
@@ -2237,6 +2445,7 @@ export const paletteSpec = {
             }
         },
         "core.productHotspot": {
+            "workflowSwitch": false,
             "type": "core.productHotspot",
             "displayName": "场景图热区导购",
             "hint": "在实景图中标记多件商品坐标点，点击锚点弹出便携商品导购卡",
@@ -2271,16 +2480,18 @@ export const paletteSpec = {
             }
         },
         "core.productList": {
+            "workflowSwitch": false,
             "type": "core.productList",
             "displayName": "商品列表",
-            "hint": "网格 / 轮播 / 分页铺开一批商品（静态录入或数据源）",
+            "hint": "显示后台已发布商品，也可手填卡片",
             "category": "basic",
             "defaultProps": {
                 "collectionLimit": 8,
+                "collectionSource": "content:product",
                 "columns": "auto",
                 "comparePriceField": "item.comparePrice",
                 "currency": "¥",
-                "dataMode": "static",
+                "dataMode": "collection",
                 "emptyText": "暂无商品",
                 "filterStatus": "published",
                 "imageField": "item.images",
@@ -2295,6 +2506,7 @@ export const paletteSpec = {
             }
         },
         "core.productNav": {
+            "workflowSwitch": false,
             "type": "core.productNav",
             "displayName": "商品面包屑导航",
             "hint": "首页/分类/商品名路径面包屑与右对齐上下件缩略图快速切换",
@@ -2313,6 +2525,7 @@ export const paletteSpec = {
             }
         },
         "core.productSelector": {
+            "workflowSwitch": false,
             "type": "core.productSelector",
             "displayName": "规格选择器",
             "hint": "选规格切组合（可放详情页任意位置）",
@@ -2325,6 +2538,7 @@ export const paletteSpec = {
             }
         },
         "core.productSpecs": {
+            "workflowSwitch": false,
             "type": "core.productSpecs",
             "displayName": "商品规格参数表",
             "hint": "按分组或双栏表格展示规格参数与材质尺寸（支持绑定当前商品规格数据）",
@@ -2337,6 +2551,7 @@ export const paletteSpec = {
             }
         },
         "core.productTabs": {
+            "workflowSwitch": false,
             "type": "core.productTabs",
             "displayName": "多页签商品陈列",
             "hint": "按热销、新品或分类分组切换展示商品网格",
@@ -2367,6 +2582,7 @@ export const paletteSpec = {
             }
         },
         "core.progress": {
+            "workflowSwitch": false,
             "type": "core.progress",
             "displayName": "进度条",
             "hint": "数据进度",
@@ -2378,6 +2594,7 @@ export const paletteSpec = {
             }
         },
         "core.quote": {
+            "workflowSwitch": false,
             "type": "core.quote",
             "displayName": "引用",
             "hint": "引用块",
@@ -2389,6 +2606,7 @@ export const paletteSpec = {
             }
         },
         "core.rating": {
+            "workflowSwitch": false,
             "type": "core.rating",
             "displayName": "评分",
             "hint": "星形评分",
@@ -2399,6 +2617,7 @@ export const paletteSpec = {
             }
         },
         "core.reaction": {
+            "workflowSwitch": false,
             "type": "core.reaction",
             "displayName": "连击表情回应",
             "hint": "连击倍率与粒子表情胶囊",
@@ -2443,6 +2662,7 @@ export const paletteSpec = {
             }
         },
         "core.scramble": {
+            "workflowSwitch": false,
             "type": "core.scramble",
             "displayName": "文字解码",
             "hint": "视口触发字符解码标题",
@@ -2467,6 +2687,7 @@ export const paletteSpec = {
             }
         },
         "core.searchResults": {
+            "workflowSwitch": false,
             "type": "core.searchResults",
             "displayName": "站内搜索",
             "hint": "搜索框 + 结果列表（JSON数据）",
@@ -2478,6 +2699,7 @@ export const paletteSpec = {
             }
         },
         "core.shapedivider": {
+            "workflowSwitch": false,
             "type": "core.shapedivider",
             "displayName": "形状分隔线",
             "hint": "区块过渡装饰（波浪/弧线/斜坡）",
@@ -2494,6 +2716,7 @@ export const paletteSpec = {
             }
         },
         "core.sidebarcollapse": {
+            "workflowSwitch": false,
             "type": "core.sidebarcollapse",
             "displayName": "侧栏收合",
             "hint": "收成图标窄条",
@@ -2520,6 +2743,7 @@ export const paletteSpec = {
             }
         },
         "core.slider": {
+            "workflowSwitch": true,
             "type": "core.slider",
             "displayName": "轮播",
             "hint": "多屏滑动（可嵌套）",
@@ -2534,6 +2758,7 @@ export const paletteSpec = {
             }
         },
         "core.slot": {
+            "workflowSwitch": false,
             "type": "core.slot",
             "displayName": "插槽",
             "hint": "全局块子插槽占位",
@@ -2544,6 +2769,7 @@ export const paletteSpec = {
             }
         },
         "core.social_buttons": {
+            "workflowSwitch": false,
             "type": "core.social_buttons",
             "displayName": "社交图标",
             "hint": "社交平台图标组",
@@ -2571,6 +2797,7 @@ export const paletteSpec = {
             }
         },
         "core.spacer": {
+            "workflowSwitch": false,
             "type": "core.spacer",
             "displayName": "间隔",
             "hint": "留白空间",
@@ -2584,6 +2811,7 @@ export const paletteSpec = {
             }
         },
         "core.statcard": {
+            "workflowSwitch": false,
             "type": "core.statcard",
             "displayName": "指标卡",
             "hint": "关键指标与迷你趋势线",
@@ -2599,6 +2827,7 @@ export const paletteSpec = {
             }
         },
         "core.statusbadgefx": {
+            "workflowSwitch": false,
             "type": "core.statusbadgefx",
             "displayName": "动态状态微件",
             "hint": "6 种齿轮/生物识别/充能状态动效",
@@ -2625,6 +2854,7 @@ export const paletteSpec = {
             }
         },
         "core.stepper": {
+            "workflowSwitch": true,
             "type": "core.stepper",
             "displayName": "步骤指示器",
             "hint": "多步骤流程进度",
@@ -2648,6 +2878,7 @@ export const paletteSpec = {
             }
         },
         "core.table": {
+            "workflowSwitch": false,
             "type": "core.table",
             "displayName": "表格",
             "hint": "数据表格",
@@ -2674,6 +2905,7 @@ export const paletteSpec = {
             }
         },
         "core.tabs": {
+            "workflowSwitch": true,
             "type": "core.tabs",
             "displayName": "页签 / 分段切换",
             "hint": "多面板页签与胶囊分段器",
@@ -2693,6 +2925,8 @@ export const paletteSpec = {
             }
         },
         "core.text": {
+            "workflowText": "plaintext",
+            "workflowSwitch": false,
             "type": "core.text",
             "displayName": "文本",
             "hint": "正文段落",
@@ -2704,6 +2938,7 @@ export const paletteSpec = {
             }
         },
         "core.timeline": {
+            "workflowSwitch": false,
             "type": "core.timeline",
             "displayName": "叙事时间线",
             "hint": "树状/环状/横向多形态故事线",
@@ -2735,6 +2970,7 @@ export const paletteSpec = {
             }
         },
         "core.treemenu": {
+            "workflowSwitch": false,
             "type": "core.treemenu",
             "displayName": "树状菜单",
             "hint": "可展开层级导航",
@@ -2762,6 +2998,7 @@ export const paletteSpec = {
             }
         },
         "core.userForms": {
+            "workflowSwitch": false,
             "type": "core.userForms",
             "displayName": "账号中心",
             "hint": "登录注册、找回密码、资料偏好与设备管理，自动衔接完整流程",
@@ -2774,6 +3011,7 @@ export const paletteSpec = {
             }
         },
         "core.video": {
+            "workflowSwitch": false,
             "type": "core.video",
             "displayName": "视频",
             "hint": "外链嵌入/本地 MP4",
@@ -2784,6 +3022,7 @@ export const paletteSpec = {
             }
         },
         "core.voicepulse": {
+            "workflowSwitch": false,
             "type": "core.voicepulse",
             "displayName": "语音脉冲波",
             "hint": "扩散波纹与均衡器音量条",

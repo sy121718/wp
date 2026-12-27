@@ -26,37 +26,6 @@
   width: min(320px, 34vw);
 }
 
-/* 分段切换胶囊 */
-.tpl-seg {
-  display: inline-flex;
-  border: 1px solid var(--c-border);
-  border-radius: var(--radius-lg, 8px);
-  overflow: hidden;
-  background: var(--c-bg-soft);
-}
-.tpl-seg-btn {
-  border: 0;
-  background: transparent;
-  color: var(--c-text-secondary);
-  padding: 5px 10px;
-  font: inherit;
-  font-size: var(--text-sm, 12px);
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background var(--motion-fast, 150ms) ease, color var(--motion-fast, 150ms) ease;
-}
-@media (hover: hover) {
-.tpl-seg-btn:hover:not([data-active="1"]) {
-  background: var(--c-bg-hover);
-  color: var(--c-text);
-}
-}
-.tpl-seg-btn[data-active="1"] {
-  background: var(--c-primary);
-  color: var(--c-bg);
-}
-
 /* 折叠设置条 */
 .tpl-settings-bar {
   display: flex;

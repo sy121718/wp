@@ -1,0 +1,79 @@
+{* @route GET /admin/orders/cost-adjust-form block=form *}
+{* @route GET /admin/orders/cost-adjustments block=history *}
+{* admin/order/drawers/order_cost_adjust_form.html — 订单显式成本调整与发货冲销抽屉及历史片段。 *}
+{{block form()}}
+{{if .Mode == "reverse"}}
+<form x-drawer method="post" id="order-outbound-reverse-form" action="/admin/orders/outbound-reverse" dirtyGuard
+      t:saveLabel="odOutRevSubmit|确认发货冲销" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/order/update", "POST")'>
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="orderId" :value=".OrderID">
+    <input type="hidden" name="outboundId" :value=".OutboundID">
+    <input type="hidden" name="sourceRef" :value=".SourceRef">
+    <dl x-data-list>
+        <div x-data-item t:label="odFinishOrder|订单号" :value=".OrderNo"></div>
+        <div x-data-cell t:label="odColRef|订单引用"><code>{{.SourceRef}}</code></div>
+        <div x-data-item x-if='.OutboundCode != ""' t:label="odOutCode|出库单号" :value=".OutboundCode"></div>
+        <div x-data-item x-if='.TrackingNo != ""' t:label="odTracking|运单号" :value=".TrackingNo"></div>
+    </dl>
+    <p class="hint" t="odOutRevHint">发货冲销会将该已发包的批次与库存原路退回仓库，并将对应包裹方案标记为已冲销以允许重新分包发运。</p>
+    <textarea x-field t:label="odOutRevWhy|冲销原因" class="form-textarea" id="ord-rev-reason" name="reason" rows="3" required maxlength="300" t:placeholder="odOutRevWhyPh|写明发货冲销原因：错发 / 拦截退回 / 运单作废……"></textarea>
+</form>
+{{else}}
+<form x-drawer method="post" id="order-cost-adjust-form" action="/admin/orders/cost-adjust" dirtyGuard
+      t:saveLabel="odCostAdjSave|提交成本调整" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/order/update", "POST")'>
+    <input type="hidden" name="projectId" :value=".SelectedProject">
+    <input type="hidden" name="orderId" :value=".OrderID">
+    <dl x-data-list>
+        <div x-data-item t:label="odFinishOrder|订单号" :value=".OrderNo"></div>
+        <div x-data-item t:label="odCostAdjCurr|币种" :value=".DefaultCurrency"></div>
+    </dl>
+    <div class="form-grid">
+        <select x-field t:label="odCostAdjSku|关联 SKU（可选）" class="form-select" id="ord-cost-sku" name="skuCode">
+            <option value="" t="odCostAdjAll">整单成本调整</option>
+            <option x-for="sku in .SKUOptions" :value="sku">{{sku}}</option>
+        </select>
+        <input x-field t:label="odCostAdjDelta|成本变动额" t:help="odCostDeltaTip|正数表示增加成本，负数表示冲减成本。" class="form-input" id="ord-cost-delta" type="number" name="costDelta" step="0.01" required>
+        <input x-field t:label="odCostAdjCurr|币种" class="form-input" id="ord-cost-curr" type="text" name="currency" :value=".DefaultCurrency" maxlength="10" autocomplete="off">
+        <textarea x-field t:label="odCostAdjWhy|调整原因" wide class="form-textarea" id="ord-cost-reason" name="reason" rows="3" required maxlength="300" t:placeholder="odCostAdjWhyPh|说明成本补差或核减依据……"></textarea>
+    </div>
+</form>
+{{end}}
+{{end}}
+
+{{block history()}}
+<section class="card card-body">
+    <h2 class="card-title" t="odCostAdjTitle">显式成本调整与发货冲销</h2>
+    {{if len(.Items) == 0}}
+    <p class="hint" t="odCostAdjEmpty">这一单还没有显式成本调整或发货冲销记录。</p>
+    {{else}}
+    <table x-table class="data-table">
+        <template x-slot="head">
+            <th t="odCostAdjNo">单号</th>
+            <th t="odCostAdjType">类型</th>
+            <th>SKU</th>
+            <th t="odCostAdjQty">数量变动</th>
+            <th t="odCostAdjDelta">成本变动额</th>
+            <th t="oeFeeReason">原因</th>
+            <th t="ordLogsColOper">操作人</th>
+            <th t="ordColTime">时间</th>
+        </template>
+        <tr x-for="a in .Items">
+            <td t:data-label="odCostAdjNo|单号"><code>{{a.AdjustmentNo}}</code></td>
+            <td t:data-label="odCostAdjType|类型">
+                <template x-switch="a.AdjustType">
+                    <span x-case="outbound_reverse" x-badge tone="danger" t="odCostTypeRev">发货冲销</span>
+                    <span x-case="order_cost_adjust" x-badge tone="info" t="odCostTypeAdj">显式调成本</span>
+                    <span x-default x-badge tone="mute">{{a.AdjustType}}</span>
+                </template>
+            </td>
+            <td data-label="SKU">{{if a.SKUCode != ""}}<code>{{a.SKUCode}}</code>{{else}}—{{end}}</td>
+            <td t:data-label="odCostAdjQty|数量变动">{{a.QuantityDelta}}</td>
+            <td t:data-label="odCostAdjDelta|成本变动额">{{a.Currency}} {{if a.CostDelta > 0}}+{{end}}{{fixed(a.CostDelta, 2)}}</td>
+            <td t:data-label="oeFeeReason|原因">{{a.Reason}}</td>
+            <td t:data-label="ordLogsColOper|操作人">{{a.OperatorName}}</td>
+            <td t:data-label="ordColTime|时间">{{dateTime(a.CreateTime)}}</td>
+        </tr>
+    </table>
+    {{end}}
+</section>
+{{end}}

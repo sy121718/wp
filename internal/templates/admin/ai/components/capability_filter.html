@@ -1,0 +1,4 @@
+{{block availabilityFilter(baseURL, selected, state, text)}}
+<button type="button" class="btn btn-sm" :aria-pressed='(selected == state ? "true" : "false")'
+        :data-read-src='queryURL(baseURL,"availability",state)' data-read-target="#ai-capabilities" data-read-swap="outerHTML">{{text}}</button>
+{{end}}

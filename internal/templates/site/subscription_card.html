@@ -1,0 +1,54 @@
+{{import "components/growth_labels.html"}}
+{{import "components/manual_payment.html"}}
+<section :id='sprintf("subscription-card-%s",.ProjectID)' data-subscription-card class="stack" data-write-host>
+<h3 t="subTitle">订阅与续费</h3>
+<p t="subManual">仅在本人明确同意的上限内生成待支付续费单，不自动扣款；未付款不重复建单。</p>
+<div data-write-status role="status" hidden>
+</div>
+<button type="button" class="btn btn-secondary" data-read-src="/api/site/subscription/card" data-read-target="#subscription-card-{{ .ProjectID }}" data-read-swap="outerHTML" t="subRefresh">刷新我的订阅</button>
+<article x-for="c in .Contracts" data-subscription-contract :data-contract-id="c.ID" :data-state="c.State" class="card card-body">
+<h4>{{c.Name}}</h4>
+<p>{{yield growthState(state=c.State)}} · {{t("subNext","下次续费")}} {{dateTime(c.NextAt)}}</p>
+<p>{{t("subCapLabel","每期授权上限")}} {{money(c.MaximumTotal,currencyPrefix(c.Currency))}} {{c.Currency}}</p>
+<p x-if='c.FailureCode != ""' role="status" t="subNeedsHelp">本次续费未能完成，请核对商品、库存和授权上限后重试。</p>
+<form class="sky-user-fields" method="post" action="/api/site/subscription/control" data-write data-write-session="visitor" data-write-target="#subscription-card-{{ .ProjectID }}" data-write-swap="outerHTML">
+<input type="hidden" name="id" :value="c.ID">
+<input type="hidden" name="version" :value="c.Version">
+<button x-if=".Actions[c.ID].CanPause" type="submit" name="action" value="pause" class="btn btn-secondary" t="subPause">暂停</button>
+<button x-if=".Actions[c.ID].CanResume" type="submit" name="action" value="resume" class="btn btn-secondary" t="subResume">恢复</button>
+<button x-if=".Actions[c.ID].CanRetry" type="submit" name="action" value="retry" class="btn btn-secondary" t="subRetry">已核对，重新尝试</button>
+<button x-if=".Actions[c.ID].CanCancel" type="submit" name="action" value="cancel" class="btn btn-secondary" t="subCancel">取消订阅</button>
+<div data-write-status role="status" hidden>
+</div>
+</form>
+<button type="button" class="btn btn-ghost" :data-read-src='queryURL("/api/site/subscription/card","id",c.ID)' data-read-target="#subscription-card-{{ .ProjectID }}" data-read-swap="outerHTML" t="subPeriods">查看期次</button>
+</article>
+<div class="sky-user-fields" x-if="len(.Periods) > 0">
+<article x-for="p in .Periods" data-subscription-period>
+<p>{{t("subPeriodNo","第 {number} 期",map("number",p.PeriodNumber))}} · {{p.OrderNo}} · {{yield growthState(state=p.State)}} · {{money(p.Total,currencyPrefix(p.Currency))}} {{p.Currency}}</p>{{if .PeriodPayments[p.ID]}}
+{{yield bankInstructions(bank=.PeriodPayments[p.ID])}}
+{{end}}</article>
+</div>
+<h4 t="subAvailable">可授权的订阅计划</h4>
+<article x-for="plan in .Plans">
+<h4>{{plan.Name}}</h4>
+<p>{{yield subscriptionCycle(unit=plan.IntervalUnit,count=plan.IntervalCount)}}</p>
+<details x-for="source in .PlanSources[plan.ID]">
+<summary>{{source.OrderNo}} · {{source.ProductName}} × {{source.Quantity}}</summary>
+<form class="sky-user-fields" method="post" action="/api/site/subscription/enroll" data-write data-write-session="visitor" data-write-target="#subscription-card-{{ .ProjectID }}" data-write-swap="outerHTML">
+<input type="hidden" name="planId" :value="plan.ID">
+<input type="hidden" name="sourceOrderId" :value="source.OrderID">
+<input type="hidden" name="sourceItemId" :value="source.ItemID">
+<label>{{t("subCapLabel","每期授权上限")}} <input class="form-input" name="maximumTotal" type="text" inputmode="decimal" placeholder="0.00" required>
+</label>
+<label>
+<input type="checkbox" name="consent" value="true" required> <span t="subAgree">我同意按此周期和金额上限创建续费待支付订单，可随时暂停或取消，不授权自动扣款。</span>
+</label>
+<button type="submit" class="btn btn-primary" t="subAuthorize">同意并开启订阅</button>
+<div data-write-status role="status" hidden>
+</div>
+</form>
+</details>
+</article>
+<p t="subSourceHelp">只有本站由当前账号实际下单并已付款的匹配商品可授权。最多列出最近100条原单明细；计划停用不改变已授权合约条款。</p>
+</section>

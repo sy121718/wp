@@ -1,0 +1,24 @@
+<div class="form-stack" data-publication-check>
+    <p x-if="!.OnSale" t="pCheckOff">商品尚未上架。若仍有生效的页面，请核对下架及撤回进度。</p>
+    <template x-switch=".Scope">
+        <p x-case="unknown" t="pLaunchNoSites">暂时无法确认站点范围。请核对站点配置后重试。</p>
+        <p x-case="no_sites" t="pCheckNoSites">工程内没有站点。请先配置站点。</p>
+        <p x-case="untargeted" t="pCheckNoTarget">商品未投放到任何站点。请核对投放范围并保存。</p>
+        <p x-case="over_limit" t="pCheckLimit">站点与语言组合超出单次核验范围。请逐站查看发布记录。</p>
+    </template>
+    {{range _, row := .Rows}}
+        <div data-launch-publication :data-state="row.State">
+            <strong>{{row.SiteName}}</strong> <small>{{row.SiteCode}} {{row.Lang}}</small>
+            <template x-switch="row.State">
+                <span x-case="active" x-badge tone="success" t="pCheckActive">详情页已生效</span>
+                <span x-case="guarded" x-badge tone="warning" t="pCheckGuard">访问受限</span>
+                <span x-case="stale" x-badge tone="warning" t="pCheckStale">页面待重建</span>
+                <span x-case="missing" x-badge tone="warning" t="pCheckMissing">未找到生效页面</span>
+                <span x-case="mismatch" x-badge tone="warning" t="pCheckMismatch">发布记录与页面不符</span>
+                <span x-case="inactive" x-badge tone="mute" t="pCheckDisabled">站点未启用</span>
+                <span x-default x-badge tone="mute" t="pCheckUnknown">暂时无法核验，请重试</span>
+            </template>
+            <div x-if='row.Path != ""'><code>{{row.Path}}</code></div>
+        </div>
+    {{end}}
+</div>

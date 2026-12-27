@@ -1,0 +1,93 @@
+{{import "expert_roles.html"}}
+{{import "operation_signals.html"}}
+<section class="aop-inbox" aria-labelledby="aop-inbox-title">
+    <div class="aop-inbox-head">
+        <strong id="aop-inbox-title" t="opAlertTitle">主动经营提醒</strong>
+        <button x-if=".CanSchedule" type="button" data-operation-schedule="proactive" class="btn btn-sm btn-primary"
+                t:data-prompt="opActivePrompt|检查经营异常和到期的复查事项。优先分析一项，给出证据、可执行的建议和复查条件。" t="opActiveAdd">设置主动巡检</button>
+    </div>
+    {{if !.Notices}}
+    <p class="aim-intro" t="opAlertEmpty">暂无提醒。设置主动巡检后，新的风险和到期复查会出现在这里。</p>
+    {{else}}
+    <p class="aim-intro" t="opAlertHint">每个指标保留最近一次提醒。查看或标为已读不会调用模型，也不会更改行动状态。</p>
+    {{range _,n := .Notices}}
+    <article class="aop-alert" :data-op-notice="n.ID" :data-priority="n.Priority" :data-op-unread='n.Unread ? "yes" : "no"'>
+        <div class="aim-top">
+            <span class="aop-marker" aria-hidden="true"></span>
+            <strong>{{yield opMetric(code=n.Metric)}}</strong>
+            <span class="aop-category">
+                <template x-switch="n.Kind">
+                    <template x-case="risk" t="opNewRisk">发现风险</template>
+                    <template x-case="worse" t="opRiskWorse">异常加重</template>
+                    <template x-case="relapse" t="opRelapse">异常再次出现</template>
+                    <template x-case="review" t="opDueReview">到期复查</template>
+                </template>
+            </span>
+            <span x-if="n.Recovered" x-badge tone="success" t="opRiskCleared">后续巡检已恢复</span>
+            <span x-if='n.Comparison != ""'>{{yield opResult(code=n.Comparison)}}</span>
+            <small class="aop-time">{{dateTime(n.CreatedAt)}}</small>
+        </div>
+        {{if n.Kind == "review"}}
+        <dl class="aop-data" data-op-review-values>
+            <div><dt t="opBaseline">立项时</dt><dd>{{yield opSample(signal=n.Baseline)}}</dd></div>
+            <div><dt t="opLatest">复查时</dt><dd>{{yield opSample(signal=n.Signal)}}</dd></div>
+        </dl>
+        {{else}}
+        <div class="aop-alert-values">
+            <b>{{yield opSample(signal=n.Signal)}}</b>
+            {{if n.Signal.HasPrevious}}
+            <span>{{t("opBefore","上期")}} {{yield opValue(signal=n.Signal,value=n.Signal.Previous)}}</span>
+            {{end}}
+            <strong x-if="n.Signal.HasPercent">{{fixed(n.Signal.Percent,2)}}%</strong>
+        </div>
+        {{end}}
+        {{if n.Selected}}
+        <div class="aim-top">
+            <span class="aim-tag" t="opChosen">本轮优先</span>
+            <span x-if='n.Expert != ""'>{{yield expertName(code=n.Expert)}}</span>
+            <span x-if='n.Reviewer != ""'>{{t("opAlertReview","复核")}} · {{yield expertName(code=n.Reviewer)}}</span>
+            {{if n.TaskID && canAccess("/api/ai/session/events","GET")}}
+            <a :href='queryURL("/admin","tab","ai","task",n.TaskID,"project",.ProjectID,"site",.SiteID)' target="_blank" rel="noopener" data-op-report t="opViewReport">查看专家报告</a>
+            {{else if !n.TaskID}}
+            <span class="aim-intro" t="opNoReport">暂无报告，请在自动化巡检中核对执行状态。</span>
+            {{end}}
+        </div>
+        {{end}}
+        <details class="aop-why">
+            <summary t="opRankWhy">为什么这样排序？</summary>
+            <p>
+                <template x-switch="n.Priority">
+                    <template x-case="high" t="opRankHigh">优先处理高风险或复查后变差的指标。</template>
+                    <template x-case="medium" t="opRankMedium">需要关注的风险或复查持平的指标。</template>
+                    <template x-default t="opRankNormal">常规观察项，优先级低于高风险和需关注的指标。</template>
+                </template>
+            </p>
+            <p t="opRankRule">同级优先复查，再看异常加重或复发、曾经变差或持平、可复用经验。历史变化不能证明因果。</p>
+            <dl class="aop-data">
+                <div><dt>{{yield opResult(code="improved")}}</dt><dd>{{n.Improved}}</dd></div>
+                <div><dt>{{yield opResult(code="unchanged")}}</dt><dd>{{n.Unchanged}}</dd></div>
+                <div><dt>{{yield opResult(code="worse")}}</dt><dd>{{n.Worse}}</dd></div>
+                <div><dt>{{yield opResult(code="incomparable")}}</dt><dd>{{n.Incomparable}}</dd></div>
+            </dl>
+            <p x-if="n.HasLesson" t="opHasLesson">该指标已有可复用的经验。</p>
+        </details>
+        <div class="aim-top">
+            <button type="button" class="btn btn-sm" :data-op-jump="n.Metric" t="opJump">查看指标与行动</button>
+            {{if n.Unread}}
+            <form x-write method="post" bare :id='sprintf("op-read-%s",n.ID)' action="/admin/ai/workbench/manage/operation"
+                  :allowed="false" data-write-feedback="toast" data-op-read>
+                <input type="hidden" name="projectId" :value=".ProjectID">
+                <input type="hidden" name="siteId" :value=".SiteID">
+                <input type="hidden" name="metric" :value="n.Metric">
+                <input type="hidden" name="id" :value="n.ActionID">
+                <input type="hidden" name="version" :value="n.Version">
+                <input type="hidden" name="noticeId" :value="n.ID">
+                <button type="submit" name="action" value="read" class="btn btn-sm btn-ghost" t="opReadNow">标为已读</button>
+            </form>
+            {{end}}
+            <span data-op-read-done :hidden="n.Unread" role="status" class="aim-intro" t="opReadDone">已读</span>
+        </div>
+    </article>
+    {{end}}
+    {{end}}
+</section>

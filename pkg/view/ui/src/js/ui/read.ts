@@ -20,8 +20,12 @@
     }
 
     function visible(el: HTMLElement) {
-        return !suspended && el.isConnected && !el.closest('[hidden],details:not([open]),[role="tabpanel"][data-state="inactive"]')
-            && el.getClientRects().length !== 0;
+        if (suspended || !el.isConnected || el.closest('[hidden],[role="tabpanel"][data-state="inactive"]') || el.getClientRects().length === 0) return false;
+        // closed details 的首个 summary 仍可见；其内容区域继续按需读取。
+        for (let parent = el.parentElement; parent; parent = parent.parentElement) {
+            if (parent.matches('details:not([open])') && !parent.querySelector(':scope > summary')?.contains(el)) return false;
+        }
+        return true;
     }
 
     function endpoint(source: HTMLElement) {

@@ -128,10 +128,9 @@
             </p>
             {* ===== 页脚行：左下 30 天记住我，右下登录前语言切换 ===== *}
             <div class="login-foot">
-                <label class="login-remember" for="remember-me">
-                    <input type="checkbox" id="remember-me" name="remember_me" class="login-remember-input">
-                    <span class="login-remember-box" aria-hidden="true"></span>
-                    <span class="login-remember-text" t="loginRemember">记住我（30 天）</span>
+                <label class="checkbox login-remember" for="remember-me">
+                    <input type="checkbox" id="remember-me" name="remember_me">
+                    <span t="loginRemember">记住我（30 天）</span>
                 </label>
                 <details x-if='.["langs"]' class="wbs login-lang" data-login-lang-dd>
                     <summary class="wbs-trigger form-select form-select--sm"

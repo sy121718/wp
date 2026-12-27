@@ -30,12 +30,15 @@
 
 {{block themeField(name, label, path=name)}}
     <div :class='workbench ? "wb-field" : "form-field"'>
-        <label{{if !workbench}} class="form-label" for="tsf-{{name}}"{{end}}>{{label}}</label>
+        <label for="tsf-{{name}}"{{if !workbench}} class="form-label"{{end}}>{{label}}</label>
         {{yield content}}
     </div>
 {{end}}
 
-{{block themeControl(className="form-select")}}{{if workbench}}data-wb-theme-path="{{path}}"{{else}}id="tsf-{{name}}" class="{{className}}"{{end}}{{end}}
+{{block themeControl(className="form-select") -}}
+    id="tsf-{{name}}" class="{{classList(className, "form-select--compact", workbench && className == "form-select", "form-input--sm", workbench && className == "form-input")}}"
+    {{if workbench}}data-wb-theme-path="{{path}}"{{end}}
+{{- end}}
 
 {{block themeFont(name, path)}}
     {{yield themeField(name=name, path=path, label=t("thmFontFamily", "字体")) content}}
@@ -390,7 +393,7 @@
 {{block themeOverrideColor(path, label)}}
 <div class="wb-field">
     <label for="wb-override-{{path}}">{{label}}</label>
-    <input type="text" id="wb-override-{{path}}" data-wb-setting="settings.themeOverride.{{path}}" :value='.Settings.ThemeOverrides[path] ?? ""' t:placeholder="wbThmOverridePh|留空跟随站点主题" spellcheck="false">
+    <input type="text" id="wb-override-{{path}}" data-wb-setting="settings.themeOverride.{{path}}" :value='.Settings.ThemeOverrides[path] ?? ""' t:placeholder="wbThmOverridePh|留空跟随站点主题" spellcheck="false" class="form-input form-input--sm">
 </div>
 {{end}}
 

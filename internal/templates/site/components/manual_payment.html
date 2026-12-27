@@ -1,0 +1,13 @@
+{{block bankInstructions(bank)}}
+<section class="sky-user-fields" data-manual-payment>
+<h4>{{bank.Title}}</h4>
+<p t="growBankScope">请严格按当前订单的币种、金额和订单号转账。到账由运营核对后确认；页面不会自动扣款。银行资料属于此订单冻结的收款指引。</p>
+<dl class="sky-user-meta">
+{{if bank.BankDetails["bank_name"]}}<dt t="growBank">开户银行</dt><dd>{{bank.BankDetails["bank_name"]}}</dd>{{end}}
+{{if bank.BankDetails["account_name"]}}<dt t="growBankName">收款人</dt><dd>{{bank.BankDetails["account_name"]}}</dd>{{end}}
+{{if bank.BankDetails["account_number"]}}<dt t="growBankNumber">收款账号</dt><dd>{{bank.BankDetails["account_number"]}}</dd>{{end}}
+{{if bank.BankDetails["iban"]}}<dt>IBAN</dt><dd>{{bank.BankDetails["iban"]}}</dd>{{end}}
+{{if bank.BankDetails["bic_swift"]}}<dt>BIC / SWIFT</dt><dd>{{bank.BankDetails["bic_swift"]}}</dd>{{end}}
+</dl><p>{{bank.Instructions}}</p>
+</section>
+{{end}}

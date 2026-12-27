@@ -17,6 +17,7 @@ interface SiteUserRoot extends HTMLElement {
     _userChecking?: boolean;
     _userPreviewState?: string | null;
     _userAuthenticated?: boolean;
+ _userSubject?: string;
     _userAccountReady?: boolean;
     _userNotice?: string;
     _userAfterLogin?: boolean;
@@ -59,6 +60,7 @@ interface SiteDataErrorDetail {
         return Number.isNaN(date.getTime()) ? '—' : new Intl.DateTimeFormat(global.document.documentElement.lang || undefined, {dateStyle:'medium', timeStyle:'short'}).format(date);
     }
     function enable(root: SiteUserRoot): void {
+ root.querySelectorAll<HTMLButtonElement>('[data-user-business-load]').forEach(button=>{button.disabled=!root._userAuthenticated||!!root._userPreviewState;});
         var blocked = !root._userReady || root._userChecking || (!root._userPreviewState && !global.WPSiteSession?.csrfToken) ||
             root._userPreviewState === 'loading' || root._userPreviewState === 'submitting';
         root.querySelectorAll<HTMLFieldSetElement>('[data-user-fields]').forEach(function (fieldset) {
@@ -84,6 +86,7 @@ interface SiteDataErrorDetail {
     function show(root: SiteUserRoot, mode: string, focus: boolean): void {
         if (privateModes.indexOf(mode) >= 0 && !root._userAuthenticated) mode = 'login';
         if (!root.querySelector('[data-user-section="' + mode + '"]')) return;
+        if (mode !== 'account') clearBusiness(root);
         root.setAttribute('data-user-active', mode);
         var permitted = publicModes.indexOf(mode) >= 0 || !!root._userAuthenticated;
         root.querySelectorAll<HTMLElement>('[data-user-section]').forEach(function (section) { section.hidden = !permitted || section.getAttribute('data-user-section') !== mode; });
@@ -132,7 +135,16 @@ interface SiteDataErrorDetail {
         writeText(root, '[data-site-status]', message);
         root.querySelector('[data-site-status]')?.setAttribute('data-tone', 'info');
     }
+    function clearBusiness(root: SiteUserRoot): void {
+        root.querySelectorAll<HTMLElement>('[data-user-business-result]').forEach(host => {
+            const next = host.cloneNode(false) as HTMLElement;
+            next.removeAttribute('aria-busy');
+            host.replaceWith(next);
+        });
+    }
     function forgetPrivate(root: SiteUserRoot): void {
+        clearBusiness(root);
+        delete root._userSubject;
         root._userAuthenticated = root._userAccountReady = false;
         pendingPrivate.forEach(function (reading) { reading.obsolete = true; });
         root.querySelectorAll<HTMLFormElement>('[data-user-section="profile"] form, [data-user-section="preference"] form, [data-user-section="password"] form').forEach(function (form) {
@@ -146,6 +158,7 @@ interface SiteDataErrorDetail {
         root.querySelectorAll('[data-user-account-read], [data-user-devices-read]').forEach(function (node) {
             node.removeAttribute('data-site-read');
             node.removeAttribute('data-site-view');
+            node.replaceWith(node.cloneNode(false));
         });
     }
     function confirmSession(source: SiteUserRoot, login: boolean): void {
@@ -180,18 +193,21 @@ interface SiteDataErrorDetail {
         var first = !root._userReady;
         var afterLogin = root._userAfterLogin;
         delete root._userAfterLogin;
-        root._userChecking = typeof data?.authenticated !== 'boolean' || (!root._userPreviewState && !global.WPSiteSession?.csrfToken);
+        root._userChecking = typeof data?.authenticated !== 'boolean' || typeof data.subject !== 'string' || (data.authenticated && !data.subject) || (!root._userPreviewState && !global.WPSiteSession?.csrfToken);
         root._userReady = !root._userChecking;
         var authenticated = !!root._userReady && !!data.authenticated;
-        if (!authenticated && root._userAuthenticated) forgetPrivate(root);
+        var signedIn = authenticated && !root._userAuthenticated;
+        if (root._userAuthenticated && (!authenticated || root._userSubject !== data.subject)) forgetPrivate(root);
         root._userAuthenticated = authenticated;
+        root._userSubject = authenticated ? data.subject : '';
         var mode = root.getAttribute('data-user-active') || root.getAttribute('data-user-form') || 'login';
         if (first && root._userReady && !root._userPreviewState) {
             var params = new URLSearchParams(global.location.search);
             root.querySelectorAll<HTMLInputElement>('[data-user-section="reset"] [name="key"], [data-user-section="reset"] [name="email"]').forEach(function (input) { input.value = params.get(input.name) || ''; });
             if (params.get('key') && params.get('email')) mode = 'reset';
         }
-        if ((first || afterLogin) && authenticated && ['login','register'].includes(mode)) mode = 'account';
+        // 同页每个实例都跟随真实会话；导航与作者成功动作仍只属于发起实例。
+        if ((first || afterLogin || signedIn) && authenticated && ['login','register'].includes(mode)) mode = 'account';
         var pendingPart = root._userPendingPart;
         delete root._userPendingPart;
         if (pendingPart && authenticated) mode = pendingPart;
@@ -248,9 +264,30 @@ interface SiteDataErrorDetail {
         host.querySelector<HTMLElement>('[data-user-empty]')!.hidden = devices.length !== 0;
         enable(root);
     }
+    // 业务卡片的 DOM 身份只属于本账号组件宿主；重复加载与多实例均不会互写。
+    runtime.registerControl<HTMLElement>('[data-user-business-result] > section', 'UserBusinessCard', card => {
+        const host=card.parentElement;
+        if (!host?.id) return;
+        const ids=new Map<string,string>();
+        const rootID=host.id+'-card';
+        if (card.id) ids.set(card.id,rootID);
+        card.querySelectorAll<HTMLElement>('[id]').forEach(node=>ids.set(node.id,host.id+'-'+node.id));
+        card.id=rootID;
+        card.querySelectorAll<HTMLElement>('[id]').forEach(node=>{node.id=ids.get(node.id) || node.id;});
+        [card,...card.querySelectorAll<HTMLElement>('*')].forEach(node=>{
+            for (const key of ['data-read-target','data-write-target']) {
+                const target=node.getAttribute(key);
+                if (target?.startsWith('#') && ids.has(target.slice(1))) node.setAttribute(key,'#'+ids.get(target.slice(1))!);
+            }
+            for (const key of ['for','form','aria-controls','aria-describedby','aria-labelledby']) {
+                const value=node.getAttribute(key);
+                if (value) node.setAttribute(key,value.split(/\s+/).map(id=>ids.get(id) || id).join(' '));
+            }
+        });
+    });
     siteData!.register('userSession', function (node, data) {
-        if (!data || typeof data !== 'object' || !('authenticated' in data) || typeof data.authenticated !== 'boolean') return;
-        renderSession(node as SiteUserRoot, {authenticated: data.authenticated});
+        if (!data || typeof data !== 'object' || !('authenticated' in data) || typeof data.authenticated !== 'boolean' || !('subject' in data) || typeof data.subject !== 'string') return;
+        renderSession(node as SiteUserRoot, {authenticated: data.authenticated, subject:data.subject});
     });
     siteData!.register('userAccount', function (node, data) {
         if (!data || typeof data !== 'object' || !('username' in data) || typeof data.username !== 'string') return;
@@ -295,7 +332,7 @@ interface SiteDataErrorDetail {
         root._userPreviewState = state;
         var mode = root.getAttribute('data-user-active') || root.getAttribute('data-user-form') || 'account';
         if (!root._userReady && state === 'success') { mode = 'account'; root.setAttribute('data-user-active', mode); }
-        renderSession(root, {authenticated:state !== 'unauthenticated' && state !== 'forbidden' && (state === 'success' || privateModes.indexOf(mode) >= 0)});
+        renderSession(root, {subject:'preview-subject',authenticated:state !== 'unauthenticated' && state !== 'forbidden' && (state === 'success' || privateModes.indexOf(mode) >= 0)});
         applyPreviewState(root);
     }, previewStates);
     siteData!.registerPreview('userAccount', function (node, state) {

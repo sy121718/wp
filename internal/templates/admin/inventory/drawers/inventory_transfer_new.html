@@ -15,10 +15,32 @@
     </div>
     <div class="form-group">
         <label class="form-label req" t="invTrLines">调拨明细</label>
-        <div class="transfer-lines" data-transfer-lines data-transfer-lines-name="lines" data-transfer-options-url="/api/inventory/transfer/stock-options">
+        <div class="transfer-lines" data-transfer-lines data-transfer-lines-name="lines" data-transfer-options-url="/api/inventory/transfer/stock-options"
+             t:data-batch-need-wh="trPickNeedWh|请先选择源仓"
+             t:data-batch-empty="trPickEmpty|没有符合条件的可调货品"
+             t:data-batch-qty-ph="trPickQtyPh|调拨数"
+             t:data-batch-selected-tpl="trPickPicked|已勾选 {n} 项">
             <div data-transfer-lines-body></div>
             <p class="hint" data-transfer-lines-empty hidden t="invTrLinesEmpty">这个仓里没有可调的货（可售为 0）</p>
-            <button type="button" class="btn btn-sm" data-transfer-line-add t="invTrLineAdd">加一行</button>
+            <div class="action-row">
+                <button type="button" class="btn btn-sm" data-transfer-line-add t="invTrLineAdd">加一行</button>
+                <button type="button" class="btn btn-sm btn-primary" data-transfer-batch-toggle t="trPickOpen">按商品分组批量选品</button>
+            </div>
+            <section class="card card-body" data-transfer-batch-panel hidden>
+                <div class="action-row">
+                    <strong t="trPickTitle">按商品分组批量选品</strong>
+                    <button type="button" class="btn btn-sm btn-ghost" data-transfer-batch-expand t="trPickOpenAll">全部展开</button>
+                    <button type="button" class="btn btn-sm btn-ghost" data-transfer-batch-collapse t="trPickFoldAll">全部折叠</button>
+                    <button type="button" class="btn btn-sm btn-ghost" data-transfer-batch-close t="uiActionCancel">取消</button>
+                </div>
+                <input type="search" class="form-input" data-transfer-batch-search t:placeholder="trPickSearchPh|搜索商品名 / 规格 / SKU 编码" autocomplete="off">
+                <p class="hint" data-transfer-batch-hint hidden></p>
+                <div class="stack" data-transfer-batch-groups></div>
+                <div class="action-row">
+                    <span class="hint" data-transfer-batch-count></span>
+                    <button type="button" class="btn btn-sm btn-primary" data-transfer-batch-confirm t="trPickConfirm">添加到调拨明细</button>
+                </div>
+            </section>
         </div>
     </div>
     <input x-field t:label="invTrRemark|备注" class="form-input" id="tr-create-remark" type="text" name="remark" maxlength="200" autocomplete="off">

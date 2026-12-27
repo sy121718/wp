@@ -8,7 +8,7 @@ import (
 )
 
 func TestNativeBulkSubmitter(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/bulk_bar.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/bulk_bar.html"}))
 	set.AddGlobal("t", func(key, fallback string) string { return fallback })
 	calls := 0
 	set.AddGlobal("target", func(path string) string { calls++; return path })

@@ -1,0 +1,103 @@
+{{import "role_name.html"}}
+{{pid := .ProjectID}}
+{{etype := .EntityType}}
+{{eid := .EntityID}}
+{{lang := .Lang}}
+<section class="card card-body l10n-entity-ai" aria-labelledby="l10n-entity-title">
+    <h3 class="l10n-ai-box-title" id="l10n-entity-title">
+        <template x-switch="etype">
+            <template x-case="article" t="trAIArticle">AI 翻译本篇文章</template>
+            <template x-case="product" t="trAIProduct">AI 翻译此商品</template>
+            <template x-case="page" t="trAIPage">AI 翻译本页</template>
+            <template x-case="block" t="trAIBlock">AI 翻译此区块</template>
+            <template x-default t="trAIDraft">AI 翻译当前内容</template>
+        </template>
+    </h3>
+    {{if len(.AITargetLangs) == 0}}
+        <p class="form-hint" t="trAINone">当前工程尚未启用其他语言。请先启用目标语言。</p>
+    {{else if !.AIReady}}
+        <p class="form-hint" t="trAIUnavailable">AI 预译暂不可用。请核对翻译配置或稍后重试。</p>
+    {{else}}
+        <div class="action-row">
+            <span class="form-hint" t="trAITargets">已启用的目标语言</span>
+            {{range _, code := .AITargetLangs}}
+                <span x-badge tone="mute">{{code}}</span>
+            {{end}}
+        </div>
+        <p class="form-hint">{{ t("trAIBatch", "按已保存的原文生成草稿，可能产生模型费用。每次最多排队 {limit} 条，超出部分请分批提交。", map("limit", .AIBatchLimit)) }}</p>
+        <div class="action-row">
+            {{if .AILangEnabled}}
+            <form data-write method="post" action="/api/translations/ai" data-write-target="result" data-write-swap="innerHTML"
+                  t:data-confirm="trAIAssure|确认使用已保存的原文排队生成翻译草稿？这可能产生模型费用。">
+                {{csrfField()}}
+                <input type="hidden" name="projectId" :value="pid">
+                <input type="hidden" name="entityType" :value="etype">
+                <input type="hidden" name="entityId" :value="eid">
+                <input type="hidden" name="action" value="enqueue">
+                <input type="hidden" name="mode" value="entity">
+                <input type="hidden" name="lang" :value="lang">
+                <button type="submit" class="btn btn-primary btn-sm" :disabled=".AIEligible == 0">{{ t("trAIOne", "翻译到 {lang}（{count} 条）", map("lang", lang, "count", .AIEligible)) }}</button>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <div data-write-result aria-live="polite"></div>
+            </form>
+            {{else}}
+            <span class="form-hint" t="trAIChoose">当前语种不是已启用的目标语言。请选择已启用的语种。</span>
+            {{end}}
+            {{if !.AILangEnabled || len(.AITargetLangs) > 1}}
+            <form data-write method="post" action="/api/translations/ai" data-write-target="result" data-write-swap="innerHTML"
+                  t:data-confirm="trAIAllAsk|确认向全部已启用的目标语言提交一批翻译？这可能产生模型费用。">
+                {{csrfField()}}
+                <input type="hidden" name="projectId" :value="pid">
+                <input type="hidden" name="entityType" :value="etype">
+                <input type="hidden" name="entityId" :value="eid">
+                <input type="hidden" name="action" value="enqueue">
+                <input type="hidden" name="mode" value="all">
+                <button type="submit" class="btn btn-sm" :disabled=".AIEligibleAll == 0">{{ t("trAIAll", "翻译到全部启用语言（{count} 条）", map("count", .AIEligibleAll)) }}</button>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <div data-write-result aria-live="polite"></div>
+            </form>
+            {{end}}
+            <button type="button" class="btn btn-sm btn-ghost" :data-read-src='queryURL("/api/translations/ai/progress", "projectId", pid)'
+                    data-read-target="#l10n-project-progress" data-read-swap="innerHTML" t="trAIProgress">查看工程翻译进度</button>
+        </div>
+        <p x-if=".AIEligibleAll == 0" class="form-hint" t="trAINothing">暂无可排队的条目。请检查已排队的任务或待审草稿。</p>
+        <p class="form-hint" t="trAIDetails">数量为打开页面时可排队的条目。完成后请先保存手工修改，再重新打开本页核对草稿。审核通过后译文才会生效。</p>
+        <div id="l10n-project-progress" aria-live="polite"></div>
+        {{if len(.AIRoleFields) > 0 && len(.AIRoles) > 0}}
+        <details>
+            <summary class="card-title" t="trRoleTry">按市场角色试写一个字段</summary>
+            <form class="form-stack" data-write method="post" action="/api/translations/ai/role-preview"
+                  data-write-target="result" data-write-swap="innerHTML"
+                  t:data-confirm="trRoleAsk|确认将这个字段的已保存原文交给模型生成一份候选文案？可能产生费用。">
+                {{csrfField()}}
+                <input type="hidden" name="projectId" :value="pid">
+                <input type="hidden" name="entityType" :value="etype">
+                <input type="hidden" name="entityId" :value="eid">
+                <input type="hidden" name="lang" :value="lang">
+                <p class="form-hint">{{t("trRoleHint", "仅列出适用于 {lang} 的角色和不超过 {limit} 个字符的文本字段。可以反复试写，每次可能产生费用。不会保存或替换译文。", map("lang", lang, "limit", .AIRoleMaxRunes))}}</p>
+                <div class="form-grid">
+                    <select x-field t:label="trRoleField|已保存的原文" class="form-select" id="l10n-role-field" name="slotPath" required>
+                        {{range _, field := .AIRoleFields}}
+                            <option :value="field.Path">{{t(slotKey(field.Path), field.Path)}} · {{truncateWidth(field.Source, 48)}}</option>
+                        {{end}}
+                    </select>
+                    <select x-field t:label="wbRolePick|预设角色" class="form-select" id="l10n-role" name="role" required>
+                        {{range _, role := .AIRoles}}
+                            <option :value="role">{{yield marketRole(code=role)}}</option>
+                        {{end}}
+                        {{range _, opt := .AIExperts}}
+                            <option :value="opt.Ref">{{opt.Name}} · {{yield marketRole(code=opt.Base)}}</option>
+                        {{end}}
+                    </select>
+                </div>
+                <div class="action-row">
+                    <p class="form-hint" t="trRolePersonal">页面仅使用所属站点的个人角色，共享内容仅使用工程角色。只列出语种匹配且未绑定技能或复核人的市场角色。选中后会将其偏好和背景发给模型。</p>
+                    <button type="submit" class="btn btn-sm" t="trRolePreview">生成候选文案</button>
+                </div>
+                <p class="form-hint" data-write-status role="status" hidden></p>
+                <div data-write-result aria-live="polite"></div>
+            </form>
+        </details>
+        {{end}}
+    {{end}}
+</section>

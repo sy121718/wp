@@ -1,0 +1,19 @@
+{{import "product_launch.html"}}
+{{yield launchPanel(project=.Scope.ProjectID, product="", next="basic") content}}
+    {{yield launchNotice(status=.DefaultProductStatus ?? "")}}
+    {{yield launchStep(key="basic", title=t("pdBasicTitle", "基本信息"), target="#create-name") content}}
+        <p t="pLaunchCreate">填写商品名称。一个规格选简单商品，多种颜色或尺寸选可变商品，多件组合销售选套装。</p>
+    {{end}}
+    {{yield launchStep(key="price", title=t("pEditDefPrice", "默认价格"), target="#create-price-switch") content}}
+        <p t="pLaunchPriceNew">勾选设置默认价格后填写金额。创建后请逐个核对变体的实际售价和库存。</p>
+    {{end}}
+    {{if len(.Sites) > 0}}
+        {{yield launchStep(key="targets", title=t("pubTargets", "投放站点"), target="#create-targets") content}}
+            <p t="pLaunchSites">只勾选计划销售的站点。勾选决定投放范围，访客能否看到商品还取决于上架状态和各站点发布结果。</p>
+        {{end}}
+    {{end}}
+    {{yield launchStep(key="save", title=t("pNewSubmit", "新建商品"), target="#create-product-submit") content}}
+        <p t="pLaunchSubmit">确认无误后，手动点击表单中的「新建商品」。向导不会替你提交。</p>
+        <p x-if='canAccess("/api/product/update", "POST")' t="pLaunchResume">创建成功后可在编辑页继续检查。</p>
+    {{end}}
+{{end}}

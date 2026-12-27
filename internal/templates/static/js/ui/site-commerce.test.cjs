@@ -17,7 +17,7 @@ function node(attrs={}) {
 function row(root) {
  const r=node(),parts=new Map();
  for(const s of ['[data-cart-name]','[data-cart-variant]','[data-cart-unit]','[data-cart-line]','[data-cart-stock]','.sky-cart-qty-input'])parts.set(s,node());
- // site_cart.jet 的两份表单共用数量端点，移除表单独立提交隐藏值 0。
+ // site_cart.html 的两份表单共用数量端点，移除表单独立提交隐藏值 0。
  r.forms=[true,false].map(update=>{
   const form=formNode({'data-cart-operation':'quantity',...(update?{'data-cart-update':''}:{})});
   form.variant=node();form.quantity=update?parts.get('.sky-cart-qty-input'):node();
@@ -145,17 +145,23 @@ function checkoutFixture() {
   if(tag==='select')select=el;
   return el;
  };
+ const holder=e.document.createElement('label');
+ select=e.document.createElement('select');
+ select.disabled=true;
+ holder.hidden=true;
+ holder.querySelector=s=>s==='select[name="paymentMethod"]'?select:null;
  country.value='CN';
  country.addEventListener=(key,fn)=>{handlers[key]=fn;};
  form.addEventListener=country.addEventListener;
  form.querySelector=s=>({
-  '[data-component-part="checkout"]':{prepend(){}},
+  '[data-component-part="checkout"]':{querySelector:s=>s==='[data-payment-choice]'?holder:null},
   '[name="country"]':country,
   '[data-write-status]':status
  })[s]??null;
  e.window.fetch=(url,init)=>new Promise((resolve,reject)=>requests.push({url,init,resolve,reject}));
  const refresh=()=>e.views.cartState(root,snapshot([item()],2468));
  refresh();
+ assert.equal(holder.hidden,false);
  const blocked=()=>{
   let stopped=false,prevented=false;
   handlers.submit({preventDefault(){prevented=true;},stopImmediatePropagation(){stopped=true;}});

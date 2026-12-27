@@ -1,0 +1,71 @@
+.product-launch-panel {
+    margin-block-start: var(--sp-sm);
+    border: 1px solid var(--sky-c-border);
+    border-radius: var(--r-md);
+    overflow-wrap: anywhere;
+}
+.product-launch-bar,
+.product-launch-panel [data-launch-pick] {
+    display: flex;
+    align-items: center;
+    gap: var(--sp-xs);
+    flex-wrap: wrap;
+    padding: var(--sp-xs) var(--sp-sm);
+}
+.product-launch-position {
+    padding: 0 var(--sp-sm) var(--sp-xs);
+    color: var(--sky-c-text-mute);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+.product-launch-bar [data-launch-minimize],
+.product-launch-bar [data-launch-ask] {
+    margin-inline-start: auto;
+}
+.product-launch-list {
+    overflow: auto;
+    overscroll-behavior: contain;
+    max-block-size: min(28dvh, 250px);
+    padding-inline: var(--sp-xs);
+    border-block: 1px solid var(--sky-c-border);
+}
+.product-launch-list > .form-hint {
+    padding-inline: var(--sp-sm);
+    margin-block: var(--sp-xs);
+    font-size: 12px;
+    line-height: 1.5;
+}
+.product-launch-panel [data-launch-step] {
+    border-inline-start: 3px solid transparent;
+    margin-block: var(--sp-xs);
+}
+.product-launch-panel [data-launch-step]:has([data-launch-help]:not([hidden])) {
+    border-color: var(--sky-c-primary);
+    background-color: color-mix(in srgb, var(--sky-c-primary) 6%, transparent);
+}
+.product-launch-panel [data-launch-pick] {
+    width: 100%;
+    min-block-size: 32px;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    justify-content: space-between;
+}
+.product-launch-panel [data-launch-pick]:is(:hover, :focus-visible, [aria-expanded=true]) {
+    color: var(--sky-c-primary);
+    font-weight: 600;
+}
+.product-launch-panel [data-launch-help] {
+    padding: 0 var(--sp-sm) var(--sp-sm);
+    line-height: 1.6;
+}
+.product-launch-panel [data-launch-help] p {
+    margin: 0 0 var(--sp-xs);
+}
+@media (max-width: 480px) {
+    .product-launch-list { max-block-size: min(32dvh, 220px); }
+    .product-launch-bar .btn { white-space: normal; }
+}

@@ -1,5 +1,6 @@
 {* @route GET /admin/inventory/purchases/detail/returns *}
 {* 采购单退货与附件面板片段：按需加载（pd-extra 页签激活时请求）。 *}
+{{selectedProject := .SelectedProject ?? ""}}
 <section class="card card-body">
     <h2 class="card-title" t="pdReturnsTitle">退货记录</h2>
     {{if len(.Returns) == 0}}
@@ -8,17 +9,26 @@
     <table x-table class="data-table">
         <template x-slot="head">
             <th t="retNo">退货单号</th>
+            <th t="purColWarehouse">仓库</th>
             <th t="retReason">原因</th>
             <th t="billAmount">金额</th>
             <th t="purColOperator">操作人</th>
             <th t="retCreatedAt">退货时间</th>
+            <th t="uiColActions">操作</th>
         </template>
         <tr x-for="r in .Returns">
+            {{retID := r.ID ?? ""}}
             <td t:data-label="retNo|退货单号"><code>{{r.ReturnNo}}</code></td>
+            <td t:data-label="purColWarehouse|仓库">{{textOr(r.WarehouseName ?? "", textOr(r.WarehouseID ?? "", "—"))}}</td>
             <td t:data-label="retReason|原因">{{textOr(r.Reason, "—")}}</td>
             <td t:data-label="billAmount|金额">{{textOr(r.BaseCurrency, r.Currency)}} {{ fixed(r.BaseTotal, 2) }}</td>
             <td t:data-label="purColOperator|操作人">{{textOr(r.OperatorName, "—")}}</td>
             <td t:data-label="retCreatedAt|退货时间">{{r.CreateTime}}</td>
+            <td t:data-label="uiColActions|操作">
+                <button x-if="retID" x-drawer-trigger type="button" class="btn btn-sm btn-ghost" size="wide"
+                        :src='queryURL("/admin/purchases/returns/detail", "project", selectedProject, "id", retID)'
+                        t:title="retDetail|退货详情" t="retView">查看详情</button>
+            </td>
         </tr>
     </table>
     {{end}}

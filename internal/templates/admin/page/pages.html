@@ -163,6 +163,9 @@
                     <td x-row-actions>
                         {{if canEdit}}
                         <a class="btn btn-sm" :href='sprintf("/workbench?id=%s", p.ID)' t="pgListActEdit">编辑</a>
+                        <a class="btn btn-sm btn-ghost" target="_blank" rel="noopener"
+                           :href='selectedLang != "" ? queryURL("/workbench/preview", "id", p.ID, "lang", selectedLang) : queryURL("/workbench/preview", "id", p.ID)'
+                           t:title="pgListDraft|草稿" t="wbActionPreview">预览</a>
                         {{end}}
                         {{openPath := ""}}
                         {{if p.Active && p.ActivePath != ""}}{{openPath = p.ActivePath}}{{end}}
@@ -172,14 +175,12 @@
                                 {{if pub.Lang == selectedLang && pub.ActivePath != ""}}{{openPath = pub.ActivePath}}{{end}}
                             {{end}}
                         {{end}}
-                        {{if openPath != "" || canEdit}}
-                        <a class="btn btn-sm btn-ghost" :href='openPath != "" ? (openPath) : sprintf("/workbench/preview?id=%s", p.ID)' target="_blank" t="pgListActOpen">打开页面</a>
-                        {{end}}
+                        <a x-if='openPath != ""' class="btn btn-sm btn-ghost" :href="openPath" target="_blank" rel="noopener" t:title="pgListActLive|线上" t="pgListActOpen">打开页面</a>
                         {{if openPath != "" && canReadInbox}}
                         <a class="btn btn-sm btn-ghost" :href='sprintf("/admin/pages/form-inbox?pageId=%s&locale=%s", p.ID, selectedLang)' t="formInbox">表单收件</a>
                         {{end}}
                         {{if canTranslate}}
-                        <a class="btn btn-sm btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", p.ProjectID, "type", "page", "entityId", p.ID) }}" t="pgListActionTrs">多语言</a>
+                        <a x-if='canAccess("/api/translations/list", "GET")' class="btn btn-sm btn-ghost" href="{{ route("admin.l10n.translationsEdit", "projectId", p.ProjectID, "type", "page", "entityId", p.ID) }}" t="pgListActionTrs">多语言</a>
                         {{end}}
                         {{if canDelete}}
                         <button type="submit" form="page-del-{{p.ID}}" class="btn btn-sm btn-danger" t="uiActionDelete">删除</button>

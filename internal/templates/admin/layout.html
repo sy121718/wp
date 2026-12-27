@@ -1,4 +1,4 @@
-{* layout.jet — 后台布局骨架，所有后台页面继承此模板 *}
+{* layout.html — 后台布局骨架，所有后台页面继承此模板 *}
 <!DOCTYPE html>
 {* 语言：由 withI18n 注入（zh-CN / en-US）；缺数据时回退 zh-CN，不报错 *}
 <html data-ui-surface="console"
@@ -103,7 +103,7 @@
                         <option :value="l.Code" :selected="l.Active">{{l.Label}}</option>
                         {{end}}
                     </select>
-                    <noscript><button type="submit" class="lang-submit">→</button></noscript>
+                    <noscript><button type="submit" class="btn btn-icon lang-submit" t:aria-label="navLangLabel|语言">→</button></noscript>
                 </form>
                 {* 主题切换：行为在 js/ui/theme-boot.js（aria-pressed 由控件维护）。
                    head 里那段「CSS 前设 data-theme」的防闪烁脚本不动 —— 它必须同步且靠前。 *}

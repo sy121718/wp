@@ -23,6 +23,8 @@
             {{yield productStatus(status=p.Status)}}
         </div>
         <div class="page-actions">
+            <a x-if='canAccess("/api/translations/list", "GET")' class="btn btn-ghost" data-translate-entity="product" target="_blank" rel="noopener noreferrer"
+               :href='route("admin.l10n.translationsEdit", "projectId", selectedProject, "type", "product", "entityId", p.ID)' t="trEditSaved">翻译已保存内容</a>
             <a class="btn btn-ghost" href="{{ queryURL("/admin/products", "project", selectedProject) }}">← {{ t("pdBack", "返回列表") }}</a>
             {{if canAssign}}
             <button x-drawer-trigger type="button" class="btn btn-ghost"

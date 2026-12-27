@@ -34,6 +34,7 @@ export interface TemplateEditorMeta {
 }
 
 export interface FabStreamChunk {
+    roleMatch?: RoleMatch;
     kind: string;
     text?: string;
     answer?: string;
@@ -43,6 +44,8 @@ export interface FabStreamChunk {
 }
 
 export interface WorkbenchStreamChunk {
+    roleMatch?: RoleMatch;
+    seoSuggestion?: WorkbenchSEOSuggestion;
     workflowStep?: WorkbenchWorkflowStep;
     kind: string;
     taskId?: string;
@@ -59,6 +62,19 @@ export interface WorkbenchStreamChunk {
 }
 
 export interface WorkbenchStreamReq {
+    expertId?: string;
+    expertVersion?: number;
+    disableAutoRole: boolean;
+    researchId?: string;
+    specialist?: string;
+    operationExpert?: string;
+    operationId?: string;
+    operationVersion?: number;
+    operationKind?: string;
+    operationBody?: string;
+    operationMode?: string;
+    browserOrigin?: string;
+    browserKey?: string;
     skillInput?: string;
     workflow?: string;
     fileText: string;
@@ -80,6 +96,85 @@ export interface WorkbenchStreamReq {
     input: string;
     images?: Array<string>;
     imageLabels?: Array<string>;
+}
+
+export interface BrowserClaimReq {
+    projectId: string;
+    siteId: string;
+    browserKey: string;
+}
+
+export interface BrowserResultReq {
+    projectId: string;
+    siteId: string;
+    browserKey: string;
+    token: string;
+    ok: boolean;
+    result?: unknown;
+}
+
+export interface BrowserJobResp {
+    token?: string;
+    action?: string;
+    html?: string;
+    width?: number;
+    height?: number;
+    limit?: number;
+    ref?: string;
+    delta?: number;
+}
+
+export interface BrowserAcceptedResp {
+    accepted: boolean;
+}
+
+export interface BrowserObservation {
+    audit?: BrowserAudit;
+    url?: string;
+    title?: string;
+    text?: string;
+    refs?: Array<BrowserRef>;
+    confirmed?: boolean;
+}
+
+export interface BrowserAudit {
+    description: string;
+    headings: Array<BrowserHeading> | null;
+    images: number;
+    missingAlt: number;
+    links: number;
+    unlabeledLinks: number;
+    navLinks: number;
+    actions: Array<string> | null;
+    viewportWidth: number;
+    contentWidth: number;
+    bodyFontSize: number;
+    bodyColor: string;
+    background: string;
+    fontFamily: string;
+    truncated: boolean;
+}
+
+export interface BrowserHeading {
+    level: number;
+    text: string;
+}
+
+export interface BrowserRef {
+    ref: string;
+    role: string;
+    label: string;
+}
+
+export interface WorkbenchReplicaResp {
+    taskId: string;
+    summary: string;
+    sections: number;
+    limitations: Array<string> | null;
+    corrections: Array<string> | null;
+    desktop: ReplicaComparison;
+    mobile: ReplicaComparison;
+    actionConfirm: ActionConfirmCardResp;
 }
 
 export interface WorkbenchFileImportResp {
@@ -261,6 +356,27 @@ export interface ProductUpdateReq {
     targetSitesPresent: string;
 }
 
+export interface AdjustOrderItemsReq {
+    projectId: string;
+    orderId: number;
+    reason: string;
+    items: Array<AdjustOrderItemLine> | null;
+}
+
+export interface OrderVariantLookupItem {
+    productId: string;
+    variantId: string;
+    productName: string;
+    variantLabel: string;
+    sku: string;
+    price: number;
+    priceText: string;
+    isBundle: boolean;
+    available: number;
+    hasAvailable: boolean;
+    skuLines: Array<OrderVariantSKULineResp> | null;
+}
+
 export interface CreateTagReq {
     projectId: string;
     name: string;
@@ -361,6 +477,16 @@ export interface AutomationTemplateOption {
     name: string;
 }
 
+export interface RoleMatch {
+    plan?: string;
+    base: string;
+    source: string;
+    reason: string;
+    name?: string;
+    skillKey?: string;
+    reviewer?: string;
+}
+
 export interface ActionConfirmCardResp {
     actionId: string;
     method: string;
@@ -377,6 +503,13 @@ export interface PreviewCardResp {
     title?: string;
     previewUrl: string;
     summary?: string;
+}
+
+export interface WorkbenchSEOSuggestion {
+    reportId: string;
+    projectId: string;
+    title: string;
+    description: string;
 }
 
 export interface WorkbenchWorkflowStep {
@@ -425,6 +558,14 @@ export interface SessionTelemetryResp {
     tokensPerSec: number;
     totalLatencyMs: number;
     compactCount: number;
+}
+
+export interface ReplicaComparison {
+    originalPreview: string;
+    draftPreview: string;
+    changedPct: number;
+    meanError: number;
+    initialError: number;
 }
 
 export interface AnalysisPage {
@@ -487,6 +628,23 @@ export interface ModelEntry {
     inputTypes: Array<string> | null;
 }
 
+export interface AdjustOrderItemLine {
+    selections?: Array<PurchaseSelectionReq>;
+    orderItemId: number;
+    productId: string;
+    variantId: string;
+    skuCode: string;
+    quantity: number;
+    unitPrice: string;
+    unitPriceCents?: number;
+    skuLines?: Array<PackageSkuLine>;
+}
+
+export interface OrderVariantSKULineResp {
+    skuCode: string;
+    qty: number;
+}
+
 export interface VariantWriteRowReq {
     variantId: string;
     skuCode: string;
@@ -503,4 +661,15 @@ export interface AttributeValueReq {
     label: string;
     sort: number;
     enabled: boolean | null;
+}
+
+export interface PurchaseSelectionReq {
+    itemId: string;
+    variantId: string;
+    quantity: number;
+}
+
+export interface PackageSkuLine {
+    skuCode: string;
+    qty: number;
 }

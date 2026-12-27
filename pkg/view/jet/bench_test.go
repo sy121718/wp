@@ -18,12 +18,12 @@ var benchRenderRows = []benchRow{{"alpha", 1}, {"beta", 2}, {"gamma", 3}, {"delt
 // 写入缓冲、交给 ResponseWriter。用于量出缓冲区池化的收益。
 func BenchmarkJetInstanceRender(b *testing.B) {
 	loader := jet.NewInMemLoader()
-	loader.Set("bench.jet", "<ul>{{range _, r := .rows}}<li>{{r.Title}}={{r.Count}}</li>{{end}}</ul>")
+	loader.Set("bench.html", "<ul>{{range _, r := .rows}}<li>{{r.Title}}={{r.Count}}</li>{{end}}</ul>")
 	set := jet.NewSet(loader, jet.WithSafeWriter(nil))
 
 	inst := &jetInstance{
 		set:  set,
-		name: "bench.jet",
+		name: "bench.html",
 		data: map[string]any{"rows": benchRenderRows},
 	}
 

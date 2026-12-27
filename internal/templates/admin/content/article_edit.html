@@ -24,6 +24,8 @@
             {{end}}
         </div>
         <div class="page-actions">
+            <a x-if='!.IsNew && !.EditUnavailable && canAccess("/api/translations/list", "GET")' class="btn btn-ghost" data-translate-entity="article" target="_blank" rel="noopener noreferrer"
+               :href='route("admin.l10n.translationsEdit", "projectId", form.ProjectID, "type", "article", "entityId", form.ID)' t="trEditSaved">翻译已保存内容</a>
             {{if !.IsNew}}
             <a class="btn" href="{{ queryURL("/admin/articles/detail", "projectId", form.ProjectID, "id", form.ID) }}" t="pRowDetail">详情</a>
             <a class="btn btn-ghost" :href='queryURL("/admin/comments", "project", form.ProjectID, "entityType", "article", "entityId", form.ID)' t="artsComments">评论</a>
@@ -109,7 +111,7 @@
                 </div>
             </div>
             <div class="article-meta-excerpt">
-                <textarea x-field t:label="artExcerptLabel|摘要" class="form-input" id="article-excerpt" name="excerpt" rows="2" t:placeholder="artExcerptHint|列表卡片上显示的一句话">{{form.Excerpt}}</textarea>
+                <textarea x-field t:label="artExcerptLabel|摘要" class="form-textarea" id="article-excerpt" name="excerpt" rows="2" t:placeholder="artExcerptHint|列表卡片上显示的一句话">{{form.Excerpt}}</textarea>
             </div>
         </section>
 
@@ -122,7 +124,7 @@
             <div class="article-seo-body">
                 <input x-field t:label="artSeoTitle|SEO 标题" class="form-input" id="article-seo-title" type="text" name="seoTitle" maxlength="200"
                            :value="form.SEOTitle" t:placeholder="artSeoTitleHint|留空沿用文章标题">
-                <textarea x-field t:label="artSeoDesc|Meta 描述" class="form-input" id="article-seo-desc" name="seoDescription" rows="2" maxlength="500"
+                <textarea x-field t:label="artSeoDesc|Meta 描述" class="form-textarea" id="article-seo-desc" name="seoDescription" rows="2" maxlength="500"
                               t:placeholder="artSeoDescHint|留空沿用摘要">{{form.SEODescription}}</textarea>
                 <input x-field t:label="artSeoKeyword|核心关键词" class="form-input" id="article-seo-keyword" type="text" name="focusKeyword" maxlength="100"
                            :value="form.FocusKeyword" t:placeholder="artSeoKwHint|留空按标题与正文自动推导">

@@ -35,6 +35,147 @@
                     t:title="navActClose|关闭">✕</button>
         </header>
         <small class="ai-fab-model" data-ai-fab-model></small>
+        <div class="ai-guide" data-guide data-guide-storage="gowp.ai.guide.v1"
+             {{if isset(.CurrentUser)}}data-guide-owner="{{.CurrentUser.Username}}"{{end}}
+             t:data-guide-text-only="guideTextOnly|上线向导只发送文字提问。请移除图片和引用，或先退出向导。">
+            <div class="ai-guide-bar">
+                <button type="button" class="btn btn-sm btn-ghost" data-guide-start aria-expanded="false" aria-controls="ai-tour" t="guideTour">讲解此页</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-guide-find aria-expanded="false" aria-controls="ai-finder" t="guideFind">找功能</button>
+                <button type="button" class="btn btn-sm btn-ghost" data-guide-product aria-expanded="false" aria-controls="ai-product-guide" hidden t="guideProduct">商品上线向导</button>
+            </div>
+            <div id="ai-product-guide" data-guide-product-panel hidden>
+                <button type="button" data-guide-renew class="btn btn-sm" hidden t="guideRenew">进度暂未更新，请点这里重试</button>
+                <div data-guide-product-steps></div>
+            </div>
+            <div id="ai-finder" data-guide-finder hidden>
+                <input class="form-input" type="search" data-guide-search autocomplete="off"
+                       t:aria-label="guideQuery|搜索我能访问的页面"
+                       t:placeholder="guideHint|试试「库存预警在哪」">
+                <p class="ai-guide-note" t="guideLocal">仅在当前授权菜单内查找，不调用模型。点击后继续讲解。</p>
+                <div data-guide-results></div>
+                <p role="status" data-guide-empty hidden t="guideEmpty">没有匹配的菜单。换个词，或向下方的 AI 提问。</p>
+                <template data-guide-item
+                                  t:data-translate-here="guideTrHere|打开当前内容的译文编辑器"
+                                  t:data-translate-info="guideTrInfo|使用已保存的原文，在新标签页选择目标语言后再提交。"
+                                  t:data-translate-list="guideTrList|请在翻译中心选择要翻译的内容">
+                    <a data-guide-link><strong></strong><small></small><span aria-hidden="true">→</span></a>
+                </template>
+            </div>
+            <section id="ai-tour" data-guide-tour hidden>
+                <p class="form-hint" data-guide-warning hidden t="guideVerify">此页未沿用全部范围，操作前请核对工程和站点。</p>
+                <div aria-live="polite" aria-atomic="true">
+                    <div class="ai-guide-title"><strong data-guide-title></strong><small data-guide-count></small></div>
+                    <p data-guide-desc></p>
+                </div>
+                <div class="ai-guide-bar">
+                    <button type="button" class="btn btn-sm btn-ghost" data-guide-prev t="guidePrev">上一步</button>
+                    <button type="button" class="btn btn-sm btn-ghost" data-guide-next t="guideNext">下一步</button>
+                    <button type="button" class="btn btn-sm btn-ghost" data-guide-ask t="guideFollow">追问这里</button>
+                    <button type="button" class="btn btn-sm btn-ghost" data-guide-exit t="guideExit">结束讲解</button>
+                </div>
+                <small class="ai-guide-note" t="guideAsk">下方可追问当前区域，讲解期间只读。</small>
+            </section>
+            <template data-guide-steps>
+                <span data-step="intro" t:data-title="guideIntro|认识此页"
+                      t="guideIntroTip">先了解工作范围，再逐步查看高亮区域。可随时结束，页面内容不会被修改。</span>
+                <span data-step="products" t:data-title="guideItems|商品管理"
+                      t="guideItemsTip">先核对工程。按关键词或状态查找商品，检查商品资料、可售库存与上架状态。</span>
+                <span data-step="sites" t:data-title="guideSites|站点管理"
+                      t="guideSitesTip">先选择工程，再按权限新建站点。检查站点的域名、证书和语言，确认配置后再启用。</span>
+                <span data-step="pages" t:data-title="guidePages|页面管理"
+                      t="guidePagesTip">核对工程和站点。选择页面进入编辑器，预览草稿后再决定是否发布。</span>
+                <span data-step="alerts" t:data-title="guideAlerts|库存预警"
+                      t="guideAlertsTip">分别查看缺货、低库存和积压。先核对仓库与 SKU，再决定是否补货。</span>
+                <span data-step="discounts" t:data-title="guideSale|折扣规则"
+                      t="guideSaleTip">核对工程、规则条件、生效时间和叠加方式。优先级数字越小，越先评估。</span>
+                <span data-step="articles" t:data-title="guidePosts|文章"
+                      t="guidePostsTip">核对工程与语言。起草文章时先确认标题和正文，再检查分类与发布状态。</span>
+                <span data-step="orders" t:data-title="guideOrders|订单"
+                      t="guideOrdersTip">先按订单号或状态缩小范围。处理发货、退款之前核对订单、金额与当前状态。</span>
+                <span data-step="purchases" t:data-title="guideBuy|采购入库"
+                      t="guideBuyTip">先核对工程、货源和入库仓库。提交采购单前检查 SKU、采购数量和单价，实际收货后再登记入库。</span>
+                <span data-step="warehouses" t:data-title="guideDepots|仓库管理"
+                      t="guideDepotsTip">核对仓库所属工程与用途。查看库存时进入对应仓库的 SKU 列表，区分实存与可用数量。</span>
+                <span data-step="suppliers" t:data-title="guideSource|货源管理"
+                      t="guideSourceTip">在采购前检查供货方资料。确认目标工程及货源可用状态，再到采购入库选择货源。</span>
+                <span data-step="skus" t:data-title="guideStock|仓库商品 SKU"
+                      t="guideStockTip">按仓库和 SKU 核对库存。出现数量差异时，先查库存流水，再决定是否需要调整。</span>
+                <span data-step="mail" t:data-title="guideMail|邮箱管理"
+                      t="guideMailTip">核对发送账户与发件人信息。配置凭据时直接在系统填写，不要将密码发给助手。</span>
+                <span data-step="campaigns" t:data-title="guideSend|群发活动"
+                      t="guideSendTip">先准备收件人和邮件内容。正式启动前核对受众、发件人和发送时间，避免重复发送。</span>
+                <span data-step="automation" t:data-title="guideAuto|邮件自动化"
+                      t="guideAutoTip">核对触发事件和要发送的内容。启用前检查触发条件与受众，避免与其他活动重复。</span>
+                <span data-step="templates" t:data-title="guideText|邮件模板"
+                      t="guideTextTip">在这里维护可复用的邮件内容。检查模板变量与预览，再将模板用于活动。</span>
+                <span data-step="seo" t:data-title="guideSeo|SEO 控制台"
+                      t="guideSeoTip">先核对工程和站点。产物体检用于检查已发布页面，热门路径和抓取证据可帮助定位问题。</span>
+                <span data-step="knowledge" t:data-title="guideDocs|知识库"
+                      t="guideDocsTip">资料按工程归属。导入前核对来源和授权，导入后检查文档版本与分块，避免把敏感信息写入资料库。</span>
+                <span data-step="media" t:data-title="guideMedia|媒体管理"
+                      t="guideMediaTip">查找并复用已有素材。上传前核对文件类型和使用权，删除前检查正在使用此素材的内容。</span>
+                <span data-step="project" t:data-title="guideProj|工程设置"
+                      t="guideProjTip">工程决定数据归属，一个工程可包含多个站点。调整语言或全局配置前，先确认受影响的站点。</span>
+                <span data-step="categories" t:data-title="guideCats|商品分类"
+                      t="guideCatsTip">核对分类层级和上级分类。调整分类之前，先检查关联商品与站点导航。</span>
+                <span data-step="coupons" t:data-title="guideCode|优惠码"
+                      t="guideCodeTip">核对优惠内容、适用范围、有效期与使用限制。发放前检查是否与其他优惠叠加。</span>
+                <span data-step="search" t:data-title="guideRank|搜索表现"
+                      t="guideRankTip">先核对站点和日期范围，再比较曝光与点击的变化。注意不同日期的数据完整性。</span>
+                <span data-step="index" t:data-title="guideIndex|索引与收录"
+                      t="guideIndexTip">核对目标站点和页面路径。发布成功并不保证搜索引擎已完成抓取和收录。</span>
+                <span data-step="traffic" t:data-title="guideViews|流量总览"
+                      t="guideViewsTip">核对统计时间和站点。浏览量可能包含重复访问，解读趋势时一并参考访客数。</span>
+                <span data-step="translate" t:data-title="guideLang|多语言内容"
+                      t="guideLangTip">选择工程与目标语言，核对来源内容及译文。译文修改后记得检查站点实际发布结果。</span>
+                <span data-step="customers" t:data-title="guideUsers|客户列表"
+                      t="guideUsersTip">使用筛选定位客户。查看资料前确认目标与授权范围，不要在对话里粘贴个人资料。</span>
+                <span data-step="newProduct" t:data-title="guideMake|新建商品"
+                      t="guideMakeTip">先核对工程，再点高亮的「新建商品」。我会在新建页继续讲解。创建前请确认是否会立即上架。</span>
+                <span data-step="newSite" t:data-title="guideBuild|新建站点"
+                      t="guideBuildTip">点击高亮的「新建站点」打开配置。核对所选工程，填写资料后再检查域名和语言。</span>
+                <span data-step="newPage" t:data-title="guidePage|新建页面"
+                      t="guidePageTip">核对工程和站点，再打开高亮的新建入口。确认页面类型与路径，在编辑器内预览后再发布。</span>
+                <span data-step="newArticle" t:data-title="guidePost|创建文章"
+                      t="guidePostTip">从这里进入文章编辑。先核对工程与语言，再填写标题和正文。</span>
+                <span data-step="newPurchase" t:data-title="guideOrder|新建采购单"
+                      t="guideOrderTip">在这里新建采购单。先核对货源与仓库，再逐项检查 SKU、数量和单价。</span>
+                <span data-step="newWarehouse" t:data-title="guideStore|新建仓库"
+                      t="guideStoreTip">打开高亮的仓库表单。先确认工程与仓库用途，避免重复建仓。</span>
+                <span data-step="newCampaign" t:data-title="guideLaunch|新建活动"
+                      t="guideLaunchTip">这里可创建邮件活动。先准备草稿，确认受众和内容后再决定是否发送。</span>
+                <span data-step="newMedia" t:data-title="guideUpload|上传文件"
+                      t="guideUploadTip">这里进入上传页。检查文件格式、大小和使用授权后再上传。</span>
+                <span data-step="newProject" t:data-title="guideSetup|新建站点工程"
+                      t="guideSetupTip">这里创建独立工程。若需在现有工程下增加网站，请进入站点管理。</span>
+                <span data-step="newCategory" t:data-title="guideGroup|新建分类"
+                      t="guideGroupTip">打开高亮的分类表单，核对工程和上级分类后再保存。</span>
+                <span data-step="newDoc" t:data-title="guideImport|导入文档"
+                      t="guideImportTip">在这里导入资料。请检查工程和文档来源，不要导入密钥或客户隐私。</span>
+                <span data-step="newDiscount" t:data-title="guideRule|新建折扣规则"
+                      t="guideRuleTip">打开高亮的规则表单，逐项核对条件和优惠动作。保存前检查是否启用与叠加。</span>
+                <span data-step="audit" t:data-title="guideCheck|站点 SEO 体检"
+                      t="guideCheckTip">确认目标站点后可在这里手动运行体检。结果针对已发布内容，修改草稿后还需要发布并复查。</span>
+                <span data-step="scope" t:data-title="guideScope|工作范围"
+                      t="guideScopeTip">这里决定你正在查看的工程或站点。切换前先保存未提交的内容。</span>
+                <span data-step="stats" t:data-title="guideStats|关键指标"
+                      t="guideStatsTip">这里汇总数据。比较数值前，请核对统计周期和筛选范围。</span>
+                <span data-step="tabs" t:data-title="guideTabs|切换视图"
+                      t="guideTabsTip">点击标签可切换内容。讲解会根据当前可见区域更新。</span>
+                <span data-step="filter" t:data-title="guideFilter|筛选条件"
+                      t="guideFilterTip">用关键词或筛选项缩小范围。找不到记录时，先检查筛选条件。</span>
+                <span data-step="actions" t:data-title="guideActions|页面操作"
+                      t="guideActionsTip">这里提供当前可用的操作。若找不到入口，检查已选范围和账号权限。</span>
+                <span data-step="table" t:data-title="guideTable|结果列表"
+                      t="guideTableTip">按列查看记录。对单行或多行操作前，核对目标记录和所选数量。</span>
+                <span data-step="pager" t:data-title="guidePager|翻页"
+                      t="guidePagerTip">在符合条件的结果中翻页，留意当前显示范围和总条数。</span>
+                <span data-step="form" t:data-title="guideForm|填写资料"
+                      t="guideFormTip">检查必填项和字段说明。讲解不会读取输入值。</span>
+                <span data-step="save" t:data-title="guideSave|提交前检查"
+                      t="guideSaveTip">先核对修改范围和内容，再自行决定是否提交。</span>
+            </template>
+        </div>
         <template data-ai-fab-action-template data-action-base="/admin/ai/actions/"
                   t:data-working="aiFabWorking|正在执行…"
                   t:data-cancelling="aiFabCancelling|正在取消…"
@@ -59,7 +200,7 @@
             <small role="status"></small>
         </template>
         <template data-ai-fab-option>
-            <label class="ai-fab-choice"><input type="checkbox"><span></span></label>
+            <label class="checkbox ai-fab-choice"><input type="checkbox"><span></span></label>
         </template>
         <template data-ai-fab-batch>
             <fieldset class="ai-fab-proposals" data-ai-fab-proposals>
@@ -68,6 +209,14 @@
                 <button type="button" class="btn btn-sm btn-primary" data-ai-fab-accept disabled t="wbFabAccept">填入所选字段</button>
                 <small role="status" t="wbFabManual">填入后请在原表单检查并保存。</small>
             </fieldset>
+        </template>
+        <template data-fab-role-note>
+            <small class="ai-fab-role" data-fab-role>
+                <span data-fab-role-hit t="exFabRole">个人角色 · 只读</span>
+                <strong data-fab-role-name></strong>
+                <span data-fab-role-skill hidden t:data-kb="exKnowledge|知识检索" t:data-repo="exRepo|仓库检索"></span>
+                <span data-fab-role-conflict hidden t="exConflict">多个角色同时匹配，请手动指定</span>
+            </small>
         </template>
         <div class="ai-fab-body" data-ai-fab-body>
             {* 轮次容器：每问一次往里追加一轮（用户的提问 + 这一轮的回答）。
@@ -87,7 +236,7 @@
             <div data-ai-fab-writing hidden>
                 <label class="ai-fab-target">
                     {{t("aiFabTarget", "辅助填写")}}
-                    <select class="form-input" data-ai-fab-target data-wb-native>
+                    <select class="form-select" data-ai-fab-target data-wb-native>
                         <option value="" t="aiFabNoField">仅提问，不填写</option>
                     </select>
                 </label>
@@ -107,6 +256,10 @@
                       t:placeholder="aiFabPh|问点什么…（Enter 发送，Shift+Enter 换行）"
                       t:aria-label="aiFabPh|问点什么…（Enter 发送，Shift+Enter 换行）"></textarea>
             <div class="ai-fab-actions">
+                <label class="ai-fab-personal" t:title="exFabHelp|普通提问按当前范围匹配个人角色，命中后只读。页面讲解和辅助填写不参与匹配。">
+                    <input type="checkbox" checked data-ai-fab-auto-role>
+                    <span t="exFabMatch">匹配个人角色</span>
+                </label>
                 {* 选图按钮：与「粘贴」等价的一条路。没有它的话，触屏设备上没有任何
                    办法附图片（那些设备没有 Ctrl+V）。 *}
                 <button type="button" class="ai-fab-pick" data-ai-fab-pick

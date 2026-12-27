@@ -1,0 +1,160 @@
+{* @route GET /admin/orders/import/preview *}
+{* @route POST /admin/orders/import/commit *}
+{* admin/order/drawers/order_import_preview.html — Excel 批量导入订单第二步与结果态。
+   Committed=false：展示解析后的多工作表订单与智能匹配结果，确认后经 data-write-builder="order-import"
+   以 JSON 提交到 POST /admin/orders/import/commit（单事务全成或全败）；
+   Committed=true：展示整批创建成功的订单号列表并提供一键直达详情或待处理发包入口。 *}
+{{if .Committed}}
+<div data-drawer-fragment data-drawer-readonly class="form-stack" id="order-import-result">
+    <div class="action-row">
+        <span x-badge tone="success" t="ordImpDoneTtl">批量导入建单完成</span>
+        <span class="hint">{{ t("ordImpDoneMsg", "已成功创建订单") }}：<strong>{{ .CreatedCount }}</strong></span>
+    </div>
+
+    <table x-table class="data-table data-table-wide" wrap-cls="table-wrap">
+        <template x-slot="head">
+            <th t="ordColOrderNo">订单号</th>
+            <th t="ordImpRecip">收件人</th>
+            <th t="ordImpQtyCol">数量</th>
+            <th t="ordColAmount">金额</th>
+            <th t="ordColActions">操作</th>
+        </template>
+        <tr x-for="co in .CreatedOrders">
+            <td t:data-label="ordColOrderNo|订单号">
+                <div class="cell-stack">
+                    <code>{{ co.OrderNo }}</code>
+                    <span x-if="co.SheetName" class="move-meta">{{ co.SheetName }}</span>
+                </div>
+            </td>
+            <td t:data-label="ordImpRecip|收件人">{{ textOr(co.CustomerName, "—") }}</td>
+            <td t:data-label="ordImpQtyCol|数量">{{ co.ItemCount }}</td>
+            <td t:data-label="ordColAmount|金额"><strong>{{ money(co.Total, currencyPrefix(co.Currency)) }}</strong></td>
+            <td t:data-label="ordColActions|操作">
+                <a class="btn btn-sm" :href='queryURL("/admin/orders/detail", "project", .ProjectID, "orderId", co.ID)' t="ordActionView">查看详情</a>
+            </td>
+        </tr>
+    </table>
+
+    <div class="form-actions">
+        <a class="btn btn-ghost" :href='queryURL("/admin/orders", "project", .ProjectID)' t="ordImpRefresh">刷新订单列表</a>
+        <a class="btn btn-primary" :href='queryURL("/admin/orders/pending", "project", .ProjectID)' t="ordImpGoShip">前往待处理发包</a>
+        <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
+    </div>
+</div>
+{{else}}
+<form data-drawer-fragment data-write class="form-stack" id="order-import-preview-form"
+      method="post" action="/admin/orders/import/commit"
+      data-write-builder="order-import" data-write-target="this" data-write-swap="outerHTML">
+    {{csrfField()}}
+    <input type="hidden" name="projectId" :value=".ProjectID">
+    <input type="hidden" name="orderMode" :value=".OrderMode">
+    <div data-write-result></div>
+    <p class="form-hint" data-write-status role="status" hidden></p>
+
+    <div class="action-row">
+        <span class="hint">{{ t("ordImpSummary", "解析概览") }}：<code>{{ .FileName }}</code></span>
+        <span x-badge tone="info">{{ if .OrderMode == "dropship" }}{{ t("ordImpModeDrop", "一件代发") }}{{ else }}{{ t("ordImpModeSelf", "自建订单") }}{{ end }}</span>
+        <span class="hint">{{ t("ordImpOrders", "订单数") }} <strong>{{ .TotalOrders }}</strong></span>
+        <span class="hint">{{ t("ordImpItems", "明细行") }} <strong>{{ .TotalItems }}</strong></span>
+        <span x-badge tone="success">{{ t("ordImpMatched", "自动匹配") }} {{ .AutoMatchedCount }}</span>
+        <span x-if=".NeedsConfirmCount > 0" x-badge tone="warn">{{ t("ordImpManual", "待人工确认") }} {{ .NeedsConfirmCount }}</span>
+    </div>
+
+    <div class="stack">
+        {{range idx, ord := .Orders}}
+        <section class="card stack" data-import-order>
+            <input type="hidden" name="sheetName" :value="ord.SheetName">
+            <input type="hidden" name="currency" :value="ord.Currency">
+            <input type="hidden" name="shippingFee" :value="ord.ShippingFee">
+
+            <div class="action-row">
+                <strong>#{{ idx + 1 }} {{ ord.SheetName }}</strong>
+                <span x-if="ord.NeedsContact" x-badge tone="warn" t="ordImpCtctWarn">缺少邮箱或电话，请补充后再提交</span>
+            </div>
+
+            <div class="form-grid">
+                <input x-field :id='sprintf("ord-imp-name-%s", idx)' t:label="ordImpRecip|收件人" class="form-input" type="text" name="customerName" :value="ord.CustomerName" autocomplete="off">
+                <input x-field :id='sprintf("ord-imp-email-%s", idx)' t:label="ordImpEmail|邮箱" class="form-input" type="email" name="customerEmail" :value="ord.CustomerEmail" autocomplete="off">
+                <input x-field :id='sprintf("ord-imp-phone-%s", idx)' t:label="ordImpPhone|电话" class="form-input" type="text" name="customerPhone" :value="ord.CustomerPhone" autocomplete="off">
+                <input x-field :id='sprintf("ord-imp-country-%s", idx)' t:label="ordImpCountry|国家代码" class="form-input" type="text" name="shipCountry" :value="ord.ShipCountry" maxlength="2" autocomplete="off">
+                <input x-field :id='sprintf("ord-imp-prov-%s", idx)' t:label="ordImpProv|省/州" class="form-input" type="text" name="shipProvince" :value="ord.ShipProvince" autocomplete="off">
+                <input x-field :id='sprintf("ord-imp-city-%s", idx)' t:label="ordImpCity|城市" class="form-input" type="text" name="shipCity" :value="ord.ShipCity" autocomplete="off">
+                <input x-field :id='sprintf("ord-imp-dist-%s", idx)' t:label="ordImpDist|区/县" class="form-input" type="text" name="shipDistrict" :value="ord.ShipDistrict" autocomplete="off">
+                <input x-field :id='sprintf("ord-imp-zip-%s", idx)' t:label="ordImpZip|邮编" class="form-input" type="text" name="shipZip" :value="ord.ShipZip" autocomplete="off">
+                <input x-field wide :id='sprintf("ord-imp-addr-%s", idx)' t:label="ordImpAddr|详细地址" class="form-input" type="text" name="shipAddress" :value="ord.ShipAddress" autocomplete="off">
+                <input x-field wide :id='sprintf("ord-imp-note-%s", idx)' t:label="ordImpNote|订单备注" class="form-input" type="text" name="remark" :value="ord.Remark" autocomplete="off">
+            </div>
+
+            <table x-table class="data-table data-table-wide" wrap-cls="table-wrap">
+                <template x-slot="head">
+                    <th t="ordImpRawCol">表格原始商品</th>
+                    <th t="ordImpVarCol">匹配商品变体</th>
+                    <th t="ordImpQtyCol">数量</th>
+                    <th t="ordImpPriceCol">单价</th>
+                </template>
+                <tr x-for="item in ord.Items" data-import-item-row>
+                    <td t:data-label="ordImpRawCol|表格原始商品">
+                        <div class="cell-stack">
+                            <code x-if="item.RawSKU">{{ item.RawSKU }}</code>
+                            <span x-if="item.RawProductName">{{ item.RawProductName }}</span>
+                            <span x-if="item.RawVariantLabel" class="move-meta">{{ item.RawVariantLabel }}</span>
+                        </div>
+                    </td>
+                    <td t:data-label="ordImpVarCol|匹配商品变体">
+                        <div class="cell-stack">
+                            <div class="action-row">
+                                {{if item.MatchStatus == "exact"}}
+                                <span x-badge tone="success">{{ t("ordImpExact", "精确匹配") }} 100%</span>
+                                {{else if item.MatchStatus == "fuzzy"}}
+                                <span x-badge tone="info">{{ t("ordImpFuzzy", "智能匹配") }} {{ item.Confidence }}%</span>
+                                {{else if item.MatchReason == "tied"}}
+                                <span x-badge tone="warn">{{ t("ordImpTied", "同分待选") }} {{ item.Confidence }}%</span>
+                                {{else}}
+                                <span x-badge tone="warn">{{ t("ordImpNeedSel", "待人工确认") }}{{if item.Confidence > 0}} {{ item.Confidence }}%{{end}}</span>
+                                {{end}}
+                            </div>
+                            <select class="form-select" name="variantId" data-import-variant :value="item.MatchedVariantID" required t:aria-label="ordImpVarCol|匹配商品变体">
+                                <option value="" data-price="" t="ordImpPickVar">请选择商品变体</option>
+                                {{if len(item.Candidates) > 0}}
+                                <optgroup :label='t("ordImpCandGrp", "推荐候选")'>
+                                    <option x-for="cand in item.Candidates" :value="cand.VariantID" :data-price="cand.PriceText">
+                                        [{{ cand.Score }}%] {{ cand.ProductName }}{{if cand.VariantLabel}} / {{ cand.VariantLabel }}{{end}} ({{ cand.SKU }}) - {{ cand.PriceText }}
+                                    </option>
+                                </optgroup>
+                                {{end}}
+                                <optgroup :label='t("ordImpAllGrp", "工程全部变体")'>
+                                    <option x-for="v in .AllVariants" :value="v.VariantID" :data-price="v.PriceText">
+                                        {{ v.ProductName }}{{if v.VariantLabel}} / {{ v.VariantLabel }}{{end}} ({{ v.SKU }}) - {{ v.PriceText }}
+                                    </option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </td>
+                    <td t:data-label="ordImpQtyCol|数量">
+                        <input class="form-input stock-qty" type="number" name="quantity" :value="item.Quantity" inputmode="numeric" step="1" min="1" max="100000" required t:aria-label="ordImpQtyCol|数量">
+                    </td>
+                    <td t:data-label="ordImpPriceCol|单价">
+                        <div class="cell-stack">
+                            <input class="form-input" type="text" name="unitPrice" data-import-price
+                                   :data-price-auto='item.PriceSource == "variant" || item.PriceSource == "" ? "1" : "0"'
+                                   :value="item.UnitPriceText" inputmode="decimal" autocomplete="off" t:aria-label="ordImpPriceCol|单价">
+                            <span x-if="item.PriceInvalid" class="form-error" t="ordImpPriceBad">单价格式无效，请修正</span>
+                            <span x-if='!item.PriceInvalid && item.PriceSource == "sheet"' class="move-meta" t="ordImpPriceSht">表格单价</span>
+                            <span x-if='!item.PriceInvalid && item.PriceSource == "variant"' class="move-meta" t="ordImpPriceVar">变体原价</span>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+        </section>
+        {{end}}
+    </div>
+
+    <div class="form-actions">
+        <button type="button" class="btn btn-ghost" :data-drawer-src='queryURL("/admin/orders/import/new", "project", .ProjectID)' t="ordImpReupload">重新上传</button>
+        <button type="button" class="btn btn-ghost" data-drawer-close t="uiActionCancel">取消</button>
+        {{if canAccess("/api/order/create", "POST")}}
+        <button type="submit" class="btn btn-primary" data-requires-js hidden t="ordImpCommit">确认整批建单</button>
+        {{end}}
+    </div>
+</form>
+{{end}}

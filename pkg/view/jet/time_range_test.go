@@ -8,7 +8,7 @@ import (
 )
 
 func TestNativeTimeRange(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/time_range.html"}), false, []string{"", ".html"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/time_range.html"}))
 	tpl, err := set.Parse("range.html", `<span x-time-range :from=".StartsAt" :to=".EndsAt"></span>`)
 	if err != nil {
 		t.Fatal(err)

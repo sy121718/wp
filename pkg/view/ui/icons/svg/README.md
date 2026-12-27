@@ -95,5 +95,5 @@ window.WPIcons = {
 
 ## 换库 / 扩展
 
-- 想换图标库：替换 `icons/*.svg` + 重建 `iconCatalog` + `icons.js`，渲染逻辑（`core.IconSVG` / 组件 `.jet`）不用动
+- 想换图标库：替换 `icons/*.svg` + 重建 `iconCatalog` + `icons.js`，渲染逻辑（`core.IconSVG` / 组件 `.html`）不用动
 - 想用 Lucide 剩余未收录的图标：按「如何新增」流程逐个补即可，不影响现有

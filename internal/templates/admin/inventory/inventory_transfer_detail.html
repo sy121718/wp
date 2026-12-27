@@ -14,6 +14,7 @@
                 <span x-case="in_transit" x-badge tone="info" t="invTrInTransit">在途</span>
                 <span x-case="pending" x-badge tone="warning" t="invTrStatusPend">待出货</span>
                 <span x-case="requested" x-badge tone="warning" t="invTrRequested">待审批</span>
+                <span x-case="returned" x-badge tone="danger" t="invTrReturned">已退回源仓</span>
                 <span x-case="rejected" x-badge tone="danger" t="invTrRejected">已驳回</span>
                 <span x-default x-badge tone="mute" t="invTrCancelled">已取消</span>
             </template>
@@ -32,6 +33,9 @@
             <button x-drawer-trigger x-if='tr.Actions.CanReceive' type="button" class="btn btn-primary" size="wide"
                     :src='queryURL("/admin/inventory/transfers/action/receive", "projectId", selectedProject, "id", tr.ID)'
                     t:label="invTrReceive|签收"></button>
+            <button x-drawer-trigger x-if='tr.Actions.CanReceive' type="button" class="btn btn-danger" size="wide"
+                    :src='queryURL("/admin/inventory/transfers/action/return", "projectId", selectedProject, "id", tr.ID)'
+                    t:label="invTrReturn|异常退回源仓"></button>
         </div>
     </header>
 
@@ -42,8 +46,13 @@
             <div x-data-cell t:label="invTrColRoute|仓库"><code>{{tr.FromCode}}</code> → <code>{{tr.ToCode}}</code></div>
             <div x-data-item t:label="invTrColItems|品类数" :value="tr.ItemCount"></div>
             <div x-data-item t:label="invTrColSumQty|总数量" :value="tr.TotalQuantity"></div>
+            <div x-data-cell t:label="invTrShipFee|调拨运费">
+                {{if tr.ShippingCost > 0}}{{tr.ShippingCurrency}} {{fixed(tr.ShippingCost, 2)}}{{else}}—{{end}}
+            </div>
             <div x-data-item t:label="invTrCreatedAt|创建时间" :value="tr.CreateTime"></div>
             <div x-data-item t:label="invTrColReject|驳回原因" :value='tr.RejectedReason != "" ? tr.RejectedReason : "—"'></div>
+            <div x-data-item x-if='tr.ReturnedAt != ""' t:label="invTrRetAt|退回时间" :value="tr.ReturnedAt"></div>
+            <div x-data-item x-if='tr.ReturnedReason != ""' t:label="invTrRetWhy|退回原因" :value="tr.ReturnedReason" wide></div>
             <div x-data-item t:label="invTrRemark|备注" :value='tr.Remark != "" ? tr.Remark : "—"' wide></div>
         </dl>
     </section>
@@ -55,7 +64,10 @@
         <table x-table class="data-table data-table-wide">
 <template x-slot="head">
     <th>SKU</th>
-    <th t="invTrColSumQty">总数量</th>
+    <th t="invTrShipQty">应发数量</th>
+    <th t="invTrRecvQty">实收数量</th>
+    <th t="invTrDiffQty">差异数量</th>
+    <th t="invTrDiffWhy">差异原因</th>
 </template>
 
                 {{if len(tr.Items) == 0}}
@@ -65,7 +77,10 @@
                 {{else}}
                 <tr x-for="it in tr.Items">
                     <td data-label="SKU"><code>{{it.SKUCode}}</code> {{it.ProductName}}<span x-if='it.VariantLabel != ""' class="move-meta">{{it.VariantLabel}}</span></td>
-                    <td t:data-label="invTrColSumQty|总数量">{{it.Quantity}}</td>
+                    <td t:data-label="invTrShipQty|应发数量">{{it.Quantity}}</td>
+                    <td t:data-label="invTrRecvQty|实收数量">{{if tr.Status == "completed"}}{{it.ReceivedQuantity}}{{else}}—{{end}}</td>
+                    <td t:data-label="invTrDiffQty|差异数量">{{if tr.Status == "completed"}}{{it.DiscrepancyQuantity}}{{else}}—{{end}}</td>
+                    <td t:data-label="invTrDiffWhy|差异原因">{{if it.DiscrepancyReason != ""}}{{it.DiscrepancyReason}}{{else}}—{{end}}</td>
                 </tr>
                 {{end}}
                 </table>

@@ -436,6 +436,7 @@
             var o = opts || {};
             var mount = document.createElement('div');
             var sel = document.createElement('select');
+            sel.className = 'form-select';
             if (o.label) { sel.setAttribute('aria-label', o.label); }
             if (o.key) { sel.dataset.uiKey = String(o.key); }
             if (o.searchable === true || o.searchable === 'always') { sel.dataset.wbSearch = '1'; }

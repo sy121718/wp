@@ -42,14 +42,14 @@ func TestReleaseLoaderResolvesTemplateReferences(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	shell := jettest.New(jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".html"}))
+	shell := jettest.New(jetpkg.NewJetSetFromLoader(loader))
 	// 邮件和导航的 Jet 片段走独立加载器，扩展名补全和相对路径都不同。
 	set, err := fragmentTemplateSet()
 	if err != nil {
 		t.Fatal(err)
 	}
 	fragments := jettest.New(set)
-	standalone, err := fs.Glob(fragmentsFS, "fragments/*.jet")
+	standalone, err := fs.Glob(fragmentsFS, "fragments/*.html")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func embeddedTemplateKeys(t *testing.T) []string {
 	files := composite.files
 	var keys []string
 	for _, name := range files {
-		if strings.HasSuffix(name, ".html") || strings.HasSuffix(name, ".jet") {
+		if strings.HasSuffix(name, ".html") {
 			keys = append(keys, name)
 		}
 	}
@@ -107,7 +107,7 @@ func pageTemplateFiles(t *testing.T) []string {
 					}
 					return walkErr
 				}
-				if d.IsDir() || (!strings.HasSuffix(p, ".html") && !strings.HasSuffix(p, ".jet") && !strings.HasSuffix(p, ".txt")) {
+				if d.IsDir() || (!strings.HasSuffix(p, ".html") && !strings.HasSuffix(p, ".txt")) {
 					return nil
 				}
 				if seen[p] {

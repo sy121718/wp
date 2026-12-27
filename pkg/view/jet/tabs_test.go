@@ -8,7 +8,7 @@ import (
 )
 
 func TestTabsInitialSelection(t *testing.T) {
-	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/tabs_shell.html"}), false, []string{"", ".html", ".jet"})
+	set := NewJetSetFromLoader(NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/tabs_shell.html"}))
 	tpl, err := set.Parse("tabs.html", `
 <div x-tabs :active="initial()">
  <div><div x-tab-list>

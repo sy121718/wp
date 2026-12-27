@@ -42,7 +42,7 @@
             <input class="form-input" type="password" id="pay-ch-field-{{field.Key}}" name="fieldValue" value="" :placeholder="field.Value" autocomplete="new-password">
             <p class="hint" t="paySecretHint">已设置时占位显示为掩码；留空表示保持原值不变。</p>
             {{else if field.Kind == "textarea"}}
-            <textarea class="form-input" id="pay-ch-field-{{field.Key}}" name="fieldValue" rows="4">{{field.Value}}</textarea>
+            <textarea class="form-textarea" id="pay-ch-field-{{field.Key}}" name="fieldValue" rows="4">{{field.Value}}</textarea>
             {{else if field.Kind == "select"}}
             <select class="form-select" id="pay-ch-field-{{field.Key}}" name="fieldValue" :value="field.Value">
                 <option x-for="option in field.Options" :value="option">{{option}}</option>

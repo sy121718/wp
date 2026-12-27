@@ -1,13 +1,4 @@
 {* @route GET /admin/membership *}
-{* admin/membership/membership.html — 会员等级与权益（BIZ-3）。
-   它是「会员体系怎么算」的定义处：门槛（消费额分档）、默认等级、两种权益的取值
-   （免运费 / 折扣）。归属（谁是什么等级）在 membership_assignments.html。
-
-   形态决定：新建走 /admin/membership/tiers/new，编辑走 /admin/membership/tiers/edit，
-   都是独立页面；列表不内嵌实体表单，也不用抽屉 + JS 回填。
-
-   展示口径全在模板里：门槛 money(分, "")、折扣 percent(值, 0)、枚举文案 t() ——
-   handler 只给业务事实（门槛的分、折扣的原始数字、原始枚举值），不产出任何展示串。 *}
 {{extends "../layout.html"}}
 {{block pageTitle()}}{{ t("mbrTtl", "会员等级与权益") }}{{end}}
 {{block body()}}
@@ -24,7 +15,7 @@
     {* ===== 列表 ===== *}
     <section x-list-card>
     <template x-slot="actions">
-        <a class="btn btn-sm btn-ghost" href="{{ route("admin.membership.assignments", "project", selectedProject) }}" t="mbrAssignLink">会员归属</a>
+        <a x-can class="btn btn-sm btn-ghost" :href='queryURL("/admin/customers", "project", selectedProject)' t="mbrCustomers">客户管理</a>
         {{if canCreate}}
         <button x-drawer-trigger type="button" class="btn btn-sm btn-primary"
                 :src='route("admin.membership.tiersNew", "project", selectedProject, "drawer", "1")'
@@ -39,7 +30,8 @@
         <table x-table class="data-table data-table-wide" :actions="hasActions" t:actionsLabel="uiColActions|操作">
 <template x-slot="head">
     <th t="tierColName">等级</th>
-    <th t="tierColLimit">门槛（元）</th>
+    <th t="mbrRules">升级规则</th>
+    <th t="mbrLife">有效期与降级</th>
     <th t="tierColSort">高低</th>
     <th t="tierColDefault">默认</th>
     <th t="tierEntitleCol">权益</th>
@@ -50,7 +42,21 @@
             {{end}}
             <tr x-for="r in .Tiers">
                 <td t:data-label="tierColName|等级">{{r.Name}}{{if r.Remark != ""}}<br><span class="form-hint">{{r.Remark}}</span>{{end}}</td>
-                <td t:data-label="tierColLimit|门槛（元）">{{money(r.ThresholdAmount, "")}}</td>
+                <td t:data-label="mbrRules|升级规则">
+                    {{if r.IsDefault}}<span t="tierDefBadge">默认等级</span>
+                    {{else if !r.AutoUpgrade}}<span t="mbrManualOnly">仅手工指定</span>
+                    {{else}}
+                    <div>{{if r.WindowDays == 0}}<span t="mbrLifetime">累计</span>{{else}}{{t("mbrRecentDays", "最近 {days} 天", map("days", r.WindowDays))}}{{end}}</div>
+                    <div x-if="r.ThresholdAmount > 0"><span t="mbrSpend">消费净额</span> ≥ {{money(r.ThresholdAmount, "")}}</div>
+                    <div x-if="r.ThresholdOrders > 0"><span t="mbrOrders">有效订单数</span> ≥ {{r.ThresholdOrders}}</div>
+                    <span class="form-hint">{{if r.RuleMode == "any"}}{{t("mbrRuleAny", "满足任一已启用条件")}}{{else}}{{t("mbrRuleAll", "满足全部已启用条件")}}{{end}}</span>
+                    {{end}}
+                </td>
+                <td t:data-label="mbrLife|有效期与降级">
+                    {{if !r.IsDefault && !r.AutoUpgrade}}<span t="mbrManualTerm">有效期在指定时设置</span>
+                    {{else if r.ValidityDays == 0}}<span t="mbrPermanent">永久</span>{{else}}{{t("mbrValidFor", "{days} 天，到期评估续期", map("days", r.ValidityDays))}}{{end}}
+                    {{if !r.IsDefault && r.AutoUpgrade}}<br><span class="form-hint">{{if r.DowngradePolicy == "expiry"}}{{t("mbrDropExpiry", "有效期内保级，到期重算")}}{{else}}{{t("mbrDropNow", "条件不足时立即重算")}}{{end}}</span>{{end}}
+                </td>
                 <td t:data-label="tierColSort|高低">{{r.SortOrder}}</td>
                 <td t:data-label="tierColDefault|默认">{{if r.IsDefault}}{{ t("tierDefBadge", "默认等级") }}{{else}}—{{end}}</td>
                 <td t:data-label="tierEntitleCol|权益">

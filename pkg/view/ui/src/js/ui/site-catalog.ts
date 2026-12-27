@@ -21,18 +21,11 @@ interface CatalogChoice {
 interface CatalogRoot extends HTMLElement {
     _catalogBase?: string;
     _catalogPreviewQuery?: URLSearchParams;
+    _restoreCatalogPreview?: () => void;
     _catalogQuery?: URLSearchParams;
     _catalogPublished?: Map<string | null, Element>;
     _searchReady?: boolean;
 }
-
-// 价格区间滑杆：记住上次写入的值以判断是否要重设。
-interface CatalogRangeInput extends HTMLInputElement {
-    _catalogQueryValue?: string;
-}
-
-// 模拟预览的示例条目。
-type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boolean};
 
 (function (global: WBUIGlobalHost) {
     'use strict';
@@ -94,23 +87,62 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
     function urlSynced(): boolean {
         return global.document.querySelectorAll('[data-site-catalog][data-site-read]').length <= 1;
     }
-    // 多目录页仍接受地址栏的筛选与排序（用户意图一致），但页码和每页条数各实例自理。
-    function locationQueryOf(root: CatalogRoot) {
+    function catalogKey(key: string) {
+        return filterKey(key) || ['q','page','pageSize','orderBy','layout','columns'].includes(key);
+    }
+    // 多目录页共用地址栏的筛选与排序，视图和分页属于各自实例。
+    function locationQueryOf() {
         var location = new URLSearchParams(global.location.search);
         if (urlSynced()) return location;
         var shared = new URLSearchParams();
         location.forEach(function(value, key) {
-            if (filterKey(key) || ['q','orderBy','layout','columns'].indexOf(key) >= 0) shared.set(key, value);
+            if (filterKey(key) || ['q','orderBy'].indexOf(key) >= 0) shared.set(key, value);
         });
         return shared;
     }
+    function viewChoice(q: URLSearchParams) {
+        if(q.get('layout')==='list') return 'list';
+        const columns=q.get('columns') || '';
+        return /^(?:[1-9]|1[0-2])$/.test(columns) ? columns : '';
+    }
+    // 编译值由组件 CSS 按设备决定，只在查询串中保留访客明确选择的视图。
+    function setView(q: URLSearchParams, choice: string) {
+        q.delete('layout');
+        q.delete('columns');
+        if(!choice) return;
+        q.set('layout',choice==='list'?'list':'grid');
+        if(choice!=='list') q.set('columns',choice);
+    }
     function current(root: CatalogRoot) {
-        var q=defaults(root), locationQuery=root._catalogQuery || root._catalogPreviewQuery || locationQueryOf(root);
-        locationQuery.forEach(function(value,key) {
-            if (filterKey(key) || ['q','page','pageSize','orderBy','layout','columns'].indexOf(key)>=0) q.set(key,value);
+        const q=defaults(root), source=root._catalogQuery || root._catalogPreviewQuery || locationQueryOf();
+        setView(q,q.get('layout')==='carousel'?'':viewChoice(source));
+        source.forEach(function(value,key) {
+            if (key!=='layout' && key!=='columns' && catalogKey(key)) q.set(key,value);
         });
-        ['category','brand','tag'].forEach(function(key){if(locationQuery.has(key+'Id') && !locationQuery.has(key+'Ids')) q.set(key+'Ids',locationQuery.get(key+'Id') as string);});
+        ['category','brand','tag'].forEach(function(key){if(source.has(key+'Id') && !source.has(key+'Ids')) q.set(key+'Ids',source.get(key+'Id') as string);});
         return q;
+    }
+    function syncView(root: CatalogRoot, q: URLSearchParams) {
+        const seed=defaults(root);
+        if(seed.get('layout')==='carousel') return;
+        const choice=viewChoice(q);
+        const items=root.querySelector<HTMLElement>('.sky-product-list-items');
+        if(items) {
+            if(choice) items.setAttribute('data-catalog-view',choice==='list'?'list':'grid');
+            else items.removeAttribute('data-catalog-view');
+            if(choice && choice!=='list') items.style.setProperty('--catalog-columns','repeat('+choice+',minmax(0,1fr))');
+            else items.style.removeProperty('--catalog-columns');
+        }
+        const links=root.querySelectorAll('[data-catalog-query*="layout="]');
+        if(!links.length) return;
+        // 工具栏跟随组件当前断点，不在脚本中再维护一套设备分界值。
+        const authored=seed.get('layout')==='list'?'list':items && globalThis.getComputedStyle?.(items).getPropertyValue('--catalog-author-columns').trim();
+        const active=choice || authored || viewChoice(seed);
+        links.forEach(link=>{
+            const selected=!!active && active===viewChoice(action(root,link).target);
+            link.classList.toggle('is-active',selected);
+            if(selected) link.setAttribute('aria-current','true'); else link.removeAttribute('aria-current');
+        });
     }
     function prepareCatalog(root: CatalogRoot) {
         var u=base(root), q=current(root), filter: Record<string, string> = {};
@@ -126,13 +158,8 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
         }
         root.setAttribute('data-site-read',u.pathname+u.search);
         syncControls(root);
-        var items=root.querySelector<HTMLElement>('.sky-product-list-items');
-        if(items) {
-            items.style.display=q.get('layout')==='list'?'flex':'grid';
-            items.style.flexDirection=q.get('layout')==='list'?'column':'';
-            var columns=q.get('columns') || '';
-            if(/^[234]$/.test(columns)) items.style.setProperty('--catalog-columns','repeat('+columns+',minmax(0,1fr))'); else items.style.removeProperty('--catalog-columns');
-        }
+        syncView(root,q);
+        return u.searchParams;
     }
     function action(root: Element, link: Element): CatalogAction {
         var seed=defaults(root);
@@ -167,8 +194,30 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
         if(!explicitPage) q.set('page','1');
         return q;
     }
+    function syncPrice(form: HTMLFormElement, moved?: HTMLInputElement, q?: URLSearchParams) {
+        const low=form.querySelector<HTMLInputElement>('input[type="range"][name="minPrice"]');
+        const high=form.querySelector<HTMLInputElement>('input[type="range"][name="maxPrice"]');
+        if(!low || !high) return;
+        if(q) {
+            low.value=q.get('minPrice') || low.min;
+            high.value=q.get('maxPrice') || high.max;
+        }
+        if(low.valueAsNumber>high.valueAsNumber) {
+            if(moved===high) low.value=high.value;
+            else high.value=low.value;
+        }
+        for(const input of [low,high]) {
+            const output=input.nextElementSibling as HTMLOutputElement | null;
+            if(output) output.value=input.value;
+        }
+    }
     function syncControls(root: CatalogRoot) {
         var q=current(root);
+        const keyword=q.get('q') || '';
+        root.querySelectorAll<HTMLInputElement>('[data-catalog-search-form] input[name="q"]').forEach(input=>{
+            if(input.value!==keyword) input.value=keyword;
+        });
+        root.querySelectorAll<HTMLElement>('[data-catalog-search-clear]').forEach(link=>{link.hidden=!keyword;});
         root.querySelectorAll('[data-catalog-query]').forEach(function(link){
             var tree=link.getAttribute('data-catalog-category');
             if(tree) {
@@ -187,6 +236,7 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
                 return;
             }
             var a=action(root,link), active=true, count=0;
+            if(a.target.has('layout')) return;
             a.target.forEach(function(value,key){if(key==='page') return;count++;
                 if(/^(categoryIds|brandIds|tagIds|option\.)/.test(key)) {var chosen=(q.get(key)||'').split(','), values=selection(a,key);active=active && values.length>0 && values.every(function(x){return chosen.indexOf(x)>=0;});}
                 else active=active && (q.get(key)||'')===value;
@@ -195,24 +245,171 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
             active=choice?choice.active:active && count>0;link.classList.toggle('is-active',active);
             if(active) link.setAttribute('aria-current','true');else link.removeAttribute('aria-current');
         });
-        root.querySelectorAll<CatalogRangeInput>('[data-catalog-price-form] input[type="range"]').forEach(function(input){
-            var value=q.get(input.name) || (input.name==='minPrice'?input.min:input.max);
-            if(input._catalogQueryValue!==value) {input.value=value;input._catalogQueryValue=value;}
-            (input.nextElementSibling as HTMLInputElement).value=input.value;
-        });
+        root.querySelectorAll<HTMLFormElement>('[data-catalog-price-form]').forEach(form=>syncPrice(form,undefined,q));
     }
-    function navigate(root: CatalogRoot, q: URLSearchParams, push: boolean) {
-        if(global.WPSitePreview?.active) {root._catalogPreviewQuery=q;return global.WPSiteData!.refresh(root);}
-        // 多目录页把查询留在各自实例上，单目录页仍用地址栏表达可分享的分页状态。
-        if(urlSynced()) {root._catalogQuery=undefined;} else {root._catalogQuery=q;}
-        var u=new URL(global.location.href);
-        q.forEach(function(value,key){u.searchParams.set(key,value);});
-        if(push && urlSynced()) global.history.pushState(null,'',u.pathname+u.search+u.hash);
+    function navigate(root: CatalogRoot, q: URLSearchParams, mode: 'query' | 'view' | 'reset'='query') {
+        if(global.WPSitePreview?.active) {
+            root._catalogPreviewQuery=mode==='reset'?undefined:q;
+        } else if(!urlSynced()) {
+            root._catalogQuery=q;
+        } else {
+            root._catalogQuery=undefined;
+            const u=new URL(global.location.href);
+            for(const key of Array.from(u.searchParams.keys())) {
+                if(catalogKey(key) && (mode==='reset' || !q.has(key))) u.searchParams.delete(key);
+            }
+            q.forEach(function(value,key){
+                if(key==='q' && !value && !defaults(root).get('q')) u.searchParams.delete(key);
+                else u.searchParams.set(key,value);
+            });
+            if(u.href!==global.location.href) global.history.pushState(null,'',u.pathname+u.search+u.hash);
+        }
+        if(mode==='view') {
+            // 切列不换数据，保留当前页、卡片节点、未提交的筛选和正在加载的请求。
+            syncView(root,q);
+            root.querySelectorAll<HTMLAnchorElement>('[data-catalog-page]').forEach(link=>{
+                const next=new URLSearchParams(q);
+                next.set('page',link.getAttribute('data-catalog-page')!);
+                link.href='?'+next.toString();
+            });
+            return;
+        }
         return global.WPSiteData!.refresh(root);
     }
     function publicField(item: CatalogItem, binding: string | null) {
         var key=String(binding||'').replace(/^(item|product)\./,'');
         return ['seoTitle','seoDescription','minPrice','priceRange'].includes(key) || Object.hasOwn(item,key);
+    }
+    // 只填充作者卡片的已声明槽位。字段来自公开投影，写入限制为纯文本或核验后的地址。
+    function fillCard(root: CatalogRoot, template: HTMLTemplateElement, row: HTMLElement, item: CatalogItem,
+                      published: Element | undefined, href: string, currency: string | null) {
+        const hidePrices = root.hasAttribute('data-catalog-hide-prices');
+        const read = (path: string) => {
+            switch (path) {
+            case 'url': return href;
+            case 'defaultImage': return text(field(item, root.getAttribute('data-catalog-image-field') || 'images'));
+            case 'price': return hidePrices ? '' : price(text(field(item, root.getAttribute('data-catalog-price-field') || 'priceRange')), currency);
+            case 'comparePrice': return hidePrices ? '' : price(text(field(item, root.getAttribute('data-catalog-compare-field') || 'comparePrice')), currency);
+            case 'priceRange': case 'minPrice': case 'maxPrice': return hidePrices ? '' : text(field(item, path));
+            case 'name': return text(field(item, root.getAttribute('data-catalog-title-field') || 'name'));
+            default: return text(field(item, path));
+            }
+        };
+        row.dataset.catalogId = item.id;
+        if (row.hasAttribute('data-quick-view-card')) {
+            row.dataset.quickId=item.id;
+            row.dataset.quickTitle=read('name');
+            row.dataset.quickImage=safeURL(read('defaultImage'),true);
+            row.dataset.quickPrice=read('price');
+            row.dataset.quickCompare=read('comparePrice');
+            row.dataset.quickUrl=href;
+        }
+        template.content.querySelectorAll<HTMLElement>('[data-card-node]').forEach(spec => {
+            const id=spec.dataset.cardNode || '';
+            if (!/^[A-Za-z0-9_-]+$/.test(id)) return;
+            const selector='.sky-c-'+id, el=row.querySelector<HTMLElement>(selector);
+            if (!el) return;
+            const path=(spec.dataset.cardField||'').replace(/^(item|product)\./,''), prop=spec.dataset.cardProp;
+            const raw=read(path);
+            if (!raw && !publicField(item,path) && path!=='defaultImage' && !hidePrices) {
+                const prior=published?.querySelector(selector);
+                if (prior) {el.replaceWith(prior.cloneNode(true));return;}
+            }
+            if (!raw && spec.hasAttribute('data-card-hide')) {el.remove();return;}
+            const value=raw?(spec.dataset.cardBefore||'')+raw+(spec.dataset.cardAfter||''):spec.dataset.cardFallback||'';
+            if (prop==='src'||prop==='alt') {
+                const image=el.querySelector('img');
+                if (!image) return;
+                if (prop==='alt') {image.alt=value;return;}
+                const src=safeURL(value,true);
+                if (!src) {el.remove();return;}
+                image.removeAttribute('srcset');
+                image.src=src;
+            } else if (prop==='value'||prop==='href'||prop==='link') {
+                const anchor=el.matches('a')?el:el.querySelector('a');
+                if (!anchor) return;
+                const url=global.WPSitePreview?.active?'':safeURL(value,false);
+                if (url) anchor.setAttribute('href',url); else anchor.removeAttribute('href');
+            } else if (prop==='text'||prop==='label'||prop==='title'||prop==='subtitle'||prop==='caption') {
+                const target=prop==='subtitle'?el.querySelector('.sky-heading-sub'):prop==='caption'?el.querySelector('figcaption'):
+                    el.querySelector('.bt-text,.sky-heading-main,.sky-heading-highlight,:scope > p')||el;
+                if (target) {
+                    target.textContent=value;
+                    if (target.hasAttribute('aria-label')) target.setAttribute('aria-label', value);
+                }
+            }
+        });
+    }
+    // 与首屏共用分页窗口和公共样式。页码、前后页目标及省略位置只取自服务响应。
+    function renderPager(root: CatalogRoot, paging: CatalogData['pagination'] | undefined) {
+        const pager=root.querySelector<HTMLElement>('[data-catalog-pager]');
+        if (!pager) return;
+        if (!paging || paging.HasPagination===false) {
+            pager.replaceChildren();
+            pager.hidden=true;
+            return;
+        }
+        const invalid=()=>new Error(uiWords?.catalogInvalid || '无效的商品目录数据');
+        const validPage=(page: number)=>Number.isSafeInteger(page) && page>0;
+        if (paging.HasPagination!==true || typeof paging.HasPrev!=='boolean' || typeof paging.HasNext!=='boolean' ||
+            (paging.HasPrev && !validPage(paging.PrevPage)) || (paging.HasNext && !validPage(paging.NextPage)) ||
+            !Array.isArray(paging.window)) throw invalid();
+        const nodes: HTMLElement[]=[];
+        const query=current(root);
+        const focused=global.document.activeElement;
+        const restoreFocus=focused && pager.contains(focused);
+        let currentPage: HTMLElement | undefined;
+        let resume: HTMLElement | undefined;
+        function button(text: string, page?: number, rel?: 'prev' | 'next') {
+            const el=global.document.createElement(page===undefined?'span':'a');
+            el.className='pagination-btn';
+            el.textContent=text;
+            if (page!==undefined) {
+                if (!validPage(page)) throw invalid();
+                query.set('page',String(page));
+                el.setAttribute('href','?'+query.toString());
+                el.setAttribute('data-catalog-page',String(page));
+                if (rel) {
+                    el.setAttribute('rel',rel);
+                    if (focused?.getAttribute('rel')===rel) resume=el;
+                }
+            }
+            nodes.push(el);
+            return el;
+        }
+        function adjacent(rel: 'prev' | 'next', page?: number) {
+            const el=button(root.getAttribute('data-catalog-'+rel) || '',page,rel);
+            if (page===undefined) {
+                el.className='pagination-btn is-disabled';
+                el.setAttribute('aria-disabled','true');
+            }
+        }
+        adjacent('prev',paging.HasPrev?paging.PrevPage:undefined);
+        for (const item of paging.window) {
+            if (!item || typeof item.Gap!=='boolean') throw invalid();
+            if (item.Gap) {
+                const gap=button('…');
+                gap.className='pagination-btn is-disabled';
+                gap.setAttribute('aria-hidden','true');
+                continue;
+            }
+            if (!validPage(item.Page) || typeof item.Current!=='boolean') throw invalid();
+            const label=String(item.Page);
+            if (item.Current) {
+                if (currentPage) throw invalid();
+                currentPage=button(label);
+                currentPage.className='pagination-btn is-active';
+                currentPage.setAttribute('aria-current','page');
+                currentPage.setAttribute('tabindex','-1');
+                const format=pager.getAttribute('data-catalog-current');
+                if (format) currentPage.setAttribute('aria-label',format.replace('%s',label));
+            } else button(label,item.Page);
+        }
+        if (!currentPage) throw invalid();
+        adjacent('next',paging.HasNext?paging.NextPage:undefined);
+        pager.replaceChildren(...nodes);
+        pager.hidden=false;
+        if (restoreFocus) (resume || currentPage).focus({preventScroll:true});
     }
     function catalog(rootEl: Element, data: unknown) {
         var root=rootEl as CatalogRoot;
@@ -226,12 +423,15 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
             host.querySelectorAll('[data-catalog-id]').forEach(node=>root._catalogPublished!.set(node.getAttribute('data-catalog-id'),node));
         }
         payload.items.forEach(function(item) {
+            if (!item || typeof item.name!=='string' || (root.hasAttribute('data-catalog-title-field') && typeof item.id!=='string')) throw new Error(uiWords?.catalogInvalid || '无效的商品目录数据');
             var row=template!.content.firstElementChild!.cloneNode(true) as HTMLElement, currency=root.getAttribute('data-catalog-currency');
+            if(typeof item.id==='string') row.setAttribute('data-catalog-id',item.id);
             var published=root._catalogPublished!.get(item.id);
             // 有意不扩大公开 API：仅从同 ID 已发布卡片复用公开投影之外的展示值。
             function prior(binding: string | null, selector: string) {return binding && published && !publicField(item,binding) ? published.querySelector(selector) : null;}
             var binding=root.getAttribute('data-catalog-link-field');
             var href=global.WPSitePreview?.active ? '' : prior(binding,'a[href]')?.getAttribute('href') || cardHref(root,item), title='';
+            if (root.hasAttribute('data-catalog-title-field')) fillCard(root,template!,row,item,published,href,currency);
             row.querySelectorAll('[data-catalog-value]').forEach(function(node){
                 var binding=node.getAttribute('data-catalog-value');title=prior(binding,'.sky-product-list-title')?.textContent||text(field(item,binding));
                 node.textContent=title;if(!title) node.parentElement?.remove();
@@ -260,22 +460,12 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
             });
             list.appendChild(row);
         });
+        renderPager(root,payload.pagination);
         host.replaceChildren(list);
         if(payload.items.length===0) {var empty=global.document.createElement('p');empty.className='sky-product-list-empty';empty.textContent=root.getAttribute('data-catalog-empty')||'';host.replaceChildren(empty);}
-        var pager=root.querySelector<HTMLElement>('[data-catalog-pager]');
-        if(pager) {
-            var paging = payload.pagination;
-            pager.replaceChildren();
-            pager.hidden = !paging?.HasPagination;
-            function pageLink(page: number,label: string | null) {var a=global.document.createElement('a'),q=current(root);q.set('page',String(page));a.className='sky-product-list-page';a.href='?'+q.toString();a.setAttribute('data-catalog-page',String(page));a.textContent=label;pager!.appendChild(a);}
-            if(paging?.HasPrev) pageLink(paging.PrevPage,root.getAttribute('data-catalog-prev'));
-            if (paging?.HasPagination) {
-                var count=global.document.createElement('span');count.className='sky-product-list-page-current';count.setAttribute('aria-current','page');count.textContent=String(paging.Page)+' / '+String(paging.Pages);pager.appendChild(count);
-            }
-            if(paging?.HasNext) pageLink(paging.NextPage,root.getAttribute('data-catalog-next'));
-        }
         var status=root.querySelector('[data-site-status]');if(status) status.textContent='';
-        prepareCatalog(root);
+        // 真实请求前已同步控件，返回时只更新新列表布局，保留等待期间尚未提交的输入。
+        syncView(root,current(root));
     }
     function prepareSearch(root: CatalogRoot) {
         var u=base(root), input=root.querySelector<HTMLInputElement>('[name="q"]');
@@ -301,7 +491,7 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
     }
     global.WPSiteData!.register('catalog',catalog,function(input){prepareCatalog(input as CatalogRoot);});
     global.WPSiteData!.register('search',search,function(input){prepareSearch(input as CatalogRoot);});
-    // 模拟态只走同一控件的渲染器，不查询目录、不生成真实商品或搜索导航。
+    // 非正常状态只在本地模拟，不触发目录查询。
     var readStates=['default','loading','empty','service-error'];
     function previewStatus(root: CatalogRoot,state: string,message: string) {
         var status=root.querySelector('[data-site-status]');
@@ -314,24 +504,75 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
         var pager=root.querySelector<HTMLElement>('[data-catalog-pager]');if(pager) pager.hidden=true;
         previewStatus(root,state,state==='loading'?(uiWords?.demoReading || '模拟预览：正在读取…'):(uiWords?.demoReadError || '模拟预览：读取失败'));return true;
     }
-    global.WPSiteData!.registerPreview('catalog',function(rootEl,state){
-        var root=rootEl as CatalogRoot;
-        prepareCatalog(root);if(previewBlocked(root,state,'[data-catalog-results]')) return;
-        var q=current(root), min=Number(q.get('minPrice')||0), max=q.get('maxPrice');
-        var leaves=Array.from(root.querySelectorAll('[data-catalog-category]'),node=>node.getAttribute('data-catalog-category') as string).filter(ids=>!ids.includes(','));
-        var items: PreviewItem[]=[{id:'preview-book',name:(uiWords?.demoBook || '模拟商品：笔记本'),subtitle:(uiWords?.demoStationery || '模拟文具'),slug:'preview-book',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:1900,maxPrice:1900,tags:[(uiWords?.demoSample || '模拟样品')],category:leaves[0],onSale:true,isNew:false},
-            {id:'preview-lamp',name:(uiWords?.demoLamp || '模拟商品：台灯'),subtitle:(uiWords?.demoLighting || '模拟照明'),slug:'preview-lamp',url:'#',images:[],imageAlt:'',unit:'',comparePrice:null,price:12900,maxPrice:12900,tags:[(uiWords?.demoSample || '模拟样品')],category:leaves[1],isNew:false}];
-        items=state==='empty'?[]:items.filter(item=>{
-            if(item.price/100<min || (max && item.price/100>Number(max)) || (q.get('onSale')==='true' && !item.onSale)) return false;
-            if(q.get('q') && !item.name.includes(q.get('q') as string)) return false;
-            if(q.get('categoryIds') && !(q.get('categoryIds') as string).split(',').includes(item.category as string)) return false;
-            // 示例未声明的品牌、标签、评分或属性不能冒充匹配成功。
-            return !Array.from(q).some(([key,value])=>value && /^(?:brandIds?|tagIds?|minRating$|option\.)/.test(key));
+    // 单值预设与多选控件使用不同的键。忽略被多选覆盖的单值、选择顺序和纯展示参数。
+    function catalogCriteria(q: URLSearchParams) {
+        const criteria = new URLSearchParams();
+        q.forEach((value,key)=>{
+            if(!value || !catalogKey(key) || key==='layout' || key==='columns' || (key==='page' && value==='1')) return;
+            if(/^(category|brand|tag)Id$/.test(key) && q.has(key+'s')) return;
+            criteria.set(key,/^(categoryIds|brandIds|tagIds|option\.)/.test(key)?value.split(',').sort().join(','):value);
         });
-        if(['priceDesc','newest'].includes(q.get('orderBy') as string)) items.reverse();
-        // 预览只展示本地样本，实际分页来自站点目录接口。
-        catalog(root,{items:items,total:items.length});
-        previewStatus(root,state,items.length?(uiWords?.demoProducts || '模拟预览：示例商品'):(uiWords?.demoNoProducts || '模拟预览：没有匹配的商品'));
+        criteria.sort();
+        return criteria.toString();
+    }
+    async function readPreviewCatalog(query: URLSearchParams) {
+        if(global.WBPreviewCatalog) return global.WBPreviewCatalog(query.toString());
+        // 独立预览只查询工作台只读入口，不能按当前后台域名向访客站点请求。
+        const response=await global.fetch('/workbench/preview/catalog?'+query.toString(), {
+            credentials:'same-origin',redirect:'error',headers:{Accept:'application/json'}
+        });
+        const body: unknown=await response.json();
+        if(!body || typeof body!=='object' || !response.ok || !('code' in body) || body.code!==200 || !('data' in body)) {
+            throw new Error(uiWords?.catalogInvalid || '无效的商品目录数据');
+        }
+        return body.data;
+    }
+    global.WPSiteData!.registerPreview('catalog',async function(rootEl,state,isCurrent){
+        const root=rootEl as CatalogRoot;
+        if(state!=='default') root._catalogPreviewQuery=undefined;
+        else root.removeAttribute('data-site-simulated');
+        const changed=root._catalogPreviewQuery && catalogCriteria(current(root))!==catalogCriteria(defaults(root));
+        if(state==='default' && !changed) {
+            if(root._restoreCatalogPreview) {
+                root._restoreCatalogPreview();
+                root._restoreCatalogPreview=undefined;
+            } else if(root._catalogPreviewQuery) syncControls(root);
+            syncView(root,current(root));
+            return;
+        }
+        if(!root._restoreCatalogPreview) {
+            const results=root.querySelector('[data-catalog-results]');
+            if(!results) return;
+            // 保留原节点和事件，恢复预设时不重建作者的卡片子树。
+            const original=Array.from(results.childNodes);
+            const pager=root.querySelector<HTMLElement>('[data-catalog-pager]');
+            const links=pager ? Array.from(pager.childNodes) : [];
+            const hidden=pager?.hidden;
+            const read=root.getAttribute('data-site-read');
+            root._restoreCatalogPreview=()=>{
+                results.replaceChildren(...original);
+                if(pager) {
+                    pager.replaceChildren(...links);
+                    pager.hidden=!!hidden;
+                }
+                if(read!==null) root.setAttribute('data-site-read',read);
+                syncControls(root);
+                previewStatus(root,'default','');
+            };
+        }
+        if(previewBlocked(root,state,'[data-catalog-results]')) return;
+        if(state==='empty') {
+            catalog(root,{items:[]});
+            previewStatus(root,state,uiWords?.demoNoProducts || '模拟预览：没有匹配的商品');
+            return;
+        }
+        const query=prepareCatalog(root);
+        previewStatus(root,state,'');
+        const data=await readPreviewCatalog(query).catch(()=>{
+            throw new Error(globalThis.document?.getElementById?.('words-site-data')?.dataset.siteReadFailed || '数据读取失败');
+        });
+        if(!isCurrent()) return;
+        catalog(root,data);
     },readStates);
     global.WPSiteData!.registerPreview('search',function(rootEl,state){
         var root=rootEl as CatalogRoot;
@@ -342,24 +583,99 @@ type PreviewItem = CatalogItem & {price: number; category?: string; onSale?: boo
         search(root,{articles:hits,products:[]});
         var status=root.querySelector('[data-site-status]')!;previewStatus(root,state,(uiWords?.demoSearchMsg || '模拟预览：{result}').replace('{result}', () => String(status.textContent || (uiWords?.demoResults || '示例搜索结果'))));
     },readStates);
+    // 首屏商品保留真实链接与作者样式，预览时拦截链接导航，筛选仅刷新本实例。
+    if(global.WPSitePreview?.active) {
+        const keepPreview=(event: MouseEvent)=>{
+            if((event.target as Element).closest('[data-site-catalog] a[href]')) event.preventDefault();
+        };
+        global.document.addEventListener('click',keepPreview,true);
+        global.document.addEventListener('auxclick',keepPreview,true);
+    }
+    function clearKeyword(root: CatalogRoot) {
+        const q=current(root);
+        if(!q.get('q')) return;
+        q.set('q','');
+        q.set('page','1');
+        navigate(root,q);
+    }
+    // 原生搜索框的清除按钮也会派发 search。Enter 可能先后派发 submit 与 search，
+    // 仅在有已提交的关键词且输入已清空时请求一次。
+    global.document.addEventListener('search',function(event){
+        const input=(event.target as Element).closest<HTMLInputElement>('[data-catalog-search-form] input[name="q"]');
+        if(!input || input.value!=='') return;
+        const root=input.closest<CatalogRoot>('[data-site-catalog]');
+        if(root) clearKeyword(root);
+    },true);
     global.document.addEventListener('click',function(event){
         var mouse=event as MouseEvent;
-        var link=(mouse.target as Element).closest('[data-catalog-query],[data-catalog-page]');if(!link || mouse.button!==0 || mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.altKey) return;
+        var link=(mouse.target as Element).closest('[data-catalog-query],[data-catalog-page],[data-catalog-search-clear],[data-catalog-reset]');if(!link || mouse.button!==0 || mouse.metaKey || mouse.ctrlKey || mouse.shiftKey || mouse.altKey) return;
         var root=link.closest('[data-site-catalog]') as CatalogRoot | null;if(!root) return;
-        mouse.preventDefault();var q=link.hasAttribute('data-catalog-page')?current(root):changeQuery(root,link);
+        mouse.preventDefault();
+        if(link.hasAttribute('data-catalog-reset')){
+            const seed=defaults(root);
+            seed.set('page','1');
+            setView(seed,'');
+            navigate(root,seed,'reset');
+            return;
+        }
+        if(link.hasAttribute('data-catalog-search-clear')){
+            // 清除链接随关键词消失，将焦点留在当前目录的搜索框。
+            root.querySelector<HTMLInputElement>('[data-catalog-search-form] input[name="q"]')?.focus({preventScroll:true});
+            clearKeyword(root);
+            return;
+        }
+        const {seed,target}=action(root,link);
+        if(target.has('layout')) {
+            if(seed.get('layout')==='carousel') return;
+            const next=current(root);
+            setView(next,viewChoice(target));
+            navigate(root,next,'view');
+            return;
+        }
+        var q=link.hasAttribute('data-catalog-page')?current(root):changeQuery(root,link);
         if(link.hasAttribute('data-catalog-page')) q.set('page',link.getAttribute('data-catalog-page') as string);
-        navigate(root,q,true);
+        navigate(root,q);
     });
     global.document.addEventListener('input',function(event){
         var slider=(event.target as Element).closest<HTMLInputElement>('[data-catalog-price-form] input[type="range"]');
-        if(slider) (slider.nextElementSibling as HTMLInputElement).value=slider.value;
+        if(slider?.form) syncPrice(slider.form,slider);
     });
     global.document.addEventListener('submit',function(event){
         var form=event.target as HTMLFormElement;
         if(form.hasAttribute('data-site-search-form')) {event.preventDefault();var root=form.closest('[data-site-search]') as Element | null;
             if(!global.WPSitePreview?.active) {var u=new URL(global.location.href);u.searchParams.set('q',form.querySelector<HTMLInputElement>('[name="q"]')!.value);global.history.pushState(null,'',u.pathname+u.search+u.hash);}
             global.WPSiteData!.refresh(root as Element);}
-        if(form.hasAttribute('data-catalog-price-form')) {event.preventDefault();var catalogRoot=form.closest('[data-site-catalog]') as CatalogRoot,q=current(catalogRoot);new FormData(form).forEach(function(value,key){if(filterKey(key)) q.set(key,String(value));});q.set('page','1');navigate(catalogRoot,q,true);}
+        const search=form.hasAttribute('data-catalog-search-form');
+        if(search || form.hasAttribute('data-catalog-price-form')) {
+            const catalogRoot=form.closest<CatalogRoot>('[data-site-catalog]');
+            if(!catalogRoot) return;
+            event.preventDefault();
+            if(!search) syncPrice(form);
+            const q=current(catalogRoot), fields=new FormData(form);
+            if(search && !String(fields.get('q') || '').trim()) {
+                clearKeyword(catalogRoot);
+                return;
+            }
+            // 隐藏项为原生 GET 兜底，不能用编译时的值覆盖浏览器里已选的其它条件。
+            for(const key of search?['q']:['minPrice','maxPrice']) {
+                const value=fields.get(key);
+                if(typeof value==='string') q.set(key,value.trim());
+            }
+            q.set('page','1');
+            navigate(catalogRoot,q);
+        }
+    });
+    let resizing=false;
+    global.addEventListener('resize',()=>{
+        if(resizing || !global.requestAnimationFrame) return;
+        resizing=true;
+        global.requestAnimationFrame(()=>{
+            resizing=false;
+            global.document.querySelectorAll<CatalogRoot>('[data-site-catalog]').forEach(root=>{
+                const q=current(root);
+                if(!viewChoice(q)) syncView(root,q);
+            });
+        });
     });
     global.addEventListener('popstate',function(){global.document.querySelectorAll('[data-site-catalog],[data-site-search]').forEach(function(root){if(root.hasAttribute('data-site-search')) (root as CatalogRoot)._searchReady=false;global.WPSiteData!.refresh(root);});});
 })(window as WBUIGlobalHost);

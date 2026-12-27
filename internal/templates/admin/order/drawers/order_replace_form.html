@@ -1,19 +1,64 @@
 {* @route GET /admin/orders/replace-form *}
-{* admin/order/drawers/order_replace_form.html — 凭证换品宽抽屉：释放旧预占、预占新 SKU、追加留痕，保留原购记录。 *}
+{* admin/order/drawers/order_replace_form.html — 凭证换品与套餐组件调整抽屉：接入异步选品器与媒体凭证选择器。 *}
 {{o := .Order}}
-<form x-drawer method="post" id="order-replace-form" action="/admin/orders/replace-item" dirtyGuard t:saveLabel="oeBtnReplace|凭证换品" t:cancelLabel="commonCancel|取消" :allowed="true">
+<form x-drawer method="post" id="order-replace-form" action="/admin/orders/replace-item" dirtyGuard t:saveLabel="oeBtnReplace|凭证换品" t:cancelLabel="commonCancel|取消" :allowed='canAccess("/api/order/update", "POST")'>
     <input type="hidden" name="projectId" :value=".SelectedProject">
     <input type="hidden" name="orderId" :value="o.Head.ID">
     <div class="form-grid">
-        <select x-field t:label="odReplaceItem|原订单行" class="form-select" id="rep-item" name="orderItemId" required>
-            <option x-for="it in o.Items" :value="it.ID">{{it.ProductName}} · {{it.VariantLabel}}（{{it.SKU}} × {{it.Quantity}}）</option>
+        <select x-field t:label="odReplaceItem|原订单行" wide class="form-select" id="rep-item" name="orderItemId" data-vp-source-select required>
+            <option x-for="it in o.Items"
+                    :value="it.ID"
+                    :data-qty="it.Quantity"
+                    :data-is-bundle='it.IsBundle ? "1" : "0"'
+                    :data-sku-lines='sprintf("%s", it.SKULines)'>{{it.ProductName}}{{if it.VariantLabel}} · {{it.VariantLabel}}{{end}}（{{it.SKU}} × {{it.Quantity}}）</option>
         </select>
-        <input x-field t:label="odReplaceProd|新商品 ID" class="form-input" id="rep-product" type="text" name="newProductId" required maxlength="64">
-        <input x-field t:label="odReplaceSku|新 SKU" class="form-input" id="rep-sku" type="text" name="newSkuCode" required maxlength="64">
-        <input x-field t:label="odReplaceQty|数量" class="form-input" id="rep-qty" type="number" name="quantity" min="1" value="1">
-        <input x-field t:label="odReplaceVar|新变体 ID（可选）" class="form-input" id="rep-variant" type="text" name="newVariantId" maxlength="64">
+
+        <div class="form-field form-field--wide"
+             data-variant-picker
+         data-vp-selection-prefix=""
+             :data-project-id=".SelectedProject"
+             t:data-vp-empty="odVpEmpty|未找到匹配的启用商品变体"
+             t:data-vp-bundle="odVpBundle|套餐"
+             t:data-vp-stock="odVpStock|可售"
+             t:data-vp-sku-code="odVpSkuCode|组件 SKU"
+             t:data-vp-sku-qty="odVpSkuQty|每套件数"
+             t:data-vp-remove="odAdjRemove|移除">
+            <label for="rep-variant-search" t="odRepTarget">目标商品 / 变体</label>
+            <input type="hidden" name="newProductId" data-vp-product-id>
+            <input type="hidden" name="newVariantId" data-vp-variant-id>
+            <input type="hidden" name="newSkuCode" data-vp-sku>
+            <div class="customer-pick">
+                <input class="form-input" id="rep-variant-search" type="search" autocomplete="off"
+                       data-vp-search t:placeholder="odVpSearch|搜索商品 / SKU / 规格"
+                       aria-controls="rep-variant-results">
+                <div id="rep-variant-results" class="customer-pick-results wbs-menu" role="listbox" data-vp-results hidden></div>
+<button type="button" hidden data-vp-options-refresh data-read-src="/admin/products/purchase-options" data-read-swap="innerHTML" data-read-target="#rep-purchase-options"></button>
+<div id="rep-purchase-options" data-vp-options></div>
+
+            </div>
+            <p class="form-hint" data-vp-selected hidden></p>
+
+            {{if canAccess("/admin/orders/replace-item/custom", "POST")}}<label><input type="checkbox" data-vp-custom-mode data-custom-action="/admin/orders/replace-item/custom"> <span t="buyManualMode">手工 SKU 构成（独立授权，将记录操作人和原因）</span></label>{{end}}
+            <div class="stack" data-vp-sku-lines data-vp-code-name="skuLineCode" data-vp-qty-name="skuLineQty" hidden>
+                <div class="action-row">
+                    <strong t="odVpSkuLines">套餐组件（SKU × 每套件数）</strong>
+                    <button type="button" class="btn btn-sm" data-vp-sku-add t="odVpAddSku">添加组件 SKU</button>
+                </div>
+                <div class="stack" data-vp-sku-list></div>
+            </div>
+        </div>
+
+        <input x-field t:label="odReplaceQty|数量" class="form-input" id="rep-qty" type="number" name="quantity" min="1" value="1" data-vp-qty-sync readonly>
         <textarea x-field t:label="oeFeeReason|原因" wide class="form-textarea" id="rep-reason" name="reason" rows="3" required maxlength="255"></textarea>
-        <input x-field t:label="odVouchers|凭证 ID（逗号分隔）" wide class="form-input" id="rep-vouchers" type="text" name="attachmentIds" required placeholder="1,2,3">
+
+        <div class="form-field form-field--wide">
+            <label t="owVouchers">凭证</label>
+            <div class="attach-pick" data-attach-pick>
+                <div data-attach-grid></div>
+                <button type="button" class="btn btn-sm" data-attach-add t="owPickVoucher">选择凭证</button>
+                <div data-attach-values data-attach-name="attachmentIds"></div>
+            </div>
+        </div>
     </div>
-    <p class="hint" t="odReplaceHint">换品会释放旧的预占并预占新 SKU，留一条不可改删的原购记录；不影响已发包裹。</p>
+    <p class="hint" t="odRepHint2">选择新商品或直接编辑套餐组件；提交后自动释放旧预占、预占新品并作废未发待包方案，原购记录永久保留。</p>
 </form>

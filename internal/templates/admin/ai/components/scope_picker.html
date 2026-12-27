@@ -27,7 +27,7 @@
                 </div>
                 <div class="perm-picker-group-body" data-perm-picker-group-body>
                 {{range _, it := g.Items}}
-                <label class="perm-picker-row" data-perm-picker-row data-perm-picker-text="{{it.Code}} {{it.Name}}">
+                <label class="checkbox perm-picker-row" data-perm-picker-row data-perm-picker-text="{{it.Code}} {{it.Name}}">
                     <input type="checkbox" data-perm-picker-item name="scopes" :value="it.Code" :checked="it.Checked">
                     <code class="perm-code">{{it.Code}}</code>
                     <span class="perm-picker-name">{{it.Name}}</span>

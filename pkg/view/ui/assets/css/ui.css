@@ -1818,7 +1818,7 @@ input[data-wb-scrub]:focus { cursor: text; }
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--sky-c-primary, #3d444f) 14%, transparent);
 }
 
-.wb-seg[data-wb-seg="1"] {
+.wb-seg {
     position: relative;
     display: inline-flex;
     align-items: center;
@@ -1831,7 +1831,7 @@ input[data-wb-scrub]:focus { cursor: text; }
     min-height: 34px;
     box-sizing: border-box;
 }
-.wb-seg[data-wb-seg="1"][data-seg-ready="1"]::before {
+.wb-seg[data-seg-ready="1"]::before {
     content: "";
     position: absolute;
     left: 0;
@@ -3000,12 +3000,18 @@ details[open] > summary::after { transform: rotate(0deg); }
     justify-content: space-between;
 }
 .pagination-info { font-size: 13px; color: var(--sky-c-text-mute, #6b7280); }
-.pagination-pages { display: flex; gap: var(--ui-sp-xxs); }
+.pagination-pages { display: flex; align-items: center; flex-wrap: wrap; gap: var(--ui-sp-xxs); }
+.pagination-pages[hidden] { display: none; }
+.pagination-pages .pagination-btn:focus-visible {
+    outline: 2px solid var(--sky-c-primary, #3d444f);
+    outline-offset: 2px;
+}
 /* 类选择器而非元素选择器：同一个分页条有三种载体 —— 链接（服务端渲染的翻页）、
    span（当前页 / 不可点）、button（客户端 AJAX 分页，如媒体库）。
    原先只写了 a，于是后台的「当前页」与「不可点」两个 span 根本没有样式。 */
 .pagination-pages .pagination-btn {
     display: inline-flex;
+    text-decoration: none;
     align-items: center;
     justify-content: center;
     min-width: 32px;

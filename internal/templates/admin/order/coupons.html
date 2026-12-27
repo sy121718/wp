@@ -41,7 +41,8 @@
     </section>
     {{end}}
 
-    <section x-list-card>
+    <nav class="action-row"><a x-can :href='queryURL("/admin/coupons/batches","projectId",selectedProject)' t="cpnBatchTitle">批量发券</a><a x-can :href='queryURL("/admin/order-taxes","projectId",selectedProject)' t="taxHeading">税区规则</a></nav>
+<section x-list-card>
     <template x-slot="actions">
         {{if len(.Projects) > 1}}
         <form class="page-context" method="get" :action="base">
@@ -134,7 +135,7 @@
                 <td>
                     {{if canUpdate}}
                     <button x-drawer-trigger type="button" class="btn btn-sm btn-ghost"
-                            :src='sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)'
+                            :src='queryURL("/admin/coupons/form", "project", selectedProject, "id", cp.ID)'
                             :title='cp.Name ? cp.Name : cp.Code'>
                         {{textOr(cp.Name, "—")}}
                     </button>
@@ -165,7 +166,7 @@
                 <td x-row-actions>
                     {{if canUpdate}}
                     <button x-drawer-trigger type="button" class="btn btn-sm"
-                            :src='sprintf("/admin/coupons/form?project=%s&id=%s", selectedProject, cp.ID)'
+                            :src='queryURL("/admin/coupons/form", "project", selectedProject, "id", cp.ID)'
                             :title='cp.Name ? cp.Name : cp.Code' t="cpnActionEdit">修改</button>
                     {{end}}
                     {{if canDetail}}

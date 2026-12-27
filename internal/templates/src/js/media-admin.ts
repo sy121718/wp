@@ -281,6 +281,7 @@ interface MediaAdminState {
             var tr = document.createElement('tr');
             if (canBulk) {
                 var tdCheck = document.createElement('td');
+                tdCheck.className = 'col-check';
                 var check = document.createElement('input');
                 check.type = 'checkbox';
                 check.dataset.mlCheckItem = item.id;

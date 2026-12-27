@@ -352,6 +352,18 @@ test('原生局部读取独立运行', async t => {
         await page.waitForFunction(last => +document.querySelector('#ok').textContent > last, {}, n);
     });
 
+    await t.test('关闭 details 的 summary 保持可读，正文仍等展开', async t => {
+        const before = calls('/refresh').length;
+        const page = await setup(t, `<details><summary>购物车 <span id="summary-read" data-read-src="/refresh?summary" data-read-target="this" data-read-trigger="load">0</span></summary>
+            <div id="body-read" data-read-src="/refresh?body" data-read-target="this" data-read-trigger="load"></div></details>`);
+        await page.waitForSelector('#summary-read [data-refresh]');
+        assert.equal(calls('/refresh').length, before + 1);
+        assert.equal(await page.$eval('#body-read', el => el.textContent), '');
+        await page.click('summary');
+        await page.waitForSelector('#body-read [data-refresh]');
+        assert.equal(calls('/refresh').length, before + 2);
+    });
+
     await t.test('关闭的 details 不预取，展开加载并轮询，收起停发，重开恢复', async t => {
         const page = await setup(t, `<details><summary>翻译进度</summary>
             <div data-read-src="/progress" data-read-target="this" data-read-swap="innerHTML"

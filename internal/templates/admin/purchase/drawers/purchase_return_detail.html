@@ -1,0 +1,71 @@
+{* @route GET /admin/purchases/returns/detail *}
+{* admin/purchase/drawers/purchase_return_detail.html — 采购退货只读详情抽屉：单头、汇率快照、凭证与行明细。 *}
+<div data-drawer-fragment data-drawer-readonly class="form-stack">
+    <dl x-data-list>
+        <div x-data-cell t:label="retNo|退货单号"><code>{{.ReturnNo}}</code></div>
+        <div x-if=".OrderCode" x-data-cell t:label="purColCode|采购单号"><code>{{.OrderCode}}</code></div>
+        <div x-if=".SourceName" x-data-item t:label="purColSource|来源" :value=".SourceName"></div>
+        <div x-data-item t:label="purColWarehouse|仓库" :value='textOr(.WarehouseName, .WarehouseID)'></div>
+        <div x-if=".HasOrigTotal" x-data-cell t:label="retOrigTotal|原币总额">{{.Currency}} {{.OrigTotal}}</div>
+        <div x-data-cell t:label="retBaseTotal|本位币总额">{{textOr(.BaseCurrency, .Currency)}} {{.BaseTotal}}</div>
+        <div x-data-item t:label="retFxRate|汇率快照" :value='textOr(.FXRate, "—")'></div>
+        <div x-data-item t:label="purColOperator|操作人" :value='textOr(.OperatorName, "—")'></div>
+        <div x-data-item t:label="retCreatedAt|退货时间" :value=".CreateTime"></div>
+        <div x-data-item t:label="retReason|退货原因" :value='textOr(.Reason, "—")' wide></div>
+    </dl>
+
+    <section class="form-group">
+        <h3 class="card-title" t="retVouchers">退货凭证附件</h3>
+        {{if len(.Attachments) == 0}}
+        <p class="hint" t="retNoVoucher">未上传退货凭证</p>
+        {{else}}
+        <div class="attach-grid">
+            <div x-for="a in .Attachments" class="attach-cell">
+                {{if a.URL && a.IsImage}}
+                <a :href="a.URL" target="_blank" rel="noopener noreferrer">
+                    <img :src="a.URL" :alt='textOr(a.FileName, sprintf("#%v", a.ID))'>
+                </a>
+                <span class="attach-file">{{textOr(a.FileName, sprintf("#%v", a.ID))}}</span>
+                {{else if a.URL}}
+                <a class="attach-file" :href="a.URL" target="_blank" rel="noopener noreferrer">{{textOr(a.FileName, sprintf("#%v", a.ID))}}</a>
+                {{else}}
+                <span class="attach-file"><code>#{{a.ID}}</code></span>
+                {{end}}
+            </div>
+        </div>
+        {{end}}
+    </section>
+
+    <section class="form-group">
+        <h3 class="card-title" t="retItemsTitle">退货行明细</h3>
+        <table x-table class="data-table">
+            <template x-slot="head">
+                <th>SKU</th>
+                <th t="retColQty">退货数量</th>
+                <th t="retRcptLine">原收货行</th>
+                <th t="retSrcBatch">原批次</th>
+                <th t="retColCost">原成本</th>
+                <th t="retColAmt">退货金额</th>
+            </template>
+            <tr x-if="len(.Items) == 0">
+                <td x-empty-cell>{{t("retNoItems", "暂无退货行明细")}}</td>
+            </tr>
+            <tr x-for="it in .Items">
+                <td data-label="SKU"><code>{{it.SKUCode}}</code></td>
+                <td t:data-label="retColQty|退货数量">{{it.Quantity}}</td>
+                <td t:data-label="retRcptLine|原收货行">{{if it.ReceiptItemID}}<code>{{it.ReceiptItemID}}</code>{{else}}—{{end}}</td>
+                <td t:data-label="retSrcBatch|原批次">
+                    {{if it.SourceBatchNo}}
+                    <code :title="it.SourceBatchID">{{it.SourceBatchNo}}</code>
+                    {{else if it.SourceBatchID}}
+                    <code>{{it.SourceBatchID}}</code>
+                    {{else}}
+                    —
+                    {{end}}
+                </td>
+                <td t:data-label="retColCost|原成本">{{textOr(it.UnitCost, "—")}}</td>
+                <td t:data-label="retColAmt|退货金额">{{it.BaseAmount}}</td>
+            </tr>
+        </table>
+    </section>
+</div>

@@ -13,7 +13,7 @@ import (
 	jetpkg "go_wp/pkg/view/jet"
 )
 
-//go:embed fragments/*.jet
+//go:embed fragments/*.html
 var fragmentsFS embed.FS
 
 var (
@@ -29,7 +29,7 @@ func fragmentTemplateSet() (*jet.Set, error) {
 			fragmentSetErr = err
 			return
 		}
-		fragmentSet = jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"})
+		fragmentSet = jetpkg.NewJetSetFromLoader(loader)
 	})
 	return fragmentSet, fragmentSetErr
 }

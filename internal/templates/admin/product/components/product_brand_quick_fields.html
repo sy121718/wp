@@ -14,7 +14,7 @@
         pickLabel=t("uiMediaPick", "媒体库"),
         clearLabel=t("uiMediaClear", "清除"))}}
 </div>
-<textarea x-field t:label="brandDescLabel|品牌描述" class="form-input" id="brand-q-desc" name="description" rows="2">{{item.Description ?? ""}}</textarea>
+<textarea x-field t:label="brandDescLabel|品牌描述" class="form-textarea" id="brand-q-desc" name="description" rows="2">{{item.Description ?? ""}}</textarea>
 <input x-field :label='t("brandSortPh", "排序")' class="form-input" id="brand-q-sort" type="number" name="sort" :value='item.Sort ?? "0"' inputmode="numeric" step="1">
 <div class="form-actions">
     <button data-requires-js hidden type="submit" class="btn btn-primary" :disabled="!allowed" t="uiActionSave">保存</button>

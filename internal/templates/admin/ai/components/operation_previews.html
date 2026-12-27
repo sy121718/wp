@@ -1,0 +1,79 @@
+{{block opIdentity(id, field, options)}}
+<div class="aop-identity">
+    <select x-field data-wb-native class="form-select" required :data-op-field="field" :id="id"
+            :label='field == "sourceId" ? t("opSourcePick","采购来源") : (field == "warehouseId" ? t("opDepotPick","收货仓库") : t("opProductPick","商品草稿"))'>
+        <option value="" t="opPick">请选择</option>
+        <option x-for="opt in options" :value="opt.ID">{{opt.Name}} · {{opt.ID}}</option>
+        <option value="manual" t="opOtherID">手动填写 ID</option>
+    </select>
+    <div hidden data-op-manual>
+        <input x-field class="form-input" required disabled type="text" autocomplete="off" maxlength="36" :id='id+"-manual"'
+               pattern="[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
+               t:label="opManualID|填写对应的 UUID">
+    </div>
+</div>
+{{end}}
+
+{{block opPreview(row,kind)}}
+{{metric := row.Signal.Metric}}
+{{key := sprintf("op-%s-%s",metric,kind)}}
+<details class="aop-preview" :data-op-kind="kind" t:data-invalid-copy="opInvalidCopy|请填写单行纯文本，不要使用尖括号。">
+    {{if kind == "discount"}}
+    <summary t="opPreview">预演折扣草稿</summary>
+    <p class="aim-intro" t="opDraftNote">发送后由助手核对条件。只有确认卡执行成功才创建停用草稿，不会启用折扣。</p>
+    <div class="aop-grid">
+        <input x-field class="form-input" type="text" data-op-name data-op-field="name" required maxlength="60" :id='key+"-name"' t:label="opDraftTitle|折扣名称">
+        <input x-field class="form-input" type="number" data-op-rate data-op-field="percentOff" required min="1" max="99" step="1" :id='key+"-rate"' t:label="opDiscount|优惠百分比（1–99）">
+        <select x-field class="form-select" data-wb-native data-op-audience data-op-field="firstOrder" required :id='key+"-audience"' t:label="opWho|适用订单">
+            <option value="" t="opPick">请选择</option>
+            <option value="first" t="opFirst">仅首单</option>
+            <option value="all" t="opAll">全部订单</option>
+        </select>
+    </div>
+    <button type="button" class="btn btn-sm" data-operation-assist="preview"
+            t:data-prompt="opPreviewText|预演停用的折扣草稿「[name]」，优惠 [rate]%，适用范围「[scope]」。只生成确认卡，不启用或发布。" t="opMakePreview">准备预演任务</button>
+    {{else if kind == "purchase"}}
+    <summary t="opBuyPreview">预演采购补货</summary>
+    <p class="aim-intro" t="opBuyNote">请选择仍有预警的仓库和 SKU。确认后只保存采购草稿，不下单、不入库。</p>
+    <div class="aop-grid aop-pair">
+        {{yield opIdentity(id=key+"-source",field="sourceId",options=row.Sources)}}
+        {{yield opIdentity(id=key+"-warehouse",field="warehouseId",options=row.Warehouses)}}
+        <div>
+            <input x-field type="text" class="form-input" required data-op-field="skuCode" maxlength="100" :list='key+"-stocks"' :id='key+"-sku"' t:label="opSku|商品 SKU">
+            <datalist :id='key+"-stocks"'>
+                <option x-for="stock in row.Stocks" :value="stock.SKUCode" :data-warehouse="stock.WarehouseID" disabled></option>
+            </datalist>
+        </div>
+        <input x-field type="text" class="form-input" required data-op-field="code" maxlength="32" :id='key+"-code"' t:label="opBuyCode|采购单号">
+    </div>
+    <div class="aop-grid">
+        <input x-field type="number" class="form-input" required data-op-field="quantity" min="1" max="1000000" step="1" :id='key+"-quantity"' t:label="opQty|采购数量">
+        <input x-field type="text" class="form-input" required data-op-field="unitPrice" maxlength="16" inputmode="decimal" pattern="[0-9]+([.][0-9]{1,2})?" placeholder="0.00" :id='key+"-price"' t:label="opUnit|单价">
+        <input x-field type="text" class="form-input" required data-op-field="currency" maxlength="3" pattern="[a-zA-Z]{3}" placeholder="CNY" :id='key+"-currency"' t:label="opCurrency|币种代码">
+    </div>
+    <button type="button" class="btn btn-sm" data-operation-assist="preview"
+            t:data-prompt="opBuyPrompt|预演采购草稿「[code]」。来源「[sourceId]」，仓库「[warehouseId]」，SKU「[skuCode]」，数量 [quantity]，单价 [currency] [unitPrice]。仅生成确认卡，不下单、不入库。" t="opMakePreview">准备预演任务</button>
+    {{else if kind == "product" || kind == "seo"}}
+    <summary>{{if kind == "product"}}{{t("opCopyPreview","优化商品副标题")}}{{else}}{{t("opSeoPreview","优化商品 SEO")}}{{end}}</summary>
+    <p class="aim-intro" t="opCopyNote">选中草稿后系统会核对版本。确认后保存草稿，不发布。若已开启自动预译，保存可能触发预译。</p>
+    <div class="aop-grid">
+        {{yield opIdentity(id=key+"-product",field="productId",options=row.Products)}}
+    </div>
+    {{if kind == "product"}}
+    <div class="aop-grid">
+        <input x-field type="text" class="form-input" data-op-field="subtitle" required maxlength="200" :id='key+"-subtitle"' t:label="opSubtitle|新副标题">
+    </div>
+    <button type="button" class="btn btn-sm" data-operation-assist="preview"
+            t:data-prompt="opCopyPrompt|请预演将商品草稿「[productId]」的副标题改为「[subtitle]」。只生成确认卡，不发布。" t="opMakePreview">准备预演任务</button>
+    {{else}}
+    <p class="aim-intro" t="opSeoNote">草稿优化不会改变已发布网页或立即改善收录。请先核对目标商品。</p>
+    <div class="aop-grid aop-copy">
+        <input x-field type="text" class="form-input" data-op-field="seoTitle" required maxlength="100" :id='key+"-title"' t:label="opSeoTitle|SEO 标题">
+        <textarea x-field class="form-textarea" data-op-field="seoDescription" required rows="3" maxlength="320" :id='key+"-description"' t:label="opSeoDesc|SEO 描述"></textarea>
+    </div>
+    <button type="button" class="btn btn-sm" data-operation-assist="preview"
+            t:data-prompt="opSeoPrompt|请预演更新商品草稿「[productId]」的 SEO 标题「[seoTitle]」和描述「[seoDescription]」。只生成确认卡，不发布。" t="opMakePreview">准备预演任务</button>
+    {{end}}
+    {{end}}
+</details>
+{{end}}

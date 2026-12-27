@@ -8,9 +8,10 @@ import type { BusinessPreset } from '../../../../../pkg/builder/editor/src/js/ed
 import type { InspectorContext } from '../../../../../pkg/builder/editor/src/js/editor/actions.ts';
 import type { EditorInstance } from '../../../../../pkg/builder/editor/src/js/editor/instance.ts';
 import './panel-requests.js';
-import { getHost, getCSRFToken as csrfToken, csrfHeaders, morphHTML, configureHost, configureHostExtras, configureCatalog, initialDoc, meta } from '../editor/core.js';
+import { paletteItems, getHost, getCSRFToken as csrfToken, csrfHeaders, morphHTML, configureHost, configureHostExtras, configureCatalog, initialDoc, meta } from '../editor/core.js';
 import { configureExperience } from '../editor/experience.js';
 import { mount } from '../editor/index.js';
+import { onCanvasMessage, replyToCanvas } from '../editor/bridge-channel.js';
 import { normalizeMediaURL } from '../editor/media-url.js';
 import { createEditorHost } from './host.js';
 import { paletteSpec, alignedRepeaters } from './generated-contracts.js';
@@ -18,16 +19,39 @@ import { openBusinessPreset } from './business-presets.js';
 import { mediaMethods } from './methods/media.js';
 import { historyMethods } from './methods/history.js';
 import { appPanelMethods } from './methods/app-panels.js';
-import { productBindingPanel } from './methods/controls/product.js';
+import { productBindingPanel, productPalette } from './methods/controls/product.js';
 import { addToCartPanel } from './methods/controls/addtocart.js';
 import { initTemplateEntitySwitcher } from './entity-switcher.js';
 import { initPromoteTemplate } from './promote-template.js';
 import { initInstanceActions } from './instance-actions.js';
+import { initEditorExit } from './exit.js';
 
-configureCatalog({ items: paletteSpec.items || {}, alignedRepeaters: alignedRepeaters });
+configureCatalog({ items: productPalette(paletteSpec.items || {}), alignedRepeaters: alignedRepeaters });
 configureExperience({
     siteTypes: ['nav', 'languages', 'breadcrumb', 'form', 'social_buttons', 'articleList', 'searchResults', 'globalref'],
     commerceTypes: ['product', 'productCard', 'productList', 'productSelector', 'addToCart', 'cartIcon', 'orderList', 'userForms', 'checkoutForm']
+});
+
+// 仅代理预览商品读取。工程来自已授权的宿主，不信任画布传入的工程、路径或其它参数。
+onCanvasMessage(async message => {
+    if (message.type !== 'wb-catalog-read' || typeof message.reqId !== 'number' ||
+        typeof message.query !== 'string' || message.query.length > 16384 || !meta.projectId) return;
+    const supplied = new URLSearchParams(message.query);
+    const query = new URLSearchParams({projectId: meta.projectId});
+    for (const key of ['lang','filter','sort','page','pageSize','q']) {
+        if (supplied.has(key)) query.set(key, supplied.get(key)!);
+    }
+    let data: unknown = null;
+    try {
+        const response = await fetch('/workbench/preview/catalog?' + query.toString(), {
+            credentials: 'same-origin', redirect: 'error', headers: {Accept: 'application/json'}
+        });
+        const body = await window.WBUI.writeBase?.readJSON(response);
+        if (response.ok && body?.code === 200) data = body.data;
+    } catch {
+        // 错误由原目录的状态区提示，不能把后台响应原文发入画布。
+    }
+    replyToCanvas(message, 'wb-catalog-result', {reqId: message.reqId, data});
 });
 
 function request(url: string, body: unknown): Promise<Record<string, unknown>> {
@@ -75,15 +99,6 @@ function normalizeMedia(value: unknown): string {
     return '';
 }
 
-// 画布脏态离开守卫：未保存时阻止浏览器直接关闭/刷新页面。
-window.addEventListener('beforeunload', function (event: BeforeUnloadEvent) {
-    var wb = (window as unknown as { __wb?: { saveState?: string } }).__wb;
-    if (wb && wb.saveState === 'dirty') {
-        event.preventDefault();
-        event.returnValue = '';
-    }
-});
-
 configureHost(createEditorHost({
     meta: meta, request: request, csrfHeaders: csrfHeaders, csrfToken: csrfToken,
     normalizeMedia: normalizeMedia,
@@ -112,10 +127,13 @@ function renderNavExtra(ctx: InspectorContext) {
         var body = document.createElement('div');
         body.className = 'wb-nav-new-body';
         var title = document.createElement('input');
+        title.className = 'form-input form-input--sm';
         title.type = 'text'; title.setAttribute('data-wb-nav-field', 'title'); title.placeholder = wbText('wbMenuText', '菜单文字，如：关于我们');
         var path = document.createElement('input');
+        path.className = 'form-input form-input--sm';
         path.type = 'text'; path.setAttribute('data-wb-nav-field', 'path'); path.placeholder = wbText('wbMenuURL', '链接，如 /about');
         var kind = document.createElement('select');
+        kind.className = 'form-select form-select--compact';
         kind.setAttribute('data-wb-nav-field', 'kind');
         ([['header', wbText('wbKindHeader', '页眉')], ['header_mobile', wbText('wbMobileHeader', '移动页眉')], ['footer', wbText('wbKindFooter', '页脚')], ['footer_mobile', wbText('wbMobileFooter', '移动页脚')]] as Array<[string, string]>).forEach(function (o: [string, string]) {
             var opt = document.createElement('option'); opt.value = o[0]; opt.textContent = o[1]; kind.appendChild(opt);
@@ -133,6 +151,31 @@ function renderNavExtra(ctx: InspectorContext) {
 // 应用扩展方法：媒体库、修订历史、业务面板。
 window.WBUI.morphHTML = morphHTML;
 const editor = mount(Object.assign({}, mediaMethods, historyMethods, appPanelMethods));
+initEditorExit(editor);
+const askBlock = document.querySelector<HTMLButtonElement>('#wb-block-ask');
+const blockDialog = document.querySelector<HTMLDialogElement>('#wb-ai-block');
+if (askBlock && blockDialog) {
+    let show: (() => void) | undefined;
+    askBlock.addEventListener('click', async () => {
+        if (askBlock.disabled || blockDialog.open) return;
+        if (!show) {
+            const selection = editor.selectedId;
+            const finish = window.WBUI.busy(askBlock, {});
+            try {
+                const url = window.WBUI.assetURL('/static/js/editor-app/block-assistant.js');
+                const assistant: typeof import('./block-assistant.js') = await import(url);
+                if (!blockDialog.isConnected || !askBlock.isConnected || selection !== editor.selectedId) return;
+                show = assistant.installBlockAssistant(blockDialog, editor, csrfHeaders, paletteItems);
+            } catch {
+                if (askBlock.isConnected) window.WBUI.toast(blockDialog.dataset.error || '', {type: 'error'});
+                return;
+            } finally {
+                finish();
+            }
+        }
+        show();
+    });
+}
 const writerButton = document.querySelector<HTMLButtonElement>('#wb-ai-page');
 const writerDialog = document.querySelector<HTMLDialogElement>('#wb-ai-draft');
 if (writerButton && writerDialog) {

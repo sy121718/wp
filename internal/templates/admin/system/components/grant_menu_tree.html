@@ -38,7 +38,7 @@
     {{end}}
     <div class="perm-node" :data-perm-row="n.ID" :data-depth="n.Depth" :data-parent="n.ParentID">
         {{if n.HasChildren}}<button type="button" class="perm-toggle" data-perm-toggle aria-expanded="true" t:aria-label="rolePermToggle|展开 / 收起子项"><span class="caret"></span></button>{{else}}<span class="perm-toggle is-leaf" aria-hidden="true"></span>{{end}}
-        <label class="perm-label">
+        <label class="checkbox perm-label">
             <input x-if="n.Grantable" type="checkbox" class="perm-box" name="menu_ids" :value="n.ID"
                    data-perm-node :data-id="n.ID" :data-parent="n.ParentID" :data-depth="n.Depth"
                    :checked="n.Checked"

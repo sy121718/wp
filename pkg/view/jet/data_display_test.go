@@ -71,7 +71,7 @@ func TestDataDisplayAndTableFourPermissionCombos(t *testing.T) {
 			actCell = `<td x-row-actions><button type="button" class="btn btn-sm">{{.ActionLabel}}</button></td>`
 		}
 		return `
-{{import "/ui/data_display.jet"}}
+{{import "/ui/data_display.html"}}
 <table x-table` + selAttr + actAttr + formAttr + `>
   <template x-slot="head">
     <th>实体</th>

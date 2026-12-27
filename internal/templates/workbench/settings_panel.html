@@ -19,11 +19,11 @@
         <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.MainLandmark) }}" data-wb-setting="settings.layout.mainLandmark" data-wb-value="true">main</button>
     </div>
 </div>
-<div class="wb-field"><label>{{t("wbCfgSeoTitle", "SEO 标题")}}</label><input type="text" data-wb-setting="settings.seo.title" value="{{.Settings.SEOTitle}}" t:placeholder="wbCfgSeoTitlePh|浏览器标签页与搜索结果标题"></div>
-<div class="wb-field"><label>{{t("wbCfgSeoDesc", "SEO 描述")}}</label><textarea rows="3" data-wb-setting="settings.seo.description" t:placeholder="wbCfgSeoDescPh|搜索结果里的摘要文案">{{.Settings.SEODescription}}</textarea></div>
-<div class="wb-field"><label>{{t("wbFocusKeyword", "焦点关键词")}}</label><input type="text" data-wb-setting="settings.seo.focusKeyword" value="{{.Settings.FocusKeyword}}" t:placeholder="wbCfgFocusKwPh|如 disposable vape"></div>
-<div class="wb-field"><label>{{t("wbCfgCanonical", "Canonical 链接")}}</label><input type="text" data-wb-setting="settings.seo.canonical" value="{{.Settings.Canonical}}" t:placeholder="wbCanonicalHint|规范链接，留空则由页面 URL 推导"></div>
-<div class="wb-field"><label>{{t("wbSettingsOgImg", "社交分享图")}}</label><input type="text" data-wb-setting="settings.seo.ogImage" value="{{.Settings.OGImage}}" t:placeholder="wbCfgOgImagePh|OG/Twitter 卡片图，建议 1200×630"></div>
+<div class="wb-field"><label>{{t("wbCfgSeoTitle", "SEO 标题")}}</label><input type="text" data-wb-setting="settings.seo.title" value="{{.Settings.SEOTitle}}" t:placeholder="wbCfgSeoTitlePh|浏览器标签页与搜索结果标题" class="form-input form-input--sm"></div>
+<div class="wb-field"><label>{{t("wbCfgSeoDesc", "SEO 描述")}}</label><textarea rows="3" data-wb-setting="settings.seo.description" t:placeholder="wbCfgSeoDescPh|搜索结果里的摘要文案" class="form-textarea">{{.Settings.SEODescription}}</textarea></div>
+<div class="wb-field"><label>{{t("wbFocusKeyword", "焦点关键词")}}</label><input type="text" data-wb-setting="settings.seo.focusKeyword" value="{{.Settings.FocusKeyword}}" t:placeholder="wbCfgFocusKwPh|如 disposable vape" class="form-input form-input--sm"></div>
+<div class="wb-field"><label>{{t("wbCfgCanonical", "Canonical 链接")}}</label><input type="text" data-wb-setting="settings.seo.canonical" value="{{.Settings.Canonical}}" t:placeholder="wbCanonicalHint|规范链接，留空则由页面 URL 推导" class="form-input form-input--sm"></div>
+<div class="wb-field"><label>{{t("wbSettingsOgImg", "社交分享图")}}</label><input type="text" data-wb-setting="settings.seo.ogImage" value="{{.Settings.OGImage}}" t:placeholder="wbCfgOgImagePh|OG/Twitter 卡片图，建议 1200×630" class="form-input form-input--sm"></div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbCfgSchemaType", "结构化数据")}}</label>
     <div class="wb-seg">
@@ -48,7 +48,7 @@
         <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.RobotsFollow == "nofollow") }}" data-wb-setting="settings.seo.robotsFollow" data-wb-value="nofollow">{{t("wbCfgFollowOff", "不跟随")}}</button>
     </div>
 </div>
-<div class="wb-field"><label>{{t("wbSecondaryKws", "次级关键词")}}</label><input type="text" data-wb-setting="settings.seo.secondaryKeywords" data-wb-kind="list" value="{{.Settings.SecondaryKeywords}}" t:placeholder="wbCfgSecKwsHint|空格分隔，如 puff count battery"></div>
+<div class="wb-field"><label>{{t("wbSecondaryKws", "次级关键词")}}</label><input type="text" data-wb-setting="settings.seo.secondaryKeywords" data-wb-kind="list" value="{{.Settings.SecondaryKeywords}}" t:placeholder="wbCfgSecKwsHint|空格分隔，如 puff count battery" class="form-input form-input--sm"></div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbCfgIntent", "查询意图")}}</label>
     <div class="wb-seg">
@@ -76,8 +76,8 @@
 <div class="wb-field">
     <label>{{t("wbAccessPassLbl", "访问密码")}}：{{if .Settings.AccessPasswordSet}}{{t("wbAccessPassSet", "已设置")}}{{else}}{{t("wbAccPassUnset", "未设置")}}{{end}}</label>
     <div class="wb-access-row">
-        <input type="password" name="wb-access-password" form="wb-settings-password-form" autocomplete="new-password" maxlength="72" t:placeholder="wbAccPasswordPh|输入新密码后点「设置」">
-        <button type="button" class="wb-access-apply" data-wb-access-set>{{t("wbAccessApply", "设置")}}</button>
+        <input type="password" name="wb-access-password" form="wb-settings-password-form" autocomplete="new-password" maxlength="72" t:placeholder="wbAccPasswordPh|输入新密码后点「设置」" class="form-input form-input--sm">
+        <button type="button" class="wb-access-apply wb-btn wb-btn-secondary" data-wb-access-set>{{t("wbAccessApply", "设置")}}</button>
     </div>
 </div>
 {{end}}
@@ -86,7 +86,7 @@
 <div class="wb-palette-group">{{t("wbStructGrp", "站点外壳与页眉（本页覆写）")}}</div>
 <div class="wb-field">
     <label for="wb-ov-header">{{t("wbOvHeader", "页眉模板")}}</label>
-    <select id="wb-ov-header" data-wb-setting="settings.structureOverride.headerTemplateId" :value=".Settings.HeaderOverride">
+    <select id="wb-ov-header" data-wb-setting="settings.structureOverride.headerTemplateId" :value=".Settings.HeaderOverride" class="form-select form-select--compact">
         <option value="">{{t("wbOvFollow", "跟随主题默认")}}{{if .Settings.ThemeHeaderName}}（{{.Settings.ThemeHeaderName}}）{{end}}</option>
         <option value="none">{{t("wbOvHide", "本页隐藏")}}</option>
         <option x-for="o in .Settings.HeaderOptions" :value="o.ID">{{o.Name}}</option>
@@ -94,7 +94,7 @@
 </div>
 <div class="wb-field">
     <label for="wb-ov-footer">{{t("wbOvFooter", "页脚模板")}}</label>
-    <select id="wb-ov-footer" data-wb-setting="settings.structureOverride.footerTemplateId" :value=".Settings.FooterOverride">
+    <select id="wb-ov-footer" data-wb-setting="settings.structureOverride.footerTemplateId" :value=".Settings.FooterOverride" class="form-select form-select--compact">
         <option value="">{{t("wbOvFollow", "跟随主题默认")}}{{if .Settings.ThemeFooterName}}（{{.Settings.ThemeFooterName}}）{{end}}</option>
         <option value="none">{{t("wbOvHide", "本页隐藏")}}</option>
         <option x-for="o in .Settings.FooterOptions" :value="o.ID">{{o.Name}}</option>
@@ -102,7 +102,7 @@
 </div>
 <div class="wb-field">
     <label for="wb-ov-ann">{{t("wbOvAnn", "公告条模板")}}</label>
-    <select id="wb-ov-ann" data-wb-setting="settings.structureOverride.announcementTemplateId" :value=".Settings.AnnouncementOverride">
+    <select id="wb-ov-ann" data-wb-setting="settings.structureOverride.announcementTemplateId" :value=".Settings.AnnouncementOverride" class="form-select form-select--compact">
         <option value="">{{t("wbOvFollow", "跟随主题默认")}}{{if .Settings.ThemeAnnouncementName}}（{{.Settings.ThemeAnnouncementName}}）{{end}}</option>
         <option value="none">{{t("wbOvHide", "本页隐藏")}}</option>
         <option x-for="o in .Settings.AnnouncementOptions" :value="o.ID">{{o.Name}}</option>
@@ -110,7 +110,7 @@
 </div>
 <div class="wb-field">
     <label for="wb-ov-popup">{{t("wbOvPopup", "全站弹窗模板")}}</label>
-    <select id="wb-ov-popup" data-wb-setting="settings.structureOverride.popupTemplateId" :value=".Settings.PopupOverride">
+    <select id="wb-ov-popup" data-wb-setting="settings.structureOverride.popupTemplateId" :value=".Settings.PopupOverride" class="form-select form-select--compact">
         <option value="">{{t("wbOvFollow", "跟随主题默认")}}{{if .Settings.ThemePopupName}}（{{.Settings.ThemePopupName}}）{{end}}</option>
         <option value="none">{{t("wbOvHide", "本页隐藏")}}</option>
         <option x-for="o in .Settings.PopupOptions" :value="o.ID">{{o.Name}}</option>
@@ -151,8 +151,8 @@
         <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderStickyMode == "smart") }}" data-wb-setting="settings.headerBehavior.stickyMode" data-wb-value="smart">{{t("wbHdrStkSmart", "上滑显示")}}</button>
     </div>
 </div>
-<div class="wb-field"><label>{{t("wbHdrStkBg", "吸顶背景色")}}</label><input type="text" data-wb-setting="settings.headerBehavior.stickyBg" value="{{.Settings.HeaderStickyBg}}" placeholder="#ffffff 或 rgba(6,5,12,0.92)" spellcheck="false"></div>
-<div class="wb-field"><label>{{t("wbHdrStkFg", "吸顶文字色")}}</label><input type="text" data-wb-setting="settings.headerBehavior.stickyTextColor" value="{{.Settings.HeaderStickyTextColor}}" placeholder="可选，如 #111827 或 #ffffff" spellcheck="false"></div>
+<div class="wb-field"><label>{{t("wbHdrStkBg", "吸顶背景色")}}</label><input type="text" data-wb-setting="settings.headerBehavior.stickyBg" value="{{.Settings.HeaderStickyBg}}" placeholder="#ffffff 或 rgba(6,5,12,0.92)" spellcheck="false" class="form-input form-input--sm"></div>
+<div class="wb-field"><label>{{t("wbHdrStkFg", "吸顶文字色")}}</label><input type="text" data-wb-setting="settings.headerBehavior.stickyTextColor" value="{{.Settings.HeaderStickyTextColor}}" placeholder="可选，如 #111827 或 #ffffff" spellcheck="false" class="form-input form-input--sm"></div>
 <div class="wb-field wb-field-seg">
     <label>{{t("wbHdrStkBlur", "吸顶毛玻璃")}}</label>
     <div class="wb-seg">
@@ -167,7 +167,7 @@
         <button type="button" class="{{ classList("wb-seg-btn", "is-active", .Settings.HeaderStickyShadow) }}" data-wb-setting="settings.headerBehavior.stickyShadow" data-wb-kind="bool" data-wb-value="true">{{t("wbHdrOn", "开启")}}</button>
     </div>
 </div>
-<div class="wb-field"><label>{{t("wbHdrThresh", "滚动变色阈值(px)")}}</label><input type="number" min="0" max="600" step="10" data-wb-setting="settings.headerBehavior.scrollThresholdPx" data-wb-kind="int" value="{{.Settings.HeaderScrollThreshold}}"></div>
+<div class="wb-field"><label>{{t("wbHdrThresh", "滚动变色阈值(px)")}}</label><input type="number" min="0" max="600" step="10" data-wb-setting="settings.headerBehavior.scrollThresholdPx" data-wb-kind="int" value="{{.Settings.HeaderScrollThreshold}}" class="form-input form-input--sm"></div>
 {{end}}
 {* 主题覆盖：本页只写与站点主题不同的项，留空即继承（主题 → 页面 → 组件 三层继承的中间层）。
    合并与快照在保存路径完成（page/service.mergeActiveTheme），产物里仍是完整主题变量。 *}

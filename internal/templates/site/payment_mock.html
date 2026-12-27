@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{t("payMockTitle", "模拟支付收银台")}}</title>
+<link rel="stylesheet" :href='assetURL("/static/css/ui.min.css")'>
 <style>
   body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: #f6f7f9; color: #111827; line-height: 1.5; }
   main { max-width: 520px; margin: 48px auto; padding: 24px; background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; }
@@ -14,9 +15,6 @@
   dd { margin: 0; font-weight: 600; word-break: break-word; }
   [data-mock-actions] { display: flex; flex-wrap: wrap; gap: 10px; }
   [data-mock-actions] form { margin: 0; }
-  button { padding: 9px 16px; border-radius: 8px; border: 1px solid #d1d5db; background: #fff; color: #111827; font-size: 14px; font-weight: 500; cursor: pointer; }
-  button[data-outcome="paid"] { background: #16a34a; border-color: #16a34a; color: #fff; }
-  button[data-outcome="failed"] { border-color: #dc2626; color: #dc2626; }
 </style>
 </head>
 <body>
@@ -47,7 +45,7 @@
       <input type="hidden" name="ref" value="{{.Ref}}">
       <input type="hidden" name="confirmSig" value="{{.ConfirmSig}}">
       <input type="hidden" name="outcome" value="paid">
-      <button type="submit" data-outcome="paid">{{t("payMockPayOk", "模拟支付成功")}}</button>
+      <button type="submit" class="btn btn-primary" data-outcome="paid">{{t("payMockPayOk", "模拟支付成功")}}</button>
     </form>
     <form method="post" action="/api/site/payments/mock/complete">
       <input type="hidden" name="projectId" value="{{.ProjectID}}">
@@ -55,7 +53,7 @@
       <input type="hidden" name="ref" value="{{.Ref}}">
       <input type="hidden" name="confirmSig" value="{{.ConfirmSig}}">
       <input type="hidden" name="outcome" value="failed">
-      <button type="submit" data-outcome="failed">{{t("payMockPayFail", "模拟支付失败")}}</button>
+      <button type="submit" class="btn btn-danger" data-outcome="failed">{{t("payMockPayFail", "模拟支付失败")}}</button>
     </form>
     <form method="post" action="/api/site/payments/mock/complete">
       <input type="hidden" name="projectId" value="{{.ProjectID}}">
@@ -63,7 +61,7 @@
       <input type="hidden" name="ref" value="{{.Ref}}">
       <input type="hidden" name="confirmSig" value="{{.ConfirmSig}}">
       <input type="hidden" name="outcome" value="cancelled">
-      <button type="submit" data-outcome="cancelled">{{t("payMockCancel", "取消支付")}}</button>
+      <button type="submit" class="btn btn-secondary" data-outcome="cancelled">{{t("payMockCancel", "取消支付")}}</button>
     </form>
   </div>
   {{end}}

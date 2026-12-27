@@ -5,7 +5,7 @@
   <div class="ui-flex ui-gap-3 ui-flex-wrap">
     {{range _, s := .Sites}}
       {{checked := root.TargetSites[s.ID] || has(root.TargetSiteIDs ?? nil, s.ID)}}
-      <label class="ui-flex ui-items-center ui-gap-1">
+      <label class="checkbox">
         <input type="checkbox" name="targetSiteIds" :value="s.ID" :checked="checked">
         <span>{{s.Name}} ({{s.Code}})</span>
       </label>

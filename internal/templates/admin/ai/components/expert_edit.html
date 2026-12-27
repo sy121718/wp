@@ -1,0 +1,60 @@
+{{import "expert_roles.html"}}
+{{block expertScope()}}
+<input type="hidden" name="projectId" :value=".Scope.ProjectID">
+<input type="hidden" name="siteId" :value=".Scope.SiteID">
+{{end}}
+
+{{block expertEditor(item=nil, key="new")}}
+<form method="post" action="/admin/ai/workbench/manage/experts/save" data-write data-write-target="#ai-experts" data-write-swap="outerHTML"
+      class="aim-fields" data-expert-save>
+    {{csrfField()}}
+    {{yield expertScope()}}
+    {{if item && item.ID != ""}}
+    <input type="hidden" name="id" :value="item.ID">
+    <input type="hidden" name="version" :value="item.Version">
+    {{end}}
+    <div class="aim-grid">
+        <input x-field type="text" name="name" class="form-input" :id='sprintf("expert-name-%s", key)' required maxlength="60" :value='item ? item.Name : ""'
+               t:label="exName|角色名称" t:placeholder="exNameHint|例如，日本站商品编辑">
+        <select x-field data-wb-native class="form-select" name="base" :id='sprintf("expert-base-%s", key)' required
+                t:label="exBase|基础角色" :value='item ? item.Base : ""'>
+            <option value="" t="exChoose">选择要沿用的专业方向</option>
+            {{yield expertChoices(current=(item ? item.Base : ""))}}
+        </select>
+    </div>
+    <p class="aim-intro" data-base-tip hidden></p>
+    <textarea x-field name="instructions" class="form-textarea" :id='sprintf("expert-instructions-%s", key)' required maxlength="12000" rows="4"
+              t:label="exDuties|角色职责" t:placeholder="exDutiesHint|说明工作目标、处理步骤、输出格式以及需要先核实的内容。">{{item ? item.Instructions : ""}}</textarea>
+    <div class="aim-top">
+        <label class="checkbox"><input type="checkbox" name="enabled" value="1" :checked="item && item.Enabled"> <span t="exEnable">启用角色</span></label>
+        <label class="checkbox"><input type="checkbox" name="auto" value="1" :checked="item && item.Auto"> <span t="exAuto">允许自动匹配</span></label>
+    </div>
+    <textarea x-field rows="2" class="form-textarea" name="triggers" :id='sprintf("expert-trigger-%s", key)' maxlength="500"
+              t:label="exTerms|匹配词" t:placeholder="exTermsHint|用逗号分隔，最多 12 个，每个 2 至 40 字">{{item ? item.Triggers : ""}}</textarea>
+    <details class="aim-extra" :open='item && (item.Background != "" || item.Reviewer != "" || item.SkillKey != "")'>
+        <summary t="exMore">专属背景、技能和团队复核</summary>
+        <div class="aim-fields">
+            <p class="aim-intro" t="exLimits">安全与运维角色仅审阅本轮材料，不附加背景或技能。请选不同的复核人，安全与运维组内外不能互相复核。</p>
+            <textarea x-field name="background" class="form-textarea" :id='sprintf("expert-background-%s", key)' rows="3" maxlength="4000"
+                      t:label="exBrief|专属背景" t:placeholder="exBriefHint|目标市场、受众、品牌用词和已核实的事实。">{{item ? item.Background : ""}}</textarea>
+            <div class="aim-grid">
+                <select x-field data-wb-native class="form-select" name="skillKey" :id='sprintf("expert-skill-%s", key)'
+                        :value='item ? item.SkillKey : ""' t:label="exSkill|授权技能">
+                    <option value="" t="exNoSkill">不附加技能</option>
+                    {{range _, skill := .Skills}}
+                    <option :value="skill.Key">{{skill.Name}}</option>
+                    {{end}}
+                </select>
+                <select x-field data-wb-native class="form-select" name="reviewer" :id='sprintf("expert-reviewer-%s", key)'
+                        :value='item ? item.Reviewer : ""' t:label="exReviewer|团队复核角色">
+                    <option value="" t="exDefaultRev">系统分配</option>
+                    {{yield expertChoices(current=(item ? item.Reviewer : ""))}}
+                </select>
+            </div>
+        </div>
+    </details>
+    <p class="aim-intro" t="exNotice">使用时，职责和背景会发给所选模型。请勿填写凭据、密钥或客户隐私。</p>
+    <p role="status" data-write-status hidden></p>
+    <div><button type="submit" class="btn btn-primary" t="exSave">保存角色</button></div>
+</form>
+{{end}}
