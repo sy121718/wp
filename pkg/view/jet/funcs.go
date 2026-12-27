@@ -45,6 +45,7 @@ func injectGlobals(set *jet.Set) {
 	set.AddGlobal("has", has)
 	set.AddGlobal("currencyPrefix", currencyPrefix)
 	set.AddGlobal("percentChange", percentChange)
+	set.AddGlobal("ratioPercent", ratioPercent)
 	set.AddGlobal("sprintf", sprintf)
 	set.AddGlobal("queryURL", queryURL)
 	set.AddGlobal("pageBase", pageBase)
@@ -265,6 +266,12 @@ func stringify(v any) string {
 		return ""
 	}
 	return fmt.Sprint(v)
+}
+
+// ratioPercent 把 0–1 的比率按百分比显示（如 0.1234 → 12.34%）；比率口径由 service 给出，视图只做显示换算。
+func ratioPercent(v any, digits int) string {
+	f := toFloat64("ratioPercent", v)
+	return percent(f*100, digits)
 }
 
 func percentChange(v any, digits int) string {

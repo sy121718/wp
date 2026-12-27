@@ -96,7 +96,7 @@
         <div class="card stat-card">
             <div class="stat-label"><span class="stat-icon" data-tone="c3" aria-hidden="true">{{ icon("trending-up") }}</span>GSC {{t("trfCtr", "点击率")}}</div>
             <div class="stat-main">
-                <div class="stat-value">{{percent(m.GSCCTR * 100, 1)}}{{yield metricDelta(change=m.GSCCTRDelta)}}</div>
+                <div class="stat-value">{{ratioPercent(m.GSCCTR, 1)}}{{yield metricDelta(change=m.GSCCTRDelta)}}</div>
             </div>
         </div>
         <div class="card stat-card">

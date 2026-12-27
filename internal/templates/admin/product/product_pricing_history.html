@@ -31,7 +31,7 @@
                     <template x-switch="rt">
                         <template x-case="cost_multiple">{{if rv.HasValue}}{{t("prMultipleDesc", "成本 × {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}</template>
                         <template x-case="cost_markup">{{if rv.HasValue}}{{t("prMarkupDesc", "成本 + {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}</template>
-                        <template x-case="target_margin">{{if rv.HasValue}}{{t("prMarginDesc", "目标毛利率 {value}", map("value", percent(rv.Value * 100, 0)))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}</template>
+                        <template x-case="target_margin">{{if rv.HasValue}}{{t("prMarginDesc", "目标毛利率 {value}", map("value", ratioPercent(rv.Value, 0)))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}</template>
                         <template x-case="fixed_price">{{if rv.HasValue}}{{t("prFixedDesc", "统一售价 {value}", map("value", rv.Value))}}{{else}}{{t("prRuleArgsBad", "参数不合法")}}{{end}}</template>
                         <template x-default>{{t("prRuleUnknown", "未知定价规则：{type}", map("type", rt))}}</template>
                     </template>

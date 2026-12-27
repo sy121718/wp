@@ -30,7 +30,7 @@
         {{if showGSC}}
         <td t:data-label="trfClicks|点击">{{if r.HasGSC}}{{fixed(r.GSCClicks, 0)}}{{else}}—{{end}}</td>
         <td t:data-label="trfImpr|曝光">{{if r.HasGSC}}{{fixed(r.GSCImpressions, 0)}}{{else}}—{{end}}</td>
-        <td t:data-label="trfCtr|点击率">{{if r.HasGSC}}{{percent(r.GSCCTR * 100, 1)}}{{else}}—{{end}}</td>
+        <td t:data-label="trfCtr|点击率">{{if r.HasGSC}}{{ratioPercent(r.GSCCTR, 1)}}{{else}}—{{end}}</td>
         <td t:data-label="trfPos|平均排名">{{if r.HasGSC}}{{fixed(r.GSCPosition, 1)}}{{else}}—{{end}}</td>
         {{end}}
         {{if showGA4}}

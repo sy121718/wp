@@ -215,7 +215,7 @@
                                 <td t:data-label="trfColQuery|搜索词">{{q.Key}}</td>
                                 <td t:data-label="trfClicks|点击">{{fixed(q.Clicks, 0)}}</td>
                                 <td t:data-label="trfImpr|曝光">{{fixed(q.Impressions, 0)}}</td>
-                                <td t:data-label="trfCtr|点击率">{{percent(q.CTR * 100, 1)}}</td>
+                                <td t:data-label="trfCtr|点击率">{{ratioPercent(q.CTR, 1)}}</td>
                                 <td t:data-label="trfPos|平均排名">{{fixed(q.Position, 1)}}</td>
                             </tr>
                             {{end}}
