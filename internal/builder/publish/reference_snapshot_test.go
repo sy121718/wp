@@ -50,7 +50,7 @@ func TestReferenceSnapshotFreezesRecursiveRepeatedAndMultilingualReads(t *testin
 		{ID: "inner", ProjectID: "p", ReuseMode: "global", Version: 7, Document: inner},
 		{ID: "unrelated", Version: 1, Document: json.RawMessage(`not-json`)},
 	}}
-	snapshot, err := FreezeReferences(ctx, "p", root, rows, nil, nil)
+	snapshot, err := FreezeReferences(ctx, "p", root, rows, nil, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -110,7 +110,7 @@ func TestReferenceSnapshotIncludesStructureAndBoundMenuPanel(t *testing.T) {
 		{ID: "header-block", Version: 3, Document: templateDoc("header-copy", "HEADER")},
 	}}
 	header := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"header-ref","type":"core.globalref","props":{"blockId":"header-block"}}]}`)
-	snapshot, err := FreezeReferences(context.Background(), "p", doc, rows, stubPort{docs: map[string][]byte{"header": header}}, referenceMenu{})
+	snapshot, err := FreezeReferences(context.Background(), "p", doc, rows, stubPort{docs: map[string][]byte{"header": header}}, referenceMenu{}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,7 @@ func TestReferenceSnapshotIncludesStructureAndBoundMenuPanel(t *testing.T) {
 func TestReferenceSnapshotLeavesCyclesToExistingCompiler(t *testing.T) {
 	root := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"a","type":"core.globalref","props":{"blockId":"loop"}}]}`)
 	rows := &referenceRows{rows: []blockcontract.BlockResp{{ID: "loop", Version: 1, Document: root}}}
-	frozen, err := FreezeReferences(context.Background(), "p", root, rows, nil, nil)
+	frozen, err := FreezeReferences(context.Background(), "p", root, rows, nil, nil, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

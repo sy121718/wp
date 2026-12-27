@@ -102,12 +102,14 @@
                 "mode": "plaintext",
                 "plainTag": "p",
                 "text": "ACCOUNT",
-                "color": "#737373",
-                "typography": {
-                  "desktop": {
-                    "fontSize": "12px",
-                    "letterSpacing": "2px"
-                  }
+                "advanced": {
+                  "color": {
+                    "desktop": "#737373"
+                  },
+                  "fontSize": {
+                    "desktop": "12px"
+                  },
+                  "letterSpacing": "2px"
                 }
               }
             },
@@ -118,15 +120,19 @@
               "props": {
                 "tag": "h1",
                 "text": "你的账号，都在这里。",
-                "color": "#171717",
-                "weight": "600",
-                "typography": {
-                  "desktop": {
-                    "fontSize": "40px",
-                    "lineHeight": "1.2"
+                "advanced": {
+                  "color": {
+                    "desktop": "#171717"
                   },
-                  "mobile": {
-                    "fontSize": "30px"
+                  "fontWeight": {
+                    "desktop": "600"
+                  },
+                  "fontSize": {
+                    "desktop": "40px",
+                    "mobile": "30px"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.2"
                   }
                 }
               }
@@ -139,11 +145,15 @@
                 "mode": "plaintext",
                 "plainTag": "p",
                 "text": "登录或创建账号，在一个地方管理个人资料、偏好与登录设备。忘记密码时，也可以从这里找回。",
-                "color": "#737373",
-                "typography": {
-                  "desktop": {
-                    "fontSize": "16px",
-                    "lineHeight": "1.8"
+                "advanced": {
+                  "color": {
+                    "desktop": "#737373"
+                  },
+                  "fontSize": {
+                    "desktop": "16px"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.8"
                   }
                 }
               }

@@ -51,7 +51,7 @@ export interface SelectOptions {
 export type BatchAlign = 'left' | 'center' | 'right' | 'top' | 'bottom';
 
 /** 剪贴板内容：节点子树快照。 */
-export type Clipboard = ComponentNode[] | null;
+export type Clipboard = {mode: 'copy' | 'cut'; nodes: ComponentNode[]; primary: string} | null;
 
 /** 样式剪贴板：从节点 props 里摘出的样式键值。 */
 export type StyleClipboard = Record<string, unknown> | null;
@@ -85,13 +85,18 @@ export interface EditorInstance {
     filter: string;
     busy: boolean;
     saveState: SaveState;
+    _saveRunning?: Promise<boolean>;
+    _draftFailed?: boolean;
+    _exitPending?: boolean;
 
     selectedId: string;
     /** 多选集合；selectedId 仍保持为最后操作的主选节点。 */
     selectedIds: string[];
     selectedSlot: string | null;
     notice: string;
+    feedback?: import('./feedback.ts').EditorFeedback;
     clipboard: Clipboard;
+    _pendingScrollNodeId?: string;
     styleClipboard: StyleClipboard;
 
     undoStack: import('./history-patch.ts').HistoryStep[];
@@ -115,6 +120,8 @@ export interface EditorInstance {
     _inspectorReq: number;
     _inspectorNode: ComponentNode | null;
     _previewStates: PreviewState[];
+    _previewStatesRequest?: number;
+    _canvasNeedsFull?: boolean;
     _pluginPaletteRegistered: boolean;
     _initError?: string;
     /** 表单字段面板当前展开的条目下标（面板重渲染后恢复展开态）。 */
@@ -157,7 +164,7 @@ export interface EditorInstance {
     insertBlockClone(b: BlockSummary): void;
     resolveDropItem(type: string, dataTransfer: DataTransfer | null): unknown;
     makeIdAllocator(): (base: string) => string;
-    insertComponent(item: unknown, targetID?: string | null, placement?: DropPlacement): void;
+    insertComponent(item: unknown, targetID?: string | null, placement?: DropPlacement | 'left' | 'right'): void;
     insertPreset(preset: EditorPreset): void;
     refreshCanvas(): void;
     flushCanvas(): void;
@@ -167,17 +174,17 @@ export interface EditorInstance {
     latestCanvasRevision(nodeId: string): number;
     patchCanvas(nodeId: string): void;
     bindCanvasDrop(): void;
-    highlightInCanvas(id: string): void;
+    highlightInCanvas(id: string, firstInstance?: boolean): void;
     scrollCanvasToNode(id: string): void;
     replayCanvasMotion(): void;
     newId(base: string): string;
-    prepareInsertedNodes(nodes: ComponentNode[]): ComponentNode[];
+    prepareInsertedNodes(nodes: ComponentNode[]): void;
     deepCopyStripMeta(node: ComponentNode): ComponentNode;
     copyNode(): void;
     cutNode(): void;
     pasteInto(parentId: string): void;
     pasteAfter(nodeId: string): void;
-    copyStyle(): void;
+    copyStyle(part?: import('./style-clipboard.ts').StylePart): void;
     pasteStyle(): void;
     duplicate(): void;
     deleteSelected(): void;
@@ -219,12 +226,12 @@ export interface EditorInstance {
 
     // ---------------- 检查器（methods/inspector） ----------------
     invalidateInspector(): void;
-    fetchInspectorPanel(node: ComponentNode, panel: string, done: (html: string) => void): void;
+    fetchInspectorPanel(node: ComponentNode, panel: Element, done: () => void, reason?: 'tab'): void;
     arrangeInspector(ctx: Element): void;
     bindInspector(): void;
     refreshFieldHints(): void;
     applyLinkedFields(changedPath: string): boolean;
-    syncInspector(): void;
+    syncInspector(reason?: 'tab'): void;
 
     // ---------------- 面板与工作区 ----------------
     showPanel(name: string): void;

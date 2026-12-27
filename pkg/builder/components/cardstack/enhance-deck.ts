@@ -12,6 +12,8 @@
             var total = cards.length;
             var active = parseInt(root.getAttribute('data-cardstack-deck') || '', 10) || 0;
             if (active < 0 || active >= total) active = Math.floor(total / 2);
+            active = skySyncInitial(root, active);
+            if (active < 0 || active >= total) active = Math.max(0, Math.min(active, total - 1));
             var loop = root.getAttribute('data-cardstack-loop') === '1';
             // 纵向切换：拖动看 Y 轴、方向键用上下键（其余逻辑与横向完全共用）。
             var axisY = root.getAttribute('data-cardstack-deck-axis') === 'y';
@@ -33,10 +35,11 @@
                     }
                     c.style.setProperty('--sky-deck-off', String(off));
                     c.style.setProperty('--sky-deck-abs', String(Math.abs(off)));
+                    c.dataset.deckSide = off < 0 ? 'prev' : (off > 0 ? 'next' : 'active');
                     c.classList.toggle('is-active', off === 0);
                 });
             }
-            function go(i: number) {
+            function go(i: number, fromSync?: boolean) {
                 unfold();
                 var next;
                 if (loop) {
@@ -47,27 +50,44 @@
                 if (next === active) return;
                 active = next;
                 apply();
+                if (!fromSync) skySyncEmit(root, active);
             }
+            root.addEventListener('sky:sync-set', function (ev: Event) {
+                var detail = (ev as CustomEvent<{ index?: number }>).detail;
+                if (!detail || typeof detail.index !== 'number') return;
+                go(detail.index, true);
+            });
 
+            var activePointerId: number | null = null;
+            var captured = false;
             root.addEventListener('pointerdown', function(e: PointerEvent){
                 if (e.button && e.button !== 0) return;
+                var target = e.target as HTMLElement | null;
+                if (target && target.closest && target.closest('button, a, input, label, select, textarea')) return;
                 unfold();
                 drag = { x: axisOf(e), dx: 0 };
+                activePointerId = e.pointerId;
+                captured = false;
                 moved = false;
-                if (root.setPointerCapture) root.setPointerCapture(e.pointerId);
             });
             root.addEventListener('pointermove', function(e: PointerEvent){
-                if (!drag) return;
+                if (!drag || e.pointerId !== activePointerId) return;
                 drag.dx = axisOf(e) - drag.x;
                 if (Math.abs(drag.dx) > 8) {
                     moved = true;
                     root.classList.add('is-dragging');
+                    if (!captured && root.setPointerCapture) {
+                        captured = true;
+                        try { root.setPointerCapture(e.pointerId); } catch (_) {}
+                    }
                 }
             });
             function endDrag() {
                 if (!drag) return;
                 var dx = drag.dx;
                 drag = null;
+                activePointerId = null;
+                captured = false;
                 root.classList.remove('is-dragging');
                 // 卡片向滑动方向的反向滑走 = 看下一张（与触摸惯性一致）：
                 // 横向左滑、纵向上滑都前进。

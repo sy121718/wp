@@ -229,7 +229,7 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	return nil
 }
 
-//go:embed layoutslot.jet
+//go:embed layoutslot.html
 var layoutslotTemplate string
 
 //go:embed layoutslot.css

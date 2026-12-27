@@ -2,7 +2,6 @@ package addtocart
 
 import (
 	"fmt"
-	"net/url"
 	"strings"
 
 	"go_wp/internal/builder/commerceport"
@@ -14,8 +13,8 @@ type Row struct{ VariantID, Label string }
 
 type View struct {
 	Unavailable bool
-	CartReadURL string
 
+	ProductID string
 	ProjectID string
 
 	Lang string
@@ -43,14 +42,9 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (View, error) {
 	projectID, lang = strings.TrimSpace(projectID), strings.TrimSpace(lang)
-	q := url.Values{"projectId": {projectID}}
-	if lang != "" {
-		q.Set("lang", lang)
-	}
 	view := View{
 		ProjectID:    projectID,
 		Lang:         lang,
-		CartReadURL:  "/api/site/cart?" + q.Encode(),
 		Label:        effectiveLabel(p),
 		ShowQuantity: p.ShowQuantity,
 		ShowBuyNow:   p.ShowBuyNow,
@@ -88,17 +82,23 @@ func BuildView(p *Props, content core.ContentResolver, projectID, lang string) (
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	if len(v.Rows) == 0 {
+	if v.CatalogMode {
 		return nil, nil
 	}
-	attrs = []string{"data-site-read", "data-site-cart", "data-write", "data-write-target", "data-write-swap", "data-write-result", "data-write-session", "data-write-status", "data-component-instance"}
-	if v.ShowQuantity {
-		attrs = append(attrs, "data-atc-stepper")
+	classes = []string{"btn", "btn-primary"}
+	if v.Unavailable {
+		return nil, classes
 	}
+	if v.ChooseVariant {
+		classes = append(classes, "form-select")
+	}
+	classes = append(classes, "btn-secondary", "btn-ghost")
+	attrs = []string{"data-purchase-refresh", "data-read-target", "data-site-read", "data-site-cart", "data-write", "data-write-target", "data-write-swap", "data-write-result", "data-write-session", "data-write-status", "data-component-instance"}
 	if v.ShowBuyNow {
 		attrs = append(attrs, "data-atc-buy-now")
+		classes = append(classes, "btn-secondary")
 	}
-	return attrs, nil
+	return attrs, classes
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
@@ -116,6 +116,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
 	// 目录模式：前台只展示商品，不渲染购物车表单（访客看到的是一句"暂不开放购买"）。
+	view.ProductID = entityID
 	view.CatalogMode = commerceport.CommerceOf(ctx).CatalogMode
 	core.DeclareViewFeatures(&view, ctx)
 	return &core.NodeView{

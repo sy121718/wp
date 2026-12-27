@@ -450,3 +450,156 @@ func TestDisabledRuleIsInertAndUnvalidated(t *testing.T) {
 		t.Fatal("停用规则仍占规则位：超上限必须报错")
 	}
 }
+
+func TestWorkflowOtherwise(t *testing.T) {
+	w := wfValid()
+	r := &w.Rules[0]
+	r.Otherwise = []Action{{Type: WorkflowActionOpenDialog, Target: "dialog"}}
+	wfReject(t, w, ".otherwise")
+	r.When = &CondGroup{Leaves: []CondLeaf{{Source: WorkflowSourceURL, Key: "q", Op: WorkflowOpExists}}}
+	for _, invalid := range []Action{
+		{Type: "script"}, {Type: WorkflowActionGoto, Value: "javascript:alert(1)"},
+		{Type: WorkflowActionOpenDialog}, {Type: WorkflowActionCloseDialog, Target: "dialog", Value: "unexpected"},
+	} {
+		r.Otherwise[0] = invalid
+		wfReject(t, w, ".otherwise[0]")
+	}
+	r.Otherwise = []Action{{Type: WorkflowActionOpenDialog, Target: "dialog"}, {Type: WorkflowActionLoad, Target: "lazy"}}
+	targets, lazy := WorkflowRefs(w)
+	if !targets["dialog"] || !targets["panel"] || !lazy["lazy"] || lazy["dialog"] {
+		t.Fatalf("引用不完整: %v %v", targets, lazy)
+	}
+	for len(r.Otherwise) < WorkflowMaxActionsPerRule {
+		r.Otherwise = append(r.Otherwise, r.Otherwise[0])
+	}
+	r.Actions = r.Otherwise
+	if err := ValidateWorkflow(w, "owner"); err != nil {
+		t.Fatal(err)
+	}
+	r.Otherwise = append(r.Otherwise, r.Otherwise[0])
+	wfReject(t, w, ".otherwise 动作数上限")
+}
+
+func TestWorkflowSwitchIndexValidationAndRefs(t *testing.T) {
+	for _, val := range []string{"0", "1", "12", "next", "prev"} {
+		wf := &Workflow{Rules: []WorkflowRule{{
+			Trigger: Trigger{Type: WorkflowTriggerClick},
+			Actions: []Action{{Type: WorkflowActionSwitchIndex, Target: "tabs1", Value: val}},
+		}}}
+		if err := ValidateWorkflow(wf, "btn"); err != nil {
+			t.Fatalf("switchIndex value=%q 应合法，实际 %v", val, err)
+		}
+		targets, lazy := WorkflowRefs(wf)
+		if !targets["tabs1"] || lazy["tabs1"] {
+			t.Fatalf("switchIndex 应登记目标 tabs1 且不标 lazy: %v %v", targets, lazy)
+		}
+	}
+	for _, bad := range []string{"", "-1", "abc", "01", "1000"} {
+		wf := &Workflow{Rules: []WorkflowRule{{
+			Trigger: Trigger{Type: WorkflowTriggerClick},
+			Actions: []Action{{Type: WorkflowActionSwitchIndex, Target: "tabs1", Value: bad}},
+		}}}
+		if err := ValidateWorkflow(wf, "btn"); err == nil {
+			t.Fatalf("switchIndex 非法 value=%q 应被拒绝", bad)
+		}
+	}
+	if err := ValidateWorkflow(&Workflow{Rules: []WorkflowRule{{
+		Trigger: Trigger{Type: WorkflowTriggerClick},
+		Actions: []Action{{Type: WorkflowActionSwitchIndex, Value: "next"}},
+	}}}, "btn"); err == nil {
+		t.Fatal("switchIndex 缺 target 应被拒绝")
+	}
+}
+
+func TestWorkflowDialogTargets(t *testing.T) {
+	button := &Node{ID: "btn", Type: "core.button", Props: []byte(`{"advanced":{"workflow":{"rules":[
+		{"trigger":{"type":"click"},"when":{"leaves":[{"op":"exists","key":"flag","source":"url"}]},
+		 "actions":[{"type":"show","target":"btn"}],"otherwise":[{"type":"openDialog","target":"dlg"}]}
+	]}}}`)}
+	dlg := &Node{ID: "dlg", Type: "core.dialog"}
+	if err := ValidateWorkflowTargets([]*Node{button, dlg}); err != nil {
+		t.Fatal(err)
+	}
+	for _, invalid := range [][]*Node{
+		{button},
+		{button, {ID: "dlg", Type: "core.container"}},
+		{button, {ID: "dlg", Type: "core.dialog", Hidden: true}},
+		{button, {ID: "loop", Type: "core.articleList", Children: []*Node{dlg}}},
+		{button, {ID: "hidden", Hidden: true, Children: []*Node{dlg}}},
+		{{ID: "dlg", Type: "core.dialog", Children: []*Node{button}}},
+	} {
+		if err := ValidateWorkflowTargets(invalid); err == nil || !strings.Contains(err.Error(), "otherwise[0].target") {
+			t.Errorf("无效弹窗未正确定位: %v", err)
+		}
+	}
+	button.Props = []byte(`{"advanced":{"workflow":{"rules":[
+		{"disabled":true,"trigger":{"type":"click"},"actions":[{"type":"openDialog","target":"missing"}]},
+		{"trigger":{"type":"click"},"actions":[{"type":"closeDialog","target":"dlg"}]}
+	]}}}`)
+	dlg.Children = []*Node{button}
+	if err := ValidateWorkflowTargets([]*Node{dlg}); err != nil {
+		t.Fatalf("停用入口不应影响关闭按钮: %v", err)
+	}
+}
+
+func TestCloneWorkflowReferences(t *testing.T) {
+	src := &Node{ID: "box", Props: []byte(`{"unrelated":1234567890123456789,"advanced":{"opacity":75,"workflow":{"rules":[
+	{"trigger":{"type":"click","target":"btn"},"actions":[{"type":"openDialog","target":"dlg"}],"otherwise":[{"type":"show","target":"external"}]},
+	{"disabled":true,"otherwise":[{"type":"closeDialog","target":"dlg"}]}
+	]}}}`), Children: []*Node{{ID: "btn"}, {ID: "dlg"}}}
+	clone := CloneNodes([]*Node{src}, func(id string) string { return "c-" + id })[0]
+	w, err := NodeWorkflow(clone)
+	if err != nil || w == nil || w.Rules[0].Trigger.Target != "c-btn" || w.Rules[0].Actions[0].Target != "c-dlg" ||
+		w.Rules[0].Otherwise[0].Target != "external" || w.Rules[1].Otherwise[0].Target != "c-dlg" {
+		t.Fatalf("复制后的引用错误: %s %v", clone.Props, err)
+	}
+	if strings.Contains(string(src.Props), "c-dlg") || !strings.Contains(string(clone.Props), "1234567890123456789") || !strings.Contains(string(clone.Props), `"opacity":75`) {
+		t.Fatalf("复制影响其它字段: %s %s", src.Props, clone.Props)
+	}
+}
+
+func TestWorkflowTargetCapabilities(t *testing.T) {
+	for _, tc := range []struct {
+		typ, props, text string
+		index            bool
+	}{
+		{"core.heading", `{"text":"标题","subtitle":"副标题"}`, "heading", false},
+		{"core.text", `{"mode":"plaintext","text":"原文"}`, "plaintext", false},
+		{"core.text", `{"mode":"richtext","text":"<b>内容</b>"}`, "", false},
+		{"core.text", `{"text":"<p>已排版</p>"}`, "", false},
+		{"core.button", `{"text":"打开"}`, "button", false},
+		{"core.button", `{"text":""}`, "", false},
+		{"core.form", `{}`, "", false},
+		{"core.dialog", `{}`, "", false},
+		{"core.container", `{}`, "", false},
+		{"core.tabs", `{}`, "", true},
+		{"core.accordion", `{}`, "", true},
+	} {
+		target := &Node{ID: "target", Type: tc.typ, Props: []byte(tc.props)}
+		if got := WorkflowTextCarrier(target); got != tc.text {
+			t.Fatalf("%s %s 文字载体 = %q，期望 %q", tc.typ, tc.props, got, tc.text)
+		}
+		for _, action := range []Action{{Type: WorkflowActionSetText, Target: "target", Value: "新文字"}, {Type: WorkflowActionSwitchIndex, Target: "target", Value: "next"}} {
+			for _, branch := range []string{"actions", "otherwise"} {
+				w := wfValid()
+				rule := &w.Rules[0]
+				rule.Actions[0].Target = "target"
+				if branch == "actions" {
+					rule.Actions[0] = action
+				} else {
+					rule.When = &CondGroup{Leaves: []CondLeaf{{Source: WorkflowSourceDevice, Op: WorkflowOpEq, Value: "mobile"}}}
+					rule.Otherwise = []Action{action}
+				}
+				props, err := json.Marshal(map[string]any{"advanced": map[string]any{"workflow": w}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				err = ValidateWorkflowTargets([]*Node{{ID: "trigger", Type: "core.button", Props: props}, target})
+				allowed := action.Type == WorkflowActionSetText && tc.text != "" || action.Type == WorkflowActionSwitchIndex && tc.index
+				if (err == nil) != allowed || err != nil && !strings.Contains(err.Error(), branch+"[0].target") {
+					t.Errorf("%s %s %s 应允许=%t，实际 %v", tc.typ, action.Type, branch, allowed, err)
+				}
+			}
+		}
+	}
+}

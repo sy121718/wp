@@ -1,5 +1,5 @@
 import { getHost, wbAnchorIDOf } from './core.js';
-import { requestCanvas } from './bridge-channel.js';
+import { onCanvasMessage, requestCanvas } from './bridge-channel.js';
 import { wbText } from './i18n.js';
 import type { ComponentNode, EditorMeta } from './contracts.ts';
 import type { EditorActionSpec } from './contracts.generated.d.ts';
@@ -35,6 +35,33 @@ export function editorLabel(key: string, fallback: string): string {
     return labels && labels.getAttribute('data-' + key) || fallback;
 }
 
+// 撤销和重做会更换画布文档。只把未完成的标题只读查询交给重新握手后的画布，
+// 旧文档的结果与超时都不得影响新选择。
+const pendingHeadingReads = new Set<() => void>();
+onCanvasMessage(message => {
+    if (message.type === 'wb-bridge-ready') pendingHeadingReads.forEach(read => read());
+});
+
+function readHeadingCanvas<T>(op: 'heading-targets' | 'has-id', args?: Record<string, unknown>): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+        let revision = 0;
+        const read = () => {
+            const request = ++revision;
+            requestCanvas<T>(op, args).then(value => {
+                if (request !== revision) return;
+                pendingHeadingReads.delete(read);
+                resolve(value);
+            }, err => {
+                if (request !== revision) return;
+                pendingHeadingReads.delete(read);
+                reject(err);
+            });
+        };
+        pendingHeadingReads.add(read);
+        read();
+    });
+}
+
 // 只列当前文档的标题节点；绑定文本优先使用真实画布渲染的标题，不让作者选择 CSS 选择器。
 function headingTargets(self: EditorInstance): Promise<{ headings: HeadingTarget[]; used: Set<string> }> {
     var used = new Set<string>();
@@ -48,7 +75,7 @@ function headingTargets(self: EditorInstance): Promise<{ headings: HeadingTarget
     }
     walk(self.doc.root);
     // 标题可见性与绑定文本取自画布渲染结果（沙箱后由桥脚本查询返回）。
-    return requestCanvas<Array<{ id: string; title: string }>>('heading-targets').then(function (rows) {
+    return readHeadingCanvas<Array<{ id: string; title: string }>>('heading-targets').then(function (rows) {
         var headings: HeadingTarget[] = [];
         (rows || []).forEach(function (row) {
             var node = self.findNode(row.id);
@@ -58,36 +85,119 @@ function headingTargets(self: EditorInstance): Promise<{ headings: HeadingTarget
     });
 }
 
-// 只在作者明确选择时生成锚点；同一份撤销快照同时包含按钮和目标标题。
-export function renderHeadingLink(ctx: InspectorContext): void {
+// 面板变形时可能复用原输入框，先解绑上一轮的选择器，防止旧响应覆盖新的手输值。
+const pickerListeners = new WeakMap<Element, AbortController>();
+
+export function renderButtonTargets(ctx: InspectorContext): void {
     if (ctx.self.tab !== 'content' || ctx.node.type !== 'core.button') return;
-    const valueField = ctx.panel.querySelector('[data-wb-path="value"]')?.closest('.wb-field');
-    if (!valueField) return;
-    const valueFieldEl = valueField;
+    const input = ctx.panel.querySelector<HTMLInputElement>('[data-wb-path="value"]');
+    const field = input?.closest('.wb-field');
+    if (!input || !field) return;
+    pickerListeners.get(input)?.abort();
+    const controller = new AbortController();
+    pickerListeners.set(input, controller);
+    const seq = ctx.self._inspectorReq;
+    const current = () => !controller.signal.aborted && seq === ctx.self._inspectorReq &&
+        ctx.self.tab === 'content' && ctx.panel.contains(input) && ctx.self.findNode(ctx.self.selectedId) === ctx.node;
+    const watch = (sync: () => void) => {
+        input.addEventListener('input', sync, { signal: controller.signal });
+        input.addEventListener('change', sync, { signal: controller.signal });
+        sync();
+    };
+    if (ctx.node.props?.action === 'modal') renderModalTargetPicker(ctx, field, input, current, watch);
+    renderHeadingLink(ctx, field, input, current, watch);
+}
+
+function renderModalTargetPicker(ctx: InspectorContext, valueField: Element, input: HTMLInputElement,
+    current: () => boolean, watch: (sync: () => void) => void): void {
+    const dialogs: Array<{ id: string; value: string; label: string }> = [];
+    ctx.self.walk(ctx.self.doc.root, node => {
+        if (node.hidden || (node.type !== 'core.dialog' && node.type !== 'core.bottomsheet')) return;
+        const p = (node.props || {}) as Record<string, unknown>;
+        const modalId = String(p.modalId || '').trim();
+        const title = String(p.title || node.name || node.id).trim();
+        dialogs.push({ id: node.id, value: modalId || node.id, label: title + ' · ' + (modalId || node.id) });
+    });
+    const field = document.createElement('div');
+    field.className = 'wb-field';
+    field.setAttribute('data-wb-modal-picker', '1');
+    const label = document.createElement('label');
+    label.textContent = wbText('wbPickDialog', '选择本页弹窗');
+    if (!dialogs.length) {
+        const hint = document.createElement('p');
+        hint.className = 'wb-field-hint';
+        hint.textContent = wbText('wbNoDialogHint', '当前页面还没有弹窗，可切到「触发器」页签点「＋ 点击打开新弹窗」。');
+        field.append(label, hint);
+        valueField.before(field);
+        return;
+    }
+    const select = document.createElement('select');
+    select.className = 'form-select form-select--compact';
+    select.setAttribute('data-wb-native', '');
+    select.setAttribute('aria-label', label.textContent);
+    select.add(new Option(wbText('wbFlowChoose', '选择目标'), ''));
+    dialogs.forEach(d => select.add(new Option(d.label, d.value)));
+    watch(() => {
+        const raw = input.value.trim();
+        select.value = dialogs.find(d => d.value === raw || d.id === raw)?.value || '';
+    });
+    select.addEventListener('change', () => {
+        const self = ctx.self;
+        if (!current() || self.immersive || ctx.node.locked || !ctx.panel.contains(select)) return;
+        const nextVal = select.value;
+        if (!nextVal) return;
+        self.snapshot();
+        const nodeProps = (ctx.node.props || (ctx.node.props = {})) as Record<string, unknown>;
+        nodeProps.action = 'modal';
+        nodeProps.value = nextVal;
+        delete nodeProps.binding;
+        self.saveState = 'dirty';
+        self.backupDoc?.();
+        self.renderTree();
+        self.refreshCanvas();
+        self.renderUI();
+        self.syncInspector();
+    });
+    field.append(label, select);
+    valueField.before(field);
+}
+
+// 只在作者明确选择时生成锚点；同一份撤销快照同时包含按钮和目标标题。
+function renderHeadingLink(ctx: InspectorContext, valueFieldEl: Element, input: HTMLInputElement,
+    current: () => boolean, watch: (sync: () => void) => void): void {
     headingTargets(ctx.self).then(function (targets) {
-        if (ctx.self.tab !== 'content' || ctx.node.type !== 'core.button' || !ctx.panel.contains(valueFieldEl)) return;
+        if (!current()) return;
         var headings = targets.headings;
         if (!headings.length) return;
         var field = document.createElement('div'), label = document.createElement('label'), select = document.createElement('select');
+        select.className = 'form-select form-select--compact';
         field.className = 'wb-field'; label.textContent = wbText('pageHeadingLink', '选择本页标题');
         select.dataset.wbHeadingLink = ''; select.setAttribute('data-wb-native', '');
         var placeholder = new Option(label.textContent, ''); placeholder.disabled = true; select.add(placeholder);
-        var current = (ctx.node.props as any).action === 'anchor' ? String((ctx.node.props as any).value || '') : '';
-        var counts = new Map(), chosen = '';
+        select.setAttribute('aria-label', label.textContent);
+        var counts = new Map();
         headings.forEach(h => counts.set(h.title, (counts.get(h.title) || 0) + 1));
         headings.forEach(function (h, i) {
             // 同文案按页面顺序和作者元素名区分，真正的选项值仍是节点 ID。
             var extra = (counts.get(h.title) || 0) > 1 ? ' · ' + (i + 1) + (h.node.name ? ' · ' + h.node.name : '') : '';
             select.add(new Option(h.title + extra, h.node.id));
-            if (current && (h.node.props as any).anchorId === current) chosen = h.node.id;
         });
-        select.value = chosen;
+        let revision = 0;
+        watch(() => {
+            revision++;
+            const raw = ctx.node.props?.action === 'anchor' ? input.value.trim() : '';
+            select.value = raw && headings.find(h => h.node.props?.anchorId === raw)?.node.id || '';
+        });
         field.append(label, select); valueFieldEl.before(field);
         select.addEventListener('change', function () {
             var self = ctx.self;
-            if (self.immersive || ctx.node.locked || self.findNode(self.selectedId) !== ctx.node || !ctx.panel.contains(select)) return;
+            const choice = select.value, request = ++revision;
+            const valid = () => request === revision && current() && ctx.panel.contains(select) &&
+                !self.immersive && !ctx.node.locked && choice === select.value;
+            if (!valid()) return;
             headingTargets(self).then(async function (nextTargets) {
-                var target = nextTargets.headings.find(h => h.node.id === select.value)?.node;
+                if (!valid()) return;
+                var target = nextTargets.headings.find(h => h.node.id === choice)?.node;
                 if (!target) return;
                 var anchor = (target.props as any).anchorId;
                 if (!anchor) {
@@ -98,16 +208,18 @@ export function renderHeadingLink(ctx: InspectorContext): void {
                         anchor = base.slice(0, 64 - suffix.length) + suffix;
                     }
                     if (!anchor) return;
-                    if (await requestCanvas<boolean>('has-id', { id: anchor }).catch(function () { return false; })) {
+                    if (await readHeadingCanvas<boolean>('has-id', { id: anchor })) {
+                        anchor = '';
                         // 与画布现有元素 id 冲突时换下一个后缀。
-                        for (var k = 2; k < 100; k++) {
+                        for (var k = 2; k < 100 && valid(); k++) {
                             var nextSuffix = '-' + k;
                             var candidate = base.slice(0, 64 - nextSuffix.length) + nextSuffix;
-                            if (!nextTargets.used.has(candidate) && !(await requestCanvas<boolean>('has-id', { id: candidate }).catch(function () { return false; }))) { anchor = candidate; break; }
+                            if (!nextTargets.used.has(candidate) && !(await readHeadingCanvas<boolean>('has-id', { id: candidate }))) { anchor = candidate; break; }
                         }
                     }
-                    if (wbAnchorIDOf(anchor) !== anchor) return;
+                    if (!anchor || wbAnchorIDOf(anchor) !== anchor) return;
                 }
+                if (!valid() || self.findNode(choice) !== target) return;
                 if ((ctx.node.props as any).action === 'anchor' && (ctx.node.props as any).value === anchor && (target.props as any).anchorId === anchor) return;
                 self.snapshot();
                 var targetProps = target.props as any;
@@ -167,7 +279,8 @@ export function renderActionTargets(ctx: InspectorContext, meta: Pick<EditorMeta
         var field = document.createElement('div'); field.className = 'wb-field';
         var label = document.createElement('label');
         label.textContent = editorLabel('action-' + spec.key, wbText('wbEditorDests', '跳转到'));
-        var select = document.createElement('select'); select.id = 'wb-action-' + ctx.node.id + '-' + spec.key;
+        var select = document.createElement('select');
+        select.className = 'form-select form-select--compact'; select.id = 'wb-action-' + ctx.node.id + '-' + spec.key;
         select.setAttribute('aria-label', label.textContent); select.setAttribute('data-wb-action', spec.key); label.htmlFor = select.id;
         var fallback = document.createElement('option'); fallback.value = '';
         fallback.textContent = wbText('wbEditorDefFlow', '默认流程'); select.appendChild(fallback);

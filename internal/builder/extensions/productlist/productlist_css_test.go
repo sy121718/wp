@@ -47,7 +47,8 @@ func TestProductListCSSColumnsPerMode(t *testing.T) {
 		{LayoutGrid, "2", "repeat(2, minmax(0, 1fr))"},
 		{LayoutGrid, "3", "repeat(3, minmax(0, 1fr))"},
 		{LayoutGrid, "4", "repeat(4, minmax(0, 1fr))"},
-		{LayoutGrid, "7", auto},
+		{LayoutGrid, "7", "repeat(7, minmax(0, 1fr))"},
+		{LayoutGrid, "13", auto},
 		{LayoutList, "", "1fr"},
 		{LayoutList, "4", "1fr"},
 	}
@@ -101,23 +102,23 @@ func TestProductListCSSListOnlyRules(t *testing.T) {
 		}
 	}
 
-	thumb := listRuleText(t, grid, ".sky-c-t .sky-product-list-thumb {")
-	if !strings.Contains(thumb, "position: relative") || !strings.Contains(thumb, "background: var(--sky-c-bg-soft, #f4f5f6)") {
-		t.Errorf("图区规则缺少定位基准或浅灰底:\n%s", thumb)
-	}
-	if listCount, gridCount := strings.Count(list, ".sky-c-t .sky-product-list-item {"), strings.Count(grid, ".sky-c-t .sky-product-list-item {"); listCount != gridCount+1 {
+	if listCount, gridCount := strings.Count(list, " .sky-product-list-item {"), strings.Count(grid, " .sky-product-list-item {"); listCount != gridCount+1 {
 		t.Errorf("列表模式应比网格模式多一条 item 规则 (list=%d grid=%d)", listCount, gridCount)
 	}
 
+	if !strings.Contains(list, `.sky-product-list-items:not([data-catalog-view="grid"]) > .sky-product-list-item`) {
+		t.Fatal("访客切换网格时不应继续使用作者的横向列表样式")
+	}
+
 	mediaBase := listRuleText(t, grid, ".sky-c-t .sky-product-list-media {")
-	if !strings.Contains(mediaBase, "display: block") {
+	if !strings.Contains(mediaBase, "display: block") || !strings.Contains(mediaBase, "position: relative") {
 		t.Errorf("图片区基础规则缺失:\n%s", mediaBase)
 	}
-	if strings.Count(grid, "background: var(--sky-c-surface-alt, rgba(0,0,0,0.03))") != 1 ||
-		strings.Count(list, "background: var(--sky-c-surface-alt, rgba(0,0,0,0.03))") != 1 {
+	if strings.Count(grid, "background: #fff;") != 1 ||
+		strings.Count(list, "background: #fff;") != 1 {
 		t.Errorf("两种布局都必须保留图片区基础规则")
 	}
-	if listCount, gridCount := strings.Count(list, ".sky-c-t .sky-product-list-media {"), strings.Count(grid, ".sky-c-t .sky-product-list-media {"); listCount != gridCount+1 {
+	if listCount, gridCount := strings.Count(list, " .sky-product-list-media {"), strings.Count(grid, " .sky-product-list-media {"); listCount != gridCount+1 {
 		t.Errorf("列表模式应比网格模式多一条图片区规则 (list=%d grid=%d)", listCount, gridCount)
 	}
 }
@@ -200,10 +201,10 @@ func TestProductListCSSScopeIsScoped(t *testing.T) {
 
 func TestProductListCSSTmplVariableContract(t *testing.T) {
 	fullVars := map[string]string{
-		"isList": "", "isCarousel": "", "cols": "1fr", "carouselCols": "4",
-		"colsTablet": "", "colsMobile": "1fr", "gap": "", "imgRatio": "",
+		"isList": "", "isCarousel": "", "hasPager": "", "cols": "1fr", "carouselCols": "4",
+		"colsTablet": "", "colsMobile": "1fr", "countMobile": "1", "countTablet": "", "countDesktop": "auto", "gap": "", "imgRatio": "", "objectFit": "contain", "cropImage": "", "whiteImage": "1",
 		"titleLines": "", "cardBg": "", "cardRadius": "", "priceColor": "",
-		"skinBordered": "", "skinMinimal": "", "skinCompact": "", "hoverSecond": "",
+		"skinBordered": "", "skinMinimal": "", "skinCompact": "", "hoverSecond": "", "plainCard": "",
 	}
 	bad := []struct {
 		name string
@@ -213,10 +214,10 @@ func TestProductListCSSTmplVariableContract(t *testing.T) {
 		{"缺 isList", map[string]string{"cols": "1fr"}},
 		{"两个都缺", map[string]string{}},
 		{"多提供变量", map[string]string{
-			"isList": "", "isCarousel": "", "cols": "1fr", "carouselCols": "4",
-			"colsTablet": "", "colsMobile": "1fr", "gap": "", "imgRatio": "",
+			"isList": "", "isCarousel": "", "hasPager": "", "cols": "1fr", "carouselCols": "4",
+			"colsTablet": "", "colsMobile": "1fr", "countMobile": "1", "countTablet": "", "countDesktop": "auto", "gap": "", "imgRatio": "", "objectFit": "contain", "cropImage": "", "whiteImage": "1",
 			"titleLines": "", "cardBg": "", "cardRadius": "", "priceColor": "",
-			"skinBordered": "", "skinMinimal": "", "skinCompact": "", "hoverSecond": "",
+			"skinBordered": "", "skinMinimal": "", "skinCompact": "", "hoverSecond": "", "plainCard": "",
 			"extra": "1",
 		}},
 	}
@@ -232,4 +233,101 @@ func TestProductListCSSTmplVariableContract(t *testing.T) {
 	if err := core.ApplyComponentCSSTmpl(&b, ".x", productListCSS, fullVars); err != nil {
 		t.Errorf("变量齐备时不该报错: %v", err)
 	}
+}
+
+func BenchmarkProductDefaultCSS(b *testing.B) {
+	p := &Props{}
+	b.ReportAllocs()
+	defer b.ReportMetric(float64(len(listCSSFor(p))), "css-bytes")
+	for b.Loop() {
+		_ = listCSSFor(p)
+	}
+}
+
+func TestProductListOnlyEmitsEnabledControls(t *testing.T) {
+	for _, p := range []*Props{{}, {DataMode: DataModeCollection}, {DataMode: DataModeStatic, Filters: "categories"}} {
+		css := listCSSFor(p)
+		for _, unwanted := range []string{".sky-product-list-tree", ".sky-product-list-quick", "sky-fade-in-up", "animation-delay", ".sky-product-list-thumb"} {
+			if strings.Contains(css, unwanted) {
+				t.Errorf("基础卡片不应带 %s", unwanted)
+			}
+		}
+		for _, want := range []string{"overflow-wrap: anywhere", ".sky-product-list-body:first-child", "font-variant-numeric: tabular-nums", "aspect-ratio: 4 / 3"} {
+			if !strings.Contains(css, want) {
+				t.Errorf("基础卡片缺少 %s", want)
+			}
+		}
+	}
+	for _, p := range []*Props{{Filters: "categories"}, {Toolbar: "columns"}, {PriceBounds: "0,100"}} {
+		p.DataMode = DataModeCollection
+		css := listCSSFor(p)
+		if !strings.Contains(css, ".sky-c-t .sky-product-list-tree") || strings.Contains(css, ".sky-product-list-quick") {
+			t.Errorf("启用目录控件时只应带目录样式，配置为 %+v", p)
+		}
+	}
+	quick := listCSSFor(&Props{QuickView: true})
+	if !strings.Contains(quick, ".sky-c-t .sky-product-list-quick-dialog") || strings.Contains(quick, ".sky-product-list-tree") {
+		t.Error("快速预览应独立加载弹窗样式")
+	}
+	if html := renderProductList(t, View{Cards: []CardView{{Title: "长商品名", HasTitle: true, TitleTag: "h3"}}}); !strings.Contains(html, "长商品名") || strings.Contains(html, "data-catalog-card") || strings.Contains(html, "<img") {
+		t.Errorf("静态无图商品应保留标题并省略动态模板和空图: %s", html)
+	}
+}
+
+func TestProductListAuthorStylesTakePriority(t *testing.T) {
+	css := listCSSFor(&Props{Layout: LayoutCarousel, Columns: "3", Gap: "11px", CardSkin: "bordered", CardRadius: "3px"})
+	if strings.LastIndex(css, "border-radius: 3px;") <= strings.LastIndex(css, "border-radius: var(--sky-radius-xl, 12px);") {
+		t.Error("自定义圆角应覆盖皮肤的圆角")
+	}
+	for _, want := range []string{"--sky-product-gap: 11px", "(3 - 1) * var(--sky-product-gap)", "100% - var(--sky-product-gap)"} {
+		if !strings.Contains(css, want) {
+			t.Errorf("轮播间距与卡片宽度应使用同一设置，缺少 %s", want)
+		}
+	}
+}
+
+func TestProductImageFit(t *testing.T) {
+	for _, layout := range []string{LayoutGrid, LayoutList, LayoutPagedGrid, LayoutCarousel} {
+		t.Run(layout, func(t *testing.T) {
+			css := listCSSFor(&Props{Layout: layout, HoverSecondImage: true})
+			for _, want := range []string{"object-fit: contain;", "aspect-ratio: 4 / 3;", "background: #fff;", "img-main:not(:last-child)", "img-alt"} {
+				if !strings.Contains(css, want) {
+					t.Errorf("商品完整显示缺少 %s", want)
+				}
+			}
+			if strings.Contains(css, "scale(1.06)") || strings.Contains(css, "object-fit: cover;") {
+				t.Error("完整显示时悬停不应裁切商品")
+			}
+			css = listCSSFor(&Props{Layout: layout, ObjectFit: "cover", ImageRatio: "3/4", CardBg: "#abcdef", QuickView: true})
+			if !strings.Contains(css, "object-fit: cover;") || !strings.Contains(css, "aspect-ratio: 3 / 4;") || !strings.Contains(css, "scale(1.06)") || strings.Contains(css, "background: #fff;") {
+				t.Error("铺满模式应保留比例、背景与悬停效果")
+			}
+			if quick := listRuleText(t, css, ".sky-c-t .sky-product-list-quick-image {"); !strings.Contains(quick, "object-fit: contain;") {
+				t.Error("快速预览应继续显示完整图片")
+			}
+		})
+	}
+	if err := validateExtra(&Props{TitleField: "item.name", ObjectFit: "fill"}, ""); err == nil {
+		t.Error("不支持的填充方式应拒绝")
+	}
+}
+
+func TestProductImageFitControl(t *testing.T) {
+	controls, err := core.ParseControls(&Props{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for i, ctl := range controls {
+		if ctl.Key != "objectFit" {
+			continue
+		}
+		if i == 0 || controls[i-1].Key != "imageRatio" || ctl.Section != "style" || ctl.Default != "contain" {
+			t.Fatalf("图片填充方式应紧随比例，默认完整显示: %+v", ctl)
+		}
+		if len(ctl.Options) != 2 || ctl.Options[0].Value != "contain" || ctl.Options[0].Label != "完整" || ctl.Options[1].Value != "cover" || ctl.Options[1].Label != "铺满" {
+			t.Fatalf("填充方式应提供完整和铺满: %+v", ctl.Options)
+		}
+		return
+	}
+	t.Fatal("缺少图片填充方式")
 }

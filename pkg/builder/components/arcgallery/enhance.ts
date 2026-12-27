@@ -25,6 +25,7 @@
         var ioSupported = typeof IntersectionObserver !== 'undefined';
         // current 初始落在中间张，让弧面左右对称张开，不再出现左半边整片空白。
         var current = Math.floor((total - 1) / 2);
+        current = Math.max(0, Math.min(skySyncInitial(root, current), total - 1));
         var offset = 0;
         var pointerId: number | null = null;
         var startX = 0;
@@ -80,12 +81,20 @@
         }
 
         // goTo 是唯一的落位入口：方向键、点按、自动播放、拖动松手都经过它。
-        function goTo(index: number) {
+        function goTo(index: number, fromSync?: boolean) {
             unfold();
-            current = Math.max(0, Math.min(Math.round(index), total - 1));
+            var next = Math.max(0, Math.min(Math.round(index), total - 1));
+            var changed = next !== current;
+            current = next;
             offset = 0;
             render();
+            if (!fromSync && changed) skySyncEmit(root, current);
         }
+        root.addEventListener('sky:sync-set', function (ev: Event) {
+            var detail = (ev as CustomEvent<{ index?: number }>).detail;
+            if (!detail || typeof detail.index !== 'number') return;
+            goTo(detail.index, true);
+        });
 
         function onPointerDown(e: PointerEvent) {
             if (e.pointerType === 'mouse' && e.button !== 0) return;

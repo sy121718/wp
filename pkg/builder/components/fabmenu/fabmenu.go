@@ -258,7 +258,7 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed fabmenu.jet
+//go:embed fabmenu.html
 var fabmenuTemplate string
 
 //go:embed assets/enhance.js

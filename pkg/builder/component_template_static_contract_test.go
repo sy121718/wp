@@ -13,7 +13,7 @@ import (
 )
 
 func TestHeadingTemplateStaticFieldContract(t *testing.T) {
-	const path = "pkg/builder/components/heading/heading.jet"
+	const path = "pkg/builder/components/heading/heading.html"
 	page := frontendPage(t, `[{"id":"heading","type":"core.heading","props":{"text":"标题"}}]`)
 	view, err := NodeViewOf(page.Root[0], true, fieldContractContext())
 	if err != nil || view == nil || view.Template != "heading" {

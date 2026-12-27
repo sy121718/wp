@@ -101,16 +101,36 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	return []string{"data-article-progress"}, nil
 }
 
+// VisualBodyBlockID 供发布快照与正文展开共用，普通富文本不读取留存的可视化块。
+func VisualBodyBlockID(content core.ContentResolver) (string, error) {
+	if content == nil {
+		return "", fmt.Errorf("缺少当前文章解析器")
+	}
+	mode, err := content.ResolveString("article.bodyMode")
+	if err != nil || strings.TrimSpace(mode) != "visual" {
+		return "", err
+	}
+	id, err := content.ResolveString("article.bodyBlockId")
+	if err != nil {
+		return "", err
+	}
+	if id = strings.TrimSpace(id); id == "" {
+		return "", fmt.Errorf("可视化文章正文未指定全局块")
+	}
+	return id, nil
+}
+
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {
 	p, err := core.DecodeProps[Props](node.Props)
 	if err != nil {
 		return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
 	}
 	if effectiveMode(&p) == ModeCurrent && ctx != nil && ctx.Content != nil {
-		mode, _ := ctx.Content.ResolveString("article.bodyMode")
-		blockID, _ := ctx.Content.ResolveString("article.bodyBlockId")
-		blockID = strings.TrimSpace(blockID)
-		if strings.TrimSpace(mode) == "visual" && blockID != "" {
+		blockID, err := VisualBodyBlockID(ctx.Content)
+		if err != nil {
+			return nil, fmt.Errorf("节点 %s: %w", node.ID, err)
+		}
+		if blockID != "" {
 			ctx.UseBlock(blockID)
 			proxyProps, merr := json.Marshal(struct {
 				BlockID string `json:"blockId"`

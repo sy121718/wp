@@ -309,5 +309,5 @@ func init() {
 	})
 }
 
-//go:embed image.jet
+//go:embed image.html
 var imageTemplate string

@@ -13,6 +13,7 @@
 // 工具不 import 应用模块、不内置应用端点；业务操作全部在注入的 host 上。
 import { meta, initialDoc, hostBlocks } from './core.js';
 import { wbText } from './i18n.js';
+import { createFeedback } from './feedback.js';
 import { stateMethods } from './methods/state.js';
 import { canvasMethods } from './methods/canvas.js';
 import { nodesMethods } from './methods/nodes.js';
@@ -64,6 +65,7 @@ export function workbench(extraMethods?: Record<string, unknown>): EditorInstanc
         selectedIds: [],
         selectedSlot: null,
         notice: '',
+        feedback: createFeedback(),
         clipboard: null,
         styleClipboard: null,
 

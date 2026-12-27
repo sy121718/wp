@@ -159,5 +159,5 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed announcementbar.jet
+//go:embed announcementbar.html
 var announcementbarTemplate string

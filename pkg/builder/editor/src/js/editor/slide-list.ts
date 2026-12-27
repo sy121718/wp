@@ -1,6 +1,6 @@
 // editor/slide-list.js — 轮播「屏列表」的纯逻辑（无 DOM、无 window 依赖）。
 //
-// 屏就是 node.children：slider.jet 用 `range i, child := .Children` 把每个子节点
+// 屏就是 node.children：slider.html 用 `range i, child := .Children` 把每个子节点
 // 渲染成一个 .sky-slide，所以面板不需要新的「屏数组」字段 —— 读写都落在 children 上。
 //
 // 抽成纯函数与 canvas-field.ts 同一个理由：面板里跑的是 TS，用例跑同一份代码，
@@ -27,7 +27,7 @@ export interface SlideRow {
  * slideContentOf 一屏的「内容节点」。
  *
  * - 容器（core.container）的第一个子节点是内容；没有子节点就是空屏 —— 空屏是合法
- *   文档形状（ValidateChildren 只管已存在的子节点，slider.jet 渲染空 track 不报错）；
+ *   文档形状（ValidateChildren 只管已存在的子节点，slider.html 渲染空 track 不报错）；
  * - 原子组件（标题 / 图片 / 按钮…）自己就是这一屏的内容，不必再包一层容器；
  * - 节点缺失 → null。
  */

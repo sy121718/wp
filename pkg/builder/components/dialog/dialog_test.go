@@ -39,6 +39,10 @@ func TestValidate(t *testing.T) {
 	if err := c.Validate(node(`{"title":"x","modalId":"123bad"}`), map[string]bool{}); err == nil {
 		t.Fatal("数字开头的 modalId 应报错")
 	}
+	// modalId 与自身节点 ID 相同时不构成冲突。
+	if err := c.Validate(&core.Node{ID: "dlgSelf", Type: Type, Props: []byte(`{"title":"自身ID","modalId":"dlgSelf"}`)}, map[string]bool{}); err != nil {
+		t.Fatalf("modalId 等于自身节点 ID 时不应报冲突: %v", err)
+	}
 	withChild := &core.Node{
 		ID:       "dlg1",
 		Type:     Type,

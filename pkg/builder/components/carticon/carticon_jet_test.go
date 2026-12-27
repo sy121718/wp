@@ -27,7 +27,7 @@ func renderCartIconHTML(t *testing.T, p *Props) string {
 	loader := jet.NewInMemLoader()
 	loader.Set("cart_icon", src)
 	loader.Set("site_cart", siteCartTemplate)
-	set := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"})
+	set := jetpkg.NewJetSetFromLoader(loader)
 	tpl, err := set.GetTemplate("cart_icon")
 	if err != nil {
 		t.Fatalf("GetTemplate: %v", err)

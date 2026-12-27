@@ -125,7 +125,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed balancepoll.jet
+//go:embed balancepoll.html
 var componentTemplate string
 
 //go:embed assets/enhance.js

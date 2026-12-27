@@ -11,7 +11,7 @@
             <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm wb-mobile-library" data-wb-view="library" aria-controls="wb-inspector" aria-expanded="false" t="wbLibraryHead">组件库</button>
             <label id="wb-preview-states" class="wb-preview-states" hidden>
                 <span t="wbEditorPrevLbl">模拟预览</span>
-                <select id="wb-preview-state">
+                <select id="wb-preview-state" class="form-select form-select--compact">
                     <option value="default" t="wbStateDefault">正常</option>
                     <option value="loading" t="wbStateLoading">加载中</option>
                     <option value="empty" t="wbStateEmpty">空内容</option>
@@ -30,10 +30,33 @@
             <button type="button" class="wb-btn wb-btn-ghost wb-btn-sm" id="wb-navigator-toggle" aria-pressed="false"><span data-wb-icon="layers" aria-hidden="true"></span>{{ t("wbPageStructure", "页面结构") }}</button>
         </div>
     </div>
+    <div class="wb-alert-anchor">
+        <div id="wb-alert" class="wb-alert" hidden>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <path d="M10.3 4a2 2 0 0 1 3.4 0l8.1 14A2 2 0 0 1 20 21H4a2 2 0 0 1-1.8-3Z M12 9v4 M12 17h.01"/>
+            </svg>
+            <div role="alert" aria-atomic="true">
+                <strong id="wb-alert-title"></strong>
+                <span id="wb-alert-reason"></span>
+            </div>
+            <button type="button" id="wb-alert-close" class="wb-icon-btn" t:aria-label="uiActClose|关闭">
+                <svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>
+            </button>
+        </div>
+    </div>
     <div class="wb-canvas-wrap">
         <div data-wb-viewport-shell>
             <div class="wb-canvas-frame" id="wb-canvas-frame">
                 <iframe id="wb-canvas" name="wb-canvas" title="{{ t("wbCanvasTitle", "画布") }}" sandbox="allow-scripts" :src='.previewURL ?? "about:blank"'></iframe>
+            </div>
+        </div>
+        <div id="wb-empty-canvas" role="group" aria-labelledby="wb-empty-title" hidden>
+            <strong id="wb-empty-title" t="wbBrInsert">插入组件</strong>
+            <div>
+                <button type="button" class="wb-btn wb-btn-secondary" data-wb-quick-type="core.productList" hidden>{{ icon("shopping-bag") }}<span></span></button>
+                <button type="button" class="wb-btn wb-btn-secondary" data-wb-quick-type="core.articleList" hidden>{{ icon("file-text") }}<span></span></button>
+                <button type="button" class="wb-btn wb-btn-secondary" data-wb-quick-type="core.button" hidden>{{ icon("mouse-pointer-click") }}<span></span></button>
+                <button type="button" class="wb-btn wb-btn-secondary" data-wb-view="library">{{ icon("plus") }}<span t="wbLibraryHead">组件库</span></button>
             </div>
         </div>
     </div>

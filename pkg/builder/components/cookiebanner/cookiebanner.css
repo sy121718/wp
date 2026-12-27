@@ -26,18 +26,7 @@
 & .sky-cb-text { margin: 0; font-size: var(--sky-fs-sm, 12px); line-height: 1.6; }
 & .sky-cb-policy { color: inherit; font-weight: 500; text-decoration: underline; text-underline-offset: 2px; }
 & .sky-cb-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-& .sky-cb-accept, & .sky-cb-reject {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 36px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: var(--sky-radius-md, 6px);
-  font-family: inherit;
-  font-size: var(--sky-fs-sm, 12px);
-  cursor: pointer;
-}
+& .sky-cb-accept, & .sky-cb-reject { white-space: normal; border-radius: var(--sky-radius-md, 6px); font-size: var(--sky-fs-sm, 12px); }
 & .sky-cb-accept { background: {{accept_bg}}; color: {{accept_text}}; }
 & .sky-cb-reject { background: {{reject_bg}}; color: {{reject_text}}; }
 & .sky-cb-accept:focus-visible, & .sky-cb-reject:focus-visible { @focus-outline; }

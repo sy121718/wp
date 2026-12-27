@@ -11,13 +11,12 @@ function node(type: string, name: string, props: Record<string, unknown>, childr
 }
 function text(name: string, value: string, size?: string, color?: string, center?: boolean): PresetNode {
     return node('text', name, {
-        advanced: { margin: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } } },
-        mode: 'plaintext',
-        plainTag: 'p',
-        text: value,
-        color: color || '#666666',
+        mode: 'plaintext', plainTag: 'p', text: value,
         ...(center ? { align: { desktop: 'center' } } : {}),
-        typography: { desktop: { fontSize: size || '15px', lineHeight: '1.8' } }
+        advanced: {
+            margin: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } },
+            color: {desktop: color || '#666666'}, fontSize: {desktop: size || '15px'}, lineHeight: {desktop: '1.8'}
+        }
     });
 }
 function heading(name: string, value: string, size: string, color?: string, tag?: string, center?: boolean): PresetNode {
@@ -27,21 +26,23 @@ function heading(name: string, value: string, size: string, color?: string, tag?
     else if (size === '48px') mobileSize = '32px';
     else if (size === '40px') mobileSize = '28px';
     return node('heading', name, {
-        advanced: { margin: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } } },
-        tag: tag || 'h2',
-        text: value,
-        color: color || '#202124',
-        weight: '600',
-        letterSpacing: '-1px',
+        tag: tag || 'h2', text: value,
         ...(center ? { align: { desktop: 'center' } } : {}),
-        typography: { desktop: { fontSize: size, lineHeight: '1.12' }, mobile: { fontSize: mobileSize, lineHeight: '1.2' } }
+        advanced: {
+            margin: { desktop: { top: '0px', right: '0px', bottom: '0px', left: '0px' } },
+            color: {desktop: color || '#202124'}, fontWeight: {desktop: '600'}, letterSpacing: '-1px',
+            fontSize: {desktop: size, mobile: mobileSize}, lineHeight: {desktop: '1.12', mobile: '1.2'}
+        }
     });
 }
 function container(name: string, props: Record<string, unknown>, children?: PresetNode[]): PresetNode {
     return node('container', name, { tag: 'section', layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '20px' } } }, ...props }, children);
 }
+function corners(radius: string) {
+    return { desktop: { topLeft: radius, topRight: radius, bottomLeft: radius, bottomRight: radius } };
+}
 function button(label: string, dark?: boolean, anchor = 'studio-create'): PresetNode {
-    return node('button', label, { text: label, action: 'anchor', value: anchor, target: 'self', size: 'lg', bg: dark ? '#202124' : '#ffffff', textColor: dark ? '#ffffff' : '#202124', hoverBg: dark ? '#42454a' : '#ededed', fontSize: '14px', fontWeight: '500', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '20px' }, advanced: { alignSelf: 'start', interaction: { hoverEffect: 'lift' } } });
+    return node('button', label, { text: label, action: 'anchor', value: anchor, target: 'self', size: 'lg', hoverBg: dark ? '#42454a' : '#ededed', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '20px' }, advanced: { radius: corners('999px'), backgroundColor: { desktop: dark ? '#202124' : '#ffffff' }, color: { desktop: dark ? '#ffffff' : '#202124' }, fontSize: { desktop: '14px' }, fontWeight: { desktop: '500' }, alignSelf: 'start', interaction: { hoverEffect: 'lift' } } });
 }
 var nav = container('导航', { tag: 'header', layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, justify: { desktop: 'space-between' }, align: { desktop: 'center' } } }, box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '28px 48px', mobile: '20px' } } }, [heading('品牌', 'form & field', '23px'), text('导航说明', '独立设计 · 自由表达', '12px')]);
 var hero = container('创作首屏', { layout: { engine: 'grid', grid: { columns: { desktop: 2, tablet: 1, mobile: 1 }, columnGap: { desktop: '56px' }, rowGap: { desktop: '32px' } } }, box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 48px 72px', tablet: '40px 32px', mobile: '32px 20px' } } }, [
@@ -52,9 +53,9 @@ var hero = container('创作首屏', { layout: { engine: 'grid', grid: { columns
         button('开始创造', true),
         text('首屏注释', '为每一种灵感，留一点自由。', '12px', '#888888')
     ]),
-    container('留白作品', { tag: 'div', box: { minHeight: { desktop: '440px' }, padding: { desktop: '36px', mobile: '28px' }, overflow: 'hidden' }, layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, justify: { desktop: 'space-between' }, align: { desktop: 'center' }, gap: { desktop: '24px' } } }, visual: { bgGradient: 'linear-gradient(135deg, #fafafa, #ededed, #f7f7f7, #ffffff)', radius: '32px' }, advanced: { interaction: { entrance: 'fade-in-up', entranceDuration: 'slow' } } }, [
+    container('留白作品', { tag: 'div', box: { minHeight: { desktop: '440px' }, padding: { desktop: '36px', mobile: '28px' }, overflow: 'hidden' }, layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, justify: { desktop: 'space-between' }, align: { desktop: 'center' }, gap: { desktop: '24px' } } }, visual: { bgGradient: { desktop: 'linear-gradient(135deg, #fafafa, #ededed, #f7f7f7, #ffffff)' } }, advanced: { radius: corners('32px'), interaction: { entrance: 'fade-in-up', entranceDuration: 'slow' } } }, [
         text('作品标记', 'EXPLORATIONS / 001', '11px', '#666666'),
-        node('heading', '漂浮符号', { tag: 'div', text: '✳', color: '#171717', weight: '400', typography: { desktop: { fontSize: '208px', lineHeight: '1' }, mobile: { fontSize: '170px' } }, advanced: { interaction: { loopEffect: 'float' } } }),
+        node('heading', '漂浮符号', { tag: 'div', text: '✳', advanced: { color: {desktop: '#171717'}, fontWeight: {desktop: '400'}, fontSize: {desktop: '208px', mobile: '170px'}, lineHeight: {desktop: '1'}, interaction: { loopEffect: 'float' } } }),
         text('作品说明', 'Less structure. More possibility.', '13px', '#666666')
     ])
 ]);
@@ -66,15 +67,14 @@ var features = container('内容网格', { layout: { engine: 'grid', grid: { col
     ['02', '让细节发生', '调整留白与节奏，给元素一点动效，让页面在呼吸间鲜活起来。', '#f5f5f5'],
     ['03', '自由，属于每个人', '所有工具都向你敞开。无需解锁，专注于创造本身。', '#f5f5f5']
 ].map(function (item) {
-    return container(item[1], { tag: 'article', box: { padding: { desktop: '30px', mobile: '26px' }, minHeight: { desktop: '240px' } }, visual: { bgColor: item[3], radius: '20px' }, advanced: { interaction: { hoverEffect: 'lift', entrance: 'fade-in-up', scrollReveal: 'reveal' } } }, [text('卡片序号', item[0], '12px'), heading('卡片标题', item[1], '22px', '', 'h3'), text('卡片描述', item[2], '14px')]);
+    return container(item[1], { tag: 'article', box: { padding: { desktop: '30px', mobile: '26px' }, minHeight: { desktop: '240px' } }, advanced: { backgroundColor: { desktop: item[3] }, radius: corners('20px'), interaction: { hoverEffect: 'lift', entrance: 'fade-in-up', scrollReveal: 'reveal' } } }, [text('卡片序号', item[0], '12px'), heading('卡片标题', item[1], '22px', '', 'h3'), text('卡片描述', item[2], '14px')]);
 }));
 var footer = container('页尾', { tag: 'footer', box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '28px 48px 40px', mobile: '24px 20px' } }, layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, justify: { desktop: 'space-between' }, wrap: { desktop: 'wrap' }, gap: { desktop: '16px' } } } }, [text('页尾品牌', 'form & field', '14px', '#343434'), text('页尾说明', 'Built with curiosity. Open by design.', '12px')]);
 var stickyStory = container('左定右滚叙事', {
     tag: 'section',
     box: { overflow: 'clip' },
     layout: { engine: 'grid', grid: { columns: { desktop: 2, tablet: 1, mobile: 1 }, align: { desktop: 'start' }, columnGap: { desktop: '48px' }, rowGap: { desktop: '32px' } } },
-    visual: { bgColor: '#f3f4f6', radius: '32px' },
-    advanced: {
+    advanced: { backgroundColor: { desktop: '#f3f4f6' }, radius: corners('32px'),
         maxWidth: { desktop: '1200px' },
         width: { desktop: '100%' },
         margin: { desktop: { top: '32px', right: 'auto', bottom: '32px', left: 'auto' } },
@@ -106,8 +106,7 @@ var stickyStory = container('左定右滚叙事', {
     ].map(function (item) {
         return container(item[1], {
             tag: 'article',
-            visual: { bgColor: '#ffffff', radius: '24px' },
-            advanced: {
+            advanced: { backgroundColor: { desktop: '#ffffff' }, radius: corners('24px'),
                 interaction: { entrance: 'fade-in-up', scrollReveal: 'reveal', hoverEffect: 'lift' },
                 minHeight: { desktop: '300px' },
                 padding: { desktop: { top: '36px', right: '32px', bottom: '36px', left: '32px' } }
@@ -130,8 +129,8 @@ var heroCenter = container('居中主视觉首屏', {
         tag: 'div',
         layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, justify: { desktop: 'center' }, wrap: { desktop: 'wrap' }, gap: { desktop: '12px' } } }
     }, [
-        node('button', '立即开始', { text: '立即开始', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', bg: '#111827', textColor: '#ffffff', hoverBg: '#1f2937', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '10px' }, advanced: { interaction: { hoverEffect: 'wipe-up' } } }),
-        node('button', '查看演示', { text: '查看演示', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', variant: 'outline', bg: '#ffffff', textColor: '#111827', borderColor: '#d1d5db', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', advanced: { interaction: { hoverEffect: 'lift' } } })
+        node('button', '立即开始', { text: '立即开始', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', hoverBg: '#1f2937', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '10px' }, advanced: { radius: corners('999px'), backgroundColor: { desktop: '#111827' }, color: { desktop: '#ffffff' }, interaction: { hoverEffect: 'wipe-up' } } }),
+        node('button', '查看演示', { text: '查看演示', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', variant: 'outline', advanced: { radius: corners('999px'), backgroundColor: { desktop: '#ffffff' }, color: { desktop: '#111827' }, border: { color: '#d1d5db' }, interaction: { hoverEffect: 'lift' } } })
     ]),
     text('轻量卖点', '无需前端编码 · 全端响应式 · 一键静态导出', '13px', '#6b7280', true)
 ]);
@@ -139,8 +138,7 @@ var heroCenter = container('居中主视觉首屏', {
 var heroDark = container('暗夜磨砂首屏', {
     box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '72px 48px', mobile: '40px 20px' } },
     layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '28px' } } },
-    visual: { bgGradient: 'linear-gradient(135deg, #0d0f14, #181b24)', radius: '32px' },
-    advanced: { surface: 'grain', margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
+    visual: { bgGradient: { desktop: 'linear-gradient(135deg, #0d0f14, #181b24)' } }, advanced: { radius: corners('32px'), surface: 'grain', margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
 }, [
     node('badge', '暗夜徽标', { text: 'NEXT-GEN PLATFORM', variant: 'soft', color: '#60a5fa', advanced: { alignSelf: 'start' } }),
     heading('暗夜主标题', '极简骨架，暗夜质感与流动光影。', '56px', '#f9fafb', 'h1'),
@@ -149,8 +147,8 @@ var heroDark = container('暗夜磨砂首屏', {
         tag: 'div',
         layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, wrap: { desktop: 'wrap' }, gap: { desktop: '12px' } } }
     }, [
-        node('button', '立即体验', { text: '立即体验', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', bg: '#ffffff', textColor: '#111827', hoverBg: '#e5e7eb', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '10px' }, advanced: { interaction: { hoverEffect: 'lift' } } }),
-        node('button', '了解架构', { text: '了解架构', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', bg: '#1f2937', textColor: '#f9fafb', hoverBg: '#374151', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', advanced: { interaction: { hoverEffect: 'wipe-up' } } })
+        node('button', '立即体验', { text: '立即体验', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', hoverBg: '#e5e7eb', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '10px' }, advanced: { radius: corners('999px'), backgroundColor: { desktop: '#ffffff' }, color: { desktop: '#111827' }, interaction: { hoverEffect: 'lift' } } }),
+        node('button', '了解架构', { text: '了解架构', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', hoverBg: '#374151', advanced: { radius: corners('999px'), backgroundColor: { desktop: '#1f2937' }, color: { desktop: '#f9fafb' }, interaction: { hoverEffect: 'wipe-up' } } })
     ]),
     container('毛玻璃指标网格', {
         tag: 'div',
@@ -164,8 +162,7 @@ var heroDark = container('暗夜磨砂首屏', {
             tag: 'div',
             box: { padding: { desktop: '24px', mobile: '20px' } },
             layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '8px' } } },
-            visual: { bgColor: '#111214CC', radius: '16px', border: '1px solid rgba(255,255,255,0.12)' },
-            advanced: { surface: 'glass' }
+            advanced: { backgroundColor: { desktop: '#111214CC' }, radius: corners('16px'), border: { width: '1px', style: 'solid', color: 'rgba(255,255,255,0.12)' }, surface: 'glass' }
         }, [
             heading('指标值', item[0], '32px', '#ffffff', 'div'),
             heading('指标名', item[1], '16px', '#e5e7eb', 'h3'),
@@ -184,7 +181,7 @@ var logoMarquee = container('合作伙伴跑马灯', {
             return container(brand, {
                 tag: 'div',
                 box: { padding: { desktop: '14px 28px' } },
-                visual: { bgColor: '#f3f4f6', radius: '999px' }
+                advanced: { backgroundColor: { desktop: '#f3f4f6' }, radius: corners('999px') }
             }, [text('品牌名', brand, '14px', '#374151')]);
         })
     )
@@ -202,8 +199,7 @@ var statsBand = container('核心数据指标带', {
     return container(m.label, {
         tag: 'div',
         box: { padding: { desktop: '24px 16px', mobile: '20px 12px' } },
-        visual: { bgColor: '#f9fafb', radius: '20px', border: '1px solid #e5e7eb' },
-        advanced: { interaction: { hoverEffect: 'lift' } }
+        advanced: { backgroundColor: { desktop: '#f9fafb' }, radius: corners('20px'), border: { width: '1px', style: 'solid', color: '#e5e7eb' }, interaction: { hoverEffect: 'lift' } }
     }, [
         node('counter', m.label + '数字', { start: m.start, end: m.end, decimals: m.decimals, duration: 1.4, suffix: m.suffix, label: m.label, sublabel: m.sub, color: '#111827', labelColor: '#4b5563', align: 'center' })
     ]);
@@ -226,17 +222,17 @@ var stageShowcase = container('舞台切换特性区', {
             { label: '03 静态极速发布' }
         ]
     }, [
-        container('可视化编排舞台', { tag: 'div', box: { padding: { desktop: '32px', mobile: '24px' } }, visual: { bgColor: '#f8fafc', radius: '20px', border: '1px solid #e2e8f0' } }, [
+        container('可视化编排舞台', { tag: 'div', box: { padding: { desktop: '32px', mobile: '24px' } }, advanced: { backgroundColor: { desktop: '#f8fafc' }, radius: corners('20px'), border: { width: '1px', style: 'solid', color: '#e2e8f0' } } }, [
             text('舞台标记', '01 / VISUAL COMPOSER', '12px', '#2563eb'),
             heading('舞台标题', '所见即所得的浅层积木编排', '28px', '#0f172a', 'h3'),
             text('舞台描述', '拖入区块预设、改文字换配图，所有常用样式与交互都收口成直观下拉，避免深层嵌套带来维护负担。', '15px', '#475569')
         ]),
-        container('多端自适应舞台', { tag: 'div', box: { padding: { desktop: '32px', mobile: '24px' } }, visual: { bgColor: '#f8fafc', radius: '20px', border: '1px solid #e2e8f0' } }, [
+        container('多端自适应舞台', { tag: 'div', box: { padding: { desktop: '32px', mobile: '24px' } }, advanced: { backgroundColor: { desktop: '#f8fafc' }, radius: corners('20px'), border: { width: '1px', style: 'solid', color: '#e2e8f0' } } }, [
             text('舞台标记', '02 / RESPONSIVE BY DEFAULT', '12px', '#2563eb'),
             heading('舞台标题', '一套结构同时适配桌面与移动视口', '28px', '#0f172a', 'h3'),
             text('舞台描述', '容器查询与断点规则自动把多栏网格、环状舞台折叠为舒适单列，避免手机端横向撑破或字体过大。', '15px', '#475569')
         ]),
-        container('静态发布舞台', { tag: 'div', box: { padding: { desktop: '32px', mobile: '24px' } }, visual: { bgColor: '#f8fafc', radius: '20px', border: '1px solid #e2e8f0' } }, [
+        container('静态发布舞台', { tag: 'div', box: { padding: { desktop: '32px', mobile: '24px' } }, advanced: { backgroundColor: { desktop: '#f8fafc' }, radius: corners('20px'), border: { width: '1px', style: 'solid', color: '#e2e8f0' } } }, [
             text('舞台标记', '03 / STATIC ENGINE', '12px', '#2563eb'),
             heading('舞台标题', '确定性编译产出纯静态 HTML/CSS', '28px', '#0f172a', 'h3'),
             text('舞台描述', '发布产物零控制面数据库依赖，按需只打包页面真实用到的极简增强脚本，兼具 SEO 友好与秒开体验。', '15px', '#475569')
@@ -262,8 +258,7 @@ var bentoGrid = container('便当盒特性网格', {
             tag: 'article',
             box: { padding: { desktop: '32px', mobile: '24px' }, minHeight: { desktop: '220px' } },
             layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, justify: { desktop: 'space-between' }, gap: { desktop: '12px' } } },
-            visual: { bgColor: c.bg, radius: '24px' },
-            advanced: { interaction: { entrance: 'fade-in-up', scrollReveal: 'reveal', hoverEffect: 'lift' } }
+            advanced: { backgroundColor: { desktop: c.bg }, radius: corners('24px'), interaction: { entrance: 'fade-in-up', scrollReveal: 'reveal', hoverEffect: 'lift' } }
         }, [
             text('卡片眉标', c.tag, '11px', c.sub),
             heading('卡片标题', c.title, '24px', c.fg, 'h3'),
@@ -307,17 +302,13 @@ var pricingThreeCol = container('三档价格方案', {
             value: 'studio-create',
             target: 'self',
             size: 'md',
-            bg: plan.dark ? '#ffffff' : '#111827',
-            textColor: plan.dark ? '#111827' : '#ffffff',
-            radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px',
-            advanced: { alignSelf: 'start', interaction: { hoverEffect: 'lift' } }
+            advanced: { radius: corners('999px'), backgroundColor: { desktop: plan.dark ? '#ffffff' : '#111827' }, color: { desktop: plan.dark ? '#111827' : '#ffffff' }, alignSelf: 'start', interaction: { hoverEffect: 'lift' } }
         }));
         return container(plan.name + '卡片', {
             tag: 'article',
             box: { padding: { desktop: '32px', mobile: '24px' } },
             layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, gap: { desktop: '14px' } } },
-            visual: { bgColor: bg, radius: '24px', border: plan.dark ? '1px solid #27272a' : '1px solid #e5e7eb' },
-            advanced: { interaction: { hoverEffect: 'lift' } }
+            advanced: { backgroundColor: { desktop: bg }, radius: corners('24px'), border: { width: '1px', style: 'solid', color: plan.dark ? '#27272a' : '#e5e7eb' }, interaction: { hoverEffect: 'lift' } }
         }, children);
     }))
 ]);
@@ -351,8 +342,7 @@ var testimonialsThreeCol = container('客户评价墙', {
 var timelineRingPreset = container('环状氛围罗盘', {
     box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 36px', mobile: '40px 20px' } },
     layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, align: { desktop: 'center' }, gap: { desktop: '24px' } } },
-    visual: { bgColor: '#0c0d14', radius: '28px' },
-    advanced: { surface: 'grain', margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
+    advanced: { backgroundColor: { desktop: '#0c0d14' }, radius: corners('28px'), surface: 'grain', margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
 }, [
     text('罗盘眉标', 'AMBIENT ORBIT · INTERACTIVE', '12px', '#22e6d5', true),
     heading('环状罗盘标题', '选择风味灵感，切换整室氛围。', '40px', '#ffffff', 'h2', true),
@@ -380,8 +370,7 @@ var timelineTunnelPreset = container('光环隧道 · 3D 滚动叙事', {
     tag: 'section',
     box: { maxWidth: { desktop: '1280px' }, center: true, overflow: 'clip', padding: { desktop: '32px 24px', mobile: '20px 12px' } },
     layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, align: { desktop: 'center' }, gap: { desktop: '24px' } } },
-    visual: { bgColor: '#090a10', radius: '28px' },
-    advanced: { margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
+    advanced: { backgroundColor: { desktop: '#090a10' }, radius: corners('28px'), margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
 }, [
     text('隧道眉标', 'SCROLL JOURNEY · 3D RINGS', '12px', '#ff4fa3', true),
     heading('隧道叙事标题', '向下滚动，穿过时间的光环。', '40px', '#ffffff', 'h2', true),
@@ -444,8 +433,7 @@ var faqSplitPreset = container('双栏常见问题 FAQ', {
 var ctaBannerPreset = container('页尾转化横幅', {
     box: { maxWidth: { desktop: '1200px' }, center: true, padding: { desktop: '64px 40px', mobile: '40px 20px' } },
     layout: { engine: 'flex', flex: { direction: { desktop: 'column' }, align: { desktop: 'center' }, gap: { desktop: '20px' } } },
-    visual: { bgColor: '#141519', radius: '28px' },
-    advanced: { surface: 'grain', margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
+    advanced: { backgroundColor: { desktop: '#141519' }, radius: corners('28px'), surface: 'grain', margin: { desktop: { top: '24px', right: 'auto', bottom: '24px', left: 'auto' } } }
 }, [
     text('CTA 眉标', 'READY TO LAUNCH', '12px', '#9ca3af', true),
     heading('CTA 主标题', '准备好上线你的下一个站点了吗？', '40px', '#ffffff', 'h2', true),
@@ -454,8 +442,8 @@ var ctaBannerPreset = container('页尾转化横幅', {
         tag: 'div',
         layout: { engine: 'flex', flex: { direction: { desktop: 'row' }, justify: { desktop: 'center' }, wrap: { desktop: 'wrap' }, gap: { desktop: '12px' } } }
     }, [
-        node('button', '立即搭建', { text: '立即搭建', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', bg: '#ffffff', textColor: '#111827', hoverBg: '#e5e7eb', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '10px' }, advanced: { interaction: { hoverEffect: 'lift' } } }),
-        node('button', '预约演示', { text: '预约演示', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', variant: 'outline', bg: 'transparent', textColor: '#ffffff', borderColor: '#4b5563', radiusTL: '999px', radiusTR: '999px', radiusBL: '999px', radiusBR: '999px', advanced: { interaction: { hoverEffect: 'wipe-up' } } })
+        node('button', '立即搭建', { text: '立即搭建', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', hoverBg: '#e5e7eb', icon: { source: 'builtin', name: 'arrow-right', position: 'suffix', spacing: '10px' }, advanced: { radius: corners('999px'), backgroundColor: { desktop: '#ffffff' }, color: { desktop: '#111827' }, interaction: { hoverEffect: 'lift' } } }),
+        node('button', '预约演示', { text: '预约演示', action: 'anchor', value: 'studio-create', target: 'self', size: 'lg', variant: 'outline', advanced: { radius: corners('999px'), backgroundColor: { desktop: 'transparent' }, color: { desktop: '#ffffff' }, border: { color: '#4b5563' }, interaction: { hoverEffect: 'wipe-up' } } })
     ])
 ]);
 

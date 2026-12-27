@@ -114,11 +114,11 @@ func TestStage0TextSliderAndNumericSelectFields(t *testing.T) {
 	// 标签和属性间的换行不改变控件语义。保留值、属性顺序及正文的断言。
 	html = strings.NewReplacer("> <", "><", " >", ">").Replace(strings.Join(strings.Fields(html), " "))
 	for _, want := range []string{
-		`<input type="text" data-wb-path="btnLabel" data-wb-kind="text" value="立即选购" maxlength="40">`,
-		`<textarea rows="4" data-wb-path="summary" data-wb-kind="text">段落内容</textarea>`,
-		`<div class="wb-range-row"><input type="range" class="wb-range" value="4" min="1" max="9" step="1" aria-label="列数"><input type="number" data-wb-path="columns" data-wb-kind="number" value="4" min="1" max="9" step="1"></div>`,
+		`<input type="text" data-wb-path="btnLabel" data-wb-kind="text" value="立即选购" maxlength="40" class="form-input form-input--sm">`,
+		`<textarea rows="4" data-wb-path="summary" data-wb-kind="text" class="form-textarea">段落内容</textarea>`,
+		`<div class="wb-range-row"><input type="range" class="wb-range" value="4" min="1" max="9" step="1" aria-label="列数"><input type="number" data-wb-path="columns" data-wb-kind="number" value="4" min="1" max="9" step="1" class="form-input form-input--sm"></div>`,
 		`<select data-wb-path="columnsTablet" data-wb-kind="select" data-wb-numeric="1" data-wb-native hidden tabindex="-1" aria-hidden="true">`,
-		`<select data-wb-path="columnsMobile" data-wb-kind="select" data-wb-numeric="1" aria-label="手机布局列">`,
+		`<select data-wb-path="columnsMobile" data-wb-kind="select" data-wb-numeric="1" aria-label="手机布局列" class="form-select form-select--compact">`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("检查器渲染产物缺少 %q\n实际 HTML:\n%s", want, html)
@@ -147,7 +147,7 @@ export { panelsMethods } from './src/js/editor/methods/panels.ts';
 export { mediaControl, galleryItemsPanel } from './src/js/editor/methods/controls/media.ts';
 export { createMediaField } from './src/js/editor/methods/controls/media-field.ts';
 export { rtextControl } from './src/js/editor/methods/controls/spacing.ts';
-export { typographyPanel } from './src/js/editor/methods/controls/text.ts';
+export { responsiveSizeControl } from './src/js/editor/methods/controls/responsive.ts';
 export { checkoutFormPanel } from './src/js/editor/methods/controls/structured.ts';
 `
 	res := api.Build(api.BuildOptions{
@@ -591,7 +591,7 @@ const {
   galleryItemsPanel,
   createMediaField,
   rtextControl,
-  typographyPanel,
+  responsiveSizeControl,
   checkoutFormPanel,
 } = bundle;
 
@@ -1098,42 +1098,75 @@ function createEditHarness(id, type, props) {
     const panel = makeElement('DIV');
     body.appendChild(panel);
     const typoWb = createEditHarness('h1', 'core.heading', {
-      typography: { desktop: { fontSize: '40px', textAlign: 'center' } },
+      advanced: { fontSize: {desktop: '40px'} },
     });
     typoWb.device = 'mobile';
     typoWb.setDevice = function(dev) { this.device = dev; this.syncInspector(); };
     typoWb.syncInspector = function() {
       panel.replaceChildren();
-      typographyPanel({ panel, node: this.findNode('h1'), self: this }, 'props.typography');
+      responsiveSizeControl({ panel, node: this.findNode('h1'), self: this }, '字号','props.advanced.fontSize', {key:'advanced.fontSize', kind:'rsize', max:300});
     };
     typoWb.syncInspector();
 
-    const mobileBtn = panel.querySelector('.wb-dev-btn[data-dev="mobile"]');
-    const desktopBtn = panel.querySelector('.wb-dev-btn[data-dev="desktop"]');
-    assert.ok(mobileBtn && mobileBtn.classList.contains('is-active'), '初始设备为 mobile 时排版面板应激活手机端');
-    assert.ok(desktopBtn && desktopBtn.classList.contains('has-val'), '桌面端已有字号时应带 .has-val 指示');
-    const fsInput = panel.querySelector('.wb-unit-value');
-    assert.strictEqual(fsInput.placeholder, '40px', '手机端未覆盖字号时应提示桌面继承值 40px');
-    const inhAlignBtn = panel.querySelector('.wb-seg-btn.is-inherited');
-    assert.ok(inhAlignBtn && inhAlignBtn.textContent === '中', '手机端未覆盖对齐时应提示继承自桌面的居中对齐');
-
+    const device = name => panel.querySelectorAll('button').find(btn=>btn.dataset.device===name);
+    assert.ok(device('mobile').classList.contains('is-active'), '排版应跟随手机端');
+    assert.ok(device('desktop').classList.contains('has-val'), '桌面已有字号应带有值标记');
+    const fsInput = panel.querySelector('.wb-size-value');
+    assert.strictEqual(fsInput.value, '40', '手机端未覆盖时应展示继承字号');
+    assert.strictEqual(panel.querySelector('.wb-field').dataset.inheritedFrom, 'desktop');
     fsInput.value = '26';
     fsInput.dispatchEvent(new Event('change'));
-    assert.strictEqual(typoWb.findNode('h1').props.typography.mobile.fontSize, '26px', '修改字号应写入 mobile 分支');
-    assert.ok(mobileBtn.classList.contains('has-val'), '写入后手机端按钮应点亮 .has-val');
-    const resetBtn = panel.querySelector('.wb-device-reset');
-    assert.ok(resetBtn && !resetBtn.hidden, '有覆盖时应展示「继承」重置按钮');
-
-    panel.querySelector('.wb-dev-btn[data-dev="tablet"]').click();
-    assert.strictEqual(typoWb.device, 'tablet', '点击排版面板的设备切换按钮应同步调用 setDevice');
-
+    assert.strictEqual(typoWb.findNode('h1').props.advanced.fontSize.mobile, '26px');
+    device('tablet').click();
+    assert.strictEqual(typoWb.device,'tablet');
     typoWb.setDevice('mobile');
+    assert.ok(device('mobile').classList.contains('has-val'));
     panel.querySelector('.wb-device-reset').click();
-    assert.strictEqual(typoWb.findNode('h1').props.typography.mobile, undefined, '点击「继承」应清除手机端排版覆盖');
-    assert.strictEqual(typoWb.findNode('h1').props.typography.desktop.fontSize, '40px', '清除手机端覆盖不得伤及桌面端');
+    assert.ok(!typoWb.findNode('h1').props.advanced.fontSize.mobile, '重置应清除手机端字号');
+    assert.strictEqual(typoWb.findNode('h1').props.advanced.fontSize.desktop,'40px', '重置不得伤及桌面端');
   }
 })().catch(err => {
   console.error(err);
   process.exit(1);
 });
 `
+
+func TestInspectorColumnModesAndNumericTypes(t *testing.T) {
+	schema := `[
+		{"key":"columns","kind":"select","section":"layout","default":"auto","options":[{"value":"auto"},{"value":"2"},{"value":"3"}]},
+		{"key":"columnsTablet","kind":"select","section":"layout","options":[{"value":""},{"value":"1"},{"value":"2"}]},
+		{"key":"columnsMobile","kind":"select","section":"layout","options":[{"value":""},{"value":"1"},{"value":"2"}]},
+		{"key":"grid.columns.tablet","kind":"select","section":"layout","numeric":true,"options":[{"value":"1"},{"value":"2"}]},
+		{"key":"grid.columns.desktop","kind":"select","section":"layout","numeric":true,"options":[{"value":"1"},{"value":"3"}]},
+		{"key":"perView.mobile","kind":"int","section":"layout","numeric":true,"min":0,"max":6},
+		{"key":"fontWeight","kind":"select","section":"style","numeric":true,"options":[{"value":"400"},{"value":"700"}]}
+	]`
+	doc := &editor.DocNode{ID: "n", Type: "test", Props: json.RawMessage(`{"columns":"auto","columnsTablet":"2","perView":{"mobile":0}}`)}
+	sections, err := editor.BuildInspectorSections(t.Context(), editor.InspectorInput{
+		Node: doc, Schemas: map[string]json.RawMessage{"test": json.RawMessage(schema)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	body := renderInspectorFragment(t, doc.ID, sections)
+	for _, want := range []string{`data-wb-column-mode="auto"`, `data-wb-column-mode=""`, `data-wb-column-mode="0"`, "单列", "继承", "手机每屏", `min="1" max="6"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("列数控件缺少 %q", want)
+		}
+	}
+	if strings.Count(body, `class="wb-field wb-column-field"`) != 5 {
+		t.Fatal("非连续列数或字重不应改成数字输入")
+	}
+	for _, key := range []string{"columns", "columnsTablet", "columnsMobile", "grid.columns.tablet", "perView.mobile"} {
+		path := `data-wb-path="` + key + `"`
+		if strings.Count(body, path) != 1 {
+			t.Errorf("%s 需要唯一保存字段", key)
+			continue
+		}
+		_, after, _ := strings.Cut(body, path)
+		attrs, _, _ := strings.Cut(after, ">")
+		if strings.Contains(attrs, "data-wb-numeric") != strings.Contains(key, ".") {
+			t.Errorf("%s 数值类型异常 %s", key, attrs)
+		}
+	}
+}

@@ -133,5 +133,5 @@ func init() {
 	core.RegisterTemplate("rating", ratingTemplate)
 }
 
-//go:embed rating.jet
+//go:embed rating.html
 var ratingTemplate string

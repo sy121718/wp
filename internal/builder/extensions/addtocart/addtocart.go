@@ -70,13 +70,22 @@ func (c Component) Validate(node *core.Node, ids map[string]bool) error {
 	return nil
 }
 
+// 加购始终读取当前商品的规格与组合，组件库和发布校验共用该声明。
+func (c Component) FieldBindings(_ *core.Node) ([]core.FieldRef, error) {
+	return []core.FieldRef{
+		{EntityType: "product", Field: "options"},
+		{EntityType: "product", Field: "variants"},
+	}, nil
+}
+
 var Widget = Component{Atom: core.Atom[Props]{
 	Spec: core.AtomSpec[Props]{
-		DisplayName:     "加购按钮",
-		Hint:            "加入购物车（价格与库存由服务校验）",
-		PaletteCategory: core.PaletteCategoryBasic,
-		DefaultProps:    map[string]any{"showQuantity": false, "label": defaultLabel},
-		TypeName:        Type,
+		DisplayName:          "加购按钮",
+		Hint:                 "加入购物车（价格与库存由服务校验）",
+		PaletteCategory:      core.PaletteCategoryBasic,
+		PaletteEntityContext: true,
+		DefaultProps:         map[string]any{"showQuantity": false, "label": defaultLabel},
+		TypeName:             Type,
 	},
 }}
 
@@ -145,7 +154,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed add_to_cart.jet
+//go:embed add_to_cart.html
 var addToCartTemplate string
 
 //go:embed assets/enhance.js
@@ -156,7 +165,7 @@ func init() {
 	core.RegisterTemplate("add_to_cart", addToCartTemplate)
 	core.RegisterEnhanceBlock(core.EnhanceBlock{
 		Fns:    []string{"initAddToCartSteppers"},
-		Feats:  []string{"data-atc-stepper", "data-atc-buy-now"},
+		Feats:  []string{"data-purchase-refresh", "data-atc-stepper", "data-atc-buy-now"},
 		Source: enhanceJS,
 	})
 }

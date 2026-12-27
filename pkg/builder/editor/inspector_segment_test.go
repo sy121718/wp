@@ -112,3 +112,46 @@ func TestInspectorTemplateRendersSegmentCarrier(t *testing.T) {
 		}
 	}
 }
+
+func TestInspectorSelectUsesFieldSemantics(t *testing.T) {
+	schema := `[{"key":"advanced.fontFamily","kind":"select","options":[{"value":"serif","label":"宋体"},{"value":"sans","label":"黑体"}]},{"key":"advanced.border.style","kind":"select","options":[{"value":"solid","label":"实线"},{"value":"dashed","label":"虚线"}]}]`
+	sections, err := editor.BuildInspectorSections(context.Background(), editor.InspectorInput{
+		Node:    &editor.DocNode{ID: "button", Type: "core.button", Props: json.RawMessage("{}")},
+		Schemas: map[string]json.RawMessage{"core.button": json.RawMessage(schema)},
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(sections) != 1 || len(sections[0].Fields) != 2 || sections[0].Fields[0].UI != "select" || sections[0].Fields[1].UI != "segment" {
+		t.Fatalf("字体保留下拉，边框样式平铺供直接比较，实际 %+v", sections)
+	}
+}
+
+// 预选生效项只影响 option 与分段按钮，未配置的字段仍可区分，不能污染已修改筛选。
+func TestInspectorEffectiveSelectDefaults(t *testing.T) {
+	const short = `{"value":"a","label":"甲"},{"value":"b","label":"乙"}`
+	const long = short + `,{"value":"c","label":"需要完整展示并且不能在狭窄的属性面板中平铺的长选项"}`
+	for _, tc := range []struct {
+		name, options, current, ui, selected string
+	}{
+		{"分段未填", short, "", "segment", "b"},
+		{"下拉未填", long, "", "select", "b"},
+		{"分段覆盖", short, "a", "segment", "a"},
+		{"下拉覆盖", long, "a", "select", "a"},
+		{"有意义的空值", `{"value":"","label":"未选择"},` + long, "", "select", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			f := segmentField(t, tc.options, "b", tc.current)
+			if f.UI != tc.ui || f.Value != tc.current || f.SegmentDefault {
+				t.Fatalf("原始值或预选语义错误 %+v", f)
+			}
+			html := renderInspectorFragment(t, "one", []editor.InspectorSection{{Key: "content", Fields: []editor.InspectorField{f}}})
+			if strings.Contains(html, "（默认）") || !strings.Contains(html, `<option value="`+tc.selected+`" selected>`) || strings.Count(html, " selected>") != 1 {
+				t.Fatalf("应只选中 %q 的实际选项 %s", tc.selected, html)
+			}
+			if tc.ui == "segment" && !strings.Contains(html, `aria-checked="true" data-wb-seg-value="`+tc.selected+`"`) {
+				t.Fatal("分段按钮和下拉选项未同步")
+			}
+		})
+	}
+}

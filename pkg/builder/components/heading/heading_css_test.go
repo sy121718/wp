@@ -166,9 +166,9 @@ func TestHeadingCSSFollowsThemeTypography(t *testing.T) {
 func TestHeadingCSSAuthorTypographyWins(t *testing.T) {
 	var b core.CSSBuckets
 	compileCSS("t", &Props{
-		Text: "标题", Tag: "h2", Weight: "400", Color: "#ff0000", LetterSpacing: "2px",
-		Typography: core.TextStyle{Desktop: core.TextStyleValue{FontSize: "22px"}},
+		Text: "标题", Tag: "h2",
 	}, &b)
+	core.CompileAdvanced("t", &core.AdvancedProps{FontWeight: core.ResponsiveString{Desktop: "400"}, Color: core.ResponsiveString{Desktop: "#ff0000"}, LetterSpacing: "2px", FontSize: core.ResponsiveString{Desktop: "22px"}}, &b)
 	out := b.String()
 	fallback := strings.Index(out, "font-size: calc(var(--sky-heading-size, 2em) * 0.75)")
 	author := strings.Index(out, "font-size: 22px")

@@ -14,7 +14,7 @@ function initAcrylicOrbit(): void {
         var total = cards.length;
         if (total <= 1) return;
 
-        var cur = 0;
+        var cur = Math.max(0, Math.min(skySyncInitial(el, 0), total - 1));
 
         function pad2(n: number): string {
             return n < 10 ? '0' + n : String(n);
@@ -26,8 +26,10 @@ function initAcrylicOrbit(): void {
             return diff;
         }
 
-        function focusIndex(nextIdx: number): void {
-            cur = ((nextIdx % total) + total) % total;
+        function focusIndex(nextIdx: number, fromSync?: boolean): void {
+            var target = ((nextIdx % total) + total) % total;
+            var changed = target !== cur;
+            cur = target;
             cards.forEach(function (card, idx) {
                 var slot = slotOf(idx, cur);
                 card.setAttribute('data-slot', String(slot));
@@ -35,7 +37,14 @@ function initAcrylicOrbit(): void {
             });
             el.style.setProperty('--ao-pct', (((cur + 1) * 100) / total).toFixed(2) + '%');
             if (curOut) curOut.textContent = pad2(cur + 1);
+            if (!fromSync && changed) skySyncEmit(el, cur);
         }
+        el.addEventListener('sky:sync-set', function (ev: Event) {
+            var detail = (ev as CustomEvent<{ index?: number }>).detail;
+            if (!detail || typeof detail.index !== 'number') return;
+            focusIndex(detail.index, true);
+        });
+        if (cur !== 0) focusIndex(cur, true);
 
         cards.forEach(function (card, idx) {
             card.addEventListener('click', function () {

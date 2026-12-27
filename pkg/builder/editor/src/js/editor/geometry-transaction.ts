@@ -1,3 +1,4 @@
+import { setGridChoice } from './grid-layout.js';
 import type { ComponentNode, EditorDocument } from "./contracts.ts";
 import type { Device, EditorInstance } from "./instance.ts";
 import { alignKeyOf, alignFromChildren } from "./catalog.js";
@@ -35,7 +36,7 @@ interface Located {
   depth: number;
   locked: boolean;
 }
-function locate(
+export function locate(
   list: ComponentNode[],
   id: string,
   parent: ComponentNode | null = null,
@@ -44,7 +45,7 @@ function locate(
 ): Located | null {
   for (let i = 0; i < list.length; i++) {
     const node = list[i],
-      guard = locked || !!node.locked || node.type === "core.layoutslot";
+      guard = locked || !!node.locked || node.type === "core.layoutSlot";
     if (node.id === id)
       return { node, parent, siblings: list, index: i, depth, locked: guard };
     const found = locate(node.children || [], id, node, depth + 1, guard);
@@ -52,15 +53,15 @@ function locate(
   }
   return null;
 }
-function height(n: ComponentNode): number {
+export function height(n: ComponentNode): number {
   return 1 + Math.max(0, ...(n.children || []).map(height));
 }
-function contains(n: ComponentNode, id: string): boolean {
+export function contains(n: ComponentNode, id: string): boolean {
   return n.id === id || (n.children || []).some((c) => contains(c, id));
 }
-function synchronize(
+export function synchronize(
   parent: ComponentNode | null,
-  action: { op: "insert" | "remove"; index: number },
+  action: { op: "insert" | "remove" | "move"; index: number; to?: number },
 ): boolean {
   if (!parent) return true;
   const key = alignKeyOf(parent.type);
@@ -82,9 +83,10 @@ export function prepareGeometry(
 ): EditorDocument | null {
   const next = structuredClone(doc),
     source = locate(next.root, commit.id);
-  if (!source || source.locked || source.node.type === "core.layoutslot")
+  if (!source || source.locked || source.node.type === "core.layoutSlot")
     return null;
   const currentParent = source.parent?.id || "";
+  let enteringPanel=false;
   if (commit.parentId !== currentParent) {
     const target = commit.parentId ? locate(next.root, commit.parentId) : null;
     if (
@@ -100,6 +102,7 @@ export function prepareGeometry(
     source.siblings.splice(source.index, 1);
     if (!synchronize(source.parent, { op: "remove", index: source.index }))
       return null;
+    enteringPanel = target?.node.type === "core.accordion" || target?.node.type === "core.tabs";
     const dest = target
       ? target.node.children || (target.node.children = [])
       : next.root;
@@ -114,6 +117,12 @@ export function prepareGeometry(
     if (!allowedGeometryFields.has(key) || typeof value !== "string" || value.length > 32)
       return null;
     advanced[key] = override(advanced[key], commit.device, value);
+  }
+  if (enteringPanel) {
+    // 页签和折叠面板的子项由标题/内容壳定位，跨入时清除当前设备上的自由偏移，避免遮挡面板标题。
+    advanced.position=override(advanced.position,commit.device,"static");
+    for(const key of ["offsetX","offsetY","offsetXDir","offsetYDir"])
+      advanced[key]=override(advanced[key],commit.device,"");
   }
   props.advanced = advanced;
   for (const adjustment of commit.containers || []) {
@@ -149,7 +158,7 @@ export function prepareGeometry(
     const props = container.node.props || (container.node.props = {});
     const layout = { ...((props.layout as Record<string, unknown>) || {}) };
     const grid = { ...((layout.grid as Record<string, unknown>) || {}) };
-    grid.tracks = override(grid.tracks, gt.device, gt.value);
+    if (!setGridChoice(grid, gt.device, "tracks", gt.value)) return null;
     layout.grid = grid;
     props.layout = layout;
   }

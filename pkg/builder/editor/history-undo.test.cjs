@@ -325,3 +325,39 @@ test("连续编辑累加脏节点不清空且 undo 标记整页收敛", async ()
   assert.equal(self._canvasNeedsFull, true);
   assert.equal(self.doc.root[0].props.text, "A");
 });
+
+test("首次编辑卡片撤销后精确恢复缺省 children，重做和冲突重放保留整棵模板", () => {
+  for (const shape of [{}, {children:[]}]) {
+    const base = {settings:{},root:[{id:"list",type:"core.articleList",props:{},...shape}]};
+    const capture = hp.captureDocument(base);
+    const next = structuredClone(base);
+    next.root[0].children = [{id:"card",type:"core.container",children:[
+      {id:"title",type:"core.heading",bindings:{text:{field:"article.title"}}},
+      {id:"empty",type:"core.container",children:[]}
+    ]}];
+    const step = hp.makeHistoryStepFromCapture(capture,next);
+    const undone = hp.applyHistoryStep(next,step,-1);
+    assert.deepEqual(undone,base);
+    assert.deepEqual(hp.applyHistoryStep(undone,step,1),next);
+    assert.deepEqual(hp.replayStepOntoLatest(base,next,capture),next);
+  }
+});
+
+test("重做后立即改同一字段，撤销只还原本次编辑",async()=>{
+  installDomStubs();
+  const {stateMethods}=await import("./src/js/editor/methods/state.ts");
+  const self={doc:sampleDoc(),undoStack:[],redoStack:[],selectedId:"",selectedIds:[],
+    backupDoc(){},invalidateInspector(){},renderTree(){},refreshCanvas(){},syncInspector(){},renderUI(){}};
+  function edit(text) {
+    stateMethods.snapshot.call(self);
+    self.doc.root[0].props.text=text;
+    stateMethods.commitPendingHistory.call(self);
+  }
+  edit("按钮");
+  stateMethods.undo.call(self);
+  stateMethods.redo.call(self);
+  edit("");
+  assert.equal(self.undoStack.length,2);
+  stateMethods.undo.call(self);
+  assert.equal(self.doc.root[0].props.text,"按钮");
+});

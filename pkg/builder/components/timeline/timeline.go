@@ -313,5 +313,5 @@ func colorOr(v, fallback string) string {
 	return v
 }
 
-//go:embed timeline.jet
+//go:embed timeline.html
 var timelineTemplate string

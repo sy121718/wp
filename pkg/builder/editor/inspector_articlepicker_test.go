@@ -9,7 +9,7 @@ import (
 )
 
 // 文章选择器（articlepicker）：值仍是普通字符串（逗号分隔文章 uuid，顺序即展示顺序），
-// 服务端只给一个 slot 挂载点 —— 面板由浏览器侧的 controls/articlepicker.ts 渲染。
+// 服务端只给一个 slot 挂载点 —— 面板由浏览器侧的 controls/listpicker.ts 渲染。
 const articlePickerSchema = `[
  {"key":"pickedIds","kind":"articlepicker","label":"指定文章","section":"content"}
 ]`
@@ -74,5 +74,25 @@ func TestArticlePickerFieldShownWhenEmpty(t *testing.T) {
 	}
 	if !found {
 		t.Fatal("未选文章时字段仍必须渲染")
+	}
+}
+
+func TestProductPickerFieldPreservesOrderAndEmptySelection(t *testing.T) {
+	const schema = `[{"key":"pickedIds","kind":"productpicker","label":"指定商品","section":"collection"}]`
+	for _, ids := range []string{"", "b2222222-2222-4222-8222-222222222222,a1111111-1111-4111-8111-111111111111"} {
+		sections, err := editor.BuildInspectorSections(context.Background(), editor.InspectorInput{
+			Node:    &editor.DocNode{ID: "products", Type: "core.productList", Props: json.RawMessage(`{"dataMode":"collection","collectionSource":"content:product","pickedIds":"` + ids + `"}`)},
+			Schemas: map[string]json.RawMessage{"core.productList": json.RawMessage(schema)},
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(sections) != 1 || len(sections[0].Fields) != 1 {
+			t.Fatalf("选择器字段缺失或重复：%+v", sections)
+		}
+		field := sections[0].Fields[0]
+		if field.UI != "productpicker" || field.Slot != "productpicker" || field.Value != ids {
+			t.Fatalf("选择器挂载点或回显值错误：%+v", field)
+		}
 	}
 }

@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/google/uuid"
+
 	"go_wp/pkg/builder/core"
 )
 
@@ -38,7 +40,7 @@ var filterBlockNames = map[string]bool{
 	"categories": true, "brands": true, "tags": true, "attributes": true,
 }
 
-var toolbarItemNames = map[string]bool{"sort": true, "pageSize": true, "columns": true, "onSale": true}
+var toolbarItemNames = map[string]bool{"search": true, "sort": true, "pageSize": true, "columns": true, "onSale": true}
 
 type PriceRange struct {
 	Min float64
@@ -125,10 +127,11 @@ const (
 )
 
 const (
-	defaultLimit    = 12
-	maxLimit        = 100
-	defaultCurrency = "¥"
-	defaultTitleTag = "h3"
+	maxPickedProducts = 50
+	defaultLimit      = 12
+	maxLimit          = 100
+	defaultCurrency   = "¥"
+	defaultTitleTag   = "h3"
 
 	MaxPageSize = 60
 	MaxPage     = 100
@@ -161,30 +164,30 @@ var fieldPathRe = regexp.MustCompile(`^(item|product)\.[a-z][a-zA-Z0-9_]*$`)
 
 type Props struct {
 	// DataMode 决定取数路径：static 走手工条目，collection 走集合源。
-	// 普通页面插入默认 static，因此不会因为字段绑定但页面不是实体实例而 422。
-	DataMode string `json:"dataMode,omitempty" ct:"select,static=静态录入,collection=数据源绑定,default=static,sec=collection,label=取数模式" l10n:"-"`
+	DataMode string `json:"dataMode,omitempty" ct:"select,collection=后台商品,static=手填卡片,default=collection,sec=content,label=来源" l10n:"-"`
 
 	// StaticItems 是静态录入的商品条目；检查器原生重复项面板可增删改。
 	StaticItems []StaticItem `json:"staticItems,omitempty"`
 
 	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:product=商品列表,default=content:product,sec=collection,label=数据源,showif=dataMode:collection" l10n:"-"`
 
-	CollectionLimit int `json:"collectionLimit,omitempty" ct:"slider,min=1,max=100,step=1,sec=collection,label=取几条"`
+	PickedIDs       string `json:"pickedIds,omitempty" ct:"productpicker,sec=collection,label=指定商品" l10n:"-"`
+	CollectionLimit int    `json:"collectionLimit,omitempty" ct:"slider,min=1,max=100,step=1,default=12,sec=collection,label=取几条"`
 
-	FilterStatus string `json:"filterStatus,omitempty" ct:"select,=全部,draft=草稿,published=已发布,archived=已归档,default=published,sec=collection,label=状态" l10n:"-"`
+	FilterStatus string `json:"filterStatus,omitempty" ct:"select,draft=草稿,published=已发布,archived=已归档,default=published,sec=collection,label=状态" l10n:"-"`
 
 	RelatedTo string `json:"relatedTo,omitempty" ct:"select,=无,current=当前商品关联,default=,sec=collection,label=关联推荐" l10n:"-"`
 
-	FilterFromArchive string `json:"filterFromArchive,omitempty" ct:"select,=关闭,on=按归档上下文,default=,sec=collection,label=筛选来源" l10n:"-"`
-	FilterCategoryID  string `json:"filterCategoryId,omitempty" ct:"entityref,category,label=分类" l10n:"-"`
+	FilterFromArchive string `json:"filterFromArchive,omitempty" ct:"select,=关闭,on=开启,default=,sec=collection,label=跟随页面" l10n:"-"`
+	FilterCategoryID  string `json:"filterCategoryId,omitempty" ct:"entityref,category,sec=collection,label=分类" l10n:"-"`
 
 	FilterCategoryIDs  string `json:"filterCategoryIds,omitempty" ct:"multientityref,category,maxlen=500,sec=collection,label=分类 id 列表" l10n:"-"`
 	FilterCategoryMode string `json:"filterCategoryMode,omitempty" ct:"select,=具备任一,any=具备任一,all=同时具备全部,default=,sec=collection,label=多分类语义" l10n:"-"`
-	FilterBrandID      string `json:"filterBrandId,omitempty" ct:"entityref,brand,label=品牌" l10n:"-"`
+	FilterBrandID      string `json:"filterBrandId,omitempty" ct:"entityref,brand,sec=collection,label=品牌" l10n:"-"`
 
 	FilterBrandIDs  string `json:"filterBrandIds,omitempty" ct:"multientityref,brand,maxlen=500,sec=collection,label=品牌 id 列表" l10n:"-"`
 	FilterBrandMode string `json:"filterBrandMode,omitempty" ct:"select,=具备任一,any=具备任一,all=同时具备全部,default=,sec=collection,label=多品牌语义" l10n:"-"`
-	FilterTagID     string `json:"filterTagId,omitempty" ct:"entityref,tag,label=标签" l10n:"-"`
+	FilterTagID     string `json:"filterTagId,omitempty" ct:"entityref,tag,sec=collection,label=标签" l10n:"-"`
 
 	FilterTagIDs string `json:"filterTagIds,omitempty" ct:"multientityref,tag,maxlen=500,sec=collection,label=标签 id 列表" l10n:"-"`
 
@@ -192,14 +195,17 @@ type Props struct {
 
 	OnlyOnSale string `json:"onlyOnSale,omitempty" ct:"select,=不限,on=只看在售,default=,sec=collection,label=在售" l10n:"-"`
 
-	FilterOptionKey   string `json:"filterOptionKey,omitempty" ct:"text,maxlen=64,sec=collection,label=属性 key" l10n:"-"`
-	FilterOptionValue string `json:"filterOptionValue,omitempty" ct:"text,maxlen=64,sec=collection,label=属性值 key" l10n:"-"`
+	FilterOptionKey   string `json:"filterOptionKey,omitempty" ct:"-" l10n:"-"`
+	FilterOptionValue string `json:"filterOptionValue,omitempty" ct:"-" l10n:"-"`
 
 	PageSize int `json:"pageSize,omitempty" ct:"slider,min=0,max=60,step=1,sec=collection,label=每页条数"`
 
 	Page int `json:"page,omitempty" ct:"number,min=1,max=100,sec=collection,label=页码"`
 
-	Filters string `json:"filters,omitempty" ct:"text,maxlen=120,sec=collection,label=筛选栏维度" l10n:"text"`
+	Filters string `json:"filters,omitempty" ct:"text,maxlen=120,sec=collection,label=筛选栏维度" l10n:"-"`
+
+	FilterPosition string `json:"filterPosition,omitempty" ct:"select,left=左侧,right=右侧,top=顶部,default=left,sec=collection,label=筛选位置" l10n:"-"`
+	FilterCollapse string `json:"filterCollapse,omitempty" ct:"select,=自动,open=展开,closed=收起,default=,sec=collection,label=默认展开" l10n:"-"`
 
 	CategoryMulti string `json:"categoryMulti,omitempty" ct:"select,=多选,off=单选,default=,sec=collection,label=分类多选" l10n:"-"`
 
@@ -222,21 +228,22 @@ type Props struct {
 
 	FilterMinRating string `json:"filterMinRating,omitempty" ct:"text,maxlen=8,sec=collection,label=最低评分" l10n:"-"`
 
-	FilterOptions string `json:"filterOptions,omitempty" ct:"text,maxlen=500,sec=collection,label=多属性筛选" l10n:"-"`
+	FilterOptions string `json:"filterOptions,omitempty" ct:"multientityref,attribute,maxlen=500,sec=collection,label=属性" l10n:"-"`
 
 	OrderBy string `json:"orderBy,omitempty" ct:"select,=默认（排序号）,newest=最新创建,oldest=最早创建,priceAsc=价格从低到高,priceDesc=价格从高到低,ratingDesc=评分最高,default=,sec=collection,label=排序" l10n:"-"`
 
-	Layout string `json:"layout,omitempty" ct:"select,grid=网格,list=列表,pagedGrid=分页网格,carousel=轮播,default=grid,sec=style,label=布局" l10n:"-"`
+	Layout string `json:"layout,omitempty" ct:"select,grid=网格,list=列表,pagedGrid=分页网格,carousel=轮播,default=grid,sec=layout,label=布局" l10n:"-"`
 
-	Columns       string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=auto,sec=style,label=桌面列数" l10n:"-"`
-	ColumnsTablet string `json:"columnsTablet,omitempty" ct:"select,=继承桌面,1=一列,2=两列,3=三列,4=四列,sec=style,label=平板列数" l10n:"-"`
-	ColumnsMobile string `json:"columnsMobile,omitempty" ct:"select,=一列(默认),1=一列,2=两列,sec=style,label=手机列数" l10n:"-"`
+	Columns       string `json:"columns,omitempty" ct:"select,auto=自适应,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,7=七列,8=八列,9=九列,10=十列,11=十一列,12=十二列,default=auto,sec=layout,label=桌面列数,showif=layout:grid|pagedGrid|carousel" l10n:"-"`
+	ColumnsTablet string `json:"columnsTablet,omitempty" ct:"select,=继承桌面,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,7=七列,8=八列,9=九列,10=十列,11=十一列,12=十二列,sec=layout,label=平板列数,showif=layout:grid|pagedGrid" l10n:"-"`
+	ColumnsMobile string `json:"columnsMobile,omitempty" ct:"select,=一列(默认),1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,7=七列,8=八列,9=九列,10=十列,11=十一列,12=十二列,sec=layout,label=手机列数,showif=layout:grid|pagedGrid" l10n:"-"`
 
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距" l10n:"-"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=卡片间距" l10n:"-"`
 
 	CardSkin string `json:"cardSkin,omitempty" ct:"select,=现代浅底(默认),bordered=精修描边卡,minimal=极简纯排,compact=侧栏迷你横卡,sec=style,label=卡片皮肤" l10n:"-"`
 
-	ImageRatio string `json:"imageRatio,omitempty" ct:"select,=4:3(默认),1/1=1:1方形,3/4=3:4服饰竖图,16/9=16:9宽屏,sec=style,label=主图宽高比" l10n:"-"`
+	ImageRatio string `json:"imageRatio,omitempty" ct:"select,=4:3(默认),1/1=1:1方形,3/4=3:4服饰竖图,16/9=16:9宽屏,sec=style,label=主图比例" l10n:"-"`
+	ObjectFit  string `json:"objectFit,omitempty" ct:"select,contain=完整,cover=铺满,default=contain,sec=style,label=填充方式" l10n:"-"`
 
 	TitleLines int `json:"titleLines,omitempty" ct:"int,min=0,max=4,sec=style,label=标题最多行数(0不限)"`
 
@@ -279,6 +286,22 @@ type Component struct {
 	core.Atom[Props]
 }
 
+func (*Component) CardSource() string { return collectionSourceProduct }
+
+func (c *Component) Validate(node *core.Node, ids map[string]bool) error {
+	if err := c.ValidateSelf(node, ids); err != nil {
+		return err
+	}
+	return core.ValidateChildren(node, ids)
+}
+
+func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) error {
+	// 复用商品属性约束，子树由统一递归入口逐项校验。
+	local := *node
+	local.Children = nil
+	return c.Atom.Validate(&local, ids)
+}
+
 func (*Component) Actions() []core.ActionSpec {
 	return []core.ActionSpec{{Key: "list", AllowedKinds: []core.ActionKind{core.ActionPage, core.ActionPresentation, core.ActionExternal}}}
 }
@@ -290,14 +313,14 @@ var Widget = &Component{Atom: core.Atom[Props]{
 		ValidateExtra: validateExtra,
 
 		CollectionProp: "collectionSource",
-		// 取数模式与手工条目是用户内容：服务端不得在编译历史节点时补上 static，
-		// 否则既有「声明了集合源」的节点会被突然切成静态空态（Agents.md 确定性构建）。
-		ContentKeys:     []string{"dataMode", "staticItems"},
+		// 来源仅供新插入的组件使用，编译时不能为缺少来源的规则补值。
+		ContentKeys:     []string{"dataMode", "collectionSource", "staticItems"},
 		PaletteCategory: core.PaletteCategoryBasic,
 		DisplayName:     "商品列表",
-		Hint:            "网格 / 轮播 / 分页铺开一批商品（静态录入或数据源）",
+		Hint:            "显示后台已发布商品，也可手填卡片",
 		DefaultProps: map[string]any{
-			"dataMode":          DataModeStatic,
+			"dataMode":          DataModeCollection,
+			"collectionSource":  collectionSourceProduct,
 			"staticItems":       []any{},
 			"collectionLimit":   8,
 			"layout":            "grid",
@@ -366,7 +389,34 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 	}
 }
 
+// pickedProductIDs 保留首次选择顺序。只有空值恢复普通筛选，损坏的选择不能扩大取数范围。
+func pickedProductIDs(raw string) ([]string, error) {
+	if strings.TrimSpace(raw) == "" {
+		return nil, nil
+	}
+	var ids []string
+	seen := make(map[string]bool)
+	for part := range strings.SplitSeq(raw, ",") {
+		id := strings.ToLower(strings.TrimSpace(part))
+		if len(id) != 36 || uuid.Validate(id) != nil {
+			return nil, fmt.Errorf("指定商品的 UUID 无效")
+		}
+		if seen[id] {
+			continue
+		}
+		if len(ids) == maxPickedProducts {
+			return nil, fmt.Errorf("最多指定 %d 件商品", maxPickedProducts)
+		}
+		seen[id] = true
+		ids = append(ids, id)
+	}
+	return ids, nil
+}
+
 func validateExtra(p *Props, _ string) (err error) {
+	if _, err := pickedProductIDs(p.PickedIDs); err != nil {
+		return err
+	}
 	switch effectiveDataMode(p) {
 	case DataModeStatic:
 		if len(p.StaticItems) > MaxStaticItems {
@@ -413,6 +463,11 @@ func validateExtra(p *Props, _ string) (err error) {
 	default:
 		return fmt.Errorf("无效的布局 %q", p.Layout)
 	}
+	switch p.ObjectFit {
+	case "", "contain", "cover":
+	default:
+		return fmt.Errorf("无效的主图填充方式 %q", p.ObjectFit)
+	}
 	switch p.OrderBy {
 	case "", OrderNewest, OrderOldest, OrderPriceAsc, OrderPriceDesc, OrderRatingDesc:
 	default:
@@ -450,6 +505,9 @@ func validateExtra(p *Props, _ string) (err error) {
 		return fmt.Errorf("无效的关联推荐模式 %q（空 = 无 / current = 当前商品关联）", p.RelatedTo)
 	}
 
+	if len(p.FilterOptionKey) > 64 || len(p.FilterOptionValue) > 64 {
+		return fmt.Errorf("商品属性名和属性值均不能超过 64 字节")
+	}
 	keySet := strings.TrimSpace(p.FilterOptionKey) != ""
 	valueSet := strings.TrimSpace(p.FilterOptionValue) != ""
 	if keySet != valueSet {
@@ -463,13 +521,13 @@ func validateExtra(p *Props, _ string) (err error) {
 	}
 
 	for _, name := range splitList(p.Filters) {
-		if !filterBlockNames[name] {
+		if !filterBlockNames[name] && strings.TrimSpace(p.Filters) != "off" {
 			return fmt.Errorf("未知的筛选栏维度 %q（可选：categories / brands / tags / attributes）", name)
 		}
 	}
 	for _, name := range splitList(p.Toolbar) {
-		if !toolbarItemNames[name] {
-			return fmt.Errorf("未知的工具条项 %q（可选：sort / pageSize / columns / onSale）", name)
+		if !toolbarItemNames[name] && strings.TrimSpace(p.Toolbar) != "off" {
+			return fmt.Errorf("未知的工具条项 %q（可选：search / sort / pageSize / columns / onSale）", name)
 		}
 	}
 	switch p.PriceSlider {
@@ -606,6 +664,33 @@ func effectiveLimit(p *Props) int {
 	return p.CollectionLimit
 }
 
+// 商品中心默认提供搜索和分类筛选；作者显式关闭时不再补齐。
+// 只改渲染用的副本，切换回普通布局仍按原配置展示。
+func (p *Props) catalogControls() Props {
+	out := *p
+	paged := effectiveLayout(p) == LayoutPagedGrid
+	switch strings.TrimSpace(p.Filters) {
+	case "off":
+		out.Filters = ""
+	case "":
+		if paged {
+			out.Filters = "categories,brands,tags,attributes"
+		}
+	}
+	switch strings.TrimSpace(p.Toolbar) {
+	case "off":
+		out.Toolbar = ""
+	case "":
+		if paged {
+			out.Toolbar = "search"
+		}
+	}
+	if paged && p.PriceSlider == "" {
+		out.PriceSlider = "on"
+	}
+	return out
+}
+
 func effectiveLayout(p *Props) string {
 	if p != nil {
 		switch p.Layout {
@@ -616,15 +701,19 @@ func effectiveLayout(p *Props) string {
 	return LayoutGrid
 }
 
-func effectiveColumns(p *Props) string {
-	switch {
-	case p == nil:
-		return ColumnsAuto
-	case p.Columns == "2", p.Columns == "3", p.Columns == "4", p.Columns == "5", p.Columns == "6":
-		return p.Columns
-	default:
-		return ColumnsAuto
+func columnCount(value string) int {
+	n, err := strconv.Atoi(value)
+	if err != nil || n < 1 || n > 12 || strconv.Itoa(n) != value {
+		return 0
 	}
+	return n
+}
+
+func effectiveColumns(p *Props) string {
+	if p != nil && columnCount(p.Columns) > 0 {
+		return p.Columns
+	}
+	return ColumnsAuto
 }
 
 func effectiveOrder(p *Props) string {
@@ -772,22 +861,30 @@ func collectionFilter(p *Props) map[string]string {
 //go:embed productlist.css
 var productListCSS string
 
+//go:embed catalog.css
+var catalogCSS string
+
+//go:embed quickview.css
+var quickViewCSS string
+
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	if p == nil {
 		p = &Props{}
 	}
 	layout := effectiveLayout(p)
-	colsTablet := ""
+	colsTablet, colsMobile := "", "1"
 	if layout != LayoutList && layout != LayoutCarousel {
-		switch p.ColumnsTablet {
-		case "1", "2", "3", "4":
-			colsTablet = "repeat(" + p.ColumnsTablet + ", minmax(0, 1fr))"
+		if columnCount(p.ColumnsTablet) > 0 {
+			colsTablet = p.ColumnsTablet
+		}
+		if columnCount(p.ColumnsMobile) > 0 {
+			colsMobile = p.ColumnsMobile
 		}
 	}
-	colsMobile := "1fr"
-	if layout != LayoutList && layout != LayoutCarousel && p.ColumnsMobile == "2" {
-		colsMobile = "repeat(2, minmax(0, 1fr))"
+	fit := "contain"
+	if p.ObjectFit == "cover" {
+		fit = "cover"
 	}
 	ratio := ""
 	switch p.ImageRatio {
@@ -803,52 +900,67 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		lines = strconv.Itoa(p.TitleLines)
 	}
 	carouselCols := "4"
-	switch p.Columns {
-	case "2", "3", "4", "5", "6":
+	if columnCount(p.Columns) > 0 {
 		carouselCols = p.Columns
 	}
+	pageSize := EffectivePageSize(p)
+	hasPager := pageSize > 0 && strings.TrimSpace(p.PickedIDs) == ""
+	if effectiveDataMode(p) == DataModeStatic {
+		hasPager = pageSize > 0 && layout != LayoutCarousel && len(p.StaticItems) > pageSize
+	}
 	vars := map[string]string{
+		"hasPager":     core.BoolVar(hasPager),
 		"isList":       core.BoolVar(layout == LayoutList),
 		"isCarousel":   core.BoolVar(layout == LayoutCarousel),
 		"cols":         columnsDecl(layout, effectiveColumns(p)),
 		"carouselCols": carouselCols,
-		"colsTablet":   colsTablet,
-		"colsMobile":   colsMobile,
+		"colsTablet":   columnsDecl(layout, colsTablet),
+		"colsMobile":   columnsDecl(layout, colsMobile),
+		"countDesktop": effectiveColumns(p),
+		"countTablet":  colsTablet,
+		"countMobile":  colsMobile,
 		"gap":          strings.TrimSpace(p.Gap),
 		"imgRatio":     ratio,
+		"objectFit":    fit,
+		"cropImage":    core.BoolVar(fit == "cover"),
+		"whiteImage":   core.BoolVar(p.CardSkin != "minimal" && strings.TrimSpace(p.CardBg) == ""),
 		"titleLines":   lines,
 		"cardBg":       strings.TrimSpace(p.CardBg),
 		"cardRadius":   strings.TrimSpace(p.CardRadius),
 		"priceColor":   strings.TrimSpace(p.PriceColor),
 		"skinBordered": core.BoolVar(p.CardSkin == "bordered"),
 		"skinMinimal":  core.BoolVar(p.CardSkin == "minimal"),
+		"plainCard":    core.BoolVar(p.CardSkin == "" && p.CardBg == ""),
 		"skinCompact":  core.BoolVar(p.CardSkin == "compact"),
 		"hoverSecond":  core.BoolVar(p.HoverSecondImage),
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, productListCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("productlist", err)
+		return
+	}
+	if effectiveDataMode(p) == DataModeCollection && strings.TrimSpace(p.PickedIDs) == "" {
+		controls := p.catalogControls()
+		if controls.Filters != "" || controls.Toolbar != "" || controls.PriceRanges != "" || controls.RatingOptions != "" || priceSliderVisible(&controls, nil) {
+			if err := core.ApplyComponentCSS(b, sel, catalogCSS); err != nil {
+				core.ReportCSSCompileFailure("productlist", err)
+			}
+		}
+	}
+	if p.QuickView {
+		if err := core.ApplyComponentCSS(b, sel, quickViewCSS); err != nil {
+			core.ReportCSSCompileFailure("productlist", err)
+		}
 	}
 }
 
 func columnsDecl(layout, cols string) string {
-	if layout == LayoutList {
+	if layout == LayoutList || cols == "1" {
 		return "1fr"
 	}
-	switch cols {
-	case "2":
-		return "repeat(2, minmax(0, 1fr))"
-	case "3":
-		return "repeat(3, minmax(0, 1fr))"
-	case "4":
-		return "repeat(4, minmax(0, 1fr))"
-	case "5":
-		return "repeat(5, minmax(0, 1fr))"
-	case "6":
-		return "repeat(6, minmax(0, 1fr))"
-	default:
-
-		return "repeat(auto-fill, minmax(min(100%, 15rem), 1fr))"
+	if columnCount(cols) > 0 {
+		return "repeat(" + cols + ", minmax(0, 1fr))"
 	}
+	return "repeat(auto-fill, minmax(min(100%, 15rem), 1fr))"
 }
 
 func init() {
@@ -864,5 +976,5 @@ func init() {
 //go:embed assets/enhance.js
 var productListEnhanceJS string
 
-//go:embed product_list.jet
+//go:embed product_list.html
 var productlistTemplate string

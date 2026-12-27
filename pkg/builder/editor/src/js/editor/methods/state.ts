@@ -5,7 +5,7 @@ import { wbText, wbFormat } from '../i18n.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // editor/methods/state.js — 视图动作 / 组件库 / 快照与草稿备份（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
-import { meta, paletteItems, paletteGroups } from '../core.js';
+import { meta, paletteItems, paletteGroups, controlLabel } from '../core.js';
 import { alignKeyOf, alignIsPlain, repairOrphanNodes } from '../catalog.js';
 import type { EditorInstance, EditorMethods, Device } from '../instance.ts';
 import type { EditorDocument, ComponentNode } from '../contracts.ts';
@@ -75,12 +75,21 @@ function moveHistory(self: StateThis, direction: -1 | 1) {
     const undo = direction === -1;
     const step = (undo ? self.undoStack : self.redoStack).pop();
     if (!step) return;
+    // 历史导航中断连续输入。撤销或重做后对同一字段的新编辑应单独可撤销。
+    delete step.at;
+    if (undo && self.undoStack.length) delete self.undoStack[self.undoStack.length - 1].at;
     self.invalidateInspector();
     (undo ? self.redoStack : self.undoStack).push(step);
     self.doc = applyHistoryStep(self.doc, step, direction);
     if (self.selectedId && typeof self.findNode === 'function' && !self.findNode(self.selectedId)) {
         self.selectedId = '';
         self.selectedIds = [];
+        var editTitle = document.getElementById('wb-edit-title');
+        if (editTitle) editTitle.title = editTitle.textContent = wbText('wbSys215', '组件');
+        var editSubtitle = document.getElementById('wb-edit-subtitle');
+        if (editSubtitle) editSubtitle.title = editSubtitle.textContent = '';
+        var selectionLabel = document.getElementById('wb-selection-label');
+        if (selectionLabel) selectionLabel.textContent = '';
     }
     rebaseGeometryJournal(self as unknown as EditorInstance);
     recordDirtyPreview(self as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean }, step);
@@ -119,9 +128,11 @@ export const stateMethods: EditorMethods<
     // 设备预设：画布宽度 → iframe 视口宽度，媒体查询自动命中对应断点。
     // bp 仅用于画布外框样式（desktop/tablet/mobile 三档真实断点）。
     setDevice(d) {
- cancelGeometry(this);
+        // 重选同一断点仍会恢复手调过的宽度，无需重新读取属性。
+        const changed = this.device !== d;
+        cancelGeometry(this);
         this.device = d;
- refreshGeometry(this);
+        refreshGeometry(this);
         var DEF: Record<Device, { w: number; bp: Device }> = {
             desktop: { w: 0, bp: 'desktop' },
             tablet: { w: 768, bp: 'tablet' },
@@ -151,13 +162,20 @@ export const stateMethods: EditorMethods<
         if (label) label.textContent = { desktop: wbText('wbSys228', '响应式'), tablet: wbText('wbSys229', '平板 · 768 px'), mobile: wbText('wbSys230', '手机 · 375 px') }[d] || wbText('wbSys228', '响应式');
         // 顶栏切换设备时检查器就地重渲染，响应式控件按新端重读值。
         // 初始化阶段还没有选中节点，必须不触发（否则空面板也会去拉片段）。
-        if (this.selectedId && document.getElementById('inspector-panel') && this.syncInspector) {
+        if (changed && this.selectedId && document.getElementById('inspector-panel') && this.syncInspector) {
             this.syncInspector();
         }
     },
     renderUI() {
         var status = document.getElementById('wb-status');
-        if (status) { status.textContent = this.statusText(); status.dataset.state = this.busy ? 'busy' : this.saveState; }
+        if (status) {
+            const message = this.statusText();
+            if (status.textContent !== message) status.textContent = message;
+            status.title = message;
+            status.dataset.state = this.busy ? 'busy' : this.saveState;
+        }
+        const emptyCanvas = document.getElementById('wb-empty-canvas');
+        if (emptyCanvas) emptyCanvas.hidden = !!this.doc.root.length || !!this.busy;
         var undo = document.getElementById('wb-undo') as HTMLButtonElement | null;
         if (undo) undo.disabled = !this.canUndo;
         var redo = document.getElementById('wb-redo') as HTMLButtonElement | null;
@@ -171,23 +189,35 @@ export const stateMethods: EditorMethods<
         this.renderOrphanDiagnostics();
         if (this.syncCanvasState) this.syncCanvasState();
     },
-    // 在组件库提示行旁渲染落点选择器：默认根级，显式可选内部/前后。
-    // 用 select 而非自造控件，键盘与辅助技术都可直接操作。
+    // 在组件库提示行旁渲染落点选择器：默认放到页面末尾，选中组件后动态展示目标名。
+    // 关闭 4 项固定下拉的搜索框（data-wb-search="0"），保持原生 select 供键盘与测试操作。
     renderInsertPlacement() {
         var hint = document.getElementById('wb-library-hint');
         if (!hint) return;
         var self = this;
+        var box = document.getElementById('wb-insert-box');
         var select = document.getElementById('wb-insert-placement') as HTMLSelectElement | null;
-        if (!select) {
+        var note = document.getElementById('wb-insert-note');
+        if (!select || !box) {
+            box = document.createElement('div');
+            box.id = 'wb-insert-box';
+            box.className = 'wb-insert-box';
+            var row = document.createElement('div');
+            row.className = 'wb-insert-row';
+            var label = document.createElement('label');
+            label.className = 'wb-insert-label';
+            label.htmlFor = 'wb-insert-placement';
+            label.textContent = wbText('wbSys231', '添加位置');
             select = document.createElement('select');
             select.id = 'wb-insert-placement';
-            select.className = 'wb-insert-placement';
-            select.setAttribute('aria-label', wbText('wbSys231', '插入位置'));
+            select.className = 'wb-insert-placement form-select form-select--compact';
+            select.setAttribute('data-wb-search', '0');
+            select.setAttribute('aria-label', wbText('wbSys231', '添加位置'));
             [
-                ['root', wbText('wbSys232', '插到根级')],
-                ['inside', wbText('wbSys233', '插到选中节点内部')],
-                ['before', wbText('wbSys234', '插到选中节点之前')],
-                ['after', wbText('wbSys235', '插到选中节点之后')],
+                ['root', wbText('wbSys232', '放到页面末尾')],
+                ['inside', wbText('wbSys233', '放进所选容器里')],
+                ['before', wbText('wbSys234', '放到所选组件上方')],
+                ['after', wbText('wbSys235', '放到所选组件下方')],
             ].forEach(function (pair) {
                 var option = document.createElement('option');
                 option.value = pair[0];
@@ -198,14 +228,53 @@ export const stateMethods: EditorMethods<
                 self.setInsertPlacement((select as HTMLSelectElement).value as InsertPlacement);
                 self.showLibraryPanel();
             });
-            hint.parentNode!.insertBefore(select, hint.nextSibling);
+            note = document.createElement('p');
+            note.id = 'wb-insert-note';
+            note.className = 'wb-insert-note';
+            note.textContent = wbText('wbInsPickHint', '点选画布组件后，可插到其上方/下方或容器内');
+            row.appendChild(label);
+            row.appendChild(select);
+            box.appendChild(row);
+            box.appendChild(note);
+            hint.parentNode!.insertBefore(box, hint.nextSibling);
         }
-        select.value = this.getInsertPlacement();
-        // 未选中节点时「内部/前后」无落点，禁用对应选项，防止误插到根级之外。
-        var selected = !!this.selectedId && !!this.findNode(this.selectedId);
+        var selectedNode = this.selectedId ? this.findNode(this.selectedId) : null;
+        var canInside = !!(selectedNode && typeof this.isInsideTarget === 'function' && this.isInsideTarget(selectedNode));
+        var displayName = '';
+        if (selectedNode) {
+            var rawName = selectedNode.name || controlLabel(String(selectedNode.type || '').replace('core.', '')) || selectedNode.id;
+            displayName = rawName.length > 12 ? rawName.slice(0, 12) + '…' : rawName;
+        }
         Array.from(select.options).forEach(function (option) {
-            if (option.value !== 'root') option.disabled = !selected;
+            if (option.value === 'root') {
+                option.textContent = wbText('wbSys232', '放到页面末尾');
+                option.disabled = false;
+            } else if (option.value === 'inside') {
+                option.textContent = selectedNode
+                    ? wbFormat(wbText('wbInsInNamed', '放进「{name}」里面'), { name: displayName })
+                    : wbText('wbSys233', '放进所选容器里');
+                option.disabled = !selectedNode || !canInside;
+            } else if (option.value === 'before') {
+                option.textContent = selectedNode
+                    ? wbFormat(wbText('wbInsBefNamed', '放到「{name}」上方'), { name: displayName })
+                    : wbText('wbSys234', '放到所选组件上方');
+                option.disabled = !selectedNode;
+            } else if (option.value === 'after') {
+                option.textContent = selectedNode
+                    ? wbFormat(wbText('wbInsAftNamed', '放到「{name}」下方'), { name: displayName })
+                    : wbText('wbSys235', '放到所选组件下方');
+                option.disabled = !selectedNode;
+            }
         });
+        var placement = this.getInsertPlacement();
+        if (placement === 'inside' && selectedNode && !canInside) {
+            placement = 'after';
+            this.setInsertPlacement(placement);
+        }
+        select.value = placement;
+        if (note) note.hidden = !!selectedNode;
+        var wbSelect = window.WBUI?.select;
+        if (wbSelect && typeof wbSelect.sync === 'function') wbSelect.sync(select);
     },
     // 游离节点诊断：结构型组件的 props 数组与 children 数量不一致时，
     // 多出来的子节点保存后会被丢弃（即「游离节点」）。列出 id 与修复动作，
@@ -249,7 +318,7 @@ export const stateMethods: EditorMethods<
         repair.addEventListener('click', function () {
             var result = repairOrphanNodes(self.doc, function (base: string) { return self.newId(base); });
             if (!result.repaired.length) {
-                self.setNotice(wbText('wbOrphanNoFix', '无法自动补齐默认条目，请在检查器中手动调整。'));
+                self.feedback?.fail('repair', wbText('wbOrphanNoFix', '无法自动补齐默认条目，请在检查器中手动调整。'));
                 return;
             }
             self.snapshot();
@@ -257,6 +326,7 @@ export const stateMethods: EditorMethods<
             self.saveState = 'dirty';
             self.backupDoc();
             self.renderTree(); self.refreshCanvas(); self.syncInspector(); self.renderUI();
+            if (!result.skipped.length) self.feedback?.clear('repair');
             self.setNotice(result.skipped.length
                 ? wbFormat(wbText('wbOrphanPart', '已修复 {done} 个节点；{skipped} 个需手动处理。'), { done: result.repaired.length, skipped: result.skipped.length })
                 : wbFormat(wbText('wbOrphanDone', '已修复 {count} 个游离节点。'), { count: result.repaired.length }));

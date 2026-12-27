@@ -140,5 +140,5 @@ func init() {
 	core.RegisterTemplate("progress", progressTemplate)
 }
 
-//go:embed progress.jet
+//go:embed progress.html
 var progressTemplate string

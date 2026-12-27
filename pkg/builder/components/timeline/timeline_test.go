@@ -17,11 +17,11 @@ func renderTimeline(t *testing.T, p *Props) string {
 	if !ok {
 		t.Fatal("timeline 模板未注册")
 	}
-	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{"timeline.jet": {Data: []byte(src)}})
+	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{"timeline.html": {Data: []byte(src)}})
 	if err != nil {
 		t.Fatalf("加载器失败: %v", err)
 	}
-	tpl, err := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"}).GetTemplate("timeline.jet")
+	tpl, err := jetpkg.NewJetSetFromLoader(loader).GetTemplate("timeline.html")
 	if err != nil {
 		t.Fatalf("模板解析失败: %v", err)
 	}

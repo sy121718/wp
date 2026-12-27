@@ -152,6 +152,25 @@ func TestWorkflowPreviewMarksWithoutHiding(t *testing.T) {
 	}
 }
 
+func TestWorkflowInteractivePreviewRunsRuntimeInReadOnlyMode(t *testing.T) {
+	page := frontendPage(t, workflowPageJSON(t))
+	compiled, err := Compile(page, WithComponentSet(frontendComponentSet(t)), WithCompileMode(CompileModePreview), WithInteractivePreview())
+	if err != nil {
+		t.Fatalf("交互预览编译失败: %v", err)
+	}
+	if strings.Contains(compiled.HTML, `data-wb-wf-preview="1"`) {
+		t.Fatalf("独立交互预览不应带跳过标记:\n%s", compiled.HTML)
+	}
+	for _, want := range []string{`data-wb-wf-target="deferred"`, `data-wb-wf-lazy="1"`, "<noscript>"} {
+		if !strings.Contains(compiled.HTML, want) {
+			t.Fatalf("独立交互预览缺少 %q:\n%s", want, compiled.HTML)
+		}
+	}
+	if !compiled.PreviewReadOnly {
+		t.Fatalf("独立交互预览必须保持 PreviewReadOnly=true 以阻止真实写入")
+	}
+}
+
 func TestWorkflowAbsentWhenNoRules(t *testing.T) {
 	compiled := compileWorkflowPage(t, `[{"id":"plain","type":"core.heading","props":{"text":"没有工作流"}}]`, CompileModePublish)
 	if strings.Contains(compiled.HTML, "data-wb-wf") {
@@ -244,7 +263,7 @@ func TestWorkflowRegistersRuntimeEnhancement(t *testing.T) {
 }
 
 // TestWorkflowRenderedDocumentCarriesRuntime 走完整渲染出口再确认一遍：
-// 单元层看到「拼进去了」不等于 document.jet 真的把这段脚本写进了页面。
+// 单元层看到「拼进去了」不等于 document.html 真的把这段脚本写进了页面。
 func TestWorkflowRenderedDocumentCarriesRuntime(t *testing.T) {
 	page := frontendPage(t, workflowPageJSON(t))
 	compiled, err := Compile(page, WithComponentSet(frontendComponentSet(t)), WithCompileMode(CompileModePublish),
@@ -261,5 +280,53 @@ func TestWorkflowRenderedDocumentCarriesRuntime(t *testing.T) {
 	}
 	if !strings.Contains(doc, "data-wb-wf=\"btn\"") {
 		t.Fatal("渲染产物里没有节点规则脚本")
+	}
+}
+
+const workflowDialogRoot = `[
+ {"id":"start","type":"core.button","props":{"text":"开始","action":"internal","value":"/unused","advanced":{"workflow":{"rules":[
+  {"trigger":{"type":"click","block":true},"actions":[{"type":"openDialog","target":"first"}]},
+  {"trigger":{"type":"click"},"actions":[{"type":"addclass","target":"status","value":"ran"}]}
+ ]}}}},
+ {"id":"status","type":"core.heading","props":{"text":"状态"}},
+ {"id":"first","type":"core.dialog","props":{"title":"第一步","modalId":"firstModal","hideTrigger":true},"children":[
+  {"id":"next","type":"core.button","props":{"text":"继续","action":"internal","value":"/unused","advanced":{"workflow":{"rules":[
+   {"trigger":{"type":"click","block":true},"when":{"leaves":[{"source":"url","key":"skip","op":"exists"}]},"actions":[{"type":"closeDialog","target":"first"}],"otherwise":[{"type":"openDialog","target":"child"}]}
+  ]}}}},
+  {"id":"child","type":"core.dialog","props":{"title":"确认","hideTrigger":true}},
+  {"id":"finish","type":"core.button","props":{"text":"完成","action":"internal","value":"/unused","advanced":{"workflow":{"rules":[
+   {"trigger":{"type":"click","block":true},"actions":[{"type":"closeDialog","target":"first"},{"type":"openDialog","target":"last"}]}
+  ]}}}}
+ ]},
+ {"id":"last","type":"core.dialog","props":{"title":"结束","hideTrigger":true}}
+]`
+
+func TestWorkflowDialogCompile(t *testing.T) {
+	cp := compileWorkflowPage(t, workflowDialogRoot, CompileModePublish)
+	for _, fragment := range []string{`data-wb-wf-target="first"`, `data-wb-wf-target="child"`, `data-wb-wf-target="last"`,
+		`"otherwise":[{"type":"openDialog","target":"child"}]`, `id="firstModal" role="dialog" aria-label="第一步"`} {
+		if !strings.Contains(cp.HTML, fragment) {
+			t.Errorf("发布页面缺少 %s", fragment)
+		}
+	}
+	if strings.Count(cp.HTML, "<dialog ") != 3 || strings.Contains(cp.HTML, "data-dialog-open=") || strings.Contains(cp.HTML, "data-wb-wf-preview") {
+		t.Fatal("发布页重复渲染或带有自带触发器、预览标识")
+	}
+}
+
+func TestWorkflowTextCarrierMarkup(t *testing.T) {
+	cp := compileWorkflowPage(t, `[
+		{"id":"trigger","type":"core.button","props":{"text":"更新","action":"internal","value":"/","advanced":{"workflow":{"rules":[{"trigger":{"type":"click"},"actions":[{"type":"settext","target":"title","value":"新标题"},{"type":"settext","target":"note","value":"新说明"},{"type":"settext","target":"trigger","value":"已更新"},{"type":"show","target":"box"}]}]}}}},
+		{"id":"title","type":"core.heading","props":{"text":"标题","subtitle":"说明"}},
+		{"id":"note","type":"core.text","props":{"mode":"plaintext","text":"正文"}},
+		{"id":"box","type":"core.container","props":{}}
+	]`, CompileModePublish)
+	for id, kind := range map[string]string{"title": "heading", "note": "plaintext", "trigger": "button"} {
+		if !strings.Contains(cp.HTML, `data-wb-wf-target="`+id+`" data-wb-wf-text="`+kind+`"`) {
+			t.Errorf("%s 缺少文字载体 %s", id, kind)
+		}
+	}
+	if strings.Count(cp.HTML, `data-wb-wf-text="`) != 3 {
+		t.Fatal("非文字节点不能作为文字载体")
 	}
 }

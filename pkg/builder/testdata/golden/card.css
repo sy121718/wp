@@ -88,17 +88,65 @@ body {
   line-height: 1.6;
 }
 
-.sky-s-9162f7 > .sky-card-content > a.sky-card-btn {
-  box-sizing: border-box;
+.sky-s-de9a93 > .sky-card-content > a.sky-card-btn {
   max-width: 100%;
+  white-space: normal;
   margin-top: 16px;
   align-self: flex-start;
-  display: inline-block;
   padding: var(--sky-space-4, 8px) var(--sky-space-7, 16px);
   border-radius: var(--sky-radius-md, 6px);
   background: var(--sky-c-primary, #2563eb);
   color: var(--sky-c-on-primary, #fff);
-  text-decoration: none;
+}
+}
+
+@supports (container-type: inline-size) {
+@layer sky-auto {
+@container (width >= 480px) {
+  .sky-s-75b6a4 {
+  --sky-card-media-width: 40%;
+  --sky-card-media-flex: 1 1 40%;
+  --sky-card-media-margin: 0;
+  --sky-card-content-basis: calc(60% - var(--sky-space-7, 16px));
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sky-space-7, 16px);
+
+}
+}
+}
+
+@layer sky-theme {
+@container sky-theme style(--sky-density: compact) {
+  .sky-s-39ba79 {
+  --sky-card-media-width: 40%;
+  --sky-card-media-flex: 1 1 40%;
+  --sky-card-media-margin: 0;
+  --sky-card-content-basis: max(260px, calc(60% - var(--sky-density-gap, 16px)));
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sky-density-gap, 16px);
+
+}
+}
+}
+
+@layer sky-local {
+@container sky-theme style(--sky-card-layout: horizontal) {
+  .sky-s-cbbed9 {
+  --sky-card-media-width: 40%;
+  --sky-card-media-flex: 1 1 40%;
+  --sky-card-media-margin: 0;
+  --sky-card-content-basis: max(260px, calc(60% - var(--sky-space-7, 16px)));
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sky-space-7, 16px);
+
+}
+}
 }
 }
 

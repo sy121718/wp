@@ -151,5 +151,5 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed hamburger.jet
+//go:embed hamburger.html
 var hamburgerTemplate string

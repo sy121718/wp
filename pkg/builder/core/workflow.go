@@ -64,6 +64,9 @@ const (
 	WorkflowActionScrollTo    = "scrollto"
 	WorkflowActionSetText     = "settext"
 	WorkflowActionGoto        = "goto"
+	WorkflowActionOpenDialog  = "openDialog"
+	WorkflowActionCloseDialog = "closeDialog"
+	WorkflowActionSwitchIndex = "switchIndex"
 )
 
 // 条件组匹配方式。
@@ -96,6 +99,8 @@ var workflowActionTypes = map[string]bool{
 	WorkflowActionShow: true, WorkflowActionHide: true, WorkflowActionToggle: true,
 	WorkflowActionLoad: true, WorkflowActionAddClass: true, WorkflowActionRemoveClass: true,
 	WorkflowActionScrollTo: true, WorkflowActionSetText: true, WorkflowActionGoto: true,
+	WorkflowActionOpenDialog: true, WorkflowActionCloseDialog: true,
+	WorkflowActionSwitchIndex: true,
 }
 
 var workflowDevices = map[string]bool{"mobile": true, "tablet": true, "desktop": true}
@@ -134,7 +139,8 @@ type WorkflowRule struct {
 	// When 为空表示条件恒真：触发器一到就执行。
 	When *CondGroup `json:"when,omitempty"`
 
-	Actions []Action `json:"actions"`
+	Actions   []Action `json:"actions"`
+	Otherwise []Action `json:"otherwise,omitempty"`
 
 	// Once 为真时规则执行一次后解绑。
 	//
@@ -270,6 +276,15 @@ func ValidateWorkflow(w *Workflow, nodeID string) (err error) {
 	return nil
 }
 
+type workflowBranch struct {
+	name    string
+	actions []Action
+}
+
+func (r WorkflowRule) branches() [2]workflowBranch {
+	return [2]workflowBranch{{"actions", r.Actions}, {"otherwise", r.Otherwise}}
+}
+
 func validateWorkflowRule(r WorkflowRule, path string) error {
 	if err := validateWorkflowTrigger(r.Trigger, path+".trigger"); err != nil {
 		return err
@@ -277,12 +292,17 @@ func validateWorkflowRule(r WorkflowRule, path string) error {
 	if len(r.Actions) == 0 {
 		return fmt.Errorf("%s.actions 至少需要一个动作", path)
 	}
-	if len(r.Actions) > WorkflowMaxActionsPerRule {
-		return fmt.Errorf("%s.actions 动作数上限 %d（实际 %d）", path, WorkflowMaxActionsPerRule, len(r.Actions))
+	if len(r.Otherwise) > 0 && r.When == nil {
+		return fmt.Errorf("%s.otherwise 需要先设置条件", path)
 	}
-	for i := range r.Actions {
-		if err := validateWorkflowAction(r.Actions[i], fmt.Sprintf("%s.actions[%d]", path, i)); err != nil {
-			return err
+	for _, branch := range r.branches() {
+		if len(branch.actions) > WorkflowMaxActionsPerRule {
+			return fmt.Errorf("%s.%s 动作数上限 %d（实际 %d）", path, branch.name, WorkflowMaxActionsPerRule, len(branch.actions))
+		}
+		for i, action := range branch.actions {
+			if err := validateWorkflowAction(action, fmt.Sprintf("%s.%s[%d]", path, branch.name, i)); err != nil {
+				return err
+			}
 		}
 	}
 	return validateCondGroup(r.When, path+".when", 1)
@@ -468,18 +488,18 @@ func validateWorkflowAction(a Action, path string) error {
 	if kind == "" {
 		return fmt.Errorf("%s.type 不能为空（可选: %s）", path, joinKeys(workflowActionTypes))
 	}
-	if !workflowActionTypes[kind] {
+	if kind != a.Type || !workflowActionTypes[kind] {
 		return fmt.Errorf("%s.type 未支持: %q（可选: %s）", path, a.Type, joinKeys(workflowActionTypes))
 	}
 	target := strings.TrimSpace(a.Target)
 	value := strings.TrimSpace(a.Value)
 
 	switch kind {
-	case WorkflowActionShow, WorkflowActionHide, WorkflowActionToggle, WorkflowActionLoad, WorkflowActionScrollTo:
+	case WorkflowActionShow, WorkflowActionHide, WorkflowActionToggle, WorkflowActionLoad, WorkflowActionScrollTo, WorkflowActionOpenDialog, WorkflowActionCloseDialog:
 		if target == "" {
 			return fmt.Errorf("%s.target 必填（要操作的节点 ID）", path)
 		}
-		if value != "" {
+		if a.Value != "" {
 			return fmt.Errorf("%s.value 不适用于 %s 动作", path, kind)
 		}
 	case WorkflowActionAddClass, WorkflowActionRemoveClass:
@@ -499,6 +519,13 @@ func validateWorkflowAction(a Action, path string) error {
 		if len([]rune(value)) > WorkflowMaxSetTextRunes {
 			return fmt.Errorf("%s.value 超长（上限 %d 字符）", path, WorkflowMaxSetTextRunes)
 		}
+	case WorkflowActionSwitchIndex:
+		if target == "" {
+			return fmt.Errorf("%s.target 必填（要切换的目标组件节点 ID）", path)
+		}
+		if err := validateSwitchIndexValue(value); err != nil {
+			return fmt.Errorf("%s.value %w", path, err)
+		}
 	case WorkflowActionGoto:
 		if target != "" {
 			return fmt.Errorf("%s.target 不适用于 goto 动作", path)
@@ -508,6 +535,16 @@ func validateWorkflowAction(a Action, path string) error {
 		}
 	}
 	return nil
+}
+
+func validateSwitchIndexValue(v string) error {
+	if v == "next" || v == "prev" {
+		return nil
+	}
+	if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 999 && strconv.Itoa(n) == v {
+		return nil
+	}
+	return fmt.Errorf("必须是 0~999 的整数索引或 next / prev: %q", v)
 }
 
 // ValidateWorkflowGoto 只放行站内路径与 http(s) 绝对链接。
@@ -541,26 +578,65 @@ func ValidateWorkflowGoto(raw string) error {
 	return fmt.Errorf("只允许 / 开头的站内路径或 http(s) 链接: %q", v)
 }
 
+// workflowTextKind 只声明可以单独写文字的组件。富文本、无文字的按钮另按实例判断。
+func workflowTextKind(typ string) string {
+	switch typ {
+	case "core.heading":
+		return "heading"
+	case "core.button":
+		return "button"
+	case "core.text":
+		return "plaintext"
+	}
+	return ""
+}
+
+// WorkflowTextCarrier 同时供保存校验与产物标记使用。禁止把整个容器当作一段文字。
+func WorkflowTextCarrier(node *Node) string {
+	if node == nil || len(node.Children) != 0 {
+		return ""
+	}
+	kind := workflowTextKind(node.Type)
+	if kind == "button" || kind == "plaintext" {
+		var props struct {
+			Text string `json:"text"`
+			Mode string `json:"mode"`
+		}
+		if json.Unmarshal(node.Props, &props) != nil || (kind == "button" && props.Text == "") || (kind == "plaintext" && props.Mode != "plaintext") {
+			return ""
+		}
+	}
+	return kind
+}
+
 // ValidateWorkflowTargets 在页面级校验目标节点：编译期与编辑器保存都走这一份。
 //
 // ids 由完整节点树收集而来，所以前向引用（规则写在被引用节点之前）不会被误判。
 func ValidateWorkflowTargets(roots []*Node) error {
-	ids := map[string]bool{}
+	ids := map[string]*Node{}
+	parents := map[*Node]*Node{}
+	dialogs := map[string]bool{}
 	var ordered []*Node
-	var walk func(nodes []*Node)
-	walk = func(nodes []*Node) {
+	var walk func(nodes []*Node, parent *Node, unavailable bool)
+	walk = func(nodes []*Node, parent *Node, unavailable bool) {
 		for _, n := range nodes {
 			if n == nil {
 				continue
 			}
 			ordered = append(ordered, n)
 			if n.ID != "" {
-				ids[n.ID] = true
+				ids[n.ID] = n
+				parents[n] = parent
 			}
-			walk(n.Children)
+			// 隐藏子树不可见，重复模板中的节点 ID 无法唯一定位到一个弹窗。
+			skip := unavailable || n.Hidden
+			if !skip && n.Type == "core.dialog" {
+				dialogs[n.ID] = true
+			}
+			walk(n.Children, n, skip || n.Type == "core.collectionLoop" || n.Type == "core.articleList" || n.Type == "core.productList")
 		}
 	}
-	walk(roots)
+	walk(roots, nil, false)
 
 	for _, n := range ordered {
 		w, err := NodeWorkflow(n)
@@ -576,9 +652,34 @@ func ValidateWorkflowTargets(roots []*Node) error {
 			if err := validateWorkflowTarget(r.Trigger.Target, ids, fmt.Sprintf("节点 %s 工作流 rule[%d].trigger.target", n.ID, ri)); err != nil {
 				return err
 			}
-			for ai := range r.Actions {
-				if err := validateWorkflowTarget(r.Actions[ai].Target, ids, fmt.Sprintf("节点 %s 工作流 rule[%d].actions[%d].target", n.ID, ri, ai)); err != nil {
-					return err
+			for _, branch := range r.branches() {
+				for ai, action := range branch.actions {
+					path := fmt.Sprintf("节点 %s 工作流 rule[%d].%s[%d].target", n.ID, ri, branch.name, ai)
+					if err := validateWorkflowTarget(action.Target, ids, path); err != nil {
+						return err
+					}
+					target := ids[action.Target]
+					if action.Type == WorkflowActionSetText && WorkflowTextCarrier(target) == "" {
+						return fmt.Errorf("%s 需要标题、纯文本或有文字的按钮: %q", path, action.Target)
+					}
+					if action.Type == WorkflowActionSwitchIndex && (target == nil || !SupportsSync(target.Type)) {
+						return fmt.Errorf("%s 需要可切换项目的组件: %q", path, action.Target)
+					}
+					if (action.Type == WorkflowActionOpenDialog || action.Type == WorkflowActionCloseDialog) && !dialogs[action.Target] {
+						return fmt.Errorf("%s 需要可用的非重复弹窗节点: %q", path, action.Target)
+					}
+					if action.Type == WorkflowActionOpenDialog && r.Trigger.Type == WorkflowTriggerClick {
+						// 关闭状态下，弹窗内的按钮不能作为它自己的开窗入口。
+						clicked := n
+						if r.Trigger.Target != "" {
+							clicked = ids[r.Trigger.Target]
+						}
+						for owner := clicked; owner != nil; owner = parents[owner] {
+							if owner.ID == action.Target {
+								return fmt.Errorf("%s 不能从弹窗自身或内部点击打开同一弹窗: %q", path, action.Target)
+							}
+						}
+					}
 				}
 			}
 		}
@@ -586,12 +687,12 @@ func ValidateWorkflowTargets(roots []*Node) error {
 	return nil
 }
 
-func validateWorkflowTarget(target string, ids map[string]bool, path string) error {
+func validateWorkflowTarget(target string, ids map[string]*Node, path string) error {
 	id := strings.TrimSpace(target)
 	if id == "" {
 		return nil
 	}
-	if !ids[id] {
+	if id != target || ids[id] == nil {
 		return fmt.Errorf("%s 指向不存在的节点: %q", path, id)
 	}
 	return nil
@@ -610,14 +711,16 @@ func WorkflowRefs(w *Workflow) (targets map[string]bool, lazy map[string]bool) {
 		if id := strings.TrimSpace(r.Trigger.Target); id != "" {
 			targets[id] = true
 		}
-		for _, a := range r.Actions {
-			id := strings.TrimSpace(a.Target)
-			if id == "" {
-				continue
-			}
-			targets[id] = true
-			if strings.TrimSpace(a.Type) == WorkflowActionLoad {
-				lazy[id] = true
+		for _, branch := range r.branches() {
+			for _, a := range branch.actions {
+				id := strings.TrimSpace(a.Target)
+				if id == "" {
+					continue
+				}
+				targets[id] = true
+				if strings.TrimSpace(a.Type) == WorkflowActionLoad {
+					lazy[id] = true
+				}
 			}
 		}
 	}

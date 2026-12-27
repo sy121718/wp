@@ -31,11 +31,13 @@
      "id": "adj-title",
      "type": "core.heading",
      "props": {
-      "text": "文章标题",
-      "tag": "h1",
-      "typography": {
-       "size": "2.25rem"
-      }
+       "text": "文章标题",
+       "tag": "h1",
+       "advanced": {
+         "fontSize": {
+           "desktop": "2.25rem"
+         }
+       }
      },
      "bindings": {
       "text": {
@@ -47,12 +49,14 @@
      "id": "adj-excerpt",
      "type": "core.text",
      "props": {
-      "mode": "plaintext",
-      "plainTag": "p",
-      "text": "",
-      "typography": {
-       "size": "1.125rem"
-      }
+       "mode": "plaintext",
+       "plainTag": "p",
+       "text": "",
+       "advanced": {
+         "fontSize": {
+           "desktop": "1.125rem"
+         }
+       }
      },
      "bindings": {
       "text": {

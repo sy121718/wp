@@ -167,7 +167,7 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed cookiebanner.jet
+//go:embed cookiebanner.html
 var cookiebannerTemplate string
 
 //go:embed assets/enhance.js

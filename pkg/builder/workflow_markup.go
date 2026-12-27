@@ -27,12 +27,17 @@ const workflowLazyNoScript = `<noscript><style>[data-wb-wf-lazy]{display:revert!
 // 拼接只改起始标签的属性区与节点元素的收尾处，其余字节原样透传 —— 这既是确定性构建
 // 的要求（同一输入同一字节），也避免用 html.Render 重排整棵树带来的转义漂移。
 func applyWorkflowMarkup(roots []*core.Node, markup string, preview bool) (string, error) {
+	return applyWorkflowMarkupWithOptions(roots, markup, preview, preview)
+}
+
+func applyWorkflowMarkupWithOptions(roots []*core.Node, markup string, allowMissingTargets, disableRuntime bool) (string, error) {
 	type nodeWorkflow struct {
 		id string
 		wf *core.Workflow
 	}
 
 	var ordered []nodeWorkflow
+	nodesByID := make(map[string]*core.Node)
 	seen := map[string]bool{}
 	var walk func(nodes []*core.Node) error
 	walk = func(nodes []*core.Node) error {
@@ -40,6 +45,7 @@ func applyWorkflowMarkup(roots []*core.Node, markup string, preview bool) (strin
 			if n == nil {
 				continue
 			}
+			nodesByID[n.ID] = n
 			wf, err := core.NodeWorkflow(n)
 			if err != nil {
 				return err
@@ -61,7 +67,7 @@ func applyWorkflowMarkup(roots []*core.Node, markup string, preview bool) (strin
 		return markup, nil
 	}
 	// 预览/画布阶段允许目标暂时缺失（作者正在改名或刚删掉节点），发布必须解析得到。
-	if !preview {
+	if !allowMissingTargets {
 		if err := core.ValidateWorkflowTargets(roots); err != nil {
 			return "", err
 		}
@@ -71,6 +77,8 @@ func applyWorkflowMarkup(roots []*core.Node, markup string, preview bool) (strin
 	lazy := map[string]bool{}
 	scripts := make(map[string]string, len(ordered))
 	for _, nw := range ordered {
+		// 所属节点也是默认触发元素。让脚本紧邻节点，避免只引用别处的规则被挪到页尾。
+		targets[nw.id] = true
 		t, l := core.WorkflowRefs(nw.wf)
 		for id := range t {
 			targets[id] = true
@@ -78,7 +86,7 @@ func applyWorkflowMarkup(roots []*core.Node, markup string, preview bool) (strin
 		for id := range l {
 			lazy[id] = true
 		}
-		script, err := core.WorkflowScriptHTML(nw.id, nw.wf, preview)
+		script, err := core.WorkflowScriptHTML(nw.id, nw.wf, disableRuntime)
 		if err != nil {
 			return "", err
 		}
@@ -88,7 +96,10 @@ func applyWorkflowMarkup(roots []*core.Node, markup string, preview bool) (strin
 	attrByClass := make(map[string]string, len(targets))
 	for id := range targets {
 		attrs := " data-wb-wf-target=\"" + id + "\""
-		if lazy[id] && !preview {
+		if kind := core.WorkflowTextCarrier(nodesByID[id]); kind != "" {
+			attrs += ` data-wb-wf-text="` + kind + `"`
+		}
+		if lazy[id] && !disableRuntime {
 			attrs += " hidden data-wb-wf-lazy=\"1\""
 		}
 		attrByClass[nodeClassPrefix+id] = attrs
@@ -107,7 +118,7 @@ func applyWorkflowMarkup(roots []*core.Node, markup string, preview bool) (strin
 		}
 		out.WriteString(scripts[nw.id])
 	}
-	if !preview && len(lazy) > 0 {
+	if !disableRuntime && len(lazy) > 0 {
 		out.WriteString(workflowLazyNoScript)
 	}
 	return out.String(), nil

@@ -47,7 +47,7 @@ export const treeMethods: EditorMethods<
                 if (!collapsed.has(rowEl.getAttribute('data-id') || '')) return;
                 rowEl.closest('li')!.classList.add('is-collapsed');
                 var caret = rowEl.querySelector('.wb-caret');
-                if (caret) caret.textContent = '▸';
+                if (caret) caret.setAttribute('aria-expanded', 'false');
             });
             self.bindTree(rootUl);
             self.renderThemeStructure(rootUl);
@@ -64,15 +64,39 @@ export const treeMethods: EditorMethods<
         }
         (rootUl as TreeRoot).dataset['wbBound'] = '1';
         var self = this;
+        var draggingId = '';
+        function clearDropIndicators(): void {
+            rootUl.querySelectorAll('.is-drop-target, .is-drop-before, .is-drop-after, .is-drop-inside').forEach(function (el) {
+                el.classList.remove('is-drop-target', 'is-drop-before', 'is-drop-after', 'is-drop-inside');
+                el.removeAttribute('data-drop-placement');
+                el.removeAttribute('data-drop-hint');
+            });
+        }
+        function isSelfOrDescendant(ancestorId: string, targetRow: Element): boolean {
+            if (!ancestorId) return false;
+            var cur: Element | null = targetRow;
+            while (cur && rootUl.contains(cur)) {
+                var li: Element | null = cur.closest('li');
+                var rowEl = li ? li.querySelector(':scope > .wb-node') : null;
+                if (rowEl && rowEl.getAttribute('data-id') === ancestorId) return true;
+                var parentLi: Element | null = li && li.parentElement ? li.parentElement.closest('li') : null;
+                cur = parentLi ? parentLi.querySelector(':scope > .wb-node') : null;
+            }
+            return false;
+        }
         rootUl.addEventListener('click', function (e) {
             var ev = e as MouseEvent;
             var targetEl = ev.target as Element;
             var caret = targetEl.closest('.wb-caret');
             if (caret) {
+                if (caret.classList?.contains('is-leaf')) {
+                    ev.stopPropagation();
+                    return;
+                }
                 var li = caret.closest('li');
                 if (li) {
-                    li.classList.toggle('is-collapsed');
-                    caret.textContent = li.classList.contains('is-collapsed') ? '▸' : '▾';
+                    var collapsed = li.classList.toggle('is-collapsed');
+                    caret.setAttribute('aria-expanded', String(!collapsed));
                 }
                 ev.stopPropagation();
                 return;
@@ -86,8 +110,8 @@ export const treeMethods: EditorMethods<
                 var op = act.getAttribute('data-wb-op');
                 if (op === 'up') { self.moveNodeOrder(aid, -1); }
                 else if (op === 'down') { self.moveNodeOrder(aid, 1); }
-                else if (op === 'dup') { self.selectedId = aid; self.selectedIds = [aid]; self.duplicate(); }
-                else if (op === 'del') { self.selectedId = aid; self.selectedIds = [aid]; self.deleteSelected(); }
+                else if (op === 'dup') { self.handleCanvasCtx(aid, 'duplicate', ''); }
+                else if (op === 'del') { self.handleCanvasCtx(aid, 'delete', ''); }
                 return;
             }
             var row = targetEl.closest('.wb-node') as Element | null;
@@ -134,16 +158,27 @@ export const treeMethods: EditorMethods<
             var ev = e as DragEvent;
             var row = (ev.target as Element).closest('.wb-node') as Element | null;
             var rowId = row && row.getAttribute('data-id');
-            if (!rowId) return;
+            if (!row || !rowId) return;
             var dt = ev.dataTransfer;
             if (!dt) return;
+            draggingId = rowId;
+            row.classList.add('is-dragging');
             dt.effectAllowed = 'move';
             dt.setData('application/x-wb-node', rowId);
+        });
+        rootUl.addEventListener('dragend', function () {
+            draggingId = '';
+            rootUl.querySelectorAll('.is-dragging').forEach(function (el) { el.classList.remove('is-dragging'); });
+            clearDropIndicators();
         });
         rootUl.addEventListener('dragover', function (e) {
             var ev = e as DragEvent;
             var row = (ev.target as Element).closest('.wb-node') as Element | null;
             if (!row || !ev.dataTransfer || !ev.dataTransfer.types.length) return;
+            if (draggingId && isSelfOrDescendant(draggingId, row)) {
+                clearDropIndicators();
+                return;
+            }
             ev.preventDefault();
             var bounds = row.getBoundingClientRect();
             var offset = ev.clientY - bounds.top;
@@ -152,14 +187,20 @@ export const treeMethods: EditorMethods<
             var isContainer = dragNode ? self.isInsideTarget(dragNode) : row.getAttribute('data-type') === 'core.container';
             var placement = isContainer && offset > bounds.height * 0.25 && offset < bounds.height * 0.75
                 ? 'inside' : (offset < bounds.height / 2 ? 'before' : 'after');
+            if (row.classList.contains('is-drop-' + placement) && row.getAttribute('data-drop-placement') === placement) return;
+            clearDropIndicators();
             row.setAttribute('data-drop-placement', placement);
+            if (placement === 'inside') row.setAttribute('data-drop-hint', wbText('wbOutDropIn', '放入内部'));
             row.classList.add('is-drop-target', 'is-drop-' + placement);
         });
         rootUl.addEventListener('dragleave', function (e) {
-            var row = (e.target as Element).closest('.wb-node') as Element | null;
+            var ev = e as DragEvent;
+            var row = (ev.target as Element).closest('.wb-node') as Element | null;
             if (!row) return;
+            if (ev.relatedTarget instanceof Node && row.contains(ev.relatedTarget)) return;
             row.classList.remove('is-drop-target', 'is-drop-before', 'is-drop-after', 'is-drop-inside');
             row.removeAttribute('data-drop-placement');
+            row.removeAttribute('data-drop-hint');
         });
         rootUl.addEventListener('drop', function (e) {
             var ev = e as DragEvent;
@@ -170,17 +211,18 @@ export const treeMethods: EditorMethods<
             var dropNode = dropRowId ? self.findNode(dropRowId) : null;
             var isContainer = dropNode ? self.isInsideTarget(dropNode) : row.getAttribute('data-type') === 'core.container';
             var placement = row.getAttribute('data-drop-placement') || (isContainer ? 'inside' : 'after');
-            row.classList.remove('is-drop-target', 'is-drop-before', 'is-drop-after', 'is-drop-inside');
-            row.removeAttribute('data-drop-placement');
+            clearDropIndicators();
+            rootUl.querySelectorAll('.is-dragging').forEach(function (el) { el.classList.remove('is-dragging'); });
             var dt = ev.dataTransfer;
-            if (!dt) return;
+            if (!dt) { draggingId = ''; return; }
             var type = dt.getData('application/x-wb-component');
-            var nodeID = dt.getData('application/x-wb-node');
+            var nodeID = dt.getData('application/x-wb-node') || draggingId;
+            draggingId = '';
             var rowId = row.getAttribute('data-id') || '';
             if (type) {
                 var item = self.resolveDropItem(type, dt);
                 if (item) self.insertComponent(item, rowId, placement === 'inside' ? 'inside' : (placement === 'before' ? 'before' : 'after'));
-            } else if (nodeID) {
+            } else if (nodeID && !isSelfOrDescendant(nodeID, row)) {
                 self.moveNode(nodeID, rowId, placement === 'inside' ? 'inside' : (placement === 'before' ? 'before' : 'after'));
             }
         });
@@ -212,13 +254,13 @@ export const treeMethods: EditorMethods<
             if (ev.key === ' ' || ev.key === 'Spacebar') {
                 ev.preventDefault();
                 var caret = row.querySelector('.wb-caret') as HTMLElement | null;
-                if (caret && caret.textContent) caret.click();
+                if (caret && (caret.classList?.contains('is-branch') || !!caret.textContent)) caret.click();
                 return;
             }
             if (ev.key === 'ArrowRight' || ev.key === 'ArrowLeft') {
                 var li = row.closest('li');
                 var caret2 = row.querySelector('.wb-caret') as HTMLElement | null;
-                if (!li || !caret2 || !caret2.textContent) return;
+                if (!li || !caret2 || (!caret2.classList?.contains('is-branch') && !caret2.textContent)) return;
                 ev.preventDefault();
                 var collapsed = li.classList.contains('is-collapsed');
                 if (ev.key === 'ArrowRight' && collapsed) caret2.click();
@@ -332,11 +374,12 @@ export const treeMethods: EditorMethods<
         const rowEl = row;
         var oldName = node.name || '';
         var nameEl = rowEl.querySelector<HTMLElement>('.wb-node-name');
-        if (!nameEl || rowEl.querySelector('.wb-node-rename')) return;
+        if (!nameEl || rowEl.querySelector('[data-wb-node-rename]')) return;
         const nameNode = nameEl;
         var input = document.createElement('input');
         input.type = 'text';
-        input.className = 'wb-node-rename';
+        input.className = 'form-input form-input--sm';
+        input.dataset.wbNodeRename = '';
         input.maxLength = 100;
         input.value = oldName;
         input.setAttribute('aria-label', wbText('wbSys240', '节点显示名'));
@@ -376,6 +419,7 @@ export const treeMethods: EditorMethods<
         var node = this.findNode(id); if (!node) return;
         this.snapshot();
         node.locked = !node.locked;
+        if (!node.locked) this.feedback?.clear('locked');
         this.renderTree(); this.renderUI();
     },
 

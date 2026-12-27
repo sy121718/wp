@@ -88,6 +88,26 @@ export function rectOverflow(
       ]
     : [0, 0, 0, 0];
 }
+// Range 的字体度量框可能比行框高，首行在画布顶端时上沿会出现负数。
+// 仅扣掉行框内居中的上半差值，真实负偏移、上一行和水平越界仍参与检测。
+function textBounds(el: Element, rect: DOMRect, scrollY: number): VisibleRect {
+  if (rect.top + scrollY >= 0) return rect;
+  const box = el.getBoundingClientRect();
+  if (box.top + scrollY < 0) return rect;
+  const style = el.ownerDocument.defaultView!.getComputedStyle(el);
+  const line = parseFloat(style.lineHeight);
+  if (
+    style.writingMode === "horizontal-tb" &&
+    line >= parseFloat(style.fontSize) &&
+    line <= Math.ceil(box.height) &&
+    rect.height > line &&
+    box.top - rect.top <= Math.ceil((rect.height - line) / 2)
+  ) {
+    return { left: rect.left, top: box.top, right: rect.right, bottom: rect.bottom };
+  }
+  return rect;
+}
+
 export function visibleOverflow(
   root: Element,
   width: number,
@@ -102,7 +122,7 @@ export function visibleOverflow(
   for (const el of [root, ...Array.from(root.querySelectorAll("*"))]) {
     if (
       el.closest(
-        ".sky-lightbox,svg,.sky-bg-layer,.sky-shape,[data-wb-geometry]",
+        ".sky-lightbox,svg,.sky-bg-layer,.sky-shape,[data-wb-geometry],[data-wb-layout-tool]",
       )
     )
       continue;
@@ -112,7 +132,7 @@ export function visibleOverflow(
       const range = root.ownerDocument.createRange();
       range.selectNodeContents(text);
       for (const rect of Array.from(range.getClientRects()))
-        merge(visibleRect(el, rect, true));
+        merge(visibleRect(el, textBounds(el, rect, scrollY), true));
     }
   }
   return result;

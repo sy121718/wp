@@ -329,3 +329,29 @@ func TestImageCarouselScreenshots(t *testing.T) {
 		})
 	}
 }
+
+// 浏览器应让叠层效果的隐藏占位与可见轮播图同时命中当前端的图片。
+func TestImageCarouselMobileSourceBrowser(t *testing.T) {
+	chrome := chromePath(t)
+	server, closeSrv := serveCarousel(t, func(base string) string {
+		page := compileDoc(t, `{"items":[{"url":"`+base+`/1.png","mobileUrl":"`+base+`/2.png"}],"effect":"fade","aspectRatio":"original"}`)
+		doc, err := builder.RenderDocument(page)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return injectDriver(t, doc, `<script>window.addEventListener("load",()=>{const imgs=[...document.querySelectorAll(".sky-imgcarousel-img")];const out=document.createElement("pre");out.id="sources";out.textContent=imgs.map(i=>new URL(i.currentSrc).pathname+"@"+i.naturalWidth).join(",");document.body.appendChild(out)})</script>`)
+	})
+	defer closeSrv()
+	for _, test := range []struct {
+		width string
+		want  string
+	}{{"390", "/2.png@800,/2.png@800"}, {"1440", "/1.png@800,/1.png@800"}} {
+		out, err := exec.Command(chrome, "--headless=new", "--disable-gpu", "--window-size="+test.width+",900", "--virtual-time-budget=3000", "--dump-dom", server.URL).CombinedOutput()
+		if err != nil {
+			t.Fatalf("Chrome 启动失败 %v", err)
+		}
+		if !strings.Contains(string(out), `<pre id="sources">`+test.want+`</pre>`) {
+			t.Fatalf("宽度 %s 未加载正确的响应式图片，实际为 %s", test.width, regexp.MustCompile(`<pre id="sources">[^<]*`).Find(out))
+		}
+	}
+}

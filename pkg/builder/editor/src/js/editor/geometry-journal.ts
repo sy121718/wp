@@ -8,6 +8,7 @@ export interface JournalHooks {
     before: EditorDocument,
     after: EditorDocument,
     device?: string,
+    observedStep?: HistoryStep,
   ): Promise<void | { doc: EditorDocument; notice: string }>;
   deviceOf?(): string;
   tokenOf?(): string;
@@ -21,6 +22,7 @@ interface Entry {
   before: EditorDocument;
   after: EditorDocument;
   valid: boolean;
+  pendingAdjustment?: boolean;
   deferred?: boolean;
   covered?: boolean;
   hooks?: JournalHooks;
@@ -260,11 +262,10 @@ function run(self: EditorInstance, j: Journal): void {
             const empty = { ...clone(j.anchor!), root: [] };
             try {
               await j.hooks.validate(clone(empty), clone(empty), device);
-            } catch (failure) {
+            } catch {
               if (fresh()) {
                 j.error = true;
-                self.notice =
-                  failure instanceof Error ? failure.message : wbText('wbGeo075', '初始稿校验失败');
+                self.feedback?.fail('check', wbText('wbCheckRetry', '暂时无法校验布局，请检查网络后重试。'), wbText('wbGeo075', '初始稿校验失败'));
                 self.renderUI();
               }
               return;
@@ -273,8 +274,7 @@ function run(self: EditorInstance, j: Journal): void {
             j.anchor = empty;
           } else {
             j.error = true;
-            self.notice =
-              error instanceof Error ? error.message : wbText('wbGeo075', '初始稿校验失败');
+            self.feedback?.fail('check', wbText('wbCheckRetry', '暂时无法校验布局，请检查网络后重试。'), wbText('wbGeo075', '初始稿校验失败'));
             self.renderUI();
             return;
           }
@@ -304,14 +304,14 @@ function run(self: EditorInstance, j: Journal): void {
             } catch (error) {
               if (fresh()) {
                 j.error = true;
-                self.notice =
-                  error instanceof Error ? error.message : wbText('wbGeo076', '文档校验失败');
+                self.feedback?.fail('check', error instanceof GeometryBoundaryError ? error.message : wbText('wbCheckRetry', '暂时无法校验布局，请检查网络后重试。'), wbText('wbGeo076', '文档校验失败'));
                 self.renderUI();
               }
               return;
             }
             if (!fresh()) return;
             j.checkpoints!.set(keyOf(doc, device), clone(doc));
+            self.feedback?.clear('check');
           }
           j.proof = { fingerprint: fingerprint(doc), token };
           j.error = false;
@@ -330,7 +330,7 @@ function run(self: EditorInstance, j: Journal): void {
               anchor = j.entries[i].after;
           if (!j.checkpoints!.has(keyOf(anchor, device))) {
             j.error = true;
-            self.notice = wbText('wbGeo077', '缺少可靠校验基线，请恢复有效稿后重试。');
+            self.feedback?.fail('check', wbText('wbGeo077', '缺少可靠校验基线，请恢复有效稿后重试。'));
             self.renderUI();
             return;
           }
@@ -340,9 +340,16 @@ function run(self: EditorInstance, j: Journal): void {
             clone(anchor),
             clone(e.after),
             device,
+            // 仅普通快照能够按字段区分内容和几何。显式几何提交、跨无效稿
+            // 恢复都必须对完整候选执行测量。
+            !e.hooks && !recovering ? makeHistoryStep(anchor, e.after) ?? undefined : undefined,
           );
           if (!fresh()) return;
           if (!j.entries.includes(e)) continue;
+          // 空日志、旧稿复核和普通内容更新均不是对被撤销尺寸的重新提交。
+          self.feedback?.clear('check');
+          if (e.pendingAdjustment && !e.valid && !e.covered) self.feedback?.clear('geometry');
+          e.pendingAdjustment = false;
           if (outcome && !same(outcome.doc, e.after)) {
             absorb(self, j);
             e.after = clone(outcome.doc);
@@ -377,7 +384,7 @@ function run(self: EditorInstance, j: Journal): void {
             first.deferred = true;
             e.deferred = true;
             j.error = true;
-            self.notice = wbText('wbGeo078', '当前稿尚未完整，请补齐内容后保存。');
+            self.feedback?.fail('check', wbText('wbGeo078', '当前稿尚未完整，请补齐内容后保存。'));
             self.renderUI();
             absorb(self, j);
             if (targetIndex < j.entries.length - 1) continue;
@@ -385,12 +392,9 @@ function run(self: EditorInstance, j: Journal): void {
           }
           if (!(error instanceof GeometryBoundaryError) || recovering) {
             j.error = true;
-            self.notice =
-              recovering && error instanceof GeometryBoundaryError
-                ? wbText('wbGeo079', '补全后的内容超出画布，请调整后保存；输入和撤销历史已保留。')
-                : error instanceof Error
-                  ? error.message
-                  : wbText('wbGeo080', '几何编译失败，请重试。');
+            self.feedback?.fail('check', error instanceof GeometryBoundaryError
+              ? wbText('wbGeo079', '补全后的内容超出画布，请调整后保存；输入和撤销历史已保留。')
+              : wbText('wbGeo080', '几何编译失败，请重试。'));
             self.renderUI();
             return;
           }
@@ -399,7 +403,7 @@ function run(self: EditorInstance, j: Journal): void {
           j.entries.splice(index, 1);
           replayFrom(self, j, index);
           (j.hooks.rollback || j.hooks.present)();
-          self.notice = error.message;
+          self.feedback?.fail('geometry', error.message);
           self.renderUI();
         }
       }
@@ -469,7 +473,7 @@ export function submitGeometry(
     j.own = false;
   }
   self.doc = after;
-  j.entries.push({ apply, before, after: clone(after), valid: false, hooks });
+  j.entries.push({ apply, before, after: clone(after), valid: false, pendingAdjustment: true, hooks });
   rebuildHistory(self, j);
   notify(self);
   hooks.present();

@@ -98,7 +98,7 @@ export function captureDocument(doc: EditorDocument): DocumentCapture {
     walkNodes(doc.root as AnyNode[], (node, parentId) => {
         const id = String(node.id);
         nodes.set(id, shallowOf(node));
-        children.set(id, childIdsOf(node));
+        if (Array.isArray(node.children)) children.set(id, childIdsOf(node));
         if (parentId === null) root.push(id);
     });
     const extra: Record<string, unknown> = {};
@@ -141,7 +141,7 @@ function indexAfter(doc: EditorDocument): { nodes: Map<string, AnyNode>; childre
     walkNodes(doc.root as AnyNode[], (node, parentId) => {
         const id = String(node.id);
         nodes.set(id, node);
-        children.set(id, childIdsOf(node));
+        if (Array.isArray(node.children)) children.set(id, childIdsOf(node));
         if (parentId === null) root.push(id);
     });
     return { nodes, children, root };
@@ -162,11 +162,12 @@ export function makeHistoryStepFromCapture(capture: DocumentCapture | null, afte
         const beforeSh = capture.nodes.get(id);
         const afterNode = b.nodes.get(id);
         const afterSh = afterNode ? shallowOf(afterNode) : null;
-        const beforeCh = capture.children.get(id) || [];
-        const afterCh = b.children.get(id) || [];
+        const beforeCh = capture.children.get(id);
+        const afterCh = b.children.get(id);
         const hasBefore = beforeSh !== undefined, hasAfter = afterSh !== null;
         const shallowChanged = !deepEqual(beforeSh, afterSh);
-        const childrenChanged = !listEqual(beforeCh, afterCh);
+        // 区分从未声明的 children 与显式空数组，撤销首次插入时原样恢复文档。
+        const childrenChanged = beforeCh && afterCh ? !listEqual(beforeCh, afterCh) : beforeCh !== afterCh;
         if (!shallowChanged && !childrenChanged) continue;
         if (!hasBefore || !hasAfter) {
             structural = true;
@@ -174,8 +175,8 @@ export function makeHistoryStepFromCapture(capture: DocumentCapture | null, afte
                 nodeId: id,
                 beforePatch: hasBefore ? JSON.stringify(beforeSh) : null,
                 afterPatch: hasAfter ? JSON.stringify(afterSh) : null,
-                ...(beforeCh.length ? { childrenBefore: beforeCh } : {}),
-                ...(afterCh.length ? { childrenAfter: afterCh } : {}),
+                ...(beforeCh ? { childrenBefore: beforeCh } : {}),
+                ...(afterCh ? { childrenAfter: afterCh } : {}),
                 fields: ['$node'],
             });
             continue;
@@ -269,7 +270,7 @@ export function applyHistoryStep(doc: EditorDocument, step: HistoryStep, directi
         Object.keys(wanted).forEach((k) => { rec[k] = wanted[k]; });
     }
 
-    let nodes = collectNodes(rec.root);
+    const nodes = collectNodes(rec.root);
     // 1) 先移除目标不存在的节点（保留子树对象在 map 里直到重建 children）。
     for (const patch of step.changes) {
         const target = direction < 0 ? patch.beforePatch : patch.afterPatch;
@@ -293,16 +294,15 @@ export function applyHistoryStep(doc: EditorDocument, step: HistoryStep, directi
         if (existing) { replaceShallow(existing, shallow); continue; }
         const created: AnyNode = { ...shallow } as AnyNode;
         created.id = patch.nodeId;
-        created.children = [];
         nodes.set(patch.nodeId, created);
     }
     // 3) 按补丁里的 children 列表重建受影响父节点的直接子数组（顺序/归属一次到位）。
     for (const patch of step.changes) {
         if (!patch.childrenBefore && !patch.childrenAfter) continue;
         const listIds = direction < 0 ? patch.childrenBefore : patch.childrenAfter;
-        if (!listIds) continue;
         const parent = nodes.get(patch.nodeId);
         if (!parent) continue;
+        if (!listIds) { delete parent.children; continue; }
         parent.children = listIds.map((id) => nodes.get(id)).filter((n): n is AnyNode => !!n);
     }
     // 4) 根列表结构变化时按 ID 顺序重建根数组。
@@ -336,7 +336,7 @@ export function replayStepOntoLatest(latest: EditorDocument, localDoc: EditorDoc
         const extra = JSON.parse(step.docAfter) as Record<string, unknown>;
         Object.keys(extra).forEach((k) => { rec[k] = extra[k]; });
     }
-    let nodes = collectNodes(rec.root);
+    const nodes = collectNodes(rec.root);
     for (const patch of step.changes) {
         const after = patch.afterPatch;
         if (after === null) {
@@ -357,16 +357,16 @@ export function replayStepOntoLatest(latest: EditorDocument, localDoc: EditorDoc
         if (patch.beforePatch === null) {
             const created: AnyNode = { ...shallow } as AnyNode;
             created.id = patch.nodeId;
-            created.children = [];
             nodes.set(patch.nodeId, created);
             if (capture && capture.root.indexOf(patch.nodeId) !== -1) rec.root.push(created);
         }
     }
-    nodes = collectNodes(rec.root);
+    // 保留尚未挂到父节点的新子树，重新扫描根列表会丢失它们。
     for (const patch of step.changes) {
-        if (!patch.childrenAfter) continue;
+        if (!patch.childrenBefore && !patch.childrenAfter) continue;
         const parent = nodes.get(patch.nodeId);
         if (!parent) continue;
+        if (!patch.childrenAfter) { delete parent.children; continue; }
         parent.children = patch.childrenAfter.map((id) => nodes.get(id)).filter((n): n is AnyNode => !!n);
     }
     return next;

@@ -19,6 +19,8 @@ import { effective, override, round } from "./geometry.js";
 import { wbText, wbFormat } from "./i18n.js";
 import { canvasFrameElement } from "./canvas-frame.js";
 import { requestCanvas } from "./bridge-channel.js";
+import { patchFields, type HistoryStep } from "./history-patch.js";
+import { componentSchemas } from "./core.js";
 const fits = new WeakMap<object, Set<Promise<void>>>();
 const validationOwners = new WeakMap<HTMLIFrameElement, object>();
 function assign(node: ComponentNode, path: string, value: unknown): void {
@@ -141,6 +143,19 @@ async function measure(
     frame.remove();
   }
 }
+// 只有列表取数变更可以按内容校验。声明在 collection 区的筛选、排序和分页
+// 同样会改变后台结果；混入尺寸、图片、结构等其它修改时仍执行完整测量。
+function listDataChange(doc: EditorDocument, step: HistoryStep): boolean {
+  if (step.structural || !step.changes.length) return false;
+  return step.changes.every(change => {
+    const node = find(doc.root, change.nodeId);
+    if (node?.type !== 'core.productList' && node?.type !== 'core.articleList') return false;
+    return patchFields(change).every(path =>
+      path === 'props.dataMode' || path === 'props.collectionSource' ||
+      componentSchemas[node.type]?.some(field => field.section === 'collection' && path === 'props.' + field.key)
+    );
+  });
+}
 /** 日志保留逐笔输入；完整三端测量证明决定保存放行，编译中的辅助状态不改文档。 */
 function hooks(self: EditorInstance, present: () => void) {
   return {
@@ -151,7 +166,14 @@ function hooks(self: EditorInstance, present: () => void) {
       before: EditorDocument,
       after: EditorDocument,
       device = self.device,
+      observedStep?: HistoryStep,
     ) => {
+      // 切换数据源、选择商品等普通内容操作仍须通过编译。由数据自然撑宽的
+      // 内容不能反向改写布局或撤销选择；下一次几何操作会重新测量这个基线。
+      if (observedStep && listDataChange(after, observedStep)) {
+        await Object.assign(Object.create(self), { doc: after, device }).fetchCanvasHTML();
+        return;
+      }
       const frame = document.getElementById(
         "wb-canvas",
       ) as HTMLIFrameElement | null;
@@ -221,10 +243,13 @@ export function commitGeometryEdit(
   );
   for (let n: ComponentNode | null = current; n; n = self.findParent(n.id)) {
     if (
-      n.type === "core.layoutslot" ||
+      n.type === "core.layoutSlot" ||
       (n.locked && !(n === current && metadata))
-    )
+    ) {
+      if (n.locked) self.feedback?.reject('locked');
+      else self.feedback?.fail('layout', wbText('wbLayReject', '无法调整布局，请检查锁定、层级、定位或所选组件。'));
       return Promise.resolve();
+    }
   }
   const before = structuredClone(self.doc),
     next = structuredClone(before),
@@ -382,7 +407,7 @@ async function fitContent(self: EditorInstance, id: string): Promise<void> {
   }
   clone.remove();
   if (!width || !height) {
-    self.notice = wbText('wbGeo066', '内容尚未完成布局，请等待媒体或字体加载。');
+    self.feedback?.reject('measuring');
     self.renderUI();
     return;
   }
@@ -407,7 +432,7 @@ async function fitContent(self: EditorInstance, id: string): Promise<void> {
     (ratio.length === 2 &&
       Math.abs(width / height - ratio[0] / ratio[1]) > 0.02)
   ) {
-    self.notice = wbText('wbGeo067', '内容尺寸与 min/max 或作者比例冲突，请先调整约束。');
+    self.feedback?.reject('constraints');
     self.renderUI();
     return;
   }

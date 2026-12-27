@@ -54,6 +54,11 @@ export function postToCanvas(type: string, payload?: Record<string, unknown>): b
     return true;
 }
 
+/** 异步响应只送回原来的画布文档，换页后丢弃旧结果。 */
+export function replyToCanvas(request: BridgeMessage, type: string, payload: Record<string, unknown>): void {
+    if (bridgeToken && request.token === bridgeToken) postToCanvas(type, payload);
+}
+
 var initRetry: number | null = null;
 var initRetriesLeft = 0;
 
@@ -68,7 +73,7 @@ function postInit(): void {
 }
 
 /** sendBridgeInit 为本次画布文档重新生成令牌并下发 init（每次 iframe load 调用）。 */
-export function sendBridgeInit(): void {
+export function sendBridgeInit(onTimeout?: () => void): void {
     var frame = canvasFrame();
     if (!frame || !frame.contentWindow) return;
     clearInitRetry();
@@ -77,7 +82,7 @@ export function sendBridgeInit(): void {
     postInit();
     var retry = function (): void {
         initRetry = null;
-        if (initRetriesLeft-- <= 0) return;
+        if (initRetriesLeft-- <= 0) { onTimeout?.(); return; }
         postInit();
         initRetry = window.setTimeout(retry, 300);
     };

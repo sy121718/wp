@@ -178,7 +178,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed product_categories.jet
+//go:embed product_categories.html
 var catTemplate string
 
 func init() {

@@ -23,6 +23,7 @@ func TestFormCSSParsesAndKeepsRules(t *testing.T) {
 		{"checkbox 标签", []string{scope + " .sky-form-field label.sky-form-check {", "display: inline-flex", "font-weight: 400"}},
 		{"checkbox 输入", []string{scope + " .sky-form-field label.sky-form-check input {", "width: auto"}},
 		{"输入控件 :is() 合并", []string{scope + " :is(input[type=text]:where(:not(.sky-form-hp)),input[type=email],input[type=number],input[type=date],input[type=tel],input[type=url],select) {", "padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px)", "border-radius: var(--sky-radius-md, 6px)"}},
+		{"范围滑块", []string{scope + " input[type=range] {", "min-width: 0", "box-sizing: border-box", "margin: 0"}},
 		{"textarea", []string{scope + " textarea {", "min-height: 96px", "resize: vertical"}},
 		{"聚焦 ring（占位指令已展开）", []string{scope + " :is(input,textarea,select):focus {"}},
 		{"校验错误态 父容器", []string{scope + " .sky-form-field:has(:user-invalid) {", "color: var(--sky-c-danger, #dc2626)"}},

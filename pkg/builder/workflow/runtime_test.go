@@ -128,6 +128,12 @@ class ClassList {
     add(t) { const s = this.tokens(); if (s.indexOf(t) < 0) s.push(t); this.el.attrs['class'] = s.join(' '); }
     remove(t) { this.el.attrs['class'] = this.tokens().filter(x => x !== t).join(' '); }
     contains(t) { return this.tokens().indexOf(t) >= 0; }
+    toggle(t, force) {
+        const shouldAdd = force === undefined ? !this.contains(t) : !!force;
+        if (shouldAdd) this.add(t);
+        else this.remove(t);
+        return shouldAdd;
+    }
 }
 
 class El {
@@ -136,6 +142,8 @@ class El {
         this.attrs = Object.assign({}, attrs || {});
         this.children = [];
         this.listeners = {};
+        this.dispatched = [];
+        this.dataset = {};
         this.textContent = '';
         this.parentElement = null;
         this.previousElementSibling = null;
@@ -155,12 +163,30 @@ class El {
     }
     addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
     dispatch(ev) { (this.listeners[ev.type] || []).slice().forEach(fn => fn(ev)); }
+    dispatchEvent(ev) { this.dispatched.push(ev); this.dispatch(ev); return true; }
     closest(sel) {
         let n = this;
         while (n) { if (matches(n, sel)) return n; n = n.parentElement; }
         return null;
     }
     querySelectorAll(sel) {
+        if (sel === ':scope > .sky-tabs-nav > input.sky-tabs-radio') {
+            const out = [];
+            this.children.forEach(c => {
+                if (c.classList.contains('sky-tabs-nav')) {
+                    c.children.forEach(gc => {
+                        if (gc.tagName === 'INPUT' && gc.classList.contains('sky-tabs-radio')) out.push(gc);
+                    });
+                }
+            });
+            return out;
+        }
+        if (sel === ':scope > details.sky-accordion-item') {
+            return this.children.filter(c => c.tagName === 'DETAILS' && c.classList.contains('sky-accordion-item'));
+        }
+        if (sel === ':scope > li.sky-step') {
+            return this.children.filter(c => c.tagName === 'LI' && c.classList.contains('sky-step'));
+        }
         const out = [];
         const walk = el => { el.children.forEach(c => { if (matches(c, sel)) out.push(c); walk(c); }); };
         walk(this);
@@ -210,6 +236,12 @@ function scene(search) {
     globalThis.document = doc;
     globalThis.window = win;
     globalThis.location = loc;
+    if (typeof globalThis.Event !== 'function') {
+        globalThis.Event = function Event(type, opts) { this.type = type; this.bubbles = !!(opts && opts.bubbles); };
+    }
+    if (typeof globalThis.CustomEvent !== 'function') {
+        globalThis.CustomEvent = function CustomEvent(type, opts) { this.type = type; this.detail = opts ? opts.detail : undefined; };
+    }
     return { doc, win, loc };
 }
 
@@ -449,6 +481,120 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
         env.win.dispatch('resize', { type: 'resize' });
         await sleep(260);
         check('resize 跨断点触发动作', panel.hasAttribute('hidden') ? '没有触发' : '');
+    }
+
+    // 共用同一按钮的规则按声明顺序执行，拦截链接不妨碍其余动作。
+    {
+        const env = scene('?mode=view');
+        const btn = nodeEl(env, 'open');
+        const panel = nodeEl(env, 'panel', { hidden: true });
+        const trigger = { type: 'click', block: true };
+        scriptEl(env, 'open', [{
+            trigger, once: true, when: { leaves: [{ source:'url', key:'mode', op:'eq', value:'edit' }] },
+            actions: [{ type:'goto', value:'/wrong' }],
+            otherwise: [{ type:'goto', value:'/first' }, {type:'show', target:'panel'}]
+        }, { trigger, once:true, actions:[{ type:'goto', value:'/second' }] },
+           { trigger, disabled:true, actions:[{ type:'goto', value:'/disabled' }] }]);
+        m.initWorkflows();
+        m.initWorkflows();
+        btn.dispatch({ ...clickEv(), defaultPrevented: true });
+        btn.dispatch({ ...clickEv(), ctrlKey: true });
+        eq('外部拦截与快捷键不触发动作', env.loc.assigned, []);
+        const first = clickEv();
+        btn.dispatch(first);
+        eq('否则分支与同一按钮的后续规则各执行一次', env.loc.assigned, ['/first','/second']);
+        check('否则分支拦截链接并显示内容', first.defaultPrevented && !panel.hasAttribute('hidden') ? '' : '拦截或显示失败');
+        const next = clickEv();
+        env.loc.search = '?mode=edit';
+        btn.dispatch(next);
+        eq('否则也消耗一次，切换条件不会重跑', env.loc.assigned, ['/first','/second']);
+        check('全部 once 消耗后恢复链接', !next.defaultPrevented ? '' : '仍在拦截链接');
+    }
+
+    // switchIndex：驱动 tabs、accordion、stepper 与通用同步事件。
+    {
+        const env = scene('');
+        const tabs = nodeEl(env, 'tabs');
+        tabs.classList.add('sky-tabs');
+        const nav = tabs.appendChild(new El('div', { class: 'sky-tabs-nav' }));
+        const radios = [0, 1, 2].map(() => nav.appendChild(new El('input', { type: 'radio', name: 'tabs-g', class: 'sky-tabs-radio' })));
+        radios.forEach((radio, idx) => {
+            let state = idx === 0;
+            Object.defineProperty(radio, 'checked', {
+                get() { return state; },
+                set(v) {
+                    if (v) radios.forEach(other => { if (other !== radio) other._setChecked(false); });
+                    state = !!v;
+                },
+            });
+            radio._setChecked = v => { state = !!v; };
+        });
+        const [r0, r1, r2] = radios;
+
+        const acc = nodeEl(env, 'acc');
+        acc.classList.add('sky-accordion');
+        const a0 = acc.appendChild(new El('details', { class: 'sky-accordion-item' }));
+        a0.open = true;
+        const a1 = acc.appendChild(new El('details', { class: 'sky-accordion-item' }));
+        a1.open = false;
+
+        const stepper = nodeEl(env, 'stepper');
+        stepper.classList.add('sky-stepper');
+        const s0 = stepper.appendChild(new El('li', { class: 'sky-step is-current', 'aria-current': 'step' }));
+        const s1 = stepper.appendChild(new El('li', { class: 'sky-step' }));
+        const s2 = stepper.appendChild(new El('li', { class: 'sky-step' }));
+
+        const deck = nodeEl(env, 'deck');
+        deck.classList.add('sky-deckstage');
+
+        const bTabsNext = nodeEl(env, 'btnTabsNext');
+        scriptEl(env, 'btnTabsNext', [{ trigger: { type: 'click' }, actions: [{ type: 'switchIndex', target: 'tabs', value: 'next' }] }]);
+        const bTabsZero = nodeEl(env, 'btnTabsZero');
+        scriptEl(env, 'btnTabsZero', [{ trigger: { type: 'click' }, actions: [{ type: 'switchIndex', target: 'tabs', value: '0' }] }]);
+        const bTabsPrev = nodeEl(env, 'btnTabsPrev');
+        scriptEl(env, 'btnTabsPrev', [{ trigger: { type: 'click' }, actions: [{ type: 'switchIndex', target: 'tabs', value: 'prev' }] }]);
+        const bAccOne = nodeEl(env, 'btnAccOne');
+        scriptEl(env, 'btnAccOne', [{ trigger: { type: 'click' }, actions: [{ type: 'switchIndex', target: 'acc', value: '1' }] }]);
+        const bAccPrev = nodeEl(env, 'btnAccPrev');
+        scriptEl(env, 'btnAccPrev', [{ trigger: { type: 'click' }, actions: [{ type: 'switchIndex', target: 'acc', value: 'prev' }] }]);
+        const bStepNext = nodeEl(env, 'btnStepNext');
+        scriptEl(env, 'btnStepNext', [{ trigger: { type: 'click' }, actions: [{ type: 'switchIndex', target: 'stepper', value: 'next' }] }]);
+        const bDeckTwo = nodeEl(env, 'btnDeckTwo');
+        scriptEl(env, 'btnDeckTwo', [{ trigger: { type: 'click' }, actions: [{ type: 'switchIndex', target: 'deck', value: '2' }] }]);
+        const bDeckNext = nodeEl(env, 'btnDeckNext');
+        scriptEl(env, 'btnDeckNext', [{ trigger: { type: 'click' }, actions: [{ type: 'switchIndex', target: 'deck', value: 'next' }] }]);
+
+        m.initWorkflows();
+
+        bTabsNext.dispatch(clickEv());
+        eq('switchIndex tabs next 切换选中项并触发 change', [r0.checked, r1.checked, r2.checked, r1.dispatched.map(e => e.type)], [false, true, false, ['change']]);
+        bTabsZero.dispatch(clickEv());
+        eq('switchIndex tabs 0 切回首项并触发 change', [r0.checked, r1.checked, r0.dispatched.map(e => e.type)], [true, false, ['change']]);
+        bTabsPrev.dispatch(clickEv());
+        eq('switchIndex tabs prev 钳制在首项 0', [r0.checked, r1.checked, r2.checked, tabs.dataset.syncIndex], [true, false, false, '0']);
+
+        bAccOne.dispatch(clickEv());
+        eq('switchIndex accordion 1 展开第二项', [a0.open, a1.open], [false, true]);
+        bAccPrev.dispatch(clickEv());
+        eq('switchIndex accordion prev 回到第一项', [a0.open, a1.open], [true, false]);
+
+        bStepNext.dispatch(clickEv());
+        eq('switchIndex stepper next 更新进度与状态', [
+            stepper.dataset.progress,
+            s0.classList.contains('is-done'),
+            s0.classList.contains('is-current'),
+            s0.hasAttribute('aria-current'),
+            s1.classList.contains('is-current'),
+            s1.getAttribute('aria-current'),
+            s2.classList.contains('is-current'),
+        ], ['2', true, false, false, true, 'step', false]);
+
+        bDeckTwo.dispatch(clickEv());
+        bDeckNext.dispatch(clickEv());
+        eq('switchIndex 通用组件派发 sky:sync-set 事件', deck.dispatched.map(e => ({ type: e.type, index: e.detail && e.detail.index })), [
+            { type: 'sky:sync-set', index: 2 },
+            { type: 'sky:sync-set', index: 3 },
+        ]);
     }
 
     process.stdout.write(JSON.stringify(rows));

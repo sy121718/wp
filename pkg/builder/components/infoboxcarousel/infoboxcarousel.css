@@ -241,10 +241,9 @@
 }
 
 /* 按钮：有链接时是 <a>，无链接时是 <span>，外观一致。 */
+& span.sky-ifc-btn { display: inline-flex; align-items: center; justify-content: center; }
 & .sky-ifc-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  white-space: normal;
   margin-top: var(--sky-space-2, 4px);
   padding: var(--sky-space-4, 8px) var(--sky-space-6, 12px);
   border-radius: var(--sky-radius-pill, 999px);
@@ -254,7 +253,6 @@
   color: {{btnColor}};
   font-size: 0.88em;
   font-weight: 500;
-  text-decoration: none;
   transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 

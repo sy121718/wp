@@ -203,7 +203,14 @@ func filterProvider(ctx *core.RenderContext) (core.CollectionFilterOptionsProvid
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	return []string{"data-catalog-explorer"}, nil
+	classes = []string{"btn", "btn-secondary", "btn-ghost", "btn-icon", "btn-sm", "form-select"}
+	if len(v.Categories) > 0 || len(v.Brands) > 0 || v.ShowSaleOnly {
+		classes = append(classes, "checkbox")
+	}
+	if v.ShowPriceFilter {
+		classes = append(classes, "form-input")
+	}
+	return []string{"data-catalog-explorer"}, classes
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

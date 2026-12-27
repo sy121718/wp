@@ -53,12 +53,12 @@ body {
   padding: 0;
 }
 
-.sky-s-23acef .sky-list-item {
+.sky-s-dd1fd3 .sky-list-item {
   display: flex;
   align-items: flex-start;
   width: max-content;
   max-width: 100%;
-  gap: var(--sky-space-5, 10px);
+  gap: 10px;
   padding: calc(10px / 2) 0;
 }
 

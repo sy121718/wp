@@ -116,7 +116,7 @@ function numberRow(
     range.value = String(value);
     range.setAttribute('aria-label', label);
     var num = document.createElement('input');
-    num.type = 'number'; num.className = 'wb-size-value';
+    num.type = 'number'; num.className = 'wb-size-value form-input form-input--sm';
     num.min = String(min); num.max = String(max); num.step = String(step);
     num.value = String(Math.round(value));
     num.setAttribute('aria-label', label);
@@ -170,6 +170,7 @@ export function responsiveGradientField(ctx: ControlContext, label: string, path
     }
     if (!model) {
         var input = document.createElement('input');
+        input.className = 'form-input form-input--sm';
         input.type = 'text';
         input.placeholder = 'linear-gradient(180deg, #000000 0%, #ffffff 100%)';
         input.value = raw;

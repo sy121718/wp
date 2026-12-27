@@ -117,7 +117,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed product_nav.jet
+//go:embed product_nav.html
 var pnvTemplate string
 
 func init() {

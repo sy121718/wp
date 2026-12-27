@@ -309,7 +309,7 @@ func (p *cssSourceParser) run() error {
 		// @hover / @active 是样式桶专用指令；校验的是指令后的真实选择器，
 		// 不是带前缀的整串。
 		selForCheck := selector
-		for _, directive := range []string{"@hover ", "@active ", "@starting-style "} {
+		for _, directive := range []string{"@hover ", "@local-hover ", "@active ", "@starting-style "} {
 			if strings.HasPrefix(selForCheck, directive) {
 				selForCheck = strings.TrimSpace(strings.TrimPrefix(selForCheck, directive))
 				break
@@ -326,13 +326,18 @@ func (p *cssSourceParser) run() error {
 		scoped := replaceAmp(selector, p.scope)
 		switch {
 
-		case strings.HasPrefix(selector, "@hover "):
-			rawSel := strings.TrimSpace(strings.TrimPrefix(selector, "@hover"))
-			if err := requireBucketPseudo(rawSel, "@hover", ":hover", ":focus"); err != nil {
+		case strings.HasPrefix(selector, "@hover "), strings.HasPrefix(selector, "@local-hover "):
+			directive, rawSel, _ := strings.Cut(selector, " ")
+			rawSel = strings.TrimSpace(rawSel)
+			if err := requireBucketPseudo(rawSel, directive, ":hover", ":focus"); err != nil {
 				return cssApplyError(i+1, "%v", err)
 			}
 			scoped = replaceAmp(rawSel, p.scope)
-			p.buckets.AddHover(scoped, decls)
+			if directive == "@local-hover" {
+				p.buckets.AddLocalHover(scoped, decls)
+			} else {
+				p.buckets.AddHover(scoped, decls)
+			}
 		case strings.HasPrefix(selector, "@active "):
 			rawSel := strings.TrimSpace(strings.TrimPrefix(selector, "@active"))
 			if err := requireBucketPseudo(rawSel, "@active", ":active"); err != nil {

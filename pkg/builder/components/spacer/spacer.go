@@ -32,5 +32,5 @@ func init() {
 	core.RegisterTemplate("spacer", spacerTemplate)
 }
 
-//go:embed spacer.jet
+//go:embed spacer.html
 var spacerTemplate string

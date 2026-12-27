@@ -92,11 +92,11 @@ export const apiMethods: EditorMethods<
         var self = this as EditorInstance & { _autoSaveTimer?: ReturnType<typeof setTimeout> };
         if (self._autoSaveTimer) clearTimeout(self._autoSaveTimer);
         self._autoSaveTimer = undefined;
-        if (this.saveState !== 'dirty') return;
+        if (this._exitPending || this.saveState !== 'dirty') return;
         self._autoSaveTimer = setTimeout(function () {
             self._autoSaveTimer = undefined;
             // 期间已保存或失败（error 不自动重试）都不触发；正在保存则交给排队流程。
-            if (self.saveState !== 'dirty') return;
+            if (self._exitPending || self.saveState !== 'dirty') return;
             void self.saveDraft();
         }, AUTO_SAVE_IDLE_MS);
     },
@@ -105,7 +105,6 @@ export const apiMethods: EditorMethods<
     },
     async saveDraft() {
         var self = this as EditorInstance & {
-            _saveRunning?: Promise<boolean>;
             _saveQueued?: boolean;
             _autoSaveTimer?: ReturnType<typeof setTimeout>;
         };
@@ -142,10 +141,13 @@ export const apiMethods: EditorMethods<
                 getHost().afterSave(self, savedDocument);
                 return true;
             } catch (error) {
+                self._draftFailed = true;
                 self.saveState = 'error';
-                var detail = errorDetail(error, self.doc);
-                var message = (error as Error).message || wbText('wbSaveNet', '网络连接失败，请重试；当前修改仍保留。');
-                self.setNotice(detail ? message + '：' + detail : message);
+                var detail = (error as EditorRequestError | null)?.status === 422 ? errorDetail(error, self.doc) : '';
+                var message = self.feedback?.requestReason(error, error instanceof TypeError
+                    ? wbText('wbSaveNet', '网络连接失败，请重试；当前修改仍保留。')
+                    : wbText('wbSaveRetry', '请检查网络后重试，当前修改仍保留在画布中。'));
+                if (message) self.feedback?.fail('save', detail ? message + '\n' + detail : message);
                 return false;
             } finally {
                 self.busy = false;
@@ -159,12 +161,14 @@ export const apiMethods: EditorMethods<
         return run;
     },
     afterSave(data, savedDocument) {
+        this._draftFailed = false;
         data = data || {};
         this.draftVersion = Number(data['draftVersion'] || data['version'] || this.draftVersion);
         // 请求发出后的输入尚未持久化，不能被迟到的成功响应标记为已保存。
         var unchanged = savedDocument === JSON.stringify(this.doc);
         this.saveState = unchanged ? 'saved' : 'dirty';
         if (unchanged) {
+            this.feedback?.clear('save');
             this.clearBackup();
             if (!this.notice.startsWith(wbText('wbSys148', '已自动调整继承值：'))) {
                 this.notice = wbFormat(wbText('wbSavedVer', '已保存 · 版本 {version}'), { version: this.draftVersion });

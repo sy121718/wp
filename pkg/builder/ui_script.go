@@ -28,7 +28,7 @@ var uiBaseClasses = []string{
 	"wb-btn", "wb-btn-primary", "wb-btn-secondary", "wb-btn-ghost", "wb-icon-btn",
 
 	"form-input", "form-select", "form-textarea", "form-label", "form-hint", "form-error",
-	"form-group", "checkbox",
+	"form-group", "checkbox", "radio",
 
 	"wbs",
 
@@ -37,6 +37,8 @@ var uiBaseClasses = []string{
 	"card", "card-header", "card-title", "card-body",
 
 	"table-wrap", "data-table", "data-table-wide",
+
+	"pagination-pages",
 
 	"badge", "badge-success", "badge-warning", "badge-danger", "badge-info", "badge-mute",
 	"dot",
@@ -56,10 +58,11 @@ var uiBlocks = []uiBlock{
 	{file: "site-product.js", attrs: []string{"data-site-product"}, noStyle: true},
 	{file: "site-variant.js", attrs: []string{"data-sky-variant-field"}, noStyle: true},
 	// 先注册写请求基座，再挂载原生表单监听器。纯展示和本地浮层不加载两者。
-	{file: "request.js", attrs: []string{"data-write"}, noStyle: true},
-	{file: "native-form.js", attrs: []string{"data-write"}, noStyle: true},
-	{file: "site-user.js", attrs: []string{"data-user-form"}, noStyle: true},
-	{file: "site-commerce.js", attrs: []string{"data-site-cart"}, noStyle: true},
+	{file: "request.js", attrs: []string{"data-write", "data-write-host", "data-read-target"}, noStyle: true},
+	{file: "read.js", attrs: []string{"data-read-target"}, noStyle: true, scanControl: true, publishedOnly: true},
+	{file: "native-form.js", attrs: []string{"data-write", "data-write-host"}, noStyle: true},
+	{file: "site-user.js", attrs: []string{"data-user-form"}, noStyle: true, scanControl: true},
+	{file: "site-commerce.js", attrs: []string{"data-site-cart"}, noStyle: true, scanControl: true},
 	{file: "site-orders.js", attrs: []string{"data-site-orders"}, noStyle: true},
 	{file: "requires_js.js", attrs: []string{"data-requires-js"}, noStyle: true},
 	{file: "spring.js", needsPrimitives: true, attrs: []string{"data-hold-confirm", "data-wb-vernier", "data-wb-seg"}, scanControl: true},

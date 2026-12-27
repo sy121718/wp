@@ -161,7 +161,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed ditherbg.jet
+//go:embed ditherbg.html
 var componentTemplate string
 
 //go:embed assets/enhance.js

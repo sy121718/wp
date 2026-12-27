@@ -1,7 +1,7 @@
 // Package collectionloop 提供「集合循环」通用组件：把子节点按数据集合逐项复刻。
 //
 // 数据来源有两条：
-//   - 集合源（content:article / content:product / content:category），由内容模块注册到 CollectionResolver；
+//   - 集合源（content:article / content:product / content:article_category），由内容模块注册到 CollectionResolver；
 //   - 数组字段（product.images / article.tags），从当前实体解析出的 JSON 数组。
 //
 // 子节点在复制上下文里渲染：绑定写 item.xxx 或实体前缀（product.name / article.title）
@@ -26,7 +26,7 @@ const templateName = "collectionloop"
 const (
 	SourceArticle  = "content:article"
 	SourceProduct  = "content:product"
-	SourceCategory = "content:category"
+	SourceCategory = "content:article_category"
 )
 
 const (
@@ -82,7 +82,7 @@ type Props struct {
 	Advanced core.AdvancedProps `json:"advanced" ct:"group"`
 
 	// Source 是集合源；留空表示改用当前实体的数组字段。
-	Source string `json:"source,omitempty" ct:"select,=当前实体数组字段,content:article=文章集合,content:product=商品集合,content:category=分类集合,sec=data,label=数据来源" l10n:"-"`
+	Source string `json:"source,omitempty" ct:"select,=当前实体数组字段,content:article=文章集合,content:product=商品集合,content:article_category=分类集合,sec=data,label=数据来源" l10n:"-"`
 
 	// Field 是当前实体里的数组字段路径，如 product.images、article.tags。
 	Field string `json:"field,omitempty" ct:"text,maxlen=64,sec=data,label=数组字段" l10n:"-"`
@@ -110,7 +110,7 @@ type Props struct {
 	// 无论是否增强，页码链接始终指向当前文档的静态页锚点。
 	FilterEndpoint string `json:"filterEndpoint,omitempty" ct:"url,maxlen=200,sec=data,label=外部筛选分页接口" l10n:"-"`
 
-	EmptyMode string `json:"emptyMode,omitempty" ct:"select,text=显示提示,hide=隐藏组件,node=用空态子节点,sec=data,label=空数据" l10n:"-"`
+	EmptyMode string `json:"emptyMode,omitempty" ct:"select,text=显示提示,hide=隐藏组件,node=用空态子节点,default=text,sec=data,label=空数据" l10n:"-"`
 	EmptyText string `json:"emptyText,omitempty" ct:"text,maxlen=60,sec=data,label=空态文案" l10n:"plain"`
 }
 
@@ -176,7 +176,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed collectionloop.jet
+//go:embed collectionloop.html
 var collectionloopTemplate string
 
 func effectiveLimit(v int) int {

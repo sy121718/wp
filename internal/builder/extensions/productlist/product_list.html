@@ -1,0 +1,295 @@
+<div class="{{ .Classes }}" data-sky-product-list{{ if .V.Sample }} data-sky-loop-sample="1"{{ end }}{{ if .V.CatalogMode }} data-catalog-hide-prices{{ end }}{{ if .V.DataURL }} data-site-catalog{{ if len(.V.CardTemplate) }} data-catalog-title-field="{{ .V.TitleField }}" data-catalog-image-field="{{ .V.ImageField }}" data-catalog-price-field="{{ .V.PriceField }}" data-catalog-compare-field="{{ .V.ComparePriceField }}"{{ end }} data-catalog-link-field="{{ .V.LinkField }}" data-catalog-link-prefix="{{ .V.LinkPrefix }}" data-site-read="{{ .V.DataURL }}" data-site-view="catalog" data-catalog-category-single="{{ .V.CategorySingle }}" data-catalog-default-query="{{ .V.PushQuery }}" data-catalog-currency="{{ .V.Currency }}" data-catalog-empty="{{ if .V.EmptyText }}{{ .V.EmptyText }}{{ else }}{{ t("plEmpty", "暂无商品") }}{{ end }}"{{ if .V.HasPager }} data-catalog-prev="{{ t("sitePrdsPrev", "上一页") }}" data-catalog-next="{{ t("sitePrdsNext", "下一页") }}"{{ end }}{{ end }}>
+{{ if .V.DataURL }}<template data-catalog-card><li class="sky-product-list-item"{{ if .V.QuickView }} data-quick-view-card{{ end }}>
+{{ if len(.V.CardTemplate) }}
+    {{ range _, child := .V.CardTemplate }}{{ include "_nodewrap" child }}{{ end }}
+{{ else }}
+{{ if .V.ImageField }}<a class="sky-product-list-media" data-catalog-link tabindex="-1" aria-hidden="true"><img data-catalog-image="{{ .V.ImageField }}" data-catalog-alt="{{ .V.ImageAltField }}" loading="lazy" decoding="async"></a>{{ end }}
+<div class="sky-product-list-body">
+{{- if .V.TitleField -}}
+    <{{ .V.TitleTag }} class="sky-product-list-title"><a data-catalog-link data-catalog-value="{{ .V.TitleField }}"></a></{{ .V.TitleTag }}>
+{{- end }}
+{{ if .V.PriceField && !.V.CatalogMode -}}
+    <div class="sky-product-list-price-row"><span class="sky-product-list-price" data-catalog-price="{{ .V.PriceField }}"></span>
+    {{- if .V.ComparePriceField -}}
+        <span class="sky-product-list-compare" data-catalog-price="{{ .V.ComparePriceField }}"></span>
+    {{- end -}}
+    </div>
+{{- end }}
+{{ if .V.TagsField }}<ul class="sky-product-list-tags" data-catalog-tags="{{ .V.TagsField }}"></ul>{{ end }}<span class="sky-product-list-new" data-catalog-new hidden>{{ t("sitePrdsNew", "新品") }}</span></div>
+{{ end }}
+{{ if .V.QuickView -}}
+    <button type="button" class="sky-product-list-quick btn btn-secondary" data-quick-view aria-label="{{ t("quickview", "快速预览") }}">
+    {{- if .V.QuickViewLabel -}}
+        {{ .V.QuickViewLabel }}
+    {{- else -}}
+        {{ t("quickview", "快速预览") }}
+    {{- end -}}
+    </button>
+{{- end -}}
+</li>
+{{- range _, f := .V.CardFields -}}
+    <span data-card-node="{{ f.NodeID }}" data-card-prop="{{ f.Key }}" data-card-field="{{ f.Binding.Field }}" data-card-before="{{ f.Binding.Before }}" data-card-after="{{ f.Binding.After }}" data-card-fallback="{{ f.Binding.Fallback }}"{{ if f.Binding.HideWhenEmpty }} data-card-hide{{ end }}></span>
+{{- end -}}
+</template>{{ end }}
+{{ if .V.QuickView }}<dialog class="sky-product-list-quick-dialog" data-quick-view-dialog aria-label="{{ t("quickview", "快速预览") }}">
+<div class="sky-product-list-quick-panel">
+<button type="button" class="sky-product-list-quick-close btn btn-ghost btn-icon" data-quick-view-close aria-label="{{ t("navActClose", "关闭") }}">&times;</button>
+<img class="sky-product-list-quick-image" data-quick-view-image alt="" loading="lazy" decoding="async">
+<div class="sky-product-list-quick-info">
+<h3 class="sky-product-list-quick-title" data-quick-view-title></h3>
+<p class="sky-product-list-quick-price" data-quick-view-price></p>
+<p class="sky-product-list-quick-compare" data-quick-view-compare hidden></p>
+<a class="sky-product-list-quick-link btn btn-primary" data-quick-view-link href="#">{{ t("quickviewdetail", "查看详情") }}</a>
+</div>
+</div>
+</dialog>{{ end }}
+<p data-site-status role="status" aria-live="polite"></p>
+{{ if .V.ResetHref }}<div class="sky-product-list-catalog-head">
+{{ if .V.FilterPosition }}
+    {{ block catalogFilterToggle(size=.V.FilterCollapse ? "all" : "wide", expanded=.V.FilterCollapse != "closed") }}
+    <label class="sky-product-list-filter-toggle" :data-panel-size="size">
+        <input type="checkbox" role="switch" aria-label="{{ t("sitePrdsPanel", "显示筛选") }}"{{ if expanded }} checked{{ end }}>
+        <span class="btn btn-secondary">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                <path d="M3 7h4m5 0h9M3 17h9m5 0h4"/><circle cx="9.5" cy="7" r="2.5"/><circle cx="14.5" cy="17" r="2.5"/>
+            </svg>
+            {{ t("sitePrdsFilters", "筛选") }}
+            <span class="sky-product-list-chevron" aria-hidden="true"></span>
+        </span>
+    </label>
+    {{ end }}
+    {{ if !.V.FilterCollapse }}{{ yield catalogFilterToggle(size="narrow", expanded=false) }}{{ end }}
+{{ end }}
+{{ if .V.ShowSearch }}
+<form class="sky-product-list-search" role="search" method="get" data-catalog-search-form>
+    {{ range _, field := .V.FormFields }}<input type="hidden" :name="field.Name" :value="field.Value">{{ end }}
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></svg>
+    <input class="form-input" type="search" name="q" maxlength="64" :value=".V.SearchValue" placeholder="{{ t("sitePrdsFind", "搜索商品") }}" aria-label="{{ t("sitePrdsFind", "搜索商品") }}">
+    <a data-catalog-search-clear :href=".V.SearchClearHref" aria-label="{{ t("sitePrdsClear", "清除搜索") }}"{{ if !.V.SearchValue }} hidden{{ end }}>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7" aria-hidden="true"><path d="m4 4 8 8m0-8-8 8"/></svg>
+    </a>
+    <button type="submit" class="btn btn-primary">{{ t("sitePrdsGo", "搜索") }}</button>
+</form>
+{{ end }}
+<a data-catalog-reset :href=".V.ResetHref">{{ t("sitePrdsReset", "重置筛选") }}</a>
+</div>{{ end }}
+<div class="sky-product-list-layout"{{ if .V.FilterPosition }} data-filter-position="{{ .V.FilterPosition }}"{{ end }}>
+{{ if .V.FilterPosition -}}
+    <aside class="sky-product-list-filters" aria-label="{{ t("sitePrdsFilters", "筛选") }}">
+    <div class="sky-product-list-filter-clip">
+    <div class="sky-product-list-filter-body">
+    {{- range _, section := .V.FilterSections -}}
+        <div class="sky-product-list-filter sky-product-list-filter-{{ section.Kind }}"{{ if section.CaretIcon }} data-caret="{{ section.CaretIcon }}"{{ end }}{{ if not section.Multi }} data-multi="off"{{ end }}>
+<h3 class="sky-product-list-filter-title">
+    {{- if section.Kind == "categories" -}}{{ t("sitePrdsCat", "分类") }}
+    {{- else if section.Kind == "brands" -}}{{ t("sitePrdsBrand", "品牌") }}
+    {{- else if section.Kind == "tags" -}}{{ t("sitePrdsTag", "标签") }}
+    {{- else -}}{{ section.Title }}{{- end -}}
+</h3>
+{{ if section.Render == "tree" -}}
+    <ul class="sky-product-list-tree">
+    {{- block productFilterNodes(nodes=section.Tree) -}}
+        {{ range _, item := nodes }}
+        <li class="sky-product-list-node" data-depth="{{ item.Depth }}" data-state="{{ item.State }}">
+            {{ if len(item.Children) }}
+            <details class="sky-product-list-node-group"{{ if item.Open }} open{{ end }}>
+                <summary class="sky-product-list-node-caret-row">{{ section.CaretSVG | raw }}
+            {{ end }}
+            <a :class='classList("sky-product-list-node-label", "is-active", item.State == "all", "is-partial", item.State == "partial")' :href="item.Option.Href" data-catalog-query="{{ item.Option.ActionQuery }}" data-catalog-category="{{ item.Subtree }}"{{ if item.State == "all" }} aria-current="true"{{ end }}>
+                {{ if section.Multi }}<input type="checkbox" class="sky-product-list-node-box" aria-hidden="true" tabindex="-1"{{ if item.State == "all" }} checked{{ end }}>{{ end }}
+                {{ item.Option.Label }}
+            </a>
+            {{ if len(item.Children) }}
+                </summary>
+                <ul class="sky-product-list-node-children">{{ yield productFilterNodes(nodes=item.Children) }}</ul>
+            </details>
+            {{ end }}
+        </li>
+        {{ end }}
+    {{- end -}}
+    </ul>
+{{- else -}}
+    <ul class="sky-product-list-filter-options">
+    {{- range _, opt := section.Options -}}
+        <li>
+        {{- if opt.Disabled -}}
+            <span class="sky-product-list-filter-option is-disabled" title="{{ opt.DisabledHint }}">{{ opt.Label }}</span>
+        {{- else -}}
+            <a :class='classList("sky-product-list-filter-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a>
+        {{- end -}}
+        </li>
+    {{- end -}}
+    </ul>
+{{- end }}
+</div>{{ end }}{{ if .V.HasRatingSection }}<div class="sky-product-list-filter sky-product-list-filter-rating">
+<h3 class="sky-product-list-filter-title">{{ t("sitePrdsRating", "评分") }}</h3>
+<ul class="sky-product-list-filter-options">
+{{- range _, opt := .V.RatingOptions -}}
+    <li><a :class='classList("sky-product-list-filter-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a></li>
+{{- end -}}
+</ul>
+</div>{{ end }}{{ if .V.HasPriceSection }}<div class="sky-product-list-filter sky-product-list-filter-price">
+<h3 class="sky-product-list-filter-title">{{ t("sitePrdsPrice", "价格") }}</h3>
+{{ if len(.V.PriceOptions) > 0 -}}
+    <ul class="sky-product-list-filter-options">
+    {{- range _, opt := .V.PriceOptions -}}
+        <li><a :class='classList("sky-product-list-filter-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a></li>
+    {{- end -}}
+    </ul>
+{{- end }}
+{* 价格查询由前端读取并更新公开JSON，静态表单与输入保持原位。 *}
+{{ if .V.ShowPriceSlider }}<form class="sky-product-list-price-slider" method="get" data-catalog-price-form>
+{{ range _, field := .V.FormFields }}{{ if field.Name != "minPrice" && field.Name != "maxPrice" }}<input type="hidden" :name="field.Name" :value="field.Value">{{ end }}{{ end }}
+{{ if .V.SearchValue }}<input type="hidden" name="q" :value=".V.SearchValue">{{ end }}
+<label class="sky-product-list-price-field"><span class="sky-product-list-price-label">{{ t("sitePrdsMin", "最低") }}</span><input class="sky-product-list-price-range" type="range" name="minPrice" min="{{ .V.PriceBoundMin }}" max="{{ .V.PriceBoundMax }}" step="1" value="{{ .V.PriceFromValue }}" aria-label="{{ t("sitePrdsMinAria", "最低价") }}"><output class="sky-product-list-price-value" :data-currency=".V.Currency">{{ .V.PriceFromValue }}</output></label>
+<label class="sky-product-list-price-field"><span class="sky-product-list-price-label">{{ t("sitePrdsMax", "最高") }}</span><input class="sky-product-list-price-range" type="range" name="maxPrice" min="{{ .V.PriceBoundMin }}" max="{{ .V.PriceBoundMax }}" step="1" value="{{ .V.PriceToValue }}" aria-label="{{ t("sitePrdsMaxAria", "最高价") }}"><output class="sky-product-list-price-value" :data-currency=".V.Currency">{{ .V.PriceToValue }}</output></label>
+<button class="sky-product-list-price-apply btn btn-secondary" type="submit">{{ t("sitePrdsApply", "应用价格") }}</button>
+</form>{{ end }}
+</div>{{ end }}</div></div></aside>{{ end }}
+<div class="sky-product-list-main">
+{{ if .V.ShowSort || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale }}<div class="sky-product-list-toolbar">{{ end }}
+{{ if len(.V.SortOptions) > 0 -}}
+    <div class="sky-product-list-tool"><span class="sky-product-list-tool-label">{{ t("sitePrdsSort", "排序") }}</span><ul class="sky-product-list-tool-options">
+    {{- range _, opt := .V.SortOptions -}}
+        <li>
+        {{- if opt.Disabled -}}
+            <span class="sky-product-list-tool-option is-disabled" title="{{ opt.DisabledHint }}">{{ opt.Label }}</span>
+        {{- else -}}
+            <a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a>
+        {{- end -}}
+        </li>
+    {{- end -}}
+    </ul></div>
+{{- end }}
+{{ if len(.V.PageSizeOptions) > 0 -}}
+    <div class="sky-product-list-tool"><span class="sky-product-list-tool-label">{{ t("sitePrdsPgSize", "每页") }}</span><ul class="sky-product-list-tool-options">
+    {{- range _, opt := .V.PageSizeOptions -}}
+        <li><a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a></li>
+    {{- end -}}
+    </ul></div>
+{{- end }}
+{{ if len(.V.ColumnOptions) > 0 -}}
+    <div class="sky-product-list-tool"><span class="sky-product-list-tool-label">{{ t("sitePrdsView", "视图") }}</span><ul class="sky-product-list-tool-options">
+    {{- range _, opt := .V.ColumnOptions -}}
+        <li><a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ if opt.Label == "list" }}{{ t("sitePrdsList", "列表") }}{{ else }}{{ sprintf(t("sitePrdsCols", "%s 列"), opt.Label) }}{{ end }}</a></li>
+    {{- end -}}
+    </ul></div>
+{{- end }}
+{{ if len(.V.OnSaleOptions) > 0 -}}
+    <div class="sky-product-list-tool"><span class="sky-product-list-tool-label">{{ t("sitePrdsOnSale", "在售") }}</span><ul class="sky-product-list-tool-options">
+    {{- range _, opt := .V.OnSaleOptions -}}
+        <li><a :class='classList("sky-product-list-tool-option", "is-active", opt.Active)' :href="opt.Href" data-catalog-query="{{ opt.ActionQuery }}"{{ if opt.Active }} aria-current="true"{{ end }}>{{ opt.Label }}</a></li>
+    {{- end -}}
+    </ul></div>
+{{- end }}
+{{ if .V.ShowSort || .V.ShowPageSize || .V.ShowColumns || .V.ShowOnSale }}</div>{{ end }}
+<div data-catalog-results>
+{{- if .V.Empty -}}
+    <p class="sky-product-list-empty">
+    {{- if .V.EmptyText -}}
+        {{ .V.EmptyText }}
+    {{- else -}}
+        {{ t("plEmpty", "暂无商品") }}
+    {{- end -}}
+    </p>
+{{- else }}
+<ul class="sky-product-list-items">
+{{ range _, card := .V.Cards }}<li class="sky-product-list-item"
+    {{- if card.ID }} data-catalog-id="{{ card.ID }}"{{ end }}
+    {{- if .V.QuickView }} data-quick-view-card data-quick-id="{{ card.ID }}" data-quick-title="{{ card.Title }}" data-quick-image="{{ card.ImageURL }}" data-quick-price="{{ card.Price }}" data-quick-compare="{{ card.ComparePrice }}" data-quick-url="{{ card.Href }}"{{ end }}>
+{{ if len(card.Nodes) }}
+    {{ range _, child := card.Nodes }}{{ include "_nodewrap" child }}{{ end }}
+{{ else }}
+{{ if card.HasImage -}}
+    <a class="sky-product-list-media"{{ if card.Href }} :href="card.Href"{{ end }} tabindex="-1" aria-hidden="true">
+    {{- if .V.ShowDiscountBadge && card.HasDiscount -}}
+        <span class="sky-product-list-discount">{{ card.DiscountPercent }}</span>
+    {{- end -}}
+    <img class="sky-product-list-img-main" :src="card.ImageURL"
+        {{- if card.ImageWidth }} width="{{ card.ImageWidth }}" height="{{ card.ImageHeight }}"{{ end }}
+        {{- if card.ImageSrcset }} srcset="{{ card.ImageSrcset }}" sizes="{{ card.ImageSizes }}"{{ end }} alt="{{ card.ImageAlt }}" loading="lazy" decoding="async">
+    {{- if card.HasSecondImage -}}
+        <img class="sky-product-list-img-alt" :src="card.SecondImageURL" alt="" loading="lazy" decoding="async">
+    {{- end -}}
+    </a>
+{{- end }}
+<div class="sky-product-list-body">
+{{ if card.HasBrand }}<span class="sky-product-list-brand">{{ card.Brand }}</span>{{ end }}
+{{ if card.HasTitle -}}
+    <{{ card.TitleTag }} class="sky-product-list-title">
+    {{- if card.Href -}}
+        <a :href="card.Href">{{ card.Title }}</a>
+    {{- else -}}
+        {{ card.Title }}
+    {{- end -}}
+    </{{ card.TitleTag }}>
+{{- end }}
+{{ if card.HasPrice && !.V.CatalogMode -}}
+    <div class="sky-product-list-price-row"><span class="sky-product-list-price">{{ card.Price }}</span>
+    {{- if card.HasComparePrice -}}
+        <span class="sky-product-list-compare">{{ card.ComparePrice }}</span>
+    {{- end -}}
+    </div>
+{{- end }}
+{{ if len(card.Tags) > 0 -}}
+    <ul class="sky-product-list-tags">
+    {{- range _, tag := card.Tags -}}
+        <li class="sky-product-list-tag">{{ tag }}</li>
+    {{- end -}}
+    </ul>
+{{- end }}
+{{- if card.IsNew -}}
+    <span class="sky-product-list-new">{{ t("sitePrdsNew", "新品") }}</span>
+{{- end }}
+</div>
+{{ end }}
+{{ if .V.QuickView -}}
+    <button type="button" class="sky-product-list-quick btn btn-secondary" data-quick-view aria-label="{{ t("quickview", "快速预览") }}">
+    {{- if .V.QuickViewLabel -}}
+        {{ .V.QuickViewLabel }}
+    {{- else -}}
+        {{ t("quickview", "快速预览") }}
+    {{- end -}}
+    </button>
+{{- end }}
+</li>{{ end }}
+</ul>
+{{ end }}
+</div>
+{{ if .V.HasPager -}}
+    <nav data-catalog-pager class="pagination-pages" aria-label="{{ t("sitePrdsPager", "分页") }}" data-catalog-current="{{ t("sitePrdsCurPage", "第 %s 页") }}"{{ if !len(.V.PageItems) }} hidden{{ end }}>
+    {{- if len(.V.PageItems) -}}
+        {{- if .V.HasPrev -}}
+            <a class="pagination-btn" :href=".V.PrevLink.Href" data-catalog-page="{{ .V.PrevPage }}" rel="prev">{{ t("sitePrdsPrev", "上一页") }}</a>
+        {{- else -}}
+            <span class="pagination-btn is-disabled" aria-disabled="true">{{ t("sitePrdsPrev", "上一页") }}</span>
+        {{- end -}}
+        {{- range _, pg := .V.PageItems -}}
+            {{- if pg.Gap -}}
+                <span class="pagination-btn is-disabled" aria-hidden="true">…</span>
+            {{- else if pg.Link.Active -}}
+                <span class="pagination-btn is-active" aria-current="page" tabindex="-1" aria-label="{{ sprintf(t("sitePrdsCurPage", "第 %s 页"), pg.Link.Label) }}">{{ pg.Link.Label }}</span>
+            {{- else -}}
+                <a class="pagination-btn" :href="pg.Link.Href" data-catalog-page="{{ pg.Link.Label }}">{{ pg.Link.Label }}</a>
+            {{- end -}}
+        {{- end -}}
+        {{- if .V.HasNext -}}
+            <a class="pagination-btn" :href=".V.NextLink.Href" data-catalog-page="{{ .V.NextPage }}" rel="next">{{ t("sitePrdsNext", "下一页") }}</a>
+        {{- else -}}
+            <span class="pagination-btn is-disabled" aria-disabled="true">{{ t("sitePrdsNext", "下一页") }}</span>
+        {{- end -}}
+    {{- end }}
+    </nav>
+{{- end }}
+{{ if .V.HasListPageLink -}}
+    <p class="sky-product-list-more"><a class="sky-product-list-more-link" :href=".V.ListPageLinkHref"{{ if .V.ListPageNewTab }} target="_blank" rel="noopener noreferrer"{{ end }}>
+    {{- if .V.ListPageLinkText -}}
+        {{ .V.ListPageLinkText }}
+    {{- else -}}
+        {{ t("plAll", "全部商品") }}
+    {{- end -}}
+    </a></p>
+{{- end }}
+</div>
+</div>
+</div>

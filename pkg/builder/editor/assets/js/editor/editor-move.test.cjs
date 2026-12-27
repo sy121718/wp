@@ -1,32 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const vm = require('node:vm');
-
-function stripModuleSyntax(src) {
-    const exported = [];
-    const body = src
-        .replace(/\bimport\s*\{([\s\S]*?)\}\s*from\s*["'][^"']+["']\s*;?/g, function (_, bindings) {
-            return bindings.split(',').map(function (part) {
-                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
-                return m ? 'var ' + m[2] + ' = typeof ' + m[1] + ' !== "undefined" ? ' + m[1] + ' : undefined;' : '';
-            }).join('');
-        })
-        .replace(/\bexport\s*\{([\s\S]*?)\}\s*;?/g, function (_, list) {
-            list.split(',').forEach(function (part) {
-                const m = part.trim().match(/^([A-Za-z_$][\w$]*)\s+as\s+([A-Za-z_$][\w$]*)$/);
-                if (m) exported.push([m[2], m[1]]);
-                else if (part.trim()) exported.push([part.trim(), part.trim()]);
-            });
-            return '';
-        })
-        .replace(/\bexport\s+(?=(?:async\s+)?(?:function|const|var|let|class)\b)/g, '');
-    const assign = exported.map(function (pair) {
-        return 'globalThis[' + JSON.stringify(pair[0]) + ']=' + pair[1] + ';';
-    }).join('');
-    return '(function(){\n' + body + '\n' + assign + '\n})();';
-}
-
+const { nodesMethods } = require('./methods/nodes.js');
 
 // moveNode/moveNodeOrder 的行为测试：树拖拽与画布内重排共用这一落地实现
 // （tree.js 的 x-wb-node drop 与 shortcuts.js 的 wb-canvas-drop 都调它）。
@@ -35,30 +9,10 @@ function stripModuleSyntax(src) {
 // 结构型对齐（tabs/accordion 的标签数组）依赖 catalog.alignFromChildren 的真实实现，
 // 在组件契约测试里覆盖；这里钉的是 moveNode 对对齐入口的调用与否。
 
-function loadMethods() {
-    // 产物导出是文末 `export { nodesMethods };` 块，剥掉后剩 `const nodesMethods` ——
-    // vm 顶层 const 不挂 context，改成 var 取回。只换加载方式，断言不动。
-    const source = stripModuleSyntax(fs.readFileSync(__dirname + '/methods/nodes.js', 'utf8'));
-    // nodes.js 从 core/catalog import 的模块级依赖按真实语义给桩：
-    // MAX_NEST_DEPTH 用 core.js 的真实值；alignKeyOf/alignFromChildren 用最小等价实现
-    //（本测试的树只用 core.container —— 非结构型，alignKeyOf 恒空 → 对齐分支不触发，
-    // 但 moveNodeOrder 仍要求 alignKeyOf(parent.type) 可调用不抛错）。
-    const ctx = vm.createContext({
-        console, JSON,
-        MAX_NEST_DEPTH: 8,
-        alignKeyOf(type) { return ''; },
-        alignFromChildren(type, list, children, action) { return null; }
-    });
-    vm.runInContext(source, ctx, { filename: 'methods/nodes.js' });
-    return ctx.nodesMethods;
-}
-
-// 最小实例：nodes.js 依赖的查找/同步方法按真实语义给桩或从方法集取。
-// 这里直接用方法集里的 findLocation 系（若存在），否则补最小等价实现。
+// 最小实例：直接复用真实编译产物 methods/nodes.js 与其依赖模块。
 function editor() {
-    const m = loadMethods();
     const wb = Object.assign({
-        doc: null, selectedId: '',
+        doc: null, selectedId: '', device: 'desktop',
         undoStack: [], redoStack: [], renders: 0,
         snapshot() { this.undoStack.push(JSON.stringify(this.doc)); },
         renderTree() { this.renders++; },
@@ -67,7 +21,7 @@ function editor() {
         renderUI() {},
         syncAlignFromChildren(parent, op) { this.aligns = this.aligns || []; this.aligns.push([parent.id, op.op, op.index, op.to]); },
         // findLocation 由 nodes.js 自带；containsNode/isInsideTarget/maxDepth 同。
-    }, m);
+    }, nodesMethods);
     return wb;
 }
 

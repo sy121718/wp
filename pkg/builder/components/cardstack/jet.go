@@ -46,6 +46,8 @@ type View struct {
 
 	DeckLoop bool
 
+	DeckStage bool
+
 	Empty bool
 
 	EmptyText string
@@ -102,6 +104,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	hoverManual := hover && !flipbook && isTactileShape(shape)
 	drag := trigger == TriggerDrag
 	deck := trigger == TriggerDeck
+	deckStage := deck && p.DeckLayout == "stage"
 	slide := trigger == TriggerSlide
 	deckVertical := deck && effectiveDeckDirection(p) == "vertical"
 	if source := collectionSource(p); source != "" {
@@ -113,9 +116,13 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		if err != nil {
 			return View{}, err
 		}
+		deckIdx := len(cards) / 2
+		if deckStage {
+			deckIdx = 0
+		}
 		return View{
 			Cards: cards, Collection: true,
-			Drag: drag, Deck: deck, Hover: hover, Flipbook: flipbook, HoverManual: hoverManual, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
+			Drag: drag, Deck: deck, Hover: hover, Flipbook: flipbook, HoverManual: hoverManual, DeckIndex: deckIdx, DeckLoop: p.DeckLoop, DeckStage: deckStage,
 			Empty: len(cards) == 0, EmptyText: emptyText(p), HideEmpty: p.CollectionEmpty == "hide",
 			LinkText: linkText(p), Slide: slide, PageTotal: len(cards),
 			DeckVertical: deckVertical, DeckArrows: p.DeckArrows, DeckClickNext: p.DeckClick == deckClickNext,
@@ -129,9 +136,13 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	for i := range cards {
 		cards[i] = CardView{Label: strconv.Itoa(i + 1)}
 	}
+	deckIdx := len(cards) / 2
+	if deckStage {
+		deckIdx = 0
+	}
 	return View{
 		Cards: cards, HasContent: hasContent(node),
-		Drag: drag, Deck: deck, Hover: hover, Flipbook: flipbook, HoverManual: hoverManual, DeckIndex: len(cards) / 2, DeckLoop: p.DeckLoop,
+		Drag: drag, Deck: deck, Hover: hover, Flipbook: flipbook, HoverManual: hoverManual, DeckIndex: deckIdx, DeckLoop: p.DeckLoop, DeckStage: deckStage,
 		Slide: slide, PageTotal: len(cards),
 		DeckVertical: deckVertical, DeckArrows: p.DeckArrows, DeckClickNext: p.DeckClick == deckClickNext,
 		ZoomGroup: zoomGroup(ctx.DOMID(node.ID)), Zoom: zoomEnabled(p), ListSemantics: !deck,
@@ -166,11 +177,8 @@ func resolveItems(node *core.Node, p *Props, ctx *core.RenderContext) ([]map[str
 				return nil, err
 			}
 
-			items = cropBySchema(items, schemas, p)
-			if err = checkFieldMapping(node.ID, p, items); err != nil {
-				return nil, err
-			}
-			return items, nil
+			// 首条内容可以没有摘要或封面。字段是否合法由目录决定，不能再把首项当成目录。
+			return cropBySchema(items, schemas, p), nil
 		}
 	}
 	if err = checkFieldMapping(node.ID, p, items); err != nil {
@@ -364,6 +372,9 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	}
 	if v.Deck {
 		attrs = append(attrs, "data-cardstack-deck")
+		if v.DeckStage {
+			attrs = append(attrs, "data-deck-layout")
+		}
 		if v.DeckClickNext {
 			attrs = append(attrs, "data-deck-click")
 		}

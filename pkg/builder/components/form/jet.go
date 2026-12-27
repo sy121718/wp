@@ -64,21 +64,50 @@ func BuildView(p *Props, nodeID, pagePath, projectID string) View {
 // DeclareFeatures 只登记实际渲染的控件能力，字段顺序和重复字段不影响结果。
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	attrs = []string{"data-write", "data-write-session", "data-site-read", "data-site-view", "data-requires-js", "data-write-status", "data-write-target", "data-write-swap"}
+	classes = []string{"btn", "btn-primary"}
 	var hasSelect, hasShowIf, hasStepper, hasTags, hasRange bool
+	var hasInput, hasTextarea, hasCheckbox, hasRadio bool
 	for _, f := range v.Fields {
-		hasSelect = hasSelect || f.Type == FieldSelect
+		switch f.Type {
+		case FieldSelect:
+			hasSelect = true
+		case FieldCheckbox:
+			hasCheckbox = true
+		case FieldRadio:
+			hasRadio = hasRadio || (f.RadioStyle != "pill" && len(f.Options) > 0)
+		case FieldTextarea:
+			hasTextarea = true
+		case FieldNumber:
+			hasInput = hasInput || !f.Stepper
+		case FieldText, FieldEmail, FieldDate, FieldTel, FieldURL:
+			hasInput = true
+		}
 		hasShowIf = hasShowIf || (f.Type != FieldHeading && f.ShowIfField != "")
 		hasStepper = hasStepper || (f.Type == FieldNumber && f.Stepper)
 		hasTags = hasTags || f.Type == FieldTags
 		hasRange = hasRange || f.Type == FieldRange
 	}
+	if hasInput {
+		classes = append(classes, "form-input")
+	}
+	if hasTextarea {
+		classes = append(classes, "form-textarea")
+	}
+	if hasCheckbox {
+		classes = append(classes, "checkbox")
+	}
+	if hasRadio {
+		classes = append(classes, "radio")
+	}
 	if hasSelect {
+		classes = append(classes, "form-select")
 		attrs = append(attrs, "data-ui-select")
 	}
 	if hasShowIf {
 		attrs = append(attrs, "data-show-if-field")
 	}
 	if hasStepper {
+		classes = append(classes, "wb-stepper")
 		attrs = append(attrs, "data-form-stepper")
 	}
 	if hasTags {
@@ -87,7 +116,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if hasRange {
 		attrs = append(attrs, "data-form-range")
 	}
-	return attrs, nil
+	return attrs, classes
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

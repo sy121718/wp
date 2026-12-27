@@ -173,21 +173,7 @@
   color: var(--sky-c-text, #111827);
 }
 
-& .sky-cart-drawer-close {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: var(--sky-radius-pill, 9999px);
-  background: var(--sky-c-surface-muted, #f3f4f6);
-  color: var(--sky-c-text, #111827);
-  font-size: 18px;
-  line-height: 1;
-  cursor: pointer;
-}
+& .sky-cart-drawer-close { width: 32px; height: 32px; background: var(--sky-c-surface-muted, #f3f4f6); color: var(--sky-c-text, #111827); font-size: 18px; line-height: 1; }
 
 & .sky-cart {
   display: flex;
@@ -265,36 +251,12 @@
 }
 
 & .sky-cart-qty-input {
-  width: 3.2rem;
-  height: 30px;
-  padding: 0 6px;
-  border: 1px solid var(--sky-c-border, #e5e7eb);
-  border-radius: var(--sky-radius-pill, 9999px);
-  background: var(--sky-c-surface-muted, #f3f4f6);
-  font-size: 13px;
-  font-weight: 600;
+  width: 4rem;
   text-align: center;
 }
 
 & .sky-cart-qty-submit {
-  height: 30px;
-  padding: 0 12px;
-  border: 0;
-  border-radius: var(--sky-radius-pill, 9999px);
-  background: var(--sky-c-surface-muted, #f3f4f6);
-  color: var(--sky-c-text, #111827);
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
   flex-shrink: 0;
-  cursor: pointer;
-}
-
-& .sky-cart-qty-submit[data-cart-remove] {
-  padding: 0 4px;
-  background: transparent;
-  color: var(--sky-c-text-muted, #6b7280);
-  font-weight: 500;
 }
 
 & .sky-cart-note {
@@ -332,19 +294,8 @@
 }
 
 & .sky-cart-checkout {
-  display: block;
   width: 100%;
-  box-sizing: border-box;
-  padding: 13px 20px;
-  border: 0;
-  border-radius: var(--sky-radius-pill, 9999px);
   background: {{drawerAccent}};
-  color: var(--sky-c-surface, #fff);
-  font-size: 14px;
-  font-weight: 700;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
 }
 
 & .sky-cart-clear {
@@ -352,15 +303,6 @@
   text-align: center;
 }
 
-& .sky-cart-clear button {
-  padding: 4px 8px;
-  border: 0;
-  background: transparent;
-  color: var(--sky-c-text-muted, #6b7280);
-  font-size: 12px;
-  text-decoration: underline;
-  cursor: pointer;
-}
 @endif
 
 @if drawerLeft

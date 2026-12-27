@@ -123,7 +123,7 @@ function makeWB() {
   // 只桩掉渲染 / 持久化 / 画布提交；节点查找与 AST 变更全部是真实实现。
   wb.snapshot = function () { wb.undoStack.push(JSON.stringify(wb.doc)); };
   wb.renderTree = function () {}; wb.renderUI = function () {};
-  wb.syncInspector = function () {}; wb.refreshCanvas = function () {};
+  wb.syncInspector = function () {}; wb.refreshCanvas = function () {}; wb.flushCanvas = function () {};
   wb.patchCanvas = function () {}; wb.backupDoc = function () {};
   wb.setNotice = function () {}; wb.invalidateInspector = function () {}; wb.showLibrary = function () {}; wb.showEdit = function () {};
   // 插入落点：测试桩无组件库选择器状态，默认根级（与编辑器默认值一致）。
@@ -176,8 +176,9 @@ cases.push(snap('tabs-delete-middle-panel', t3, {
 // 5) 同层上移（moveNodeOrder）→ 标签顺序跟随
 var wb4 = makeWB(); var t4 = insertRoot(wb4, 'core.tabs');
 var ids4 = ids(t4); var labels4 = labels(t4);
+// 批量操作校验草稿后原子替换文档，检查当前文档里的节点，不能沿用操作前的旧引用。
 wb4.moveNodeOrder(ids4[2], -1);
-cases.push(snap('tabs-move-node-order-up', t4, {
+cases.push(snap('tabs-move-node-order-up', wb4.findNode(t4.id), {
   expectedChildIDs: [ids4[0], ids4[2], ids4[1]], expectedLabels: [labels4[0], labels4[2], labels4[1]]
 }));
 
@@ -216,14 +217,14 @@ cases.push(snap('tabs-move-node-self-inside', t14, {
 var wb8 = makeWB(); var t8 = insertRoot(wb8, 'core.tabs');
 wb8.selectedId = t8.children[0].id;
 wb8.duplicate();
-cases.push(snap('tabs-duplicate-panel', t8));
+cases.push(snap('tabs-duplicate-panel', wb8.findNode(t8.id)));
 
 // 11) 复制后「粘贴到下方」→ 新增面板 + 标签
 var wb9 = makeWB(); var t9 = insertRoot(wb9, 'core.tabs');
 wb9.selectedId = t9.children[0].id;
 wb9.copyNode();
 wb9.pasteAfter(t9.children[0].id);
-cases.push(snap('tabs-paste-after-panel', t9));
+cases.push(snap('tabs-paste-after-panel', wb9.findNode(t9.id)));
 
 // 12) accordion 混合流程：拖入 + 上移
 var wb10 = makeWB(); var a1 = insertRoot(wb10, 'core.accordion');
@@ -231,7 +232,7 @@ wb10.insertComponent(itemOf('core.text'), a1.children[0].id, 'after');
 wb10.insertComponent(itemOf('core.text'), a1.children[a1.children.length - 1].id, 'after');
 var idsA = ids(a1); var labelsA = labels(a1);
 wb10.moveNodeOrder(idsA[2], -1);
-cases.push(snap('accordion-mixed', a1, {
+cases.push(snap('accordion-mixed', wb10.findNode(a1.id), {
   expectedChildIDs: [idsA[0], idsA[2], idsA[1]], expectedLabels: [labelsA[0], labelsA[2], labelsA[1]]
 }));
 

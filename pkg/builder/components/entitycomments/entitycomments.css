@@ -39,29 +39,8 @@
   display: none;
 }
 
-& .sky-ec-cancel {
-  padding: 2px 8px;
-  border: var(--sky-border-width, 1px) solid {{borderColor}};
-  border-radius: var(--sky-radius-lg, 8px);
-  background: transparent;
-  color: var(--sky-c-text-mute, #6b7280);
-  font: inherit;
-  font-size: 12px;
-  cursor: pointer;
-}
 
-& .sky-ec-input {
-  width: 100%;
-  padding: 10px 12px;
-  border: var(--sky-border-width, 1px) solid {{borderColor}};
-  border-radius: var(--sky-radius-lg, 8px);
-  background: var(--sky-c-surface, #fff);
-  color: var(--sky-c-text, #111827);
-  font: inherit;
-  font-size: 14px;
-  line-height: 1.55;
-  resize: vertical;
-}
+& .sky-ec-input { border-color: {{borderColor}}; }
 
 & .sky-ec-actions {
   display: flex;
@@ -81,18 +60,7 @@
   text-decoration: underline;
 }
 
-& .sky-ec-submit {
-  min-height: 40px;
-  padding: 8px 18px;
-  border: 0;
-  border-radius: var(--sky-radius-lg, 8px);
-  background: {{accentColor}};
-  color: var(--sky-c-on-primary, #fff);
-  font: inherit;
-  font-size: 14px;
-  font-weight: 600;
-  cursor: pointer;
-}
+& .sky-ec-submit { background: {{accentColor}}; }
 
 & .sky-ec-submit:disabled {
   background: var(--sky-c-surface-muted, #f3f4f6);
@@ -148,17 +116,7 @@
   overflow-wrap: anywhere;
 }
 
-& .sky-ec-reply-btn {
-  margin-top: 8px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: {{accentColor}};
-  font: inherit;
-  font-size: 12px;
-  font-weight: 600;
-  cursor: pointer;
-}
+& .sky-ec-reply-btn { color: {{accentColor}}; }
 
 @hover & .sky-ec-reply-btn:hover {
   text-decoration: underline;

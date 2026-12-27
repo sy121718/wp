@@ -155,5 +155,5 @@ func init() {
 	core.RegisterTemplate("shapedivider", shapedividerTemplate)
 }
 
-//go:embed shapedivider.jet
+//go:embed shapedivider.html
 var shapedividerTemplate string

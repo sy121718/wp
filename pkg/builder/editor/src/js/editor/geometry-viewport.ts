@@ -258,6 +258,31 @@ export function installGeometryRuler(): void {
     }
 }
 
+// 与 core/css.go 中的 @media 一致。设备按钮是作者选择的编辑端，断点则取决于 iframe 的实际宽度。
+export function canvasBreakpoint(width: number): 'desktop' | 'tablet' | 'mobile' {
+    return width <= 767 ? 'mobile' : width <= 1024 ? 'tablet' : 'desktop';
+}
+
+export function updateColumnBreakpoint(width: number): void {
+    if (!width) return;
+    const panel = document.getElementById('inspector-panel');
+    if (!panel) return;
+    const device = canvasBreakpoint(width);
+    for (const input of panel.querySelectorAll<HTMLInputElement>('[data-wb-column-device]')) {
+        if (input.dataset.wbColumnDevice === device) input.setAttribute('aria-current', 'true');
+        else input.removeAttribute('aria-current');
+    }
+    const group = panel.querySelector<HTMLElement>('[data-wb-section=feedColumns]');
+    const badge = group?.querySelector<HTMLElement>('summary .wb-source-summary');
+    const count = group?.querySelector<HTMLInputElement>('[data-wb-column-device=desktop]');
+    if (!badge || !count) return;
+    const name = device === 'mobile' ? wbText('wbCtl011','手机') :
+        device === 'tablet' ? wbText('wbCtl010','平板') : wbText('wbCtl009','桌面');
+    badge.textContent = count.closest('[data-wb-per-view]')
+        ? wbFormat(wbText('wbFeedDeskHint','仅桌面 · {min}–{max}'), {min:count.min, max:count.max})
+        : wbFormat(wbText('wbFeedColHint','{width}px 按{device}预览 · {min}–{max}'), {width, device:name, min:count.min, max:count.max});
+}
+
 export function installStageViewport(self: EditorInstance): void {
   const wrap = document.querySelector<HTMLElement>(".wb-canvas-wrap");
   const frame = document.getElementById("wb-canvas-frame") as HTMLElement | null;
@@ -319,11 +344,6 @@ export function installStageViewport(self: EditorInstance): void {
   }
 
   let zoom = 1;
-  const breakpointOf = (width: number): string => {
-    if (width <= 480) return wbText('wbGeo090', '手机断点');
-    if (width <= 991) return wbText('wbGeo091', '平板断点');
-    return wbText('wbGeo092', '桌面断点');
-  };
   const currentWidth = (): number => {
     const raw = parseFloat(frame.style.width || "");
     if (Number.isFinite(raw) && raw > 0) return Math.round(raw);
@@ -331,8 +351,12 @@ export function installStageViewport(self: EditorInstance): void {
     return Math.round(rect.width / zoom) || frame.clientWidth || 0;
   };
   const updateInfo = (): void => {
-    const width = currentWidth();
-    info.textContent = width ? wbFormat(wbText('wbGeo093', '宽 {width} px · {bp}'), { width: width, bp: breakpointOf(width) }) : "";
+    const width = document.getElementById('wb-canvas')?.clientWidth || currentWidth();
+    const device = canvasBreakpoint(width);
+    const bp = device === 'mobile' ? wbText('wbGeo090', '手机断点') :
+        device === 'tablet' ? wbText('wbGeo091', '平板断点') : wbText('wbGeo092', '桌面断点');
+    info.textContent = width ? wbFormat(wbText('wbGeo093', '宽 {width} px · {bp}'), {width,bp}) : "";
+    updateColumnBreakpoint(width);
   };
   const applyZoom = (): void => {
     zoomLabel.textContent = Math.round(zoom * 100) + "%";

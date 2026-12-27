@@ -2,13 +2,13 @@ package minicart
 
 import (
 	"fmt"
-	"net/url"
 	"strings"
 
 	"go_wp/pkg/builder/core"
 )
 
 type View struct {
+	Lang      string
 	ProjectID string
 
 	Unavailable bool
@@ -25,10 +25,6 @@ type View struct {
 
 	DrawerLeft bool
 
-	CartViewURL string
-
-	SummaryURL string
-
 	CheckoutAction    core.ResolvedAction
 	HasCheckoutAction bool
 
@@ -37,7 +33,7 @@ type View struct {
 
 func BuildView(p *Props, projectID, lang string) View {
 	view := View{
-		ProjectID:       strings.TrimSpace(projectID),
+		ProjectID: strings.TrimSpace(projectID), Lang: strings.TrimSpace(lang),
 		IconSVG:         iconSVG(p),
 		Label:           strings.TrimSpace(p.Label),
 		ShowLabel:       p.ShowLabel,
@@ -53,13 +49,6 @@ func BuildView(p *Props, projectID, lang string) View {
 		view.Unavailable = true
 		return view
 	}
-	q := url.Values{}
-	q.Set("projectId", view.ProjectID)
-	if l := strings.TrimSpace(lang); l != "" {
-		q.Set("lang", l)
-	}
-	view.CartViewURL = cartViewPath + "?" + q.Encode()
-	view.SummaryURL = view.CartViewURL
 	return view
 }
 
@@ -80,11 +69,11 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.Unavailable {
 		return attrs, nil
 	}
-	attrs = append(attrs, "data-site-read", "data-site-cart", "data-write", "data-write-target", "data-write-swap", "data-write-result", "data-write-session", "data-write-status", "data-component-part")
-	if v.HasCheckoutAction {
+	attrs = append(attrs, "data-read-target", "data-site-read", "data-site-cart", "data-write-host", "data-write-status", "data-component-part")
+	if v.HasCheckoutAction && v.CheckoutAction.URL == "" {
 		attrs = append(attrs, "data-component-action")
 	}
-	return attrs, nil
+	return attrs, []string{"btn", "btn-primary", "btn-ghost", "btn-icon"}
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

@@ -123,7 +123,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed post_nav.jet
+//go:embed post_nav.html
 var postNavTemplate string
 
 func init() {

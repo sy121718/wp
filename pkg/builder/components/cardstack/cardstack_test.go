@@ -931,3 +931,18 @@ func TestBuildView(t *testing.T) {
 		t.Fatalf("2 个子节点应 2 张内容卡且 HasContent=true，got %d/%v", len(v2.Cards), v2.HasContent)
 	}
 }
+
+type sparseCollection struct{ fakeSchemaCollection }
+
+func (sparseCollection) ResolveCollection(_ context.Context, source string, filter map[string]string) ([]map[string]any, error) {
+	return []map[string]any{{"title": "第一篇"}, {"title": "第二篇", "excerpt": "摘要"}}, nil
+}
+
+func TestCollectionOptionalFieldMissingOnFirstRow(t *testing.T) {
+	ctx := &core.RenderContext{Collection: sparseCollection{}}
+	p := &Props{CollectionSource: "content:article", CardTitleField: "title", CardTextField: "excerpt"}
+	view, err := BuildView(nodeOf(nil, 0), p, ctx)
+	if err != nil || len(view.Cards) != 2 || view.Cards[0].HasText || view.Cards[1].Text != "摘要" {
+		t.Fatalf("可选字段按行显示，不能用首行替代目录：%v %+v", err, view.Cards)
+	}
+}

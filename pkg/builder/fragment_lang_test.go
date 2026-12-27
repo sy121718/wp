@@ -67,7 +67,7 @@ func TestCompileFragmentURLsUseDefaultLangWhenUnset(t *testing.T) {
 	assertFragmentReadLang(t, compileFragLangDoc(t, WithProjectID("proj-1")), "zh-CN")
 }
 
-// 校验每个真实读取宿主自己的 URL；相邻组件的语言不能替代它，也不要求加购 POST 提交语言。
+// 产品价格/库存保留结构化事实读口；购物车状态与购买选项读取固定HTML片段。
 func assertFragmentReadLang(t *testing.T, markup, lang string) {
 	t.Helper()
 	tree, err := html.Parse(strings.NewReader(markup))
@@ -75,29 +75,57 @@ func assertFragmentReadLang(t *testing.T, markup, lang string) {
 		t.Fatal(err)
 	}
 	seen := map[[2]string]int{}
+	sessions := 0
 	for n := range tree.Descendants() {
 		a := formFieldAttrs(n)
-		view := a["data-site-view"]
-		if view == "" {
+		if a["data-site-view"] == "visitorSession" {
+			if a["data-site-read"] != "/api/site/user/session" {
+				t.Fatal("访客身份须使用独立会话读口")
+			}
+			sessions++
 			continue
 		}
-		u, err := url.ParseRequestURI(a["data-site-read"])
+		if a["data-site-view"] != "" {
+			view := a["data-site-view"]
+			u, err := url.ParseRequestURI(a["data-site-read"])
+			if err != nil {
+				t.Fatal(err)
+			}
+			q := u.Query()
+			variant := a["data-variant-id"]
+			if u.Path != "/api/site/product/variants" || u.IsAbs() || u.Host != "" || q.Get("lang") != lang || q.Get("projectId") != "proj-1" || q.Get("variantIds") != variant {
+				t.Errorf("%s的规格读取语言/范围不符:%s", view, u)
+			}
+			seen[[2]string{view, variant}]++
+		}
+		key, path := "", ""
+		if _, ok := a["data-cart-state-reader"]; ok {
+			key, path = "cartHTMLState", "/api/site/cart/ui/state"
+		}
+		if _, ok := a["data-purchase-options"]; ok {
+			key, path = "purchaseOptions", "/api/site/product/purchase-options"
+		}
+		if key == "" {
+			continue
+		}
+		u, err := url.ParseRequestURI(a["data-read-src"])
 		if err != nil {
-			t.Fatalf("%s 的读取 URL 无效：%v", view, err)
+			t.Fatal(err)
 		}
 		q := u.Query()
-		variant := a["data-variant-id"]
-		path := "/api/site/product/variants"
-		if view == "cartState" {
-			path = "/api/site/cart"
+		if u.Path != path || u.IsAbs() || u.Host != "" || q.Get("lang") != lang || a["data-read-target"] != "this" || a["data-read-swap"] != "innerHTML" {
+			t.Errorf("%s HTML读取的语言/交换契约不符:%s", key, u)
 		}
-		if u.Path != path || u.IsAbs() || u.Host != "" || q.Get("lang") != lang || q.Get("projectId") != "proj-1" || q.Get("variantIds") != variant {
-			t.Errorf("%s（规格 %q）的读 URL 应指向 %s 并携带工程与语言 %s，实际 %s", view, variant, path, lang, u)
+		if key == "cartHTMLState" && q.Get("projectId") != "proj-1" {
+			t.Error("购物车片段缺工程范围")
 		}
-		seen[[2]string{view, variant}]++
+		if key == "purchaseOptions" && (q.Get("productId") != "current-product" || a["data-read-include"] != "#purchase-a1") {
+			t.Error("购买选项须带容器身份与真实表单的规格选择")
+		}
+		seen[[2]string{key, ""}]++
 	}
-	want := map[[2]string]int{{"cartState", ""}: 1, {"variantPrice", "var-1"}: 1, {"variantStock", "var-1"}: 1, {"variantPrice", "var-2"}: 1, {"variantStock", "var-2"}: 1}
-	if !maps.Equal(seen, want) {
-		t.Errorf("价格、库存或购物车读宿主不符：得到 %v，期望 %v", seen, want)
+	want := map[[2]string]int{{"variantPrice", "var-1"}: 1, {"variantStock", "var-1"}: 1, {"variantPrice", "var-2"}: 1, {"variantStock", "var-2"}: 1, {"cartHTMLState", ""}: 1, {"purchaseOptions", ""}: 1}
+	if !maps.Equal(seen, want) || sessions != 1 {
+		t.Errorf("实际宿主与契约不符: got=%v sessions=%d want=%v", seen, sessions, want)
 	}
 }

@@ -81,7 +81,7 @@ func TestCompileCSSIncludesFragmentStyles(t *testing.T) {
 	css := b.String()
 
 	for _, want := range []string{
-		".sky-user-form", ".sky-user-input", ".sky-user-submit", "#c00",
+		".sky-user-form", ".sky-user-textarea", ".sky-user-submit", "#c00",
 		".sky-user-meta", ".sky-user-grid", ".sky-user-device", ".sky-user-tag",
 	} {
 		if !strings.Contains(css, want) {

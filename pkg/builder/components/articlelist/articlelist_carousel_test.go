@@ -102,8 +102,8 @@ func TestArticleListDeclareFeatures(t *testing.T) {
 
 	paged := alBuild(t, &Props{CollectionSource: SourceArticle, Display: DisplayPaged, PageSize: 1}, &fakePager{items: alMany(3)})
 	attrs, classes = paged.DeclareFeatures()
-	if len(attrs) != 1 || attrs[0] != "data-sky-al-pager" || classes != nil {
-		t.Errorf("分页只声明 data-sky-al-pager，实得 %v / %v", attrs, classes)
+	if len(attrs) != 1 || attrs[0] != "data-sky-al-pager" || len(classes) != 1 || classes[0] != "pagination-pages" {
+		t.Errorf("分页需声明增强和公共分页样式，实得 %v / %v", attrs, classes)
 	}
 
 	grid := alBuild(t, &Props{CollectionSource: SourceArticle}, &fakePager{items: alMany(3)})

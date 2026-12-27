@@ -160,7 +160,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed scramble.jet
+//go:embed scramble.html
 var componentTemplate string
 
 //go:embed assets/enhance.js

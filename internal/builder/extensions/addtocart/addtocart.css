@@ -27,57 +27,21 @@
 }
 
 & .sky-cart-add-choice { display: flex; flex-direction: column; gap: 6px; width: 100%; font-size: 14px; }
-& .sky-cart-add-choice select { width: 100%; min-height: 44px; padding: 10px 12px; border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db); border-radius: 8px; background: var(--sky-c-surface, #fff); color: inherit; font: inherit; }
-
 & .sky-cart-qty-wrap {
-  display: inline-flex;
-  align-items: center;
   flex: 0 0 auto;
-  border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
   border-radius: {{radius}};
-  background: var(--sky-c-surface, #fff);
-  overflow: hidden;
 }
 
 & .sky-cart-qty-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
   width: 38px;
   min-height: 44px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-size: 16px;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-@hover & .sky-cart-qty-btn:hover {
-  background: rgba(0, 0, 0, .05);
-}
-
-@active & .sky-cart-qty-btn:active {
-  background: rgba(0, 0, 0, .1);
 }
 
 & .sky-cart-add-qty {
-  /* inline-flex 内避免 % 宽度触发浏览器按默认 input 宽度撑大父容器。 */
   width: 3rem;
   min-width: 0;
   min-height: 44px;
-  padding: var(--sky-space-3, 6px) var(--sky-space-2, 4px);
-  border: 0;
-  border-left: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
-  border-right: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
-  background: transparent;
-  color: inherit;
-  font: inherit;
   text-align: center;
-  -webkit-appearance: textfield;
-  -moz-appearance: textfield;
   appearance: textfield;
 }
 
@@ -86,42 +50,15 @@
   margin: 0;
 }
 
-& .sky-cart-add-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+& .sky-cart-add-btn, & .sky-cart-buy-btn {
   flex: 1 1 auto;
   min-height: 44px;
-  padding: var(--sky-space-5, 10px) 20px;
-  border: 0;
   border-radius: {{radius}};
-  background: {{color}};
   color: {{textColor}};
-  font: inherit;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  cursor: pointer;
 }
 
-& .sky-cart-buy-btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex: 1 1 auto;
-  min-height: 44px;
-  padding: var(--sky-space-5, 10px) 20px;
-  border: 0;
-  border-radius: {{radius}};
-  background: {{buyNowBg}};
-  color: {{textColor}};
-  font: inherit;
-  font-weight: 600;
-  line-height: 1.2;
-  white-space: nowrap;
-  text-decoration: none;
-  cursor: pointer;
-}
+& .sky-cart-add-btn { background: {{color}}; }
+& .sky-cart-buy-btn { background: {{buyNowBg}}; }
 
 @hover & .sky-cart-buy-btn:hover {
   filter: brightness(1.08);
@@ -163,3 +100,5 @@
 @active & .sky-cart-add-btn:active {
   filter: brightness(0.94);
 }
+
+& .sky-atc-fixed-quantity > [data-purchase-quantity] { display: none; }

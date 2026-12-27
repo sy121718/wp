@@ -100,5 +100,5 @@ func init() {
 	core.RegisterTemplate("quote", quoteTemplate)
 }
 
-//go:embed quote.jet
+//go:embed quote.html
 var quoteTemplate string

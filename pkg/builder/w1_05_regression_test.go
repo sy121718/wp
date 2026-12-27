@@ -1,8 +1,8 @@
 package builder
 
 import (
-	json "go_wp/pkg/jsonx"
 	"fmt"
+	json "go_wp/pkg/jsonx"
 	"regexp"
 	"strings"
 	"testing"
@@ -75,14 +75,18 @@ func TestCollectionLoopValidatesChildrenRecursively(t *testing.T) {
 	}
 }
 
-func TestArticleListRejectsChildrenAndValidatesAdvanced(t *testing.T) {
+func TestArticleListValidatesChildrenAndAdvanced(t *testing.T) {
 	withKid := &core.Node{
 		ID: "al-kids", Type: "core.articleList",
 		Props:    json.RawMessage(`{"dataMode":"static","staticItems":[]}`),
 		Children: []*core.Node{{ID: "kid-1", Type: "core.heading", Props: json.RawMessage(`{"text":"x"}`)}},
 	}
+	if err := core.ValidateNode(withKid, map[string]bool{}); err != nil {
+		t.Fatalf("合法文章卡片模板被拒绝: %v", err)
+	}
+	withKid.Children[0].ID = withKid.ID
 	if err := core.ValidateNode(withKid, map[string]bool{}); err == nil {
-		t.Fatal("文章列表是叶子组件，必须拒绝子节点")
+		t.Fatal("必须递归校验卡片模板中的重复节点 ID")
 	}
 	badAdvanced := &core.Node{
 		ID: "al-adv", Type: "core.articleList",
@@ -94,13 +98,10 @@ func TestArticleListRejectsChildrenAndValidatesAdvanced(t *testing.T) {
 }
 
 func TestButtonNormalAndHoverStatesValidated(t *testing.T) {
-	for _, field := range []string{"normal", "hover"} {
-		node := &core.Node{
-			ID: "btn-" + field, Type: "core.button",
-			Props: json.RawMessage(`{"text":"点我","` + field + `":{"background":"red;}body{display:none"}}`),
-		}
+	for id, style := range map[string]string{"normal": `"advanced":{"backgroundColor":{"desktop":"red;}body{display:none"}}`, "hover": `"hoverBg":"red;}body{display:none"`} {
+		node := &core.Node{ID: "btn-" + id, Type: "core.button", Props: json.RawMessage(`{"text":"点我","action":"internal","value":"/",` + style + `}`)}
 		if err := core.ValidateNode(node, map[string]bool{}); err == nil {
-			t.Errorf("按钮 %s 状态注入值必须被拒绝（缺 ct:\"group\" 会跳过校验）", field)
+			t.Errorf("按钮 %s 状态注入值必须被拒绝", id)
 		}
 	}
 }

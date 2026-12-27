@@ -333,7 +333,7 @@ func validateExtra(p *Props, nodeID string) error {
 //go:embed arcgallery.css
 var arcgalleryCSS string
 
-//go:embed arcgallery.jet
+//go:embed arcgallery.html
 var arcgalleryTemplate string
 
 //go:embed assets/enhance.js

@@ -41,11 +41,8 @@ func TestMinicartBuildViewAndContract(t *testing.T) {
 	if v.Unavailable {
 		t.Fatal("有工程时应可用")
 	}
-	if v.CartViewURL != "/api/site/cart?lang=zh-CN&projectId=proj-1" {
-		t.Errorf("购物车读取地址 = %q", v.CartViewURL)
-	}
-	if v.SummaryURL != v.CartViewURL {
-		t.Errorf("数量摘要地址应与购物车读取同源: %q", v.SummaryURL)
+	if v.ProjectID != "proj-1" {
+		t.Fatalf("工程事实丢失: %+v", v)
 	}
 	if v.CheckoutHref != "/checkout" {
 		t.Errorf("默认结算兜底 = %q", v.CheckoutHref)
@@ -81,9 +78,8 @@ func TestMinicartRenderContract(t *testing.T) {
 	html := compiled.HTML
 	for _, want := range []string{
 		"data-mini-cart", "data-mini-cart-panel", "data-site-cart",
-		`data-site-read="/api/site/cart?lang=zh-CN&amp;projectId=proj-1"`,
-		`data-site-view="cart"`, "data-cart-items", "data-cart-row",
-		"data-cart-total", "data-cart-checkout", `href="/checkout"`, "data-cart-close",
+		`data-read-src="/api/site/cart/ui?projectId=proj-1"`,
+		`data-read-src="/api/site/cart/ui/count?projectId=proj-1"`, "data-cart-read", "data-cart-refresh", "data-cart-checkout", `href="/checkout"`, "data-cart-close",
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("Mini-Cart 输出缺少 %q:\n%s", want, html)

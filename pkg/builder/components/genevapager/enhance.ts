@@ -14,9 +14,9 @@ function initGenevaPager(): void {
         const nextBtn = el.querySelector<HTMLButtonElement>('[data-gp-next]');
         if (cards.length <= 1) return;
 
-        var cur = 0;
-        var wheelSteps = 0;
         var total = cards.length;
+        var cur = Math.max(0, Math.min(skySyncInitial(el, 0), total - 1));
+        var wheelSteps = 0;
         var autoplayMs = Math.max(0, parseInt(el.dataset.autoplay || '0', 10) || 0);
         var timerId = 0;
         var hovered = false;
@@ -26,7 +26,7 @@ function initGenevaPager(): void {
             return n < 10 ? '0' + n : String(n);
         }
 
-        function go(nextIdx: number, dirHint: number): void {
+        function go(nextIdx: number, dirHint: number, fromSync?: boolean): void {
             var target = ((nextIdx % total) + total) % total;
             if (target === cur) return;
             var dir = dirHint !== 0 ? dirHint : (target > cur ? 1 : -1);
@@ -45,7 +45,13 @@ function initGenevaPager(): void {
                 dot.setAttribute('aria-pressed', on ? 'true' : 'false');
             });
             if (curOut) curOut.textContent = pad2(cur + 1);
+            if (!fromSync) skySyncEmit(el, cur);
         }
+        el.addEventListener('sky:sync-set', function (ev: Event) {
+            var detail = (ev as CustomEvent<{ index?: number }>).detail;
+            if (!detail || typeof detail.index !== 'number') return;
+            go(detail.index, detail.index > cur ? 1 : -1, true);
+        });
 
         function stopAuto(): void {
             if (timerId) {
@@ -115,5 +121,11 @@ function initGenevaPager(): void {
             if (visible) startAuto();
             else stopAuto();
         });
+
+        if (cur !== 0) {
+            var initTarget = cur;
+            cur = -1;
+            go(initTarget, 1, true);
+        }
     });
 }

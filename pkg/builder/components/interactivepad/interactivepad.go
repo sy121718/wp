@@ -105,7 +105,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed interactivepad.jet
+//go:embed interactivepad.html
 var componentTemplate string
 
 //go:embed assets/enhance.js

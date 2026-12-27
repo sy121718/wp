@@ -26,7 +26,7 @@ func renderNavHTML(t *testing.T, v View) string {
 	}
 	loader := jet.NewInMemLoader()
 	loader.Set("nav", src)
-	set := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"})
+	set := jetpkg.NewJetSetFromLoader(loader)
 	tpl, err := set.GetTemplate("nav")
 	if err != nil {
 		t.Fatalf("GetTemplate: %v", err)

@@ -34,42 +34,6 @@ func TestHeadingAnchorValidation(t *testing.T) {
 	}
 }
 
-func TestResolveWeight(t *testing.T) {
-	tests := []struct {
-		name    string
-		in      string
-		want    string
-		wantErr bool
-	}{
-		{"空", "", "", false},
-		{"regular token", "regular", "400", false},
-		{"medium token", "medium", "500", false},
-		{"semibold token", "semibold", "600", false},
-		{"bold token", "bold", "700", false},
-		{"token 大小写不敏感", "BOLD", "700", false},
-		{"数值 100", "100", "100", false},
-		{"数值 400", "400", "400", false},
-		{"数值 900", "900", "900", false},
-		{"数值 50 过小", "50", "", true},
-		{"数值 950 过大", "950", "", true},
-		{"数值 123 非百步长", "123", "", true},
-		{"非数字", "abc", "", true},
-		{"小数", "700.0", "", true},
-		{"负数", "-100", "", true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			got, err := resolveWeight(tt.in)
-			if (err != nil) != tt.wantErr {
-				t.Fatalf("resolveWeight(%q) err=%v, wantErr=%v", tt.in, err, tt.wantErr)
-			}
-			if got != tt.want {
-				t.Errorf("resolveWeight(%q) = %q, want %q", tt.in, got, tt.want)
-			}
-		})
-	}
-}
-
 func TestValidateExtra(t *testing.T) {
 	binding := func(field string) *Binding {
 		return &Binding{Field: field}
@@ -91,8 +55,6 @@ func TestValidateExtra(t *testing.T) {
 		{"装饰 underline 合法", &Props{Text: "x", Decor: DecorProps{Decoration: "underline"}}, false},
 		{"装饰 line-through 合法", &Props{Text: "x", Decor: DecorProps{Decoration: "line-through"}}, false},
 		{"装饰非法", &Props{Text: "x", Decor: DecorProps{Decoration: "strike"}}, true},
-		{"字重 token 合法", &Props{Text: "x", Weight: "bold"}, false},
-		{"字重非法", &Props{Text: "x", Weight: "50"}, true},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
@@ -119,9 +81,8 @@ func cssBlock(css, selector string) string {
 func TestCompileCSS(t *testing.T) {
 	b := &core.CSSBuckets{}
 	compileCSS("n1", &Props{
-		Text:            "标题",
-		Weight:          "bold",
-		Color:           "#ff0000",
+		Text: "标题",
+
 		Align:           Align{Desktop: "center"},
 		TextShadowY:     "2px",
 		TextShadowBlur:  "6px",
@@ -130,6 +91,7 @@ func TestCompileCSS(t *testing.T) {
 		Subtitle:        "副标题",
 		SubtitleColor:   "#888",
 	}, b)
+	core.CompileAdvanced("n1", &core.AdvancedProps{Color: core.ResponsiveString{Desktop: "#ff0000"}, FontWeight: core.ResponsiveString{Desktop: "700"}}, b)
 	css := b.String()
 
 	for _, want := range []string{
@@ -152,12 +114,9 @@ func TestCompileCSS(t *testing.T) {
 }
 
 func TestCompileCSSInvalidWeight(t *testing.T) {
-	b := &core.CSSBuckets{}
-	compileCSS("n1", &Props{Text: "x", Weight: "oops"}, b)
-	css := b.String()
-
-	if strings.Contains(cssBlock(css, ".sky-c-n1"), "font-weight") {
-		t.Errorf("非法字重不应输出 font-weight 声明\n%s", css)
+	err := Widget.Validate(&core.Node{ID: "h1", Type: Type, Props: []byte(`{"text":"x","advanced":{"fontWeight":{"desktop":"oops"}}}`)}, map[string]bool{})
+	if err == nil {
+		t.Fatal("非法字重未被拒绝")
 	}
 }
 
@@ -172,16 +131,16 @@ func TestHeadingControlsReachSchema(t *testing.T) {
 	}
 	for _, key := range []string{
 		"anchorId", "text", "binding.field", "binding.fallback",
-		"weight", "letterSpacing", "decor.decoration", "decor.decorationColor",
-		"color", "lineClamp",
+		"advanced.fontWeight", "advanced.letterSpacing", "decor.decoration", "decor.decorationColor",
+		"advanced.color", "advanced.lineHeight", "lineClamp",
 	} {
 		ctl, ok := byKey[key]
 		if !ok || ctl.Label == "" {
 			t.Errorf("标题控件 %q 缺失或缺少中文标签: %+v", key, ctl)
 		}
 	}
-	for _, w := range []string{"700", "bold"} {
-		raw := []byte(`{"text":"标题","weight":"` + w + `"}`)
+	for _, w := range []string{"100", "700"} {
+		raw := []byte(`{"text":"标题","advanced":{"fontWeight":{"desktop":"` + w + `"}}}`)
 		if err := Widget.Validate(&core.Node{ID: "h1", Type: Type, Props: raw}, map[string]bool{}); err != nil {
 			t.Fatalf("weight=%q 应通过完整节点校验: %v", w, err)
 		}

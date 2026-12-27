@@ -396,5 +396,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed video.jet
+//go:embed video.html
 var videoTemplate string

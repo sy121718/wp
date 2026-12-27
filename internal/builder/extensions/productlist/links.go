@@ -2,7 +2,9 @@ package productlist
 
 import (
 	json "go_wp/pkg/jsonx"
+	"maps"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -45,6 +47,9 @@ func (c linkContext) pushURL(override url.Values) string {
 	for k, v := range parseQuery(c.pushQuery) {
 		values[k] = v
 	}
+	// 普通导航不把作者当前的默认视图变成访客手动覆盖。
+	values.Del("columns")
+	values.Del("layout")
 	for k, v := range override {
 		if len(v) == 0 || strings.TrimSpace(v[0]) == "" {
 			values.Del(k)
@@ -56,6 +61,28 @@ func (c linkContext) pushURL(override url.Values) string {
 		return "?" + encoded
 	}
 	return "?"
+}
+
+type catalogFormField struct {
+	Name  string
+	Value string
+}
+
+// 原生 GET 表单以成功提交的控件替换地址中的查询串，必须显式保留其余条件。
+func (c linkContext) formFields() ([]catalogFormField, string, string) {
+	params := parseQuery(c.pushQuery)
+	params.Del("page")
+	params.Del("columns")
+	params.Del("layout")
+	query := params.Get("q")
+	params.Del("q")
+	fields := make([]catalogFormField, 0, len(params))
+	for _, key := range slices.Sorted(maps.Keys(params)) {
+		if value := params.Get(key); value != "" {
+			fields = append(fields, catalogFormField{Name: key, Value: value})
+		}
+	}
+	return fields, query, c.fallbackHref(url.Values{"q": {""}, "page": {""}})
 }
 
 func (c linkContext) fallbackHref(override url.Values) string {

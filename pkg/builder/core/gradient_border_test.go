@@ -111,7 +111,7 @@ func TestPlainBorderStillUsesBorderShorthand(t *testing.T) {
 	css := b.String()
 	sel := "." + NodeClass("n1")
 
-	mustDecl(t, css, sel, "border", "1px solid #ff0000")
+	mustDecl(t, css, sel, "border", "var(--sky-border-width, 1px) solid #ff0000")
 	if strings.Contains(css, "::after") {
 		t.Errorf("纯色边框不该产生 ::after 规则\n%s", css)
 	}

@@ -168,7 +168,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed compareimage.jet
+//go:embed compareimage.html
 var compareimageTemplate string
 
 //go:embed assets/enhance.js

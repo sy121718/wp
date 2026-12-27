@@ -10,6 +10,7 @@ import (
 
 	"go_wp/pkg/builder/core"
 	jet "go_wp/pkg/view/engine"
+	viewjet "go_wp/pkg/view/jet"
 )
 
 const (
@@ -238,16 +239,15 @@ type mobileToolbarItemView struct {
 }
 
 type mobileToolbarView struct {
-	Breakpoint     string
-	Scheme         string
-	ShowLabels     bool
-	AutoHide       bool
-	ThemeToggle    bool
-	ToggleLabel    string
-	AriaLabel      string
-	ProjectID      string
-	CartSummaryURL string
-	Items          []mobileToolbarItemView
+	Breakpoint  string
+	Scheme      string
+	ShowLabels  bool
+	AutoHide    bool
+	ThemeToggle bool
+	ToggleLabel string
+	AriaLabel   string
+	ProjectID   string
+	Items       []mobileToolbarItemView
 }
 
 var (
@@ -259,16 +259,16 @@ func mobileToolbarTemplate() *jet.Template {
 	mobileToolbarTplOnce.Do(func() {
 		loader := jet.NewInMemLoader()
 		loader.Set("mobile_toolbar", mobileToolbarJetSrc)
-		t, err := jet.NewSet(loader).GetTemplate("mobile_toolbar")
+		t, err := viewjet.NewJetSetFromLoader(loader).GetTemplate("mobile_toolbar")
 		if err != nil {
-			panic(fmt.Sprintf("加载 mobile_toolbar.jet 失败: %v", err))
+			panic(fmt.Sprintf("加载 mobile_toolbar.html 失败: %v", err))
 		}
 		mobileToolbarTpl = t
 	})
 	return mobileToolbarTpl
 }
 
-//go:embed mobile_toolbar.jet
+//go:embed mobile_toolbar.html
 var mobileToolbarJetSrc string
 
 //go:embed mobile_toolbar.css
@@ -300,15 +300,6 @@ func compileMobileToolbar(cfg *compileConfig, ctx *core.RenderContext, features 
 	autoHide := cfg.theme.MobileToolbarAutoHide()
 
 	projectID := strings.TrimSpace(cfg.projectID)
-	cartSummaryURL := "/api/site/cart"
-	if projectID != "" {
-		q := url.Values{}
-		q.Set("projectId", projectID)
-		if l := strings.TrimSpace(ctx.Lang); l != "" {
-			q.Set("lang", l)
-		}
-		cartSummaryURL += "?" + q.Encode()
-	}
 
 	currentNorm := normalizeToolbarRoutePath(cfg.currentPath)
 	items := make([]mobileToolbarItemView, 0, len(specs)+len(cfg.theme.MobileToolbar.Custom))
@@ -355,25 +346,25 @@ func compileMobileToolbar(cfg *compileConfig, ctx *core.RenderContext, features 
 	}
 	if hasCart && projectID != "" && features != nil {
 		features.UseAttr("data-site-cart")
-		// 购物车角标同时消费 data-site-read，同页没有其他读组件时也必须注入 site-data.js。
 		features.UseAttr("data-site-read")
+		// 购物车角标直接读取 Jet HTML 数量事实。
+		features.UseAttr("data-read-target")
 	}
 
 	var sb strings.Builder
 	v := mobileToolbarView{
-		Breakpoint:     mode,
-		Scheme:         scheme,
-		ShowLabels:     showLabels,
-		AutoHide:       autoHide,
-		ThemeToggle:    strings.TrimSpace(cfg.theme.MobileToolbar.ThemeToggle) == "on",
-		ToggleLabel:    ctx.Text("themeSwitch", "切换亮暗主题"),
-		AriaLabel:      ctx.Text("mbNavAria", "底部快捷导航"),
-		ProjectID:      projectID,
-		CartSummaryURL: cartSummaryURL,
-		Items:          items,
+		Breakpoint:  mode,
+		Scheme:      scheme,
+		ShowLabels:  showLabels,
+		AutoHide:    autoHide,
+		ThemeToggle: strings.TrimSpace(cfg.theme.MobileToolbar.ThemeToggle) == "on",
+		ToggleLabel: ctx.Text("themeSwitch", "切换亮暗主题"),
+		AriaLabel:   ctx.Text("mbNavAria", "底部快捷导航"),
+		ProjectID:   projectID,
+		Items:       items,
 	}
 	if err := mobileToolbarTemplate().Execute(&sb, nil, v); err != nil {
-		return "", "", "", nil, fmt.Errorf("渲染 mobile_toolbar.jet 失败: %w", err)
+		return "", "", "", nil, fmt.Errorf("渲染 mobile_toolbar.html 失败: %w", err)
 	}
 	bodyCls := []string{"sky-has-mobile-bar"}
 	if mode == "tablet" {

@@ -71,6 +71,7 @@ func uiCSSSectionResourcesWithoutStyle() map[string]string {
 		"site-orders.js":   "订单售后JSON视图行为，外观由订单组件静态CSS提供",
 		"requires_js.js":   "放行依赖脚本的提交按钮，只有行为，无样式",
 		"showif.js":        "表单字段条件显示的行为脚本，无样式，外观由表单组件 CSS 提供",
+		"read.js":          "按需HTML读取与迟到响应保护的行为基座，无样式，片段外观由真实业务模板提供",
 		"request.js":       "原生写请求基座，只有行为，无独立样式",
 		"site-commerce.js": "消费购物车事实的行为脚本，外观由静态壳与组件样式提供",
 		"site-user.js":     "消费访客会话和账号表单 HTML 回执的行为脚本，外观由静态账号表单提供",
@@ -302,6 +303,10 @@ func secHits(sec uiCSSSection, text string, scan htmlScan, usedFiles map[string]
 		}
 	}
 	for cls := range sectionClasses(text) {
+		// 分页、徽章和下拉等控件共用这些状态，单独出现不能证明存在某种控件。
+		if cls == "is-active" || cls == "is-disabled" {
+			continue
+		}
 		if _, ok := scan.classes[cls]; ok {
 			return true
 		}

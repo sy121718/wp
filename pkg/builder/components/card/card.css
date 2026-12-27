@@ -223,15 +223,4 @@
   line-height: 1.6;
 }
 
-& > .sky-card-content > a.sky-card-btn {
-  box-sizing: border-box;
-  max-width: 100%;
-  margin-top: 16px;
-  align-self: flex-start;
-  display: inline-block;
-  padding: var(--sky-space-4, 8px) var(--sky-space-7, 16px);
-  border-radius: var(--sky-radius-md, 6px);
-  background: {{btn_bg}};
-  color: {{btn_text}};
-  text-decoration: none;
-}
+& > .sky-card-content > a.sky-card-btn { max-width: 100%; white-space: normal; margin-top: 16px; align-self: flex-start; padding: var(--sky-space-4, 8px) var(--sky-space-7, 16px); border-radius: var(--sky-radius-md, 6px); background: {{btn_bg}}; color: {{btn_text}}; }

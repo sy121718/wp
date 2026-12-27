@@ -26,7 +26,7 @@ func renderCheckoutText(t *testing.T, v View, translate map[string]string) (stri
 	}
 	loader := jet.NewInMemLoader()
 	loader.Set("checkoutform", src)
-	set := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"})
+	set := jetpkg.NewJetSetFromLoader(loader)
 	tpl, err := set.GetTemplate("checkoutform")
 	if err != nil {
 		t.Fatalf("GetTemplate: %v", err)

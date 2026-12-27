@@ -61,7 +61,7 @@ type Tab struct {
 type Props struct {
 	Tabs []Tab `json:"tabs,omitempty"`
 
-	NavStyle string `json:"navStyle,omitempty" ct:"select,=经典卡片,underline=极简下划线,segmented=胶囊分段器(Segmented),pills=圆角胶囊组,stage=舞台展示(Stage),sec=style,label=导航栏预设" l10n:"-"`
+	NavStyle string `json:"navStyle,omitempty" ct:"select,=经典卡片,underline=极简下划线,segmented=胶囊分段器(Segmented),pills=圆角胶囊组,stage=舞台展示(Stage),hidden=隐藏导航栏(受控面板),sec=style,label=导航栏预设" l10n:"-"`
 
 	Vertical bool `json:"vertical,omitempty" ct:"bool,sec=style,label=竖向页签"`
 
@@ -160,7 +160,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"navJustify":        navJustify,
 		"borderColor":       borderColor,
 		"activeColor":       p.ActiveColor,
-		"filledActiveColor": core.BoolVar(p.ActiveColor != "" && p.NavStyle != "underline" && p.NavStyle != "stage"),
+		"filledActiveColor": core.BoolVar(p.ActiveColor != "" && p.NavStyle != "underline" && p.NavStyle != "stage" && p.NavStyle != "hidden"),
 		"activeTextColor":   activeTextColor(p.ActiveColor),
 		"inactiveColor":     p.InactiveColor,
 		"panelBg":           p.PanelBg,
@@ -171,6 +171,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		"styleSegmented":    core.BoolVar(p.NavStyle == "segmented"),
 		"stylePills":        core.BoolVar(p.NavStyle == "pills"),
 		"styleStage":        core.BoolVar(p.NavStyle == "stage"),
+		"styleHidden":       core.BoolVar(p.NavStyle == "hidden"),
 		"vertical":          core.BoolVar(p.Vertical),
 	}
 	lists := map[string][]map[string]string{"tabs": tabs}
@@ -179,7 +180,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed tabs.jet
+//go:embed tabs.html
 var tabsTemplate string
 
 // activeTextColor 对可解析的实色按 WCAG 相对亮度选字色；动态背景交给主题配对。

@@ -117,5 +117,5 @@ func init() {
 	core.RegisterTemplate("badge", badgeTemplate)
 }
 
-//go:embed badge.jet
+//go:embed badge.html
 var badgeTemplate string

@@ -185,7 +185,7 @@ func resolveNavMenu(node *core.Node, p *Props, ctx *core.RenderContext) error {
 }
 
 func renderNavPanels(items []Item, ctx *core.RenderContext) error {
-	// nav.jet 只输出顶级菜单项的面板，不预渲染没有展示出口的子项表单。
+	// nav.html 只输出顶级菜单项的面板，不预渲染没有展示出口的子项表单。
 	for i := range items {
 		blockID := strings.TrimSpace(items[i].PanelBlockID)
 		if blockID == "" {

@@ -45,7 +45,7 @@ func TestAdvancedLayoutAndTypographyPolish(t *testing.T) {
 		"right: 0px",
 		"top: 0px",
 		"bottom: 0px",
-		"border-bottom: 1px solid #e5e7eb",
+		"border-bottom: var(--sky-border-width, 1px) solid #e5e7eb",
 	} {
 		if !strings.Contains(css, want) {
 			t.Errorf("CSS 缺少期望声明 %q:\n%s", want, css)

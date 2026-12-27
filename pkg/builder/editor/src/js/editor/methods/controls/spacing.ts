@@ -25,8 +25,8 @@ export function unitInput(ctx: ControlContext, label: string, path: string, unit
     var wrap = document.createElement('div'); wrap.className = 'wb-field wb-field-unit';
     var caption = document.createElement('label'); caption.textContent = label; wrap.appendChild(caption);
     var row = document.createElement('div'); row.className = 'wb-unit-row';
-    var input = document.createElement('input'); input.type = 'text'; input.className = 'wb-unit-value';
-    var unitSel = document.createElement('select'); unitSel.className = 'wb-unit-select';
+    var input = document.createElement('input'); input.type = 'text'; input.className = 'wb-unit-value form-input form-input--sm';
+    var unitSel = document.createElement('select'); unitSel.className = 'wb-unit-select form-select form-select--compact';
     // 保留原生下拉：单位选择器与 spacing 控件直接联动（值/单位分开回写），
     // 基座下拉会把它换成自绘触发器，联动就会打架 —— 显式声明「这个不要接管」。
     unitSel.setAttribute('data-wb-native', '');
@@ -56,6 +56,14 @@ export function unitInput(ctx: ControlContext, label: string, path: string, unit
 
 // dimensionControl 数值+单位：滑块 + 数字 + 单位（与 rsize 共用同一内部实现）。
 export function dimensionControl(ctx: ControlContext, label: string, path: string, ctl: Control): void {
+    if (ctx.node.type === 'core.productList' && ctl.key === 'gap') {
+        // --sky-space-7 由站点主题决定，组件的 CSS 兜底像素不一定生效。
+        ctl = {...ctl, default: wbText('wbOptTheme','随主题')};
+    } else if (ctx.node.type === 'core.articleList' && ctl.key === 'gap') {
+        const p = ctx.node.props || {};
+        const max = Math.max(Number(p.perViewDesktop) || 3, Number(p.perViewTablet) || 0, Number(p.perViewMobile) || 0);
+        ctl = {...ctl, default: max === 1 ? '0px' : '16px'};
+    }
     buildSizeField(ctx, label, ctl, {
         device: 'desktop',
         read: function () { var v = get(ctx, path); return v == null ? '' : String(v).trim(); },
@@ -77,13 +85,14 @@ export function marginControl(ctx: ControlContext, label: string, path: string, 
     var row = document.createElement('div'); row.className = 'wb-margin-row';
     var inputs: Record<string, HTMLInputElement> = {};
     var linkBtn = document.createElement('button'); linkBtn.type='button';
-    linkBtn.className = 'wb-margin-link' + (linked ? ' is-on' : '');
+    linkBtn.className = 'wb-icon-btn wb-margin-link' + (linked ? ' is-on' : '');
     iconInto(linkBtn, 'link', wbText('wbCtl015', '链'));
     linkBtn.title = wbText('wbCtl023', '四边联动');
     sides.forEach(function (sd) {
         var box = document.createElement('div'); box.className='wb-margin-side';
         var lb = document.createElement('span'); lb.textContent = sd[1];
-        var inp = document.createElement('input'); inp.type='text'; inp.placeholder='—';
+        var inp = document.createElement('input');
+        inp.className = 'form-input form-input--sm'; inp.type='text'; inp.placeholder='—';
         inp.value = linked ? '' : (function () { var mm = raw.match(new RegExp(sd[0] + ':([^;]+)')); return mm ? mm[1] : ''; })();
         inp.addEventListener('change', function () {
             var vals = sides.map(function (sd2) { return inputs[sd2[0]].value.trim(); });
@@ -97,7 +106,7 @@ export function marginControl(ctx: ControlContext, label: string, path: string, 
     });
     // 联动值输入（四边一致）。
     var linkedInput = document.createElement('input'); linkedInput.type='text';
-    linkedInput.className='wb-margin-linked'; linkedInput.placeholder=wbText('wbCtl024', '四边统一（如 16px）');
+    linkedInput.className='wb-margin-linked form-input form-input--sm'; linkedInput.placeholder=wbText('wbCtl024', '四边统一（如 16px）');
     linkedInput.value = linked;
     linkedInput.addEventListener('change', function(){ commit(ctx, path, linkedInput.value.trim()); });
     row.appendChild(linkBtn);
@@ -125,7 +134,7 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
     // 框里只留数字，否则「框里 2rem、下拉 px」这种状态下次改动就按下拉写回去。
     var units = ctl.unit ? [ctl.unit] : ['px', '%', 'em', 'rem', 'vw', 'vh'];
     var unitSel = document.createElement('select');
-    unitSel.className = 'wb-unit-select';
+    unitSel.className = 'wb-unit-select form-select form-select--compact';
     unitSel.setAttribute('data-wb-native', '');
     unitSel.setAttribute('aria-label', wbText('wbCtl025', '单位'));
     units.forEach(function (u) {
@@ -162,7 +171,7 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
         body.innerHTML = '';
         // WP 式：四向框与联动锁同一行；单位由输入框右侧的下拉统一决定。
         var linkBtn = document.createElement('button'); linkBtn.type = 'button';
-        linkBtn.className = 'wb-margin-link' + (linked ? ' is-on' : '');
+        linkBtn.className = 'wb-icon-btn wb-margin-link' + (linked ? ' is-on' : '');
         iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? wbText('wbCtl015', '链') : wbText('wbCtl016', '断'));
         linkBtn.title = linked ? wbText('wbCtl026', '已联动：四向一起改') : wbText('wbCtl027', '未联动：四向独立');
         linkBtn.addEventListener('click', function () { linked = !linked; render(); });
@@ -171,7 +180,8 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
         SIDES.forEach(function (sd) {
             var box = document.createElement('div'); box.className = 'wb-margin-side';
             var lb = document.createElement('span'); lb.textContent = sd[1];
-            var inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '—';
+            var inp = document.createElement('input');
+            inp.className = 'form-input form-input--sm'; inp.type = 'text'; inp.placeholder = '—';
             var raw = readSide(sd[0]);
             var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
             // 只取数值：单位归下拉，值里残留的单位不会再显示在框里。
@@ -223,17 +233,31 @@ export function spacingControl(ctx: ControlContext, label: string, path: string,
         row.appendChild(linkBtn);
         body.appendChild(row);
     }
-    unitSel.addEventListener('change', function () {
-        var changed = false;
-        SIDES.forEach(function (sd) {
-            var raw = readSide(sd[0]).trim();
-            var m = raw.match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
-            if (!m) return;
-            writeSide(sd[0], m[1] + unitSel.value);
-            changed = true;
-        });
-        if (changed && ctx.self.syncInspector) ctx.self.syncInspector();
+    // 更换单位或选择快捷值均一次写入四边，避免四条撤销记录。
+    unitSel.addEventListener('change', () => {
+        const sides: Record<string, string> = {};
+        for (const [side] of SIDES) {
+            const raw = readSide(side);
+            if (raw) sides[side] = raw.replace(/^(-?[0-9.]+)\s*[a-z%]*$/i, '$1' + unitSel.value);
+        }
+        if (Object.keys(sides).length) commit(ctx, path + '.' + device, sides);
     });
+    const steps = document.createElement('div');
+    steps.className = 'wb-prop-options wb-space-steps';
+    for (const px of [0, 4, 8, 12, 16, 24, 32, 48, 64]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+        button.textContent = String(px);
+        button.title = wbFormat(wbText('wbPropSides', '四边统一为 {value}'), {value: px + 'px'});
+        button.setAttribute('aria-label', button.title);
+        button.onclick = () => {
+            const value = px + 'px';
+            commit(ctx, path + '.' + device, {top: value, right: value, bottom: value, left: value});
+        };
+        steps.appendChild(button);
+    }
+    wrap.appendChild(steps);
     render();
     ctx.panel.appendChild(wrap);
 }
@@ -251,7 +275,7 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
     // 否则「框里 2rem、下拉 px」这种状态下次拖滑块就按下拉写回去了。
     var units = ctl.unit ? [ctl.unit] : ['px', '%', 'em', 'rem', 'vw', 'vh'];
     var unitSel = document.createElement('select');
-    unitSel.className = 'wb-unit-select';
+    unitSel.className = 'wb-unit-select form-select form-select--compact';
     unitSel.setAttribute('data-wb-native', '');
     unitSel.setAttribute('aria-label', wbText('wbCtl025', '单位'));
     units.forEach(function (u) {
@@ -299,7 +323,8 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
         SIDES.forEach(function (sd, i) {
             var box = document.createElement('div'); box.className = 'wb-margin-side';
             var lb = document.createElement('span'); lb.textContent = sd[1];
-            var inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = '—';
+            var inp = document.createElement('input');
+            inp.className = 'form-input form-input--sm'; inp.type = 'text'; inp.placeholder = '—';
             // 只显示数值：单位归下拉，值里带单位时把它同步给下拉并只保留数字。
             var m = String(sides[i] || '').match(/^(-?[0-9.]+)\s*([a-z%]*)$/i);
             inp.value = m ? m[1] : (sides[i] || '');
@@ -323,7 +348,7 @@ export function boxSpacingControl(ctx: ControlContext, label: string, path: stri
             inputs.push(inp);
         });
         var linkBtn = document.createElement('button'); linkBtn.type = 'button';
-        linkBtn.className = 'wb-margin-link' + (linked ? ' is-on' : '');
+        linkBtn.className = 'wb-icon-btn wb-margin-link' + (linked ? ' is-on' : '');
         iconInto(linkBtn, linked ? 'link' : 'unlink', linked ? wbText('wbCtl015', '链') : wbText('wbCtl016', '断'));
         linkBtn.title = linked ? wbText('wbCtl026', '已联动：四向一起改') : wbText('wbCtl027', '未联动：四向独立');
         linkBtn.addEventListener('click', function () { linked = !linked; render(); });
@@ -399,7 +424,7 @@ export function rtextControl(ctx: ControlContext, label: string, path: string, c
         var makePart = function (part: 'w' | 'h', ph: string, aria: string): HTMLInputElement {
             var inp = document.createElement('input');
             inp.type = 'number';
-            inp.className = 'wb-ratio-input';
+            inp.className = 'wb-ratio-input form-input form-input--sm';
             inp.setAttribute('data-wb-ratio-part', part);
             inp.min = '1';
             inp.max = '10000';
@@ -486,7 +511,8 @@ export function rtextControl(ctx: ControlContext, label: string, path: string, c
         ctx.panel.appendChild(wrap);
         return;
     }
-    var input = document.createElement('input'); input.type = 'text';
+    var input = document.createElement('input');
+    input.className = 'form-input form-input--sm'; input.type = 'text';
     if (placeholder || ctl.placeholder) {
         input.placeholder = (placeholder || ctl.placeholder) as string;
     } else {
@@ -523,6 +549,7 @@ export function ralignControl(ctx: ControlContext, label: string, path: string):
     // 桌面端没有可继承的对象；平板 / 手机留空表示沿用桌面。
     if (device !== 'desktop') choices.push(['', wbText('wbCtl035', '继承')]);
     choices.push(['left', wbText('wbCtl022', '左')], ['center', wbText('wbCtl036', '居中')], ['right', wbText('wbCtl020', '右')]);
+    if (path === 'props.align' && (ctx.node.type === 'core.text' || ctx.node.type === 'core.heading')) choices.push(['justify', wbText('wbCtl101', '两端')]);
     var buttons: HTMLButtonElement[] = [];
     choices.forEach(function (ch) {
         var b = document.createElement('button');

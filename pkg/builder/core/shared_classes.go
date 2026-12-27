@@ -3,8 +3,11 @@ package core
 import (
 	"fmt"
 	"hash/fnv"
+	"io"
 	"sort"
 	"strings"
+
+	xhtml "golang.org/x/net/html"
 )
 
 // 共享类：同族规则的选择器列表会随实例数线性增长，
@@ -34,7 +37,7 @@ func ShareScopeRuleLists(css, html string) (string, string, map[string][]string)
 	// 共享类挂在节点根上，选择器里的作用域就退化成「任意后代」。同一后缀若出现在
 	// 祖先与后代两个节点上，两者的规则会互相命中对方子树，折叠又会打乱它们原本
 	// 由文档顺序决定的先后，级联结果就变了。因此同后缀的节点必须互不为祖先。
-	parents, ok := nodeParents(html)
+	parents, slots, ok := nodeParents(html)
 	if !ok {
 		return css, html, nil
 	}
@@ -71,6 +74,16 @@ func ShareScopeRuleLists(css, html string) (string, string, map[string][]string)
 		}
 		suffix, ids, ok := singleScopeSuffix(parts)
 		if !ok || !antichain[suffix] {
+			continue
+		}
+		// 不认识的根标签不能安全补类，保留原选择器。
+		for _, id := range ids {
+			if _, found := parents[id]; !found {
+				ok = false
+				break
+			}
+		}
+		if !ok {
 			continue
 		}
 		sorted := append([]string(nil), ids...)
@@ -122,7 +135,7 @@ func ShareScopeRuleLists(css, html string) (string, string, map[string][]string)
 	if len(idClasses) == 0 {
 		return css, html, nil
 	}
-	return out.String(), addSharedClasses(html, idClasses), idClasses
+	return out.String(), addSharedClasses(html, slots, idClasses), idClasses
 }
 
 // scanStyleRuleSpans 扫描出所有「普通样式规则」的选择器区间与声明块原文。
@@ -267,144 +280,111 @@ func sharedClassName(key string, used map[string]string) string {
 	}
 }
 
-// addSharedClasses 把共享类补进对应节点的 class 属性。节点根元素的类名以
-// sky-c-<id> 开头，按完整 token 边界匹配，避免 id 前缀相同的节点互相污染。
-func addSharedClasses(html string, idClasses map[string][]string) string {
+// 祖先判断和补类共用同一批位置。节点类可位于 class 中任意位置，
+// 同一节点在集合中也可能渲染多次。
+type nodeClassSlot struct {
+	id  string
+	end int
+}
+
+func addSharedClasses(html string, slots []nodeClassSlot, idClasses map[string][]string) string {
 	var out strings.Builder
 	out.Grow(len(html) + len(idClasses)*16)
 	last := 0
-	for i := 0; i < len(html); i++ {
-		if !strings.HasPrefix(html[i:], "class=\"") {
+	for _, slot := range slots {
+		classes := idClasses[slot.id]
+		if len(classes) == 0 {
 			continue
 		}
-		start := i + len("class=\"")
-		end := strings.IndexByte(html[start:], '"')
-		if end < 0 {
-			break
-		}
-		value := html[start : start+end]
-		// HTML 里的类名没有前导点，token 边界才和 CSS 作用域同形。
-		token := strings.TrimPrefix(nodeScopeClass, ".")
-		if !strings.HasPrefix(value, token) {
-			i = start + end
-			continue
-		}
-		idEnd := strings.IndexAny(value[len(token):], " ")
-		if idEnd < 0 {
-			idEnd = len(value) - len(token)
-		}
-		id := value[len(token) : len(token)+idEnd]
-		classes, ok := idClasses[id]
-		if !ok {
-			i = start + end
-			continue
-		}
-		out.WriteString(html[last : start+end])
+		out.WriteString(html[last:slot.end])
 		for _, c := range classes {
-			out.WriteString(" " + c)
+			out.WriteByte(' ')
+			out.WriteString(c)
 		}
-		last = start + end
-		i = start + end
-	}
-	if last == 0 {
-		return html
+		last = slot.end
 	}
 	out.WriteString(html[last:])
 	return out.String()
 }
 
-// nodeParents 从 HTML 里读出每个节点根元素（class 以 sky-c-<id> 开头）的父节点 id。
-// 生成物是平衡的标记，栈扫描足够；结构异常时返回 false，调用方放弃折叠。
-func nodeParents(html string) (map[string]string, bool) {
-	parents := map[string]string{}
-	var stack []string
-	for i := 0; i < len(html); i++ {
-		if html[i] != '<' {
+// 只读取起始标签内带引号的 class，跳过其它属性里的文本和相似属性名。
+// 直接记录原文引号位置，补类时不重新序列化模板产物。
+func nodeClassInTag(tag string) (string, int) {
+	const space = " \t\r\n\f"
+	prefix := strings.TrimPrefix(nodeScopeClass, ".")
+	if !strings.Contains(tag, prefix) {
+		return "", 0
+	}
+	for i := 0; i < len(tag); i++ {
+		if tag[i] != '"' && tag[i] != '\'' {
 			continue
 		}
-		if strings.HasPrefix(html[i:], "<!--") {
-			end := strings.Index(html[i:], "-->")
-			if end < 0 {
-				return nil, false
-			}
-			i += end + 2
-			continue
-		}
-		end := strings.IndexByte(html[i:], '>')
+		end := strings.IndexByte(tag[i+1:], tag[i])
 		if end < 0 {
-			return nil, false
+			break
 		}
-		tag := html[i+1 : i+end]
-		i += end
-		if strings.HasPrefix(tag, "/") {
+		end += i + 1
+		attr := strings.TrimRight(tag[:i], space)
+		if strings.HasSuffix(attr, "=") {
+			key := strings.TrimRight(attr[:len(attr)-1], space)
+			if strings.EqualFold(key[strings.LastIndexAny(key, space)+1:], "class") {
+				for name := range strings.FieldsSeq(tag[i+1 : end]) {
+					if id, ok := strings.CutPrefix(name, prefix); ok && id != "" {
+						return id, end
+					}
+				}
+				break
+			}
+		}
+		i = end
+	}
+	return "", 0
+}
+
+// 标签之外的文本、脚本、注释不参与识别。普通包裹元素继承最近的节点祖先。
+func nodeParents(html string) (map[string]string, []nodeClassSlot, bool) {
+	parents := map[string]string{}
+	var slots []nodeClassSlot
+	var stack []string
+	tokens := xhtml.NewTokenizer(strings.NewReader(html))
+	offset := 0
+	for {
+		kind := tokens.Next()
+		start := offset
+		offset += len(tokens.Raw())
+		switch kind {
+		case xhtml.ErrorToken:
+			return parents, slots, tokens.Err() == io.EOF && len(stack) == 0
+		case xhtml.EndTagToken:
 			if len(stack) == 0 {
-				return nil, false
+				return nil, nil, false
 			}
 			stack = stack[:len(stack)-1]
-			continue
-		}
-		if strings.HasPrefix(tag, "!") || strings.HasPrefix(tag, "?") {
-			continue
-		}
-		selfClose := strings.HasSuffix(strings.TrimSpace(tag), "/")
-		id := nodeIDFromTag(tag)
-		if id != "" {
+		case xhtml.StartTagToken, xhtml.SelfClosingTagToken:
 			parent := ""
 			if len(stack) > 0 {
 				parent = stack[len(stack)-1]
 			}
-			if _, seen := parents[id]; !seen {
+			if id, end := nodeClassInTag(html[start:offset]); id != "" {
+				slots = append(slots, nodeClassSlot{id, start + end})
+				if previous, seen := parents[id]; seen && previous != parent {
+					return nil, nil, false
+				}
 				parents[id] = parent
+				parent = id
+			}
+			name, _ := tokens.TagName()
+			if kind != xhtml.SelfClosingTagToken && !voidTags[string(name)] {
+				stack = append(stack, parent)
 			}
 		}
-		if selfClose || isVoidTag(tag) {
-			continue
-		}
-		stack = append(stack, id)
 	}
-	if len(stack) != 0 {
-		return nil, false
-	}
-	return parents, true
 }
 
 var voidTags = map[string]bool{
 	"area": true, "base": true, "br": true, "col": true, "embed": true, "hr": true,
 	"img": true, "input": true, "link": true, "meta": true, "param": true, "source": true,
 	"track": true, "wbr": true,
-}
-
-func isVoidTag(tag string) bool {
-	name := strings.TrimSpace(tag)
-	if idx := strings.IndexAny(name, " \t\r\n/"); idx >= 0 {
-		name = name[:idx]
-	}
-	return voidTags[strings.ToLower(name)]
-}
-
-func nodeIDFromTag(tag string) string {
-	token := strings.TrimPrefix(nodeScopeClass, ".")
-	for {
-		idx := strings.Index(tag, "class=\"")
-		if idx < 0 {
-			return ""
-		}
-		start := idx + len("class=\"")
-		end := strings.IndexByte(tag[start:], '"')
-		if end < 0 {
-			return ""
-		}
-		value := tag[start : start+end]
-		if strings.HasPrefix(value, token) {
-			rest := value[len(token):]
-			tail := strings.IndexAny(rest, " \t\r\n")
-			if tail < 0 {
-				tail = len(rest)
-			}
-			return rest[:tail]
-		}
-		tag = tag[start+end:]
-	}
 }
 
 // descendantSuffix 判断后缀是否以「后代」组合器起头（此时规则会命中节点子树，

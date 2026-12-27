@@ -114,7 +114,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed article_toc.jet
+//go:embed article_toc.html
 var tocTemplate string
 
 //go:embed assets/enhance.js

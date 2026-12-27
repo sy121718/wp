@@ -154,5 +154,5 @@ func init() {
 	core.RegisterTemplate("datalist", datalistTemplate)
 }
 
-//go:embed datalist.jet
+//go:embed datalist.html
 var datalistTemplate string

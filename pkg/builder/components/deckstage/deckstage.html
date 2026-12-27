@@ -1,0 +1,77 @@
+<div class="{{ classList(.Classes, "sky-deckstage", "is-empty-hidden", .V.Empty && .V.HideEmpty) }}" data-deckstage{{ if .V.Loop }} data-ds-loop="1"{{ end }} tabindex="0" role="group" aria-label="{{ t("dsDeckAria", "叠卡展台（点击侧卡、拖动或左右方向键切换）") }}">
+{{- if .V.Empty }}
+    {{- if not .V.HideEmpty }}
+    <p class="sky-ds-empty">{{ if .V.EmptyText }}{{ .V.EmptyText }}{{ else }}{{ t("dsEmpty", "暂无展台内容") }}{{ end }}</p>
+    {{- end }}
+{{- else }}
+    <div class="sky-ds-layout">
+        <div class="sky-ds-stage">
+            <div class="sky-ds-deck">
+            {{- range _, it := .V.Items }}
+                <article :class='classList("sky-ds-card", "is-active", it.Index == 0)'
+                         data-ds-card="{{ it.Index }}"
+                         data-ds-side="{{ it.Side }}"
+                         data-ds-cat="{{ it.Category }}"
+                         style="--ds-off: {{ it.Off }}; --ds-abs: {{ it.Abs }};">
+                    {{- if it.HasCover }}
+                    <div class="sky-ds-media">
+                        <img class="sky-ds-img" :src="it.Cover" alt="{{ it.Title }}" loading="lazy" decoding="async">
+                    </div>
+                    {{- end }}
+                    <div class="sky-ds-card-body">
+                        <h3 class="sky-ds-card-title">{{ it.Title }}</h3>
+                        {{- if it.HasSub }}<p class="sky-ds-card-sub">{{ it.Subtitle }}</p>{{ end }}
+                    </div>
+                    <div class="sky-ds-card-foot">
+                        <span class="sky-ds-num">{{ it.NumText }}</span>
+                        {{- if it.HasBadge }}<span class="sky-ds-badge">{{ it.Badge }}</span>{{ end }}
+                        {{- if it.HasCat }}<span class="sky-ds-cat">{{ it.Category }}</span>{{ end }}
+                    </div>
+                </article>
+            {{- end }}
+            </div>
+            {{- if .V.ShowArrows }}
+            <div class="sky-ds-nav">
+                <button type="button" class="sky-ds-arrow sky-ds-arrow--prev" data-ds-prev aria-label="{{ t("dsPrev", "上一张") }}">{{ .V.PrevSVG | raw }}</button>
+                <button type="button" class="sky-ds-arrow sky-ds-arrow--next" data-ds-next aria-label="{{ t("dsNext", "下一张") }}">{{ .V.NextSVG | raw }}</button>
+            </div>
+            {{- end }}
+        </div>
+        <div class="sky-ds-detail">
+            {{- if .V.ShowCount }}
+            <div class="sky-ds-counter" aria-live="polite">
+                <span data-ds-cur>01</span><span class="sky-ds-sep"> / </span><span data-ds-total>{{ .V.TotalText }}</span>
+            </div>
+            {{- end }}
+            <div class="sky-ds-panels">
+            {{- range _, it := .V.Items }}
+                <section :class='classList("sky-ds-panel", "is-active", it.Index == 0)'
+                         data-ds-panel="{{ it.Index }}"
+                         data-ds-cat="{{ it.Category }}">
+                    {{- if it.HasSub }}<p class="sky-ds-sub">{{ it.Subtitle }}</p>{{ end }}
+                    <h2 class="sky-ds-title">{{ it.Title }}</h2>
+                    {{- if it.HasDesc }}<p class="sky-ds-desc">{{ it.Desc }}</p>{{ end }}
+                    <div class="sky-ds-foot">
+                        <div class="sky-ds-meta-col">
+                            {{- if it.HasMeta }}<p class="sky-ds-meta">{{ it.Meta }}</p>{{ end }}
+                            {{- if it.HasBadge }}<span class="sky-ds-detail-badge">{{ it.Badge }}</span>{{ end }}
+                        </div>
+                        {{- if it.HasHref }}
+                        <a class="sky-ds-btn btn btn-primary" :href="it.Href">{{ if it.ButtonText }}{{ it.ButtonText }}{{ else }}{{ t("dsOpen", "打开详情") }}{{ end }} <span aria-hidden="true">↗</span></a>
+                        {{- end }}
+                    </div>
+                </section>
+            {{- end }}
+            </div>
+        </div>
+    </div>
+    {{- if .V.ShowFilter }}
+    <div class="sky-ds-filters" data-ds-filter-bar role="tablist" aria-label="{{ t("dsFilterAria", "按分类筛选展台卡片") }}">
+        <button type="button" class="sky-ds-filter is-active" data-ds-filter="" role="tab" aria-selected="true">{{ t("dsAll", "全部") }}</button>
+        {{- range _, c := .V.Categories }}
+        <button type="button" class="sky-ds-filter" data-ds-filter="{{ c.Name }}" role="tab" aria-selected="false">{{ c.Label }}</button>
+        {{- end }}
+    </div>
+    {{- end }}
+{{- end }}
+</div>

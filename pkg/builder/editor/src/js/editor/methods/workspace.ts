@@ -1,4 +1,7 @@
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
+import { meta, paletteItems } from '../core.js';
+import { paletteUnavailableReason } from '../catalog.js';
+import { layoutLabels } from '../grid-layout.js';
 import { wbText } from '../i18n.js';
 import { postToCanvas } from '../bridge-channel.js';
 // 工作区交互只控制面板与画布状态，文档仍由既有节点方法维护。
@@ -52,6 +55,18 @@ export const workspaceMethods = {
         });
         document.querySelectorAll<HTMLElement>('[data-wb-view]').forEach(function (button) {
             button.addEventListener('click', function () { self.showPanel(button.dataset.wbView as string); });
+        });
+        // 空画布只展示目录中当前上下文可插入的组件，默认值、校验及撤销均沿用组件库。
+        document.querySelectorAll<HTMLButtonElement>('[data-wb-quick-type]').forEach(button => {
+            const item = paletteItems.find(entry => entry.type === button.dataset.wbQuickType);
+            if (!item || paletteUnavailableReason(item, meta)) return;
+            button.querySelector('span')!.textContent = item.label;
+            button.hidden = false;
+            button.addEventListener('click', event => {
+                if (self.doc.root.length || self.busy || self.immersive) return;
+                self.insertComponent(item);
+                if (!event.detail && self.selectedId) document.querySelector<HTMLElement>('.wb-tabs [aria-selected=true]')?.focus();
+            });
         });
         // 工作区骨架元素由布局模板保证存在；这里沿用直接取元素的写法，
         // 静态类型用非空断言对齐运行时前提（缺元素时同样会抛出）。
@@ -134,6 +149,8 @@ export const workspaceMethods = {
         box._bridgeDocRev = (box._bridgeDocRev || 0) + 1;
         postToCanvas('wb-editor-state', {
             nodes: nodes,
+            layoutLabels: layoutLabels(),
+            canPasteStyle: !!this.styleClipboard,
             selectedId: this.selectedId,
             selectedIds: this.selectedIds || [],
             preview: this.immersive,

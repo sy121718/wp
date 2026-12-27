@@ -2,7 +2,6 @@ package checkoutform
 
 import (
 	"fmt"
-	"net/url"
 	"strings"
 
 	"go_wp/internal/builder/commerceport"
@@ -77,7 +76,6 @@ type View struct {
 	SuccessAction    core.ResolvedAction
 	HasBackAction    bool
 	HasSuccessAction bool
-	CartReadURL      string
 
 	Unavailable bool
 
@@ -139,14 +137,9 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 	}
 
 	submit := strings.TrimSpace(p.SubmitLabel)
-	q := url.Values{"projectId": {projectID}}
-	if lang != "" {
-		q.Set("lang", lang)
-	}
 	return View{
 		ProjectID:   projectID,
 		Locale:      lang,
-		CartReadURL: "/api/site/cart?" + q.Encode(),
 		SubmitLabel: submit,
 		Groups:      groups,
 	}, nil
@@ -219,11 +212,22 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.Unavailable {
 		return nil, nil
 	}
-	attrs = []string{"data-write", "data-site-read", "data-site-cart", "data-write-target", "data-write-swap", "data-write-result", "data-write-session", "data-write-status", "data-component-instance", "data-component-part"}
+	attrs = []string{"data-read-target", "data-write", "data-site-read", "data-site-cart", "data-write-target", "data-write-swap", "data-write-result", "data-write-session", "data-write-status", "data-component-instance", "data-component-part"}
 	if v.HasBackAction || v.HasSuccessAction {
 		attrs = append(attrs, "data-component-action")
 	}
-	return attrs, nil
+	classes = []string{"btn", "btn-primary", "btn-secondary", "form-input", "form-select"}
+	if v.HasBackAction {
+		classes = append(classes, "btn-ghost")
+	}
+	for _, group := range v.Groups {
+		for _, field := range group.Fields {
+			if field.Type == "textarea" {
+				return attrs, append(classes, "form-textarea")
+			}
+		}
+	}
+	return attrs, classes
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

@@ -68,7 +68,12 @@ test('对齐规则来自注入声明：新增/删除/移动保持数组与子节
 test('业务实体限制只读组件声明，未知类型返回空规则', async () => {
     const m = await catalogModule();
     m.configureCatalog(contracts);
-    assert.match(m.paletteUnavailableReason(m.paletteItems.find(i => i.type === 'core.product'), { target: { type: 'page' } }), /实体上下文/);
+    const product = m.paletteItems.find(i => i.type === 'core.product');
+    const context = {target:{type:'template'},entityType:'product',entityId:'p1'};
+    assert.match(m.paletteUnavailableReason(product, { target: { type: 'page' } }), /详情模板中选择预览内容/);
+    assert.equal(m.paletteUnavailableReason(product,context),'');
+    assert.ok(m.paletteUnavailableReason(product,{...context,noEntity:true}));
+    assert.ok(m.paletteUnavailableReason(product,{...context,entityType:'article'}));
     assert.equal(m.alignKeyOf('core.container'), '');
     assert.equal(m.buildDefaultChild('core.container', 0, alloc()), null);
 });

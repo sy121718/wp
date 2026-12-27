@@ -42,7 +42,7 @@ func TestBuildViewBuyerChoosesOnlyCurrentProductVariants(t *testing.T) {
 	if v.Rows[0].VariantID != "v-red" || v.Rows[1].VariantID != "v-blue" || !strings.Contains(v.Rows[1].Label, "蓝色") {
 		t.Fatalf("规格只应来自当前商品的启用项: %+v", v.Rows)
 	}
-	if v.CartReadURL != "/api/site/cart?lang=zh&projectId=proj-1" || v.ProjectID != "proj-1" {
+	if v.ProjectID != "proj-1" {
 		t.Fatalf("加购应读取本工程的购物车与访客令牌: %+v", v)
 	}
 }

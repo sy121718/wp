@@ -134,5 +134,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed motionart.jet
+//go:embed motionart.html
 var componentTemplate string

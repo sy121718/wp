@@ -33,17 +33,9 @@ type Props struct {
 
 	Tag string `json:"tag,omitempty" ct:"select,h1=一级标题,h2=二级标题,h3=三级标题,h4=四级标题,h5=五级标题,h6=六级标题,div=区块,span=行内,default=h2,sec=content,label=语义标签" l10n:"-"`
 
-	Typography core.TextStyle `json:"typography,omitempty"`
-
-	Weight string `json:"weight,omitempty" ct:"select,300=细体(300),400=常规(400),500=中等(500),600=半粗(600),700=粗体(700),800=特粗(800),900=重黑(900),100=极细(100),200=纤细(200),regular=常规(旧),medium=中等(旧),semibold=半粗(旧),bold=粗体(旧),sec=style,label=字重" l10n:"-"`
-
-	LetterSpacing string `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=字间距" l10n:"-"`
-
 	Transform string `json:"transform,omitempty" ct:"select,none=无,uppercase=全大写,lowercase=全小写,capitalize=首字母大写,sec=style,label=大小写转换" l10n:"-"`
 
 	Decor DecorProps `json:"decor,omitempty" ct:"group"`
-
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色" l10n:"-"`
 
 	LineClamp int `json:"lineClamp,omitempty" ct:"slider,min=0,max=6,step=1,sec=style,label=最多显示行数"`
 
@@ -149,27 +141,12 @@ func (c component) Validate(node *core.Node, ids map[string]bool) error {
 }
 
 var (
-	weightTokenMap = map[string]int{"regular": 400, "medium": 500, "semibold": 600, "bold": 700}
-	decorationMap  = map[string]bool{"none": true, "underline": true, "line-through": true}
+	decorationMap = map[string]bool{"none": true, "underline": true, "line-through": true}
 
 	fieldPathRe = regexpCompile(`^[a-z][a-z0-9_]*\.[a-zA-Z][a-zA-Z0-9_]*$`)
 )
 
 func regexpCompile(pat string) *regexp.Regexp { return regexp.MustCompile(pat) }
-
-func resolveWeight(w string) (value string, err error) {
-	if w == "" {
-		return "", nil
-	}
-	if v, ok := weightTokenMap[strings.ToLower(w)]; ok {
-		return strconv.Itoa(v), nil
-	}
-	n, e := strconv.Atoi(w)
-	if e != nil || n < 100 || n > 900 || n%100 != 0 {
-		return "", fmt.Errorf("无效的字重: %q", w)
-	}
-	return w, nil
-}
 
 func validateExtra(p *Props, nodeID string) (err error) {
 	// 非法配置先于“缺内容”判定：同时存在两类问题时必须保持普通错误。
@@ -181,14 +158,13 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	if p.Decor.Decoration != "" && !decorationMap[p.Decor.Decoration] {
 		return fmt.Errorf("无效的文本装饰: %q", p.Decor.Decoration)
 	}
-	if _, err = resolveWeight(p.Weight); err != nil {
-		return err
-	}
 	if _, ok := textAnimEffects[p.TextAnimEffect]; !ok {
 		return fmt.Errorf("无效的文字动效: %q", p.TextAnimEffect)
 	}
-	if err = core.ValidateTextStyle(nodeID, &p.Typography); err != nil {
-		return err
+	for bp, a := range map[string]string{"desktop": p.Align.Desktop, "tablet": p.Align.Tablet, "mobile": p.Align.Mobile} {
+		if a != "" && a != "left" && a != "center" && a != "right" && a != "justify" {
+			return fmt.Errorf("无效的 %s 端对齐: %q", bp, a)
+		}
 	}
 	hasText := p.Text != ""
 	hasBinding := p.Binding != nil && p.Binding.Field != ""
@@ -223,10 +199,6 @@ func textAnimKeyframe(p *Props) string {
 //go:embed heading.css
 var headingCSS string
 
-func typoDecls(p *Props, bp string) string {
-	return strings.Join(p.Typography.BreakpointDecls(bp), "; ")
-}
-
 func segDelay(on bool, ms int) string {
 	if !on {
 		return ""
@@ -237,10 +209,6 @@ func segDelay(on bool, ms int) string {
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 
-	weight := ""
-	if w, err := resolveWeight(p.Weight); err == nil {
-		weight = w
-	}
 	transform := ""
 	if p.Transform != "" && p.Transform != "none" {
 		transform = p.Transform
@@ -271,7 +239,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 	alignOf := func(a string) string {
 		switch a {
-		case "left", "center", "right":
+		case "left", "center", "right", "justify":
 			return a
 		}
 		return ""
@@ -287,7 +255,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		clamp = strconv.Itoa(p.LineClamp)
 	}
 
-	// 未显式设置排版时跟随站点主题；作者值仍由 typo_desktop/weight 覆盖。
+	// 未显式设置排版时跟随站点主题；作者值由公共排版字段覆盖。
 	// 带副标题的标题会把字体继承给内部标题节点，因此默认值必须落在根包装元素上。
 	// 主题只提供一个标题基准字号；各级标题按浏览器默认比例缩放，保住 h1..h6 的层级。
 	tagRatio := map[string]float64{"h1": 1, "h2": .75, "h3": .585, "h4": .5, "h5": .415, "h6": .335}
@@ -303,24 +271,14 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	fontFamily := "var(--sky-heading-font, inherit)"
 	fontWeight := "var(--sky-heading-weight, " + weightDefault + ")"
-	if weight != "" {
-		fontWeight = weight
-	}
 	textColor := "var(--sky-heading-color, inherit)"
-	if p.Color != "" {
-		textColor = p.Color
-	}
 	// 说明：这里曾导出 "scope" 供 CSS 用 :has(+ {{scope}}) 反向选中副标题。
 	// 副标题改成容器内元素后不再需要，变量表里删掉了它 ——
 	// 样式模板会对「导出了但没用到」的变量报错。
 	vars := map[string]string{
-		"typo_desktop":    typoDecls(p, core.BreakpointDesktop),
-		"typo_tablet":     typoDecls(p, core.BreakpointTablet),
-		"typo_mobile":     typoDecls(p, core.BreakpointMobile),
 		"font_family":     fontFamily,
 		"font_size":       fontSize,
 		"font_weight":     fontWeight,
-		"letter_spacing":  p.LetterSpacing,
 		"transform":       transform,
 		"decoration":      decoration,
 		"text_color":      textColor,
@@ -365,7 +323,7 @@ func init() {
 	core.RegisterTemplate("heading", headingTemplate)
 }
 
-//go:embed heading.jet
+//go:embed heading.html
 var headingTemplate string
 
 // orZero 空值补成 "0"：阴影的偏移/模糊在 CSS 里可以省略，但 shadow 的

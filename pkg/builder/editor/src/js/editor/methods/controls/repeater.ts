@@ -78,6 +78,7 @@ export function listPanel(ctx: ControlContext): void {
       mid.appendChild(ipoWrap);
     }
     var text = document.createElement("input");
+    text.className = 'form-input form-input--sm';
     text.type = "text";
     text.placeholder = wbText("wbWid053", "列表项文本");
     text.value = item.text || "";
@@ -88,6 +89,7 @@ export function listPanel(ctx: ControlContext): void {
     });
     mid.appendChild(text);
     var link = document.createElement("input");
+    link.className = 'form-input form-input--sm';
     link.type = "text";
     link.placeholder = wbText("wbWid054", "链接（可选）");
     link.value = item.link || "";
@@ -135,6 +137,7 @@ export function faqPanel(ctx: ControlContext): void {
     var mid = document.createElement("div");
     mid.className = "wb-repeater-mid";
     var q = document.createElement("input");
+    q.className = 'form-input form-input--sm';
     q.type = "text";
     q.placeholder = wbFormat(wbText("wbWid058", "问题{num}"), { num: idx + 1 });
     q.value = it.question || "";
@@ -282,6 +285,7 @@ export function socialPanel(ctx: ControlContext): void {
       },
     ).root;
     var link = document.createElement("input");
+    link.className = 'form-input form-input--sm';
     link.type = "text";
     link.placeholder = wbText("wbWid069", "链接地址");
     link.value = item.url || "";
@@ -425,7 +429,7 @@ export function bindRepeaterPanel(ctx: ControlContext): boolean {
       }
       if (kids.length > list.length) kids.length = list.length;
     }
-    applyAligned(ctx, { key: repeatSpec.alignKey, list: list, children: plain ? [] : kids });
+    applyAligned(ctx, { key: repeatSpec.alignKey, list: list, children: kids });
     ctx.self.syncInspector();
   }
   function clearEntries(): void {
@@ -663,6 +667,7 @@ export function treemenuPanel(ctx: ControlContext): void {
     var mid = document.createElement("div");
     mid.className = "wb-repeater-mid";
     var label = document.createElement("input");
+    label.className = 'form-input form-input--sm';
     label.type = "text";
     label.placeholder = depth > 0 ? wbText("wbWid076", "子项名称") : wbText("wbWid077", "菜单名称");
     label.value = item.label || "";
@@ -673,6 +678,7 @@ export function treemenuPanel(ctx: ControlContext): void {
       });
     });
     var url = document.createElement("input");
+    url.className = 'form-input form-input--sm';
     url.type = "text";
     url.placeholder = wbText("wbWid078", "链接，如 /products");
     url.value = item.url || "";
@@ -786,6 +792,7 @@ export function navPanel(ctx: ControlContext): void {
     var mid = document.createElement("div");
     mid.className = "wb-repeater-mid";
     var lab = document.createElement("input");
+    lab.className = 'form-input form-input--sm';
     lab.type = "text";
     lab.placeholder = wbText("wbWid086", "菜单文字");
     lab.value = item.label || "";
@@ -794,6 +801,7 @@ export function navPanel(ctx: ControlContext): void {
       save();
     });
     var url = document.createElement("input");
+    url.className = 'form-input form-input--sm';
     url.type = "text";
     url.placeholder = wbText("wbWid087", "链接，如 /shop");
     url.value = item.url || "";

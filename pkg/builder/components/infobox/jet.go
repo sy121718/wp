@@ -139,3 +139,10 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 		return BuildView(p, ctx.ResolveSiteLink)
 	})
 }
+
+func (v View) DeclareFeatures() (attrs, classes []string) {
+	if v.HasBtn {
+		classes = []string{"btn", "btn-primary"}
+	}
+	return nil, classes
+}

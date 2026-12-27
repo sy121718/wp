@@ -71,7 +71,7 @@ func TestCheckoutFormRendersNativeForm(t *testing.T) {
 
 		`<input type="hidden" name="projectId" value="p-1">`,
 		`<input type="hidden" name="locale" value="zh-CN">`,
-		`<button type="submit" class="sky-checkout-submit" data-cart-submit hidden disabled>提交订单</button>`,
+		`<button type="submit" class="sky-checkout-submit btn btn-primary btn-lg" data-cart-order data-cart-submit hidden disabled>提交订单</button>`,
 		`<fieldset class="sky-checkout-group" data-group="contact">`,
 		`<fieldset class="sky-checkout-group" data-group="shipping">`,
 	} {
@@ -97,7 +97,7 @@ func TestCheckoutFormCompilesEverySelectableFieldName(t *testing.T) {
 	want := map[string]int{
 		"projectId": 1, "locale": 1, "requestId": 1, "couponCode": 1,
 		"paymentMethod": 1, "paymentSession": 1, "paymentToken": 1,
-		"cancelUrl": 1, "returnUrl": 1,
+		"cancelUrl": 1, "returnUrl": 1, "quoteToken": 1,
 	}
 	for _, field := range ordercontract.CheckoutFormFields() {
 		props.Fields = append(props.Fields, checkoutform.Field{Key: field.Key})
@@ -151,8 +151,8 @@ func TestCheckoutFormRendersCouponField(t *testing.T) {
 		}
 	}
 
-	if strings.Contains(html, `<select id="sky-checkout-cf1-couponCode"`) ||
-		strings.Contains(html, `<textarea id="sky-checkout-cf1-couponCode"`) {
+	if strings.Contains(html, `<select class="form-select form-select--lg" id="sky-checkout-cf1-couponCode"`) ||
+		strings.Contains(html, `<textarea class="form-textarea" id="sky-checkout-cf1-couponCode"`) {
 		t.Fatalf("券码不该渲染成下拉或文本域\nHTML=%s", html)
 	}
 }
@@ -160,7 +160,7 @@ func TestCheckoutFormRendersCouponField(t *testing.T) {
 func TestCheckoutFormCountrySelectBaked(t *testing.T) {
 	html := compileCheckoutDoc(t, checkoutDocument, checkoutCompileOptions(t)...)
 
-	if !strings.Contains(html, `<select id="sky-checkout-cf1-country" name="country">`) {
+	if !strings.Contains(html, `<select class="form-select form-select--lg" id="sky-checkout-cf1-country" name="country">`) {
 		t.Fatalf("国家字段应为原生 select\nHTML=%s", html)
 	}
 	for _, want := range []string{

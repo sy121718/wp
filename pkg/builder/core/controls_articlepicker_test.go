@@ -44,3 +44,21 @@ func TestParseArticlePickerRejectsParams(t *testing.T) {
 		t.Errorf("错误信息应指名控件类型: %v", err)
 	}
 }
+
+func TestPickerControlsRejectInvalidDeclarations(t *testing.T) {
+	for _, props := range []any{
+		&struct {
+			IDs int `json:"ids" ct:"productpicker"`
+		}{},
+		&struct {
+			IDs string `json:"ids" ct:"productpicker,product"`
+		}{},
+		&struct {
+			IDs int `json:"ids" ct:"articlepicker"`
+		}{},
+	} {
+		if _, err := ParseControls(props); err == nil || !strings.Contains(err.Error(), "picker") {
+			t.Errorf("应拒绝错误的选择器声明 %T，实际 %v", props, err)
+		}
+	}
+}

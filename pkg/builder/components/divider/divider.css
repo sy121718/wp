@@ -72,26 +72,23 @@
   @endif
 }
 
-/* 对齐：只写「自动边」，另一侧继续交给作者的高级外边距。
-   双写 & 是为了提高特异度（展开成 .sky-c-x.sky-c-x）：作者设置由 CompileAdvanced
-   写在组件样式之后，同特异度会把对齐覆盖掉（平板端 margin-left:auto 被 40px 吃掉的
-   实测缺陷）。宽度为空 / auto / 100% 时不产出，避免吃掉页脚分隔线那类靠外边距内缩
-   的满宽用法。 */
+/* 仅在有剩余空间时，对齐占用的自动边优先于 sky-local 的普通外边距。
+   未占用的一侧和满宽分隔线继续使用作者设置的外边距。 */
 && {
-  margin-left: {{ml_desktop}};
-  margin-right: {{mr_desktop}};
+  margin-left: {{ml_desktop}} !important;
+  margin-right: {{mr_desktop}} !important;
 }
 
 @media (max-width: 1024px) {
   && {
-    margin-left: {{ml_tablet}};
-    margin-right: {{mr_tablet}};
+    margin-left: {{ml_tablet}} !important;
+    margin-right: {{mr_tablet}} !important;
   }
 }
 
 @media (max-width: 767px) {
   && {
-    margin-left: {{ml_mobile}};
-    margin-right: {{mr_mobile}};
+    margin-left: {{ml_mobile}} !important;
+    margin-right: {{mr_mobile}} !important;
   }
 }

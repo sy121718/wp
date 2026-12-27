@@ -15,6 +15,7 @@ func TestListCSSBase(t *testing.T) {
 		"list-style: none;",
 		".sky-c-t .sky-list-item {",
 		"padding: calc(10px / 2) 0",
+		"gap: 10px;",
 		".sky-c-t .sky-list-marker {",
 		"width: 1.3em",
 		".sky-c-t .sky-list-marker svg {",

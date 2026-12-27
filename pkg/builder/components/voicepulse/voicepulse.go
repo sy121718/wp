@@ -82,7 +82,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed voicepulse.jet
+//go:embed voicepulse.html
 var componentTemplate string
 
 //go:embed assets/enhance.js

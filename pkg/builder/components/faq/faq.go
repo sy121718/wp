@@ -127,5 +127,5 @@ func init() {
 	core.RegisterTemplate("faq", faqTemplate)
 }
 
-//go:embed faq.jet
+//go:embed faq.html
 var faqTemplate string

@@ -300,5 +300,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed nav.jet
+//go:embed nav.html
 var navTemplate string

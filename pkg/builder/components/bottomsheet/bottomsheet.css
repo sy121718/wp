@@ -1,16 +1,13 @@
 /* bottomsheet.css — 底部弹出自由容器面板。原生 <dialog> 从底部滑入，
    ::backdrop 提供遮罩，Esc 与 top-layer 由浏览器负责；@starting-style + allow-discrete 驱动弹性进退场。 */
 & .sky-bs-trigger {
-  display: inline-flex;
-  align-items: center;
+  white-space: normal;
   padding: 10px 20px;
-  border: 0;
   border-radius: var(--sky-radius-md, 6px);
   background: {{trigger_color}};
   color: var(--sky-c-on-primary, #fff);
   font-size: var(--sky-fs-sm, 12px);
   font-weight: 600;
-  cursor: pointer;
   transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
 @hover & .sky-bs-trigger:hover { filter: brightness(.95); }

@@ -185,5 +185,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed list.jet
+//go:embed list.html
 var listTemplate string

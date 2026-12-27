@@ -1,13 +1,19 @@
+import { copySelection, pasteSelection, duplicateSelection } from '../selection-edit.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 import { commitGeometryEdit, submitGeometryCommit } from '../geometry-inspector.js';
 import { postToCanvas, requestCanvas, waitCanvasNode } from '../bridge-channel.js';
 // editor/methods/canvas.js — 画布直改 / 画布联动 / 剪贴板（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
-import { showPanelMessage, meta, getHost, getCSRFToken, csrfHeaders, controlLabel, optionLabel, clone, componentSchemas, paletteItems, buildInsertNode } from '../core.js';
+import { showPanelMessage, meta, getHost, getCSRFToken, csrfHeaders, controlLabel, optionLabel, clone, paletteItems, buildInsertNode } from '../core.js';
+import { arrangeSelection, changeColumn, dropBeside, splitContainer } from '../layout-edit.js';
+import { applyStyle, captureStyle } from '../style-clipboard.js';
+import { locate } from '../geometry-transaction.js';
+import { editCardTemplate } from './controls/card-template.js';
 import { MAX_NEST_DEPTH } from '../geometry.js';
 import { batchAlignSelection, batchDistributeSelection, batchToggleSelectionHidden, batchToggleSelectionLocked, groupSelection } from '../geometry-batch.js';
 import { previewRequestURL } from '../preview.js';
 import { wbText, wbFormat } from '../i18n.js';
+import type { WorkflowRule } from '../contracts.generated.d.ts';
 import type { LocalPreset } from '../contracts.ts';
 import { paletteUnavailableReason } from '../catalog.js';
 
@@ -57,12 +63,6 @@ interface CanvasLocated {
     index: number;
 }
 
-/** 画布剪贴板：节点子树快照与 copy/cut 模式（接口里声明为节点数组）。 */
-interface CanvasClipboard {
-    mode: 'copy' | 'cut';
-    node: ComponentNode;
-}
-
 /** 样式剪贴板：节点类型 + props 快照。 */
 interface CanvasStyleClipboard {
     type: string;
@@ -101,7 +101,7 @@ type CanvasOverrides = Pick<EditorInstance,
 > & {
     globalRefItem(b: BlockSummary): CanvasInsertItem;
     resolveDropItem(type: string, dataTransfer: DataTransfer | null): CanvasInsertItem | undefined;
-    insertComponent(item: CanvasInsertItem, targetID?: string | null, placement?: DropPlacement): void;
+    insertComponent(item: CanvasInsertItem, targetID?: string | null, placement?: DropPlacement | 'left' | 'right'): void;
     prepareInsertedNodes(nodes: ComponentNode[]): void;
 };
 
@@ -114,13 +114,15 @@ interface CanvasNodeHelpers {
 }
 
 /** 方法体里的 this：实例 + 本模块宽签名 + 运行态字段。 */
-type CanvasThis = Omit<EditorInstance, keyof CanvasOverrides | keyof CanvasNodeHelpers | 'pendingInsertTarget' | 'clipboard' | 'styleClipboard' | '_canvasTimer'> & CanvasOverrides & CanvasNodeHelpers & {
+type CanvasThis = Omit<EditorInstance, keyof CanvasOverrides | keyof CanvasNodeHelpers | 'pendingInsertTarget' | 'styleClipboard' | '_canvasTimer'> & CanvasOverrides & CanvasNodeHelpers & {
     pendingInsertTarget: PendingInsertTarget | null;
-    clipboard: CanvasClipboard | null;
     styleClipboard: CanvasStyleClipboard | null;
     _canvasTimer: ReturnType<typeof setTimeout> | null | undefined;
     _pendingPatchIds?: Set<string> | null;
     _canvasNeedsFull?: boolean;
+    _canvasScroll?: { x: number; y: number } | null;
+    _restoringCanvasScroll?: boolean;
+    _pendingScrollNodeId?: string;
     insertPlacement: 'root' | 'inside' | 'before' | 'after';
     getInsertPlacement(): 'root' | 'inside' | 'before' | 'after';
 };
@@ -147,6 +149,22 @@ function loadPresets(): Promise<void> {
 
 function canvasHost(): CanvasHost {
     return getHost() as unknown as CanvasHost;
+}
+
+// 点击与拖入共用成功路径。首个可见组件立即预览，后续连续插入仍合并刷新。
+function finishInsertion(self: CanvasThis, node: ComponentNode, first: boolean): void {
+    self.selectedSlot = null;
+    self.pendingInsertTarget = null;
+    self.feedback?.clear('insert');
+    self.selectedId = node.id;
+    self.selectedIds = [node.id];
+    self._pendingScrollNodeId = node.id;
+    self.tab = initialInspectorTabOf(node.type);
+    self.renderTree();
+    self.showEdit();
+    if (first) self.flushCanvas();
+    else self.refreshCanvas();
+    self.renderUI();
 }
 
 /** flushCanvasChanges 把历史提交记录的脏节点走局部回写；结构性变化或不可定位时整页重载。 */
@@ -200,23 +218,35 @@ export const canvasMethods = {
             },
             // handleCanvasCtx 画布右键/快捷条操作分发（复用既有方法）。
             handleCanvasCtx(id: string, op: string, value: string): void {
-                this.selectedId = id;
-                this.selectedIds = [id];
+                const editor = this as unknown as EditorInstance;
+                if (op === 'arrange-selection') { arrangeSelection(editor, value); return; }
+                if (op === 'split') { splitContainer(editor,id,value); return; }
+                if (op === 'column-left' || op === 'column-right' || op === 'merge-column') { changeColumn(editor,id,op); return; }
+                if (op === 'edit-card') { editCardTemplate(editor,id); return; }
+                if (op === 'paste-style' && this.selectedIds.includes(id)) { this.pasteStyle(); return; }
+                if (!this.selectedIds?.includes(id) || !['copy','cut','duplicate','move-up','move-down','delete'].includes(op)) {
+                    this.selectedId = id;
+                    this.selectedIds = [id];
+                }
                 switch (op) {
                     case 'copy': this.copyNode(); break;
                     case 'duplicate': this.duplicate(); break;
                     case 'cut': this.cutNode(); break;
                     case 'paste-inside': this.pasteInto(id); break;
+                    case 'copy-motion': this.copyStyle('motion'); break;
+                    case 'copy-style': this.copyStyle('style'); break;
+                    case 'paste-style': this.pasteStyle(); break;
                     case 'style':
+                    case 'motion':
+                    case 'layout':
+                        this.tab = op;
                         this.select(id, { scroll: false });
-                        this.tab = 'style';
-                        this.showEditPanel();
                         break;
                     case 'sort-visual': {
                         var sortLocation = this.findLocation(id);
                         if (!sortLocation) break;
                         if (sortLocation.parent && sortLocation.parent.type !== 'core.container') {
-                            this.setNotice(wbText('wbDelNote', '结构型容器的顺序请用排序模式拖动调整。'));
+                            this.feedback?.fail('layout', wbText('wbDelNote', '结构型容器的顺序请用排序模式拖动调整。'));
                             break;
                         }
                         var sortSiblings = sortLocation.siblings;
@@ -239,6 +269,7 @@ export const canvasMethods = {
                             self.renderTree();
                             self.refreshCanvas();
                             self.renderUI();
+                            self.feedback?.clear('layout');
                             self.setNotice(wbFormat(wbText('wbSys150', '已按当前端视觉顺序整理 {count} 个组件，可撤销。'), { count: sortItems.length }));
                         }).catch(function () { /* 画布未就绪 / 已重载：放弃本次排序 */ });
                         break;
@@ -247,11 +278,11 @@ export const canvasMethods = {
                         var wrapLocation = this.findLocation(id);
                         if (!wrapLocation) break;
                         if (wrapLocation.parent && wrapLocation.parent.type !== 'core.container') {
-                            this.setNotice(wbText('wbSys151', '结构型容器内不能再包裹；请用排序模式调整。'));
+                            this.feedback?.fail('layout', wbText('wbSys151', '结构型容器内不能再包裹；请用排序模式调整。'));
                             break;
                         }
                         var wrapSource = wrapLocation.node;
-                        if (wrapSource.locked) break;
+                        if (wrapSource.locked) { this.feedback?.reject('locked'); break; }
                         var wrapContainer = buildInsertNode({
                             type: 'core.container',
                             label: wbText('wbSys012', '容器'),
@@ -286,6 +317,7 @@ export const canvasMethods = {
                         this.syncInspector();
                         this.refreshCanvas();
                         this.renderUI();
+                        this.feedback?.clear('layout');
                         this.setNotice(wbText('wbSys152', '已包裹为容器；可以把其他组件拖进容器内部。'));
                         break;
                     }
@@ -440,25 +472,19 @@ export const canvasMethods = {
                     var name = document.createElement('strong');
                     name.textContent = item.label;
                     if (compact) {
-                        host = document.createElement('span');
-                        host.setAttribute('data-wb-hover', 'hint');
-                        button.classList.add('wb-palette-icon-button', 'wb-hover-trigger');
+                        button.classList.add('wb-palette-icon-button');
                         button.setAttribute('aria-label', wbFormat(wbText('wbSys153', '{label}（{type}）'), { label: item.label, type: appearance[1] }));
-                        var template = document.createElement('template');
-                        template.className = 'wb-hover-panel';
-                        var tip = document.createElement('div');
-                        tip.className = 'wb-palette-tip';
-                        var tag = document.createElement('code');
-                        tag.textContent = appearance[1];
-                        tip.append(name, tag);
-                        template.content.appendChild(tip);
-                        host.append(button, template);
+                        button.title = unavailable || (item.hint ? item.label + ' — ' + item.hint : item.label);
+                        var shortLabel = document.createElement('span');
+                        shortLabel.className = 'wb-palette-label';
+                        shortLabel.textContent = item.label;
+                        button.appendChild(shortLabel);
                     } else {
                         button.appendChild(name);
                         button.title = unavailable || item.hint;
                     }
                     button.addEventListener('click', function () {
-                        if (unavailable) { self.setNotice(unavailable); return; }
+                        if (unavailable) { self.feedback?.fail('insert', unavailable); return; }
                         var pending = self.pendingInsertTarget;
                         if (pending && self.findNode(pending.id)) {
                             self.insertComponent(item, pending.id, pending.placement);
@@ -466,7 +492,6 @@ export const canvasMethods = {
                         } else {
                             self.insertComponent(item);
                         }
-                        self.showEdit();
                     });
                     button.addEventListener('dragstart', function (event: DragEvent) {
                         if (unavailable) { event.preventDefault(); return; }
@@ -504,7 +529,6 @@ export const canvasMethods = {
                     button.appendChild(span);
                     button.addEventListener('click', function () {
                         self.insertPreset(p);
-                        self.showEdit();
                     });
                     if (!business) button.addEventListener('dragstart', function (event: DragEvent) {
                         // 拖放只传本地预设 id，不把整段 AST 序列化进 DataTransfer。
@@ -604,7 +628,6 @@ export const canvasMethods = {
                         // Shift+点击＝强制复制插入（global 块也可一次性复制，docs/02-D §5.3 显式选择）。
                         if (ev.shiftKey) { self.insertBlockClone(b); return; }
                         self.insertComponent(self.globalRefItem(b));
-                        self.showEdit();
                     });
                     if (!tpl) button.addEventListener('dragstart', function (event: DragEvent) {
                         event.dataTransfer!.effectAllowed = 'copy';
@@ -670,8 +693,7 @@ export const canvasMethods = {
                 this.cloneBlock(b).then(function (nodes) {
                     if (!Array.isArray(nodes) || !nodes.length) return;
                     self.insertPreset({ document: nodes as ComponentNode[] });
-                    self.showEdit();
-                }).catch(function (err) { console.warn('复制块失败', err); });
+                }).catch(function () { self.feedback?.fail('insert', wbText('wbCopyRetry', '无法复制区块，请刷新区块列表后重试。')); });
             },
             // resolveDropItem 拖入落点解析：全局块按 DataTransfer 里的块 ID 匹配。
             resolveDropItem(type: string, dataTransfer: DataTransfer | null): CanvasInsertItem | undefined {
@@ -703,19 +725,25 @@ export const canvasMethods = {
             //   B 类数组型（faq/form/gallery）自动补一条默认项；
             //   C 类必需标量（标题文本 / 图片地址 / 容器语义标签…）缺失时兜底。
             // 于是「从组件库拖入或点击插入」的节点天然满足 Go 侧最小校验。
-            insertComponent(item: CanvasInsertItem, targetID?: string | null, placement?: DropPlacement): void {
+            insertComponent(item: CanvasInsertItem, targetID?: string | null, placement?: DropPlacement | 'left' | 'right'): void {
                 if (!item) return;
                 var unavailable = paletteUnavailableReason(item as PaletteItem, meta);
-                if (unavailable) { this.setNotice(unavailable); return; }
+                if (unavailable) { this.feedback?.fail('insert', unavailable); return; }
                 // 槽位块禁止插进文档：块面板已置灰，但拖拽、粘贴等路径都要拦住 ——
                 // 拦漏一处就会得到「文档里一份 + 站点结构一份」的两个页眉。
                 var slotRole = this.slotRoleOf((item.props && item.props.blockId) as string);
                 if (slotRole) {
-                    this.setNotice(wbFormat(wbText('wbSys181', '「{name}」已是本站{role}：点画布上的页眉 / 页脚区域即可进入编辑，不要再往页面里插一份。'), { name: String(item.label), role: slotRole === 'header' ? wbText('wbSys157', '页眉') : wbText('wbSys094', '页脚') }));
+                    this.feedback?.fail('insert', wbFormat(wbText('wbSys181', '「{name}」已是本站{role}：点画布上的页眉 / 页脚区域即可进入编辑，不要再往页面里插一份。'), { name: String(item.label), role: slotRole === 'header' ? wbText('wbSys157', '页眉') : wbText('wbSys094', '页脚') }));
                     return;
                 }
                 var node = buildInsertNode(item as unknown as PaletteItem, this.makeIdAllocator());
                 if (!node) return;
+                if (placement === 'left' || placement === 'right') {
+                    if (!targetID) return;
+                    applyNestedContainerDefaults(node, true);
+                    dropBeside(this as unknown as EditorInstance, targetID, placement, node);
+                    return;
+                }
                 var inserted = node;
                 // 未显式指定落点时取组件库选择器的值（默认根级），
                 // 不再隐式跟随选中容器 —— 选中轮播 Slide 后点组件默认落根级。
@@ -739,7 +767,7 @@ export const canvasMethods = {
                 // 嵌套深度守卫：按「目标深度 + 新节点子树深度」判断（与 moveNode 一致）。
                 // 新节点可能自带默认子节点（如页签面板），不能再按叶子估算。
                 if (insideTarget && this.maxDepth(target) + this.maxDepth(node) > MAX_NEST_DEPTH) {
-                    console.warn('嵌套层级超出限制（' + MAX_NEST_DEPTH + ' 层），已取消插入');
+                    this.feedback?.fail('insert', wbText('wbNestLimit', '嵌套层级过多，请将组件移到外层容器。'));
                     return;
                 }
                 this.snapshot();
@@ -761,13 +789,7 @@ export const canvasMethods = {
                     prevSibling = this.doc.root.length ? this.doc.root[this.doc.root.length - 1] : null;
                     this.doc.root.push(node);
                 }
-                this.selectedId = node.id;
-                this.selectedIds = [node.id];
-                this.tab = initialInspectorTabOf(node.type);
-                this.renderTree();
-                this.syncInspector();
-                this.refreshCanvas();
-                this.renderUI();
+                finishInsertion(this, node, this.doc.root.length === 1 && this.doc.root[0] === node);
                 // 顶级追加时，如果前一个兄弟已经脱流（绝对/固定定位），
                 // 新组件的正常流会从页面顶部开始；这里把它也落到前一个兄弟
                 // 的视觉底部，保持“结构顺序 = 画布顺序”。
@@ -830,7 +852,6 @@ export const canvasMethods = {
                 this.snapshot();
                 // 深拷贝预设 AST，避免污染可重复插入的本地模板。
                 nodes = clone(nodes);
-                var self = this;
                 // 递归重写 ID：与 pasteInto 同源，但保留 document 里的 props/结构。
                 // 必须用批内记账的分配器：newId 只查「已入档」节点，而本批节点要等
                 // 全部重写完成后才 push 进 root，用 newId 会让同批同前缀节点撞成同一个 ID
@@ -838,13 +859,7 @@ export const canvasMethods = {
                 this.prepareInsertedNodes(nodes);
                 // 顶级平铺：本项目无强制根容器，预组合区块（Section）顶级平铺是一等形态。
                 for (var i = 0; i < nodes.length; i++) this.doc.root.push(nodes[i]);
-                // 选中首个节点，便于立即编辑。
-                this.selectedId = (nodes[0] && nodes[0].id) || '';
-                this.selectedIds = this.selectedId ? [this.selectedId] : [];
-                this.renderTree();
-                this.syncInspector();
-                this.refreshCanvas();
-                this.renderUI();
+                finishInsertion(this, nodes[0], this.doc.root.length === nodes.length);
             },
 
             // ---------------- 画布联动 ----------------
@@ -877,6 +892,8 @@ export const canvasMethods = {
                 var frame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                 if (!frame) return;
                 frame.dataset.canvasLoading = "true";
+                (this as unknown as { _canvasBridgeAlive?: boolean })._canvasBridgeAlive = false;
+                this._restoringCanvasScroll = true;
                 delete frame.dataset.geometryDocument;
                 this._geometryPendingPatch=undefined;
                 this._gestureHadPending = false;
@@ -887,7 +904,13 @@ export const canvasMethods = {
                 (this as unknown as { _pendingPatchIds?: Set<string> | null; _canvasNeedsFull?: boolean })._pendingPatchIds = null;
                 (this as unknown as { _canvasNeedsFull?: boolean })._canvasNeedsFull = false;
                 // 预览端点、字段与目标属于宿主；工具只交当前文档、版本与模拟状态。
-                canvasHost().submitPreview(this as unknown as EditorInstance, frame);
+                try {
+                    canvasHost().submitPreview(this as unknown as EditorInstance, frame);
+                } catch {
+                    delete frame.dataset.canvasLoading;
+                    this._restoringCanvasScroll = false;
+                    this.feedback?.fail('preview', wbText('wbPreviewRetry', '画布未响应，请检查网络和页面内容后重试。'));
+                }
             },
             // fetchCanvasHTML 拉取整页预览 HTML（不重载 iframe），供局部刷新提取节点片段。
             fetchCanvasHTML(): Promise<string> {
@@ -913,6 +936,18 @@ export const canvasMethods = {
                 var self = this;
                 var frameEl = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                 if (!nodeId || !frameEl || !frameEl.contentWindow) { this.refreshCanvas(); return; }
+                // 桥接未就绪（例如刚因 422 预览错误进入错误页）时禁止盲发 postMessage，改为整页重载恢复。
+                if ((this as unknown as { _canvasBridgeAlive?: boolean })._canvasBridgeAlive === false) {
+                    this.refreshCanvas();
+                    return;
+                }
+                // 列表的子组件按条目重复渲染。单独取第一个同 ID 节点会给其他卡片套上错误的数据。
+                for (let parent = this.findParent(nodeId); parent; parent = this.findParent(parent.id)) {
+                    if (['core.productList','core.articleList','core.collectionLoop'].includes(parent.type)) {
+                        this.refreshCanvas();
+                        return;
+                    }
+                }
                 var revision = this.bumpCanvasRevision(nodeId);
                 self._geometryPendingPatch = revision;
                 var patchBox = self as unknown as { _activePatchCount?: number };
@@ -992,11 +1027,11 @@ export const canvasMethods = {
                 // 落点事件与几何控制器都在画布桥脚本内安装（sandbox 后父页不可访问画布文档）；
                 // 组件库/预设拖入经 wb-drop-component 回父页，几何控制器随 wb-editor-state 安装。
             },
-            highlightInCanvas(id: string): void {
+            highlightInCanvas(id: string, firstInstance = false): void {
                 // 选择只标记，不滚动作者画布；显式导航由调用入口决定。
                 // 通知画布桥接层更新选中描边与「+ 插入组件」浮标位置（sandbox 后只走消息）。
                 var ids = typeof this.normalizeSelection === 'function' ? this.normalizeSelection() : [id];
-                postToCanvas('wb-mark-selected', { id: id, selectedIds: ids });
+                postToCanvas('wb-mark-selected', { id: id, selectedIds: ids, firstInstance });
             },
             // scrollCanvasToNode 把不在当前画布视口内的目标节点滚入可见区域。
             //
@@ -1066,6 +1101,9 @@ export const canvasMethods = {
                         break;
                     }
                     case 'invalidate-inspector': this.invalidateInspector(); break;
+                    case 'rejected':
+                        if (msg.cause === 'overflow' || msg.cause === 'locked' || msg.cause === 'measuring' || msg.cause === 'constraints') this.feedback?.reject(msg.cause);
+                        break;
                     case 'notice': this.setNotice(String(msg.text || '')); break;
                     case 'canvas-dataset': {
                         var dsFrame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
@@ -1129,15 +1167,17 @@ export const canvasMethods = {
             },
             prepareInsertedNodes(nodes: ComponentNode[]): void {
                 var allocate = this.makeIdAllocator();
-                var anchors: Record<string, string> = {};
+                const anchors: Record<string, string> = Object.create(null);
+                const modals: Record<string, string> = Object.create(null);
                 var used = new Set<string>();
                 const reserve = (list: ComponentNode[]) => list.forEach(node => {
                     used.add(node.id);
                     if (node.type === 'core.heading' && node.props?.anchorId) used.add(String(node.props.anchorId));
+                    if (node.type === 'core.dialog' && node.props?.modalId) used.add(String(node.props.modalId));
                     reserve(node.children || []);
                 });
                 reserve(this.doc.root);
-                var instanceIds: Record<string, string> = {};
+                const instanceIds: Record<string, string> = Object.create(null);
                 (function assign(list: ComponentNode[]) {
                     list.forEach(function (node: ComponentNode) {
                         var previousId = node.id;
@@ -1149,16 +1189,19 @@ export const canvasMethods = {
                 })(nodes);
                 (function reanchor(list: ComponentNode[]) {
                     list.forEach(function (node: ComponentNode) {
-                        if (node.type === 'core.heading' && node.props?.anchorId) {
-                            var previous = String(node.props.anchorId);
-                            var base = ('heading-' + node.id).slice(0, 64), anchor = base, suffix = 2;
+                        const modal = node.type === 'core.dialog';
+                        const key = modal ? 'modalId' : 'anchorId';
+                        if ((modal || node.type === 'core.heading') && node.props?.[key]) {
+                            const previous = String(node.props[key]);
+                            const base = ((modal ? 'dialog-' : 'heading-') + node.id).slice(0, 64);
+                            let anchor = base, suffix = 2;
                             while (used.has(anchor)) {
                                 const end = '-' + suffix++;
                                 anchor = base.slice(0, 64 - end.length) + end;
                             }
-                            node.props.anchorId = anchor;
+                            node.props[key] = anchor;
                             used.add(anchor);
-                            anchors[previous] = anchor;
+                            (modal ? modals : anchors)[previous] = anchor;
                         }
                         reanchor(node.children || []);
                     });
@@ -1166,6 +1209,14 @@ export const canvasMethods = {
                 (function link(list: ComponentNode[]) {
                     list.forEach(function (node: ComponentNode) {
                         if (node.type === 'core.button' && node.props && node.props.action === 'anchor' && anchors[node.props.value as string]) node.props.value = anchors[node.props.value as string];
+                        if (node.type === 'core.button' && node.props?.action === 'modal' && modals[node.props.value as string]) node.props.value = modals[node.props.value as string];
+                        const advanced = node.props?.advanced as { workflow?: { rules?: WorkflowRule[] } } | undefined;
+                        for (const rule of advanced?.workflow?.rules || []) {
+                            // 停用规则也随副本迁移，外部引用原样保留。
+                            for (const ref of [rule.trigger, ...(rule.actions || []), ...(rule.otherwise || [])]) {
+                                if (ref?.target && instanceIds[ref.target]) ref.target = instanceIds[ref.target];
+                            }
+                        }
                         Object.keys(node.actions || {}).forEach(function (key: string) {
                             var target = node.actions![key];
                             if (target.kind === 'instance' && target.nodeId && instanceIds[target.nodeId]) target.nodeId = instanceIds[target.nodeId];
@@ -1180,94 +1231,43 @@ export const canvasMethods = {
                 (function strip(list: ComponentNode[] | null | undefined) { (list || []).forEach(function (c: ComponentNode) { c.locked = false; c.hidden = false; strip(c.children); }); })(copy.children);
                 return copy;
             },
-            copyNode(): void {
-                var node = this.findNode(this.selectedId); if (!node) return;
-                this.clipboard = { mode: 'copy', node: clone(node) };
-                this.copyStyle();
-            },
-            cutNode(): void {
-                var node = this.findNode(this.selectedId); if (!node) return;
-                this.copyNode(); this.clipboard!.mode = 'cut';
-            },
-            pasteInto(parentId: string): void {
-                if (!this.clipboard) return;
-                this.snapshot();
-                var node = this.deepCopyStripMeta(this.clipboard.node);
-                this.prepareInsertedNodes([node]);
-                if (parentId) {
-                    var parent = this.findNode(parentId);
-                    if (!parent) { this.doc.root.push(node); }
-                    else {
-                        parent.children = parent.children || [];
-                        var pasteAt = parent.children.length; // 追加到末尾
-                        parent.children.push(node);
-                        // 父节点是结构型组件（tabs/accordion）：粘贴 / 复制面板即新增一条标签 / 标题。
-                        this.syncAlignFromChildren(parent, { op: 'insert', index: pasteAt });
-                    }
-                } else { this.doc.root.push(node); }
-                if (this.clipboard.mode === 'cut') { this.removeById(this.clipboard.node.id); this.clipboard = null; }
-                this.renderTree(); this.refreshCanvas();
-            },
-            // pasteAfter 把剪贴板内容粘贴为目标节点之后的兄弟（对标 Elementor 粘贴语义）。
-            pasteAfter(nodeId: string): void {
-                if (!this.clipboard) return;
-                this.snapshot();
-                var node = this.deepCopyStripMeta(this.clipboard.node);
-                this.prepareInsertedNodes([node]);
-                var loc = this.findLocation(nodeId);
-                if (!loc) return;
-                var afterAt = loc.index + 1;
-                loc.siblings.splice(afterAt, 0, node);
-                // 目标父节点是结构型组件：粘贴到面板之后 = 新增一个页签 / 折叠项。
-                if (loc.parent) this.syncAlignFromChildren(loc.parent, { op: 'insert', index: afterAt });
-                if (this.clipboard.mode === 'cut') { this.removeById(this.clipboard.node.id); this.clipboard = null; }
-                this.selectedId = node.id;
-                this.selectedIds = [node.id];
-                this.renderTree(); this.syncInspector(); this.refreshCanvas(); this.renderUI();
-            },
-            copyStyle(): void {
-                var node = this.findNode(this.selectedId);
+            copyNode(): void { copySelection(this as unknown as EditorInstance,'copy'); },
+            cutNode(): void { copySelection(this as unknown as EditorInstance,'cut'); },
+            pasteInto(parentId: string): void { pasteSelection(this as unknown as EditorInstance,parentId,false); },
+            pasteAfter(nodeId: string): void { pasteSelection(this as unknown as EditorInstance,nodeId,true); },
+            copyStyle(part = 'all'): void {
+                const node = this.findNode(this.selectedId);
                 if (!node) return;
-                this.styleClipboard = { type: node.type, props: clone(node.props || {}) };
-                this.setNotice(wbText('wbSys182', '样式已复制'));
+                this.styleClipboard = captureStyle(node, part);
+                this.syncCanvasState?.();
+                this.setNotice(part==='motion' ? wbText('wbLayMotionDone','动效已复制') : wbText('wbSys182', '样式已复制'));
             },
             pasteStyle(): void {
-                var node = this.findNode(this.selectedId);
-                var styleClipboard = this.styleClipboard;
-                // 节点或剪贴板缺失都按同一句提示退出（保留原实现的合并判断）。
-                if (!node || !styleClipboard) { this.setNotice(wbText('wbSys183', '请先复制一个元素的样式')); return; }
-                if (node.locked) { this.setNotice(wbText('wbSys184', '元素已锁定，先解锁再套用样式')); return; }
-                var paths: string[] = node.type === 'core.container'
-                    ? ['layout', 'box', 'visual', 'position', 'styleEx', 'advanced'] : ['advanced', 'typography'];
-                if (styleClipboard.type === node.type) {
-                    (componentSchemas[node.type] || []).forEach(function (control) {
-                        if (control.section && control.section !== 'content' && control.key !== 'anchorId') paths.push(control.key);
-                    });
-                } else {
-                    paths = paths.filter(function (path) { return path === 'advanced' || path === 'typography'; });
+                const sample=this.styleClipboard;
+                if (!sample) { this.feedback?.fail('paste', wbText('wbSys183', '请先复制一个元素的样式')); return; }
+                const targets = this.selectedIds?.includes(this.selectedId) ? this.selectedIds : [this.selectedId];
+                const changed: [ComponentNode, ComponentNode][]=[];
+                for (const id of targets) {
+                    const node=this.findNode(id);
+                    if (!node) return;
+                    if (node.locked || (this.doc && locate(this.doc.root,id)?.locked)) {
+                        this.feedback?.fail('paste', wbText('wbSys184', '元素已锁定，先解锁再套用样式'));
+                        return;
+                    }
+                    const candidate={...node,props:clone(node.props||{})};
+                    if (applyStyle(candidate,sample)) changed.push([node,candidate]);
                 }
+                if (!changed.length) return;
+                this.feedback?.clear('paste');
                 this.snapshot();
-                var props = node.props || (node.props = {});
-                paths.forEach(function (path) {
-                    var parts = path.split('.');
-                    var value = parts.reduce<unknown>(function (object, key) {
-                        return object == null ? undefined : (object as Record<string, unknown>)[key];
-                    }, styleClipboard!.props);
-                    if (value === undefined) return;
-                    value = clone(value);
-                    var target = props;
-                    parts.slice(0, -1).forEach(function (key) { target = (target[key] = target[key] || {}) as Record<string, unknown>; });
-                    target[parts[parts.length - 1]] = clone(value);
-                });
+                for (const [node, candidate] of changed) node.props=candidate.props;
+                this.saveState='dirty';
+                this.backupDoc?.();
+                this.invalidateInspector?.();
                 this.renderTree(); this.refreshCanvas(); this.syncInspector(); this.renderUI();
             },
             duplicate(): void {
-                var node = this.findNode(this.selectedId); if (!node) return;
-                var backupClip = this.clipboard;
-                this.clipboard = { mode: 'copy', node: clone(node) };
-                this.pasteAfter(node.id);
-                this.clipboard = backupClip;
-                this.showEdit();
+                duplicateSelection(this as unknown as EditorInstance);
             },
             deleteSelected(): void {
                 var ids = typeof this.normalizeSelection === 'function'
@@ -1276,10 +1276,11 @@ export const canvasMethods = {
                 if (!ids.length) return;
                 // 锁定节点不接受删除：批量与单选同一规则，先整批拒绝再提示，避免半删。
                 var self = this;
-                var locked = ids.map(function (id) { return self.findNode(id); }).filter(function (n) { return !!n && n.locked; });
-                if (locked.length) { this.setNotice(wbText('wbSys185', '元素已锁定，先解锁再删除')); return; }
+                var locked = ids.filter(id => locate(self.doc.root,id)?.locked);
+                if (locked.length) { this.feedback?.fail('delete', wbText('wbSys185', '元素已锁定，先解锁再删除')); return; }
                 this.snapshot();
                 ids.forEach(function (id) { self.removeById(id); });
+                this.feedback?.clear('delete');
                 this.selectedId = '';
                 this.selectedIds = [];
                 this.invalidateInspector();

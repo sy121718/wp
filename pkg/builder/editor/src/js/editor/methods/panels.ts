@@ -56,7 +56,7 @@ type PanelsThis = Omit<
 export const panelsMethods = {
     showPanel(view: string) {
         this.view = view;
-        this.setPreviewMode(false);
+        if (this.immersive) this.setPreviewMode(false);
         this.setMobilePanel(true);
         var titles: Record<string, string> = { library: wbText('wbPanLib', '组件库'), edit: wbText('wbPanEdit', '元素属性'), settings: wbText('wbPanSettings', '页面设置'), global: wbText('wbPanGlobal', '全局设置'), history: wbText('wbPanHistory', '修订历史'), diagnostics: wbText('wbPanDiag', '检查') };
         var heading = document.querySelector('.wb-sidebar-top > span');
@@ -67,7 +67,15 @@ export const panelsMethods = {
         var views = ['library', 'edit', 'settings', 'global', 'history', 'diagnostics'];
         views.forEach(function (v) {
             var el = document.getElementById('wb-panel-' + v);
-            if (el) el.hidden = (v !== view);
+            if (el) {
+                el.hidden = (v !== view);
+                if (v === view) {
+                    // 切换面板时强制复位滚动与重绘，避免左栏从高面板切回低面板偶发白屏。
+                    el.scrollTop = 0;
+                    var body = el.querySelector<HTMLElement>('.wb-inspector-body');
+                    if (body) body.scrollTop = 0;
+                }
+            }
         });
         if (view === 'library') this.showLibraryPanel();
         if (view === 'edit') this.showEditPanel();
@@ -101,11 +109,11 @@ export const panelsMethods = {
         if (this.selectedSlot) { this.renderSlotPanel(); return; }
         var node = this.findNode(this.selectedId);
         var title = document.getElementById('wb-edit-title');
-        if (title) title.textContent = node ? (node.name || controlLabel(String(node.type).replace('core.', ''))) : wbText('wbSys215', '组件');
+        if (title) title.title = title.textContent = node ? (node.name || controlLabel(String(node.type).replace('core.', ''))) : wbText('wbSys215', '组件');
         var subtitle = document.getElementById('wb-edit-subtitle');
-        if (subtitle) subtitle.textContent = node ? node.type.replace('core.', '') + ' · ' + node.id : '';
+        if (subtitle) subtitle.title = subtitle.textContent = node ? node.type.replace('core.', '') + ' · ' + node.id : '';
         var selection = document.getElementById('wb-selection-label');
-        if (selection) selection.textContent = node ? ' / ' + (node.name || node.type.replace('core.', '')) : '';
+        if (selection) selection.textContent = node ? ' / ' + (node.name || controlLabel(String(node.type).replace('core.', ''))) : '';
         this.syncInspector();
     },
 
@@ -123,7 +131,9 @@ export const panelsMethods = {
             return;
         }
         var title = document.getElementById('wb-edit-title');
-        if (title) title.textContent = wbFormat(wbText('wbSys216', '{label} · 站点结构'), { label: facts.label });
+        if (title) title.title = title.textContent = wbFormat(wbText('wbSys216', '{label} · 站点结构'), { label: facts.label });
+        var subtitle = document.getElementById('wb-edit-subtitle');
+        if (subtitle) subtitle.title = subtitle.textContent = '';
         var html = '<div class="wb-slot-card">' +
             '<p class="wb-slot-note">' + wbFormat(wbText('wbSys217', '{label}来自'), { label: facts.label }) + '<strong>' + wbText('wbSys218', '站点结构') + '</strong>' + wbText('wbSys219', '，本页只是引用它：') +
             wbText('wbSys220', '这一份不在页面文档里，删除 / 拖动 / 改文字都改不到它。') + '</p>';

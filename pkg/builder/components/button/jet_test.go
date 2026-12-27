@@ -54,6 +54,7 @@ func TestBuildAttrsLocalizesSiteLink(t *testing.T) {
 		value string
 		want  string
 	}{
+		{"危险动态地址不输出", "javascript:alert(1)", ""},
 		{"站内路径加前缀", "/shop", ` href="/en/shop"`},
 		{"外链不动", "https://example.com/x", ` href="https://example.com/x"`},
 	} {

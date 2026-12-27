@@ -16,7 +16,7 @@ const collectionLoopType = "core.collectionLoop"
 // 所以固化结果与发布产物同源，不存在「画布一套、线上另一套」。
 //
 // 两类绑定刻意保留：
-//   - core.collectionLoop 子树：集合是关联内容，固化会把它变成一次性快照；
+//   - 集合循环与列表卡片子树：集合是关联内容，固化会把它变成一次性快照；
 //   - 解析不出值的绑定（如循环体内的 item.*，需要循环上下文才有值）。
 //
 // 固化是尽力行为：解析失败的节点原样保留绑定，只有文档本身无法解析或重新编码时才报错。
@@ -59,7 +59,9 @@ func freezeNodes(nodes []*core.Node, ctx *core.RenderContext) []*core.Node {
 		if node == nil {
 			continue
 		}
-		if node.Type == collectionLoopType {
+		comp, _ := core.Lookup(node.Type)
+		_, card := comp.(core.CardSource)
+		if node.Type == collectionLoopType || card {
 			out = append(out, node)
 			continue
 		}

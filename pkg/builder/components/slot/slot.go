@@ -90,5 +90,5 @@ func NameOf(node *core.Node) (string, bool, error) {
 	return name, true, nil
 }
 
-//go:embed slot.jet
+//go:embed slot.html
 var slotTemplate string

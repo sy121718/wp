@@ -3,6 +3,7 @@
 import {
     meta, initialDoc, getCSRFToken, csrfHeaders, getHost, wbParseColor, wbHslToHsv, wbHsvToRgb, wbRgbToHsv, wbColorPicker, themePrimary, controlLabel, optionLabel, clone, componentSchemas, CONTROL_LABELS, OPTION_LABELS, paletteItems, paletteGroups, WB_CP_CHECKER,
 } from '../core.js';
+import { dropBeside, splitContainer } from '../layout-edit.js';
 import { requestTextPanelFocus } from './inspector.js';
 import { wbText } from '../i18n.js';
 import { installGeometryRuler, installStageViewport } from '../geometry-viewport.js';
@@ -40,6 +41,12 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     return;
                 }
                 if (e.key === 'Escape') {
+                    var openDocMenus = document.querySelectorAll<HTMLDetailsElement>('.wb-document-menu[open]');
+                    if (openDocMenus.length) {
+                        openDocMenus.forEach(function (m) { m.open = false; });
+                        e.preventDefault();
+                        return;
+                    }
                     var popover = document.querySelector('.wb-dyn-pop, .wb-context-menu, #wb-context-menu, .wb-ctx-menu');
                     if (popover) {
                         popover.remove();
@@ -164,14 +171,44 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 document.addEventListener('keydown', function (e) { self.onKeydown(e); });
                 // 画布消息只经 bridge-channel 校验（event.source === 画布窗口、信封、令牌）。
                 onCanvasMessage(function (d) {
+                    if (d.type === 'wb-scroll') {
+                        var scrollBox = self as unknown as { _restoringCanvasScroll?: boolean; _canvasScroll?: { x: number; y: number } };
+                        var sFrame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
+                        if (scrollBox._restoringCanvasScroll || (sFrame && sFrame.dataset.canvasLoading === 'true')) return;
+                        scrollBox._canvasScroll = { x: Number(d.x) || 0, y: Number(d.y) || 0 };
+                        return;
+                    }
                     if (d.type === 'wb-bridge-ready') {
                         // 桥脚本已就绪：清 loading 并同步当前状态（首次加载与重载都走这里）。
+                        var readyBox = self as unknown as {
+                            _canvasBridgeAlive?: boolean;
+                            _restoringCanvasScroll?: boolean;
+                            _canvasScroll?: { x: number; y: number } | null;
+                            _pendingScrollNodeId?: string;
+                        };
+                        readyBox._canvasBridgeAlive = true;
+                        self.feedback?.clear('preview');
                         var bridgeFrame = document.getElementById('wb-canvas') as HTMLIFrameElement | null;
                         if (bridgeFrame) delete bridgeFrame.dataset.canvasLoading;
                         self.bindCanvasDrop();
                         self.syncPreviewControls();
                         self.markTreeSelection();
                         self.syncCanvasState();
+                        var savedScroll = readyBox._canvasScroll;
+                        var pendingId = readyBox._pendingScrollNodeId || '';
+                        readyBox._pendingScrollNodeId = '';
+                        if (savedScroll && (savedScroll.x > 0 || savedScroll.y > 0)) {
+                            postToCanvas('wb-restore-scroll', { x: savedScroll.x, y: savedScroll.y });
+                        }
+                        if (pendingId && typeof self.scrollCanvasToNode === 'function') {
+                            self.scrollCanvasToNode(pendingId);
+                        }
+                        var releaseScroll = function () { readyBox._restoringCanvasScroll = false; };
+                        if (typeof requestAnimationFrame === 'function') {
+                            requestAnimationFrame(function () { requestAnimationFrame(releaseScroll); });
+                        } else {
+                            setTimeout(releaseScroll, 0);
+                        }
                         return;
                     }
                     if (self.immersive) return;
@@ -209,7 +246,16 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         self.showLibrary();
                         return;
                     }
+                    if (d.type === 'wb-set-tracks' && typeof d.id === 'string' && typeof d.tracks === 'string') {
+                        if (self.device !== d.device || d.docRev !== (self as unknown as {_bridgeDocRev?:number})._bridgeDocRev) return;
+                        splitContainer(self as unknown as EditorInstance,d.id,'tracks',d.tracks);
+                        return;
+                    }
                     if (d.type === 'wb-canvas-drop' && d.nodeID) {
+                        if ((d.placement === 'left' || d.placement === 'right') && d.targetID) {
+                            dropBeside(self as unknown as EditorInstance, String(d.targetID), d.placement, String(d.nodeID));
+                            return;
+                        }
                         // 画布内元素拖动重排：桥接已算好落点，容器中带按内部插入。
                         var t = d.targetID ? self.findNode(String(d.targetID)) : null;
                         var placement = String(d.placement || 'after') as 'before' | 'after' | 'inside';
@@ -236,7 +282,7 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                             var targetNode = self.findNode(targetID);
                             var isContainer = !!targetNode && self.isInsideTarget(targetNode);
                             var dropPlacement: 'before' | 'after' | 'inside' = isContainer && d.inMiddle ? 'inside' : (d.placement === 'before' ? 'before' : 'after');
-                            self.insertComponent(item, targetID, dropPlacement);
+                            self.insertComponent(item, targetID, d.placement === 'left' || d.placement === 'right' ? d.placement : dropPlacement);
                         } else {
                             self.insertComponent(item);
                         }
@@ -289,6 +335,10 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                         return;
                     }
                     // 几何控制器在画布桥内运行，模型操作/提交/批量命令经消息回父页。
+                    if (d.type === 'wb-context-menu') {
+                        document.getElementById('wb-alert')?.classList.toggle('is-menu-open', d.open === true);
+                        return;
+                    }
                     if (d.type === 'wb-editor-op') { self.applyBridgeEditorOp(d); return; }
                     if (d.type === 'wb-geometry-commit') { self.applyBridgeGeometryCommit(d); return; }
                     if (d.type === 'wb-batch-op') { self.applyBridgeBatchOp(d); return; }
@@ -341,8 +391,12 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 var tabButtons = document.querySelectorAll<HTMLElement>('.wb-tabs [data-tab]');
                 tabButtons.forEach(function (button) {
                     button.addEventListener('click', function () {
-                        self.tab = button.dataset.tab as string;
-                        self.syncInspector();
+                        const nextTab = button.dataset.tab as string;
+                        const retry = document.querySelector('#inspector-panel > .wb-empty[role=status]');
+                        if (self.tab !== nextTab || retry) {
+                            self.tab = nextTab;
+                            self.syncInspector(retry ? undefined : 'tab');
+                        }
                         // 切到动效页签就把选中元素的动效重播一遍，否则作者只能看到 view() 的末帧。
                         if (self.tab === 'motion') self.replayCanvasMotion();
                     });
@@ -374,8 +428,8 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                     'wb-device-mobile': function () { self.setDevice('mobile'); },
                     'wb-save-draft': function () { self.saveDraft(); },
                     'wb-publish': function () { self.buildAndPublish(); },
-                    'wb-undo': function () { self.undo(); self.renderUI(); },
-                    'wb-redo': function () { self.redo(); self.renderUI(); }
+                    'wb-undo': function () { self.undo(); },
+                    'wb-redo': function () { self.redo(); }
                 };
                 Object.keys(controls).forEach(function (id) {
                     var button = document.getElementById(id);
@@ -393,7 +447,13 @@ export const shortcutsMethods: EditorMethods<'onKeydown' | 'init' | 'toggleImmer
                 var frame = document.getElementById('wb-canvas');
                 if (frame instanceof HTMLIFrameElement) {
                     const loaded = () => {
-                        sendBridgeInit();
+                        document.getElementById('wb-alert')?.classList.remove('is-menu-open');
+                        // 只在文档加载完且当前握手重试耗尽时报警。局部预览降级期间不报错。
+                        sendBridgeInit(() => {
+                            if (!self._canvasTimer && !frame?.dataset.canvasLoading) {
+                                self.feedback?.fail('preview', wbText('wbPreviewRetry', '画布未响应，请检查网络和页面内容后重试。'));
+                            }
+                        });
                         delete (frame as HTMLIFrameElement).dataset.canvasLoading;
                         self.bindCanvasDrop();
                         self.syncPreviewControls();

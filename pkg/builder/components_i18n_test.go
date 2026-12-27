@@ -64,7 +64,7 @@ func TestComponentTranslatedAttributes(t *testing.T) {
 		{`<button t:aria-label="siteBack|返回" t="siteGo">前往</button>`, false},
 		{`<button t:aria-label="siteBack|返回" title="未取词"></button>`, true},
 	} {
-		body, err := engine.ExpandSugar("component.jet", tc.src, nil)
+		body, err := engine.ExpandSugar("component.html", tc.src, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -112,7 +112,7 @@ func TestComponentTextGoesThroughTemplateT(t *testing.T) {
 				continue
 			}
 			switch {
-			case strings.HasSuffix(f.Name(), ".jet"):
+			case strings.HasSuffix(f.Name(), ".html"):
 				expanded, err := engine.ExpandSugar(filepath.Join(dir, f.Name()), string(data), nil)
 				if err != nil {
 					t.Fatal(err)

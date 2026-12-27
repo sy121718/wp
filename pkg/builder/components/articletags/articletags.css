@@ -49,18 +49,7 @@
   transform: scale(0.96);
 }
 
-& .sky-atags-copy {
-  min-height: 34px;
-  padding: 4px 12px;
-  border: var(--sky-border-width, 1px) solid {{borderColor}};
-  border-radius: var(--sky-radius-lg, 8px);
-  background: var(--sky-c-surface, #fff);
-  color: var(--sky-c-text, #111827);
-  font: inherit;
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
+& .sky-atags-copy { border: var(--sky-border-width, 1px) solid {{borderColor}}; border-radius: var(--sky-radius-lg, 8px); font-weight: 600; }
 
 @hover & .sky-atags-copy:hover {
   border-color: {{accentColor}};

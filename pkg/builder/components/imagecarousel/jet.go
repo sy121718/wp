@@ -116,7 +116,8 @@ type SlideView struct {
 
 	AnchorID string
 
-	URL string
+	URL       string
+	MobileURL string
 
 	Alt string
 
@@ -167,7 +168,8 @@ type View struct {
 	// 用第一张图的隐藏副本把视口高度定下来（未设宽高比时也能撑住）。
 	NeedsSizer bool
 
-	SizerURL string
+	SizerURL       string
+	SizerMobileURL string
 
 	Step int
 
@@ -230,6 +232,7 @@ func BuildView(instanceID string, p *Props) View {
 			// 圆点是 <a href="#sky-slide-…"> 锚点：脚本没跑起来时也能跳到对应屏。
 			AnchorID:   "sky-slide-" + instanceID + "-" + strconv.Itoa(i),
 			URL:        it.URL,
+			MobileURL:  it.MobileURL,
 			Alt:        it.Alt,
 			Title:      it.Title,
 			Subtitle:   it.Subtitle,
@@ -254,6 +257,7 @@ func BuildView(instanceID string, p *Props) View {
 	if !v.IsSlide && len(v.Slides) > 0 {
 		v.NeedsSizer = true
 		v.SizerURL = v.Slides[0].URL
+		v.SizerMobileURL = v.Slides[0].MobileURL
 	}
 
 	if p.ShowDots && len(v.Slides) > 0 {

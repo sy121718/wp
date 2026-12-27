@@ -266,7 +266,7 @@ func TestBuildViewCheckoutProjectAndLocale(t *testing.T) {
 	if err != nil {
 		t.Fatalf("BuildView: %v", err)
 	}
-	if view.ProjectID != "p-42" || view.Locale != "en-US" || view.CartReadURL != "/api/site/cart?lang=en-US&projectId=p-42" {
+	if view.ProjectID != "p-42" || view.Locale != "en-US" {
 		t.Fatalf("结算工程、语言及同源购物车读取不一致: %+v", view)
 	}
 	if view.SubmitLabel != "" {
@@ -289,8 +289,10 @@ func TestDeclareFeatures(t *testing.T) {
 			t.Errorf("表单分支应登记 %q，得到 %v", want, attrs)
 		}
 	}
-	if len(classes) != 0 {
-		t.Errorf("本组件不输出控件外观类，得到 %v", classes)
+	for _, want := range []string{"btn", "btn-primary", "form-input", "form-select", "form-textarea"} {
+		if !contains(classes, want) {
+			t.Errorf("结算应声明公共控件 %q，得到 %v", want, classes)
+		}
 	}
 }
 

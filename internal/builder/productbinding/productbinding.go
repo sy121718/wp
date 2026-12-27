@@ -45,7 +45,7 @@ func Resolve(ctx *core.RenderContext, mode, productID string) (core.ContentResol
 	if ctx == nil || productDS == nil {
 		return nil, fmt.Errorf("指定商品的数据源尚未装配")
 	}
-	reader, ok := productDS.(productcontract.PublicProductOptionsReader)
+	reader, ok := productDS.(productcontract.PublicProductCatalogOptionsReader)
 	if !ok {
 		return nil, fmt.Errorf("指定商品的数据源缺少规格读取能力")
 	}

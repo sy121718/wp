@@ -63,6 +63,7 @@ function initCartIconPanels() {
   initCartIconPanels.ready = true;
   document.addEventListener('click', function(event: MouseEvent){
     var target = event.target as HTMLElement | null;
+    if (target?.closest('[data-cart-refresh]')) return;
     var closeBtn = target && target.closest ? target.closest<HTMLElement>('[data-cart-close]') : null;
     if (closeBtn) {
       getRoots().forEach(function(root: HTMLElement) { if (root.contains(closeBtn)) close(root, true); });

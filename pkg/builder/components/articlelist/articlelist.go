@@ -119,44 +119,44 @@ type StaticArticle struct {
 
 type Props struct {
 	// DataMode 决定取数路径：static 走手工条目，collection 走集合源。
-	DataMode string `json:"dataMode,omitempty" ct:"select,static=静态录入,collection=数据源绑定,default=static,sec=collection,label=取数模式" l10n:"-"`
+	DataMode string `json:"dataMode,omitempty" ct:"select,collection=后台文章,static=手填卡片,default=collection,sec=content,label=来源" l10n:"-"`
 
 	// StaticItems 是静态录入的文章条目；检查器原生重复项面板可增删改。
 	StaticItems []StaticArticle `json:"staticItems,omitempty"`
 
 	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=未选择,content:article=文章列表,default=content:article,sec=collection,label=数据源,showif=dataMode:collection" l10n:"-"`
-	CollectionLimit  int    `json:"collectionLimit,omitempty" ct:"slider,min=1,max=60,step=1,sec=collection,label=取几条"`
+	CollectionLimit  int    `json:"collectionLimit,omitempty" ct:"slider,min=1,max=60,step=1,default=6,sec=collection,label=取几条"`
 	OrderBy          string `json:"orderBy,omitempty" ct:"select,=默认,newest=最新创建,oldest=最早创建,custom=自定义顺序,default=,sec=collection,label=排序" l10n:"-"`
 	Category         string `json:"category,omitempty" ct:"text,maxlen=100,sec=collection,label=分类" l10n:"-"`
 	PickedIDs        string `json:"pickedIds,omitempty" ct:"articlepicker,sec=collection,label=指定文章" l10n:"-"`
 	Exclude          string `json:"exclude,omitempty" ct:"text,maxlen=200,sec=collection,label=排除" l10n:"-"`
 	Offset           int    `json:"offset,omitempty" ct:"slider,min=0,max=100,step=1,sec=collection,label=偏移"`
 
-	Display       string `json:"display,omitempty" ct:"select,grid=网格,list=列表,paged=分页网格,carousel=轮播,default=grid,sec=style,label=布局模式" l10n:"-"`
-	Columns       string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=3,sec=style,label=桌面列数,showif=display:grid|paged" l10n:"-"`
-	ColumnsTablet string `json:"columnsTablet,omitempty" ct:"select,=继承桌面,1=一列,2=两列,3=三列,sec=style,label=平板列数,showif=display:grid|paged" l10n:"-"`
-	ColumnsMobile string `json:"columnsMobile,omitempty" ct:"select,=一列(默认),1=一列,2=两列,sec=style,label=手机列数,showif=display:grid|paged" l10n:"-"`
-	CardGap       string `json:"cardGap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距,showif=display:grid|list|paged" l10n:"-"`
+	Display       string `json:"display,omitempty" ct:"select,grid=网格,list=列表,paged=分页网格,carousel=轮播,default=grid,sec=layout,label=布局模式" l10n:"-"`
+	Columns       string `json:"columns,omitempty" ct:"select,auto=自适应,2=两列,3=三列,4=四列,5=五列,6=六列,default=auto,sec=layout,label=桌面列数,showif=display:grid|paged" l10n:"-"`
+	ColumnsTablet string `json:"columnsTablet,omitempty" ct:"select,=继承桌面,1=一列,2=两列,3=三列,sec=layout,label=平板列数,showif=display:grid|paged" l10n:"-"`
+	ColumnsMobile string `json:"columnsMobile,omitempty" ct:"select,=一列(默认),1=一列,2=两列,sec=layout,label=手机列数,showif=display:grid|paged" l10n:"-"`
+	CardGap       string `json:"cardGap,omitempty" ct:"dimension,maxlen=20,default=1.5rem,sec=layout,label=卡片间距,showif=display:grid|list|paged" l10n:"-"`
 	TitleTag      string `json:"titleTag,omitempty" ct:"select,h2=二级标题,h3=三级标题,h4=四级标题,default=h3,sec=content,label=标题层级" l10n:"-"`
 	// Skin 的「默认」用空值选项：parseControlTag 把 default= 前缀当成控件默认值解析，
 	// 选项值写 default=默认 会被吃成 Default 而不是可选项。代码把 ""/default 都当默认皮肤。
 	Skin string `json:"skin,omitempty" ct:"select,=默认,hover=悬停放大,overlay=图文叠加,minimal=极简,chess=奇偶交错图文(WoodMart),editorial=杂志社论风,default=,sec=style,label=博客设计" l10n:"-"`
 
 	// 分页（display=paged）：数据仍全量静态渲染，组件自带脚本做页内切分。
-	PageSize int `json:"pageSize,omitempty" ct:"slider,min=1,max=48,step=1,sec=style,label=每页项目数,showif=display:paged"`
+	PageSize int `json:"pageSize,omitempty" ct:"slider,min=1,max=48,step=1,default=9,sec=style,label=每页项目数,showif=display:paged"`
 
 	// 轮播（display=carousel）：字段与 core.imagecarousel 同义，取值也照抄，
 	// 这样两个组件的 DOM 契约完全重合，轮播脚本一行都不用改。
 	Effect         string  `json:"effect,omitempty" ct:"select,slide=平移,fade=淡入淡出,zoom=缩放淡入,cube=3D立方体,flip=立体翻转,coverflow=封面流,parallax=视差,stack=卡片堆叠,iris=圆形揭示,blinds=百叶窗,default=slide,sec=carousel,label=切换效果,help=立方体/翻转/封面流/视差/卡片堆叠只在每屏一张时生效，多张时按平移处理。" l10n:"-"`
-	PerViewDesktop int     `json:"perViewDesktop,omitempty" ct:"int,min=0,max=4,sec=carousel,label=桌面端每屏篇数,showif=display:carousel"`
-	PerViewTablet  int     `json:"perViewTablet,omitempty" ct:"int,min=0,max=4,sec=carousel,label=平板端每屏篇数,showif=display:carousel"`
-	PerViewMobile  int     `json:"perViewMobile,omitempty" ct:"int,min=0,max=4,sec=carousel,label=手机端每屏篇数,showif=display:carousel"`
+	PerViewDesktop int     `json:"perViewDesktop,omitempty" ct:"int,min=0,max=4,sec=layout,label=桌面端每屏篇数,showif=display:carousel"`
+	PerViewTablet  int     `json:"perViewTablet,omitempty" ct:"int,min=0,max=4,sec=layout,label=平板端每屏篇数,showif=display:carousel"`
+	PerViewMobile  int     `json:"perViewMobile,omitempty" ct:"int,min=0,max=4,sec=layout,label=手机端每屏篇数,showif=display:carousel"`
 	SlidesToScroll int     `json:"slidesToScroll,omitempty" ct:"slider,min=1,max=6,default=1,sec=carousel,label=一次切换几篇,showif=display:carousel"`
 	Autoplay       float64 `json:"autoplay,omitempty" ct:"number,sec=carousel,label=自动播放间隔(秒),showif=display:carousel"`
 	Loop           bool    `json:"loop,omitempty" ct:"bool,sec=carousel,label=循环播放,showif=display:carousel"`
 	ShowArrows     bool    `json:"showArrows,omitempty" ct:"bool,sec=carousel,label=显示箭头,showif=display:carousel"`
 	ShowDots       bool    `json:"showDots,omitempty" ct:"bool,sec=carousel,label=显示圆点,showif=display:carousel"`
-	Gap            string  `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=carousel,label=篇间距,showif=display:carousel" l10n:"-"`
+	Gap            string  `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=layout,label=篇间距,showif=display:carousel" l10n:"-"`
 	ArrowSize      int     `json:"arrowSize,omitempty" ct:"slider,min=8,max=80,default=40,sec=carousel,label=箭头尺寸(px),showif=display:carousel"`
 	ArrowStyle     string  `json:"arrowStyle,omitempty" ct:"select,solid=实心圆,square=方形,ghost=纯图标,outline=描边,default=solid,sec=carousel,label=箭头样式,showif=display:carousel" l10n:"-"`
 	ArrowPosition  string  `json:"arrowPosition,omitempty" ct:"select,inside=压在卡片上,outside=容器外两侧,default=inside,sec=carousel,label=箭头位置,showif=display:carousel" l10n:"-"`
@@ -221,14 +221,12 @@ func (c *Component) Palette() core.PaletteMeta {
 	return core.PaletteMeta{
 		Type:     Type,
 		Category: core.PaletteCategoryBasic,
-		// 服务端不得替历史节点补 static：声明了集合源的老节点必须继续走数据源。
-		ContentKeys: []string{"dataMode", "staticItems"},
+		// 来源仅供新插入的组件使用，编译时不能为缺少来源的规则补值。
+		ContentKeys: []string{"dataMode", "collectionSource", "staticItems"},
 
 		DefaultProps: map[string]any{
-			// 普通页面插入默认静态录入，不绑定实体字段，避免 422。
-			"dataMode":    DataModeStatic,
-			"staticItems": []any{},
-			// 数据源模式沿用既有默认值。
+			"dataMode":         DataModeCollection,
+			"staticItems":      []any{},
 			"collectionSource": SourceArticle,
 			"collectionLimit":  defaultLimit,
 			"display":          DisplayGrid,
@@ -249,11 +247,20 @@ func (c *Component) Palette() core.PaletteMeta {
 			"arrowStyle":     ArrowSolid,
 		},
 		DisplayName: "文章列表",
-		Hint:        "静态录入或按集合源铺开文章卡片",
+		Hint:        "显示后台已发布文章，也可手填卡片",
 	}
 }
 
-func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
+func (*Component) CardSource() string { return SourceArticle }
+
+func (c *Component) Validate(node *core.Node, ids map[string]bool) error {
+	if err := c.ValidateSelf(node, ids); err != nil {
+		return err
+	}
+	return core.ValidateChildren(node, ids)
+}
+
+func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err error) {
 	if err = core.ValidateNodeID(node.ID, node.Name, ids); err != nil {
 		return err
 	}
@@ -267,9 +274,6 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	}
 	if err = core.ValidateSpec(&p, node.ID); err != nil {
 		return err
-	}
-	if len(node.Children) > 0 {
-		return fmt.Errorf("节点 %s: 文章列表是叶子组件，不能包含子节点", node.ID)
 	}
 
 	switch effectiveDataMode(&p) {
@@ -634,6 +638,9 @@ func capKeys(keys []string, max int) []string {
 //go:embed articlelist.css
 var articlelistCSS string
 
+//go:embed variants.css
+var articleVariantsCSS string
+
 //go:embed carousel.css
 var articleTrackCSS string
 
@@ -663,28 +670,38 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 		hasCatFilter = p.ShowCategoryFilter
 		hasDateBadge = p.ShowDateBadge
 	}
-	skin := effectiveSkin(p)
 	vars := map[string]string{
-		"displayList":   core.BoolVar(display == DisplayList),
-		"lines":         strconv.Itoa(effectiveLines(p)),
-		"imgRatio":      imageRatio(p),
-		"skinHover":     core.BoolVar(skin == SkinHover),
-		"skinOverlay":   core.BoolVar(skin == SkinOverlay),
-		"skinMinimal":   core.BoolVar(skin == SkinMinimal),
-		"skinChess":     core.BoolVar(skin == SkinChess),
-		"skinEditorial": core.BoolVar(skin == SkinEditorial),
-		"colsTablet":    colsTablet,
-		"colsMobile":    colsMobile,
-		"cardGap":       cardGap,
-		"cardBg":        cardBg,
-		"borderColor":   borderColor,
-		"cardRadius":    cardRadius,
-		"hasCatFilter":  core.BoolVar(hasCatFilter),
-		"hasDateBadge":  core.BoolVar(hasDateBadge),
+		"displayList": core.BoolVar(display == DisplayList),
+		"lines":       strconv.Itoa(effectiveLines(p)),
+		"imgRatio":    imageRatio(p),
+		"colsTablet":  colsTablet,
+		"colsMobile":  colsMobile,
 	}
 	if err := core.ApplyComponentCSSTmpl(b, sel, articlelistCSS, vars); err != nil {
 		core.ReportCSSCompileFailure("articlelist", err)
 		return
+	}
+	// 样式解析器会校验未命中的条件段，普通图文卡无需解析整套皮肤和分页样式。
+	skin := effectiveSkin(p)
+	if skin != SkinDefault || display == DisplayPaged || cardGap != "" || cardBg != "" || borderColor != "" || cardRadius != "" || hasCatFilter || hasDateBadge {
+		vars = map[string]string{
+			"displayPaged":  core.BoolVar(display == DisplayPaged),
+			"skinHover":     core.BoolVar(skin == SkinHover),
+			"skinOverlay":   core.BoolVar(skin == SkinOverlay),
+			"skinMinimal":   core.BoolVar(skin == SkinMinimal),
+			"skinChess":     core.BoolVar(skin == SkinChess),
+			"skinEditorial": core.BoolVar(skin == SkinEditorial),
+			"cardGap":       cardGap,
+			"cardBg":        cardBg,
+			"borderColor":   borderColor,
+			"cardRadius":    cardRadius,
+			"hasCatFilter":  core.BoolVar(hasCatFilter),
+			"hasDateBadge":  core.BoolVar(hasDateBadge),
+		}
+		if err := core.ApplyComponentCSSTmpl(b, sel, articleVariantsCSS, vars); err != nil {
+			core.ReportCSSCompileFailure("articlelist", err)
+			return
+		}
 	}
 	if display != DisplayCarousel || p == nil {
 		return
@@ -720,12 +737,12 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed article_list.jet
+//go:embed article_list.html
 var articlelistTemplate string
 
 // 卡片片段：网格 / 分页 / 轮播三路共用同一份 markup，避免三处维护四套皮肤。
 //
-//go:embed article_list_card.jet
+//go:embed article_list_card.html
 var articlelistCardTemplate string
 
 //go:embed assets/enhance.js

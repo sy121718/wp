@@ -42,10 +42,13 @@ type View struct {
 
 // DeclareFeatures 仅在确实输出动态页码时选择增强脚本。
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	if len(v.Pages) > 0 && v.FilterEndpoint != "" {
-		return []string{"data-loop-page"}, nil
+	if len(v.Pages) > 0 {
+		classes = []string{"pagination-pages"}
+		if v.FilterEndpoint != "" {
+			attrs = []string{"data-loop-page"}
+		}
 	}
-	return nil, nil
+	return attrs, classes
 }
 
 // LoopPage 是一页的锚点、页码文案与已渲染的项。
@@ -87,9 +90,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.
 	if len(body) > 0 {
 		prefix := itemPrefixOf(&p)
 		for index, item := range items {
-			itemCtx := ctx.RepeatedCopy(node, index)
-			itemCtx.Content = core.ItemScope{Inner: ctx.Content, Item: item, Prefix: prefix}
-			group, berr := itemCtx.BuildChildren(body)
+			group, berr := ctx.BuildItem(node, body, index, prefix, item)
 			if berr != nil {
 				return nil, berr
 			}

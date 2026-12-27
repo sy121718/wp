@@ -9,7 +9,8 @@ import (
 
 func TestTextCSSLinkColorIsSeparateRule(t *testing.T) {
 	var b core.CSSBuckets
-	compileCSS("t", &Props{Color: "#123456", LinkColor: "#ff0000"}, &b)
+	compileCSS("t", &Props{LinkColor: "#ff0000"}, &b)
+	core.CompileAdvanced("t", &core.AdvancedProps{Color: core.ResponsiveString{Desktop: "#123456"}}, &b)
 	out := b.String()
 	if !strings.Contains(out, ".sky-c-t {\n  color: #123456;") {
 		t.Errorf("正文色应落在容器上:\n%s", out)

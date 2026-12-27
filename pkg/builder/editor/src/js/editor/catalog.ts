@@ -122,15 +122,17 @@ export function defaultPropsOf(type: string): Record<string, unknown> {
 /** 判断某个条目在当前编辑目标里是否可插入所需的上下文事实。 */
 export type PaletteContext = Pick<EditorMeta, 'target' | 'saveBase' | 'noEntity' | 'entityId' | 'entityType'>;
 
+/** 有预览实体的模板及实例才具备当前实体上下文。 */
+export function hasPaletteEntity(ctx: PaletteContext, type: string): boolean {
+    const target = ctx.target?.type || ctx.saveBase;
+    return (target === 'template' || target === 'instance') && !ctx.noEntity && !!ctx.entityId && type === ctx.entityType;
+}
+
 /** 默认插入的上下文限制来自组件声明；不推断列表或显式选品的业务语义。 */
 export function paletteUnavailableReason(item: PaletteItem | null | undefined, context: PaletteContext | null | undefined): string {
-    var required = item && item.requiredEntityTypes || [];
-    if (!required.length) return '';
-    var ctx: PaletteContext = context || {};
-    var target = (ctx.target && ctx.target.type) || ctx.saveBase;
-    if ((target === 'template' || target === 'instance') && !ctx.noEntity && ctx.entityId &&
-        required.every(function (type: string) { return type === ctx.entityType; })) return '';
-    return wbText('wbCat010', '需要对应内容模板的实体上下文');
+    const required = item && (contracts.items[item.type]?.requiredEntityTypes || item.requiredEntityTypes) || [];
+    if (required.every(type => hasPaletteEntity(context || {}, type))) return '';
+    return wbText('wbCat010', '请在对应的详情模板中选择预览内容后再添加。');
 }
 
 /** DEFAULT_CONTENT 通用结构型组件的默认子树（不含应用扩展）。 */
@@ -281,11 +283,12 @@ export function buildDefaultAlignEntry(type: string, index: number): Record<stri
     var key = alignKeyOf(type);
     if (!key) return null;
     var fill = (defaultPropsOf(type)[key] as unknown[]) || [];
-    if (!fill.length) return null;
+    const conf = contracts.alignedRepeaters[type];
+    if (!fill.length && !conf?.plain) return null;
     var at = Math.abs(Number(index) || 0);
-    var entry = deepClone(fill[at % fill.length]);
+    // 后台列表默认没有手动条目，首次添加时从空对象和重复项标题创建。
+    var entry = fill.length ? deepClone(fill[at % fill.length]) : {};
     if (!entry || typeof entry !== 'object' || Array.isArray(entry)) return null;
-    var conf = contracts.alignedRepeaters[type];
     if (conf && conf.field) (entry as Record<string, unknown>)[conf.field] = (conf.noun || '') + (at + 1);
     return entry as Record<string, unknown>;
 }

@@ -10,9 +10,10 @@ import (
 type CardView struct {
 	Label   string
 	Desc    string
-	Value   string
-	Checked bool
-	Name    string
+	Value    string
+	Category string
+	Checked  bool
+	Name     string
 }
 
 type View struct {
@@ -35,7 +36,7 @@ func BuildView(p *Props) View {
 		}
 		cards = append(cards, CardView{
 			Label: label, Desc: strings.TrimSpace(cd.Desc),
-			Value: val, Checked: cd.Checked, Name: name,
+			Value: val, Category: strings.TrimSpace(cd.Category), Checked: cd.Checked, Name: name,
 		})
 	}
 	layout := layoutOf(p)

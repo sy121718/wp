@@ -46,13 +46,18 @@ type View struct {
 	FetchLow  bool
 
 	TiltGlare bool
+
+	FilterCategory string
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.TiltGlare {
-		return []string{"data-card-tilt"}, nil
+		attrs = []string{"data-card-tilt"}
 	}
-	return nil, nil
+	if v.HasButton {
+		classes = []string{"btn", "btn-primary"}
+	}
+	return attrs, classes
 }
 
 func BuildView(p *Props, siteLink func(string) string) View {
@@ -64,19 +69,20 @@ func BuildView(p *Props, siteLink func(string) string) View {
 	}
 	badge := strings.TrimSpace(p.BadgeText)
 	return View{
-		TitleTag:      titleTag,
-		HasImage:      p.ImageSrc != "",
-		ImageSrc:      p.ImageSrc,
-		HasBadge:      badge != "",
-		BadgeText:     badge,
-		Title:         p.Title,
-		Text:          richtext.RichTextHTML(p.Text),
-		HasButton:     p.Label != "" && p.ButtonLink != "",
-		Label:         p.Label,
-		ButtonLink:    core.SiteLinkOrSame(siteLink, p.ButtonLink),
-		Loading:       p.Loading,
-		FetchPriority: p.FetchPriority,
-		TiltGlare:     p.TiltGlare,
+		TitleTag:       titleTag,
+		HasImage:       p.ImageSrc != "",
+		ImageSrc:       p.ImageSrc,
+		HasBadge:       badge != "",
+		BadgeText:      badge,
+		Title:          p.Title,
+		Text:           richtext.RichTextHTML(p.Text),
+		HasButton:      p.Label != "" && p.ButtonLink != "",
+		Label:          p.Label,
+		ButtonLink:     core.SiteLinkOrSame(siteLink, p.ButtonLink),
+		Loading:        p.Loading,
+		FetchPriority:  p.FetchPriority,
+		TiltGlare:      p.TiltGlare,
+		FilterCategory: strings.TrimSpace(p.FilterCategory),
 	}
 }
 

@@ -27,7 +27,7 @@ var imageRatios = map[string]string{
 }
 
 type Props struct {
-	Layout string `json:"layout,omitempty" ct:"select,vertical=上图下文,horizontal=左图右文,horizontalReverse=右图左文,overlay=背景大图叠字,default=vertical,sec=content,label=排布方向" l10n:"-"`
+	Layout string `json:"layout,omitempty" ct:"select,=自动,vertical=上图下文,horizontal=左图右文,horizontalReverse=右图左文,overlay=背景大图叠字,default=,sec=content,label=排布方向" l10n:"-"`
 
 	BadgeText string `json:"badgeText,omitempty" ct:"text,maxlen=40,sec=content,label=顶部角标" l10n:"text"`
 
@@ -42,6 +42,8 @@ type Props struct {
 	Label string `json:"label,omitempty" ct:"text,maxlen=50,sec=content,label=按钮文字" l10n:"text,maxRunes=50"`
 
 	ButtonLink string `json:"buttonLink,omitempty" ct:"text,maxlen=500,sec=content,label=按钮链接" l10n:"-"`
+
+	FilterCategory string `json:"filterCategory,omitempty" ct:"text,maxlen=120,sec=content,label=筛选分类标签,placeholder=如 新品,热卖（供筛选标签过滤）" l10n:"-"`
 
 	Loading string `json:"loading,omitempty" ct:"select,=默认（继承主题）,on=开启懒加载,off=关闭懒加载,lazy=懒加载（旧）,eager=立即加载（旧）,default=,sec=content,label=图片加载" l10n:"-"`
 
@@ -97,7 +99,6 @@ var Widget = core.Atom[Props]{
 		Hint:            "多向图文卡片",
 		PaletteCategory: core.PaletteCategoryBasic,
 		DefaultProps: map[string]any{
-			"layout":     LayoutVertical,
 			"title":      "卡片标题",
 			"text":       "卡片正文内容。",
 			"label":      "了解更多",
@@ -213,7 +214,7 @@ func init() {
 	})
 }
 
-//go:embed card.jet
+//go:embed card.html
 var cardTemplate string
 
 //go:embed assets/enhance.js

@@ -64,6 +64,7 @@ func (c *Component) AlignedRepeater() core.AlignedRepeaterSpec {
 		Extra: []core.RepeaterExtra{
 			{Key: "desc", Label: "描述", Kind: "text"},
 			{Key: "value", Label: "提交值", Kind: "text"},
+			{Key: "category", Label: "筛选分类", Kind: "text"},
 			{Key: "checked", Label: "默认选中"},
 		},
 		Plain: true,
@@ -75,8 +76,9 @@ type Card struct {
 
 	Label   string `json:"label,omitempty" l10n:"plain"`
 	Desc    string `json:"desc,omitempty" ct:"text,maxlen=80,sec=content,label=描述" l10n:"text"`
-	Value   string `json:"value,omitempty" ct:"text,maxlen=40,sec=content,label=提交值" l10n:"-"`
-	Checked bool   `json:"checked,omitempty" ct:"bool,sec=content,label=默认选中"`
+	Value    string `json:"value,omitempty" ct:"text,maxlen=40,sec=content,label=提交值" l10n:"-"`
+	Category string `json:"category,omitempty" ct:"text,maxlen=60,sec=content,label=筛选分类" l10n:"-"`
+	Checked  bool   `json:"checked,omitempty" ct:"bool,sec=content,label=默认选中"`
 }
 
 type Props struct {
@@ -84,17 +86,17 @@ type Props struct {
 
 	Name string `json:"name,omitempty" ct:"text,maxlen=40,sec=content,label=表单字段名" l10n:"-"`
 
+	// LayoutMode 决定卡片的排布方式；分页模式的每页条数由 PageSize 控制。
+	LayoutMode string `json:"layoutMode,omitempty" ct:"select,grid=网格,carousel=轮播,paged=分页网格,fixed=固定数量列,default=grid,sec=layout,label=布局模式" l10n:"-"`
+	PageSize   int    `json:"pageSize,omitempty" ct:"slider,min=1,max=9,default=3,sec=layout,label=每页卡片数,showif=layoutMode:paged"`
+
 	// 列数 1–6 三端可配：桌面为主值，平板/手机留空则继承上一端；
 	// 老文档的 columns（整数）仍作为桌面端回落，避免历史产物漂移。
-	Columns       int `json:"columns,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,default=3,sec=style,label=桌面列数"`
-	ColumnsTablet int `json:"columnsTablet,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,sec=style,label=平板列数"`
-	ColumnsMobile int `json:"columnsMobile,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,sec=style,label=手机列数"`
+	Columns       int `json:"columns,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,default=3,sec=layout,label=桌面列数"`
+	ColumnsTablet int `json:"columnsTablet,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,sec=layout,label=平板列数"`
+	ColumnsMobile int `json:"columnsMobile,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,5=五列,6=六列,sec=layout,label=手机列数"`
 
-	// LayoutMode 决定卡片的排布方式；分页模式的每页条数由 PageSize 控制。
-	LayoutMode string `json:"layoutMode,omitempty" ct:"select,grid=网格,carousel=轮播,paged=分页网格,fixed=固定数量列,default=grid,sec=style,label=布局模式" l10n:"-"`
-	PageSize   int    `json:"pageSize,omitempty" ct:"slider,min=1,max=9,default=3,sec=style,label=每页卡片数,showif=layoutMode:paged"`
-
-	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片间距" l10n:"-"`
+	Gap string `json:"gap,omitempty" ct:"dimension,maxlen=20,default=12px,sec=layout,label=卡片间距" l10n:"-"`
 
 	CardRadius string `json:"cardRadius,omitempty" ct:"dimension,maxlen=20,sec=style,label=卡片圆角" l10n:"-"`
 
@@ -222,5 +224,5 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed multicard.jet
+//go:embed multicard.html
 var multicardTemplate string

@@ -329,6 +329,8 @@ test("保守空根编译失败与网络失败仍保留输入阻保存", async ()
 test("初始非法恢复的200候选仍执行真实三端Boundary并保输入", async () => {
   const { journal, inspector, self } = await setup();
   journal.resetGeometryJournal(self);
+  const issues = new Map();
+  self.feedback = { fail: (scope, message) => issues.set(scope, message), clear: scope => issues.delete(scope) };
   self.doc.root[0].props.answer = "";
   self.fetchCanvasHTML = async function () {
     if (this.doc.root[0]?.props.answer === "")
@@ -346,7 +348,8 @@ test("初始非法恢复的200候选仍执行真实三端Boundary并保输入", 
   assert.equal(await inspector.flushGeometryEdits(self), false);
   assert.equal(self.doc.root[0].props.answer, "完整但越界");
   assert.equal(self.undoStack.length, 1);
-  assert.match(self.notice, /超出画布/);
+  assert.match(issues.get("check"), /超出画布/);
+  assert.equal(issues.has("geometry"), false);
 });
 test("并发save与publish等待新输入证明，宿主JSON和证明完全一致", async () => {
   const { inspector, core, self } = await setup();
@@ -529,4 +532,78 @@ test("静态带内边距容器内固定宽度在手机端按 b.x 自动收窄，
   assert.ok(validated && validated.doc, "应在子断点自动收敛而非抛 GeometryBoundaryError");
   assert.equal(validated.doc.root[0].props.advanced.width.mobile, "343px");
   canvas.clientWidth = 1280;
+});
+
+test("切回后台出现宽内容不丢数据，后续几何变更仍按新内容校验", async () => {
+  for (const type of ["product", "article"]) {
+    const { inspector, journal, self } = await setup();
+    journal.resetGeometryJournal(self);
+    const manual = { dataMode:"static", collectionSource:"", staticItems:[{title:"手填卡片"}] };
+    self.doc.root = [{ id:"a", type:"core."+type+"List", props:structuredClone(manual) }];
+    const renders = [];
+    self.fetchCanvasHTML = async function () {
+      const props = this.doc.root[0].props;
+      renders.push(structuredClone(props));
+      return props.dataMode === "collection" || props.advanced?.width ? "OVERFLOW" : "OK";
+    };
+    inspector.initializeGeometry(self);
+    self.snapshot();
+    Object.assign(self.doc.root[0].props, {dataMode:"collection",collectionSource:"content:"+type});
+    assert.equal(await inspector.flushGeometryEdits(self),true);
+    assert.equal(self.doc.root[0].props.dataMode,"collection");
+    assert.equal(self.doc.root[0].props.collectionSource,"content:"+type);
+    assert.deepEqual(self.doc.root[0].props.staticItems,manual.staticItems);
+    assert.equal(self.undoStack.length,1);
+    assert.ok(renders.some(p=>p.dataMode==="collection"),"仍验证后台数据能编译");
+    self.snapshot();
+    Object.assign(self.doc.root[0].props,manual);
+    assert.equal(await inspector.flushGeometryEdits(self),true);
+    await inspector.commitGeometryEdit(self,self.findNode("a"),{"props.advanced.width.desktop":"2000px"});
+    assert.equal(await inspector.flushGeometryEdits(self),true);
+    assert.deepEqual(self.doc.root[0].props,manual,"真正的宽度越界仍拒绝");
+    assert.equal(self.undoStack.length,2);
+  }
+});
+
+test("几何校验在途时换源仍保留，混入实际尺寸或其他组件图片修改继续拦截",async()=>{
+  const {inspector,journal,self}=await setup();
+  journal.resetGeometryJournal(self);
+  self.doc.root = [
+    {id:'a', type:'core.productList', props:{dataMode:'static',collectionSource:'',staticItems:[{title:'手填商品'}]}},
+    {id:'img', type:'core.image', props:{src:'small.jpg'}},
+  ];
+  let release, started;
+  const waiting = new Promise(resolve=>{started=resolve;});
+  const pending = new Promise(resolve=>{release=resolve;});
+  self.fetchCanvasHTML=async function(){
+    const [list,image] = this.doc.root;
+    if(list.props.advanced?.width?.desktop==='80px' && list.props.dataMode==='static'){
+      started();
+      await pending;
+    }
+    return list.props.dataMode==='collection' || image.props.src==='large.jpg' ? 'OVERFLOW':'OK';
+  };
+  inspector.initializeGeometry(self);
+  await inspector.commitGeometryEdit(self,self.findNode('a'),{'props.advanced.width.desktop':'80px'});
+  await waiting;
+  self.snapshot();
+  const apply = () => Object.assign(self.doc.root[0].props,{dataMode:'collection',collectionSource:'content:product'});
+  apply();
+  release();
+  assert.equal(await inspector.flushGeometryEdits(self),true);
+  assert.equal(self.doc.root[0].props.dataMode,'collection');
+  assert.equal(self.doc.root[0].props.advanced.width.desktop,'80px');
+  self.snapshot();
+  Object.assign(self.doc.root[0].props,{dataMode:'static',collectionSource:''});
+  assert.equal(await inspector.flushGeometryEdits(self),true);
+  self.snapshot();
+  self.doc.root[1].props.src='large.jpg';
+  assert.equal(await inspector.flushGeometryEdits(self),true);
+  assert.equal(self.doc.root[1].props.src,'small.jpg','图片修改不能绕过越界检查');
+  self.snapshot();
+  apply();
+  self.doc.root[0].props.advanced.width.desktop='2000px';
+  assert.equal(await inspector.flushGeometryEdits(self),true);
+  assert.equal(self.doc.root[0].props.advanced.width.desktop,'80px','混合变更不能绕过越界检查');
+  assert.equal(self.doc.root[0].props.dataMode,'static');
 });

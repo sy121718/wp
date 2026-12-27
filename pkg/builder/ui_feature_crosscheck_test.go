@@ -149,6 +149,35 @@ func TestUIFeatureCrosscheckPaletteComponents(t *testing.T) {
 	}
 }
 
+func TestUIFeatureCrosscheckProductPagination(t *testing.T) {
+	set := crosscheckSet(t)
+	for _, tc := range []struct {
+		name, props   string
+		pager, active bool
+	}{
+		{"仅分页无筛选按钮", `{"dataMode":"static","staticItems":[{"title":"甲"},{"title":"乙"}],"pageSize":1}`, true, true},
+		{"后台首屏一页预留宿主", `{"collectionSource":"content:product","titleField":"item.name","pageSize":50,"toolbar":"off","filters":"off"}`, true, false},
+		{"不启用分页", `{"dataMode":"static","staticItems":[{"title":"甲"},{"title":"乙"}]}`, false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			cp := crosscheckCompile(t, set, []*core.Node{probeNode("pager", "core.productList", tc.props)})
+			if strings.Contains(cp.HTML, `class="pagination-pages"`) != tc.pager || strings.Contains(cp.HTML, `aria-current="page"`) != tc.active {
+				t.Fatalf("分页首屏与预期不符: %s", cp.HTML)
+			}
+			css, _, err := uiAssetsForScan(cp.featureScan(), templates.UICSS(), realUISources(t), cp.PreviewReadOnly)
+			if err != nil || strings.Contains(css, ".pagination-pages .pagination-btn.is-active") != tc.pager {
+				t.Fatalf("分页样式未按需加载，错误 %v，样式长度 %d", err, len(css))
+			}
+			for _, unwanted := range []string{".wbs-option", ".wb-donut", ".badge", ".btn-primary"} {
+				if strings.Contains(css, unwanted) {
+					t.Errorf("分页状态误触发其它控件样式 %s", unwanted)
+				}
+			}
+			assertFeatureCrosscheck(t, cp)
+		})
+	}
+}
+
 func TestUIFeatureCrosscheckScenarios(t *testing.T) {
 	set := crosscheckSet(t)
 	for _, sc := range crosscheckScenarios() {

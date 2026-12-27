@@ -54,7 +54,11 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.IsModal {
 		attrs = append(attrs, "data-search-modal")
 	}
-	return attrs, nil
+	classes = []string{"btn", "btn-primary", "form-input"}
+	if v.IsModal {
+		classes = append(classes, "btn-secondary", "btn-ghost", "btn-icon")
+	}
+	return attrs, classes
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

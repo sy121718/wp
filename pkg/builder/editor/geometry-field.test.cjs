@@ -35,7 +35,7 @@ test.after(() => {
 test('geometryField 只对真实几何/布局属性返回 true', () => {
   for (const path of [
     'props.text', 'props.value', 'props.bg', 'props.color', 'props.items',
-    'props.visual.bgColor', 'props.typography.fontSize', 'name', 'locked',
+    'props.advanced.backgroundColor.desktop', 'props.advanced.fontSize.desktop', 'name', 'locked',
   ]) {
     assert.equal(geometryInspector.geometryField(path), false, path);
   }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -97,6 +98,9 @@ func outlineLabel(n *OutlineNode) string {
 	if strings.TrimSpace(n.Name) != "" {
 		return n.Name
 	}
+	if meta, ok := core.PaletteOf(n.Type); ok && strings.TrimSpace(meta.DisplayName) != "" {
+		return meta.DisplayName
+	}
 	if t := strings.TrimPrefix(n.Type, "core."); t != "" {
 		return t
 	}
@@ -142,6 +146,7 @@ type InspectorSchemaItem struct {
 
 // InspectorOption 是一个可选项事实（值 + 展示标签 + 选中态）。
 type InspectorOption struct {
+	Group string
 	Value string
 	Label string
 	// Any 表示「不限」空值项：文案由模板取词，Go 不拼成品句。
@@ -207,6 +212,9 @@ type InspectorField struct {
 	Key   string
 	Label string
 
+	// Breakpoint 是分端列数的设备，显示名称由模板取词。
+	Breakpoint  string
+	PerView     bool
 	UI          string
 	Value       string
 	Bool        bool
@@ -257,7 +265,6 @@ type InspectorField struct {
 type InspectorSection struct {
 	Key    string
 	Open   bool
-	Used   int
 	Fields []InspectorField
 }
 
@@ -265,7 +272,7 @@ type InspectorSection struct {
 // custom 永远在最后：自定义 CSS 是兜底手段，作者先看常规选项，不够用才往下翻。
 // arrow / dot 紧跟 style：轮播的箭头、圆点字段原先全堆在「基础样式」里，
 // 一长条看不出主次。它们仍归「样式」页签（sectionInTab），只是各自成组。
-var SectionKeys = []string{"content", "style", "arrow", "dot", "layout", "background", "border", "radius", "transform", "motion", "hover", "responsive", "custom"}
+var SectionKeys = []string{"content", "style", "arrow", "dot", "layout", "background", "border", "radius", "transform", "motion", "hover", "responsive", "logic", "custom"}
 
 // Ports 是检查器需要的应用窄端口。工具不内置实体查询或业务写入。
 type Ports struct {
@@ -300,6 +307,36 @@ func BuildInspectorSections(ctx context.Context, in InspectorInput) ([]Inspector
 	if in.Node != nil && len(in.Node.Props) > 0 {
 		_ = json.Unmarshal(in.Node.Props, &props)
 	}
+	// 卡片列表的集合与组件一一对应。手动模式不加载后台选项，后台模式不展示手工条目。
+	if in.Node != nil {
+		if spec := core.AlignedRepeaterFor(in.Node.Type); spec != nil && spec.AlignKey == "staticItems" {
+			if props == nil {
+				props = map[string]any{}
+			}
+			mode := propString(props, "dataMode")
+			if mode == "" {
+				mode = "static"
+				if propString(props, "collectionSource") != "" {
+					mode = "collection"
+				}
+				props["dataMode"] = mode
+			}
+			visible := items[:0]
+			for _, ctl := range items {
+				if ctl.Key == "collectionSource" {
+					continue
+				}
+				if mode == "static" && (ctl.Kind == "bindingfield" || ctl.Section == "collection" && ctl.Key != "pageSize" && ctl.Key != "page") {
+					continue
+				}
+				if ctl.Section == "collection" {
+					ctl.Section = "content"
+				}
+				visible = append(visible, ctl)
+			}
+			items = visible
+		}
+	}
 	sections := buildSections(ctx, in, items, props)
 	return AppendRepeaterPanel(sections, in.Node, props, in.Tab), nil
 }
@@ -307,11 +344,14 @@ func BuildInspectorSections(ctx context.Context, in InspectorInput) ([]Inspector
 func buildSections(ctx context.Context, in InspectorInput, items []InspectorSchemaItem, props map[string]any) []InspectorSection {
 	eff := effectiveControlValues(items, props, in.Device)
 	buckets := map[string][]InspectorField{}
-	used := map[string]int{}
+	used := map[string]bool{}
 	cornersDone := false
 	hideOnDone := false
 	for _, ctl := range items {
 		if ctl.Hidden || !inspectorFieldVisible(ctl.Key, props) {
+			continue
+		}
+		if (ctl.Key == "advanced.syncGroup" || ctl.Key == "advanced.syncRole") && (in.Node == nil || !core.SupportsSync(in.Node.Type)) {
 			continue
 		}
 		sec := ctl.Section
@@ -351,7 +391,7 @@ func buildSections(ctx context.Context, in InspectorInput, items []InspectorSche
 		}
 		// 被条件隐藏的字段不算「已用到」：否则整组会被顶成展开态，作者点开一片空组。
 		if !f.CondHidden && (f.Value != "" || f.Bool || hasSubValue(f.Inputs)) {
-			used[sec]++
+			used[sec] = true
 		}
 		buckets[sec] = append(buckets[sec], f)
 	}
@@ -367,10 +407,10 @@ func buildSections(ctx context.Context, in InspectorInput, items []InspectorSche
 		}
 		seen[key] = true
 		out = append(out, InspectorSection{
-			Key: key, Fields: fields, Used: used[key],
+			Key: key, Fields: fields,
 			// 基础样式（一等视觉字段）与圆角常开：它们属于「每屏都可能调」的外观项，
 			// 埋进折叠组等于没有；customCss 仍留在最后的折叠组作兜底。
-			Open: used[key] > 0 || key == "content" || key == "style" || key == "radius" || len(out) == 0,
+			Open: used[key] || key == "content" || key == "style" || key == "radius" || len(out) == 0,
 		})
 	}
 	rest := make([]string, 0, 4)
@@ -384,12 +424,15 @@ func buildSections(ctx context.Context, in InspectorInput, items []InspectorSche
 		if !sectionInTab(k, in.Tab) {
 			continue
 		}
-		out = append(out, InspectorSection{Key: k, Fields: buckets[k], Used: used[k], Open: used[k] > 0 || len(out) == 0})
+		out = append(out, InspectorSection{Key: k, Fields: buckets[k], Open: used[k] || len(out) == 0})
 	}
 	return out
 }
 
 func sectionInTab(section, tab string) bool {
+	if tab == "logic" || section == "logic" {
+		return tab == "" || section == tab
+	}
 	switch tab {
 	case "content":
 		return section == "content"
@@ -412,6 +455,23 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		f.Label = ctl.Key
 	}
 	value := propString(props, ctl.Key)
+	if ctl.Kind == "slider" || ctl.Kind == "int" || ctl.Kind == "number" {
+		if _, err := strconv.ParseFloat(ctl.Default, 64); err == nil {
+			f.Placeholder = ctl.Default
+		}
+	}
+	if in.Node != nil && in.Node.Type == "core.productList" {
+		switch ctl.Key {
+		case "filters", "toolbar", "ratingOptions", "priceBounds", "priceSlider":
+			f.UI, f.Value = "catalog", value
+			return f
+		}
+	}
+	if ctl.Section == "layout" && columnField(&f, ctl, value) {
+		f.PerView = strings.HasPrefix(ctl.Key, "perView") && props["displayMode"] != "grid" ||
+			ctl.Key == "columns" && props["layout"] == "carousel"
+		return f
+	}
 	switch ctl.Kind {
 	case "entityref":
 		f.UI = "select"
@@ -440,7 +500,8 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 				if o.Value == "" {
 					continue
 				}
-				f.Options = append(f.Options, InspectorOption{Value: o.Value, Label: o.Label, Selected: selected[o.Value]})
+				o.Selected = selected[o.Value]
+				f.Options = append(f.Options, o)
 			}
 		}
 	case "rangelist":
@@ -466,18 +527,30 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 			}
 		}
 		f.Value = value
+		// 仅标记生效项，保留原始值，避免打开面板就把未设置的字段算成已修改。
+		// 空字符串本身也是合法选项（如不限、继承），不能用默认值覆盖它。
+		selected := value
+		hasDefault, hasEmpty := false, false
 		for _, o := range ctl.Options {
-			f.Options = append(f.Options, InspectorOption{Value: o.Value, Label: o.Label, Selected: o.Value == value})
+			hasDefault = hasDefault || ctl.Default != "" && o.Value == ctl.Default
+			hasEmpty = hasEmpty || o.Value == ""
 		}
+		if selected == "" && hasDefault && !hasEmpty {
+			selected = ctl.Default
+		}
+		for _, o := range ctl.Options {
+			f.Options = append(f.Options, InspectorOption{Value: o.Value, Label: o.Label, Selected: o.Value == selected})
+		}
+		f.SegmentDefault = !hasEmpty && !hasDefault
 		// 短枚举平铺成一行单选按钮：下拉要多点一次才看得到全部选项，
 		// 而几个短标签平铺后正好一行。长标签 / 同名选项仍保留下拉。
 		// 有 default= 声明 = 封闭取值域（如「富文本/纯文本」）：作者只能二选一，
 		// 清空没有意义，不再补「（默认）」按钮 —— 那个按钮点下去与选默认项等价。
-		if ok, needDefault := segmentPlan(f.Options); ok {
+		if len(f.Options) <= 6 && (ctl.Key == "advanced.shadow" || ctl.Key == "hoverShadow") {
+			// 阴影以两行小样展示，额外一格留给清除操作。
 			f.UI = "segment"
-			f.SegmentDefault = needDefault && ctl.Default == ""
-		} else {
-			f.SegmentDefault = noEmptyOption(f.Options) && ctl.Default == ""
+		} else if segmentPlan(f.Options, f.SegmentDefault) && !preferSelect(ctl.Key) {
+			f.UI = "segment"
 		}
 	case "datetime":
 		f.UI = "datetime"
@@ -584,11 +657,10 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 		// 键值数组绑定槽（table.rows / list.items）：由 attachDynamicBindings 挂载 ⚡ 绑定入口，不渲染文本输入框。
 		f.UI = "kv"
 		f.Slot = "kv"
-	case "articlepicker":
-		// 文章选择器要现搜现挑再调顺序：服务端只留挂载点，面板由
-		// 浏览器侧的 controls/articlepicker.ts 渲染（同样走 slot 机制）。
-		f.UI = "articlepicker"
-		f.Slot = "articlepicker"
+	case "articlepicker", "productpicker":
+		// 有序选择器只保存逗号分隔的 ID，浏览器按需搜索和回填名称。
+		f.UI = ctl.Kind
+		f.Slot = ctl.Kind
 		f.Value = value
 	default:
 		f.UI = "text"
@@ -603,6 +675,62 @@ func inspectorFieldOf(ctx context.Context, ctl InspectorSchemaItem, props map[st
 	}
 
 	return f
+}
+
+// columnField 只收拢连续列数和每屏数量。数值边界来自组件声明，非连续枚举保留原控件。
+func columnField(f *InspectorField, ctl InspectorSchemaItem, value string) bool {
+	var device string
+	switch ctl.Key {
+	case "columns", "grid.columns.desktop", "perView.desktop", "perView", "perViewDesktop":
+		device = "desktop"
+	case "columnsTablet", "grid.columns.tablet", "perView.tablet", "perViewTablet":
+		device = "tablet"
+	case "columnsMobile", "grid.columns.mobile", "perView.mobile", "perViewMobile":
+		device = "mobile"
+	default:
+		return false
+	}
+	lo, hi := ctl.Min, ctl.Max
+	var modes []InspectorOption
+	switch ctl.Kind {
+	case "select":
+		lo, hi = 0, 0
+		for _, option := range ctl.Options {
+			if option.Value == "" || option.Value == "auto" {
+				modes = append(modes, InspectorOption{Value: option.Value})
+				continue
+			}
+			n, err := strconv.Atoi(option.Value)
+			if err != nil || n < 1 || strconv.Itoa(n) != option.Value || hi != 0 && n != hi+1 {
+				return false
+			}
+			if lo == 0 {
+				lo = n
+			}
+			hi = n
+		}
+		if lo == 0 || hi <= lo || len(modes) > 1 {
+			return false
+		}
+		if ctl.Numeric && ctl.Default == "" && len(modes) == 0 {
+			modes = append(modes, InspectorOption{Value: "0"})
+		}
+	case "slider", "int":
+		if !ctl.Numeric || !strings.HasPrefix(ctl.Key, "perView") || hi <= lo || ctl.Step > 1 {
+			return false
+		}
+		if lo == 0 {
+			lo = 1
+			modes = append(modes, InspectorOption{Value: "0"})
+		}
+	default:
+		return false
+	}
+	f.UI, f.Breakpoint, f.Value = "columns", device, value
+	f.Min, f.Max, f.Step, f.Numeric = lo, hi, 1, ctl.Numeric
+	f.Options = modes
+	f.Placeholder = ctl.Default
+	return true
 }
 
 // inspectorDateTimeValue 仅做原生输入显示转换；无时区值与编译器一样按 UTC 解释。
@@ -632,16 +760,6 @@ func cornersField(ctl InspectorSchemaItem, props map[string]any) InspectorField 
 	// 三端合并控件一次管四个角（还带设备切换），标签用组名而不是首个角的标签。
 	if _, _, ok := radiusCornerKey(ctl.Key); ok {
 		f.UseGroupLabel = true
-	}
-	if strings.HasSuffix(ctl.Key, "radiusTL") {
-		base := strings.TrimSuffix(ctl.Key, "TL")
-		for _, pair := range []struct{ suffix, corner string }{
-			{"TL", "topLeft"}, {"TR", "topRight"},
-			{"BR", "bottomRight"}, {"BL", "bottomLeft"},
-		} {
-			f.Inputs = append(f.Inputs, InspectorSubInput{Path: base + pair.suffix, Corner: pair.corner, Value: propString(props, base+pair.suffix)})
-		}
-		return f
 	}
 	// 三端圆角：只给客户端一个键（桌面左上），客户端按当前设备读 prefix+device+corner。
 	base := strings.TrimSuffix(ctl.Key, "desktop.topLeft")
@@ -729,7 +847,6 @@ func hasSubValue(inputs []InspectorSubInput) bool {
 }
 
 // radiusCornerKey 识别通用层三端圆角的四角键：advanced.radius.<device>.<corner>。
-// 组件级 radiusTL 家族没有设备段（单端存储），仍由后缀判据处理。
 func radiusCornerKey(key string) (device, corner string, ok bool) {
 	for _, d := range []string{"desktop", "tablet", "mobile"} {
 		for _, c := range []string{"topLeft", "topRight", "bottomRight", "bottomLeft"} {
@@ -744,17 +861,11 @@ func radiusCornerKey(key string) (device, corner string, ok bool) {
 // isCornerKey 判断是否为四角圆角的首个字段（桌面左上）：组内只渲染一个合并控件，
 // 设备切换与三端读写由客户端 cornersControl 按当前设备完成。
 func isCornerKey(key string) bool {
-	if strings.HasSuffix(key, "radiusTL") {
-		return true
-	}
 	device, corner, ok := radiusCornerKey(key)
 	return ok && device == "desktop" && corner == "topLeft"
 }
 
 func isCornerTailKey(key string) bool {
-	if strings.HasSuffix(key, "radiusTR") || strings.HasSuffix(key, "radiusBR") || strings.HasSuffix(key, "radiusBL") {
-		return true
-	}
 	_, _, ok := radiusCornerKey(key)
 	return ok && !isCornerKey(key)
 }
@@ -843,14 +954,13 @@ func segmentChipWidth(label string) int {
 	return width
 }
 
-// noEmptyOption 判断选项表里是否没有空值项（空值项即「回到默认」）。
-func noEmptyOption(options []InspectorOption) bool {
-	for _, o := range options {
-		if o.Value == "" {
-			return false
-		}
+// 字体、字重和数据源应保持稳定的下拉入口，不能因为选项变少就切成分段按钮。
+func preferSelect(key string) bool {
+	switch key[strings.LastIndexByte(key, '.')+1:] {
+	case "fontFamily", "fontWeight", "source", "sortBy", "dataSource", "categoryId", "templateId":
+		return true
 	}
-	return true
+	return false
 }
 
 // segmentPlan 判断一组选项能否平铺成分段单选。
@@ -860,20 +970,17 @@ func noEmptyOption(options []InspectorOption) bool {
 //   - 每项标签不超宽：长标签（如「铺满视口(整页分页)」）平铺会撑破一行；
 //   - 标签互不相同：同名选项平铺后无法分辨，只能靠 tooltip。
 //
-// 返回的 needDefault 表示要不要补一个「（默认）」按钮：选项里没有空值项时必须补，
-// 否则选定任一值之后就再也回不到默认态（下拉里那个空项也是同样的问题）。
-// 判定只影响呈现，提交路径仍是同一个 data-wb-path 与同一个值语义。
-func segmentPlan(options []InspectorOption) (ok bool, needDefault bool) {
+// 只为没有空选项且未声明有效默认值的字段预留清空按钮。
+func segmentPlan(options []InspectorOption, needDefault bool) bool {
 	if len(options) < 2 {
-		return false, false
+		return false
 	}
-	needDefault = noEmptyOption(options)
 	chips := len(options)
 	if needDefault {
 		chips++
 	}
 	if chips > segmentChipsMax {
-		return false, false
+		return false
 	}
 	width := 0
 	if needDefault {
@@ -883,12 +990,12 @@ func segmentPlan(options []InspectorOption) (ok bool, needDefault bool) {
 	for _, o := range options {
 		label := strings.TrimSpace(o.Label)
 		if label == "" || seen[label] {
-			return false, false
+			return false
 		}
 		seen[label] = true
 		width += segmentChipWidth(label)
 	}
-	return width <= segmentWidthMax, needDefault
+	return width <= segmentWidthMax
 }
 
 func propString(props map[string]any, path string) string {
@@ -1025,6 +1132,7 @@ type RepeaterPanelView struct {
 type RepeaterRowView struct {
 	Index        int
 	InputIndex   string
+	Label        string
 	Value        string
 	Path         string
 	Placeholder  string
@@ -1071,7 +1179,7 @@ func buildRepeaterPanelView(spec *core.AlignedRepeaterSpec, rows []repeaterRow, 
 			path = spec.AlignKey + "[" + fmt.Sprint(i) + "]." + spec.Field
 		}
 		rowView := RepeaterRowView{
-			Index: i, InputIndex: fmt.Sprint(i), Value: row.Value, Path: path,
+			Index: i, InputIndex: fmt.Sprint(i), Label: spec.Label, Value: row.Value, Path: path,
 			Placeholder: spec.Noun + fmt.Sprint(i+1) + " " + spec.Label,
 			ShowMoveUp:  i > 0, ShowMoveDown: i < len(rows)-1,
 			Extras: make([]RepeaterExtraView, 0, len(spec.Extra)),
@@ -1146,11 +1254,11 @@ func cssColorInputValue(v string) string {
 
 // AppendRepeaterPanel 把结构型组件的重复项面板并入内容分组。
 func AppendRepeaterPanel(sections []InspectorSection, node *DocNode, props map[string]any, tab string) []InspectorSection {
-	if tab == "style" || tab == "motion" || node == nil {
+	if tab != "" && tab != "content" || node == nil {
 		return sections
 	}
 	spec := core.AlignedRepeaterFor(node.Type)
-	if spec == nil {
+	if spec == nil || spec.AlignKey == "staticItems" && propString(props, "dataMode") == "collection" {
 		return sections
 	}
 	field := InspectorField{
@@ -1161,7 +1269,12 @@ func AppendRepeaterPanel(sections []InspectorSection, node *DocNode, props map[s
 	// 作者打开面板第一眼就该看到「有哪些项、增删在哪」，参数类字段往后排。
 	for i := range sections {
 		if sections[i].Key == "content" {
-			sections[i].Fields = append([]InspectorField{field}, sections[i].Fields...)
+			fields := sections[i].Fields
+			at := 0
+			if len(fields) > 0 && fields[0].Key == "dataMode" {
+				at = 1
+			}
+			sections[i].Fields = slices.Insert(fields, at, field)
 			return sections
 		}
 	}

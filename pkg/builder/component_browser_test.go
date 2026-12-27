@@ -64,7 +64,7 @@ var componentTexts = map[string]string{
 	"badge": "新品", "barlist": "搜索", "bottomsheet": "打开", "brandlogo": "ACME", "breadcrumb": "详情",
 	"button": "外链", "card": "正文", "cardstack": "子内容", "cartIcon": "购物车", "catalogExplorer": "精选目录",
 	"checkoutForm": "联系信息", "collectionLoop": "示例商品", "container": "子内容", "cookiebanner": "同意",
-	"datalist": "材质", "dialog": "打开", "divider": "分隔", "entityComments": "读者评论", "entityExtraSlot": "块内标题",
+	"datalist": "材质", "deckstage": "展台一", "dialog": "打开", "divider": "分隔", "entityComments": "读者评论", "entityExtraSlot": "块内标题",
 	"faq": "问", "filterchips": "热卖", "flowmenu": "首页", "form": "姓名", "globalref": "块内标题",
 	"heading": "高亮标题", "infobox": "正文", "infoboxcarousel": "第一张", "languages": "English",
 	"layoutSlot": "块内标题", "list": "项", "marquee": "子内容", "multicard": "基础", "orderList": "订单中心",

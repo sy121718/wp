@@ -191,5 +191,5 @@ func init() {
 	core.RegisterTemplate("barlist", barlistTemplate)
 }
 
-//go:embed barlist.jet
+//go:embed barlist.html
 var barlistTemplate string

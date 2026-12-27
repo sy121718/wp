@@ -3,11 +3,7 @@
 import { commit, get, set, unbindBoundProp } from './base.js';
 import { wbText, wbFormat } from '../../i18n.js';
 import type { ControlContext } from './base.ts';
-import { currentDevice } from './responsive.js';
-import { effectiveWithSource } from '../../geometry.js';
-import { unitInput } from './spacing.js';
 import type { Control } from '../../contracts.ts';
-import type { Device } from '../../instance.ts';
 
 // 富文本编辑器（Trix 2.x，本地 vendor 资源 /static/vendor/trix/）：
 // 工具条与构建期白名单对齐（加粗/斜体/删除线/列表/引用/代码/链接），
@@ -231,7 +227,8 @@ export function richTextField(ctx: ControlContext, label: string, path: string):
 
     if (!window.Trix) {
         // vendor 资源缺失：退化为 textarea，保证正文仍可编辑（不静默丢内容）。
-        var ta = document.createElement('textarea'); ta.rows = 8; ta.value = input.value;
+        var ta = document.createElement('textarea');
+        ta.className = 'form-textarea'; ta.rows = 8; ta.value = input.value;
         ta.addEventListener('change', function () { commit(ctx, path, ta.value); });
         wrap.appendChild(ta);
         return;
@@ -361,141 +358,6 @@ function markAlignButtons(toolbar: Element, side: string): void {
     });
 }
 
-// 排版组：组级设备切换，字号/行高/对齐绑 TextStyle 三端
-// (fontSize 校验支持 clamp() 流式字号，输入以字母开头时不追加单位)。
-// image 样式：固定高度三端（结构字段 schema 管不到）。
-// 图片高度、标题对齐/宽度、副标题排版均已由 schema 驱动（ct tag / rtext 控件）渲染。
-export function typographyPanel(ctx: ControlContext, typoPath: string): void {
-    var device: Device = currentDevice(ctx);
-    var devices: Array<[Device, string, string]> = [
-        ['desktop', wbText('wbCtl009', '桌面'), wbText('wbCtl038', '桌')],
-        ['tablet', wbText('wbCtl017', '平板 768px'), wbText('wbCtl039', '平')],
-        ['mobile', wbText('wbCtl018', '手机 375px'), wbText('wbCtl040', '手')],
-    ];
-    var devLabel: Record<Device, string> = { desktop: wbText('wbCtl009', '桌面'), tablet: wbText('wbCtl010', '平板'), mobile: wbText('wbCtl011', '手机') };
-    var devRow = document.createElement('div'); devRow.className = 'wb-device-row';
-    var devBtns: HTMLButtonElement[] = [];
-
-    function devHasVal(d: Device): boolean {
-        var branch = get(ctx, typoPath + '.' + d);
-        if (!branch || typeof branch !== 'object') return false;
-        var map = branch as Record<string, unknown>;
-        return ['fontSize', 'lineHeight', 'textAlign'].some(function (k) {
-            return map[k] != null && String(map[k]).trim() !== '';
-        });
-    }
-    function inheritedField(field: 'fontSize' | 'lineHeight' | 'textAlign'): { value: string; source: Device | '' } {
-        if (device === 'desktop') return { value: '', source: '' };
-        var own = get(ctx, typoPath + '.' + device + '.' + field);
-        if (own != null && String(own).trim() !== '') return { value: '', source: '' };
-        var inf = effectiveWithSource({
-            desktop: String(get(ctx, typoPath + '.desktop.' + field) || '').trim(),
-            tablet: String(get(ctx, typoPath + '.tablet.' + field) || '').trim(),
-            mobile: String(get(ctx, typoPath + '.mobile.' + field) || '').trim(),
-        }, device);
-        return inf.source && inf.source !== device ? inf : { value: '', source: '' };
-    }
-
-    var resetBtn = document.createElement('button');
-    resetBtn.type = 'button'; resetBtn.className = 'wb-device-reset';
-    resetBtn.textContent = wbText('wbCtl035', '继承'); resetBtn.setAttribute('aria-label', wbText('wbCtl041', '恢复继承值'));
-    resetBtn.hidden = true;
-    resetBtn.addEventListener('click', function () {
-        if (device === 'desktop') return;
-        var curTypo = (get(ctx, typoPath) as Record<string, unknown> | undefined) || {};
-        var nextTypo: Record<string, unknown> = {};
-        Object.keys(curTypo).forEach(function (k) { if (k !== device) nextTypo[k] = curTypo[k]; });
-        commit(ctx, typoPath, nextTypo, function () { rebuild(); });
-    });
-
-    function syncBadges(): void {
-        devBtns.forEach(function (x) {
-            var xd = x.dataset.dev as Device;
-            x.classList.toggle('is-active', xd === device);
-            x.setAttribute('aria-pressed', xd === device ? 'true' : 'false');
-            x.classList.toggle('has-val', devHasVal(xd));
-        });
-        resetBtn.hidden = !(device !== 'desktop' && devHasVal(device));
-    }
-
-    devices.forEach(function (d) {
-        var b = document.createElement('button');
-        b.type = 'button'; b.className = 'wb-dev-btn'; b.title = d[1]; b.setAttribute('aria-label', d[1]); b.dataset.dev = d[0];
-        var ico = document.createElement('span'); ico.className = 'wb-device-icon'; ico.textContent = d[2]; b.appendChild(ico);
-        b.addEventListener('click', function () {
-            if (ctx.self && typeof ctx.self.setDevice === 'function') {
-                ctx.self.setDevice(d[0]);
-            } else {
-                device = d[0];
-                rebuild();
-            }
-        });
-        devBtns.push(b); devRow.appendChild(b);
-    });
-    devRow.appendChild(resetBtn);
-
-    var host = document.createElement('div');
-    var wrapAll = document.createElement('div'); wrapAll.className = 'wb-field wb-typo-group';
-    var head = document.createElement('div'); head.className = 'wb-typo-head';
-    var cap = document.createElement('label'); cap.textContent = wbText('wbCtl098', '排版');
-    head.appendChild(cap); head.appendChild(devRow);
-    wrapAll.appendChild(head); wrapAll.appendChild(host);
-    ctx.panel.appendChild(wrapAll);
-
-    function base() { return typoPath + '.' + device; }
-    function rebuild() {
-        host.innerHTML = '';
-        syncBadges();
-        var save = ctx.panel;
-        ctx.panel = host;
-        var fsInh = inheritedField('fontSize');
-        unitInput(ctx, wbText('wbCtl099', '字号'), base() + '.fontSize', ['px', 'rem', 'em', 'vw'], {
-            placeholder: fsInh.value,
-            inherited: !!fsInh.value,
-            hint: fsInh.source ? wbFormat(wbText('wbCtl012', '继承自{device}：{value}'), {device: devLabel[fsInh.source], value: fsInh.value}) : '',
-            onChange: syncBadges,
-        });
-        var lhInh = inheritedField('lineHeight');
-        unitInput(ctx, wbText('wbCtl100', '行高'), base() + '.lineHeight', ['', 'px', 'rem'], {
-            placeholder: lhInh.value,
-            inherited: !!lhInh.value,
-            hint: lhInh.source ? wbFormat(wbText('wbCtl012', '继承自{device}：{value}'), {device: devLabel[lhInh.source], value: lhInh.value}) : '',
-            onChange: syncBadges,
-        });
-        var alignSeg = document.createElement('div'); alignSeg.className = 'wb-seg';
-        var aligns = [['left', wbText('wbCtl022', '左')], ['center', wbText('wbCtl095', '中')], ['right', wbText('wbCtl020', '右')], ['justify', wbText('wbCtl101', '两端')]];
-        var cur = String(get(ctx, base() + '.textAlign') || '');
-        var alignInh = cur ? { value: '', source: '' as Device | '' } : inheritedField('textAlign');
-        var btns: HTMLButtonElement[] = [];
-        aligns.forEach(function (a) {
-            var b = document.createElement('button');
-            b.type = 'button'; b.className = 'wb-seg-btn'; b.textContent = a[1];
-            if (cur === a[0]) b.classList.add('is-active');
-            else if (!cur && alignInh.value === a[0]) {
-                b.classList.add('is-inherited');
-                if (alignInh.source) b.title = wbFormat(wbText('wbCtl045', '继承自{device}'), {device: devLabel[alignInh.source]});
-            }
-            b.addEventListener('click', function () {
-                var nextAlign = cur === a[0] ? '' : a[0];
-                cur = nextAlign;
-                commit(ctx, base() + '.textAlign', nextAlign);
-                var nextInh = cur ? { value: '', source: '' as Device | '' } : inheritedField('textAlign');
-                btns.forEach(function (x, idx) {
-                    x.classList.toggle('is-active', cur === aligns[idx][0]);
-                    x.classList.toggle('is-inherited', !cur && nextInh.value === aligns[idx][0]);
-                });
-                syncBadges();
-            });
-            btns.push(b); alignSeg.appendChild(b);
-        });
-        var aw = document.createElement('div'); aw.className = 'wb-field wb-field-seg';
-        var ac = document.createElement('label'); ac.textContent = wbText('wbCtl102', '对齐');
-        aw.appendChild(ac); aw.appendChild(alignSeg); host.appendChild(aw);
-        ctx.panel = save;
-    }
-    rebuild();
-}
-
 // renderIcon 安全渲染图标：仅白名单（WPIcons.names）名走 innerHTML（SVG 来自常量），
 // 其余（自定义/未知名）退回 textContent，杜绝非白名单值注入。
 export function renderIcon(el: HTMLElement | null, name: string | null | undefined, fallback: string): void {
@@ -523,9 +385,10 @@ export function iconFilterBar(names: string[], onchange: () => void): { el: HTML
     var bar = document.createElement('div');
     bar.className = 'wb-icon-toolbar';
     var search = document.createElement('input');
-    search.type = 'text';
-    search.className = 'wb-icon-search';
+    search.type = 'search';
+    search.className = 'form-input form-input--sm';
     search.placeholder = wbText('wbCtl103', '搜索图标…');
+    search.setAttribute('aria-label',search.placeholder);
     search.addEventListener('input', function () { state.keyword = search.value; onchange(); });
     bar.appendChild(search);
     var styles = document.createElement('div');
@@ -533,7 +396,7 @@ export function iconFilterBar(names: string[], onchange: () => void): { el: HTML
     function styleBtn(v: string, label: string): HTMLButtonElement {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'wb-icon-cat';
+        b.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-icon-cat';
         b.textContent = label;
         b.addEventListener('click', function () {
             state.style = v;
@@ -552,7 +415,7 @@ export function iconFilterBar(names: string[], onchange: () => void): { el: HTML
     function catBtn(c: string, label: string): HTMLButtonElement {
         var b = document.createElement('button');
         b.type = 'button';
-        b.className = 'wb-icon-cat';
+        b.className = 'wb-btn wb-btn-secondary wb-btn-sm wb-icon-cat';
         b.textContent = label;
         b.addEventListener('click', function () {
             state.category = c;
@@ -602,7 +465,7 @@ export function iconPopupPicker(
     var ensure = window.WBUI && window.WBUI.ensureIcons;
     var btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'wb-icon-pop';
+    btn.className = 'wb-icon-btn wb-icon-pop';
     // 检查器渲染图标字段时不加载整包：库未就绪先用 ＋ 占位，打开弹层时再加载并重画。
     btn.textContent = '＋';
     if (window.WPIcons) { renderIcon(btn, current, '＋'); }
@@ -616,13 +479,14 @@ export function iconPopupPicker(
     var grid = document.createElement('div');
     grid.className = 'wb-icon-grid';
     var pager = document.createElement('div');
-    pager.className = 'wb-icon-pager';
+    pager.className = 'wb-icon-pager pagination';
     // 筛选条件变化时回到第一页（否则可能停在一个不存在的页码）。
     var toolbar = iconFilterBar(names, function () { page = 1; buildGrid(); });
     // 命名 closer：仅在浮层打开时挂载，关闭即解绑，避免每次构建累积 document 级监听器。
     function onDocClick(ev: MouseEvent) {
         var target = ev.target as Node | null;
-        if (!pop.contains(target) && !btn.contains(target)) closePop();
+        // 翻页会替换被点击的页码，按原始事件路径判断是否点击了外部。
+        if (!ev.composedPath().includes(pop) && !btn.contains(target)) closePop();
     }
     function closePop() {
         pop.style.display = 'none';
@@ -663,47 +527,56 @@ export function iconPopupPicker(
 
         // 分页条：总数提示 + 上一页 / 页码 / 下一页。
         var info = document.createElement('span');
-        info.className = 'wb-icon-page-info';
+        info.className = 'pagination-info';
+        info.setAttribute('role', 'status');
         info.textContent = all.length ? wbFormat(wbText('wbCtl109', '{count} 个 · 第 {page}/{total} 页'), {count: all.length, page: page, total: totalPages}) : wbText('wbCtl110', '没有匹配的图标');
         pager.appendChild(info);
         if (totalPages > 1) {
-            var nav = document.createElement('span');
-            nav.className = 'wb-icon-page-nav';
-            function pageBtn(label: string, target: number, disabled: boolean) {
-                var b = document.createElement('button');
-                b.type = 'button'; b.className = 'wb-icon-page-btn';
-                b.textContent = label;
-                if (disabled) { b.disabled = true; b.classList.add('is-disabled'); }
-                b.addEventListener('click', function () {
-                    if (disabled) return;
+            const nav = document.createElement('nav');
+            nav.className = 'pagination-pages';
+            nav.setAttribute('aria-label', triggerLabel || btn.title);
+            function pageBtn(target: number, step?: 'prev' | 'next') {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'pagination-btn';
+                if (step) {
+                    button.dataset.step = step;
+                    button.textContent = step === 'prev' ? '‹' : '›';
+                    button.setAttribute('aria-label', step === 'prev' ? wbText('pagerPrev', '上一页') : wbText('pagerNext', '下一页'));
+                    button.disabled = target < 1 || target > totalPages;
+                } else {
+                    button.textContent = String(target);
+                    if (target === page) {
+                        button.setAttribute('aria-current', 'page');
+                        button.classList.add('is-active');
+                    }
+                }
+                button.addEventListener('click', function () {
+                    if (target === page || button.disabled) return;
                     page = target;
                     buildGrid();
                     grid.scrollTop = 0;
+                    const following = step ? pager.querySelector<HTMLButtonElement>('[data-step="' + step + '"]:enabled') : null;
+                    const active = following || pager.querySelector<HTMLButtonElement>('[aria-current="page"]');
+                    active?.focus({preventScroll:true});
                 });
-                nav.appendChild(b);
+                nav.appendChild(button);
             }
-            pageBtn('‹', page - 1, page <= 1);
-            // 页码窗口：当前页前后各 2 页 + 首尾。
-            var win: number[] = [];
-            for (var i = 1; i <= totalPages; i++) {
-                if (i === 1 || i === totalPages || Math.abs(i - page) <= 2) win.push(i);
-            }
-            var last = 0;
-            win.forEach(function (i) {
+            pageBtn(page - 1, 'prev');
+            // 本地筛选后的窄栏页码只保留首尾、当前及相邻页。
+            let last = 0;
+            for (let i = 1; i <= totalPages; i++) {
+                if (i !== 1 && i !== totalPages && Math.abs(i - page) > 1) continue;
                 if (last && i - last > 1) {
-                    var dot = document.createElement('span');
-                    dot.className = 'wb-icon-page-dot'; dot.textContent = '…';
+                    const dot = document.createElement('span');
+                    dot.textContent = '…';
+                    dot.setAttribute('aria-hidden', 'true');
                     nav.appendChild(dot);
                 }
-                var b = document.createElement('button');
-                b.type = 'button';
-                b.className = 'wb-icon-page-btn' + (i === page ? ' is-active' : '');
-                b.textContent = String(i);
-                b.addEventListener('click', function () { page = i; buildGrid(); grid.scrollTop = 0; });
-                nav.appendChild(b);
+                pageBtn(i);
                 last = i;
-            });
-            pageBtn('›', page + 1, page >= totalPages);
+            }
+            pageBtn(page + 1, 'next');
             pager.appendChild(nav);
         }
     }
@@ -731,7 +604,7 @@ export function iconPopupPicker(
         if (left + w > window.innerWidth - margin) {
             left = Math.max(margin, window.innerWidth - w - margin);
         }
-        pop.style.top = Math.max(margin, top) + 'px';
+        pop.style.top = Math.max(margin, Math.min(top, window.innerHeight - h - margin)) + 'px';
         pop.style.left = Math.max(margin, left) + 'px';
     }
     // 滚动 / 缩放时浮层会与按钮脱位：跟随重定位（按钮滚出视口则关闭）。
@@ -755,6 +628,7 @@ export function iconPopupPicker(
             toolbar.fillCategories();
             grid.textContent = '';
             buildGrid();
+            placePop();
         }
         if (!window.WPIcons && ensure) {
             grid.textContent = wbText('wbCtl111', '图标加载中…');
@@ -770,6 +644,7 @@ export function iconPopupPicker(
         }
         toolbar.fillCategories();
         buildGrid();
+        placePop();
     });
     return { btn: btn, pop: pop, refresh: function(v){ current=v; renderIcon(btn, v, '＋'); } };
 }

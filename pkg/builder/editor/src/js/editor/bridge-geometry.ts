@@ -17,6 +17,8 @@ import type { EditorInstance, Device } from "./instance.ts";
 import type { ComponentNode, EditorDocument } from "./contracts.ts";
 
 export interface BridgeGeometryState {
+    selectedInstance?: (id:string)=>HTMLElement|null;
+    layoutLabels?: import('./grid-layout.ts').LayoutLabels;
     doc: EditorDocument | null;
     device: Device;
     selectedId: string;
@@ -91,6 +93,9 @@ function adapter(): EditorInstance {
         get view() { return "edit"; },
         get saveState() { return saveState; },
         set saveState(v: string) { saveState = v; dispatch("save-state", { value: v }); },
+        feedback: {
+            reject(cause: import('./feedback.ts').CanvasRejection) { dispatch('rejected', { cause }); },
+        },
         get notice() { return lastNotice; },
         set notice(v: string) { lastNotice = String(v || ""); dispatch("notice", { text: lastNotice }); },
         get tab() { return ""; },
@@ -207,7 +212,7 @@ export function installBridgeGeometry(next: BridgeGeometryState): void {
     if (!installed) {
         if (!next.doc) return;
         installed = true;
-        installGeometry(adapter(), canvasFrameVirtual());
+        installGeometry(adapter(), canvasFrameVirtual(), next.layoutLabels, next.selectedInstance);
         return;
     }
     refreshGeometry(adapter());

@@ -121,7 +121,7 @@ func TestIncompleteInvalidPrecedence(t *testing.T) {
 		{name: "全局块超长引用", doc: `[{"id":"n1","type":"core.globalref","props":{"blockId":"` + strings.Repeat("a", 65) + `"}}]`, want: "invalid"},
 		{name: "结构槽位未知值", doc: `[{"id":"n1","type":"core.layoutSlot","props":{"slot":"bogus"}}]`, want: "invalid"},
 		{name: "结构槽位空值", doc: `[{"id":"n1","type":"core.layoutSlot","props":{}}]`, want: "incomplete"},
-		{name: "标题空文本加非法字重", doc: `[{"id":"n1","type":"core.heading","props":{"text":"","weight":"bad"}}]`, want: "invalid"},
+		{name: "标题空文本加非法字重", doc: `[{"id":"n1","type":"core.heading","props":{"text":"","advanced":{"fontWeight":{"desktop":"bad"}}}}]`, want: "invalid"},
 		{name: "页签未完成但动作非法", doc: `[{"id":"n1","type":"core.tabs","props":{},"actions":{"click":{"kind":"page","pageId":"p1"}}}]`, want: "invalid"},
 		{name: "手风琴有子节点但标题数不匹配", doc: `[{"id":"n1","type":"core.accordion","props":{"items":[]},"children":[{"id":"c1","type":"core.text","props":{"text":"内容"}}]}]`, want: "invalid"},
 	}

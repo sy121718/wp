@@ -28,7 +28,7 @@ func themeCombinationDoc() string {
 		{"id":"theme-title","type":"core.heading","props":{"text":"主题组合验收","tag":"h1","subtitle":"标题与正文跟随站点主题"}},
 		{"id":"theme-section","type":"core.heading","props":{"text":"不带副标题的二级标题","tag":"h2"}},
 		{"id":"theme-copy","type":"core.text","props":{"mode":"richtext","text":"<p>正文段落用于检查站点主题的正文字号、行高与颜色。<a href=\"https://example.test/more\">了解详情</a>。第二段继续验证链接与正文的排版关系。</p><p>这是第二段正文，用于确认段间距与行高在主题下仍然协调。</p>"}},
-		{"id":"theme-override","type":"core.heading","props":{"text":"作者覆盖字号","tag":"h2","typography":{"desktop":{"fontSize":"22px"}},"weight":"400","color":"#b91c1c"}},
+		{"id":"theme-override","type":"core.heading","props":{"text":"作者覆盖字号","tag":"h2","advanced":{"color":{"desktop":"#b91c1c"},"fontWeight":{"desktop":"400"},"fontSize":{"desktop":"22px"}}}},
 		{"id":"theme-actions","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{"direction":"row","wrap":true,"gap":"12px"}}},"children":[
 			{"id":"theme-primary","type":"core.button","props":{"text":"主要操作","action":"external","value":"https://example.test/go"}},
 			{"id":"theme-secondary","type":"core.button","props":{"text":"次要操作","variant":"outline","action":"external","value":"https://example.test/more"}}

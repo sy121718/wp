@@ -1,0 +1,33 @@
+{{ import "/ui/image_loading.html" -}}
+<div :class='classList(.Classes, "sky-infobox", "sky-infobox-whole", .V.WholeLink)'>
+{{- if .V.WholeLink -}}
+    <a class="sky-infobox-link" :href=".V.Link" aria-label="{{ .V.LinkName }}"></a>
+{{- end }}
+{{- if .V.HasMedia -}}
+    <span class="sky-infobox-media"><img :src=".V.MediaSrc"{{ if .V.Class }} class="{{ .V.Class }}"{{ end }} {{yield imageLoading(image=.V)}} decoding="async" alt="{{ .V.MediaAlt }}"></span>
+{{- else if .V.HasIcon -}}
+    <span class="sky-infobox-icon">
+    {{- if .V.IconSVG -}}
+        {{ unsafe(.V.IconSVG) }}
+    {{- end -}}
+    </span>
+{{- end }}
+{{- if .V.Horizontal -}}
+    <div class="sky-infobox-body">
+{{- end }}
+{{- if .V.Subtitle -}}
+    <span class="sky-infobox-subtitle">{{ .V.Subtitle }}</span>
+{{- end }}
+{{- if .V.Title -}}
+    <{{ .V.TitleTag }} class="sky-infobox-title">{{ .V.Title }}</{{ .V.TitleTag }}>
+{{- end }}
+{{- if .V.Text -}}
+    <div class="sky-infobox-text">{{ unsafe(.V.Text) }}</div>
+{{- end }}
+{{- if .V.HasBtn -}}
+    <a class="sky-infobox-btn btn btn-primary" :href=".V.Link">{{ .V.Label }}</a>
+{{- end }}
+{{- if .V.Horizontal -}}
+    </div>
+{{- end -}}
+</div>

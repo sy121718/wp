@@ -54,14 +54,31 @@ func TestPublishedVisitorWidgetAssets(t *testing.T) {
 			}
 
 			var want []string
-			if tc.nodes[0] == summary {
-				want = []string{"site-data.js", cartJS}
-			} else if len(tc.widgets) != 0 {
-				want = slices.Concat([]string{"site-data.js", "request.js", "native-form.js"}, tc.widgets)
-				if _, ok := attrs["data-requires-js"]; ok {
-					want = append(want, "requires_js.js")
-				}
+			has := func(key string) bool { _, ok := attrs[key]; return ok }
+			scanning := has("data-read-target") || slices.Contains(tc.widgets, cartJS)
+			if scanning {
+				want = append(want, "_util.js")
 			}
+			if len(tc.widgets) > 0 {
+				want = append(want, "site-data.js")
+			}
+			if has("data-write") || has("data-write-host") || has("data-read-target") {
+				want = append(want, "request.js")
+			}
+			if has("data-read-target") {
+				want = append(want, "read.js")
+			}
+			if has("data-write") || has("data-write-host") {
+				want = append(want, "native-form.js")
+			}
+			want = append(want, tc.widgets...)
+			if has("data-requires-js") {
+				want = append(want, "requires_js.js")
+			}
+			if scanning {
+				want = append(want, "index.js")
+			}
+
 			previous := -1
 			for _, file := range want {
 				src := sources[file]

@@ -57,25 +57,8 @@
 
 /* 页码条：与分页页容器同宽，中间对齐。 */
 & .sky-loop-pager {
-  display: flex;
-  flex-wrap: wrap;
   justify-content: center;
-  gap: var(--sky-loop-pager-gap, 8px);
   margin-top: var(--sky-loop-pager-margin, 16px);
-}
-
-& .sky-loop-pager-link {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 8px;
-  border: 1px solid var(--sky-loop-pager-border, #d7dbe3);
-  border-radius: var(--sky-loop-pager-radius, 8px);
-  color: inherit;
-  text-decoration: none;
-  font-size: var(--sky-loop-pager-fs, 14px);
 }
 
 @media (max-width: 1024px) {

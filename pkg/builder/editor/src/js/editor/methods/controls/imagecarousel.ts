@@ -115,7 +115,7 @@ export function carouselItemPanel<T>(ctx: ControlContext, opts: CarouselItemOpti
         if (!items.length) { return box; }
         var trashIcon = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg>';
         var clear = document.createElement('button');
-        clear.type = 'button'; clear.className = 'wb-gallery-clear';
+        clear.type = 'button'; clear.className = 'wb-btn wb-btn-sm wb-btn-ghost wb-gallery-clear';
         clear.title = wbText('wbWid231', '清空全部'); clear.setAttribute('aria-label', wbText('wbWid232', '清空全部条目'));
         clear.innerHTML = trashIcon;
         var armed = false;
@@ -299,6 +299,7 @@ export function detailRow(labelText: string): HTMLElement {
 export function detailInput(labelText: string, type: string, value: string, placeholder: string, onEdit: (v: string) => void, maxLength?: number): HTMLElement {
     var row = detailRow(labelText);
     var input = document.createElement('input');
+    input.className = 'form-input form-input--sm';
     input.type = type; input.value = value; input.placeholder = placeholder;
     if (maxLength !== undefined) input.maxLength = maxLength;
     input.addEventListener('change', function () { onEdit(input.value); });
@@ -310,7 +311,7 @@ export function detailTextarea(labelText: string, value: string, placeholder: st
     var row = detailRow(labelText);
     var area = document.createElement('textarea');
     area.value = value; area.placeholder = placeholder; area.rows = rows;
-    area.className = 'wb-carousel-textarea';
+    area.className = 'wb-carousel-textarea form-textarea';
     area.addEventListener('change', function () { onEdit(area.value); });
     row.appendChild(area);
     return row;
@@ -319,7 +320,7 @@ export function detailTextarea(labelText: string, value: string, placeholder: st
 export function detailSelect(labelText: string, options: Array<[string, string]>, current: string, onEdit: (v: string) => void): HTMLElement {
     var row = detailRow(labelText);
     var sel = document.createElement('select');
-    sel.className = 'wb-unit-select';
+    sel.className = 'wb-unit-select form-select form-select--compact';
     sel.setAttribute('data-wb-native', '');   // 与图集原有行内下拉一致：保留原生控件行为
     options.forEach(function (o) {
         var opt = document.createElement('option');
@@ -357,6 +358,7 @@ export function detailInputWithButton(
 ): HTMLElement {
     var row = detailRow(labelText);
     var input = document.createElement('input');
+    input.className = 'form-input form-input--sm';
     input.type = type; input.value = value; input.placeholder = placeholder;
     input.addEventListener('change', function () { onEdit(input.value); });
     row.appendChild(input);
@@ -403,6 +405,7 @@ export function pickImageButton(ctx: ControlContext, labelText: string, onPick: 
 
 interface ImageCarouselItem {
     url?: string;
+    mobileUrl?: string;
     alt?: string;
     title?: string;
     subtitle?: string;
@@ -415,7 +418,7 @@ function blankImageItem(url: string): ImageCarouselItem {
     return { url: url, alt: '', title: '', subtitle: '', link: '', linkTarget: '', buttonText: '' };
 }
 
-/** imagecarouselPanel 图片轮播条目：缩略图网格 + 7 个字段的详情区。 */
+/** imagecarouselPanel 图片轮播条目：缩略图网格和单项详情。 */
 export function imagecarouselPanel(ctx: ControlContext): void {
     heading(ctx, wbText('wbWid238', '图片列表'));
     carouselItemPanel<ImageCarouselItem>(ctx, {
@@ -435,6 +438,14 @@ export function imagecarouselPanel(ctx: ControlContext): void {
             box.appendChild(detailInputWithButton(wbText('wbWid241', '图片地址'), 'url', item.url || '', 'https://', wbText('wbWid242', '选图'),
                 function (v) { item.url = v; api.save(); api.reload(); },
                 function () { pickOneImage(ctx, function (url) { item.url = url; api.save(); api.reload(); }); }));
+            box.appendChild(detailInputWithButton(wbText('wbMobImage', '手机图片'), 'url', item.mobileUrl || '', wbText('wbMobFallback', '留空沿用主图'), wbText('wbWid242', '选图'),
+                function (v) { item.mobileUrl = v; api.save(); },
+                function () { pickOneImage(ctx, function (url) {
+                    if (!box.isConnected) return;
+                    item.mobileUrl = url;
+                    api.save();
+                    api.redraw();
+                }); }));
             box.appendChild(detailInput(wbText('wbWid243', '替代文字'), 'text', item.alt || '', wbText('wbWid244', '给读屏与搜索用的一句话'), function (v) { item.alt = v; api.save(); }));
             box.appendChild(detailInput(wbText('wbWid245', '标题'), 'text', item.title || '', wbText('wbWid246', '图上的主标题'), function (v) { item.title = v; api.save(); }));
             box.appendChild(detailInput(wbText('wbWid247', '副标题'), 'text', item.subtitle || '', wbText('wbWid248', '标题下方的一行小字'), function (v) { item.subtitle = v; api.save(); }));

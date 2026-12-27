@@ -59,7 +59,7 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.HasLoginAction {
 		attrs = append(attrs, "data-component-action")
 	}
-	return attrs, nil
+	return attrs, []string{"btn", "btn-primary", "btn-ghost", "form-input", "form-select", "form-textarea", "checkbox", "pagination-pages"}
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

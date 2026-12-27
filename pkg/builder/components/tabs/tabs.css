@@ -339,6 +339,31 @@
   grid-column: 1 / -1;
 }
 @endif
+
+@if styleHidden
+/* 隐藏导航栏（纯受控面板）：适合配合联动组由外部叠卡/画廊/轮播驱动切换。
+   原生 radio 保留在 DOM 中以维持 :has(:checked) 面板切换语义。 */
+& > .sky-tabs-nav {
+  display: none;
+}
+&[data-sky-id] > .sky-tabs-nav, [data-sky-id] > & > .sky-tabs-nav {
+  display: flex;
+  opacity: .78;
+  border-bottom: 1px dashed var(--sky-c-border, #e5e7eb);
+  margin-bottom: 8px;
+  padding: 2px 0 6px;
+}
+& > .sky-tab-panel {
+  min-width: 0;
+  padding: 0;
+  animation: sky-tabs-hidden-in .35s var(--sky-ease-out, cubic-bezier(0.22, 1, 0.36, 1));
+}
+@keyframes sky-tabs-hidden-in {
+  from { opacity: 0; transform: translateY(8px) scale(.99) }
+  to { opacity: 1; transform: none }
+}
+@endif
+
 @media (max-width: 767px) {
   & > .sky-tabs-nav > label {
     min-height: 44px;

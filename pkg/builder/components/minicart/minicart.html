@@ -1,0 +1,48 @@
+{* Mini-Cart 侧滑抽屉：读取服务器购物车HTML片段（data-site-cart / data-read-*）。 *}
+<div class="{{ .Classes }}" data-mini-cart{{ if .V.DisableAutoOpen }} data-mini-cart-auto-open="false"{{ end }} data-component-instance="{{ .NodeID }}">
+{{ if .V.Unavailable }}
+<p class="sky-minicart-notice" role="status">{{ t("cartnotice", "购物车暂不可用（未取到站点工程）") }}</p>
+{{ else }}
+<details class="sky-minicart-details" data-mini-cart-panel>
+<summary class="sky-minicart-trigger" aria-label="{{ if .V.Label }}{{ .V.Label }}{{ else }}{{ t("cartlabel", "购物车") }}{{ end }}"><span class="sky-minicart-glyph" aria-hidden="true">{{ unsafe(.V.IconSVG) }}</span>
+{{- if .V.ShowLabel -}}
+    <span class="sky-minicart-label">
+    {{- if .V.Label -}}
+        {{ .V.Label }}
+    {{- else -}}
+        {{ t("cartlabel", "购物车") }}
+    {{- end -}}
+    </span>
+{{- end }}
+{{- if .V.ShowCount -}}
+    <span class="sky-minicart-count" id="cart-count-{{ .NodeID }}" data-cart-read :data-read-src='queryURL("/api/site/cart/ui/count", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="this" aria-live="polite">0</span>
+<button type="button" hidden data-cart-refresh :data-read-src='queryURL("/api/site/cart/ui/count", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="#cart-count-{{ .NodeID }}"></button>
+{{- end }}
+</summary>
+<div class="sky-minicart-panel">
+<div class="sky-minicart-head"><h2 class="sky-minicart-title">
+{{- if .V.Label -}}
+    {{ .V.Label }}
+{{- else -}}
+    {{ t("cartlabel", "购物车") }}
+{{- end -}}
+</h2><button type="button" class="sky-minicart-close btn btn-ghost btn-icon" data-cart-close aria-label="{{ t("navActClose", "关闭") }}">&times;</button></div>
+<section class="sky-minicart-cart" data-component-part="cart" tabindex="-1" data-site-cart data-write-host data-project-id="{{ .V.ProjectID }}">
+<span hidden data-site-read="/api/site/user/session" data-site-view="visitorSession"></span><div id="cart-{{ .NodeID }}" class="sky-minicart-items" data-cart-read :data-read-src='queryURL("/api/site/cart/ui", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="this"><p data-cart-loading role="status" t="cartloading">正在加载购物车…</p><p data-cart-preview hidden t="buyPreview">预览购物车：实际购买内容在发布站点显示。</p></div>
+<button type="button" hidden data-cart-refresh :data-read-src='queryURL("/api/site/cart/ui", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="#cart-{{ .NodeID }}"></button><div class="sky-minicart-footer">
+{{ if .V.HasCheckoutAction }}
+    {{- if .V.CheckoutAction.URL -}}
+        <a class="sky-minicart-checkout btn btn-primary btn-lg" :href=".V.CheckoutAction.URL" data-cart-checkout>{{ t("cartcheckout", "去结算") }}</a>
+    {{- else -}}
+        <button class="sky-minicart-checkout btn btn-primary btn-lg" type="button" data-component-action="checkout" data-action-kind="{{ .V.CheckoutAction.Kind }}" data-action-instance="{{ .V.CheckoutAction.InstanceID }}" data-action-part="{{ .V.CheckoutAction.PartKey }}" data-cart-checkout>{{ t("cartcheckout", "去结算") }}</button>
+    {{- end }}
+{{- else -}}
+    <a class="sky-minicart-checkout btn btn-primary btn-lg" :href=".V.CheckoutHref" data-cart-checkout>{{ t("cartcheckout", "去结算") }}</a>
+{{- end }}
+</div>
+<div data-write-status role="status" hidden></div><noscript>{{ t("cartnoscript", "请启用 JavaScript 后使用购物车。") }}</noscript>
+</section>
+</div>
+</details>
+{{ end }}
+</div>

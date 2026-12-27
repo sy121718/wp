@@ -219,5 +219,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed counter.jet
+//go:embed counter.html
 var counterTemplate string

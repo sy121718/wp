@@ -183,7 +183,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 //go:embed assets/enhance.js
 var cartIconEnhanceJS string
 
-//go:embed cart_icon.jet
+//go:embed cart_icon.html
 var cartIconTemplate string
 
 func init() {
@@ -198,5 +198,5 @@ func init() {
 	})
 }
 
-//go:embed site_cart.jet
+//go:embed site_cart.html
 var siteCartTemplate string

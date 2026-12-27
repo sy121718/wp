@@ -148,7 +148,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed user_forms_widget.jet
+//go:embed user_forms_widget.html
 var userFormsTemplate string
 
 func init() {

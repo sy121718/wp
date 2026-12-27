@@ -10,10 +10,12 @@ package imagecarousel
 import (
 	_ "embed"
 	"fmt"
+	"net/url"
 	"strconv"
 	"strings"
 
 	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
 )
 
 const Type = "core.imagecarousel"
@@ -145,6 +147,8 @@ type Item struct {
 
 	URL string `json:"url,omitempty" ct:"media" l10n:"-"`
 
+	MobileURL string `json:"mobileUrl,omitempty" ct:"media" l10n:"-"`
+
 	Alt string `json:"alt,omitempty" l10n:"plain"`
 
 	Title string `json:"title,omitempty" l10n:"plain"`
@@ -158,12 +162,29 @@ type Item struct {
 	ButtonText string `json:"buttonText,omitempty" l10n:"-"`
 }
 
+// 通用存储地址处理会把 //host 转成 https。轮播先校验作者输入，避免
+// srcset 中的候选地址在归一化后才被识别为合法媒体。
+func (it *Item) UnmarshalJSON(data []byte) error {
+	type plain Item
+	var value plain
+	if err := json.Unmarshal(data, &value); err != nil {
+		return err
+	}
+	for _, raw := range []string{value.URL, value.MobileURL} {
+		if raw != "" && (!core.IsSafeMediaURL(raw) || strings.Contains(raw, ",")) {
+			return fmt.Errorf("图片轮播媒体地址无效")
+		}
+	}
+	*it = Item(value)
+	return nil
+}
+
 type PerView struct {
-	Desktop int `json:"desktop,omitempty" ct:"int,min=0,max=6,sec=content,label=桌面端每屏张数"`
+	Desktop int `json:"desktop,omitempty" ct:"int,min=0,max=6,sec=layout,label=桌面端每屏张数"`
 
-	Tablet int `json:"tablet,omitempty" ct:"int,min=0,max=6,sec=content,label=平板端每屏张数"`
+	Tablet int `json:"tablet,omitempty" ct:"int,min=0,max=6,sec=layout,label=平板端每屏张数"`
 
-	Mobile int `json:"mobile,omitempty" ct:"int,min=0,max=6,sec=content,label=移动端每屏张数"`
+	Mobile int `json:"mobile,omitempty" ct:"int,min=0,max=6,sec=layout,label=移动端每屏张数"`
 }
 
 type Props struct {
@@ -300,8 +321,11 @@ func validateExtra(p *Props, nodeID string) error {
 		it := &p.Items[i]
 		n := i + 1
 
-		if it.URL == "" || !isSafeURL(it.URL) {
+		if !validImage(it.URL) {
 			return fmt.Errorf("第 %d 张图片地址无效: %q", n, it.URL)
+		}
+		if it.MobileURL != "" && !validImage(it.MobileURL) {
+			return fmt.Errorf("第 %d 张手机图片地址无效", n)
 		}
 		if it.Link != "" && !isSafeURL(it.Link) {
 			return fmt.Errorf("第 %d 张图片链接无效: %q", n, it.Link)
@@ -462,7 +486,7 @@ func dotStyleOf(v string) string {
 	return v
 }
 
-//go:embed imagecarousel.jet
+//go:embed imagecarousel.html
 var imagecarouselTemplate string
 
 //go:embed assets/enhance.js
@@ -480,6 +504,15 @@ func init() {
 		Source:        enhanceJS,
 		DeferViewport: true,
 	})
+}
+
+// 单个媒体地址同时用于 img 和 picture 的 srcset，禁止凭据、附加描述符及第二候选。
+func validImage(raw string) bool {
+	if !core.IsSafeMediaURL(raw) || !isSafeURL(raw) || strings.HasPrefix(raw, "#") {
+		return false
+	}
+	u, err := url.Parse(raw)
+	return err == nil && u.User == nil && (strings.HasPrefix(raw, "/") || u.Hostname() != "")
 }
 
 // isSafeURL 只放行站内路径与 http(s) 绝对地址，其余字符一律拒绝 ——

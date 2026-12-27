@@ -127,11 +127,21 @@
             viewport.scrollTo({ left: idx * w, behavior: skyScrollBehavior(smooth && !inCanvas && document.hasFocus(), mq) });
         }
 
-        function go(page: number, smooth: boolean) {
-            idx = pageStart(page);
+        function go(page: number, smooth: boolean, fromSync?: boolean) {
+            var nextIdx = pageStart(page);
+            var changed = nextIdx !== idx;
+            idx = nextIdx;
             render();
             place(smooth);
+            if (!fromSync && changed) skySyncEmit(root, pageIndex());
         }
+        root.addEventListener('sky:sync-set', function (ev: Event) {
+            var detail = (ev as CustomEvent<{ index?: number }>).detail;
+            if (!detail || typeof detail.index !== 'number') return;
+            var cur = pageIndex();
+            root.dataset.dir = detail.index < cur ? 'prev' : 'next';
+            go(detail.index, true, true);
+        });
         // 方向类效果（cube / flip）按前进 / 后退选不同的 transform-origin 与旋转符号。
         function next() {
             var pages = pageCount();
@@ -176,6 +186,7 @@
             if (position !== idx) {
                 idx = position;
                 render();
+                skySyncEmit(root, pageIndex());
             }
         });
 
@@ -210,6 +221,7 @@
             });
         }
 
+        idx = pageStart(skySyncInitial(root, 0));
         render();
         place(false);
         // data-ready 之前 CSS 关掉过渡与动画：初始落位不该被当成一次切换播出。

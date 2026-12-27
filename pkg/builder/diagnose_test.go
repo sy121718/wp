@@ -61,7 +61,7 @@ func TestDiagnosePage(t *testing.T) {
 		page := diagnosePage(&core.Node{
 			ID: "body", Type: "core.container", Props: containerProps(),
 			Children: []*core.Node{
-				diagnoseHeading("bad-heading", json.RawMessage(`{"text":"标题","weight":"abc"}`)),
+				diagnoseHeading("bad-heading", json.RawMessage(`{"text":"标题","advanced":{"fontWeight":{"desktop":"abc"}}}`)),
 			},
 		})
 		issues := DiagnosePage(page)
@@ -107,7 +107,7 @@ func TestDiagnosePage(t *testing.T) {
 			ID: "body", Type: "core.container",
 			Props: json.RawMessage(`{"tag":"section","layout":{"engine":"bad"}}`),
 			Children: []*core.Node{
-				diagnoseHeading("child", json.RawMessage(`{"text":"子","weight":"abc"}`)),
+				diagnoseHeading("child", json.RawMessage(`{"text":"子","advanced":{"fontWeight":{"desktop":"abc"}}}`)),
 			},
 		})
 		issues := DiagnosePage(page)

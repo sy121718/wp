@@ -153,3 +153,21 @@ test("根按缩放祖先 client 盒裁剪且保留单轴越界", () => {
     [0, 10, 20, 0],
   );
 });
+test("首行字体高于行框不阻止隐藏上方组件，真实负偏移与水平溢出不能放过", () => {
+  const { visibleOverflow } = require(file);
+  function measure(top, textTop, right = 100) {
+    const root = box(rect(0, top, 100, top + 38.4), {
+      lineHeight: "38.4px", fontSize: "32px", writingMode: "horizontal-tb",
+    });
+    root.childNodes.push({ nodeType: 3, textContent: "$99.50" });
+    root.ownerDocument.createRange = () => ({
+      selectNodeContents() {},
+      getClientRects: () => [{ ...rect(0, textTop, right, textTop + 45), height: 45 }],
+    });
+    return visibleOverflow(root, 375, 700);
+  }
+  assert.deepEqual(measure(0, -3), [0, 0, 0, 0]);
+  assert.deepEqual(measure(0, -3, 382), [0, 0, 7, 0]);
+  assert.deepEqual(measure(-3, -6), [0, 6, 0, 0]);
+  assert.deepEqual(measure(0, -42), [0, 42, 0, 0]);
+});

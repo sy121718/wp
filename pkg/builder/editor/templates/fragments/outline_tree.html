@@ -6,8 +6,10 @@
 {{if n.Show}}
 <li>
 <div :class='classList("wb-node", "is-selected", n.Selected)' role="treeitem" tabindex="0" data-id="{{n.ID}}" data-type="{{n.Type}}" draggable="true">
-<button class="wb-caret" title="{{t("wbOutToggle", "展开/收起")}}">{{if n.HasChildren}}▾{{end}}</button>
+<span class="wb-node-drag" title="{{t("wbOutDragTip", "按住拖拽可调整顺序或拖入容器")}}" aria-hidden="true"></span>
+{{if n.HasChildren}}<button type="button" class="wb-caret is-branch" title="{{t("wbOutToggle", "展开/收起")}}" aria-label="{{t("wbOutToggle", "展开/收起")}}" aria-expanded="true"></button>{{else}}<span class="wb-caret is-leaf" aria-hidden="true"></span>{{end}}
 <span class="wb-node-name" data-named="{{if n.Named}}1{{end}}">{{n.Label}}</span>
+{{if n.HasChildren}}<span class="wb-node-count">{{len(n.Children)}}</span>{{end}}
 {{if n.Hidden}}<span class="wb-node-flag" title="{{t("wbOutHiddenHint", "编辑期隐藏")}}">{{t("wbOutHiddenTag", "隐")}}</span>{{end}}
 {{if n.Locked}}<span class="wb-node-flag" title="{{t("wbOutLockedHint", "已锁定")}}">{{t("wbOutLockBadge", "锁")}}</span>{{end}}
 <span class="wb-node-actions">

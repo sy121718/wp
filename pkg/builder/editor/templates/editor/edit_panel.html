@@ -7,16 +7,49 @@
     </div>
     <div class="wb-tabs" role="tablist" aria-label="{{ t("wbEditAriaLabel", "组件编辑") }}">
         <button type="button" role="tab" aria-selected="true" data-tab="content" class="is-active"><span class="wb-tab-icon" data-wb-icon="file-text" aria-hidden="true"></span><span class="wb-tab-label">{{ t("wbEditTabCnt", "内容") }}</span></button>
-        <button type="button" class="" role="tab" aria-selected="false" data-tab="layout"><span class="wb-tab-icon" data-wb-icon="layout-template" aria-hidden="true"></span><span class="wb-tab-label">{{ t("wbEditTabLayout", "布局") }}</span></button>
-        <button type="button" class="" role="tab" aria-selected="false" data-tab="style"><span class="wb-tab-icon" data-wb-icon="palette" aria-hidden="true"></span><span class="wb-tab-label">{{ t("wbEditTabStyle", "样式") }}</span></button>
-        <button type="button" class="" role="tab" aria-selected="false" data-tab="motion"><span class="wb-tab-icon" data-wb-icon="sparkles" aria-hidden="true"></span><span class="wb-tab-label">{{ t("wbEditTabMotion", "动效") }}</span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="layout"><span class="wb-tab-icon" data-wb-icon="layout-template" aria-hidden="true"></span><span class="wb-tab-label">{{ t("wbEditTabLayout", "布局") }}</span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="style"><span class="wb-tab-icon" data-wb-icon="palette" aria-hidden="true"></span><span class="wb-tab-label">{{ t("wbEditTabStyle", "外观") }}</span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="motion"><span class="wb-tab-icon" data-wb-icon="sparkles" aria-hidden="true"></span><span class="wb-tab-label">{{ t("wbEditTabMotion", "动效") }}</span></button>
+        <button type="button" role="tab" aria-selected="false" data-tab="logic"><span class="wb-tab-icon" data-wb-icon="zap" aria-hidden="true"></span><span class="wb-tab-label">{{ t("wbOptTrigger", "触发器") }}</span></button>
     </div>
     <div class="wb-inspector-device" role="group" aria-label="{{ t("wbA11YBps", "响应式断点") }}">
-        <button type="button" class="wb-dev-pill is-active" data-wb-set-device="desktop" aria-pressed="true" :title='t("wbBpDesktop", "桌面（自适应宽度）")'>{{ t("wbInsBpDesktop", "桌面") }}</button>
-        <button type="button" class="wb-dev-pill" data-wb-set-device="tablet" aria-pressed="false" :title='t("wbBpTablet", "平板 768px")'>{{ t("wbInsBpTablet", "平板") }} <small>768</small></button>
-        <button type="button" class="wb-dev-pill" data-wb-set-device="mobile" aria-pressed="false" :title='t("wbBpMobile", "手机竖屏 375px")'>{{ t("wbInsBpMobile", "手机") }} <small>375</small></button>
+        <button type="button" class="wb-dev-pill is-active" data-wb-set-device="desktop" aria-pressed="true" t:aria-label="wbBpDesktop|桌面（自适应宽度）" t:title="wbBpDesktop|桌面（自适应宽度）">
+            <span data-wb-icon="monitor" aria-hidden="true">{{ icon("monitor") }}</span>
+        </button>
+        <button type="button" class="wb-dev-pill" data-wb-set-device="tablet" aria-pressed="false" t:aria-label="wbBpTablet|平板 768px" t:title="wbBpTablet|平板 768px">
+            <span data-wb-icon="tablet" aria-hidden="true">{{ icon("tablet") }}</span>
+        </button>
+        <button type="button" class="wb-dev-pill" data-wb-set-device="mobile" aria-pressed="false" t:aria-label="wbBpMobile|手机竖屏 375px" t:title="wbBpMobile|手机竖屏 375px">
+            <span data-wb-icon="smartphone" aria-hidden="true">{{ icon("smartphone") }}</span>
+        </button>
+    </div>
+    <div class="wb-prop-tools" hidden>
+        <input type="search" autocomplete="off" data-prop-search t:aria-label="wbPropSearch|搜索属性" t:placeholder="wbPropSearch|搜索属性" class="form-input form-input--sm">
+        <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-prop-changed aria-pressed="false" t="wbPropChanged">已修改</button>
     </div>
     <div class="wb-inspector-body" id="inspector-panel">
         <p class="wb-empty">{{ t("wbEditEmpty", "在画布或大纲树中选择节点") }}</p>
     </div>
 </section>
+<template id="wb-style-library">
+    <details class="wb-style-library">
+        <summary>
+            <span t="wbPropStyles">样式库</span>
+            <small data-style-source></small>
+        </summary>
+        <div class="wb-style-line">
+            <small t="wbPropScope">本机 · 当前工程</small>
+            <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-style-theme t="wbPropTheme">编辑主题</button>
+        </div>
+        <div class="wb-style-line">
+            <input data-style-name maxlength="32" autocomplete="off" t:aria-label="wbPropName|样式名" t:placeholder="wbPropName|样式名" class="form-input form-input--sm">
+            <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-style-save t="wbPropSave">保存</button>
+        </div>
+        <div class="wb-style-line">
+            <select data-style-list data-wb-native t:aria-label="wbPropChoose|选择样式" class="form-select form-select--compact"></select>
+            <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-style-use t="wbPropUse">套用</button>
+            <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" data-style-drop t="wbPropDrop">删除</button>
+        </div>
+        <small role="status"></small>
+    </details>
+</template>

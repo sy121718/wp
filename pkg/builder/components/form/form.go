@@ -447,7 +447,7 @@ func validateShowIfChain(p *Props) error {
 //go:embed form.css
 var formCSS string
 
-//go:embed form.jet
+//go:embed form.html
 var formTemplate string
 
 //go:embed assets/enhance.js

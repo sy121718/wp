@@ -1,0 +1,14 @@
+{{ import "/ui/image_loading.html" -}}
+<article class="{{ .Classes }}"{{ if .V.TiltGlare }} data-card-tilt{{ end }}{{ if .V.FilterCategory }} data-category="{{ .V.FilterCategory }}"{{ end }}>
+{{- if .V.HasImage -}}
+    <img :src=".V.ImageSrc"{{ if .V.Class }} class="{{ .V.Class }}"{{ end }} {{yield imageLoading(image=.V)}} decoding="async" alt="{{ .V.Title }}">
+{{- end -}}
+<div class="sky-card-content">
+{{- if .V.HasBadge -}}
+    <span class="sky-card-badge">{{ .V.BadgeText }}</span>
+{{- end -}}
+<{{ .V.TitleTag }} class="sky-card-title">{{ .V.Title }}</{{ .V.TitleTag }}><div class="sky-card-text">{{ unsafe(.V.Text) }}</div>
+{{- if .V.HasButton -}}
+    <a class="sky-card-btn btn btn-primary" :href=".V.ButtonLink">{{ .V.Label }}</a>
+{{- end -}}
+</div></article>

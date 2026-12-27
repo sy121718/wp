@@ -41,26 +41,10 @@ func TestBuildViewUsesDetailsExceptHover(t *testing.T) {
 	}
 }
 
-func TestBuildViewURLsCarrayProjectAndLang(t *testing.T) {
+func TestBuildViewCarriesProjectFact(t *testing.T) {
 	v := BuildView(baseProps(), "proj-9", "en-US")
-	if !strings.Contains(v.CartViewURL, "projectId=proj-9") {
-		t.Fatalf("购物车片段地址缺少工程 id: %q", v.CartViewURL)
-	}
-	if !strings.Contains(v.CartViewURL, "lang=en-US") {
-		t.Fatalf("片段地址缺少语言: %q", v.CartViewURL)
-	}
-	if !strings.Contains(v.SummaryURL, "projectId=proj-9") {
-		t.Fatalf("角标片段地址缺少工程 id: %q", v.SummaryURL)
-	}
-	if !strings.HasPrefix(v.CartViewURL, cartViewPath) || !strings.HasPrefix(v.SummaryURL, cartSummaryPath) {
-		t.Fatalf("片段路径不对: %q / %q", v.CartViewURL, v.SummaryURL)
-	}
-}
-
-func TestBuildViewOmitsEmptyLang(t *testing.T) {
-	v := BuildView(baseProps(), "proj-9", "  ")
-	if strings.Contains(v.CartViewURL, "lang=") {
-		t.Fatalf("语言为空时不该带 lang 参数: %q", v.CartViewURL)
+	if v.ProjectID != "proj-9" {
+		t.Fatalf("工程事实丢失: %+v", v)
 	}
 }
 
@@ -69,9 +53,6 @@ func TestBuildViewWithoutProjectRendersNotice(t *testing.T) {
 		v := BuildView(baseProps(), pid, "zh-CN")
 		if !v.Unavailable {
 			t.Fatal("缺工程 id 时应给可见提示，而不是渲染一个点开永远空着的图标")
-		}
-		if v.CartViewURL != "" {
-			t.Fatalf("不可用时不该输出片段地址: %q", v.CartViewURL)
 		}
 	}
 }

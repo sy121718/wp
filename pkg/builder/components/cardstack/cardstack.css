@@ -185,52 +185,6 @@
   box-shadow: var(--sky-shadow-xl, 0 20px 48px rgba(0,0,0,0.2));
 }
 
-@if deckArrows
-& .sky-cardstack-arrow-icon, & .sky-cardstack-close-icon {
-  display: block;
-  width: 18px;
-  height: 18px;
-}
-
-& .sky-cardstack-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  z-index: 70;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  border: 0;
-  padding: 0;
-  border-radius: var(--sky-radius-pill, 9999px);
-  font-size: 22px;
-  line-height: 1;
-  color: var(--sky-cs-label);
-  background: rgba(255,255,255,.92);
-  box-shadow: 0 6px 20px rgba(0,0,0,.16);
-  cursor: pointer;
-  transition: background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
-}
-
-& .sky-cardstack-arrow--prev {
-  left: 4px;
-}
-
-& .sky-cardstack-arrow--next {
-  right: 4px;
-}
-
-@hover & .sky-cardstack-arrow:hover {
-  background: var(--sky-c-surface, #fff);
-}
-
-@active & .sky-cardstack-arrow:active {
-  background: var(--sky-c-surface, #fff);
-}
-@endif
-
 &.is-dragging .sky-cardstack-card {
   transition: none;
 }
@@ -308,12 +262,86 @@
   @endif
 }
 
+@if deckStage
+&[data-deck-layout="stage"] .sky-cardstack-track {
+  padding: 28px 18px 36px;
+}
+&[data-deck-layout="stage"] .sky-cardstack-track .sky-cardstack-card {
+  transform-origin: center center;
+}
+&[data-deck-layout="stage"] .sky-cardstack-track .sky-cardstack-card[data-deck-side="active"] {
+  transform: translateX(-14%) rotate(0deg) scale(1);
+  opacity: 1;
+  z-index: 60;
+}
+&[data-deck-layout="stage"] .sky-cardstack-track .sky-cardstack-card[data-deck-side="prev"] {
+  transform: translateX(calc(-14% + var(--sky-deck-off, -1) * 76%)) rotate(calc(var(--sky-deck-off, -1) * 2deg)) scale(max(0.76, calc(0.94 - (var(--sky-deck-abs, 1) - 1) * 0.08)));
+  opacity: max(0, calc(0.45 - (var(--sky-deck-abs, 1) - 1) * 0.35));
+  z-index: calc(40 - var(--sky-deck-abs, 1));
+  filter: saturate(0.7);
+}
+&[data-deck-layout="stage"] .sky-cardstack-track .sky-cardstack-card[data-deck-side="next"] {
+  transform: translateX(calc(-14% + var(--sky-deck-off, 1) * 24%)) rotate(calc(var(--sky-deck-off, 1) * 1.4deg)) scale(max(0.72, calc(1 - var(--sky-deck-abs, 1) * 0.06)));
+  opacity: max(0.16, calc(1 - var(--sky-deck-abs, 1) * 0.16));
+  z-index: calc(50 - var(--sky-deck-abs, 1));
+}
+@hover &[data-deck-layout="stage"]:not(.is-dragging):not([data-deck-stacked="1"]) .sky-cardstack-track .sky-cardstack-card[data-deck-side="next"]:hover {
+  translate: 0 -10px;
+  scale: 1.02;
+  opacity: 1;
+}
+@endif
+
 &.is-dragging .sky-cardstack-card {
   transition: none;
 }
 @endif
 
-/* --- 全屏分页(原生滚动吸附,不劫持滚动)--- */
+@if deckArrows
+& .sky-cardstack-arrow-icon, & .sky-cardstack-close-icon {
+  display: block;
+  width: 18px;
+  height: 18px;
+}
+
+& .sky-cardstack-arrow {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 70;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  padding: 0;
+  border-radius: var(--sky-radius-pill, 9999px);
+  font-size: 22px;
+  line-height: 1;
+  color: var(--sky-cs-label);
+  background: rgba(255,255,255,.92);
+  box-shadow: 0 6px 20px rgba(0,0,0,.16);
+  cursor: pointer;
+  transition: background var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
+}
+
+& .sky-cardstack-arrow--prev {
+  left: 4px;
+}
+
+& .sky-cardstack-arrow--next {
+  right: 4px;
+}
+
+@hover & .sky-cardstack-arrow:hover {
+  background: var(--sky-c-surface, #fff);
+}
+
+@active & .sky-cardstack-arrow:active {
+  background: var(--sky-c-surface, #fff);
+}
+@endif
 @if triggerSlide
 @if slideFitViewport
 & {

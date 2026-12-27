@@ -1,0 +1,53 @@
+{{ if .V.CatalogMode }}
+<div class="{{ .Classes }}" data-component-instance="{{ .NodeID }}" data-add-to-cart data-catalog-mode>
+<p class="sky-cart-catalog-note" role="status">{{ t("addcartcatalog", "本店目前仅展示商品，暂不开放在线购买。") }}</p>
+</div>
+{{ else if .V.Unavailable }}
+<div class="{{ .Classes }}" data-component-instance="{{ .NodeID }}" data-add-to-cart>
+<button class="sky-cart-add-btn btn btn-primary btn-lg" type="button" disabled>
+{{- if .V.Label -}}
+    {{ .V.Label }}
+{{- else -}}
+    {{ t("addcartbtn", "加入购物车") }}
+{{- end -}}
+</button><p role="status">{{ t("addcartunavail", "当前商品暂不可购买") }}</p>
+</div>
+{{ else }}
+<div class="{{ .Classes }}" data-component-instance="{{ .NodeID }}" data-add-to-cart data-site-cart data-project-id="{{ .V.ProjectID }}"><span hidden data-site-read="/api/site/user/session" data-site-view="visitorSession"></span><div id="cart-state-{{ .NodeID }}" class="" data-cart-read data-cart-state-reader :data-read-src='queryURL("/api/site/cart/ui/state", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="this"><p data-cart-loading role="status" t="cartloading">正在加载购物车…</p><p data-cart-preview hidden t="buyPreview">预览购物车：实际购买内容在发布站点显示。</p></div>
+<button type="button" hidden data-cart-refresh :data-read-src='queryURL("/api/site/cart/ui/state", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="#cart-state-{{ .NodeID }}"></button>
+<form id="purchase-{{ .NodeID }}" class="sky-cart-add-row" method="post" action="/api/site/cart/ui/add" data-cart-operation="add" data-write data-write-session="visitor" data-write-target="result" data-write-swap="innerHTML">
+<input type="hidden" name="projectId" value="{{ .V.ProjectID }}">
+{{ if .V.ChooseVariant -}}
+    <label class="sky-cart-add-choice"><span>{{ t("variantaria", "请选择规格") }}</span><select class="form-select form-select--lg" name="variantId" aria-label="{{ t("variantaria", "请选择规格") }}" required><option value="">{{ t("variantaria", "请选择规格") }}</option>
+    {{- range _, row := .V.Rows -}}
+        <option value="{{ row.VariantID }}">{{ row.Label }}</option>
+    {{- end -}}
+    </select></label>
+{{- else }}
+    {{- range _, row := .V.Rows -}}
+        <input type="hidden" name="variantId" value="{{ row.VariantID }}">
+    {{- end }}
+{{- end }}
+<div id="purchase-options-{{ .NodeID }}"{{if not .V.ShowQuantity}} class="sky-atc-fixed-quantity"{{end}} data-purchase-options :data-read-src='queryURL("/api/site/product/purchase-options", "productId", .V.ProductID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="this" data-read-include="#purchase-{{ .NodeID }}">
+<p role="status" t="cartloading">正在加载购物车…</p></div>
+<button type="button" hidden data-purchase-refresh class="btn btn-ghost" :data-read-src='queryURL("/api/site/product/purchase-options", "productId", .V.ProductID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="#purchase-options-{{ .NodeID }}" data-read-include="#purchase-{{ .NodeID }}" t="buyOptions">刷新购买选项</button>
+<button type="submit" formaction="/api/site/cart/ui/quote" data-write-session="visitor" data-cart-quote data-cart-submit disabled data-write-target="result" data-write-swap="innerHTML" class="btn btn-secondary" t="buyQuote">核对选项价格</button>
+<button :class='classList("sky-cart-add-btn btn btn-primary btn-lg", "is-full", .V.FullWidth)' type="submit" data-cart-add data-cart-submit disabled>
+{{- if .V.Label -}}
+    {{ .V.Label }}
+{{- else -}}
+    {{ t("addcartbtn", "加入购物车") }}
+{{- end -}}
+</button>
+{{ if .V.ShowBuyNow -}}
+    <a :class='classList("sky-cart-buy-btn btn btn-secondary btn-lg", "is-full", .V.FullWidth)' :href=".V.BuyNowHref" data-atc-buy-now data-session-error="{{ t("cartWait", "访客会话尚未就绪，请刷新页面重试") }}" data-cart-error="{{ t("siteCartFail", "加入购物车失败，请重试。") }}" data-network-error="{{ t("siteNetFail", "网络异常，请稍后重试。") }}">
+    {{- if .V.BuyNowLabel -}}
+        {{ .V.BuyNowLabel }}
+    {{- else -}}
+        {{ t("buynowbtn", "立即购买") }}
+    {{- end -}}
+    </a>
+{{- end }}
+<div data-cart-result data-write-result></div><div data-write-status role="status" hidden></div>
+</form><div data-site-status role="status"></div><noscript>{{ t("cartnoscript", "请启用 JavaScript 后使用购物车。") }}</noscript></div>
+{{ end }}

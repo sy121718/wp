@@ -24,33 +24,44 @@
                 var ro = new ResizeObserver(function () { syncThumb(); });
                 ro.observe(switchRaw);
             }
+            function applyPeriod(period: string, fromSync: boolean): void {
+                var isYearly = period === 'yearly';
+                el.dataset.syncIndex = isYearly ? '1' : '0';
+                el.classList.toggle('is-yearly', isYearly);
+                btns.forEach(function (b) {
+                    var on = (b.dataset.period || 'monthly') === (isYearly ? 'yearly' : 'monthly');
+                    b.classList.toggle('is-active', on);
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
+                });
+                syncThumb();
+                amounts.forEach(function (amount) {
+                    var hasOwn = amount.dataset.monthly !== undefined || amount.dataset.yearly !== undefined;
+                    if (hasOwn) {
+                        amount.textContent = isYearly ? (amount.dataset.yearly || '0') : (amount.dataset.monthly || '0');
+                    } else {
+                        var target = isYearly ? (el.dataset.yearly || '0') : (el.dataset.monthly || '0');
+                        amount.textContent = prefix + target + suffix;
+                    }
+                    amount.classList.remove('is-bump');
+                    void amount.offsetWidth;
+                    amount.classList.add('is-bump');
+                });
+                periods.forEach(function (per) {
+                    per.textContent = isYearly ? (per.dataset.yearlyText || '') : (per.dataset.monthlyText || '');
+                });
+                el.dispatchEvent(new CustomEvent('sky:periodchange', { bubbles: true, detail: { period: isYearly ? 'yearly' : 'monthly' } }));
+                if (!fromSync && el.hasAttribute('data-sync-group') && el.getAttribute('data-sync-role') !== 'target') {
+                    el.dispatchEvent(new CustomEvent('sky:sync-change', { bubbles: true, detail: { index: isYearly ? 1 : 0 } }));
+                }
+            }
+            el.addEventListener('sky:sync-set', function (ev: Event) {
+                var detail = (ev as CustomEvent<{ index?: number }>).detail;
+                if (!detail || typeof detail.index !== 'number') return;
+                applyPeriod(detail.index >= 1 ? 'yearly' : 'monthly', true);
+            });
             btns.forEach(function (btn) {
                 btn.addEventListener('click', function () {
-                    var period = btn.dataset.period || 'monthly';
-                    var isYearly = period === 'yearly';
-                    el.classList.toggle('is-yearly', isYearly);
-                    btns.forEach(function (b) {
-                        var on = b === btn;
-                        b.classList.toggle('is-active', on);
-                        b.setAttribute('aria-pressed', on ? 'true' : 'false');
-                    });
-                    syncThumb();
-                    amounts.forEach(function (amount) {
-                        var hasOwn = amount.dataset.monthly !== undefined || amount.dataset.yearly !== undefined;
-                        if (hasOwn) {
-                            amount.textContent = isYearly ? (amount.dataset.yearly || '0') : (amount.dataset.monthly || '0');
-                        } else {
-                            var target = isYearly ? (el.dataset.yearly || '0') : (el.dataset.monthly || '0');
-                            amount.textContent = prefix + target + suffix;
-                        }
-                        amount.classList.remove('is-bump');
-                        void amount.offsetWidth;
-                        amount.classList.add('is-bump');
-                    });
-                    periods.forEach(function (per) {
-                        per.textContent = isYearly ? (per.dataset.yearlyText || '') : (per.dataset.monthlyText || '');
-                    });
-                    el.dispatchEvent(new CustomEvent('sky:periodchange', { bubbles: true, detail: { period: period } }));
+                    applyPeriod(btn.dataset.period || 'monthly', false);
                 });
             });
         });

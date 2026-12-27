@@ -26,9 +26,9 @@
             <template x-case="hover" t="wbSecHover">悬停</template>
             <template x-case="responsive" t="wbSecResponsive">响应式</template>
             <template x-case="custom" t="wbSecCustom">自定义 CSS</template>
-            <template x-case="logic" t="wbSecLogic">逻辑</template>
+            <template x-case="logic" t="wbSecLogic">触发规则</template>
             <template x-default>{{s.Key}}</template>
-        </template>{{if s.Used}} <span class="wb-group-count">{{s.Used}}</span>{{end}}
+        </template>
     </summary>
     {{range _, f := s.Fields}}
     {{if f.ShowIf}}
@@ -42,6 +42,33 @@
     <div class="wb-field-slot" data-wb-slot="{{f.Key}}" data-wb-enhance="{{f.Slot}}"></div>
     {{else if f.UI == "bool"}}
     <div class="wb-field wb-field-check"><label><input type="checkbox" data-wb-path="{{f.Key}}" data-wb-kind="bool"{{if f.Bool}} checked{{end}}> {{f.Label}}</label></div>
+    {{else if f.UI == "columns"}}
+    {* 数字和默认模式共用一个保存字段，手机默认一列与显式一列保持可区分。 *}
+    <div class="wb-field wb-column-field" :data-prop-key="f.Key"{{if f.PerView}} data-wb-per-view{{end}}>
+        <div class="wb-field-head">
+            <label>
+            {{if f.PerView}}
+                {{if f.Breakpoint == "desktop"}}{{ t("wbLayDeskView", "桌面每屏") }}
+                {{else if f.Breakpoint == "tablet"}}{{ t("wbLayPadView", "平板每屏") }}
+                {{else}}{{ t("wbLayPhoneView", "手机每屏") }}{{end}}
+            {{else}}
+                {{if f.Breakpoint == "desktop"}}{{ t("wbLayDeskCols", "桌面列数") }}
+                {{else if f.Breakpoint == "tablet"}}{{ t("wbLayPadCols", "平板列数") }}
+                {{else}}{{ t("wbLayPhoneCols", "手机列数") }}{{end}}
+            {{end}}
+            </label>
+        </div>
+        <input type="hidden" :data-wb-path="f.Key" data-wb-kind="select" :value="f.Value"{{if f.Numeric}} data-wb-numeric="1"{{end}}>
+        <input type="number" inputmode="numeric" :min="f.Min" :max="f.Max" step="1" :data-wb-column-default="f.Placeholder" :data-wb-column-device="f.Breakpoint" :aria-label="f.Label" class="form-input form-input--sm">
+        {{range _, o := f.Options}}
+        <button type="button" class="wb-seg-btn" data-wb-column-mode="{{o.Value}}">
+            {{if o.Value == "auto" && !f.PerView}}{{ t("wbLayAuto", "自适应") }}
+            {{else if f.Key == "columnsMobile" && !f.Numeric}}{{ t("wbLayOneCol", "单列") }}
+            {{else if f.Breakpoint == "desktop" || f.Key == "perViewTablet" || f.Key == "perViewMobile"}}{{ t("wbCtl028", "自动") }}
+            {{else}}{{ t("wbCtl035", "继承") }}{{end}}
+        </button>
+        {{end}}
+    </div>
     {{else if f.UI == "segment"}}
     {* 短枚举平铺成一行单选：2–4 项、标签短且互不相同（判定在 inspector.go 的 segmentPlan）。
        仍用 <select> 承载值：提交委托读的是 data-wb-path 元素的值，换成按钮要另开一条
@@ -50,22 +77,22 @@
         <label>{{f.Label}}</label>
         <select data-wb-path="{{f.Key}}" data-wb-kind="select"{{if f.Numeric}} data-wb-numeric="1"{{end}} data-wb-native hidden tabindex="-1" aria-hidden="true">
             <option x-if="f.SegmentDefault" value="" :selected='f.Value == ""' t="wbDefaultOption">（默认）</option>
-            <option x-for="o in f.Options" :value="o.Value" :selected="o.Selected">{{yield inspectorOptionLabel(option=o)}}</option>
+            <option x-for="o in f.Options" value="{{o.Value}}" :selected="o.Selected">{{yield inspectorOptionLabel(option=o, path=f.Key)}}</option>
         </select>
         <div class="wb-seg" role="radiogroup" aria-label="{{f.Label}}">
             {{if f.SegmentDefault}}
                 {{yield inspectorSegmentButton(value="", label=t("wbDefaultOption", "（默认）"), selected=f.Value == "")}}
             {{end}}
             {{range _, o := f.Options}}
-                {{yield inspectorSegmentButton(value=o.Value, label=o.Label, selected=o.Selected)}}
+                {{yield inspectorSegmentButton(value=o.Value, label=o.Label, selected=o.Selected, path=f.Key)}}
             {{end}}
         </div>
     </div>
     {{else if f.UI == "select"}}
     <div class="wb-field wb-field-compact"><label>{{f.Label}}</label>
-        <select data-wb-path="{{f.Key}}" data-wb-kind="select"{{if f.Numeric}} data-wb-numeric="1"{{end}} aria-label="{{f.Label}}">
-            <option x-if='f.SegmentDefault || f.Value == ""' value="" :selected='f.Value == ""' t="wbDefaultOption">（默认）</option>
-            <option x-for="o in f.Options" :value="o.Value" :selected="o.Selected">{{o.Label}}</option>
+        <select data-wb-path="{{f.Key}}" data-wb-kind="select"{{if f.Numeric}} data-wb-numeric="1"{{end}} aria-label="{{f.Label}}" class="form-select form-select--compact">
+            <option x-if="f.SegmentDefault" value="" :selected='f.Value == ""' t="wbDefaultOption">（默认）</option>
+            <option x-for="o in f.Options" value="{{o.Value}}" :selected="o.Selected">{{if o.Any}}{{t("wbInsNavAny", "（不限）")}}{{else}}{{yield inspectorChoice(path=f.Key, value=o.Value, label=o.Label)}}{{end}}</option>
         </select>
         {{if f.Extra}}
         {* 宿主专属控件（如导航新建）：工具只输出占位，行为由应用宿主脚本填充。 *}
@@ -104,12 +131,52 @@
             {{end}}
         </div>
     </div>
+    {{else if f.UI == "catalog"}}
+    <div class="wb-field wb-catalog" :data-catalog-key="f.Key">
+        <input type="hidden" :data-wb-path="f.Key" data-wb-kind="text" :value="f.Value">
+        <div class="wb-field-head">
+            <label x-if='f.Key != "priceSlider"'>
+                <template x-switch="f.Key">
+                    <template x-case="filters" t="wbFeedBy">筛选项</template>
+                    <template x-case="toolbar" t="wbFeedBar">工具栏</template>
+                    <template x-case="priceBounds" t="wbFeedBounds">价格范围</template>
+                    <template x-case="ratingOptions" t="wbFeedStars">评分档位</template>
+                </template>
+            </label>
+            <button x-if='f.Key != "ratingOptions"' type="button" class="wb-btn wb-btn-sm wb-btn-ghost" data-catalog-reset t="wbFeedReset">按布局默认</button>
+        </div>
+        <div class="wb-catalog-choices" role="group">
+            <template x-switch="f.Key">
+                <template x-case="filters">
+                    <label class="checkbox"><input type="checkbox" value="categories"><span t="wbFldCategory">分类</span></label>
+                    <label class="checkbox"><input type="checkbox" value="brands"><span t="wbFldBrand">品牌</span></label>
+                    <label class="checkbox"><input type="checkbox" value="tags"><span t="wbFldTag">标签</span></label>
+                    <label class="checkbox"><input type="checkbox" value="attributes"><span t="wbFldAttr">属性</span></label>
+                </template>
+                <template x-case="toolbar">
+                    <label class="checkbox"><input type="checkbox" value="search"><span t="wbFeedTerm">商品搜索</span></label>
+                    <label class="checkbox"><input type="checkbox" value="sort"><span t="wbGeo033">排序</span></label>
+                    <label class="checkbox"><input type="checkbox" value="columns"><span t="wbFeedSwapCols">访客换列</span></label>
+                    <label class="checkbox"><input type="checkbox" value="onSale"><span t="wbFeedSale">促销</span></label>
+                    <label class="checkbox"><input type="checkbox" value="pageSize"><span t="wbFeedPageSize">每页条数</span></label>
+                    <small class="wb-hint" data-catalog-page-hint hidden t="wbFeedStep">每页条数大于 0 时可用。</small>
+                </template>
+                <template x-case="priceSlider">
+                    <label class="checkbox"><input type="checkbox" value="on"><span t="wbFeedSlider">价格滑块</span></label>
+                </template>
+                <template x-case="priceBounds">
+                    <input type="number" min="0" step="any" data-catalog-bound="min" t:aria-label="wbFldLow|最低价" class="form-input form-input--sm">
+                    <input type="number" min="0" step="any" data-catalog-bound="max" t:aria-label="wbFldHigh|最高价" class="form-input form-input--sm">
+                </template>
+            </template>
+        </div>
+    </div>
     {{else if f.UI == "multientityref"}}
     <div class="wb-field" data-wb-path="{{f.Key}}" data-wb-kind="multientityref">
         <label>{{f.Label}}</label>
         <div class="wb-checkgrid">
             {{range _, o := f.Options}}
-            <label class="wb-check-cell"><input type="checkbox" data-wb-ref="{{o.Value}}"{{if o.Selected}} checked{{end}}> {{o.Label}}</label>
+            <label class="wb-check-cell checkbox"><input type="checkbox" data-wb-ref="{{o.Value}}"{{if o.Selected}} checked{{end}}> <span>{{if o.Group}}{{o.Group}} · {{end}}{{o.Label}}</span></label>
             {{end}}
         </div>
     </div>
@@ -117,43 +184,37 @@
     <div class="wb-field" data-wb-path="{{f.Key}}" data-wb-kind="rangelist">
         <label>{{f.Label}}</label>
         <div class="wb-range-rows">
-            {{range _, r := f.Rows}}
-            <div class="wb-range-row">
-                <input type="text" data-wb-range="min" value="{{r.Min}}" placeholder="{{ t("wbInsRangeMin", "起") }}">
-                <span class="wb-range-sep">—</span>
-                <input type="text" data-wb-range="max" value="{{r.Max}}" placeholder="{{ t("wbInsRangeMax", "止（留空 = 以上）") }}">
-                <button type="button" class="wb-range-del" data-wb-range-op="del" :aria-label='t("wbInsRangeDel", "删除档位")'>×</button>
-            </div>
-            {{end}}
+            {{range _, r := f.Rows}}{{yield priceRangeRow(low=r.Min, high=r.Max)}}{{end}}
         </div>
+        <template data-wb-range-template>{{yield priceRangeRow()}}</template>
         <button type="button" class="wb-btn wb-btn-secondary wb-btn-sm" data-wb-range-op="add">{{t("wbInsRangeAdd", "添加档位")}}</button>
         <p class="wb-hint">{{ t("wbInsRangeHint", "每行一个档位；上限留空表示「以上」（如 799+）") }}</p>
     </div>
     {{else if f.UI == "textarea"}}
-    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="4" data-wb-path="{{f.Key}}" data-wb-kind="text">{{f.Value}}</textarea></div>
+    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="4" data-wb-path="{{f.Key}}" data-wb-kind="text" class="form-textarea">{{f.Value}}</textarea></div>
     {{else if f.UI == "cssdecls"}}
-    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="cssdecls" placeholder="{{if f.Placeholder}}{{f.Placeholder}}{{else}}{{t("wbInsCssDecls", "只写属性、不写选择器，分号分隔，如 padding:20px; color:#333")}}{{end}}">{{f.Value}}</textarea></div>
+    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="cssdecls" placeholder="{{if f.Placeholder}}{{f.Placeholder}}{{else}}{{t("wbInsCssDecls", "只写属性、不写选择器，分号分隔，如 padding:20px; color:#333")}}{{end}}" class="form-textarea">{{f.Value}}</textarea></div>
     {{else if f.UI == "mediaList"}}
-    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="mediaList" placeholder="{{ t("wbMediaListHint", "每行一个图片地址") }}">{{f.Value}}</textarea></div>
+    <div class="wb-field"><label>{{f.Label}}</label><textarea rows="3" data-wb-path="{{f.Key}}" data-wb-kind="mediaList" placeholder="{{ t("wbMediaListHint", "每行一个图片地址") }}" class="form-textarea">{{f.Value}}</textarea></div>
     {{else if f.UI == "datetime"}}
-    <div class="wb-field"><label>{{f.Label}} (UTC)<input type="datetime-local" data-wb-path="{{f.Key}}" data-wb-kind="datetime" value="{{f.Value}}" step="0.001" aria-label="{{f.Label}} (UTC)"></label></div>
+    <div class="wb-field"><label>{{f.Label}} (UTC)<input type="datetime-local" data-wb-path="{{f.Key}}" data-wb-kind="datetime" value="{{f.Value}}" step="0.001" aria-label="{{f.Label}} (UTC)" class="form-input form-input--sm"></label></div>
     {{else if f.UI == "slider"}}
     <div class="wb-field">
         <label>{{f.Label}}</label>
         <div class="wb-range-row">
-            <input type="range" class="wb-range" :value='f.Value != "" ? f.Value : f.Min'
+            <input type="range" class="wb-range" :value='f.Value != "" ? f.Value : (f.Placeholder != "" ? f.Placeholder : f.Min)'
                    :min="f.Min"{{if f.Max}} max="{{f.Max}}"{{end}} :step="f.Step" :aria-label="f.Label">
-            <input type="number" :data-wb-path="f.Key" data-wb-kind="number" :value="f.Value"
-                   :min="f.Min"{{if f.Max}} max="{{f.Max}}"{{end}} :step="f.Step">
+            <input type="number" :data-wb-path="f.Key" data-wb-kind="number" :value="f.Value"{{if f.Placeholder}} placeholder="{{f.Placeholder}}"{{end}}
+                   :min="f.Min"{{if f.Max}} max="{{f.Max}}"{{end}} :step="f.Step" class="form-input form-input--sm">
         </div>
     </div>
     {{else if f.UI == "number"}}
-    <div class="wb-field wb-field-compact"><label>{{f.Label}}</label><input type="number" data-wb-path="{{f.Key}}" data-wb-kind="number" value="{{f.Value}}"{{if f.Min}} min="{{f.Min}}"{{end}}{{if f.Max}} max="{{f.Max}}"{{end}} step="{{f.Step}}"></div>
+    <div class="wb-field wb-field-compact"><label>{{f.Label}}</label><input type="number" data-wb-path="{{f.Key}}" data-wb-kind="number" value="{{f.Value}}"{{if f.Placeholder}} placeholder="{{f.Placeholder}}"{{end}}{{if f.Min}} min="{{f.Min}}"{{end}}{{if f.Max}} max="{{f.Max}}"{{end}} step="{{f.Step}}" class="form-input form-input--sm"></div>
     {{else if f.UI == "color"}}
-    <div class="wb-field wb-field-color"><label>{{f.Label}}</label><input type="text" data-wb-path="{{f.Key}}" data-wb-kind="color" value="{{f.Value}}" placeholder="#rrggbb / var(--sky-c-…)"></div>
+    <div class="wb-field wb-field-color"><label>{{f.Label}}</label><input type="text" data-wb-path="{{f.Key}}" data-wb-kind="color" value="{{f.Value}}" placeholder="#rrggbb / var(--sky-c-…)" class="form-input form-input--sm"></div>
     {{else if f.UI == "media"}}
     <div class="wb-field wb-field-media"><label>{{f.Label}}</label>
-        <input type="text" data-wb-path="{{f.Key}}" data-wb-kind="media" value="{{f.Value}}">
+        <input type="text" data-wb-path="{{f.Key}}" data-wb-kind="media" value="{{f.Value}}" class="form-input form-input--sm">
         <button type="button" class="wb-btn wb-btn-sm wb-btn-secondary" :data-wb-media-pick='f.Key'>{{ t("wbInsPickMedia", "选择") }}</button>
     </div>
     {{else if f.UI == "spacing"}}
@@ -174,7 +235,7 @@
                         <template x-case="left" t="wbInsDirLeft">左</template>
                     </template>
                 </span>
-                <input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}" placeholder="{{in.Placeholder}}">
+                <input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}" placeholder="{{in.Placeholder}}" class="form-input form-input--sm">
             </label>
             {{end}}
         </div>
@@ -192,7 +253,7 @@
                         <template x-case="bottomLeft" t="wbCornerBotL">左下</template>
                     </template>
                 </span>
-                <input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}" placeholder="0px">
+                <input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}" placeholder="0px" class="form-input form-input--sm">
             </label>
             {{end}}
         </div>
@@ -209,7 +270,7 @@
                         <template x-case="mobile" t="wbInsBpMobile">手机</template>
                     </template>
                 </span>
-                <input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}">
+                <input type="text" data-wb-path="{{in.Path}}" data-wb-kind="dimension" value="{{in.Value}}" class="form-input form-input--sm">
             </label>
             {{end}}
         </div>
@@ -222,7 +283,7 @@
         <div class="wb-ratio-row">
             {{range _, in := f.Inputs}}
             {{if in.Part == "h"}}<span class="wb-ratio-sep" aria-hidden="true">:</span>{{end}}
-            <input type="number" class="wb-ratio-input" data-wb-ratio-part="{{in.Part}}" value="{{in.Value}}" placeholder="{{in.Placeholder}}" min="1" max="10000" step="1" aria-label="{{if in.Part == "w"}}{{t("wbInsRatioW", "宽")}}{{else}}{{t("wbInsRatioH", "高")}}{{end}}">
+            <input type="number" class="wb-ratio-input form-input form-input--sm" data-wb-ratio-part="{{in.Part}}" value="{{in.Value}}" placeholder="{{in.Placeholder}}" min="1" max="10000" step="1" aria-label="{{if in.Part == "w"}}{{t("wbInsRatioW", "宽")}}{{else}}{{t("wbInsRatioH", "高")}}{{end}}">
             {{end}}
         </div>
     </div>
@@ -233,7 +294,7 @@
                {{if f.MaxLen}}maxlength="{{f.MaxLen}}"{{end}}
                {{if f.Placeholder || f.UI == "classes"}}
                placeholder="{{f.Placeholder ? f.Placeholder : t("wbInsPhClasses", "逗号或空格分隔，禁 sky- 前缀")}}"
-               {{end}}>
+               {{end}} class="form-input form-input--sm">
     </div>
     {{end}}
     {{if f.ThemeOverride}}

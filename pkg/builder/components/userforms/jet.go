@@ -26,14 +26,14 @@ func BuildView(p *Props, _, _ string) View {
 // DeclareFeatures 登记账号表单实际输出的交互特征，供发布时按需装配资产。
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	attrs = []string{
-		"data-component-instance", "data-component-part", "data-user-form", "data-site-read", "data-site-view",
+		"data-component-instance", "data-component-part", "data-user-form", "data-site-read", "data-site-view", "data-read-target", "data-read-src", "data-read-swap",
 		"data-user-flow", "data-user-result", "data-write", "data-write-session", "data-write-status",
 		"data-write-target", "data-write-swap", "data-write-result",
 	}
 	if v.HasAuthenticatedAction {
 		attrs = append(attrs, "data-component-action")
 	}
-	return attrs, nil
+	return attrs, []string{"form-input", "form-select", "form-textarea", "btn", "btn-primary", "btn-ghost", "checkbox"}
 }
 
 func (v *View) ResolveActions(node *core.Node, ctx *core.RenderContext) error {

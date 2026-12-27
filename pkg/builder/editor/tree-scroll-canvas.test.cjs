@@ -32,11 +32,11 @@ async function createScrollHarness(options = {}) {
   const viewportH = options.viewportH ?? 800;
 
   const frameDoc = {
-    head: { appendChild() {} },
-    body: { appendChild() {} },
+    head: { appendChild() {}, append() {} },
+    body: { appendChild() {}, append() {} },
     getElementById() { return null; },
     createElement() {
-      return { style: {}, classList: { add() {} }, addEventListener() {}, setAttribute() {}, appendChild() {} };
+      return { style: {}, dataset:{},replaceChildren(){},classList: { add() {} }, addEventListener() {}, setAttribute() {}, appendChild() {} };
     },
     readyState: "loading",
     documentElement: {
@@ -55,6 +55,7 @@ async function createScrollHarness(options = {}) {
       set scrollLeft(v) {
         scrollX = v;
       },
+      toggleAttribute() {},
     },
     querySelector(selector) {
       const m =
@@ -62,8 +63,8 @@ async function createScrollHarness(options = {}) {
         selector.match(/^\.sky-c-(.+)$/);
       return m ? elements[m[1]] || null : null;
     },
-    querySelectorAll() {
-      return [];
+    querySelectorAll(selector) {
+      return selector.startsWith("header,") ? options.headers || [] : [];
     },
     addEventListener() {},
   };
@@ -81,7 +82,7 @@ async function createScrollHarness(options = {}) {
       return scrollY;
     },
     getComputedStyle(el) {
-      return { position: el.position || "static" };
+      return { position: el.position || "static", ...el.style };
     },
     matchMedia(q) {
       return { matches: !!(options.reducedMotion && q.includes("reduce")) };
@@ -108,7 +109,7 @@ async function createScrollHarness(options = {}) {
       postMessages.push({ msg, origin });
       assert.equal(origin, "*");
       if (msg.type === "wb-bridge-init") token = msg.token;
-      if (msg.type === "wb-query" || msg.type === "wb-bridge-init") {
+      if (msg.type === "wb-query" || msg.type === "wb-bridge-init" || msg.type === "wb-restore-scroll") {
         for (const fn of frameListeners) fn({ source: parent, data: msg });
       }
     },
@@ -374,6 +375,49 @@ test("超高容器：已占据当前视口时不跳动，完全在屏外时对�
   });
 });
 
+test("长商品列表避开吸顶后的真实页眉高度，公告栏不计入且已在列表中段不回跳", async () => {
+  let top = 950, headerY = 68;
+  const list = {
+    contains: () => false,
+    getBoundingClientRect: () => ({ top, bottom: top + 1800, left: 0, right: 1200, width: 1200, height: 1800 }),
+  };
+  const header = {
+    position: 'sticky', style: { top: '0px' }, contains: () => false,
+    getBoundingClientRect: () => ({ top: headerY, bottom: headerY + 84, left: 0, right: 1200, width: 1200, height: 84 }),
+  };
+  const { wb, scrollCalls } = await createScrollHarness({
+    headers: [header], elements: { products: list }, viewportH: 800,
+    nodes: [{ id: 'products', type: 'core.productList', props: {} }],
+  });
+  const tree = makeTreeRoot(wb, ['products']);
+  tree.enter('products');
+  assert.deepEqual(scrollCalls, [{ top: 950 - 84 - 24, left: 0, behavior: 'smooth' }]);
+  headerY = 0;
+  for (top of [108, 90, -320]) tree.click('products');
+  assert.equal(scrollCalls.length, 1);
+  top = 24;
+  tree.click('products');
+  assert.equal(scrollCalls[1].top, scrollCalls[0].top - 84);
+});
+
+test("固定页眉按可见底边留空，排除隐藏、侧边或目标所属的页眉", async () => {
+  const item = {
+    contains: () => false,
+    getBoundingClientRect: () => ({ top: 20, bottom: 60, left: 20, right: 440, width: 420, height: 40 }),
+  };
+  const header = (left, height, style = {}, contains = () => false) => ({
+    position: 'fixed', style, contains,
+    getBoundingClientRect: () => ({ top: -10, bottom: height - 10, left, right: left + 580, width: 580, height }),
+  });
+  const { wb, scrollCalls } = await createScrollHarness({
+    scrollY: 600, viewportH: 800, elements: { item },
+    nodes: [{ id: 'item', type: 'core.button', props: {} }],
+    headers: [header(0, 86), header(0, 120), header(560, 180), header(0, 210, { visibility: 'hidden' }), header(0, 200, {}, el => el === item)],
+  });
+  makeTreeRoot(wb, ['item']).click('item');
+  assert.equal(scrollCalls[0].top, 600 + 20 - 110 - (800 - 110 - 40) / 2);
+});
+
 test("画布内直接点击、双击富文本与右键样式均不触发画布滚动（防拖拽/点选跳动）", async () => {
   const { wb, scrollCalls, postMessages } = await createScrollHarness({
     scrollY: 300,
@@ -462,4 +506,79 @@ test("fixed 悬浮节点与零尺寸隐藏节点不会误把画布滚回顶部",
 
   assert.equal(wb.selectedId, "hidden-node");
   assert.equal(scrollCalls.length, 0);
+});
+
+test("整页重载恢复画布滚动位置，忽略重载期间归零事件", async () => {
+  const { wb, scrollCalls, postMessages } = await createScrollHarness({
+    scrollY: 1280,
+    viewportH: 800,
+    elements: {},
+  });
+  wb.init();
+  await Promise.resolve();
+  postMessages.length = 0;
+
+  // 正常浏览期间上报滚动位置
+  global.window.dispatchMessage({ type: "wb-scroll", x: 0, y: 1280 });
+  assert.deepEqual(wb._canvasScroll, { x: 0, y: 1280 });
+
+  // 模拟触发整页重载（锁定恢复状态）
+  wb._restoringCanvasScroll = true;
+  global.window.dispatchMessage({ type: "wb-scroll", x: 0, y: 0 });
+  assert.deepEqual(wb._canvasScroll, { x: 0, y: 1280 });
+
+  // 重载完成后桥就绪：应先下发 wb-restore-scroll 恢复原滚动位置
+  global.window.dispatchMessage({ type: "wb-bridge-ready" });
+  const restoreMsg = postMessages.find(({ msg }) => msg.type === "wb-restore-scroll");
+  assert.ok(restoreMsg, "expected wb-restore-scroll after wb-bridge-ready");
+  assert.deepEqual(
+    { x: restoreMsg.msg.x, y: restoreMsg.msg.y },
+    { x: 0, y: 1280 },
+  );
+  assert.ok(
+    scrollCalls.some((call) => call.top === 1280 && call.left === 0 && call.behavior === "auto"),
+    "expected bridge to scrollTo saved position immediately",
+  );
+  wb._canvasScroll = null;
+});
+
+test("新增组件记录 _pendingScrollNodeId，桥就绪后自动滚到新节点", async () => {
+  const { wb, scrollCalls, postMessages } = await createScrollHarness({
+    scrollY: 0,
+    viewportH: 800,
+    elements: {
+      "badge-1": {
+        getBoundingClientRect: () => ({
+          top: 1500,
+          bottom: 1540,
+          left: 100,
+          right: 220,
+          width: 120,
+          height: 40,
+        }),
+      },
+    },
+  });
+  wb.init();
+  await Promise.resolve();
+  postMessages.length = 0;
+
+  wb._canvasScroll = { x: 0, y: 0 };
+  wb._pendingScrollNodeId = "badge-1";
+  global.window.dispatchMessage({ type: "wb-bridge-ready" });
+
+  assert.equal(wb._pendingScrollNodeId, "");
+  assert.ok(
+    postMessages.some(({ msg }) => msg.op === "scroll-to-node" && msg.args?.id === "badge-1"),
+    "expected scroll-to-node for newly inserted node",
+  );
+  assert.ok(
+    scrollCalls.some(
+      (call) =>
+        call.top === 1500 - (800 - 40) / 2 &&
+        call.left === 0 &&
+        call.behavior === "smooth",
+    ),
+    "expected scroll-to-node to smoothly scroll to badge-1",
+  );
 });

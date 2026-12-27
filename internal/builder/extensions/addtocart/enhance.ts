@@ -1,3 +1,19 @@
+// 选项读取期间不沿用上个规格的选择，写按钮在新 HTML 事实到达后才启用。
+document.addEventListener('click', function(event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const button = target.closest<HTMLButtonElement>('[data-purchase-refresh]');
+    const form = button?.form;
+    if (!form) return;
+    form.querySelector('[data-purchase-options]')?.replaceChildren();
+    form.querySelectorAll<HTMLButtonElement>('[data-cart-submit]').forEach(submit => { submit.disabled = true; });
+}, true);
+// 规格变化只触发声明的共享 HTML 读取，不在浏览器计算购买规则。
+document.addEventListener('change', function(event) {
+    var field = event.target;
+    if (!(field instanceof HTMLSelectElement) || field.name !== 'variantId') return;
+    field.form?.querySelector<HTMLButtonElement>('[data-purchase-refresh]')?.click();
+});
     // ---------- 加购组件步进器与立即购买 ----------
     function initAddToCartSteppers() {
         var steppers = document.querySelectorAll<HTMLElement>('[data-atc-stepper]');
@@ -36,8 +52,6 @@
                 if (!host) return;
                 var form = host.querySelector<HTMLFormElement>('form[data-cart-operation="add"]');
                 var variantEl = host.querySelector<HTMLInputElement | HTMLSelectElement>('[name="variantId"]');
-                var qtyEl = host.querySelector<HTMLInputElement>('[name="quantity"]');
-                var projectEl = host.querySelector<HTMLInputElement>('[name="projectId"]');
                 var statusBox = host.querySelector<HTMLElement>('[data-write-status]');
                 var showErr = function (msg: string) {
                     if (statusBox) {
@@ -64,10 +78,10 @@
                     showErr(link.dataset.sessionError || '访客会话未就绪，请刷新页面后重试。');
                     return;
                 }
-                var projectId = (projectEl && projectEl.value) || host.getAttribute('data-project-id') || '';
-                var variantId = variantEl ? variantEl.value : '';
-                var quantity = qtyEl && qtyEl.value ? qtyEl.value : '1';
-                var body = new URLSearchParams({ projectId: projectId, variantId: variantId, quantity: quantity });
+
+                if (!form || !form.reportValidity()) return;
+                var body = new URLSearchParams();
+                new FormData(form).forEach(function(value, key) { if (typeof value === 'string') body.append(key, value); });
                 link.dataset.atcBuying = '1';
                 link.setAttribute('aria-busy', 'true');
                 if (statusBox) {

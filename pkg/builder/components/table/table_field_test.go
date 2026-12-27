@@ -24,11 +24,11 @@ type fieldRenderCtx struct {
 // 与真实构建走同一条解析路径；name 是模板名，data 是渲染数据。
 func renderTemplateSource(t *testing.T, src, name string, data any) string {
 	t.Helper()
-	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{name + ".jet": {Data: []byte(src)}})
+	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{name + ".html": {Data: []byte(src)}})
 	if err != nil {
 		t.Fatalf("装配组件加载器失败: %v", err)
 	}
-	tpl, err := jet.NewSet(loader).GetTemplate(name + ".jet")
+	tpl, err := jet.NewSet(loader).GetTemplate(name + ".html")
 	if err != nil {
 		t.Fatalf("解析 %s 模板失败: %v", name, err)
 	}

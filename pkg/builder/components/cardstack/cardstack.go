@@ -170,6 +170,8 @@ type Props struct {
 
 	DeckLoop bool `json:"deckLoop,omitempty" ct:"bool,sec=motion,label=循环切换,showif=trigger:deck"`
 
+	DeckLayout string `json:"deckLayout,omitempty" ct:"select,=居中对称,stage=左退右叠,sec=motion,label=堆叠排布,showif=trigger:deck" l10n:"-"`
+
 	DeckScaleStep int `json:"deckScaleStep,omitempty" ct:"slider,min=1,max=20,step=1,sec=motion,label=缩放递减(%),showif=trigger:deck"`
 
 	DragMode string `json:"dragMode,omitempty" ct:"select,ring=平面圆环,cylinder=三维环绕,default=ring,sec=motion,label=排布方式,showif=trigger:drag" l10n:"-"`
@@ -196,29 +198,29 @@ type Props struct {
 
 	ScaleStep int `json:"scaleStep,omitempty" ct:"slider,min=1,max=10,step=1,sec=motion,label=缩放增量(%),showif=trigger:scroll"`
 
-	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=不使用,content:article=文章列表,content:product=商品列表,content:category=分类列表,sec=collection,label=内容集合" l10n:"-"`
+	CollectionSource string `json:"collectionSource,omitempty" ct:"select,=不使用,content:article=文章列表,content:product=商品列表,content:article_category=分类列表,sec=collection,label=内容集合" l10n:"-"`
 
-	CollectionLimit int `json:"collectionLimit,omitempty" ct:"slider,min=1,max=24,step=1,sec=collection,label=取几条,showif=collectionSource:content:article|content:product|content:category"`
+	CollectionLimit int `json:"collectionLimit,omitempty" ct:"slider,min=1,max=24,step=1,sec=collection,label=取几条,showif=collectionSource:content:article|content:product|content:article_category"`
 
-	CollectionEmpty string `json:"collectionEmpty,omitempty" ct:"select,=显示占位文案,hide=隐藏整个组件,sec=collection,label=无内容时,showif=collectionSource:content:article|content:product|content:category" l10n:"-"`
+	CollectionEmpty string `json:"collectionEmpty,omitempty" ct:"select,=显示占位文案,hide=隐藏整个组件,sec=collection,label=无内容时,showif=collectionSource:content:article|content:product|content:article_category" l10n:"-"`
 
-	CollectionEmptyText string `json:"collectionEmptyText,omitempty" ct:"text,maxlen=60,sec=collection,label=占位文案,showif=collectionSource:content:article|content:product|content:category" l10n:"-"`
+	CollectionEmptyText string `json:"collectionEmptyText,omitempty" ct:"text,maxlen=60,sec=collection,label=占位文案,showif=collectionSource:content:article|content:product|content:article_category" l10n:"-"`
 
-	CardLinkText string `json:"cardLinkText,omitempty" ct:"text,maxlen=30,sec=collection,label=链接文案,showif=collectionSource:content:article|content:product|content:category" l10n:"-"`
+	CardLinkText string `json:"cardLinkText,omitempty" ct:"text,maxlen=30,sec=collection,label=链接文案,showif=collectionSource:content:article|content:product|content:article_category" l10n:"-"`
 
-	ListPageLink string `json:"listPageLink,omitempty" ct:"text,maxlen=30,sec=collection,label=列表页链接文案,showif=collectionSource:content:article|content:product|content:category" l10n:"-"`
+	ListPageLink string `json:"listPageLink,omitempty" ct:"text,maxlen=30,sec=collection,label=列表页链接文案,showif=collectionSource:content:article|content:product|content:article_category" l10n:"-"`
 
-	CardImageField string `json:"cardImageField,omitempty" ct:"collectionfield,maxlen=40,sec=collection,label=图片字段,showif=collectionSource:content:article|content:product|content:category" l10n:"-"`
+	CardImageField string `json:"cardImageField,omitempty" ct:"collectionfield,maxlen=40,sec=collection,label=图片字段,showif=collectionSource:content:article|content:product|content:article_category" l10n:"-"`
 
-	CardTitleField string `json:"cardTitleField,omitempty" ct:"collectionfield,maxlen=40,sec=collection,label=标题字段,showif=collectionSource:content:article|content:product|content:category" l10n:"-"`
+	CardTitleField string `json:"cardTitleField,omitempty" ct:"collectionfield,maxlen=40,sec=collection,label=标题字段,showif=collectionSource:content:article|content:product|content:article_category" l10n:"-"`
 
-	CardTextField string `json:"cardTextField,omitempty" ct:"collectionfield,maxlen=40,sec=collection,label=正文字段,showif=collectionSource:content:article|content:product|content:category" l10n:"-"`
+	CardTextField string `json:"cardTextField,omitempty" ct:"collectionfield,maxlen=40,sec=collection,label=正文字段,showif=collectionSource:content:article|content:product|content:article_category" l10n:"-"`
 
-	CardMetaField string `json:"cardMetaField,omitempty" ct:"collectionfield,maxlen=40,sec=collection,label=附注字段,showif=collectionSource:content:article|content:product|content:category" l10n:"-"`
+	CardMetaField string `json:"cardMetaField,omitempty" ct:"collectionfield,maxlen=40,sec=collection,label=附注字段,showif=collectionSource:content:article|content:product|content:article_category" l10n:"-"`
 
-	CardLinkField string `json:"cardLinkField,omitempty" ct:"collectionfield,maxlen=40,sec=collection,label=链接字段,showif=collectionSource:content:article|content:product|content:category" l10n:"-"`
+	CardLinkField string `json:"cardLinkField,omitempty" ct:"collectionfield,maxlen=40,sec=collection,label=链接字段,showif=collectionSource:content:article|content:product|content:article_category" l10n:"-"`
 
-	CardLinkPrefix string `json:"cardLinkPrefix,omitempty" ct:"text,maxlen=80,sec=collection,label=链接前缀,showif=collectionSource:content:article|content:product|content:category" l10n:"-"`
+	CardLinkPrefix string `json:"cardLinkPrefix,omitempty" ct:"text,maxlen=80,sec=collection,label=链接前缀,showif=collectionSource:content:article|content:product|content:article_category" l10n:"-"`
 
 	CardLayout string `json:"cardLayout,omitempty" ct:"select,column=纵向排列,row=横向排列,default=column,sec=style,label=卡内排列" l10n:"-"`
 
@@ -1302,6 +1304,7 @@ func deckCSSVars(p *Props, n int, width, height string, vars map[string]string) 
 	kf := loopEffectKey(p.DeckHighlight)
 	vars["deckHighlight"] = core.BoolVar(kf != "")
 	vars["deckHighlightKey"] = kf
+	vars["deckStage"] = core.BoolVar(p.DeckLayout == "stage")
 }
 
 func deckCards(p *Props, n int, width, height string) []map[string]string {
@@ -1377,5 +1380,5 @@ func slideCards(n int) []map[string]string {
 	return cards
 }
 
-//go:embed cardstack.jet
+//go:embed cardstack.html
 var cardstackTemplate string

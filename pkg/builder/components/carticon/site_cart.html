@@ -1,0 +1,12 @@
+<section class="sky-cart" data-component-part="cart" tabindex="-1" data-site-cart{{if not .V.Summary}} data-write-host{{end}} data-project-id="{{ .V.ProjectID }}">
+<span hidden data-site-read="/api/site/user/session" data-site-view="visitorSession"></span>{{ if .V.Summary }}<div id="cart-{{ .NodeID }}" class="" data-cart-read :data-read-src='queryURL("/api/site/cart/ui/summary", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="this"><p data-cart-loading role="status" t="cartloading">正在加载购物车…</p><p data-cart-preview hidden t="buyPreview">预览购物车：实际购买内容在发布站点显示。</p></div>
+<button type="button" hidden data-cart-refresh :data-read-src='queryURL("/api/site/cart/ui/summary", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="#cart-{{ .NodeID }}"></button>{{else}}<div id="cart-{{ .NodeID }}" class="" data-cart-read :data-read-src='queryURL("/api/site/cart/ui", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="this"><p data-cart-loading role="status" t="cartloading">正在加载购物车…</p><p data-cart-preview hidden t="buyPreview">预览购物车：实际购买内容在发布站点显示。</p></div>
+<button type="button" hidden data-cart-refresh :data-read-src='queryURL("/api/site/cart/ui", "projectId", .V.ProjectID,"lang",.V.Lang)' data-read-swap="innerHTML" data-read-target="#cart-{{ .NodeID }}"></button>{{end}}{{ if not .V.Summary }}
+    {{- if .V.HasCheckoutAction }}
+        {{- if .V.CheckoutAction.URL -}}
+            <a class="sky-cart-checkout btn btn-primary btn-lg" :href=".V.CheckoutAction.URL" data-cart-checkout>{{ t("cartcheckout", "去结算") }}</a>
+        {{- else -}}
+            <button class="sky-cart-checkout btn btn-primary btn-lg" type="button" data-component-action="checkout" data-action-kind="{{ .V.CheckoutAction.Kind }}" data-action-instance="{{ .V.CheckoutAction.InstanceID }}" data-action-part="{{ .V.CheckoutAction.PartKey }}" data-cart-checkout>{{ t("cartcheckout", "去结算") }}</button>
+        {{- end }}
+    {{- end }}
+{{end}}{{if not .V.Summary}}<div data-write-status role="status" hidden></div>{{end}}<noscript t="cartnoscript">请启用 JavaScript 后使用购物车。</noscript></section>

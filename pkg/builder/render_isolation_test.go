@@ -28,11 +28,11 @@ func componentSetWithBrokenTemplate(t *testing.T, name, source string) *jet.Set 
 		if owned == name {
 			src = source // 仅该组件改用待测的失败模板，不按重名覆盖。
 		}
-		if err := loader.AddInline(owned+".jet", []byte(src)); err != nil {
+		if err := loader.AddInline(owned+".html", []byte(src)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	return jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"})
+	return jetpkg.NewJetSetFromLoader(loader)
 }
 
 func brokenHeadingSet(t *testing.T) *jet.Set {

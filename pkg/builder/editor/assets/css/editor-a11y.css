@@ -31,17 +31,7 @@ a[href]:focus-visible,
     outline-offset: 2px;
 }
 
-/* 1.1 editor.css 里存在 outline: none 的焦点态（检查器字段 / 自定义下拉 / 搜索框），
-   这些规则特异性为 (0,2,1)，上面那条覆盖不到，必须用同等特异性 + 后置顺序压过去，
-   否则键盘进入表单字段时轮廓被吃掉。 */
-.wb-field input:focus-visible,
-.wb-field textarea:focus-visible,
-.wb-field select:focus-visible,
-.wb-unit-value:focus-visible,
-.wb-color-text:focus-visible,
-.wbs-trigger:focus-visible,
-.wb-icon-search:focus-visible,
-.wb-search:focus-visible {
+.wbs-trigger:focus-visible {
     outline: 2px solid var(--sky-c-primary, #3d444f);
     outline-offset: 2px;
 }
@@ -112,12 +102,13 @@ a[href]:focus-visible,
     }
 
     /* 2.4 明确保留的「状态指示」类变换（只去过渡，终态照常可见）：
-       - .wb-caret 的 rotate(90deg) 表示折叠已展开
+       - .wb-caret.is-branch::before 的 rotate(-90deg) 表示折叠已收起
        - .wb-palette-caret::before 的 rotate(-90deg) 表示分组已收起
          （指示条已是 transform 缩放而非 height 动画；这里只去掉过渡，终态 scaleY 照常生效，
           仍能看出当前面板）
        若把这几处 transform 一并清零，用户将看不出展开/收起状态。 */
     .wb-caret,
+    .wb-caret::before,
     .wb-palette-caret::before {
         transition: none !important;
     }

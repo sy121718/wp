@@ -198,7 +198,7 @@ func TestCardBecomesLinkWithoutButton(t *testing.T) {
 	if strings.Contains(withButton, `<a class="sky-ifc-card`) {
 		t.Errorf("有按钮时卡片不应再是 a：\n%s", withButton)
 	}
-	if !strings.Contains(withButton, `<a class="sky-ifc-btn" href="/about">按钮</a>`) {
+	if !strings.Contains(withButton, `<a class="sky-ifc-btn btn btn-primary" href="/about">按钮</a>`) {
 		t.Errorf("有按钮文字时应由按钮承接链接：\n%s", withButton)
 	}
 

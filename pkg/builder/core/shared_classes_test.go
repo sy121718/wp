@@ -163,3 +163,26 @@ func containsString(list []string, want string) bool {
 	}
 	return false
 }
+
+func TestShareScopeRuleListsMatchesWholeClassTokens(t *testing.T) {
+	const css = ".sky-c-ref, .sky-c-extra { opacity: .62; }"
+	const prefix = `<!-- <i class="sky-c-ref"> --><script>let str = 'class="sky-c-ref"'</script><i data-class="sky-c-extra" class="sky-c-ref2"></i><i class="not-sky-c-ref"></i>`
+	const html = prefix + "<section title='a > b' class=\"sky-globalref\tsky-c-ref other\"></section><div class='extra sky-c-extra'></div><div class=\"  sky-c-extra\"></div>"
+	gotCSS, gotHTML, classes := ShareScopeRuleLists(css, html)
+	if len(classes["ref"]) != 1 || len(classes["extra"]) != 1 {
+		t.Fatalf("没有折叠相同样式：%v", classes)
+	}
+	name := classes["ref"][0]
+	if !strings.Contains(gotCSS, "."+name+" { opacity: .62; }") || !strings.HasPrefix(gotHTML, prefix) ||
+		!strings.Contains(gotHTML, "sky-c-ref other "+name+"\"") || !strings.Contains(gotHTML, "extra sky-c-extra "+name+"'") || strings.Count(gotHTML, name) != 3 {
+		t.Fatalf("共享类未覆盖全部真实根或误改非节点属性：%s\n%s", gotCSS, gotHTML)
+	}
+}
+
+func TestShareScopeRuleListsRespectsWrappedReferenceAncestry(t *testing.T) {
+	const css = ".sky-c-ref .text, .sky-c-child .text { opacity: .62; }"
+	const html = `<section class="sky-globalref sky-c-ref"><div><div class="extra sky-c-child"><span class="text"></span></div></div></section>`
+	if c, h, classes := ShareScopeRuleLists(css, html); c != css || h != html || classes != nil {
+		t.Fatalf("含祖先和后代两种作用域的规则不能折叠：%s\n%s", c, h)
+	}
+}

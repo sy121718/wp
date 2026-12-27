@@ -1,11 +1,4 @@
-/* heading.css — 标题组件样式（来源：原 heading.go 的 compileCSS）。
- *
- * 语法见 internal/builder/core/component_css.go。
- * 排版组三端由 Go 侧 core.TextStyle 算出（一组声明），经值变量整组传入；
- * 可选属性一律由「空值省略整条声明」承担，未配置的规则整体不产出。
- */
-
-/* 副标题：与主标题一起放进 grid 容器（有副标题时 heading.jet 才输出这个容器），
+/* 副标题：与主标题一起放进 grid 容器（有副标题时 heading.html 才输出这个容器），
  * 位置由 sky-heading-sub-<行>-<列> 类决定，共九种。
  *
  * 历史上副标题是主标题的**前置兄弟**，只能用 :has() 反向选中，位置也只有一个
@@ -122,14 +115,12 @@
   border-radius: {{hl_radius}};
 }
 
-/* 标题主体（桌面端）：排版组 + 字重/间距/转换/装饰/颜色/阴影/描边 + 对齐 + 宽度。
+/* 主标题提供主题回退，字号、行高、字重、字间距和颜色由公共属性覆盖。
  * text-wrap: balance 是无条件的（现代 CSS 的平衡换行，不支持的浏览器忽略）。 */
 & {
   font-family: {{font_family}};
   font-size: {{font_size}};
-  {{typo_desktop}};
   font-weight: {{font_weight}};
-  letter-spacing: {{letter_spacing}};
   text-transform: {{transform}};
   {{decoration}};
   color: {{text_color}};
@@ -139,17 +130,15 @@
   text-align: {{align_desktop}};
 }
 
-/* 平板 / 手机：各自的排版组、对齐与宽度。 */
+/* 平板 / 手机：独立对齐。 */
 @media (max-width: 1024px) {
   & {
-    {{typo_tablet}};
     text-align: {{align_tablet}};
   }
 }
 
 @media (max-width: 767px) {
   & {
-    {{typo_mobile}};
     text-align: {{align_mobile}};
   }
 }

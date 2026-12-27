@@ -115,13 +115,14 @@ export function batchAlignSelection(self: EditorInstance, mode: BatchAlign): voi
   if (remoteBatch(self, "align", { mode: mode })) return;
   void measured(self).then(function (data) {
     if (!data) {
-      self.setNotice(wbText('wbNeedTwo', '请选择至少两个同父且可见的组件。'));
+      self.feedback?.fail('layout', wbText('wbNeedTwo', '请选择至少两个同父且可见的组件。'));
       return;
     }
     const left = Math.min(...data.items.map((it) => it.rect.x));
     const top = Math.min(...data.items.map((it) => it.rect.y));
     const right = Math.max(...data.items.map((it) => it.rect.x + it.rect.width));
     const bottom = Math.max(...data.items.map((it) => it.rect.y + it.rect.height));
+    self.feedback?.clear('layout');
     commitBatch(self, () => {
       if (data.parentStatic && data.parentId) {
         const parentNode = self.findNode(data.parentId);
@@ -150,7 +151,7 @@ export function batchDistributeSelection(self: EditorInstance, axis: "x" | "y"):
   if (remoteBatch(self, "distribute", { axis: axis })) return;
   void measured(self).then(function (data) {
     if (!data || data.items.length < 3) {
-      self.setNotice(wbText('wbGeo001', '等间距分布至少需要选择三个同父组件。'));
+      self.feedback?.fail('layout', wbText('wbGeo001', '等间距分布至少需要选择三个同父组件。'));
       return;
     }
     const horizontal = axis === "x";
@@ -169,6 +170,7 @@ export function batchDistributeSelection(self: EditorInstance, axis: "x" | "y"):
       positions.set(it.node.id, cursor);
       cursor += (horizontal ? it.rect.width : it.rect.height) + gap;
     });
+    self.feedback?.clear('layout');
     commitBatch(self, () => {
       if (data.parentStatic && data.parentId) {
         const parentNode = self.findNode(data.parentId);
@@ -202,6 +204,7 @@ export function batchToggleSelectionLocked(self: EditorInstance): void {
   if (!ctx) return;
   const next = !ctx.nodes.every((n) => !!n.locked);
   commitBatch(self, () => ctx.nodes.forEach((n) => { n.locked = next; }));
+  if (!next) self.feedback?.clear('locked');
 }
 
 /** 把同父多选节点按原顺序包入一个新 core.container，并插回原父级的首个选中位置。 */
@@ -209,12 +212,12 @@ export function groupSelection(self: EditorInstance): void {
   if (remoteBatch(self, "group", {})) return;
   const ctx = batchSelectionContext(self);
   if (!ctx) {
-    self.setNotice(wbText('wbGeo002', '请选择至少两个同父组件再成组。'));
+    self.feedback?.fail('layout', wbText('wbGeo002', '请选择至少两个同父组件再成组。'));
     return;
   }
   const parentNode = ctx.parentId ? self.findNode(ctx.parentId) : null;
   if (parentNode && alignKeyOf(parentNode.type)) {
-    self.setNotice(wbText('wbGeo003', '结构型列表的子项不能直接成组。'));
+    self.feedback?.fail('layout', wbText('wbGeo003', '结构型列表的子项不能直接成组。'));
     return;
   }
   const siblings = parentNode ? (parentNode.children || []) : self.doc.root;
@@ -240,6 +243,7 @@ export function groupSelection(self: EditorInstance): void {
     },
     children: ordered,
   };
+  self.feedback?.clear('layout');
   commitBatch(self, () => {
     const at = Math.min(firstIndex, remaining.length);
     remaining.splice(at, 0, group);

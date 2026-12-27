@@ -12,6 +12,22 @@ import (
 
 const CollectionSourceProduct = "content:product"
 
+type catalogSiteKey struct{}
+
+// WithCatalogSite 仅在正式编译中传递可信站点，不接受组件或访客指定站点。
+// 未注入表示工程预览，已注入但缺少站点时不能回退到工程全集。
+func WithCatalogSite(ctx context.Context, siteID string) context.Context {
+	return context.WithValue(ctx, catalogSiteKey{}, siteID)
+}
+
+func CatalogSite(ctx context.Context) (string, bool) {
+	if ctx == nil {
+		return "", false
+	}
+	siteID, ok := ctx.Value(catalogSiteKey{}).(string)
+	return siteID, ok
+}
+
 type ProductDataSource interface {
 	source.CollectionResolver
 	source.CollectionSchemaProvider

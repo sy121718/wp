@@ -22,7 +22,7 @@ func TestSiteWordsFollowRuntimeAndPreview(t *testing.T) {
 	}{
 		{"static", "<p>ok</p>", "", false, nil, []string{"uiSubmitFail", "chatSend", "demoBook"}},
 		{"store", "<main data-site-cart data-site-read data-write></main>", "", false, []string{"payWidgetWait", "uiSubmitFail", "siteReadFailed"}, []string{"chatSend", "demoPaid", "demoBook"}},
-		{"catalog", "<div data-site-catalog></div>", "site-chat-widget.js", true, []string{"demoBook", "catalogInvalid"}, []string{"chatSend", "demoPaid", "uiSubmitFail"}},
+		{"catalog", "<div data-site-catalog></div>", "site-chat-widget.js", true, []string{"demoNoProducts", "catalogInvalid"}, []string{"demoProducts", "demoStationery", "chatSend", "demoPaid", "uiSubmitFail"}},
 		{"chat", "", "<script src=\"/static/js/ui/site-chat-widget.js\"></script>", false, []string{"chatSend"}, []string{"demoBook", "payWidgetWait"}},
 		{"controls", "<div data-wb-token-search></div>", "", false, []string{"uiRemoveNamed"}, []string{"uiReset", "uiActualNo"}},
 	} {

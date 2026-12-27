@@ -1,4 +1,5 @@
 // editor/methods/controls/dynamic-binding.ts — 检查器节点级「⚡ 动态字段」行内切换面板。
+import { cardLocked, inPublicCatalog } from './card-template.js';
 import { componentSchemas, getHost, meta } from '../../core.js';
 import type { ControlSchema, PropBinding } from '../../contracts.generated.d.ts';
 import type { ControlContext } from './base.ts';
@@ -9,6 +10,11 @@ interface DynFieldChoice {
     label: string;
 }
 
+// 与访客目录填充逻辑一致。price 来自以分计价的价格范围，defaultImage 取公开图片首项。
+const catalogFields = new Set([
+    'product.name', 'product.subtitle', 'product.price', 'product.comparePrice', 'product.defaultImage', 'product.url'
+]);
+
 const CHOICES_BY_KIND: Record<string, DynFieldChoice[]> = {
     text: [
         { value: 'product.name', label: wbText('wbWid001', '商品 · 名称 (product.name)') },
@@ -16,8 +22,8 @@ const CHOICES_BY_KIND: Record<string, DynFieldChoice[]> = {
         { value: 'product.price', label: wbText('wbWid003', '商品 · 售价 (product.price)') },
         { value: 'product.comparePrice', label: wbText('wbWid004', '商品 · 划线价 (product.comparePrice)') },
         { value: 'product.sku', label: wbText('wbWid005', '商品 · SKU (product.sku)') },
-        { value: 'product.brand', label: wbText('wbWid006', '商品 · 品牌 (product.brand)') },
-        { value: 'product.category', label: wbText('wbWid007', '商品 · 分类 (product.category)') },
+        { value: 'product.brandName', label: wbText('wbWid006', '商品 · 品牌 (product.brandName)') },
+        { value: 'product.categoryName', label: wbText('wbWid007', '商品 · 分类 (product.categoryName)') },
         { value: 'product.rating', label: wbText('wbWid008', '商品 · 评分 (product.rating)') },
         { value: 'product.ratingCount', label: wbText('wbWid009', '商品 · 评价数 (product.ratingCount)') },
         { value: 'article.title', label: wbText('wbWid010', '文章 · 标题 (article.title)') },
@@ -32,19 +38,17 @@ const CHOICES_BY_KIND: Record<string, DynFieldChoice[]> = {
     ],
     image: [
         { value: 'product.defaultImage', label: wbText('wbWid019', '商品 · 主图 (product.defaultImage)') },
-        { value: 'article.cover', label: wbText('wbWid020', '文章 · 封面图 (article.cover)') },
+        { value: 'article.featuredImage', label: wbText('wbWid020', '文章 · 封面图 (article.featuredImage)') },
         { value: 'item.defaultImage', label: wbText('wbWid021', '列表项 · 主图 (item.defaultImage)') },
         { value: 'item.image', label: wbText('wbWid022', '列表项 · 图片 (item.image)') },
         { value: 'item.cover', label: wbText('wbWid023', '列表项 · 封面 (item.cover)') },
     ],
     url: [
         { value: 'product.url', label: wbText('wbWid024', '商品 · 详情链接 (product.url)') },
-        { value: 'article.url', label: wbText('wbWid025', '文章 · 详情链接 (article.url)') },
         { value: 'item.url', label: wbText('wbWid026', '列表项 · 链接 (item.url)') },
     ],
     gallery: [
         { value: 'product.images', label: wbText('wbWid027', '商品 · 图集 (product.images)') },
-        { value: 'product.gallery', label: wbText('wbWid028', '商品 · 相册 (product.gallery)') },
     ],
     kv: [
         { value: 'product.attributes', label: wbText('wbWid029', '商品 · 参数键值对 (product.attributes)') },
@@ -63,6 +67,9 @@ function loopContextOf(ctx: ControlContext): string {
     var node = findParent(ctx.node.id);
     var depth = 0;
     while (node && depth < 64) {
+        if (node.type === 'core.productList') return 'product';
+        if (node.type === 'core.articleList') return 'article';
+        if (node.type === 'core.cardstack' && node.props?.collectionSource) return 'item:' + String(node.props.collectionSource).slice('content:'.length);
         if (node.type === 'core.collectionLoop') {
             var props: any = node.props || {};
             var source = String(props.source || '').trim();
@@ -93,7 +100,8 @@ function findFieldWrap(panel: Element, key: string): HTMLElement | null {
 
 function writeNodeBinding(ctx: ControlContext, key: string, binding: PropBinding | null): void {
     var self = ctx.self;
-    var node = self.findNode(ctx.node.id) || ctx.node;
+    var node = self.findNode(ctx.node.id);
+    if (!node || node !== ctx.node || cardLocked(self, node)) return;
     if (self.snapshot) self.snapshot();
     var map = { ...(node.bindings || {}) };
     if (binding && binding.field) {
@@ -106,6 +114,7 @@ function writeNodeBinding(ctx: ControlContext, key: string, binding: PropBinding
     } else {
         delete node.bindings;
     }
+    self.saveState = 'dirty';
     self.renderTree();
     self.refreshCanvas();
     self.renderUI();
@@ -127,7 +136,7 @@ function buildPopover(
     modeLabel.className = 'wb-dyn-lbl';
     modeLabel.textContent = wbText('wbWid031', '数据来源');
     var modeSelect = document.createElement('select');
-    modeSelect.className = 'wb-dyn-select';
+    modeSelect.className = 'wb-dyn-select form-select form-select--compact';
     [
         ['context', wbText('wbWid032', '当前页面 / 列表项')],
         ['product', wbText('wbWid033', '指定商品')],
@@ -150,7 +159,7 @@ function buildPopover(
     entityRow.className = 'wb-dyn-row';
     var searchInput = document.createElement('input');
     searchInput.type = 'search';
-    searchInput.className = 'wb-dyn-input';
+    searchInput.className = 'wb-dyn-input form-input form-input--sm';
     searchInput.placeholder = wbText('wbWid035', '输入关键词搜索…');
     var entityStatus = document.createElement('div');
     entityStatus.className = 'wb-dyn-selected';
@@ -167,7 +176,13 @@ function buildPopover(
     };
     syncEntityStatus();
 
+    var request = 0;
     var runSearch = function (kw: string, ids?: string[]) {
+        if (!pop.isConnected && request > 0) return;
+        const seq = ++request;
+        const failed = () => {
+            if (seq === request && pop.isConnected) hitList.textContent = wbText('wbCardFailed', '搜索失败，请重试');
+        };
         var kind = modeSelect.value;
         if (kind === 'context') return;
         hitList.innerHTML = '';
@@ -175,6 +190,7 @@ function buildPopover(
         if (kind === 'product' && host.searchProducts) {
             host.searchProducts({ projectId: String(meta.projectId || ''), q: kw, limit: 12, ids: ids || [] })
                 .then(function (rows) {
+                    if (seq !== request || !pop.isConnected) return;
                     if (ids && ids.length && rows.length) {
                         pickedLabel = rows[0].name || rows[0].slug || pickedEntityId;
                         syncEntityStatus();
@@ -199,10 +215,11 @@ function buildPopover(
                         });
                         hitList.appendChild(btn);
                     });
-                }).catch(function () {});
+                }).catch(failed);
         } else if (kind === 'article' && host.searchArticles) {
             host.searchArticles({ q: kw, limit: 12, ids: ids || [] })
                 .then(function (rows) {
+                    if (seq !== request || !pop.isConnected) return;
                     if (ids && ids.length && rows.length) {
                         pickedLabel = rows[0].title || rows[0].slug || pickedEntityId;
                         syncEntityStatus();
@@ -227,12 +244,13 @@ function buildPopover(
                         });
                         hitList.appendChild(btn);
                     });
-                }).catch(function () {});
+                }).catch(failed);
         }
     };
 
     var timer = 0;
     searchInput.addEventListener('input', function () {
+        request++;
         if (timer) window.clearTimeout(timer);
         timer = window.setTimeout(function () { runSearch(searchInput.value.trim()); }, 240);
     });
@@ -245,53 +263,58 @@ function buildPopover(
     fieldLbl.className = 'wb-dyn-lbl';
     fieldLbl.textContent = wbText('wbWid038', '目标字段');
     var fieldSelect = document.createElement('select');
-    fieldSelect.className = 'wb-dyn-select';
+    fieldSelect.className = 'wb-dyn-select form-select form-select--compact';
     var dynKind = ctl.dynamicKind || 'text';
-    var fieldChoices = CHOICES_BY_KIND[dynKind] || CHOICES_BY_KIND.text;
-    var loopPrefix = loopContextOf(ctx);
-    if (loopPrefix) {
-        // 循环体：当前项可用的字段置顶，其余（页面级实体）继续可选但不抢先。
-        var rank = function (value: string): number {
-            return value.indexOf('item.') === 0 || value.indexOf(loopPrefix + '.') === 0 ? 0 : 1;
-        };
-        fieldChoices = fieldChoices.slice().sort(function (a, b) { return rank(a.value) - rank(b.value); })
-            .map(function (c) {
-                if (c.value.indexOf('item.') === 0) return { value: c.value, label: wbFormat(wbText('wbWid039', '{label}（集合项）'), { label: c.label }) };
-                if (c.value.indexOf(loopPrefix + '.') === 0) return { value: c.value, label: wbFormat(wbText('wbWid040', '{label}（当前项）'), { label: c.label }) };
-                return c;
-            });
+    const loopPrefix = loopContextOf(ctx);
+    const catalog = loopPrefix === 'product' && inPublicCatalog(ctx.self, ctx.node);
+    const hint = document.createElement('small');
+    hint.className = 'wb-dyn-lbl';
+    hint.textContent = wbText('wbCardPublic', '筛选和翻页时，只能使用公开的商品字段。');
+    let fieldChoices: DynFieldChoice[] = [];
+    function refreshFields(initial: boolean): void {
+        const cardItem = modeSelect.value === 'context' && loopPrefix.startsWith('item:');
+        const source = modeSelect.value === 'context' ? loopPrefix.replace(/^item:/, '') : modeSelect.value;
+        const choices = CHOICES_BY_KIND[dynKind] || CHOICES_BY_KIND.text;
+        const scoped = source === 'product' || source === 'article';
+        fieldChoices = scoped ? choices.filter(c => c.value.startsWith(source + '.')) : choices.slice();
+        const limit = catalog && modeSelect.value === 'context';
+        hint.hidden = !limit;
+        if (limit) fieldChoices = fieldChoices.filter(choice => catalogFields.has(choice.value));
+        if (source === 'article' && dynKind === 'url' && modeSelect.value === 'context') {
+            fieldChoices = [{value: 'item.url', label: wbText('wbCardLink', '详情链接')}];
+        }
+        if (cardItem && scoped) {
+            fieldChoices = fieldChoices.map(c => ({...c, value: c.value.replace(/^[^.]+\./, 'item.')}));
+        }
+        const requested = initial ? current?.field || '' : '';
+        if (requested && !fieldChoices.some(c => c.value === requested)) {
+            fieldChoices.push({value: requested, label: requested});
+        }
+        fieldSelect.replaceChildren(new Option(wbText('wbWid041', '请选择字段…'), ''));
+        for (const c of fieldChoices) {
+            const label = scoped ? c.label.replace(/^.*?·\s*/, '').replace(/\s*\([^()]+\)$/, '') : c.label;
+            fieldSelect.add(new Option(label, c.value));
+        }
+        fieldSelect.value = requested;
     }
-    var blank = document.createElement('option');
-    blank.value = '';
-    blank.textContent = wbText('wbWid041', '请选择字段…');
-    fieldSelect.appendChild(blank);
-    fieldChoices.forEach(function (c) {
-        var o = document.createElement('option');
-        o.value = c.value;
-        o.textContent = c.label;
-        fieldSelect.appendChild(o);
-    });
-    if (current?.field && !fieldChoices.some(function (c) { return c.value === current.field; })) {
-        var extra = document.createElement('option');
-        extra.value = current.field;
-        extra.textContent = current.field;
-        fieldSelect.appendChild(extra);
-    }
-    fieldSelect.value = current?.field || '';
-    fieldRow.append(fieldLbl, fieldSelect);
+    refreshFields(true);
+    fieldRow.append(fieldLbl, fieldSelect, hint);
     pop.appendChild(fieldRow);
 
     var extraGrid = document.createElement('div');
     extraGrid.className = 'wb-dyn-grid';
     var beforeInput = document.createElement('input');
+    beforeInput.className = 'form-input form-input--sm';
     beforeInput.type = 'text';
     beforeInput.placeholder = wbText('wbWid042', '前缀 (如 ¥)');
     beforeInput.value = current?.before || '';
     var afterInput = document.createElement('input');
+    afterInput.className = 'form-input form-input--sm';
     afterInput.type = 'text';
     afterInput.placeholder = wbText('wbWid043', '后缀');
     afterInput.value = current?.after || '';
     var fallbackInput = document.createElement('input');
+    fallbackInput.className = 'form-input form-input--sm';
     fallbackInput.type = 'text';
     fallbackInput.placeholder = wbText('wbWid044', '空值兜底文案');
     fallbackInput.value = current?.fallback || '';
@@ -299,7 +322,7 @@ function buildPopover(
     pop.appendChild(extraGrid);
 
     var hideCheckLabel = document.createElement('label');
-    hideCheckLabel.className = 'wb-dyn-check';
+    hideCheckLabel.className = 'wb-dyn-check checkbox';
     var hideCheck = document.createElement('input');
     hideCheck.type = 'checkbox';
     hideCheck.checked = !!current?.hideWhenEmpty;
@@ -316,13 +339,14 @@ function buildPopover(
         }
     };
     modeSelect.addEventListener('change', function () {
-        if (modeSelect.value === 'context') {
-            pickedEntityId = '';
-            pickedEntityType = '';
-            pickedLabel = '';
-        } else {
-            pickedEntityType = modeSelect.value;
-        }
+        request++;
+        clearTimeout(timer);
+        hitList.replaceChildren();
+        searchInput.value = '';
+        pickedEntityId = '';
+        pickedEntityType = modeSelect.value === 'context' ? '' : modeSelect.value;
+        pickedLabel = '';
+        refreshFields(false);
         syncEntityStatus();
         updateModeVis();
     });
@@ -335,6 +359,11 @@ function buildPopover(
     applyBtn.className = 'wb-btn wb-btn-sm wb-btn-primary';
     applyBtn.textContent = wbText('wbWid046', '应用绑定');
     applyBtn.addEventListener('click', function () {
+        if (modeSelect.value !== 'context' && !pickedEntityId) {
+            entityStatus.textContent = wbText('wbWid037', '未选择具体条目');
+            searchInput.focus();
+            return;
+        }
         var f = fieldSelect.value.trim();
         if (!f) {
             writeNodeBinding(ctx, ctl.key, null);
@@ -389,7 +418,7 @@ export function attachDynamicBindings(ctx: ControlContext): void {
 
         var btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'wb-dyn-btn';
+        btn.className = 'wb-icon-btn wb-dyn-btn';
         btn.setAttribute('data-wb-dyn-toggle', ctl.key);
         btn.setAttribute('data-wb-dyn-kind', ctl.dynamicKind);
         btn.title = wbText('wbWid048', '切换动态字段绑定');
@@ -397,7 +426,7 @@ export function attachDynamicBindings(ctx: ControlContext): void {
         btn.innerHTML = DYN_LINK_SVG;
         head.appendChild(btn);
 
-        var current = ctx.node.bindings ? ctx.node.bindings[ctl.key] : undefined;
+        const current = ctx.node.bindings ? ctx.node.bindings[ctl.key] : undefined;
         if (current && current.field) {
             btn.classList.add('is-active');
             wrap.classList.add('is-dyn-bound');
@@ -405,10 +434,13 @@ export function attachDynamicBindings(ctx: ControlContext): void {
             chip.className = 'wb-dyn-chip';
             var tagText = document.createElement('span');
             tagText.innerHTML = DYN_LINK_SVG;
-            tagText.appendChild(document.createTextNode(current.field + (current.entityId ? wbText('wbWid049', ' (指定)') : '')));
+            const choice = CHOICES_BY_KIND[ctl.dynamicKind]?.find(c => c.value === current.field);
+            const name = choice?.label.replace(/^.*?·\s*/, '').replace(/\s*\([^()]+\)$/, '') || current.field;
+            tagText.title = current.field;
+            tagText.appendChild(document.createTextNode(name + (current.entityId ? wbText('wbWid049', ' (指定)') : '')));
             var rm = document.createElement('button');
             rm.type = 'button';
-            rm.className = 'wb-dyn-clear';
+            rm.className = 'wb-icon-btn wb-dyn-clear';
             rm.title = wbText('wbWid050', '取消动态绑定');
             rm.textContent = '×';
             rm.addEventListener('click', function () {

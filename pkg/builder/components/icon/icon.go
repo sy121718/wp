@@ -128,5 +128,5 @@ func init() {
 	core.RegisterTemplate("icon", iconTemplate)
 }
 
-//go:embed icon.jet
+//go:embed icon.html
 var iconTemplate string

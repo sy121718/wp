@@ -39,14 +39,10 @@ type Props struct {
 
 	Binding *Binding `json:"binding,omitempty"`
 
-	Typography core.TextStyle `json:"typography,omitempty"`
-
 	ParagraphSpacing string `json:"paragraphSpacing,omitempty" ct:"dimension,maxlen=30,sec=style" l10n:"-"`
 
 	// Align 整块文字的对齐：三端各自可设，空 = 继承上一端。
 	Align Align `json:"align,omitempty" ct:"ralign,sec=layout,label=对齐"`
-
-	Color string `json:"color,omitempty" ct:"color,maxlen=200,sec=style" l10n:"-"`
 
 	LinkColor string `json:"linkColor,omitempty" ct:"color,maxlen=200,sec=style" l10n:"-"`
 
@@ -104,11 +100,8 @@ func validateExtra(p *Props, nodeID string) (err error) {
 	if p.Excerpt > 0 && p.Mode != ModeRichText {
 		return fmt.Errorf("摘要模式仅限富文本绑定场景")
 	}
-	if err = core.ValidateTextStyle(nodeID, &p.Typography); err != nil {
-		return err
-	}
 	for bp, a := range map[string]string{"desktop": p.Align.Desktop, "tablet": p.Align.Tablet, "mobile": p.Align.Mobile} {
-		if a != "" && a != "left" && a != "center" && a != "right" {
+		if a != "" && a != "left" && a != "center" && a != "right" && a != "justify" {
 			return fmt.Errorf("无效的 %s 端对齐: %q", bp, a)
 		}
 	}
@@ -129,10 +122,6 @@ func truncateRunes(s string, n int) string {
 //go:embed text.css
 var textCSS string
 
-func typoDecls(p *Props, bp string) string {
-	return strings.Join(p.Typography.BreakpointDecls(bp), "; ")
-}
-
 func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	sel := "." + core.NodeClass(id)
 	clamp := ""
@@ -141,7 +130,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	alignOf := func(a string) string {
 		switch a {
-		case "left", "center", "right":
+		case "left", "center", "right", "justify":
 			return a
 		}
 		return ""
@@ -157,13 +146,9 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 	vars := map[string]string{
 		"has_content":   hasContent,
-		"typo_desktop":  typoDecls(p, core.BreakpointDesktop),
-		"typo_tablet":   typoDecls(p, core.BreakpointTablet),
-		"typo_mobile":   typoDecls(p, core.BreakpointMobile),
 		"align_desktop": alignOf(p.Align.Desktop),
 		"align_tablet":  alignOf(p.Align.Tablet),
 		"align_mobile":  alignOf(p.Align.Mobile),
-		"color":         p.Color,
 		"link_color":    linkColor,
 		"para_spacing":  effectiveParagraphSpacing(p),
 		"clamp":         clamp,
@@ -213,5 +198,5 @@ func init() {
 //go:embed text_richtext.css
 var textRichCSS string
 
-//go:embed text.jet
+//go:embed text.html
 var textTemplate string

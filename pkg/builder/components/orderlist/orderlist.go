@@ -119,7 +119,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 
 }
 
-//go:embed orders_widget.jet
+//go:embed orders_widget.html
 var orderListTemplate string
 
 func init() {

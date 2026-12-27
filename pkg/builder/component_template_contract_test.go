@@ -380,7 +380,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "productselector", typ: "core.productSelector", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractProductContent{} }, want: []string{"sky-selector-group", "sky-selector-variant-price", "颜色 红", "以结算时库存为准"}},
 	{name: "productselector-single", typ: "core.productSelector", props: `{}`, want: []string{"sky-selector-empty", "该商品暂无可选规格"}},
 	{name: "addtocart-single", typ: "core.addToCart", props: `{}`, want: []string{`<input type="hidden" name="variantId" value="v1">`, `action="/api/site/cart/ui/add"`}},
-	{name: "addtocart-choose", typ: "core.addToCart", props: `{"showQuantity":true}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractProductContent{} }, want: []string{`<select name="variantId"`, `<option value="v1">颜色 红</option>`, `name="quantity"`}},
+	{name: "addtocart-choose", typ: "core.addToCart", props: `{"showQuantity":true}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractProductContent{} }, want: []string{`<select class="form-select form-select--lg" name="variantId"`, `<option value="v1">颜色 红</option>`, `data-purchase-options`, `/api/site/product/purchase-options?productId=product-1`, `data-read-include="#purchase-n1"`}},
 	{name: "addtocart-unavailable", typ: "core.addToCart", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.Content = contractEmptyVariants{} }, want: []string{"sky-cart-add-btn", "disabled", "暂不可购买"}, reject: []string{`data-write`, `hx-post=`, `data-site-cart`}},
 	{name: "userforms", typ: "core.userForms", props: `{"mode":"login"}`},
 	{name: "userforms-account", typ: "core.userForms", props: `{"mode":"account","showTitle":true}`, want: []string{`data-user-form="account"`, `data-user-section="account"`, "我的账号"}},
@@ -389,10 +389,10 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "checkoutform", typ: "core.checkoutForm", props: `{}`, want: []string{`name="projectId" value="project-1"`, `<option value="CN" selected>中国</option>`}},
 	{name: "checkoutform-noproject", typ: "core.checkoutForm", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.ProjectID = "" }, want: []string{"sky-checkout-unavailable", "结算表单暂不可用"}},
 	{name: "checkoutform-billing", typ: "core.checkoutForm", props: `{"collectBilling":true,"submitLabel":"下单"}`, want: []string{`data-group="billing"`, "账单地址", `name="billAddress"`, "下单"}},
-	{name: "checkoutform-actions", typ: "core.checkoutForm", props: `{}`, actions: `{"back":{"kind":"page","pageId":"p-back"},"success":{"kind":"local","partKey":"checkout"}}`, mutate: contractActionResolver, want: []string{`class="sky-checkout-back" href="/back"`, `data-component-action="success"`}},
+	{name: "checkoutform-actions", typ: "core.checkoutForm", props: `{}`, actions: `{"back":{"kind":"page","pageId":"p-back"},"success":{"kind":"local","partKey":"checkout"}}`, mutate: contractActionResolver, want: []string{`class="sky-checkout-back btn btn-ghost" href="/back"`, `data-component-action="success"`}},
 	{name: "userforms-authenticated", typ: "core.userForms", props: `{"mode":"account"}`, actions: `{"authenticated":{"kind":"page","pageId":"p-account"}}`, mutate: contractActionResolver, want: []string{`data-component-action="authenticated"`, `data-action-url="/account"`}},
-	{name: "carticon-checkout", typ: "core.cartIcon", props: `{}`, actions: `{"checkout":{"kind":"page","pageId":"p-checkout"}}`, mutate: contractActionResolver, want: []string{`class="sky-cart-checkout" href="/checkout"`}},
-	{name: "orderlist-login", typ: "core.orderList", props: `{}`, actions: `{"login":{"kind":"page","pageId":"p-login"}}`, mutate: contractActionResolver, want: []string{`class="sky-orders-button" href="/login"`}},
+	{name: "carticon-checkout", typ: "core.cartIcon", props: `{}`, actions: `{"checkout":{"kind":"page","pageId":"p-checkout"}}`, mutate: contractActionResolver, want: []string{`class="sky-cart-checkout btn btn-primary btn-lg" href="/checkout"`}},
+	{name: "orderlist-login", typ: "core.orderList", props: `{}`, actions: `{"login":{"kind":"page","pageId":"p-login"}}`, mutate: contractActionResolver, want: []string{`class="sky-orders-button btn btn-primary" href="/login"`}},
 	{name: "form", typ: "core.form", props: `{}`},
 	{name: "form-fields", typ: "core.form", props: `{"submitLabel":"发送","fields":[{"type":"text","label":"姓名","name":"name","required":true,"maxLength":50},{"type":"email","label":"邮箱","name":"email","placeholder":"you@example.test"},{"type":"textarea","label":"留言","name":"message"},{"type":"select","label":"主题","name":"topic","options":[{"value":"a","label":"甲"},{"value":"b","label":"乙"}]},{"type":"checkbox","label":"订阅","name":"subscribe"}]}`, want: []string{`type="checkbox"`, "<textarea", "data-ui-select", `<option value="a">甲</option>`, `maxlength="50"`, "发送"}},
 	{name: "form-kinds", typ: "core.form", props: `{"fields":[{"type":"radio","label":"尺寸","name":"size","required":true,"options":[{"value":"s","label":"小"},{"value":"l","label":"大"}]},{"type":"number","label":"数量","name":"qty","min":"1","max":"9"},{"type":"tel","label":"电话","name":"tel","pattern":"[0-9]{3,11}"},{"type":"hidden","label":"来源","name":"from","value":"landing"},{"type":"heading","label":"选填内容"},{"type":"date","label":"日期","name":"day","min":"2026-01-01"},{"type":"range","label":"预算","name":"budget","min":"0","max":"100"},{"type":"url","label":"主页","name":"site","placeholder":"https://"}]}`, want: []string{`type="radio"`, `role="radiogroup"`, `min="1"`, `max="9"`, `pattern="[0-9]{3,11}"`, `<input type="hidden" name="from" value="landing">`, `role="heading"`, `type="date"`, `type="range"`, `type="url"`}},
@@ -491,7 +491,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "text-rich", typ: "core.text", props: `{"mode":"richtext","text":"<p>正文</p>"}`, want: []string{"<p>正文</p>"}},
 	{name: "text-plain-tag", typ: "core.text", props: `{"mode":"plaintext","plainTag":"span","text":"行内"}`, want: []string{"<span>行内</span>"}},
 	{name: "carticon", typ: "core.cartIcon", props: `{}`},
-	{name: "carticon-inline", typ: "core.cartIcon", props: `{"mode":"inline"}`, want: []string{"sky-cart-inline-title", "sky-cart-items"}},
+	{name: "carticon-inline", typ: "core.cartIcon", props: `{"mode":"inline"}`, want: []string{"sky-cart-inline-title", `data-write-host`, `/api/site/cart/ui?projectId=project-1`, `data-read-swap="innerHTML"`}},
 	{name: "carticon-notice", typ: "core.cartIcon", props: `{}`, mutate: func(ctx *core.RenderContext) { ctx.ProjectID = "" }, want: []string{"sky-cart-icon-notice", "未取到站点工程"}},
 	{name: "searchresults", typ: "core.searchResults", props: `{}`},
 	{name: "searchresults-placeholder", typ: "core.searchResults", props: `{"placeholder":"搜一下"}`, want: []string{`placeholder="搜一下"`, "data-site-search"}},
@@ -515,6 +515,7 @@ var templateFieldFixtures = []templateFieldFixture{
 	{name: "productnav", typ: "core.productNav", props: `{"dataMode":"static","demoTitle":"旗舰耳机"}`, want: []string{"sky-pnv", "旗舰耳机", "上一件"}},
 	{name: "articletags", typ: "core.articleTags", props: `{"dataMode":"static","demoTags":"设计,性能"}`, want: []string{"data-article-tags", "#设计", "#性能"}},
 	{name: "acrylicorbit", typ: "core.acrylicorbit", props: `{"items":[{"title":"卡片一","tag":"01","metric":"0ms","desc":"说明一"},{"title":"卡片二","tag":"02","metric":"99%","desc":"说明二"},{"title":"卡片三","tag":"03","metric":"100%","desc":"说明三"}]}`, want: []string{"sky-acrylicorbit", "卡片一"}},
+	{name: "deckstage", typ: "core.deckstage", props: `{"items":[{"title":"展台一","subtitle":"sub1","category":"Video","desc":"描述一","cover":"/static/img/arc-sample-1.svg","badge":"STUDIO","meta":"plugins/video","buttonText":"Open","link":"/a"},{"title":"展台二","subtitle":"sub2","category":"3D","desc":"描述二","cover":"/static/img/arc-sample-2.svg","badge":"WEBGL","meta":"plugins/3d","buttonText":"Open","link":"/b"}],"showFilter":true,"showCounter":true,"showArrows":true}`, want: []string{"sky-deckstage", "展台一", "sky-ds-filters"}},
 	{name: "avatarstack", typ: "core.avatarstack", props: `{"items":[{"name":"林晓","initials":"L","role":"设计"},{"name":"陈默","initials":"C","role":"前端"}],"extraCount":3,"caption":"5 人在线"}`, want: []string{"sky-avatarstack", "林晓", "+3"}},
 	{name: "balancepoll", typ: "core.balancepoll", props: `{"question":"偏爱哪种节奏？","leftLabel":"克制","rightLabel":"弹性","leftVotes":60,"rightVotes":40}`, want: []string{"sky-balancepoll", "克制", "60%"}},
 	{name: "genevapager", typ: "core.genevapager", props: `{"items":[{"title":"页卡一","subtitle":"01","metric":"240Hz","desc":"说明一"},{"title":"页卡二","subtitle":"02","metric":"0ms","desc":"说明二"},{"title":"页卡三","subtitle":"03","metric":"100%","desc":"说明三"}]}`, want: []string{"sky-genevapager", "页卡一"}},
@@ -559,11 +560,11 @@ func TestComponentTemplateFieldContract(t *testing.T) {
 			var related []string
 			switch view.Template {
 			case "form":
-				related = []string{"ui/checkbox.jet", "ui/select.jet", "ui/textarea.jet"}
+				related = []string{"ui/checkbox.html", "ui/select.html", "ui/textarea.html"}
 			case "button", "card", "gallery", "image", "infobox":
-				related = []string{"ui/image_loading.jet"}
+				related = []string{"ui/image_loading.html"}
 			case "user_forms_widget":
-				related = []string{"ui/checkbox.jet"}
+				related = []string{"ui/checkbox.html"}
 			}
 			if err := checker.Check(view.Template, jettest.GoValue(view, "V", "Props"), related...); err != nil {
 				t.Fatal(err)
@@ -597,11 +598,11 @@ func TestComponentTemplateFieldContract(t *testing.T) {
 		}
 	}
 	for _, name := range core.OwnedTemplateNames() {
-		if !checker.Parsed["/"+name+".jet"] {
+		if !checker.Parsed["/"+name+".html"] {
 			t.Errorf("属主模板 %s 未被生产组件入口或静态 include 覆盖", name)
 		}
 	}
-	controls, err := fs.Glob(ui.TemplatesFS(), "ui/*.jet")
+	controls, err := fs.Glob(ui.TemplatesFS(), "ui/*.html")
 	if err != nil {
 		t.Fatal(err)
 	}

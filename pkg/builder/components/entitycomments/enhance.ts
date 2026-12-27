@@ -162,7 +162,7 @@
                     card.appendChild(el('p', 'sky-ec-body', item.body || ''));
 
                     if (formEl && commentsEnabled) {
-                        var repBtn = el('button', 'sky-ec-reply-btn', host.dataset.ecReplyBtn || 'Reply') as HTMLButtonElement;
+                        var repBtn = el('button', 'sky-ec-reply-btn btn btn-ghost btn-sm', host.dataset.ecReplyBtn || 'Reply') as HTMLButtonElement;
                         repBtn.type = 'button';
                         repBtn.addEventListener('click', function () {
                             parentID = item.id || 0;

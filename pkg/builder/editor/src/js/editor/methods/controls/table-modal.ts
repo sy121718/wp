@@ -246,6 +246,7 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
 
             if (draft.hasHeaders) {
                 const input = document.createElement('input');
+                input.className = 'form-input form-input--sm';
                 input.type = 'text';
                 input.maxLength = MAX_CELL_LEN;
                 input.value = draft.headers[col] || '';
@@ -308,6 +309,7 @@ export function openTableModalEditor(ctx: ControlContext, options?: TableModalOp
                 const td = document.createElement('td');
                 td.style.minWidth = '160px';
                 const input = document.createElement('input');
+                input.className = 'form-input form-input--sm';
                 input.type = 'text';
                 input.maxLength = MAX_CELL_LEN;
                 input.value = row[col] || '';

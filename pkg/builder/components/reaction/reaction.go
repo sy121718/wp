@@ -149,7 +149,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed reaction.jet
+//go:embed reaction.html
 var componentTemplate string
 
 //go:embed assets/enhance.js

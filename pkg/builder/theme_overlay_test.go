@@ -13,12 +13,12 @@ import (
 
 // themeOverlaySet 造一个带主题覆盖目录的组件 Set。
 //
-// 包装模板（_nodewrap 等）从磁盘源复制，主题版本落到 themes/<themeID>/<name>.jet：
+// 包装模板（_nodewrap 等）从磁盘源复制，主题版本落到 themes/<themeID>/<name>.html：
 // 这就是主题覆盖链在真实装载器里唯一需要的形状，不需要额外注册。
 func themeOverlaySet(t *testing.T, themeID, name, src string) *engine.Set {
 	t.Helper()
 	dir := t.TempDir()
-	wrappers, err := filepath.Glob("../../internal/templates/components/*.jet")
+	wrappers, err := filepath.Glob("../../internal/templates/components/*.html")
 	if err != nil || len(wrappers) == 0 {
 		t.Fatalf("读取包装模板清单: %v", err)
 	}
@@ -36,7 +36,7 @@ func themeOverlaySet(t *testing.T, themeID, name, src string) *engine.Set {
 		if merr := os.MkdirAll(themeDir, 0o755); merr != nil {
 			t.Fatalf("建主题目录: %v", merr)
 		}
-		if werr := os.WriteFile(filepath.Join(themeDir, name+".jet"), []byte(src), 0o644); werr != nil {
+		if werr := os.WriteFile(filepath.Join(themeDir, name+".html"), []byte(src), 0o644); werr != nil {
 			t.Fatalf("写入主题模板: %v", werr)
 		}
 	}

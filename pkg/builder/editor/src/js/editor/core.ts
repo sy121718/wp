@@ -4,6 +4,7 @@
 // 无 DOM 环境（node 契约测试直接 import 本模块求值纯函数）下不抛错：
 // 缺 document 时 meta/initialDoc 退化为空对象，浏览器行为不变。
 import { wbText, wbFormat } from './i18n.js';
+import { defaultPropsOf } from './catalog.js';
 import type {
     BusinessPreset,
     ComponentSchemas,
@@ -95,11 +96,27 @@ export function wbBusy(btn: HTMLButtonElement, opts?: { label?: string }): () =>
 }
 
 /** 面板状态只写纯文本，译文中的标签和特殊符号不参与 HTML 解析。 */
-export function showPanelMessage(host: Element, text: string): void {
+export function showPanelMessage(host: Element, text: string, retry?: () => void): void {
     const line = document.createElement(host.matches('ul,ol') ? 'li' : 'p');
-    line.className = 'wb-empty';
-    line.setAttribute('role', 'status');
-    line.textContent = text;
+    if (retry) {
+        line.className = 'ui-inline-error';
+        const message = document.createElement('span');
+        message.setAttribute('role', 'alert');
+        message.textContent = text;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+        button.textContent = wbText('wbEditorRetry', '重试');
+        button.addEventListener('click', () => {
+            button.disabled = true;
+            retry();
+        }, {once: true});
+        line.append(message, button);
+    } else {
+        line.className = 'wb-empty';
+        line.setAttribute('role', 'status');
+        line.textContent = text;
+    }
     host.replaceChildren(line);
 }
 
@@ -233,7 +250,17 @@ export interface FieldLink {
     resolve: (source: unknown, previous: unknown) => { value: string; hint: string };
 }
 
+// 与模式一起提交固定集合源，避免预览读取到半套配置。手动数据与后台筛选互不覆盖。
+function listSource(type: string): FieldLink {
+    return {
+        path: 'collectionSource',
+        resolve: mode => ({value: mode === 'collection' ? String(defaultPropsOf(type).collectionSource || '') : '', hint: ''}),
+    };
+}
+
 export const WB_FIELD_LINKS: Record<string, Record<string, FieldLink[]>> = {
+        'core.productList': {dataMode: [listSource('core.productList')]},
+        'core.articleList': {dataMode: [listSource('core.articleList')]},
         'core.button': {
             action: [{ path: 'value', resolve: wbActionValue }]
         }
@@ -363,7 +390,7 @@ export interface ColorPickerOptions {
 export function wbColorPicker(options?: ColorPickerOptions) {
         var opts: ColorPickerOptions = options || {};
         var root = document.createElement('div'); root.className = 'wb-color-row';
-        var input = document.createElement('input'); input.type = 'text'; input.className = 'wb-color-text';
+        var input = document.createElement('input'); input.type = 'text'; input.className = 'wb-color-text form-input form-input--sm';
         // 空值提示「选择颜色」而不是一长串格式，避免看起来像必须手填的表单。
         input.placeholder = opts.placeholder || wbText('wbSys004', '选择颜色');
         input.title = wbText('wbSys005', '支持 #rrggbb、rgb()、transparent、var(--token)');
@@ -380,8 +407,8 @@ export function wbColorPicker(options?: ColorPickerOptions) {
         var alphaDot = document.createElement('span'); alphaDot.className = 'wb-cp-dot'; alpha.appendChild(alphaDot);
         var row = document.createElement('div'); row.className = 'wb-cp-row';
         var preview = document.createElement('span'); preview.className = 'wb-cp-preview';
-        var hex = document.createElement('input'); hex.type = 'text'; hex.className = 'wb-cp-hex';
-        var clearBtn = document.createElement('button'); clearBtn.type = 'button'; clearBtn.className = 'wb-cp-btn';
+        var hex = document.createElement('input'); hex.type = 'text'; hex.className = 'wb-cp-hex form-input form-input--sm';
+        var clearBtn = document.createElement('button'); clearBtn.type = 'button'; clearBtn.className = 'wb-btn wb-btn-sm wb-btn-secondary';
         clearBtn.textContent = wbText('wbSys007', '透明');
         row.appendChild(preview); row.appendChild(hex); row.appendChild(clearBtn);
         // 格式切换 + 吸管 + 收藏（WP 式）
@@ -399,7 +426,7 @@ export function wbColorPicker(options?: ColorPickerOptions) {
             toolsRow.appendChild(b);
         });
         if (window.EyeDropper) {
-            var eyeBtn = document.createElement('button'); eyeBtn.type = 'button'; eyeBtn.className = 'wb-cp-btn';
+            var eyeBtn = document.createElement('button'); eyeBtn.type = 'button'; eyeBtn.className = 'wb-btn wb-btn-sm wb-btn-secondary';
             eyeBtn.textContent = wbText('wbSys008', '吸管');
             eyeBtn.title = wbText('wbSys009', '从屏幕取色');
             eyeBtn.addEventListener('click', function (e: MouseEvent) {
@@ -410,7 +437,7 @@ export function wbColorPicker(options?: ColorPickerOptions) {
             });
             toolsRow.appendChild(eyeBtn);
         }
-        var favBtn = document.createElement('button'); favBtn.type = 'button'; favBtn.className = 'wb-cp-btn';
+        var favBtn = document.createElement('button'); favBtn.type = 'button'; favBtn.className = 'wb-btn wb-btn-sm wb-btn-secondary';
         favBtn.textContent = wbText('wbSys010', '收藏');
         favBtn.title = wbText('wbSys011', '把当前颜色加入收藏');
         favBtn.addEventListener('click', function (e: MouseEvent) { e.stopPropagation(); addFav(value()); });
@@ -702,6 +729,7 @@ export interface ArticleSearchQuery {
 export interface ProductOption {
     id: string;
     name: string;
+    sku: string;
     slug: string;
     defaultImage?: string;
 }
@@ -721,7 +749,8 @@ export interface ProductSearchQuery {
  * 扩展点（媒体库、业务面板）走 extras，不进这个接口。
  */
 export interface EditorHost {
-    submitPreview?: (wb: EditorInstance, frame: HTMLIFrameElement) => void;
+    /** 传入画布或候选预览的 iframe；null 为独立的只读交互预览。 */
+    submitPreview?: (wb: EditorInstance, frame: HTMLIFrameElement | null) => void;
     csrfHeaders(extra?: Record<string, string>): Record<string, string>;
     save(wb: EditorInstance, savedDocument: string): Promise<Record<string, unknown>>;
     afterSave(wb: EditorInstance, savedDocument: string): void;

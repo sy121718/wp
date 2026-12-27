@@ -86,6 +86,7 @@ export function tablePanel(ctx: ControlContext): void {
     for (let col = 0; col < columns; col++) {
         var th = document.createElement('th');
         var input = document.createElement('input');
+        input.className = 'form-input form-input--sm';
         input.type = 'text';
         input.value = (props.headers || [])[col] || '';
         input.placeholder = wbFormat(wbText('wbIns211', '列{num}'), { num: col + 1 });
@@ -117,6 +118,7 @@ export function tablePanel(ctx: ControlContext): void {
         row.forEach(function (value, column) {
             var td = document.createElement('td');
             var input = document.createElement('input');
+            input.className = 'form-input form-input--sm';
             input.type = 'text'; input.value = value;
             input.setAttribute('aria-label', wbFormat(wbText('wbIns217', '第{row}行第{col}列'), { row: rowIndex + 1, col: column + 1 }));
             input.addEventListener('change', function (event) {
@@ -163,8 +165,9 @@ export function formPanel(ctx: ControlContext): void {
         const props = clone(mountedNode.props || {}) as FormProps;
         const next = props.fields || (props.fields = []);
         const error = change(next);
-        if (error) { status.textContent = error; ctx.self.setNotice(error); return false; }
+        if (error) { status.textContent = error; ctx.self.feedback?.fail('field', error); return false; }
         if (JSON.stringify(next) === JSON.stringify(fields)) return false;
+        ctx.self.feedback?.clear('field');
         commit({ ...ctx, node: mountedNode }, 'props', props);
         ctx.self.syncInspector();
         return true;
@@ -173,6 +176,7 @@ export function formPanel(ctx: ControlContext): void {
         const row = document.createElement('label'); row.className = 'wb-field';
         const caption = document.createElement('span'); caption.textContent = label; row.appendChild(caption);
         const control = choices ? document.createElement('select') : document.createElement('input');
+        control.className = choices ? 'form-select form-select--compact' : 'form-input form-input--sm';
         if (choices) choices.forEach(([v, text]) => { const option = document.createElement('option'); option.value = v; option.textContent = text; control.appendChild(option); });
         control.value = value; control.setAttribute('aria-label', label); control.disabled = !!mountedNode?.locked;
         control.addEventListener('change', () => { if (control.isConnected && active()) change(control.value); });
@@ -222,12 +226,14 @@ export function formPanel(ctx: ControlContext): void {
                 ['50', wbText('wbIns243', '半宽并排 50%')],
                 ['33', wbText('wbIns244', '三分之一宽 33%')],
             ]);
-            const required = document.createElement('label'); required.className = 'wb-field'; required.textContent = wbText('wbIns245', '必填');
+            const required = document.createElement('label'); required.className = 'wb-field wb-check-field';
             const check = document.createElement('input'); check.type = 'checkbox'; check.checked = !!item.required; check.disabled = !!mountedNode?.locked;
-            check.setAttribute('aria-label', wbFormat(wbText('wbIns246', '第{index}字段必填'), { index: fieldNo })); check.addEventListener('change', () => { if (check.isConnected) update(next => { next[index].required = check.checked; }); }); required.appendChild(check); panel.appendChild(required);
+            check.setAttribute('aria-label', wbFormat(wbText('wbIns246', '第{index}字段必填'), { index: fieldNo })); check.addEventListener('change', () => { if (check.isConnected) update(next => { next[index].required = check.checked; }); });
+            const reqText = document.createElement('span'); reqText.textContent = wbText('wbIns245', '必填');
+            required.append(check, reqText); panel.appendChild(required);
         }
         if (ftype === 'number') {
-            const stepRow = document.createElement('label'); stepRow.className = 'wb-field'; stepRow.textContent = wbText('wbIns247', '步进器加减按钮 (+/-)');
+            const stepRow = document.createElement('label'); stepRow.className = 'wb-field wb-check-field'; stepRow.textContent = wbText('wbIns247', '步进器加减按钮 (+/-)');
             const stepCheck = document.createElement('input'); stepCheck.type = 'checkbox'; stepCheck.checked = !!item.stepper; stepCheck.disabled = !!mountedNode?.locked;
             stepCheck.setAttribute('aria-label', wbFormat(wbText('wbIns248', '第{index}字段步进器'), { index: fieldNo })); stepCheck.addEventListener('change', () => { if (stepCheck.isConnected) update(next => { next[index].stepper = stepCheck.checked || undefined; }); });
             stepRow.appendChild(stepCheck); panel.appendChild(stepRow);
@@ -270,8 +276,32 @@ export function formPanel(ctx: ControlContext): void {
             const options = item.options || [];
             input(panel, wbFormat(wbText('wbIns259', '第{index}字段默认值'), { index: fieldNo }), item.value || '', value => { update(next => { next[index].value = value; }); }, [['', wbText('wbIns260', '无显式默认值')], ...options.map(option => [option.value, option.label] as [string, string])]);
             options.forEach((option, optionIndex) => {
-                const row = document.createElement('div'); row.className = 'wb-field';
+                const row = document.createElement('div'); row.className = 'wb-field wb-form-opt-card';
                 const optionNo = optionIndex + 1;
+                const head = document.createElement('div'); head.className = 'wb-form-opt-head';
+                const badge = document.createElement('span'); badge.className = 'wb-form-opt-num'; badge.textContent = '#' + optionNo;
+                const acts = document.createElement('div'); acts.className = 'wb-form-opt-acts';
+                const compactAct = (symbol: string, aria: string, run: () => void, disabled?: boolean) => {
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.className = 'wb-btn wb-btn-sm wb-btn-secondary wb-form-opt-btn';
+                    btn.textContent = symbol;
+                    btn.title = aria;
+                    btn.setAttribute('aria-label', aria);
+                    btn.disabled = !!disabled || !!mountedNode?.locked;
+                    btn.addEventListener('click', () => { if (btn.isConnected && active()) run(); });
+                    acts.appendChild(btn);
+                };
+                compactAct('↑', wbFormat(wbText('wbIns263', '上移第{index}字段第{option}选项'), { index: fieldNo, option: optionNo }), () => { update(next => { const list = next[index].options!; list.splice(optionIndex - 1, 0, list.splice(optionIndex, 1)[0]); }); }, optionIndex === 0);
+                compactAct('↓', wbFormat(wbText('wbIns264', '下移第{index}字段第{option}选项'), { index: fieldNo, option: optionNo }), () => { update(next => { const list = next[index].options!; list.splice(optionIndex + 1, 0, list.splice(optionIndex, 1)[0]); }); }, optionIndex === options.length - 1);
+                compactAct('×', wbFormat(wbText('wbIns265', '删除第{index}字段第{option}选项'), { index: fieldNo, option: optionNo }), () => { update(next => {
+                    const current = next[index], list = current.options!, value = list[optionIndex].value;
+                    if (list.length <= 1) return wbText('wbIns268', '至少保留一个选项。');
+                    if (current.value === value || next.some(field => field.showIfField === current.name && field.showIfValue === value)) return wbText('wbIns269', '选项仍被默认值或显示条件引用，请先调整引用。');
+                    list.splice(optionIndex, 1);
+                }); });
+                head.append(badge, acts);
+                row.appendChild(head);
                 input(row, wbFormat(wbText('wbIns261', '第{index}字段第{option}选项提交值'), { index: fieldNo, option: optionNo }), option.value, value => { update(next => {
                     const current = next[index], list = current.options!;
                     if (!value.trim()) return wbText('wbIns266', '选项提交值不能为空。');
@@ -281,14 +311,6 @@ export function formPanel(ctx: ControlContext): void {
                     next.forEach(field => { if (field.showIfField === current.name && field.showIfValue === old) field.showIfValue = value; });
                 }); });
                 input(row, wbFormat(wbText('wbIns262', '第{index}字段第{option}选项标签'), { index: fieldNo, option: optionNo }), option.label, value => { update(next => { next[index].options![optionIndex].label = value; }); });
-                formAction(row, wbFormat(wbText('wbIns263', '上移第{index}字段第{option}选项'), { index: fieldNo, option: optionNo }), () => { update(next => { const list = next[index].options!; list.splice(optionIndex - 1, 0, list.splice(optionIndex, 1)[0]); }); }, optionIndex === 0);
-                formAction(row, wbFormat(wbText('wbIns264', '下移第{index}字段第{option}选项'), { index: fieldNo, option: optionNo }), () => { update(next => { const list = next[index].options!; list.splice(optionIndex + 1, 0, list.splice(optionIndex, 1)[0]); }); }, optionIndex === options.length - 1);
-                formAction(row, wbFormat(wbText('wbIns265', '删除第{index}字段第{option}选项'), { index: fieldNo, option: optionNo }), () => { update(next => {
-                    const current = next[index], list = current.options!, value = list[optionIndex].value;
-                    if (list.length <= 1) return wbText('wbIns268', '至少保留一个选项。');
-                    if (current.value === value || next.some(field => field.showIfField === current.name && field.showIfValue === value)) return wbText('wbIns269', '选项仍被默认值或显示条件引用，请先调整引用。');
-                    list.splice(optionIndex, 1);
-                }); });
                 panel.appendChild(row);
             });
             formAction(panel, wbFormat(wbText('wbIns272', '+ 添加第{index}字段选项'), { index: fieldNo }), () => { update(next => {
@@ -447,6 +469,7 @@ export function checkoutFormPanel(ctx: ControlContext): void {
         const labelCap = document.createElement('span');
         labelCap.textContent = wbText('wbIns302', '显示标签');
         const labelInput = document.createElement('input');
+        labelInput.className = 'form-input form-input--sm';
         labelInput.type = 'text';
         labelInput.maxLength = 60;
         labelInput.placeholder = metaLabel;
@@ -469,6 +492,7 @@ export function checkoutFormPanel(ctx: ControlContext): void {
         const phCap = document.createElement('span');
         phCap.textContent = wbText('wbIns254', '占位提示');
         const phInput = document.createElement('input');
+        phInput.className = 'form-input form-input--sm';
         phInput.type = 'text';
         phInput.maxLength = 120;
         phInput.placeholder = wbText('wbIns304', '选填提示文字');
@@ -487,7 +511,7 @@ export function checkoutFormPanel(ctx: ControlContext): void {
 
         // 必填开关（契约必填字段不可关闭）
         const reqRow = document.createElement('label');
-        reqRow.className = 'wb-field';
+        reqRow.className = 'wb-field wb-check-field';
         reqRow.textContent = meta.mandatory ? wbText('wbIns306', '必填（订单契约强制）') : wbText('wbIns307', '设为必填');
         const reqCheck = document.createElement('input');
         reqCheck.type = 'checkbox';

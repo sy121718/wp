@@ -270,19 +270,19 @@ func TestFormTemplateRender(t *testing.T) {
 		t.Fatal("form 模板未注册")
 	}
 	// 组件的控件结构必须能由原生 Jet 渲染，不依赖应用专用全局函数。
-	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{"form.jet": {Data: []byte(src)}})
+	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{"form.html": {Data: []byte(src)}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	// 仅标记公共 checkbox 的标签，避免宿主退回手写同形 HTML 后测试仍通过。
-	const checkboxTemplate = "ui/checkbox.jet"
+	const checkboxTemplate = "ui/checkbox.html"
 	checkbox, err := fs.ReadFile(ui.TemplatesFS(), checkboxTemplate)
 	if err != nil {
 		t.Fatal(err)
 	}
 	probe := jet.NewInMemLoader()
 	probe.Set(checkboxTemplate, strings.Replace(string(checkbox), "<label ", "<label data-shared-checkbox ", 1))
-	tpl, err := jet.NewSet(multi.NewLoader(probe, loader)).GetTemplate("form.jet")
+	tpl, err := jet.NewSet(multi.NewLoader(probe, loader)).GetTemplate("form.html")
 	if err != nil {
 		t.Fatalf("GetTemplate(form): %v", err)
 	}
@@ -301,11 +301,11 @@ func TestFormTemplateRender(t *testing.T) {
 		`<div class="sky-form-field sky-form-heading" role="heading" aria-level="3">联系信息</div>`,
 
 		`<label for="sky-form-f1-name">姓名 &amp; &lt;称呼&gt;</label>`,
-		`<input id="sky-form-f1-name" type="text" name="name" placeholder="请输入姓名" maxlength="50" required>`,
-		`<input id="sky-form-f1-email" type="email" name="email" placeholder="you@example.com">`,
+		`<input id="sky-form-f1-name" class="form-input" type="text" name="name" placeholder="请输入姓名" maxlength="50" required>`,
+		`<input id="sky-form-f1-email" class="form-input" type="email" name="email" placeholder="you@example.com">`,
 		`minlength="2" maxlength="80">`,
 
-		`<select data-ui-select id="sky-form-f1-city" name="city">`,
+		`<select data-ui-select id="sky-form-f1-city" name="city" class="form-select">`,
 		`<option value="bj">北京</option>`,
 		`<option value="sh">上海 &amp; 广州</option>`,
 
@@ -317,11 +317,11 @@ func TestFormTemplateRender(t *testing.T) {
 		`<input type="hidden" name="from" value="landing">`,
 
 		`<div class="sky-form-field" data-show-if-field="size" data-show-if-value="l">`,
-		`<input id="sky-form-f1-phone" type="tel" name="phone" pattern="[0-9]+">`,
-		`<input id="sky-form-f1-qty" type="number" name="qty" value="3" min="1" max="9">`,
+		`<input id="sky-form-f1-phone" class="form-input" type="tel" name="phone" pattern="[0-9]+">`,
+		`<input id="sky-form-f1-qty" class="form-input" type="number" name="qty" value="3" min="1" max="9">`,
 
 		`<p data-write-status role="status" aria-live="polite" hidden></p>`,
-		`<button type="submit" class="sky-form-submit" data-requires-js disabled>提交表单</button>`,
+		`<button type="submit" class="sky-form-submit btn btn-primary" data-requires-js disabled>提交表单</button>`,
 		`</form>`,
 	}
 	for _, want := range wants {
@@ -348,7 +348,7 @@ func TestFormTemplateRender(t *testing.T) {
 		}
 		if n.Data == "input" && slices.Contains(n.Attr, html.Attribute{Key: "type", Val: "checkbox"}) {
 			if n.Parent.Data != "label" || !slices.Contains(n.Parent.Attr, html.Attribute{Key: "data-shared-checkbox"}) ||
-				!slices.Contains(n.Parent.Attr, html.Attribute{Key: "class", Val: "sky-form-check"}) {
+				!slices.Contains(n.Parent.Attr, html.Attribute{Key: "class", Val: "sky-form-check checkbox"}) {
 				t.Error("checkbox 应由公共模板生成，并由站点原有样式的 label 包裹")
 			}
 			switch {

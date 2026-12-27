@@ -146,5 +146,5 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed treemenu.jet
+//go:embed treemenu.html
 var treemenuTemplate string

@@ -45,7 +45,16 @@ const basicElements: Record<string, [string, string]> = {
     'core.divider': ['minus', 'hr'],
     'core.spacer': ['space', wbText('wbSys036', '间距')],
     'core.icon': ['shapes', wbText('wbSys145', '图标')],
-    'core.table': ['table-2', 'table']
+    'core.table': ['table-2', 'table'],
+    'core.card': ['credit-card', 'card'],
+    'core.badge': ['tag', 'badge'],
+    'core.form': ['clipboard-list', 'form'],
+    'core.dialog': ['app-window', 'dialog'],
+    'core.tabs': ['panels-top-left', 'tabs'],
+    'core.accordion': ['list-collapse', 'accordion'],
+    'core.gallery': ['images', 'gallery'],
+    'core.slider': ['gallery-horizontal', 'slider'],
+    'core.progress': ['gauge', 'progress']
 };
 export function categoryOf(type: string): 'basic' | 'plugins' | 'site' | 'commerce' | 'interactive' {
     if (basicElements[type]) return 'basic';
@@ -64,11 +73,9 @@ export function elementAppearance(type: string): [string, string] {
 // 分组由声明保留；页签只是字段的展示位置，不改变字段路径与存储形状。
 export function inspectorTabOf(section: string, path?: string): string {
     path = path || '';
-    if (section === 'collection') return 'content';
-    // 逻辑（条件工作流）与动效同属「元素在页面上怎么反应」，共用动效页签；
-    // 单独建页签要多一条 i18n 词条，而词条种子参与 schema 摘要校验，
-    // 代价是全体开发者重跑 schema-adopt —— 分组标题已经叫「逻辑」，够区分。
-    if (section === 'logic' || /(^|\.)workflow(\.|$)/.test(path)) return 'motion';
+    if (section === 'collection' || section === 'data') return 'content';
+    if (path === 'advanced.opacity') return 'style';
+    if (section === 'logic' || /(^|\.)(workflow|syncGroup|syncRole)(\.|$)/.test(path)) return 'logic';
     if (/^(motion|hover|transform)$/.test(section) || /(^|\.)(interaction|hover|animation|textAnim|textAnimDelay)(\.|$)/.test(path)) return 'motion';
     if (/^(background|border)$/.test(section) || /(^|\.)(border|radius)(\.|$)/.test(path)) return 'style';
     if (/^(layout|responsive)$/.test(section) || /(^|\.)(layout|columns|box|spacing|margin|padding|width|height|minWidth|maxWidth|minHeight|maxHeight|position|display|alignSelf|flexGrow|flexShrink|flexBasis|gridColumn|gridRow|order)(\.|$)/.test(path)) return 'layout';

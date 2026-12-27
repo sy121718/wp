@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	jet "go_wp/pkg/view/engine"
+	jetpkg "go_wp/pkg/view/jet"
 
 	"go_wp/pkg/builder/core"
 )
@@ -25,7 +26,7 @@ func renderAddToCartText(t *testing.T, v View, translate map[string]string) (str
 	}
 	loader := jet.NewInMemLoader()
 	loader.Set("add_to_cart", src)
-	set := jet.NewSet(loader, jet.WithTemplateNameExtensions([]string{"", ".jet"}))
+	set := jetpkg.NewJetSetFromLoader(loader)
 	tpl, err := set.GetTemplate("add_to_cart")
 	if err != nil {
 		t.Fatalf("GetTemplate: %v", err)
@@ -53,17 +54,17 @@ func TestAddToCartTextComesFromTemplateT(t *testing.T) {
 	}
 	html, asked := renderAddToCartText(t, v, map[string]string{
 		"addcartbtn":   "Add to cart",
-		"qtyaria":      "Quantity",
+		"buyQuote":     "Check price",
 		"variantaria":  "Choose a variant",
 		"cartnoscript": "Enable JavaScript to use the cart.",
 	})
 
-	for _, want := range []string{"Add to cart", "aria-label=\"Quantity\"", "aria-label=\"Choose a variant\"", "Enable JavaScript to use the cart."} {
+	for _, want := range []string{"Add to cart", "Check price", "aria-label=\"Choose a variant\"", "Enable JavaScript to use the cart."} {
 		if !strings.Contains(html, want) {
 			t.Errorf("模板文案缺失 %q\nHTML=%s", want, html)
 		}
 	}
-	for _, key := range []string{"addcartbtn", "qtyaria", "variantaria", "cartnoscript"} {
+	for _, key := range []string{"addcartbtn", "buyQuote", "variantaria", "cartnoscript"} {
 		if !asked[key] {
 			t.Errorf("模板没用短 key %q 取词，实际请求 %v", key, asked)
 		}

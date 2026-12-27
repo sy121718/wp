@@ -226,6 +226,11 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	if v.ShowArrows {
 		attrs = append(attrs, "data-prev", "data-next")
 	}
+	for _, item := range v.Cards {
+		if item.ButtonIsLink {
+			return attrs, []string{"btn", "btn-primary"}
+		}
+	}
 	return attrs, nil
 }
 

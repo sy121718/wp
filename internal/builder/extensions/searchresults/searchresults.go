@@ -120,7 +120,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 //go:embed assets/enhance.js
 var searchEnhanceJS string
 
-//go:embed search_widget.jet
+//go:embed search_widget.html
 var searchWidgetTemplate string
 
 func init() {

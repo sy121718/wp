@@ -340,7 +340,7 @@ func TestCollectionLoopProgressivePagination(t *testing.T) {
 	}
 
 	for _, preview := range []bool{false, true} {
-		_, script, err := uiAssetsForScan(liveCP.featureScan(), "", uiSrcForTest(), preview)
+		_, script, err := uiAssetsForScan(liveCP.featureScan(), templates.UICSS(), uiSrcForTest(), preview)
 		if err != nil || strings.Contains(script, "/* site-loop */") == preview || strings.Contains(script, "htmx") {
 			t.Fatalf("预览=%v 发布脚本不符合预期 %q %v", preview, script, err)
 		}

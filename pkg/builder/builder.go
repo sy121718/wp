@@ -19,7 +19,8 @@ import (
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/builder/source"
 	"go_wp/pkg/l10n"
-	// 工作流运行时的增强块必须在任何一次 Compile 拼接增强脚本之前登记。
+	// 节点级工作流与索引联动组的增强块必须在任何一次 Compile 拼接增强脚本之前登记。
+	_ "go_wp/pkg/builder/sync"
 	_ "go_wp/pkg/builder/workflow"
 	"go_wp/pkg/publish"
 )
@@ -178,6 +179,10 @@ type compileConfig struct {
 
 	mode CompileMode
 
+	// interactivePreview 允许草稿预览页（如新标签 /workbench/preview）执行触发器工作流，
+	// 但仍保持 PreviewReadOnly=true，阻止真实表单写入与站点数据请求。
+	interactivePreview bool
+
 	degrade *DegradeCollector
 
 	// nodeCache 是节点级产物缓存（只对显式声明 Cacheable 的组件生效）。
@@ -189,6 +194,11 @@ type compileConfig struct {
 
 func WithCompileMode(mode CompileMode) CompileOption {
 	return func(c *compileConfig) { c.mode = mode }
+}
+
+// WithInteractivePreview 在非发布编译模式下启用工作流交互（仅用于独立预览页，画布编辑 iframe 勿开）。
+func WithInteractivePreview() CompileOption {
+	return func(c *compileConfig) { c.interactivePreview = true }
 }
 
 func WithActionResolver(resolve core.ActionResolver) CompileOption {
@@ -702,11 +712,21 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	}
 
 	// 节点级条件工作流：把 JSON 规则、目标标记与 lazy 初始隐藏落到最终 HTML 上。
-	// 预览/画布阶段传 preview=true：只带标记、不隐藏、不校验目标存在，
-	// 免得编辑中途的半成品规则把画布挡住。
-	pageHTML, wfErr := applyWorkflowMarkup(rootNodes, htmlBuf.String(), cfg.mode != CompileModePublish)
+	// 画布编辑态禁用执行（data-wb-wf-preview=1）且不隐藏 load 目标；
+	// 独立交互预览页放开工作流执行，同时保留草稿阶段允许目标暂缺的宽容校验。
+	allowMissingTargets := cfg.mode != CompileModePublish
+	disableWorkflowRuntime := cfg.mode != CompileModePublish && !cfg.interactivePreview
+	pageHTML, wfErr := applyWorkflowMarkupWithOptions(rootNodes, htmlBuf.String(), allowMissingTargets, disableWorkflowRuntime)
 	if wfErr != nil {
 		return nil, wfErr
+	}
+	var hasSync bool
+	pageHTML, hasSync, wfErr = applySyncMarkup(rootNodes, pageHTML)
+	if wfErr != nil {
+		return nil, wfErr
+	}
+	if hasSync {
+		features.UseAttr("data-sync-group")
 	}
 	if core.HasWorkflow(rootNodes) {
 		// 增强脚本由 data-* 特征触发；工作流没有组件身份，这条特征只能编译端补。
@@ -781,6 +801,10 @@ func Compile(p *Page, opts ...CompileOption) (res *CompiledPage, err error) {
 	// 这里按最终 HTML 补一条特征，site-variant.js 才会随产物注入。
 	if strings.Contains(pageHTML, "data-sky-variant-field") {
 		features.UseAttr("data-sky-variant-field")
+	}
+
+	if cfg.mode == CompileModePreview {
+		pageHTML = previewMediaMarkup(pageHTML)
 	}
 
 	compiled := &CompiledPage{
@@ -879,7 +903,8 @@ func RenderDocumentWithRuntime(c *CompiledPage, publishRuntime func(string) (str
 		if fullCSS != "" {
 			fullCSS += "\n\n"
 		}
-		fullCSS += "@layer sky-plugin {\n" + uiCSS + "\n}"
+		// 公共控件是组件默认外观。子层优先级低于同层的组件规则，作者的尺寸与配色仍可覆盖。
+		fullCSS += "@layer sky-base.controls {\n" + uiCSS + "\n}"
 	}
 	skipLink := c.SkipLink
 	if skipLink == "" {
@@ -932,7 +957,7 @@ func RenderDocumentWithRuntime(c *CompiledPage, publishRuntime func(string) (str
 	var sb strings.Builder
 	if err := documentTemplate().Execute(&sb, nil, v); err != nil {
 
-		return "", fmt.Errorf("渲染 document.jet 失败: %w", err)
+		return "", fmt.Errorf("渲染 document.html 失败: %w", err)
 	}
 	return sb.String(), nil
 }
@@ -987,12 +1012,12 @@ func documentTemplate() *jet.Template {
 		loader.Set("document", documentJetSrc)
 		t, err := jet.NewSet(loader).GetTemplate("document")
 		if err != nil {
-			panic(fmt.Sprintf("加载 document.jet 失败: %v", err))
+			panic(fmt.Sprintf("加载 document.html 失败: %v", err))
 		}
 		documentTpl = t
 	})
 	return documentTpl
 }
 
-//go:embed document.jet
+//go:embed document.html
 var documentJetSrc string

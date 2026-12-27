@@ -2,13 +2,13 @@ package carticon
 
 import (
 	"fmt"
-	"net/url"
 	"strings"
 
 	"go_wp/pkg/builder/core"
 )
 
 type View struct {
+	Lang              string
 	ProjectID         string
 	CheckoutAction    core.ResolvedAction
 	HasCheckoutAction bool
@@ -30,10 +30,6 @@ type View struct {
 	ShowCount bool
 
 	UseDetails bool
-
-	CartViewURL string
-
-	SummaryURL string
 }
 
 func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
@@ -43,8 +39,8 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 func BuildView(p *Props, projectID, lang string) View {
 	mode := effectiveMode(p)
 	view := View{
-		Mode:            mode,
-		ProjectID:       strings.TrimSpace(projectID),
+		Mode:      mode,
+		ProjectID: strings.TrimSpace(projectID), Lang: strings.TrimSpace(lang),
 		IconSVG:         iconSVG(p),
 		Label:           effectiveLabel(p),
 		ShowLabel:       p.ShowLabel,
@@ -59,15 +55,6 @@ func BuildView(p *Props, projectID, lang string) View {
 		view.Unavailable = true
 		return view
 	}
-	q := url.Values{}
-	q.Set("projectId", strings.TrimSpace(projectID))
-
-	if l := strings.TrimSpace(lang); l != "" {
-		q.Set("lang", l)
-	}
-	encoded := q.Encode()
-	view.CartViewURL = cartViewPath + "?" + encoded
-	view.SummaryURL = cartSummaryPath + "?" + encoded
 	return view
 }
 
@@ -86,23 +73,28 @@ func (v *View) ResolveActions(node *core.Node, ctx *core.RenderContext) error {
 func (v View) DeclareFeatures() (attrs, classes []string) {
 	attrs = append(attrs, "data-cart-icon", "data-component-instance")
 	if v.Unavailable {
-
-		return attrs, nil
+		return attrs, classes
 	}
-	attrs = append(attrs, "data-site-read", "data-site-cart", "data-component-part")
+	attrs = append(attrs, "data-read-target", "data-site-read", "data-site-cart", "data-component-part")
 	if !v.Summary {
-		attrs = append(attrs, "data-write", "data-write-target", "data-write-swap", "data-write-result", "data-write-session", "data-write-status")
+		attrs = append(attrs, "data-write-host", "data-write-status")
 	}
 	if !v.Summary && v.HasCheckoutAction {
-		attrs = append(attrs, "data-component-action")
+		classes = append(classes, "btn", "btn-primary")
+		if v.CheckoutAction.URL == "" {
+			attrs = append(attrs, "data-component-action")
+		}
 	}
 	if v.UseDetails {
+		if v.ShowPanelHead {
+			classes = append(classes, "btn", "btn-ghost", "btn-icon")
+		}
 		attrs = append(attrs, "data-cart-icon-panel")
 		if v.ShowCount {
 			attrs = append(attrs, "data-cart-icon-count")
 		}
 	}
-	return attrs, nil
+	return attrs, classes
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

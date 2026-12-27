@@ -80,6 +80,8 @@ const (
 	// 与 multientityref 分开是因为候选集不是「全部文章」——作者要按标题现搜现挑，
 	// 库里几千篇时铺一份全量多选列表既拉不动也挑不出来。
 	ControlArticlePicker ControlKind = "articlepicker"
+	// ControlProductPicker 按选择顺序保存商品 UUID，候选项由检查器按需搜索。
+	ControlProductPicker ControlKind = "productpicker"
 )
 
 const (
@@ -509,10 +511,14 @@ func parseControlTag(f reflect.StructField, tag string) (c Control, err error) {
 	if c.Kind == ControlMultiEntityRef && len(c.Options) == 0 {
 		return c, fmt.Errorf("multientityref 控件必须指定实体类型（如 tag）")
 	}
-	// articlepicker 没有候选项可声明：选项由检查器按标题现搜得到，
-	// 写在这里的 key=value 会被当成脏数据静默带进 schema，所以直接拒绝。
-	if c.Kind == ControlArticlePicker && len(c.Options) > 0 {
-		return c, fmt.Errorf("articlepicker 控件不接受参数（文章由检查器按标题搜索指定）")
+	// 选择器按需搜索，拒绝静态选项混入控件声明。
+	if c.Kind == ControlArticlePicker || c.Kind == ControlProductPicker {
+		if ft.Kind() != reflect.String {
+			return c, fmt.Errorf("%s 控件仅适用于字符串字段", c.Kind)
+		}
+		if len(c.Options) > 0 {
+			return c, fmt.Errorf("%s 控件不接受参数（候选项由检查器搜索）", c.Kind)
+		}
 	}
 
 	if len(c.Prefixes) > 0 && c.Kind != ControlBindingField && c.Kind != ControlCollectionField {

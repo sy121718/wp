@@ -187,7 +187,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed checkoutform.jet
+//go:embed checkoutform.html
 var checkoutformTemplate string
 
 func init() {

@@ -140,5 +140,5 @@ func init() {
 	core.RegisterTemplate("breadcrumb", breadcrumbTemplate)
 }
 
-//go:embed breadcrumb.jet
+//go:embed breadcrumb.html
 var breadcrumbTemplate string

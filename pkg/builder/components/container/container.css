@@ -155,7 +155,6 @@
   overflow: {{overflow}};
 
   /* 视觉装饰：按当前端的背景类型输出；图类型走图层时清掉 background-image。 */
-  background-color: {{bgColor}};
   @if hasGradientDesktop
   background-image: {{bgGradientDesktop}};
   @if gradientAnimatedDesktop
@@ -179,24 +178,6 @@
   @endif
   /* 背景图层各自裁剪，内容溢出沿用作者的 overflow。 */
 
-  /* 边框：任一要素填写即生效，缺失项由 Go 侧兜底（1px solid currentColor）。 */
-  @if hasBorder
-  border: {{borderDecl}};
-  @endif
-  /* 圆角：四角字段优先，其次统一值。 */
-  @if hasCorners
-  border-radius: {{radiusCorners}};
-  @endif
-  @if hasRadius
-  border-radius: {{radius}};
-  @endif
-  /* 阴影：自定义四参 与 预设级别 互斥。 */
-  @if shadowCustom
-  box-shadow: {{shadowCustomDecl}};
-  @endif
-  @if shadowLevel
-  box-shadow: {{shadowLevelDecl}};
-  @endif
 }
 
 /* 平板端：栅格降级列数 + 布局/盒模型覆盖（空值不产出声明）。 */

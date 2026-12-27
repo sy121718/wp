@@ -1,0 +1,83 @@
+//go:build uitest
+
+package builder
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"testing"
+	"time"
+
+	"github.com/chromedp/chromedp"
+
+	"go_wp/internal/templates"
+	"go_wp/pkg/builder/core"
+	"go_wp/pkg/test/browser"
+)
+
+func TestCatalogExplorerViewportBrowser(t *testing.T) {
+	cp := crosscheckCompile(t, frontendComponentSet(t), []*core.Node{
+		probeNode("layout", "core.catalogExplorer", `{"defaultCols":"3","showSaleOnly":true,"showPriceFilter":true}`),
+	}, WithCompileMode(CompileModePublish), WithUISources(realUISources(t)), WithUIStyle(templates.UICSS()))
+	body := []byte(renderOrFatal(t, cp))
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write(body)
+	}))
+	defer server.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), time.Minute)
+	defer cancel()
+	s, err := browser.Open(ctx, browser.Options{Base: server.URL, Headless: true})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.Close()
+	const measure = `(() => {
+		const host = document.querySelector('[data-catalog-explorer]');
+		const choices = Array.from(host.querySelectorAll('[data-ce-view]'));
+		const pressed = choices.filter(b => b.getAttribute('aria-pressed') === 'true');
+		const visible = choices.filter(b => b.getClientRects().length);
+		const columns = getComputedStyle(host.querySelector('[data-ce-grid]')).gridTemplateColumns.split(' ').length;
+		if (pressed.length!==1 || !pressed[0].classList.contains('is-active') || !visible.includes(pressed[0])) return '选中状态错误';
+		const active=getComputedStyle(pressed[0]), idle=getComputedStyle(visible.find(btn=>btn!==pressed[0]));
+		if (active.backgroundColor===idle.backgroundColor || active.color===idle.color) return '当前列数与其他按钮无视觉差异';
+		if (visible.some(btn => btn.getBoundingClientRect().width<34 || btn.getBoundingClientRect().height<32)) return '列数按钮过窄';
+		if (document.documentElement.scrollWidth > innerWidth+1) return '横向溢出';
+		return [visible.map(b=>b.dataset.ceView).join(','), pressed[0].dataset.ceView, columns].join('/');
+	})()`
+	for i, step := range []struct {
+		width       int64
+		click, want string
+	}{
+		{375, "", "1,2,list/1/1"},
+		{375, "2", "1,2,list/2/2"},
+		{375, "list", "1,2,list/list/1"},
+		{768, "", "1,2,list/list/1"},
+		{768, "2", "1,2,list/2/2"},
+		{1440, "", "2,3,4,list/2/2"},
+		{1440, "4", "2,3,4,list/4/4"},
+		{768, "", "1,2,list/2/2"},
+		{375, "", "1,2,list/1/1"},
+		{1440, "", "2,3,4,list/4/4"},
+	} {
+		if err := s.Do(chromedp.EmulateViewport(step.width, 920)); err != nil {
+			t.Fatal(err)
+		}
+		if i == 0 {
+			if err := s.Navigate(server.URL); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if step.click != "" {
+			if err := s.Click(fmt.Sprintf(`[data-ce-view="%s"]`, step.click), 3*time.Second); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := s.WaitFor(measure+"==="+jsq(step.want), 3*time.Second); err != nil {
+			got, _ := browser.Eval[string](s, measure)
+			t.Fatalf("操作 %d 宽度 %d 应为 %q，实为 %q: %v", i, step.width, step.want, got, err)
+		}
+	}
+}

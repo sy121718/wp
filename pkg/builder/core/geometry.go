@@ -105,11 +105,11 @@ func validateGeometry(a *AdvancedProps) error {
 			}
 		}
 	}
-	// 字号是长度值（与 typography 同一口径，允许 px/rem/em/vw/% 与 clamp）。
+	// 字号与行高共用排版长度校验，允许无单位行高和 clamp。
 	for _, field := range []struct {
 		name  string
 		value ResponsiveString
-	}{{"字号", a.FontSize}} {
+	}{{"字号", a.FontSize}, {"行高", a.LineHeight}} {
 		for _, v := range field.value.Values() {
 			if v != "" && !isTypographyValue(v) {
 				return fmt.Errorf("无效的%s: %q", field.name, v)
@@ -238,7 +238,7 @@ func geometryDeclarations(a *AdvancedProps) (out [3][]string) {
 			prop  string
 			value ResponsiveString
 		}{
-			{"font-size", a.FontSize}, {"color", a.Color},
+			{"font-size", a.FontSize}, {"line-height", a.LineHeight}, {"color", a.Color},
 			{"background-color", a.BackgroundColor},
 		} {
 			if v := field.value.Values()[i]; v != "" {

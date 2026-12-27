@@ -77,7 +77,7 @@
                     chips.forEach(function (ch) {
                         var btn = document.createElement('button');
                         btn.type = 'button';
-                        btn.className = 'sky-ce-chip';
+                        btn.className = 'sky-ce-chip btn btn-secondary btn-sm';
                         btn.textContent = ch.label + ' ×';
                         btn.addEventListener('click', function () { ch.clear(); applyAll(); });
                         activeBar!.appendChild(btn);
@@ -85,7 +85,7 @@
                     if (chips.length > 0) {
                         var clr = document.createElement('button');
                         clr.type = 'button';
-                        clr.className = 'sky-ce-chip';
+                        clr.className = 'sky-ce-chip btn btn-secondary btn-sm';
                         clr.textContent = host.dataset.ceClearText || 'Clear';
                         clr.addEventListener('click', function () {
                             chips.forEach(function (c) { c.clear(); });
@@ -113,14 +113,35 @@
                 });
             }
 
-            viewBtns.forEach(function (btn) {
-                btn.addEventListener('click', function () {
-                    var cols = btn.dataset.ceView || '3';
-                    host.classList.remove('cols-2', 'cols-3', 'cols-4', 'cols-list');
-                    host.classList.add('cols-' + cols);
-                    viewBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+            // 只在当前断点可用的布局中选择。缩窄时临时降列，放宽时恢复访客选择。
+            const mobile = window.matchMedia('(max-width: 767px)');
+            const compact = window.matchMedia('(max-width: 1024px)');
+            const controls = host.querySelector<HTMLElement>('.sky-ce-cols');
+            let preferred = host.dataset.ceCols || '3';
+            const syncColumns = () => {
+                const allowed = compact.matches ? ['1','2','list'] : ['2','3','4','list'];
+                const selected = allowed.includes(preferred) ? preferred : mobile.matches ? '1' : '2';
+                host.classList.remove('cols-1', 'cols-2', 'cols-3', 'cols-4', 'cols-list');
+                host.classList.add('cols-' + selected);
+                viewBtns.forEach(btn => {
+                    const choice = btn.dataset.ceView || '';
+                    btn.hidden = !allowed.includes(choice);
+                    btn.classList.toggle('is-active',choice===selected);
+                    btn.setAttribute('aria-pressed',String(choice===selected));
                 });
-            });
+                if (controls) controls.hidden = false;
+            };
+            viewBtns.forEach(btn => btn.addEventListener('click', () => {
+                if (btn.hidden) return;
+                preferred = btn.dataset.ceView || preferred;
+                syncColumns();
+            }));
+            const events = new AbortController();
+            const options = { signal: events.signal };
+            mobile.addEventListener('change',syncColumns,options);
+            compact.addEventListener('change',syncColumns,options);
+            host.addEventListener('wb:node-dispose', () => events.abort(),options);
+            syncColumns();
 
             var drawer = host.querySelector<HTMLElement>('[data-ce-panel]');
             var setDrawerOpen = function (open: boolean) {
@@ -139,7 +160,7 @@
                     setDrawerOpen(false);
                     if (openBtn) openBtn.focus();
                 }
-            });
+            }, options);
             document.addEventListener('click', function (e: MouseEvent) {
                 if (!host.classList.contains('is-drawer-open')) return;
                 var target = e.target as Node | null;
@@ -147,6 +168,6 @@
                 if (drawer && drawer.contains(target)) return;
                 if (openBtn && openBtn.contains(target)) return;
                 setDrawerOpen(false);
-            });
+            }, options);
         });
     }

@@ -152,5 +152,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed accordion.jet
+//go:embed accordion.html
 var accordionTemplate string

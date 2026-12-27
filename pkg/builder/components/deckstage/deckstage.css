@@ -1,0 +1,435 @@
+/* core.deckstage 叠卡展台：左侧不对称叠卡（前卡左移淡化、后卡右叠）+ 右侧同步详情卡 + 可选筛选条。 */
+
+& {
+  --ds-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --ds-accent: {{accent}};
+  --ds-ratio: {{ratio}};
+  --ds-radius: calc(var(--sky-radius-xl, 12px) + 8px);
+  --ds-card-bg: var(--sky-c-surface, #fff);
+  --ds-text: var(--sky-c-text, #111827);
+  --ds-mute: var(--sky-c-text-mute, #6b7280);
+  --ds-border: var(--sky-c-border, #e5e7eb);
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  overflow-x: clip;
+  outline: none;
+  color: var(--ds-text);
+}
+
+&:focus-visible {
+  @focus-outline;
+}
+
+&.is-empty-hidden {
+  display: none;
+}
+
+& .sky-ds-empty {
+  margin: 0;
+  padding: 40px 24px;
+  text-align: center;
+  color: var(--ds-mute);
+  border: 1px dashed var(--ds-border);
+  border-radius: var(--ds-radius);
+}
+
+& .sky-ds-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.38fr) minmax(280px, 0.92fr);
+  gap: 32px;
+  align-items: center;
+  padding: 18px 8px 16px;
+}
+
+/* 左侧不对称叠卡舞台 */
+& .sky-ds-stage {
+  position: relative;
+  min-width: 0;
+  padding: 24px 0 18px;
+  cursor: grab;
+  touch-action: pan-y;
+}
+
+&.is-dragging .sky-ds-stage {
+  cursor: grabbing;
+}
+
+& .sky-ds-deck {
+  position: relative;
+  display: grid;
+  align-items: center;
+  justify-items: center;
+  min-height: 430px;
+}
+
+& .sky-ds-card {
+  grid-area: 1 / 1;
+  width: min(74%, 290px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px 12px 14px;
+  border-radius: var(--ds-radius);
+  background: var(--ds-card-bg);
+  border: 1px solid var(--ds-border);
+  box-shadow: 0 22px 50px -18px rgba(15, 23, 42, 0.22), 0 4px 12px rgba(15, 23, 42, 0.06);
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: pointer;
+  transform-origin: center center;
+  transition: transform 520ms var(--ds-ease), opacity 420ms var(--ds-ease), box-shadow 420ms var(--ds-ease), filter 420ms var(--ds-ease);
+  will-change: transform, opacity;
+}
+
+&.is-dragging .sky-ds-card {
+  transition: none;
+}
+
+& .sky-ds-card.is-filtered-out {
+  opacity: 0 !important;
+  pointer-events: none;
+  transform: translateX(-48%) scale(0.76) !important;
+  z-index: 0 !important;
+}
+
+& .sky-ds-card[data-ds-side="active"] {
+  transform: translateX(-18%) rotate(0deg) scale(1);
+  opacity: 1;
+  z-index: 60;
+  box-shadow: 0 28px 64px -20px rgba(15, 23, 42, 0.28), 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+/* 上一张/前卡：向左拉出并明显淡化 */
+& .sky-ds-card[data-ds-side="prev"] {
+  transform: translateX(calc(-18% + var(--ds-off, -1) * 82%)) rotate(calc(var(--ds-off, -1) * 2.2deg)) scale(max(0.74, calc(0.92 - (var(--ds-abs, 1) - 1) * 0.08)));
+  opacity: max(0, calc(0.42 - (var(--ds-abs, 1) - 1) * 0.34));
+  z-index: calc(40 - var(--ds-abs, 1));
+  filter: saturate(0.65);
+}
+
+/* 后续待看卡：向右紧凑阶梯层叠 */
+& .sky-ds-card[data-ds-side="next"] {
+  transform: translateX(calc(-18% + var(--ds-off, 1) * 27%)) rotate(calc(var(--ds-off, 1) * 1.5deg)) scale(max(0.7, calc(1 - var(--ds-abs, 1) * 0.075)));
+  opacity: max(0.18, calc(1 - var(--ds-abs, 1) * 0.14));
+  z-index: calc(50 - var(--ds-abs, 1));
+}
+
+@hover &:not(.is-dragging) .sky-ds-card[data-ds-side="next"]:not(.is-filtered-out):hover {
+  filter: brightness(1.02);
+  box-shadow: 0 28px 60px -18px rgba(15, 23, 42, 0.26);
+}
+
+& .sky-ds-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: var(--ds-ratio);
+  overflow: hidden;
+  border-radius: calc(var(--ds-radius) - 8px);
+  background: var(--sky-c-surface-muted, #f3f4f6);
+}
+
+& .sky-ds-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  pointer-events: none;
+}
+
+& .sky-ds-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px;
+}
+
+& .sky-ds-card-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.01em;
+  color: var(--ds-text);
+}
+
+& .sky-ds-card-sub {
+  margin: 0;
+  font-size: 0.78rem;
+  color: var(--ds-mute);
+}
+
+& .sky-ds-card-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 2px 0;
+  border-top: 1px solid var(--ds-border);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--ds-mute);
+}
+
+& .sky-ds-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #111827;
+  color: #ffffff;
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+& .sky-ds-cat {
+  text-transform: uppercase;
+  font-size: 0.65rem;
+}
+
+& .sky-ds-nav {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-start;
+  gap: 8px;
+  padding-left: 8px;
+  z-index: 70;
+}
+
+& .sky-ds-arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border-radius: 999px;
+  border: 1px solid var(--ds-border);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--ds-text);
+  box-shadow: 0 8px 20px -10px rgba(15, 23, 42, 0.2);
+  cursor: pointer;
+  transition: transform 180ms var(--ds-ease), background 180ms var(--ds-ease), opacity 180ms var(--ds-ease);
+}
+
+& .sky-ds-arrow:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+@hover & .sky-ds-arrow:not(:disabled):hover {
+  background: #ffffff;
+  transform: translateY(-1px);
+}
+
+& .sky-ds-arrow-icon {
+  width: 16px;
+  height: 16px;
+  display: block;
+}
+
+/* 右侧详情白卡 */
+& .sky-ds-detail {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 28px 28px 24px;
+  border-radius: calc(var(--ds-radius) + 4px);
+  border: 1px solid var(--ds-border);
+  min-width: 0;
+  min-height: 340px;
+  @if styleCard
+  background: #ffffff;
+  box-shadow: 0 28px 70px -28px rgba(15, 23, 42, 0.22), 0 4px 16px rgba(15, 23, 42, 0.05);
+  @endif
+  @if styleGlass
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  @endif
+  @if styleSurface
+  background: var(--sky-c-surface, #fff);
+  box-shadow: var(--sky-shadow-lg, 0 10px 28px rgba(0,0,0,0.16));
+  @endif
+}
+
+& .sky-ds-counter {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--ds-mute);
+}
+
+& .sky-ds-panels {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+& .sky-ds-panel {
+  display: none;
+  flex: 1;
+  flex-direction: column;
+  gap: 12px;
+}
+
+& .sky-ds-panel.is-active {
+  display: flex;
+  animation: sky-ds-panel-in 380ms var(--ds-ease) both;
+}
+
+@keyframes sky-ds-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+& .sky-ds-sub {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--ds-mute);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+& .sky-ds-title {
+  margin: 0;
+  font-size: clamp(1.45rem, 2.5vw, 2.05rem);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  color: var(--ds-text);
+}
+
+& .sky-ds-desc {
+  margin: 4px 0 0;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--ds-mute);
+}
+
+& .sky-ds-foot {
+  margin-top: auto;
+  padding-top: 18px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid var(--ds-border);
+}
+
+& .sky-ds-meta-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+}
+
+& .sky-ds-meta {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  color: var(--ds-mute);
+  overflow-wrap: anywhere;
+  word-break: normal;
+}
+
+& .sky-ds-detail-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--sky-c-surface-muted, #f3f4f6);
+  color: var(--ds-text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+& .sky-ds-btn {
+  white-space: normal;
+  gap: 6px;
+  flex: none;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: var(--ds-accent);
+  color: var(--sky-c-on-primary, #fff);
+  font-size: 0.85rem;
+  font-weight: 600;
+  transition: transform 180ms var(--ds-ease), opacity 180ms var(--ds-ease);
+}
+
+@hover & .sky-ds-btn:hover {
+  transform: translateY(-1px);
+  opacity: 0.92;
+}
+
+/* 底部分类筛选条 */
+& .sky-ds-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  padding: 6px;
+  border-radius: 999px;
+  border: 1px solid var(--ds-border);
+  background: rgba(255, 255, 255, 0.82);
+  width: fit-content;
+  max-width: 100%;
+}
+
+& .sky-ds-filter {
+  border: 0;
+  background: transparent;
+  color: var(--ds-mute);
+  padding: 7px 14px;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 220ms var(--ds-ease), color 220ms var(--ds-ease);
+}
+
+& .sky-ds-filter.is-active {
+  background: var(--ds-accent);
+  color: var(--sky-c-on-primary, #fff);
+  font-weight: 600;
+}
+
+@hover & .sky-ds-filter:not(.is-active):hover {
+  background: rgba(15, 23, 42, 0.05);
+  color: var(--ds-text);
+}
+
+/* 窄容器 / 移动端响应式 */
+@container (width < 820px) & .sky-ds-layout {
+  grid-template-columns: 1fr;
+  gap: 20px;
+}
+
+@container (width < 820px) & .sky-ds-deck {
+  min-height: 380px;
+}
+
+@container (width < 820px) & .sky-ds-card {
+  width: min(72%, 260px);
+}
+
+@container (width < 820px) & .sky-ds-detail {
+  min-height: 0;
+  padding: 22px 20px;
+}

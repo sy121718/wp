@@ -60,10 +60,12 @@
             "mode": "plaintext",
             "plainTag": "p",
             "text": "01 商品确认　·　02 收货与结算　·　03 订单结果",
-            "color": "#73747a",
-            "typography": {
-              "desktop": {
-                "fontSize": "12px"
+            "advanced": {
+              "color": {
+                "desktop": "#73747a"
+              },
+              "fontSize": {
+                "desktop": "12px"
               }
             }
           }
@@ -75,15 +77,19 @@
           "props": {
             "tag": "h1",
             "text": "每一件心意，都值得认真对待。",
-            "color": "#202124",
-            "weight": "600",
-            "typography": {
-              "desktop": {
-                "fontSize": "36px",
-                "lineHeight": "1.2"
+            "advanced": {
+              "color": {
+                "desktop": "#202124"
               },
-              "mobile": {
-                "fontSize": "28px"
+              "fontWeight": {
+                "desktop": "600"
+              },
+              "fontSize": {
+                "desktop": "36px",
+                "mobile": "28px"
+              },
+              "lineHeight": {
+                "desktop": "1.2"
               }
             }
           }
@@ -96,7 +102,11 @@
             "mode": "plaintext",
             "plainTag": "p",
             "text": "先确认商品，再填写收货信息。数量与金额会按最新购物车更新。",
-            "color": "#73747a"
+            "advanced": {
+              "color": {
+                "desktop": "#73747a"
+              }
+            }
           }
         }
       ]
@@ -162,11 +172,18 @@
                 "gap": "20px"
               }
             },
-            "visual": {
-              "bgColor": "#ffffff",
-              "radius": "20px"
-            },
             "advanced": {
+              "backgroundColor": {
+                "desktop": "#ffffff"
+              },
+              "radius": {
+                "desktop": {
+                  "topLeft": "20px",
+                  "topRight": "20px",
+                  "bottomRight": "20px",
+                  "bottomLeft": "20px"
+                }
+              },
               "padding": {
                 "desktop": {
                   "top": "28px",
@@ -217,11 +234,18 @@
                 "gap": "20px"
               }
             },
-            "visual": {
-              "bgColor": "#ffffff",
-              "radius": "20px"
-            },
             "advanced": {
+              "backgroundColor": {
+                "desktop": "#ffffff"
+              },
+              "radius": {
+                "desktop": {
+                  "topLeft": "20px",
+                  "topRight": "20px",
+                  "bottomRight": "20px",
+                  "bottomLeft": "20px"
+                }
+              },
               "padding": {
                 "desktop": {
                   "top": "28px",
@@ -246,11 +270,15 @@
               "props": {
                 "tag": "h2",
                 "text": "收货与结算",
-                "weight": "600",
-                "color": "#202124",
-                "typography": {
-                  "desktop": {
-                    "fontSize": "24px"
+                "advanced": {
+                  "color": {
+                    "desktop": "#202124"
+                  },
+                  "fontWeight": {
+                    "desktop": "600"
+                  },
+                  "fontSize": {
+                    "desktop": "24px"
                   }
                 }
               }

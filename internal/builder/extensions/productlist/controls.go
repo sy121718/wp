@@ -1,7 +1,6 @@
 package productlist
 
 import (
-	"fmt"
 	"net/url"
 	"sort"
 	"strconv"
@@ -11,7 +10,7 @@ import (
 	"go_wp/pkg/pagination"
 )
 
-func buildFilterSections(p *Props, ctx *core.RenderContext, lc linkContext, view *View) []FilterSection {
+func buildFilterSections(p *Props, lc linkContext, view *View) []FilterSection {
 	if p == nil {
 		return nil
 	}
@@ -32,7 +31,7 @@ func buildFilterSections(p *Props, ctx *core.RenderContext, lc linkContext, view
 		childrenOf := childrenIndex(options.Categories)
 
 		multi := strings.TrimSpace(p.CategoryMulti) != "off"
-		section := FilterSection{Title: "分类", Kind: "categories", Render: renderTree, CaretIcon: p.CaretIcon, Multi: multi}
+		section := FilterSection{Kind: "categories", Render: renderTree, CaretIcon: p.CaretIcon, Multi: multi}
 		for _, item := range options.Categories {
 			override := url.Values{}
 
@@ -52,14 +51,21 @@ func buildFilterSections(p *Props, ctx *core.RenderContext, lc linkContext, view
 		for i, item := range options.Categories {
 			byID[item.ID] = section.Options[i]
 		}
-		section.Tree = buildFilterTree(options.Categories, selected, childrenOf, byID, p.CaretIcon, multi)
+		icon := p.CaretIcon
+		if icon == "" {
+			icon = "chevron-right"
+		}
+		if icon != "none" {
+			section.CaretSVG, _ = core.IconSVGClass(icon, "sky-product-list-node-caret")
+		}
+		section.Tree = buildFilterTree(options.Categories, selected, childrenOf, byID, multi)
 		sections = append(sections, section)
 	}
 
 	if wanted["brands"] && len(options.Brands) > 0 {
 		view.ShowBrands = true
 		selected := selectedIDs(p.FilterBrandIDs, p.FilterBrandID)
-		section := FilterSection{Title: "品牌", Kind: "brands", Render: renderButtons}
+		section := FilterSection{Kind: "brands", Render: renderButtons}
 		for _, item := range options.Brands {
 			override := url.Values{}
 			override.Set(filterKeyBrandIDs, strings.Join(toggleID(selected, item.ID), ","))
@@ -73,7 +79,7 @@ func buildFilterSections(p *Props, ctx *core.RenderContext, lc linkContext, view
 	if wanted["tags"] && len(options.Tags) > 0 {
 		view.ShowTags = true
 		selected := selectedIDs(p.FilterTagIDs, p.FilterTagID)
-		section := FilterSection{Title: "标签", Kind: "tags", Render: renderButtons}
+		section := FilterSection{Kind: "tags", Render: renderButtons}
 		for _, item := range options.Tags {
 			override := url.Values{}
 			override.Set(filterKeyTagIDs, strings.Join(toggleID(selected, item.ID), ","))
@@ -86,16 +92,13 @@ func buildFilterSections(p *Props, ctx *core.RenderContext, lc linkContext, view
 
 	if wanted["attributes"] {
 
-		current := parseOptionPairs(p.FilterOptions)
+		current := parseQuery(lc.pushQuery)
 		for _, group := range options.Attributes {
 			if len(group.Values) == 0 {
 				continue
 			}
 			view.ShowAttributes = true
-			selected := map[string]bool{}
-			for _, key := range current[group.Key] {
-				selected[key] = true
-			}
+			selected := selectedIDs(current.Get(optionFilterPrefix+group.Key), "")
 			section := FilterSection{Title: group.Name, Kind: "attributes", Render: renderButtons}
 			for _, value := range group.Values {
 				override := url.Values{}
@@ -137,6 +140,7 @@ type FilterSection struct {
 	Tree []TreeItem
 
 	CaretIcon string
+	CaretSVG  string
 
 	Multi bool
 }
@@ -151,11 +155,8 @@ type TreeItem struct {
 
 	State string
 
-	OpenTags string
-
-	MidTags string
-
-	CloseTags string
+	Children []TreeItem
+	Open     bool
 }
 
 const (
@@ -166,7 +167,7 @@ const (
 	stateNone = "none"
 )
 
-func buildFilterTree(options []core.CollectionFilterChoice, selected map[string]bool, childrenOf map[string][]string, opts map[string]ControlOption, caretIcon string, multi bool) []TreeItem {
+func buildFilterTree(options []core.CollectionFilterChoice, selected map[string]bool, childrenOf map[string][]string, opts map[string]ControlOption, multi bool) []TreeItem {
 	if len(options) == 0 {
 		return nil
 	}
@@ -187,101 +188,34 @@ func buildFilterTree(options []core.CollectionFilterChoice, selected map[string]
 		}
 		children[opt.ParentID] = append(children[opt.ParentID], opt)
 	}
-	out := make([]TreeItem, 0, len(options))
-
-	var walk func(opt core.CollectionFilterChoice, depth int, seen map[string]bool) (allSel, anySel bool)
-	walk = func(opt core.CollectionFilterChoice, depth int, seen map[string]bool) (allSel, anySel bool) {
-		idx := len(out)
-		// 交互时用同一棵真实子树切换，不从构建时的筛选差集反推节点身份。
+	// 层级和选中状态用于同一份可访问的原生分类树，标记由模板递归渲染。
+	var walk func(opt core.CollectionFilterChoice, depth int) TreeItem
+	walk = func(opt core.CollectionFilterChoice, depth int) TreeItem {
 		subtree := append([]string{opt.ID}, collectSubtree(opt.ID, childrenOf)...)
-		out = append(out, TreeItem{Option: opts[opt.ID], ID: opt.ID, Subtree: strings.Join(subtree, ","), Depth: depth})
-		kids, hasKids := children[opt.ID]
-
-		if depth >= maxFilterTreeDepth {
-			hasKids = false
+		item := TreeItem{
+			Option: opts[opt.ID], ID: opt.ID, Subtree: strings.Join(subtree, ","),
+			Depth: depth, State: stateNone, Open: selected[opt.ID],
 		}
-		childAll, childAny := true, false
-		if hasKids {
-			next := make(map[string]bool, len(seen)+1)
-			for k := range seen {
-				next[k] = true
-			}
-			next[opt.ID] = true
-			for _, child := range kids {
-				if next[child.ID] {
-					continue
-				}
-				a, y := walk(child, depth+1, next)
-				if !a {
-					childAll = false
-				}
-				if y {
-					childAny = true
-				}
+		all := selected[opt.ID]
+		if depth < maxFilterTreeDepth {
+			for _, child := range children[opt.ID] {
+				sub := walk(child, depth+1)
+				item.Children = append(item.Children, sub)
+				all = all && sub.State == stateAll
+				item.Open = item.Open || sub.Open
 			}
 		}
-
-		state := stateNone
-		if !multi {
-
-			if selected[opt.ID] {
-				state = stateAll
-			}
-		} else if selected[opt.ID] && childAll {
-			state = stateAll
-			allSel, anySel = true, true
-		} else if selected[opt.ID] || childAny {
-			state = statePartial
-			anySel = true
+		switch {
+		case all || !multi && selected[opt.ID]:
+			item.State = stateAll
+		case multi && item.Open:
+			item.State = statePartial
 		}
-		item := &out[idx]
-		item.State = state
-		if hasKids {
-			openAttr := ""
-			if state != stateNone {
-				openAttr = " open"
-			}
-			item.OpenTags = fmt.Sprintf(
-				"<li class=\"sky-product-list-node\" data-depth=\"%d\" data-state=\"%s\">"+
-					"<details class=\"sky-product-list-node-group\"%s>"+
-					"<summary class=\"sky-product-list-node-caret-row\">",
-				depth, state, openAttr)
-
-			item.MidTags = "</summary><ul class=\"sky-product-list-node-children\">"
-
-			item.CloseTags = ""
-
-			iconName := "chevron-right"
-			if caretIcon != "" {
-				iconName = caretIcon
-			}
-			if iconName != "none" {
-				if svg, ok := core.IconSVGClass(iconName, "sky-product-list-node-caret"); ok {
-					item.OpenTags += svg
-				}
-			}
-		} else {
-			item.OpenTags = fmt.Sprintf("<li class=\"sky-product-list-node\" data-depth=\"%d\" data-state=\"%s\">", depth, state)
-			item.CloseTags = "</li>"
-		}
-		return allSel, anySel
+		return item
 	}
+	out := make([]TreeItem, 0, len(roots))
 	for _, root := range roots {
-		walk(root, 0, map[string]bool{})
-	}
-
-	for i := range out {
-		var drop int
-		if i+1 < len(out) {
-			if drop = out[i].Depth - out[i+1].Depth; drop < 0 {
-				drop = 0
-			}
-		} else {
-			drop = out[i].Depth
-		}
-		if drop > 0 {
-			out[i].CloseTags += strings.Repeat("</ul></details></li>", drop)
-		}
+		out = append(out, walk(root, 0))
 	}
 	return out
 }
@@ -454,20 +388,22 @@ func buildPageSizeOptions(p *Props, lc linkContext, view *View) []ControlOption 
 
 func buildColumnOptions(p *Props, lc linkContext, view *View) []ControlOption {
 	current := effectiveColumns(p)
-	type item struct{ key, label string }
-	items := []item{
-		{LayoutList, "列表"}, {"2", "2 列"}, {"3", "3 列"}, {"4", "4 列"},
-	}
-	out := make([]ControlOption, 0, len(items))
-	for _, it := range items {
-		override := url.Values{}
-		if it.key == LayoutList {
-			override.Set("layout", LayoutList)
-		} else {
-			override.Set("layout", LayoutGrid)
-			override.Set("columns", it.key)
+	list := effectiveLayout(p) == LayoutList
+	out := []ControlOption{controlOption(lc, LayoutList, list, url.Values{"layout": {LayoutList}})}
+	// 同一组入口保留常用列数和作者任一断点设定的列数。
+	counts := [13]bool{2: true, 3: true, 4: true}
+	for _, value := range []string{p.Columns, p.ColumnsTablet, p.ColumnsMobile} {
+		if n := columnCount(value); n > 0 {
+			counts[n] = true
 		}
-		out = append(out, controlOption(lc, it.label, current == it.key, override))
+	}
+	for n, show := range counts {
+		if !show {
+			continue
+		}
+		key := strconv.Itoa(n)
+		override := url.Values{"layout": {LayoutGrid}, "columns": {key}}
+		out = append(out, controlOption(lc, key, !list && current == key, override))
 	}
 	view.ShowColumns = true
 	return out
@@ -540,7 +476,6 @@ func buildPriceSection(p *Props, lc linkContext, view *View) {
 		view.PriceToValue = trimNumber(*currentMax)
 	}
 
-	view.PriceFormAction = lc.pushURL(url.Values{})
 }
 
 func priceSliderVisible(p *Props, ranges []string) bool {
@@ -617,49 +552,26 @@ func pageOverride(page int) url.Values {
 	return v
 }
 
-func pageItems(lc linkContext, page, totalPages int) ([]ControlOption, []bool) {
-	win := pagination.Window(page, totalPages)
-	if len(win) == 0 {
-		return nil, nil
-	}
-	items := make([]ControlOption, 0, len(win))
-	gaps := make([]bool, 0, len(win))
-	pendingGap := false
-	for _, it := range win {
-		if it.Gap {
-			pendingGap = true
-			continue
-		}
-		gaps = append(gaps, pendingGap)
-		pendingGap = false
-		items = append(items, controlOption(lc, strconv.Itoa(it.Page), it.Page == page, pageOverride(it.Page)))
-	}
-	return items, gaps
+type catalogPageItem struct {
+	Gap  bool
+	Link ControlOption
 }
 
-func parseOptionPairs(raw string) map[string][]string {
-	out := map[string][]string{}
-	seen := map[string]map[string]bool{}
-	for _, pair := range strings.Split(raw, ",") {
-		key, values, ok := strings.Cut(strings.TrimSpace(pair), ":")
-		if !ok {
-			continue
-		}
-		key = strings.TrimSpace(key)
-		if key == "" {
-			continue
-		}
-		if seen[key] == nil {
-			seen[key] = map[string]bool{}
-		}
-		for _, value := range strings.Split(values, ",") {
-			value = strings.TrimSpace(value)
-			if value == "" || seen[key][value] {
-				continue
-			}
-			seen[key][value] = true
-			out[key] = append(out[key], value)
-		}
+func (v *View) setPager(lc linkContext, pg pagination.Page) {
+	v.Page, v.TotalPages = pg.Page, pg.Pages
+	v.HasPrev, v.HasNext = pg.HasPrev, pg.HasNext
+	v.PrevPage, v.NextPage = pg.PrevPage, pg.NextPage
+	if pg.HasPrev {
+		v.PrevLink = controlOption(lc, "", false, pageOverride(pg.PrevPage))
 	}
-	return out
+	if pg.HasNext {
+		v.NextLink = controlOption(lc, "", false, pageOverride(pg.NextPage))
+	}
+	for _, it := range pg.Items {
+		item := catalogPageItem{Gap: it.Gap}
+		if !it.Gap {
+			item.Link = controlOption(lc, strconv.Itoa(it.Page), it.Current, pageOverride(it.Page))
+		}
+		v.PageItems = append(v.PageItems, item)
+	}
 }

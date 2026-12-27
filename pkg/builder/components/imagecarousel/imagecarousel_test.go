@@ -363,3 +363,23 @@ func TestControlsExposeEffectAndStep(t *testing.T) {
 		t.Errorf("一次切换张数应是 1~6 的滑块：%+v", step)
 	}
 }
+
+func TestMobilePicture(t *testing.T) {
+	const media = `<source media="(max-width: 767px)" srcset="https://example.com/small.jpg">`
+	for _, test := range []struct {
+		effect  string
+		sources int
+	}{{"slide", 1}, {"fade", 2}} {
+		props := `{"effect":"` + test.effect + `","items":[{"url":"https://example.com/full.jpg","mobileUrl":"https://example.com/small.jpg"},{"url":"https://example.com/large.jpg"}]}`
+		html := compileDoc(t, props).HTML
+		if strings.Count(html, media) != test.sources || strings.Count(html, "<picture") != test.sources || strings.Count(html, `src="https://example.com/full.jpg"`) != test.sources || !strings.Contains(html, `src="https://example.com/large.jpg"`) {
+			t.Errorf("%s 响应式图片或占位图未按设备切换", test.effect)
+		}
+	}
+	for _, invalid := range []string{"//evil.org/one.jpg", "https://u:p@example.org/a.png", "javascript:alert(1)", "data:image/png;base64,AA", "/safe.jpg,https://evil.org/a.png", "/x.jpg 2x", "#jump"} {
+		node := &core.Node{ID: "car", Type: imagecarousel.Type, Props: json.RawMessage(`{"items":[{"url":"https://example.com/a.jpg","mobileUrl":"` + invalid + `"}]}`)}
+		if imagecarousel.Widget.Validate(node, map[string]bool{}) == nil {
+			t.Errorf("手机图片未拦截 %q", invalid)
+		}
+	}
+}

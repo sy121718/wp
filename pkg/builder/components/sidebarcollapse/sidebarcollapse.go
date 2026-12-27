@@ -148,5 +148,5 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed sidebarcollapse.jet
+//go:embed sidebarcollapse.html
 var sidebarcollapseTemplate string

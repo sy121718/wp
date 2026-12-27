@@ -217,5 +217,5 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed dockmenu.jet
+//go:embed dockmenu.html
 var dockmenuTemplate string

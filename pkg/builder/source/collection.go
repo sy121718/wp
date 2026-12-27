@@ -30,6 +30,9 @@ type CollectionSchemaProvider interface {
 type CollectionQuery struct {
 	Filter map[string]string
 
+	// OrderBy 由集合源验证，在限定条数和偏移之前按全量候选排序。
+	OrderBy string
+
 	Offset int
 
 	Limit int

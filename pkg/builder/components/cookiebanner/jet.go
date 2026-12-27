@@ -24,7 +24,11 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) { compileCSS(id, p, b) 
 
 // DeclareFeatures 把增强脚本要读的属性登记进编译期特征表。
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	return []string{"data-cookie-banner"}, nil
+	classes = []string{"btn", "btn-primary"}
+	if v.HasReject {
+		classes = append(classes, "btn-secondary")
+	}
+	return []string{"data-cookie-banner"}, classes
 }
 
 func BuildView(p *Props) View {

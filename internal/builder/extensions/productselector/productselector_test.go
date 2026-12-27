@@ -280,3 +280,20 @@ func TestSafeSwatchColorUsesCoreCSSWhitelist(t *testing.T) {
 		}
 	}
 }
+
+func TestSpecificProductFieldBindings(t *testing.T) {
+	const id = "3b01b1d1-457b-4bb7-9efa-91f58ed2dc34"
+	for _, target := range []string{id, ""} {
+		refs, err := Widget.FieldBindings(&core.Node{ID: "s", Type: Type, Props: propsOf(t, map[string]any{"productSource": "specific", "productId": target})})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if target == "" {
+			if len(refs) != 0 {
+				t.Fatalf("选品待完成时不应绑定当前商品：%v", refs)
+			}
+		} else if len(refs) != 2 || refs[0].EntityID != id || refs[1].EntityID != id {
+			t.Fatalf("应使用已经指定的商品：%v", refs)
+		}
+	}
+}

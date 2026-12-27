@@ -67,7 +67,6 @@ func TestArticleListCSSContract(t *testing.T) {
 		"background: var(--sky-c-bg-soft, #f4f5f6)",
 
 		".sky-article-list-card[hidden] {",
-		".sky-article-list-pager[hidden] {",
 		"aspect-ratio: 16 / 9",
 	} {
 		if !strings.Contains(out, want) {
@@ -553,13 +552,13 @@ func alRenderTemplateWithT(t *testing.T, v View, translate func(key, fallback st
 		t.Fatal("article_list_card 模板未注册")
 	}
 	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{
-		"article_list.jet":      {Data: []byte(src)},
-		"article_list_card.jet": {Data: []byte(card)},
+		"article_list.html":      {Data: []byte(src)},
+		"article_list_card.html": {Data: []byte(card)},
 	})
 	if err != nil {
 		t.Fatalf("装配组件加载器失败: %v", err)
 	}
-	tpl, err := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"}).GetTemplate("article_list.jet")
+	tpl, err := jetpkg.NewJetSetFromLoader(loader).GetTemplate("article_list.html")
 	if err != nil {
 		t.Fatalf("解析模板失败: %v", err)
 	}
@@ -579,9 +578,9 @@ func TestArticleListTemplatePager(t *testing.T) {
 	for _, want := range []string{
 		`data-sky-al-pager="numbers"`,
 		`data-sky-al-page-size="2"`,
-		`class="sky-article-list-pager" data-sky-al-pager-nav`,
-		`class="sky-article-list-page is-active" data-sky-al-page="1" aria-current="page"`,
-		`class="sky-article-list-page" data-sky-al-page="2"`,
+		`class="sky-article-list-pager pagination-pages" aria-label="分页" data-sky-al-pager-nav`,
+		`class="pagination-btn is-active" data-sky-al-page="1" aria-current="page"`,
+		`class="pagination-btn" data-sky-al-page="2"`,
 	} {
 		if !strings.Contains(html, want) {
 			t.Errorf("分页产物缺少 %q\n%s", want, html)
@@ -666,5 +665,60 @@ func TestArticleListTemplateMeta(t *testing.T) {
 	off := alRenderTemplate(t, alBuild(t, &Props{CollectionSource: SourceArticle, ShowMeta: "off"}, &fakePager{items: pagedArticles()}))
 	if strings.Contains(off, "sky-article-list-meta") {
 		t.Errorf("元信息 off 时不该输出: %s", off)
+	}
+}
+
+func BenchmarkArticleDefaultCSS(b *testing.B) {
+	p := &Props{}
+	b.ReportAllocs()
+	defer b.ReportMetric(float64(len(alCSSFor(p))), "css-bytes")
+	for b.Loop() {
+		_ = alCSSFor(p)
+	}
+}
+
+func BenchmarkArticleDefaultCards(b *testing.B) {
+	p := &Props{DataMode: DataModeStatic, StaticItems: make([]StaticArticle, 12)}
+	for i := range p.StaticItems {
+		p.StaticItems[i].Title = "夏日旅行手记"
+		p.StaticItems[i].Slug = "summer"
+	}
+	n := core.Node{ID: "posts", Type: Type}
+	ctx := core.RenderContext{}
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := BuildView(&n, p, &ctx); err != nil {
+			b.Fatal(err)
+		}
+	}
+}
+
+func TestArticleCardsWithoutDestination(t *testing.T) {
+	title := strings.Repeat("LongTitle", 8)
+	v := alBuild(t, &Props{DataMode: DataModeStatic, StaticItems: []StaticArticle{
+		{Title: title, Excerpt: "完整摘要", FeaturedImage: "/cover.jpg"},
+		{Title: "无封面的文章"},
+	}}, nil)
+	html := alRenderTemplate(t, v)
+	for _, want := range []string{title, "完整摘要", "无封面的文章", "sky-article-list-card is-plain", "loading=\"lazy\""} {
+		if !strings.Contains(html, want) {
+			t.Errorf("静态卡片缺少 %s: %s", want, html)
+		}
+	}
+	if strings.Contains(html, "href=") || strings.Count(html, "<img") != 1 {
+		t.Errorf("未设置 slug 不应产生链接，无图文章不应输出图片: %s", html)
+	}
+}
+
+func TestArticleCardStylesOnlyForEnabledFeatures(t *testing.T) {
+	base := alCSSFor(&Props{})
+	if strings.Contains(base, ".sky-article-list-pager") || !strings.Contains(base, "overflow-wrap: anywhere") {
+		t.Error("普通列表应换行显示长标题和摘要，并省略分页样式")
+	}
+	paged := alCSSFor(&Props{Display: DisplayPaged, ColumnsMobile: "2", CardGap: "9px"})
+	for _, want := range []string{".sky-article-list-pager {", "justify-content: center", "repeat(2, minmax(0, 1fr))", "gap: 9px;"} {
+		if !strings.Contains(paged, want) {
+			t.Errorf("分页列表缺少样式 %s", want)
+		}
 	}
 }

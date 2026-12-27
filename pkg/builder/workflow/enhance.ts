@@ -7,40 +7,11 @@
 // 编辑器画布不执行：预览产物带 data-wb-wf-preview，见到即整体跳过（否则 hide / load /
 // goto 会在作者编辑时把画布搅乱）。
 
-interface WfCond {
-    source: string;
-    key?: string;
-    op: string;
-    value?: string;
-    value2?: string;
-}
-
-interface WfGroup {
-    match?: string;
-    negate?: boolean;
-    leaves?: WfCond[];
-    groups?: WfGroup[];
-}
-
-interface WfAction {
-    type: string;
-    target?: string;
-    value?: string;
-}
-
-interface WfTrigger {
-    type: string;
-    target?: string;
-    value?: string;
-    block?: boolean;
-}
-
-interface WfRule {
-    trigger: WfTrigger;
-    when?: WfGroup;
-    actions: WfAction[];
-    once?: boolean;
-}
+type WfRule = import('../editor/src/js/editor/contracts.generated.d.ts').WorkflowRule;
+type WfAction = import('../editor/src/js/editor/contracts.generated.d.ts').Action;
+type WfTrigger = WfRule['trigger'];
+type WfGroup = NonNullable<WfRule['when']>;
+type WfCond = import('../editor/src/js/editor/contracts.generated.d.ts').CondLeaf;
 
 interface WfContext {
     el: HTMLElement | null;
@@ -54,14 +25,11 @@ interface WfRuntime {
 }
 
 var wfScriptsBound = false;
-interface WfSubmitBinding {
-    eligible: () => boolean;
-    fire: () => void;
-}
-
-// 表单和请求分别关联；不同表单、同表单多规则及乱序响应互不覆盖。
-var wfSubmitBindings = new WeakMap<HTMLFormElement, WfSubmitBinding[]>();
-var wfPendingSubmits = new WeakMap<object, { owner: HTMLFormElement; bindings: WfSubmitBinding[] }>();
+// 每个请求捕获提交当时的动作分支，表单重置或乱序响应不影响本次选择。
+type WfCommit = () => void;
+var wfClicks = new WeakMap<HTMLElement, Array<(ev: MouseEvent) => void>>();
+var wfSubmitBindings = new WeakMap<HTMLFormElement, Array<() => WfCommit | undefined>>();
+var wfPendingSubmits = new WeakMap<object, { owner: HTMLFormElement; commits: WfCommit[] }>();
 
 function initWorkflows(): void {
     var scripts = wfToArray(document.querySelectorAll('script[data-wb-wf]')) as HTMLScriptElement[];
@@ -89,7 +57,7 @@ function initWorkflows(): void {
     (window as any).__wbWorkflow = {
         init: initWorkflows,
         evaluate: wfMatchGroup,
-        run: wfRunActions
+        run: (rule: WfRule) => wfRunActions(rule.actions || [])
     } as WfRuntime;
 }
 
@@ -107,21 +75,45 @@ function wfToArray(list: NodeListOf<Element> | null): Element[] {
     return list ? [].slice.call(list) : [];
 }
 
+// 每个节点只监听一次。外部已经阻止的事件不处理，节点自己的拦截不影响后续规则。
+function wfBindClick(el: HTMLElement, run: (ev: MouseEvent) => void): void {
+    const existing = wfClicks.get(el);
+    if (existing) {
+        existing.push(run);
+        return;
+    }
+    const handlers = [run];
+    wfClicks.set(el, handlers);
+    el.addEventListener('click', (ev: MouseEvent) => {
+        if (ev.defaultPrevented || ev.button && ev.button !== 0) return;
+        if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+        // 弹窗内的操作不应冒泡到背后页面的开窗规则。
+        if (typeof Element !== 'undefined' && ev.target instanceof Element &&
+            ev.target.closest('dialog') !== el.closest('dialog')) return;
+        for (const handle of handlers) handle(ev);
+    });
+}
+
 // wfBindRule 把一条规则挂到它的触发条件上；once 规则执行后自行解绑。
 function wfBindRule(rule: WfRule, script: HTMLElement): void {
-    if (!rule || !rule.trigger || !rule.actions) return;
+    if (!rule || rule.disabled || !rule.trigger || !Array.isArray(rule.actions) || !rule.actions.length) return;
     var ctx: WfContext = { el: wfTriggerElement(rule.trigger, script), form: null };
     ctx.form = ctx.el && ctx.el.closest ? (ctx.el.closest('form') as HTMLFormElement) : null;
     var fired = false;
 
-    function fire(): void {
-        if (!fired && wfMatchGroup(rule.when, ctx)) run();
+    function prepare(): WfCommit | undefined {
+        if (fired) return;
+        const actions = wfMatchGroup(rule.when, ctx) ? rule.actions : rule.otherwise;
+        if (!Array.isArray(actions) || !actions.length) return;
+        return () => {
+            if (fired) return;
+            if (rule.once) fired = true;
+            wfRunActions(actions);
+        };
     }
 
-    function run(): void {
-        if (fired) return;
-        if (rule.once) fired = true;
-        wfRunActions(rule);
+    function fire(): void {
+        prepare()?.();
     }
 
     switch (rule.trigger.type) {
@@ -137,17 +129,12 @@ function wfBindRule(rule: WfRule, script: HTMLElement): void {
         case 'click': {
             var clickEl = ctx.el;
             if (!clickEl) return;
-            clickEl.addEventListener('click', function (ev: MouseEvent) {
-                if (fired) return;
-                if (ev.defaultPrevented) return;
-                if (ev.button && ev.button !== 0) return;
-                if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
-                if (!wfMatchGroup(rule.when, ctx)) return;
-                // 只有「条件成立、真的要跑动作」时才拦默认跳转：
-                // 条件不成立还把链接拦下来，等于把作者的链接变成死链。
+            wfBindClick(clickEl, (ev) => {
+                const commit = prepare();
+                if (!commit) return;
+                // 未选中任何分支时保留原生链接，也不消耗「仅一次」。
                 if (rule.trigger.block) ev.preventDefault();
-                if (rule.once) fired = true;
-                wfRunActions(rule);
+                commit();
             });
             break;
         }
@@ -167,7 +154,7 @@ function wfBindRule(rule: WfRule, script: HTMLElement): void {
                 for (var i = 0; i < entries.length; i++) {
                     if (!entries[i].isIntersecting) continue;
                     fire();
-                    if (rule.once) observer.disconnect();
+                    if (fired) observer.disconnect();
                 }
             }, { threshold: threshold });
             observer.observe(target);
@@ -179,19 +166,20 @@ function wfBindRule(rule: WfRule, script: HTMLElement): void {
                 : (ctx.el && ctx.el.closest ? (ctx.el.closest('form') as HTMLFormElement) : null);
             if (!form) return;
             ctx.form = form;
-            const asyncWrite = form.hasAttribute('data-write');
-            const eligible = () => !fired && wfMatchGroup(rule.when, ctx);
-            if (asyncWrite) {
-                const bindings = wfSubmitBindings.get(form) || [];
-                bindings.push({ eligible, fire: run });
-                wfSubmitBindings.set(form, bindings);
-            }
-            if (!asyncWrite || rule.trigger.block) {
+            var readonlyPreview = typeof document.querySelector === 'function' && !!document.querySelector('meta[name="site-preview-mode"][content="readonly"]');
+            if (readonlyPreview) {
+                // 独立交互预览页不发真实写请求，但允许表单提交模拟触发工作流分支，方便作者验收联动。
                 form.addEventListener('submit', function (ev: Event) {
-                    if (!eligible()) return;
-                    if (rule.trigger.block) ev.preventDefault();
-                    if (!asyncWrite) run();
-                });
+                    if (typeof form.checkValidity === 'function' && !form.checkValidity()) return;
+                    ev.preventDefault();
+                    fire();
+                }, true);
+            } else if (form.hasAttribute('data-write')) {
+                const bindings = wfSubmitBindings.get(form) || [];
+                bindings.push(prepare);
+                wfSubmitBindings.set(form, bindings);
+            } else {
+                form.addEventListener('submit', fire);
             }
             break;
         }
@@ -223,12 +211,16 @@ interface WfWriteDetail {
     requestKey: object;
 }
 
-// 只记录提交当时满足条件的规则。失败与被取代的请求不会派发成功事件，键随请求释放。
+// 只记录提交时选中的分支。失败与被取代的请求不会派发成功事件，键随请求释放。
 function wfOnWriteStart(ev: Event): void {
     const detail = (ev as CustomEvent<WfWriteDetail>).detail;
     if (!detail?.requestKey || detail.owner !== ev.target) return;
-    const bindings = wfSubmitBindings.get(detail.owner)?.filter(binding => binding.eligible());
-    if (bindings?.length) wfPendingSubmits.set(detail.requestKey, { owner: detail.owner, bindings });
+    const commits: WfCommit[] = [];
+    for (const prepare of wfSubmitBindings.get(detail.owner) || []) {
+        const commit = prepare();
+        if (commit) commits.push(commit);
+    }
+    if (commits.length) wfPendingSubmits.set(detail.requestKey, { owner: detail.owner, commits });
 }
 
 // 整表单替换后 owner 已离开文档，成功事件仍携带原始提交者和同一请求键。
@@ -238,7 +230,7 @@ function wfOnWriteSuccess(ev: Event): void {
     const pending = wfPendingSubmits.get(detail.requestKey);
     if (!pending || pending.owner !== detail.owner) return;
     wfPendingSubmits.delete(detail.requestKey);
-    for (const binding of pending.bindings) binding.fire();
+    for (const commit of pending.commits) commit();
 }
 
 function wfTriggerElement(trigger: WfTrigger, script: HTMLElement): HTMLElement | null {
@@ -412,11 +404,50 @@ function wfInList(current: string, list: string): boolean {
     return false;
 }
 
-function wfRunActions(rule: WfRule): void {
-    if (!rule || !rule.actions) return;
-    for (var i = 0; i < rule.actions.length; i++) {
-        var action = rule.actions[i];
+// 仅写入编译器确认过的文字位置。缺少标记或结构不符时保持原样，不能清空弹窗、表单或容器。
+function wfSetText(host: HTMLElement, value: string): void {
+    const kind = host.getAttribute('data-wb-wf-text');
+    let text: HTMLElement | null;
+    if (kind === 'button') {
+        text = host.querySelector<HTMLElement>(':scope > .bt-text');
+    } else if (kind === 'plaintext') {
+        text = host.querySelector<HTMLElement>(':scope > :is(p,span):only-child');
+    } else if (kind === 'heading') {
+        const main = host.querySelector<HTMLElement>(':scope > .sky-heading-main') || host;
+        text = main.querySelector<HTMLElement>(':scope > .sky-heading-highlight') || main;
+        if (text.childElementCount && Array.from(text.children).every(el => el.classList.contains('sky-h-seg'))) {
+            // 动画标题的可访问名称在主标题上，替换后改为直接朗读新文字。
+            text.removeAttribute('aria-label');
+            text.textContent = value;
+            return;
+        }
+    } else {
+        return;
+    }
+    if (text && !text.childElementCount) text.textContent = value;
+}
+
+function wfRunActions(actions: WfAction[]): void {
+    for (const action of actions) {
         switch (action.type) {
+            case 'openDialog':
+            case 'closeDialog': {
+                // 只操作该节点自己的原生弹窗，不按可选的自定义 modalId 查找子孙。
+                const host = wfFindNodes(action.target || '')[0];
+                const dialog = host?.querySelector<HTMLDialogElement>(':scope > dialog[data-dialog]');
+                if (!dialog) break;
+                if (action.type === 'openDialog') skyOpenDialog(dialog);
+                else skyCloseDialog(dialog);
+                break;
+            }
+            case 'switchIndex': {
+                const switchTargets = wfFindNodes(action.target || '');
+                const rawVal = (action.value || '').trim();
+                for (let sw = 0; sw < switchTargets.length; sw++) {
+                    wfSwitchComponentIndex(switchTargets[sw], rawVal);
+                }
+                break;
+            }
             case 'goto':
                 // 只放行站内路径与 http(s)：编译期已校验，这里再做一次兜底，
                 // 免得有人手改产物里的 JSON。
@@ -425,8 +456,7 @@ function wfRunActions(rule: WfRule): void {
             case 'settext': {
                 var textTargets = wfFindNodes(action.target || '');
                 for (var t = 0; t < textTargets.length; t++) {
-                    // 只写文本节点：作者填什么就显示什么，不解释 HTML。
-                    textTargets[t].textContent = action.value || '';
+                    wfSetText(textTargets[t], action.value || '');
                 }
                 break;
             }
@@ -467,6 +497,67 @@ function wfRunActions(rule: WfRule): void {
             }
         }
     }
+}
+
+function wfSwitchComponentIndex(el: HTMLElement, rawVal: string): void {
+    var cur = wfCurrentComponentIndex(el);
+    var next = cur;
+    if (rawVal === 'next') next = cur + 1;
+    else if (rawVal === 'prev') next = Math.max(0, cur - 1);
+    else {
+        var parsed = parseInt(rawVal, 10);
+        if (isNaN(parsed) || parsed < 0) return;
+        next = parsed;
+    }
+    el.dataset.syncIndex = String(next);
+    if (el.classList.contains('sky-tabs')) {
+        var radios = el.querySelectorAll<HTMLInputElement>(':scope > .sky-tabs-nav > input.sky-tabs-radio');
+        if (!radios.length) return;
+        var radio = radios[Math.min(Math.max(0, next), radios.length - 1)];
+        if (radio && !radio.checked) {
+            radio.checked = true;
+            radio.dispatchEvent(new Event('change', { bubbles: true }));
+        }
+        return;
+    }
+    if (el.classList.contains('sky-accordion')) {
+        var items = el.querySelectorAll<HTMLDetailsElement>(':scope > details.sky-accordion-item');
+        if (!items.length) return;
+        var idx = Math.min(Math.max(0, next), items.length - 1);
+        for (var i = 0; i < items.length; i++) items[i].open = i === idx;
+        return;
+    }
+    if (el.classList.contains('sky-stepper')) {
+        var steps = el.querySelectorAll<HTMLElement>(':scope > li.sky-step');
+        if (!steps.length) return;
+        var stepIdx = Math.min(Math.max(0, next), steps.length - 1);
+        el.dataset.progress = String(stepIdx + 1);
+        for (var s = 0; s < steps.length; s++) {
+            steps[s].classList.toggle('is-done', s < stepIdx);
+            steps[s].classList.toggle('is-current', s === stepIdx);
+            if (s === stepIdx) steps[s].setAttribute('aria-current', 'step');
+            else steps[s].removeAttribute('aria-current');
+        }
+        return;
+    }
+    el.dispatchEvent(new CustomEvent('sky:sync-set', { detail: { index: next } }));
+}
+
+function wfCurrentComponentIndex(el: HTMLElement): number {
+    if (el.classList.contains('sky-tabs')) {
+        var radios = el.querySelectorAll<HTMLInputElement>(':scope > .sky-tabs-nav > input.sky-tabs-radio');
+        for (var i = 0; i < radios.length; i++) if (radios[i].checked) return i;
+    }
+    if (el.classList.contains('sky-accordion')) {
+        var items = el.querySelectorAll<HTMLDetailsElement>(':scope > details.sky-accordion-item');
+        for (var j = 0; j < items.length; j++) if (items[j].open) return j;
+    }
+    if (el.classList.contains('sky-stepper')) {
+        var steps = el.querySelectorAll<HTMLElement>(':scope > li.sky-step');
+        for (var k = 0; k < steps.length; k++) if (steps[k].classList.contains('is-current')) return k;
+    }
+    var raw = parseInt(el.dataset.syncIndex || '0', 10);
+    return isNaN(raw) || raw < 0 ? 0 : raw;
 }
 
 function wfSetVisible(el: HTMLElement, visible: boolean): void {

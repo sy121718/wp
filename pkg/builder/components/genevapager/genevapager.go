@@ -124,7 +124,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed genevapager.jet
+//go:embed genevapager.html
 var componentTemplate string
 
 //go:embed assets/enhance.js

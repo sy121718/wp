@@ -101,13 +101,19 @@ test('保存失败保留版本与输入，并恢复忙碌态', async () => {
     core.configureHost(host);
     const { api } = loadApi(core);
     const { wb } = editor(api, host);
+    const failures = [];
+    wb.feedback = {
+        requestReason(error) { assert.equal(error.status, 409); return error.message; },
+        fail(...args) { failures.push(args); }
+    };
     const before = JSON.stringify(wb.doc);
     assert.equal(await wb.saveDraft(), false);
     assert.equal(wb.busy, false);
     assert.equal(wb.saveState, 'error');
     assert.equal(wb.draftVersion, 1);
     assert.equal(JSON.stringify(wb.doc), before);
-    assert.match(wb.notice, /版本冲突/);
+    assert.deepEqual(failures,[['save', '版本冲突']]);
+    assert.equal(wb.notice, '');
 });
 
 test('保存与发布只经宿主操作，工具不自行拼端点', async () => {

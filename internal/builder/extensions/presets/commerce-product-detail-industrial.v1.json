@@ -87,12 +87,14 @@
          "id": "pdi-sku-row",
          "type": "core.text",
          "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "",
-          "typography": {
-           "size": "0.875rem"
-          }
+           "mode": "plaintext",
+           "plainTag": "p",
+           "text": "",
+           "advanced": {
+             "fontSize": {
+               "desktop": "0.875rem"
+             }
+           }
          },
          "bindings": {
           "text": {
@@ -106,12 +108,14 @@
          "id": "pdi-price",
          "type": "core.text",
          "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "¥0.00",
-          "typography": {
-           "size": "1.5rem"
-          }
+           "mode": "plaintext",
+           "plainTag": "p",
+           "text": "¥0.00",
+           "advanced": {
+             "fontSize": {
+               "desktop": "1.5rem"
+             }
+           }
          },
          "bindings": {
           "text": {

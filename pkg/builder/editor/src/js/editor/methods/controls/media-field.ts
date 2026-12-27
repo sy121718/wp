@@ -27,7 +27,8 @@ export function createMediaField(
     var clear = document.createElement('button'); clear.type='button'; clear.className='wb-btn wb-btn-ghost wb-btn-sm'; clear.textContent=wbText('wbCtl049', '清除');
     row.appendChild(pick); row.appendChild(clear); info.appendChild(name); info.appendChild(row);
     header.appendChild(box); header.appendChild(info); wrap.appendChild(header);
-    var ext = document.createElement('input'); ext.type='url'; ext.placeholder=wbText('wbCtl050', '完整媒体地址（https://…）');
+    var ext = document.createElement('input');
+    ext.className = 'form-input form-input--sm'; ext.type='url'; ext.placeholder=wbText('wbCtl050', '完整媒体地址（https://…）');
     ext.setAttribute('aria-label', wbFormat(wbText('wbCtl051', '{label}完整地址'), {label: label})); ext.spellcheck = false;
     ext.value = current || raw;
     img.addEventListener('error', function () { img.classList.add('is-empty'); box.classList.remove('has-image'); tip.textContent = wbText('wbCtl056', '预览不可用'); });

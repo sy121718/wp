@@ -69,17 +69,6 @@ var allowedOverflow = map[string]bool{
 	"visible": true, "hidden": true, "clip": true, "scroll": true, "auto": true,
 }
 
-var allowedBorderStyle = map[string]bool{
-	"solid": true, "dashed": true, "dotted": true, "double": true,
-}
-
-var shadowLevels = map[string]string{
-	"sm": "0 1px 3px rgba(0,0,0,0.12)",
-	"md": "0 4px 12px rgba(0,0,0,0.12)",
-	"lg": "0 10px 28px rgba(0,0,0,0.16)",
-	"xl": "0 20px 48px rgba(0,0,0,0.2)",
-}
-
 type Responsive struct {
 	Desktop string `json:"desktop,omitempty" l10n:"-"`
 	Tablet  string `json:"tablet,omitempty" l10n:"-"`
@@ -350,7 +339,7 @@ func bgCSSSignature(p *Props, device string) string {
 
 type Props struct {
 	Advanced     core.AdvancedProps `json:"advanced" ct:"group"`
-	Tag          string             `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,sec=content,label=语义标签" l10n:"-"`
+	Tag          string             `json:"tag" ct:"select,div=div（容器）,section=section（区块）,article=article（文章）,aside=aside（侧栏）,nav=nav（导航）,header=header（页头）,footer=footer（页脚）,main=main（主体）,default=div,sec=content,label=语义标签" l10n:"-"`
 	AnchorID     string             `json:"anchorId,omitempty" ct:"text,maxlen=64,sec=content,label=页内锚点ID(供跳转)" l10n:"-"`
 	LinkURL      string             `json:"linkUrl,omitempty" ct:"url,sec=content,label=整块跳转链接(卡片超链接)" l10n:"-"`
 	LinkBlank    bool               `json:"linkBlank,omitempty" ct:"bool,sec=content,label=新窗口打开链接,showif=linkUrl:*"`
@@ -381,7 +370,7 @@ type StyleExProps struct {
 
 	ShapeDivider string `json:"shapeDivider,omitempty" ct:"select,=无,wave=波浪,slope=斜面,curve=弧线,sec=background,label=形状分隔线" l10n:"-"`
 
-	ShapeDividerPosition string `json:"shapeDividerPosition,omitempty" ct:"select,top=顶部,bottom=底部,sec=background,label=分隔线位置" l10n:"-"`
+	ShapeDividerPosition string `json:"shapeDividerPosition,omitempty" ct:"select,top=顶部,bottom=底部,default=bottom,sec=background,label=分隔线位置" l10n:"-"`
 
 	ShapeColor string `json:"shapeColor,omitempty" ct:"color,maxlen=200,sec=background,label=分隔线颜色" l10n:"-"`
 
@@ -414,6 +403,8 @@ type AttributeKV struct {
 }
 
 type LayoutProps struct {
+	// Region 标记自动建立的投放区域。收栏时只有保持原样的空区域可以回收。
+	Region bool       `json:"region,omitempty" l10n:"-"`
 	Engine string     `json:"engine" l10n:"-"`
 	Flex   *FlexProps `json:"flex,omitempty"`
 	Grid   *GridProps `json:"grid,omitempty"`
@@ -432,6 +423,8 @@ type FlexProps struct {
 }
 
 type GridProps struct {
+	// Split 区分可独立投放组件的分栏与普通网格。手动分栏固定列数，侧拖组行随内容伸缩。
+	Split   string        `json:"split,omitempty" l10n:"-"`
 	Columns ResponsiveInt `json:"columns,omitempty"`
 
 	Preset Responsive `json:"preset,omitempty"`
@@ -448,12 +441,10 @@ type GridProps struct {
 }
 
 type BoxProps struct {
-	Overflow string `json:"overflow,omitempty" ct:"select,visible=可见,hidden=隐藏,clip=裁剪(保留吸顶),scroll=滚动,auto=自动,sec=layout,label=溢出处理" l10n:"-"`
+	Overflow string `json:"overflow,omitempty" ct:"select,visible=可见,hidden=隐藏,clip=裁剪(保留吸顶),scroll=滚动,auto=自动,default=visible,sec=layout,label=溢出处理" l10n:"-"`
 }
 
 type VisualProps struct {
-	BgColor string `json:"bgColor,omitempty" ct:"color,maxlen=200,sec=background,label=背景色" l10n:"-"`
-
 	// 背景类型按设备配置：""/gradient/pattern/image/slides/video。
 	// 素材字段（渐变/图案/图片/轮播/视频）同样三端，未设的一端继承桌面。
 	// 这些字段由编辑器的背景面板手写渲染，不登记 ct，避免 schema 重复出控件。
@@ -483,25 +474,6 @@ type VisualProps struct {
 	BgSize string `json:"bgSize,omitempty" ct:"select,default=（默认）,auto=原始,contain=完整包含,cover=铺满裁剪,custom=自定义,default=default,sec=background,label=显示尺寸" l10n:"-"`
 
 	BgSizeValue string `json:"bgSizeValue,omitempty" ct:"safe,maxlen=40,sec=background,label=自定义尺寸值" l10n:"-"`
-
-	BorderWidth string `json:"borderWidth,omitempty" ct:"dimension,maxlen=20,sec=border,label=边框宽度" l10n:"-"`
-	BorderStyle string `json:"borderStyle,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,sec=border,label=边框样式" l10n:"-"`
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=border,label=边框颜色" l10n:"-"`
-
-	Radius string `json:"radius,omitempty" ct:"dimension,maxlen=20,sec=border,label=圆角" l10n:"-"`
-
-	RadiusTL string `json:"radiusTL,omitempty" ct:"dimension,maxlen=20,sec=border,label=左上圆角" l10n:"-"`
-	RadiusTR string `json:"radiusTR,omitempty" ct:"dimension,maxlen=20,sec=border,label=右上圆角" l10n:"-"`
-	RadiusBR string `json:"radiusBR,omitempty" ct:"dimension,maxlen=20,sec=border,label=右下圆角" l10n:"-"`
-	RadiusBL string `json:"radiusBL,omitempty" ct:"dimension,maxlen=20,sec=border,label=左下圆角" l10n:"-"`
-
-	Shadow string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,custom=自定义,sec=border,label=阴影" l10n:"-"`
-
-	ShadowX      string `json:"shadowX,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影 X" l10n:"-"`
-	ShadowY      string `json:"shadowY,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影 Y" l10n:"-"`
-	ShadowBlur   string `json:"shadowBlur,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影模糊" l10n:"-"`
-	ShadowSpread string `json:"shadowSpread,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影扩散" l10n:"-"`
-	ShadowColor  string `json:"shadowColor,omitempty" ct:"color,maxlen=200,sec=border,label=阴影颜色" l10n:"-"`
 }
 
 type Container struct{}
@@ -637,8 +609,7 @@ func cssVarsHead(p *Props) map[string]string {
 
 		"overflow": p.Box.Overflow,
 
-		"bgColor": p.Visual.BgColor,
-		"bgFlow":  "",
+		"bgFlow": "",
 
 		// 三端背景类型与素材（后缀 Desktop/Tablet/Mobile）。
 		"hasGradientDesktop": "", "hasGradientTablet": "", "hasGradientMobile": "",
@@ -665,16 +636,6 @@ func cssVarsHead(p *Props) map[string]string {
 		"desktopMobileDisplay": "",
 		"tabletDisplay":        "",
 		"mobileDisplay":        "",
-		"hasBorder":            "",
-		"borderDecl":           "",
-		"hasCorners":           "",
-		"radiusCorners":        "",
-		"hasRadius":            "",
-		"radius":               p.Visual.Radius,
-		"shadowCustom":         "",
-		"shadowCustomDecl":     "",
-		"shadowLevel":          "",
-		"shadowLevelDecl":      "",
 	}
 
 	if f := p.Layout.Flex; f != nil {
@@ -796,73 +757,6 @@ func cssVarsHead(p *Props) map[string]string {
 	vars["tabletDisplay"] = display(tabletSig != "" && tabletSig != desktopSig)
 	vars["mobileDisplay"] = display(mobileSig != "" && mobileSig != desktopSig)
 
-	if p.Visual.BorderWidth != "" || p.Visual.BorderStyle != "" || p.Visual.BorderColor != "" {
-		// 未显式指定宽度时跟随站点「边框宽」设置：这是容器的默认边，
-		// 属于共享表面语义（与 badge 那种随内容变色的边不同）。
-		bw := p.Visual.BorderWidth
-		if bw == "" {
-			bw = "var(--sky-border-width, 1px)"
-		}
-		bs := p.Visual.BorderStyle
-		if bs == "" {
-			bs = "solid"
-		}
-		bc := p.Visual.BorderColor
-		if bc == "" {
-			bc = "currentColor"
-		}
-		vars["hasBorder"] = core.BoolVar(true)
-		vars["borderDecl"] = strings.Join([]string{bw, bs, bc}, " ")
-	}
-
-	hasCorners := p.Visual.RadiusTL != "" || p.Visual.RadiusTR != "" ||
-		p.Visual.RadiusBR != "" || p.Visual.RadiusBL != ""
-	vars["hasCorners"] = core.BoolVar(hasCorners)
-	if hasCorners {
-		// 统一圆角是四角空位的兜底值，四值简写由共享圆角契约生成 ——
-		// 各组件不再自己拼空格，拼少一个值就是四角语义漂移。
-		fallback := p.Visual.Radius
-		corner := func(v string) string {
-			if v == "" {
-				return fallback
-			}
-			return v
-		}
-		vars["radiusCorners"] = core.RadiusProps{
-			TopLeft: corner(p.Visual.RadiusTL), TopRight: corner(p.Visual.RadiusTR),
-			BottomRight: corner(p.Visual.RadiusBR), BottomLeft: corner(p.Visual.RadiusBL),
-		}.CSS()
-	}
-	vars["hasRadius"] = core.BoolVar(!hasCorners && p.Visual.Radius != "")
-
-	if p.Visual.Shadow == "custom" {
-		x, y, blur, spread := p.Visual.ShadowX, p.Visual.ShadowY, p.Visual.ShadowBlur, p.Visual.ShadowSpread
-		if x == "" {
-			x = "0"
-		}
-		if y == "" {
-			y = "4px"
-		}
-		if blur == "" {
-			blur = "12px"
-		}
-		if spread == "" {
-			spread = "0"
-		}
-		color := p.Visual.ShadowColor
-		if color == "" {
-			color = "rgba(0,0,0,.12)"
-		}
-		vars["shadowCustom"] = core.BoolVar(true)
-		vars["shadowCustomDecl"] = strings.Join([]string{x, y, blur, spread, color}, " ")
-	}
-	if _, ok := shadowLevels[p.Visual.Shadow]; p.Visual.Shadow != "" && ok {
-		// 档位值走主题变量：站点设置里换了「默认阴影」档，引用同一档位的容器要一起变。
-		// 变量由 builder.ThemeVarsCSS 输出（--sky-shadow-<档>），这里的字面量只是兜底 ——
-		// 未配置主题时仍是原来那个值，观感不变。
-		vars["shadowLevel"] = core.BoolVar(true)
-		vars["shadowLevelDecl"] = "var(--sky-shadow-" + p.Visual.Shadow + ", " + shadowLevels[p.Visual.Shadow] + ")"
-	}
 	for k, v := range cssVarsTail(p) {
 		vars[k] = v
 	}
@@ -1068,8 +962,8 @@ func shapeColor(p *Props) string {
 	if p.StyleEx.ShapeColor != "" {
 		return p.StyleEx.ShapeColor
 	}
-	if p.Visual.BgColor != "" {
-		return p.Visual.BgColor
+	if p.Advanced.BackgroundColor.Desktop != "" {
+		return p.Advanced.BackgroundColor.Desktop
 	}
 	return "currentColor"
 }
@@ -1125,6 +1019,9 @@ func validateProps(p *Props) (err error) {
 			return errors.New("grid 引擎必须提供 grid 参数")
 		}
 		g := p.Layout.Grid
+		if g.Split != "" && g.Split != "manual" && g.Split != "auto" {
+			return fmt.Errorf("无效的分栏方式: %q", g.Split)
+		}
 		if g.Preset.Desktop == "" && g.Tracks.Desktop == "" && (g.Columns.Desktop < 1 || g.Columns.Desktop > 12) {
 			return fmt.Errorf("桌面端栅格列数必须在 1~12 之间: %d", g.Columns.Desktop)
 		}
@@ -1187,18 +1084,9 @@ func validateProps(p *Props) (err error) {
 	}
 
 	for _, item := range []struct{ name, v string }{
-		{"背景颜色", p.Visual.BgColor},
 		{"图案颜色", p.Visual.PatternColor},
 		{"背景自定义定位", p.Visual.BgPositionXY},
-		{"阴影 X", p.Visual.ShadowX},
-		{"阴影 Y", p.Visual.ShadowY},
-		{"阴影模糊", p.Visual.ShadowBlur},
-		{"阴影扩散", p.Visual.ShadowSpread},
-		{"阴影颜色", p.Visual.ShadowColor},
 		{"背景自定义尺寸", p.Visual.BgSizeValue},
-		{"边框粗细", p.Visual.BorderWidth},
-		{"边框颜色", p.Visual.BorderColor},
-		{"圆角", p.Visual.Radius},
 	} {
 		if item.v != "" && !IsSafeCSSValue(item.v) {
 			return fmt.Errorf("无效的%s: %q", item.name, item.v)
@@ -1229,15 +1117,6 @@ func validateProps(p *Props) (err error) {
 			if u != "" && !core.IsSafeURL(u) {
 				return fmt.Errorf("无效的%s端轮播图地址: %q", d.Key, u)
 			}
-		}
-	}
-
-	if p.Visual.BorderStyle != "" && !allowedBorderStyle[p.Visual.BorderStyle] {
-		return fmt.Errorf("无效的边框线型: %q", p.Visual.BorderStyle)
-	}
-	if p.Visual.Shadow != "" && p.Visual.Shadow != "custom" {
-		if _, ok := shadowLevels[p.Visual.Shadow]; !ok {
-			return fmt.Errorf("无效的阴影级别: %q", p.Visual.Shadow)
 		}
 	}
 
@@ -1309,7 +1188,7 @@ func init() {
 	})
 }
 
-//go:embed container.jet
+//go:embed container.html
 var containerTemplate string
 
 //go:embed assets/enhance-bg.js

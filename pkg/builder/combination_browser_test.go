@@ -121,7 +121,7 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 			t.Fatalf("%s %s 编译失败: %v", name, mode, err)
 		}
 		mu.Lock()
-		pages["/"+name+".html"] = []byte(renderOrFatal(t, cp))
+		pages["/"+name+".html"] = []byte(strings.ReplaceAll(renderOrFatal(t, cp), "https://example.test/p.jpg", "/media/p.jpg"))
 		mu.Unlock()
 	}
 	compileTo(doc, "page", CompileModePublish)
@@ -204,7 +204,7 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 	defer s.Close()
 
 	evidence := os.Getenv("GOWP_TEST_EVIDENCE")
-	// 无查询时保留静态首屏。组合测试显式选择排序，触发目录读取和预览模拟数据。
+	// 发布页显式选择排序，触发目录读取；只读预览仍应保留编译首屏。
 	waitCatalog := func(t *testing.T) {
 		t.Helper()
 		if err := s.WaitFor(`Array.from(document.querySelectorAll('[data-site-catalog]')).every(el =>
@@ -347,7 +347,8 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 			}
 
 			wantWide := map[int64]int{1440: 3, 768: 2, 375: 1}[width]
-			wantNarrow := map[int64]int{1440: 2, 768: 1, 375: 1}[width]
+			// 两个列表都显式配置了平板两列，侧栏容器不应覆盖作者设置。
+			wantNarrow := map[int64]int{1440: 2, 768: 2, 375: 1}[width]
 			if got := columns(t, ".sky-c-list-wide"); got != wantWide {
 				t.Errorf("宽列表列数 %d，预期 %d", got, wantWide)
 			}
@@ -366,7 +367,7 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 				t.Fatal(err)
 			}
 			waitTrue(t, `document.querySelector('.sky-c-list-wide .sky-product-list-title')?.innerText.trim()==='组合商品 13'`, "宽列表未翻到第二页")
-			if got, _ := browser.Eval[string](s, `document.querySelector('.sky-c-list-wide .sky-product-list-page-current')?.innerText.trim()`); got != "2 / 3" {
+			if got, _ := browser.Eval[string](s, `document.querySelector('.sky-c-list-wide .pagination-pages .pagination-btn.is-active[aria-current="page"]')?.innerText.trim()`); got != "2" {
 				t.Errorf("宽列表页码 %q", got)
 			}
 			if got, _ := browser.Eval[string](s, `document.querySelector('.sky-c-list-narrow .sky-product-list-title')?.innerText.trim()`); got != "组合商品 01" {
@@ -430,7 +431,8 @@ func TestBuilderCombinationBrowser(t *testing.T) {
                     const title = root?.querySelector('.sky-' + kind + '-title');
                     const close = root?.querySelector('.sky-' + kind + '-close');
                     return title && close && getComputedStyle(title).color === expected &&
-                        getComputedStyle(close).display === 'inline-flex' &&
+                        // 对话框关闭按钮是 flex 子项，其 inline-flex 的计算值为 flex。
+                        getComputedStyle(close).display === (kind === 'dlg' ? 'flex' : 'inline-flex') &&
                         (innerWidth > 767 || getComputedStyle(close).minHeight === '44px');
                 });
             })()`, "弹层标题颜色串用或关闭按钮样式缺失")
@@ -521,15 +523,23 @@ func TestBuilderCombinationBrowser(t *testing.T) {
 		})
 	}
 
-	// 预览产物使用模拟数据，不发目录请求，也不允许重复 ID。
+	// 预览产物保留编译器输出的商品，不发目录请求，也不允许重复 ID。
 	if err := s.Do(chromedp.EmulateViewport(1440, 960)); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Navigate(server.URL + "/preview.html?orderBy=default"); err != nil {
 		t.Fatal(err)
 	}
-	waitTrue(t, `document.querySelectorAll('.sky-product-list-item').length>=4 &&
-		Array.from(document.querySelectorAll('[data-site-catalog]')).every(el => el.getAttribute('data-site-simulated')==='true')`, "预览页目录未使用模拟数据")
+	waitTrue(t, `window.WPSitePreview?.active===true && window.WPSitePreview.state==='default' &&
+		document.querySelectorAll('[data-site-catalog]').length===2 &&
+		Array.from(document.querySelectorAll('[data-site-catalog]')).every(el =>
+			!el.hasAttribute('data-site-simulated') && !el.hasAttribute('data-site-error') && !el.hasAttribute('aria-busy') &&
+			el.querySelector('[data-catalog-pager]')?.hidden && getComputedStyle(el.querySelector('[data-catalog-pager]')).display==='none' &&
+			el.querySelectorAll('.sky-product-list-item').length===1 &&
+			el.querySelector('[data-catalog-id="row-1"] .sky-product-list-title')?.textContent.trim()==='示例商品')`, "预览页覆盖了编译首屏的商品")
+	if n, err := browser.Eval[int](s, `performance.getEntriesByType("resource").filter(entry=>new URL(entry.name).pathname==="/api/site/product/catalog").length`); err != nil || n != 0 {
+		t.Errorf("只读预览不应读取访客目录: %d %v", n, err)
+	}
 	if n, err := browser.Eval[int](s, `document.querySelectorAll('.sky-preview-notice').length`); err != nil || n != 1 {
 		t.Errorf("预览提示数量异常: %d %v", n, err)
 	}

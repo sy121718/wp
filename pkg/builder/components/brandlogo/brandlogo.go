@@ -163,5 +163,5 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed brandlogo.jet
+//go:embed brandlogo.html
 var brandlogoTemplate string

@@ -176,3 +176,18 @@ func TestAnimationTracksDeterministic(t *testing.T) {
 		t.Errorf("两次编译产物不一致:\n%s\n---\n%s", first, second)
 	}
 }
+
+func TestStageAndCardMotion(t *testing.T) {
+	b := &CSSBuckets{}
+	for _, p := range []InteractionProps{{HoverEffect: "card-glow"}, {ScrollStory: "stage"}, {AnimationTracks: []AnimationTrack{{Name: "body", Frames: []AnimationFrame{{Offset: 0, Opacity: "0"}, {Offset: 100, Opacity: "1"}}, Scroll: &AnimationScroll{Trigger: "section", Scrub: true}}}}} {
+		if err := ValidateInteraction(p); err != nil {
+			t.Fatal(err)
+		}
+		CompileInteraction(".sample", p, b)
+	}
+	for _, want := range []string{"@media (hover: hover) and (prefers-reduced-motion: no-preference)", "view-timeline-name: --sky-section", "animation-timeline: --sky-section", "contain 0% contain 100%", ":focus-within", "scale(1.05)", "radial-gradient"} {
+		if !strings.Contains(b.String(), want) {
+			t.Fatalf("缺 %s\n%s", want, b.String())
+		}
+	}
+}

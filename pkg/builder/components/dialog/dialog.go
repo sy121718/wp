@@ -113,7 +113,7 @@ func (c *Component) ValidateSelf(node *core.Node, ids map[string]bool) (err erro
 		if !modalIDRe.MatchString(mid) {
 			return fmt.Errorf("节点 %s: 弹窗ID %q 格式非法（需以字母开头，仅含字母数字下划线或连字符）", node.ID, p.ModalID)
 		}
-		if ids != nil {
+		if ids != nil && mid != node.ID {
 			if ids[mid] {
 				return fmt.Errorf("节点 %s: 弹窗ID %q 与页面已有 ID 冲突", node.ID, mid)
 			}
@@ -189,7 +189,7 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed dialog.jet
+//go:embed dialog.html
 var dialogTemplate string
 
 //go:embed assets/enhance.js

@@ -145,7 +145,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed product_specs.jet
+//go:embed product_specs.html
 var specsTemplate string
 
 func init() {

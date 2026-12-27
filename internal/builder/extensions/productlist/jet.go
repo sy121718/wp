@@ -21,6 +21,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 }
 
 type CardView struct {
+	Nodes    []*core.NodeView
 	ID       string
 	TitleTag string
 
@@ -56,7 +57,10 @@ type CardView struct {
 }
 
 type View struct {
-	Cards []CardView
+	Sample       bool
+	CardTemplate []*core.NodeView
+	CardFields   []CardField
+	Cards        []CardView
 
 	Empty     bool
 	EmptyText string
@@ -71,7 +75,9 @@ type View struct {
 
 	FetchedTotal int
 
-	FilterOptions core.CollectionFilterOptions
+	FilterOptions  core.CollectionFilterOptions
+	FilterPosition string
+	FilterCollapse string
 
 	ShowCategories bool
 	ShowBrands     bool
@@ -98,7 +104,11 @@ type View struct {
 	PriceFromValue string
 	PriceToValue   string
 
-	PriceFormAction string
+	ShowSearch      bool
+	SearchValue     string
+	SearchClearHref string
+	ResetHref       string
+	FormFields      []catalogFormField
 
 	FilterSections  []FilterSection
 	SortOptions     []ControlOption
@@ -116,9 +126,7 @@ type View struct {
 
 	TotalPages int
 
-	PageItems []ControlOption
-
-	Gaps []bool
+	PageItems []catalogPageItem
 
 	// 双模式与布局：静态录入不走集合解析器，轮播与分页网格复用同一批卡片。
 	DataMode   string
@@ -302,6 +310,33 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		return View{}, fmt.Errorf("节点 %s: 编译上下文缺少集合解析器（无法解析商品集合 %s）", node.ID, source)
 	}
 
+	picked, err := pickedProductIDs(p.PickedIDs)
+	if err != nil {
+		return View{}, fmt.Errorf("节点 %s: %w", node.ID, err)
+	}
+	if len(picked) > 0 {
+		// 仅向原集合请求指定且已发布的商品，站点投放和可见性仍由集合源判断。
+		filter := map[string]string{"ids": strings.Join(picked, ","), filterKeyStatus: "published"}
+		rows, _, err := resolveProducts(ctx, source, core.CollectionQuery{Filter: filter, Limit: len(picked)})
+		if err != nil {
+			return View{}, fmt.Errorf("节点 %s: 商品集合解析失败: %w", node.ID, err)
+		}
+		// 缺失的商品留空，不以其它结果补位，也不依赖解析器返回顺序。
+		byID := make(map[string]map[string]any, len(rows))
+		for _, row := range rows {
+			byID[strings.ToLower(itemField(row, "id"))] = row
+		}
+		items := make([]map[string]any, 0, len(picked))
+		for _, id := range picked {
+			if row := byID[id]; row != nil {
+				items = append(items, row)
+			}
+		}
+		return buildCollectionCards(node, p, ctx, items, nil)
+	}
+
+	controls := p.catalogControls()
+	p = &controls
 	if merged := p.withArchiveFilter(ctx); merged != nil {
 		p = merged
 	}
@@ -315,16 +350,11 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	}
 	page, pageSize := EffectivePage(p), EffectivePageSize(p)
 
-	pagedFetch := pageSize > 0 && page > 1
-	var items []map[string]any
-
-	total := 0
-	var err error
-	if pagedFetch {
-		items, total, err = resolveProductsPage(ctx, source, filter, pagination.PageOffset(page, pageSize), pageSize)
-	} else {
-		items, err = resolveProducts(ctx, source, filter)
+	query := core.CollectionQuery{
+		Filter: filter, OrderBy: effectiveOrder(p),
+		Offset: pagination.PageOffset(page, pageSize), Limit: pageSize,
 	}
+	items, total, err := resolveProducts(ctx, source, query)
 	if err != nil {
 		return View{}, fmt.Errorf("节点 %s: 商品集合解析失败: %w", node.ID, err)
 	}
@@ -333,12 +363,8 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 			fallbackProps := *p
 			fallbackProps.FilterCategoryID = ""
 			fallbackProps.FilterCategoryIDs = strings.Join(cats, ",")
-			fallbackFilter := collectionFilter(&fallbackProps)
-			if pagedFetch {
-				items, total, err = resolveProductsPage(ctx, source, fallbackFilter, pagination.PageOffset(page, pageSize), pageSize)
-			} else {
-				items, err = resolveProducts(ctx, source, fallbackFilter)
-			}
+			query.Filter = collectionFilter(&fallbackProps)
+			items, total, err = resolveProducts(ctx, source, query)
 			if err != nil {
 				return View{}, fmt.Errorf("节点 %s: 商品集合解析失败: %w", node.ID, err)
 			}
@@ -347,79 +373,92 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	if excludeID != "" {
 		items = excludeProductByID(items, excludeID)
 	}
-	sortItems(items, effectiveOrder(p))
 	fetched := len(items)
-	if !pagedFetch {
-		if limit := effectiveLimit(p); len(items) > limit {
-			items = items[:limit]
-		}
-
-		if pageSize > 0 {
-			start := pagination.PageOffset(page, pageSize)
-			switch {
-			case start >= fetched:
-				items = items[:0]
-			default:
-				items = items[start:]
-				if len(items) > pageSize {
-					items = items[:pageSize]
-				}
-			}
-		}
+	if limit := effectiveLimit(p); pageSize == 0 && len(items) > limit {
+		items = items[:limit]
 	}
 
 	lc := newLinkContext(node.ID, p, ctx)
 
+	view, err := buildCollectionCards(node, p, ctx, items, &lc)
+	if err != nil {
+		return View{}, err
+	}
+	view.Page, view.PageSize, view.FetchedTotal = page, pageSize, fetched
+	if pageSize > 0 {
+		// 首屏即使只有一页，放宽筛选后也可能出现多页。
+		view.HasPager = true
+		view.setPager(lc, pagination.NewPage(int64(total), page, pageSize))
+	}
+	view.Empty = view.Empty && view.Page <= 1
+
+	if provider, ok := collectionFilterOptionsProvider(ctx); ok && len(splitList(p.Filters)) > 0 {
+		if options, oerr := provider.CollectionFilterOptions(ctx.Context, source, ctx.ProjectID); oerr == nil {
+			view.FilterOptions = options
+		}
+	}
+	view.FilterSections = buildFilterSections(p, lc, &view)
+	if toolbarWanted(p, "sort") {
+		view.SortOptions = buildSortOptions(p, lc, &view)
+	}
+	if view.HasPager && toolbarWanted(p, "pageSize") {
+		view.PageSizeOptions = buildPageSizeOptions(p, lc, &view)
+	}
+	if !view.Carousel && toolbarWanted(p, "columns") {
+		view.ColumnOptions = buildColumnOptions(p, lc, &view)
+	}
+	if toolbarWanted(p, "onSale") {
+		view.OnSaleOptions = buildOnSaleOptions(p, lc, &view)
+	}
+	if !view.CatalogMode {
+		buildPriceSection(p, lc, &view)
+	}
+	buildRatingSection(p, lc, &view)
+	view.ShowSearch = toolbarWanted(p, "search")
+	if view.HasPriceSection || view.HasRatingSection || len(view.FilterSections) > 0 {
+		view.FilterPosition, view.FilterCollapse = p.FilterPosition, p.FilterCollapse
+		if view.FilterPosition == "" {
+			view.FilterPosition = "left"
+		}
+	}
+	if view.ShowSearch || view.FilterPosition != "" || view.ShowSort || view.ShowPageSize || view.ShowColumns || view.ShowOnSale {
+		// 重置只恢复作者的预设，不能附带访客搜索词、翻页或临时筛选。
+		view.ResetHref = lc.pageURL + "?"
+	}
+	if view.ShowSearch || view.ShowPriceSlider {
+		view.FormFields, view.SearchValue, view.SearchClearHref = lc.formFields()
+	}
+	return view, nil
+}
+
+func buildCollectionCards(node *core.Node, p *Props, ctx *core.RenderContext, items []map[string]any, lc *linkContext) (View, error) {
 	view := View{
-		Cards:             make([]CardView, 0, len(items)),
-		Empty:             len(items) == 0 && page <= 1,
+		Empty:             len(items) == 0,
 		EmptyText:         effectiveEmptyText(p),
 		List:              effectiveLayout(p) == LayoutList,
 		Carousel:          effectiveLayout(p) == LayoutCarousel,
 		ShowDiscountBadge: p != nil && p.ShowDiscountBadge,
 		QuickView:         p != nil && p.QuickView,
 		QuickViewLabel:    strings.TrimSpace(p.QuickViewLabel),
-		Page:              page,
-		PageSize:          pageSize,
-		FetchedTotal:      fetched,
+		Page:              1,
+		FetchedTotal:      len(items),
 	}
 
-	if pageSize > 0 {
-		view.HasPrev = page > 1
-
-		if total > 0 {
-			view.HasNext = page*pageSize < total
-		} else {
-			view.HasNext = page*pageSize < fetched
-		}
-		view.HasPager = true
-		if view.HasPrev {
-			view.PrevPage = page - 1
-			view.PrevLink = controlOption(lc, "上一页", false, pageOverride(view.PrevPage))
-		}
-		if view.HasNext {
-			view.NextPage = page + 1
-			view.NextLink = controlOption(lc, "下一页", false, pageOverride(view.NextPage))
-		}
-
-		if total > 0 {
-			view.TotalPages = pagination.NewPage(int64(total), page, pageSize).Pages
-			view.PageItems, view.Gaps = pageItems(lc, page, view.TotalPages)
-		}
+	// 手选结果没有目录查询入口，访客筛选、排序和分页不能替换作者指定的商品。
+	if lc != nil {
+		view.DataQuery = lc.instanceQuery
+		view.DataURL = catalogPath + "?" + lc.instanceQuery
+		view.PushQuery = lc.pushQuery
 	}
-	for _, item := range items {
-		view.Cards = append(view.Cards, cardViewOf(p, item, ctx.ResolveSiteLink, ctx.AssetProbe))
-	}
-
-	view.DataQuery = lc.instanceQuery
-	view.DataURL = catalogPath + "?" + lc.instanceQuery
 	view.Currency, view.TitleTag = effectiveCurrency(p), effectiveTitleTag(p)
 	view.CategorySingle = p.CategoryMulti == "off"
 	view.CatalogMode = commerceport.CommerceOf(ctx).CatalogMode
+	if err := view.renderCards(node, p, ctx, items); err != nil {
+		return View{}, err
+	}
 	view.ImageField, view.ImageAltField, view.TitleField = p.ImageField, p.ImageAltField, p.TitleField
 	view.PriceField, view.ComparePriceField, view.TagsField = p.PriceField, p.ComparePriceField, p.TagsField
 	view.LinkField, view.LinkPrefix = p.LinkField, productkit.LocalizePrefix(p.LinkPrefix, ctx.ResolveSiteLink)
-	view.PushQuery = lc.pushQuery
 	if _, configured := node.Actions["list"]; configured {
 		action, err := ctx.ResolveAction(node, "list")
 		if err != nil {
@@ -430,26 +469,6 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 		view.ListPageNewTab = action.NewTab
 	}
 
-	if provider, ok := collectionFilterOptionsProvider(ctx); ok && len(splitList(p.Filters)) > 0 {
-		if options, oerr := provider.CollectionFilterOptions(ctx.Context, source, ctx.ProjectID); oerr == nil {
-			view.FilterOptions = options
-		}
-	}
-	view.FilterSections = buildFilterSections(p, ctx, lc, &view)
-	if toolbarWanted(p, "sort") {
-		view.SortOptions = buildSortOptions(p, lc, &view)
-	}
-	if view.HasPager && toolbarWanted(p, "pageSize") {
-		view.PageSizeOptions = buildPageSizeOptions(p, lc, &view)
-	}
-	if toolbarWanted(p, "columns") {
-		view.ColumnOptions = buildColumnOptions(p, lc, &view)
-	}
-	if toolbarWanted(p, "onSale") {
-		view.OnSaleOptions = buildOnSaleOptions(p, lc, &view)
-	}
-	buildPriceSection(p, lc, &view)
-	buildRatingSection(p, lc, &view)
 	return view, nil
 }
 
@@ -491,34 +510,20 @@ func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, 
 	view.PageSize = EffectivePageSize(p)
 	view.TotalItems = len(items)
 	if view.PageSize > 0 {
-		view.TotalPages = pagination.NewPage(int64(len(items)), view.Page, view.PageSize).Pages
-		start := pagination.PageOffset(view.Page, view.PageSize)
-		if start >= len(items) {
-			items = nil
-		} else {
-			items = items[start:]
-			if len(items) > view.PageSize {
-				items = items[:view.PageSize]
-			}
+		pg := pagination.NewPage(int64(len(items)), view.Page, view.PageSize)
+		view.HasPager = pg.HasPagination && !view.Carousel
+		view.setPager(linkContext{}, pg)
+		if pg.Start > 0 {
+			items = items[pg.Start-1 : pg.End]
 		}
-		view.HasPager = view.TotalPages > 1 && !view.Carousel
-		view.HasPrev = view.Page > 1
-		view.HasNext = view.Page < view.TotalPages
-		if view.HasPrev {
-			view.PrevPage = view.Page - 1
-		}
-		if view.HasNext {
-			view.NextPage = view.Page + 1
-		}
-		view.PageItems = staticPageNumbers(view.Page, view.TotalPages)
 	}
 	view.Empty = len(items) == 0 && view.Page <= 1
-	for _, item := range items {
-		view.Cards = append(view.Cards, cardViewOf(p, item, siteLink, assetProbe(ctx)))
-	}
 	view.LinkPrefix = productkit.LocalizePrefix(p.LinkPrefix, siteLink)
 	if ctx != nil {
 		view.CatalogMode = commerceport.CommerceOf(ctx).CatalogMode
+	}
+	if err := view.renderCards(node, p, ctx, items); err != nil {
+		return View{}, err
 	}
 	if node != nil {
 		if _, configured := node.Actions["list"]; configured && ctx != nil {
@@ -532,22 +537,6 @@ func buildStaticView(node *core.Node, p *Props, ctx *core.RenderContext) (View, 
 		}
 	}
 	return view, nil
-}
-
-// staticPageNumbers 输出静态分页的完整页码，不需要后端总数也能翻页。
-func staticPageNumbers(current, total int) []ControlOption {
-	if total <= 1 {
-		return nil
-	}
-	out := make([]ControlOption, 0, total)
-	for n := 1; n <= total; n++ {
-		page := strconv.Itoa(n)
-		out = append(out, ControlOption{
-			Label: page, Href: "?page=" + page, ActionQuery: "page=" + page,
-			PushURL: "?page=" + page, Active: n == current,
-		})
-	}
-	return out
 }
 
 func assetProbe(ctx *core.RenderContext) func(string) []core.AssetVariant {
@@ -733,50 +722,62 @@ func sortItems(items []map[string]any, order string) {
 	})
 }
 
-func resolveProducts(ctx *core.RenderContext, source string, filter map[string]string) ([]map[string]any, error) {
+func resolveProducts(ctx *core.RenderContext, source string, q core.CollectionQuery) ([]map[string]any, int, error) {
+	resolver := ctx.Collection
 	if productDS, ok := commerceport.ProductOf(ctx); ok && productDS != nil {
-		return productDS.ResolveCollection(ctx.Context, source, filter)
+		resolver = productDS
 	}
-	return ctx.Collection.ResolveCollection(ctx.Context, source, filter)
-}
-
-func resolveProductsPage(ctx *core.RenderContext, source string, filter map[string]string, offset, limit int) ([]map[string]any, int, error) {
-	q := core.CollectionQuery{Filter: filter, Offset: offset, Limit: limit}
-	if productDS, ok := commerceport.ProductOf(ctx); ok && productDS != nil {
-		if pager, ok := productDS.(core.CollectionPager); ok {
-			page, err := pager.ResolveCollectionPage(ctx.Context, source, q)
-			if err != nil {
-				return nil, 0, err
-			}
-			total := page.Total
-			if total < 0 {
-				total = 0
-			}
-			return page.Items, total, nil
-		}
-		items, err := productDS.ResolveCollection(ctx.Context, source, filter)
-		return items, 0, err
-	}
-	if pager, ok := ctx.Collection.(core.CollectionPager); ok {
+	// 首屏与后续页使用相同查询，先对全部结果排序，再按偏移取一页。
+	if pager, ok := resolver.(core.CollectionPager); ok && q.Limit > 0 {
 		page, err := pager.ResolveCollectionPage(ctx.Context, source, q)
 		if err != nil {
 			return nil, 0, err
 		}
-		total := page.Total
-		if total < 0 {
-			total = 0
-		}
-		return page.Items, total, nil
+		return page.Items, max(0, page.Total), nil
 	}
-	items, err := ctx.Collection.ResolveCollection(ctx.Context, source, filter)
-	return items, 0, err
+	items, err := resolver.ResolveCollection(ctx.Context, source, q.Filter)
+	if err != nil {
+		return nil, 0, err
+	}
+	// 仅提供整批取数的集合由本地切页。指定商品需先按原 ID 取交集再排回手选顺序。
+	total := len(items)
+	if q.Filter["ids"] != "" {
+		return items, total, nil
+	}
+	if q.OrderBy != OrderDefault {
+		items = slices.Clone(items)
+		sortItems(items, q.OrderBy)
+	}
+	if q.Limit > 0 {
+		start := min(q.Offset, total)
+		items = items[start:min(start+q.Limit, total)]
+	}
+	return items, total, nil
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
-	if v.DataURL == "" {
-		return nil, nil
+	if v.DataURL != "" {
+		attrs = []string{"data-site-read", "data-site-view", "data-site-catalog"}
 	}
-	return []string{"data-site-read", "data-site-view", "data-site-catalog"}, nil
+	if v.FilterPosition != "" || v.ShowSearch || v.QuickView {
+		classes = append(classes, "btn")
+	}
+	if v.FilterPosition != "" || v.QuickView && (v.DataURL != "" || len(v.Cards) != 0) {
+		classes = append(classes, "btn-secondary")
+	}
+	if v.ShowSearch || v.QuickView {
+		classes = append(classes, "btn-primary")
+	}
+	if v.QuickView {
+		classes = append(classes, "btn-ghost", "btn-icon")
+	}
+	if v.ShowSearch {
+		classes = append(classes, "form-input")
+	}
+	if v.HasPager {
+		classes = append(classes, "pagination-pages")
+	}
+	return attrs, classes
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

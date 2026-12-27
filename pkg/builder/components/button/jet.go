@@ -123,7 +123,11 @@ func buildAttrs(p *Props, content core.ContentResolver, siteLink func(string) st
 	switch p.Action {
 	case ActionModal:
 		tag = "button"
-		attrs = ` type="button" data-modal-open="` + html.EscapeString(p.Value) + `"`
+		if strings.TrimSpace(p.Value) != "" {
+			attrs = ` type="button" data-modal-open="` + html.EscapeString(p.Value) + `"`
+		} else {
+			attrs = ` type="button"`
+		}
 	case ActionLink:
 		if content == nil {
 			return "", "", fmt.Errorf("%w，无法解析动态链接", core.ErrContentResolverRequired)
@@ -147,8 +151,16 @@ func buildAttrs(p *Props, content core.ContentResolver, siteLink func(string) st
 	case ActionAnchor:
 		attrs = ` href="#` + html.EscapeString(p.Value) + `"`
 	case ActionNative, ActionInternal:
-		attrs = ` href="` + html.EscapeString(siteLink(p.Value)) + `"`
+		// 节点绑定会在文档校验之后写入当前条目的链接，输出前再次校验最终地址。
+		href := siteLink(p.Value)
+		if !core.IsSafeURL(href) {
+			return tag, "", nil
+		}
+		attrs = ` href="` + html.EscapeString(href) + `"`
 	default:
+		if !core.IsSafeURL(p.Value) {
+			return tag, "", nil
+		}
 		attrs = ` href="` + html.EscapeString(p.Value) + `"`
 		relParts := []string{}
 		if p.Target == "blank" {

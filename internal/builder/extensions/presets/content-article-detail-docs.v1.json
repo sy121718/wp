@@ -117,12 +117,14 @@
        "id": "add-author-name",
        "type": "core.text",
        "props": {
-        "mode": "plaintext",
-        "plainTag": "p",
-        "text": "",
-        "typography": {
-         "weight": "600"
-        }
+         "mode": "plaintext",
+         "plainTag": "p",
+         "text": "",
+         "advanced": {
+           "fontWeight": {
+             "desktop": "600"
+           }
+         }
        },
        "bindings": {
         "text": {

@@ -61,6 +61,16 @@ func ItemFieldText(item map[string]any, field string) string {
 	return FieldValueText(v)
 }
 
+// BuildItem 在独立的行作用域渲染同一份模板，沿用父级的资源、预算与实例身份。
+func (c *RenderContext) BuildItem(parent *Node, body []*Node, index int, prefix string, item map[string]any) ([]*NodeView, error) {
+	row := c.RepeatedCopy(parent, index)
+	row.Content = ItemScope{Inner: c.Content, Item: item, Prefix: prefix}
+	return row.BuildChildren(body)
+}
+
+// CardSource 给手工录入与集合取数的同一份卡片声明一致的字段作用域。
+type CardSource interface{ CardSource() string }
+
 type CollectionSource struct {
 	Name string `json:"name"`
 

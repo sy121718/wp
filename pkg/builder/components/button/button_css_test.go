@@ -10,6 +10,7 @@ import (
 func buttonCSSFor(p *Props) string {
 	var b core.CSSBuckets
 	compileCSS("t", p, &b)
+	core.CompileAdvanced("t", &p.Advanced, &b)
 	return b.String()
 }
 
@@ -51,7 +52,7 @@ func TestButtonCSSVariantBranches(t *testing.T) {
 	if !strings.Contains(ghost, "color: inherit;") {
 		t.Errorf("幽灵变体未设文字色时应输出 color: inherit 避免链接发蓝:\n%s", ghost)
 	}
-	if ghostCustom := buttonCSSFor(&Props{Variant: "ghost", Text: "点我", TextColor: "#111"}); !strings.Contains(ghostCustom, "color: #111;") {
+	if ghostCustom := buttonCSSFor(&Props{Variant: "ghost", Text: "点我", Advanced: core.AdvancedProps{Color: core.ResponsiveString{Desktop: "#111"}}}); !strings.Contains(ghostCustom, "color: #111;") {
 		t.Errorf("幽灵变体显式文字色缺失:\n%s", ghostCustom)
 	}
 	if strings.Contains(ghost, "1px solid") || strings.Contains(ghost, "var(--sky-btn-border-width") {
@@ -149,7 +150,7 @@ func TestButtonCSSHoverBranches(t *testing.T) {
 		}
 	}
 
-	o := buttonCSSFor(&Props{Variant: "outline", TextColor: "#123"})
+	o := buttonCSSFor(&Props{Variant: "outline", Advanced: core.AdvancedProps{Color: core.ResponsiveString{Desktop: "#123"}}})
 	if !strings.Contains(o, ":hover, .sky-c-t:focus {\n  background: #123;") {
 		t.Errorf("轮廓变体的悬停背景应回退文字色:\n%s", o)
 	}
@@ -229,11 +230,11 @@ func TestButtonCSSSizing(t *testing.T) {
 	if !strings.Contains(buttonCSSFor(&Props{}), "border-radius: var(--sky-btn-radius, 8px);") {
 		t.Errorf("四角全空应回退主题圆角")
 	}
-	if !strings.Contains(buttonCSSFor(&Props{RadiusBL: "6px"}), "border-radius: 0 0 0 6px;") {
+	if !strings.Contains(buttonCSSFor(&Props{Advanced: core.AdvancedProps{Radius: core.ResponsiveRadius{Desktop: core.RadiusProps{BottomLeft: "6px"}}}}), "border-radius: 0 0 0 6px;") {
 		t.Errorf("只设一角时其余应补 0（顺序 TL TR BR BL）")
 	}
 
-	out := buttonCSSFor(&Props{FontSize: "18px", Transform: "uppercase"})
+	out := buttonCSSFor(&Props{Advanced: core.AdvancedProps{FontSize: core.ResponsiveString{Desktop: "18px"}}, Transform: "uppercase"})
 	if !strings.Contains(out, "font-size: 18px;") || !strings.Contains(out, "text-transform: uppercase;") {
 		t.Errorf("排版可选项缺失:\n%s", out)
 	}

@@ -120,12 +120,17 @@ func TestButtonBlockAndBindingControlsReachSchema(t *testing.T) {
 		byKey[c.Key] = c
 	}
 	for _, key := range []string{
-		"text", "value", "fontSize", "letterSpacing", "variant",
+		"text", "value", "advanced.fontSize", "advanced.letterSpacing", "variant",
 		"block.desktop", "block.tablet", "block.mobile", "binding.field",
 	} {
 		ctl, ok := byKey[key]
 		if !ok || ctl.Label == "" {
 			t.Fatalf("按钮控件 %q 缺失或无中文标签: %+v", key, ctl)
+		}
+	}
+	for _, key := range []string{"fontSize", "fontWeight", "letterSpacing", "fontFamily", "shadow", "bg", "textColor", "radiusTL", "borderWidth", "normal.background", "hover.background"} {
+		if _, ok := byKey[key]; ok {
+			t.Errorf("按钮不应再重复提供 %s", key)
 		}
 	}
 	if got := core.ShowIfExpr(byKey["binding.field"].ShowIf); got != "action:link" {

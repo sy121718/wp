@@ -1,3 +1,4 @@
+import { moveSelection } from '../selection-edit.js';
 import { cancelGeometry, refreshGeometry, installGeometry } from '../geometry-canvas.js';
 // editor/methods/nodes.js — 节点查找 / 右键菜单 / 选择联动（docs/09 §3 拆分）。
 // 方法以 `this` 互调，由 index.js 用 Object.assign 合并为同一个 workbench 实例。
@@ -5,6 +6,9 @@ import {
     alignKeyOf, alignIsPlain, alignFromChildren,
 } from '../core.js';
 import { wbText } from '../i18n.js';
+import { reclaimColumns } from '../layout-edit.js';
+import { locate } from '../geometry-transaction.js';
+import { gridOf, gridChoice, gridPicker, layoutLabels } from '../grid-layout.js';
 import { MAX_NEST_DEPTH } from '../geometry.js';
 import type { EditorInstance, DropPlacement, NodeLocation, SelectOptions } from '../instance.ts';
 import type { ComponentNode } from '../contracts.ts';
@@ -152,6 +156,7 @@ export const nodesMethods = {
                 var parent = location.parent, index = location.index;
                 location.siblings.splice(location.index, 1);
                 if (parent) this.syncAlignFromChildren(parent, { op: 'remove', index: index });
+                reclaimColumns(this.doc,parent,this.device);
                 return location;
             },
             containsNode(node: ComponentNode, id: string): boolean {
@@ -175,15 +180,17 @@ export const nodesMethods = {
                 var source = this.findLocation(sourceID);
                 var targetLocation = this.findLocation(targetID);
                 if (!source || !targetLocation || this.containsNode(source.node, targetID)) return;
-                // 锁定的节点不接受拖放：画布侧已按 data-wb-locked 拦过一次，
-                // 大纲树与任何程序化调用仍要在这里守住同一条规则。
-                if (source.node.locked) return;
+                // 锁定的节点不能作为拖放源，也不能被写入子节点（拖进锁定容器或其后代）；
+                // 但在未锁定父容器内把未锁定兄弟排到锁定节点之前/之后不改动锁定节点本身，应放行。
                 var insideTarget = placement === 'inside' && this.isInsideTarget(targetLocation.node);
+                var destParent = insideTarget ? targetLocation.node : targetLocation.parent;
+                if (locate(this.doc.root, sourceID)?.locked || (destParent && locate(this.doc.root, destParent.id)?.locked)) { this.feedback?.reject('locked'); return; }
                 // 嵌套深度守卫：拖入容器 / 结构型组件前校验，超限拒绝（防止无限嵌套）。
                 if (insideTarget && this.maxDepth(targetLocation.node) + this.maxDepth(source.node) > MAX_NEST_DEPTH) {
-                    console.warn('嵌套层级超出限制（' + MAX_NEST_DEPTH + ' 层），已取消拖放');
+                    this.feedback?.fail('layout', wbText('wbNestLimit', '嵌套层级过多，请将组件移到外层容器。'));
                     return;
                 }
+                this.feedback?.clear('layout');
                 this.snapshot();
                 // 源父节点与下标必须在摘除前记录：结构型源父要按这个下标删内容数组条目。
                 var sourceParent = source.parent, sourceIndex = source.index;
@@ -216,6 +223,7 @@ export const nodesMethods = {
                         if (targetLocation.parent) this.syncAlignFromChildren(targetLocation.parent, { op: 'insert', index: index });
                     }
                 }
+                reclaimColumns(this.doc,sourceParent,this.device);
                 // 手动排序后清掉当前端的绝对定位/偏移，让节点按新结构回到文档流；
                 // 否则 AST 顺序变了，画布位置还停在旧偏移上。
                 var movedAdvanced = (source.node.props && source.node.props.advanced) as Record<string, unknown> | undefined;
@@ -250,21 +258,37 @@ export const nodesMethods = {
                 if (old) old.remove();
                 var isContainer = self.isInsideTarget(node);
                 var items: MenuItem[] = [
-                    { label: wbText('wbSys205', '编辑'), action: function () { self.select(node.id); self.showPanel('edit'); } },
-                    { label: wbText('wbSys206', '复制'), action: function () { self.selectedId = node.id; self.copyNode(); } },
-                    { label: wbText('wbSys207', '剪切'), action: function () { self.selectedId = node.id; self.cutNode(); } },
+                    { label: wbText('wbSys205', '编辑'), action: function () { self.select(node.id); } },
+                    { label: wbText('wbSys206', '复制'), action: function () { self.handleCanvasCtx(node.id,'copy',''); } },
+                    { label: wbText('wbSys207', '剪切'), action: function () { self.handleCanvasCtx(node.id,'cut',''); } },
                     { label: wbText('wbSys208', '粘贴到内部'), enabled: !!self.clipboard && isContainer, action: function () { self.pasteInto(node.id); } },
                     { label: wbText('wbSys209', '粘贴到下方'), enabled: !!self.clipboard, action: function () { self.pasteAfter(node.id); } },
                     { label: isContainer ? wbText('wbSys210', '在内部插入组件') : wbText('wbSys211', '在下方插入组件'), action: function () {
                         self.pendingInsertTarget = { id: node.id, placement: isContainer ? 'inside' : 'after' };
                         self.showPanel('library');
                     } },
-                    { label: wbText('wbSys212', '删除'), danger: true, action: function () { self.selectedId = node.id; self.deleteSelected(); } }
+                    { label: wbText('wbSys212', '删除'), danger: true, action: function () { self.handleCanvasCtx(node.id,'delete',''); } }
                 ];
                 var menu = document.createElement('div');
                 menu.id = 'wb-context-menu';
                 menu.className = 'wb-context-menu';
-                items.forEach(function (item) {
+                const labels=layoutLabels();
+                const locked=locate(this.doc.root,node.id)?.locked;
+                if (!locked && node.type==='core.container') {
+                    const grid=gridOf(node);
+                    menu.append(gridPicker(labels,grid?gridChoice(grid,self.device):'',value=>{
+                        menu.remove();
+                        self.handleCanvasCtx(node.id,'split',value);
+                    }));
+                }
+                if (!locked) {
+                    const quick=(label:string,op:string):MenuItem=>({label,action:()=>self.handleCanvasCtx(node.id,op,'')});
+                    if (node.type==='core.articleList' || node.type==='core.productList') items.unshift(quick(labels.card,'edit-card'));
+                    items.splice(3,0,quick(labels.copy,'duplicate'));
+                    items.splice(items.length-1,0,quick(labels.copyStyle,'copy-style'),quick(labels.copyMotion,'copy-motion'));
+                    if (self.styleClipboard) items.splice(items.length-1,0,quick(labels.pasteStyle,'paste-style'));
+                } else items=items.slice(0,1);
+                items.filter(item=>item.enabled!==false).forEach(function (item) {
                     var b = document.createElement('button');
                     b.type = 'button';
                     b.textContent = item.label;
@@ -291,19 +315,7 @@ export const nodesMethods = {
 
             // 同层上移/下移（dir: -1 上移, 1 下移）。
             moveNodeOrder(id: string, dir: number): void {
-                var loc = this.findLocation(id);
-                if (!loc || loc.node.locked) return;
-                var target = loc.index + dir;
-                if (target < 0 || target >= loc.siblings.length) return;
-                this.snapshot();
-                loc.siblings.splice(loc.index, 1);
-                loc.siblings.splice(target, 0, loc.node);
-                // 同层上移/下移同样要带着内容数组走：tabs/accordion 的标签顺序由数组决定，
-                // 只挪 children 会让「第 2 个标签」配到「第 1 个面板」。
-                if (loc.parent) this.syncAlignFromChildren(loc.parent, { op: 'move', index: loc.index, to: target });
-                this.renderTree();
-                this.refreshCanvas();
-                this.renderUI();
+                moveSelection(this as unknown as EditorInstance,id,dir);
             },
 
             // ---------------- 选择与联动 ----------------
@@ -362,12 +374,11 @@ export const nodesMethods = {
                 this.selectedId = id;
                 this.selectedIds = [id];
                 refreshGeometry(this);
-                this.highlightInCanvas(id);
+                this.highlightInCanvas(id, options?.scroll !== false);
                 // 结构树/面板定位节点时把屏外目标滚入画布可视区；画布内直接点击传 scroll: false 不乱跳。
                 if ((!options || options.scroll !== false) && typeof this.scrollCanvasToNode === 'function') {
                     this.scrollCanvasToNode(id);
                 }
-                this.syncInspector();
                 this.markTreeSelection();
                 this.renderUI();
                 // WP 范式：点选组件即进入该组件的编辑面板。
@@ -389,7 +400,7 @@ export const nodesMethods = {
                 else if (!this.selectedId || !seen.has(this.selectedId)) this.selectedId = valid[0] || '';
                 refreshGeometry(this);
                 this.highlightInCanvas(this.selectedId);
-                this.syncInspector();
+                if (!this.selectedId) this.syncInspector();
                 this.markTreeSelection();
                 this.renderUI();
                 if (this.selectedId) {
@@ -419,6 +430,9 @@ export const nodesMethods = {
             // 于是出现两个页眉」的入口）。
             selectSlotFrame(frame: SlotFrame): void {
                 if (!frame || !frame.slot) return;
+                this.invalidateInspector();
+                this.selectedIds = [];
+                this.pendingInsertTarget = null;
                 this.selectedId = '';
                 this.selectedSlot = {
                     slot: String(frame.slot),

@@ -175,5 +175,5 @@ func init() {
 	core.RegisterTemplate("statcard", statcardTemplate)
 }
 
-//go:embed statcard.jet
+//go:embed statcard.html
 var statcardTemplate string

@@ -164,7 +164,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed glassmetrics.jet
+//go:embed glassmetrics.html
 var componentTemplate string
 
 //go:embed assets/enhance.js

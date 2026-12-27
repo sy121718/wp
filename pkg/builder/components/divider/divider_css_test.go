@@ -70,7 +70,7 @@ func TestDividerCSSWidthAndAlign(t *testing.T) {
 	var b core.CSSBuckets
 	testCompileGeometryCSS("t", &Props{Align: "left", Advanced: core.AdvancedProps{Width: core.ResponsiveString{Desktop: "60%", Mobile: "100%"}}}, &b)
 	out := b.String()
-	for _, want := range []string{"width: 60%", "margin-right: auto", "width: 100%", ".sky-c-t.sky-c-t {"} {
+	for _, want := range []string{"width: 60%", "margin-right: auto !important", "width: 100%", ".sky-c-t.sky-c-t {"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("产物缺少 %q\n%s", want, out)
 		}

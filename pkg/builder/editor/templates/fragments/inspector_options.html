@@ -1,5 +1,27 @@
 {* 隐藏选项补充导航位置，分段按钮保留短标题。 *}
-{{block inspectorOptionLabel(option) -}}
+{{block inspectorChoice(path, value, label) -}}
+    {{if path == "dataMode" && label == "后台商品" -}}{{ t("wbFeedProducts", "后台商品") }}
+    {{- else if path == "dataMode" && label == "后台文章" -}}{{ t("wbFeedArticles", "后台文章") }}
+    {{- else if path == "dataMode" && label == "手填卡片" -}}{{ t("wbFeedManual", "手填卡片") }}
+    {{- else if path == "filterPosition" && value == "left" -}}{{ t("wbFeedLeft", "左侧") }}
+    {{- else if path == "filterPosition" && value == "right" -}}{{ t("wbFeedRight", "右侧") }}
+    {{- else if path == "filterPosition" && value == "top" -}}{{ t("wbIns060", "顶部") }}
+    {{- else if path == "filterCollapse" && value == "" -}}{{ t("wbCtl028", "自动") }}
+    {{- else if path == "filterCollapse" && value == "open" -}}{{ t("wbFeedExpanded", "展开") }}
+    {{- else if path == "filterCollapse" && value == "closed" -}}{{ t("wbActCollapse", "收起") }}
+    {{- else if path == "filterStatus" && value == "draft" -}}{{ t("wbFeedDraft", "草稿") }}
+    {{- else if path == "filterStatus" && value == "published" -}}{{ t("wbFeedPublished", "已发布") }}
+    {{- else if path == "filterStatus" && value == "archived" -}}{{ t("wbArchivedTab", "已归档") }}
+    {{- else if path == "rel" && value == "none" -}}{{ t("wbOptLink", "常规链接") }}
+    {{- else if path == "target" && value == "self" -}}{{ t("wbWid251", "当前窗口") }}
+    {{- else if path == "icon.position" && value == "prefix" -}}{{ t("wbOptIconFirst", "图标在前") }}
+    {{- else if path == "transitionEasing" && value == "" -}}{{ t("wbOptTheme", "随主题") }}
+    {{- else if path == "emptyMode" && value == "text" -}}{{ t("wbOptEmpty", "显示提示") }}
+    {{- else if path == "headerPosition" && value == "top" -}}{{ t("wbIns060", "顶部") }}
+    {{- else -}}{{label}}{{- end}}
+{{- end}}
+
+{{block inspectorOptionLabel(option, path) -}}
     {{if option.Any -}}
         {{t("wbInsNavAny", "（不限）")}}
     {{- else -}}
@@ -10,13 +32,13 @@
             <template x-case="footer">{{location = t("wbKindFooter", "页脚")}}</template>
             <template x-case="footer_mobile">{{location = t("wbMobFooter", "页脚（移动端）")}}</template>
         </template>
-        {{- location}}{{if location && option.Label}} · {{end}}{{option.Label}}
+        {{- location}}{{if location && option.Label}} · {{end}}{{yield inspectorChoice(path=path, value=option.Value, label=option.Label)}}
     {{- end}}
 {{- end}}
 
-{{block inspectorSegmentButton(value, label, selected)}}
+{{block inspectorSegmentButton(value, label, selected, path="")}}
     <button type="button" :class='classList("wb-seg-btn", "is-active", selected)' role="radio"
-            :aria-checked="selected" :data-wb-seg-value="value">{{label}}</button>
+            :aria-checked="selected" :data-wb-seg-value="value">{{yield inspectorChoice(path=path, value=value, label=label)}}</button>
 {{end}}
 
 {{block inspectorGridCell(cell)}}
@@ -33,4 +55,13 @@
     <button type="button" :class='classList("wb-gridpos-cell", "is-active", cell.Selected)'
             role="radio" :aria-checked="cell.Selected" :title="row + column"
             :data-wb-grid-value="cell.Value"><span aria-hidden="true"></span></button>
+{{end}}
+
+{{block priceRangeRow(low="", high="")}}
+<div class="wb-range-row">
+    <input type="text" data-wb-range="min" value="{{low}}" t:aria-label="wbFldLow|最低价" t:placeholder="wbFldLow|最低价" class="form-input form-input--sm">
+    <span class="wb-range-sep">—</span>
+    <input type="text" data-wb-range="max" value="{{high}}" t:aria-label="wbFldHigh|最高价" t:placeholder="wbFeedRangeEnd|以上可留空" class="form-input form-input--sm">
+    <button type="button" class="wb-icon-btn wb-range-del" data-wb-range-op="del" t:aria-label="wbInsRangeDel|删除档位">×</button>
+</div>
 {{end}}

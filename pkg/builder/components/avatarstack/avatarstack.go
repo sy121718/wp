@@ -163,5 +163,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed avatarstack.jet
+//go:embed avatarstack.html
 var componentTemplate string

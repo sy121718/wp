@@ -1,14 +1,5 @@
-/* core.button 按钮样式（来源：原 button.go 的 compileCSS）。
-
-   语法见 internal/builder/core/component_css.go：
-     &                  该组件实例的作用域选择器（同页多实例互不污染）
-     @hover &           hover 桶（构建期包 @media (hover: hover)，触屏不输出）
-     @if name / @endif  规则级（规则之外，包住整条规则）与声明级（声明块内，与同块其余声明合并）条件段
-     {{name}}           值变量（空则整条声明省略）
-
-   声明的书写顺序 = 迁移前 Go 里 append 的顺序（产物字节包含顺序）。
-   变体三分支是「不同的声明组」而不是「同一属性的不同取值」，所以在同一个声明块内用条件段表达：
-   命中的分支与基础声明合并成同一条规则，与迁移前「Go 里按条件拼一个声明切片、只 Add 一次」逐字节一致。 */
+/* 变体提供基础值，常规覆盖统一交给公共属性。作者设置的悬停值也进 sky-local，
+   保证它们在指针悬停时优先于公共的常规底色、文字色、边框与阴影。 */
 
 & {
   display: inline-flex;
@@ -21,15 +12,14 @@
   border: none;
   padding: {{sizePadding}};
   font-size: {{sizeFontSize}};
-  font-size: {{fontSize}};
-  font-weight: {{fontWeight}};
-  letter-spacing: {{letterSpacing}};
   text-transform: {{textTransform}};
-  border-radius: {{radius}};
-  font-family: {{fontFamily}};
-  line-height: {{lineHeight}};
+  border-radius: var(--sky-btn-radius, 8px);
 
   gap: {{iconSpacing}};
+
+  /* 按钮本身、图标和公共悬停效果共用这两个主题变量。未设置时继续继承。 */
+  --sky-tr-duration: {{duration}};
+  --sky-easing: {{easing}};
 
   @if iconStacked
   flex-direction: column;
@@ -43,7 +33,7 @@
 
   /* 幽灵按钮：透明底（显式设了背景就尊重用户设置），文字继承父级避免 <a> 退化成默认蓝字。 */
   @if variantGhost
-  background: {{ghostBg}};
+  background: transparent;
   color: {{ghostColor}};
   @if ghostCompact
   padding: var(--sky-space-3, 6px) 0;
@@ -52,7 +42,7 @@
 
   /* 轮廓按钮：透明底 + 描边 + 文字色（悬停填充由下面 hoverState 段接管）。 */
   @if variantOutline
-  background: {{outlineBg}};
+  background: transparent;
   border: {{outlineBorder}};
   color: {{outlineColor}};
   @endif
@@ -60,18 +50,18 @@
   /* 浅底柔和按钮：语义主色 12% 透明底 + 主色文字。 */
   @if variantSoft
   background: {{softBg}};
-  border: {{softBorder}};
+  border: none;
   color: {{softColor}};
   @endif
 
   /* 实心按钮（含未知 / 空变体兜底）：主题回退链。 */
   @if variantSolid
   background: {{solidBg}};
-  color: {{solidColor}};
-  border: {{solidBorder}};
+  color: var(--sky-btn-color, #fff);
+  border: var(--sky-btn-border-width, 0) var(--sky-btn-border-style, solid) var(--sky-btn-border-color, transparent);
   @endif
 
-  box-shadow: {{shadow}};
+  box-shadow: var(--sky-btn-shadow, none);
   transform: {{transform}};
 }
 
@@ -86,13 +76,15 @@
   flex-shrink: 0;
 }
 
-/* 悬浮 / 聚焦态：过渡与悬停声明只在确有悬停取值时产出。 */
-@if hoverState
+/* 仅显式过渡或存在悬停样式时启用过渡，不凭空增加按压效果。 */
+@if hasTiming
 & {
   transition: all var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
 }
+@endif
 
-@hover &:hover, &:focus {
+@if hoverState
+@local-hover &:hover, &:focus {
   background: {{hoverStateBg}};
   color: {{hoverStateColor}};
   border-color: {{hoverStateBorder}};

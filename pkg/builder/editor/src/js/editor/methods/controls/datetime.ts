@@ -43,6 +43,7 @@ export function datetimeControl(ctx: ControlContext, label: string, path: string
     wrap.appendChild(caption);
 
     var input = document.createElement('input');
+    input.className = 'form-input form-input--sm';
     input.type = 'datetime-local';
     // 保留作者已有秒值与毫秒；无时区字段按 UTC 展示。
     input.step = '0.001';

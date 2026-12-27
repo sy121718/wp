@@ -140,11 +140,11 @@ func TestRenderTemplateLinks(t *testing.T) {
 	if !ok {
 		t.Fatal("flowmenu 模板未注册")
 	}
-	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{"flowmenu.jet": {Data: []byte(src)}})
+	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{"flowmenu.html": {Data: []byte(src)}})
 	if err != nil {
 		t.Fatalf("装配组件加载器失败: %v", err)
 	}
-	tpl, err := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"}).GetTemplate("flowmenu.jet")
+	tpl, err := jetpkg.NewJetSetFromLoader(loader).GetTemplate("flowmenu.html")
 	if err != nil {
 		t.Fatalf("解析 flowmenu 模板失败: %v", err)
 	}
@@ -204,18 +204,18 @@ func TestTemplateFieldsMatchView(t *testing.T) {
 	if !ok {
 		t.Fatal("flowmenu 模板未注册")
 	}
-	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{"flowmenu.jet": {Data: []byte(src)}})
+	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{"flowmenu.html": {Data: []byte(src)}})
 	if err != nil {
 		t.Fatalf("装配组件加载器失败: %v", err)
 	}
-	set := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"})
+	set := jetpkg.NewJetSetFromLoader(loader)
 	view := BuildView(parseProps(t, `{"items":[{"label":"首页","url":"/"}]}`), nil)
 	nv := &core.NodeView{Template: "flowmenu", Classes: "sky-c-fm1", V: view, Props: *parseProps(t, `{}`)}
 	checker := jettest.New(set)
-	if err := checker.Check("flowmenu.jet", jettest.GoValue(nv, "V", "Props")); err != nil {
+	if err := checker.Check("flowmenu.html", jettest.GoValue(nv, "V", "Props")); err != nil {
 		t.Fatal(err)
 	}
-	if checker.Checked["/flowmenu.jet"] == 0 {
+	if checker.Checked["/flowmenu.html"] == 0 {
 		t.Fatal("模板没有检查到任何字段（检查入口写错了？）")
 	}
 }

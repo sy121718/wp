@@ -43,6 +43,16 @@ export interface NodeJSON {
     locked: boolean;
 }
 
+export interface WorkflowRule {
+    id?: string;
+    trigger: Trigger;
+    when?: CondGroup;
+    actions: Array<Action> | null;
+    otherwise?: Array<Action>;
+    once?: boolean;
+    disabled?: boolean;
+}
+
 export interface ControlSchema {
     key: string;
     kind: string;
@@ -149,6 +159,28 @@ export interface PropBinding {
     hideWhenEmpty?: boolean;
 }
 
+export interface Trigger {
+    type: string;
+    target?: string;
+    value?: string;
+    block?: boolean;
+}
+
+export interface CondGroup {
+    id?: string;
+    match?: string;
+    negate?: boolean;
+    leaves?: Array<CondLeaf>;
+    groups?: Array<CondGroup>;
+}
+
+export interface Action {
+    id?: string;
+    type: string;
+    target?: string;
+    value?: string;
+}
+
 export interface ControlOption {
     value: string;
     label?: string;
@@ -160,6 +192,8 @@ export interface ShowIfCondition {
 }
 
 export interface PaletteMeta {
+    workflowText?: string;
+    workflowSwitch: boolean;
     type: string;
     displayName: string;
     hint: string;
@@ -275,6 +309,15 @@ export interface HeaderBehavior {
     stickyBlur: boolean;
     stickyShadow: boolean;
     scrollThresholdPx: number;
+}
+
+export interface CondLeaf {
+    id?: string;
+    source: string;
+    key?: string;
+    op: string;
+    value?: string;
+    value2?: string;
 }
 
 export interface RepeaterOption {

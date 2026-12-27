@@ -29,11 +29,11 @@ func renderVideoTemplateT(t *testing.T, v View, translate func(key, fallback str
 	if !ok {
 		t.Fatal("video 模板未注册")
 	}
-	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{"video.jet": {Data: []byte(src)}})
+	loader, err := jetpkg.NewComponentLoader(fstest.MapFS{"video.html": {Data: []byte(src)}})
 	if err != nil {
 		t.Fatalf("装配组件加载器失败: %v", err)
 	}
-	tpl, err := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"}).GetTemplate("video.jet")
+	tpl, err := jetpkg.NewJetSetFromLoader(loader).GetTemplate("video.html")
 	if err != nil {
 		t.Fatalf("解析 video 模板失败: %v", err)
 	}

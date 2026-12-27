@@ -364,5 +364,5 @@ func init() {
 	})
 }
 
-//go:embed gallery.jet
+//go:embed gallery.html
 var galleryTemplate string

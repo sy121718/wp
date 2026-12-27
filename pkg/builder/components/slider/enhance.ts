@@ -12,7 +12,7 @@
             if (!track || !slides.length) return;
             // 滚动域与箭头定位域分离；共享使用者均由模板提供 viewport。
             var viewport = own('[data-viewport]')[0] || root;
-            var idx = 0;
+            var idx = skySyncInitial(root, 0);
             var total = slides.length;
             var loop = !!root.dataset.loop;
             var mq = skyReducedMotion();
@@ -23,11 +23,19 @@
                 return Math.max(0, total - perView);
             }
             function clamp(i: number) { return Math.max(0, Math.min(i, lastIndex())); }
-            function go(i: number) {
-                idx = clamp(i);
+            function go(i: number, fromSync?: boolean) {
+                var nextIdx = clamp(i);
+                var changed = nextIdx !== idx;
+                idx = nextIdx;
                 viewport.scrollTo({ left: slideWidth() * idx, behavior: skyScrollBehavior(true, mq) });
                 updateDots();
+                if (!fromSync && changed) skySyncEmit(root, idx);
             }
+            root.addEventListener('sky:sync-set', function (ev: Event) {
+                var detail = (ev as CustomEvent<{ index?: number }>).detail;
+                if (!detail || typeof detail.index !== 'number') return;
+                go(detail.index, true);
+            });
             // loop 只在用户/自动播放越过首尾时回绕；原生滚动到末页保持末页。
             function next() { go(loop && idx >= lastIndex() ? 0 : idx + 1); }
             function prev() { go(loop && idx <= 0 ? lastIndex() : idx - 1); }
@@ -72,7 +80,14 @@
             skyBindCarouselKeys(root, { prev: prev, next: next, first: function () { go(0); }, last: function () { go(lastIndex()); }, scope: '[data-slider]' });
             skyBindCarouselScroll(viewport, function () {
                 var w = slideWidth();
-                if (w > 0) { idx = clamp(Math.round(viewport.scrollLeft / w)); updateDots(); }
+                if (w > 0) {
+                    var nextIdx = clamp(Math.round(viewport.scrollLeft / w));
+                    if (nextIdx !== idx) {
+                        idx = nextIdx;
+                        updateDots();
+                        skySyncEmit(root, idx);
+                    }
+                }
             });
             skyCarouselAutoplay({ delayMs: parseFloat(root.dataset.autoplay || '0') * 1000, root: root, tick: next });
             var previousLast = lastIndex();

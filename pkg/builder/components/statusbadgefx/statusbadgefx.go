@@ -112,7 +112,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed statusbadgefx.jet
+//go:embed statusbadgefx.html
 var componentTemplate string
 
 //go:embed assets/enhance.js

@@ -62,7 +62,7 @@ type Props struct {
 	// 表头位置。top=顶部（默认，空值等价）/ left=左侧（首列渲染成行标题 th[scope=row]，
 	// 不输出 thead）/ both=顶部 + 左侧 / none=都不输出。
 	// left/both 的首列内容仍然来自 Rows[r][0] —— 不新增行标题数组，避免同一份数据两个真源。
-	HeaderPosition string `json:"headerPosition,omitempty" ct:"select,top=顶部,left=左侧,both=顶部+左侧,none=无表头,sec=content,label=表头位置" l10n:"-"`
+	HeaderPosition string `json:"headerPosition,omitempty" ct:"select,top=顶部,left=左侧,both=顶部+左侧,none=无表头,default=top,sec=content,label=表头位置" l10n:"-"`
 
 	// SemanticBadges 控制是否把单元格里的 [check]/✓ 与 [cross]/✗ 渲染为语义图标徽标；
 	// 指针缺省视为开启，作者可显式关闭以按纯文本原样输出。
@@ -452,5 +452,5 @@ func init() {
 	core.RegisterTemplate("table", tableTemplate)
 }
 
-//go:embed table.jet
+//go:embed table.html
 var tableTemplate string

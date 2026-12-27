@@ -96,12 +96,20 @@ func (c *Component) FieldBindings(node *core.Node) (refs []core.FieldRef, err er
 	if uerr != nil {
 		return nil, fmt.Errorf("props 反序列化失败: %w", uerr)
 	}
+	var id string
+	if p.ProductSource == productbinding.Specific {
+		id = p.ProductID
+		if id == "" {
+			// 未完成选品由 Validate 报告，不回退到当前实体取数。
+			return nil, nil
+		}
+	}
 	for _, field := range []string{EffectiveOptionsField(&p), EffectiveVariantsField(&p)} {
 		parts := strings.SplitN(field, ".", 2)
 		if len(parts) != 2 {
 			return nil, fmt.Errorf("无效的字段路径 %q", field)
 		}
-		refs = append(refs, core.FieldRef{EntityType: parts[0], Field: parts[1]})
+		refs = append(refs, core.FieldRef{EntityType: parts[0], EntityID: id, Field: parts[1]})
 	}
 	return refs, nil
 }
@@ -204,5 +212,5 @@ func init() {
 	core.RegisterTemplate("product_selector", productselectorTemplate)
 }
 
-//go:embed product_selector.jet
+//go:embed product_selector.html
 var productselectorTemplate string

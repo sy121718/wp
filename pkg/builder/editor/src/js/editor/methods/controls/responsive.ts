@@ -4,7 +4,7 @@ import { effective, effectiveWithSource } from '../../geometry.js';
 // 三端数据有两种形状：字符串（旧的单值，视为桌面值）与对象 {desktop,tablet,mobile}。
 // 读时归一，写时把字符串就地迁移成对象，保证旧文档不必先迁移也能编辑。
 
-import { get, commit, segmentFriendly, deferredFieldWrite } from './base.js';
+import { get, commit, iconInto, segmentFriendly, deferredFieldWrite } from './base.js';
 import type { ControlContext } from './base.ts';
 import type { Control } from '../../contracts.ts';
 import type { Device } from '../../instance.ts';
@@ -62,22 +62,25 @@ export function writeResponsiveNumber(ctx: ControlContext, path: string, device:
 }
 
 /** 设备图标名（与现有 Lucide 图标目录一致）。 */
-var DEVICE_TEXT: Record<Device, string> = { desktop: '桌', tablet: '平', mobile: '手' };
-var DEVICE_TEXT_KEY: Record<Device, string> = { desktop: 'wbCtl038', tablet: 'wbCtl039', mobile: 'wbCtl040' };
+const DEVICE_ICON: Record<Device, string> = { desktop: 'monitor', tablet: 'tablet', mobile: 'smartphone' };
 var DEVICE_LABEL: Record<Device, string> = { desktop: '桌面', tablet: '平板 768px', mobile: '手机 375px' };
 var DEVICE_LABEL_KEY: Record<Device, string> = { desktop: 'wbCtl009', tablet: 'wbCtl017', mobile: 'wbCtl018' };
 function deviceLabel(d: Device): string { return wbText(DEVICE_LABEL_KEY[d], DEVICE_LABEL[d]); }
 
-/** 画一枚紧凑设备徽标（桌 / 平 / 手）：始终清晰可辨，不依赖图标字体或缩小 SVG 框。 */
+/** 复用顶栏内联的 SVG。独立面板只使用已有图标资源，不触发图标库下载。 */
 function deviceIcon(d: Device): HTMLElement {
-    var span = document.createElement('span');
+    const span = document.createElement('span');
     span.className = 'wb-device-icon';
-    span.textContent = wbText(DEVICE_TEXT_KEY[d], DEVICE_TEXT[d]);
+    span.setAttribute('aria-hidden', 'true');
+    const icon = DEVICE_ICON[d];
+    const inline = document.querySelector('#wb-device-' + d + ' svg, .wb-inspector-device [data-wb-icon="' + icon + '"] svg');
+    if (inline) span.appendChild(inline.cloneNode(true));
+    else if (window.WPIcons) iconInto(span, icon, '');
     return span;
 }
 
 /**
- * deviceSwitcher 紧凑三端设备切换器：三端胶囊常显，当前端高亮、已覆盖端带指示点。
+ * deviceSwitcher 紧凑三端设备切换器：属性面板只展示当前端，已覆盖端带指示点。
  * 点击切换的是全局设备（顶栏同源）；非桌面端有覆盖时可「继承」回桌面/平板值。
  */
 export function deviceSwitcher(
@@ -169,6 +172,7 @@ export function sizeRange(key: string, unit: string, ctl: Control): { min: numbe
 /** 尺寸字段的读写端口：普通字段只有桌面端，响应式字段按当前设备读写。 */
 interface SizeIO {
     device: Device;
+    path?: string;
     read: (d: Device) => string;
     write: (d: Device, value: string) => void;
 }
@@ -183,24 +187,29 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
 
     var own=io.read(io.device);
     // 继承要能说出「从哪一端来」：移动端只写着「继承值」时，作者无法判断该去改哪一端。
-    var inf = ctl.key.startsWith('advanced.')
-        ? effectiveWithSource(get(ctx,'props.'+ctl.key),io.device)
+    const source = io.path || 'props.' + ctl.key;
+    const responsive = source.startsWith('props.advanced.') || source.startsWith('props.layout.');
+    var inf = responsive
+        ? effectiveWithSource(get(ctx, source),io.device)
         : { value: '', source: '' as Device | '' };
     var inherited = inf.value;
     var parsed = parseSize(own || inherited);
+    const timing = ctx.node.type === 'core.button' && ctl.unit === 'ms';
+    const fallback = parseSize(ctl.default || (source.startsWith('props.layout.') ? '0px' : ''));
     if(!own && inherited){
         wrap.dataset.inherited='true';
         if(inf.source) wrap.dataset.inheritedFrom=inf.source;
         wrap.title = inf.source ? wbFormat(wbText('wbCtl012', '继承自{device}：{value}'), {device: deviceLabel(inf.source), value: inherited}) : wbFormat(wbText('wbCtl042', '继承值：{value}'), {value: inherited});
     }
     var filled = parsed.num !== '';
-    // 尺寸留空 = 自动；其它数值字段留空 = 默认。空态不能显示成「0」。
-    var emptyLabel = ctl.kind === 'rsize' ? wbText('wbCtl028', '自动') : wbText('wbCtl043', '默认');
-    var units = unitChoices(parsed.unit);
+    // 只用已知的生效值定位滑块和空框，打开检查器、切换单位均不落盘。
+    const emptyLabel = fallback.num || (timing ? wbText('wbOptTheme','随主题') :
+        ctl.kind === 'rsize' ? wbText('wbCtl028', '自动') : wbText('wbCtl043', '默认'));
+    var units = timing ? ['ms', 's'] : unitChoices(parsed.unit || fallback.unit);
     // 无单位的纯数字（如行高 1.5）保留「无单位」项，否则单位下拉会把值改写成 1.5px。
-    if (parsed.numeric && parsed.num !== '' && parsed.unit === '') units.unshift('');
+    if (!timing && parsed.numeric && parsed.num !== '' && parsed.unit === '') units.unshift('');
     var unitSel = document.createElement('select');
-    unitSel.className = 'wb-unit-select';
+    unitSel.className = 'wb-unit-select form-select form-select--compact';
     // 保留原生下拉：单位与数值联动回写，基座自绘下拉会打断联动。
     unitSel.setAttribute('data-wb-native', '');
     unitSel.setAttribute('aria-label', wbText('wbCtl025', '单位'));
@@ -210,7 +219,8 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
         o.textContent = u || wbText('wbCtl044', '无单位');
         unitSel.appendChild(o);
     });
-    unitSel.value = parsed.unit && units.indexOf(parsed.unit) >= 0 ? parsed.unit : (parsed.numeric && parsed.num !== '' ? units[0] : 'px');
+    unitSel.value = timing ? (parsed.unit === 's' ? 's' : 'ms') :
+        parsed.unit || (filled && parsed.numeric ? units[0] : fallback.unit || 'px');
     var prevUnit = unitSel.value;
 
     var head = fieldHead(ctx, label, switcher);
@@ -226,7 +236,9 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
 
     // 用下拉里实际生效的单位：值为空时 parsed.unit 是 ''，会误取「无单位」的 0~10 档，
     // 而界面明明显示 px；间距/宽度这类空值字段因此拖不动。
-    var range = sizeRange(ctl.key, unitSel.value, ctl);
+    const rangeFor = (unit: string) => timing ? {min: 0, max: unit === 's' ? 2 : 2000, step: unit === 's' ? 0.01 : 10} :
+        sizeRange(ctl.key, unit, ctl);
+    var range = rangeFor(unitSel.value);
     var slider = document.createElement('input');
     slider.type = 'range';
     slider.className = 'wb-range';
@@ -237,7 +249,7 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
 
     var input = document.createElement('input');
     input.type = 'text';
-    input.className = 'wb-size-value';
+    input.className = 'wb-size-value form-input form-input--sm';
     // 非数字值（auto / calc() / var()）原样进文本框，滑块仍可用数字替换。
     input.value = parsed.num;
     input.setAttribute('aria-label', label);
@@ -253,13 +265,14 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
         var raw = input.value.trim();
         var n = Number(raw);
         if (raw !== '' && isFinite(n)) return clampSlider(n);
+        if (fallback.numeric && fallback.unit === unitSel.value) return clampSlider(Number(fallback.num));
         var mid = range.min < 0 ? 0 : range.min + (range.max - range.min) * 0.3;
         return clampSlider(Number((Math.round(mid / range.step) * range.step).toFixed(2)));
     }
     function setFilled(v: boolean): void {
         filled = v;
         wrap.classList.toggle('is-auto', !v);
-        input.placeholder = v ? '' : emptyLabel;
+        input.placeholder = v ? '' : (fallback.unit && unitSel.value !== fallback.unit ? emptyLabel + fallback.unit : emptyLabel);
     }
     slider.value = String(safePos());
     setFilled(filled);
@@ -296,9 +309,19 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
             return;
         }
         var typed = v.match(/^(-?[0-9.]+)\s*([a-z%]+)$/i);
+        if (timing && !/^(?:\d+(?:\.\d+)?|\.\d+)(?:ms|s)?$/i.test(v)) {
+            const saved = parseSize(io.read(io.device));
+            input.value = saved.num;
+            unitSel.value = saved.unit === 's' ? 's' : 'ms';
+            setFilled(!!saved.num);
+            return;
+        }
         if (typed) {
             var unit = typed[2].toLowerCase();
-            if (units.indexOf(unit) >= 0) unitSel.value = unit;
+            if (units.indexOf(unit) >= 0) {
+                unitSel.value = prevUnit = unit;
+                updateRange(unit);
+            }
             v = typed[1];
             input.value = v;
         }
@@ -314,6 +337,7 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
 
     var convertUnitValue = function (val: number, fromUnit: string, toUnit: string): number {
         if (!Number.isFinite(val) || fromUnit === toUnit) { return val; }
+        if (timing) return Number((fromUnit === 's' ? val * 1000 : val / 1000).toFixed(6));
         var isRootScale = function (u: string): boolean { return u === 'rem' || u === 'em'; };
         if (fromUnit === 'px' && isRootScale(toUnit)) {
             return Number((val / 16).toFixed(2));
@@ -323,6 +347,16 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
         }
         return val;
     };
+
+    function updateRange(unit: string): void {
+        range = rangeFor(unit);
+        slider.min = String(range.min);
+        slider.max = String(range.max);
+        slider.step = String(range.step);
+        input.dataset.scrubMin = slider.min;
+        input.dataset.scrubMax = slider.max;
+        input.dataset.scrubStep = slider.step;
+    }
 
     unitSel.addEventListener('change', function () {
         pending.cancel();
@@ -337,15 +371,10 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
             input.classList.add('is-unit-switched');
             window.setTimeout(function () { input.classList.remove('is-unit-switched'); }, 320);
         }
+        if (!filled) setFilled(false);
         prevUnit = nextUnit;
-        range = sizeRange(ctl.key, nextUnit, ctl);
-        slider.min = String(range.min);
-        slider.max = String(range.max);
-        slider.step = String(range.step);
+        updateRange(nextUnit);
         slider.value = String(safePos());
-        input.dataset.scrubMin = String(range.min);
-        input.dataset.scrubMax = String(range.max);
-        input.dataset.scrubStep = String(range.step);
         var cur = input.value.trim();
         if (cur !== '' && /^-?[0-9.]+$/.test(cur)) {
             write(cur + nextUnit);
@@ -374,6 +403,31 @@ export function buildSizeField(ctx: ControlContext, label: string, ctl: Control,
     row.className = 'wb-size-row';
     row.appendChild(slider);
     row.appendChild(input);
+    if (ctl.key === 'advanced.width' || ctl.key === 'advanced.height') {
+        const modes = document.createElement('div');
+        modes.className = 'wb-prop-options';
+        const choices = [
+            ['auto', wbText('wbCtl028', '自动')], ['100%', wbText('wbPropFill', '填满')],
+            ['fit-content', wbText('wbPropFit', '适应')], ['', wbText('wbPropCustom', '自定')]
+        ];
+        const shown = own || inherited || 'auto';
+        for (const [value, text] of choices) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.textContent = text;
+            btn.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+            btn.dataset.sizeMode = value || 'custom';
+            btn.setAttribute('aria-pressed', String(value ? value === shown : !choices.some(([key]) => key === shown)));
+            btn.onclick = () => {
+                pending.cancel();
+                if (value) { write(value); return; }
+                input.focus();
+                input.select();
+            };
+            modes.appendChild(btn);
+        }
+        wrap.appendChild(modes);
+    }
     wrap.appendChild(row);
     ctx.panel.appendChild(wrap);
 }
@@ -392,7 +446,7 @@ export function responsiveSizeControl(
         },
     });
     buildSizeField(ctx, label, ctl, {
-        device: device,
+        device: device, path,
         read: function (d) { return readResponsive(ctx, path, d); },
         write: function (d, value) {
             // 回调在写值前跑：与尺寸值同一次 commit 落盘与重渲染（容器版心顺带开居中）。
@@ -400,6 +454,8 @@ export function responsiveSizeControl(
             writeResponsive(ctx, path, d, value);
         },
     }, switcher);
+    const row=ctx.panel.lastElementChild as HTMLElement | null;
+    if(row)row.dataset.propKey=path.replace(/^props\./, '');
 }
 
 /** 三端数值控件（网格列数等）：滑块 + 数字输入，写数字。 */
@@ -416,6 +472,7 @@ export function responsiveNumberField(
 
     var wrap = document.createElement('div');
     wrap.className = 'wb-field';
+    wrap.dataset.propKey=path.replace(/^props\./,'');
     wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
         hasValue: function (d) { return readResponsive(ctx, path, d) !== ''; },
         // 整数三端不能写空串：清除即删掉该端键。
@@ -437,7 +494,7 @@ export function responsiveNumberField(
 
     var input = document.createElement('input');
     input.type = 'number';
-    input.className = 'wb-size-value';
+    input.className = 'wb-size-value form-input form-input--sm';
     input.min = String(min);
     input.max = String(max);
     input.step = String(step);
@@ -486,6 +543,22 @@ export function responsiveNumberField(
  * 否则「主轴分布」这类 6 项、按钮总宽 247px 的字段会挤成两行，
  * 比下拉更难扫读。
  */
+// 布局声明缺失时浏览器采用各自的初始排版值。子端仍通过空选项恢复继承。
+function responsiveChoice(ctx: ControlContext, path: string, device: Device): string {
+    const own = readResponsive(ctx, path, device);
+    if (own) return own;
+    if (device !== 'desktop') return '';
+    switch (path) {
+        case 'props.layout.flex.direction': return 'row';
+        case 'props.layout.flex.justify': return 'flex-start';
+        case 'props.layout.flex.wrap': return 'nowrap';
+        case 'props.layout.flex.align':
+        case 'props.layout.grid.align':
+        case 'props.layout.grid.justify': return 'stretch';
+        default: return '';
+    }
+}
+
 export function responsiveSegmentField(
     ctx: ControlContext, label: string, path: string, choices: Array<[string, string]>, after?: () => void,
 ): void {
@@ -493,9 +566,10 @@ export function responsiveSegmentField(
     var list = choices.slice();
     var inherit = device !== 'desktop' && !list.some(function (c) { return c[0] === ''; });
     if (inherit) list.unshift(['', wbText('wbCtl035', '继承')]);
-    if (!segmentFriendly(list)) { responsiveSelectField(ctx, label, path, list); return; }
+    if (!segmentFriendly(list)) { responsiveSelectField(ctx, label, path, list, after); return; }
     var wrap = document.createElement('div');
     wrap.className = 'wb-field wb-field-seg';
+    wrap.dataset.propKey=path.replace(/^props\./,'');
     wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
         hasValue: function (d) { return readResponsive(ctx, path, d) !== ''; },
         onReset: function () { writeResponsive(ctx, path, device, ''); if (ctx.self.syncInspector) ctx.self.syncInspector(); },
@@ -503,16 +577,17 @@ export function responsiveSegmentField(
 
     var seg = document.createElement('div');
     seg.className = 'wb-seg';
-    var current = readResponsive(ctx, path, device);
+    var current = responsiveChoice(ctx, path, device);
     var buttons: HTMLButtonElement[] = [];
     list.forEach(function (ch) {
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'wb-seg-btn';
         b.textContent = ch[1];
-        b.title = ch[0];
+        b.title = ch[1];
         if (ch[0] === current) b.classList.add('is-active');
         b.addEventListener('click', function () {
+            if (b.classList.contains('is-active')) return;
             writeResponsive(ctx, path, device, ch[0]);
             buttons.forEach(function (x) { x.classList.toggle('is-active', x === b); });
             if (after) after();
@@ -532,6 +607,7 @@ export function responsiveSelectField(
     var device = currentDevice(ctx);
     var wrap = document.createElement('div');
     wrap.className = 'wb-field';
+    wrap.dataset.propKey=path.replace(/^props\./,'');
     wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
         hasValue: function (d) { return readResponsive(ctx, path, d) !== ''; },
         onReset: function () {
@@ -540,7 +616,24 @@ export function responsiveSelectField(
             if (ctx.self.syncInspector) ctx.self.syncInspector();
         },
     })));
-    wrap.appendChild(window.WBUI.select.create(options, path.startsWith("props.advanced.")?effective(get(ctx,path),device):readResponsive(ctx, path, device), {
+    const selected = responsiveChoice(ctx, path, device);
+    const ancestor = device === 'mobile' ? 'tablet' : 'desktop';
+    const inherited = device === 'desktop' ? '' : effective(get(ctx,path), ancestor) || responsiveChoice(ctx,path,'desktop');
+    const choices = options.map(([key,text]):[string,string] => {
+        if (key) return [key,text];
+        if (device !== 'desktop' && (path.startsWith('props.advanced.') || path.startsWith('props.layout.'))) {
+            const source = options.find(o => o[0] === inherited && inherited)?.[1];
+            return [key,source ? wbText('wbCtl035','继承') + ' · ' + source : wbText('wbCtl035','继承')];
+        }
+        switch (path) {
+            case 'props.advanced.fontWeight': return [key,wbText('wbOptType','沿用字体样式')];
+            case 'props.advanced.colSpan': return [key,wbText('wbOptOneSpan','占 1 列')];
+            case 'props.advanced.rowSpan': return [key,wbText('wbOptOneRow','占 1 行')];
+            case 'props.advanced.order': return [key,wbText('wbOptNatural','原顺序')];
+            default: return [key,text];
+        }
+    });
+    wrap.appendChild(window.WBUI.select.create(choices, selected, {
         key: path, label: label,
         onChange: function (v) {
             writeResponsive(ctx, path, device, v);
@@ -580,6 +673,7 @@ export function responsiveMediaField(ctx: ControlContext, label: string, path: s
     header.appendChild(box); header.appendChild(info);
     wrap.appendChild(header);
     var ext = document.createElement('input');
+    ext.className = 'form-input form-input--sm';
     ext.type = 'url'; ext.placeholder = wbText('wbCtl050', '完整媒体地址（https://…）');
     ext.setAttribute('aria-label', wbFormat(wbText('wbCtl051', '{label}完整地址'), {label: label}));
     ext.value = current;
@@ -656,6 +750,7 @@ export function responsiveMediaListField(ctx: ControlContext, label: string, pat
     var device = currentDevice(ctx);
     var wrap = document.createElement('div');
     wrap.className = 'wb-field';
+    wrap.dataset.propKey=path.replace(/^props\./,'');
     wrap.appendChild(fieldHead(ctx, label, deviceSwitcher(ctx, {
         hasValue: function (d) { return readResponsiveList(ctx, path, d).length > 0; },
         onReset: function () { writeResponsiveList(ctx, path, device, []); if (ctx.self.syncInspector) ctx.self.syncInspector(); },

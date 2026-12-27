@@ -21,7 +21,7 @@ func renderCartIconText(t *testing.T, v View, translate map[string]string) (stri
 	loader := jet.NewInMemLoader()
 	loader.Set("cart_icon", src)
 	loader.Set("site_cart", siteCartTemplate)
-	set := jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".jet"})
+	set := jetpkg.NewJetSetFromLoader(loader)
 	tpl, err := set.GetTemplate("cart_icon")
 	if err != nil {
 		t.Fatalf("GetTemplate: %v", err)
@@ -86,32 +86,17 @@ func TestCartIconNoticeFromTemplateT(t *testing.T) {
 	}
 }
 
-// 片段模板自己也必须走 t：以前这些标签由 Go 侧 ApplyI18n 填好再交给模板，
-// 现在模板直接取词，Go 只交状态事实。
-func TestSiteCartLabelsComeFromTemplateT(t *testing.T) {
+// 购物车行由实际 HTML 端点返回；静态组件声明读取和刷新目标，不复制业务行模板。
+func TestSiteCartDeclaresHTMLFragmentReader(t *testing.T) {
 	v := BuildView(&Props{}, "proj-1", "zh-CN")
-	html, asked := renderCartIconText(t, v, map[string]string{
-		"cartempty":       "Your cart is empty",
-		"cartqtyaria":     "Quantity",
-		"cartupdate":      "Update",
-		"cartremove":      "Remove",
-		"carttotalprefix": "Total",
-		"cartclear":       "Clear cart",
-		"stockoffshelf":   "Removed from shelf",
-		"stockout":        "Out of stock",
-		"stocklow":        "Only %d left",
-		"stockin":         "In stock",
-		"stockcheckout":   "Stock confirmed at checkout",
-	})
-	for _, want := range []string{"Your cart is empty", "Quantity", "Update", "Remove", "Total", "Clear cart", "Removed from shelf", "Out of stock", "Only %d left", "In stock", "Stock confirmed at checkout"} {
+	html, _ := renderCartIconText(t, v, nil)
+	for _, want := range []string{`data-read-src="/api/site/cart/ui?projectId=proj-1"`, `data-read-target="this"`, `data-cart-refresh`, `data-read-target="#cart-n1"`} {
 		if !strings.Contains(html, want) {
-			t.Errorf("片段标签应取词条译文，缺 %q\nHTML=%s", want, html)
+			t.Errorf("片段读取契约缺少 %q", want)
 		}
 	}
-	for _, key := range []string{"cartempty", "cartqtyaria", "cartupdate", "cartremove", "carttotalprefix", "cartclear", "stockoffshelf", "stockout", "stocklow", "stockin", "stockcheckout"} {
-		if !asked[key] {
-			t.Errorf("模板未请求词条 %s", key)
-		}
+	if strings.Contains(html, `data-site-view="cart"`) {
+		t.Error("不能恢复旧 JSON→DOM 购物车解释器")
 	}
 }
 

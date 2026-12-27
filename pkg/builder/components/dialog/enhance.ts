@@ -2,13 +2,8 @@
 // 这里只补三件事 —— 打开入口（自带按钮 / 页面按钮 / 自动触发）、关闭入口
 // （关闭按钮 / 点遮罩）与自动触发的本地频控。
 function initDialogs() {
+    if ((window as Window & { __WB_CANVAS__?: boolean }).__WB_CANVAS__) return;
     var dialogs = document.querySelectorAll<HTMLDialogElement>('[data-dialog]');
-    var inEditor = false;
-    try {
-        inEditor = new URLSearchParams(window.location.search).get('editor') === '1' || !!document.querySelector('[data-sky-id]');
-    } catch (_) {
-        inEditor = false;
-    }
 
     function popupCapped(key: string, freq: string, days: number): boolean {
         try {
@@ -41,7 +36,7 @@ function initDialogs() {
         if (el.dataset.dialogAutoshow === '1') skyOpenDialog(el);
 
         var triggerMode = el.dataset.popupTrigger || '';
-        if (!triggerMode || triggerMode === 'manual' || inEditor) return;
+        if (!triggerMode || triggerMode === 'manual') return;
 
         var rawKey = el.dataset.popupKey || el.dataset.modalId || el.id || 'default';
         var storageKey = 'sky_popup_' + rawKey;

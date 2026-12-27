@@ -8,7 +8,7 @@ import (
 // 真实编译：设置「圆角 16px / 边框 3px」后，产物里共享表面边框与圆角令牌都应变化。
 func TestCompiledPageUsesSurfaceSettings(t *testing.T) {
 	doc := []byte(`{"settings":{"layout":{"mode":"full"}},"root":[
-		{"id":"box","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{"direction":"column"}},"visual":{"borderColor":"#e5e7eb"}},"children":[]}]}`)
+		{"id":"box","type":"core.container","props":{"tag":"div","layout":{"engine":"flex","flex":{"direction":"column"}},"advanced":{"border":{"color":"#e5e7eb"}}},"children":[]}]}`)
 
 	theme := DefaultThemeSettings()
 	theme.Surface.Radius = "16px"

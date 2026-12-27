@@ -5,7 +5,7 @@ export function flowHeight(doc: Document): number {
   for (const el of Array.from(doc.body.querySelectorAll<HTMLElement>("*"))) {
     if (
       el.closest(
-        "[data-wb-geometry],[data-wb-ruler],[data-wb-guides],[data-wb-geometry-readout],.sky-lightbox",
+        "[data-wb-geometry],[data-wb-layout-tool],[data-wb-ruler],[data-wb-guides],[data-wb-geometry-readout],.sky-lightbox",
       )
     )
       continue;

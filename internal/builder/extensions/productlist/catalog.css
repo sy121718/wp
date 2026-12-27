@@ -1,0 +1,626 @@
+& {
+  container-type: inline-size;
+  --catalog-accent: var(--sky-c-primary, #2563eb);
+  --catalog-paper: var(--sky-c-surface, #fff);
+  --catalog-line: var(--sky-c-border, #e5e7eb);
+  --catalog-tint: color-mix(in srgb, var(--catalog-accent) 6%, var(--catalog-paper));
+  --catalog-muted: color-mix(in srgb, currentColor 65%, var(--catalog-paper));
+  --catalog-ease: var(--ui-duration-base, 240ms) var(--ui-ease-out, cubic-bezier(.22, .7, .28, 1));
+  --catalog-button-bg: var(--sky-btn-bg, var(--catalog-accent));
+  --catalog-button-ink: var(--sky-btn-color, var(--sky-c-on-primary, #fff));
+  --catalog-button-hover: var(--sky-btn-hover-bg, color-mix(in srgb, var(--catalog-button-bg) 88%, var(--catalog-paper)));
+  --catalog-button-radius: var(--sky-btn-radius, var(--sky-radius-lg, 8px));
+}
+
+& .sky-product-list-catalog-head {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 12px;
+  margin-bottom: 18px;
+}
+
+& .sky-product-list-catalog-head > a {
+  color: var(--catalog-muted);
+  font-size: .875rem;
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+& .sky-product-list-search {
+  display: flex;
+  box-sizing: border-box;
+  align-items: center;
+  min-height: 44px;
+  border: 1px solid var(--catalog-line);
+  border-radius: var(--catalog-button-radius);
+  background: var(--catalog-paper);
+  box-shadow: 0 1px 2px rgba(0,0,0,.035);
+  transition: border-color var(--ui-tr-fast), box-shadow var(--ui-tr-fast);
+  flex: 1 1 15rem;
+  gap: 9px;
+  max-width: 38rem;
+  min-width: 0;
+  padding: 4px;
+  padding-inline-start: 13px;
+  margin: 0;
+}
+
+& .sky-product-list-search > svg {
+  flex: none;
+  color: var(--catalog-muted);
+}
+
+& .sky-product-list-search:focus-within {
+  border-color: var(--catalog-accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--catalog-accent) 12%, transparent);
+}
+
+& .sky-product-list-search input[type="search"] {
+  appearance: none;
+  flex: 1 1 0;
+  width: 0;
+  min-width: 0;
+  min-height: 34px;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  outline: 2px solid transparent;
+  outline-offset: -2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+}
+
+& .sky-product-list-search input::placeholder {
+  color: var(--catalog-muted);
+  opacity: 1;
+}
+
+/* 输入中保留原生清除动作。已提交时由可聚焦的链接清除关键词并保留筛选。 */
+& .sky-product-list-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin: 0 5px;
+  background: linear-gradient(currentColor, currentColor) center / 12px 2px no-repeat, linear-gradient(currentColor, currentColor) center / 2px 12px no-repeat;
+  transform: rotate(45deg);
+  color: var(--catalog-muted);
+  cursor: pointer;
+}
+
+& .sky-product-list-search:has(a:not([hidden])) input::-webkit-search-cancel-button {
+  display: none;
+}
+
+& .sky-product-list-search a:not([hidden]) {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: var(--catalog-muted);
+  border-radius: 50%;
+}
+
+/* 公共按钮负责排版、按压和过渡。在控件上对接站点主题，避免改动商品卡片。 */
+& .sky-product-list-filter-toggle > .btn, & .sky-product-list-search button, & .sky-product-list-price-apply {
+  --ui-r-pill: var(--catalog-button-radius);
+  --ui-action-weight: var(--sky-btn-weight, 600);
+  --ui-control-h-md: 34px;
+  --sky-c-border-input: var(--catalog-line);
+  --sky-c-bg: var(--catalog-paper);
+  --sky-c-bg-hover: var(--catalog-tint);
+  box-shadow: var(--sky-btn-shadow, none);
+}
+
+& .sky-product-list-search button {
+  --sky-c-primary: var(--catalog-button-bg);
+  --sky-c-primary-deep: var(--catalog-button-hover);
+  --ui-on-primary: var(--catalog-button-ink);
+}
+
+& .sky-product-list-filter-toggle {
+  position: relative;
+  display: inline-flex;
+  user-select: none;
+  border-radius: var(--catalog-button-radius);
+}
+
+& .sky-product-list-filter-toggle input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+}
+
+& .sky-product-list-filter-toggle > .btn {
+  --ui-control-h-md: 44px;
+  --ui-sp-xs: 8px;
+}
+
+& .sky-product-list-filter-toggle input:checked + .btn {
+  --sky-c-bg: var(--catalog-button-bg);
+  --sky-c-bg-hover: var(--catalog-button-hover);
+  --sky-c-primary: var(--catalog-button-ink);
+  --sky-c-border-input: transparent;
+}
+
+@hover & .sky-product-list-filter-toggle input:checked + .btn:hover {
+  --sky-c-primary: var(--sky-btn-hover-color, var(--catalog-button-ink));
+}
+
+@hover & .sky-product-list-search button:hover {
+  --ui-on-primary: var(--sky-btn-hover-color, var(--catalog-button-ink));
+}
+
+& .sky-product-list-chevron {
+  width: var(--ui-icon-chevron-size);
+  height: var(--ui-icon-chevron-size);
+  background: currentColor;
+  mask: var(--ui-icon-chevron) center / contain no-repeat;
+  transition: transform var(--catalog-ease);
+}
+
+& .sky-product-list-filter-toggle input:checked + span .sky-product-list-chevron {
+  transform: rotate(180deg);
+}
+
+& .sky-product-list-filter-toggle:has(input:focus-visible), & .sky-product-list-catalog-head a:focus-visible, & .sky-product-list-catalog-head button:focus-visible, & .sky-product-list-filter-option:focus-visible, & .sky-product-list-tool-option:focus-visible {
+  outline: 2px solid var(--catalog-accent);
+  outline-offset: 2px;
+}
+
+@hover & .sky-product-list-catalog-head > a:hover {
+  color: var(--catalog-accent);
+  text-decoration: underline;
+}
+
+@hover & .sky-product-list-search a:hover, & .sky-product-list-node-label:hover {
+  background: var(--catalog-tint);
+  color: var(--catalog-accent);
+}
+
+& .sky-product-list-filter:first-child {
+  border-top: 0;
+}
+
+& .sky-product-list-filter-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  box-sizing: border-box;
+  width: var(--panel-width);
+  padding: 0 16px;
+  border: 1px solid var(--catalog-line);
+  border-radius: var(--sky-radius-xl, 12px);
+  background: var(--catalog-paper);
+}
+
+& .sky-product-list-filter {
+  min-width: 0;
+  padding: 16px 0;
+  border-top: 1px solid var(--sky-c-border, #e5e7eb);
+  overflow-wrap: anywhere;
+}
+
+& .sky-product-list-filter-title {
+  margin: 0 0 10px;
+  font-size: .875rem;
+  font-weight: 600;
+}
+
+& .sky-product-list-filter-options > li, & .sky-product-list-tool-options > li {
+  min-width: 0;
+  max-width: 100%;
+}
+
+& .sky-product-list-filter-options, & .sky-product-list-tool-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* 选项用胶囊: 鼠标悬停与触屏按压都给反馈, 键盘焦点可见 (链接原生可聚焦). */
+& .sky-product-list-filter-option, & .sky-product-list-tool-option {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+  padding: 5px 11px;
+  min-height: 32px;
+  border: 1px solid var(--catalog-line);
+  transition: border-color .15s, background-color .15s, color .15s;
+  border-radius: var(--sky-radius-pill, 999px);
+  font-size: .85rem;
+  text-decoration: none;
+  color: inherit;
+  max-width: 100%;
+}
+
+@hover & a.sky-product-list-filter-option:not(.is-active):hover, & a.sky-product-list-tool-option:not(.is-active):hover {
+  background: var(--catalog-tint);
+  border-color: var(--catalog-accent);
+}
+
+& .sky-product-list-filter-option.is-active, & .sky-product-list-tool-option.is-active {
+  border-color: var(--catalog-accent);
+  color: var(--sky-c-on-primary, #fff);
+  background: var(--catalog-accent);
+}
+
+& .sky-product-list-filter-option.is-disabled, & .sky-product-list-tool-option.is-disabled {
+  opacity: .45;
+  cursor: not-allowed;
+}
+
+/* 工具栏：源站是**一行**（视图图标 · 只看在售 · 排序▾ · 每页▾），
+   排序与每页靠右。
+
+   原先模板把排序 / 每页 / 视图 / 在售各渲染成一个独立的 .sky-product-list-toolbar，
+   每个都带 margin-bottom —— 于是四条横排叠成四行（实测截图里就是那样）。
+   一个 toolbar 包住四个 tool，再把排序推右。 */
+& .sky-product-list-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  margin-bottom: 14px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--sky-c-border, #e5e7eb);
+}
+
+/* 排序工具推右（源站「Sort by」在右侧）；同一行的其余工具留在左边。 */
+& .sky-product-list-tool + .sky-product-list-tool {
+  margin-left: 0;
+}
+
+& .sky-product-list-toolbar > .sky-product-list-tool:first-child {
+  margin-right: auto;
+}
+
+& .sky-product-list-tool {
+  display: flex;
+  align-items: center;
+  gap: var(--sky-space-4, 8px);
+  min-width: 0;
+}
+
+& .sky-product-list-tool-label {
+  font-size: .85rem;
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+/* 范围控件不采用浏览器默认最小宽度，长金额在数字列内换行。 */
+& .sky-product-list-price-slider {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin: 0;
+}
+
+& .sky-product-list-filter-options + .sky-product-list-price-slider {
+  margin-top: 12px;
+}
+
+& .sky-product-list-price-field {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(5ch, auto);
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 28px;
+  font-size: .8125rem;
+}
+
+& .sky-product-list-price-label {
+  color: var(--sky-c-text-mute, #6b7280);
+}
+
+& .sky-product-list-price-range {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  height: 24px;
+  accent-color: var(--catalog-accent);
+  cursor: pointer;
+}
+
+& .sky-product-list-price-value {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+  max-width: 8ch;
+}
+
+& .sky-product-list-price-value::before {
+  content: attr(data-currency);
+}
+
+& .sky-product-list-price-apply {
+  margin-top: 2px;
+  --ui-sp-lg: 8px;
+}
+
+& .sky-product-list-items[data-catalog-view="list"] > .sky-product-list-item {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--sky-space-7, 16px);
+}
+
+& .sky-product-list-items[data-catalog-view="list"] > .sky-product-list-item > .sky-product-list-media {
+  flex: 0 0 auto;
+  width: min(40%, 12rem);
+}
+
+/* 外层负责伸缩，内层维持展开时的排版，避免收起途中逐字换行。 */
+& .sky-product-list-layout[data-filter-position] {
+  --panel-width: clamp(12rem, 22cqi, 15rem);
+  gap: var(--panel-gap, 20px);
+  transition: gap var(--catalog-ease);
+}
+
+& .sky-product-list-filters {
+  display: grid;
+  grid-template-rows: var(--panel-row, 1fr);
+  grid-template-columns: minmax(0, 1fr);
+  flex: 0 0 var(--panel-size, var(--panel-width));
+  min-width: 0;
+  opacity: var(--panel-opacity, 1);
+  visibility: var(--panel-visibility, visible);
+  transition: flex-basis var(--catalog-ease), grid-template-rows var(--catalog-ease), opacity .18s ease, visibility .18s;
+}
+
+& .sky-product-list-filter-clip {
+  min-height: 0;
+  overflow: clip;
+}
+
+& .sky-product-list-layout[data-filter-position="right"] {
+  flex-direction: row-reverse;
+}
+
+& .sky-product-list-layout[data-filter-position="top"] {
+  --panel-width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+& .sky-product-list-layout[data-filter-position="top"] > .sky-product-list-filters {
+  flex: none;
+}
+
+& .sky-product-list-layout[data-filter-position="top"] .sky-product-list-filter-body {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  column-gap: 18px;
+}
+
+& .sky-product-list-layout[data-filter-position="top"] .sky-product-list-filter {
+  border-top: 0;
+}
+
+/* 自动模式按可用宽度启用其中一个原生开关，选中始终表示展开。 */
+@container (width >= 48rem) & .sky-product-list-filter-toggle[data-panel-size="narrow"] {
+  display: none;
+}
+
+@container (width < 48rem) & .sky-product-list-filter-toggle[data-panel-size="wide"] {
+  display: none;
+}
+
+& .sky-product-list-catalog-head:has([data-panel-size="all"] input:not(:checked)) + .sky-product-list-layout {
+  --panel-size: 0px;
+  --panel-row: 0fr;
+  --panel-gap: 0px;
+  --panel-opacity: 0;
+  --panel-visibility: hidden;
+}
+
+@container (width >= 48rem) & .sky-product-list-catalog-head:has([data-panel-size="wide"] input:not(:checked)) + .sky-product-list-layout {
+  --panel-size: 0px;
+  --panel-row: 0fr;
+  --panel-gap: 0px;
+  --panel-opacity: 0;
+  --panel-visibility: hidden;
+}
+
+@container (width < 48rem) & .sky-product-list-catalog-head:has([data-panel-size="narrow"] input:not(:checked)) + .sky-product-list-layout {
+  --panel-size: 0px;
+  --panel-row: 0fr;
+  --panel-gap: 0px;
+  --panel-opacity: 0;
+  --panel-visibility: hidden;
+}
+
+@container (width < 48rem) & .sky-product-list-layout[data-filter-position] {
+  --panel-width: 100%;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--panel-gap, 14px);
+}
+
+@container (width < 48rem) & .sky-product-list-filters {
+  flex: none;
+}
+
+@container (width < 48rem) & .sky-product-list-filter-body {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0 18px;
+  max-height: min(40vh, 18rem);
+  overflow-y: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+@container (width < 48rem) & .sky-product-list-search {
+  flex: 1 1 100%;
+  order: -1;
+  max-width: 100%;
+}
+
+@container (width < 48rem) & .sky-product-list-catalog-head {
+  justify-content: space-between;
+}
+
+/* ===== 分类树（filter tree）=====
+   设计基线（对齐源站 loobek 侧栏 + --sky-c-* token）：
+   · chevron 用 CSS border 画（矢量、随字号缩放），summary 默认 marker 全关；
+   · 子级带引导竖线，层级一眼可读；勾选框列垂直对齐；
+   · 行高 ≈ 30px，点击热区整行（≥24px 触达下限）；
+   · 三态框：all = 主色对勾 / partial = 主色横线 / none = 空框。 */
+
+& .sky-product-list-tree {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+& .sky-product-list-node {
+  list-style: none;
+  min-width: 0;
+}
+
+/* summary 一行：chevron + 勾选框 + 文字；默认 marker 全关。 */
+& .sky-product-list-node-caret-row {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  cursor: pointer;
+  min-width: 0;
+  padding: .18em .25em;
+  border-radius: var(--sky-radius-md, 6px);
+}
+
+& .sky-product-list-node-caret-row::-webkit-details-marker {
+  display: none;
+}
+
+& .sky-product-list-node-caret-row::marker {
+  content: '';
+}
+
+/* 叶节点对齐栏内正文。 */
+& .sky-product-list-tree > .sky-product-list-node > .sky-product-list-node-label {
+  margin-left: 0;
+}
+
+/* 折叠图标：基座图标库 SVG（feather 风格，stroke=currentColor），展开旋转 90°。 */
+& .sky-product-list-node-caret {
+  flex: none;
+  width: 11px;
+  height: 11px;
+  transition: transform .16s ease;
+}
+
+& .sky-product-list-node-group[open] > summary > .sky-product-list-node-caret {
+  transform: rotate(90deg);
+}
+
+/* 行内链接。 */
+& .sky-product-list-node-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: .65em;
+  padding: .4em .45em;
+  transition: background-color .15s;
+  border-radius: var(--sky-radius-md, 6px);
+  color: inherit;
+  font-size: .875rem;
+  line-height: 1.5;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+/* 选中与半选共用分类树的状态，整行仍由链接接收点击。 */
+& .sky-product-list-node-box {
+  appearance: none;
+  flex: none;
+  box-sizing: border-box;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  border-radius: 5px;
+  border: 1px solid color-mix(in srgb, currentColor 46%, var(--catalog-paper));
+  color: inherit;
+  background: var(--catalog-paper);
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+
+& .sky-product-list-node-label.is-active, & .sky-product-list-node-label.is-partial {
+  color: var(--catalog-accent);
+  background: var(--catalog-tint);
+  font-weight: 600;
+}
+
+& .sky-product-list-node-label.is-active .sky-product-list-node-box, & .sky-product-list-node-label.is-partial .sky-product-list-node-box {
+  background: var(--catalog-accent);
+  color: var(--sky-c-on-primary, #fff);
+  border-color: var(--catalog-accent);
+}
+
+& .sky-product-list-node-label.is-active .sky-product-list-node-box::before {
+  content: "";
+  box-sizing: content-box;
+  width: 4px;
+  height: 8px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-1px) rotate(45deg);
+}
+
+& .sky-product-list-node-label.is-partial .sky-product-list-node-box::before {
+  content: "";
+  width: 8px;
+  border-top: 2px solid currentColor;
+}
+
+/* 子级：引导竖线 + 缩进；勾选框列与父级垂直对齐。 */
+& .sky-product-list-node-children {
+  list-style: none;
+  margin: 0 0 0 .62em;
+  padding: 0 0 0 .95em;
+  border-left: 1px solid var(--sky-c-border, #e5e7eb);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+/* 键盘焦点环（不依赖 hover，触屏/键盘同样成立）。 */
+& .sky-product-list-node-label:focus-visible {
+  outline: 2px solid var(--sky-c-primary, #2563eb);
+  outline-offset: 1px;
+}
+
+& .sky-product-list-node-caret-row:focus-visible {
+  outline: 2px solid var(--sky-c-primary, #2563eb);
+  outline-offset: -1px;
+}
+
+/* 按压反馈（不包媒体查询，触屏按下同样触发）。 */
+@active & .sky-product-list-node-label:active {
+  opacity: .72;
+}
+
+  /* 窄屏：缩进降半。 */
+@media (max-width: 767px) {
+  & .sky-product-list-node-children {
+    margin-left: .4em;
+    padding-left: .7em;
+  }
+  & .sky-product-list-tree > .sky-product-list-node > .sky-product-list-node-label {
+    margin-left: 0;
+  }
+}

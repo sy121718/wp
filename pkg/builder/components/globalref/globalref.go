@@ -133,5 +133,5 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) (err error) {
 	return nil
 }
 
-//go:embed globalref.jet
+//go:embed globalref.html
 var globalrefTemplate string

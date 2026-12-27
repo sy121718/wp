@@ -8,6 +8,7 @@ import (
 
 	blockcontract "go_wp/internal/module/block/contract"
 	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/components/articlecontent"
 	nav "go_wp/pkg/builder/components/nav"
 	"go_wp/pkg/builder/core"
 	json "go_wp/pkg/jsonx"
@@ -73,7 +74,7 @@ func (p *templateCapture) ResolveStructureDocument(ctx context.Context, projectI
 }
 
 func FreezeReferences(ctx context.Context, projectID string, doc []byte, blocks blockSnapshotReader,
-	templates StructureTemplatePort, navigation core.NavigationResolver) (*ReferenceSnapshot, error) {
+	templates StructureTemplatePort, navigation core.NavigationResolver, currentArticle func() (core.ContentResolver, error)) (*ReferenceSnapshot, error) {
 	page, err := builder.ParsePage(doc)
 	if err != nil {
 		return nil, err
@@ -154,6 +155,28 @@ func FreezeReferences(ctx context.Context, projectID string, doc []byte, blocks 
 					return e
 				}
 				if e := useBlock(p.BlockID); e != nil {
+					return fmt.Errorf("节点 %s: %w", node.ID, e)
+				}
+			case articlecontent.Type:
+				if currentArticle == nil {
+					break
+				}
+				p, e := core.DecodeProps[articlecontent.Props](node.Props)
+				if e != nil {
+					return fmt.Errorf("节点 %s: %w", node.ID, e)
+				}
+				if strings.TrimSpace(p.DataMode) != articlecontent.ModeCurrent {
+					break
+				}
+				article, e := currentArticle()
+				if e != nil {
+					return fmt.Errorf("节点 %s: %w", node.ID, e)
+				}
+				id, e := articlecontent.VisualBodyBlockID(article)
+				if e != nil {
+					return fmt.Errorf("节点 %s: %w", node.ID, e)
+				}
+				if e := useBlock(id); e != nil {
 					return fmt.Errorf("节点 %s: %w", node.ID, e)
 				}
 			case "core.nav":

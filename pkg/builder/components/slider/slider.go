@@ -306,5 +306,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed slider.jet
+//go:embed slider.html
 var sliderTemplate string

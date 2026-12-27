@@ -120,14 +120,14 @@ func TestBuilderDeepNestingTortureBrowser(t *testing.T) {
 				"props": map[string]any{
 					"tag":    "header",
 					"layout": map[string]any{"engine": "flex", "flex": map[string]any{"direction": map[string]any{"desktop": "row"}, "justify": map[string]any{"desktop": "between"}, "align": map[string]any{"desktop": "center"}, "gap": map[string]any{"desktop": "12px"}}},
-					"visual": map[string]any{"bgColor": "#ffffff"},
 					"advanced": map[string]any{
-						"padding":     map[string]any{"desktop": map[string]any{"top": "12px", "right": "16px", "bottom": "12px", "left": "16px"}},
-						"interaction": map[string]any{"sticky": true, "stickyTop": "0px"},
+						"backgroundColor": map[string]any{"desktop": "#ffffff"},
+						"padding":         map[string]any{"desktop": map[string]any{"top": "12px", "right": "16px", "bottom": "12px", "left": "16px"}},
+						"interaction":     map[string]any{"sticky": true, "stickyTop": "0px"},
 					},
 				},
 				"children": []any{
-					map[string]any{"id": "nest-logo", "type": "core.heading", "props": map[string]any{"tag": "h2", "text": "UPD VAPE", "typography": map[string]any{"desktop": map[string]any{"fontSize": "20px"}}}},
+					map[string]any{"id": "nest-logo", "type": "core.heading", "props": map[string]any{"tag": "h2", "text": "UPD VAPE", "advanced": map[string]any{"fontSize": map[string]any{"desktop": "20px"}}}},
 					map[string]any{
 						"id": "nest-nav", "type": "core.nav",
 						"props": map[string]any{
@@ -157,10 +157,10 @@ func TestBuilderDeepNestingTortureBrowser(t *testing.T) {
 					map[string]any{
 						"id": "nest-h1", "type": "core.heading",
 						"props": map[string]any{
-							"tag":        "h1",
-							"anchorId":   "nested-target",
-							"text":       "Ultra-Durable Disposable Vape Systems & Accessories",
-							"typography": map[string]any{"desktop": map[string]any{"fontSize": "36px"}, "mobile": map[string]any{"fontSize": "26px"}},
+							"tag":      "h1",
+							"anchorId": "nested-target",
+							"text":     "Ultra-Durable Disposable Vape Systems & Accessories",
+							"advanced": map[string]any{"fontSize": map[string]any{"desktop": "36px", "mobile": "26px"}},
 						},
 					},
 					map[string]any{

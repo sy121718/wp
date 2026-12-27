@@ -50,7 +50,7 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 			// 隐藏节点的 HTML 仍要输出：编辑器靠 data-sky-id 与节点类定位它，
 			// 全局隐藏高于组件各断点的显示规则，避免后输出的满宽样式使节点复活。
 			// 绑定为空而隐藏的节点用可撤销的类：访客选了带该字段的规格后要能重新显示。
-			if node.Hidden {
+			if node.Hidden && view.Template != "_placeholder" {
 				if variantLinked {
 					view.Classes = strings.TrimSpace(view.Classes + " sky-hidden-empty")
 					if ctx.CSS != nil {
@@ -78,6 +78,10 @@ func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (view *
 	node, variants, err = applyNodeBindings(node, ctx)
 	if err != nil {
 		return nil, err
+	}
+	// 循环副本共享样式类。缺字段的单行不输出该节点，不能用全局样式隐藏其他行。
+	if node.Hidden && inItemScope(ctx) {
+		return &core.NodeView{Type: node.Type, Template: "_placeholder", NodeID: node.ID}, nil
 	}
 	variantLinked = len(variants) > 0
 	view, err = buildView(node, topLevel, ctx)

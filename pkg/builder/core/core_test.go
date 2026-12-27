@@ -149,43 +149,19 @@ func TestValidateNodeID(t *testing.T) {
 	})
 }
 
-func TestValidateTextStyle(t *testing.T) {
-	valid := []TextStyle{
-		{},
-		{Desktop: TextStyleValue{FontSize: "16px", LineHeight: "1.5", TextAlign: "center"}},
-		{Tablet: TextStyleValue{FontSize: "clamp(12px, 2vw, 20px)"}},
-		{Mobile: TextStyleValue{FontSize: "1.2rem"}},
-		{Desktop: TextStyleValue{FontSize: "16"}},
-	}
-	for _, ts := range valid {
-		if err := ValidateTextStyle("n1", &ts); err != nil {
-			t.Errorf("应合法: %+v err=%v", ts, err)
+func TestValidateAdvancedTypography(t *testing.T) {
+	for _, value := range []string{"", "1.5", "16px", "clamp(12px, 2vw, 20px)", "1.2rem", "16"} {
+		a := AdvancedProps{FontSize: ResponsiveString{Tablet: value}, LineHeight: ResponsiveString{Mobile: value}}
+		if err := ValidateAdvanced(&a, "n1", map[string]bool{}); err != nil {
+			t.Errorf("应合法: %s err=%v", value, err)
 		}
 	}
-
-	invalid := []TextStyle{
-		{Desktop: TextStyleValue{FontSize: "bold"}},
-		{Desktop: TextStyleValue{LineHeight: "calc(100%)"}},
-		{Desktop: TextStyleValue{TextAlign: "middle"}},
-		{Desktop: TextStyleValue{FontSize: strings.Repeat("1", 41)}},
-		{Desktop: TextStyleValue{FontSize: "16px;color:red"}},
-	}
-	for _, ts := range invalid {
-		if err := ValidateTextStyle("n1", &ts); err == nil {
-			t.Errorf("应非法: %+v", ts)
+	for _, value := range []string{"bold", "calc(100%)", strings.Repeat("1", 41), "16px;color:red"} {
+		for _, a := range []AdvancedProps{{FontSize: ResponsiveString{Desktop: value}}, {LineHeight: ResponsiveString{Tablet: value}}} {
+			if err := ValidateAdvanced(&a, "n1", map[string]bool{}); err == nil {
+				t.Errorf("应非法: %+v", a)
+			}
 		}
-	}
-}
-
-func TestTextStyleDecls(t *testing.T) {
-	v := TextStyleValue{FontSize: "16px", LineHeight: "1.5", TextAlign: "right"}
-	got := strings.Join(v.Decls(), "|")
-	want := "font-size: 16px|line-height: 1.5|text-align: right"
-	if got != want {
-		t.Fatalf("Decls = %q, want %q", got, want)
-	}
-	if len(TextStyleValue{}.Decls()) != 0 {
-		t.Fatalf("空值不应产生声明")
 	}
 }
 

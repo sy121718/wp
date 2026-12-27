@@ -139,7 +139,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed catalog_explorer.jet
+//go:embed catalog_explorer.html
 var ceTemplate string
 
 //go:embed assets/enhance.js

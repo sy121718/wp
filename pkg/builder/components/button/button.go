@@ -52,7 +52,7 @@ type Icon struct {
 
 	URL string `json:"url,omitempty" ct:"media,sec=content,label=图标图片,showif=source:media" l10n:"-"`
 
-	Position string `json:"position,omitempty" ct:"select,prefix=图标在前,suffix=图标在后,top=图标在上,bottom=图标在下,sec=content,label=图标位置" l10n:"-"`
+	Position string `json:"position,omitempty" ct:"select,prefix=图标在前,suffix=图标在后,top=图标在上,bottom=图标在下,default=prefix,sec=content,label=图标位置" l10n:"-"`
 
 	Spacing string `json:"spacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=图标间距" l10n:"-"`
 
@@ -77,13 +77,6 @@ func (i *Icon) hasContent() bool {
 	return i.Name != ""
 }
 
-type State struct {
-	Background string `json:"background,omitempty" ct:"color,maxlen=200,sec=style" l10n:"-"`
-	Color      string `json:"color,omitempty" ct:"color,maxlen=200,sec=style" l10n:"-"`
-	Border     string `json:"border,omitempty" ct:"color,maxlen=200,sec=style" l10n:"-"`
-	Shadow     string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,sec=style,label=阴影级别" l10n:"-"`
-}
-
 type Block struct {
 	Desktop bool `json:"desktop,omitempty" ct:"bool,sec=layout,label=桌面端全宽按钮"`
 	Tablet  bool `json:"tablet,omitempty" ct:"bool,sec=layout,label=平板端全宽按钮"`
@@ -103,37 +96,15 @@ type Props struct {
 
 	Value string `json:"value,omitempty" ct:"string,maxlen=500,sec=content,label=目标地址" l10n:"-"`
 
-	Target string `json:"target,omitempty" ct:"select,self=当前窗口,blank=新窗口,sec=content,label=打开方式" l10n:"-"`
+	Target string `json:"target,omitempty" ct:"select,self=当前窗口,blank=新窗口,default=self,sec=content,label=打开方式" l10n:"-"`
 
-	Rel string `json:"rel,omitempty" ct:"select,none=默认,nofollow=加 nofollow,sponsored=赞助链接,sec=content,label=链接关系" l10n:"-"`
+	Rel string `json:"rel,omitempty" ct:"select,none=常规链接,nofollow=加 nofollow,sponsored=赞助链接,default=none,sec=content,label=链接关系" l10n:"-"`
 
-	FontSize      string `json:"fontSize,omitempty" ct:"dimension,maxlen=30,sec=style,label=字号" l10n:"-"`
-	FontWeight    string `json:"fontWeight,omitempty" ct:"select,400=常规,500=中等,600=半粗,700=粗体,800=特粗,sec=style,label=字重" l10n:"-"`
-	LetterSpacing string `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=字间距" l10n:"-"`
-	Transform     string `json:"transform,omitempty" ct:"select,none=无,uppercase=全大写,lowercase=全小写,capitalize=首字母大写,sec=style,label=大小写转换" l10n:"-"`
+	Transform string `json:"transform,omitempty" ct:"select,none=无,uppercase=全大写,lowercase=全小写,capitalize=首字母大写,sec=style,label=大小写转换" l10n:"-"`
 
 	Icon *Icon `json:"icon,omitempty" ct:"group"`
 
 	Size string `json:"size,omitempty" ct:"select,xs=特小,sm=小,md=中,lg=大,xl=特大,default=md,sec=style,label=按钮尺寸" l10n:"-"`
-
-	FontFamily string `json:"fontFamily,omitempty" ct:"safe,maxlen=200,sec=style,label=字体族" l10n:"-"`
-
-	Bg string `json:"bg,omitempty" ct:"color,maxlen=200,sec=background,label=背景色" l10n:"-"`
-
-	TextColor string `json:"textColor,omitempty" ct:"color,maxlen=200,sec=style,label=文字颜色" l10n:"-"`
-
-	BorderWidth string `json:"borderWidth,omitempty" ct:"dimension,maxlen=20,sec=border,label=边框宽度" l10n:"-"`
-
-	BorderStyle string `json:"borderStyle,omitempty" ct:"select,solid=实线,dashed=虚线,dotted=点线,double=双线,sec=border,label=边框样式" l10n:"-"`
-
-	BorderColor string `json:"borderColor,omitempty" ct:"color,maxlen=200,sec=border,label=边框颜色" l10n:"-"`
-
-	RadiusTL string `json:"radiusTL,omitempty" ct:"dimension,maxlen=20,sec=border,label=左上圆角" l10n:"-"`
-	RadiusTR string `json:"radiusTR,omitempty" ct:"dimension,maxlen=20,sec=border,label=右上圆角" l10n:"-"`
-	RadiusBR string `json:"radiusBR,omitempty" ct:"dimension,maxlen=20,sec=border,label=右下圆角" l10n:"-"`
-	RadiusBL string `json:"radiusBL,omitempty" ct:"dimension,maxlen=20,sec=border,label=左下圆角" l10n:"-"`
-
-	Shadow string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,sec=border,label=阴影" l10n:"-"`
 
 	HoverBorderColor string `json:"hoverBorderColor,omitempty" ct:"color,maxlen=200,sec=border,label=悬停边框色" l10n:"-"`
 
@@ -141,18 +112,13 @@ type Props struct {
 
 	HoverBg string `json:"hoverBg,omitempty" ct:"color,maxlen=200,sec=background,label=悬停背景色" l10n:"-"`
 
-	HoverColor string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停文字色" l10n:"-"`
-
-	LineHeight string `json:"lineHeight,omitempty" ct:"dimension,maxlen=20,sec=style,label=行高" l10n:"-"`
-	Block      Block  `json:"block,omitempty" ct:"group"`
+	HoverColor  string `json:"hoverColor,omitempty" ct:"color,maxlen=200,sec=style,label=悬停文字色" l10n:"-"`
+	Block       Block  `json:"block,omitempty" ct:"group"`
 	Variant     string `json:"variant,omitempty" ct:"select,solid=实心填充,outline=线框描边,soft=浅底柔和,ghost=透明幽灵,default=solid,sec=style,label=按钮形态" l10n:"-"`
 	PressEffect string `json:"pressEffect,omitempty" ct:"select,=标准按压,jelly=果冻弹跳,sec=style,label=按压手感" l10n:"-"`
 	Magnetic    bool   `json:"magnetic,omitempty" ct:"bool,sec=motion,label=磁吸指针跟随"`
 	HoldMs      int    `json:"holdMs,omitempty" ct:"int,min=0,max=5000,sec=content,label=按住确认时长(ms)" l10n:"-"`
 	Palette     string `json:"palette,omitempty" ct:"select,=跟随主题主色,primary=主色,secondary=辅色,accent=强调色,success=成功,warning=警告,danger=危险,neutral=中性,sec=style,label=语义色板" l10n:"-"`
-
-	Normal State `json:"normal,omitempty" ct:"group"`
-	Hover  State `json:"hover,omitempty" ct:"group"`
 
 	HoverLift string `json:"hoverLift,omitempty" ct:"dimension,maxlen=20,sec=transform,label=悬停上浮" l10n:"-"`
 
@@ -176,11 +142,11 @@ type Props struct {
 	HoverSkewX      string `json:"hoverSkewX,omitempty" ct:"dimension,maxlen=20,sec=transform,label=悬停倾斜 X" l10n:"-"`
 	HoverSkewY      string `json:"hoverSkewY,omitempty" ct:"dimension,maxlen=20,sec=transform,label=悬停倾斜 Y" l10n:"-"`
 
-	TransitionDuration string `json:"transitionDuration,omitempty" ct:"dimension,maxlen=20,sec=motion,label=过渡时长" l10n:"-"`
+	TransitionDuration string `json:"transitionDuration,omitempty" ct:"dimension,maxlen=20,unit=ms,sec=motion,label=过渡时长" l10n:"-"`
 
-	TransitionEasing string `json:"transitionEasing,omitempty" ct:"select,linear=线性,ease=缓入缓出,ease-in=缓入,ease-out=缓出,ease-in-out=先缓入再缓出,sec=motion,label=缓动曲线" l10n:"-"`
+	TransitionEasing string `json:"transitionEasing,omitempty" ct:"select,=随主题,linear=线性,ease=缓入缓出,ease-in=缓入,ease-out=缓出,ease-in-out=先缓入再缓出,sec=motion,label=缓动曲线" l10n:"-"`
 
-	TransitionDelay string `json:"transitionDelay,omitempty" ct:"dimension,maxlen=20,sec=motion,label=过渡延迟" l10n:"-"`
+	TransitionDelay string `json:"transitionDelay,omitempty" ct:"dimension,maxlen=20,unit=ms,default=0ms,sec=motion,label=过渡延迟" l10n:"-"`
 
 	// 这两个字段只管媒体库图片（SVG 内联图标没有加载问题），
 	// 所以只在「图标来源 = 媒体库图片」时出现在面板里。
@@ -215,7 +181,25 @@ var (
 	fieldPathRe    = regexp.MustCompile(`^[a-z][a-z0-9_]*\.[a-zA-Z][a-zA-Z0-9_]*$`)
 )
 
+// 时间只接受数字或 CSS 时间。与主题字段一致，纯数字按毫秒处理。
+var transitionTimeRE = regexp.MustCompile(`^(?:[0-9]+(?:\.[0-9]+)?|\.[0-9]+)(?:ms|s)?$`)
+
+func transitionTime(raw string) string {
+	value := strings.TrimSpace(raw)
+	if !transitionTimeRE.MatchString(value) {
+		return ""
+	}
+	if !strings.HasSuffix(value, "s") {
+		return value + "ms"
+	}
+	return value
+}
+
 func validateExtra(p *Props, nodeID string) (err error) {
+	if p.TransitionDuration != "" && transitionTime(p.TransitionDuration) == "" ||
+		p.TransitionDelay != "" && transitionTime(p.TransitionDelay) == "" {
+		return fmt.Errorf("按钮过渡时长和延迟需要非负的毫秒或秒数")
+	}
 	if err := core.ValidateColorPalette(p.Palette); err != nil {
 		return err
 	}
@@ -254,6 +238,9 @@ func validateExtra(p *Props, nodeID string) (err error) {
 			return fmt.Errorf("原生动作仅支持 tel:/mailto: 协议: %q", p.Value)
 		}
 	case ActionModal:
+		if strings.TrimSpace(p.Value) == "" {
+			return fmt.Errorf("%w: 弹窗绑定必须提供目标组件 ID", core.ErrIncompleteNode)
+		}
 		if !anchorIDRe.MatchString(p.Value) {
 			return fmt.Errorf("弹窗绑定必须提供目标组件 ID: %q", p.Value)
 		}
@@ -305,19 +292,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		textTransform = p.Transform
 	}
 
-	radius := "var(--sky-btn-radius, 8px)"
-	if p.RadiusTL != "" || p.RadiusTR != "" || p.RadiusBR != "" || p.RadiusBL != "" {
-		corner := func(v string) string {
-			if v == "" {
-				return "0"
-			}
-			return v
-		}
-		radius = strings.Join([]string{
-			corner(p.RadiusTL), corner(p.RadiusTR), corner(p.RadiusBR), corner(p.RadiusBL),
-		}, " ")
-	}
-
 	iconSpacing, iconShift := "", ""
 	iconStacked, iconShiftOn := false, false
 	// hasIcon 指实际上会渲染出图标的场景（声明了图标且该来源有内容）。
@@ -334,23 +308,6 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		iconShiftOn = p.Icon.HoverShift != ""
 	}
 
-	bg := p.Bg
-	if bg == "" {
-		bg = p.Normal.Background
-	}
-	textColor := p.TextColor
-	if textColor == "" {
-		textColor = p.Normal.Color
-	}
-	borderColor := p.BorderColor
-	if borderColor == "" {
-		borderColor = p.Normal.Border
-	}
-	shadowLevel := p.Shadow
-	if shadowLevel == "" {
-		shadowLevel = p.Normal.Shadow
-	}
-
 	variant := p.Variant
 	switch variant {
 	case VariantGhost, VariantOutline, VariantSoft:
@@ -363,131 +320,76 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 		paletteColor = core.ResolvePaletteColor(p.Palette, "")
 	}
 
-	transparentBg := "transparent"
-	if bg != "" {
-		transparentBg = bg
-	}
+	// 变体和色板提供基础值，各端显式覆盖统一由 CompileAdvanced 输出。
 	solidBg := "var(--sky-btn-bg, var(--sky-c-primary, #2563eb))"
-	if bg != "" {
-		solidBg = bg
-	} else if paletteColor != "" {
-		solidBg = paletteColor
+	contrast := "inherit"
+	outlineBorder := "1px solid currentColor"
+	if paletteColor != "" {
+		solidBg, contrast = paletteColor, paletteColor
+		outlineBorder = "1px solid " + paletteColor
 	}
-	solidColor := "var(--sky-btn-color, #fff)"
-	if textColor != "" {
-		solidColor = textColor
-	}
-	ghostColor := textColor
-	if ghostColor == "" {
-		if paletteColor != "" {
-			ghostColor = paletteColor
-		} else {
-			ghostColor = "inherit"
-		}
-	}
-	outlineColor := textColor
-	if outlineColor == "" {
-		if paletteColor != "" {
-			outlineColor = paletteColor
-		} else {
-			outlineColor = "inherit"
-		}
-	}
-	outlineBorderColor := borderColor
-	if outlineBorderColor == "" && paletteColor != "" {
-		outlineBorderColor = paletteColor
-	}
-	solidBorder := borderValue(p, borderColor,
-		"var(--sky-btn-border-width, 0) var(--sky-btn-border-style, solid) var(--sky-btn-border-color, transparent)")
-
-	softAccent := core.ResolvePaletteColor(p.Palette, bg)
-	softText := textColor
-	if softText == "" {
-		softText = softAccent
-	}
-	softBg := "color-mix(in srgb, " + softAccent + " 12%, transparent)"
-
-	shadow := "var(--sky-btn-shadow, none)"
-	if v, ok := core.ShadowPresets[shadowLevel]; ok {
-		shadow = v
-	}
-
+	softAccent := core.ResolvePaletteColor(p.Palette, "")
 	hoverBg := p.HoverBg
 	if hoverBg == "" {
-		hoverBg = p.Hover.Background
-	}
-	switch variant {
-	case VariantOutline:
-		if hoverBg == "" {
-			hoverBg = textColor
-		}
-	case VariantSoft:
-		if hoverBg == "" {
+		switch variant {
+		case VariantOutline:
+			hoverBg = p.Advanced.Color.Desktop
+		case VariantSoft:
 			hoverBg = "color-mix(in srgb, " + softAccent + " 20%, transparent)"
 		}
-	default:
-		if hoverBg == "" {
-			hoverBg = bg
-		}
 	}
-	hoverColor := p.HoverColor
-	if hoverColor == "" {
-		hoverColor = p.Hover.Color
-	}
-	hoverBorder := p.HoverBorderColor
-	if hoverBorder == "" {
-		hoverBorder = p.Hover.Border
-	}
-	hoverShadow := p.HoverShadow
-	if hoverShadow == "" {
-		hoverShadow = p.Hover.Shadow
-	}
-	hoverShadowValue := ""
-	if v, ok := core.ShadowPresets[hoverShadow]; ok {
-		hoverShadowValue = v
-	}
+	hoverShadowValue := core.ShadowPresets[p.HoverShadow]
 	hoverTransform := transformValue(p, true)
 
-	hoverState := hoverBg != "" || hoverColor != "" || hoverBorder != "" ||
+	hoverState := hoverBg != "" || p.HoverColor != "" || p.HoverBorderColor != "" ||
 		hoverShadowValue != "" || hoverTransform != ""
 
+	duration := transitionTime(p.TransitionDuration)
+	delay := transitionTime(p.TransitionDelay)
+	easing := p.TransitionEasing
+	switch easing {
+	case "ease", "linear", "ease-in", "ease-out", "ease-in-out":
+	default:
+		easing = ""
+	}
 	vars := map[string]string{
-		"sizePadding":    sizePadding,
-		"sizeFontSize":   sizeFontSize,
-		"fontSize":       p.FontSize,
-		"fontWeight":     p.FontWeight,
-		"letterSpacing":  p.LetterSpacing,
-		"textTransform":  textTransform,
-		"radius":         radius,
-		"fontFamily":     p.FontFamily,
-		"lineHeight":     p.LineHeight,
-		"iconSpacing":    iconSpacing,
-		"iconStacked":    core.BoolVar(iconStacked),
-		"iconOnly":       core.BoolVar(iconOnly),
-		"iconOnlyPad":    sizePadV,
-		"variantGhost":   core.BoolVar(variant == VariantGhost),
-		"ghostBg":        transparentBg,
-		"ghostColor":     ghostColor,
+		"hasTiming":    core.BoolVar(hoverState || duration != "" || delay != "" || easing != ""),
+		"duration":     duration,
+		"easing":       easing,
+		"sizePadding":  sizePadding,
+		"sizeFontSize": sizeFontSize,
+
+		"textTransform": textTransform,
+		"iconSpacing":   iconSpacing,
+		"iconStacked":   core.BoolVar(iconStacked),
+		"iconOnly":      core.BoolVar(iconOnly),
+		"iconOnlyPad":   sizePadV,
+		"variantGhost":  core.BoolVar(variant == VariantGhost),
+
+		"ghostColor":     contrast,
 		"ghostCompact":   core.BoolVar(p.Text == "" && !hasIcon),
 		"variantOutline": core.BoolVar(variant == VariantOutline),
-		"outlineBg":      transparentBg,
-		"outlineBorder":  borderValue(p, outlineBorderColor, "1px solid currentColor"),
-		"outlineColor":   outlineColor,
-		"variantSoft":    core.BoolVar(variant == VariantSoft),
-		"softBg":         softBg,
-		"softColor":      softText,
-		"softBorder":     borderValue(p, borderColor, "none"),
-		"variantSolid":   core.BoolVar(variant == VariantSolid),
-		"solidBg":        solidBg,
-		"solidColor":     solidColor,
-		"solidBorder":    solidBorder,
-		"shadow":         shadow,
-		"transform":      transformValue(p, false),
 
-		"hoverState":       core.BoolVar(hoverState),
-		"hoverStateBg":     hoverBg,
-		"hoverStateColor":  hoverColor,
-		"hoverStateBorder": hoverBorder,
+		"outlineBorder": outlineBorder,
+
+		"outlineColor": contrast,
+		"variantSoft":  core.BoolVar(variant == VariantSoft),
+
+		"softBg": "color-mix(in srgb, " + softAccent + " 12%, transparent)",
+
+		"softColor": softAccent,
+
+		"variantSolid": core.BoolVar(variant == VariantSolid),
+		"solidBg":      solidBg,
+
+		"transform": transformValue(p, false),
+
+		"hoverState":   core.BoolVar(hoverState),
+		"hoverStateBg": hoverBg,
+
+		"hoverStateColor": p.HoverColor,
+
+		"hoverStateBorder": p.HoverBorderColor,
 		"hoverStateShadow": hoverShadowValue,
 		"hoverTransform":   hoverTransform,
 		"iconShiftOn":      core.BoolVar(iconShiftOn),
@@ -502,25 +404,22 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	if err := core.ApplyComponentCSSTmpl(b, sel, buttonCSS, vars); err != nil {
 
 		core.ReportCSSCompileFailure("button", err)
+		return
 	}
-}
-
-func borderValue(p *Props, borderColor, fallback string) string {
-	if p.BorderWidth != "" {
-		style := p.BorderStyle
-		if style == "" {
-			style = "solid"
+	if delay != "" {
+		// 仅在允许动效时延迟。公共交互会在本地层写 transition 简写，
+		// 提高实例选择器的优先级，避免后编译的简写将延迟清零。
+		values := delay
+		if p.Magnetic || p.PressEffect == "jelly" {
+			// 磁吸的 translate 和回弹的 transform 始终即时响应。
+			values = "0ms" + strings.Repeat(", "+delay, 4)
 		}
-		color := borderColor
-		if color == "" {
-			color = "currentColor"
+		rules := sel + sel + " { transition-delay: " + values + "; }"
+		if iconShiftOn {
+			rules += "\n" + sel + " .bt-icon-shift { transition-delay: " + delay + "; }"
 		}
-		return strings.Join([]string{p.BorderWidth, style, color}, " ")
+		b.AddRule(core.CSSRule{Kind: core.CSSKindLocalDesktop, Rule: "@media (prefers-reduced-motion: no-preference) {\n" + rules + "\n}"})
 	}
-	if borderColor != "" {
-		return "1px solid " + borderColor
-	}
-	return fallback
 }
 
 func transformValue(p *Props, hover bool) string {
@@ -612,7 +511,7 @@ func init() {
 	})
 }
 
-//go:embed button.jet
+//go:embed button.html
 var buttonTemplate string
 
 //go:embed assets/enhance.js

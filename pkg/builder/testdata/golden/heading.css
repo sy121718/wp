@@ -183,11 +183,19 @@ body {
 .sky-c-h2 {
   font-family: var(--sky-heading-font, inherit);
   font-size: calc(var(--sky-heading-size, 2em) * 0.585);
-  font-weight: 700;
+  font-weight: var(--sky-heading-weight, 700);
   text-transform: uppercase;
   text-decoration: underline #f00;
-  color: #333;
+  color: var(--sky-heading-color, inherit);
   text-wrap: balance;
+}
+}
+
+@layer sky-local {
+.sky-c-h2 {
+  color: #333;
+  box-sizing: border-box;
+  font-weight: 700;
 }
 }
 

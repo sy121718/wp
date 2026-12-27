@@ -55,42 +55,10 @@
     font-size: 0.9rem;
     font-weight: 500;
 }
-& .sky-user-input {
-    width: 100%;
-    min-width: 0;
-    box-sizing: border-box;
-    min-height: 48px;
-    padding: 12px 14px;
-    font: inherit;
-    color: inherit;
-    background: var(--sky-c-surface-muted, #f3f4f6);
-    border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
-    border-radius: var(--sky-radius-lg, 8px);
-    transition: border-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out), background-color var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
-}
-& .sky-user-check {
-    display: flex;
-    align-items: center;
-    gap: var(--sky-space-4, 8px);
-    font-size: 0.9rem;
-}
 & .sky-user-submit {
     align-self: stretch;
-    min-height: 48px;
-    padding: 12px 18px;
-    font: inherit;
-    font-weight: 600;
     color: {{btnColor}};
-    cursor: pointer;
     background: {{color}};
-    border: 0;
-    border-radius: var(--sky-radius-lg, 8px);
-    transition: opacity var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out);
-}
-& .sky-user-submit-quiet {
-    color: inherit;
-    background: transparent;
-    border: var(--sky-border-width, 1px) solid var(--sky-c-border-strong, #d1d5db);
 }
 & .sky-user-alt {
     margin: 0;
@@ -204,9 +172,19 @@
 & .sky-user-nav .sky-user-link { align-self: stretch; padding: 14px; text-decoration: none; text-align: left; border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb); border-radius: var(--sky-radius-lg, 8px); }
 & .sky-user-nav .sky-user-link:focus-visible { background: var(--sky-c-surface-muted, #f3f4f6); }
 & .sky-user-secondary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
-& .sky-user-link { align-self: flex-start; padding: 6px 0; color: inherit; font: inherit; background: none; border: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-& button:focus-visible, & input:focus-visible, & select:focus-visible, & textarea:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-& .sky-user-submit:active { opacity: .75; }
+& .sky-user-link { align-self: flex-start; }
 & fieldset:disabled { opacity: .65; }
 & button:disabled { cursor: wait; }
-& .sky-user-input[aria-invalid="true"] { border-color: var(--sky-c-danger, #dc2626); }
+
+/* 明确业务片段复用账号区布局，保持动态内容与静态外壳一致。 */
+& [data-user-business-result] { min-width: 0; }
+& [data-user-business-result] > section { display: grid; gap: 12px; }
+& [data-user-business-result] :is(p, h3, h4) { margin: 0; }
+& [data-user-business-result] form { display: grid; gap: 10px; }
+& [data-user-business-result] label:not(:has(input[type="checkbox"])) { display: grid; gap: 4px; }
+& [data-user-business-result] article { padding: 12px; border: 1px solid var(--sky-c-border, #e5e7eb); border-radius: var(--sky-radius-lg, 8px); }
+& [data-user-business-result] dl { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; margin: 0; }
+& [data-user-business-result] dd { margin: 0; min-width: 0; }
+& [data-user-business-result] .table-wrap { max-width: 100%; overflow-x: auto; }
+& [data-user-business-result] table { width: 100%; border-collapse: collapse; }
+& [data-user-business-result] :is(th, td) { padding: 8px; text-align: left; border-bottom: 1px solid var(--sky-c-border, #e5e7eb); }

@@ -96,13 +96,13 @@ type Props struct {
 	// 面板渲染。DefaultProps 给三张卡（三种图标区各一），拖进画布即可看到效果。
 	Items []Item `json:"items,omitempty"`
 
-	DisplayMode string `json:"displayMode,omitempty" ct:"select,carousel=横向轮播(Carousel),grid=多列网格(Grid),default=carousel,sec=content,label=排列形态" l10n:"-"`
+	DisplayMode string `json:"displayMode,omitempty" ct:"select,carousel=横向轮播(Carousel),grid=多列网格(Grid),default=carousel,sec=layout,label=排列形态" l10n:"-"`
 
-	PerView int `json:"perView,omitempty" ct:"slider,min=1,max=4,step=1,unit=张,sec=content,label=桌面列数/每屏张数"`
+	PerView int `json:"perView,omitempty" ct:"slider,min=1,max=4,step=1,unit=张,sec=layout,label=桌面列数/每屏张数"`
 
-	PerViewTablet int `json:"perViewTablet,omitempty" ct:"slider,min=0,max=4,step=1,unit=张,sec=content,label=平板列数/每屏张数(0=自动)"`
+	PerViewTablet int `json:"perViewTablet,omitempty" ct:"slider,min=0,max=4,step=1,unit=张,sec=layout,label=平板列数/每屏张数(0=自动)"`
 
-	PerViewMobile int `json:"perViewMobile,omitempty" ct:"slider,min=0,max=2,step=1,unit=张,sec=content,label=手机列数/每屏张数(0=1)"`
+	PerViewMobile int `json:"perViewMobile,omitempty" ct:"slider,min=0,max=2,step=1,unit=张,sec=layout,label=手机列数/每屏张数(0=1)"`
 
 	Autoplay bool `json:"autoplay,omitempty" ct:"bool,sec=content,label=自动播放,showif=displayMode:carousel"`
 
@@ -112,7 +112,7 @@ type Props struct {
 
 	Loop bool `json:"loop,omitempty" ct:"bool,sec=content,label=循环播放,showif=displayMode:carousel"`
 
-	Gap int `json:"gap,omitempty" ct:"slider,min=0,max=80,step=4,unit=px,sec=content,label=卡片间距"`
+	Gap int `json:"gap,omitempty" ct:"slider,min=0,max=80,step=4,unit=px,sec=layout,label=卡片间距"`
 
 	CardBg          string `json:"cardBg,omitempty" ct:"color,maxlen=200,sec=style,label=卡片背景色" l10n:"-"`
 	CardBorderColor string `json:"cardBorderColor,omitempty" ct:"color,maxlen=200,sec=style,label=卡片边框色" l10n:"-"`
@@ -436,5 +436,5 @@ func slideW(n int) string {
 	return strconv.FormatFloat(100.0/float64(n), 'f', 4, 64) + "%"
 }
 
-//go:embed infoboxcarousel.jet
+//go:embed infoboxcarousel.html
 var infoboxCarouselTemplate string

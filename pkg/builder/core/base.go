@@ -1,6 +1,7 @@
 package core
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"strconv"
@@ -171,7 +172,7 @@ var (
 	allowedRowSpan     = map[string]bool{"2": true, "3": true, "4": true}
 	allowedChildOrder  = map[string]bool{"-1": true, "0": true, "1": true, "2": true, "3": true, "99": true}
 	allowedFlexGrow    = map[string]bool{"0": true, "1": true, "2": true}
-	allowedFontWeight  = map[string]bool{"300": true, "400": true, "500": true, "600": true, "700": true, "800": true, "900": true}
+	allowedFontWeight  = map[string]bool{"100": true, "200": true, "300": true, "400": true, "500": true, "600": true, "700": true, "800": true, "900": true}
 	allowedBorderSide  = map[string]bool{"": true, "all": true, "top": true, "right": true, "bottom": true, "left": true, "x": true, "y": true}
 	fontFamilyStackMap = map[string]string{
 		"heading": "var(--sky-heading-font, ui-sans-serif, system-ui, -apple-system, sans-serif)",
@@ -199,18 +200,19 @@ type AdvancedProps struct {
 	// 它们落在「基础样式」分组，检查器常规可见区就能改；customCss 仍是任意声明的兜底。
 	// 留空不产出任何声明，存量文档与 golden 产物保持不变。
 	FontSize        ResponsiveString `json:"fontSize,omitempty" ct:"rsize,min=0,max=300,sec=style,label=字号"`
+	LineHeight      ResponsiveString `json:"lineHeight,omitempty" ct:"rtext,maxlen=40,sec=style,label=行高,placeholder=1.5"`
 	FontFamily      string           `json:"fontFamily,omitempty" ct:"select,=跟随页面,heading=主题标题体,body=主题正文字体,sans=现代无衬线,serif=经典衬线体,mono=等宽代码体,sec=style,label=字体族" l10n:"-"`
-	FontWeight      ResponsiveString `json:"fontWeight,omitempty" ct:"rselect,=默认,300=细体300,400=常规400,500=中等500,600=半粗600,700=粗体700,800=特粗800,900=重黑900,sec=style,label=字重"`
+	FontWeight      ResponsiveString `json:"fontWeight,omitempty" ct:"rselect,=沿用字体样式,100=极细100,200=纤细200,300=细体300,400=常规400,500=中等500,600=半粗600,700=粗体700,800=特粗800,900=重黑900,sec=style,label=字重"`
 	LetterSpacing   string           `json:"letterSpacing,omitempty" ct:"dimension,maxlen=20,sec=style,label=字间距" l10n:"-"`
 	Color           ResponsiveString `json:"color,omitempty" ct:"rtext,sec=style,label=文字颜色"`
 	BackgroundColor ResponsiveString `json:"backgroundColor,omitempty" ct:"rtext,sec=background,label=背景颜色"`
 	Overlay         ResponsiveString `json:"overlay,omitempty" ct:"rtext,sec=background,label=覆盖层颜色"`
 
-	AlignSelf string           `json:"alignSelf,omitempty" ct:"select,auto=默认,start=起始,center=居中,end=末端,stretch=拉伸,baseline=基线,sec=layout,label=自对齐" l10n:"-"`
-	ColSpan   ResponsiveString `json:"colSpan,omitempty" ct:"rselect,=默认,2=跨2列,3=跨3列,4=跨4列,6=跨6列,8=跨8列,12=跨12列,full=占满整行,sec=layout,label=网格跨列"`
-	RowSpan   ResponsiveString `json:"rowSpan,omitempty" ct:"rselect,=默认,2=跨2行,3=跨3行,4=跨4行,sec=layout,label=网格跨行"`
-	Order     ResponsiveString `json:"order,omitempty" ct:"rselect,=默认,-1=置前(-1),0=标准(0),1=次序1,2=次序2,3=次序3,99=置后(99),sec=layout,label=排列次序"`
-	FlexGrow  string           `json:"flexGrow,omitempty" ct:"select,=默认,0=固定不放大(0),1=自适应撑满(1),2=双倍占比(2),sec=layout,label=弹性占比" l10n:"-"`
+	AlignSelf string           `json:"alignSelf,omitempty" ct:"select,auto=随父容器,start=起始,center=居中,end=末端,stretch=拉伸,baseline=基线,default=auto,sec=layout,label=自对齐" l10n:"-"`
+	ColSpan   ResponsiveString `json:"colSpan,omitempty" ct:"rselect,=占 1 列,2=跨2列,3=跨3列,4=跨4列,6=跨6列,8=跨8列,12=跨12列,full=占满整行,sec=layout,label=网格跨列"`
+	RowSpan   ResponsiveString `json:"rowSpan,omitempty" ct:"rselect,=占 1 行,2=跨2行,3=跨3行,4=跨4行,sec=layout,label=网格跨行"`
+	Order     ResponsiveString `json:"order,omitempty" ct:"rselect,=原顺序,-1=置前(-1),0=标准(0),1=次序1,2=次序2,3=次序3,99=置后(99),sec=layout,label=排列次序"`
+	FlexGrow  string           `json:"flexGrow,omitempty" ct:"select,=不扩展,0=固定不放大(0),1=自适应撑满(1),2=双倍占比(2),sec=layout,label=弹性占比" l10n:"-"`
 
 	// 定位与偏移：与 Elementor 的 Position + 水平/垂直方向与偏移同一套语义，所有组件共用。
 	// Position 为空时编译端一条声明都不输出，存量文档与 golden 产物因此保持不变。
@@ -230,7 +232,12 @@ type AdvancedProps struct {
 
 	Radius ResponsiveRadius `json:"radius,omitempty" ct:"group"`
 
-	Shadow string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,neon=霓虹,sec=border,label=阴影" l10n:"-"`
+	Shadow       string `json:"shadow,omitempty" ct:"select,sm=小,md=中,lg=大,xl=特大,neon=霓虹,custom=自定义,sec=border,label=阴影" l10n:"-"`
+	ShadowX      string `json:"shadowX,omitempty" ct:"dimension,maxlen=20,sec=border,label=水平偏移,showif=shadow:custom" l10n:"-"`
+	ShadowY      string `json:"shadowY,omitempty" ct:"dimension,maxlen=20,sec=border,label=垂直偏移,showif=shadow:custom" l10n:"-"`
+	ShadowBlur   string `json:"shadowBlur,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影模糊,showif=shadow:custom" l10n:"-"`
+	ShadowSpread string `json:"shadowSpread,omitempty" ct:"dimension,maxlen=20,sec=border,label=阴影扩散,showif=shadow:custom" l10n:"-"`
+	ShadowColor  string `json:"shadowColor,omitempty" ct:"color,maxlen=200,sec=border,label=阴影颜色,showif=shadow:custom" l10n:"-"`
 
 	Surface string `json:"surface,omitempty" ct:"select,=标准,glass=玻璃拟态,liquid=液态玻璃,neumorph=新拟态,grain=微粒纹理,sec=border,label=表面质感" l10n:"-"`
 
@@ -249,6 +256,10 @@ type AdvancedProps struct {
 	// Workflow 节点级条件工作流：触发 → 条件（与/或/非）→ 动作。
 	// 存白名单结构，不存表达式字符串；空规则不产出任何产物标记。
 	Workflow *Workflow `json:"workflow,omitempty" ct:"workflow,sec=logic,label=逻辑"`
+
+	// SyncGroup / SyncRole 多组件索引联动组：同页内填写相同组名的叠卡/页签/轮播/画廊将同步切换。
+	SyncGroup string `json:"syncGroup,omitempty" ct:"text,maxlen=40,placeholder=如 showcase-1,help=同页内填写相同组名的叠卡/页签/轮播/画廊将同步切换,sec=logic,label=联动组" l10n:"-"`
+	SyncRole  string `json:"syncRole,omitempty" ct:"select,=双向同步,source=仅主控,target=仅跟随,sec=logic,label=联动角色" l10n:"-"`
 
 	TabletCSS string `json:"tabletCss,omitempty" ct:"cssdecls,maxlen=500,sec=responsive,label=平板端样式覆盖" l10n:"-"`
 
@@ -417,7 +428,12 @@ func ValidateAdvanced(a *AdvancedProps, nodeID string, ids map[string]bool) (err
 		}
 	}
 
-	if a.Shadow != "" {
+	for _, value := range []string{a.ShadowX, a.ShadowY, a.ShadowBlur, a.ShadowSpread, a.ShadowColor} {
+		if value != "" && !IsSafeCSSValue(value) {
+			return fmt.Errorf("节点 %s: 无效的阴影参数: %q", nodeID, value)
+		}
+	}
+	if a.Shadow != "" && a.Shadow != "custom" {
 		if _, ok := ShadowPresets[a.Shadow]; !ok {
 			return fmt.Errorf("节点 %s: 无效的阴影预设: %q", nodeID, a.Shadow)
 		}
@@ -459,11 +475,14 @@ func ValidateAdvanced(a *AdvancedProps, nodeID string, ids map[string]bool) (err
 	if err = ValidateWorkflow(a.Workflow, nodeID); err != nil {
 		return err
 	}
+	if err = ValidateSyncConfig(SyncConfig{Group: a.SyncGroup, Role: a.SyncRole}, nodeID); err != nil {
+		return err
+	}
 	return nil
 }
 
 // CompileAdvanced 把高级属性编成节点级覆写 CSS（进入最高优先级层 @layer sky-local）。
-// 组件基底（sky-base）、共享控件（sky-plugin）及自动/主题容器查询（sky-auto / sky-theme）
+// 共享控件（sky-base.controls）、组件基底（sky-base）及自动/主题容器查询（sky-auto / sky-theme）
 // 均位于更低层级，作者在检查器调的外距、内距、边框、层级与自定义 CSS 因此恒定胜出。
 // 不再返回额外类名 / 自定义 ID —— 那两个字段（CSS 类 / CSS ID）已删除。
 func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
@@ -607,7 +626,7 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 		// （他要的是「这个颜色的边框」，不是「三项都填全才生效」）。
 		width, style, color := a.Border.Width, a.Border.Style, a.Border.Color
 		if width == "" {
-			width = "1px"
+			width = "var(--sky-border-width, 1px)"
 		}
 		if style == "" {
 			style = "solid"
@@ -653,7 +672,16 @@ func CompileAdvanced(nodeID string, a *AdvancedProps, b *CSSBuckets) {
 		}
 	}
 
-	if v, ok := ShadowPresets[a.Shadow]; a.Shadow != "" && ok {
+	if a.Shadow == "custom" {
+		desktop = append(desktop, "box-shadow: "+strings.Join([]string{
+			cmp.Or(a.ShadowX, "0"), cmp.Or(a.ShadowY, "4px"),
+			cmp.Or(a.ShadowBlur, "12px"), cmp.Or(a.ShadowSpread, "0"),
+			cmp.Or(a.ShadowColor, "rgba(0,0,0,.12)"),
+		}, " "))
+	} else if v, ok := ShadowPresets[a.Shadow]; a.Shadow != "" && ok {
+		if a.Shadow != "neon" {
+			v = "var(--sky-shadow-" + a.Shadow + ", " + v + ")"
+		}
 		desktop = append(desktop, "box-shadow: "+v)
 	}
 

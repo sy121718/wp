@@ -213,5 +213,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed flowmenu.jet
+//go:embed flowmenu.html
 var flowmenuTemplate string

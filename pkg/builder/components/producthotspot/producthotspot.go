@@ -126,7 +126,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed product_hotspot.jet
+//go:embed product_hotspot.html
 var hotspotTemplate string
 
 //go:embed assets/enhance.js

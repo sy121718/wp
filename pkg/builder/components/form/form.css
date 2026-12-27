@@ -119,18 +119,6 @@
   margin: 0;
 }
 
-/* 下拉框：清掉 UA 外观，箭头用背景渐变绘制。 */
-& select {
-  -webkit-appearance: none;
-  appearance: none;
-  padding-right: var(--sky-space-10, 36px);
-  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position: calc(100% - 17px) calc(50% + 2px), calc(100% - 12px) calc(50% + 2px);
-  background-size: 5px 5px, 5px 5px;
-  background-repeat: no-repeat;
-  cursor: pointer;
-}
-
 /* 勾选框：精致对勾弹性揭示动效（吸收 checktick）。 */
 & input[type=checkbox]:not(.sky-form-switch-input) {
   -webkit-appearance: none;
@@ -295,7 +283,10 @@
 
 /* 滑块数值（吸收 rangeslider）。 */
 & input[type=range] {
+  box-sizing: border-box;
   width: 100%;
+  min-width: 0;
+  margin: 0;
   accent-color: {{active_color}};
   cursor: pointer;
 }

@@ -696,3 +696,38 @@ test("无效区间规范化仍只改原entry且不增加撤销步", async () => 
   m.rebaseGeometryJournal(self);
   assert.equal(await m.flushGeometryJournal(self), false);
 });
+
+test('几何回退在前稿重验、普通输入和保存后保留，下一次有效几何提交才消除', async () => {
+  const { m, self } = await setup();
+  const issues = new Map();
+  self.feedback = { fail: (scope, reason) => issues.set(scope, reason), clear: scope => issues.delete(scope) };
+  let token = 0;
+  const hooks = {
+    tokenOf: () => String(token),
+    validate: async (_, candidate) => {
+      if (candidate.root[0].props.size > 1000) throw new m.GeometryBoundaryError('超出画布');
+    },
+    rollback() { token++; },
+    present() {},
+    cancel() {},
+  };
+  const submit = async width => {
+    assert.equal(m.submitGeometry(self, op('size', width), hooks), true);
+    assert.equal(await m.flushGeometryJournal(self), true);
+  };
+  await submit(165);
+  for (const width of [1800, 1900]) {
+    await submit(width);
+    assert.equal(self.doc.root[0].props.size, 165);
+    assert.equal(issues.get('geometry'), '超出画布');
+    token++;
+    assert.equal(await m.flushGeometryJournal(self), true);
+    assert.equal(issues.get('geometry'), '超出画布');
+  }
+  self.snapshot();
+  self.doc.root[0].props.text = '继续写入';
+  assert.equal(await m.flushGeometryJournal(self), true);
+  assert.equal(issues.get('geometry'), '超出画布');
+  await submit(170);
+  assert.equal(issues.size, 0);
+});

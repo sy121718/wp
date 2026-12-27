@@ -1,0 +1,17 @@
+{{ import "/ui/image_loading.html" -}}
+{* 默认位置显示前置图标，后置图标复用相同的尺寸和加载设置。 *}<{{ .Tag }} class="{{ .Classes }}"{{ unsafe(.Attrs) }}{{ unsafe(.VariantAttrs) }}>
+{{- block buttonIcon(source=.IconPrefix) }}
+    {{- if source }}
+        {{- size := .Props.Icon.Size ? .Props.Icon.Size : "1em" }}
+        {{- if .V.IconMedia -}}
+            <img class="{{ classList("bt-icon", .V.Class) }}" :src="source" {{yield imageLoading(image=.V)}} alt="" style="width:{{size}};height:{{size}}">
+        {{- else -}}
+            <svg :class='classList("bt-icon", "bt-icon-shift", .Props.Icon.HoverShift != "")' viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="{{size}}" height="{{size}}" aria-hidden="true">{{ unsafe(source) }}</svg>
+        {{- end }}
+    {{- end }}
+{{- end }}
+{{- if .Text -}}
+    <span class="bt-text"{{ if .VariantAttrs }} data-sky-variant-text{{ end }}>{{ .Text }}</span>
+{{- end }}
+{{- yield buttonIcon(source=.IconSuffix) -}}
+</{{ .Tag }}>

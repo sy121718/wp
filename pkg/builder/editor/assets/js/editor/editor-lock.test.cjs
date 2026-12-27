@@ -55,4 +55,11 @@ test('锁定节点不能作为拖放源，未锁定的照常移动', () => {
     wb.moveNode('free', 'locked', 'before');
     assert.equal(wb.snapshots, 1);
     assert.deepEqual(wb.doc.root[0].children.map(c => c.id), ['free', 'locked']);
+
+    // 锁定容器内部拒绝拖入子节点。
+    const box = { id: 'locked-box', type: 'core.container', props: {}, locked: true, children: [] };
+    wb.doc.root[0].children.push(box);
+    wb.moveNode('free', 'locked-box', 'inside');
+    assert.equal(wb.snapshots, 1);
+    assert.equal(box.children.length, 0);
 });

@@ -22,7 +22,7 @@ func TestComponentNativeBaseline(t *testing.T) {
 	}
 
 	t.Run("accordion 用原生 details name 做组内互斥", func(t *testing.T) {
-		jet := read("accordion/accordion.jet")
+		jet := read("accordion/accordion.html")
 		if !strings.Contains(jet, "<details") || !strings.Contains(jet, "<summary") {
 			t.Fatal("手风琴应使用原生 details/summary")
 		}
@@ -58,7 +58,7 @@ func TestComponentNativeBaseline(t *testing.T) {
 	})
 
 	t.Run("弹窗已是原生 dialog 且不再自绘遮罩", func(t *testing.T) {
-		for _, rel := range []string{"dialog/dialog.jet", "bottomsheet/bottomsheet.jet"} {
+		for _, rel := range []string{"dialog/dialog.html", "bottomsheet/bottomsheet.html"} {
 			jet := read(rel)
 			if strings.Contains(jet, "<details") || strings.Contains(jet, "-backdrop") {
 				t.Fatalf("%s 不应再有 details 与手写遮罩元素", rel)

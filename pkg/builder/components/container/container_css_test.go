@@ -113,24 +113,23 @@ func TestContainerCSSBackgroundSourceExclusive(t *testing.T) {
 
 func TestContainerCSSBorderRadiusShadowFallbacks(t *testing.T) {
 	p := &Props{Tag: "div"}
-	p.Visual.BorderStyle = "dashed"
+	p.Advanced.Border.Style = "dashed"
 	if out := containerCSSFor(p); !strings.Contains(out, "border: var(--sky-border-width, 1px) dashed currentColor;") {
 		t.Errorf("边框缺项未兜底:\n%s", out)
 	}
 
 	p = &Props{Tag: "div"}
-	p.Visual.Radius = "8px"
-	p.Visual.RadiusTL = "2px"
+	p.Advanced.Radius.Desktop = core.RadiusProps{TopLeft: "2px", TopRight: "8px", BottomRight: "8px", BottomLeft: "8px"}
 	out := containerCSSFor(p)
 	if !strings.Contains(out, "border-radius: 2px 8px 8px 8px;") {
-		t.Errorf("四角优先 + 统一值兜底失效:\n%s", out)
+		t.Errorf("公共圆角缺失:\n%s", out)
 	}
 	if n := strings.Count(out, "border-radius:"); n != 1 {
-		t.Errorf("四角与统一值只能出一条 border-radius，got %d:\n%s", n, out)
+		t.Errorf("公共圆角只能出一条 border-radius，got %d:\n%s", n, out)
 	}
 
 	p = &Props{Tag: "div"}
-	p.Visual.Shadow = "custom"
+	p.Advanced.Shadow = "custom"
 	out = containerCSSFor(p)
 	if !strings.Contains(out, "box-shadow: 0 4px 12px 0 rgba(0,0,0,.12);") {
 		t.Errorf("自定义阴影四参兜底失效:\n%s", out)
@@ -140,7 +139,7 @@ func TestContainerCSSBorderRadiusShadowFallbacks(t *testing.T) {
 	}
 
 	p = &Props{Tag: "div"}
-	p.Visual.Shadow = "huge"
+	p.Advanced.Shadow = "huge"
 	if out := containerCSSFor(p); strings.Contains(out, "box-shadow") {
 		t.Errorf("未知阴影级别既不兜底也不该产出声明:\n%s", out)
 	}
@@ -180,7 +179,7 @@ func TestContainerCSSShapeDividerPosition(t *testing.T) {
 	}
 
 	p.StyleEx.ShapeDividerPosition = "top"
-	p.Visual.BgColor = "#123456"
+	p.Advanced.BackgroundColor.Desktop = "#123456"
 	out = containerCSSFor(p)
 	if !strings.Contains(out, ".sky-c-t .sky-shape-top {\n  top: 0;\n}") {
 		t.Errorf("位置应同时进选择器与属性名:\n%s", out)

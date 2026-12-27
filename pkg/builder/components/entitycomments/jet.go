@@ -119,10 +119,11 @@ func BuildView(p *Props, ctx *core.RenderContext) (View, error) {
 }
 
 func (v View) DeclareFeatures() (attrs, classes []string) {
+	classes = []string{"form-textarea", "btn", "btn-primary"}
 	if v.Static {
-		return nil, nil
+		return nil, classes
 	}
-	return []string{"data-entity-comments"}, nil
+	return []string{"data-entity-comments"}, append(classes, "btn-ghost", "btn-sm")
 }
 
 func nodeViewOf(node *core.Node, topLevel bool, ctx *core.RenderContext) (*core.NodeView, error) {

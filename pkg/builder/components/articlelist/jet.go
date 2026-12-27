@@ -2,6 +2,7 @@ package articlelist
 
 import (
 	"fmt"
+	"maps"
 	"strconv"
 	"strings"
 
@@ -16,6 +17,7 @@ const (
 )
 
 type CardView struct {
+	Nodes      []*core.NodeView
 	Image      string
 	Alt        string
 	HasImage   bool
@@ -69,6 +71,7 @@ type DotItem struct {
 }
 
 type View struct {
+	Sample       bool
 	Display      string
 	GridTemplate string
 	TitleTag     string
@@ -124,11 +127,12 @@ func (v View) DeclareFeatures() (attrs, classes []string) {
 	}
 	if v.Paged {
 		attrs = append(attrs, "data-sky-al-pager")
+		classes = append(classes, "pagination-pages")
 	}
 	if v.HasCatFilter {
 		attrs = append(attrs, "data-sky-al-filter")
 	}
-	return attrs, nil
+	return attrs, classes
 }
 
 func resolveCurrentArticleContext(p *Props, ctx *core.RenderContext) (filter map[string]string, extraExcluded []string) {
@@ -186,15 +190,65 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	}
 	v.GridTemplate = gridTemplateColumns(display, effectiveColumns(p))
 
-	if effectiveDataMode(p) == DataModeStatic {
-		// 静态录入：不查集合源，也不依赖内容解析器；网格 / 分页 / 轮播共用卡片。
-		var prefix string
-		if ctx != nil {
-			prefix = strings.TrimSuffix(ctx.ResolveSiteLink(effectiveLinkPrefix(p)), "/")
-		} else {
-			prefix = strings.TrimSuffix(effectiveLinkPrefix(p), "/")
+	items, err := articleItems(p, ctx, node)
+	if err != nil {
+		return View{}, err
+	}
+	if len(items) == 0 && ctx != nil && ctx.CanvasSlotFrames && node != nil && len(node.Children) > 0 {
+		v.Sample = true
+		for i := 1; i <= 3; i++ {
+			items = append(items, map[string]any{"title": ctx.Text("wbCardArticle", "文章示例") + " " + strconv.Itoa(i), "excerpt": ctx.Text("wbCardSummary", "文章摘要"), "slug": "sample-" + strconv.Itoa(i)})
 		}
-		showImage := effectiveShowImage(p) && v.Skin != SkinMinimal
+	}
+	if len(items) == 0 {
+		v.Empty = true
+		v.EmptyText = effectiveEmptyText(p)
+		return v, nil
+	}
+	prefix := effectiveLinkPrefix(p)
+	if ctx != nil {
+		prefix = ctx.ResolveSiteLink(prefix)
+	}
+	prefix = strings.TrimSuffix(prefix, "/")
+	showImage := effectiveShowImage(p) && v.Skin != SkinMinimal
+	v.Cards = make([]CardView, 0, len(items))
+	for i, item := range items {
+		card := buildCard(item, prefix, showImage, v.ShowMeta, v.TitleTag, v.Label)
+		enrichCardExtras(&card, item, p)
+		card.HasExcerpt = card.HasExcerpt && (p == nil || p.ShowExcerpt != "off")
+		if node != nil && len(node.Children) > 0 {
+			if ctx == nil {
+				return View{}, fmt.Errorf("节点 %s: 卡片缺少编译上下文", node.ID)
+			}
+			fields := maps.Clone(item)
+			if fields == nil {
+				fields = map[string]any{}
+			}
+			fields["publishedAt"], fields["author"] = card.Date, card.Author
+			if card.HasHref && core.IsSafeURL(card.Href) {
+				fields["url"] = card.Href
+			} else {
+				delete(fields, "url")
+			}
+			card.Nodes, err = ctx.BuildItem(node, node.Children, i, "article", fields)
+			if err != nil {
+				return View{}, err
+			}
+		}
+		v.Cards = append(v.Cards, card)
+	}
+	if display == DisplayCarousel && ctx != nil {
+		v.buildCarousel(node, p, ctx)
+		return v, nil
+	}
+	v.populateCategoryFilter(p)
+	v.Paged, v.PageSize, v.Pages = pagerView(p, len(v.Cards))
+	return v, nil
+}
+
+func articleItems(p *Props, ctx *core.RenderContext, node *core.Node) ([]map[string]any, error) {
+	if effectiveDataMode(p) == DataModeStatic {
+		items := make([]map[string]any, 0, len(p.StaticItems))
 		for _, entry := range p.StaticItems {
 			item := map[string]any{
 				"title":         entry.Title,
@@ -205,41 +259,24 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 				"date":          entry.Date,
 				"author":        entry.Author,
 			}
-			card := buildCard(item, prefix, showImage, v.ShowMeta, v.TitleTag, v.Label)
-			enrichCardExtras(&card, item, p)
-			card.HasExcerpt = card.HasExcerpt && p.ShowExcerpt != "off"
-			v.Cards = append(v.Cards, card)
+			items = append(items, item)
 		}
-		v.Empty = len(v.Cards) == 0
-		if v.Empty {
-			v.EmptyText = effectiveEmptyText(p)
-			return v, nil
-		}
-		if display == DisplayCarousel && ctx != nil {
-			v.buildCarousel(node, p, ctx)
-			return v, nil
-		}
-		v.populateCategoryFilter(p)
-		v.Paged, v.PageSize, v.Pages = pagerView(p, len(v.Cards))
-		return v, nil
+		return items, nil
 	}
-
 	source := ""
 	if p != nil {
 		source = strings.TrimSpace(p.CollectionSource)
 	}
 	if source == "" {
 
-		v.Empty = true
-		v.EmptyText = effectiveEmptyText(p)
-		return v, nil
+		return nil, nil
 	}
 
 	if ctx == nil {
-		return View{}, fmt.Errorf("节点 %s: 编译上下文为空", node.ID)
+		return nil, fmt.Errorf("节点 %s: 编译上下文为空", node.ID)
 	}
 	if ctx.Collection == nil {
-		return View{}, fmt.Errorf("节点 %s: 编译上下文缺少内容数据源（无法解析集合 %s）", node.ID, source)
+		return nil, fmt.Errorf("节点 %s: 编译上下文缺少内容数据源（无法解析集合 %s）", node.ID, source)
 	}
 
 	filter, extraExcluded := resolveCurrentArticleContext(p, ctx)
@@ -258,7 +295,7 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	if needAll {
 		all, err := fetchAll(ctx, source, filter)
 		if err != nil {
-			return View{}, fmt.Errorf("节点 %s: 集合解析失败: %w", node.ID, err)
+			return nil, fmt.Errorf("节点 %s: 集合解析失败: %w", node.ID, err)
 		}
 		if len(picked) > 0 {
 			// 手选顺序优先：不看 OrderBy / Offset，超 limit 截断，找不到的直接跳过。
@@ -271,35 +308,12 @@ func BuildView(node *core.Node, p *Props, ctx *core.RenderContext) (View, error)
 	} else {
 		windowed, err := fetchWindow(ctx, source, filter, offset, limit)
 		if err != nil {
-			return View{}, fmt.Errorf("节点 %s: 集合解析失败: %w", node.ID, err)
+			return nil, fmt.Errorf("节点 %s: 集合解析失败: %w", node.ID, err)
 		}
 		items = windowed
 	}
 
-	if len(items) == 0 {
-		v.Empty = true
-		v.EmptyText = effectiveEmptyText(p)
-		return v, nil
-	}
-
-	// slug 可能自带前导斜杠（后台录入形如 /dddd），前缀去掉尾部斜杠再拼，
-	// 否则 "/" + "/dddd" 会产出协议相对地址 //dddd。
-	prefix := strings.TrimSuffix(ctx.ResolveSiteLink(effectiveLinkPrefix(p)), "/")
-	showImage := effectiveShowImage(p) && v.Skin != SkinMinimal
-	for _, item := range items {
-		card := buildCard(item, prefix, showImage, v.ShowMeta, v.TitleTag, v.Label)
-		enrichCardExtras(&card, item, p)
-		card.HasExcerpt = card.HasExcerpt && (p == nil || p.ShowExcerpt != "off")
-		v.Cards = append(v.Cards, card)
-	}
-
-	if display == DisplayCarousel {
-		v.buildCarousel(node, p, ctx)
-		return v, nil
-	}
-	v.populateCategoryFilter(p)
-	v.Paged, v.PageSize, v.Pages = pagerView(p, len(v.Cards))
-	return v, nil
+	return items, nil
 }
 
 func enrichCardExtras(card *CardView, item map[string]any, p *Props) {

@@ -212,7 +212,11 @@ export function commit(ctx: ControlContext, path: string, value: unknown, after?
     // 属性改动只 patch 当前节点（局部刷新，不重载 iframe）；
     // 无节点上下文（页面设置等）回退整页刷新。
     var nid = ctx.node && ctx.node.id ? ctx.node.id : '';
-    if (nid) { ctx.self.patchCanvas(nid); } else { ctx.self.refreshCanvas(); }
+    if (path === 'props.pickedIds' && ctx.node.type === 'core.productList' && !!prev !== !!value) {
+        // 指定商品会切换访客筛选脚本和预览状态，需同步整页依赖。
+        ctx.self._canvasNeedsFull = true;
+        ctx.self.refreshCanvas();
+    } else if (nid) { ctx.self.patchCanvas(nid); } else { ctx.self.refreshCanvas(); }
     // 联动改写了其它字段或剥离了动态绑定：重渲染面板，让输入框与绑定徽标与模型一致。
     if ((linked || unbound) && ctx.self.syncInspector) { ctx.self.syncInspector(); }
     else if (ctx.self.refreshFieldHints) { ctx.self.refreshFieldHints(); }
@@ -310,24 +314,28 @@ export function field(
     // 短枚举下拉直接平铺：能看到全部选项就不用先点开。
     // 显式 kind='segment' 的调用方给的是完整取值域（布局引擎只有 Flex/Grid，清空它没有意义），
     // 不补「默认」；自动平铺的下拉没有空值项时才补，否则选定一个值就回不到默认态。
+    const declared = choices?.find(choice => choice[2])?.[0];
+    const raw = get(ctx, path);
+    const picked = String(raw == null || raw === '' ? declared ?? '' : raw);
     var segAuto = false;
-    if (kind === 'select' && choices && segmentFriendly(choices)) {
+    if (kind === 'select' && choices && !/\.(fontFamily|fontWeight|source|sortBy|dataSource|categoryId|templateId)$/.test(path) && segmentFriendly(choices)) {
         kind = 'segment';
         segAuto = true;
     }
     var wrap = document.createElement('div'); wrap.className = 'wb-field';
+    wrap.dataset.propKey = path.replace(/^props\./, '');
     if (kind === 'segment') {
         // 分段按钮组:choices = [[value, text]],当前值高亮。
         var seg = document.createElement('div'); seg.className = 'wb-seg';
-        var current = get(ctx, path) == null ? '' : String(get(ctx, path));
+        var current = picked;
         var segBtns: HTMLButtonElement[] = [];
         var chips: SegmentChoice[] = (choices || []).slice();
         // 自动平铺时补「（默认）」：没有空值项就回不到默认态（显式 segment 调用方自带完整取值域）。
-        if (segAuto && !chips.some(function (ch) { return ch[0] === ''; })) chips.unshift(['', wbText('wbCtl006', '（默认）')]);
+        if (segAuto && declared == null && !chips.some(function (ch) { return ch[0] === ''; })) chips.unshift(['', wbText('wbCtl006', '（默认）')]);
         chips.forEach(function (ch) {
             var b = document.createElement('button');
-            b.type = 'button'; b.className = 'wb-seg-btn'; b.textContent = ch[1]; b.title = String(ch[0]);
-            if (ch[0] === current || (!current && ch[2])) b.classList.add('is-active');
+            b.type = 'button'; b.className = 'wb-seg-btn'; b.textContent = ch[1]; b.title = ch[1];
+            if (String(ch[0]) === current) b.classList.add('is-active');
             b.addEventListener('click', function () {
                 commit(ctx, path, ch[0], after);
                 segBtns.forEach(function (x) { x.classList.toggle('is-active', x === b); });
@@ -342,9 +350,9 @@ export function field(
     if (kind === 'select') {
         // 自定义下拉：跨平台一致交互（原生 select 在 Linux 为按下即选）；
         // 点选即 commit，程序化赋值不触发（对齐原生 change 语义）。
-        // 下拉只消费 [值, 文本] 两位；分段选项的第三位（默认选中）在这里没有意义。
+        // 与分段共用同一项生效值，初始化不回写。
         var pairs = (choices || []).map(function (ch): [string | number, string] { return [ch[0], ch[1]]; });
-        wrap.appendChild(window.WBUI.select.create(pairs, get(ctx, path) == null ? '' : String(get(ctx, path)), {
+        wrap.appendChild(window.WBUI.select.create(pairs, picked, {
             key: path, label: label,
             onChange: function (v) { commit(ctx, path, extra && extra.number ? (v === '' ? 0 : Number(v)) : v, after); }
         }).root);
@@ -370,6 +378,7 @@ export function field(
         return;
     }
     var input = document.createElement(kind === 'textarea' ? 'textarea' : 'input') as HTMLInputElement | HTMLTextAreaElement;
+    input.className = kind === 'textarea' ? 'form-textarea' : 'form-input form-input--sm';
     if (kind === 'textarea') { (input as HTMLTextAreaElement).rows = 4; }
     var numeric = input as HTMLInputElement;
     if (kind === 'number') { numeric.type = 'number'; }

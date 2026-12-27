@@ -32,7 +32,7 @@ func TestAddToCartCompilesBuyerChoiceForCurrentProduct(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`data-component-instance="buy"`, `action="/api/site/cart/ui/add"`, `data-write-target="result"`, `data-write-session="visitor"`, `<div data-cart-result data-write-result></div>`, `<div data-write-status role="status" hidden></div>`, `name="projectId" value="proj-9"`, `<select name="variantId" aria-label="请选择规格" required>`, `<option value="">请选择规格</option>`, `value="v-red"`, `value="v-blue"`, `name="quantity"`, `>马上买<`} {
+	for _, want := range []string{`data-component-instance="buy"`, `action="/api/site/cart/ui/add"`, `data-write-target="result"`, `data-write-session="visitor"`, `<div data-cart-result data-write-result></div>`, `<div data-write-status role="status" hidden></div>`, `name="projectId" value="proj-9"`, `<select class="form-select form-select--lg" name="variantId" aria-label="请选择规格" required>`, `<option value="">请选择规格</option>`, `value="v-red"`, `value="v-blue"`, `data-purchase-options`, `>马上买<`} {
 		if !strings.Contains(compiled.HTML, want) {
 			t.Errorf("缺少 %s: %s", want, compiled.HTML)
 		}
@@ -52,7 +52,7 @@ func TestCartWidgetsSelectTheirOwnCompiledAssets(t *testing.T) {
 	enhance := crosscheckEnhanceSource(t)
 	for _, tc := range []struct{ kind, props, marker string }{
 		{"core.addToCart", `{}`, `action="/api/site/cart/ui/add"`},
-		{"core.cartIcon", `{"mode":"dropdown","showCount":true}`, `data-site-view="cartCount"`},
+		{"core.cartIcon", `{"mode":"dropdown","showCount":true}`, `id="cart-count-component"`},
 		{"core.checkoutForm", `{}`, `action="/api/site/cart/ui/checkout"`},
 	} {
 		t.Run(tc.kind, func(t *testing.T) {
@@ -68,7 +68,7 @@ func TestCartWidgetsSelectTheirOwnCompiledAssets(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if tc.kind == "core.cartIcon" && (!strings.Contains(cp.HTML, `data-cart-row`) || !strings.Contains(doc, "function initCartIconPanels()")) {
+			if tc.kind == "core.cartIcon" && (!strings.Contains(cp.HTML, `data-cart-read`) || !strings.Contains(doc, "function initCartIconPanels()")) {
 				t.Fatal("角标必须同时携带真实购物车面板模板和开合增强")
 			}
 			for _, file := range []string{"site-data.js", "request.js", "native-form.js", "site-commerce.js"} {

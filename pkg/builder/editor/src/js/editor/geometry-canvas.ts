@@ -2,7 +2,8 @@ import {
   chromePlacement,
   framePoint,
 } from "./geometry-chrome.js";
-import { flowHeight } from "./geometry-flow.js";
+import { spacingPopover } from "./geometry-spacing.js";
+import { layoutLabels } from "./grid-layout.js";
 import { visibleOverflow } from "./geometry-visibility.js";
 import { invalidateGeometry } from "./geometry-epoch.js";
 import { provisional, presentGeometry } from "./geometry-present.js";
@@ -193,6 +194,8 @@ function localPoint(el: HTMLElement, client: Point): Point {
 export function installGeometry(
   self: EditorInstance,
   frame: HTMLIFrameElement,
+  labels = layoutLabels(),
+  selectedInstance?: (id:string)=>HTMLElement|null,
 ): void {
   const ownedFrame = frame as HTMLIFrameElement & {
     __wbGeometryController?: Controller;
@@ -211,8 +214,6 @@ export function installGeometry(
   const inFrame = outer.body === doc.body,
     docZBase = 100000,
     outerZBase = inFrame ? docZBase : 0;
-  // 画布扩展时始终保留滚动条槽位，避免「有无滚动条」切换导致宽度/高度计算振荡。
-  doc.documentElement.style.scrollbarGutter = "stable";
   const abort = new AbortController(),
     signal = abort.signal;
   let active: Gesture | null = null,
@@ -282,6 +283,7 @@ export function installGeometry(
     overflow: number[];
     canvasWidth: number;
     canvasHeight: number;
+    extension?: HTMLElement;
     gridResize?: {
       device: Device;
       tracks: number[];
@@ -335,12 +337,10 @@ export function installGeometry(
       ? (col + 1 < tracks.length ? col + 1 : col - 1)
       : (col - 1 >= 0 ? col - 1 : col + 1);
     if (neighbor < 0 || neighbor >= tracks.length || neighbor === col) return undefined;
-    const device: Device = self.device !== "desktop"
-      ? self.device
-      : (canvasWidth > 1024 ? "desktop" : canvasWidth > 767 ? "tablet" : "mobile");
+    const device: Device = self.device;
     const total = tracks.reduce((s, n) => s + n, 0);
     if (total <= 0) return undefined;
-    const minTrack = Math.max(80, Math.min(120, total * 0.12));
+    const minTrack = Math.min((tracks[col]+tracks[neighbor])/3, Math.max(24, total * 0.06));
     return {
       device,
       tracks,
@@ -367,23 +367,22 @@ export function installGeometry(
   bar.style.cssText =
     `position:fixed;z-index:${outerZBase + 40};display:flex;flex-wrap:wrap;width:max-content;max-width:calc(100vw - 36px);gap:2px;pointer-events:auto;white-space:nowrap;background:var(--wb-action,#161617);color:var(--wb-contrast,#fff);font:12px system-ui;box-shadow:0 2px 8px #0003;border-radius:5px;padding:2px;box-sizing:border-box;`;
   bar.dataset.wbGeometryToolbar = "";
+  bar.setAttribute("role", "toolbar");
+  bar.setAttribute("aria-label",labels.tools);
+  bar.style.paddingLeft = "32px";
+  bar.style.borderRadius = "8px";
   outer.body.append(bar);
   const moveBadge = outer.createElement("button");
   moveBadge.type = "button";
   moveBadge.dataset.wbGeometryMoveBadge = "";
-  moveBadge.setAttribute("aria-label", wbText('wbGeo028', '拖动移动组件'));
-  moveBadge.title = wbText('wbGeo028', '拖动移动组件');
+  moveBadge.setAttribute("aria-label", labels.moving);
+  moveBadge.title = labels.moving;
   moveBadge.innerHTML =
     '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M2 12h20M12 2l-3 3M12 2l3 3M12 22l-3-3M12 22l3-3M2 12l3-3M2 12l3 3M22 12l-3-3M22 12l-3 3"/></svg>';
   moveBadge.style.cssText =
     `position:fixed;z-index:${outerZBase + 40};display:none;width:26px;height:26px;padding:0;border:1px solid var(--wb-line,#08633e);border-radius:50%;background:var(--wb-surface,#fff);color:var(--wb-line,#08633e);box-shadow:0 2px 8px #0003;cursor:move;touch-action:none;place-items:center;`;
   moveBadge.addEventListener("pointerdown", (e) => begin(e, "move"), { signal });
   outer.body.append(moveBadge);
-  const owner = outer.createElement("span");
-  owner.dataset.wbGeometryOwner = "";
-  owner.style.cssText =
-    "padding:5px;max-width:110px;overflow:hidden;text-overflow:ellipsis";
-  bar.append(owner);
   const readout = doc.createElement("output");
   readout.dataset.wbGeometryReadout = "";
   readout.style.cssText =
@@ -420,27 +419,14 @@ export function installGeometry(
     buttonGroup.append(b);
     return b;
   }
-  const move = button(wbText('wbGeo029', '移动'), wbText('wbGeo030', '拖动自由移动；排序使用原拖放入口'), () => {});
-  move.dataset.wbGeometryMove = "";
-  move.style.cursor = "move";
-  const modeButton = button(wbText('wbGeo031', '自由'), wbText('wbGeo032', '切换自由移动或原有排序'), () => {
+  const modeButton = button(labels.free, labels.mode, () => {
     cancel();
     mode = !mode;
-    modeButton.textContent = mode ? wbText('wbGeo031', '自由') : wbText('wbGeo033', '排序');
+    modeButton.textContent = mode ? labels.free : labels.order;
     refresh();
   });
   let widthUnit: "auto" | "%" | "px" = "auto";
-  const unitButton = button(wbText('wbGeo034', '宽自动'), wbText('wbGeo035', '切换宽度单位，保持当前视觉尺寸'), () => {
-    widthUnit = widthUnit === "auto" ? "%" : widthUnit === "%" ? "px" : "auto";
-    unitButton.textContent = widthUnit === "auto" ? wbText('wbGeo034', '宽自动') : wbFormat(wbText('wbGeo036', '宽{u}'), { u: widthUnit });
-  });
-  unitButton.dataset.wbGeometryUnit = "";
-  const ratioButton = button(wbText('wbGeo037', '比例'), wbText('wbGeo038', '锁定本次缩放比例；Shift 临时锁定'), () => {
-    ratio = !ratio;
-    ratioButton.setAttribute("aria-pressed", String(ratio));
-  });
-  ratioButton.setAttribute("aria-pressed", "false");
-  // 右键「尺寸」子菜单的入口：工具条隐藏后由主窗口转发到这里。
+  // 单位、比例和对齐命令由右键菜单触发。
   window.addEventListener(
     "wb-geometry-command",
     (ev) => {
@@ -448,7 +434,7 @@ export function installGeometry(
       if (detail.op === "geometry-mode") {
         cancel();
         mode = !mode;
-        modeButton.textContent = mode ? wbText('wbGeo031', '自由') : wbText('wbGeo033', '排序');
+        modeButton.textContent = mode ? labels.free : labels.order;
         self.notice = mode
           ? wbText('wbGeo039', '自由移动模式：拖动只调整位置')
           : wbText('wbGeo040', '排序模式：拖动组件到目标前后调整结构');
@@ -457,10 +443,8 @@ export function installGeometry(
         refresh();
       } else if (detail.op === "geometry-unit") {
         widthUnit = widthUnit === "auto" ? "%" : widthUnit === "%" ? "px" : "auto";
-        unitButton.textContent = widthUnit === "auto" ? wbText('wbGeo034', '宽自动') : wbFormat(wbText('wbGeo036', '宽{u}'), { u: widthUnit });
       } else if (detail.op === "geometry-ratio") {
         ratio = !ratio;
-        ratioButton.setAttribute("aria-pressed", String(ratio));
       } else if (detail.op === "ruler-toggle") {
         rulerHost.rulerVisible = rulerHost.rulerVisible === false;
         try { localStorage.setItem("go_wp:ruler-visible", String(rulerHost.rulerVisible)); } catch (_) { /* 隐私模式忽略 */ }
@@ -580,40 +564,26 @@ export function installGeometry(
     { signal },
   );
   group();
-  button(wbText('wbGeo045', '编辑'), wbText('wbGeo046', '编辑组件内容'), () => {
+  // 编辑组件内容与双击共享同一入口。
+  const editButton = button(labels.edit, labels.editTitle, () => {
     const el = findElement(self.selectedId);
     if (el) el.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }));
   });
-  button(wbText('wbGeo047', '样式'), wbText('wbGeo048', '编辑组件样式'), () => {
+  button(labels.style, labels.style, () => {
     self.tab = "style";
     self.showEditPanel();
   });
-  button(wbText('wbGeo049', '副本'), wbText('wbGeo050', '创建副本'), () => self.duplicate());
-  button(wbText('wbGeo025', '删除'), wbText('wbGeo051', '删除组件'), () => self.deleteSelected());
-  group();
-  button(wbText('wbGeo052', '父级'), wbText('wbGeo053', '选择父容器'), () => {
-    const p = self.findParent(self.selectedId);
-    if (p) self.select(p.id);
-    refresh();
+  button(labels.motion, labels.motion, () => {
+    self.tab = "motion";
+    self.showEditPanel();
   });
-  button(wbText('wbGeo054', '内部'), wbText('wbGeo055', '选择第一个内部组件'), () => {
-    const n = self.findNode(self.selectedId);
-    const child = n?.children?.find((c) => !c.locked);
-    if (child) self.select(child.id);
-    refresh();
-  });
-  button(wbText('wbGeo056', '继承'), wbText('wbGeo057', '清除当前端几何覆盖'), () => {
-    cancel();
-    const n = self.findNode(self.selectedId);
-    if (!n || !editable(self, n)) return;
-    const values: Record<string, string> = {};
-    for (const k of geometryFields)
-      values[k] = "";
-    const advanced = (n.props?.advanced || {}) as Record<string, unknown>;
-    const changes: Record<string, unknown> = {};
-    for (const k of Object.keys(values))
-      changes["props.advanced." + k] = override(advanced[k], self.device, "");
-    void commitGeometryEdit(self, n, changes);
+  const spacingButton = button(labels.spacing,labels.adjust,()=>spacing.open());
+  spacingButton.dataset.wbSpacingOpen = "";
+  const spacing = spacingPopover(self, spacingButton, labels, () => findElement(self.selectedId), signal);
+  button("•••", labels.more, () => {
+    const el = findElement(self.selectedId);
+    const r = bar.getBoundingClientRect();
+    el?.dispatchEvent(new MouseEvent("contextmenu", {bubbles:true,cancelable:true,clientX:r.right,clientY:r.bottom}));
   });
   const handleLayer = createHandleLayer(
     doc,
@@ -626,7 +596,6 @@ export function installGeometry(
   } catch {
     /* 无媒体查询环境按鼠标热区 */
   }
-  move.addEventListener("pointerdown", (e) => begin(e, "move"), { signal });
   // 标尺与角块由父页画布外侧的留白承载（沙箱桥内不能操作父页 DOM）：
   // 这里只计算刻度状态经 wb-ruler-state 交给父页，并从父页接收拖参考线坐标。
   const rulerHost = self as EditorInstance & { rulerVisible?: boolean };
@@ -942,7 +911,7 @@ export function installGeometry(
     elementList = Array.from(doc.querySelectorAll<HTMLElement>("[data-sky-id]"));
     for (const el of elementList) {
       const id = el.dataset.skyId || "";
-      if (id) elementMap.set(id, el);
+      if (id && !elementMap.has(id)) elementMap.set(id, el);
     }
     elementDirty = false;
   }
@@ -952,6 +921,8 @@ export function installGeometry(
   }
   function findElement(id: string): HTMLElement | null {
     if (!id) return null;
+    const clicked = selectedInstance?.(id);
+    if (clicked) return clicked;
     if (elementDirty) rebuildElements();
     const cached = elementMap.get(id);
     if (cached && cached.isConnected) return cached;
@@ -1020,14 +991,6 @@ export function installGeometry(
   function refresh(): void {
     // 预览导航完成到新控制器接管之间，旧文档已失去窗口，不能再测量。
     if (signal.aborted || !doc.defaultView || frame.contentDocument !== doc) return;
-    // 给画布底部留出可拖空间：绝对定位元素不会撑开文档，这里按 flowHeight
-    // 补 body 最小高度，元素拖到下方后画布仍可滚动、可继续往下放。
-    // 只在目标值变化时写 style，避免重排触发下一轮 refresh。
-    const flow = flowHeight(doc);
-    const minHeight =
-      Math.max(doc.documentElement.clientHeight, flow + 200) + "px";
-    if (doc.body.style.minHeight !== minHeight)
-      doc.body.style.minHeight = minHeight;
     doc.documentElement.classList.toggle("wb-geometry-sort", !mode);
     const available = toolbarViewport(),
       occluded = !available;
@@ -1052,7 +1015,10 @@ export function installGeometry(
       editable(self, n) &&
       !el.closest("[data-sky-slot]");
     overlay.style.display = shown && !occluded ? "block" : "none";
-    bar.style.display = "none";
+    const toolsVisible = shown && !occluded && !self.busy && (self.selectedIds?.length || 0) < 2;
+    editButton.hidden = !n || !["core.articleList","core.productList","core.text","core.heading"].includes(n.type) && !el?.querySelector("[data-wb-field]");
+    bar.style.display = toolsVisible ? "flex" : "none";
+    if (!toolsVisible) spacing.close();
     moveBadge.style.display = shown && !occluded ? "grid" : "none";
     syncRulers();
     guideLayer.hidden = !!self.immersive;
@@ -1078,7 +1044,6 @@ export function installGeometry(
     overlay.style.width = r.width + "px";
     overlay.style.height = r.height + "px";
     handleLayer.update(r);
-    owner.textContent = n!.name || n!.type.replace("core.", "");
     bar.style.maxWidth = Math.max(100, frame.clientWidth) + "px";
     const f = box(frame),
       sx = f.width / frameNumber(win, 'innerWidth', window.innerWidth) || 1,
@@ -1125,14 +1090,15 @@ export function installGeometry(
       safeLocked,
     );
     if (placement.placement === "safe") safeLocked = true;
-    // 黑色工具条已收进右键菜单，不再为它预留画布顶部空间。
+    // 占满整个视口时收起快捷条，保留单独的移动把手和右键菜单。
     frame.parentElement!.style.marginTop = "";
     bar.dataset.node = n!.id;
     bar.title = wbFormat(wbText('wbGeo063', '组件：{name} · {id}'), { name: n!.name || n!.type, id: n!.id });
     bar.dataset.placement = placement.placement;
     bar.style.top = placement.y + "px";
     bar.style.left = placement.x + "px";
-    move.hidden = !mode;
+    if (placement.placement === "safe" && inFrame) bar.style.display = "none";
+    spacing.refresh();
     // 选中框上的小移动标志：按住直接拖动；默认在元素上方居中，
     // 上方放不下时由 chromePlacement 自动换到左右或下方。
     const badgeSize = 26;
@@ -1153,9 +1119,18 @@ export function installGeometry(
       },
       safeLocked,
     );
-    moveBadge.style.left = badge.x + "px";
-    moveBadge.style.top = badge.y + "px";
+    const docked = bar.style.display !== "none";
+    moveBadge.style.left = (docked ? placement.x + 2 : badge.x) + "px";
+    moveBadge.style.top = (docked ? placement.y + (bar.offsetHeight-badgeSize)/2 : badge.y) + "px";
     renderGuides();
+  }
+  function restoreStyle(element: HTMLElement, style: string | null): void {
+    // 先在关闭过渡的状态下恢复几何值并使布局生效，避免撤销拖动触发作者的 transform 过渡。
+    element.style.cssText = style || "";
+    element.style.setProperty("transition", "none", "important");
+    element.getBoundingClientRect();
+    if (style === null) element.removeAttribute("style");
+    else element.style.cssText = style;
   }
   function cancel(keep = false): void {
     stopAutoScroll();
@@ -1175,6 +1150,7 @@ export function installGeometry(
       const g = active;
       suppressClick = true;
       active = null;
+      g.extension?.remove();
       if (g.capture.hasPointerCapture(g.id))
         g.capture.releasePointerCapture(g.id);
       if (keep) {
@@ -1182,10 +1158,8 @@ export function installGeometry(
         if (g.gridResize && !provisional.has(g.parent))
           provisional.set(g.parent, g.parentStyle);
       } else {
-        if (g.style === null) g.element.removeAttribute("style");
-        else g.element.style.cssText = g.style;
-        if (g.parentStyle === null) g.parent.removeAttribute("style");
-        else g.parent.style.cssText = g.parentStyle;
+        if (g.gridResize) restoreStyle(g.parent, g.parentStyle);
+        restoreStyle(g.element, g.style);
         if (
           (frameScroll(win, "scrollX") !== g.startScroll.x ||
             frameScroll(win, "scrollY") !== g.startScroll.y) &&
@@ -1203,6 +1177,14 @@ export function installGeometry(
         }
       }
       g.target.removeAttribute("data-wb-geometry-drop");
+      if (!keep) {
+        safeKey = "";
+        requestAnimationFrame(() => {
+          if (signal.aborted || active) return;
+          refresh();
+          doc.dispatchEvent(new CustomEvent("wb-geometry-restored"));
+        });
+      }
       const remoteGesture = (self as unknown as { __wbRemoteGesture?: (phase: "begin" | "cancel", keep?: boolean) => void }).__wbRemoteGesture;
       if (typeof remoteGesture === "function") remoteGesture("cancel", keep);
       else if (!keep && g.pending && self.doc === g.model) self.refreshCanvas();
@@ -1310,12 +1292,8 @@ export function installGeometry(
       scrollX: frameScroll(win, "scrollX"),
       scrollY: frameScroll(win, "scrollY"),
     });
-    // 画布底部留一段可拖空间：元素拖到视口底后还能继续往下扩展，
-    // 提交后 flowHeight 会按新的绝对定位位置继续长高。
-    const canvasHeight = Math.max(
-      flowHeight(doc),
-      start.y + start.height + 400,
-    );
+    // 常态完全使用访客文档的滚动范围。只有触底继续拖动时才扩展，不写入页面样式。
+    const canvasHeight = doc.documentElement.scrollHeight;
     const origin = viewport
       ? {
           x: position === "fixed" ? -frameScroll(win, 'scrollX') : 0,
@@ -1442,6 +1420,21 @@ export function installGeometry(
     if (autoScrollRaf) cancelAnimationFrame(autoScrollRaf);
     autoScrollRaf = 0;
   }
+  // 仅当拖动到文档最下方、没有可用的自然滚动空间时，临时提供下一段落点。
+  // 绝对定位的占位点不改变父容器高度和百分比布局，松手或中断时由 cancel 统一移除。
+  function extendDragArea(g: Gesture, bottom: number): void {
+    if (!g.extension) {
+      const marker = doc.createElement("div");
+      marker.dataset.wbLayoutTool = "extension";
+      marker.setAttribute("aria-hidden", "true");
+      marker.style.cssText = "position:absolute;top:0;left:0;width:1px;height:1px;visibility:hidden;pointer-events:none;";
+      doc.body.append(marker);
+      g.extension = marker;
+    }
+    const marker = g.extension;
+    const offset = marker.getBoundingClientRect().bottom + frameScroll(win, "scrollY");
+    marker.style.top = (marker.offsetTop + Math.ceil(bottom - offset)) + "px";
+  }
   function ensureAutoScroll(): void {
     if (autoScrollRaf) return;
     const tick = (): void => {
@@ -1461,6 +1454,12 @@ export function installGeometry(
         return;
       }
       const before = frameScroll(win, "scrollY");
+      const root = doc.documentElement;
+      if (dy > 0 && g.changed && lastPointer.y > g.pointer.y &&
+          (g.handle === "move" || g.handle.includes("s")) &&
+          before + root.clientHeight + dy > root.scrollHeight) {
+        extendDragArea(g, before + root.clientHeight + Math.max(dy, root.clientHeight / 2));
+      }
       try {
         if (typeof win.scrollBy === "function") win.scrollBy(0, dy);
         else win.scrollTo(frameScroll(win, "scrollX"), before + dy);
@@ -1473,7 +1472,8 @@ export function installGeometry(
         pendingMove = null;
         if (ev) update(ev);
       }
-      if (active) autoScrollRaf = requestAnimationFrame(tick);
+      if (active && after !== before) autoScrollRaf = requestAnimationFrame(tick);
+      else autoScrollRaf = 0;
     };
     autoScrollRaf = requestAnimationFrame(tick);
   }
@@ -1505,6 +1505,27 @@ export function installGeometry(
             x: currentScroll.x - g.startScroll.x,
             y: currentScroll.y - g.startScroll.y,
           };
+    // 首次出现原生滚动条时，可用宽度和百分比基准可能改变。以当前实际边界求解，
+    // 高度只随视口向下滚动而扩展，避免把预览中的 transform 溢出反复算入拖动范围。
+    const root = doc.documentElement;
+    const availableHeight = Math.max(g.canvasHeight, root.clientHeight + currentScroll.y);
+    if (root.clientWidth !== g.canvasWidth || availableHeight !== g.canvasHeight) {
+      if (root.clientWidth !== g.canvasWidth && g.position !== "fixed") {
+        g.basisWidth = g.viewport ? root.clientWidth : g.parent.clientWidth;
+        if (g.handle === "move") {
+          g.start.width = g.current.width = g.element.getBoundingClientRect().width / sx;
+          g.screenStart.width = g.start.width * sx;
+        }
+      }
+      g.canvasWidth = root.clientWidth;
+      g.canvasHeight = availableHeight;
+      g.bounds.width = g.canvasWidth / sx;
+      g.bounds.height = availableHeight / sy;
+      for (const line of g.guides) {
+        if (line.id === "canvas-right") line.position = g.bounds.x + g.bounds.width;
+        if (line.id === "canvas-bottom") line.position = g.bounds.y + g.bounds.height;
+      }
+    }
     const delta = {
       x: (point.x + scrollDelta.x - g.pointer.x) / sx,
       y: (point.y + scrollDelta.y - g.pointer.y) / sy,
@@ -1586,8 +1607,8 @@ export function installGeometry(
     const scaleX = g.start.width ? g.screenStart.width / g.start.width : 1;
     const scaleY = g.start.height ? g.screenStart.height / g.start.height : 1;
     let b = {
-      x: g.screenStart.x + (current.x - g.start.x) * scaleX,
-      y: g.screenStart.y + (current.y - g.start.y) * scaleY,
+      x: g.screenStart.x + (current.x - g.start.x) * scaleX - scrollDelta.x,
+      y: g.screenStart.y + (current.y - g.start.y) * scaleY - scrollDelta.y,
       width: g.handle === "move" ? g.screenStart.width : current.width * scaleX,
       height: g.handle === "move" ? g.screenStart.height : current.height * scaleY,
     };
@@ -1853,15 +1874,13 @@ export function installGeometry(
         height: g.canvasHeight,
         width: g.canvasWidth,
       });
-      if (g.style === null) g.element.removeAttribute("style");
-      else g.element.style.cssText = g.style;
+      restoreStyle(g.element, g.style);
       provisional.delete(g.element);
       if (g.gridResize) {
-        if (g.parentStyle === null) g.parent.removeAttribute("style");
-        else g.parent.style.cssText = g.parentStyle;
+        restoreStyle(g.parent, g.parentStyle);
         provisional.delete(g.parent);
       }
-      self.notice = wbText('wbGeomReject', '内容将超出画布，请减小尺寸或调整定位。');
+      self.feedback?.reject('overflow');
       self.renderUI();
     } else {
       submitGeometryCommit(self, commit, g.model, frame);
@@ -1924,7 +1943,7 @@ export function installGeometry(
         !target?.closest ||
         ("isContentEditable" in target && target.isContentEditable === true) ||
         target.closest(
-          'button,a,input,select,textarea,label,summary,[role="switch"],[role="tab"],[role="radio"],[role="checkbox"],[role="slider"],[role="button"],[data-prev],[data-next],[data-goto],[data-slide-to],.gallery-prev,.gallery-next,.gallery-dot,.sky-slider-dot,.sky-ifc-dot,[data-wb-field],[data-wb-geometry],[data-wb-ruler],[data-wb-guides]',
+          'button,a,input,select,textarea,label,summary,[role="switch"],[role="tab"],[role="radio"],[role="checkbox"],[role="slider"],[role="button"],[data-prev],[data-next],[data-goto],[data-slide-to],.gallery-prev,.gallery-next,.gallery-dot,.sky-slider-dot,.sky-ifc-dot,[data-wb-field],[data-wb-geometry],[data-wb-layout-tool],[data-wb-ruler],[data-wb-guides]',
         )
       )
         return;

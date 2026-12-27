@@ -194,3 +194,212 @@ test('Group E: colorControl 拖动仅预览不刷历史、确认一次写历史�
     if (origWin === undefined) delete global.window; else global.window = origWin;
   }
 });
+
+test('列表只移动已有字段，卡片摘要、查找、已修改与原始折叠状态联动', async t => {
+  const origDoc = global.document;
+  t.after(() => { global.document = origDoc; });
+  function element(tag) {
+    const el = makeEl(tag);
+    el.open = false;
+    el.matches = sel => sel === '[data-wb-slot]' ? !!el.dataset.wbSlot : matches(el, sel);
+    el.append = (...children) => {
+      for (const child of children) {
+        const old = child.parentElement;
+        if (old) old.children.splice(old.children.indexOf(child), 1);
+        el.appendChild(child);
+      }
+    };
+    el.querySelector = sel => el.children.find(child => child.tagName === sel.toUpperCase()) || null;
+    return el;
+  }
+  global.document = {createElement:element, querySelector:()=>null, querySelectorAll:()=>[], getElementById:()=>null};
+  const {arrangeProperties,bindPropertyTools,updatePropertyTools} = await import('./src/js/editor/methods/controls/properties.ts');
+  function mount(type, props, keys) {
+    const panel = element('section'), tools = element('div'), search = element('input'), changed = element('button');
+    panel.parentElement = {querySelector:()=>tools};
+    tools.querySelector = sel => sel === '[data-prop-search]' ? search : changed;
+    const group = key => panel.children.find(el => el.dataset.wbSection === key);
+    panel.querySelectorAll = sel => {
+      if (sel === '[data-catalog-key]' || sel === '[data-wb-kind="multientityref"]') return [];
+      const groups = panel.children.filter(el => el.dataset.wbSection);
+      return sel === '[data-wb-section]' ? groups : groups.flatMap(g => g.children.slice(1));
+    };
+    const content = element('details');
+    content.dataset.wbSection = 'content';
+    content.open = true;
+    content.append(element('summary'));
+    content.after = group => {
+      panel.children.splice(panel.children.indexOf(group),1);
+      panel.children.splice(panel.children.indexOf(content)+1,0,group);
+    };
+    content.before = group => {
+      panel.children.splice(panel.children.indexOf(group),1);
+      panel.children.splice(panel.children.indexOf(content),0,group);
+    };
+    const actions = element('div');
+    actions.before = group => {
+      panel.children.splice(panel.children.indexOf(group),1);
+      panel.children.splice(panel.children.indexOf(actions),0,group);
+    };
+    panel.append(content,actions);
+    panel.querySelector = sel => sel.includes('.wb-inspector-actions') ? actions : null;
+    const rows = {};
+    for (const key of keys) {
+      const row = rows[key] = element('div');
+      if (key.endsWith('Ids') || key === 'priceRanges') row.dataset.wbPath = key;
+      else row.dataset.wbSlot = key;
+      const label = element('label');
+      label.textContent = key === 'imageAltField' ? '主图 alt 字段' : key;
+      row.append(label);
+      content.append(row);
+    }
+    const ctx = {panel, self:{tab:'content'},node:{id:'list',type,props}};
+    arrangeProperties(ctx);
+    bindPropertyTools(ctx);
+    return {panel,content,group,search,changed,rows,actions};
+  }
+  const keys = ['imageField','imageAltField','titleField','priceField','comparePriceField','tagsField','linkField'];
+  const props = {dataMode:'collection',titleField:'item.name',priceField:'item.priceRange'};
+  const {panel,content,group,search,changed,rows,actions} = mount('core.productList', props,
+    ['dataMode','pickedIds','collectionLimit','filterStatus','filterBrandId','filterCategoryIds','filterBrandIds','filterTagIds','priceRanges','filters','quickView',
+      'filterPosition','filterCollapse','columns','columnsTablet','columnsMobile',...keys]);
+  const card = group('cardFields');
+  assert.equal(card.open,false);
+  assert.deepEqual(card.children.slice(1).map(row=>row.dataset.wbSlot),keys);
+  const badge = card.children[0].children[0];
+  assert.equal(badge.textContent,'标题 · 售价 · 2/7');
+  assert.equal(rows.imageAltField.children[0].textContent,'图片说明');
+  assert.equal(rows.filterStatus.parentElement,content);
+  assert.match(rows.filterStatus.dataset.searchText,/下架.*重新发布.*仅供预览/);
+  assert.equal(rows.filterBrandId.parentElement,content);
+  for (const key of ['filterCategoryIds','filterBrandIds','filterTagIds']) {
+    assert.equal(rows[key].parentElement,group('feedExtra'));
+  }
+  assert.equal(rows.priceRanges.parentElement,group('feedToolbar'));
+  assert.equal(rows.filterBrandIds.children[0].textContent,'多选品牌');
+  assert.equal(rows.filters.parentElement,group('feedToolbar'));
+  assert.ok(panel.children.indexOf(actions)>panel.children.indexOf(group('feedFeatures')));
+  assert.equal(rows.quickView.parentElement,group('feedFeatures'));
+  const filtered = key => rows[key].classList.contains('wb-prop-filtered');
+  assert.equal(content.open,true);
+  assert.equal(group('feedFilters'),undefined);
+  assert.equal(group('feedExtra').open,false);
+  assert.equal(group('feedToolbar').open,true);
+  assert.deepEqual(panel.children.slice(0,4).map(el=>el.dataset.wbSection),['feedColumns','content','feedExtra','feedToolbar']);
+  assert.deepEqual(group('feedColumns').children.slice(1).map(row=>row.dataset.wbSlot),['columns','columnsTablet','columnsMobile']);
+  assert.equal(group('feedColumns').open,true);
+  assert.deepEqual(group('feedToolbar').children.slice(2,5).map(row=>row.dataset.wbSlot),['filterPosition','filterCollapse','filters']);
+  search.value='多选品牌'; search.oninput();
+  assert.equal(group('feedExtra').open,true);
+  assert.equal(filtered('filterBrandIds'),false);
+  search.value=''; search.oninput();
+  assert.equal(group('feedExtra').open,false);
+  props.pickedIds='p1,p2';
+  updatePropertyTools(panel);
+  for(const key of ['collectionLimit','filterStatus','filterBrandId','filterBrandIds','filters','filterPosition','filterCollapse'])assert.equal(filtered(key),true,key);
+  for(const key of ['dataMode','pickedIds','imageField','quickView','columns','columnsTablet','columnsMobile'])assert.equal(filtered(key),false,key);
+  props.pickedIds='';
+  updatePropertyTools(panel);
+  assert.equal(filtered('collectionLimit'),false);
+  for (const [term,path] of [['图片说明','imageAltField'],['主图 alt','imageAltField'],['跟随标题','imageAltField'],
+    ['item.priceRange','priceField'],['商品名称','titleField'],['item.name','titleField']]) {
+    search.value = term;
+    search.oninput();
+    assert.equal(card.open,true);
+    assert.equal(filtered(path),false,term);
+    assert.equal(filtered('tagsField'),true);
+    search.value = '';
+    search.oninput();
+    assert.equal(card.open,false);
+  }
+  changed.onclick();
+  assert.equal(card.open,true);
+  assert.equal(filtered('imageField'),true);
+  props.imageField = 'item.images';
+  updatePropertyTools(panel);
+  assert.equal(filtered('imageField'),false);
+  assert.match(badge.textContent,/3\/7$/);
+  changed.onclick();
+  assert.equal(card.open,false);
+  const {configureCatalog} = await import('./src/js/editor/catalog.ts');
+  configureCatalog({items:{'core.productList':{defaultProps:{titleField:'item.name',imageField:'item.images',
+    priceField:'item.priceRange',tagsField:'item.tags',comparePriceField:'item.comparePrice',linkField:'item.url'}}}});
+  t.after(() => configureCatalog(null));
+  const inherited = mount('core.productList',{},keys);
+  const inheritedBadge = inherited.group('cardFields').children[0].children[0];
+  assert.match(inheritedBadge.textContent,/6\/7$/);
+  inherited.search.value = '商品名称';
+  inherited.search.oninput();
+  assert.equal(inherited.rows.titleField.classList.contains('wb-prop-filtered'),false);
+  const cleared = mount('core.productList',{titleField:''},keys);
+  assert.match(cleared.group('cardFields').children[0].children[0].textContent,/5\/7$/);
+  const manual = mount('core.productList',{dataMode:'static'},['dataMode','staticItems','columns']);
+  assert.equal(manual.group('cardFields'),undefined);
+  assert.equal(manual.rows.columns.parentElement,manual.group('feedColumns'));
+  const article = mount('core.articleList',{},['showImage','showExcerpt','excerptLines','exclude']);
+  assert.equal(article.rows.showImage.parentElement,article.group('cardDisplay'));
+  assert.equal(article.rows.showExcerpt.parentElement,article.group('cardDisplay'));
+  assert.equal(article.rows.excerptLines.parentElement,article.group('cardDisplay'));
+  assert.equal(article.rows.exclude.parentElement,article.content);
+});
+
+test('断点使用 iframe 实际宽度，匹配编译器的 767 和 1024 分界', async () => {
+  const {canvasBreakpoint} = await import('./src/js/editor/geometry-viewport.ts');
+  for (const [width, expected] of [[481,'mobile'],[767,'mobile'],[768,'tablet'],[942,'tablet'],[1024,'tablet'],[1025,'desktop']]) {
+    assert.equal(canvasBreakpoint(width),expected,String(width));
+  }
+});
+
+test('卡片堆叠切换集合只重建一次面板，普通项保持原刷新路径', async t => {
+  const origDoc = global.document, origInput = global.HTMLInputElement;
+  t.after(() => { global.document = origDoc; global.HTMLInputElement = origInput; });
+  const panel = makeEl('section'), select = makeEl('select');
+  global.document = {getElementById:()=>panel,querySelector:()=>null,querySelectorAll:()=>[]};
+  global.HTMLInputElement = class {};
+  const {inspectorMethods} = await import('./src/js/editor/methods/inspector.ts');
+  const core=await import('./src/js/editor/core.ts');
+  const previous=core.hasHost()?core.getHost():{};
+  core.configureHost({collections:async()=>[{Source:'content:product',Fields:['name']}]});
+  t.after(()=>core.configureHost(previous));
+  const node = {id:'stack',type:'core.cardstack',props:{collectionSource:'content:article',cardTitleField:'title'}};
+  const events = [];
+  const self = {selectedId:node.id,findNode:()=>node,applyLinkedFields:()=>false,
+    renderTree(){},refreshCanvas(){},renderUI(){},snapshot(){events.push('snapshot')},
+    syncInspector(){events.push('panel')},refreshFieldHints(){events.push('hints')}};
+  panel.contains = el => el === select;
+  select.closest = sel => sel==='[data-wb-path]'? select:null;
+  inspectorMethods.bindInspector.call(self);
+  select.setAttribute('data-wb-path','collectionSource');
+  select.value='content:product';
+  panel.onchange({target:select});
+  panel.onchange({target:select});
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(node.props.collectionSource,'content:product');
+  assert.equal(node.props.cardTitleField,'name');
+  assert.deepEqual(events,['snapshot','panel']);
+  select.setAttribute('data-wb-path','cardLinkText');
+  select.value='进入';
+  panel.onchange({target:select});
+  assert.deepEqual(events,['snapshot','panel','snapshot','hints']);
+});
+
+test('访客筛选回显按布局默认，明确关闭不回填；属性和价格只采用可提交的形状', async () => {
+  const {catalogSelections, attributeSelection, catalogError} = await import('./src/js/editor/methods/controls/catalog-controls.ts');
+  const paged = {layout:'pagedGrid'};
+  assert.deepEqual(catalogSelections(paged,'filters'),['categories','brands','tags','attributes']);
+  assert.deepEqual(catalogSelections(paged,'toolbar'),['search']);
+  assert.deepEqual(catalogSelections(paged,'priceSlider'),['on']);
+  assert.deepEqual(catalogSelections(paged,'priceBounds'),['0','1000']);
+  for(const key of ['filters','toolbar','priceSlider']){
+    assert.deepEqual(catalogSelections({layout:'grid'},key),[]);
+    assert.deepEqual(catalogSelections({...paged,[key]:'off'},key),[]);
+  }
+  assert.deepEqual(catalogSelections({...paged,toolbar:'sort,columns'},'toolbar'),['sort','columns']);
+  assert.deepEqual(catalogSelections({priceRanges:'100-199,200+'},'priceSlider'),['on']);
+  assert.deepEqual(attributeSelection({filterOptions:'color:red,size:M',filterOptionKey:'color',filterOptionValue:'blue'}),['size:M','color:blue']);
+  for (const raw of ['0-99,100+','0-0','99.99+','']) assert.equal(catalogError('priceRanges',raw),'');
+  for (const raw of ['99-0','-20','1-a','--','20-30-40','0x10+','0-0b11']) assert.ok(catalogError('priceRanges',raw),raw);
+  assert.ok(catalogError('filterMinRating','5.1'));
+  assert.equal(catalogError('filterMinRating','4.5'),'');
+  assert.ok(catalogError('filterMinPrice','-1'));
+});

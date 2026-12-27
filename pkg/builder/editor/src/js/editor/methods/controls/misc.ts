@@ -1,7 +1,11 @@
+import { columnPicker } from './columns.js';
+import { gridChoice } from '../../grid-layout.js';
 // editor/methods/controls/misc.js — schema 字段分发、手写面板编排与 slot 填充（从 methods/inspector.js 提取）。
 
+import { renderCardTools, removePresetControls, listFromCollection } from './card-template.js';
 import { componentSchemas, controlLabel, optionLabel, getHost, getHostExtras, paletteItems, buildInsertNode, meta, themePrimary } from '../../core.js';
 import type { EditorHost } from '../../core.ts';
+import { productFieldValue, sourceChoices, collectionFields, type CollectionSchema } from './field-source.js';
 import { get, set, commit, heading, field, checkbox, segmentedField } from './base.js';
 import type { ControlContext, AfterCommit } from './base.ts';
 import type { ControlSchema } from '../../contracts.generated.d.ts';
@@ -12,7 +16,7 @@ import { cornersControl } from './corners.js';
 import { responsiveGradientField } from './gradient.js';
 import { dimensionControl, marginControl, spacingControl, boxSpacingControl, rtextControl, ralignControl } from './spacing.js';
 import {
-    responsiveSizeControl, responsiveNumberField, responsiveSegmentField,
+    responsiveSizeControl, responsiveSegmentField,
     responsiveSelectField, responsiveMediaField, responsiveMediaListField,
     readResponsive, readResponsiveList, writeResponsive, currentDevice,
 } from './responsive.js';
@@ -21,8 +25,8 @@ import { mediaControl, mediaListControl, galleryItemsPanel } from './media.js';
 import { imagecarouselPanel } from './imagecarousel.js';
 import { infoboxcarouselPanel } from './infoboxcarousel.js';
 import { workflowPanel } from './workflow.js';
-import { articlePickerControl } from './articlepicker.js';
-import { richTextField, typographyPanel, iconPopupPicker } from './text.js';
+import { listPickerControl } from './listpicker.js';
+import { richTextField, iconPopupPicker } from './text.js';
 import { isNodeSticky, renderStickyGuard } from './sticky-guard.js';
 import { listPanel, socialPanel, bindRepeaterPanel, marqueePanel, navPanel, faqPanel, treemenuPanel } from './repeater.js';
 import { tablePanel, formPanel, checkoutFormPanel } from './structured.js';
@@ -31,121 +35,119 @@ import type { SlideRow } from '../../slide-list.ts';
 import type { ComponentNode } from '../../contracts.ts';
 import { wbText, wbFormat } from '../../i18n.js';
 
-/** 集合目录条目（/api/content/collections 返回的 data.collections 元素）。 */
-interface CollectionSchema {
-    Source?: string;
-    Label?: string;
-    Fields?: string[];
+// 多个字段共享同一份宿主目录；请求失败后允许重试。
+const collectionSchemas = new WeakMap<EditorHost, Promise<CollectionSchema[]>>();
+export async function loadCollections(): Promise<CollectionSchema[]> {
+    const host = getHost() as EditorHost & {collections?: () => Promise<unknown[]>};
+    let pending = collectionSchemas.get(host);
+    if (!pending) {
+        pending = Promise.resolve().then(async () => (await host.collections?.() || []) as CollectionSchema[]).catch(error => {
+            collectionSchemas.delete(host);
+            throw error;
+        });
+        collectionSchemas.set(host, pending);
+    }
+    return pending;
 }
 
-/** 集合元数据缓存（宿主提供，一次会话只拉一次）。 */
-var collectionSchemas: CollectionSchema[] | null = null;
-
-/** loadCollections 拉取集合源与字段白名单，失败降级为空列表（不阻断编辑）。 */
-function loadCollections(cb: (list: CollectionSchema[]) => void): void {
-    if (collectionSchemas) { cb(collectionSchemas); return; }
-    var done = function (list?: CollectionSchema[]) { collectionSchemas = list || null; cb(list || []); };
-    try {
-        // 宿主接口把扩展点声明为 unknown；收窄到对象类型后仍按方法调用（`this` 不变）。
-        var host = getHost() as EditorHost & { collections?: () => Promise<unknown[]> };
-        Promise.resolve(host.collections ? host.collections() : [])
-            .then(function (list) { done(list as CollectionSchema[]); })
-            .catch(function () { done([]); });
-    } catch (e) { done([]); }
-}
-
-/**
- * collectionFieldControl 集合字段下拉：选项 = 后端字段白名单（按当前节点的
- * 「内容集合」过滤），并额外提供 slug（链接字段常用）。白名单只有一处来源，
- * 组件侧与工作台共用同一份 —— 手填字段名会绕过它，所以这里用下拉而非输入框。
- */
-function collectionFieldControl(ctx: ControlContext, label: string, path: string): void {
-    var wrap = document.createElement('div'); wrap.className = 'wb-field';
-    var cap = document.createElement('label'); cap.textContent = label; wrap.appendChild(cap);
-    ctx.panel.appendChild(wrap);
-
-    var source = get(ctx, 'props.collectionSource') || '';
-    if (!source) {
-        var hint = document.createElement('div');
-        hint.className = 'wb-hint';
-        hint.textContent = wbText('wbIns001', '先选「内容集合」，再挑字段');
-        wrap.appendChild(hint);
+function sourceFieldControl(ctx: ControlContext, label: string, path: string, collectionField: boolean): void {
+    const slot = ctx.panel;
+    const wrap = document.createElement('div');
+    wrap.className = 'wb-field wb-field-source';
+    const cap = document.createElement('label');
+    cap.textContent = label;
+    wrap.appendChild(cap);
+    const holder = document.createElement('div');
+    holder.className = 'wb-source-control wb-hint';
+    wrap.appendChild(holder);
+    slot.appendChild(wrap);
+    const product = ctx.node.type === 'core.productList';
+    const collection = collectionField ? String(get(ctx, 'props.collectionSource') || '') : undefined;
+    if (collectionField && !collection) {
+        holder.textContent = wbText('wbIns001', '先选「内容集合」，再挑字段');
         return;
     }
-    var holder = document.createElement('div');
-    holder.className = 'wb-hint';
-    holder.textContent = wbText('wbIns002', '字段载入中…');
-    wrap.appendChild(holder);
-
-    loadCollections(function (list) {
-        var schema: CollectionSchema | null = null;
-        list.forEach(function (c) { if (c.Source === source) schema = c; });
-        var options: Array<[string, string]> = [['', wbText('wbIns003', '（不显示）')], ['slug', wbText('wbIns004', 'slug（链接用）')]];
-        // 回调内的赋值不在 TS 的收窄范围内，这里显式断言一次（运行期语义不变）。
-        var matched = schema as CollectionSchema | null;
-        if (matched) {
-            (matched.Fields || []).forEach(function (f) { options.push([f, f]); });
-        }
+    const active = () => wrap.isConnected !== false && ctx.self.selectedId === ctx.node.id &&
+        ctx.self.findNode(ctx.node.id)?.type === ctx.node.type &&
+        (!collectionField || collection === get(ctx, 'props.collectionSource'));
+    const current = () => {
+        const raw = get(ctx, path);
+        return product ? productFieldValue(path, raw) : String(raw ?? '').trim();
+    };
+    const custom = '$custom';
+    let picker: WBSelectInstance | undefined;
+    function select(list: CollectionSchema[], failed = false): void {
+        if (!active()) return;
+        const value = current();
+        const options = sourceChoices(list, value, product, collection);
+        if (product && path === 'props.imageAltField') options[0][1] = wbText('wbFldAutoTitle', '跟随标题');
+        if (!product) options.push([custom, wbText('wbFldCustom', '自定义')]);
         holder.textContent = '';
-        holder.className = '';
-        holder.appendChild(window.WBUI.select.create(options, String(get(ctx, path) || ''), {
-            key: path, label: label, searchable: true,
-            onChange: function (v) { commit(ctx, path, v); }
-        }).root);
-    });
-}
-
-/**
- * bindingFieldControl 内容字段绑定下拉：两类来源同一份白名单接口 ——
- *   item.<字段>  当前卡片项（在 cardstack 集合卡里生效，见 core.ItemScope）
- *   <类型>.<字段> 页面内容（contenttemplate/presentation 路径）
- * 前缀写错会绕过白名单，所以这里不给输入框。
- */
-function bindingFieldControl(ctx: ControlContext, label: string, path: string): void {
-    var wrap = document.createElement('div'); wrap.className = 'wb-field';
-    var cap = document.createElement('label'); cap.textContent = label; wrap.appendChild(cap);
-    ctx.panel.appendChild(wrap);
-    var holder = document.createElement('div');
-    holder.className = 'wb-hint';
-    holder.textContent = wbText('wbIns002', '字段载入中…');
-    wrap.appendChild(holder);
-
-    loadCollections(function (list) {
-        var options: Array<[string, string]> = [['', wbText('wbIns005', '（不使用）')]];
-        var seen: Record<string, boolean> = { '': true };
-        function pushUnique(val: string, text: string) {
-            if (seen[val]) return;
-            seen[val] = true;
-            options.push([val, text]);
-        }
-        (list || []).forEach(function (c) {
-            var type = String(c.Source || '').replace('content:', '');
-            var fields = (c.Fields || []).slice();
-            if (fields.indexOf('slug') < 0) fields.push('slug');
-            fields.forEach(function (f) {
-                pushUnique('item.' + f, wbFormat(wbText('wbIns006', '当前卡片项 · {field}'), { field: f }));
-            });
-            fields.forEach(function (f) {
-                pushUnique(type + '.' + f, (c.Label || type) + ' · ' + f);
-            });
+        holder.className = 'wb-source-control';
+        picker = (window.WBUI.select as WBSelectApi).create(options, value, {
+            key: path, label, searchable: true,
+            onChange(next) {
+                if (!active()) return;
+                if (!product && next === custom) {
+                    picker?.destroy();
+                    picker = undefined;
+                    const input = document.createElement('input');
+                    input.type = 'text';
+                    input.className = 'form-input form-input--sm';
+                    input.value = current();
+                    input.placeholder = wbText('wbIns007', '或手动输入字段路径');
+                    input.setAttribute('aria-label', label);
+                    input.addEventListener('change', () => {
+                        if (!active()) return;
+                        const next = input.value.trim();
+                        const schema = collection && list.find(s => s.Source === collection);
+                        if (schema && next && !collectionFields(schema).has(next)) {
+                            input.setCustomValidity(wbText('wbFldInvalid', '该集合没有此字段，请重新选择。'));
+                            input.reportValidity();
+                            return;
+                        }
+                        input.setCustomValidity('');
+                        commit(ctx, path, next);
+                    });
+                    const back = document.createElement('button');
+                    back.type = 'button';
+                    back.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+                    back.textContent = wbText('wbCtl060', '选择');
+                    back.addEventListener('click', () => {
+                        select(list, failed);
+                        picker?.trigger.focus();
+                    });
+                    holder.replaceChildren(input, back);
+                    input.focus();
+                    input.select();
+                    return;
+                }
+                commit(ctx, path, next);
+            },
         });
-        holder.textContent = '';
-        holder.className = '';
-        holder.appendChild(window.WBUI.select.create(options, String(get(ctx, path) || ''), {
-            key: path, label: label, searchable: true,
-            onChange: function (v) { commit(ctx, path, v); }
-        }).root);
-        // 手动输入兜底：数据源未注册或接口不可用时下拉是空的，没有兜底就等于
-        // 「组件配不出来」；而字段白名单由服务端 ValidateFieldRefs 与构建期解析器
-        // 两道校验守住，下拉只是让常见情况不必记字段名。
-        var manual = document.createElement('input');
-        manual.type = 'text';
-        manual.className = 'wb-input';
-        manual.placeholder = wbText('wbIns007', '或手动输入字段路径');
-        manual.value = String(get(ctx, path) || '');
-        manual.addEventListener('change', function () { commit(ctx, path, manual.value.trim()); });
-        wrap.appendChild(manual);
-    });
+        holder.appendChild(picker.root);
+        if (failed) {
+            const retry = document.createElement('button');
+            retry.type = 'button';
+            retry.className = 'wb-btn wb-btn-sm wb-btn-secondary';
+            retry.textContent = '↻';
+            retry.title = wbText('wbFldFailed', '字段加载失败，点击重试');
+            retry.setAttribute('aria-label', retry.title);
+            retry.addEventListener('click', load);
+            holder.appendChild(retry);
+        }
+    }
+    function load(): void {
+        picker?.destroy();
+        picker = undefined;
+        holder.textContent = wbText('wbIns002', '字段载入中…');
+        const doc = ctx.self.doc;
+        void loadCollections().then(
+            list => { if (ctx.self.doc === doc) select(list); },
+            () => { if (ctx.self.doc === doc) select([], true); },
+        );
+    }
+    load();
 }
 
 // isPlainTextMode core.text 的「纯文本」模式：正文不用 Trix（保留多行输入）。
@@ -170,8 +172,7 @@ function ensureLayoutDefaults(ctx: ControlContext, engine: string): void {
     if (engine === 'grid') {
         var grid = get(ctx, 'props.layout.grid') as Record<string, unknown> | null;
         if (!grid || typeof grid !== 'object') { grid = {}; set(ctx, 'props.layout.grid', grid); }
-        var cols = grid.columns as Record<string, unknown> | null;
-        if (!cols || !cols.desktop) set(ctx, 'props.layout.grid.columns', { desktop: 2 });
+        if (!gridChoice(grid, 'desktop')) set(ctx, 'props.layout.grid.columns.desktop', 2);
         if (!grid.columnGap) set(ctx, 'props.layout.grid.columnGap', { desktop: '20px' });
         if (!grid.rowGap) set(ctx, 'props.layout.grid.rowGap', { desktop: '20px' });
         return;
@@ -300,41 +301,24 @@ export function containerBackgroundPanel(ctx: ControlContext): void {
 
 // container 布局面板（嵌套结构未走 ct 声明，字段路径与编译端手写对齐）。
 export function containerLayout(ctx: ControlContext): void {
-    field(ctx, wbText('wbIns044', '排版方式'), 'props.layout.engine', 'segment', [['flex', 'Flex'], ['grid', 'Grid']], function (c: ControlContext, value: unknown) {
+    field(ctx, wbText('wbLayFlow','排列'), 'props.layout.engine', 'segment', [['flex',wbText('wbLayFlex','弹性')], ['grid',wbText('wbLayGrid','网格')]], function (c: ControlContext, value: unknown) {
         ensureLayoutDefaults(c, String(value || ''));
         c.self.syncInspector();
     });
+    const flexButton = ctx.panel.querySelector<HTMLButtonElement>('[data-prop-key="layout.engine"] .wb-seg-btn');
+    if (flexButton) flexButton.title=wbText('wbLayFlexHelp','按行或列排列，空间不够时可换行');
+    columnPicker(ctx);
     if (get(ctx, 'props.layout.engine') === 'grid') {
-        var clearGridTracks = function (dev: Device) {
-            if (readResponsive(ctx, 'props.layout.grid.tracks', dev) !== '') {
-                writeResponsive(ctx, 'props.layout.grid.tracks', dev, '');
-            }
-        };
-        heading(ctx, wbText('wbIns045', '网格布局'));
-        responsiveSelectField(ctx, wbText('wbIns331', '列宽比例预设'), 'props.layout.grid.preset', [
-            ['', wbText('wbIns046', '等宽列数（按下方列数）')],
-            ['1.5-1', wbText('wbIns047', '左宽右窄 (1.5 : 1)')],
-            ['1-1.5', wbText('wbIns048', '左窄右宽 (1 : 1.5)')],
-            ['2-1', wbText('wbIns049', '主次分栏 (2 : 1)')],
-            ['1-2', wbText('wbIns050', '次主分栏 (1 : 2)')],
-            ['1-2-1', wbText('wbIns051', '三栏中主 (1 : 2 : 1)')],
-            ['sidebar-left', wbText('wbIns052', '左侧定宽栏 260px + 自适应')],
-            ['sidebar-right', wbText('wbIns053', '自适应 + 右侧定宽栏 280px')],
-            ['header-3col', wbText('wbIns054', '顶栏三段 (左中右自适应)')],
-            ['auto-fit', wbText('wbIns055', '自适应流式卡片网格')],
-        ], clearGridTracks);
-        responsiveNumberField(ctx, wbText('wbIns056', '列数'), 'props.layout.grid.columns', { min: 1, max: 12, step: 1, onChange: clearGridTracks });
         responsiveSegmentField(ctx, wbText('wbIns057', '垂直对齐'), 'props.layout.grid.align', [['stretch', wbText('wbIns058', '拉伸')], ['center', wbText('wbIns059', '居中')], ['flex-start', wbText('wbIns060', '顶部')], ['flex-end', wbText('wbIns061', '底部')]]);
         responsiveSegmentField(ctx, wbText('wbIns062', '水平对齐'), 'props.layout.grid.justify', [['stretch', wbText('wbIns058', '拉伸')], ['start', wbText('wbIns063', '居左')], ['center', wbText('wbIns059', '居中')], ['end', wbText('wbIns064', '居右')]]);
-        responsiveSizeControl(ctx, wbText('wbIns065', '列间距'), 'props.layout.grid.columnGap', { key: 'columnGap', kind: 'rsize' });
-        responsiveSizeControl(ctx, wbText('wbIns066', '行间距'), 'props.layout.grid.rowGap', { key: 'rowGap', kind: 'rsize' });
+        responsiveSizeControl(ctx, wbText('wbLayGapX', '栏距'), 'props.layout.grid.columnGap', { key: 'columnGap', kind: 'rsize' });
+        responsiveSizeControl(ctx, wbText('wbLayGapY', '行距'), 'props.layout.grid.rowGap', { key: 'rowGap', kind: 'rsize' });
     } else {
-        heading(ctx, wbText('wbIns067', 'Flex 布局'));
-        responsiveSegmentField(ctx, wbText('wbIns068', '排列方向'), 'props.layout.flex.direction', [['column', wbText('wbIns069', '纵向')], ['row', wbText('wbIns070', '横向')]]);
-        responsiveSegmentField(ctx, wbText('wbIns071', '主轴分布'), 'props.layout.flex.justify', [['flex-start', wbText('wbIns072', '起始')], ['center', wbText('wbIns059', '居中')], ['flex-end', wbText('wbIns073', '末端')], ['space-between', wbText('wbIns074', '两端')], ['space-around', wbText('wbIns075', '环绕')], ['space-evenly', wbText('wbIns076', '均分')]]);
-        responsiveSegmentField(ctx, wbText('wbIns077', '交叉对齐'), 'props.layout.flex.align', [['stretch', wbText('wbIns058', '拉伸')], ['center', wbText('wbIns059', '居中')], ['flex-start', wbText('wbIns072', '起始')], ['flex-end', wbText('wbIns073', '末端')]]);
+        responsiveSegmentField(ctx, wbText('wbLayDir', '方向'), 'props.layout.flex.direction', [['column', wbText('wbIns069', '纵向')], ['row', wbText('wbIns070', '横向')]]);
+        responsiveSegmentField(ctx, wbText('wbLayDist', '分布'), 'props.layout.flex.justify', [['flex-start', wbText('wbIns072', '起始')], ['center', wbText('wbIns059', '居中')], ['flex-end', wbText('wbIns073', '末端')], ['space-between', wbText('wbIns074', '两端')], ['space-around', wbText('wbIns075', '环绕')], ['space-evenly', wbText('wbIns076', '均分')]]);
+        responsiveSegmentField(ctx, wbText('wbLayAlign', '对齐'), 'props.layout.flex.align', [['stretch', wbText('wbIns058', '拉伸')], ['center', wbText('wbIns059', '居中')], ['flex-start', wbText('wbIns072', '起始')], ['flex-end', wbText('wbIns073', '末端')]]);
         responsiveSegmentField(ctx, wbText('wbIns078', '换行'), 'props.layout.flex.wrap', [['wrap', wbText('wbIns078', '换行')], ['nowrap', wbText('wbIns079', '不换行')]]);
-        responsiveSizeControl(ctx, wbText('wbIns080', '组件间距'), 'props.layout.flex.gap', { key: 'gap', kind: 'rsize' });
+        responsiveSizeControl(ctx, wbText('wbLayGap', '间距'), 'props.layout.flex.gap', { key: 'gap', kind: 'rsize' });
     }
 }
 // container 视觉面板。
@@ -389,7 +373,7 @@ function findSliderHost(ctx: ControlContext): ComponentNode | null {
 /**
  * slideListPanel 轮播屏列表。
  *
- * 屏就是 host.children —— slider.jet 用 `range .Children` 一屏一 child，
+ * 屏就是 host.children —— slider.html 用 `range .Children` 一屏一 child，
  * 所以这里不加「屏数组」字段，增删复制全部落在画布既有的节点路径上：
  * 选中走 self.select、复制走 deepCopyStripMeta + prepareInsertedNodes、
  * 删除走 removeById、新增走 buildInsertNode。
@@ -418,7 +402,7 @@ function slideListPanel(ctx: ControlContext, group: Element, host: ComponentNode
         var isCurrent = row.index === currentRow;
         var item = document.createElement('div'); item.className = 'wb-slide-list-item' + (isCurrent ? ' is-current' : '');
         var pick = document.createElement('button'); pick.type = 'button';
-        pick.className = 'wb-slide-list-pick' + (row.empty ? ' is-empty' : '') + (isCurrent ? ' is-current' : '');
+        pick.className = 'wb-btn wb-btn-sm wb-btn-ghost wb-slide-list-pick' + (row.empty ? ' is-empty' : '') + (isCurrent ? ' is-current' : '');
         pick.setAttribute('aria-current', isCurrent ? 'true' : 'false');
         pick.title = row.empty
             ? wbFormat(wbText('wbIns088', '第 {index} 屏是空的：选中后往里加组件'), { index: row.index })
@@ -498,6 +482,7 @@ function addSlide(ctx: ControlContext, host: ComponentNode): void {
     var parent = self.findNode(host.id) || host;
     parent.children = parent.children || [];
     var at = parent.children.length;
+    if (!node.name) node.name = wbFormat(wbText('wbSlideName', '第 {num} 屏'), { num: at + 1 });
     parent.children.push(node);
     // 不需要 syncAlignFromChildren：那是给 tabs/accordion 这类「children ↔ props 数组
     // 双写」的结构型组件用的（alignKeyOf(slider) 为空，调用本来就是空操作）。
@@ -599,6 +584,46 @@ export function hydrateThemeInheritOptions(panel: Element | null): void {
 // 面板选项与 core/groups.go 的白名单逐项对齐：入场 17 / 悬浮 21 / 循环 17 / 按压 4。
 // 悬浮与循环此前只暴露 5 种，后端已有能力用户在编辑器里选不到；这里补齐。
 // 图片类悬浮项只在节点有图时生效（编译期 .img 选择器无匹配即无效果），列出供选用。
+// 常用入场预览与完整下拉共用选项、提交路径和主题继承值。
+function entrancePreviews(ctx: ControlContext, path: string): void {
+    const strip = document.createElement('div');
+    strip.className = 'wb-motion-choices';
+    const active = get(ctx, path);
+    const samples: Record<string, Keyframe> = {
+        'fade-in': {opacity:0}, 'fade-in-up': {opacity:0,transform:'translateY(8px)'},
+        'zoom-in': {transform:'scale(.35)'}, 'slide-in-left': {transform:'translateX(-16px)'},
+        'flip-in-y': {transform:'perspective(40px) rotateY(90deg)'}, 'blur-in': {filter:'blur(5px)'}
+    };
+    for(const [key,label] of entranceOptions()){
+        const first=samples[key];
+        if(!first)continue;
+        const button=document.createElement('button');
+        button.type='button';
+        button.className='wb-btn wb-btn-sm wb-btn-secondary';
+        button.dataset.entrance=key;
+        button.setAttribute('aria-pressed',String(key===active));
+        const shape=document.createElement('span');
+        shape.setAttribute('aria-hidden','true');
+        button.append(shape,label);
+        const preview=()=>{
+            if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            shape.getAnimations().forEach(animation=>animation.cancel());
+            shape.animate([first,{opacity:1,transform:'none',filter:'none'}],{duration:530,easing:'ease-out'});
+        };
+        button.onpointerenter=preview;
+        button.onfocus=preview;
+        button.onclick=()=>commit(ctx,path,key,()=>ctx.self.syncInspector());
+        strip.append(button);
+    }
+    const play=document.createElement('button');
+    play.className='wb-btn wb-btn-sm wb-btn-secondary wb-play-motion';
+    play.type='button';
+    play.textContent=wbText('wbPropPlay','重播动画');
+    play.onclick=()=>ctx.self.replayCanvasMotion();
+    const row=ctx.panel.lastElementChild;
+    if(row)row.append(strip,play);
+}
+
 export function interactionPanel(ctx: ControlContext): void {
     var IA = 'props.advanced.interaction';
     var ts = themeSettingsObj();
@@ -611,7 +636,10 @@ export function interactionPanel(ctx: ControlContext): void {
     var revealFollow = wbFormat(wbText('wbIns119', '跟随主题（当前：{value}）'), {
         value: revealOn ? wbText('wbIns130', '滚动到视口时') : wbText('wbIns131', '加载即播')
     });
-    field(ctx, wbText('wbIns123', '入场动画'), IA + '.entrance', 'select', ([['', entranceFollow]] as [string, string][]).concat(entranceOptions()));
+    field(ctx, wbText('wbIns123', '入场动画'), IA + '.entrance', 'select', ([['', entranceFollow]] as [string, string][]).concat(entranceOptions()), (_,value)=>{
+        ctx.panel.querySelectorAll<HTMLButtonElement>('[data-entrance]').forEach(btn=>btn.setAttribute('aria-pressed',String(btn.dataset.entrance===value)));
+    });
+    entrancePreviews(ctx,IA + '.entrance');
     field(ctx, wbText('wbIns124', '时长'), IA + '.entranceDuration', 'select', [
         ['', wbText('wbIns125', '标准 0.6s')], ['fast', wbText('wbIns126', '快 0.3s')], ['slow', wbText('wbIns127', '慢 1s')]
     ]);
@@ -622,7 +650,8 @@ export function interactionPanel(ctx: ControlContext): void {
     // 滚动叙事：随滚动进度连续的形态变化，与上面「进入视口才播放」的触发是两件事。
     field(ctx, wbText('wbIns132', '滚动叙事'), IA + '.scrollStory', 'select', [
         ['', wbText('wbIns008', '无')], ['zoom', wbText('wbIns133', '随滚动缩放')], ['rise', wbText('wbIns134', '随滚动上浮')],
-        ['fade', wbText('wbIns135', '随滚动淡入')], ['parallax', wbText('wbIns136', '随滚动视差')], ['curtain', wbText('wbIns137', '随滚动扫开')]
+        ['fade', wbText('wbIns135', '随滚动淡入')], ['parallax', wbText('wbIns136', '随滚动视差')], ['curtain', wbText('wbIns137', '随滚动扫开')],
+        ['stage', wbText('wbScrollStage', '分层滚动舞台')]
     ]);
     field(ctx, wbText('wbIns138', '悬浮效果'), IA + '.hoverEffect', 'select', [
         ['', wbText('wbIns008', '无')], ['lift', wbText('wbIns139', '上浮')], ['scale', wbText('wbIns140', '放大')], ['glow', wbText('wbIns141', '发光')],
@@ -634,8 +663,12 @@ export function interactionPanel(ctx: ControlContext): void {
         ['img-gray', wbText('wbIns153', '图片去灰')], ['img-blur', wbText('wbIns154', '图片去模糊')],
         ['img-bright', wbText('wbIns155', '图片提亮')], ['img-sepia', wbText('wbIns156', '图片去旧色')],
         ['img-rotate', wbText('wbIns157', '图片轻旋')], ['img-flip', wbText('wbIns158', '图片翻转')], ['img-hue', wbText('wbIns159', '图片色相流动')],
-        ['tilt', wbText('wbIns160', '3D 倾斜')]
+        ['tilt', wbText('wbIns160', '3D 倾斜')],
+        ['card-light', wbText('wbCardLight', '卡片光影')], ['card-glow', wbText('wbCardGlow', '卡片光影与图片放大')]
     ]);
+    if (Array.isArray(get(ctx, IA + '.animationTracks'))) {
+        checkbox(ctx, wbText('wbPauseTracks', '停用本层动效轨道'), IA + '.tracksDisabled');
+    }
     field(ctx, wbText('wbIns161', '循环动画'), IA + '.loopEffect', 'select', [
         ['', wbText('wbIns008', '无')], ['pulse', wbText('wbIns162', '脉冲')], ['float', wbText('wbIns163', '漂浮')], ['drift', wbText('wbIns164', '漂移')],
         ['shake', wbText('wbIns165', '抖动')], ['jello', wbText('wbIns166', '果冻晃')], ['heartbeat', wbText('wbIns167', '心跳')],
@@ -662,6 +695,7 @@ export function interactionPanel(ctx: ControlContext): void {
 // 说明：这些函数曾被误删（与旧渲染主流程同段），缺失时 slot 不填充、
 // 手写面板不出现，且异常被 fetch 的 catch 吞成「面板加载失败」。
 export function fillInspectorSlots(ctx: ControlContext): void {
+    removePresetControls(ctx);
     hydrateThemeInheritOptions(ctx.panel);
     var slots = ctx.panel.querySelectorAll('[data-wb-slot]');
     if (!slots.length) return;
@@ -678,21 +712,21 @@ export function fillInspectorSlots(ctx: ControlContext): void {
         var prev = ctx.panel;
         ctx.panel = slot;   // 控件函数统一 appendChild 到 panel，这里临时指向 slot
         try {
-            if (/(^|\.)radiusTL$/.test(key)) {
-                cornersControl(ctx, label, ctl, 'props.' + key.replace(/TL$/, ''),
-                    [['TL', wbText('wbIns191', '左上')], ['TR', wbText('wbIns192', '右上')], ['BR', wbText('wbIns193', '右下')], ['BL', wbText('wbIns194', '左下')]]);
-            } else if (/(^|\.)radius\.desktop\.topLeft$/.test(key)) {
+            if (/(^|\.)radius\.desktop\.topLeft$/.test(key)) {
                 cornersControl(ctx, label, ctl, 'props.' + key.replace(/desktop\.topLeft$/, ''),
-                    [['topLeft', wbText('wbIns191', '左上')], ['topRight', wbText('wbIns192', '右上')], ['bottomRight', wbText('wbIns193', '右下')], ['bottomLeft', wbText('wbIns194', '左下')]], true);
+                    [['topLeft', wbText('wbIns191', '左上')], ['topRight', wbText('wbIns192', '右上')], ['bottomRight', wbText('wbIns193', '右下')], ['bottomLeft', wbText('wbIns194', '左下')]]);
             } else if (ctl.kind === 'color') {
-                colorControl(ctx, label, path, ctl);
+                // 继承色由画布异步返回，此时共享 ctx.panel 已切回面板。
+                colorControl({...ctx, panel:slot}, label, path, ctl);
             } else if (ctl.kind === 'spacing' || ctl.kind === 'margin') {
                 spacingControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'boxspacing') {
                 boxSpacingControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'rselect') {
- responsiveSelectField(ctx, label, path, (ctl.options || []).map(o => [o.value,o.label||o.value] as [string,string]));
- } else if (ctl.kind === 'rtext') {
+                const pairs = (ctl.options || []).map(o => [o.value, o.label || o.value] as [string,string]);
+                if (/\.(align|direction|orientation|justify|wrap)$/.test(path)) responsiveSegmentField(ctx, label, path, pairs);
+                else responsiveSelectField(ctx, label, path, pairs);
+            } else if (ctl.kind === 'rtext') {
                 rtextControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'ralign') {
                 ralignControl(ctx, label, path);
@@ -700,9 +734,8 @@ export function fillInspectorSlots(ctx: ControlContext): void {
                 responsiveSizeControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'workflow') {
                 workflowPanel(ctx);
-            } else if (ctl.kind === 'articlepicker') {
-                // 文章选择器：搜标题 → 多选 → 调顺序，值仍是逗号分隔 uuid（顺序即展示顺序）。
-                articlePickerControl(ctx, label, path);
+            } else if (ctl.kind === 'articlepicker' || ctl.kind === 'productpicker') {
+                listPickerControl({...ctx, panel:slot}, ctl.kind, path);
             } else if (ctl.kind === 'richtext') {
                 // 富文本字段：服务端只输出 data-wb-slot 占位（slot 名 = 字段 key），
                 // 这里用既有 Trix 控件就地填充；core.text 的 plaintext 模式回退多行输入。
@@ -716,14 +749,14 @@ export function fillInspectorSlots(ctx: ControlContext): void {
                 dimensionControl(ctx, label, path, ctl);
             } else if (ctl.kind === 'collectionfield') {
                 // 集合字段下拉：选项来自后端字段白名单（同一个控件函数，两条渲染路径共用）。
-                collectionFieldControl(ctx, label, path);
+                sourceFieldControl(ctx, label, path, true);
             } else if (ctl.kind === 'kv') {
                 var kvWrap = document.createElement('div'); kvWrap.className = 'wb-field';
                 var kvLabel = document.createElement('label'); kvLabel.textContent = label;
                 kvWrap.appendChild(kvLabel);
                 ctx.panel.appendChild(kvWrap);
             } else if (ctl.kind === 'bindingfield') {
-                bindingFieldControl(ctx, label, path);
+                sourceFieldControl(ctx, label, path, false);
             } else if (ctl.kind === 'icon') {
                 // 图标名：弹层选择器（搜索 + 分类 + 分页），复用列表项那套控件。
                 // 可选清空 —— 按钮没有图标是合法形态（退化为纯文字按钮）。
@@ -763,7 +796,7 @@ function attachAspectLockIfPresent(ctx: ControlContext): void {
 
     const btn = document.createElement('button');
     btn.type = 'button';
-    btn.className = 'wb-editor-aspect-btn';
+    btn.className = 'wb-icon-btn wb-editor-aspect-btn';
     btn.setAttribute('aria-pressed', 'false');
     btn.title = wbText('wbCtlAspectLock', '锁定宽高比');
     btn.innerHTML = '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M8.5 11.5l3-3M7 13a3 3 0 0 1 0-4.2l1.8-1.8a3 3 0 0 1 4.2 4.2l-.7.7M13 7a3 3 0 0 1 0 4.2l-1.8 1.8a3 3 0 0 1-4.2-4.2l.7-.7"/></svg>';
@@ -909,13 +942,14 @@ function hoistContentPanels(group: Element, fieldMark: Element | null): void {
 }
 
 export function renderInspectorExtras(ctx: ControlContext): void {
+    renderCardTools(ctx);
     if (ctx.self.tab === 'style') {
         if (ctx.node.type === 'core.container') containerBackgroundPanel(ctx);
-        if (ctx.node.type === 'core.heading' || ctx.node.type === 'core.text') {
-            into(ctx, sectionFor(ctx, 'style', wbText('wbIns195', '基础')), function () { typographyPanel(ctx, 'props.typography'); });
-        }
     } else if (ctx.self.tab === 'motion') {
-        into(ctx, sectionFor(ctx, 'motion', wbText('wbIns196', '动效与交互')), interactionPanel);
+        const motionGroup=sectionFor(ctx, 'motion', wbText('wbIns196', '动效与交互'));
+        const perComponent=Array.from(motionGroup.children).filter(el=>el.tagName!=='SUMMARY');
+        into(ctx, motionGroup, interactionPanel);
+        for(const row of perComponent)motionGroup.append(row);
     } else if (ctx.self.tab === 'layout') {
         if (ctx.node.type === 'core.container') {
             var group = sectionFor(ctx, 'layout', wbText('wbIns197', '布局'));
@@ -943,7 +977,7 @@ export function renderInspectorExtras(ctx: ControlContext): void {
             if (ctx.node.type === 'core.social_buttons') socialPanel(ctx);
             if (ctx.node.type === 'core.nav') navPanel(ctx);
             if (ctx.node.type === 'core.treemenu') treemenuPanel(ctx);
-            bindRepeaterPanel(ctx);
+            if (!listFromCollection(ctx.node)) bindRepeaterPanel(ctx);
             if (ctx.node.type === 'core.marquee') marqueePanel(ctx);
             // 宿主扩展面板（业务组件专属字段）由应用注入，工具不内置业务组件分支。
             var extras = getHostExtras() as { inspectorExtras?: (ctx: ControlContext) => void };
@@ -978,6 +1012,7 @@ export function renderInspectorExtras(ctx: ControlContext): void {
     var nameLabel = document.createElement('label');
     nameLabel.textContent = wbText('wbIns201', '元素名称');
     var nameInput = document.createElement('input');
+    nameInput.className = 'form-input form-input--sm';
     nameInput.value = ctx.node.name || '';
     nameInput.setAttribute('aria-label', wbText('wbIns201', '元素名称'));
     nameInput.addEventListener('change', function () { commit(ctx, 'name', nameInput.value); ctx.self.showEditPanel(); });

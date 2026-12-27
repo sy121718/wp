@@ -201,5 +201,5 @@ func colorOr(v, fallback string) string {
 	return v
 }
 
-//go:embed stepper.jet
+//go:embed stepper.html
 var stepperTemplate string

@@ -13,6 +13,9 @@ func TestPaletteDefaultEntityContext(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if got := items["core.addToCart"].RequiredEntityTypes; len(got) != 1 || got[0] != "product" {
+		t.Fatalf("加购按钮应限定在当前商品上下文，得到 %v", got)
+	}
 	for _, typ := range []string{"core.productList", "core.productSelector", "core.heading"} {
 		if len(items[typ].RequiredEntityTypes) != 0 {
 			t.Errorf("%s 有独立配置路径，不应整体限制: %v", typ, items[typ].RequiredEntityTypes)

@@ -139,7 +139,7 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed bottomsheet.jet
+//go:embed bottomsheet.html
 var bottomsheetTemplate string
 
 //go:embed assets/enhance.js

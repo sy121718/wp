@@ -98,5 +98,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed languages.jet
+//go:embed languages.html
 var languagesTemplate string

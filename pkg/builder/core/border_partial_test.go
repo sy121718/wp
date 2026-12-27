@@ -15,9 +15,9 @@ func TestBorderAcceptsPartialFields(t *testing.T) {
 		border BorderProps
 		want   string
 	}{
-		{"只填颜色", BorderProps{Color: "#ff0000"}, "border: 1px solid #ff0000"},
+		{"只填颜色", BorderProps{Color: "#ff0000"}, "border: var(--sky-border-width, 1px) solid #ff0000"},
 		{"只填宽度", BorderProps{Width: "2px"}, "border: 2px solid currentColor"},
-		{"只填线型", BorderProps{Style: "dashed"}, "border: 1px dashed currentColor"},
+		{"只填线型", BorderProps{Style: "dashed"}, "border: var(--sky-border-width, 1px) dashed currentColor"},
 		{"三项齐全", BorderProps{Width: "2px", Style: "dotted", Color: "#0f0"}, "border: 2px dotted #0f0"},
 	}
 	for _, tc := range cases {

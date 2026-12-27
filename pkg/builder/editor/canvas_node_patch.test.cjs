@@ -79,6 +79,7 @@ test('draw/rewrite: revision 丢弃迟到响应，样式按节点同步', async 
       },
     });
     const self = {
+      findParent() { return null; },
       refreshCanvas() { (this.refreshes = this.refreshes || 0); this.refreshes++; },
       _geometryPendingPatch: undefined,
     };

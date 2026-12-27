@@ -130,7 +130,7 @@ func CompileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed entity_comments.jet
+//go:embed entity_comments.html
 var commentsTemplate string
 
 //go:embed assets/enhance.js

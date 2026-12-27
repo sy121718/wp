@@ -40,7 +40,7 @@ func behaviorFiles(root, dir string) ([]string, error) {
 // 工作流这类逻辑挂在整页而不是某个节点上，运行时天然不可能出现在组件目录里；
 // 但它同样必须有真实源文件与产物 —— 「注册了、源码丢了」和「有行为文件、没注册」
 // 一样会让页面静默失效，两个方向都要对账。
-var pageLevelEnhanceDirs = []string{"workflow"}
+var pageLevelEnhanceDirs = []string{"workflow", "sync"}
 
 // componentRoots 是组件资产的两个真实属主：通用工具组件与业务扩展。
 var componentRoots = []string{
@@ -120,10 +120,10 @@ func TestComponentAssetsConsistent(t *testing.T) {
 		}
 		for _, f := range files {
 			name := f.Name()
-			if !strings.HasSuffix(name, ".jet") {
+			if !strings.HasSuffix(name, ".html") {
 				continue
 			}
-			tpl := strings.TrimSuffix(name, ".jet")
+			tpl := strings.TrimSuffix(name, ".html")
 			if _, ok := core.OwnedTemplate(tpl); !ok {
 				t.Errorf("%s: 存在 %s 但未注册模板（页面会渲染失败）", dir, name)
 			}
@@ -190,7 +190,7 @@ func TestComponentManifest(t *testing.T) {
 			for _, f := range files {
 				n := f.Name()
 				switch {
-				case strings.HasSuffix(n, ".jet"):
+				case strings.HasSuffix(n, ".html"):
 					tags = append(tags, "模板")
 					withJet++
 				case strings.HasSuffix(n, ".css"):

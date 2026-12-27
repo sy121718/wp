@@ -45,7 +45,7 @@ func TestMobileToolbarRenderAndValidation(t *testing.T) {
 	if !strings.Contains(cp.HTML, `href="/account"`) || !strings.Contains(cp.HTML, `我的`) {
 		t.Fatalf("缺少个人中心入口 /account: %s", cp.HTML)
 	}
-	if !strings.Contains(cp.HTML, `data-site-view="cartCount"`) || !strings.Contains(cp.HTML, `data-project-id="proj-1"`) {
+	if !strings.Contains(cp.HTML, `data-read-src="/api/site/cart/ui/count?projectId=proj-1"`) || !strings.Contains(cp.HTML, `data-project-id="proj-1"`) {
 		t.Fatalf("缺少实时购物车角标标记: %s", cp.HTML)
 	}
 	if _, ok := cp.Features.Attrs()["data-site-cart"]; !ok {

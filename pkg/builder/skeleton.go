@@ -140,10 +140,10 @@ func GenerateSkeleton(entityType string, fields []SkeletonField) (*Page, json.Ra
 			})
 		case SkeletonFieldPrice:
 			props, _ := json.Marshal(map[string]any{
-				"mode":       "plaintext",
-				"plainTag":   "p",
-				"text":       "0.00",
-				"typography": map[string]any{"size": "1.5rem", "weight": "600"},
+				"mode":     "plaintext",
+				"plainTag": "p",
+				"text":     "0.00",
+				"advanced": map[string]any{"fontSize": core.ResponsiveString{Desktop: "1.5rem"}, "fontWeight": core.ResponsiveString{Desktop: "600"}},
 			})
 			rightNodes = append(rightNodes, &core.Node{
 				ID:    "sk-price",

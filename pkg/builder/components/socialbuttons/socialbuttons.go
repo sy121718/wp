@@ -310,5 +310,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed socialbuttons.jet
+//go:embed socialbuttons.html
 var socialbuttonsTemplate string

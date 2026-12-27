@@ -135,7 +135,7 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed filterchips.jet
+//go:embed filterchips.html
 var filterchipsTemplate string
 
 //go:embed assets/enhance.js

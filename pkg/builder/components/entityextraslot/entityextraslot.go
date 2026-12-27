@@ -63,7 +63,7 @@ func (c *Component) Validate(node *core.Node, ids map[string]bool) error {
 	return nil
 }
 
-//go:embed entityextraslot.jet
+//go:embed entityextraslot.html
 var entityExtraSlotTemplate string
 
 //go:embed entityextraslot.css

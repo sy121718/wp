@@ -15,7 +15,7 @@
   align-items: flex-start;
   width: max-content;
   max-width: 100%;
-  gap: var(--sky-space-5, 10px);
+  gap: 10px;
   padding: calc({{spacing}} / 2) 0;
 }
 

@@ -17,6 +17,10 @@ const (
 )
 
 type PaletteMeta struct {
+	// 编辑器用相同的声明筛选可接收替换文字、切换项目的目标。
+	WorkflowText   string `json:"workflowText,omitempty"`
+	WorkflowSwitch bool   `json:"workflowSwitch,omitempty"`
+
 	Type string `json:"type"`
 
 	DisplayName string `json:"displayName"`
@@ -89,6 +93,8 @@ func PaletteOf(typeName string) (meta PaletteMeta, ok bool) {
 		return PaletteMeta{}, false
 	}
 	meta = pp.Palette()
+	meta.WorkflowText = workflowTextKind(typeName)
+	meta.WorkflowSwitch = SupportsSync(typeName)
 	if meta.Type == "" {
 		meta.Type = typeName
 	}

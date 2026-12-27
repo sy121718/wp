@@ -42,6 +42,9 @@ func collectFieldRefsOfNode(n *core.Node, collectionSource string) (refs []core.
 			collectionSource = src
 		}
 	}
+	if source, ok := comp.(core.CardSource); ok {
+		collectionSource = source.CardSource()
+	}
 	if provider, ok := comp.(core.FieldBindingProvider); ok {
 		sub, perr := provider.FieldBindings(n)
 		if perr != nil {
@@ -76,6 +79,13 @@ func collectFieldRefsOfNode(n *core.Node, collectionSource string) (refs []core.
 					entType = prefix
 				}
 				fieldName = rest
+			}
+			if entType == "item" && b.EntityID == "" && collectionSource != "" {
+				entType = core.CollectionEntityType(collectionSource)
+				// 文章详情链接是由当前条目的 slug 与作者前缀解析出的卡片字段。
+				if entType == "article" && fieldName == "url" {
+					fieldName = "slug"
+				}
 			}
 			refs = append(refs, core.FieldRef{
 				EntityType:       entType,

@@ -80,43 +80,13 @@
   grid-column: 1 / -1;
 }
 
-/* 控件通用外观（:is() 合并同声明选择器，与仓库既有表单口径一致）。
-   用 min({{radius}}, 12px) 限制输入框圆角，避免按钮使用 999px 胶囊主题时把输入框拉成椭圆。 */
-& :is(input[type=text],input[type=email],input[type=tel],select) {
-  width: 100%;
-  box-sizing: border-box;
-  min-height: 44px;
-  padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
-  font: inherit;
-  font-size: 14px;
-  border: var(--sky-border-width, 1px) solid {{borderColor}};
+/* 保留作者设定的边框、背景及圆角，原生下拉沿用公共箭头。 */
+& :is(.form-input,.form-select,.form-textarea) {
+  border-color: {{borderColor}};
   border-radius: min({{radius}}, 12px);
-  background: {{inputBg}};
-  color: var(--sky-c-text, #111827);
-  @focus-transition;
-}
-& textarea {
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--sky-space-5, 10px) var(--sky-space-6, 12px);
-  font: inherit;
-  font-size: 14px;
-  border: var(--sky-border-width, 1px) solid {{borderColor}};
-  border-radius: min({{radius}}, 12px);
-  background: {{inputBg}};
-  color: var(--sky-c-text, #111827);
-  @focus-transition;
-  min-height: 96px;
-  resize: vertical;
+  background-color: {{inputBg}};
 }
 
-/* 聚焦 ring（键盘与触屏都可见；--sky-focus-ring 可由主题覆写）。 */
-& :is(input,textarea,select):focus {
-  @focus-ring;
-}
-
-/* 原生校验态（零 JS）：用户交互后字段非法 → 字段容器与控件同步标红。
-   用 :user-invalid 而非 :invalid，避开「刚打开页面就全部标红」。 */
 & .sky-checkout-field:has(:user-invalid) {
   color: var(--sky-c-danger, #dc2626);
 }
@@ -127,18 +97,12 @@
 
 /* 提交按钮。 */
 & .sky-checkout-submit {
+  transition: background var(--ui-tr-fast);
   width: 100%;
-  max-width: 100%;
   min-height: 48px;
-  padding: var(--sky-space-6, 12px) 28px;
-  font-size: 15px;
-  font-weight: 700;
   color: {{btnColor}};
   background: {{btnBg}};
-  border: none;
   border-radius: {{radius}};
-  cursor: pointer;
-  transition: background .15s;
 }
 /* 悬停提亮进 hover 桶（构建期包 @media (hover: hover)），触屏上不输出。 */
 @hover & .sky-checkout-submit:hover {
@@ -158,19 +122,59 @@
   flex-direction: column;
   gap: 20px;
 }
-& .sky-checkout-back {
-  align-self: flex-start;
-  padding: 8px 0;
-  border: 0;
-  background: none;
-  color: inherit;
-  font: inherit;
-  text-decoration: underline;
-  cursor: pointer;
-}
+& .sky-checkout-back { align-self: flex-start; }
 & [data-checkout-result] {
   padding: 28px;
   border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
   border-radius: 16px;
   background: var(--sky-c-surface-alt, rgba(0,0,0,0.03));
+}
+
+/* 独立核价片段与结算组件同源排版，后端只交金额与期限事实。 */
+& [data-checkout-quote-result]:empty { display: none; }
+& [data-checkout-quote] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sky-space-6, 12px);
+  padding: var(--sky-space-8, 24px);
+  border: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  border-radius: var(--sky-radius-lg, 8px);
+  background: var(--sky-c-surface-alt, rgba(0,0,0,0.03));
+  min-width: 0;
+}
+& [data-checkout-quote] h3 {
+  margin: 0;
+  font-size: var(--sky-fs-lg, 16px);
+  font-weight: 700;
+}
+& [data-checkout-quote] dl {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(100px, auto);
+  gap: var(--sky-space-4, 8px) var(--sky-space-8, 24px);
+  margin: 0;
+  min-width: 0;
+}
+& [data-checkout-quote] :is(dt, dd) {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: var(--sky-fs-md, 14px);
+  line-height: 1.6;
+}
+& [data-checkout-quote] dd {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+}
+& [data-checkout-quote] :is(dt:last-of-type, dd:last-of-type) {
+  border-top: var(--sky-border-width, 1px) solid var(--sky-c-border, #e5e7eb);
+  margin-top: var(--sky-space-4, 8px);
+  padding-top: var(--sky-space-6, 12px);
+  font-size: var(--sky-fs-lg, 16px);
+  font-weight: 700;
+}
+& [data-checkout-quote] p {
+  margin: 0;
+  color: var(--sky-c-text-muted, #6b7280);
+  font-size: var(--sky-fs-sm, 12px);
+  line-height: 1.6;
 }

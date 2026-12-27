@@ -151,7 +151,7 @@ type Props struct {
 
 	PriceSuffix string `json:"priceSuffix,omitempty" ct:"text,maxlen=20,sec=content,label=单值价格后缀" l10n:"text"`
 
-	Columns int `json:"columns,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,default=3,sec=style,label=桌面列数"`
+	Columns int `json:"columns,omitempty" ct:"select,1=一列,2=两列,3=三列,4=四列,default=3,sec=layout,label=桌面列数"`
 
 	ActiveColor string `json:"activeColor,omitempty" ct:"color,maxlen=200,sec=style,label=开关选中色" l10n:"-"`
 
@@ -276,7 +276,7 @@ func orDefault(v, fallback string) string {
 	return v
 }
 
-//go:embed pricingtoggle.jet
+//go:embed pricingtoggle.html
 var pricingtoggleTemplate string
 
 //go:embed assets/enhance.js

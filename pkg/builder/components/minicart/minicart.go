@@ -127,7 +127,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed minicart.jet
+//go:embed minicart.html
 var minicartTemplate string
 
 //go:embed assets/enhance.js

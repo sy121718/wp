@@ -266,5 +266,5 @@ func init() {
 	core.RegisterTemplate("divider", dividerTemplate)
 }
 
-//go:embed divider.jet
+//go:embed divider.html
 var dividerTemplate string

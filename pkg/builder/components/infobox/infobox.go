@@ -194,5 +194,5 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed infobox.jet
+//go:embed infobox.html
 var infoboxTemplate string

@@ -140,5 +140,5 @@ func init() {
 	})
 }
 
-//go:embed countdown.jet
+//go:embed countdown.html
 var countdownTemplate string

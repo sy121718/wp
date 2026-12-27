@@ -54,12 +54,14 @@
        "id": "pdm-kicker",
        "type": "core.text",
        "props": {
-        "mode": "plaintext",
-        "plainTag": "p",
-        "text": "",
-        "typography": {
-         "size": "0.875rem"
-        }
+         "mode": "plaintext",
+         "plainTag": "p",
+         "text": "",
+         "advanced": {
+           "fontSize": {
+             "desktop": "0.875rem"
+           }
+         }
        },
        "bindings": {
         "text": {
@@ -72,11 +74,13 @@
        "id": "pdm-title",
        "type": "core.heading",
        "props": {
-        "text": "商品名称",
-        "tag": "h1",
-        "typography": {
-         "size": "2.5rem"
-        }
+         "text": "商品名称",
+         "tag": "h1",
+         "advanced": {
+           "fontSize": {
+             "desktop": "2.5rem"
+           }
+         }
        },
        "bindings": {
         "text": {
@@ -88,12 +92,14 @@
        "id": "pdm-subtitle",
        "type": "core.text",
        "props": {
-        "mode": "plaintext",
-        "plainTag": "p",
-        "text": "",
-        "typography": {
-         "size": "1.125rem"
-        }
+         "mode": "plaintext",
+         "plainTag": "p",
+         "text": "",
+         "advanced": {
+           "fontSize": {
+             "desktop": "1.125rem"
+           }
+         }
        },
        "bindings": {
         "text": {
@@ -122,12 +128,14 @@
          "id": "pdm-price",
          "type": "core.text",
          "props": {
-          "mode": "plaintext",
-          "plainTag": "p",
-          "text": "¥0.00",
-          "typography": {
-           "size": "1.75rem"
-          }
+           "mode": "plaintext",
+           "plainTag": "p",
+           "text": "¥0.00",
+           "advanced": {
+             "fontSize": {
+               "desktop": "1.75rem"
+             }
+           }
          },
          "bindings": {
           "text": {
@@ -255,11 +263,13 @@
      "id": "pdm-related-title",
      "type": "core.heading",
      "props": {
-      "text": "同系列",
-      "tag": "h2",
-      "typography": {
-       "size": "1.5rem"
-      }
+       "text": "同系列",
+       "tag": "h2",
+       "advanced": {
+         "fontSize": {
+           "desktop": "1.5rem"
+         }
+       }
      }
     },
     {

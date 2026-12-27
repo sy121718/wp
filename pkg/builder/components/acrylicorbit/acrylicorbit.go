@@ -140,7 +140,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed acrylicorbit.jet
+//go:embed acrylicorbit.html
 var componentTemplate string
 
 //go:embed assets/enhance.js

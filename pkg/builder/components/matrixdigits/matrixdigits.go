@@ -152,7 +152,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed matrixdigits.jet
+//go:embed matrixdigits.html
 var componentTemplate string
 
 //go:embed assets/enhance.js

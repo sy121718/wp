@@ -11,7 +11,7 @@ import (
 //
 // 组件 Set 由 internal/templates 构造：嵌入源是 internal/templates/components，
 // 磁盘源是交给 templates.NewComponentSet 的目录。两支都按目录清单收录模板，
-// 主题只要在源里放 themes/<ThemeID>/<组件名>.jet，逻辑键 "themes/<ThemeID>/<组件名>"
+// 主题只要在源里放 themes/<ThemeID>/<组件名>.html，逻辑键 "themes/<ThemeID>/<组件名>"
 // 就自动可解析，不需要在 Set 构造处额外注册，也不需要第二套装载器。
 const themeOverlayPrefix = "themes"
 

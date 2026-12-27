@@ -97,7 +97,7 @@ func formatTrackNumber(v float64) string {
 // 不把作者字符串直接放进 CSS，也不允许脚本协议进入产物。
 var (
 	trackNumberRe = regexp.MustCompile(`^-?[0-9]+(?:\.[0-9]+)?(px|em|rem|%|vw|vh|deg)?$`)
-	trackFilterRe = regexp.MustCompile(`^(none|blur\([0-9.]+(px|rem|em)?\)|brightness\([0-9.]+\)|opacity\([0-9.]+\)|grayscale\([0-9.]+\)|sepia\([0-9.]+\)|saturate\([0-9.]+\)|hue-rotate\(-?[0-9.]+deg\))$`)
+	trackFilterRe = regexp.MustCompile(`^(none|blur\([0-9.]+(px|rem|em)?\)( brightness\([0-9]+(\.[0-9]+)?\))?|brightness\([0-9.]+\)|opacity\([0-9.]+\)|grayscale\([0-9.]+\)|sepia\([0-9.]+\)|saturate\([0-9.]+\)|hue-rotate\(-?[0-9.]+deg\))$`)
 	trackScrollRe = regexp.MustCompile(`^[a-z][a-z0-9 -]{0,39}$`)
 )
 
@@ -351,7 +351,10 @@ func trackAnimEntry(name string, raw AnimationTrack) animEntry {
 	}
 	if t.Scroll != nil && (t.Scroll.Scrub || t.Scroll.Once) {
 		entry.timeline = "view()"
-		if t.Scroll.Once {
+		if t.Scroll.Trigger == "section" && t.Scroll.Scrub {
+			entry.timeline = "--sky-section"
+			entry.rangeVal = "contain 0% contain 100%"
+		} else if t.Scroll.Once {
 			entry.rangeVal = "entry 0% entry 100%"
 		} else if t.Scroll.Start != "" {
 			entry.rangeVal = t.Scroll.Start
@@ -365,71 +368,13 @@ func trackAnimEntry(name string, raw AnimationTrack) animEntry {
 	return entry
 }
 
-type TextStyle struct {
-	Desktop TextStyleValue `json:"desktop,omitempty"`
-	Tablet  TextStyleValue `json:"tablet,omitempty"`
-	Mobile  TextStyleValue `json:"mobile,omitempty"`
-}
-
-type TextStyleValue struct {
-	FontSize string `json:"fontSize,omitempty" l10n:"-"`
-
-	LineHeight string `json:"lineHeight,omitempty" l10n:"-"`
-
-	TextAlign string `json:"textAlign,omitempty" l10n:"-"`
-}
-
 var (
-	typographyLenRe    = regexp.MustCompile(`^[0-9.]+(px|rem|em|vw|%)?$`)
-	typographyClampRe  = regexp.MustCompile(`^clamp\([0-9.]+(px|rem|em|vw),\s*[0-9.]+(px|rem|em|vw),\s*[0-9.]+(px|rem|em|vw)\)$`)
-	typographyAlignMap = map[string]bool{"left": true, "center": true, "right": true, "justify": true}
+	typographyLenRe   = regexp.MustCompile(`^[0-9.]+(px|rem|em|vw|%)?$`)
+	typographyClampRe = regexp.MustCompile(`^clamp\([0-9.]+(px|rem|em|vw),\s*[0-9.]+(px|rem|em|vw),\s*[0-9.]+(px|rem|em|vw)\)$`)
 )
-
-func ValidateTextStyle(nodeID string, ts *TextStyle) (err error) {
-	for bp, v := range map[string]TextStyleValue{
-		"desktop": ts.Desktop, "tablet": ts.Tablet, "mobile": ts.Mobile,
-	} {
-		if v.FontSize != "" && !isTypographyValue(v.FontSize) {
-			return fmt.Errorf("节点 %s: 无效的 %s 端字号: %q", nodeID, bp, v.FontSize)
-		}
-		if v.LineHeight != "" && !isTypographyValue(v.LineHeight) {
-			return fmt.Errorf("节点 %s: 无效的 %s 端行高: %q", nodeID, bp, v.LineHeight)
-		}
-		if v.TextAlign != "" && !typographyAlignMap[v.TextAlign] {
-			return fmt.Errorf("节点 %s: 无效的 %s 端对齐: %q", nodeID, bp, v.TextAlign)
-		}
-	}
-	return nil
-}
 
 func isTypographyValue(v string) bool {
 	return len(v) <= 40 && (typographyLenRe.MatchString(v) || typographyClampRe.MatchString(v))
-}
-
-func (v TextStyleValue) Decls() []string {
-	var decls []string
-	if v.FontSize != "" {
-		decls = append(decls, "font-size: "+v.FontSize)
-	}
-	if v.LineHeight != "" {
-		decls = append(decls, "line-height: "+v.LineHeight)
-	}
-	if v.TextAlign != "" {
-		decls = append(decls, "text-align: "+v.TextAlign)
-	}
-	return decls
-}
-
-func (ts TextStyle) BreakpointDecls(bp string) []string {
-	switch bp {
-	case BreakpointDesktop:
-		return ts.Desktop.Decls()
-	case BreakpointTablet:
-		return ts.Tablet.Decls()
-	case BreakpointMobile:
-		return ts.Mobile.Decls()
-	}
-	return nil
 }
 
 type InteractionProps struct {
@@ -444,6 +389,7 @@ type InteractionProps struct {
 	ScrollReveal string `json:"scrollReveal,omitempty" l10n:"-"`
 
 	HoverEffect string `json:"hoverEffect,omitempty" l10n:"-"`
+	HoverTint   string `json:"hoverTint,omitempty" l10n:"-"`
 
 	LoopEffect string `json:"loopEffect,omitempty" l10n:"-"`
 
@@ -454,6 +400,7 @@ type InteractionProps struct {
 	// AnimationTracks 逐条关键帧轨道。字段是手写的切片而不是 ct tag 生成控件：
 	// 数组项由检查器的结构化面板负责，后端只在这里给出类型与校验入口。
 	AnimationTracks []AnimationTrack `json:"animationTracks,omitempty"`
+	TracksDisabled  bool             `json:"tracksDisabled,omitempty"`
 
 	HoverLift bool `json:"hoverLift,omitempty"`
 
@@ -506,7 +453,7 @@ var (
 		"curtain": true}
 	allowedHoverEffect = map[string]bool{"": true, "lift": true, "scale": true, "glow": true, "shadow": true, "underline": true, "shine": true,
 		"sink": true, "grow": true, "border-glow": true, "text-glow": true, "skew": true,
-		"wipe-up":  true,
+		"card-glow": true, "card-light": true, "wipe-up": true,
 		"img-zoom": true, "img-zoom-out": true, "img-gray": true, "img-blur": true, "img-bright": true, "img-sepia": true, "img-rotate": true, "img-flip": true,
 		"img-hue": true,
 		// 3D 倾斜（来源 Motion Prompt #1-124 的“指针处有透视差”思路，去掉光标跟随，
@@ -614,6 +561,10 @@ func EffectKeyframeName(kind EffectKind, name string) string {
 }
 
 func EffectAllowed(kind EffectKind, name string) bool {
+	// 分层舞台只提供时间线，实际关键帧来自子节点的可编辑轨道。
+	if kind == KindStory && name == "stage" {
+		return true
+	}
 	allowed, ok := effectNames[kind]
 	if !ok {
 		return false
@@ -659,6 +610,9 @@ var interactionFieldChecks = []func(p InteractionProps) string{
 		return ""
 	},
 	func(p InteractionProps) string {
+		if p.HoverTint != "" && !cardTint.MatchString(p.HoverTint) {
+			return "无效的悬浮光影颜色"
+		}
 		if !allowedHoverEffect[p.HoverEffect] {
 			return fmt.Sprintf("无效的悬浮效果: %q（lift/scale/glow/shadow/underline）", p.HoverEffect)
 		}
@@ -775,7 +729,9 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 		b.NeedKeyframes(EffectKeyframeName(KindLoop, p.LoopEffect))
 	}
 
-	if p.ScrollStory != "" {
+	if p.ScrollStory == "stage" {
+		compileScrollStage(sel, b)
+	} else if p.ScrollStory != "" {
 		anims = append(anims, animEntry{
 			shorthand: EffectKeyframeName(KindStory, p.ScrollStory) + " linear both",
 			easing:    "linear",
@@ -808,7 +764,14 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 	// 所有轨道合成一条 animation 简写，多轨同时播放；列表属性按 animLists 的写法逐项对齐。
 	var trackAnims []animEntry
 	var trackDelays []string
+	sectionTrack := false
 	for i, t := range p.AnimationTracks {
+		if p.TracksDisabled {
+			break
+		}
+		if t.Scroll != nil && t.Scroll.Trigger == "section" && t.Scroll.Scrub {
+			sectionTrack = true
+		}
 		name, frameDecls, terr := trackDecls(sel, i, t)
 		if terr != nil || name == "" {
 			// ValidateInteraction 已经挡住非法轨道；这里是编译期的最后一道闸，
@@ -831,15 +794,21 @@ func CompileInteraction(sel string, p InteractionProps, b *CSSBuckets) {
 	if len(trackAnims) > 0 {
 		trackRule := animLists(trackAnims)
 		trackRule = append(trackRule, "animation-delay: "+strings.Join(trackDelays, ", "))
-		b.AddLocal(BreakpointDesktop, sel, trackRule)
+		if sectionTrack {
+			b.motionRule(stageActive, sel, trackRule)
+		} else {
+			b.AddLocal(BreakpointDesktop, sel, trackRule)
+		}
 	}
 
 	if hover != "" {
 
 		switch hover {
+		case "card-glow", "card-light":
+			compileCardGlow(sel, p, b)
 		case "img-zoom":
 			b.AddLocal(BreakpointDesktop, sel+" img", []string{"transition: transform var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
-			b.AddLocalHover(sel+":hover img", []string{"transform: scale(1.06)"})
+			b.motionRule(hoverMotion, sel+":hover img", []string{"transform: scale(1.06)"})
 		case "img-gray":
 			b.AddLocal(BreakpointDesktop, sel+" img", []string{"filter: grayscale(1)", "transition: filter var(--sky-tr-duration, 200ms) var(--sky-easing, ease-out)"})
 			b.AddLocalHover(sel+":hover img", []string{"filter: grayscale(0)"})

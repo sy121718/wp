@@ -85,7 +85,7 @@ func TestIncompletePreviewStillRejectsInvalidNodes(t *testing.T) {
 			p.Root[0].Children[0].Props = json.RawMessage(`{"binding":{"field":"post.secret;alert(1)"}}`)
 		}},
 		{"空文本的非法样式", func(p *Page) {
-			p.Root[0].Children[0].Props = json.RawMessage(`{"typography":{"desktop":{"fontSize":"bad; color:red"}}}`)
+			p.Root[0].Children[0].Props = json.RawMessage(`{"advanced":{"fontSize":{"desktop":"bad; color:red"}}}`)
 		}},
 		{"空文本的非法高级属性", func(p *Page) {
 			p.Root[0].Children[0].Props = json.RawMessage(`{"advanced":{"width":{"desktop":"bad; color:red"}}}`)

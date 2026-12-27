@@ -57,7 +57,6 @@ func TestInspectorPanelFourSharedControlFamiliesAndNoAdminWriteLeak(t *testing.T
 			{
 				Key:  "style",
 				Open: true,
-				Used: 4,
 				Fields: []editor.InspectorField{
 					{Key: "props.title", UI: "text", Label: "标题", Value: "Hello"},
 					{Key: "props.count", UI: "number", Label: "数量", Value: "12", Min: 0, Max: 99, Step: 1},
@@ -78,6 +77,9 @@ func TestInspectorPanelFourSharedControlFamiliesAndNoAdminWriteLeak(t *testing.T
 		t.Fatalf("execute inspector_panel.html: %v", err)
 	}
 	out := buf.String()
+	if strings.Contains(out, "wb-group-count") {
+		t.Error("检查器分组不应携带初次渲染时的字段计数")
+	}
 
 	for _, want := range []string{
 		`data-wb-path="props.title"`,
