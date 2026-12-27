@@ -67,6 +67,10 @@ func AdminSugarRegistry() *engine.SugarRegistry {
 				defs[i].RequireLabelIfLeaf = true
 				defs[i].OpenBlock = "tabButtonOpen"
 				defs[i].CloseBlock = "tabButtonClose"
+			case "x-data-item":
+				defs[i].DualMode = true
+				defs[i].OpenBlock = "dataListItemOpen"
+				defs[i].CloseBlock = "dataListItemClose"
 			case "x-empty-cell", "x-empty-row":
 				defs[i].InScope = bindEmptySpan
 			case "x-row-check":

@@ -4,10 +4,10 @@
 <div data-drawer-fragment data-drawer-readonly class="form-stack">
     {{if st}}
     <dl x-data-list>
-        <div x-data-cell t:label="skuColCode|SKU 编码"><code>{{st.SKUCode}}</code></div>
+        <div x-data-item t:label="skuColCode|SKU 编码"><code>{{st.SKUCode}}</code></div>
         <div x-data-item t:label="skuColWarehouse|仓库" :value='sprintf("%s (%s)", st.WarehouseName, st.WarehouseCode)'></div>
         <div x-data-item t:label="skuColOnHand|在库数量" :value="st.Quantity"></div>
-        <div x-data-cell t:label="batRemTotal|批次余量合计">
+        <div x-data-item t:label="batRemTotal|批次余量合计">
             {{.TotalBatchRemaining}}
             <span x-if=".HasMismatch" x-badge tone="warning" t="batMismatch">在库与批次余量存在差异</span>
         </div>

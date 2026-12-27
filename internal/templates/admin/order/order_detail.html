@@ -119,7 +119,7 @@
     <section class="card card-body">
         <dl x-data-list>
             <div x-data-item t:label="ordDtlCustomer|客户" :value='joinNonEmpty(" · ", head.CustomerName, head.CustomerEmail, head.CustomerPhone)'></div>
-            <div x-data-cell t:label="ordDtlAmount|金额">
+            <div x-data-item t:label="ordDtlAmount|金额">
                 <strong>{{money(head.Total, cur)}}</strong>{{t("ordDtlTotal", " 合计 ")}}
                 <span class="hint">
                     {{t("ordAmtSubtotal", "（小计 ")}}{{money(head.Subtotal, cur)}}
@@ -128,14 +128,14 @@
                     {{t("ordAmtTax", " · 税 ")}}{{money(head.TaxTotal, cur)}} {{if head.PricesIncludeTax}}<span t="taxInclAmount">其中已含税额</span>{{end}}{{t("ordAmtClose", "）")}} <span x-if="head.TaxRefundedTotal > 0">{{t("taxRefunded","已冲回税额")}} {{money(head.TaxRefundedTotal,cur)}}</span>
                 </span>
             </div>
-            <div x-data-cell t:label="ordDtlPay|支付">
+            <div x-data-item t:label="ordDtlPay|支付">
                 {{textOr(head.PaymentMethodTitle, head.PaymentMethod)}}
                 {{t("ordDtlPayTxn", " · 通道流水号 ")}}{{head.TransactionID}}
             </div>
             <div x-data-item t:label="ordDtlCreatedAt|下单时间" :value="dateTime(head.CreateTime)"></div>
             <div x-data-item t:label="ordDtlPaidAt|付款时间" :value="dateTime(head.PaidAt)"></div>
             <div x-data-item t:label="ordDtlDoneAt|完成时间" :value="dateTime(head.CompletedAt)"></div>
-            <div x-data-cell t:label="ordDtlVia|入口">
+            <div x-data-item t:label="ordDtlVia|入口">
                 <template x-switch="head.CreatedVia">
                     <template x-case="checkout" t="ordViaCheckout">访客结算</template>
                     <template x-case="admin" t="ordViaAdmin">后台自建</template>
@@ -222,7 +222,7 @@
         <dl x-data-list>
             <div x-data-item t:label="ordAttrRef|来源页" :value='textOr(a.Referrer, "—")'></div>
             <div x-data-item t:label="ordAttrLand|落地页" :value='textOr(a.Landing, "—")'></div>
-            <div x-data-cell t:label="ordAttrSrc|UTM 来源">
+            <div x-data-item t:label="ordAttrSrc|UTM 来源">
                 {{if a.UTM.Source}}
                     {{a.UTM.Source}}
                     {{if a.UTM.Medium}} / {{a.UTM.Medium}}{{end}}
@@ -231,10 +231,10 @@
                     —
                 {{end}}
             </div>
-            <div x-data-cell t:label="ordAttrSess|会话">
+            <div x-data-item t:label="ordAttrSess|会话">
                 {{a.Session.Pages}} {{t("ordAttrPages", "页")}}{{if a.Session.DurationSeconds}} · {{a.Session.DurationSeconds}}s{{end}}
             </div>
-            <div x-data-cell t:label="ordAttrDev|设备">
+            <div x-data-item t:label="ordAttrDev|设备">
                 {{textOr(a.Device.Type, "—")}}
                 {{if a.Device.UserAgent}} · {{a.Device.UserAgent}}{{end}}
             </div>
@@ -326,8 +326,8 @@
             <div x-data-item t:label="oeAmtDisc|优惠" :value="money(b.Amount.DiscountAmount, cur)"></div>
             <div x-data-item t:label="oeAmtShip|客户运费" :value="money(b.Amount.CustomerShippingFee, cur)"></div>
             <div x-data-item t:label="oeAmountTax|税" :value="money(b.Amount.TaxTotal, cur)"></div>
-            <div x-data-cell t:label="oeAmountTotal|订单合计"><strong>{{ money(b.Amount.Total, cur) }}</strong></div>
-            <div x-data-cell t:label="oeAmountBase|主币种合计">{{ money(b.Amount.BaseTotal, currencyPrefix(b.Amount.FXBaseCode)) }} {{ if b.Amount.FXBaseCode }}({{ b.Amount.FXBaseCode }}){{ end }}</div>
+            <div x-data-item t:label="oeAmountTotal|订单合计"><strong>{{ money(b.Amount.Total, cur) }}</strong></div>
+            <div x-data-item t:label="oeAmountBase|主币种合计">{{ money(b.Amount.BaseTotal, currencyPrefix(b.Amount.FXBaseCode)) }} {{ if b.Amount.FXBaseCode }}({{ b.Amount.FXBaseCode }}){{ end }}</div>
             <div x-data-item t:label="oeAmountFX|冻结汇率" :value='textOr(b.Amount.FXRateText, "—")'></div>
         </dl>
         {{yield orderProfit(profit=b.Profit, currency=b.Amount.FXBaseCode)}}

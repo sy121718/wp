@@ -53,7 +53,7 @@ p.GET("/imbot/bots/test", h.BotTestDrawer).Fragment("admin/imbot/drawers/bot_tes
 | `<section x-card>` / `<dialog x-modal>` | 卡片与对话框 |
 | `<span x-badge>` / `<span x-selection-count>` / `<span x-thumb>` | 徽标、勾选数量和缩略图 |
 | `<div x-alert>` / `<div x-stat-grid>` / `<div x-stat>` | 语义提示、指标网格和指标卡 |
-| `<dl x-data-list>` / `<div x-data-item>` / `<div x-data-cell>` | 键值列表、纯文本项和带正文的项 |
+| `<dl x-data-list>` / `<div x-data-item>` / `<div x-data-item>` | 键值列表、纯文本项和带正文的项 |
 | `<div x-dropdown>` / `<span x-popover>` / `<div x-skeleton>` | 操作菜单、轻浮层和加载骨架 |
 | `<div x-scan-ring>` / `<div x-budget-gauge>` / `<div x-spending-donut>` / `<div x-dot-bars>` / `<span x-count-ring>` | 扫描进度、预算、支出和数量图示 |
 | `<input x-filter-field>` / `<select x-filter-field>` / `<textarea x-filter-field>` | 紧凑筛选字段，已有布局内用 `sr-only` 只加读屏标签 |
@@ -385,7 +385,7 @@ Jet 对 `x-switch` 的表达式求值一次，按字符串匹配。一个分支�
 
 <dl x-data-list density="compact" bordered>
     <div x-data-item label="ID" value="ORD-1001"></div>
-    <div x-data-cell :label='t("uiKitStat", "指标概览")' wide>
+    <div x-data-item :label='t("uiKitStat", "指标概览")' wide>
         <span x-badge tone="success">OK</span>
     </div>
 </dl>

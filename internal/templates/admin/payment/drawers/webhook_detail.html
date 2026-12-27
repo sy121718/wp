@@ -4,12 +4,12 @@
 <div data-drawer-fragment data-drawer-readonly class="stack">
     {{log := .Webhook}}
     <dl x-data-list>
-        <div x-data-cell t:label="payOrder|订单号"><code>{{log.OrderNo}}</code></div>
+        <div x-data-item t:label="payOrder|订单号"><code>{{log.OrderNo}}</code></div>
         <div x-data-item t:label="payChannel|通道" :value="log.Driver"></div>
-        <div x-data-cell t:label="payDirection|方向">
+        <div x-data-item t:label="payDirection|方向">
             {{yield paymentDirection(direction=log.Direction)}}
         </div>
-        <div x-data-cell t:label="payStatus|状态">
+        <div x-data-item t:label="payStatus|状态">
             {{yield paymentLogStatus(entry=log)}}
             HTTP {{log.HTTPStatus}}
         </div>

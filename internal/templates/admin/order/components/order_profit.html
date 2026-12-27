@@ -6,6 +6,6 @@
             <div x-data-item t:label="oeProfitShip|实际运费" :value="money(profit.ShipCostTotal, cur)"></div>
             <div x-data-item t:label="oeProfitFee|手续费及其他" :value="money(profit.FeeTotal, cur)"></div>
             <div x-data-item t:label="oeProfitRefund|退款合计" :value="money(profit.RefundTotal, cur)"></div>
-            <div x-data-cell t:label="oeProfitAmount|利润"><strong>{{ money(profit.ProfitAmount, cur) }}</strong></div>
+            <div x-data-item t:label="oeProfitAmount|利润"><strong>{{ money(profit.ProfitAmount, cur) }}</strong></div>
         </dl>
 {{end}}

@@ -6,7 +6,7 @@
     <input type="hidden" name="orderId" :value=".OrderID">
     <dl x-data-list>
         <div x-data-item t:label="odFinishOrder|订单号" :value=".OrderNo"></div>
-        <div x-data-cell t:label="ordResStatus|预占状态">
+        <div x-data-item t:label="ordResStatus|预占状态">
             {{if .ReserveStatus == "failed"}}
                 <span x-badge tone="danger" t="ordResFailed">预占异常</span>
             {{else if .ReserveStatus == "reserved"}}

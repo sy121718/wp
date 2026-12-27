@@ -4,16 +4,16 @@
 <div data-drawer-fragment data-drawer-readonly class="stack">
     {{tx := .Transaction}}
     <dl x-data-list>
-        <div x-data-cell t:label="payOrder|订单号"><code>{{tx.OrderNo}}</code></div>
-        <div x-data-cell t:label="payChannel|通道">{{tx.ChannelCode}} <span class="hint">{{tx.Driver}}</span></div>
-        <div x-data-cell t:label="payKind|类型">
+        <div x-data-item t:label="payOrder|订单号"><code>{{tx.OrderNo}}</code></div>
+        <div x-data-item t:label="payChannel|通道">{{tx.ChannelCode}} <span class="hint">{{tx.Driver}}</span></div>
+        <div x-data-item t:label="payKind|类型">
             <template x-switch="tx.Kind">
                 <template x-case="charge" t="payKindCharge">支付</template>
                 <template x-case="refund" t="payKindRefund">退款</template>
                 <template x-default>{{tx.Kind}}</template>
             </template>
         </div>
-        <div x-data-cell t:label="payStatus|状态">
+        <div x-data-item t:label="payStatus|状态">
             <template x-switch="tx.Status">
                 <template x-case="succeeded" t="payStOk">成功</template>
                 <template x-case="pending" t="payStPending">处理中</template>
@@ -25,8 +25,8 @@
         </div>
         <div x-data-item t:label="payAmount|金额" :value='tx.Currency + " " + tx.AmountText'></div>
         <div x-data-item t:label="payFee|手续费" :value='sprintf("%s %s · %v ‱", tx.Currency, tx.FeeFixedText, tx.FeeRateBPS)'></div>
-        <div x-data-cell t:label="payTradeNo|网关交易号">{{if tx.ProviderTradeNo}}<code>{{tx.ProviderTradeNo}}</code>{{else}}—{{end}}</div>
-        <div x-data-cell t:label="payIdemKey|幂等键">{{if tx.IdempotencyKey}}<code>{{tx.IdempotencyKey}}</code>{{else}}—{{end}}</div>
+        <div x-data-item t:label="payTradeNo|网关交易号">{{if tx.ProviderTradeNo}}<code>{{tx.ProviderTradeNo}}</code>{{else}}—{{end}}</div>
+        <div x-data-item t:label="payIdemKey|幂等键">{{if tx.IdempotencyKey}}<code>{{tx.IdempotencyKey}}</code>{{else}}—{{end}}</div>
         <div x-data-item t:label="payTime|时间" :value="dateTime(tx.CreateTime)"></div>
         <div x-data-item t:label="payPaidAt|支付完成" :value='tx.PaidAt ? dateTime(tx.PaidAt) : "—"'></div>
         <div x-data-item x-if="tx.ErrorCode || tx.ErrorMessage" t:label="payError|错误" :value='joinNonEmpty(" ", tx.ErrorCode, tx.ErrorMessage)'></div>
@@ -35,7 +35,7 @@
         <h3 class="card-title" t="payPayload">报文</h3>
         <dl x-data-list>
             {{range k, v := tx.ActionPayload}}
-            <div x-data-cell :label="k"><code>{{k}}</code> → {{sprintf("%v", v)}}</div>
+            <div x-data-item :label="k"><code>{{k}}</code> → {{sprintf("%v", v)}}</div>
             {{end}}
         </dl>
     </section>

@@ -103,11 +103,6 @@
           "valueSet": "v"
         },
         {
-          "name": "x-data-cell",
-          "description": "/admin/partials/data_list_shell.html · dataListItemOpen。必填 label。可选 wide",
-          "valueSet": "v"
-        },
-        {
           "name": "x-data-item",
           "description": "/admin/partials/data_list_shell.html · dataListItem。必填 label。可选 value、wide",
           "valueSet": "v"

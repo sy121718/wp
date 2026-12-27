@@ -36,13 +36,13 @@
         <h2>{{displayName}} {{yield customerStatusBadge(status=.Status, labelKey=.StatusLabelKey, labelFallback=.StatusLabelFallback)}}</h2>
         <dl x-data-list>
             <div x-data-item t:label="custDtlUsername|登录名" :value=".Username"></div>
-            <div x-data-cell t:label="custDtlEmail|邮箱">{{.Email}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback)}}</div>
+            <div x-data-item t:label="custDtlEmail|邮箱">{{.Email}} {{yield customerVerifyBadge(verified=.EmailVerified, labelKey=.EmailVerifiedKey, labelFallback=.EmailVerifiedFallback)}}</div>
             <div x-data-item t:label="custDtlRegAt|注册时间" :value="registeredAt"></div>
             <div x-data-item t:label="custDtlRegSrc|注册来源" :value='joinNonEmpty(" · ", .RegisterIP, .RegisterLocation)'></div>
             <div x-data-item t:label="custDtlLoginAt|最近登录" :value="lastLogin"></div>
             <div x-data-item t:label="custDtlLoginIP|最近登录 IP" :value='joinNonEmpty(" · ", .LastLoginIP, .LastLoginLocation)'></div>
             <div x-data-item t:label="custDtlBadLogin|登录失败次数" :value=".LoginFailureCount"></div>
-            <div x-data-cell t:label="custDtlLockSt|锁定状态">
+            <div x-data-item t:label="custDtlLockSt|锁定状态">
                 {{if .Locked}}<span x-badge tone="warn" t="custLockLocked">已锁定</span>{{ t("custLockUntil", " 至 ") }}{{dateTime(.LockedUntil)}}{{ t("custLockAuto", "（到时间会自动解除）") }}{{else}}<span x-badge tone="mute" t="custLockCleared">未锁定</span>{{end}}
             </div>
         </dl>
@@ -79,7 +79,7 @@
             <span x-badge tone="info">{{t("custSpendLead", "累计消费 ¥")}}{{.TotalAmountLabel}}</span>
         </div>
         <dl x-data-list>
-            <div x-data-cell t:label="custOrdLastAt|最近一单" wide>
+            <div x-data-item t:label="custOrdLastAt|最近一单" wide>
                 {* 判据用契约里的显式布尔 HasOrders（0 单 + 0 元与「查不到」在数字上无法区分），
                    不用时间串是否为空 —— 那是展示值。直达链接由模板按 orderId 拼
                    （订单页靠这个参数展开详情，不新开路由）。 *}
@@ -180,16 +180,16 @@
         <p class="hint">{{t(.MembershipNoticeKey, noticeFallback)}}{{if .MembershipNoticeDetail}}{{if lang == "zh-CN"}}：{{else}}: {{end}}{{.MembershipNoticeDetail}}{{end}}</p>
         {{else if .HasMembership}}
         <dl x-data-list>
-            <div x-data-cell t:label="custMbrTier|当前等级">
+            <div x-data-item t:label="custMbrTier|当前等级">
                 <span x-badge tone="info">{{.MembershipTierName}}</span>
                 <span x-if=".MembershipIsDefault" x-badge tone="mute" t="custMbrDefTier">默认等级</span>
             </div>
-            <div x-data-cell t:label="custMbrSource|定级方式">
+            <div x-data-item t:label="custMbrSource|定级方式">
                 {{if .MembershipSource == "manual"}}<span t="custMbrManual">手工指定</span>{{else}}<span t="custMbrAuto">自动定级</span>{{end}}
             </div>
-            <div x-data-cell t:label="custMbrSince|生效时间">{{if .MembershipAssignedAt}}{{siteDateTime(.MembershipAssignedAt)}}{{else}}—{{end}}</div>
-            <div x-data-cell t:label="custMbrUntil|有效至">{{if .MembershipExpiresAt}}{{siteDateTime(.MembershipExpiresAt)}}{{else}}<span t="custMbrForever">长期有效</span>{{end}}</div>
-            <div x-data-cell t:label="custMbrBenefits|权益">
+            <div x-data-item t:label="custMbrSince|生效时间">{{if .MembershipAssignedAt}}{{siteDateTime(.MembershipAssignedAt)}}{{else}}—{{end}}</div>
+            <div x-data-item t:label="custMbrUntil|有效至">{{if .MembershipExpiresAt}}{{siteDateTime(.MembershipExpiresAt)}}{{else}}<span t="custMbrForever">长期有效</span>{{end}}</div>
+            <div x-data-item t:label="custMbrBenefits|权益">
                 <span x-if=".MembershipFreeShipping" x-badge tone="success" t="custMbrFreeShip">免运费</span>
                 <span x-if=".MembershipDiscountPercent" x-badge tone="info">{{sprintf("%v %v%%", t("custMbrDiscount", "折扣"), .MembershipDiscountPercent)}}</span>
                 <span x-if="!.MembershipFreeShipping && !.MembershipDiscountPercent" x-badge tone="mute" t="custMbrNoPerks">该等级没有配置权益</span>

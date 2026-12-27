@@ -58,7 +58,7 @@
     <section class="card card-body">
         <h2 class="card-title" t="tplPublishTitle">发布详情</h2>
         <dl x-data-list>
-            <div x-data-cell t:label="pdPublishStatus|发布状态">
+            <div x-data-item t:label="pdPublishStatus|发布状态">
                 {{if boundExists}}
                     {{if boundStatus == "active" || boundStatus == "published"}}
                         <span x-badge tone="success" t="pPubActive">已上线</span>
@@ -69,7 +69,7 @@
                     <span x-badge tone="mute" t="pPubStatusNone">未建实例</span>
                 {{end}}
             </div>
-            <div x-data-cell t:label="pdOnlineURL|线上地址">
+            <div x-data-item t:label="pdOnlineURL|线上地址">
                 {{if boundExists}}
                     {{if boundURL}}<a :href="boundURL" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>
                     {{else}}<span class="text-mute" t="pPubPathUnknown">线上路径未登记</span>{{end}}
@@ -77,12 +77,12 @@
                     <code>{{detailPath}}</code>
                 {{end}}
             </div>
-            <div x-data-cell t:label="pdTplNow|当前模板">
+            <div x-data-item t:label="pdTplNow|当前模板">
                 {{if boundName != ""}}{{boundName}}
                 {{else if defaultName != ""}}{{t("pdCurTplDefault", "类型默认模板")}}
                 {{else}}<span class="text-mute">—</span>{{end}}
             </div>
-            <div x-data-cell t:label="pdRenderMode|渲染方式">
+            <div x-data-item t:label="pdRenderMode|渲染方式">
                 {{if boundExists}}
                     {{if boundMode == "document"}}<span x-badge tone="info" t="pdDocumentMode">独立文档</span>
                     {{else}}<span x-badge tone="mute" t="pdTplModeTpl">跟随模板</span>{{end}}

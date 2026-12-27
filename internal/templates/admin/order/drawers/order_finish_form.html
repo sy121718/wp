@@ -6,7 +6,7 @@
     <input type="hidden" name="orderId" :value="o.Head.ID">
     <dl x-data-list>
         <div x-data-item t:label="odFinishOrder|订单号" :value="o.Head.OrderNo"></div>
-        <div x-data-cell t:label="odFinishStatus|当前状态">{{fsl := statusLabels[o.Head.Status]}}{{if fsl.Key}}{{t(fsl.Key, fsl.Fallback)}}{{else}}{{o.Head.Status}}{{end}}</div>
+        <div x-data-item t:label="odFinishStatus|当前状态">{{fsl := statusLabels[o.Head.Status]}}{{if fsl.Key}}{{t(fsl.Key, fsl.Fallback)}}{{else}}{{o.Head.Status}}{{end}}</div>
         <div x-data-item x-if=".EstimateProfitText" t:label="odEstProfit|预估利润" :value=".EstimateProfitText"></div>
     </dl>
     <p class="hint" t="odFinishHint">完结即冻结：之后录错只能走更正，晚到退款/费用走完结后调整单。前置要求全包裹已发包且无进行中售后。</p>

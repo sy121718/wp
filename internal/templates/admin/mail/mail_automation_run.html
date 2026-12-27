@@ -27,20 +27,20 @@
   <section class="card card-body">
     <h2 t="mlRunBasicHead">基本信息</h2>
     <dl x-data-list density="compact" bordered>
-      <div x-data-cell t:label="mlRunUIRowCt|联系人">{{d.Email}}{{if d.Name != ""}}（{{d.Name}}）{{end}}</div>
+      <div x-data-item t:label="mlRunUIRowCt|联系人">{{d.Email}}{{if d.Name != ""}}（{{d.Name}}）{{end}}</div>
       <div x-data-item t:label="mlRunUIRowAuto|流程" :value='d.AutomationName'></div>
-      <div x-data-cell t:label="mlRunUIRowSt|状态">
+      <div x-data-item t:label="mlRunUIRowSt|状态">
         {{yield runStatus(status=d.Run.Status)}}
       </div>
-      <div x-data-cell t:label="mlRunUIRowNode|当前 / 下一节点">{{if d.Run.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.CurrentNode}}{{end}}</div>
-      <div x-data-cell t:label="mlRunNextAt|下次继续">{{if d.Run.NextRunAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.NextRunAt}}{{end}}</div>
-      <div x-data-cell t:label="mlRunUIRowTrig|由什么触发">{{if d.Run.TriggerEvent == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.TriggerEvent}}{{end}}</div>
-      <div x-data-cell t:label="mlRunUIRowSpan|开始 / 结束">
+      <div x-data-item t:label="mlRunUIRowNode|当前 / 下一节点">{{if d.Run.CurrentNode == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.CurrentNode}}{{end}}</div>
+      <div x-data-item t:label="mlRunNextAt|下次继续">{{if d.Run.NextRunAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.NextRunAt}}{{end}}</div>
+      <div x-data-item t:label="mlRunUIRowTrig|由什么触发">{{if d.Run.TriggerEvent == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.TriggerEvent}}{{end}}</div>
+      <div x-data-item t:label="mlRunUIRowSpan|开始 / 结束">
         {{if d.Run.StartedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.StartedAt}}{{end}}
         →
         {{if d.Run.FinishedAt == ""}}<span class="text-mute">—</span>{{else}}{{d.Run.FinishedAt}}{{end}}
       </div>
-      <div x-data-cell t:label="mlRunUIRowError|错误">
+      <div x-data-item t:label="mlRunUIRowError|错误">
         {{if d.Run.ErrorMessage == ""}}
           <span class="text-mute">—</span>
         {{else if d.Run.Failure.Key}}
@@ -49,7 +49,7 @@
           {{d.Run.Failure.Fallback}}
         {{end}}
       </div>
-      <div x-data-cell t:label="mlRunUIRowProg|进度">{{ t("mlRunProgDone", "已执行") }} {{d.DoneNodes}}{{ t("mlRunProgMid", " / 流程共") }} {{d.TotalNodes}}{{ t("mlRunProgTail", " 个节点") }}</div>
+      <div x-data-item t:label="mlRunUIRowProg|进度">{{ t("mlRunProgDone", "已执行") }} {{d.DoneNodes}}{{ t("mlRunProgMid", " / 流程共") }} {{d.TotalNodes}}{{ t("mlRunProgTail", " 个节点") }}</div>
     </dl>
   </section>
 

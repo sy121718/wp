@@ -46,13 +46,13 @@
             </div>
         </div>
         <dl x-data-list>
-            <div x-data-cell t:label="purColCode|采购单号"><code>{{o.Code}}</code></div>
+            <div x-data-item t:label="purColCode|采购单号"><code>{{o.Code}}</code></div>
             <div x-data-item t:label="purColSource|货源" :value="o.SourceName"></div>
             <div x-data-item t:label="purColWarehouse|收货仓" :value="o.WarehouseName"></div>
-            <div x-data-cell t:label="purColProgress|收货进度">{{ t("purColReceived", "已入库") }} {{o.ReceivedQuantity}} / {{o.TotalQuantity}} · {{ t("purOutstanding", "未入库") }} {{o.OutstandingQuantity}} · {{o.ProgressPercent}}%</div>
+            <div x-data-item t:label="purColProgress|收货进度">{{ t("purColReceived", "已入库") }} {{o.ReceivedQuantity}} / {{o.TotalQuantity}} · {{ t("purOutstanding", "未入库") }} {{o.OutstandingQuantity}} · {{o.ProgressPercent}}%</div>
             <div x-data-item t:label="purColOrderedAt|下单时间" :value="o.OrderedAt"></div>
             {{if o.HasFees}}
-            <div x-data-cell t:label="poFeesTitle|整单费用">{{ t("poFeeShip", "整单运费") }} {{fixed(o.ShippingFee, 2)}} · {{ t("poFeeTax", "整单税费") }} {{fixed(o.TaxFee, 2)}} · {{ t("poFeeOther", "其他费用") }} {{fixed(o.OtherFee, 2)}}</div>
+            <div x-data-item t:label="poFeesTitle|整单费用">{{ t("poFeeShip", "整单运费") }} {{fixed(o.ShippingFee, 2)}} · {{ t("poFeeTax", "整单税费") }} {{fixed(o.TaxFee, 2)}} · {{ t("poFeeOther", "其他费用") }} {{fixed(o.OtherFee, 2)}}</div>
             {{end}}
             <div x-data-item t:label="purColOperator|操作人" :value='o.OperatorID != "" ? o.OperatorID : "—"'></div>
             <div x-data-item t:label="purPhRemark|备注" :value='o.Remark != "" ? o.Remark : "—"' wide></div>

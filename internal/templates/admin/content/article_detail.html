@@ -46,7 +46,7 @@
         <h2 t="pRowDetail">详情</h2>
         <dl x-data-list>
             <div x-data-item t:label="artsColTitle|标题" :value="form.Title"></div>
-            <div x-data-cell t:label="artsColSlug|路径"><span class="text-mono">{{form.Slug}}</span></div>
+            <div x-data-item t:label="artsColSlug|路径"><span class="text-mono">{{form.Slug}}</span></div>
             <div x-data-item t:label="artsColExcerpt|摘要" :value="form.Excerpt" wide></div>
         </dl>
         <img x-if='form.FeaturedImage != ""' :src="form.FeaturedImage" :alt="form.FeaturedImageAlt" class="article-cover-img">

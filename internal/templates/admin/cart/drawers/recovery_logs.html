@@ -6,28 +6,28 @@
     {{if s}}
     <section class="card card-body">
         <dl x-data-list>
-            <div x-data-cell t:label="crtAdvVisitor|访客"><code>{{s.VisitorKey}}</code></div>
+            <div x-data-item t:label="crtAdvVisitor|访客"><code>{{s.VisitorKey}}</code></div>
             <div x-data-item t:label="crtAdvEmail|邮箱" :value='textOr(s.Email, "—")'></div>
-            <div x-data-cell t:label="crtAdvStatus|状态">
+            <div x-data-item t:label="crtAdvStatus|状态">
                 <template x-switch="s.Status">
                     <span x-case="abandoned" x-badge tone="warn" t="crtAdvAbandoned">已弃购</span>
                     <span x-case="completed" x-badge tone="success" t="crtAdvCompleted">已下单</span>
                     <span x-default x-badge tone="mute" t="crtAdvActive">进行中</span>
                 </template>
             </div>
-            <div x-data-cell t:label="crtAdvTotal|金额">{{money(s.Total, currencyPrefix(s.Currency))}}</div>
-            <div x-data-cell t:label="crtAdvItems|商品">{{s.LineCount}} {{ t("crtAdvKinds", "种") }} · {{s.ItemCount}} {{ t("crtAdvPieces", "件") }}</div>
-            <div x-data-cell t:label="crtRcvCustCol|关联客户">
+            <div x-data-item t:label="crtAdvTotal|金额">{{money(s.Total, currencyPrefix(s.Currency))}}</div>
+            <div x-data-item t:label="crtAdvItems|商品">{{s.LineCount}} {{ t("crtAdvKinds", "种") }} · {{s.ItemCount}} {{ t("crtAdvPieces", "件") }}</div>
+            <div x-data-item t:label="crtRcvCustCol|关联客户">
                 {{if s.CustomerID > 0}}
                 <a :href='queryURL("/admin/customers/detail", "id", s.CustomerID, "project", .ProjectID)'>#{{s.CustomerID}}</a>
                 {{else}}
                 <span x-badge tone="mute" t="crtRcvGuestTag">弃购未建档</span>
                 {{end}}
             </div>
-            <div x-data-cell t:label="crtRcvCpnCode|召回券码">
+            <div x-data-item t:label="crtRcvCpnCode|召回券码">
                 {{if s.RecoveryCouponCode}}<code>{{s.RecoveryCouponCode}}</code>{{else}}—{{end}}
             </div>
-            <div x-data-cell t:label="crtRcvOrderCol|转化订单">
+            <div x-data-item t:label="crtRcvOrderCol|转化订单">
                 {{if s.OrderID > 0}}
                 <a :href='route("admin.order.index", "project", .ProjectID, "orderId", s.OrderID)'>#{{s.OrderID}}</a>
                 {{else}}—{{end}}

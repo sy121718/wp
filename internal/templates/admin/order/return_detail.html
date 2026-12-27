@@ -37,14 +37,14 @@
     {{d := .Detail}}{{r := d.Return}}{{o := d.Order}}{{moneyPrefix := ""}}{{if o}}{{moneyPrefix = currencyPrefix(o.Currency)}}{{end}}
     <section class="card card-body">
         <dl x-data-list>
-            <div x-data-cell t:label="retDtlOrder|订单">
+            <div x-data-item t:label="retDtlOrder|订单">
                 <a href="{{ route("admin.order.detail", "project", .SelectedProject, "orderId", r.OrderID) }}"><code>{{r.OrderNo}}</code></a>
             </div>
             {{if r.Unified}}
-            <div x-data-cell t:label="owAsType|售后类型">
+            <div x-data-item t:label="owAsType|售后类型">
                 {{include "components/aftersale_type.html" r.ServiceType}}
             </div>
-            <div x-data-cell t:label="owAsStage|来源阶段">
+            <div x-data-item t:label="owAsStage|来源阶段">
                 {{include "components/aftersale_stage.html" r.Stage}}
             </div>
             {{end}}
@@ -57,7 +57,7 @@
             <div x-data-item t:label="retDtlReviewAt|审核时间" :value="dateTime(r.ReviewedAt)"></div>
             <div x-data-item t:label="retDtlRecvdAt|入库时间" :value="dateTime(r.ReceivedAt)"></div>
             <div x-data-item t:label="retDtlRfdAt|退款时间" :value="dateTime(r.RefundedAt)"></div>
-            <div x-data-cell t:label="retDtlRefundSum|退款合计"><strong>{{money(r.RefundAmount, moneyPrefix)}}</strong></div>
+            <div x-data-item t:label="retDtlRefundSum|退款合计"><strong>{{money(r.RefundAmount, moneyPrefix)}}</strong></div>
             <div x-data-item t:label="retDtlTxn|退款流水号" :value="r.TransactionID"></div>
             <div x-data-item t:label="retDtlAdminNote|审核意见" :value="r.AdminNote" wide></div>
         </dl>
@@ -90,7 +90,7 @@
         <h2 t="retOrdHeading">订单摘要</h2>
         {{if o}}
         <dl x-data-list>
-            <div x-data-cell t:label="retDtlOrder|订单"><strong>{{o.OrderNo}}</strong> {{label := orderLabels[o.Status]}}{{enumBadge("orderStatus", o.Status, t(label.Key, label.Fallback))}}</div>
+            <div x-data-item t:label="retDtlOrder|订单"><strong>{{o.OrderNo}}</strong> {{label := orderLabels[o.Status]}}{{enumBadge("orderStatus", o.Status, t(label.Key, label.Fallback))}}</div>
             <div x-data-item t:label="retOrdTotal|订单总额" :value="money(o.Total, currencyPrefix(o.Currency))"></div>
             <div x-data-item t:label="retOrdCreatedAt|下单时间" :value="dateTime(o.CreateTime)"></div>
             <div x-data-item t:label="retOrdCustomer|客户" :value='joinNonEmpty(" · ", o.CustomerName, o.CustomerEmail)'></div>

@@ -41,12 +41,12 @@
         <h2 class="card-title" t="pdBasicTitle">基本信息</h2>
         <dl x-data-list>
             <div x-data-item t:label="pNameCol|商品" :value="p.Name"></div>
-            <div x-data-cell t:label="pSlugCol|URL 段">{{if p.Slug != ""}}<code>/{{p.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</div>
-            <div x-data-cell t:label="pSkuLabel|SKU 编码">{{if p.SKUCode != ""}}<code>{{p.SKUCode}}</code>{{else}}<span class="text-mute">—</span>{{end}}</div>
-            <div x-data-cell t:label="pStatus|状态">{{yield productStatus(status=p.Status)}}</div>
+            <div x-data-item t:label="pSlugCol|URL 段">{{if p.Slug != ""}}<code>/{{p.Slug}}</code>{{else}}<span class="text-mute">—</span>{{end}}</div>
+            <div x-data-item t:label="pSkuLabel|SKU 编码">{{if p.SKUCode != ""}}<code>{{p.SKUCode}}</code>{{else}}<span class="text-mute">—</span>{{end}}</div>
+            <div x-data-item t:label="pStatus|状态">{{yield productStatus(status=p.Status)}}</div>
             <div x-data-item t:label="pVars|变体数" :value="p.VariantCount"></div>
-            <div x-data-cell t:label="pPriceRange|价格区间">{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</div>
-            <div x-data-cell t:label="pAttrsTitle|属性引用">
+            <div x-data-item t:label="pPriceRange|价格区间">{{amount(p.PriceMin)}} ~ {{amount(p.PriceMax)}}</div>
+            <div x-data-item t:label="pAttrsTitle|属性引用">
                 {{if len(p.Attributes) == 0}}
                 <span class="text-mute">—</span>
                 {{else}}
@@ -57,7 +57,7 @@
                 {{end}}
                 {{end}}
             </div>
-            <div x-data-cell t:label="pCats|分类">
+            <div x-data-item t:label="pCats|分类">
                 {{if len(p.Categories) > 0}}
                     {{range i, c := p.Categories}}
                         {{if i > 0}}、{{end}}{{c.Name}}
@@ -73,12 +73,12 @@
     <section class="card card-body">
         <h2 class="card-title" t="pdPublishTitle">发布与模板</h2>
         <dl x-data-list>
-            <div x-data-cell t:label="pdPublishStatus|发布状态">
+            <div x-data-item t:label="pdPublishStatus|发布状态">
                 {{if boundExists}}
                 {{if boundStatus == "published" || boundStatus == "active"}}<span x-badge tone="success" t="pPubActive">已上线</span>{{else}}<span x-badge tone="warning" t="pPubStatusDraft">有实例未上线</span>{{end}}
                 {{else}}<span x-badge tone="mute" t="pPubStatusNone">未建实例</span>{{end}}
             </div>
-            <div x-data-cell t:label="pdOnlineURL|线上地址">
+            <div x-data-item t:label="pdOnlineURL|线上地址">
                 {{if boundExists}}
                     {{if boundURL}}<a :href="boundURL" target="_blank" rel="noopener noreferrer"><code>{{boundURL}}</code></a>
                     {{else}}<span class="text-mute" t="pPubPathUnknown">线上路径未登记</span>{{end}}
@@ -86,10 +86,10 @@
                     <span class="text-mute">—</span>
                 {{end}}
             </div>
-            <div x-data-cell t:label="pdTplNow|当前模板">
+            <div x-data-item t:label="pdTplNow|当前模板">
                 {{if .Detail.BoundName != ""}}{{.Detail.BoundName}}{{else if boundExists}}<span class="text-mute">—</span>{{else if .Detail.DefaultName != ""}}{{t("pdCurTplDefault", "类型默认模板")}}{{else}}<span class="text-mute">—</span>{{end}}
             </div>
-            <div x-data-cell t:label="pdRenderMode|渲染方式">
+            <div x-data-item t:label="pdRenderMode|渲染方式">
                 {{if boundExists}}
                     {{if boundMode == "document"}}<span x-badge tone="info" t="pdDocumentMode">独立文档</span>
                     {{else}}<span x-badge tone="mute" t="pdTplModeTpl">跟随模板</span>{{end}}
@@ -203,8 +203,8 @@
             <a class="btn btn-sm btn-ghost" href="{{ route("admin.product.seo", "project", selectedProject, "product", p.ID) }}" t="pdOpenSeo">打开 SEO 检查</a>
         </div>
         <dl x-data-list>
-            <div x-data-cell t:label="pSEOTitleF|SEO 标题">{{if p.SEOTitle != ""}}{{p.SEOTitle}}{{else}}<span class="text-mute">—</span>{{end}}</div>
-            <div x-data-cell t:label="pSEODescF|SEO 描述">{{if p.SEODescription != ""}}{{p.SEODescription}}{{else}}<span class="text-mute">—</span>{{end}}</div>
+            <div x-data-item t:label="pSEOTitleF|SEO 标题">{{if p.SEOTitle != ""}}{{p.SEOTitle}}{{else}}<span class="text-mute">—</span>{{end}}</div>
+            <div x-data-item t:label="pSEODescF|SEO 描述">{{if p.SEODescription != ""}}{{p.SEODescription}}{{else}}<span class="text-mute">—</span>{{end}}</div>
         </dl>
     </section>
 </div>

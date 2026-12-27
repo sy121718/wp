@@ -6,10 +6,10 @@
 <div class="stack">
     <div x-alert tone="success" live="polite">{{t("custCreateDone", "客户已创建：{name}", map("name", .Username))}}</div>
     <dl x-data-list>
-        <div x-data-cell t:label="admFieldLogin|用户名"><code>{{.Username}}</code></div>
+        <div x-data-item t:label="admFieldLogin|用户名"><code>{{.Username}}</code></div>
         <div x-data-item t:label="admFieldEmail|邮箱" :value=".Email"></div>
         {{if .Password}}
-        <div x-data-cell t:label="custPwdLabel|初始密码" wide>
+        <div x-data-item t:label="custPwdLabel|初始密码" wide>
             <code id="customer-created-password">{{.Password}}</code>
             <button type="button" class="btn btn-sm btn-ghost" data-copy="#customer-created-password" t="wbBrCopy">复制</button>
             <p class="hint" t="custPwdOnce">这串口令只显示这一次，请立即转交给客户。</p>

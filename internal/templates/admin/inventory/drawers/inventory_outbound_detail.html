@@ -3,9 +3,9 @@
 {{o := .Outbound}}
 <div data-drawer-fragment data-drawer-readonly class="form-stack">
     <dl x-data-list>
-        <div x-data-cell t:label="odColCode|出库单号"><code>{{o.Code}}</code></div>
+        <div x-data-item t:label="odColCode|出库单号"><code>{{o.Code}}</code></div>
         <div x-data-item t:label="odColRef|订单引用" :value="o.SourceRef"></div>
-        <div x-data-cell t:label="odColStatus|状态">
+        <div x-data-item t:label="odColStatus|状态">
             <template x-switch="o.Status">
                 <template x-case="received" t="odStReceived">已验收</template>
                 <template x-case="shipped" t="odStatusShipped">已发包</template>
@@ -16,7 +16,7 @@
         <div x-data-item t:label="odColReceiver|收件人" :value='sprintf("%s %s", o.ReceiverName, o.ReceiverPhone)'></div>
         <div x-data-item t:label="odColAddress|收货地址" :value="o.ReceiverAddress" wide></div>
         <div x-if="o.CarrierName" x-data-item t:label="odCarrier|承运商" :value="o.CarrierName"></div>
-        <div x-if="o.TrackingNo" x-data-cell t:label="odTracking|运单号"><code>{{o.TrackingNo}}</code></div>
+        <div x-if="o.TrackingNo" x-data-item t:label="odTracking|运单号"><code>{{o.TrackingNo}}</code></div>
         <div x-if="o.Remark" x-data-item t:label="invChangeRemark|备注" :value="o.Remark" wide></div>
     </dl>
 
