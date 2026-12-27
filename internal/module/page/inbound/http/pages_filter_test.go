@@ -338,62 +338,83 @@ func TestPagesListLangEmptyState(t *testing.T) {
 	}
 }
 
+// 预览读取获授权的页面草稿，不依赖访客域名。打开页面只指向当前语言真实的线上产物。
 func TestPagesListActionsOneOpenEntry(t *testing.T) {
-	pageview.SetAdminPort(pageview.AdminPort{
-		CanAccess: func(*web.Ctx, string, string) bool { return true },
-	})
-	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
-
 	published := pageRowForOpen(true)
-	draft := pageRowForOpen(false)
-
-	t.Run("已发布→线上真页面", func(t *testing.T) {
-		h, pages, _ := newFilterPagesHandle(t, oneProject())
-		pages.rows = []pagedto.PageResp{published}
-		body := renderPagesList(t, h, "").Body.String()
-		if !strings.Contains(body, `href="/zh/about"`) {
-			t.Fatalf("已发布的行没有指向线上产物：%s", body)
-		}
-		if strings.Contains(body, "/workbench/preview?id=") {
-			t.Error("已发布的行仍给了草稿预览入口：同一行两个「看内容」入口又回来了")
-		}
-	})
-
-	t.Run("未发布→草稿渲染", func(t *testing.T) {
-		h, pages, _ := newFilterPagesHandle(t, oneProject())
-		pages.rows = []pagedto.PageResp{draft}
-		body := renderPagesList(t, h, "").Body.String()
-		if !strings.Contains(body, "/workbench/preview?id=pg1") {
-			t.Fatalf("没有线上产物的行没有退回草稿渲染：%s", body)
-		}
-		if strings.Contains(body, `href="/zh/about"`) {
-			t.Error("未发布的行链到了线上产物：点开是 404，而列表看起来正常")
-		}
-	})
-
-	t.Run("缺少真实激活路径不猜URL", func(t *testing.T) {
-		h, pages, _ := newFilterPagesHandle(t, oneProject())
-		row := published
-		row.ActivePath = nil
-		pages.rows = []pagedto.PageResp{row}
-		body := renderPagesList(t, h, "").Body.String()
-		if !strings.Contains(body, "/workbench/preview?id=pg1") || strings.Contains(body, `href="/site/about/"`) {
-			t.Fatalf("缺少发布路径必须回草稿入口: %s", body)
-		}
-	})
-	t.Run("两个按钮名都不再出现", func(t *testing.T) {
-		h, pages, _ := newFilterPagesHandle(t, oneProject())
-		pages.rows = []pagedto.PageResp{published}
-		body := renderPagesList(t, h, "").Body.String()
-		_, rows, ok := strings.Cut(body, "<tbody>")
-		rows, _, closed := strings.Cut(rows, "</tbody>")
-		if !ok || !closed || strings.Count(rows, ">打开页面</a>") != 1 {
-			t.Fatalf("页面行必须有且仅有一个打开页面入口：%s", rows)
-		}
-		if strings.Contains(rows, "预览") || strings.Contains(rows, ">线上<") {
-			t.Error("旧的「预览」「线上」按钮名仍出现在操作列")
-		}
-	})
+	changed := published
+	changed.Stale = true
+	changed.DraftVersion++
+	noPath := published
+	noPath.ActivePath = nil
+	localized := published
+	localized.Publications = []pagedto.PagePublicationResp{
+		{Lang: "zh-CN", ActivePath: "/zh/about"},
+		{Lang: "en-US", ActivePath: "/en/about-us"},
+	}
+	const preview = "/workbench/preview?id=pg1"
+	for _, tc := range []struct {
+		name              string
+		row               pagedto.PageResp
+		query             string
+		canPreview        bool
+		draftURL, liveURL string
+	}{
+		{"已发布未修改仍可独立预览", published, "", true, preview, "/zh/about"},
+		{"已修改草稿与线上版本分别查看", changed, "", true, preview, "/zh/about"},
+		{"未发布只能看草稿", pageRowForOpen(false), "", true, preview, ""},
+		{"缺少真实激活路径不猜URL", noPath, "", true, preview, ""},
+		{"选定语言的预览和正式地址", localized, "lang=en-US", true, preview + "&amp;lang=en-US", "/en/about-us"},
+		{"所选语种没发布不回退主语言", localized, "lang=fr-FR&state=draft", true, preview + "&amp;lang=fr-FR", ""},
+		{"无预览权限只能打开正式地址", localized, "lang=en-US", false, "", "/en/about-us"},
+		{"未发布且无预览权限", pageRowForOpen(false), "", false, "", ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+				if path == "/api/page/draft/save" {
+					return tc.canPreview && method == http.MethodPost
+				}
+				return path == "/admin/pages/form-inbox" && method == http.MethodGet
+			}})
+			t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+			h, pages := newLangFilterPagesHandle(t, []string{"zh-CN", "en-US", "fr-FR"})
+			pages.rows = []pagedto.PageResp{tc.row}
+			body := renderPagesList(t, h, tc.query).Body.String()
+			_, rows, ok := strings.Cut(body, "<tbody>")
+			rows, _, closed := strings.Cut(rows, "</tbody>")
+			if !ok || !closed {
+				t.Fatal("页面列表未渲染表体")
+			}
+			checkLink := func(label, want string) {
+				t.Helper()
+				var count int
+				for _, item := range strings.Split(rows, "<a ")[1:] {
+					tag, rest, _ := strings.Cut(item, ">")
+					text, _, _ := strings.Cut(rest, "</a>")
+					if text != label {
+						continue
+					}
+					count++
+					if want == "" || !strings.Contains(tag, `href="`+want+`"`) || !strings.Contains(tag, `target="_blank"`) || !strings.Contains(tag, `rel="noopener"`) {
+						t.Errorf("%s 地址或打开方式错误，期望 %q，实际 %s", label, want, tag)
+					}
+				}
+				if count > 1 || (count == 1) != (want != "") {
+					t.Errorf("%s 出现 %d 次，期望地址 %q", label, count, want)
+				}
+			}
+			checkLink("预览", tc.draftURL)
+			checkLink("打开页面", tc.liveURL)
+			if strings.Count(rows, `href="/workbench/preview?`) != strings.Count(rows, ">预览</a>") || strings.Contains(rows, `href="/site/about/"`) || strings.Contains(rows, `href="/about"`) {
+				t.Errorf("存在重复预览、误用草稿路径或猜测线上地址：%s", rows)
+			}
+			for _, live := range []string{"/zh/about", "/en/about-us"} {
+				count := strings.Count(rows, `href="`+live+`"`)
+				if count > 1 || (count == 1) != (live == tc.liveURL) {
+					t.Errorf("线上地址 %q 计数错误，期望仅有 %q：%s", live, tc.liveURL, rows)
+				}
+			}
+		})
+	}
 }
 
 func pageRowForOpen(active bool) pagedto.PageResp {
@@ -407,8 +428,15 @@ func pageRowForOpen(active bool) pagedto.PageResp {
 	return row
 }
 
+type filterPageSites struct{ projectcontract.SiteReader }
+
+func (filterPageSites) ListSites(context.Context, string) ([]projectcontract.SiteResp, error) {
+	return []projectcontract.SiteResp{{ID: "site-2", Name: "活动站", IsDefault: true}}, nil
+}
+
 func TestPageNewUsesRouteViewAndSelectedProject(t *testing.T) {
 	h, _, _ := newFilterPagesHandle(t, twoProjects())
+	h.sites = filterPageSites{}
 	router := web.New(nil)
 	router.SetRenderer(newPageErrTestRender(t))
 	pageview.InstallOnRouter(router)
@@ -430,7 +458,8 @@ func TestPageNewUsesRouteViewAndSelectedProject(t *testing.T) {
 			router.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, tc.path+"?project=p2", nil))
 			body := rec.Body.String()
 			if rec.Code != http.StatusOK || strings.Contains(body, "<html") != tc.full ||
-				!strings.Contains(body, `id="`+tc.form+`"`) || !strings.Contains(body, `value="p2" selected`) {
+				!strings.Contains(body, `id="`+tc.form+`"`) || !strings.Contains(body, `value="p2" selected`) ||
+				!strings.Contains(body, `name="siteId" value="site-2"`) {
 				t.Fatalf("新建页面表单或工程选择错误，状态 %d，正文 %s", rec.Code, body)
 			}
 		})

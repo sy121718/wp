@@ -11,11 +11,9 @@ import (
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
-	membershipmodel "go_wp/internal/module/membership/model"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	"go_wp/pkg/facing"
-	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
@@ -123,7 +121,7 @@ func tiersPageFixture(over map[string]any) map[string]any {
 		"SelectedProject": "p-1",
 		"Tiers": []*membershipdto.TierResp{
 			{ID: 1, Name: "普通会员", SortOrder: 0, ThresholdAmount: 0, IsDefault: true},
-			{ID: 2, CanDelete: true, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000,
+			{ID: 2, CanDelete: true, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000, AutoUpgrade: true, RuleMode: "all", DowngradePolicy: "immediate",
 				FreeShipping: true, HasDiscount: true, DiscountPercent: 5, HasEntitlement: true},
 		},
 		"HasTiers":              true,
@@ -171,7 +169,7 @@ func TestMembershipTiersPageRenders(t *testing.T) {
 func TestMembershipTiersPageConvertsCentsInTemplate(t *testing.T) {
 	body := renderMembershipPage(t, "admin/membership/membership.html", tiersPageFixture(map[string]any{
 		"Tiers": []*membershipdto.TierResp{
-			{ID: 3, Name: "黄金会员", SortOrder: 2, ThresholdAmount: 100005,
+			{ID: 3, Name: "黄金会员", SortOrder: 2, ThresholdAmount: 100005, AutoUpgrade: true, RuleMode: "all", DowngradePolicy: "immediate",
 				HasDiscount: true, DiscountPercent: 20, HasEntitlement: true},
 		},
 	}))
@@ -187,7 +185,7 @@ func TestMembershipTiersPageEditRegionRenders(t *testing.T) {
 	body := renderMembershipFragment(t, "admin/membership/drawers/membership_tier_form.html", tierEditFixture(map[string]any{
 		"IsEdit": true,
 		"Tier": &membershipdto.TierResp{
-			ID: 2, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000,
+			ID: 2, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000, AutoUpgrade: true, RuleMode: "all", DowngradePolicy: "immediate",
 			Remark: "满千升级", FreeShipping: true, HasDiscount: true, DiscountPercent: 5,
 		},
 	}))
@@ -231,114 +229,8 @@ func TestMembershipTiersPageEmpty(t *testing.T) {
 
 }
 
-func assignmentsPageFixture(over map[string]any) map[string]any {
-	data := map[string]any{
-		"title": "mbrAsnTitle", "menu": "membership-assignments",
-		"Projects":        []projectcontract.ProjectResp{{ID: "p-1", Name: "演示站"}},
-		"SelectedProject": "p-1",
-		"TierOptions": []membershipdto.TierOption{
-			{Value: 1, Label: "普通会员"},
-			{Value: 2, Label: "白银会员"},
-		},
-		"FilterTier": int64(0), "FilterTiers": []int64{}, "FilterSource": "", "FilterUser": uint64(0),
-		"Rows": []membershipdto.MembershipAssignRow{
-			{ID: 9, UserID: 1024, TierID: 2, TierName: "白银会员",
-				Source: membershipmodel.SourceManual, AssignedAt: membershipAssignTestTime()},
-		},
-		"Total":     int64(1),
-		"ListQuery": "", "RecalcAvailable": false,
-
-		"Pagination": pagination.Page{},
-
-		"SourceManual": membershipmodel.SourceManual,
-		"SourceAuto":   membershipmodel.SourceAuto,
-	}
-	for k, v := range over {
-		data[k] = v
-	}
-	return data
-}
-
 func membershipAssignTestTime() utils.JSONTime {
 	return utils.JSONTime(time.Date(2026, 9, 26, 10, 0, 0, 0, time.Local))
-}
-
-func TestMembershipAssignmentsPageRenders(t *testing.T) {
-	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
-	for _, want := range []string{
-		"会员归属", "1024", "白银会员", "手工指定",
-
-		"2026-09-26 10:00",
-		"解除锁定",
-
-		"自动升级尚未启用",
-	} {
-		if !strings.Contains(body, want) {
-			t.Errorf("渲染结果缺少 %q", want)
-		}
-	}
-
-	if strings.Contains(body, `>manual<`) {
-		t.Errorf("来源列渲染的是原始枚举值，说明少了按枚举值取词那一层")
-	}
-}
-
-func TestMembershipAssignmentsEmptyRenders(t *testing.T) {
-	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(map[string]any{
-		"Rows": []membershipdto.MembershipAssignRow{}, "Total": int64(0),
-	}))
-	if !strings.Contains(body, "还没有会员归属") {
-		t.Errorf("空态文案缺失")
-	}
-}
-
-func TestMembershipAssignSetSelectHasNoAllOption(t *testing.T) {
-	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
-	start := strings.Index(body, `id="ma-tier"`)
-	if start < 0 {
-		t.Fatalf("手工指定表单的等级下拉不见了")
-	}
-	end := strings.Index(body[start:], "</select>")
-	if end < 0 {
-		t.Fatalf("等级下拉没有收尾标签")
-	}
-	seg := body[start : start+end]
-	if strings.Contains(seg, `value=""`) || strings.Contains(seg, `value="0"`) {
-		t.Errorf("手工指定表单不该有「全部」这类空值 / 0 值选项：%s", seg)
-	}
-	if !strings.Contains(seg, `value="2"`) {
-		t.Errorf("真实等级没进选项：%s", seg)
-	}
-}
-
-func TestMembershipSelectionFollowsFilters(t *testing.T) {
-	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(map[string]any{
-		"FilterSource": membershipmodel.SourceManual,
-		"FilterTiers":  []int64{2},
-	}))
-	for _, value := range []string{`name="tierId" value="2" checked`, `name="source" value="manual" checked`} {
-		if !strings.Contains(body, value) {
-			t.Errorf("未选中 %s", value)
-		}
-	}
-	for _, value := range []string{`name="tierId" value="1" checked`, `name="source" value="" checked`, `name="source" value="auto" checked`} {
-		if strings.Contains(body, value) {
-			t.Errorf("错误选中 %s", value)
-		}
-	}
-}
-
-func TestMembershipTierOptionsHaveNoAllOption(t *testing.T) {
-	tiers := []*membershipdto.TierResp{{ID: 1, Name: "普通会员"}, {ID: 2, Name: "白银会员"}}
-	opts := membershipTierOptions(tiers)
-	if len(opts) != 2 {
-		t.Fatalf("等级选项应只有真实等级，实际 %+v", opts)
-	}
-	for _, opt := range opts {
-		if opt.Value == int64(0) {
-			t.Errorf("不该出现 0 值选项：%+v", opt)
-		}
-	}
 }
 
 type stubMembershipService struct {
@@ -375,7 +267,7 @@ func TestMembershipErrStatusMapsBusinessKeys(t *testing.T) {
 		{membershipenums.ErrDetail(membershipenums.ErrTierNameTaken, "白银会员"), http.StatusConflict},
 		{membershipenums.Err(membershipenums.ErrDefaultTierRequired), http.StatusConflict},
 		{membershipenums.ErrDetail(membershipenums.ErrDefaultTierMissing, "p-1"), http.StatusBadRequest},
-		{membershipenums.Err(membershipenums.ErrRecalcUnavailable), http.StatusServiceUnavailable},
+		{membershipenums.Err(membershipenums.ErrRecalcUnavailable), http.StatusInternalServerError},
 		{membershipenums.Err(membershipenums.ErrInvalidParam), http.StatusBadRequest},
 	}
 	for _, tc := range cases {
@@ -392,77 +284,7 @@ func TestMembershipErrStatusMapsBusinessKeys(t *testing.T) {
 // 归属页三处连环问题的回归：来源下拉的选项不该把「全部」显示成「手工指定」、
 // 不该出现两个「自动重算」，行上的「解除锁定」也不能消失 —— 三者同源于
 // handler 没把 SourceManual 交给模板（空串让 manual 判据恒真）。
-func TestMembershipAssignmentsSourceFilterAndUnlock(t *testing.T) {
-	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
-
-	// 只看来源分段控件本身：行上的来源列也会出现「手工指定」，那是另一处。
-	start := strings.Index(body, `name="source"`)
-	if start < 0 {
-		t.Fatal("来源筛选缺失")
-	}
-	segStart := strings.LastIndex(body[:start], `class="wb-seg"`)
-	if segStart < 0 {
-		t.Fatal("来源应使用行内分段控件 .wb-seg")
-	}
-	segEnd := strings.Index(body[segStart:], "</div>")
-	if segEnd < 0 {
-		t.Fatal("来源分段控件没有闭合")
-	}
-	options := body[segStart : segStart+segEnd]
-	if strings.Count(options, "自动重算") != 1 {
-		t.Errorf("来源分段控件应只有一个「自动重算」，实际 %d 个", strings.Count(options, "自动重算"))
-	}
-	if strings.Count(options, "手工指定") != 1 {
-		t.Errorf("来源分段控件应只有一个「手工指定」，实际 %d 个", strings.Count(options, "手工指定"))
-	}
-	if !strings.Contains(options, "全部") {
-		t.Error("来源分段控件缺「全部」选项")
-	}
-	if !strings.Contains(body, "解除锁定") {
-		t.Error("手工指定的归属行必须能解除锁定（模板拿不到 SourceManual 时这个按钮会整片消失）")
-	}
-}
 
 // 手工指定与筛选都不再要求运营知道内部 userId：可见控件是搜索框，id 走隐藏域。
-func TestMembershipAssignmentsUsesCustomerPicker(t *testing.T) {
-	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
-
-	if strings.Count(body, "data-customer-pick") != 2 {
-		t.Errorf("筛选与手工指定各要一个客户选择器，实际 %d 个", strings.Count(body, "data-customer-pick"))
-	}
-	if strings.Count(body, `inputmode="numeric"`) != 0 {
-		t.Error("不该再让运营手填数字 id")
-	}
-	if !strings.Contains(body, `data-customer-search`) || !strings.Contains(body, `data-customer-value`) {
-		t.Error("客户选择器缺搜索框或隐藏 id 域")
-	}
-	if !strings.Contains(body, `name="userId"`) {
-		t.Error("隐藏域仍必须叫 userId：服务端契约不变")
-	}
-}
 
 // 归属行首列显示可读客户名/邮箱，取不到时回落 userId。
-func TestMembershipAssignmentRowShowsCustomerName(t *testing.T) {
-	body := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(map[string]any{
-		"Rows": []membershipdto.MembershipAssignRow{
-			{ID: 9, UserID: 1024, TierID: 2, TierName: "白银会员",
-				Source: membershipmodel.SourceManual, AssignedAt: membershipAssignTestTime(),
-				CustomerName: "李雷", CustomerEmail: "lilei@example.com"},
-		},
-	}))
-	for _, want := range []string{"李雷", "lilei@example.com", "#1024"} {
-		if !strings.Contains(body, want) {
-			t.Errorf("归属行缺少 %q", want)
-		}
-	}
-
-	anonymous := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(map[string]any{
-		"Rows": []membershipdto.MembershipAssignRow{
-			{ID: 10, UserID: 2048, TierID: 2, TierName: "白银会员",
-				Source: membershipmodel.SourceManual, AssignedAt: membershipAssignTestTime()},
-		},
-	}))
-	if !strings.Contains(anonymous, "#2048") {
-		t.Error("查不到客户姓名时应回落到 userId，而不是留空")
-	}
-}

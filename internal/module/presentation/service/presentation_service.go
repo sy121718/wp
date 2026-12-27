@@ -19,6 +19,7 @@ import (
 	blockcontract "go_wp/internal/module/block/contract"
 	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	l10ncontract "go_wp/internal/module/l10n/contract"
+	mailcontract "go_wp/internal/module/mail/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationmodel "go_wp/internal/module/presentation/model"
@@ -87,7 +88,7 @@ type Service struct {
 	// l10n 是构建期译文快照与冻结路由读口；装配期注入，只读 approved 值。
 	l10n l10ncontract.SnapshotReader
 
-	formSubmitNotifier func(ctx context.Context, to, subject, text string) error
+	formNoticeSender mailcontract.FormNoticeSender
 }
 
 func (s *Service) withPaths(paths []string, fn func() error) error {
@@ -173,7 +174,7 @@ type PresentationLinkDeps struct {
 	ActionReferences  source.ActionTargetReferenceReader
 	ActionInvalidator source.ActionTargetInvalidator
 
-	FormSubmitNotifier func(ctx context.Context, to, subject, text string) error
+	FormNoticeSender mailcontract.FormNoticeSender
 }
 
 // Link 接齐 presentation 的晚接端口；nil 字段不会覆盖已接好的端口。
@@ -222,8 +223,8 @@ func (s *Service) Link(d PresentationLinkDeps) {
 	if d.ActionReferences != nil {
 		s.actionTargetReferences = d.ActionReferences
 	}
-	if d.FormSubmitNotifier != nil {
-		s.formSubmitNotifier = d.FormSubmitNotifier
+	if d.FormNoticeSender != nil {
+		s.formNoticeSender = d.FormNoticeSender
 	}
 	if d.ActionInvalidator != nil {
 		s.actionTargetInvalidator = d.ActionInvalidator

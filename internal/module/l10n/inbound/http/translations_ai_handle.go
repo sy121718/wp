@@ -9,6 +9,15 @@ import (
 	"go_wp/pkg/web"
 )
 
+// RolePreview 读取已保存的一个字段，生成市场文案候选。
+func (h *Handle) RolePreview(c *web.Ctx) (any, error) {
+	req, err := binding.Form[l10ndto.RolePreviewReq](c)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.PreviewRole(c.Context(), *req)
+}
+
 // TranslationsAI 是 AI 预译动作入口：enqueue（单条/批量）、approve、cancel。
 func (h *Handle) TranslationsAI(c *web.Ctx) (any, error) {
 	req, err := binding.Form[l10ndto.AIReq](c)
@@ -44,17 +53,14 @@ func (h *Handle) runAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, error) 
 func (h *Handle) enqueueAI(c *web.Ctx, req l10ndto.AIReq) (l10ndto.OpResult, error) {
 	ctx := c.Context()
 	syncParam := strings.Join(mergeL10nSyncValues(req.Sync, req.Syncs), ",")
-	if strings.TrimSpace(req.EntityID) == "" {
+	if req.Mode == "batch" {
 		n, err := h.svc.EnqueueBatch(ctx, req.ProjectID, req.EntityType, req.Lang, req.Keyword, syncParam, req.Draft, 0)
 		if err != nil {
 			return l10ndto.OpResult{}, err
 		}
 		return l10ndto.OpResult{Count: n, Message: "l10nOpQueued"}, nil
 	}
-	opts := l10nservice.EnqueueOptions{
-		Mode:     l10nservice.JobModeOf(req.Mode),
-		SlotPath: strings.TrimSpace(req.SlotPath),
-	}
+	opts := l10nservice.EnqueueOptions{SlotPath: req.SlotPath}
 	if strings.TrimSpace(req.Lang) != "" {
 		opts.Langs = []string{req.Lang}
 	}

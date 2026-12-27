@@ -141,7 +141,7 @@ func useCustomerFailureMessages(t *testing.T) {
 	data := map[string]map[string]string{}
 	codes := map[string]int{}
 	for _, key := range []string{
-		customerenums.KeyCustomerFilterRfmUnavailable, customerenums.KeyCustomerFilterSegmentUnavailable, customerenums.KeyCustomerFilterTierTruncated, customerenums.KeyCustomerFilterTierUnavailable,
+		customerenums.KeyCustomerFilterRfmUnavailable, customerenums.KeyCustomerFilterSegmentUnavailable, customerenums.KeyCustomerFilterTierUnavailable,
 		customerenums.KeyCustomerCohortUnavailable, customerenums.KeyCustomerCapabilityMissing, customerenums.KeyCustomerRfmUnavailable, customerenums.KeyCustomerFilterActUnavailable, customerenums.KeyCustomerProjectInvalid,
 	} {
 		data[key] = map[string]string{}

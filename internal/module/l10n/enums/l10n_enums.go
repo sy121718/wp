@@ -20,6 +20,7 @@ const (
 	ErrSlugDefLang = "l10nSlugDefLang"
 	ErrNoMemory    = "l10nNoMemory"
 	ErrNoAI        = "l10nNoAI"
+	ErrRoleOutput  = "trRoleOutput"
 	ErrBatchScope  = "l10nBatchScope"
 	ErrSetConflict = "l10nSetConflict"
 
@@ -42,6 +43,8 @@ func Err(key string) error {
 // StatusFor 给错误 key 的真实语义状态码。
 func StatusFor(key string) int {
 	switch key {
+	case ErrRoleOutput:
+		return http.StatusBadGateway
 	case ErrInvalidParam, ErrImportFail, ErrBadEntity, ErrBadSlug, ErrSlugDefLang, ErrBatchScope,
 		ErrImpEmpty, ErrImpNoSlot, ErrSlotEmpty, ErrCsvRow, ErrCsvSlot, ErrCsvQuote:
 		return http.StatusBadRequest

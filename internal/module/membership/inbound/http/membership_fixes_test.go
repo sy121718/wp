@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	membershipdto "go_wp/internal/module/membership/dto"
+	membershipservice "go_wp/internal/module/membership/service"
 )
 
 func TestTierFormReqClearsRemarkWhenSubmittedEmpty(t *testing.T) {
@@ -20,7 +21,7 @@ func TestTierFormReqClearsRemarkWhenSubmittedEmpty(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		req, err := f.UpdateReq()
+		req, err := membershipservice.UpdateReq(f)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -30,11 +31,11 @@ func TestTierFormReqClearsRemarkWhenSubmittedEmpty(t *testing.T) {
 	}
 	// 超 int32 范围的 sortOrder 应前置拒绝。
 	f3 := &membershipdto.TierFormReq{TierID: "1", SortOrder: "2147483648"}
-	if _, err := f3.UpdateReq(); err == nil {
+	if _, err := membershipservice.UpdateReq(f3); err == nil {
 		t.Fatal("超 int32 范围的 sortOrder 应被 UpdateReq 拒绝")
 	}
 	f4 := &membershipdto.TierFormReq{Name: "X", SortOrder: "-2147483649"}
-	if _, err := f4.CreateReq(); err == nil {
+	if _, err := membershipservice.CreateReq(f4); err == nil {
 		t.Fatal("超 int32 范围的 sortOrder 应被 CreateReq 拒绝")
 	}
 }

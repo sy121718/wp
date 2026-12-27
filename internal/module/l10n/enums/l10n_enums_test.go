@@ -34,6 +34,7 @@ func TestErrKeysAndStatuses(t *testing.T) {
 		{ErrSlugDefLang, http.StatusBadRequest},
 		{ErrNoMemory, http.StatusNotFound},
 		{ErrNoAI, http.StatusInternalServerError},
+		{ErrRoleOutput, http.StatusBadGateway},
 		{ErrBatchScope, http.StatusBadRequest},
 		{ErrSetConflict, http.StatusConflict},
 		{ErrImpEmpty, http.StatusBadRequest},

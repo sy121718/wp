@@ -45,6 +45,16 @@ type SlotReq struct {
 	ExpectedSourceHash string `form:"expectedSourceHash"`
 }
 
+// RolePreviewReq 只接收已保存的字段标识，原文与角色提示由服务端读取。
+type RolePreviewReq struct {
+	ProjectID  string `form:"projectId" binding:"required,uuid"`
+	EntityType string `form:"entityType" binding:"required,max=64"`
+	EntityID   string `form:"entityId" binding:"required,max=128"`
+	SlotPath   string `form:"slotPath" binding:"required,max=1024"`
+	Lang       string `form:"lang" binding:"required,max=35"`
+	Role       string `form:"role" binding:"required,max=64"`
+}
+
 // ImportReq 是导入请求：格式由 format 决定，内容为文本。
 type ImportReq struct {
 	ProjectID  string `form:"projectId" binding:"required"`
@@ -110,24 +120,44 @@ type AIReq struct {
 	Action     string   `form:"action"`
 }
 
-// Validate 执行动作级的条件必填校验：批量动作必须指定目标语种，取消必须指定实体。
+// Validate 明确区分单条、整篇、全部目标语言与按列表筛选，禁止因缺少实体或语言而扩大范围。
 func (r *AIReq) Validate() error {
-	action := strings.TrimSpace(r.Action)
-	switch action {
-	case "cancel":
-		if strings.TrimSpace(r.EntityID) == "" {
-			return l10nenums.Err(l10nenums.ErrInvalidParam)
-		}
-	case "approve":
-		if strings.TrimSpace(r.Lang) == "" {
-			return l10nenums.Err(l10nenums.ErrInvalidParam)
-		}
-	default:
-		if strings.TrimSpace(r.EntityID) == "" && strings.TrimSpace(r.Lang) == "" {
+	entity, slot, lang := r.EntityID != "", r.SlotPath != "", r.Lang != ""
+	for _, value := range []string{r.ProjectID, r.EntityType, r.EntityID, r.SlotPath, r.Lang} {
+		if strings.TrimSpace(value) != value {
 			return l10nenums.Err(l10nenums.ErrInvalidParam)
 		}
 	}
-	return nil
+	switch r.Action {
+	case "cancel":
+		if entity && !slot && !lang && r.Mode == "" {
+			return nil
+		}
+	case "approve":
+		if r.Mode == "batch" && !entity && !slot && lang {
+			return nil
+		}
+	case "enqueue":
+		switch r.Mode {
+		case "batch":
+			if !entity && !slot && lang {
+				return nil
+			}
+		case "manual":
+			if entity && slot && lang {
+				return nil
+			}
+		case "entity":
+			if entity && !slot && lang {
+				return nil
+			}
+		case "all":
+			if entity && !slot && !lang {
+				return nil
+			}
+		}
+	}
+	return l10nenums.Err(l10nenums.ErrInvalidParam)
 }
 
 // SettingsReq 是工程级 AI 预译设置保存。

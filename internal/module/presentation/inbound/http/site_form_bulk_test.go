@@ -2,6 +2,8 @@ package presentationhttp
 
 import (
 	"context"
+	"golang.org/x/net/html"
+	"io"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -62,10 +64,14 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 	pageview.InstallOnRouter(e)
 	e.Use(pageview.UseSuccess(pageview.NewSuccessWriter()))
 	canUpdate := true
+	canNotify := true
 	pageview.SetAdminPort(pageview.AdminPort{
+		Resource: func(_ *web.Ctx, path, method string) *pageview.Resource {
+			return &pageview.Resource{URL: path, Title: "通知恢复"}
+		},
 		CanAccess: func(_ *web.Ctx, path, method string) bool {
 			return (method == http.MethodGet && (path == "/admin/pages/form-inbox" || path == "/api/page/form-inbox/export")) ||
-				(method == http.MethodPost && ((canUpdate && path == "/admin/pages/form-inbox/status") || path == "/api/page/delete"))
+				(method == http.MethodPost && ((canNotify && path == "/admin/pages/form-inbox/notification-retry") || (canUpdate && path == "/admin/pages/form-inbox/status") || path == "/api/page/delete"))
 		},
 	})
 	t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
@@ -103,6 +109,68 @@ func TestFormInboxBulkHandlersAndTemplate(t *testing.T) {
 		}
 	}
 
+	stub.inbox.Rows[0].Notification = &presentationcontract.FormNotificationStatus{ID: "22222222-2222-2222-2222-222222222222", SiteID: "33333333-3333-3333-3333-333333333333", State: "unknown", Round: 2, Attempts: 1, CanRetry: true, NeedsReview: true}
+	recNotice := httptest.NewRecorder()
+	e.ServeHTTP(recNotice, httptest.NewRequest(http.MethodGet, "/admin/pages/form-inbox?project="+proj, nil))
+	if recNotice.Code != 200 {
+		t.Fatalf("通知恢复表单渲染失败: %d %s", recNotice.Code, recNotice.Body.String())
+	}
+	for _, want := range []string{`id="inbox-notice-22222222-2222-2222-2222-222222222222-retry"`, `name="round" value="2"`, `name="decision" value="accepted"`, `name="confirmed" value="true"`, `action="/admin/pages/form-inbox/notification-retry"`} {
+		if !strings.Contains(recNotice.Body.String(), want) {
+			t.Errorf("通知真实恢复表单缺少%s", want)
+		}
+	}
+
+	// 原生浏览器会丢弃嵌套form起始标签，因此先以HTML词法流直接拒绝嵌套，再核验外部勾选关联。
+	tokenizer := html.NewTokenizer(strings.NewReader(recNotice.Body.String()))
+	depth := 0
+	forms := 0
+	checks := 0
+	for {
+		kind := tokenizer.Next()
+		if kind == html.ErrorToken {
+			if tokenizer.Err() != io.EOF {
+				t.Fatal(tokenizer.Err())
+			}
+			break
+		}
+		if kind != html.StartTagToken && kind != html.EndTagToken {
+			continue
+		}
+		token := tokenizer.Token()
+		if token.Data == "form" {
+			if kind == html.StartTagToken {
+				depth++
+				forms++
+				if depth > 1 {
+					t.Fatal("通知恢复form嵌套于批量form")
+				}
+			} else {
+				depth--
+			}
+		}
+		if kind == html.StartTagToken && token.Data == "input" {
+			attrs := map[string]string{}
+			for _, a := range token.Attr {
+				attrs[a.Key] = a.Val
+			}
+			if attrs["name"] == "ids" && attrs["type"] == "checkbox" {
+				checks++
+				if attrs["form"] != "inbox-bulk-form" {
+					t.Fatal("勾选未通过原生form关联批量表单")
+				}
+			}
+		}
+	}
+	if depth != 0 || forms < 3 || checks != 1 {
+		t.Fatalf("表单结构或原生勾选语义错误: depth=%d forms=%d checks=%d", depth, forms, checks)
+	}
+	canNotify = false
+	recNoNotify := httptest.NewRecorder()
+	e.ServeHTTP(recNoNotify, httptest.NewRequest(http.MethodGet, "/admin/pages/form-inbox?project="+proj, nil))
+	if strings.Contains(recNoNotify.Body.String(), `action="/admin/pages/form-inbox/notification-retry"`) {
+		t.Fatal("查看权限不应授予通知恢复")
+	}
 	canUpdate = false
 	recReadOnly := httptest.NewRecorder()
 	e.ServeHTTP(recReadOnly, httptest.NewRequest(http.MethodGet, "/admin/pages/form-inbox?project="+proj, nil))

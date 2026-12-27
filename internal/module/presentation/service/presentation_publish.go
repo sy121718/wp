@@ -188,7 +188,7 @@ func (s *Service) freezeDetailInputs(ctx context.Context, inst *presentationmode
 
 		return nil, &publishInputError{err: terr}
 	}
-	references, refErr := s.freezeReferences(ctx, inst.ProjectID, tpl.Document)
+	references, refErr := s.freezeReferences(ctx, inst.ProjectID, inst.EntityType, inst.EntityID, tpl.Document)
 	if refErr != nil {
 		return nil, refErr
 	}

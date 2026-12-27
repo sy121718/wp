@@ -2,6 +2,7 @@ package userhttp
 
 import (
 	"errors"
+	"github.com/google/uuid"
 	"strings"
 	"sync"
 	"time"
@@ -131,7 +132,8 @@ const (
 
 	userSessionTokenKey = "user_token"
 
-	userCSRFKey = "csrf_token"
+	userCSRFKey        = "csrf_token"
+	userAcquisitionKey = "acquisition_binding"
 
 	userSessionMaxAge         = 24 * 60 * 60
 	userSessionRememberMaxAge = 7 * 24 * 60 * 60
@@ -230,6 +232,26 @@ func clearUserSession(c *web.Ctx) error {
 }
 
 type userCSRFStore struct{}
+
+func ensureAcquisitionBinding(c *web.Ctx) (string, error) {
+	sess, err := userSession(c)
+	if err != nil {
+		return "", err
+	}
+	if key, ok := sess.Values[userAcquisitionKey].(string); ok && key != "" {
+		return key, nil
+	}
+	id, err := uuid.NewRandom()
+	if err != nil {
+		return "", err
+	}
+	key := id.String()
+	sess.Values[userAcquisitionKey] = key
+	if err := sess.Save(c.Request(), c.Writer()); err != nil {
+		return "", err
+	}
+	return key, nil
+}
 
 func (userCSRFStore) Get(c *web.Ctx) string {
 	sess, err := userSession(c)

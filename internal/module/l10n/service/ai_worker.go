@@ -3,6 +3,7 @@ package l10nservice
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -238,6 +239,14 @@ type jobFacts struct {
 
 // executeJob 执行一条作业：读事实 → 调模型 → 校验 → 条件写入草稿 → 收尾。
 func (s *Service) executeJob(ctx context.Context, projectID string, job l10nmodel.Job) (string, error) {
+	// 排队后语言设置可能变化，先核对，避免向模型发送已失效的任务。
+	langs, err := s.translationLangs(ctx, projectID)
+	if err != nil {
+		return l10nmodel.JobFailed, s.finish(ctx, projectID, job, l10nmodel.JobFailed, errorKeyOf(err))
+	}
+	if !slices.Contains(langs, job.Lang) {
+		return l10nmodel.JobSkipped, s.finish(ctx, projectID, job, l10nmodel.JobSkipped, "l10nJobStale")
+	}
 	facts, err := s.readJobFacts(ctx, projectID, job)
 	if err != nil {
 		if errors.Is(err, errJobSkipped) {
@@ -274,8 +283,14 @@ func (s *Service) executeJob(ctx context.Context, projectID string, job l10nmode
 		return l10nmodel.JobFailed, s.finish(ctx, projectID, job, l10nmodel.JobFailed, errorKeyOf(verr))
 	}
 
-	status, werr := s.writeAIDraft(ctx, projectID, job, facts, text, out)
-	return status, werr
+	langs, err = s.translationLangs(ctx, projectID)
+	if err != nil {
+		return l10nmodel.JobFailed, s.finish(ctx, projectID, job, l10nmodel.JobFailed, errorKeyOf(err))
+	}
+	if !slices.Contains(langs, job.Lang) {
+		return l10nmodel.JobSkipped, s.finish(ctx, projectID, job, l10nmodel.JobSkipped, "l10nJobStale")
+	}
+	return s.writeAIDraft(ctx, projectID, job, facts, text, out)
 }
 
 var errJobSkipped = errors.New("l10n job precondition no longer holds")
@@ -303,7 +318,7 @@ func (s *Service) readJobFacts(ctx context.Context, projectID string, job l10nmo
 				break
 			}
 		}
-		if !found || facts.slot.Kind == l10n.KindMedia {
+		if !found || facts.slot.Kind == l10n.KindMedia || string(facts.slot.Kind) != job.FieldKind {
 			return facts, errJobSkipped
 		}
 		facts.source = facts.slot.Text
@@ -330,13 +345,8 @@ func (s *Service) readJobFacts(ctx context.Context, projectID string, job l10nmo
 			return facts, gerr
 		}
 		facts.row, facts.hasRow = row, true
-		if row.ApprovedText != nil && row.ApprovedSourceHash != nil && *row.ApprovedSourceHash == hash {
+		if !needsAIDraft(row, true, hash) {
 			return facts, errJobSkipped
-		}
-		if row.DraftText != nil && row.DraftSourceHash != nil && *row.DraftSourceHash == hash {
-			if row.DraftEngine == nil || *row.DraftEngine != l10n.EngineAI {
-				return facts, errJobSkipped
-			}
 		}
 		if row.ApprovedText != nil && row.ApprovedSourceText != nil {
 			facts.prevSrc = *row.ApprovedSourceText
@@ -370,7 +380,7 @@ func (s *Service) writeAIDraft(ctx context.Context, projectID string, job l10nmo
 				break
 			}
 		}
-		if !found {
+		if !found || current.Kind == l10n.KindMedia || string(current.Kind) != job.FieldKind {
 			return s.finishTx(ctx, tx, job, l10nmodel.JobSkipped, "l10nJobSlotGone")
 		}
 		hash, herr := l10n.SourceHash(current.Text, current.Kind)
@@ -386,6 +396,9 @@ func (s *Service) writeAIDraft(ctx context.Context, projectID string, job l10nmo
 		draft := l10n.Draft{Text: text, SourceText: current.Text, Engine: l10n.EngineAI, JobID: job.ID}
 		switch {
 		case errors.Is(gerr, l10n.ErrNotFound):
+			if facts.hasRow {
+				return s.finishTx(ctx, tx, job, l10nmodel.JobSkipped, "l10nJobSupersd")
+			}
 			if _, ierr := s.model.Store().InsertDraftTx(ctx, tx, projectID, slot, draft); ierr != nil {
 				writeCause = ierr
 				return l10nmodel.JobFailed, ierr
@@ -398,7 +411,7 @@ func (s *Service) writeAIDraft(ctx context.Context, projectID string, job l10nmo
 			if !facts.hasRow || row.Version != facts.row.Version || row.RowToken != facts.row.RowToken {
 				return s.finishTx(ctx, tx, job, l10nmodel.JobSkipped, "l10nJobSupersd")
 			}
-			if row.DraftText != nil && row.DraftEngine != nil && *row.DraftEngine == l10n.EngineManual {
+			if !needsAIDraft(row, true, hash) {
 				return s.finishTx(ctx, tx, job, l10nmodel.JobSkipped, "l10nJobManual")
 			}
 			if _, werr := s.model.Store().WriteDraftTx(ctx, tx, projectID, slot, l10n.Seq{

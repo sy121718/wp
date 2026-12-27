@@ -61,6 +61,10 @@ func (s *Service) lockAndCheckPageTemplateRefsTx(ctx context.Context, tx *gorm.D
 	if err := rls.LockProjectContentWrite(ctx, tx, projectID); err != nil {
 		return err
 	}
+	return s.checkPageTemplateRefsTx(ctx, tx, projectID, ids)
+}
+
+func (s *Service) checkPageTemplateRefsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) error {
 	if len(ids) == 0 {
 		return nil
 	}

@@ -41,23 +41,7 @@ func (h *pageOpenAPIHandle) GetPage(c *web.Ctx) (any, error) {
 
 func (h *pageOpenAPIHandle) execCreatePage(ctx context.Context, req *pagedto.CreateReq, dryRun bool) (any, error) {
 	if dryRun {
-		vresp, verr := h.svc.ValidateCandidate(ctx, &pagedto.ValidateCandidateReq{
-			ProjectID: req.ProjectID, SiteID: req.SiteID, DraftPath: req.DraftPath, Document: req.DraftDocument,
-		})
-		if verr != nil {
-			return nil, verr
-		}
-		var warnings []string
-		for _, iss := range vresp.Issues {
-			warnings = append(warnings, fmt.Sprintf("[%s] %s (%s): %s", iss.Code, iss.NodeID, iss.Field, iss.Message))
-		}
-		return response.DryRunResult{
-			DryRun:           true,
-			Summary:          fmt.Sprintf("Would create page %s (%s)", req.DraftPath, req.Kind),
-			WouldAffectCount: 1,
-			Warnings:         warnings,
-			DiffPreview:      map[string]any{"projectId": req.ProjectID, "siteId": req.SiteID, "kind": req.Kind, "draftPath": req.DraftPath, "valid": vresp.Valid, "issues": vresp.Issues},
-		}, nil
+		return h.svc.PreviewCreate(ctx, req)
 	}
 	return h.svc.Create(ctx, req)
 }
@@ -96,38 +80,11 @@ func (h *pageOpenAPIHandle) CreatePage(c *web.Ctx) (any, error) {
 }
 
 func (h *pageOpenAPIHandle) execUpdatePage(ctx context.Context, id string, req *pagedto.OpenAPIPagePatchReq, dryRun bool) (any, error) {
-	if req.ProjectID != "" {
-		current, err := h.svc.Detail(ctx, &pagedto.DetailReq{ProjectID: req.ProjectID, ID: id})
-		if err != nil {
-			return nil, err
-		}
-		if dryRun {
-			if current.DraftVersion != req.ExpectedVersion {
-				return nil, pageservice.ErrDraftVersionConflict
-			}
-			return response.DryRunResult{
-				DryRun:           true,
-				Summary:          fmt.Sprintf("Would update page %s at v%d", req.DraftPath, current.DraftVersion),
-				WouldAffectCount: 1,
-				DiffPreview:      map[string]any{"id": id, "draftPath": req.DraftPath, "expectedVersion": req.ExpectedVersion},
-				PreviewURL:       fmt.Sprintf("/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
-			}, nil
-		}
-	} else if dryRun {
-		current, err := h.svc.Detail(ctx, &pagedto.DetailReq{ProjectID: req.ProjectID, ID: id})
-		if err != nil {
-			return nil, err
-		}
-		if current.DraftVersion != req.ExpectedVersion {
-			return nil, pageservice.ErrDraftVersionConflict
-		}
-		return response.DryRunResult{
-			DryRun:           true,
-			Summary:          fmt.Sprintf("Would update page %s at v%d", req.DraftPath, current.DraftVersion),
-			WouldAffectCount: 1,
-			DiffPreview:      map[string]any{"id": id, "draftPath": req.DraftPath, "expectedVersion": req.ExpectedVersion},
-			PreviewURL:       fmt.Sprintf("/workbench?projectId=%s&pageId=%s", req.ProjectID, id),
-		}, nil
+	if dryRun {
+		return h.svc.PreviewPatch(ctx, id, req)
+	}
+	if _, err := h.svc.Detail(ctx, &pagedto.DetailReq{ProjectID: req.ProjectID, ID: id}); err != nil {
+		return nil, err
 	}
 	return h.svc.SaveDraft(ctx, &pagedto.SaveDraftReq{
 		ID: id, ExpectedVersion: req.ExpectedVersion, DraftPath: req.DraftPath, DraftDocument: req.DraftDocument,

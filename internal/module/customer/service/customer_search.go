@@ -307,47 +307,18 @@ func intersectCustomerIDs(a, b []int64) []int64 {
 	return out
 }
 
-const (
-	membershipFilterPageSize = 200
-
-	membershipFilterMaxPages = 5
-)
-
-func (s *CustomerSearch) tierCustomerIDs(ctx context.Context, projectID string, f customerdto.CustomerFilter) ([]int64, error) {
+func (s *CustomerSearch) tierCustomerIDs(ctx context.Context, projectID string, f customerdto.CustomerFilter) (membershipcontract.TierUserFilter, error) {
 	tierIDs := utils.MergePositive(f.TierID, f.TierIDs)
 	if len(tierIDs) == 0 {
-		return nil, nil
+		return membershipcontract.TierUserFilter{}, nil
 	}
 	if s.Assignments == nil || s.Projects == nil {
-		return nil, customerenums.Err(customerenums.KeyCustomerFilterTierUnavailable)
+		return membershipcontract.TierUserFilter{}, customerenums.Err(customerenums.KeyCustomerFilterTierUnavailable)
 	}
 	if projectID == "" {
-		return []int64{}, nil
+		return membershipcontract.TierUserFilter{IncludeUserIDs: []int64{}}, nil
 	}
-	ids := make([]int64, 0, membershipFilterPageSize)
-	for page := 1; page <= membershipFilterMaxPages; page++ {
-		req := &membershipcontract.ListAssignmentsReq{
-			ProjectID: projectID,
-			TierIDs:   tierIDs,
-			Page:      page,
-			Size:      membershipFilterPageSize,
-		}
-		if len(tierIDs) == 1 {
-			req.TierID = tierIDs[0]
-		}
-		rows, err := s.Assignments.ListAssignments(ctx, req)
-		if err != nil {
-			return nil, err
-		}
-		for _, row := range rows {
-			ids = append(ids, int64(row.UserID))
-		}
-		if len(rows) < membershipFilterPageSize {
-			return ids, nil
-		}
-	}
-
-	return nil, customerenums.Err(customerenums.KeyCustomerFilterTierTruncated)
+	return s.Assignments.FilterUserIDs(ctx, projectID, tierIDs)
 }
 
 // AuthorizedProject 校验显式传入的工程；只有未指定时才能选择首个可用工程。
@@ -363,6 +334,12 @@ func (s *CustomerSearch) AuthorizedProject(ctx context.Context, raw string) (str
 	if perr != nil {
 		return "", perr
 	}
+	return SelectAuthorizedProject(list, wanted)
+}
+
+// SelectAuthorizedProject 只允许选择已授权工程；省略时使用首项。
+func SelectAuthorizedProject(list []projectcontract.ProjectResp, wanted string) (string, error) {
+	wanted = strings.TrimSpace(wanted)
 	if wanted == "" {
 		if len(list) == 0 {
 			return "", nil
@@ -397,18 +374,23 @@ func (s *CustomerSearch) selection(ctx context.Context, query *customerdto.Custo
 	}
 	f.SegmentFrom, f.SegmentTo = customerSegmentWindow(f, time.Now())
 	var ids []int64
-	for _, resolve := range []func(context.Context, string, customerdto.CustomerFilter) ([]int64, error){s.segmentCustomerIDs, s.rfmSegmentIDs, s.tierCustomerIDs, s.activityCustomerIDs} {
+	for _, resolve := range []func(context.Context, string, customerdto.CustomerFilter) ([]int64, error){s.segmentCustomerIDs, s.rfmSegmentIDs, s.activityCustomerIDs} {
 		matches, err := resolve(ctx, result.ProjectID, f)
 		if err != nil {
 			return nil, err
 		}
 		ids = intersectCustomerIDs(ids, matches)
 	}
+	tiers, err := s.tierCustomerIDs(ctx, result.ProjectID, f)
+	if err != nil {
+		return nil, err
+	}
+	ids = intersectCustomerIDs(ids, tiers.IncludeUserIDs)
 	result.Request = usercontract.CustomerListReq{
 		Keyword: f.Keyword, Status: f.Status, EmailVerified: f.EmailVerified, LockedOnly: f.Locked,
 		RegisteredFrom: utils.NewJSONTimePtr(customerPageDayStart(f.RegisteredFrom)),
 		RegisteredTo:   utils.NewJSONTimePtr(customerPageDayEnd(f.RegisteredTo)),
-		UserIDs:        ids, Page: query.Page, Limit: query.Limit,
+		UserIDs:        ids, ExcludeUserIDs: tiers.ExcludeUserIDs, Page: query.Page, Limit: query.Limit,
 	}
 	return result, nil
 }

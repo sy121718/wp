@@ -26,6 +26,7 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/seo"
+	"go_wp/pkg/web/sitehttps"
 )
 
 func siteIDFromActiveRoot(activeRoot string) string {
@@ -368,17 +369,21 @@ func (s *Service) RefreshSiteFiles(ctx context.Context, projectID, baseURL, dir 
 		return err
 	}
 	entries := sitemapEntriesWithRoutes(baseURL, routes, langs, defaultLang, siteLangMode)
-	writeMap := func() error { return seo.WriteSiteFiles(dir, baseURL, entries) }
-	if sitemapMode == sitemapModeSplit {
-		groups, gerr := s.groupSitemapEntries(ctx, projectID, baseURL, routes, entries)
-		if gerr != nil {
-			logger.Scene("publication").With("project", projectID).
-				Error(gerr, "sitemap 分组失败，回退默认 sitemap")
-		} else {
-			writeMap = func() error { return seo.WriteSiteFilesGrouped(dir, baseURL, groups) }
-		}
-	}
 	if err := publish.WithRootWrite(dir, func() error {
+		entries, err := sitemapEntriesFromActiveHTML(dir, baseURL, entries)
+		if err != nil {
+			return err
+		}
+		writeMap := func() error { return seo.WriteSiteFiles(dir, baseURL, entries) }
+		if sitemapMode == sitemapModeSplit {
+			groups, gerr := s.groupSitemapEntries(ctx, projectID, baseURL, routes, entries)
+			if gerr != nil {
+				logger.Scene("publication").With("project", projectID).
+					Error(gerr, "sitemap 分组失败，回退默认 sitemap")
+			} else {
+				writeMap = func() error { return seo.WriteSiteFilesGrouped(dir, baseURL, groups) }
+			}
+		}
 		if err := publish.SyncNotFoundPage(dir, notFoundHTML); err != nil {
 			return err
 		}
@@ -587,17 +592,21 @@ func CollectActiveDocuments(dir string, activePaths []string) (docs []AuditDocum
 
 // SEOAuditService 只审计所选站点自身的激活路由及对应发布空间。
 type SEOAuditService struct {
-	model *pubmodel.Model
-	sites projectcontract.SiteReader
+	model     *pubmodel.Model
+	sites     projectcontract.SiteReader
+	langModes projectcontract.SiteLangModeReader
 }
 
-func NewSEOAuditService(db *gorm.DB, sites projectcontract.SiteReader) *SEOAuditService {
-	return &SEOAuditService{model: pubmodel.NewPublicationModel(db), sites: sites}
+func NewSEOAuditService(db *gorm.DB, sites projectcontract.SiteReader, langModes projectcontract.SiteLangModeReader) *SEOAuditService {
+	return &SEOAuditService{model: pubmodel.NewPublicationModel(db), sites: sites, langModes: langModes}
 }
 
 func (s *SEOAuditService) RunSEOAudit(ctx context.Context, req *pubdto.SeoAuditReq) (AuditResult, error) {
 	if req == nil || req.Project == "" || req.SiteID == "" {
 		return AuditResult{}, pubenums.Err(pubenums.ErrInvalidParam)
+	}
+	if s.langModes == nil {
+		return AuditResult{}, fmt.Errorf("缺少工程语言 URL 读口")
 	}
 	site, err := s.sites.GetSite(ctx, req.Project, req.SiteID)
 	if err != nil {
@@ -610,17 +619,48 @@ func (s *SEOAuditService) RunSEOAudit(ctx context.Context, req *pubdto.SeoAuditR
 	if err != nil {
 		return AuditResult{}, err
 	}
-	paths, err := s.model.ListActivePaths(ctx, site.ProjectID, site.ID)
+	routes, err := s.model.ListAuditRoutes(ctx, site.ProjectID, site.ID)
 	if err != nil {
 		return AuditResult{}, err
 	}
-	active := make(map[string]bool, len(paths))
-	for _, p := range paths {
-		active[p] = true
+	origin := strings.TrimSpace(site.PrimaryDomain)
+	if origin != "" && !strings.Contains(origin, "://") {
+		if sitehttps.Enabled() {
+			origin = "https://" + origin
+		} else {
+			origin = "http://" + origin
+		}
 	}
-	docs, err := CollectActiveDocuments(dir, paths)
+	rawMode, err := s.langModes.SiteLangURLMode(ctx, site.ProjectID)
 	if err != nil {
 		return AuditResult{}, err
 	}
-	return newAuditResult(len(docs), AuditSite(docs, active)), nil
+	mode := i18n.DefaultSiteLangURLMode()
+	if strings.TrimSpace(rawMode) != "" {
+		mode, err = i18n.ParseSiteLangURLMode(rawMode)
+		if err != nil {
+			return AuditResult{}, err
+		}
+	}
+	rule := pipeline.LangURLRuleOf(mode, site.DefaultLang)
+	homes := map[string]bool{"/": true, "/index": true}
+	for _, route := range routes {
+		if _, logical, ok := rule.Locate(route.Path, site.EnabledLangs); ok && logical == "/" {
+			homes[route.Path] = true
+		}
+	}
+	var result AuditResult
+	// 先取业务路由快照，再只在发布根锁内读文件；不反向获取业务锁。
+	err = publish.WithRootWrite(dir, func() error {
+		var auditErr error
+		result, auditErr = collectPublishedAudit(ctx, dir, origin, routes, req.MaxPages, homes)
+		return auditErr
+	})
+	if err != nil {
+		return AuditResult{}, err
+	}
+	if err := ctx.Err(); err != nil {
+		return AuditResult{}, err
+	}
+	return result, nil
 }

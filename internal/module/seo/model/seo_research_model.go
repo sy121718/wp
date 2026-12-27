@@ -3,9 +3,11 @@ package seomodel
 import (
 	"context"
 	"errors"
+	"strings"
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -32,30 +34,63 @@ type ResearchTask struct {
 
 func (ResearchTask) TableName() string { return "seo_research_tasks" }
 
-// CreateResearchTask 在工程作用域内创建拉取批次。
-func (m *Model) CreateResearchTask(ctx context.Context, projectID string, task *ResearchTask) error {
-	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		task.ProjectID = projectID
-		if len(task.Params) == 0 {
-			task.Params = RawJSON(`{}`)
-		}
-		if task.Currency == "" {
-			task.Currency = "USD"
-		}
-		return tx.Create(task).Error
+// LockResearchProviderTx 在短事务内串行检查与登记，同一连接的并发提交不能重复领用。
+func (m *Model) LockResearchProviderTx(tx *gorm.DB, provider string) error {
+	return tx.Select("id").Clauses(clause.Locking{Strength: "UPDATE"}).Where("provider = ?", provider).Take(&Connection{}).Error
+}
+
+func (m *Model) RecentResearchTaskTx(tx *gorm.DB, task *ResearchTask, since time.Time, ignored []string) (*ResearchTask, error) {
+	var row ResearchTask
+	// JSONB 双向包含按集合比较关键词数组，大小写与顺序变化不产生新批次。
+	omit := strings.Join(ignored, ",")
+	match := `lower((params - string_to_array(?, ','))::text)::jsonb @> lower((?::jsonb - string_to_array(?, ','))::text)::jsonb
+ AND lower((params - string_to_array(?, ','))::text)::jsonb <@ lower((?::jsonb - string_to_array(?, ','))::text)::jsonb`
+	err := tx.Where("project_id = ? AND provider = ? AND action = ? AND started_at >= ?", task.ProjectID, task.Provider, task.Action, since).
+		Where(match, omit, string(task.Params), omit, omit, string(task.Params), omit).Order("started_at DESC, id DESC").Take(&row).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
+}
+
+func (m *Model) CreateResearchTaskTx(tx *gorm.DB, task *ResearchTask) error {
+	return tx.Create(task).Error
+}
+
+func (m *Model) LatestCompletedResearch(ctx context.Context, projectID, provider string) (*ResearchTask, error) {
+	var row ResearchTask
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Where("project_id = ? AND provider = ? AND status = 'completed'", projectID, provider).Order("started_at DESC, id DESC").Take(&row).Error
 	})
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &row, nil
 }
 
 // FinishResearchTask 写入拉取结果与终态。
 func (m *Model) FinishResearchTask(ctx context.Context, projectID string, task *ResearchTask) error {
 	return rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Model(&ResearchTask{}).Where("project_id = ? AND id = ?", projectID, task.ID).
+		res := tx.Model(&ResearchTask{}).Where("project_id = ? AND id = ? AND status = 'running'", projectID, task.ID).
 			Updates(map[string]any{
 				"provider_task_id": task.ProviderTaskID, "status": task.Status,
 				"result": task.Result, "cost": task.Cost, "currency": task.Currency,
 				"error": task.Error, "duration_ms": task.DurationMS,
 				"finished_at": task.FinishedAt, "update_time": time.Now(),
-			}).Error
+			})
+		if res.Error != nil {
+			return res.Error
+		}
+		if res.RowsAffected != 1 {
+			return gorm.ErrRecordNotFound
+		}
+		return nil
 	})
 }
 
@@ -63,7 +98,7 @@ func (m *Model) FinishResearchTask(ctx context.Context, projectID string, task *
 func (m *Model) ListResearchTasks(ctx context.Context, projectID string, limit int) ([]ResearchTask, error) {
 	var rows []ResearchTask
 	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		return tx.Where("project_id = ?", projectID).
+		return tx.Omit("result", "params").Where("project_id = ?", projectID).
 			Order("started_at DESC, id DESC").Limit(limit).Find(&rows).Error
 	})
 	return rows, err

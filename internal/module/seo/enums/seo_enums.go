@@ -61,6 +61,8 @@ const (
 	ErrTaskMissing       = "seoTaskMissing"
 	ErrTaskState         = "seoTaskState"
 	ErrTaskEmpty         = "seoTaskEmpty"
+	ErrPaidConfirm       = "seoPaidConfirm"
+	ErrRepeatHold        = "seoRepeatHold"
 	ErrResearchInvalid   = "seoResearchBad"
 	ErrResearchFail      = "seoResearchErr"
 	// ErrConnectionBad 是「连通性自检没通过」：上游拒了凭据、超时或返回业务失败。
@@ -99,12 +101,12 @@ func StatusOf(key string) int {
 		return http.StatusInternalServerError
 	case ErrProviderInvalid, ErrOAuthState, ErrProjectBad, ErrIndexInvalid,
 		ErrCrawlInvalid, ErrTargetBlocked, ErrReportInvalid, ErrTaskInvalid, ErrTaskEmpty,
-		ErrResearchInvalid, ErrJobInvalid, ErrBudgetAmount:
+		ErrResearchInvalid, ErrPaidConfirm, ErrJobInvalid, ErrBudgetAmount:
 		return http.StatusBadRequest
 	case ErrConnectionMissing, ErrCrawlMissing, ErrReportMissing, ErrTaskMissing,
 		ErrJobMissing, ErrBudgetMissing, ErrReservationGone:
 		return http.StatusNotFound
-	case ErrNotConnected, ErrCrawlRunning, ErrTaskState, ErrJobState, ErrJobNoClaim,
+	case ErrRepeatHold, ErrNotConnected, ErrCrawlRunning, ErrTaskState, ErrJobState, ErrJobNoClaim,
 		ErrBudgetExceeded, ErrApprovalMismatch, ErrApprovalExpired, ErrUnknownOutcome,
 		ErrWriterCannotAudit, ErrJobQuota:
 		return http.StatusConflict

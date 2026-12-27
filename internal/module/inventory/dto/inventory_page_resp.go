@@ -200,6 +200,7 @@ type StockSKUListPageResp struct {
 	Warehouses      []WarehouseRowResp
 
 	Rows             []StockSKURowResp
+	BatchSummaries   map[string]StockBatchSummary
 	FilterWarehouse  string
 	FilterWarehouses []string
 	FilterKeyword    string
@@ -228,6 +229,19 @@ type InventoryAdjustPageResp struct {
 	SelectedVariant   string
 	SelectedWarehouse string
 	SelectedDirection string
+
+	ListQuery string
+}
+
+// InventoryBatchAdjustPageResp 是仓库 SKU 批量库存变动抽屉的渲染数据。
+type InventoryBatchAdjustPageResp struct {
+	Title string `view:"title"`
+
+	SelectedProject   string
+	SelectedDirection string
+	Items             []StockSKURowResp
+	AdjustReasons     []ReasonRowResp
+	AdjustDirections  []OptionResp
 
 	ListQuery string
 }

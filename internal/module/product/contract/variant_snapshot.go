@@ -45,6 +45,7 @@ type VariantSnapshotPort interface {
 
 // CheckoutSnapshotPort 在结算事务内锁住商品和变体，返回仍可售的价格与 SKU 构成。
 type CheckoutSnapshotPort interface {
+	PurchaseQuotePort
 	VariantSnapshotPort
 	CheckoutSnapshotsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) (map[string]*VariantSnapshot, error)
 }

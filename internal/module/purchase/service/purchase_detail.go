@@ -2,6 +2,7 @@ package purchaseservice
 
 import (
 	"context"
+	"strings"
 
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -21,10 +22,14 @@ func (s *Service) PurchaseDetailPage(ctx context.Context, id string,
 	if err != nil {
 		return nil, err
 	}
+	receipts, err := s.orderReceiptItemsOf(ctx, order.ProjectID, order.ID)
+	if err != nil {
+		return nil, err
+	}
 	resp := s.purchaseOrderResp(ctx, order, lines, nil, nil)
 	view := purchasedto.BuildOrderView(resp)
 	d := &purchasedto.PurchaseDetailPageResp{
-		Projects: projects, SelectedProject: order.ProjectID, Order: view, HasOrder: true, ListQuery: listQuery, Match: match,
+		Projects: projects, SelectedProject: order.ProjectID, Order: view, HasOrder: true, ListQuery: listQuery, Match: match, Receipts: receipts,
 	}
 	d.ApplyCapabilities(view.Status)
 	// 财务明细（账单/付款）与退货记录已迁入非默认页签按需加载（pd-finance / pd-extra），
@@ -33,6 +38,88 @@ func (s *Service) PurchaseDetailPage(ctx context.Context, id string,
 		return nil, cerr
 	}
 	return d, nil
+}
+
+type batchLookupKey struct {
+	warehouseID string
+	skuCode     string
+}
+
+func (s *Service) resolveBatchNos(ctx context.Context, projectID string, pairs []batchLookupKey) map[string]string {
+	out := map[string]string{}
+	bp, ok := s.inventory.(inventorycontract.BatchInventoryPort)
+	if !ok || len(pairs) == 0 {
+		return out
+	}
+	seen := make(map[batchLookupKey]struct{}, len(pairs))
+	for _, p := range pairs {
+		key := batchLookupKey{
+			warehouseID: strings.TrimSpace(p.warehouseID),
+			skuCode:     strings.ToUpper(strings.TrimSpace(p.skuCode)),
+		}
+		if key.warehouseID == "" || key.skuCode == "" {
+			continue
+		}
+		if _, dup := seen[key]; dup {
+			continue
+		}
+		seen[key] = struct{}{}
+		batches, err := bp.ListActiveBatchesBySKU(ctx, projectID, key.warehouseID, key.skuCode)
+		if err != nil {
+			continue
+		}
+		for _, b := range batches {
+			if b.ID != "" && b.BatchNo != "" {
+				out[b.ID] = b.BatchNo
+			}
+		}
+	}
+	return out
+}
+
+func (s *Service) orderReceiptItemsOf(ctx context.Context, projectID, orderID string) ([]purchasedto.OrderReceiptItemView, error) {
+	rows, err := s.m.ListOrderReceiptItems(ctx, projectID, orderID)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, nil
+	}
+	whNames := s.warehouseNames(ctx, projectID)
+	pairs := make([]batchLookupKey, 0, len(rows))
+	for _, r := range rows {
+		if r != nil && r.BatchID != nil && strings.TrimSpace(*r.BatchID) != "" {
+			pairs = append(pairs, batchLookupKey{warehouseID: r.WarehouseID, skuCode: r.SKUCode})
+		}
+	}
+	batchNos := s.resolveBatchNos(ctx, projectID, pairs)
+	out := make([]purchasedto.OrderReceiptItemView, 0, len(rows))
+	for _, r := range rows {
+		if r == nil {
+			continue
+		}
+		batchID := ""
+		if r.BatchID != nil {
+			batchID = strings.TrimSpace(*r.BatchID)
+		}
+		baseCost := ""
+		if r.BaseUnitCost != nil {
+			baseCost = purchasedto.FormatMoney(*r.BaseUnitCost)
+		}
+		out = append(out, purchasedto.OrderReceiptItemView{
+			ID:            r.ID,
+			ReceiptCode:   r.ReceiptCode,
+			WarehouseName: whNames[r.WarehouseID],
+			SKUCode:       r.SKUCode,
+			Quantity:      r.Quantity,
+			UnitPrice:     purchasedto.FormatMoney(r.UnitPrice),
+			BaseUnitCost:  baseCost,
+			BatchID:       batchID,
+			BatchNo:       batchNos[batchID],
+			ReceivedAt:    r.ReceivedAt.Format("2006-01-02 15:04"),
+		})
+	}
+	return out, nil
 }
 
 func (s *Service) computeOrderBase(ctx context.Context, projectID, currency string,
@@ -145,13 +232,14 @@ func (s *Service) OrderReturnsPanel(ctx context.Context, projectID, orderID stri
 		return nil, err
 	}
 	baseCurrency := s.defaultBaseCurrency(ctx, pid)
+	whNames := s.warehouseNames(ctx, pid)
 	out := make([]purchasedto.OrderReturnView, 0, len(rows))
 	for _, r := range rows {
 		if r == nil {
 			continue
 		}
 		out = append(out, purchasedto.OrderReturnView{
-			ID: r.ID, ReturnNo: r.ReturnNo, WarehouseID: r.WarehouseID,
+			ID: r.ID, ReturnNo: r.ReturnNo, WarehouseID: r.WarehouseID, WarehouseName: whNames[r.WarehouseID],
 			Currency: r.Currency, BaseCurrency: baseCurrency, BaseTotal: r.BaseTotal, Reason: r.Reason,
 			OperatorName: r.OperatorName, CreateTime: r.CreateTime.Format("2006-01-02 15:04"),
 		})
@@ -160,7 +248,12 @@ func (s *Service) OrderReturnsPanel(ctx context.Context, projectID, orderID stri
 	if err != nil {
 		return nil, err
 	}
-	return &purchasedto.OrderReturnsPanelResp{Returns: out, AttachmentCount: count}, nil
+	return &purchasedto.OrderReturnsPanelResp{
+		SelectedProject: pid,
+		OrderID:         orderID,
+		Returns:         out,
+		AttachmentCount: count,
+	}, nil
 }
 
 // fillCorrectionView 在冻结态下补更正字段白名单与版本历史；未冻结不下发（走常规编辑）。

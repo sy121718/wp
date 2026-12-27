@@ -100,7 +100,7 @@ func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormIn
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 	inbox := &presentationcontract.SiteFormInbox{
-		PageID: req.PageID, ProjectID: projectID, ProjectName: project.Name,
+		PageID: req.PageID, ProjectID: projectID, ProjectName: project.Name, SiteID: siteID,
 		Path: path, Locale: locale, Instance: req.Instance, Status: status,
 	}
 	for _, form := range art.Manifest.Forms {
@@ -116,13 +116,16 @@ func (s *Service) FormInbox(ctx context.Context, req *presentationdto.SiteFormIn
 		return nil, presentationenums.Err(presentationenums.ErrNotFound)
 	}
 	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
-	rows, total, err := s.m.ListFormSubmissions(ctx, formSubmissionSource(&art.Manifest), inbox.Instance, status, pagination.ByPage(page, limit))
+	rows, total, err := s.m.ListFormSubmissions(ctx, formSubmissionSource(&art.Manifest), siteID, inbox.Instance, status, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
 	inbox.Pagination = pagination.NewPage(total, page, limit)
 	inbox.Rows, err = decodeSubmissionRows(rows)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.fillFormNotificationFacts(ctx, inbox); err != nil {
 		return nil, err
 	}
 	return inbox, nil
@@ -145,20 +148,43 @@ func (s *Service) projectFormInbox(ctx context.Context, req *presentationdto.Sit
 	inbox := &presentationcontract.SiteFormInbox{
 		ProjectID: pid, ProjectName: pname, Path: "—",
 		Locale: strings.TrimSpace(req.Locale), Instance: strings.TrimSpace(req.Instance),
-		Status: status, Projects: opts,
+		Status: status, Projects: opts, SiteID: strings.TrimSpace(req.SiteID),
 	}
 	if pid == "" {
 		return inbox, nil
 	}
+	if s.sites != nil {
+		sites, err := s.sites.ListSites(ctx, pid)
+		if err != nil {
+			return nil, err
+		}
+		for _, site := range sites {
+			inbox.Sites = append(inbox.Sites, presentationcontract.SiteFormProjectOption{ID: site.ID, Name: site.Name})
+		}
+		if inbox.SiteID != "" {
+			site, err := s.sites.GetSite(ctx, pid, inbox.SiteID)
+			if err != nil {
+				return nil, err
+			}
+			if site == nil || site.ProjectID != pid {
+				return nil, presentationenums.Err(presentationenums.ErrNotFound)
+			}
+		}
+	} else if inbox.SiteID != "" {
+		return nil, presentationenums.Err(presentationenums.ErrNotFound)
+	}
 	page, limit := pagination.NormalizePageParams(req.Page, req.Limit, 20, 100)
 	src := presentationmodel.FormSubmissionSource{ProjectID: pid, Locale: inbox.Locale}
-	rows, total, err := s.m.ListFormSubmissions(ctx, src, inbox.Instance, status, pagination.ByPage(page, limit))
+	rows, total, err := s.m.ListFormSubmissions(ctx, src, strings.TrimSpace(req.SiteID), inbox.Instance, status, pagination.ByPage(page, limit))
 	if err != nil {
 		return nil, err
 	}
 	inbox.Pagination = pagination.NewPage(total, page, limit)
 	inbox.Rows, err = decodeSubmissionRows(rows)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.fillFormNotificationFacts(ctx, inbox); err != nil {
 		return nil, err
 	}
 	return inbox, nil
@@ -269,6 +295,15 @@ func (s *Service) BulkDeleteFormSubmissions(ctx context.Context, req *presentati
 		return err
 	}
 	return s.writeFormSubmissions(ctx, req.ProjectID, ids, func(tx *gorm.DB) (int64, error) {
+		notices, err := s.m.LockFormNotificationsBySubmissionsTx(tx, req.ProjectID, ids)
+		if err != nil {
+			return 0, err
+		}
+		for _, notice := range notices {
+			if notice.State == "sending" || notice.State == "unknown" {
+				return 0, facing.WithStatus(presentationenums.Err(presentationenums.ErrFormNoticeChanged), 409)
+			}
+		}
 		return s.m.DeleteSubmissionsTx(tx, req.ProjectID, ids)
 	})
 }

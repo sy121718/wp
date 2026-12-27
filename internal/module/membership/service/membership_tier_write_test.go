@@ -9,6 +9,7 @@ import (
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
 	membershipservice "go_wp/internal/module/membership/service"
+	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/facing"
 	"go_wp/public/test/support"
 )
@@ -21,12 +22,18 @@ func (p tierTestProjects) ListProjectIDs(_ context.Context) ([]string, error) {
 
 func (p tierTestProjects) Exists(_ context.Context, id string) (bool, error) { return id == p.id, nil }
 
+type tierTestUsers struct{}
+
+func (tierTestUsers) GetBasic(_ context.Context, id uint64) (*usercontract.CustomerBasic, error) {
+	return &usercontract.CustomerBasic{ID: id}, nil
+}
+
 func newTierTestService(t *testing.T) (*membershipservice.Service, string) {
 	t.Helper()
 	db := support.NewMigratedPGTestDB(t)
 	id := uuid.NewString()
 	support.SeedProjectRow(t, db, id, "会员等级测试站")
-	return membershipservice.NewService(db, tierTestProjects{id: id}), id
+	return membershipservice.NewService(db, tierTestProjects{id: id}, tierTestUsers{}), id
 }
 
 // 默认等级即使「还有别的等级」也不可删除：删了它，新会员就没有兜底等级可落。
@@ -40,7 +47,7 @@ func TestDeleteDefaultTierAlwaysRejected(t *testing.T) {
 		t.Fatalf("建默认等级失败：%v", err)
 	}
 	if _, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
-		ProjectID: projectID, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000,
+		ProjectID: projectID, Name: "白银会员", SortOrder: 1, ThresholdAmount: 100000, AutoUpgrade: true,
 	}); err != nil {
 		t.Fatalf("建第二个等级失败：%v", err)
 	}
@@ -74,7 +81,7 @@ func TestUpdateTierSavesBasicsAndEntitlementsTogether(t *testing.T) {
 		t.Fatalf("建默认等级失败：%v", err)
 	}
 	tier, err := svc.CreateTier(ctx, &membershipdto.CreateTierReq{
-		ProjectID: projectID, Name: "黄金会员", ThresholdAmount: 500000,
+		ProjectID: projectID, Name: "黄金会员", ThresholdAmount: 500000, AutoUpgrade: true,
 		Entitlements: []membershipdto.EntitlementReq{
 			{Kind: membershipenums.KindFreeShipping, ValueInt: 1},
 			{Kind: membershipenums.KindDiscount, ValueInt: 5},

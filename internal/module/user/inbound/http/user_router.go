@@ -209,6 +209,13 @@ func VisitorCSRFMiddleware() web.Middleware {
 			return
 		}
 		c.Set(usercontract.VisitorCSRFContextKey, token)
+		bindingKey, err := ensureAcquisitionBinding(c)
+		if err != nil {
+			pageview.FailScene(c, "user", userenums.Err(userenums.ErrInternal))
+			c.Abort()
+			return
+		}
+		c.Set(usercontract.VisitorAcquisitionContextKey, bindingKey)
 		c.SetHeader("X-CSRF-Token", token)
 		check(c)
 	}

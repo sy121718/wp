@@ -16,6 +16,12 @@ type TierEntity struct {
 	SortOrder int `gorm:"column:sort_order"`
 
 	ThresholdAmount int64      `gorm:"column:threshold_amount"`
+	ThresholdOrders int64      `gorm:"column:threshold_orders"`
+	WindowDays      int        `gorm:"column:window_days"`
+	RuleMode        string     `gorm:"column:rule_mode"`
+	AutoUpgrade     bool       `gorm:"column:auto_upgrade"`
+	ValidityDays    int        `gorm:"column:validity_days"`
+	DowngradePolicy string     `gorm:"column:downgrade_policy"`
 	IsDefault       bool       `gorm:"column:is_default"`
 	Remark          string     `gorm:"column:remark"`
 	CreateTime      time.Time  `gorm:"column:create_time"`
@@ -37,7 +43,7 @@ func (m *Model) ListTiers(ctx context.Context, projectID string) (list []*TierEn
 func (m *Model) ListTiersTx(ctx context.Context, tx *gorm.DB, projectID string) (list []*TierEntity, err error) {
 	err = tx.WithContext(ctx).Model(&TierEntity{}).
 		Where("project_id = ? AND deleted_at IS NULL", projectID).
-		Order("sort_order DESC, threshold_amount DESC, is_default ASC, id ASC").
+		Order("sort_order DESC, is_default ASC, id ASC").
 		Find(&list).Error
 	return list, err
 }
@@ -45,6 +51,11 @@ func (m *Model) ListTiersTx(ctx context.Context, tx *gorm.DB, projectID string) 
 // LockTiersTx 串行化同工程重算，并保持等级优先级与名单读取一致。
 func (m *Model) LockTiersTx(ctx context.Context, tx *gorm.DB, projectID string) ([]*TierEntity, error) {
 	return m.ListTiersTx(ctx, tx.Clauses(clause.Locking{Strength: "UPDATE"}), projectID)
+}
+
+// AssessmentTiersTx 共享锁保护评估期间的等级配置，允许不同客户并发评估。
+func (m *Model) AssessmentTiersTx(ctx context.Context, tx *gorm.DB, projectID string) ([]*TierEntity, error) {
+	return m.ListTiersTx(ctx, tx.Clauses(clause.Locking{Strength: "SHARE"}), projectID)
 }
 
 func (m *Model) GetTier(ctx context.Context, projectID string, tierID int64) (e *TierEntity, err error) {
@@ -86,41 +97,17 @@ func (m *Model) GetDefaultTierTx(ctx context.Context, tx *gorm.DB, projectID str
 	return &row, nil
 }
 
-// GetDefaultTierForUpdateTx 加行锁读取当前工程的默认等级（供切换默认等级串行化）。
-func (m *Model) GetDefaultTierForUpdateTx(ctx context.Context, tx *gorm.DB, projectID string) (e *TierEntity, err error) {
-	var row TierEntity
-	if err = tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).Model(&TierEntity{}).
-		Where("project_id = ? AND is_default AND deleted_at IS NULL", projectID).
-		First(&row).Error; err != nil {
-		return nil, err
-	}
-	return &row, nil
-}
-
-// NextTempThresholdTx 返回当前工程内严格大于现有所有门槛的临时值（供切换默认等级原子腾挪唯一索引）。
-func (m *Model) NextTempThresholdTx(ctx context.Context, tx *gorm.DB, projectID string) (int64, error) {
-	var maxVal int64
-	if err := tx.WithContext(ctx).Model(&TierEntity{}).
-		Select("COALESCE(MAX(threshold_amount), 0)").
-		Where("project_id = ? AND deleted_at IS NULL", projectID).
-		Scan(&maxVal).Error; err != nil {
-		return 0, err
-	}
-	return maxVal + 1, nil
-}
-
 func (m *Model) CreateTierTx(ctx context.Context, tx *gorm.DB, e *TierEntity) error {
 	return tx.WithContext(ctx).Model(&TierEntity{}).Create(e).Error
 }
 
-func (m *Model) UpdateTierFieldsTx(ctx context.Context, tx *gorm.DB, projectID string, tierID int64, fields map[string]any) (int64, error) {
-	if len(fields) == 0 {
-		return 0, nil
-	}
-	fields["update_time"] = time.Now()
-	res := tx.WithContext(ctx).Model(&TierEntity{}).
-		Where("id = ? AND project_id = ? AND deleted_at IS NULL", tierID, projectID).
-		Updates(fields)
+// ReplaceTierTx 按完整等级事实替换固定业务列；不暴露任意字段更新。
+func (m *Model) ReplaceTierTx(ctx context.Context, tx *gorm.DB, e *TierEntity) (int64, error) {
+	res := tx.WithContext(ctx).Model(&TierEntity{}).Where("id=? AND project_id=? AND deleted_at IS NULL", e.ID, e.ProjectID).Updates(map[string]any{"name": e.Name, "sort_order": e.SortOrder, "threshold_amount": e.ThresholdAmount, "threshold_orders": e.ThresholdOrders, "window_days": e.WindowDays, "rule_mode": e.RuleMode, "auto_upgrade": e.AutoUpgrade, "validity_days": e.ValidityDays, "downgrade_policy": e.DowngradePolicy, "is_default": e.IsDefault, "remark": e.Remark, "update_time": time.Now()})
+	return res.RowsAffected, res.Error
+}
+func (m *Model) DemoteDefaultTx(ctx context.Context, tx *gorm.DB, projectID string, excludeID int64) (int64, error) {
+	res := tx.WithContext(ctx).Model(&TierEntity{}).Where("project_id=? AND is_default AND deleted_at IS NULL AND id<>?", projectID, excludeID).Updates(map[string]any{"is_default": false, "auto_upgrade": false, "update_time": time.Now()})
 	return res.RowsAffected, res.Error
 }
 
@@ -128,24 +115,6 @@ func (m *Model) SoftDeleteTierTx(ctx context.Context, tx *gorm.DB, projectID str
 	res := tx.WithContext(ctx).Model(&TierEntity{}).
 		Where("id = ? AND project_id = ? AND deleted_at IS NULL", tierID, projectID).
 		Updates(map[string]any{"deleted_at": time.Now(), "update_time": time.Now()})
-	return res.RowsAffected, res.Error
-}
-
-func (m *Model) CountByThresholdTx(ctx context.Context, tx *gorm.DB, projectID string, threshold int64, excludeID int64) (int64, error) {
-	var n int64
-	q := tx.WithContext(ctx).Model(&TierEntity{}).
-		Where("project_id = ? AND threshold_amount = ? AND is_default = FALSE AND deleted_at IS NULL", projectID, threshold)
-	if excludeID > 0 {
-		q = q.Where("id <> ?", excludeID)
-	}
-	err := q.Count(&n).Error
-	return n, err
-}
-
-func (m *Model) ClearDefaultTx(ctx context.Context, tx *gorm.DB, projectID string, excludeID int64) (int64, error) {
-	res := tx.WithContext(ctx).Model(&TierEntity{}).
-		Where("project_id = ? AND is_default AND deleted_at IS NULL AND id <> ?", projectID, excludeID).
-		Updates(map[string]any{"is_default": false, "update_time": time.Now()})
 	return res.RowsAffected, res.Error
 }
 

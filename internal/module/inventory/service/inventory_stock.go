@@ -18,6 +18,8 @@ import (
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/pagination"
 	"go_wp/pkg/utils"
+	"go_wp/pkg/utils/export"
+	"go_wp/pkg/web/bulkids"
 )
 
 func (s *Service) EnsureStock(ctx context.Context, req *inventorydto.EnsureStockReq) (res *inventorydto.StockResp, err error) {
@@ -562,12 +564,96 @@ func (s *Service) warehouseSKUQuery(ctx context.Context, req *inventorydto.ListW
 	if err != nil {
 		return inventorymodel.WarehouseSKUFilter{}, pagination.Paging{}, err
 	}
+	var ids []string
+	if len(req.IDs) > 0 {
+		ids, err = normalizeUUIDList(req.IDs)
+		if err != nil {
+			return inventorymodel.WarehouseSKUFilter{}, pagination.Paging{}, err
+		}
+	}
 	filter := inventorymodel.WarehouseSKUFilter{
-		ProjectID: projectID, ID: strings.TrimSpace(req.ID), WarehouseID: strings.TrimSpace(req.WarehouseID),
+		ProjectID: projectID, ID: strings.TrimSpace(req.ID), IDs: ids, WarehouseID: strings.TrimSpace(req.WarehouseID),
 		WarehouseIDs: utils.MergeTrimmed(req.WarehouseID, req.WarehouseIDs),
 		Keyword:      strings.TrimSpace(req.Keyword), Status: strings.TrimSpace(req.Status), ProductID: strings.TrimSpace(req.ProductID),
 	}
 	return filter, pagination.NormalizePaging(req.Page, req.Size, defaultWarehouseSKUSize, maxWarehouseSKUSize), nil
+}
+
+// ExportWarehouseSKUs 按筛选条件或勾选 ID 查询仓库 SKU 导出数据，超过同步上限返回 export.ErrTooManyRows。
+func (s *Service) ExportWarehouseSKUs(ctx context.Context, projectID string, req *inventorydto.StockSKUExportQuery) ([]inventorydto.StockSKUExportRow, error) {
+	if req == nil {
+		req = &inventorydto.StockSKUExportQuery{}
+	}
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	filter := inventorymodel.WarehouseSKUFilter{ProjectID: pid}
+	if len(req.IDs) > 0 {
+		ids, nerr := normalizeUUIDList(req.IDs)
+		if nerr != nil {
+			return nil, nerr
+		}
+		if len(ids) == 0 {
+			return []inventorydto.StockSKUExportRow{}, nil
+		}
+		filter.IDs = ids
+	} else {
+		filter.WarehouseIDs = utils.MergeTrimmed("", req.WarehouseIDs)
+		filter.Keyword = strings.TrimSpace(req.Keyword)
+		filter.Status = strings.TrimSpace(req.Status)
+		filter.ProductID = strings.TrimSpace(req.ProductID)
+	}
+	rows, err := s.m.ListWarehouseSKUs(ctx, filter, export.MaxRows+1, 0)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) > export.MaxRows {
+		return nil, export.ErrTooManyRows
+	}
+	out := make([]inventorydto.StockSKUExportRow, 0, len(rows))
+	for _, r := range rows {
+		if r == nil {
+			continue
+		}
+		out = append(out, inventorydto.StockSKUExportRow{
+			ID:                r.ID,
+			WarehouseID:       r.WarehouseID,
+			WarehouseCode:     r.WarehouseCode,
+			WarehouseName:     r.WarehouseName,
+			SKUCode:           r.SKUCode,
+			Name:              r.Name,
+			ExternalSKU:       r.ExternalSKU,
+			Barcode:           r.Barcode,
+			TrackQuantity:     r.TrackQuantity,
+			Quantity:          r.Quantity,
+			ReservedQuantity:  r.ReservedQuantity,
+			AvailableQuantity: availableOf(r.Quantity, r.ReservedQuantity),
+			AlertThreshold:    r.AlertThreshold,
+			CostPrice:         r.CostPrice,
+			FreightPrice:      r.FreightPrice,
+			Status:            r.Status,
+			Remark:            r.Remark,
+			UpdatedAt:         r.UpdatedAt.Format(time.RFC3339),
+		})
+	}
+	return out, nil
+}
+
+func normalizeUUIDList(raw []string) ([]string, error) {
+	norm, err := bulkids.Normalize(raw)
+	if err != nil {
+		return nil, err
+	}
+	out := make([]string, 0, len(norm))
+	for _, id := range norm {
+		parsed, perr := uuid.Parse(id)
+		if perr != nil {
+			return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+		}
+		out = append(out, parsed.String())
+	}
+	return out, nil
 }
 
 func (s *Service) warehouseSKUList(ctx context.Context, filter inventorymodel.WarehouseSKUFilter, limit, offset int) ([]*inventorydto.WarehouseSKUResp, error) {
@@ -622,6 +708,73 @@ func (s *Service) LocateStockRow(ctx context.Context, projectID, variantID, ware
 		return "", nil
 	}
 	return e.ID, nil
+}
+
+// BatchSummariesByStockIDs 一次性批量查询当前页所有 stock_id 的批次摘要（零 N+1），供 SKU 管理列表批次列展示。
+func (s *Service) BatchSummariesByStockIDs(ctx context.Context, projectID string, stockIDs []string) (map[string]inventorydto.StockBatchSummary, error) {
+	out := make(map[string]inventorydto.StockBatchSummary, len(stockIDs))
+	if len(stockIDs) == 0 {
+		return out, nil
+	}
+	pid, err := s.resolveProjectID(ctx, projectID)
+	if err != nil {
+		return nil, err
+	}
+	clean := make([]string, 0, len(stockIDs))
+	seen := make(map[string]struct{}, len(stockIDs))
+	for _, raw := range stockIDs {
+		id := strings.TrimSpace(raw)
+		if id == "" {
+			continue
+		}
+		if _, dup := seen[id]; dup {
+			continue
+		}
+		seen[id] = struct{}{}
+		clean = append(clean, id)
+	}
+	if len(clean) == 0 {
+		return out, nil
+	}
+	rows, err := s.m.ListBatchesByStockIDs(ctx, pid, clean)
+	if err != nil {
+		return nil, err
+	}
+	// rows 已按 stock_id ASC, received_at DESC, create_time DESC 排序。
+	activeByStock := make(map[string][]inventorydto.InventoryBatchItemResp, len(clean))
+	for _, r := range rows {
+		if r == nil || r.StockID == "" {
+			continue
+		}
+		sum := out[r.StockID]
+		sum.StockID = r.StockID
+		if sum.LatestBatchNo == "" {
+			sum.LatestBatchNo = r.BatchNo
+			t := r.ReceivedAt
+			sum.LatestReceivedAt = &t
+		}
+		if r.Status == batchStatusActive && r.RemainingQuantity > 0 {
+			sum.ActiveBatchCount++
+			sum.TotalBatchRemaining += r.RemainingQuantity
+			sum.EarliestBatchNo = r.BatchNo
+			t := r.ReceivedAt
+			sum.EarliestReceivedAt = &t
+			activeByStock[r.StockID] = append(activeByStock[r.StockID], batchRowToResp(r))
+		}
+		out[r.StockID] = sum
+	}
+	// TopBatches 按 FIFO（最早入库优先）取前 3 条活跃批次，便于列表悬停查看出库顺序。
+	for sid, list := range activeByStock {
+		sum := out[sid]
+		n := len(list)
+		top := make([]inventorydto.InventoryBatchItemResp, 0, min(n, 3))
+		for i := n - 1; i >= 0 && len(top) < 3; i-- {
+			top = append(top, list[i])
+		}
+		sum.TopBatches = top
+		out[sid] = sum
+	}
+	return out, nil
 }
 
 func (s *Service) GetWarehouseSKU(ctx context.Context, req *inventorydto.GetWarehouseSKUReq) (res *inventorydto.WarehouseSKUResp, err error) {

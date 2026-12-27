@@ -13,6 +13,7 @@ func Tasks(svc *mediaservice.Service) []lifecycle.BackgroundTask {
 		return nil
 	}
 	return []lifecycle.BackgroundTask{
+		{Name: "media.optimization", Start: svc.StartOptimizationScheduler},
 		{Name: "media.reconcile", Start: func(ctx context.Context) func() {
 			return mediaservice.StartMediaReconcileScheduler(ctx, svc)
 		}},

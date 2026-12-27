@@ -20,6 +20,11 @@ type SyncRefsInput struct {
 }
 
 type MediaService interface {
+	OptimizationBoard(context.Context, *mediadto.OptimizationQuery) (*OptimizationBoard, error)
+	OptimizationStatus(context.Context, *mediadto.OptimizationQuery) (*OptimizationReport, error)
+	StartOptimization(context.Context, *mediadto.OptimizationStartReq) error
+	ControlOptimization(context.Context, *mediadto.OptimizationControlReq, string) error
+
 	Upload(ctx context.Context, file *multipart.FileHeader, categoryID *uint64) (*mediadto.AttachmentResp, error)
 
 	List(ctx context.Context, req *mediadto.ListReq) (*mediadto.ListResp, error)

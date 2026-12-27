@@ -1,8 +1,13 @@
 package productdto
 
 import (
-	productenums "go_wp/internal/module/product/enums"
+	"strings"
+	"unicode"
+	"unicode/utf8"
 
+	"github.com/google/uuid"
+
+	productenums "go_wp/internal/module/product/enums"
 	json "go_wp/pkg/jsonx"
 )
 
@@ -272,4 +277,32 @@ type OpenAPIProductPatchReq struct {
 	Metadata          json.RawMessage `json:"metadata"`
 	ClearDefaultPrice bool            `json:"clearDefaultPrice"`
 	ClearWeight       bool            `json:"clearWeight"`
+}
+
+// DraftCopyReq 只接受一组完整文案。缺失保留原值，禁止空字符串清空已有字段。
+type DraftCopyReq struct {
+	ProjectID      string  `json:"projectId" binding:"required,uuid"`
+	ProductID      string  `json:"productId" binding:"required,uuid"`
+	Revision       string  `json:"revision" binding:"required,len=64,hexadecimal"`
+	Subtitle       *string `json:"subtitle,omitempty" binding:"omitempty,max=200"`
+	SEOTitle       *string `json:"seoTitle,omitempty" binding:"omitempty,max=100"`
+	SEODescription *string `json:"seoDescription,omitempty" binding:"omitempty,max=320"`
+}
+
+func (r *DraftCopyReq) Validate() error {
+	invalid := productenums.Err(productenums.ErrInvalidParam)
+	if r == nil || uuid.Validate(r.ProjectID) != nil || uuid.Validate(r.ProductID) != nil || len(r.Revision) != 64 || strings.Trim(r.Revision, "0123456789abcdef") != "" {
+		return invalid
+	}
+	valid := func(value *string, limit int) bool {
+		return value != nil && *value != "" && *value == strings.TrimSpace(*value) && utf8.RuneCountInString(*value) <= limit && !strings.ContainsAny(*value, "<>") && strings.IndexFunc(*value, unicode.IsControl) < 0
+	}
+	if r.Subtitle != nil {
+		if !valid(r.Subtitle, 200) || r.SEOTitle != nil || r.SEODescription != nil {
+			return invalid
+		}
+	} else if !valid(r.SEOTitle, 100) || !valid(r.SEODescription, 320) {
+		return invalid
+	}
+	return nil
 }

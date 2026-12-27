@@ -28,9 +28,13 @@ type TransferRowResp struct {
 	RequestedAt    string `json:"requestedAt"`
 	ApprovedAt     string `json:"approvedAt"`
 	ApprovedName   string `json:"approvedName"`
-	RejectedAt     string `json:"rejectedAt"`
-	RejectedName   string `json:"rejectedName"`
-	RejectedReason string `json:"rejectedReason"`
+	RejectedAt       string  `json:"rejectedAt"`
+	RejectedName     string  `json:"rejectedName"`
+	RejectedReason   string  `json:"rejectedReason"`
+	ShippingCurrency string  `json:"shippingCurrency"`
+	ShippingCost     float64 `json:"shippingCost"`
+	ReturnedAt       string  `json:"returnedAt"`
+	ReturnedReason   string  `json:"returnedReason"`
 }
 
 type TransferPageResp struct {
@@ -42,11 +46,14 @@ type TransferPageResp struct {
 }
 
 type TransferItemResp struct {
-	ID        int64  `json:"id"`
-	StockID   string `json:"stockId"`
-	VariantID string `json:"variantId"`
-	SKUCode   string `json:"skuCode"`
-	Quantity  int    `json:"quantity"`
+	ID                  int64  `json:"id"`
+	StockID             string `json:"stockId"`
+	VariantID           string `json:"variantId"`
+	SKUCode             string `json:"skuCode"`
+	Quantity            int    `json:"quantity"`
+	ReceivedQuantity    int    `json:"receivedQuantity"`
+	DiscrepancyQuantity int    `json:"discrepancyQuantity"`
+	DiscrepancyReason   string `json:"discrepancyReason"`
 
 	ProductName  string `json:"productName"`
 	VariantLabel string `json:"variantLabel"`
@@ -79,6 +86,7 @@ type TransferResp struct {
 	CreateBy   int64 `json:"createBy"`
 	ShippedBy  int64 `json:"shippedBy"`
 	ReceivedBy int64 `json:"receivedBy"`
+	ReturnedBy int64 `json:"returnedBy"`
 }
 
 type TransferDetailResp struct {
@@ -93,6 +101,10 @@ type TransferDetailResp struct {
 
 type TransferStockOptionResp struct {
 	StockID string `json:"stockId"`
+
+	ProductID    string `json:"productId"`
+	ProductName  string `json:"productName"`
+	VariantLabel string `json:"variantLabel"`
 
 	Name      string `json:"name"`
 	SKUCode   string `json:"skuCode"`

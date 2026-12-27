@@ -127,6 +127,12 @@ func TestRefreshSiteFilesIsolatesSites(t *testing.T) {
 	}
 
 	svc := pubservice.NewService(db)
+	for _, path := range []string{"/", "/only-a"} {
+		writeSitemapActiveHTML(t, rootA, path, `<html><head><title>A</title></head><body></body></html>`)
+	}
+	for _, path := range []string{"/", "/only-b"} {
+		writeSitemapActiveHTML(t, rootB, path, `<html><head><title>B</title></head><body></body></html>`)
+	}
 	if err := svc.RefreshSiteFiles(ctx, projectID, "https://a.example", rootA, nil, "", "off", "single", ""); err != nil {
 		t.Fatalf("RefreshSiteFiles(siteA): %v", err)
 	}
@@ -171,6 +177,12 @@ func TestScheduleRefreshSiteFilesIsolatesSites(t *testing.T) {
 	}
 
 	svc := pubservice.NewService(db)
+	for _, path := range []string{"/", "/only-a"} {
+		writeSitemapActiveHTML(t, rootA, path, `<html><head><title>A</title></head><body></body></html>`)
+	}
+	for _, path := range []string{"/", "/only-b"} {
+		writeSitemapActiveHTML(t, rootB, path, `<html><head><title>B</title></head><body></body></html>`)
+	}
 	// 同时调度 A、B 两站，验证去抖 key 隔离不会互相吞掉。
 	svc.ScheduleRefreshSiteFiles(ctx, projectID, "https://a.example", rootA, nil, "", "off", "single", "")
 	svc.ScheduleRefreshSiteFiles(ctx, projectID, "https://b.example", rootB, nil, "", "off", "single", "")
@@ -196,5 +208,20 @@ func TestScheduleRefreshSiteFilesIsolatesSites(t *testing.T) {
 	wantB := []string{"https://b.example/", "https://b.example/only-b"}
 	if !slices.Equal(locsB, wantB) {
 		t.Fatalf("异步刷新 siteB sitemap 不符: got=%v want=%v", locsB, wantB)
+	}
+}
+
+func writeSitemapActiveHTML(t *testing.T, dir, path, body string) {
+	t.Helper()
+	rel := strings.Trim(path, "/")
+	if rel == "" {
+		rel = "index"
+	}
+	parent := filepath.Join(dir, filepath.FromSlash(rel))
+	if err := os.MkdirAll(parent, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(parent, "index.html"), []byte(body), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }

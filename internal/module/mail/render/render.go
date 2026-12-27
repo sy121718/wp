@@ -48,3 +48,8 @@ func (Renderer) TemplateNodeInner(view maildto.TemplateNodeInnerView) (string, e
 func (Renderer) TestMessage(lang, part string) (string, error) {
 	return templates.RenderFragmentForLang("mail_test_message", lang, struct{ Part string }{part})
 }
+
+// FormNotice 渲染表单收件通知的主题或正文。
+func (Renderer) FormNotice(lang string, view maildto.FormNoticeView) (string, error) {
+	return templates.RenderFragmentForLang("mail_form_notice", lang, view)
+}

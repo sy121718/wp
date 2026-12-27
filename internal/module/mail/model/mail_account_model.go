@@ -63,6 +63,7 @@ const (
 
 const (
 	LogStatusPending    = "pending"
+	LogStatusUnknown    = "unknown"
 	LogStatusSent       = "sent"
 	LogStatusDelivered  = "delivered"
 	LogStatusFailed     = "failed"

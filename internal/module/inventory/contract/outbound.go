@@ -20,6 +20,13 @@ type ReturnInboundDraft = inventorydto.CreateReturnInboundReq
 // ReturnInboundLine 是退货入库明细行（SKU × 数量 + 原出库成本快照）。
 type ReturnInboundLine = inventorydto.ReturnInboundCreateLine
 
+// OutboundOrderIDReq / OutboundOrderResp / OutboundOrderQuery / OutboundOrderPageResp
+// 是跨模块按契约读取出库单详情与列表的不可变 DTO 别名。
+type OutboundOrderIDReq = inventorydto.OutboundOrderIDReq
+type OutboundOrderResp = inventorydto.OutboundOrderResp
+type OutboundOrderQuery = inventorydto.OutboundOrderQuery
+type OutboundOrderPageResp = inventorydto.OutboundOrderPageResp
+
 // OutboundOrderFacts 是订单侧按 source_ref 回读的出库单事实（成本与运单）。
 type OutboundOrderFacts struct {
 	Status      string

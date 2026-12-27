@@ -29,7 +29,7 @@ func TestTierRespFreeShippingZero(t *testing.T) {
 }
 func TestTierRespKeepsFacts(t *testing.T) {
 	row := toTierResp(&membershipmodel.TierEntity{
-		ID: 7, Name: "黄金会员", ThresholdAmount: 100005,
+		ID: 7, Name: "黄金会员", ThresholdAmount: 100005, AutoUpgrade: true,
 	}, []*membershipmodel.EntitlementEntity{
 		{Kind: membershipenums.KindDiscount, ValueInt: 20},
 		{Kind: membershipenums.KindFreeShipping, ValueInt: 1},

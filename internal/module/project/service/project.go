@@ -457,22 +457,22 @@ func (s *Service) ShippingPolicyOf(ctx context.Context, projectID string) (polic
 	if id == "" {
 		return projectdto.ShippingPolicy{}, nil
 	}
-	e, gerr := s.Detail(ctx, &projectdto.DetailReq{ID: id})
-	if errors.Is(gerr, ErrProjectNotFound) {
-		logger.Scene("project").With("project", id).
-			Warn("读站点运费规则时工程不存在，本次结算按不收运费处理")
-		return projectdto.ShippingPolicy{}, nil
-	}
+	raw, gerr := s.model.ShippingSettings(ctx, id)
 	if gerr != nil {
 		return projectdto.ShippingPolicy{}, gerr
 	}
-	fields := projectdto.ParseSiteSettings(e.Settings)
+	var fields struct {
+		ShippingBaseFee       int64 `json:"shippingBaseFee"`
+		ShippingFreeThreshold int64 `json:"shippingFreeThreshold"`
+	}
+	if len(raw) > 0 {
+		if err := json.Unmarshal(raw, &fields); err != nil {
+			return projectdto.ShippingPolicy{}, err
+		}
+	}
 	policy, nerr := projectdto.NormalizeShippingPolicy(fields.ShippingBaseFee, fields.ShippingFreeThreshold)
 	if nerr != nil {
-
-		logger.Scene("project").With("project", id).Error(nerr,
-			"站点运费配置非法（负数或超上限），本次结算按不收运费处理；请到站点设置页改正")
-		return projectdto.ShippingPolicy{}, nil
+		return projectdto.ShippingPolicy{}, nerr
 	}
 	return policy, nil
 }

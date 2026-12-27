@@ -7,7 +7,7 @@ import (
 	"go_wp/pkg/web"
 )
 
-// ResearchHandle 是关键词研究页与直接拉取接口。
+// ResearchHandle 是关键词研究页与批次执行接口。
 type ResearchHandle struct {
 	svc *seoservice.Service
 }
@@ -24,10 +24,10 @@ func (h *ResearchHandle) Page(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 
-	return h.svc.KeywordsPage(c.Context(), query.Project)
+	return h.svc.KeywordsPage(c.Context(), query.Project, query.ID)
 }
 
-// Run 直接拉取一次 DataForSEO 结果。
+// Run 复用近期报告或经确认后发起研究。
 func (h *ResearchHandle) Run(c *web.Ctx) (any, error) {
 	req, err := binding.Form[seodto.ResearchRunReq](c)
 	if err != nil {

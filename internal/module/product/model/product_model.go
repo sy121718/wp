@@ -450,8 +450,8 @@ type CollectionFilter struct {
 
 	MinRating *float64
 
-	MinPrice *float64
-	MaxPrice *float64
+	MinPriceCents *int64
+	MaxPriceCents *int64
 
 	Options map[string][]string
 }
@@ -476,7 +476,12 @@ func whereJsonbAnyOrAll(q *gorm.DB, column string, ids []string, all bool) *gorm
 	conds := make([]string, 0, len(ids))
 	args := make([]any, 0, len(ids))
 	for _, id := range ids {
-		conds = append(conds, column+" @> jsonb_build_array(?::text)")
+		cond := column + " @> jsonb_build_array(?::text)"
+		if column == "category_ids" {
+			cond = "(primary_category_id = ? OR " + cond + ")"
+			args = append(args, id)
+		}
+		conds = append(conds, cond)
 		args = append(args, id)
 	}
 	return q.Where("("+strings.Join(conds, join)+")", args...)
@@ -536,7 +541,7 @@ func (m *Model) collectionQuery(tx *gorm.DB, ctx context.Context, f CollectionFi
 	if len(f.CategoryIDs) > 0 {
 		q = whereJsonbAnyOrAll(q, "category_ids", f.CategoryIDs, f.CategoryAll)
 	} else if f.CategoryID != "" {
-		q = q.Where("category_ids @> jsonb_build_array(?::text)", f.CategoryID)
+		q = whereJsonbAnyOrAll(q, "category_ids", []string{f.CategoryID}, false)
 	}
 	if len(f.TagIDs) > 0 {
 		q = whereJsonbAnyOrAll(q, "tag_ids", f.TagIDs, f.TagAll)
@@ -544,18 +549,29 @@ func (m *Model) collectionQuery(tx *gorm.DB, ctx context.Context, f CollectionFi
 		q = q.Where("tag_ids @> jsonb_build_array(?::text)", f.TagID)
 	}
 
-	if f.MinPrice != nil || f.MaxPrice != nil {
-		cond := "EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id AND v.enabled"
-		args := make([]any, 0, 2)
-		if f.MinPrice != nil {
-			cond += " AND v.price >= ?"
-			args = append(args, *f.MinPrice)
+	// 颜色、尺码、价格和优惠必须能在同一条启用规格上同时满足。
+	if f.MinPriceCents != nil || f.MaxPriceCents != nil || f.OnSale || len(f.Options) > 0 {
+		variant := tx.WithContext(ctx).Table("product_variants v").Select("1").
+			Where("v.product_id = products.id AND v.enabled")
+		if f.MinPriceCents != nil {
+			variant = variant.Where("v.price >= ?::numeric / 100", *f.MinPriceCents)
 		}
-		if f.MaxPrice != nil {
-			cond += " AND v.price <= ?"
-			args = append(args, *f.MaxPrice)
+		if f.MaxPriceCents != nil {
+			variant = variant.Where("v.price <= ?::numeric / 100", *f.MaxPriceCents)
 		}
-		q = q.Where(cond+")", args...)
+		if f.OnSale {
+			variant = variant.Where("v.compare_price > v.price")
+		}
+		for _, key := range sortedOptionKeys(f.Options) {
+			var alternatives []string
+			var args []any
+			for _, value := range f.Options[key] {
+				alternatives = append(alternatives, "v.option_values @> jsonb_build_object(?::text, ?::text)")
+				args = append(args, key, value)
+			}
+			variant = variant.Where("("+strings.Join(alternatives, " OR ")+")", args...)
+		}
+		q = q.Where("EXISTS (?)", variant)
 	}
 
 	if f.MinRating != nil {
@@ -565,30 +581,13 @@ func (m *Model) collectionQuery(tx *gorm.DB, ctx context.Context, f CollectionFi
 		q = q.Where("products.id IN (?)", rated)
 	}
 
-	if f.OnSale {
-		q = q.Where("EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id" +
-			" AND v.enabled AND v.compare_price IS NOT NULL AND v.compare_price > v.price)")
-	}
-
-	for _, key := range sortedOptionKeys(f.Options) {
-		values := f.Options[key]
-		conds := make([]string, 0, len(values))
-		args := make([]any, 0, len(values)*2)
-		for _, value := range values {
-			conds = append(conds,
-				"EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = products.id"+
-					" AND v.enabled AND v.option_values @> jsonb_build_object(?::text, ?::text))")
-			args = append(args, key, value)
-		}
-		q = q.Where("("+strings.Join(conds, " OR ")+")", args...)
-	}
 	return q
 }
 
 func (m *Model) ListForCollection(ctx context.Context, f CollectionFilter, limit, offset int) (list []*ProductEntity, err error) {
 
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
-		q := orderCollectionQuery(m.collectionQuery(tx, ctx, f), f.Order)
+		q := orderCollectionQuery(m.collectionQuery(tx, ctx, f), f)
 		if limit > 0 {
 			q = q.Limit(limit).Offset(offset)
 		}
@@ -665,8 +664,14 @@ func hydrateCollectionStatsTx(tx *gorm.DB, list []*ProductEntity, order string) 
 	return nil
 }
 
-func orderCollectionQuery(q *gorm.DB, order string) *gorm.DB {
-	switch order {
+func orderCollectionQuery(q *gorm.DB, f CollectionFilter) *gorm.DB {
+	// 指定商品保留作者顺序，在数据库分页前完成排序。全部 ID 使用一个绑定数组。
+	if len(f.IDs) > 0 && (f.Order == "" || f.Order == "default") {
+		return q.Order(clause.OrderBy{Expression: clause.Expr{
+			SQL: "array_position((?::text[])::uuid[], products.id)", Vars: []any{database.TextArray(f.IDs)},
+		}})
+	}
+	switch f.Order {
 	case "newest":
 		return q.Order("create_time DESC, id ASC")
 	case "oldest":
@@ -985,7 +990,7 @@ func (m *Model) ListByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, 
 	}
 	var rows []*ProductEntity
 	err := tx.WithContext(ctx).Model(&ProductEntity{}).
-		Select("id, project_id, name, subtitle, seo_title, seo_description, slug, default_image").
+		Select("id, project_id, name, subtitle, description, seo_title, seo_description, slug, default_image").
 		Where("project_id = ? AND id IN ?", projectID, ids).
 		Find(&rows).Error
 	return rows, err
@@ -1174,4 +1179,12 @@ func (m *Model) CreateDraftsTx(ctx context.Context, tx *gorm.DB, products []*Pro
 		return err
 	}
 	return tx.WithContext(ctx).CreateInBatches(variants, 100).Error
+}
+
+// PatchDraftCopyTx 只写锁定行的文案，不更新发布状态、价格或关联。
+func (m *Model) PatchDraftCopyTx(ctx context.Context, tx *gorm.DB, p *ProductEntity) (int64, error) {
+	res := tx.WithContext(ctx).Model(&ProductEntity{}).
+		Where("id = ? AND project_id = ? AND status = ? AND update_time = ?", p.ID, p.ProjectID, p.Status, p.UpdatedAt).
+		Updates(map[string]any{"subtitle": p.Subtitle, "seo_title": p.SEOTitle, "seo_description": p.SEODescription})
+	return res.RowsAffected, res.Error
 }

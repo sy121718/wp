@@ -19,6 +19,8 @@ import (
 	"go_wp/pkg/crypto"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
+	"go_wp/pkg/rls"
+	"gorm.io/gorm"
 )
 
 const researchRunListLimit = 20
@@ -66,7 +68,7 @@ type dfsTask struct {
 }
 
 // KeywordsPage 返回关键词研究页的数据。
-func (s *Service) KeywordsPage(ctx context.Context, projectID string) (*seodto.ResearchPageResp, error) {
+func (s *Service) KeywordsPage(ctx context.Context, projectID string, id int64) (*seodto.ResearchPageResp, error) {
 	if err := validateOptionalProject(projectID); err != nil {
 		return nil, err
 	}
@@ -78,6 +80,19 @@ func (s *Service) KeywordsPage(ctx context.Context, projectID string) (*seodto.R
 	resp := &seodto.ResearchPageResp{
 		Projects: projects, Selected: selected, Actions: researchCatalog,
 		Runs: []seodto.ResearchRunRow{}, Limit: 20, Country: "United States", Language: "en",
+	}
+	if id != 0 {
+		if id < 0 || selected == "" || selected != projectID {
+			return nil, seoenums.Err(seoenums.ErrResearchInvalid)
+		}
+		task, err := s.m.ResearchTaskByID(ctx, selected, id)
+		if err != nil {
+			return nil, err
+		}
+		resp.Result, err = s.savedResearch(ctx, selected, task)
+		if err != nil {
+			return nil, err
+		}
 	}
 	if selected == "" {
 		return resp, nil
@@ -93,11 +108,14 @@ func (s *Service) KeywordsPage(ctx context.Context, projectID string) (*seodto.R
 	return resp, nil
 }
 
-// RunResearch 直接调用 DataForSEO 并把结果落库；不做报价、预算或审批。
+// RunResearch 仅在用户确认且没有近期相同批次时调用付费接口。
 func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (*seodto.ResearchResultResp, error) {
 	params, card, err := normalizeResearchRequest(req)
 	if err != nil {
 		return nil, err
+	}
+	if req.ConfirmPaid != "1" {
+		return nil, seoenums.Err(seoenums.ErrPaidConfirm)
 	}
 	projectID := strings.TrimSpace(req.Project)
 	if !isValidUUID(projectID) {
@@ -113,10 +131,45 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 	}
 	started := s.now()
 	task := &seomodel.ResearchTask{
-		Provider: "dataforseo", Action: params.Action, Params: seomodel.RawJSON(rawParams),
+		ProjectID: projectID, Provider: seoenums.ProviderDataForSEO, Action: params.Action, Params: seomodel.RawJSON(rawParams),
 		Status: "running", Currency: "USD", StartedAt: started.UTC(),
 	}
-	if err := s.m.CreateResearchTask(ctx, projectID, task); err != nil {
+	saved, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (*seomodel.ResearchTask, error) {
+		if err := s.m.LockResearchProviderTx(tx, task.Provider); err != nil {
+			return nil, err
+		}
+		// 只比较实际发往供应商的条件，历史数据中可能含默认设备或无关字段。
+		ignored := []string{}
+		if !card.NeedsDevice {
+			ignored = append(ignored, "device")
+		}
+		if !card.NeedsKeywords {
+			ignored = append(ignored, "keywords")
+		}
+		if !card.NeedsTarget {
+			ignored = append(ignored, "target")
+		}
+		if card.ID == researchActionKeywordMetrics {
+			ignored = append(ignored, "limit")
+		}
+		found, err := s.m.RecentResearchTaskTx(tx, task, started.Add(-24*time.Hour), ignored)
+		if err != nil {
+			return nil, err
+		}
+		if found != nil {
+			if researchRunRowOf(found).CanView {
+				return found, nil
+			}
+			if started.Sub(found.StartedAt) < 10*time.Minute {
+				return nil, seoenums.Err(seoenums.ErrRepeatHold)
+			}
+		}
+		return nil, s.m.CreateResearchTaskTx(tx, task)
+	})
+	if err == nil && saved != nil {
+		return s.savedResearch(ctx, projectID, saved)
+	}
+	if err != nil {
 		return nil, err
 	}
 	fileLog := &researchCallLog{projectID: projectID, taskID: task.ID, action: params.Action}
@@ -177,6 +230,7 @@ func (s *Service) RunResearch(ctx context.Context, req *seodto.ResearchRunReq) (
 		costText = researchCostText(cost)
 	}
 	return &seodto.ResearchResultResp{
+		ProjectID: projectID, Country: params.Country, Language: params.Language, Device: params.Device, ObservedAt: task.StartedAt.UTC().Format(time.RFC3339),
 		RunID: task.ID, Action: params.Action, TitleKey: card.TitleKey,
 		TitleFallback: card.TitleFallback, Status: task.Status, Cost: costText,
 		CostKnown: costKnown, Currency: task.Currency, DurationMS: task.DurationMS,
@@ -193,6 +247,9 @@ func normalizeResearchRequest(req *seodto.ResearchRunReq) (researchParams, seodt
 		return researchParams{}, seodto.ResearchActionCard{}, seoenums.Err(seoenums.ErrResearchInvalid)
 	}
 	keywords := splitResearchKeywords(req.Keywords)
+	if !card.NeedsKeywords {
+		keywords = nil
+	}
 	if card.NeedsKeywords && len(keywords) == 0 {
 		return researchParams{}, seodto.ResearchActionCard{}, seoenums.Err(seoenums.ErrResearchInvalid)
 	}
@@ -213,19 +270,21 @@ func normalizeResearchRequest(req *seodto.ResearchRunReq) (researchParams, seodt
 	if country == "" {
 		country = "United States"
 	}
-	language := strings.TrimSpace(req.Language)
+	language := strings.ToLower(strings.TrimSpace(req.Language))
 	if language == "" {
 		language = "en"
 	}
-	device := strings.TrimSpace(req.Device)
-	if device == "" {
+	device := strings.ToLower(strings.TrimSpace(req.Device))
+	if !card.NeedsDevice {
+		device = ""
+	} else if device == "" {
 		device = "desktop"
 	}
 	if card.NeedsDevice && device != "desktop" && device != "mobile" {
 		return researchParams{}, seodto.ResearchActionCard{}, seoenums.Err(seoenums.ErrResearchInvalid)
 	}
 	limit := req.Limit
-	if limit <= 0 {
+	if limit <= 0 || card.ID == researchActionKeywordMetrics {
 		limit = 20
 	}
 	if limit > 100 {
@@ -243,11 +302,12 @@ func splitResearchKeywords(raw string) []string {
 	for _, field := range strings.FieldsFunc(raw, func(r rune) bool {
 		return r == '\n' || r == '\r' || r == ',' || r == '，'
 	}) {
-		value := strings.TrimSpace(field)
-		if value == "" || seen[value] || len([]rune(value)) > 200 {
+		value := strings.Join(strings.Fields(field), " ")
+		key := strings.ToLower(value)
+		if value == "" || seen[key] || len([]rune(value)) > 200 {
 			continue
 		}
-		seen[value] = true
+		seen[key] = true
 		out = append(out, value)
 	}
 	return out
@@ -557,6 +617,7 @@ func researchRow(action string, item map[string]any) map[string]any {
 			"volume":      dfsText(item, "keyword_info", "search_volume"),
 			"cpc":         dfsText(item, "keyword_info", "cpc"),
 			"competition": dfsText(item, "keyword_info", "competition"),
+			"updated":     dfsText(item, "keyword_info", "last_updated_time"),
 			"difficulty":  dfsText(item, "keyword_properties", "keyword_difficulty"),
 			"intent":      dfsText(item, "search_intent_info", "main_intent"),
 		}
@@ -628,7 +689,8 @@ func dfsText(value any, path ...string) string {
 		}
 		return "false"
 	default:
-		return fmt.Sprint(v)
+		// 未知对象不应被打印为单元格，否则可能夹带供应商原始字段。
+		return ""
 	}
 }
 
@@ -668,16 +730,24 @@ func researchOutput(params researchParams, rows []map[string]any, partial bool, 
 }
 
 func researchTable(action string, rows []map[string]any) seodto.ReportTable {
-	build := func(titleKey, fallback string, columns []seodto.ReportColumn, keys []string) seodto.ReportTable {
-		out := make([]seodto.ReportRow, 0, len(rows))
-		for _, row := range rows {
-			cells := make([]seodto.ReportCell, 0, len(keys))
-			for _, key := range keys {
-				cells = append(cells, reportTextCell(dfsText(row, key)))
-			}
-			out = append(out, reportRow(cells...))
+	table, keys := researchTableSchema(action)
+
+	out := make([]seodto.ReportRow, 0, len(rows))
+	for _, row := range rows {
+		cells := make([]seodto.ReportCell, 0, len(keys))
+		for _, key := range keys {
+			cells = append(cells, reportTextCell(dfsText(row, key)))
 		}
-		return reportTable(titleKey, fallback, columns, out)
+		out = append(out, reportRow(cells...))
+	}
+	table.Rows = out
+	return table
+}
+
+// researchTableSchema 是供应商指标列和历史只读投影共用的白名单。
+func researchTableSchema(action string) (seodto.ReportTable, []string) {
+	build := func(titleKey, fallback string, columns []seodto.ReportColumn, keys []string) (seodto.ReportTable, []string) {
+		return reportTable(titleKey, fallback, columns, nil), keys
 	}
 	switch action {
 	case researchActionKeywordMetrics:
@@ -685,8 +755,8 @@ func researchTable(action string, rows []map[string]any) seodto.ReportTable {
 			[]seodto.ReportColumn{
 				reportColumn("kwColKeyword", "关键词"), reportColumn("kwColVolume", "搜索量"),
 				reportColumn("kwColCpc", "CPC"), reportColumn("kwColComp", "竞争度"),
-				reportColumn("kwColDiff", "难度"), reportColumn("kwColIntent", "意图"),
-			}, []string{"keyword", "volume", "cpc", "competition", "difficulty", "intent"})
+				reportColumn("kwColDiff", "难度"), reportColumn("kwColIntent", "意图"), reportColumn("rptColUpdated", "供应商数据更新时间"),
+			}, []string{"keyword", "volume", "cpc", "competition", "difficulty", "intent", "updated"})
 	case researchActionRankedKeywords:
 		return build("kwTblRanked", "排名关键词",
 			[]seodto.ReportColumn{
@@ -697,8 +767,8 @@ func researchTable(action string, rows []map[string]any) seodto.ReportTable {
 		return build("kwTblSerp", "SERP 结果",
 			[]seodto.ReportColumn{
 				reportColumn("rptColPos", "排名"), reportColumn("kwColTitle", "标题"),
-				reportColumn("rptColURL", "URL"), reportColumn("kwColDomain", "域名"),
-			}, []string{"position", "title", "url", "domain"})
+				reportColumn("rptColURL", "URL"), reportColumn("kwColDomain", "域名"), reportColumn("kwColSeed", "种子词"),
+			}, []string{"position", "title", "url", "domain", "seed"})
 	case researchActionCompetitors:
 		return build("kwTblComp", "竞品域名",
 			[]seodto.ReportColumn{
@@ -719,7 +789,7 @@ func researchTable(action string, rows []map[string]any) seodto.ReportTable {
 func researchRunRowOf(task *seomodel.ResearchTask) seodto.ResearchRunRow {
 	card, _ := researchCardOf(task.Action)
 	row := seodto.ResearchRunRow{
-		ID: task.ID, Action: task.Action, TitleKey: card.TitleKey, TitleFallback: card.TitleFallback,
+		CanView: task.Status == "completed" || task.Status == "partial", ID: task.ID, Action: task.Action, TitleKey: card.TitleKey, TitleFallback: card.TitleFallback,
 		Status: task.Status, Currency: task.Currency, StartedAt: task.StartedAt.Format("2006-01-02 15:04"),
 		Error: task.Error,
 	}

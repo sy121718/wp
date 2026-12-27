@@ -149,6 +149,7 @@ type ReceiptsQueryReq struct {
 }
 
 type SeoAuditReq struct {
-	Project string `form:"project" binding:"required,uuid"`
-	SiteID  string `form:"siteId" binding:"required,uuid"`
+	Project  string `form:"project" binding:"required,uuid"`
+	SiteID   string `form:"siteId" binding:"required,uuid"`
+	MaxPages int    `form:"maxPages" binding:"omitempty,min=1,max=5000"`
 }

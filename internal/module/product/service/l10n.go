@@ -3,6 +3,7 @@ package productservice
 import (
 	"context"
 	"errors"
+	"strings"
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	productmodel "go_wp/internal/module/product/model"
@@ -64,12 +65,15 @@ func (p *L10nProvider) SlotsBatch(ctx context.Context, tx *gorm.DB, projectID st
 }
 
 func extractProductSlots(row *productmodel.ProductEntity) []l10n.SourceSlot {
-	out := make([]l10n.SourceSlot, 0, 6)
+	out := make([]l10n.SourceSlot, 0, 7)
 	if row.Name != "" {
 		out = append(out, l10n.SourceSlot{Path: "name", Text: row.Name, Kind: l10n.KindPlain})
 	}
 	if row.Subtitle != "" {
 		out = append(out, l10n.SourceSlot{Path: "subtitle", Text: row.Subtitle, Kind: l10n.KindText})
+	}
+	if body := descriptionHTML(row.Description); strings.TrimSpace(body) != "" {
+		out = append(out, l10n.SourceSlot{Path: "description", Text: body, Kind: l10n.KindHTML})
 	}
 	if row.SEOTitle != "" {
 		out = append(out, l10n.SourceSlot{Path: "seo/title", Text: row.SEOTitle, Kind: l10n.KindPlain})

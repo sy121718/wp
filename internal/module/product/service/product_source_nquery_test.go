@@ -13,12 +13,21 @@ import (
 	projectdto "go_wp/internal/module/project/dto"
 	"go_wp/pkg/builder/core"
 	"go_wp/pkg/l10n"
+	"go_wp/pkg/publish"
 	"go_wp/public/test/support"
 )
 
 type countingStore struct {
-	mu    sync.Mutex
-	calls int
+	mu        sync.Mutex
+	calls     int
+	snapshots int
+}
+
+func (c *countingStore) SnapshotFor(_ context.Context, _ string, _ []l10n.EntityRef, _ []string) (*publish.L10nSnapshot, error) {
+	c.mu.Lock()
+	c.snapshots++
+	c.mu.Unlock()
+	return nil, nil
 }
 
 func (c *countingStore) TranslateSources(ctx context.Context, projectID, lang string, items []l10n.SourceTranslation) (map[l10n.SourceTranslation]string, error) {
@@ -70,6 +79,9 @@ func TestCollectionRelatedTranslationQueryCountDoesNotGrowWithProducts(t *testin
 			t.Fatalf("取数失败：%v", err)
 		}
 		counts[n] = store.calls
+		if store.snapshots != 1 {
+			t.Fatalf("%d 件商品应合并为一次快照查询，实际 %d 次", n, store.snapshots)
+		}
 	}
 
 	t.Logf("查询次数：2 个商品 %d 次，8 个商品 %d 次", counts[2], counts[8])

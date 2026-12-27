@@ -106,7 +106,7 @@ func (m *Model) ListAttributesByIDs(ctx context.Context, ids []string, projectID
 func (m *Model) ListAttributesByProject(ctx context.Context, projectID string) (list []*ProductAttributeEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.WithContext(ctx).Model(&ProductAttributeEntity{}).
-			Order("sort ASC, create_time ASC, id ASC").Find(&list).Error
+			Where("project_id = ?", projectID).Order("sort ASC, create_time ASC, id ASC").Find(&list).Error
 	})
 	return list, err
 }

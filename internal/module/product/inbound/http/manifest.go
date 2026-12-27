@@ -16,6 +16,7 @@ func Manifest() modulekit.Manifest {
 			"product_price_adjustment_items",
 			"product_price_adjustments",
 			"product_ratings",
+			"product_purchase_rules",
 			"product_settings",
 			"product_tags",
 			"product_variants",

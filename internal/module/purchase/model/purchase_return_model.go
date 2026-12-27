@@ -36,6 +36,7 @@ type PurchaseReturnItemEntity struct {
 	ReturnID      string    `gorm:"column:return_id;not null"`
 	ProjectID     string    `gorm:"column:project_id;not null"`
 	ReceiptItemID *string   `gorm:"column:receipt_item_id"`
+	SourceBatchID *string   `gorm:"column:source_batch_id"`
 	SKUCode       string    `gorm:"column:sku_code;not null"`
 	Quantity      int       `gorm:"column:quantity;not null"`
 	UnitCost      *float64  `gorm:"column:unit_cost"`
@@ -47,6 +48,27 @@ func (PurchaseReturnItemEntity) TableName() string { return "inventory_purchase_
 
 func (m *Model) InsertPurchaseReturnTx(ctx context.Context, tx *gorm.DB, e *PurchaseReturnEntity) error {
 	return tx.WithContext(ctx).Create(e).Error
+}
+
+// GetPurchaseReturn 按主键读取工程内的一张采购退货单。
+func (m *Model) GetPurchaseReturn(ctx context.Context, projectID, returnID string) (*PurchaseReturnEntity, error) {
+	e := &PurchaseReturnEntity{}
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PurchaseReturnEntity{}).
+			Where("project_id = ? AND id = ?", projectID, returnID).First(e).Error
+	})
+	return e, err
+}
+
+// ListPurchaseReturnItems 列出某张退货单的全部退货行明细。
+func (m *Model) ListPurchaseReturnItems(ctx context.Context, projectID, returnID string) ([]*PurchaseReturnItemEntity, error) {
+	var list []*PurchaseReturnItemEntity
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Model(&PurchaseReturnItemEntity{}).
+			Where("project_id = ? AND return_id = ?", projectID, returnID).
+			Order("create_time ASC, id ASC").Find(&list).Error
+	})
+	return list, err
 }
 
 // ListReturnsByOrder 列出某采购单的退货单（详情页「附件与退货」页签用）。
@@ -67,18 +89,20 @@ func (m *Model) InsertPurchaseReturnItemsTx(ctx context.Context, tx *gorm.DB, ro
 	return tx.WithContext(ctx).Create(&rows).Error
 }
 
-// ReturnReceiptLine 保留实际收货仓与每次收货的冻结成本。
+// ReturnReceiptLine 保留实际收货仓、原收货行、批次与每次收货的冻结成本。
 type ReturnReceiptLine struct {
-	WarehouseID  string
-	SKUCode      string `gorm:"column:sku_code"`
-	Quantity     int
-	BaseUnitCost *float64
+	ID           string   `gorm:"column:id"`
+	WarehouseID  string   `gorm:"column:warehouse_id"`
+	SKUCode      string   `gorm:"column:sku_code"`
+	Quantity     int      `gorm:"column:quantity"`
+	BaseUnitCost *float64 `gorm:"column:base_unit_cost"`
+	BatchID      *string  `gorm:"column:batch_id"`
 }
 
 func (m *Model) ReturnReceiptLinesTx(ctx context.Context, tx *gorm.DB, projectID, orderID, status string) ([]ReturnReceiptLine, error) {
 	var rows []ReturnReceiptLine
 	err := tx.WithContext(ctx).Table("inventory_purchase_receipt_items AS i").
-		Select("r.warehouse_id, i.sku_code, i.quantity, i.base_unit_cost").
+		Select("i.id, r.warehouse_id, i.sku_code, i.quantity, i.base_unit_cost, i.batch_id").
 		Joins("JOIN inventory_purchase_receipts AS r ON r.id = i.receipt_id AND r.project_id = i.project_id").
 		Where("r.order_id = ? AND r.project_id = ? AND r.status = ?", orderID, projectID, status).
 		Order("i.create_time ASC, i.id ASC").Scan(&rows).Error

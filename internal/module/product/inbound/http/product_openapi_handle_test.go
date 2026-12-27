@@ -12,6 +12,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/openapi"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
@@ -116,4 +117,72 @@ func TestProductOpenAPIActingAsSKUPrice(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(403, 1)
+}
+
+func (s *productOpenAPIStub) DraftCopy(_ context.Context, q *productdto.DraftCopyReq, operator string, preview bool) (*openapi.Mutation, error) {
+	s.applyCalls++
+	return &openapi.Mutation{DryRun: preview, ID: q.ProductID, Summary: operator}, nil
+}
+
+func TestProductOpenAPIDraftCopy(t *testing.T) {
+	e, err := casbin.NewMemoryEnforcerForTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(casbin.InstallEnforcerForTest(e))
+	grant := func(path, method, code string) {
+		t.Helper()
+		if _, err := e.AddPolicy("32", path, method, code); err != nil {
+			t.Fatal(err)
+		}
+	}
+	const project = "df095735-4b1f-4b86-84fd-9e0fe702d9b9"
+	const id = "ff38e60c-0fe5-48fc-a09b-a4b0e0cdb101"
+	stub := &productOpenAPIStub{}
+	r := web.New(nil)
+	pageview.InstallOnRouter(r)
+	identity := &mw.OpenAPIIdentity{UserID: 32, Kind: "acting_as", ProjectID: project, Scopes: []string{"*"}, Delegate: mw.AuthzTarget{Obj: "/api/ai/chat", Act: "POST"}}
+	auth := mw.OpenAPIAuthMiddleware(productOpenAPIVerifier{id: identity})
+	setupProductOpenAPI(r.Group("/api/v1", auth, mw.CasbinMiddleware()).JSON(), stub)
+	check := func(fields string, want int) {
+		t.Helper()
+		raw := `{"projectId":"` + project + `","productId":"` + id + `","revision":"` + strings.Repeat("a", 64) + `",` + fields + `}`
+		req := httptest.NewRequest(http.MethodPost, "/api/v1/products/draft-copy?dryRun=true", strings.NewReader(raw))
+		req.Header.Set("Authorization", "Bearer tok")
+		req.Header.Set("Content-Type", "application/json")
+		rec := httptest.NewRecorder()
+		calls := stub.applyCalls
+		r.ServeHTTP(rec, req)
+		if rec.Code != want {
+			t.Fatalf("文案接口应返回 %d，实际 %d %s", want, rec.Code, rec.Body.String())
+		}
+		if want == 200 {
+			var envelope struct {
+				Data openapi.Mutation `json:"data"`
+			}
+			if err := json.Unmarshal(rec.Body.Bytes(), &envelope); err != nil || !envelope.Data.DryRun || envelope.Data.ID != id || envelope.Data.Summary != "32" || stub.applyCalls != calls+1 {
+				t.Fatalf("预演未保留身份、标识或预演语义 %v %s", err, rec.Body.String())
+			}
+		} else if stub.applyCalls != calls {
+			t.Fatal("拒绝的请求意外调用了业务服务")
+		}
+	}
+	const subtitle = `"subtitle":"轻便随身杯"`
+	const seo = `"seoTitle":"随身杯","seoDescription":"轻便随行"`
+	grant("/api/ai/chat", "POST", "ai:chat")
+	grant("/api/product/update", "POST", "product:update")
+	check(subtitle, 403)
+	grant("/api/product/get", "GET", "product:get")
+	check(subtitle, 200)
+	check(seo, 200)
+	for _, bad := range []string{subtitle + "," + seo, `"seoTitle":"缺少描述"`, `"subtitle":" "`, `"subtitle":"<img>"`, `"subtitle":"` + strings.Repeat("长", 201) + `"`} {
+		check(bad, 400)
+	}
+	identity.ProjectID = id
+	check(subtitle, 403)
+	identity.ProjectID = project
+	if _, err = e.RemovePolicy("32", "/api/product/update", "POST", "product:update"); err != nil {
+		t.Fatal(err)
+	}
+	check(seo, 403)
 }

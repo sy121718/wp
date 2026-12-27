@@ -13,6 +13,7 @@ import (
 )
 
 type seoOpenAPIService interface {
+	OpenAPIResearch(context.Context, *seodto.OpenAPIResearchQuery) (*seodto.OpenAPIResearchResp, error)
 	OpenAPIAudit(ctx context.Context, projectID string, runID int64) (*seodto.OpenAPIAuditResp, error)
 	SyncSitemap(ctx context.Context, projectID, rawURL string, siteID ...string) error
 }
@@ -54,4 +55,15 @@ func (h *seoOpenAPIHandle) SyncSitemap(c *web.Ctx) (any, error) {
 		return nil, err
 	}
 	return map[string]any{"projectId": req.ProjectID, "siteId": req.SiteID, "url": req.URL, "synced": true}, nil
+}
+
+func (h *seoOpenAPIHandle) Research(c *web.Ctx) (any, error) {
+	q, err := binding.Query[seodto.OpenAPIResearchQuery](c)
+	if err != nil {
+		return nil, err
+	}
+	if err = mw.RequireDelegateScope(c, q.ProjectID); err != nil {
+		return nil, err
+	}
+	return h.svc.OpenAPIResearch(c.Context(), q)
 }

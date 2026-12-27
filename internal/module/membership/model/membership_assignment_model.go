@@ -14,14 +14,15 @@ const (
 )
 
 type AssignmentEntity struct {
-	ID         int64     `gorm:"column:id;primaryKey"`
-	ProjectID  string    `gorm:"column:project_id"`
-	UserID     uint64    `gorm:"column:user_id"`
-	TierID     int64     `gorm:"column:tier_id"`
-	Source     string    `gorm:"column:source"`
-	AssignedAt time.Time `gorm:"column:assigned_at"`
-	CreateTime time.Time `gorm:"column:create_time"`
-	UpdateTime time.Time `gorm:"column:update_time"`
+	ID         int64      `gorm:"column:id;primaryKey"`
+	ProjectID  string     `gorm:"column:project_id"`
+	UserID     uint64     `gorm:"column:user_id"`
+	TierID     int64      `gorm:"column:tier_id"`
+	Source     string     `gorm:"column:source"`
+	AssignedAt time.Time  `gorm:"column:assigned_at"`
+	ExpiresAt  *time.Time `gorm:"column:expires_at"`
+	CreateTime time.Time  `gorm:"column:create_time"`
+	UpdateTime time.Time  `gorm:"column:update_time"`
 }
 
 func (AssignmentEntity) TableName() string { return "membership_assignments" }
@@ -36,20 +37,21 @@ func (m *Model) GetAssignmentTx(ctx context.Context, tx *gorm.DB, projectID stri
 	return &row, nil
 }
 
-func (m *Model) UpsertManualTx(ctx context.Context, tx *gorm.DB, projectID string, userID uint64, tierID int64) error {
-	return manualUpsertStmt(ctx, tx, projectID, userID, tierID).Error
+func (m *Model) UpsertManualTx(ctx context.Context, tx *gorm.DB, projectID string, userID uint64, tierID int64, expiresAt *time.Time) error {
+	return manualUpsertStmt(ctx, tx, projectID, userID, tierID, expiresAt).Error
 }
 
-func manualUpsertStmt(ctx context.Context, tx *gorm.DB, projectID string, userID uint64, tierID int64) *gorm.DB {
+func manualUpsertStmt(ctx context.Context, tx *gorm.DB, projectID string, userID uint64, tierID int64, expiresAt *time.Time) *gorm.DB {
 	now := time.Now()
 	row := &AssignmentEntity{
 		ProjectID: projectID, UserID: userID, TierID: tierID,
-		Source: SourceManual, AssignedAt: now, CreateTime: now, UpdateTime: now,
+		Source: SourceManual, AssignedAt: now, ExpiresAt: expiresAt, CreateTime: now, UpdateTime: now,
 	}
 	return tx.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns: []clause.Column{{Name: "project_id"}, {Name: "user_id"}},
 		DoUpdates: clause.Assignments(map[string]any{
 			"tier_id":     tierID,
+			"expires_at":  expiresAt,
 			"source":      SourceManual,
 			"assigned_at": now,
 			"update_time": now,
@@ -57,14 +59,14 @@ func manualUpsertStmt(ctx context.Context, tx *gorm.DB, projectID string, userID
 	}).Model(&AssignmentEntity{}).Create(row)
 }
 
-func (m *Model) AutoUserIDsTx(ctx context.Context, tx *gorm.DB, projectID string) (ids []uint64, err error) {
-	err = tx.WithContext(ctx).Model(&AssignmentEntity{}).Where("project_id=? AND source=?", projectID, SourceAuto).Pluck("user_id", &ids).Error
+func (m *Model) AssignmentUserIDsTx(ctx context.Context, tx *gorm.DB, projectID string) (ids []uint64, err error) {
+	err = tx.WithContext(ctx).Model(&AssignmentEntity{}).Where("project_id=?", projectID).Pluck("user_id", &ids).Error
 	return ids, err
 }
 
 func (m *Model) LockAssignmentsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []uint64) (rows []AssignmentEntity, err error) {
 	err = tx.WithContext(ctx).Clauses(clause.Locking{Strength: "UPDATE"}).
-		Select("user_id", "tier_id", "source").Where("project_id=? AND user_id IN ?", projectID, ids).
+		Where("project_id=? AND user_id IN ?", projectID, ids).
 		Order("user_id").Find(&rows).Error
 	return rows, err
 }
@@ -81,12 +83,15 @@ func autoUpsertStmt(ctx context.Context, tx *gorm.DB, rows []AssignmentEntity) *
 	now := time.Now()
 	for i := range rows {
 		rows[i].Source = SourceAuto
-		rows[i].AssignedAt, rows[i].CreateTime, rows[i].UpdateTime = now, now, now
+		if rows[i].AssignedAt.IsZero() {
+			rows[i].AssignedAt = now
+		}
+		rows[i].CreateTime, rows[i].UpdateTime = now, now
 	}
 	return tx.WithContext(ctx).Clauses(clause.OnConflict{
 		Columns:   []clause.Column{{Name: "project_id"}, {Name: "user_id"}},
-		DoUpdates: clause.AssignmentColumns([]string{"tier_id", "assigned_at", "update_time"}),
-		Where:     clause.Where{Exprs: []clause.Expression{clause.Expr{SQL: "membership_assignments.source <> ? AND membership_assignments.tier_id <> EXCLUDED.tier_id", Vars: []any{SourceManual}}}},
+		DoUpdates: clause.AssignmentColumns([]string{"tier_id", "source", "assigned_at", "expires_at", "update_time"}),
+		Where:     clause.Where{Exprs: []clause.Expression{clause.Expr{SQL: "(membership_assignments.source <> ? OR membership_assignments.expires_at <= EXCLUDED.assigned_at)", Vars: []any{SourceManual}}}},
 	}).Create(&rows)
 }
 

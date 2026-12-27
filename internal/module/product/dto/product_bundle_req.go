@@ -2,6 +2,7 @@ package productdto
 
 // BundleItemReq 是套装明细项请求。
 type BundleItemReq struct {
+	ExtraPriceCents   int64    `json:"extraPriceCents"`
 	ItemProductID     string   `json:"itemProductId" form:"itemProductId"`
 	Sort              int      `json:"sort" form:"sort"`
 	MinQty            int      `json:"minQty" form:"minQty"`
@@ -14,9 +15,10 @@ type BundleItemReq struct {
 
 // SaveBundleReq 是套装明细整体保存请求。
 type SaveBundleReq struct {
-	ProjectID string          `json:"projectId" form:"projectId"`
-	ProductID string          `json:"productId" form:"productId" binding:"required"`
-	Items     []BundleItemReq `json:"items" form:"-"`
+	PreserveVariantRules bool            `json:"-" form:"-"`
+	ProjectID            string          `json:"projectId" form:"projectId"`
+	ProductID            string          `json:"productId" form:"productId" binding:"required"`
+	Items                []BundleItemReq `json:"items" form:"-"`
 }
 
 // BundleItemResp 是套装明细项的页面视图。

@@ -18,6 +18,7 @@ type BundleItemEntity struct {
 	Sort              int             `gorm:"column:sort;not null"`
 	MinQty            int             `gorm:"column:min_qty;not null"`
 	MaxQty            *int            `gorm:"column:max_qty"`
+	ExtraPriceCents   int64           `gorm:"column:extra_price_cents"`
 	DefaultQty        int             `gorm:"column:default_qty;not null"`
 	Optional          bool            `gorm:"column:optional;not null"`
 	AllowedVariantIDs json.RawMessage `gorm:"column:allowed_variant_ids;type:jsonb;not null"`

@@ -3,6 +3,7 @@ package seoservice
 import (
 	"net/url"
 	"strings"
+	"unicode"
 	"unicode/utf8"
 
 	"golang.org/x/net/html"
@@ -18,6 +19,7 @@ type crawlParsedLink struct {
 	Resolved string
 	Internal bool
 	Anchor   string
+	NoFollow bool
 }
 
 type crawlParsedPage struct {
@@ -42,7 +44,7 @@ type crawlCanonicalEvidence struct {
 }
 
 // parseCrawlHTML 一次遍历提取标题、描述、canonical、robots、标题层级与可见文本。
-func parseCrawlHTML(document, baseURL string) *crawlParsedPage {
+func parseCrawlHTML(document, baseURL, userAgent string) *crawlParsedPage {
 	page := &crawlParsedPage{}
 	root, err := html.Parse(strings.NewReader(document))
 	if err != nil {
@@ -70,7 +72,7 @@ func parseCrawlHTML(document, baseURL string) *crawlParsedPage {
 					page.Title = normalizeCrawlSpace(textOfNode(node))
 				}
 			case "meta":
-				handleCrawlMeta(page, node)
+				handleCrawlMeta(page, node, userAgent)
 			case "link":
 				handleCrawlLink(page, node, inHead)
 			case "base":
@@ -113,7 +115,7 @@ func parseCrawlHTML(document, baseURL string) *crawlParsedPage {
 	return page
 }
 
-func handleCrawlMeta(page *crawlParsedPage, node *html.Node) {
+func handleCrawlMeta(page *crawlParsedPage, node *html.Node, userAgent string) {
 	name := strings.ToLower(strings.TrimSpace(crawlAttr(node, "name")))
 	content := crawlAttr(node, "content")
 	switch name {
@@ -121,11 +123,15 @@ func handleCrawlMeta(page *crawlParsedPage, node *html.Node) {
 		if page.Description == "" {
 			page.Description = normalizeCrawlSpace(content)
 		}
-	case "robots", "googlebot":
+	case "robots":
 		page.MetaRobots = append(page.MetaRobots, content)
 	case "viewport":
 		if strings.Contains(strings.ToLower(content), "width") {
 			page.Viewport = true
+		}
+	default:
+		if crawlAgentMatches(name, userAgent) {
+			page.MetaRobots = append(page.MetaRobots, content)
 		}
 	}
 }
@@ -173,6 +179,7 @@ func handleCrawlAnchor(page *crawlParsedPage, node *html.Node, base *url.URL, pa
 		Href: href, Resolved: resolvedStr,
 		Internal: strings.EqualFold(resolved.Host, pageHost),
 		Anchor:   normalizeCrawlSpace(textOfNode(node)),
+		NoFollow: crawlHasToken(crawlAttr(node, "rel"), "nofollow"),
 	})
 }
 
@@ -213,10 +220,12 @@ func normalizeCrawlSpace(value string) string {
 func splitCrawlDirectives(values []string) (noindex, nofollow bool) {
 	for _, value := range values {
 		for _, token := range strings.FieldsFunc(strings.ToLower(value), func(r rune) bool {
-			return r == ',' || r == ';' || r == ' ' || r == '\t' || r == '\n'
+			return r == ',' || r == ';' || unicode.IsSpace(r)
 		}) {
 			switch token {
-			case "noindex", "none":
+			case "none":
+				noindex, nofollow = true, true
+			case "noindex":
 				noindex = true
 			case "nofollow":
 				nofollow = true
@@ -224,4 +233,67 @@ func splitCrawlDirectives(values []string) (noindex, nofollow bool) {
 		}
 	}
 	return noindex, nofollow
+}
+
+func crawlHasToken(raw, token string) bool {
+	for _, value := range strings.Fields(raw) {
+		if strings.EqualFold(value, token) {
+			return true
+		}
+	}
+	return false
+}
+
+func crawlAgentMatches(name, userAgent string) bool {
+	if name == "" {
+		return false
+	}
+	for _, product := range strings.Fields(userAgent) {
+		product = strings.Trim(product, "();")
+		product, _, _ = strings.Cut(product, "/")
+		if strings.EqualFold(name, product) {
+			return true
+		}
+	}
+	return false
+}
+
+// crawlHeaderRobots 只交付当前爬虫适用的头指令；机器人作用域沿同一个头的后续逗号项延续。
+func crawlHeaderRobots(values []string, userAgent string) []string {
+	var selected []string
+	for _, value := range values {
+		applies := true
+		for _, part := range strings.Split(value, ",") {
+			part = strings.TrimSpace(part)
+			if name, rest, scoped := strings.Cut(part, ":"); scoped {
+				name = strings.ToLower(strings.TrimSpace(name))
+				switch name {
+				case "max-snippet", "max-image-preview", "max-video-preview", "unavailable_after":
+					// 这些冒号分隔的是指令值，不是机器人名。
+				default:
+					if crawlRobotScopeName(name) {
+						applies = crawlAgentMatches(name, userAgent)
+						part = strings.TrimSpace(rest)
+					}
+				}
+			}
+			if applies && part != "" {
+				selected = append(selected, part)
+			}
+		}
+	}
+	return selected
+}
+
+func crawlRobotScopeName(name string) bool {
+	if name == "" {
+		return false
+	}
+	for _, r := range name {
+		if (r >= 'a' && r <= 'z') || (r >= '0' && r <= '9') || r == '-' || r == '_' || r == '.' {
+			continue
+		}
+		return false
+	}
+	return true
 }

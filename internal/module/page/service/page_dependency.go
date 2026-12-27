@@ -177,7 +177,6 @@ func (s *Service) rebuildStale(ctx context.Context, ids []string, strict bool) (
 			}
 			continue
 		}
-		s.clearRebuildFailure(ctx, page)
 	}
 	if rebuilt > 0 {
 		logger.Scene("dependency").With("rebuilt", rebuilt).With("published", published).
@@ -375,15 +374,6 @@ func (s *Service) markRebuildFailure(ctx context.Context, page *pagemodel.PageEn
 	}
 	if err := s.model.MarkRebuildFailure(ctx, page.ProjectID, page.ID, stage, time.Now()); err != nil {
 		logger.Scene("dependency").With("page_id", page.ID).Error(err, "记录重建失败阶段失败（页面上的失败原因会缺失）")
-	}
-}
-
-func (s *Service) clearRebuildFailure(ctx context.Context, page *pagemodel.PageEntity) {
-	if page == nil {
-		return
-	}
-	if err := s.model.ClearRebuildFailure(ctx, page.ProjectID, page.ID); err != nil {
-		logger.Scene("dependency").With("page_id", page.ID).Error(err, "清除重建失败痕迹失败（该页可能继续显示上一次失败）")
 	}
 }
 

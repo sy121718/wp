@@ -63,6 +63,7 @@ func setupInventoryRoutes(api *web.Router, svc inventorycontract.InventoryServic
 	tg.POST("/reject", transferPages.RejectTransfer)
 	tg.POST("/ship", transferPages.ShipTransfer)
 	tg.POST("/receive", transferPages.ReceiveTransfer)
+	tg.POST("/return", transferPages.ReturnTransfer)
 	tg.POST("/cancel", transferPages.CancelTransfer)
 }
 
@@ -129,6 +130,7 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 	inventoryPages := NewHandle(svc, InventoryPagePorts{Projects: project, VariantOptions: variantOptions})
 
 	mw.GuardPageAs(pages.GET("/inventory/adjust", inventoryPages.InventoryAdjustPage).Fragment().Name("admin.inventory.adjust"), "/api/inventory/stock/change", http.MethodPost)
+	pages.GET("/inventory/adjust/batch", mw.PageAuthzAs("/api/inventory/stock/change", http.MethodPost), inventoryPages.InventoryBatchAdjustPage).Fragment().Name("admin.inventory.adjustBatch")
 	mw.GuardPageAs(pages.GET("/inventory/stock", inventoryPages.InventoryStockDetailPage).Name("admin.inventory.stock"), "/api/inventory/stock/change", http.MethodPost)
 
 	pages.GET("/inventory/warehouses", mw.PageAuthz("/api/inventory/warehouse/list"), inventoryPages.InventoryWarehousesPage).Name("admin.inventory.warehouses")
@@ -139,7 +141,12 @@ func setupInventoryPages(pages *web.Router, svc inventorycontract.InventoryServi
 	pages.GET("/inventory/reasons/new", mw.PageAuthzAs("/api/inventory/reason/create", "POST"), inventoryPages.InventoryReasonNewPage).Fragment().Name("admin.inventory.reasonsNew")
 	pages.GET("/inventory/reasons/edit", mw.PageAuthzAs("/api/inventory/reason/update", "POST"), inventoryPages.InventoryReasonEditPage).Fragment().Name("admin.inventory.reasonsEdit")
 
-	pages.Page().GET("/inventory/skus", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsPage).Name("admin.inventory.skus")
+	pages.Page().GET("/inventory/skus", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsWithBatchesPage).Name("admin.inventory.skus")
+	pages.JSON().GET("/inventory/batches/options", mw.CasbinMiddlewareForPathAs("/api/inventory/stock/list", http.MethodGet), inventoryPages.BatchOptionsJSON).Name("admin.inventory.batchesOptions")
+	pages.GET("/inventory/batches/drawer", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryBatchDrawerPage).Fragment().Name("admin.inventory.batchesDrawer")
+	pages.Page().GET("/inventory/reconcile", mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryReconcilePage).Name("admin.inventory.reconcile")
+	pages.POST("/inventory/reconcile/repair", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.RepairBatchMismatch).Name("admin.inventory.reconcileRepair")
+	pages.Stream().GET("/inventory/skus/export", web.NoStore, mw.PageAuthz("/api/inventory/stock/list"), inventoryPages.InventoryStockSKUsExport).Name("admin.inventory.skusExport")
 	pages.GET("/inventory/skus/new", mw.PageAuthzAs("/api/inventory/stock/ensure", "POST"), inventoryPages.InventoryStockSKUNewPage).Fragment().Name("admin.inventory.skusNew")
 	pages.GET("/inventory/skus/edit", mw.PageAuthzAs("/api/inventory/stock/change", "POST"), inventoryPages.InventoryStockSKUEditPage).Fragment().Name("admin.inventory.skusEdit")
 
@@ -183,6 +190,7 @@ func setupInventoryWritePages(pages *web.Router, inventoryPages *Handle) {
 	pages.POST("/inventory/warehouses/bulk-delete", mw.CasbinMiddlewareForPath("/api/inventory/warehouse/delete"), inventoryPages.InventoryWarehousesBulkDelete).Name("admin.inventory.warehousesBulkDelete")
 
 	pages.POST("/inventory/stock/change", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockChange).Name("admin.inventory.stockChange")
+	pages.POST("/inventory/stock/batch-change", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockBatchChange).Name("admin.inventory.stockBatchChange")
 	pages.POST("/inventory/external-sku", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryExternalSKUUpdate).Name("admin.inventory.externalSku")
 	pages.POST("/inventory/stock/tracking", mw.CasbinMiddlewareForPath("/api/inventory/stock/change"), inventoryPages.InventoryStockTrackingUpdate).Name("admin.inventory.stockTracking")
 	pages.POST("/inventory/stock/create", mw.CasbinMiddlewareForPath("/api/inventory/stock/ensure"), inventoryPages.InventoryStockCreate).Name("admin.inventory.stockCreate")
@@ -213,6 +221,7 @@ func setupInventoryTransferPages(pages *web.Router, svc inventorycontract.Invent
 	pages.GET("/inventory/return-inbound", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.ReturnInboundPage).Name("admin.inventory.returnInbound")
 	pages.GET("/inventory/outbound/ship-form", mw.PageAuthzAs("/api/inventory/outbound/ship", "POST"), outboundPages.OutboundShipForm).Fragment().Name("admin.inventory.outboundShipForm")
 	pages.POST("/inventory/outbound/ship", mw.CasbinMiddlewareForPath("/api/inventory/outbound/ship"), outboundPages.ShipOutbound).Name("admin.inventory.outboundShip")
+	pages.POST("/inventory/outbound/reverse", mw.CasbinMiddlewareForPath("/api/inventory/outbound/ship"), outboundPages.ReverseOutbound).Name("admin.inventory.outboundReverse")
 	// 只读详情挂在两个列表页各自的授权下：从哪个页面点开，就按那个页面的权限判。
 	pages.GET("/inventory/outbound/detail", mw.PageAuthz("/admin/inventory/outbound"), outboundPages.OutboundDetailForm).Fragment().Name("admin.inventory.outboundDetail")
 	pages.GET("/inventory/return-inbound/detail", mw.PageAuthz("/admin/inventory/return-inbound"), outboundPages.ReturnInboundDetailForm).Fragment().Name("admin.inventory.returnInboundDetail")
@@ -242,6 +251,9 @@ func setupTransferActionDrawers(pages *web.Router, h *Handle) {
 	pages.GET("/inventory/transfers/action/receive",
 		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/receive", http.MethodPost), read,
 		h.transferActionPage("receive")).Fragment().Name("admin.inventory.transfers.action.receive")
+	pages.GET("/inventory/transfers/action/return",
+		mw.CasbinMiddlewareForPathAs("/api/inventory/transfer/return", http.MethodPost), read,
+		h.transferActionPage("return")).Fragment().Name("admin.inventory.transfers.action.return")
 }
 
 // RegisterTaskHandlers 注册库存异步任务消费者（由组合根统一调用）。
@@ -274,6 +286,9 @@ func Manifest() modulekit.Manifest {
 			"inventory_outbound_order_items",
 			"inventory_return_inbounds",
 			"inventory_return_inbound_items",
+			"inventory_batches",
+			"inventory_batch_allocations",
+			"inventory_cost_adjustments",
 		},
 		I18nShards: []string{"inventory"},
 	}

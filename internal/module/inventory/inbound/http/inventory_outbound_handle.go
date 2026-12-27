@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"go_wp/internal/middleware/builtin"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
@@ -104,7 +105,7 @@ func (h *inventoryOutboundHandle) OutboundShipForm(c *web.Ctx) (any, error) {
 }
 
 // OutboundDetailForm 渲染已办结单据的只读详情抽屉：
-// 发包/验收动作只对 pending 出现，办结后仍需能回看单号、承运、运单与凭证。
+// 发包/验收动作只对 pending 出现，办结后仍需能回看单号、承运、凭证、批次消耗明细与冲销状态。
 func (h *inventoryOutboundHandle) OutboundDetailForm(c *web.Ctx) (any, error) {
 	q, err := binding.Query[inventorydto.OutboundOrderIDReq](c)
 	if err != nil {
@@ -114,9 +115,35 @@ func (h *inventoryOutboundHandle) OutboundDetailForm(c *web.Ctx) (any, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &inventorydto.OutboundFormResp{
+	resp := &inventorydto.OutboundFormResp{
 		SelectedProject: q.ProjectID, Outbound: detail,
-	}, nil
+	}
+	if bp, ok := h.svc.(inventoryBatchContract); ok {
+		allocs, adjs, isReversed, canReverse, berr := bp.OutboundBatchDetail(c.Context(), q.ProjectID, detail.ID, detail.Status)
+		if berr != nil {
+			return nil, berr
+		}
+		resp.BatchAllocations = allocs
+		resp.CostAdjustments = adjs
+		resp.IsReversed = isReversed
+		resp.CanReverse = canReverse
+	}
+	return resp, nil
+}
+
+// ReverseOutbound 对已发包且未冲销的出库单执行发货冲销（Action 协议）。
+func (h *inventoryOutboundHandle) ReverseOutbound(c *web.Ctx) error {
+	form, err := binding.Form[inventorydto.ReverseOutboundReq](c)
+	if err != nil {
+		return err
+	}
+	bp, ok := h.svc.(inventoryBatchContract)
+	if !ok {
+		return inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	form.OperatorID, form.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
+	_, err = bp.ReverseOutbound(c.Context(), form)
+	return err
 }
 
 // ReturnInboundDetailForm 退货入库单只读详情。
@@ -136,6 +163,7 @@ func (h *inventoryOutboundHandle) ShipOutbound(c *web.Ctx) error {
 	}
 
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)
+	form.OperatorID, form.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
 
 	_, err = h.svc.ShipOutbound(c.Context(), form)
 	return err
@@ -167,6 +195,7 @@ func (h *inventoryOutboundHandle) ReceiveReturnInbound(c *web.Ctx) error {
 	}
 
 	form.AttachmentIDs = append(form.AttachmentIDs, parseIDList(form.VouchersText)...)
+	form.OperatorID, form.OperatorName = builtin.CurrentUserIDText(c), builtin.OperatorName(c)
 
 	_, err = h.svc.ReceiveReturnInbound(c.Context(), form)
 	return err

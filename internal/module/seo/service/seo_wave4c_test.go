@@ -101,7 +101,7 @@ func TestWave4C_CrawlSkipsOverlongURLsAndCanonical(t *testing.T) {
 		<a href="https://example.com` + longPath + `">too long</a>
 		<a href="https://example.com/ok">ok</a>
 	</body></html>`
-	parsed := parseCrawlHTML(doc, "https://example.com/")
+	parsed := parseCrawlHTML(doc, "https://example.com/", "GoWP-Crawl/0.1")
 	if len(parsed.Links) != 1 || parsed.Links[0].Resolved != "https://example.com/ok" {
 		t.Fatalf("超长链接应被跳过，仅保留合法链接: %+v", parsed.Links)
 	}

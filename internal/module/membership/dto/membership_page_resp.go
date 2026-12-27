@@ -2,35 +2,15 @@ package membershipdto
 
 import (
 	projectcontract "go_wp/internal/module/project/contract"
-	"go_wp/pkg/pagination"
-	"go_wp/pkg/utils"
 )
-
-// MembershipAssignRow 是会员归属列表的一行事实。
-type MembershipAssignRow struct {
-	ID     int64
-	UserID uint64
-	// CustomerName/CustomerEmail 由客户读口一次性批量取回；取不到时为空，
-	// 模板回落到 userId（不隐藏行，避免把「查不到名字」误读成「没有归属」）。
-	CustomerName  string
-	CustomerEmail string
-	TierID        int64
-	TierName      string
-	Source        string
-	AssignedAt    utils.JSONTime
-}
 
 // MembershipTiersPageResp 是会员等级与权益整页的渲染数据。
 type MembershipTiersPageResp struct {
-	Title           string
 	Projects        []projectcontract.ProjectResp
 	SelectedProject string
 	Tiers           []*TierResp
 
 	HasTiers bool
-
-	KindFreeShippingValue string
-	KindDiscountValue     string
 }
 
 // MembershipTierFormDrawerResp 是会员等级新建/编辑抽屉的渲染数据。
@@ -39,27 +19,4 @@ type MembershipTierFormDrawerResp struct {
 	SelectedProject string
 	Tier            *TierResp
 	IsEdit          bool
-}
-
-// MembershipAssignmentsPageResp 是会员归属整页的渲染数据。
-type MembershipAssignmentsPageResp struct {
-	Title           string
-	Projects        []projectcontract.ProjectResp
-	SelectedProject string
-	TierOptions     []TierOption
-	FilterTier      int64
-	FilterTiers     []int64
-	FilterSource    string
-	FilterUser      uint64
-	HasFilter       bool
-	Rows            []MembershipAssignRow
-
-	Page  int
-	Total int64
-
-	SourceAuto   string
-	SourceManual string
-
-	RecalcAvailable bool
-	Pagination      pagination.Page
 }

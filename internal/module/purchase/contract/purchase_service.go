@@ -53,6 +53,7 @@ type PurchaseService interface {
 
 	// 采购退货：冻结单录错走更正，质量退回走退货（按原收货成本出库、冲减应付）。
 	PurchaseReturnPage(ctx context.Context, req *purchasedto.PurchaseReturnQuery, projectID string) (*purchasedto.PurchaseReturnPageResp, error)
+	PurchaseReturnDetail(ctx context.Context, projectID, returnID string) (*purchasedto.PurchaseReturnDetailResp, error)
 	SubmitPurchaseReturn(ctx context.Context, form *purchasedto.PurchaseReturnForm, operatorID, operatorName string) (string, error)
 	ListPurchaseHistory(ctx context.Context, req *purchasedto.ListPurchaseHistoryReq) (list []*purchasedto.PurchaseHistoryResp, err error)
 }

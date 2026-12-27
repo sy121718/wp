@@ -28,10 +28,11 @@ type CustomerListReq struct {
 
 	LockedOnly bool
 
-	UserIDs []int64
-	Page    int
-	Offset  int
-	Limit   int
+	UserIDs        []int64
+	ExcludeUserIDs []int64
+	Page           int
+	Offset         int
+	Limit          int
 }
 
 // SiteLocaleQuery 是访客面读写接口的查询串输入：只带界面语言。

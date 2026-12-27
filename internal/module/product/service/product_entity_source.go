@@ -10,6 +10,7 @@ import (
 
 	"gorm.io/gorm"
 
+	l10ncontract "go_wp/internal/module/l10n/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
@@ -246,9 +247,51 @@ func (s *Service) translateFields(ctx context.Context, lang string, entityType s
 	return values
 }
 
+// 商品文案只使用本商品已审槽位。按字段末段和原文匹配可能误用另一件商品
+// 或同一商品的 seo/description；缺译时保留源文，不向通用译文库回退。
+func (s *Service) translateProductCopy(ctx context.Context, lang string, batches []map[string]string) {
+	reader, ok := s.translator.(l10ncontract.SnapshotReader)
+	projectID := core.BuildProjectID(ctx)
+	if !ok || projectID == "" {
+		return
+	}
+	refs := make([]l10n.EntityRef, 0, len(batches))
+	for _, values := range batches {
+		if id := values["id"]; id != "" {
+			refs = append(refs, l10n.EntityRef{Type: l10n.EntityProduct, ID: id})
+		}
+	}
+	if len(refs) == 0 {
+		return
+	}
+	snapshot, err := reader.SnapshotFor(ctx, projectID, refs, []string{lang})
+	if err != nil || snapshot == nil {
+		return
+	}
+	for _, values := range batches {
+		for field, kind := range productCopyFields {
+			row, found := snapshot.Row(l10n.EntityProduct, values["id"], field, lang)
+			if !found || row.FieldKind != string(kind) || strings.TrimSpace(row.Text) == "" {
+				continue
+			}
+			hash, err := l10n.SourceHash(values[field], kind)
+			if err == nil && hash == row.SourceHash {
+				values[field] = row.Text
+			}
+		}
+	}
+}
+
+var productCopyFields = map[string]l10n.FieldKind{
+	"name": l10n.KindPlain, "subtitle": l10n.KindText, "description": l10n.KindHTML,
+}
+
 func (s *Service) translateFieldsBatch(ctx context.Context, lang, entityType string, batches []map[string]string) {
 	if lang == "" || s.translator == nil || len(batches) == 0 {
 		return
+	}
+	if entityType == productcontract.EntityTypeProduct {
+		s.translateProductCopy(ctx, lang, batches)
 	}
 	type workItem struct {
 		batchIdx int
@@ -262,7 +305,7 @@ func (s *Service) translateFieldsBatch(ctx context.Context, lang, entityType str
 			continue
 		}
 		for _, f := range productcontract.TranslatableFields(entityType) {
-			if f == "values" {
+			if f == "values" || (entityType == productcontract.EntityTypeProduct && productCopyFields[f] != "") {
 				continue
 			}
 			v, ok := values[f]

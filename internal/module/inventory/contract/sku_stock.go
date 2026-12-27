@@ -18,6 +18,7 @@ type Ref struct {
 // SKUAvailability 是某 SKU 的可售聚合事实（仅计启用且参与销售的仓）。
 type SKUAvailability struct {
 	SKUCode   string
+	Known     bool // false 表示没有完整的有限数量事实，不能把 Available 当成已跟踪的零。
 	Available int
 	Reserved  int
 	OnHand    int

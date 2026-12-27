@@ -10,6 +10,7 @@ import (
 )
 
 type MailService interface {
+	SendRecoveryEmailOnce(context.Context, *RecoveryMailInput) (NoticeOutcome, error)
 	// HasCipherSecret 报告 app.secret 是否已配置（决定账号密钥能否落库）。
 	HasCipherSecret() bool
 	CreateAccount(ctx context.Context, req *maildto.SaveAccountReq) (*maildto.AccountItem, error)

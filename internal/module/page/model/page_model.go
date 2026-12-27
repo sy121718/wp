@@ -42,7 +42,8 @@ type PageEntity struct {
 	ActiveArtifactID  *string         `gorm:"column:active_artifact_id"`
 	Stale             bool            `gorm:"column:stale;not null"`
 
-	InputVersion int64 `gorm:"column:input_version;not null"`
+	InputVersion    int64      `gorm:"column:input_version;not null"`
+	RebuildFailedAt *time.Time `gorm:"column:rebuild_failed_at"`
 
 	ExcludedLangs StringArray `gorm:"column:excluded_langs;type:text[]"`
 	DeletedAt     *time.Time  `gorm:"column:deleted_at"`
@@ -688,4 +689,24 @@ func (e *PageEntity) DraftDocumentFor(source json.RawMessage) json.RawMessage {
 		return source
 	}
 	return e.DraftDocument
+}
+
+// CandidatePathOccupiedTx 在目标站点同时核查草稿逻辑路径和各语言实际占用的路由。
+func (m *Model) CandidatePathOccupiedTx(tx *gorm.DB, projectID, siteID, path, excludePageID string, routes []string) (bool, error) {
+	drafts := tx.Model(&PageEntity{}).Where("project_id = ? AND site_id = ? AND deleted_at IS NULL AND lower(draft_path) = lower(?)", projectID, siteID, path)
+	if excludePageID != "" {
+		drafts = drafts.Where("id <> ?", excludePageID)
+	}
+	var n int64
+	if err := drafts.Limit(1).Count(&n).Error; err != nil || n > 0 || len(routes) == 0 {
+		return n > 0, err
+	}
+	q := tx.Model(&PageRouteEntity{}).Where("project_id = ? AND site_id = ? AND path IN ?", projectID, siteID, routes)
+	if excludePageID != "" {
+		q = q.Where("(page_id IS NULL OR page_id <> ?)", excludePageID)
+	}
+	if err := q.Limit(1).Count(&n).Error; err != nil {
+		return false, err
+	}
+	return n > 0, nil
 }

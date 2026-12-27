@@ -590,6 +590,7 @@ type WarehouseSKURow struct {
 type WarehouseSKUFilter struct {
 	ProjectID    string
 	ID           string
+	IDs          []string
 	WarehouseID  string
 	WarehouseIDs []string
 
@@ -623,6 +624,11 @@ func applyWarehouseSKUFilter(q *gorm.DB, f WarehouseSKUFilter) *gorm.DB {
 	}
 	if id := strings.TrimSpace(f.ID); id != "" {
 		q = q.Where("s.id = ?", id)
+	}
+	if ids := utils.MergeTrimmed("", f.IDs); len(ids) == 1 {
+		q = q.Where("s.id = ?", ids[0])
+	} else if len(ids) > 1 {
+		q = q.Where("s.id IN ?", ids)
 	}
 	if whs := utils.MergeTrimmed(f.WarehouseID, f.WarehouseIDs); len(whs) == 1 {
 		q = q.Where("s.warehouse_id = ?", whs[0])

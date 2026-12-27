@@ -159,3 +159,13 @@ func (h *Handle) FormInboxExport(c *web.Ctx) (web.Result, error) {
 	}
 	return web.Attachment("form-inbox.csv", "text/csv; charset=utf-8", data), nil
 }
+
+// FormNotificationRetry 传递可信操作人，恢复资格由服务核验。
+func (h *Handle) FormNotificationRetry(c *web.Ctx) error {
+	req, err := binding.Form[presentationdto.FormNotificationRetryReq](c)
+	if err != nil {
+		return err
+	}
+	req.OperatorID = builtin.CurrentUserIDText(c)
+	return h.svc.RetryFormNotification(c.Context(), req)
+}

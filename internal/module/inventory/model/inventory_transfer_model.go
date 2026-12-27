@@ -36,7 +36,12 @@ type TransferEntity struct {
 	RejectedAt   *time.Time `gorm:"column:rejected_at"`
 	RejectedName string     `gorm:"column:rejected_name;not null"`
 
-	RejectedReason string `gorm:"column:rejected_reason;not null"`
+	RejectedReason   string     `gorm:"column:rejected_reason;not null"`
+	ShippingCurrency string     `gorm:"column:shipping_currency;not null"`
+	ShippingCost     float64    `gorm:"column:shipping_cost;not null"`
+	ReturnedBy       int64      `gorm:"column:returned_by;not null"`
+	ReturnedAt       *time.Time `gorm:"column:returned_at"`
+	ReturnedReason   string     `gorm:"column:returned_reason;not null"`
 
 	RequestID  string    `gorm:"column:request_id;not null"`
 	CreateTime time.Time `gorm:"column:create_time;not null"`
@@ -46,12 +51,15 @@ type TransferEntity struct {
 func (TransferEntity) TableName() string { return "inventory_transfers" }
 
 type TransferItemEntity struct {
-	ID         int64   `gorm:"column:id;primaryKey"`
-	TransferID string  `gorm:"column:transfer_id;not null"`
-	StockID    string  `gorm:"column:stock_id;not null"`
-	VariantID  *string `gorm:"column:variant_id"`
-	SKUCode    string  `gorm:"column:sku_code;not null"`
-	Quantity   int     `gorm:"column:quantity;not null"`
+	ID                  int64   `gorm:"column:id;primaryKey"`
+	TransferID          string  `gorm:"column:transfer_id;not null"`
+	StockID             string  `gorm:"column:stock_id;not null"`
+	VariantID           *string `gorm:"column:variant_id"`
+	SKUCode             string  `gorm:"column:sku_code;not null"`
+	Quantity            int     `gorm:"column:quantity;not null"`
+	ReceivedQuantity    int     `gorm:"column:received_quantity;not null"`
+	DiscrepancyQuantity int     `gorm:"column:discrepancy_quantity;not null"`
+	DiscrepancyReason   string  `gorm:"column:discrepancy_reason;not null"`
 }
 
 func (TransferItemEntity) TableName() string { return "inventory_transfer_items" }
@@ -130,6 +138,20 @@ func (m *Model) ListTransferItemsTx(ctx context.Context, tx *gorm.DB, projectID,
 	return list, err
 }
 
+func (m *Model) UpdateTransferItemReceiptTx(ctx context.Context, tx *gorm.DB, projectID string, itemID int64,
+	receivedQty, discrepancyQty int, discrepancyReason string) error {
+	if serr := rls.ScopeTx(tx, projectID); serr != nil {
+		return serr
+	}
+	return tx.WithContext(ctx).Model(&TransferItemEntity{}).
+		Where("id = ?", itemID).
+		Updates(map[string]any{
+			"received_quantity":    receivedQty,
+			"discrepancy_quantity": discrepancyQty,
+			"discrepancy_reason":   discrepancyReason,
+		}).Error
+}
+
 func (m *Model) CreateTransferAttachmentsTx(ctx context.Context, tx *gorm.DB, projectID string,
 	rows []*TransferAttachmentEntity) (err error) {
 	if len(rows) == 0 {
@@ -201,9 +223,13 @@ type TransferListRow struct {
 	ApprovedBy     int64      `gorm:"column:approved_by"`
 	ApprovedAt     *time.Time `gorm:"column:approved_at"`
 	ApprovedName   string     `gorm:"column:approved_name"`
-	RejectedAt     *time.Time `gorm:"column:rejected_at"`
-	RejectedName   string     `gorm:"column:rejected_name"`
-	RejectedReason string     `gorm:"column:rejected_reason"`
+	RejectedAt       *time.Time `gorm:"column:rejected_at"`
+	RejectedName     string     `gorm:"column:rejected_name"`
+	RejectedReason   string     `gorm:"column:rejected_reason"`
+	ShippingCurrency string     `gorm:"column:shipping_currency"`
+	ShippingCost     float64    `gorm:"column:shipping_cost"`
+	ReturnedAt       *time.Time `gorm:"column:returned_at"`
+	ReturnedReason   string     `gorm:"column:returned_reason"`
 }
 
 func (m *Model) ListTransfers(ctx context.Context, f TransferListFilter, limit, offset int) (list []*TransferListRow, err error) {
@@ -213,6 +239,7 @@ func (m *Model) ListTransfers(ctx context.Context, f TransferListFilter, limit, 
 				"t.create_time, t.shipped_at, t.received_at, "+
 				"t.requested_by, t.requested_at, t.approved_by, t.approved_at, t.approved_name, "+
 				"t.rejected_at, t.rejected_name, t.rejected_reason, "+
+				"t.shipping_currency, t.shipping_cost, t.returned_at, t.returned_reason, "+
 				"fw.code AS from_code, fw.name AS from_name, "+
 				"tw.code AS to_code, tw.name AS to_name, "+
 				"COALESCE(i.item_count, 0) AS item_count, COALESCE(i.total_quantity, 0) AS total_quantity").

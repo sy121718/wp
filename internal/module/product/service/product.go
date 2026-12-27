@@ -907,6 +907,9 @@ func (s *Service) toResp(ctx context.Context, e *productmodel.ProductEntity) (re
 	resp := s.toListResp(e)
 	resp.ImageAlts = decodeStrings(e.ImageAlts)
 	resp.Description = json.Or(e.Description, "{}")
+	if e.Status == productenums.StatusDraft {
+		resp.DraftRevision = draftRevision(e)
+	}
 	resp.Subtitle = e.Subtitle
 	resp.Unit = e.Unit
 	resp.Weight = e.Weight

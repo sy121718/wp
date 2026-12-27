@@ -63,18 +63,16 @@ type JobModel struct {
 // NewJobModel 构造作业模型。
 func NewJobModel(db *gorm.DB) *JobModel { return &JobModel{db: db} }
 
-// InsertIgnoreTx 幂等入队：同一槽位同一源文的活动作业已存在时静默跳过。
-//
-// 返回 true 表示本次真的插入了一条作业（调用方据此计数与派发）。
-func (m *JobModel) InsertIgnoreTx(ctx context.Context, tx *gorm.DB, j Job) (bool, error) {
-	if j.ID == "" {
-		j.ID = uuid.NewString()
+// CreateBatchTx 同批作业一次落库，并发提交同一活动键只计入首次写入。
+func (m *JobModel) CreateBatchTx(ctx context.Context, tx *gorm.DB, jobs []Job) (int, error) {
+	if len(jobs) == 0 {
+		return 0, nil
 	}
-	if j.Status == "" {
-		j.Status = JobPending
+	for i := range jobs {
+		jobs[i].ID = uuid.NewString()
 	}
-	res := tx.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&j)
-	return res.RowsAffected > 0, res.Error
+	res := tx.WithContext(ctx).Clauses(clause.OnConflict{DoNothing: true}).Create(&jobs)
+	return int(res.RowsAffected), res.Error
 }
 
 // ClaimJobsTx 领取最多 limit 条待执行作业（行锁 + SKIP LOCKED，不重复领取）。

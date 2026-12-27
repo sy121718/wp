@@ -28,13 +28,29 @@ func (s *Service) AssignManual(ctx context.Context, req *membershipdto.AssignMan
 	if err = requireTier(req.TierID); err != nil {
 		return nil, err
 	}
+	if req.ExpiresAt != nil && !req.ExpiresAt.After(time.Now()) {
+		return nil, membershipenums.Err(membershipenums.ErrInvalidParam)
+	}
+	if s.users == nil {
+		return nil, membershipenums.Err(membershipenums.ErrRecalcUnavailable)
+	}
+	customer, uerr := s.users.GetBasic(ctx, req.UserID)
+	if uerr != nil {
+		return nil, uerr
+	}
+	if customer == nil {
+		return nil, membershipenums.Err(membershipenums.ErrNotFound)
+	}
 	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
+		if _, e := s.model.AssessmentTiersTx(ctx, tx, req.ProjectID); e != nil {
+			return e
+		}
 		// 对目标等级加 FOR UPDATE 锁，避免与 DeleteTier 并发形成 TOCTOU 产生孤儿归属。
-		tier, gerr := s.model.GetTierForUpdateTx(ctx, tx, req.ProjectID, req.TierID)
+		tier, gerr := s.model.GetTierTx(ctx, tx, req.ProjectID, req.TierID)
 		if gerr != nil {
 			return gerr
 		}
-		if uerr := s.model.UpsertManualTx(ctx, tx, req.ProjectID, req.UserID, req.TierID); uerr != nil {
+		if uerr := s.model.UpsertManualTx(ctx, tx, req.ProjectID, req.UserID, req.TierID, req.ExpiresAt); uerr != nil {
 			return uerr
 		}
 		row, rerr := s.model.GetAssignmentTx(ctx, tx, req.ProjectID, req.UserID)
@@ -52,42 +68,48 @@ func (s *Service) AssignManual(ctx context.Context, req *membershipdto.AssignMan
 	}
 	logger.Scene(errScene).
 		With("projectId", req.ProjectID).With("userId", req.UserID).With("tierId", req.TierID).
-		Info("会员归属已手工指定（自动重算不再覆盖）")
+		Info("会员等级已手工指定（未到期前保留）")
 	return res, nil
 }
 
-func (s *Service) UnlockManual(ctx context.Context, req *membershipdto.UnlockManualReq) (err error) {
-	if err = requireProject(req.ProjectID); err != nil {
+func (s *Service) UnlockManual(ctx context.Context, req *membershipdto.UnlockManualReq) error {
+	if err := requireProject(req.ProjectID); err != nil {
 		return err
 	}
-	if err = requireUser(req.UserID); err != nil {
+	if err := requireUser(req.UserID); err != nil {
 		return err
 	}
-	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
-
-		if _, gerr := s.model.GetAssignmentTx(ctx, tx, req.ProjectID, req.UserID); gerr != nil {
-			return gerr
+	return s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
+		tiers, err := s.model.AssessmentTiersTx(ctx, tx, req.ProjectID)
+		if err != nil {
+			return err
 		}
-		n, uerr := s.model.UnlockManualTx(ctx, tx, req.ProjectID, req.UserID)
-		if uerr != nil {
-			return uerr
+		def := pickDefaultTier(tiers)
+		if def == nil {
+			return membershipenums.Err(membershipenums.ErrDefaultTierMissing)
 		}
-		if n == 0 {
-			return membershipenums.ErrDetail(membershipenums.ErrManualNotLocked,
-				formatUser(req.UserID))
+		rows, err := s.model.LockAssignmentsTx(ctx, tx, req.ProjectID, []uint64{req.UserID})
+		if err != nil {
+			return err
 		}
-		return nil
+		if len(rows) == 0 {
+			return membershipenums.Err(membershipenums.ErrNotFound)
+		}
+		if rows[0].Source != membershipmodel.SourceManual {
+			return membershipenums.Err(membershipenums.ErrManualNotLocked)
+		}
+		now := time.Now()
+		stats, err := s.purchaseStats(ctx, tx, req.ProjectID, tiers, []uint64{req.UserID}, now)
+		if err != nil {
+			return err
+		}
+		if _, err = s.model.UnlockManualTx(ctx, tx, req.ProjectID, req.UserID); err != nil {
+			return err
+		}
+		row := evaluateAssignment(req.ProjectID, req.UserID, tiers, def, stats, nil, now)
+		_, err = s.model.UpsertAutoBatchTx(ctx, tx, []membershipmodel.AssignmentEntity{*row})
+		return err
 	})
-	if isNotFound(err) {
-		return membershipenums.ErrDetail(membershipenums.ErrNotFound, formatUser(req.UserID))
-	}
-	if err != nil {
-		return err
-	}
-	logger.Scene(errScene).
-		With("projectId", req.ProjectID).With("userId", req.UserID).
-		Info("会员归属已解除手工锁定（下次日结按消费额重算）")
-	return nil
 }
 
 func (s *Service) ListAssignments(ctx context.Context, req *membershipdto.ListAssignmentsReq) (list []*membershipdto.AssignmentResp, err error) {
@@ -178,13 +200,9 @@ func (s *Service) RecalcProject(ctx context.Context, req *membershipdto.RecalcPr
 }
 
 func (s *Service) recalcProject(ctx context.Context, projectID string) (res *membershipdto.RecalcResult, err error) {
-	if s.purchases == nil {
-		return nil, membershipenums.Err(membershipenums.ErrRecalcUnavailable)
-	}
-
 	result := &membershipdto.RecalcResult{}
 	err = s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		tiers, err := s.model.LockTiersTx(ctx, tx, projectID)
+		tiers, err := s.model.AssessmentTiersTx(ctx, tx, projectID)
 		if err != nil {
 			return err
 		}
@@ -192,22 +210,27 @@ func (s *Service) recalcProject(ctx context.Context, projectID string) (res *mem
 		if def == nil {
 			return membershipenums.ErrDetail(membershipenums.ErrDefaultTierMissing, projectID)
 		}
-		totals, err := s.purchases.SpentTotalsByUserTx(ctx, tx, projectID)
+		now := time.Now()
+		stats, err := s.purchaseStats(ctx, tx, projectID, tiers, nil, now)
 		if err != nil {
 			return err
 		}
-		automatic, err := s.model.AutoUserIDsTx(ctx, tx, projectID)
+		existingIDs, err := s.model.AssignmentUserIDsTx(ctx, tx, projectID)
 		if err != nil {
 			return err
 		}
-		ids := make([]uint64, 0, len(totals)+len(automatic))
-		for id := range totals {
-			ids = append(ids, id)
-		}
-		for _, id := range automatic {
-			if _, ok := totals[id]; !ok {
-				ids = append(ids, id)
+		seen := map[uint64]bool{}
+		for _, users := range stats {
+			for id := range users {
+				seen[id] = true
 			}
+		}
+		for _, id := range existingIDs {
+			seen[id] = true
+		}
+		ids := make([]uint64, 0, len(seen))
+		for id := range seen {
+			ids = append(ids, id)
 		}
 		sort.Slice(ids, func(i, j int) bool { return ids[i] < ids[j] })
 		result.Scanned = len(ids)
@@ -223,12 +246,17 @@ func (s *Service) recalcProject(ctx context.Context, projectID string) (res *mem
 			}
 			batch := make([]membershipmodel.AssignmentEntity, 0, len(group))
 			for _, id := range group {
-				tier := resolveSpendTier(tiers, def, totals[id])
-				if row, ok := existing[id]; ok && (row.Source == membershipmodel.SourceManual || row.TierID == tier.ID) {
+				var old *membershipmodel.AssignmentEntity
+				if found, ok := existing[id]; ok {
+					copy := found
+					old = &copy
+				}
+				row := evaluateAssignment(projectID, id, tiers, def, stats, old, now)
+				if !assignmentChanged(old, row) {
 					result.Skipped++
 					continue
 				}
-				batch = append(batch, membershipmodel.AssignmentEntity{ProjectID: projectID, UserID: id, TierID: tier.ID})
+				batch = append(batch, *row)
 			}
 			changed, err := s.model.UpsertAutoBatchTx(ctx, tx, batch)
 			if err != nil {
@@ -248,16 +276,6 @@ func (s *Service) recalcProject(ctx context.Context, projectID string) (res *mem
 	return result, nil
 }
 
-func resolveSpendTier(tiers []*membershipmodel.TierEntity, defaultTier *membershipmodel.TierEntity, spent int64) *membershipmodel.TierEntity {
-	if spent <= 0 {
-		return defaultTier
-	}
-	if tier := selectTierBySpend(tiers, spent); tier != nil {
-		return tier
-	}
-	return defaultTier
-}
-
 func (s *Service) RecalcReady() bool {
 	if s == nil {
 		return false
@@ -267,9 +285,6 @@ func (s *Service) RecalcReady() bool {
 
 func (s *Service) RecalcAllProjects(ctx context.Context) (total *membershipdto.RecalcResult, err error) {
 	total = &membershipdto.RecalcResult{}
-	if s.purchases == nil {
-		return total, membershipenums.Err(membershipenums.ErrRecalcUnavailable)
-	}
 	if s.projects == nil {
 		return total, membershipenums.Err(membershipenums.ErrProjectRequired)
 	}
@@ -301,12 +316,6 @@ func (s *Service) StartRecalcScheduler(ctx context.Context) func() {
 		return func() {}
 	}
 	if s == nil {
-		return func() {}
-	}
-	if s.purchases == nil {
-		logger.Scene(errScene).Warn(
-			"会员归属日结未启动：消费额批量只读端口（membershipcontract.PurchaseSource）尚未注入，" +
-				"归属重算整体不可用（启动层构造会员服务时传入订单的 PurchaseSource 后日结才会启动）")
 		return func() {}
 	}
 	if ctx == nil {

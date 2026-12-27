@@ -91,6 +91,9 @@ func TestRefreshSiteFilesWritesGroupedSitemap(t *testing.T) {
 	}
 
 	dir := t.TempDir()
+	for _, path := range []string{"/", "/blog/a"} {
+		writeSitemapActiveHTML(t, dir, path, `<html><head><title>Published</title></head><body></body></html>`)
+	}
 	svc := pubservice.NewService(db)
 	svc.Link(pubservice.PublicationLinkDeps{PagePathKinds: pageKindsStub{"/": "home", "/blog/a": "article"}})
 	if err := svc.RefreshSiteFiles(ctx, projectID, "https://e.com", dir, nil, "", "off", "split", ""); err != nil {
@@ -179,6 +182,7 @@ func TestRefreshSiteFilesExcludesRedirectsAndNonActive(t *testing.T) {
 	}
 
 	dir := t.TempDir()
+	writeSitemapActiveHTML(t, dir, "/live-page", `<html><head><title>Published</title></head><body></body></html>`)
 	svc := pubservice.NewService(db)
 	if err := svc.RefreshSiteFiles(ctx, projectID, "https://e.com", dir, nil, "", "off", "single", ""); err != nil {
 		t.Fatalf("RefreshSiteFiles: %v", err)

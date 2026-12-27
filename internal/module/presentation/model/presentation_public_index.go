@@ -2,10 +2,39 @@ package presentationmodel
 
 import (
 	"context"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	"go_wp/pkg/rls"
 	"gorm.io/gorm"
 	"strings"
 )
+
+type DetailPublicationRow struct {
+	SiteID, Lang, InstanceID, ActivePath, ArtifactHash string
+	Stale, PathPending                                 bool
+	ArtifactID, StoredHash                             *string
+}
+
+// DetailPublications 以站点和语言成对查询，避免按主版本指针推断其他语种。
+func (m *Model) DetailPublications(ctx context.Context, projectID, entityType, entityID string, targets []presentationcontract.PublicationTarget) ([]DetailPublicationRow, error) {
+	if len(targets) == 0 {
+		return nil, nil
+	}
+	pairs := make([][]any, len(targets))
+	for i, t := range targets {
+		pairs[i] = []any{t.SiteID, t.Lang}
+	}
+	return rls.InProjectScopeTx(ctx, m.db, projectID, func(tx *gorm.DB) ([]DetailPublicationRow, error) {
+		var rows []DetailPublicationRow
+		err := tx.Table(tableNamePresentationInstances+" AS i").
+			Select("i.site_id, i.id AS instance_id, i.stale, pp.lang, pp.active_path, pp.path_pending, pp.artifact_id, pp.artifact_hash, a.artifact_hash AS stored_hash").
+			Joins("JOIN "+tableNamePresentationPublications+" AS pp ON pp.presentation_id = i.id").
+			Joins("LEFT JOIN "+tableNamePresentationArtifacts+" AS a ON a.id = pp.artifact_id AND a.presentation_instance_id = i.id AND a.lang = pp.lang AND a.payload_state = 'available'").
+			Where("i.project_id = ? AND i.entity_type = ? AND i.entity_id = ? AND i.instance_role = ? AND i.deleted_at IS NULL", projectID, entityType, entityID, InstanceRoleDetail).
+			Where("(i.site_id, pp.lang) IN ?", pairs).
+			Find(&rows).Error
+		return rows, err
+	})
+}
 
 func (m *Model) ListPublicEntityPaths(ctx context.Context, projectID, entityType, lang string) (map[string]string, error) {
 	out := map[string]string{}

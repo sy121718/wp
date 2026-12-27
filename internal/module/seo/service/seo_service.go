@@ -24,6 +24,7 @@ import (
 
 // Service 是 SEO/流量外部连接的设置服务。
 type Service struct {
+	db           *gorm.DB
 	m            *seomodel.Model
 	cipherSecret string
 
@@ -67,6 +68,7 @@ type Service struct {
 func NewService(db *gorm.DB, cipherSecret string, projects projectcontract.ProjectLister) *Service {
 	bgCtx, bgCancel := context.WithCancel(context.Background())
 	return &Service{
+		db:           db,
 		m:            seomodel.New(db),
 		projects:     projects,
 		cipherSecret: cipherSecret,

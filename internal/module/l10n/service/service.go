@@ -8,11 +8,13 @@ import (
 
 	"gorm.io/gorm"
 
+	aicontract "go_wp/internal/module/ai/contract"
 	l10nenums "go_wp/internal/module/l10n/enums"
 	l10nmodel "go_wp/internal/module/l10n/model"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/rls"
 )
 
 // DependencyInvalidator 是发布失效端口（组合根接 *publish.Fanout）。
@@ -68,6 +70,7 @@ type Service struct {
 	locales     func(ctx context.Context, projectID string) (langs []string, defaultLang string, err error)
 
 	translator     l10n.SlotTranslator
+	experts        aicontract.MarketExperts
 	jobs           *l10nmodel.JobModel
 	settings       *l10nmodel.SettingModel
 	projectIDs     func(ctx context.Context) ([]string, error)
@@ -141,11 +144,12 @@ func (s *Service) invalidateEntity(ctx context.Context, entityType, entityID str
 func (s *Service) TranslatorReady() bool { return s != nil && s.translator != nil }
 
 // SetTranslator 由组合根在 AI 模块装配完成后注入（装配期一次写入，worker 启动在其后）。
-func (s *Service) SetTranslator(t l10n.SlotTranslator) {
+func (s *Service) SetTranslator(t l10n.SlotTranslator, experts aicontract.MarketExperts) {
 	if s == nil {
 		return
 	}
 	s.translator = t
+	s.experts = experts
 }
 
 // Model 暴露模型给同模块的装配代码。
@@ -209,7 +213,62 @@ func (s *Service) SnapshotFor(ctx context.Context, projectID string, refs []l10n
 			})
 		}
 	}
+	// 显式商品绑定直接消费冻结快照，必须与商品集合一样排除过期或不安全的长描述。
+	rows, err := s.currentProductHTML(ctx, projectID, rows)
+	if err != nil {
+		return nil, err
+	}
 	return publish.NewL10nSnapshot(rows), nil
+}
+
+func (s *Service) currentProductHTML(ctx context.Context, projectID string, rows []publish.L10nRow) ([]publish.L10nRow, error) {
+	seen := make(map[string]bool)
+	var ids []string
+	for _, row := range rows {
+		if row.EntityType == l10n.EntityProduct && row.SlotPath == "description" && !seen[row.EntityID] {
+			ids = append(ids, row.EntityID)
+			seen[row.EntityID] = true
+		}
+	}
+	if len(ids) == 0 {
+		return rows, nil
+	}
+	provider, _ := s.registry.ProviderOf(l10n.EntityProduct)
+	var slots map[string][]l10n.SourceSlot
+	if batch, ok := provider.(l10n.BatchSlotProvider); ok {
+		var err error
+		slots, err = rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (map[string][]l10n.SourceSlot, error) {
+			return batch.SlotsBatch(ctx, tx, projectID, ids)
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	hashes := make(map[string]string, len(ids))
+	for id, fields := range slots {
+		for _, field := range fields {
+			if field.Path == "description" && field.Kind == l10n.KindHTML {
+				if hash, err := l10n.SourceHash(field.Text, field.Kind); err == nil {
+					hashes[id] = hash
+				}
+			}
+		}
+	}
+	out := rows[:0]
+	for _, row := range rows {
+		if row.EntityType == l10n.EntityProduct && row.SlotPath == "description" {
+			if row.FieldKind != string(l10n.KindHTML) || row.SourceHash == "" || hashes[row.EntityID] != row.SourceHash {
+				continue
+			}
+			clean, err := l10n.SanitizeHTML(row.Text)
+			if err != nil || clean == "" {
+				continue
+			}
+			row.Text = clean
+		}
+		out = append(out, row)
+	}
+	return out, nil
 }
 
 func derefString(v *string) string {

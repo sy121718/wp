@@ -5,6 +5,28 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 )
 
+// MaxPublicationTargets 限制单次文件核验量，超限请求整体拒绝。
+const MaxPublicationTargets = 128
+
+type PublicationTarget struct {
+	SiteID, Lang string
+}
+
+const (
+	PublicationActive   = "active"
+	PublicationGuarded  = "guarded"
+	PublicationStale    = "stale"
+	PublicationMissing  = "missing"
+	PublicationMismatch = "mismatch"
+	PublicationUnknown  = "unknown"
+)
+
+type PublicationCheck struct {
+	SiteID, Lang string
+	// Path 仅在发布记录与实际激活产物核验一致时给出。
+	Path, State string
+}
+
 type PublishedInstanceLocator interface {
 	PublishedInstancePath(ctx context.Context, projectID, instanceID, lang string) (string, error)
 }

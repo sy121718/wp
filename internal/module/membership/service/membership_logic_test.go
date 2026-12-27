@@ -15,67 +15,7 @@ func tiersFixture() []*membershipmodel.TierEntity {
 	return []*membershipmodel.TierEntity{
 		{ID: 3, Name: "钻石", SortOrder: 3, ThresholdAmount: 500000},
 		{ID: 2, Name: "黄金", SortOrder: 2, ThresholdAmount: 100000},
-		{ID: 1, Name: "普通", SortOrder: 0, ThresholdAmount: 0, IsDefault: true},
-	}
-}
-
-func TestSelectTierBySpend(t *testing.T) {
-	tiers := tiersFixture()
-	cases := []struct {
-		name  string
-		spent int64
-		want  string
-	}{
-		{"零消费落在普通档", 0, "普通"},
-		{"差一分不满门槛", 99999, "普通"},
-		{"正好等于门槛", 100000, "黄金"},
-		{"中间值取低档", 250000, "黄金"},
-		{"等于高档门槛", 500000, "钻石"},
-		{"超过最高门槛仍是钻石", 900000, "钻石"},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			got := selectTierBySpend(tiers, tc.spent)
-			if got == nil {
-				t.Fatalf("spent=%d 应命中某个档", tc.spent)
-			}
-			if got.Name != tc.want {
-				t.Errorf("spent=%d → %s，期望 %s", tc.spent, got.Name, tc.want)
-			}
-		})
-	}
-}
-
-func TestSelectTierBySpendSortOrderBeatsThreshold(t *testing.T) {
-	tiers := []*membershipmodel.TierEntity{
-		{ID: 9, Name: "钻石", SortOrder: 9, ThresholdAmount: 1000},
-		{ID: 2, Name: "黄金", SortOrder: 2, ThresholdAmount: 100000},
-	}
-	if got := selectTierBySpend(tiers, 5000); got == nil || got.Name != "钻石" {
-		t.Errorf("排序在前的档应优先命中，实际 %+v", got)
-	}
-}
-
-func TestSelectTierBySpendReturnsNilWhenNothingMatches(t *testing.T) {
-	tiers := []*membershipmodel.TierEntity{
-		{ID: 3, Name: "钻石", SortOrder: 3, ThresholdAmount: 500000},
-		{ID: 2, Name: "黄金", SortOrder: 2, ThresholdAmount: 100000},
-	}
-	if got := selectTierBySpend(tiers, 10); got != nil {
-		t.Errorf("没有满足门槛的档时应返回 nil，实际 %+v", got)
-	}
-}
-
-func TestResolveSpendTierFallsBackToDefault(t *testing.T) {
-	tiers := []*membershipmodel.TierEntity{
-		{ID: 3, Name: "钻石", SortOrder: 3, ThresholdAmount: 500000},
-	}
-	def := &membershipmodel.TierEntity{ID: 1, Name: "普通", IsDefault: true}
-	if got := resolveSpendTier(tiers, def, 10); got == nil || got.ID != def.ID {
-		t.Errorf("达不到门槛时应回退默认等级，实际 %+v", got)
-	}
-	if got := resolveSpendTier(tiers, def, 600000); got == nil || got.ID != 3 {
-		t.Errorf("达到门槛时不该回退，实际 %+v", got)
+		{ID: 1, Name: "普通", SortOrder: 0, ThresholdAmount: 0, AutoUpgrade: false, IsDefault: true},
 	}
 }
 
@@ -176,17 +116,10 @@ func TestParameterValidation(t *testing.T) {
 
 func TestUniqueViolationOnDistinguishesIndexes(t *testing.T) {
 	nameErr := errors.New(`ERROR: duplicate key value violates unique constraint "uq_membership_tiers_name" (SQLSTATE 23505)`)
-	thresholdErr := errors.New(`ERROR: duplicate key value violates unique constraint "uq_membership_tiers_threshold" (SQLSTATE 23505)`)
 	defaultErr := errors.New(`ERROR: duplicate key value violates unique constraint "uq_membership_tiers_default" (SQLSTATE 23505)`)
 
 	if !uniqueViolationOn(nameErr, indexTierName) {
 		t.Errorf("名字索引未命中")
-	}
-	if uniqueViolationOn(nameErr, indexTierThreshold) {
-		t.Errorf("名字冲突不该命中门槛索引")
-	}
-	if !uniqueViolationOn(thresholdErr, indexTierThreshold) {
-		t.Errorf("门槛索引未命中")
 	}
 	if !uniqueViolationOn(defaultErr, indexTierDefault) {
 		t.Errorf("默认索引未命中")
@@ -204,7 +137,6 @@ func TestMapTierConflictMapsIndexNames(t *testing.T) {
 		want string
 	}{
 		{`duplicate key value violates unique constraint "uq_membership_tiers_name" (SQLSTATE 23505)`, membershipenums.ErrTierNameTaken},
-		{`duplicate key value violates unique constraint "uq_membership_tiers_threshold" (SQLSTATE 23505)`, membershipenums.ErrThresholdTaken},
 		{`duplicate key value violates unique constraint "uq_membership_tiers_default" (SQLSTATE 23505)`, membershipenums.ErrDefaultTierExists},
 	}
 	for _, tc := range cases {
@@ -253,14 +185,6 @@ func TestRecalcReadyReflectsPort(t *testing.T) {
 	var nilSvc *Service
 	if nilSvc.RecalcReady() {
 		t.Errorf("nil service 不该报告可用")
-	}
-}
-
-func TestRecalcProjectWithoutPortFailsExplicitly(t *testing.T) {
-	svc := &Service{}
-	_, err := svc.RecalcProject(nil, &membershipdto.RecalcProjectReq{ProjectID: "00000000-0000-0000-0000-000000000001"})
-	if err == nil || err.Error() != membershipenums.ErrRecalcUnavailable {
-		t.Fatalf("未注入端口应报 ErrRecalcUnavailable，实际 %v", err)
 	}
 }
 

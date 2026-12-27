@@ -69,6 +69,9 @@ type PurchaseDetailPageResp struct {
 	// Match 是三单对照（订购 / 到货 / 账单）；未取到时为 nil。
 	Match *ThreeWayMatchView
 
+	// Receipts 是本单已登记的收货明细行（含关联入库批次）。
+	Receipts []OrderReceiptItemView
+
 	// Bills 与 Payments 是关联本采购单的账单与付款明细。
 	Bills    []OrderBillView
 	Payments []OrderPaymentView
@@ -86,6 +89,20 @@ type PurchaseDetailPageResp struct {
 	Versions []CorrectionVersionView
 
 	ListQuery string
+}
+
+// OrderReceiptItemView 是采购单详情页展示的一条收货明细（含入库批次信息）。
+type OrderReceiptItemView struct {
+	ID            string
+	ReceiptCode   string
+	WarehouseName string
+	SKUCode       string
+	Quantity      int
+	UnitPrice     string
+	BaseUnitCost  string
+	BatchID       string
+	BatchNo       string
+	ReceivedAt    string
 }
 
 // CorrectionFieldView 是更正抽屉里的一个可改字段。
@@ -137,6 +154,8 @@ type OrderFinancePanelResp struct {
 
 // OrderReturnsPanelResp 包含采购单退货记录和关联凭证的去重数量。
 type OrderReturnsPanelResp struct {
+	SelectedProject string
+	OrderID         string
 	Returns         []OrderReturnView
 	AttachmentCount int
 }
@@ -242,12 +261,15 @@ type ThreeWayMatchView struct {
 	OverTolerance bool
 }
 
-// PurchaseReturnRow 是退货抽屉里可退的一行（带原收货成本与已收数量）。
+// PurchaseReturnRow 是退货抽屉里可退的一行（带原收货成本、已收数量及原收货批次线索）。
 type PurchaseReturnRow struct {
 	ReturnableQty int
 	SKUCode       string
 	ReceivedQty   int
 	BaseUnitCost  string
+	ReceiptItemID string
+	SourceBatchID string
+	SourceBatchNo string
 }
 
 // PurchaseReturnPageResp 是采购退货抽屉的渲染数据。
@@ -261,15 +283,58 @@ type PurchaseReturnPageResp struct {
 
 // OrderReturnView 是采购单的一行退货记录。
 type OrderReturnView struct {
-	ID           string
-	ReturnNo     string
-	WarehouseID  string
-	Currency     string
-	BaseCurrency string
-	BaseTotal    float64
-	Reason       string
-	OperatorName string
-	CreateTime   string
+	ID            string
+	ReturnNo      string
+	WarehouseID   string
+	WarehouseName string
+	Currency      string
+	BaseCurrency  string
+	BaseTotal     float64
+	Reason        string
+	OperatorName  string
+	CreateTime    string
+}
+
+// PurchaseReturnDetailResp 是采购退货只读详情抽屉的渲染数据。
+type PurchaseReturnDetailResp struct {
+	ID            string
+	ReturnNo      string
+	OrderID       string
+	OrderCode     string
+	SourceName    string
+	WarehouseID   string
+	WarehouseName string
+	Currency      string
+	BaseCurrency  string
+	OrigTotal     string
+	HasOrigTotal  bool
+	BaseTotal     string
+	FXRate        string
+	Reason        string
+	OperatorName  string
+	CreateTime    string
+	Attachments   []ReturnAttachmentView
+	Items         []PurchaseReturnDetailItemView
+}
+
+// ReturnAttachmentView 是退货单关联的一条凭证附件。
+type ReturnAttachmentView struct {
+	ID       int64
+	FileName string
+	URL      string
+	IsImage  bool
+}
+
+// PurchaseReturnDetailItemView 是退货单详情的一行明细。
+type PurchaseReturnDetailItemView struct {
+	ID            string
+	SKUCode       string
+	Quantity      int
+	ReceiptItemID string
+	SourceBatchID string
+	SourceBatchNo string
+	UnitCost      string
+	BaseAmount    string
 }
 
 // FinanceDrawerPageResp 是记账单 / 登记付款抽屉的渲染数据。

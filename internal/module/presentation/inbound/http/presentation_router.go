@@ -2,6 +2,7 @@ package presentationhttp
 
 import (
 	presentationenums "go_wp/internal/module/presentation/enums"
+	"net/http"
 	"time"
 
 	"go_wp/internal/middleware/builtin"
@@ -140,6 +141,7 @@ func (m *PresentationModule) Setup() {
 		inbox.GET("/pages/form-inbox", mw.PageAuthz("/admin/pages/form-inbox"), builtin.DataRuleContextMiddleware(), formHandle.FormInbox)
 		adminPages.SuccessFragment().POST("/pages/form-inbox/status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxUpdateStatus).OnSuccess("formStUpdated", "收件状态已更新")
 		adminPages.SuccessFragment().POST("/pages/form-inbox/bulk-status", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/status"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkStatus).OnSuccess("formStUpdated", "收件状态已更新")
+		adminPages.POST("/pages/form-inbox/notification-retry", mw.CasbinMiddlewareForPath("/admin/pages/form-inbox/notification-retry"), mw.CasbinMiddlewareForPathAs("/admin/pages/form-inbox", http.MethodGet), builtin.DataRuleContextMiddleware(), formHandle.FormNotificationRetry)
 		inbox.GET("/pages/form-inbox/export", mw.PageAuthz("/api/page/form-inbox/export"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxExport)
 		adminPages.SuccessFragment().POST("/pages/form-inbox/bulk-delete", mw.CasbinMiddlewareForPath("/api/page/delete"), builtin.DataRuleContextMiddleware(), formHandle.FormInboxBulkDelete).OnSuccess("MsgDeleteOk", "已删除")
 	}

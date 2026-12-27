@@ -1,0 +1,121 @@
+package presentationservice
+
+import (
+	"context"
+	"errors"
+	"slices"
+	"strings"
+	"testing"
+
+	pipeline "go_wp/internal/builder/publish"
+	blockcontract "go_wp/internal/module/block/contract"
+	"go_wp/pkg/builder"
+	"go_wp/pkg/builder/core"
+	json "go_wp/pkg/jsonx"
+	"go_wp/pkg/publish"
+)
+
+type articleRefRegistry struct {
+	core.EntitySourceRegistry
+	values map[string]string
+	calls  int
+}
+
+func (r *articleRefRegistry) ResolverFor(ctx context.Context, typ, id string) (core.ContentResolver, error) {
+	r.calls++
+	if core.BuildProjectID(ctx) != "project" || typ != "article" || id != "post" {
+		return nil, errors.New("文章工程或实体不符")
+	}
+	return stubEntitySrc{values: r.values}, nil
+}
+
+type articleRefBlocks struct {
+	blockcontract.BlockService
+	rows  []blockcontract.BlockResp
+	calls int
+}
+
+func (b *articleRefBlocks) List(_ context.Context, req *blockcontract.ListReq) ([]blockcontract.BlockResp, error) {
+	b.calls++
+	if req.ProjectID != "project" || req.ReuseMode != "global" {
+		return nil, errors.New("缺少全局块工程或复用方式限定")
+	}
+	return b.rows, nil
+}
+
+const visualArticleDoc = `{"settings":{"layout":{"mode":"full"}},"root":[{"id":"ad-body","type":"core.articleContent","props":{"dataMode":"current","showReadingBar":true}}]}`
+
+func TestPresentationVisualArticleSnapshot(t *testing.T) {
+	ctx := t.Context()
+	set, err := pipeline.ComponentSet()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reg := &articleRefRegistry{values: map[string]string{"article.bodyMode": "visual", "article.bodyBlockId": "body", "article.body": "不应回退"}}
+	blocks := &articleRefBlocks{rows: []blockcontract.BlockResp{
+		{ID: "body", ProjectID: "project", ReuseMode: "global", Version: 4, Document: json.RawMessage(`{"root":[{"id":"copy","type":"core.text","props":{"mode":"richtext","text":"<p>冻结的可视化正文</p>"}},{"id":"nested","type":"core.globalref","props":{"blockId":"inner"}}]}`)},
+		{ID: "inner", ProjectID: "project", ReuseMode: "global", Version: 2, Document: json.RawMessage(`{"root":[{"id":"nested-copy","type":"core.text","props":{"mode":"plaintext","text":"嵌套内容"}}]}`)},
+	}}
+	s := &Service{registry: reg, blocks: blocks}
+	frozen, err := s.freezeReferences(ctx, "project", "article", "post", []byte(visualArticleDoc))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(frozen.Blocks) != 2 || frozen.Blocks["body"].Version != 4 || frozen.Blocks["inner"].Version != 2 {
+		t.Fatalf("未冻结完整正文引用: %+v", frozen.Blocks)
+	}
+	blocks.rows = nil
+	ctx = pipeline.WithReferenceSnapshot(ctx, frozen)
+	for _, lang := range []string{"zh-CN", "en-US"} {
+		snapshot, err := s.freezeReferences(ctx, "project", "article", "post", []byte(visualArticleDoc))
+		if err != nil {
+			t.Fatal(err)
+		}
+		page, err := builder.ParsePage([]byte(visualArticleDoc))
+		if err != nil {
+			t.Fatal(err)
+		}
+		usage := &publish.CompileUsage{}
+		out, err := builder.Compile(page, builder.WithComponentSet(set), builder.WithBlockResolver(snapshot), builder.WithContentResolver(stubEntitySrc{values: reg.values}), builder.WithUsageRecorder(usage), builder.WithLanguage(lang), builder.WithCompileMode(builder.CompileModePublish))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out.HTML, "冻结的可视化正文") || !strings.Contains(out.HTML, "嵌套内容") || strings.Contains(out.HTML, "不应回退") || !slices.Contains(usage.BlockList(), "body") {
+			t.Fatalf("正文展开或依赖记录失败: %v %s", usage.BlockList(), out.HTML)
+		}
+	}
+	if reg.calls != 1 || blocks.calls != 1 {
+		t.Fatalf("文章和块快照应只读一次: %d/%d", reg.calls, blocks.calls)
+	}
+}
+
+func TestPresentationVisualArticleSnapshotScope(t *testing.T) {
+	for _, tc := range []struct {
+		name, mode, id, project, reuse string
+		reject                         bool
+	}{
+		{"普通正文保留旧块", "richtext", "body", "project", "global", false},
+		{"缺少正文标识", "visual", "", "project", "global", true},
+		{"正文块不存在", "visual", "absent", "project", "global", true},
+		{"跨工程", "visual", "body", "other", "global", true},
+		{"非全局块", "visual", "body", "project", "template", true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reg := &articleRefRegistry{values: map[string]string{"article.bodyMode": tc.mode, "article.bodyBlockId": tc.id}}
+			blocks := &articleRefBlocks{rows: []blockcontract.BlockResp{{ID: "body", ProjectID: tc.project, ReuseMode: tc.reuse, Document: json.RawMessage(`{"root":[]}`)}}}
+			s := &Service{registry: reg, blocks: blocks}
+			_, err := s.freezeReferences(t.Context(), "project", "article", "post", []byte(visualArticleDoc))
+			if (err != nil) != tc.reject || err != nil && !strings.Contains(err.Error(), "ad-body") {
+				t.Fatalf("正文引用结果不符: %v", err)
+			}
+			if !tc.reject && blocks.calls != 0 {
+				t.Fatal("普通正文不应读取留存的旧块")
+			}
+		})
+	}
+	reg := &articleRefRegistry{}
+	s := &Service{registry: reg}
+	if _, err := s.freezeReferences(t.Context(), "project", "article", "post", []byte(strings.Replace(visualArticleDoc, "current", "static", 1))); err != nil || reg.calls != 0 {
+		t.Fatalf("静态示例不应解析当前文章: %v", err)
+	}
+}

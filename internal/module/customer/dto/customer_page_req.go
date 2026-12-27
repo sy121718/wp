@@ -99,3 +99,9 @@ type CustomerRfmPageQuery struct {
 	Page    int    `form:"page"`
 	Limit   int    `form:"limit"`
 }
+
+// CustomerMembershipEditQuery 指向当前工程内待调整等级的客户。
+type CustomerMembershipEditQuery struct {
+	ID      uint64 `form:"id" binding:"required,gt=0" validate:"required,gt=0"`
+	Project string `form:"project" binding:"required" validate:"required"`
+}

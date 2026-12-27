@@ -1,0 +1,55 @@
+package securityhttp
+
+import (
+	"errors"
+	securityenums "go_wp/internal/module/security/enums"
+	securityservice "go_wp/internal/module/security/service"
+	"go_wp/pkg/geoip"
+	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/view"
+	"go_wp/pkg/waf"
+	"go_wp/pkg/web"
+	"sync/atomic"
+)
+
+// Observer 先于路由注册挂载，装配结束前一次性接入成品服务。
+type Observer struct {
+	engine  *waf.Engine
+	service atomic.Pointer[securityservice.Service]
+	geoIP   *geoip.Reader
+}
+
+func NewObserver(engine *waf.Engine, locator *geoip.Reader) *Observer {
+	return &Observer{engine: engine, geoIP: locator}
+}
+func (o *Observer) Link(svc *securityservice.Service) error {
+	if svc == nil || !o.service.CompareAndSwap(nil, svc) {
+		return errors.New("security: 观察服务必须且只能接线一次")
+	}
+	return nil
+}
+
+func (o *Observer) Middleware() web.Middleware {
+	return func(c *web.Ctx) {
+		svc := o.service.Load()
+		if svc == nil || o.engine == nil {
+			view.FailScene(c, "security", securityenums.Err(securityenums.ErrNotReady))
+			c.Abort()
+			return
+		}
+		route := c.FullPath()
+		// 这些是 StaticFS 与探针注册的精确模式，不按请求后缀猜测静态资源。
+		switch route {
+		case "/static/{path...}", "/storage/{path...}", "/livez", "/readyz":
+			c.Next()
+			return
+		}
+		if route == "" {
+			route = "__unmatched__"
+		}
+		clientIP := c.ClientIP()
+		result := o.engine.Inspect(c.Request(), waf.Metadata{RequestID: mw.RequestID(c), Route: route, ClientIP: clientIP, CountryCode: o.geoIP.CountryCode(clientIP)})
+		svc.Record(result)
+		c.Next()
+	}
+}

@@ -116,6 +116,20 @@ func (s *Service) rebuildPage(ctx context.Context, plan *pageRebuildPlan) (rebui
 		}
 		published++
 	}
+	// 队列可能只重建一个语种，收尾必须按整页所需语种核对。
+	if len(errs) == 0 && !manual && rebuilt > 0 && plan.Page.RebuildFailedAt != nil {
+		var required []string
+		if published > 0 {
+			langs, lerr := s.publishLangsOf(ctx, plan.Page.ProjectID)
+			if lerr != nil {
+				return rebuilt, published, lerr
+			}
+			required = pageExcludedFiltered(langs, plan.Page)
+		}
+		if ferr := s.model.FinishRebuild(ctx, plan.Page, required); ferr != nil {
+			return rebuilt, published, ferr
+		}
+	}
 	return rebuilt, published, errors.Join(errs...)
 }
 

@@ -100,7 +100,7 @@ func (m *Model) TagSlugExistsTx(ctx context.Context, tx *gorm.DB, projectID, slu
 
 func (m *Model) ListTags(ctx context.Context, projectID, kind, keyword string, limit, offset int) (list []*ProductTagEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&ProductTagEntity{})
+		q := tx.WithContext(ctx).Model(&ProductTagEntity{}).Where("project_id = ?", projectID)
 		if kind != "" {
 			q = q.Where("kind = ?", kind)
 		}

@@ -261,6 +261,25 @@ func (h *Handle) CancelTransfer(c *web.Ctx) error {
 	return err
 }
 
+type transferReturner interface {
+	ReturnTransfer(ctx context.Context, req *inventorydto.TransferReturnReq) (*inventorydto.TransferResp, error)
+}
+
+// ReturnTransfer 处理在途调拨单异常退回源仓（Action 协议）。
+func (h *Handle) ReturnTransfer(c *web.Ctx) error {
+	req, err := binding.Form[inventorydto.TransferReturnReq](c)
+	if err != nil {
+		return err
+	}
+	req.OperatorID, req.OperatorName = transferOperatorOf(c)
+	ret, ok := h.transfers.(transferReturner)
+	if !ok {
+		return enums.Err(enums.ErrInvalidParams)
+	}
+	_, err = ret.ReturnTransfer(c.Context(), req)
+	return err
+}
+
 // InventoryTransfersBulkApprove 批量审批通过调拨单。
 func (h *Handle) InventoryTransfersBulkApprove(c *web.Ctx) error {
 	form, err := binding.Form[inventorydto.TransferBulkReq](c)
@@ -311,6 +330,7 @@ func transferStatusOptions() []inventorydto.OptionResp {
 		{Value: "pending"},
 		{Value: "in_transit"},
 		{Value: "completed"},
+		{Value: "returned"},
 		{Value: "rejected"},
 		{Value: "cancelled"},
 	}

@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/publish"
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	mediacontract "go_wp/internal/module/media/contract"
 	pagedto "go_wp/internal/module/page/dto"
@@ -33,12 +34,13 @@ import (
 
 // 页面文档：创建、详情、草稿保存、修订、列表与删除。
 
-func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *pagedto.PageResp, err error) {
-	if req == nil {
-		return nil, ErrInvalidParam
+// prepareCreate 供预演与实际创建共同使用。预演不锁定站点、蓝图版本或路径。
+func (s *Service) prepareCreate(ctx context.Context, req *pagedto.CreateReq) (*pagemodel.PageEntity, json.RawMessage, error) {
+	if s == nil || req == nil {
+		return nil, nil, ErrInvalidParam
 	}
-	if err = s.requireProject(ctx, req.ProjectID); err != nil {
-		return nil, err
+	if err := s.requireProject(ctx, req.ProjectID); err != nil {
+		return nil, nil, err
 	}
 	contentTargetType := strings.TrimSpace(req.ContentTargetType)
 	if contentTargetType == "" {
@@ -54,15 +56,21 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 			}
 		}
 	}
-	if err = validateKind(req.Kind, contentTargetType, req.ContentTargetID); err != nil {
-		return nil, err
+	if err := validateKind(req.Kind, contentTargetType, req.ContentTargetID); err != nil {
+		return nil, nil, err
+	}
+
+	for _, id := range []*string{req.ContentTargetID, normalizeSourceArticleID(req.SourceArticleID)} {
+		if id != nil && uuid.Validate(*id) != nil {
+			return nil, nil, ErrInvalidParam
+		}
 	}
 
 	initial := req.DraftDocument
 	if blueprintID := strings.TrimSpace(req.BlueprintID); blueprintID != "" {
 		built, berr := s.initFromBlueprint(ctx, req.ProjectID, blueprintID)
 		if berr != nil {
-			return nil, berr
+			return nil, nil, berr
 		}
 		initial = built
 	} else if len(bytes.TrimSpace(initial)) == 0 {
@@ -70,38 +78,34 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 	}
 	path, doc, err := validateDraft(req.DraftPath, initial)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	siteID := strings.TrimSpace(req.SiteID)
-	if siteID == "" && s.sites != nil {
-		if defSite, derr := s.sites.GetDefaultSite(ctx, req.ProjectID); derr == nil && defSite != nil {
-			siteID = strings.TrimSpace(defSite.ID)
-		}
-		if siteID == "" {
-			if list, lerr := s.sites.ListSites(ctx, req.ProjectID); lerr == nil && len(list) > 0 {
-				siteID = strings.TrimSpace(list[0].ID)
-			}
-		}
-	}
-	if siteID == "" {
-		return nil, ErrInvalidParam
-	}
-	checkDoc, err := s.pageDocWithActiveThemeForCheck(ctx, req.ProjectID, siteID, doc)
+	site, err := s.draftSite(ctx, req.ProjectID, req.SiteID)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-
-	now := time.Now().UTC()
-	page := &pagemodel.PageEntity{
-		ID: uuid.NewString(), ProjectID: req.ProjectID, SiteID: siteID, Kind: req.Kind,
+	checkDoc, err := pipeline.MergeAppearanceIntoDocument(doc, site.Appearance)
+	if err != nil {
+		return nil, nil, err
+	}
+	return &pagemodel.PageEntity{
+		ProjectID: req.ProjectID, SiteID: site.ID, Kind: req.Kind,
 		ContentTargetType: contentTargetType, ContentTargetID: req.ContentTargetID,
 		SourceArticleID: normalizeSourceArticleID(req.SourceArticleID),
 		DraftPath:       path, DraftDocument: doc, DraftVersion: 1, Stale: true,
-		CreatedAt: now, UpdatedAt: now,
+	}, checkDoc, nil
+}
+
+func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *pagedto.PageResp, err error) {
+	page, checkDoc, err := s.prepareCreate(ctx, req)
+	if err != nil {
+		return nil, err
 	}
+	now := time.Now().UTC()
+	page.ID, page.CreatedAt, page.UpdatedAt = uuid.NewString(), now, now
 	revision := &pagemodel.RevisionEntity{
 		ID: uuid.NewString(), PageID: page.ID, Version: page.DraftVersion,
-		DraftPath: path, DraftDocument: doc, SourceHash: hash(doc), CreatedAt: now,
+		DraftPath: page.DraftPath, DraftDocument: page.DraftDocument, SourceHash: hash(page.DraftDocument), CreatedAt: now,
 	}
 
 	if err = s.model.TransactionScoped(ctx, page.ProjectID, func(tx *gorm.DB) error {
@@ -113,7 +117,7 @@ func (s *Service) Create(ctx context.Context, req *pagedto.CreateReq) (res *page
 		if cerr := s.model.CreateWithRevisionTx(ctx, tx, page, revision); cerr != nil {
 			return cerr
 		}
-		return s.reservePathTx(ctx, tx, page.ProjectID, page.SiteID, path, page.ID)
+		return s.reservePathTx(ctx, tx, page.ProjectID, page.SiteID, page.DraftPath, page.ID)
 	}); err != nil {
 		return nil, mapPersistenceError(err)
 	}

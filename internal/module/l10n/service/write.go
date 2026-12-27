@@ -401,28 +401,45 @@ func (s *Service) PurgeSlotPrefix(ctx context.Context, projectID, entityType, en
 
 // resolveSlotTx 校验实体归属与槽位白名单，返回带真实主语言源文本的槽位。
 func (s *Service) resolveSlotTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID, slotPath, lang string) (l10n.Slot, string, error) {
-	provider, ok := s.registry.ProviderOf(entityType)
-	if !ok {
-		return l10n.Slot{}, "", l10nenums.Err(l10nenums.ErrBadEntity)
+	slot, _, err := s.sourceSlotTx(ctx, tx, projectID, entityType, entityID, slotPath)
+	if err != nil {
+		return l10n.Slot{}, "", err
+	}
+	if strings.TrimSpace(lang) == "" {
+		return l10n.Slot{}, "", l10nenums.BadRequest()
+	}
+	return l10n.Slot{
+		EntityType: entityType, EntityID: entityID,
+		SlotPath: slotPath, Lang: lang, FieldKind: slot.Kind,
+	}, slot.Text, nil
+}
+
+// ownedSlots 在原文所属事务内核验实体。共享内容没有单一站点，保持工程范围。
+func ownedSlots(ctx context.Context, tx *gorm.DB, provider l10n.Provider, projectID, entityID string) ([]l10n.SourceSlot, string, error) {
+	if source, ok := provider.(l10n.SiteSlotProvider); ok {
+		return source.OwnedSiteSlots(ctx, tx, projectID, entityID)
 	}
 	if err := provider.VerifyOwner(ctx, tx, projectID, entityID); err != nil {
-		return l10n.Slot{}, "", facingL10nErr(err)
+		return nil, "", err
 	}
 	slots, err := provider.Slots(ctx, tx, projectID, entityID)
+	return slots, "", err
+}
+
+// sourceSlotTx 同时供写入和预览使用，字段声明与原文都取自当前归属的实体。
+func (s *Service) sourceSlotTx(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID, slotPath string) (l10n.SourceSlot, string, error) {
+	provider, err := s.providerOf(entityType)
 	if err != nil {
-		return l10n.Slot{}, "", facingL10nErr(err)
+		return l10n.SourceSlot{}, "", err
+	}
+	slots, siteID, err := ownedSlots(ctx, tx, provider, projectID, entityID)
+	if err != nil {
+		return l10n.SourceSlot{}, "", facingL10nErr(err)
 	}
 	for _, slot := range slots {
-		if slot.Path != slotPath {
-			continue
+		if slot.Path == slotPath {
+			return slot, siteID, nil
 		}
-		if strings.TrimSpace(lang) == "" {
-			return l10n.Slot{}, "", l10nenums.Err(l10nenums.ErrInvalidParam)
-		}
-		return l10n.Slot{
-			EntityType: entityType, EntityID: entityID,
-			SlotPath: slotPath, Lang: lang, FieldKind: slot.Kind,
-		}, slot.Text, nil
 	}
-	return l10n.Slot{}, "", l10nenums.Err(l10nenums.ErrInvalidParam)
+	return l10n.SourceSlot{}, "", l10nenums.BadRequest()
 }

@@ -301,6 +301,7 @@ func setupPurchasePageRoutes(pages *web.Router, h *Handle) {
 	pages.GET("/inventory/purchases/detail", mw.PageAuthz("/api/inventory/purchase/get"), h.PurchaseDetailPage).Name("admin.purchase.purchasesDetail")
 	mw.GuardFragment(pages.GET("/inventory/purchases/detail/finance", h.PurchaseFinanceFragment).Fragment().Name("admin.purchase.purchasesDetailFinance"), "/api/inventory/purchase/get")
 	mw.GuardFragment(pages.Scene(purchaseErrScene).GET("/inventory/purchases/detail/returns", h.PurchaseReturnsFragment).Fragment().Name("admin.purchase.purchasesDetailReturns"), "/api/inventory/purchase/get")
+	mw.GuardFragment(pages.GET("/purchases/returns/detail", h.PurchaseReturnDetail).Fragment().Name("admin.purchase.returnsDetail"), "/api/inventory/purchase/get")
 	pages.GET("/inventory/purchases/receipt", mw.PageAuthzAs("/api/inventory/purchase/receipt", "POST"), h.PurchaseReceiptPage).Fragment().Name("admin.purchase.purchasesReceipt")
 	pages.GET("/inventory/purchases/return-form", mw.PageAuthzAs("/api/inventory/purchase/update", "POST"), h.PurchaseReturnForm).Fragment().Name("admin.purchase.purchasesReturnForm")
 	pages.GET("/inventory/purchases/production", mw.PageAuthzAs("/api/inventory/purchase/production", "POST"), h.PurchaseProductionPage).Name("admin.purchase.purchasesProduction")

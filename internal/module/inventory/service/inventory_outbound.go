@@ -152,7 +152,7 @@ func (s *Service) ShipOutbound(ctx context.Context, req *inventorydto.ShipOutbou
 		if cerr != nil {
 			return cerr
 		}
-		// 回写明细：实发数量 + 实发仓 + 冻结单位成本快照。
+		// 回写明细：实发数量 + 实发仓 + 按批次扣减（指定批次或 FIFO）冻结实际批次加权单位成本快照。
 		for i := range req.ItemID {
 			it := byID[strings.TrimSpace(req.ItemID[i])]
 			if it == nil {
@@ -160,8 +160,32 @@ func (s *Service) ShipOutbound(ctx context.Context, req *inventorydto.ShipOutbou
 			}
 			qty := atoiSafe(quantityAt(req.ItemShipQty, i))
 			wh := strings.TrimSpace(warehouseAt(req.ItemWarehouse, i))
+			picks, perr := parseItemBatchPicksAt(req.ItemBatchPicks, i)
+			if perr != nil {
+				return perr
+			}
+			deductRes, berr := s.DeductBatchTx(ctx, tx, &inventorydto.DeductBatchReq{
+				ProjectID:    pid,
+				WarehouseID:  wh,
+				SKUCode:      it.SKUCode,
+				ActionType:   batchActionOutbound,
+				RefType:      "outbound_order",
+				RefID:        e.ID,
+				RefItemID:    it.ID,
+				Quantity:     qty,
+				Picks:        picks,
+				Remark:       "仓库出库单 " + e.Code,
+				OperatorID:   strings.TrimSpace(req.OperatorID),
+				OperatorName: strings.TrimSpace(req.OperatorName),
+			})
+			if berr != nil {
+				return berr
+			}
 			var unit *float64
-			if c, ok := costs[strings.ToUpper(it.SKUCode)+"|"+wh]; ok {
+			if deductRes != nil && (len(deductRes.Allocations) > 0 || deductRes.AvgBaseUnitCost > 0) {
+				v := deductRes.AvgBaseUnitCost
+				unit = &v
+			} else if c, ok := costs[strings.ToUpper(it.SKUCode)+"|"+wh]; ok {
 				v := c
 				unit = &v
 			}
@@ -309,7 +333,15 @@ func (s *Service) ReceiveReturnInbound(ctx context.Context, req *inventorydto.Re
 		if len(req.LineItemID) == 0 || len(req.LineItemID) != len(items) {
 			return inventoryenums.Err(inventoryenums.ErrReturnInboundLinesReq)
 		}
+		type returnBatchPlan struct {
+			itemID       string
+			warehouseID  string
+			skuCode      string
+			quantity     int
+			fallbackCost float64
+		}
 		goodLines := make([]inventorydto.StockChangeLineReq, 0, len(req.LineItemID))
+		returnPlans := make([]returnBatchPlan, 0, len(req.LineItemID))
 		for i, id := range req.LineItemID {
 			id = strings.TrimSpace(id)
 			it := byID[id]
@@ -330,12 +362,17 @@ func (s *Service) ReceiveReturnInbound(ctx context.Context, req *inventorydto.Re
 					return inventoryenums.Err(inventoryenums.ErrStockWarehouseNeeded)
 				}
 				whPtr = &wh
+				var fallbackCost float64
 				if it.UnitCostSnapshot != nil {
 					v := *it.UnitCostSnapshot
 					unit = &v
+					fallbackCost = v
 				}
 				goodLines = append(goodLines, inventorydto.StockChangeLineReq{
 					SKUCode: it.SKUCode, WarehouseID: wh, Quantity: qty, CostPrice: unit,
+				})
+				returnPlans = append(returnPlans, returnBatchPlan{
+					itemID: it.ID, warehouseID: wh, skuCode: it.SKUCode, quantity: qty, fallbackCost: fallbackCost,
 				})
 			}
 			if uerr := s.m.UpdateReturnInboundItemTx(ctx, tx, pid, it.ID, disposition, whPtr, unit); uerr != nil {
@@ -349,6 +386,24 @@ func (s *Service) ReceiveReturnInbound(ctx context.Context, req *inventorydto.Re
 				Remark: "退货入库 " + e.Code, WeightedCost: true, Lines: goodLines,
 			}); cerr != nil {
 				return cerr
+			}
+			for _, rp := range returnPlans {
+				if _, berr := s.ReturnToBatchTx(ctx, tx, &inventorydto.ReturnToBatchReq{
+					ProjectID:    pid,
+					WarehouseID:  rp.warehouseID,
+					SKUCode:      rp.skuCode,
+					SourceRef:    e.SourceRef,
+					RefType:      "return_inbound",
+					RefID:        e.ID,
+					RefItemID:    rp.itemID,
+					Quantity:     rp.quantity,
+					FallbackCost: rp.fallbackCost,
+					Remark:       "退货入库 " + e.Code,
+					OperatorID:   strings.TrimSpace(req.OperatorID),
+					OperatorName: strings.TrimSpace(req.OperatorName),
+				}); berr != nil {
+					return berr
+				}
 			}
 		}
 		e.Status = returnInboundStatusReceived
@@ -430,6 +485,21 @@ func dispositionAt(arr []string, i int) string {
 		return arr[i]
 	}
 	return "good"
+}
+
+func parseItemBatchPicksAt(arr []string, i int) ([]inventorydto.BatchAllocationPick, error) {
+	if i >= len(arr) {
+		return nil, nil
+	}
+	raw := strings.TrimSpace(arr[i])
+	if raw == "" || raw == "[]" {
+		return nil, nil
+	}
+	var picks []inventorydto.BatchAllocationPick
+	if err := json.Unmarshal([]byte(raw), &picks); err != nil {
+		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	return picks, nil
 }
 
 func parseMoney(raw string) *float64 {

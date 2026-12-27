@@ -399,6 +399,11 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 		return nil, nil
 	}
 
+	exactPrices, err := s.m.PurchasePriceTexts(ctx, projectID, ids)
+	if err != nil {
+		return nil, err
+	}
+
 	productIDs := make([]string, 0, len(variants))
 	seen := make(map[string]bool, len(variants))
 	for _, v := range variants {
@@ -436,7 +441,10 @@ func (s *Service) VariantSnapshots(ctx context.Context, variantIDs []string, pro
 			continue
 		}
 		f := facts[v.ProductID]
-		price, _ := money.YuanFloatToCentsChecked(v.Price)
+		price, valid := money.ParseYuanToCents(exactPrices[v.ID])
+		if !valid {
+			return nil, productenums.Err(productenums.ErrInvalidParam)
+		}
 		snapshot := &productcontract.VariantSnapshot{
 			VariantID:    v.ID,
 			ProductID:    v.ProductID,

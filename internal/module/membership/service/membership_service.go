@@ -16,8 +16,8 @@ import (
 	membershipenums "go_wp/internal/module/membership/enums"
 	membershipmodel "go_wp/internal/module/membership/model"
 	projectcontract "go_wp/internal/module/project/contract"
+	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/database"
-	"go_wp/pkg/logger"
 
 	"go_wp/pkg/utils"
 )
@@ -40,7 +40,12 @@ type MembershipProjectPort interface {
 	Exists(ctx context.Context, id string) (bool, error)
 }
 
+type MembershipUsers interface {
+	GetBasic(context.Context, uint64) (*usercontract.CustomerBasic, error)
+}
+
 type Service struct {
+	users MembershipUsers
 	model *membershipmodel.Model
 
 	projects MembershipProjectPort
@@ -51,60 +56,12 @@ type Service struct {
 	// 重复 Start 返回同一幂等句柄，Stop 只等任务真正退出。
 	recalcMu   sync.Mutex
 	recalcStop func()
-
-	noTiersMu    sync.RWMutex
-	noTiersCache map[string]time.Time
-	noTiersGen   map[string]uint64
-}
-
-const noTiersCacheTTL = 15 * time.Second
-
-func (s *Service) invalidateTierCache(projectID string) {
-	pid := strings.TrimSpace(projectID)
-	s.noTiersMu.Lock()
-	if s.noTiersGen == nil {
-		s.noTiersGen = make(map[string]uint64)
-	}
-	s.noTiersGen[pid]++
-	delete(s.noTiersCache, pid)
-	s.noTiersMu.Unlock()
-}
-
-func (s *Service) currentNoTiersGen(projectID string) uint64 {
-	pid := strings.TrimSpace(projectID)
-	s.noTiersMu.RLock()
-	gen := s.noTiersGen[pid]
-	s.noTiersMu.RUnlock()
-	return gen
-}
-
-func (s *Service) hasNoTiersCached(projectID string) bool {
-	pid := strings.TrimSpace(projectID)
-	now := time.Now()
-	s.noTiersMu.RLock()
-	exp, ok := s.noTiersCache[pid]
-	s.noTiersMu.RUnlock()
-	return ok && now.Before(exp)
-}
-
-func (s *Service) markNoTiers(projectID string, expectedGen uint64) {
-	pid := strings.TrimSpace(projectID)
-	s.noTiersMu.Lock()
-	if s.noTiersGen[pid] != expectedGen {
-		s.noTiersMu.Unlock()
-		return
-	}
-	if s.noTiersCache == nil {
-		s.noTiersCache = make(map[string]time.Time)
-	}
-	s.noTiersCache[pid] = time.Now().Add(noTiersCacheTTL)
-	s.noTiersMu.Unlock()
 }
 
 // NewService 组合会员模型与跨模块端口。
 // 消费额来源是 membership ↔ order 真环的晚接边，由 Link 在订单构造完成后回填。
-func NewService(db *gorm.DB, projects MembershipProjectPort) *Service {
-	return &Service{model: membershipmodel.NewModel(db), projects: projects}
+func NewService(db *gorm.DB, projects MembershipProjectPort, users MembershipUsers) *Service {
+	return &Service{model: membershipmodel.NewModel(db), projects: projects, users: users}
 }
 
 // LinkDeps 是会员模块的晚接依赖。
@@ -212,18 +169,6 @@ func normalizeEntitlements(items []membershipdto.EntitlementReq) (rows []*member
 	return rows, nil
 }
 
-func selectTierBySpend(tiers []*membershipmodel.TierEntity, spent int64) *membershipmodel.TierEntity {
-	for _, tier := range tiers {
-		if tier == nil {
-			continue
-		}
-		if spent >= tier.ThresholdAmount {
-			return tier
-		}
-	}
-	return nil
-}
-
 func pickDefaultTier(tiers []*membershipmodel.TierEntity) *membershipmodel.TierEntity {
 	for _, tier := range tiers {
 		if tier != nil && tier.IsDefault {
@@ -243,11 +188,12 @@ func toTierResp(e *membershipmodel.TierEntity, ents []*membershipmodel.Entitleme
 		Name:            e.Name,
 		SortOrder:       e.SortOrder,
 		ThresholdAmount: e.ThresholdAmount,
-		IsDefault:       e.IsDefault,
-		Remark:          e.Remark,
-		Entitlements:    make([]membershipdto.EntitlementResp, 0, len(ents)),
-		CreateTime:      toJSONTime(e.CreateTime),
-		UpdateTime:      toJSONTime(e.UpdateTime),
+		ThresholdOrders: e.ThresholdOrders, WindowDays: e.WindowDays, RuleMode: e.RuleMode, AutoUpgrade: e.AutoUpgrade, ValidityDays: e.ValidityDays, DowngradePolicy: e.DowngradePolicy,
+		IsDefault:    e.IsDefault,
+		Remark:       e.Remark,
+		Entitlements: make([]membershipdto.EntitlementResp, 0, len(ents)),
+		CreateTime:   toJSONTime(e.CreateTime),
+		UpdateTime:   toJSONTime(e.UpdateTime),
 	}
 	for _, ent := range ents {
 		switch ent.Kind {
@@ -274,6 +220,7 @@ func toAssignmentResp(e *membershipmodel.AssignmentEntity, tierName string) *mem
 		TierName:   tierName,
 		Source:     e.Source,
 		AssignedAt: toJSONTime(e.AssignedAt),
+		ExpiresAt:  utils.NewJSONTimePtr(e.ExpiresAt),
 		UpdateTime: toJSONTime(e.UpdateTime),
 	}
 }
@@ -318,102 +265,88 @@ func (s *Service) projectExists(ctx context.Context, projectID string) error {
 	return nil
 }
 
-// Resolve 在同一工程作用域内读取用户的生效等级及其权益。
-func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) (res *membershipcontract.Membership, err error) {
-	if err = requireProject(projectID); err != nil {
+// Resolve 使用同一评估时点重新核验自动身份，防止已过期或已退款权益继续参与结算。
+func (s *Service) Resolve(ctx context.Context, projectID string, userID uint64) (*membershipcontract.Membership, error) {
+	if err := requireProject(projectID); err != nil {
 		return nil, err
 	}
-	if err = requireUser(userID); err != nil {
+	if err := requireUser(userID); err != nil {
 		return nil, err
 	}
-	if s.hasNoTiersCached(projectID) {
-		return nil, membershipenums.ErrDetail(membershipenums.ErrDefaultTierMissing, projectID)
+	// 客户读口在事务外取回，避免在持有连接时再次借用同一连接池。
+	var customer *usercontract.CustomerBasic
+	var customerErr error
+	if s.users != nil {
+		customer, customerErr = s.users.GetBasic(ctx, userID)
 	}
-	genBefore := s.currentNoTiersGen(projectID)
-
-	var (
-		tier       *membershipmodel.TierEntity
-		ents       []*membershipmodel.EntitlementEntity
-		source     string
-		assignedAt *time.Time
-		defaulted  bool
-	)
-
-	err = s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
-		resolved, src, at, usedDefault, rerr := s.resolveTierTx(ctx, tx, projectID, userID)
-		if rerr != nil {
-			return rerr
+	var res *membershipcontract.Membership
+	err := s.model.TransactionScoped(ctx, projectID, func(tx *gorm.DB) error {
+		tiers, err := s.model.AssessmentTiersTx(ctx, tx, projectID)
+		if err != nil {
+			return err
 		}
-		list, lerr := s.model.ListByTierTx(ctx, tx, resolved.ID)
-		if lerr != nil {
-			return lerr
+		def := pickDefaultTier(tiers)
+		if def == nil {
+			return membershipenums.Err(membershipenums.ErrDefaultTierMissing)
 		}
-		tier, ents, source, assignedAt, defaulted = resolved, list, src, at, usedDefault
-		return nil
-	})
-	if err != nil {
-		if errors.Is(err, membershipenums.Err(membershipenums.ErrDefaultTierMissing)) {
-			if tiers, lerr := s.model.ListTiers(ctx, projectID); lerr == nil && len(tiers) == 0 {
-				s.markNoTiers(projectID, genBefore)
+		now := time.Now()
+		rows, err := s.model.LockAssignmentsTx(ctx, tx, projectID, []uint64{userID})
+		if err != nil {
+			return err
+		}
+		var old *membershipmodel.AssignmentEntity
+		if len(rows) > 0 {
+			old = &rows[0]
+		}
+		if old == nil {
+			if s.users == nil {
+				return membershipenums.Err(membershipenums.ErrRecalcUnavailable)
+			}
+			if customerErr != nil {
+				return customerErr
+			}
+			if customer == nil || customer.ID != userID {
+				return membershipenums.Err(membershipenums.ErrNotFound)
 			}
 		}
-		return nil, err
-	}
-
-	res = &membershipcontract.Membership{
-		UserID:        userID,
-		ProjectID:     projectID,
-		TierID:        tier.ID,
-		TierName:      tier.Name,
-		Source:        source,
-		IsDefaultTier: defaulted,
-	}
-	if assignedAt != nil {
-		jt := toJSONTime(*assignedAt)
-		res.AssignedAt = &jt
-	}
-	for _, ent := range ents {
-		switch ent.Kind {
-		case membershipenums.KindFreeShipping:
-			res.FreeShipping = ent.ValueInt == 1
-		case membershipenums.KindDiscount:
-			res.DiscountPercent = ent.ValueInt
+		var row *membershipmodel.AssignmentEntity
+		if old != nil && old.Source == membershipmodel.SourceManual && !expired(old.ExpiresAt, now) {
+			row = old
+		} else {
+			stats, err := s.purchaseStats(ctx, tx, projectID, tiers, []uint64{userID}, now)
+			if err != nil {
+				return err
+			}
+			row = evaluateAssignment(projectID, userID, tiers, def, stats, old, now)
+			if assignmentChanged(old, row) {
+				if _, err = s.model.UpsertAutoBatchTx(ctx, tx, []membershipmodel.AssignmentEntity{*row}); err != nil {
+					return err
+				}
+				persisted, e := s.model.GetAssignmentTx(ctx, tx, projectID, userID)
+				if e != nil {
+					return e
+				}
+				row = persisted
+			}
 		}
-	}
-	return res, nil
-}
-
-func (s *Service) resolveTierTx(ctx context.Context, tx *gorm.DB, projectID string, userID uint64) (
-	tier *membershipmodel.TierEntity, source string, assignedAt *time.Time, defaulted bool, err error) {
-	assign, aerr := s.model.GetAssignmentTx(ctx, tx, projectID, userID)
-	switch {
-	case aerr == nil:
-		row, terr := s.model.GetTierTx(ctx, tx, projectID, assign.TierID)
-		if terr == nil {
-			at := assign.AssignedAt
-			return row, assign.Source, &at, false, nil
+		tier := tierByID(tiers, row.TierID)
+		if tier == nil {
+			return membershipenums.Err(membershipenums.ErrNotFound)
 		}
-		if !isNotFound(terr) {
-			return nil, "", nil, false, terr
+		ents, err := s.model.ListByTierTx(ctx, tx, tier.ID)
+		if err != nil {
+			return err
 		}
-
-		logger.Scene(errScene).
-			With("projectId", projectID).With("userId", userID).With("tierId", assign.TierID).
-			Warn("会员归属指向的等级已不可见，本次回退到默认等级（数据不一致，请检查该归属行）")
-	case isNotFound(aerr):
-
-	default:
-		return nil, "", nil, false, aerr
-	}
-
-	def, derr := s.model.GetDefaultTierTx(ctx, tx, projectID)
-	if derr != nil {
-		if isNotFound(derr) {
-
-			return nil, "", nil, false, membershipenums.ErrDetail(
-				membershipenums.ErrDefaultTierMissing, projectID)
+		res = &membershipcontract.Membership{UserID: userID, ProjectID: projectID, TierID: tier.ID, TierName: tier.Name, Source: row.Source, AssignedAt: utils.NewJSONTimePtr(&row.AssignedAt), ExpiresAt: utils.NewJSONTimePtr(row.ExpiresAt), IsDefaultTier: tier.IsDefault}
+		for _, e := range ents {
+			switch e.Kind {
+			case membershipenums.KindFreeShipping:
+				res.FreeShipping = e.ValueInt == 1
+			case membershipenums.KindDiscount:
+				res.DiscountPercent = e.ValueInt
+			}
 		}
-		return nil, "", nil, false, derr
-	}
-	return def, "", nil, true, nil
+		return nil
+	})
+	return res, err
 }

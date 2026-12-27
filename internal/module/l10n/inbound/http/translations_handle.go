@@ -13,6 +13,7 @@ import (
 	"go_wp/pkg/i18n"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/l10n"
+	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
 
@@ -342,7 +343,7 @@ func (h *Handle) editorData(c *web.Ctx, req l10ndto.ListReq) (l10ndto.EditorFact
 	if err != nil {
 		return l10ndto.EditorFacts{}, err
 	}
-	return h.svc.Editor(ctx, req, defaultLang, langs)
+	return h.svc.Editor(ctx, req, defaultLang, langs, pageview.CanAccess(c, "/api/translations/ai", "POST"))
 }
 
 func (h *Handle) projectOptions(ctx context.Context) ([]l10ncontract.ProjectOption, error) {

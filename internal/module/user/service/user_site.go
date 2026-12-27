@@ -5,6 +5,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"strconv"
 	"strings"
 
 	userdto "go_wp/internal/module/user/dto"
@@ -12,7 +13,11 @@ import (
 )
 
 func (s *Service) SiteSession(userID uint64) userdto.SiteSessionResp {
-	return userdto.SiteSessionResp{Authenticated: userID != 0}
+	subject := ""
+	if userID != 0 {
+		subject = strconv.FormatUint(userID, 10)
+	}
+	return userdto.SiteSessionResp{Authenticated: userID != 0, Subject: subject}
 }
 
 func (s *Service) SiteDevices(ctx context.Context, userID uint64, token string) ([]userdto.SiteDevice, error) {

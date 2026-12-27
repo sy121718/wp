@@ -65,7 +65,7 @@ func TestWave4C_TemplatesRenderRowsAndBalanceAndSitemapHint(t *testing.T) {
 			body := renderTrafficTemplate(t, "/admin/system/dataforseo/test", "admin/system/components/conn_test_result.html", false, map[string]any{
 				"Failed": false,
 				"ErrKey": "",
-				"Result": &seodto.ConnTestResp{Provider: "dataforseo", OK: true, Balance: tc.balance},
+				"Result": &seodto.ConnTestResp{Provider: "dataforseo", OK: true, Balance: tc.balance, BalanceKnown: true},
 			})
 			if !strings.Contains(body, tc.want) {
 				t.Fatalf("balance=%v 期望包含 %q，实际：%s", tc.balance, tc.want, body)

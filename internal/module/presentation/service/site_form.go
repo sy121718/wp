@@ -2,7 +2,8 @@ package presentationservice
 
 import (
 	"context"
-	"fmt"
+	"github.com/google/uuid"
+	"gorm.io/gorm"
 	"slices"
 	"strings"
 	"time"
@@ -11,10 +12,8 @@ import (
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationenums "go_wp/internal/module/presentation/enums"
 	presentationmodel "go_wp/internal/module/presentation/model"
-	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/enums"
 	json "go_wp/pkg/jsonx"
-	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
 )
 
@@ -38,8 +37,6 @@ func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteF
 	if siteID == "" {
 		return presentationenums.SiteFormStale()
 	}
-	var formInstance string
-	var filteredFields map[string]string
 	lockKey := siteID + ":" + path
 	siteRoot, perr := publish.SpaceRoot(publish.ActiveRoot(), siteID)
 	if perr != nil {
@@ -69,7 +66,7 @@ func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteF
 				return enums.AuthError(enums.ErrPermissionDenied)
 			}
 		}
-		payload, cleanFields, err := filterSiteFormFields(decl.Fields, req.Fields)
+		payload, _, err := filterSiteFormFields(decl.Fields, req.Fields)
 		if err != nil {
 			return err
 		}
@@ -78,49 +75,25 @@ func (s *Service) SubmitSiteForm(ctx context.Context, req *presentationdto.SiteF
 		defer cancel()
 		now := time.Now().UTC()
 		srcSiteID := siteID
-		written, err := s.m.InsertFormSubmission(writeCtx, &presentationmodel.FormSubmissionEntity{
-			FormSubmissionSource: formSubmissionSource(m), PagePath: m.CanonicalPath, FormNodeID: decl.Instance,
-			SourceSiteID: &srcSiteID, SourceDomain: strings.ToLower(strings.TrimSpace(req.SourceDomain)),
-			VisitorIPHash: req.IPHash, Payload: payload, CreateTime: now,
-		}, now.Add(-siteFormRateWindow), siteFormRateMax)
-		if err == nil && !written {
-			return presentationenums.SiteFormRateLimited()
-		}
-		if err == nil {
-			formInstance = decl.Instance
-			filteredFields = cleanFields
-		}
-		return err
+		return s.m.FormSubmissionsTx(writeCtx, req.ProjectID, func(tx *gorm.DB) error {
+			submission := &presentationmodel.FormSubmissionEntity{FormSubmissionSource: formSubmissionSource(m), PagePath: m.CanonicalPath, FormNodeID: decl.Instance, SourceSiteID: &srcSiteID, SourceDomain: strings.ToLower(strings.TrimSpace(req.SourceDomain)), VisitorIPHash: req.IPHash, Payload: payload, CreateTime: now}
+			written, err := s.m.CreateFormSubmissionTx(writeCtx, tx, submission, now.Add(-siteFormRateWindow), siteFormRateMax)
+			if err != nil {
+				return err
+			}
+			if !written {
+				return presentationenums.SiteFormRateLimited()
+			}
+			notice := &presentationmodel.FormNotification{ID: uuid.NewString(), ProjectID: req.ProjectID, SiteID: siteID, SubmissionID: submission.ID, State: "queued", Round: 1, DispatchAfter: now, CreatedAt: now, UpdatedAt: now}
+			if err := s.m.CreateFormNotificationTx(tx, notice); err != nil {
+				return err
+			}
+			return nil
+		})
 	}); err != nil {
 		return err
 	}
-	s.notifySiteFormContact(ctx, req.ProjectID, path, formInstance, filteredFields)
 	return nil
-}
-
-func (s *Service) notifySiteFormContact(ctx context.Context, projectID, pagePath, instance string, fields map[string]string) {
-	if s.formSubmitNotifier == nil || s.project == nil {
-		return
-	}
-	proj, err := s.project.Detail(ctx, &projectcontract.DetailReq{ID: projectID})
-	if err != nil || proj == nil {
-		return
-	}
-	to := strings.TrimSpace(projectcontract.ParseSiteSettings(proj.Settings).ContactEmail)
-	if to == "" {
-		return
-	}
-	var lines []string
-	for k, v := range fields {
-		if strings.TrimSpace(v) != "" {
-			lines = append(lines, fmt.Sprintf("%s: %s", k, strings.TrimSpace(v)))
-		}
-	}
-	slices.Sort(lines)
-	body := fmt.Sprintf("站点：%s\n页面：%s\n表单：%s\n\n%s", proj.Name, pagePath, instance, strings.Join(lines, "\n"))
-	if nerr := s.formSubmitNotifier(ctx, to, fmt.Sprintf("[%s] 新表单提交：%s", proj.Name, instance), body); nerr != nil {
-		logger.Scene("presentation").With("project_id", projectID).Warn("表单通知邮件发送失败: " + nerr.Error())
-	}
 }
 
 // formSubmissionSource 读写共用已经核对过的发布事实，不采信客户端归属。

@@ -64,6 +64,7 @@ func (s productPageProjectsStub) List(context.Context) ([]projectdto.ProjectResp
 type productPageReaderStub struct {
 	productcontract.ProductService
 	productcontract.ProductPageReader
+	checkedStock    bool
 	scope           *productcontract.CatalogScope
 	scopeErr        error
 	product         *productdto.ProductResp
@@ -171,6 +172,10 @@ func (s *productPageReaderStub) CatalogWarehouses(context.Context, string) ([]pr
 func (s *productPageReaderStub) CatalogWarehouseSKUs(context.Context, string, []productdto.WarehouseOptionResp) ([]productdto.WarehouseSKUGroupResp, error) {
 	return []productdto.WarehouseSKUGroupResp{}, nil
 }
+func (s *productPageReaderStub) GetProductSettings(context.Context, string) (*productdto.ProductSettingsResp, error) {
+	return &productdto.ProductSettingsResp{DefaultProductStatus: "draft"}, nil
+}
+
 func (s *productPageReaderStub) CatalogEntityTemplates(context.Context, string) (*productdto.EntityTemplateCatalogResp, error) {
 	return &productdto.EntityTemplateCatalogResp{}, nil
 }
@@ -485,12 +490,16 @@ func TestProductPagesRenderOriginalObjects(t *testing.T) {
 }
 
 // ProductEditPageResp 是编辑页聚合取数的 stub：按既有 stub 字段组装，保持渲染测试不依赖真实聚合。
-func (s *productPageReaderStub) ProductEditPageResp(_ context.Context, projectID, productID string) (*productdto.EditPageResp, error) {
+func (s *productPageReaderStub) ProductEditPageResp(_ context.Context, projectID, productID string, checkStock bool) (*productdto.EditPageResp, error) {
 	product, err := s.Get(context.Background(), &productdto.GetReq{ProjectID: projectID, ID: productID})
 	if err != nil {
 		return nil, err
 	}
+	s.checkedStock = checkStock
 	facts := &productdto.EditPageResp{Product: product}
+	if checkStock {
+		facts.ActiveSKUCodes = map[string]bool{"A": true}
+	}
 	if facts.Categories, err = s.CategoryNodes(context.Background(), projectID); err != nil {
 		return nil, err
 	}

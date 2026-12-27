@@ -16,6 +16,7 @@ import (
 	"go_wp/pkg/seo"
 	"go_wp/pkg/utils"
 	"go_wp/pkg/utils/money"
+	"slices"
 	"strings"
 	"time"
 )
@@ -135,7 +136,7 @@ func (s *Service) PublicProductOptions(ctx context.Context, req *productdto.Publ
 	if err = json.Unmarshal([]byte(optionsJSON(row, variants, attrs, loc)), &groups); err != nil {
 		return nil, err
 	}
-	values := s.translateFields(ctx, lang, "product", map[string]string{"name": row.Name})
+	values := s.translateFields(ctx, lang, productcontract.EntityTypeProduct, map[string]string{"id": row.ID, "name": row.Name})
 	result := &productdto.PublicProductOptionsResp{ID: row.ID, Name: values["name"], Options: []productdto.PublicProductOptionResp{}, Variants: []productdto.PublicProductVariantOptionResp{}}
 	for _, group := range groups {
 		option := productdto.PublicProductOptionResp{Key: group.Key, Name: group.Name, Values: []productdto.PublicProductOptionValueResp{}}
@@ -174,19 +175,9 @@ func (s *Service) PublicCatalog(ctx context.Context, req *productdto.PublicCatal
 	if siteID != "" && uuid.Validate(siteID) != nil {
 		return nil, productenums.Err(productenums.ErrInvalidParam)
 	}
-	filter := map[string]string{}
-	if req.Filter != "" {
-		if err := json.Unmarshal([]byte(req.Filter), &filter); err != nil {
-			return nil, productenums.Err(productenums.ErrInvalidParam)
-		}
-	}
-	if filter == nil {
-		filter = map[string]string{}
-	}
-	filter[productcontract.CollectionFilterStatus] = productenums.StatusPublished
-	f, err := parseCollectionFilter(filter)
+	f, err := catalogFilter(req.Filter, false)
 	if err != nil {
-		return nil, productenums.Err(productenums.ErrInvalidParam)
+		return nil, err
 	}
 	order := strings.TrimSpace(req.Sort)
 	if !publicCatalogSort(order) {
@@ -244,21 +235,84 @@ func (s *Service) loadPublicCatalogPage(ctx context.Context, req *productdto.Pub
 	if len(rows) == 0 {
 		return out, nil
 	}
+	return s.fillCatalogItems(ctx, out, rows, paths, req.ProjectID, req.Lang)
+}
+
+func catalogFilter(raw string, preview bool) (productmodel.CollectionFilter, error) {
+	filter := map[string]string{}
+	if raw != "" {
+		if err := json.Unmarshal([]byte(raw), &filter); err != nil {
+			return productmodel.CollectionFilter{}, productenums.Err(productenums.ErrInvalidParam)
+		}
+	}
+	if filter == nil {
+		filter = map[string]string{}
+	}
+	if !preview || filter[productcontract.CollectionFilterStatus] == "" {
+		filter[productcontract.CollectionFilterStatus] = productenums.StatusPublished
+	}
+	f, err := parseCollectionFilter(filter)
+	if err != nil || (f.Status != productenums.StatusPublished && f.Status != productenums.StatusDraft && f.Status != productenums.StatusArchived) {
+		return productmodel.CollectionFilter{}, productenums.Err(productenums.ErrInvalidParam)
+	}
+	return f, nil
+}
+
+// PreviewCatalog 与工作台编译首屏共用工程商品集合。预览不要求已有站点发布产物，也不交付跳转地址。
+func (s *Service) PreviewCatalog(ctx context.Context, req *productdto.PreviewCatalogReq) (*productdto.PublicCatalogResp, error) {
+	if req == nil || uuid.Validate(req.ScopeID) != nil || req.Page < 0 || req.Page > publicCatalogMaxPage ||
+		req.PageSize < 0 || req.PageSize > publicCatalogMaxPageSize || !publicCatalogSort(req.Sort) ||
+		(core.BuildProjectID(ctx) != "" && core.BuildProjectID(ctx) != req.ScopeID) {
+		return nil, productenums.Err(productenums.ErrInvalidParam)
+	}
+	f, err := catalogFilter(req.Filter, true)
+	if err != nil {
+		return nil, err
+	}
+	scope, err := s.ResolveCatalogScope(ctx, req.ScopeID)
+	if err != nil {
+		return nil, err
+	}
+	f.ProjectID, f.Order, f.Keyword = scope.ProjectID, strings.TrimSpace(req.Sort), strings.TrimSpace(req.Query)
+	size := req.PageSize
+	if size == 0 {
+		size = s.CatalogPageSize(ctx, scope.ProjectID)
+	}
+	total, err := s.m.CountForCollection(ctx, f)
+	if err != nil {
+		return nil, err
+	}
+	page := pagination.NewPage(total, req.Page, size)
+	out := &productdto.PublicCatalogResp{Items: []productdto.PublicCatalogItemResp{}, Pagination: page, Total: total, Page: page.Page, PageSize: size}
+	if total == 0 {
+		return out, nil
+	}
+	rows, err := s.m.ListForCollection(ctx, f, size, pagination.PageOffset(page.Page, size))
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return out, nil
+	}
+	return s.fillCatalogItems(ctx, out, rows, nil, scope.ProjectID, req.Lang)
+}
+
+func (s *Service) fillCatalogItems(ctx context.Context, out *productdto.PublicCatalogResp, rows []*productmodel.ProductEntity, paths map[string]string, projectID, lang string) (*productdto.PublicCatalogResp, error) {
 	ids := make([]string, 0, len(rows))
 	values := make([]map[string]string, 0, len(rows))
 	for _, row := range rows {
 		ids = append(ids, row.ID)
-		values = append(values, map[string]string{"name": row.Name, "subtitle": row.Subtitle})
+		values = append(values, map[string]string{"id": row.ID, "name": row.Name, "subtitle": row.Subtitle})
 	}
-	// 真实业务译文仍按传入的 req.Lang 取，解析出的语言只用于候选发布资格。
+	// 真实业务译文仍按传入的 lang 取，解析出的语言只用于候选发布资格。
 	// 访客读取同样要带工程作用域：sys_localization 按工程 FORCE RLS。
-	s.translateFieldsBatch(core.WithBuildProjectID(ctx, req.ProjectID), req.Lang, productcontract.EntityTypeProduct, values)
+	s.translateFieldsBatch(core.WithBuildProjectID(ctx, projectID), lang, productcontract.EntityTypeProduct, values)
 
 	variants, err := s.m.ListVariantPriceFacts(ctx, ids)
 	if err != nil {
 		return nil, err
 	}
-	tags, err := s.tagIndex(ctx, req.ProjectID, rows)
+	tags, err := s.tagIndex(ctx, projectID, rows)
 	if err != nil {
 		return nil, err
 	}
@@ -268,13 +322,15 @@ func (s *Service) loadPublicCatalogPage(ctx context.Context, req *productdto.Pub
 	}
 	// 新品标：与集合源同一口径（工程设置天数 + 上架时间）。
 	newBadgeDays := 0
-	if commerce, cerr := s.CommerceSettings(ctx, req.ProjectID); cerr == nil {
+	if commerce, cerr := s.CommerceSettings(ctx, projectID); cerr == nil {
 		newBadgeDays = commerce.NewBadgeDays
 	}
 	newSince := time.Now().UTC().AddDate(0, 0, -newBadgeDays)
 	for i, row := range rows {
-		// 候选资格与路径都由 SQL 保证（工程、状态、发布产物、非空路径），这里直接构造，不做二次过滤。
-		item := productdto.PublicCatalogItemResp{ID: row.ID, Name: values[i]["name"], Subtitle: values[i]["subtitle"], URL: seo.AbsoluteSiteURL(paths[row.ID]), Images: imageURLs(row), Slug: row.Slug, Unit: row.Unit, Tags: []string{}}
+		item := productdto.PublicCatalogItemResp{ID: row.ID, Name: values[i]["name"], Subtitle: values[i]["subtitle"], Images: imageURLs(row), Slug: row.Slug, Unit: row.Unit, Tags: []string{}}
+		if path := paths[row.ID]; path != "" {
+			item.URL = seo.AbsoluteSiteURL(path)
+		}
 		if newBadgeDays > 0 {
 			listed := row.CreatedAt
 			if row.PublishedAt != nil {
@@ -319,9 +375,6 @@ func (s *Service) publicCatalogLang(ctx context.Context, projectID, lang string)
 }
 
 func publicCatalogSort(value string) bool {
-	switch strings.TrimSpace(value) {
-	case "", "default", "newest", "oldest", "priceAsc", "priceDesc", "ratingDesc":
-		return true
-	}
-	return false
+	value = strings.TrimSpace(value)
+	return value == "" || slices.Contains(productcontract.CollectionOrderBy(), value)
 }

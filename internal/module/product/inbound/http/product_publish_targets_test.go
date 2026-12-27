@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	productdto "go_wp/internal/module/product/dto"
+	productservice "go_wp/internal/module/product/service"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/internal/templates"
 	pageview "go_wp/pkg/view"
@@ -135,6 +136,16 @@ func TestProductEditPageEchoesPublishTargetsAndNewDefaultsSite(t *testing.T) {
 		}
 	})
 
+	t.Run("无法确认投放时不提交站点清空标记", func(t *testing.T) {
+		for _, targets := range []*productTargetsStub{{listErr: errors.New("injected")}, {listed: []string{"other-project-site"}}} {
+			h := &ProductHandle{svc: &productPageReaderStub{product: productRowForRender()}, sites: &productSitesStub{sites: sites}, targets: targets}
+			rec := editorRequest(t, h, "/admin/products/edit?project=p1&product=prod-1")
+			if rec.Code != http.StatusOK || strings.Contains(rec.Body.String(), `name="targetSitesPresent"`) || strings.Contains(rec.Body.String(), `name="targetSiteIds"`) {
+				t.Fatalf("投放不可用时应省略投放字段 %d %s", rec.Code, headOf(rec.Body.String()))
+			}
+		}
+	})
+
 	t.Run("新建商品页默认勾选 IsDefault 站点", func(t *testing.T) {
 		p := productRowForRender()
 		svc := &productPageReaderStub{
@@ -146,7 +157,8 @@ func TestProductEditPageEchoesPublishTargetsAndNewDefaultsSite(t *testing.T) {
 			sites:   &productSitesStub{sites: sites},
 			targets: &productTargetsStub{listed: []string{"site-2"}},
 		}
-		gotSites, targetIDs, targetMap := productSitesAndTargets(context.Background(), h, "p1", "")
+		result := productservice.ReadProductSites(context.Background(), h.sites, h.targets, "p1", "")
+		gotSites, targetIDs, targetMap := result.Sites, result.TargetIDs, result.Targets
 		if len(gotSites) != 2 {
 			t.Fatalf("len(Sites) = %d, want 2", len(gotSites))
 		}
@@ -252,4 +264,49 @@ func TestProductSavePublishTargetsDistinguishesPresentVsOmitted(t *testing.T) {
 			t.Fatalf("expected empty TargetSitesPresent, got %+v", svc.lastCreate)
 		}
 	})
+}
+
+func TestProductLaunchStockAccess(t *testing.T) {
+	for _, tc := range []struct {
+		name      string
+		ai, stock bool
+		want      string
+	}{
+		{"库存只读，不使用向导", false, true, ""},
+		{"向导无库存权限", true, false, "unknown"},
+		{"向导和库存权限齐全", true, true, "ready"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			pageview.SetAdminPort(pageview.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+				switch method + " " + path {
+				case "POST /api/product/update":
+					return true
+				case "POST /api/ai/chat":
+					return tc.ai
+				case "GET /api/inventory/stock/list":
+					return tc.stock
+				}
+				return false
+			}})
+			t.Cleanup(func() { pageview.SetAdminPort(pageview.AdminPort{}) })
+			p := productRowForRender()
+			p.Variants[0].SKULines = []productdto.VariantSKULineResp{{SKUCode: "A", Qty: 1}}
+			p.Variants[0].Available = 3
+			s := &productPageReaderStub{product: p}
+			rec := editorRequest(t, &ProductHandle{svc: s}, "/admin/products/edit?project=p1&product=p1")
+			if rec.Code != 200 || s.checkedStock != (tc.ai && tc.stock) {
+				t.Fatalf("响应 %d，查询库存 %t", rec.Code, s.checkedStock)
+			}
+			_, row, found := strings.Cut(rec.Body.String(), `data-launch-step="stock"`)
+			if found != tc.ai {
+				t.Fatalf("向导库存步骤存在 %t，期望 %t", found, tc.ai)
+			}
+			if found {
+				tag, _, _ := strings.Cut(row, ">")
+				if !strings.Contains(tag, `data-launch-state="`+tc.want+`"`) {
+					t.Fatalf("库存状态不符 %q", tag)
+				}
+			}
+		})
+	}
 }

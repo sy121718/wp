@@ -13,5 +13,7 @@ type ConnTestResp struct {
 	GSCCount int
 	GA4Count int
 	// Balance 是 DataForSEO 账户余额（美元），仅在 OK 时填充。
-	Balance float64
+	Balance      float64
+	BalanceKnown bool
+	Reason       string
 }

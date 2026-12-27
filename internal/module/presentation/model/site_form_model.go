@@ -39,38 +39,37 @@ type FormSubmissionEntity struct {
 
 func (FormSubmissionEntity) TableName() string { return "site_form_submissions" }
 
-// InsertFormSubmission 在同一工程作用域、同一来源锁内计数并写入；满额时不写。
-func (m *Model) InsertFormSubmission(ctx context.Context, row *FormSubmissionEntity, since time.Time, limit int64) (inserted bool, err error) {
-	err = rls.InProjectScope(ctx, m.db, row.ProjectID, func(tx *gorm.DB) error {
-		if row.VisitorIPHash != "" {
-			if err := lockPresentationKeyTx(ctx, tx, "site-form:"+row.ProjectID+":"+row.VisitorIPHash); err != nil {
-				return err
-			}
-			var count int64
-			if err := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND visitor_ip_hash = ? AND create_time >= ?", row.ProjectID, row.VisitorIPHash, since).Count(&count).Error; err != nil {
-				return err
-			}
-			if count >= limit {
-				return nil
-			}
+// CreateFormSubmissionTx 在调用方事务内按来源串行限流并写入收件。
+func (m *Model) CreateFormSubmissionTx(ctx context.Context, tx *gorm.DB, row *FormSubmissionEntity, since time.Time, limit int64) (bool, error) {
+	if row.VisitorIPHash != "" {
+		if err := lockPresentationKeyTx(ctx, tx, "site-form:"+row.ProjectID+":"+row.VisitorIPHash); err != nil {
+			return false, err
 		}
-		if err := tx.Create(row).Error; err != nil {
-			return err
+		var count int64
+		if err := tx.Model(&FormSubmissionEntity{}).Where("project_id = ? AND visitor_ip_hash = ? AND create_time >= ?", row.ProjectID, row.VisitorIPHash, since).Count(&count).Error; err != nil {
+			return false, err
 		}
-		inserted = true
-		return nil
-	})
-	return inserted, err
+		if count >= limit {
+			return false, nil
+		}
+	}
+	if err := tx.Create(row).Error; err != nil {
+		return false, err
+	}
+	return true, nil
 }
 
 // ListFormSubmissions 在工程作用域内读取表单收件，支持按来源页面、表单实例与处理状态过滤。
-func (m *Model) ListFormSubmissions(ctx context.Context, src FormSubmissionSource, instance, status string, resolve pagination.Range) (list []*FormSubmissionEntity, total int64, err error) {
+func (m *Model) ListFormSubmissions(ctx context.Context, src FormSubmissionSource, siteID, instance, status string, resolve pagination.Range) (list []*FormSubmissionEntity, total int64, err error) {
 	// 同一表单可能在运营翻页时继续收件；总数、夹页和明细共用一次只读快照。
 	err = m.db.WithContext(ctx).Transaction(func(tx *gorm.DB) error {
 		if err := rls.ScopeTx(tx, src.ProjectID); err != nil {
 			return err
 		}
 		q := tx.Model(&FormSubmissionEntity{}).Where("project_id = ?", src.ProjectID)
+		if siteID != "" {
+			q = q.Where("source_site_id = ?", siteID)
+		}
 		if src.SourceType != "" {
 			q = q.Where("source_type = ?", src.SourceType)
 		}

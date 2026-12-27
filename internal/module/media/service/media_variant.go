@@ -334,6 +334,13 @@ func (s *Service) generateVariantsUnlocked(ctx context.Context, attachmentID uin
 		if lerr := s.vm.LockAttachmentTx(ctx, tx, attachmentID); lerr != nil {
 			return lerr
 		}
+		current, cerr := s.om.LockAttachmentTx(tx, attachmentID)
+		if cerr != nil {
+			return cerr
+		}
+		if current.Status != mediamodel.AttachmentStatusEnabled || current.Generation != att.Generation || attachmentStorageKey(current) != sourceKey {
+			return facing.WithStatus(mediaenums.Err(mediaenums.MsgBadRequest), 409)
+		}
 		if derr := s.vm.DeleteByAttachmentTx(ctx, tx, attachmentID); derr != nil {
 			return derr
 		}

@@ -22,6 +22,13 @@ type spyPublicProductReaders struct {
 
 	optionsCalled bool
 	optionsReq    *productdto.PublicProductOptionsReq
+	purchaseReq   *productdto.PurchaseOptionsReq
+}
+
+func (s *spyPublicProductReaders) PurchaseOptions(_ context.Context, req *productdto.PurchaseOptionsReq) (*productdto.PurchaseOptionsResp, error) {
+	cp := *req
+	s.purchaseReq = &cp
+	return &productdto.PurchaseOptionsResp{}, nil
 }
 
 func (s *spyPublicProductReaders) PublicVariants(_ context.Context, req *productdto.PublicVariantsReq) ([]productdto.PublicVariantResp, error) {
@@ -59,6 +66,7 @@ func newPublicScopeTestEngine(spy *spyPublicProductReaders, withScope bool, trus
 	g.GET("/api/site/product/catalog", h.List)
 	g.GET("/api/site/product/variants", h.Variants)
 	g.GET("/api/site/product/options", h.Get)
+	g.GET("/api/site/product/purchase-options", h.PurchaseOptions)
 	return engine
 }
 
@@ -122,13 +130,13 @@ func TestProductPublicScopeCatalogRejectsMissingOrInvalidSiteID(t *testing.T) {
 }
 
 func TestProductPublicScopeRejectsClientOnlyIdentifiers(t *testing.T) {
-	for _, kind := range []string{"catalog", "variants", "options"} {
+	for _, kind := range []string{"catalog", "variants", "options", "purchase-options"} {
 		spy := &spyPublicProductReaders{}
 		engine := newPublicScopeTestEngine(spy, false, "", "")
 		q := url.Values{"projectId": {uuid.NewString()}, "siteId": {uuid.NewString()}, "variantIds": {uuid.NewString()}, "productId": {uuid.NewString()}}
 		rec := httptest.NewRecorder()
 		engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/site/product/"+kind+"?"+q.Encode(), nil))
-		if rec.Code != http.StatusNotFound || spy.catalogCalled || spy.variantsCalled || spy.optionsCalled {
+		if rec.Code != http.StatusNotFound || spy.catalogCalled || spy.variantsCalled || spy.optionsCalled || spy.purchaseReq != nil {
 			t.Errorf("无站点上下文不应查商品 %s：%d %s", kind, rec.Code, rec.Body.String())
 		}
 	}
@@ -162,5 +170,12 @@ func TestProductPublicScopeVariantsAndOptionsOverrideProjectID(t *testing.T) {
 	}
 	if !spy.optionsCalled || spy.optionsReq.ProjectID != trustedProject || spy.optionsReq.SiteID != trustedSite {
 		t.Fatalf("Options 未覆盖可信 ProjectID/SiteID: called=%v req=%+v", spy.optionsCalled, spy.optionsReq)
+	}
+
+	oq.Set("siteId", uuid.NewString())
+	pRec := httptest.NewRecorder()
+	engine.ServeHTTP(pRec, httptest.NewRequest(http.MethodGet, "/api/site/product/purchase-options?"+oq.Encode(), nil))
+	if pRec.Code != http.StatusOK || spy.purchaseReq == nil || spy.purchaseReq.ProjectID != trustedProject || spy.purchaseReq.SiteID != trustedSite || spy.purchaseReq.ProductID != productID {
+		t.Fatalf("购买选项未使用可信工程、站点或请求商品，状态 %d，请求 %+v", pRec.Code, spy.purchaseReq)
 	}
 }

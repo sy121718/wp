@@ -30,10 +30,10 @@ func TestUpsertAutoSQLCarriesManualGuard(t *testing.T) {
 	if !strings.Contains(norm, "ON CONFLICT") {
 		t.Fatalf("缺失 ON CONFLICT：%s", norm)
 	}
-	if !strings.Contains(norm, `WHERE membership_assignments.source <> 'manual'`) {
+	if !strings.Contains(norm, `membership_assignments.source <> 'manual'`) {
 		t.Fatalf("缺失手工锁定的守卫（手工指定会被自动重算覆盖）：%s", norm)
 	}
-	if !strings.Contains(norm, "membership_assignments.tier_id <> EXCLUDED.tier_id") || !strings.Contains(norm, `"excluded"."tier_id"`) {
+	if !strings.Contains(norm, "membership_assignments.expires_at <= EXCLUDED.assigned_at") || !strings.Contains(norm, `"excluded"."tier_id"`) {
 		t.Fatalf("批量更新必须按各行目标等级写，跳过未变化项 %s", norm)
 	}
 }
@@ -41,7 +41,7 @@ func TestUpsertAutoSQLCarriesManualGuard(t *testing.T) {
 func TestUpsertManualSQLOverwrites(t *testing.T) {
 	db := dryRunDB(t)
 	sql := db.ToSQL(func(tx *gorm.DB) *gorm.DB {
-		return manualUpsertStmt(context.Background(), tx, "p-1", 1024, 7)
+		return manualUpsertStmt(context.Background(), tx, "p-1", 1024, 7, nil)
 	})
 	norm := strings.Join(strings.Fields(sql), " ")
 	if !strings.Contains(norm, "ON CONFLICT") {

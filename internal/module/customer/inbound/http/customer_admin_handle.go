@@ -5,9 +5,11 @@ import (
 	"strings"
 	"time"
 
+	cartcontract "go_wp/internal/module/cart/contract"
 	customerdto "go_wp/internal/module/customer/dto"
 	customerservice "go_wp/internal/module/customer/service"
 	membershipcontract "go_wp/internal/module/membership/contract"
+	ordercontract "go_wp/internal/module/order/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
 	userenums "go_wp/internal/module/user/enums"
@@ -27,15 +29,42 @@ type CustomerHandle struct {
 	projects        projectcontract.ProjectLister
 	membership      membershipcontract.Reader
 	membershipTiers membershipcontract.TierAdminPort
+	memberEditor    customerservice.CustomerMembershipEditor
 	search          customerservice.CustomerSearch
+	churn           customerservice.CustomerChurnMonitor
 }
 
 func NewCustomerHandle(d CustomerDeps) *CustomerHandle {
+	churnReader := d.ChurnMonitor
+	if churnReader == nil && d.Orders != nil {
+		if cm, ok := d.Orders.(ordercontract.CustomerChurnMonitorReader); ok {
+			churnReader = cm
+		}
+	}
 	return &CustomerHandle{
 		svc: d.Users, orders: d.Orders, projects: d.Projects, membership: d.Membership, membershipTiers: d.MembershipTiers,
+		memberEditor: customerservice.CustomerMembershipEditor{Customers: d.Users, Tiers: d.MembershipTiers, Membership: d.Membership},
 		search: customerservice.CustomerSearch{
 			Customers: d.Users, Projects: d.Projects, Orders: d.Orders, Assignments: d.MembershipAdmin, IncludeTiers: d.MembershipTiers != nil,
 		},
+		churn: customerservice.CustomerChurnMonitor{
+			Users:    d.Users,
+			Projects: d.Projects,
+			Orders:   churnReader,
+			Carts:    d.AbandonedCarts,
+		},
+	}
+}
+
+func (h *CustomerHandle) linkChurnMonitor(carts cartcontract.AbandonedCartMonitorReader, churn ordercontract.CustomerChurnMonitorReader) {
+	if h == nil {
+		return
+	}
+	if carts != nil {
+		h.churn.Carts = carts
+	}
+	if churn != nil {
+		h.churn.Orders = churn
 	}
 }
 

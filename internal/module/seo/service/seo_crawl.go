@@ -141,6 +141,11 @@ func (s *Service) executeCrawl(ctx context.Context, projectID string, run *seomo
 
 // CrawlPanel 返回批次列表与选中批次的规则证据。
 func (s *Service) CrawlPanel(ctx context.Context, projectID string, runID int64) (*seodto.CrawlPanelResp, error) {
+	return s.crawlPanel(ctx, projectID, runID, true)
+}
+
+// 后台查看时沿用过期批次清理，开放接口的审计只读取已有证据。
+func (s *Service) crawlPanel(ctx context.Context, projectID string, runID int64, markStale bool) (*seodto.CrawlPanelResp, error) {
 	projectID = strings.TrimSpace(projectID)
 	if !isValidUUID(projectID) {
 		return nil, seoenums.Err(seoenums.ErrProjectBad)
@@ -153,7 +158,7 @@ func (s *Service) CrawlPanel(ctx context.Context, projectID string, runID int64)
 	if err != nil {
 		return nil, err
 	}
-	if selected != nil && isCrawlRunning(selected.Status) &&
+	if markStale && selected != nil && isCrawlRunning(selected.Status) &&
 		s.now().Sub(selected.StartedAt) > crawlStaleAfter {
 		_ = s.m.FailStaleCrawlRuns(ctx, projectID, s.now().Add(-crawlStaleAfter))
 		runs, err = s.m.ListCrawlRuns(ctx, projectID, crawlPanelRuns)

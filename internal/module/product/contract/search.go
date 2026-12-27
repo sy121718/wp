@@ -4,6 +4,7 @@ import "context"
 
 type ProductSearchHit struct {
 	ID           string
+	SKU          string
 	Name         string
 	Subtitle     string
 	Slug         string

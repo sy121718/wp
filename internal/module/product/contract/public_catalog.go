@@ -8,3 +8,9 @@ import (
 type PublicCatalogReader interface {
 	PublicCatalog(context.Context, *productdto.PublicCatalogReq) (*productdto.PublicCatalogResp, error)
 }
+
+type PreviewCatalogReq = productdto.PreviewCatalogReq
+
+type PreviewCatalogReader interface {
+	PreviewCatalog(context.Context, *PreviewCatalogReq) (*productdto.PublicCatalogResp, error)
+}

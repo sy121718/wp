@@ -215,8 +215,8 @@ func (e *crawlEngine) run(ctx context.Context, startURL string, maxPages, maxDep
 			continue
 		}
 
-		parsed := parseCrawlHTML(string(page.Body), page.FinalURL)
-		headerRobots := page.Header.Values("X-Robots-Tag")
+		parsed := parseCrawlHTML(string(page.Body), page.FinalURL, e.ua)
+		headerRobots := crawlHeaderRobots(page.Header.Values("X-Robots-Tag"), e.ua)
 		canonical, findings := evaluateCrawlPage(parsed, page.FinalURL, headerRobots,
 			page.Status, len(page.Redirects), page.Duration.Milliseconds(), "")
 		noindex, nofollow := splitCrawlDirectives(append(append([]string{}, parsed.MetaRobots...), headerRobots...))
@@ -229,7 +229,8 @@ func (e *crawlEngine) run(ctx context.Context, startURL string, maxPages, maxDep
 			Evidence: mustJSON(map[string]any{
 				"canonical": canonical, "redirects": page.Redirects,
 				"text_characters": parsed.TextCharacters, "script_count": parsed.ScriptCount,
-				"link_count": len(parsed.Links),
+				"link_count":        len(parsed.Links),
+				"robots_user_agent": e.ua, "header_robots": page.Header.Values("X-Robots-Tag"),
 			}),
 		}
 		out.Pages = append(out.Pages, pageOut)
@@ -249,11 +250,11 @@ func (e *crawlEngine) run(ctx context.Context, startURL string, maxPages, maxDep
 				Internal: link.Internal, Anchor: link.Anchor,
 			})
 		}
-		if task.Depth >= maxDepth {
+		if task.Depth >= maxDepth || nofollow {
 			continue
 		}
 		for _, link := range parsed.Links {
-			if !link.Internal || visited[link.Resolved] {
+			if !link.Internal || link.NoFollow || visited[link.Resolved] {
 				continue
 			}
 			linkURL, err := url.Parse(link.Resolved)

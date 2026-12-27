@@ -2,6 +2,7 @@ package l10nhttp
 
 import (
 	"context"
+	"net/http"
 
 	"go_wp/internal/middleware/builtin"
 	l10ncontract "go_wp/internal/module/l10n/contract"
@@ -62,16 +63,17 @@ func (m *Module) Setup() {
 	api.Fragment().POST("/ai", h.TranslationsAI)
 	api.Fragment().POST("/settings", h.TranslationsSettings)
 
-	// AI 预译进度：读口径与 translations/list 一致（l10n:view），复用既有鉴权对象，
-	// 不新增权限码；SSE 是长连接，显式免除路由写超时。
-	progress := p.BaseAPI.Group("/translations").Scene(translationErrScene)
-	progress.Use(
+	// 预览同时需要预译和读权，进度只需读权。
+	private := p.BaseAPI.Group("/translations").Scene(translationErrScene)
+	private.Use(
 		mw.SessionAuthMiddleware(),
 		builtin.CSRFMiddleware(),
 	)
+	private.POST("/ai/role-preview", web.PrivateNoStore, mw.CasbinMiddlewareForPath("/api/translations/ai"),
+		mw.CasbinMiddlewareForPathAs("/api/translations/list", http.MethodGet), h.RolePreview).Fragment()
 	ph := newProgressHandle(m.deps.Service, m.deps.ResolveProject, m.deps.Hub)
-	progress.GET("/ai/progress", web.NoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), ph.AIProgressPanel).Fragment()
-	progress.Stream().GET("/ai/progress/stream", web.PrivateNoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), mw.NoWriteTimeout, ph.AIProgressStream)
+	private.GET("/ai/progress", web.NoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), ph.AIProgressPanel).Fragment()
+	private.Stream().GET("/ai/progress/stream", web.PrivateNoStore, mw.CasbinMiddlewareForPath("/api/translations/list"), mw.NoWriteTimeout, ph.AIProgressStream)
 
 	if p.AdminPages == nil {
 		return

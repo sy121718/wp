@@ -13,6 +13,7 @@ import (
 	membershipenums "go_wp/internal/module/membership/enums"
 	"go_wp/internal/templates"
 	"go_wp/pkg/i18n"
+	"go_wp/pkg/jsonx"
 	pageview "go_wp/pkg/view"
 	text "go_wp/pkg/view/jet"
 	"go_wp/pkg/web"
@@ -62,17 +63,17 @@ func membershipWriteEngine(h *Handle) *web.Router {
 		c.Next()
 	})
 	pageview.InstallOnRouter(r)
-	proto := r.Group("").Fragment()
-	proto.SuccessFragment().POST("/write", h.CreateTier).OnSuccess(membershipenums.MsgTierCreated, "等级已创建")
-	proto.SuccessFragment().POST("/update", h.UpdateTier).OnSuccess(membershipenums.MsgTierUpdated, "等级已更新")
-	proto.SuccessFragment().POST("/delete", h.DeleteTier).OnSuccess(membershipenums.MsgTierDeleted, "等级已删除")
-	proto.SuccessFragment().POST("/entitlement", h.SaveEntitlements).OnSuccess(membershipenums.MsgEntitlementSaved, "权益已保存")
-	proto.SuccessFragment().POST("/assign", h.AssignSet).OnSuccess(membershipenums.MsgAssignSet, "已指定会员等级（该账号不再参与自动升级）")
-	proto.SuccessFragment().POST("/unlock", h.AssignUnlock).OnSuccess(membershipenums.MsgAssignUnlocked, "已解除手工锁定的会员归属")
+	proto := r.Group("")
+	proto.POST("/write", h.CreateTier).OnSuccess(membershipenums.MsgTierCreated, "等级已创建")
+	proto.POST("/update", h.UpdateTier).OnSuccess(membershipenums.MsgTierUpdated, "等级已更新")
+	proto.POST("/delete", h.DeleteTier).OnSuccess(membershipenums.MsgTierDeleted, "等级已删除")
+	proto.POST("/entitlement", h.SaveEntitlements).OnSuccess(membershipenums.MsgEntitlementSaved, "权益已保存")
+	proto.POST("/assign", h.AssignSet).OnSuccess(membershipenums.MsgAssignSet, "已指定会员等级（该账号不再参与自动升级）")
+	proto.POST("/unlock", h.AssignUnlock).OnSuccess(membershipenums.MsgAssignUnlocked, "已解除手工锁定的会员归属")
 	return r
 }
 
-func TestMembershipPageWritesUseFormAndHTMLEndpoints(t *testing.T) {
+func TestMembershipPageWritesUseFormAndActionReceipts(t *testing.T) {
 	i18n.InjectForTest(map[string]map[string]string{
 		membershipenums.MsgTierCreated:      {"zh-CN": "已创建等级", "en-US": "EN-CREATED"},
 		membershipenums.MsgTierUpdated:      {"zh-CN": "已更新等级", "en-US": "EN-UPDATED"},
@@ -177,11 +178,15 @@ func TestMembershipPageWritesUseFormAndHTMLEndpoints(t *testing.T) {
 			if rec.Code != http.StatusOK {
 				t.Fatalf("status %d: %s", rec.Code, rec.Body.String())
 			}
-			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "text/html") {
-				t.Fatalf("写响应必须是 HTML 片段，实际 %q", ct)
+			if ct := rec.Header().Get("Content-Type"); !strings.HasPrefix(ct, "application/json") || rec.Header().Get("X-UI-Action") != "1" {
+				t.Fatalf("写操作需Action回执 %q %v", ct, rec.Header())
 			}
-			if body := rec.Body.String(); !strings.Contains(body, `role="status"`) {
-				t.Fatalf("成功应回 Jet 结果片段，实际 %s", body)
+			var receipt struct {
+				Code    int    `json:"code"`
+				Message string `json:"message"`
+			}
+			if e := jsonx.Unmarshal(rec.Body.Bytes(), &receipt); e != nil || receipt.Code != rec.Code || !strings.HasPrefix(receipt.Message, "EN-") {
+				t.Fatalf("回执状态或请求语言错误 %s %v", rec.Body.String(), e)
 			}
 			tc.check(t, svc.got)
 		})
@@ -198,7 +203,7 @@ func TestMembershipPageWriteRejectsMalformedAmount(t *testing.T) {
 	if rec.Code != http.StatusBadRequest || svc.got != nil {
 		t.Fatalf("非法金额应 400 且不进 service：%d %s", rec.Code, rec.Body.String())
 	}
-	if !strings.Contains(rec.Body.String(), "data-ui-error") {
-		t.Fatalf("失败应渲染错误片段：%s", rec.Body.String())
+	if rec.Header().Get("X-UI-Action") != "1" || !strings.Contains(rec.Body.String(), `"code":400`) {
+		t.Fatalf("失败应为Action且保留真实状态 %s", rec.Body.String())
 	}
 }

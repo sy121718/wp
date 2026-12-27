@@ -259,6 +259,51 @@ func (s *Service) RegisterReceipt(ctx context.Context, req *purchasedto.Register
 			return cerr
 		}
 
+		// 同事务建批：若库存服务实现 BatchInventoryPort，为每条收货明细建入库批并回写 batch_id。
+		if bp, ok := s.inventory.(inventorycontract.BatchInventoryPort); ok {
+			batchReceivedAt := receipt.ReceivedAt
+			if batchReceivedAt.IsZero() {
+				batchReceivedAt = receipt.CreatedAt
+			}
+			for _, item := range items {
+				unitFreight := 0.0
+				if item.Quantity > 0 {
+					unitFreight = item.AllocatedFee / float64(item.Quantity)
+				}
+				baseUnitCost := item.UnitPrice + unitFreight
+				if item.BaseUnitCost != nil {
+					baseUnitCost = *item.BaseUnitCost
+				}
+				createdBatch, berr := bp.CreateInboundBatchTx(ctx, tx, &inventorycontract.CreateInboundBatchReq{
+					ProjectID:    projectID,
+					WarehouseID:  wh.ID,
+					SKUCode:      item.SKUCode,
+					SourceType:   purchaseenums.ReceiptKindPurchase,
+					SourceRef:    receipt.Code,
+					ReceivedAt:   batchReceivedAt,
+					Quantity:     item.Quantity,
+					Currency:     orderCurrency,
+					FXRate:       item.FXRate,
+					UnitCost:     item.UnitPrice,
+					UnitFreight:  unitFreight,
+					BaseUnitCost: baseUnitCost,
+					Remark:       receipt.Remark,
+					OperatorID:   receipt.OperatorID,
+					OperatorName: receipt.OperatorID,
+				})
+				if berr != nil {
+					return berr
+				}
+				if createdBatch != nil && strings.TrimSpace(createdBatch.ID) != "" {
+					bid := strings.TrimSpace(createdBatch.ID)
+					item.BatchID = &bid
+					if uerr := s.m.SetReceiptItemBatchTx(ctx, tx, item.ID, bid, projectID); uerr != nil {
+						return uerr
+					}
+				}
+			}
+		}
+
 		receipt.MovementBatchID = batchID
 		receipt.Status = purchaseenums.ReceiptStatusPosted
 		return s.m.SetReceiptMovementTx(ctx, tx, receipt.ID, batchID,
@@ -492,8 +537,13 @@ func (s *Service) receiptResp(ctx context.Context, e *purchasemodel.ReceiptEntit
 		if it.LineID != nil {
 			lineID = *it.LineID
 		}
+		batchID := ""
+		if it.BatchID != nil {
+			batchID = *it.BatchID
+		}
 		resp.Items = append(resp.Items, &purchasedto.ReceiptItemResp{
-			LineID: lineID, SKUCode: it.SKUCode, Quantity: it.Quantity, UnitPrice: it.UnitPrice,
+			ID: it.ID, LineID: lineID, SKUCode: it.SKUCode, Quantity: it.Quantity,
+			UnitPrice: it.UnitPrice, BatchID: batchID,
 		})
 	}
 	resp.AttachmentIDs = decodeReceiptAttachmentIDs(e.AttachmentIDs)

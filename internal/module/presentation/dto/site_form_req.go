@@ -25,6 +25,7 @@ type SiteFormSubmitForm struct {
 // SiteFormInboxQuery 选择工程、页面、产物语言、表单与处理状态。
 type SiteFormInboxQuery struct {
 	Project  string `form:"project" binding:"omitempty,uuid"`
+	SiteID   string `form:"siteId" binding:"omitempty,uuid"`
 	PageID   string `form:"pageId" binding:"omitempty,uuid"`
 	Locale   string `form:"locale" binding:"max=35"`
 	Instance string `form:"instance" binding:"max=500"`
@@ -51,4 +52,16 @@ type SiteFormInboxBulkStatusFormReq struct {
 type SiteFormInboxBulkDeleteFormReq struct {
 	ProjectID string   `form:"projectId" binding:"required,uuid"`
 	IDs       []string `form:"ids"`
+}
+
+// FormNotificationRetryReq 的站点、轮次和操作均在服务端重新核验。
+type FormNotificationRetryReq struct {
+	ID         string `form:"id" binding:"required,uuid"`
+	ProjectID  string `form:"projectId" binding:"required,uuid"`
+	SiteID     string `form:"siteId" binding:"required,uuid"`
+	Round      int    `form:"round" binding:"required,min=1"`
+	Decision   string `form:"decision" binding:"required,oneof=retry accepted"`
+	Confirmed  bool   `form:"confirmed"`
+	ReviewNote string `form:"reviewNote" binding:"max=500"`
+	OperatorID string `form:"-" json:"-"`
 }

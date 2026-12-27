@@ -31,7 +31,7 @@ func (resolveMembershipStub) Resolve(_ context.Context, projectID string, userID
 
 func TestMembershipResolveReturnsScopedIdentityJSON(t *testing.T) {
 	r := web.New(nil)
-	setupMembershipRoutes(r.Group("/api"), nil, resolveMembershipStub{}, nil, nil)
+	setupMembershipRoutes(r.Group("/api"), nil, resolveMembershipStub{}, nil)
 	rec := httptest.NewRecorder()
 	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/api/membership/resolve?projectId=p-1&userId=42", nil))
 	var body struct {
@@ -44,7 +44,7 @@ func TestMembershipResolveReturnsScopedIdentityJSON(t *testing.T) {
 	want := map[string]any{
 		"projectId": "p-1", "userId": float64(42), "tierId": float64(3), "tierName": "黄金会员",
 		"source": "manual", "assignedAt": float64(membershipAssignTestTime().Time().UnixMilli()),
-		"isDefaultTier": false, "freeShipping": true, "discountPercent": float64(20),
+		"expiresAt": nil, "isDefaultTier": false, "freeShipping": true, "discountPercent": float64(20),
 	}
 	if rec.Code != http.StatusOK || body.Code != rec.Code || !maps.Equal(body.Data, want) {
 		t.Fatalf("会员查询响应不符：HTTP %d，响应 %s", rec.Code, rec.Body.String())

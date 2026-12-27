@@ -113,7 +113,8 @@ type UserFilter struct {
 
 	IncludeDeleted bool
 
-	UserIDs []int64
+	UserIDs        []int64
+	ExcludeUserIDs []int64
 }
 
 func (m *UserModel) Create(ctx context.Context, e *UserEntity) (err error) {
@@ -221,6 +222,9 @@ func (m *UserModel) List(ctx context.Context, f UserFilter, resolve pagination.R
 			return []*UserEntity{}, 0, nil
 		}
 		q = q.Where("id IN ?", f.UserIDs)
+	}
+	if len(f.ExcludeUserIDs) > 0 {
+		q = q.Where("id NOT IN ?", f.ExcludeUserIDs)
 	}
 	if err = q.Count(&total).Error; err != nil {
 		return nil, 0, err

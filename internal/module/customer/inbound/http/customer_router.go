@@ -3,6 +3,7 @@ package customerhttp
 import (
 	"net/http"
 
+	cartcontract "go_wp/internal/module/cart/contract"
 	membershipcontract "go_wp/internal/module/membership/contract"
 	ordercontract "go_wp/internal/module/order/contract"
 	projectcontract "go_wp/internal/module/project/contract"
@@ -30,6 +31,14 @@ type CustomerDeps struct {
 	Membership      membershipcontract.Reader
 	MembershipAdmin membershipcontract.AssignmentAdminPort
 	MembershipTiers membershipcontract.TierAdminPort
+	AbandonedCarts  cartcontract.AbandonedCartMonitorReader
+	ChurnMonitor    ordercontract.CustomerChurnMonitorReader
+}
+
+// CustomerLinkDeps 用于组合根在后续模块就位后补接可选只读端口（如 cart 在 customer 之后构造）。
+type CustomerLinkDeps struct {
+	AbandonedCarts cartcontract.AbandonedCartMonitorReader
+	ChurnMonitor   ordercontract.CustomerChurnMonitorReader
 }
 
 type CustomerModule struct {
@@ -39,6 +48,14 @@ type CustomerModule struct {
 
 func NewCustomerModule(d CustomerDeps) *CustomerModule {
 	return &CustomerModule{platform: d.Platform, handle: NewCustomerHandle(d)}
+}
+
+// Link 补接晚于 customer 构造的只读依赖（如 cart 弃购监控读口）。
+func (m *CustomerModule) Link(d CustomerLinkDeps) {
+	if m == nil || m.handle == nil {
+		return
+	}
+	m.handle.linkChurnMonitor(d.AbandonedCarts, d.ChurnMonitor)
 }
 
 func (m *CustomerModule) Setup() {
@@ -95,9 +112,19 @@ func setupCustomerPages(pages *web.Router, h *CustomerHandle) {
 		mw.PageAuthz("/api/customer/list"),
 		h.CustomerActivityPage).Name("admin.user.customersActivity")
 
+	pages.GET("/customers/churn",
+		mw.PageAuthz("/admin/customers/churn"),
+		h.CustomerChurnPage).Name("admin.user.customersChurn")
+
 	pages.GET("/customers/detail",
 		mw.PageAuthz("/api/customer/list"),
 		h.CustomerDetailPage).Name("admin.user.customersDetail")
+
+	pages.GET("/customers/membership/edit",
+		mw.PageAuthzAs("/api/membership/assign/set", http.MethodPost),
+		mw.PageAuthz("/api/customer/list"),
+		mw.PageAuthz("/api/membership/tier/list"),
+		h.CustomerMembershipEditDrawer).Fragment().Name("admin.user.customersMembershipEdit")
 
 	// 新建客户抽屉：绑定建客写权限，与列表页新建按钮一致。
 	pages.GET("/customers/new",

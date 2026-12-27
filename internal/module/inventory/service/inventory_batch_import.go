@@ -160,12 +160,14 @@ func (s *Service) ParseStockImportFile(ctx context.Context, projectID, warehouse
 	}
 	skuNames, _ := s.skuNameIndex(ctx, pid)
 	rowsResp := make([]inventorydto.StockImportPreviewRow, 0, len(raw))
+	matchedCount := 0
 	for i, r := range raw {
 		row := inventorydto.StockImportPreviewRow{
 			Index: i + 1, RawSKU: r.SKU, RawName: r.Name, RawQuantity: r.Quantity,
 		}
 		matched := matchImportStock(rows, skuNames, wh.Code, r)
 		if matched != nil {
+			matchedCount++
 			row.MatchedStockID = matched.ID
 			row.MatchedSKU = matched.SKUCode
 			row.MatchedName = matched.skuName
@@ -175,9 +177,12 @@ func (s *Service) ParseStockImportFile(ctx context.Context, projectID, warehouse
 		}
 		rowsResp = append(rowsResp, row)
 	}
+	totalCount := len(rowsResp)
 	return &inventorydto.StockImportPreviewResp{
 		ProjectID: pid, WarehouseID: wh.ID, WarehouseCode: wh.Code, WarehouseName: wh.Name,
-		FileName: strings.TrimSpace(fileName), Rows: rowsResp,
+		FileName: strings.TrimSpace(fileName),
+		TotalCount: totalCount, MatchedCount: matchedCount, UnmatchedCount: totalCount - matchedCount,
+		Rows: rowsResp,
 	}, nil
 }
 
@@ -398,6 +403,45 @@ func (s *Service) CommitStockImport(ctx context.Context, req *inventorydto.Stock
 				AttachmentIDs: json.RawMessage("[]"),
 				UnitCost:      stockRow.CostPrice, BatchID: utils.NewTimeOrderedID(), CreatedAt: now,
 			})
+			if delta > 0 {
+				var unitCost float64
+				if stockRow.CostPrice != nil {
+					unitCost = *stockRow.CostPrice
+				}
+				if _, berr := s.CreateInboundBatchTx(ctx, tx, &inventorydto.CreateInboundBatchReq{
+					ProjectID:    pid,
+					WarehouseID:  wh.ID,
+					StockID:      stockRow.ID,
+					SKUCode:      stockRow.SKUCode,
+					SourceType:   batchSourceImport,
+					SourceRef:    stockRow.SKUCode,
+					ReceivedAt:   now,
+					Quantity:     delta,
+					Currency:     defaultCostCurrency,
+					UnitCost:     unitCost,
+					BaseUnitCost: unitCost,
+					Remark:       strings.TrimSpace(req.Remark),
+					OperatorID:   req.OperatorID,
+					OperatorName: req.OperatorName,
+				}); berr != nil {
+					return berr
+				}
+			} else if delta < 0 {
+				if _, berr := s.DeductBatchTx(ctx, tx, &inventorydto.DeductBatchReq{
+					ProjectID:    pid,
+					WarehouseID:  wh.ID,
+					SKUCode:      stockRow.SKUCode,
+					ActionType:   batchActionAdjustOut,
+					RefType:      inventoryenums.MovementSourceBatchImport,
+					RefID:        stockRow.ID,
+					Quantity:     -delta,
+					Remark:       strings.TrimSpace(req.Remark),
+					OperatorID:   req.OperatorID,
+					OperatorName: req.OperatorName,
+				}); berr != nil {
+					return berr
+				}
+			}
 			out.Adjusted++
 			if row.CreateNew {
 				out.Created++

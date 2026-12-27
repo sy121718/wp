@@ -32,7 +32,7 @@ func (s *Service) AvailableBySKU(ctx context.Context, projectID string, skuCodes
 	if len(codes) == 0 {
 		return []*inventorycontract.SKUAvailability{}, nil
 	}
-	rows, err := s.sellableStockRows(ctx, pid, codes, sellable)
+	rows, err := s.availabilityStockRows(ctx, pid, codes, sellable)
 	if err != nil {
 		return nil, err
 	}
@@ -40,11 +40,17 @@ func (s *Service) AvailableBySKU(ctx context.Context, projectID string, skuCodes
 	for _, code := range codes {
 		byCode[code] = &inventorycontract.SKUAvailability{SKUCode: code}
 	}
+	unknown := map[string]bool{}
 	for _, r := range rows {
 		out := byCode[strings.ToUpper(r.SKUCode)]
 		if out == nil {
 			continue
 		}
+		if !r.TrackQuantity {
+			unknown[strings.ToUpper(r.SKUCode)] = true
+			continue
+		}
+		out.Known = true
 		avail := availableOf(r.Quantity, r.ReservedQuantity)
 		out.OnHand += r.Quantity
 		out.Reserved += r.ReservedQuantity
@@ -56,6 +62,7 @@ func (s *Service) AvailableBySKU(ctx context.Context, projectID string, skuCodes
 	}
 	out := make([]*inventorycontract.SKUAvailability, 0, len(codes))
 	for _, code := range codes {
+		byCode[code].Known = byCode[code].Known && !unknown[code]
 		out = append(out, byCode[code])
 	}
 	return out, nil
@@ -286,3 +293,27 @@ func (s *Service) sellableStockRowsTx(ctx context.Context, tx *gorm.DB, projectI
 }
 
 var _ = fmt.Sprintf
+
+// availabilityStockRows 保留未跟踪事实。预占仍只使用有数量真源的库存行，不能虚构无限预占。
+func (s *Service) availabilityStockRows(ctx context.Context, projectID string, codes []string, sellable map[string]bool) (out []*inventorymodel.WarehouseSKURow, err error) {
+	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
+		rows, err := s.m.ListStocksBySKUCodesTx(ctx, tx, projectID, codes)
+		if err != nil {
+			return err
+		}
+		seen := map[stockKey]bool{}
+		for _, row := range rows {
+			if !sellable[row.WarehouseID] {
+				continue
+			}
+			key := stockKey{warehouseID: row.WarehouseID, skuCode: strings.ToUpper(row.SKUCode)}
+			if seen[key] {
+				return inventoryenums.Err(inventoryenums.ErrWarehouseSKUCodeTaken)
+			}
+			seen[key] = true
+			out = append(out, row)
+		}
+		return nil
+	})
+	return
+}

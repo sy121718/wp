@@ -14,8 +14,9 @@ type ProductResp struct {
 	Description json.RawMessage `json:"description"`
 	Slug        string          `json:"slug"`
 
-	SKUCode string `json:"skuCode"`
-	Status  string `json:"status"`
+	SKUCode       string `json:"skuCode"`
+	Status        string `json:"status"`
+	DraftRevision string `json:"draftRevision,omitempty"`
 
 	PublishedAt    utils.JSONTime `json:"publishedAt"`
 	Sort           int            `json:"sort"`

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"go_wp/pkg/utils"
+	"math"
 	"slices"
 	"sort"
 	"strconv"
@@ -32,6 +33,7 @@ const (
 	TransferStatusCompleted = "completed"
 	TransferStatusRejected  = "rejected"
 	TransferStatusCancelled = "cancelled"
+	TransferStatusReturned  = "returned"
 )
 
 const maxTransferRejectReasonLen = 500
@@ -110,7 +112,8 @@ func (s *Service) createTransfer(ctx context.Context, req *inventorydto.CreateTr
 			ID: transferID, ProjectID: projectID,
 			FromWarehouseID: fromWh.ID, ToWarehouseID: toWarehouseID,
 			Status: TransferStatusRequested, Remark: strings.TrimSpace(req.Remark),
-			CreateBy: req.OperatorID, RequestID: requestID,
+			ShippingCurrency: "CNY",
+			CreateBy:         req.OperatorID, RequestID: requestID,
 
 			RequestedBy: req.OperatorID, RequestedAt: &now,
 			CreateTime: now, UpdateTime: now,
@@ -205,43 +208,209 @@ func (s *Service) transferItemsTx(ctx context.Context, tx *gorm.DB, projectID st
 	return items, nil
 }
 
+// transferReceiveOutcome 是调拨签收入库后的目标库存行与源单位成本映射。
+type transferReceiveOutcome struct {
+	targetStockBySKU map[string]string
+	sourceCostBySKU  map[string]float64
+}
+
+// transferTxOps 抽象调拨发运/签收/在途退回的事务原语，便于单测注入内存状态验证原子性与批次联动。
+type transferTxOps struct {
+	resolveProjectID   func(ctx context.Context, projectID string) (string, error)
+	requireVoucher     func(ctx context.Context, projectID string) (bool, error)
+	resolveAttachments func(ctx context.Context, ids []int64) ([]int64, error)
+	resolveWarehouse   func(ctx context.Context, projectID, warehouseID string) (*inventorymodel.WarehouseEntity, error)
+	runTx              func(ctx context.Context, fn func(tx *gorm.DB) error) error
+	lockTransfer       func(ctx context.Context, tx *gorm.DB, projectID, id string) (*inventorymodel.TransferEntity, error)
+	listItems          func(ctx context.Context, tx *gorm.DB, projectID, transferID string) ([]*inventorymodel.TransferItemEntity, error)
+	updateItemReceipt  func(ctx context.Context, tx *gorm.DB, projectID string, itemID int64, receivedQty, discrepancyQty int, discrepancyReason string) error
+	shipStock          func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, attachmentIDs []int64, operatorName string) error
+	receiveStock       func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, receivedByItem map[int64]int, unitFreight float64, attachmentIDs []int64, operatorName string) (*transferReceiveOutcome, error)
+	returnStock        func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, reason, operatorName string) (map[string]float64, error)
+	updateTransfer     func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity) error
+	createAttachments  func(ctx context.Context, tx *gorm.DB, projectID string, rows []*inventorymodel.TransferAttachmentEntity) error
+	loadResp           func(ctx context.Context, projectID, id string) (*inventorydto.TransferResp, error)
+	batchPort          inventorycontract.BatchInventoryPort
+}
+
+func (s *Service) defaultTransferOps() transferTxOps {
+	ops := transferTxOps{
+		resolveProjectID: s.resolveProjectID,
+		requireVoucher: func(ctx context.Context, projectID string) (bool, error) {
+			settings, err := s.GetInventorySettings(ctx, projectID)
+			if err != nil {
+				return false, err
+			}
+			return settings.RequireTransferVoucher, nil
+		},
+		resolveAttachments: s.resolveAttachmentIDs,
+		resolveWarehouse:   s.resolveWarehouse,
+		runTx:              s.m.Transaction,
+		lockTransfer:       s.m.LockTransferTx,
+		listItems:          s.m.ListTransferItemsTx,
+		updateItemReceipt:  s.m.UpdateTransferItemReceiptTx,
+		shipStock: func(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity, items []*inventorymodel.TransferItemEntity, attachmentIDs []int64, operatorName string) error {
+			return s.transferStockTx(ctx, tx, e, items, attachmentIDs, inventoryenums.DirectionOut, operatorName)
+		},
+		receiveStock:      s.transferReceiveStockTx,
+		returnStock:       s.transferReturnStockTx,
+		updateTransfer:    s.m.UpdateTransferTx,
+		createAttachments: s.m.CreateTransferAttachmentsTx,
+		loadResp:          s.transferResp,
+	}
+	if bp, ok := any(s).(inventorycontract.BatchInventoryPort); ok {
+		ops.batchPort = bp
+	}
+	return ops
+}
+
+func parseTransferShippingCost(raw string) (float64, error) {
+	s := strings.TrimSpace(raw)
+	if s == "" {
+		return 0, nil
+	}
+	v, err := strconv.ParseFloat(s, 64)
+	if err != nil || math.IsNaN(v) || math.IsInf(v, 0) || v < 0 {
+		return 0, inventoryenums.Err(inventoryenums.ErrStockFreightInvalid)
+	}
+	return math.Round(v*100) / 100, nil
+}
+
+func normalizeTransferCurrency(raw string) string {
+	c := strings.ToUpper(strings.TrimSpace(raw))
+	if c == "" {
+		return "CNY"
+	}
+	return c
+}
+
+type transferReceiptPlan struct {
+	receivedByItem map[int64]int
+	discrepByItem  map[int64]int
+	reasonByItem   map[int64]string
+	totalReceived  int
+}
+
+func buildTransferReceiptPlan(items []*inventorymodel.TransferItemEntity, req *inventorydto.TransferReceiveReq) (*transferReceiptPlan, error) {
+	plan := &transferReceiptPlan{
+		receivedByItem: make(map[int64]int, len(items)),
+		discrepByItem:  make(map[int64]int, len(items)),
+		reasonByItem:   make(map[int64]string, len(items)),
+	}
+	rawQtyByItem := make(map[int64]string, len(items))
+	rawReasonByItem := make(map[int64]string, len(items))
+	if len(req.ItemIDs) > 0 {
+		for i, id := range req.ItemIDs {
+			if i < len(req.ReceivedQuantities) {
+				rawQtyByItem[id] = req.ReceivedQuantities[i]
+			}
+			if i < len(req.DiscrepancyReasons) {
+				rawReasonByItem[id] = req.DiscrepancyReasons[i]
+			}
+		}
+	} else if len(req.ReceivedQuantities) > 0 || len(req.DiscrepancyReasons) > 0 {
+		for i, it := range items {
+			if i < len(req.ReceivedQuantities) {
+				rawQtyByItem[it.ID] = req.ReceivedQuantities[i]
+			}
+			if i < len(req.DiscrepancyReasons) {
+				rawReasonByItem[it.ID] = req.DiscrepancyReasons[i]
+			}
+		}
+	}
+	for _, it := range items {
+		received := it.Quantity
+		if raw, ok := rawQtyByItem[it.ID]; ok && strings.TrimSpace(raw) != "" {
+			parsed, err := strconv.Atoi(strings.TrimSpace(raw))
+			if err != nil || parsed < 0 || parsed > it.Quantity {
+				return nil, inventoryenums.Err(inventoryenums.ErrStockQuantityInvalid)
+			}
+			received = parsed
+		}
+		discrepancy := it.Quantity - received
+		reason := strings.TrimSpace(rawReasonByItem[it.ID])
+		if discrepancy > 0 && reason == "" {
+			return nil, inventoryenums.Err(inventoryenums.ErrStockRemarkRequired)
+		}
+		if len([]rune(reason)) > maxTransferRejectReasonLen {
+			return nil, inventoryenums.ErrDetail(inventoryenums.ErrTransferRejectReasonTooLong,
+				"最多 "+strconv.Itoa(maxTransferRejectReasonLen)+" 个字符")
+		}
+		plan.receivedByItem[it.ID] = received
+		plan.discrepByItem[it.ID] = discrepancy
+		plan.reasonByItem[it.ID] = reason
+		plan.totalReceived += received
+	}
+	return plan, nil
+}
+
 func (s *Service) ShipTransfer(ctx context.Context, req *inventorydto.TransferShipReq) (res *inventorydto.TransferResp, err error) {
+	return s.shipTransferWithOps(ctx, req, s.defaultTransferOps())
+}
+
+func (s *Service) shipTransferWithOps(ctx context.Context, req *inventorydto.TransferShipReq, ops transferTxOps) (res *inventorydto.TransferResp, err error) {
 	if req == nil || strings.TrimSpace(req.ID) == "" {
 		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	projectID, perr := s.resolveProjectID(ctx, req.ProjectID)
+	shippingCost, ferr := parseTransferShippingCost(req.ShippingCost)
+	if ferr != nil {
+		return nil, ferr
+	}
+	shippingCurrency := normalizeTransferCurrency(req.ShippingCurrency)
+	projectID, perr := ops.resolveProjectID(ctx, req.ProjectID)
 	if perr != nil {
 		return nil, perr
 	}
-
-	settings, serr := s.GetInventorySettings(ctx, projectID)
+	needVoucher, serr := ops.requireVoucher(ctx, projectID)
 	if serr != nil {
 		return nil, serr
 	}
-	ids, aerr := s.resolveAttachmentIDs(ctx, req.AttachmentIDs)
+	ids, aerr := ops.resolveAttachments(ctx, req.AttachmentIDs)
 	if aerr != nil {
 		return nil, aerr
 	}
-	if settings.RequireTransferVoucher && len(ids) == 0 {
+	if needVoucher && len(ids) == 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrAttachmentRequired)
 	}
 	now := time.Now().UTC()
-	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		e, lerr := s.m.LockTransferTx(ctx, tx, projectID, strings.TrimSpace(req.ID))
+	err = ops.runTx(ctx, func(tx *gorm.DB) error {
+		e, lerr := ops.lockTransfer(ctx, tx, projectID, strings.TrimSpace(req.ID))
 		if lerr != nil {
 			return mapTransferNotFound(lerr)
 		}
 		if !transferActions(e.Status).CanShip {
 			return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
 		}
-		items, ierr := s.m.ListTransferItemsTx(ctx, tx, projectID, e.ID)
+		items, ierr := ops.listItems(ctx, tx, projectID, e.ID)
 		if ierr != nil {
 			return ierr
 		}
 
 		e.ShippedBy = req.OperatorID
-		if err := s.transferStockTx(ctx, tx, e, items, ids, inventoryenums.DirectionOut, req.OperatorName); err != nil {
+		e.ShippingCurrency = shippingCurrency
+		e.ShippingCost = shippingCost
+		if err := ops.shipStock(ctx, tx, e, items, ids, req.OperatorName); err != nil {
 			return err
+		}
+		if ops.batchPort != nil {
+			for _, it := range items {
+				code := strings.ToUpper(strings.TrimSpace(it.SKUCode))
+				if _, berr := ops.batchPort.DeductBatchTx(ctx, tx, &inventorycontract.DeductBatchReq{
+					ProjectID:    e.ProjectID,
+					WarehouseID:  e.FromWarehouseID,
+					SKUCode:      code,
+					ActionType:   "transfer_out",
+					RefType:      "transfer",
+					RefID:        e.ID,
+					RefItemID:    strconv.FormatInt(it.ID, 10),
+					Quantity:     it.Quantity,
+					Remark:       strings.TrimSpace(req.Remark),
+					OperatorID:   strconv.FormatInt(req.OperatorID, 10),
+					OperatorName: strings.TrimSpace(req.OperatorName),
+				}); berr != nil {
+					return berr
+				}
+			}
 		}
 		e.Status = TransferStatusInTransit
 		e.ShippedAt = &now
@@ -249,7 +418,7 @@ func (s *Service) ShipTransfer(ctx context.Context, req *inventorydto.TransferSh
 		if note := strings.TrimSpace(req.Remark); note != "" {
 			e.Remark = orJoinRemark(e.Remark, note)
 		}
-		if uerr := s.m.UpdateTransferTx(ctx, tx, e); uerr != nil {
+		if uerr := ops.updateTransfer(ctx, tx, e); uerr != nil {
 			return uerr
 		}
 
@@ -260,36 +429,40 @@ func (s *Service) ShipTransfer(ctx context.Context, req *inventorydto.TransferSh
 				UsageType: TransferAttachmentShip, Sort: i, CreateTime: now,
 			})
 		}
-		return s.m.CreateTransferAttachmentsTx(ctx, tx, projectID, atts)
+		return ops.createAttachments(ctx, tx, projectID, atts)
 	})
 	if err != nil {
 		return nil, err
 	}
-	return s.transferResp(ctx, projectID, req.ID)
+	return ops.loadResp(ctx, projectID, req.ID)
 }
 
 func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.TransferReceiveReq) (res *inventorydto.TransferResp, err error) {
+	return s.receiveTransferWithOps(ctx, req, s.defaultTransferOps())
+}
+
+func (s *Service) receiveTransferWithOps(ctx context.Context, req *inventorydto.TransferReceiveReq, ops transferTxOps) (res *inventorydto.TransferResp, err error) {
 	if req == nil || strings.TrimSpace(req.ID) == "" {
 		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
 	}
-	projectID, perr := s.resolveProjectID(ctx, req.ProjectID)
+	projectID, perr := ops.resolveProjectID(ctx, req.ProjectID)
 	if perr != nil {
 		return nil, perr
 	}
-	settings, serr := s.GetInventorySettings(ctx, projectID)
+	needVoucher, serr := ops.requireVoucher(ctx, projectID)
 	if serr != nil {
 		return nil, serr
 	}
-	ids, aerr := s.resolveAttachmentIDs(ctx, req.AttachmentIDs)
+	ids, aerr := ops.resolveAttachments(ctx, req.AttachmentIDs)
 	if aerr != nil {
 		return nil, aerr
 	}
-	if settings.RequireTransferVoucher && len(ids) == 0 {
+	if needVoucher && len(ids) == 0 {
 		return nil, inventoryenums.Err(inventoryenums.ErrAttachmentRequired)
 	}
 	now := time.Now().UTC()
-	err = s.m.Transaction(ctx, func(tx *gorm.DB) error {
-		e, lerr := s.m.LockTransferTx(ctx, tx, projectID, strings.TrimSpace(req.ID))
+	err = ops.runTx(ctx, func(tx *gorm.DB) error {
+		e, lerr := ops.lockTransfer(ctx, tx, projectID, strings.TrimSpace(req.ID))
 		if lerr != nil {
 			return mapTransferNotFound(lerr)
 		}
@@ -305,7 +478,7 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 		if toID == "" {
 			return inventoryenums.Err(inventoryenums.ErrTransferToWarehouseRequired)
 		}
-		toWh, werr := s.resolveWarehouse(ctx, projectID, toID)
+		toWh, werr := ops.resolveWarehouse(ctx, projectID, toID)
 		if werr != nil {
 			return werr
 		}
@@ -313,13 +486,71 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 			return inventoryenums.Err(inventoryenums.ErrTransferSameWarehouse)
 		}
 		e.ToWarehouseID = &toWh.ID
-		items, ierr := s.m.ListTransferItemsTx(ctx, tx, projectID, e.ID)
+		items, ierr := ops.listItems(ctx, tx, projectID, e.ID)
 		if ierr != nil {
 			return ierr
 		}
+		plan, perr := buildTransferReceiptPlan(items, req)
+		if perr != nil {
+			return perr
+		}
+		for _, it := range items {
+			recQty := plan.receivedByItem[it.ID]
+			discQty := plan.discrepByItem[it.ID]
+			discReason := plan.reasonByItem[it.ID]
+			it.ReceivedQuantity = recQty
+			it.DiscrepancyQuantity = discQty
+			it.DiscrepancyReason = discReason
+			if uerr := ops.updateItemReceipt(ctx, tx, projectID, it.ID, recQty, discQty, discReason); uerr != nil {
+				return uerr
+			}
+		}
 		e.ReceivedBy = req.OperatorID
-		if err := s.transferStockTx(ctx, tx, e, items, ids, inventoryenums.DirectionIn, req.OperatorName); err != nil {
-			return err
+		unitFreight := 0.0
+		if plan.totalReceived > 0 && e.ShippingCost > 0 {
+			unitFreight = math.Round((e.ShippingCost/float64(plan.totalReceived))*10000) / 10000
+		}
+		if plan.totalReceived > 0 {
+			outcome, rerr := ops.receiveStock(ctx, tx, e, items, plan.receivedByItem, unitFreight, ids, req.OperatorName)
+			if rerr != nil {
+				return rerr
+			}
+			if ops.batchPort != nil {
+				curr := normalizeTransferCurrency(e.ShippingCurrency)
+				for _, it := range items {
+					recQty := plan.receivedByItem[it.ID]
+					if recQty <= 0 {
+						continue
+					}
+					code := strings.ToUpper(strings.TrimSpace(it.SKUCode))
+					var targetStockID string
+					var unitCost float64
+					if outcome != nil {
+						targetStockID = outcome.targetStockBySKU[code]
+						unitCost = outcome.sourceCostBySKU[code]
+					}
+					baseUnitCost := math.Round((unitCost+unitFreight)*10000) / 10000
+					if _, berr := ops.batchPort.CreateInboundBatchTx(ctx, tx, &inventorycontract.CreateInboundBatchReq{
+						ProjectID:    e.ProjectID,
+						WarehouseID:  toWh.ID,
+						StockID:      targetStockID,
+						SKUCode:      code,
+						SourceType:   "transfer",
+						SourceRef:    e.TransferNo,
+						ReceivedAt:   now,
+						Quantity:     recQty,
+						Currency:     curr,
+						UnitCost:     unitCost,
+						UnitFreight:  unitFreight,
+						BaseUnitCost: baseUnitCost,
+						Remark:       strings.TrimSpace(req.Remark),
+						OperatorID:   strconv.FormatInt(req.OperatorID, 10),
+						OperatorName: strings.TrimSpace(req.OperatorName),
+					}); berr != nil {
+						return berr
+					}
+				}
+			}
 		}
 		e.Status = TransferStatusCompleted
 		e.ReceivedAt = &now
@@ -327,7 +558,7 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 		if note := strings.TrimSpace(req.Remark); note != "" {
 			e.Remark = orJoinRemark(e.Remark, note)
 		}
-		if uerr := s.m.UpdateTransferTx(ctx, tx, e); uerr != nil {
+		if uerr := ops.updateTransfer(ctx, tx, e); uerr != nil {
 			return uerr
 		}
 		atts := make([]*inventorymodel.TransferAttachmentEntity, 0, len(ids))
@@ -337,12 +568,229 @@ func (s *Service) ReceiveTransfer(ctx context.Context, req *inventorydto.Transfe
 				UsageType: TransferAttachmentReceive, Sort: i, CreateTime: now,
 			})
 		}
-		return s.m.CreateTransferAttachmentsTx(ctx, tx, projectID, atts)
+		return ops.createAttachments(ctx, tx, projectID, atts)
 	})
 	if err != nil {
 		return nil, err
 	}
-	return s.transferResp(ctx, projectID, req.ID)
+	return ops.loadResp(ctx, projectID, req.ID)
+}
+
+// ReturnTransfer 允许在途调拨单异常退回源仓：全量加回源仓在库并还原源仓原批次余量。
+func (s *Service) ReturnTransfer(ctx context.Context, req *inventorydto.TransferReturnReq) (*inventorydto.TransferResp, error) {
+	return s.returnTransferWithOps(ctx, req, s.defaultTransferOps())
+}
+
+func (s *Service) returnTransferWithOps(ctx context.Context, req *inventorydto.TransferReturnReq, ops transferTxOps) (*inventorydto.TransferResp, error) {
+	if req == nil || strings.TrimSpace(req.ID) == "" {
+		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	reason := strings.TrimSpace(req.Reason)
+	if reason == "" {
+		return nil, inventoryenums.Err(inventoryenums.ErrStockRemarkRequired)
+	}
+	if len([]rune(reason)) > maxTransferRejectReasonLen {
+		return nil, inventoryenums.ErrDetail(inventoryenums.ErrTransferRejectReasonTooLong,
+			"最多 "+strconv.Itoa(maxTransferRejectReasonLen)+" 个字符")
+	}
+	projectID, perr := ops.resolveProjectID(ctx, req.ProjectID)
+	if perr != nil {
+		return nil, perr
+	}
+	now := time.Now().UTC()
+	err := ops.runTx(ctx, func(tx *gorm.DB) error {
+		e, lerr := ops.lockTransfer(ctx, tx, projectID, strings.TrimSpace(req.ID))
+		if lerr != nil {
+			return mapTransferNotFound(lerr)
+		}
+		if e.Status != TransferStatusInTransit {
+			return inventoryenums.Err(inventoryenums.ErrTransferStatusInvalid)
+		}
+		items, ierr := ops.listItems(ctx, tx, projectID, e.ID)
+		if ierr != nil {
+			return ierr
+		}
+		e.ReturnedBy = req.OperatorID
+		e.ReturnedAt = &now
+		e.ReturnedReason = reason
+		srcCosts, rerr := ops.returnStock(ctx, tx, e, items, reason, req.OperatorName)
+		if rerr != nil {
+			return rerr
+		}
+		if ops.batchPort != nil {
+			for _, it := range items {
+				code := strings.ToUpper(strings.TrimSpace(it.SKUCode))
+				if _, berr := ops.batchPort.ReturnToBatchTx(ctx, tx, &inventorycontract.ReturnToBatchReq{
+					ProjectID:    e.ProjectID,
+					WarehouseID:  e.FromWarehouseID,
+					StockID:      it.StockID,
+					SKUCode:      code,
+					SourceRef:    e.TransferNo,
+					RefType:      "transfer",
+					RefID:        e.ID,
+					RefItemID:    strconv.FormatInt(it.ID, 10),
+					Quantity:     it.Quantity,
+					FallbackCost: srcCosts[code],
+					Remark:       reason,
+					OperatorID:   strconv.FormatInt(req.OperatorID, 10),
+					OperatorName: strings.TrimSpace(req.OperatorName),
+				}); berr != nil {
+					return berr
+				}
+			}
+		}
+		e.Status = TransferStatusReturned
+		e.UpdateTime = now
+		return ops.updateTransfer(ctx, tx, e)
+	})
+	if err != nil {
+		return nil, err
+	}
+	return ops.loadResp(ctx, projectID, req.ID)
+}
+
+// transferReceiveStockTx 按实际签收量向目标仓入库，并均摊调拨运费至目标仓成本。
+func (s *Service) transferReceiveStockTx(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity,
+	items []*inventorymodel.TransferItemEntity, receivedByItem map[int64]int, unitFreight float64,
+	attachmentIDs []int64, operatorName string) (*transferReceiveOutcome, error) {
+	ctx = database.WithTxCtx(ctx, tx, e.ProjectID)
+	wh, err := s.resolveWarehouse(ctx, e.ProjectID, derefWarehouseID(e.ToWarehouseID))
+	if err != nil {
+		return nil, err
+	}
+	reason, err := s.resolveReason(ctx, e.ProjectID, "transfer_in", inventoryenums.DirectionIn)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(items))
+	codes := make([]string, 0, len(items))
+	for _, it := range items {
+		ids = append(ids, it.StockID)
+		codes = append(codes, strings.ToUpper(strings.TrimSpace(it.SKUCode)))
+	}
+	rows, err := s.m.TransferSourceStocksTx(ctx, tx, e.ProjectID, e.FromWarehouseID, ids)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]*inventorymodel.StockEntity, len(rows))
+	for _, row := range rows {
+		byID[row.ID] = row
+	}
+	skus, err := s.m.ListSKUsByCodes(ctx, e.ProjectID, codes)
+	if err != nil {
+		return nil, err
+	}
+	outcome := &transferReceiveOutcome{
+		targetStockBySKU: make(map[string]string, len(items)),
+		sourceCostBySKU:  make(map[string]float64, len(items)),
+	}
+	changes := make([]changeItem, 0, len(items))
+	for i, it := range items {
+		recQty := receivedByItem[it.ID]
+		if recQty <= 0 {
+			continue
+		}
+		src, code := byID[it.StockID], codes[i]
+		if src == nil || code == "" || !strings.EqualFold(src.SKUCode, code) {
+			return nil, inventoryenums.Err(inventoryenums.ErrItemNotInSourceWarehouse)
+		}
+		var unitCost float64
+		if src.CostPrice != nil {
+			unitCost = *src.CostPrice
+		}
+		outcome.sourceCostBySKU[code] = unitCost
+		landed := math.Round((unitCost+unitFreight)*10000) / 10000
+		var costPtr *float64
+		if src.CostPrice != nil || unitFreight > 0 {
+			costPtr = &landed
+		}
+		change := changeItem{
+			key: stockKey{warehouseID: wh.ID, skuCode: code}, warehouse: wh, projectID: e.ProjectID,
+			productID: inventorymodel.PtrString(src.ProductID), variantID: inventorymodel.PtrString(src.VariantID),
+			skuCode: code, direction: inventoryenums.DirectionIn, quantity: recQty, reason: reason,
+			cost: costPtr, sourceType: inventoryenums.MovementSourceTransfer, sourceRef: e.TransferNo,
+			operatorID: strconv.FormatInt(e.ReceivedBy, 10), operatorName: strings.TrimSpace(operatorName),
+			attachmentIDs: attachmentIDs,
+		}
+		if sku := skus[code]; sku != nil {
+			change.skuName, change.skuImage = sku.Name, sku.ImageURL
+		}
+		changes = append(changes, change)
+	}
+	if len(changes) == 0 {
+		return outcome, nil
+	}
+	out, err := s.applyStockChangesTx(ctx, tx, e.ProjectID, changes, nil, stockPolicyExplicit, true)
+	if err != nil {
+		return nil, err
+	}
+	for _, m := range out.movements {
+		if m != nil && m.StockID != nil {
+			outcome.targetStockBySKU[strings.ToUpper(strings.TrimSpace(m.SKUCode))] = *m.StockID
+		}
+	}
+	return outcome, nil
+}
+
+// transferReturnStockTx 将在途调拨单的全部数量加回源仓在库，并返回源库存单位成本映射。
+func (s *Service) transferReturnStockTx(ctx context.Context, tx *gorm.DB, e *inventorymodel.TransferEntity,
+	items []*inventorymodel.TransferItemEntity, returnReason, operatorName string) (map[string]float64, error) {
+	ctx = database.WithTxCtx(ctx, tx, e.ProjectID)
+	wh, err := s.resolveWarehouse(ctx, e.ProjectID, e.FromWarehouseID)
+	if err != nil {
+		return nil, err
+	}
+	reason, err := s.resolveReason(ctx, e.ProjectID, "transfer_in", inventoryenums.DirectionIn)
+	if err != nil {
+		return nil, err
+	}
+	ids := make([]string, 0, len(items))
+	codes := make([]string, 0, len(items))
+	for _, it := range items {
+		ids = append(ids, it.StockID)
+		codes = append(codes, strings.ToUpper(strings.TrimSpace(it.SKUCode)))
+	}
+	rows, err := s.m.TransferSourceStocksTx(ctx, tx, e.ProjectID, e.FromWarehouseID, ids)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]*inventorymodel.StockEntity, len(rows))
+	for _, row := range rows {
+		byID[row.ID] = row
+	}
+	skus, err := s.m.ListSKUsByCodes(ctx, e.ProjectID, codes)
+	if err != nil {
+		return nil, err
+	}
+	srcCosts := make(map[string]float64, len(items))
+	changes := make([]changeItem, 0, len(items))
+	for i, it := range items {
+		src, code := byID[it.StockID], codes[i]
+		if src == nil || code == "" || !strings.EqualFold(src.SKUCode, code) {
+			return nil, inventoryenums.Err(inventoryenums.ErrItemNotInSourceWarehouse)
+		}
+		if it.Quantity <= 0 {
+			return nil, inventoryenums.Err(inventoryenums.ErrStockQuantityInvalid)
+		}
+		if src.CostPrice != nil {
+			srcCosts[code] = *src.CostPrice
+		}
+		change := changeItem{
+			key: stockKey{warehouseID: wh.ID, skuCode: code}, warehouse: wh, projectID: e.ProjectID,
+			productID: inventorymodel.PtrString(src.ProductID), variantID: inventorymodel.PtrString(src.VariantID),
+			skuCode: code, direction: inventoryenums.DirectionIn, quantity: it.Quantity, reason: reason,
+			cost: src.CostPrice, sourceType: inventoryenums.MovementSourceTransfer, sourceRef: e.TransferNo,
+			remark: returnReason, operatorID: strconv.FormatInt(e.ReturnedBy, 10), operatorName: strings.TrimSpace(operatorName),
+		}
+		if sku := skus[code]; sku != nil {
+			change.skuName, change.skuImage = sku.Name, sku.ImageURL
+		}
+		changes = append(changes, change)
+	}
+	if _, err := s.applyStockChangesTx(ctx, tx, e.ProjectID, changes, nil, stockPolicyRestore, false); err != nil {
+		return nil, err
+	}
+	return srcCosts, nil
 }
 
 // transferStockTx 按仓库和库存行的裸 SKU 调拨。变体只为新建目标行提供归属线索。
@@ -639,24 +1087,32 @@ func (s *Service) ListTransferStockOptions(ctx context.Context, req *inventorydt
 	}
 	keyword := strings.ToLower(strings.TrimSpace(req.Keyword))
 	limit := transferStockOptionLimit(req.Limit)
-	skuNames, _ := s.skuNameIndex(ctx, projectID)
+	skuMeta := s.skuMetaIndex(ctx, projectID)
 	list = make([]*inventorydto.TransferStockOptionResp, 0, len(rows))
 	for _, r := range rows {
 		available := availableOf(r.Quantity, r.ReservedQuantity)
 		if available <= 0 {
 			continue
 		}
-		if keyword != "" && !strings.Contains(strings.ToLower(r.SKUCode), keyword) {
+		meta := skuMeta[r.SKUCode]
+		productName, variantLabel := splitProductVariantName(meta.name, meta.specValue, r.SKUCode)
+		if keyword != "" &&
+			!strings.Contains(strings.ToLower(r.SKUCode), keyword) &&
+			!strings.Contains(strings.ToLower(meta.name), keyword) &&
+			!strings.Contains(strings.ToLower(productName), keyword) &&
+			!strings.Contains(strings.ToLower(variantLabel), keyword) {
 			continue
 		}
-		variantID := ""
-		if r.VariantID != nil {
-			variantID = *r.VariantID
-		}
 		list = append(list, &inventorydto.TransferStockOptionResp{
-			StockID: r.ID, SKUCode: r.SKUCode, VariantID: variantID,
-			Name:     skuNames[r.SKUCode],
-			Quantity: r.Quantity, ReservedQuantity: r.ReservedQuantity,
+			StockID:           r.ID,
+			ProductID:         inventorymodel.PtrString(r.ProductID),
+			ProductName:       productName,
+			VariantLabel:      variantLabel,
+			SKUCode:           r.SKUCode,
+			VariantID:         inventorymodel.PtrString(r.VariantID),
+			Name:              meta.name,
+			Quantity:          r.Quantity,
+			ReservedQuantity:  r.ReservedQuantity,
 			AvailableQuantity: available,
 		})
 	}
@@ -670,6 +1126,77 @@ func (s *Service) ListTransferStockOptions(ctx context.Context, req *inventorydt
 		list = list[:limit]
 	}
 	return list, nil
+}
+
+type skuMetaEntry struct {
+	name      string
+	specValue string
+}
+
+func (s *Service) skuMetaIndex(ctx context.Context, projectID string) map[string]skuMetaEntry {
+	out := map[string]skuMetaEntry{}
+	list, err := s.m.ListSKUs(ctx, inventorymodel.SKUFilter{ProjectID: projectID}, 2000, 0)
+	if err != nil {
+		return out
+	}
+	for _, k := range list {
+		out[k.SKUCode] = skuMetaEntry{name: k.Name, specValue: k.SpecValue}
+	}
+	return out
+}
+
+// splitProductVariantName 从 SKU 主档名称与规格值提取用于调拨分组展示的商品名与规格标签。
+func splitProductVariantName(skuName, specValue, skuCode string) (productName, variantLabel string) {
+	name := strings.TrimSpace(skuName)
+	spec := strings.TrimSpace(specValue)
+	code := strings.TrimSpace(skuCode)
+	if spec != "" {
+		variantLabel = spec
+		productName = stripSpecSuffix(name, spec)
+		if productName == "" {
+			productName = name
+		}
+		if productName == "" {
+			productName = code
+		}
+		return productName, variantLabel
+	}
+	if name != "" {
+		for _, sep := range []string{" / ", " · ", " - ", " — "} {
+			if idx := strings.LastIndex(name, sep); idx > 0 {
+				left := strings.TrimSpace(name[:idx])
+				right := strings.TrimSpace(name[idx+len(sep):])
+				if left != "" && right != "" {
+					return left, right
+				}
+			}
+		}
+		return name, code
+	}
+	return code, code
+}
+
+func stripSpecSuffix(name, spec string) string {
+	if name == "" || spec == "" {
+		return name
+	}
+	for _, suffix := range []string{
+		" / " + spec,
+		" · " + spec,
+		" - " + spec,
+		" — " + spec,
+		"（" + spec + "）",
+		"(" + spec + ")",
+		" " + spec,
+	} {
+		if strings.HasSuffix(name, suffix) {
+			trimmed := strings.TrimSpace(strings.TrimSuffix(name, suffix))
+			if trimmed != "" {
+				return trimmed
+			}
+		}
+	}
+	return name
 }
 
 func transferStockOptionLimit(limit int) int {
@@ -782,9 +1309,12 @@ func (s *Service) transferResp(ctx context.Context, projectID, id string) (
 	row := &inventorydto.TransferRowResp{
 		Actions: transferActions(e.Status),
 		ID:      e.ID, TransferNo: e.TransferNo, Status: e.Status,
-		Remark:          e.Remark,
-		FromWarehouseID: e.FromWarehouseID, ToWarehouseID: derefWarehouseID(e.ToWarehouseID),
-		CreateTime: e.CreateTime.Format(time.RFC3339),
+		Remark:           e.Remark,
+		FromWarehouseID:  e.FromWarehouseID, ToWarehouseID: derefWarehouseID(e.ToWarehouseID),
+		ShippingCurrency: normalizeTransferCurrency(e.ShippingCurrency),
+		ShippingCost:     e.ShippingCost,
+		ReturnedReason:   e.ReturnedReason,
+		CreateTime:       e.CreateTime.Format(time.RFC3339),
 	}
 
 	if wh, werr := s.resolveWarehouse(ctx, projectID, e.FromWarehouseID); werr == nil {
@@ -801,9 +1331,12 @@ func (s *Service) transferResp(ctx context.Context, projectID, id string) (
 	if e.ReceivedAt != nil {
 		row.ReceivedAt = e.ReceivedAt.Format(time.RFC3339)
 	}
+	if e.ReturnedAt != nil {
+		row.ReturnedAt = e.ReturnedAt.Format(time.RFC3339)
+	}
 	res = &inventorydto.TransferResp{
 		TransferRowResp: *row,
-		CreateBy:        e.CreateBy, ShippedBy: e.ShippedBy, ReceivedBy: e.ReceivedBy,
+		CreateBy:        e.CreateBy, ShippedBy: e.ShippedBy, ReceivedBy: e.ReceivedBy, ReturnedBy: e.ReturnedBy,
 		RequestedBy: e.RequestedBy, ApprovedBy: e.ApprovedBy,
 		ApprovedName: e.ApprovedName,
 		RejectedBy:   e.RejectedBy, RejectedName: e.RejectedName,
@@ -830,6 +1363,9 @@ func (s *Service) transferResp(ctx context.Context, projectID, id string) (
 		res.Items = append(res.Items, &inventorydto.TransferItemResp{
 			ID: it.ID, StockID: it.StockID, VariantID: variantID,
 			SKUCode: it.SKUCode, Quantity: it.Quantity,
+			ReceivedQuantity:    it.ReceivedQuantity,
+			DiscrepancyQuantity: it.DiscrepancyQuantity,
+			DiscrepancyReason:   it.DiscrepancyReason,
 		})
 		total += it.Quantity
 	}
@@ -947,6 +1483,12 @@ func toTransferRowResp(r *inventorymodel.TransferListRow) *inventorydto.Transfer
 	out.RejectedReason = r.RejectedReason
 	out.ApprovedName = r.ApprovedName
 	out.RejectedName = r.RejectedName
+	out.ShippingCurrency = r.ShippingCurrency
+	out.ShippingCost = r.ShippingCost
+	if r.ReturnedAt != nil {
+		out.ReturnedAt = r.ReturnedAt.Format(time.RFC3339)
+	}
+	out.ReturnedReason = r.ReturnedReason
 	return out
 }
 

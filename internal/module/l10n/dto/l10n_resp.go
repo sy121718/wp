@@ -3,6 +3,7 @@ package l10ndto
 import (
 	"time"
 
+	aicontract "go_wp/internal/module/ai/contract"
 	"go_wp/pkg/pagination"
 )
 
@@ -121,8 +122,21 @@ type EditorSlots struct {
 	Synced, Todo int
 }
 
+// RoleField 标识可按角色生成候选的已保存字段。
+type RoleField struct {
+	Path, Source string
+}
+
 // EditorFacts 是翻译实体与目标语种下的槽位事实。
 type EditorFacts struct {
+	// AI 范围只含工程启用的非主语言，计数不含正在运行、排队和受保护的槽位。
+	AIReady, AILangEnabled                      bool
+	AITargetLangs                               []string
+	AIRoles                                     []string
+	AIExperts                                   []aicontract.ExpertOption
+	AIRoleFields                                []RoleField
+	AIRoleMaxRunes                              int
+	AIEligible, AIEligibleAll, AIBatchLimit     int
 	ProjectID, EntityType, EntityID, EntityKind string
 	Title, Path, DefaultLang, Lang              string
 	TargetLangs                                 []string

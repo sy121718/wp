@@ -80,3 +80,21 @@ type RevisionResp struct {
 	SourceHash    string          `json:"sourceHash"`
 	CreatedAt     utils.JSONTime  `json:"createdAt"`
 }
+
+// DraftPreviewResp 只描述当前可保存的草稿，不承诺发布校验通过或预留路径。
+type DraftPreviewResp struct {
+	DryRun           bool             `json:"dryRun"`
+	Summary          string           `json:"summary"`
+	WouldAffectCount int              `json:"wouldAffectCount"`
+	DiffPreview      DraftPreviewDiff `json:"diffPreview"`
+}
+
+type DraftPreviewDiff struct {
+	Valid           bool   `json:"valid"`
+	ProjectID       string `json:"projectId"`
+	SiteID          string `json:"siteId"`
+	ID              string `json:"id,omitempty"`
+	Kind            string `json:"kind"`
+	DraftPath       string `json:"draftPath"`
+	ExpectedVersion int64  `json:"expectedVersion,omitempty"`
+}

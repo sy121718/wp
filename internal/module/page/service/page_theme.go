@@ -4,11 +4,16 @@ import (
 	"context"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"net/http"
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
+
 	"go_wp/internal/builder/publish"
 	blockcontract "go_wp/internal/module/block/contract"
+	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/facing"
 	"go_wp/pkg/logger"
 )
 
@@ -21,6 +26,39 @@ func (s *Service) mergeAppearanceForSite(ctx context.Context, projectID, siteID 
 		}
 	}
 	return pipeline.MergeAppearanceIntoDocument(doc, appearance)
+}
+
+// draftSite 对显式站点校验归属。仅当工程缺省站点未设置时才选首站，查询异常不降级。
+func (s *Service) draftSite(ctx context.Context, projectID, requested string) (*projectcontract.SiteResp, error) {
+	requested = strings.TrimSpace(requested)
+	if s.sites == nil || (requested != "" && uuid.Validate(requested) != nil) {
+		return nil, ErrInvalidParam
+	}
+	var site *projectcontract.SiteResp
+	var err error
+	if requested != "" {
+		site, err = s.sites.GetSite(ctx, projectID, requested)
+	} else {
+		site, err = s.sites.GetDefaultSite(ctx, projectID)
+		status, _ := facing.StatusOf(err)
+		if (err == nil && (site == nil || site.ID == "")) || (err != nil && status == http.StatusNotFound) {
+			list, listErr := s.sites.ListSites(ctx, projectID)
+			if listErr != nil {
+				return nil, listErr
+			}
+			if len(list) == 0 {
+				return nil, ErrInvalidParam
+			}
+			site, err = &list[0], nil
+		}
+	}
+	if err != nil {
+		return nil, err
+	}
+	if site == nil || site.ProjectID != projectID || site.ID == "" || (requested != "" && site.ID != requested) {
+		return nil, ErrInvalidParam
+	}
+	return site, nil
 }
 
 // defaultSiteIDOf 返回工程下默认站点的 ID（无显式默认时退回首个站点），找不到返回空串。

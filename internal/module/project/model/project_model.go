@@ -156,3 +156,16 @@ func (m *Model) ListRetentionPolicies(ctx context.Context) (list []ProjectEntity
 		Find(&list).Error
 	return list, err
 }
+
+// ShippingSettings 绕过页面缓存读取交易依据；成交事务内锁住配置直到提交。
+func (m *Model) ShippingSettings(ctx context.Context, id string) (json.RawMessage, error) {
+	var row ProjectEntity
+	query := database.DB(ctx, m.db).Select("id,settings").Where("id=?", id)
+	if database.InTx(ctx) {
+		query = query.Clauses(clause.Locking{Strength: "SHARE"})
+	}
+	if err := query.First(&row).Error; err != nil {
+		return nil, err
+	}
+	return row.Settings, nil
+}

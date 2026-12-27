@@ -2,14 +2,12 @@ package pagehttp
 
 import (
 	"context"
-	json "go_wp/pkg/jsonx"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 
 	mw "go_wp/pkg/middleware"
-	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
 	"go_wp/pkg/web"
 )
@@ -34,23 +32,18 @@ func TestPageOpenAPI_ValidationScopeAndDryRun(t *testing.T) {
 	g.JSON().POST("/{id}/publish", h.PublishPage).OpenAPI(web.APIMeta{Domain: "page"})
 	g.JSON().POST("/{id}/nodes/insert", h.InsertNode).OpenAPI(web.APIMeta{Domain: "page"})
 
-	t.Run("dryRun create and publish return preview", func(t *testing.T) {
+	t.Run("unwired create cannot return a false preview", func(t *testing.T) {
 		req := httptest.NewRequest(http.MethodPost, "/api/v1/pages?dryRun=true",
 			strings.NewReader(`{"projectId":"proj-1","kind":"custom","draftPath":"/about"}`))
 		req.Header.Set("Authorization", "Bearer tok")
 		req.Header.Set("Content-Type", "application/json")
 		rec := httptest.NewRecorder()
 		r.ServeHTTP(rec, req)
-		if rec.Code != http.StatusOK {
-			t.Fatalf("want 200, got %d body=%s", rec.Code, rec.Body.String())
+		if rec.Code != http.StatusBadRequest || strings.Contains(rec.Body.String(), `"valid":true`) {
+			t.Fatalf("非法页面不应预演成功，得到 %d %s", rec.Code, rec.Body.String())
 		}
-		var env struct {
-			Data response.DryRunResult `json:"data"`
-		}
-		if err := json.Unmarshal(rec.Body.Bytes(), &env); err != nil || !env.Data.DryRun {
-			t.Fatalf("expected DryRunResult, err=%v body=%s", err, rec.Body.String())
-		}
-
+	})
+	t.Run("dryRun publish returns preview", func(t *testing.T) {
 		pubReq := httptest.NewRequest(http.MethodPost, "/api/v1/pages/p1/publish?dryRun=true",
 			strings.NewReader(`{"projectId":"proj-1","allLangs":true}`))
 		pubReq.Header.Set("Authorization", "Bearer tok")

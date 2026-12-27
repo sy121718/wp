@@ -111,6 +111,12 @@ func setupMediaPages(adminPages *web.Router, svc mediacontract.MediaService) {
 		MediaUploadPage).Name("admin.media.mediaUpload")
 
 	handle := NewHandle(svc)
+	adminPages.GET("/media/optimization", mw.PageAuthz("/api/media/list"), handle.OptimizationBoard).Page("admin/media/optimization.html").Name("admin.media.optimization")
+	adminPages.GET("/media/optimization/status", mw.CasbinMiddlewareForPathAs("/api/media/list", http.MethodGet), handle.OptimizationStatus).Fragment("admin/media/components/optimization_status.html")
+	adminPages.POST("/media/optimization/start", mw.CasbinMiddlewareForPath("/admin/media/optimization/start"), mw.CasbinMiddlewareForPathAs("/api/media/list", http.MethodGet), handle.OptimizationStart)
+	adminPages.POST("/media/optimization/pause", mw.CasbinMiddlewareForPath("/admin/media/optimization/pause"), mw.CasbinMiddlewareForPathAs("/api/media/list", http.MethodGet), handle.OptimizationPause)
+	adminPages.POST("/media/optimization/resume", mw.CasbinMiddlewareForPath("/admin/media/optimization/resume"), mw.CasbinMiddlewareForPathAs("/api/media/list", http.MethodGet), handle.OptimizationResume)
+	adminPages.POST("/media/optimization/cancel", mw.CasbinMiddlewareForPath("/admin/media/optimization/cancel"), mw.CasbinMiddlewareForPathAs("/api/media/list", http.MethodGet), handle.OptimizationCancel)
 	adminPages.GET("/media/edit",
 		mw.PageAuthz("/api/media/list"),
 		handle.MediaEditPage).Name("admin.media.mediaEdit")

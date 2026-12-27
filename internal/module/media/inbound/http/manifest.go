@@ -11,6 +11,7 @@ func Manifest() modulekit.Manifest {
 			"sys_attachment",
 			"sys_file_category",
 			"sys_media_variant",
+			"media_optimization_jobs", "media_optimization_items",
 		},
 		I18nShards: []string{"media"},
 	}

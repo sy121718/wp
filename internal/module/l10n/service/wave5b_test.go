@@ -415,6 +415,9 @@ func TestAIWorkerMarksFailedInFreshTxOnWriteError(t *testing.T) {
 	// 注入包含 NUL 字节的译文，使 PostgreSQL text 列插入触发 SQLSTATE 22021，模拟写入事务中止。
 	tr := &failingSlotTranslator{text: "bad\x00text"}
 	svc := l10nservice.New(l10nservice.Deps{
+		Locales: func(context.Context, string) ([]string, string, error) {
+			return []string{"zh-CN", "en-US"}, "zh-CN", nil
+		},
 		DB: db, Registry: reg, Translator: tr,
 		ProjectIDs: func(context.Context) ([]string, error) { return []string{projectID}, nil },
 	})
@@ -463,6 +466,9 @@ func TestAIWorkerRunOnceFairAcrossProjects(t *testing.T) {
 	}
 	tr := &failingSlotTranslator{}
 	svc := l10nservice.New(l10nservice.Deps{
+		Locales: func(context.Context, string) ([]string, string, error) {
+			return []string{"zh-CN", "en-US"}, "zh-CN", nil
+		},
 		DB: db, Registry: reg, Translator: tr, MaxConcurrency: 1,
 		ProjectIDs: func(context.Context) ([]string, error) { return []string{projA, projB}, nil },
 	})

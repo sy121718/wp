@@ -119,6 +119,10 @@ func assertProductActionWrite(t *testing.T, rec *httptest.ResponseRecorder, stat
 }
 
 func TestProductCreateHTMLNativeForm(t *testing.T) {
+	view.SetAdminPort(view.AdminPort{CanAccess: func(_ *web.Ctx, path, method string) bool {
+		return path == "/api/product/update" && method == http.MethodPost
+	}})
+	t.Cleanup(func() { view.SetAdminPort(view.AdminPort{}) })
 	for _, price := range []string{"absent", "0", "12.50"} {
 		t.Run(price, func(t *testing.T) {
 			svc := &productHTMLWriteStub{}
@@ -143,6 +147,15 @@ func TestProductCreateHTMLNativeForm(t *testing.T) {
 				t.Fatalf("Jet 应生成真实编辑链接并转义名称：%s", rec.Body.String())
 			}
 		})
+	}
+}
+
+func TestProductCreateWithoutEditPermission(t *testing.T) {
+	view.SetAdminPort(view.AdminPort{})
+	rec := productHTMLForm(productHTMLWriteEngine(&productHTMLWriteStub{}), "/api/product/create", url.Values{"projectId": {"pr1"}, "name": {"新商品"}})
+	assertProductHTMLWrite(t, rec, http.StatusOK, "新商品")
+	if strings.Contains(rec.Body.String(), "/admin/products/edit") || strings.Contains(rec.Body.String(), "data-product-created-link") {
+		t.Fatal("缺少编辑权限时，成功回执不得跳入商品编辑页")
 	}
 }
 

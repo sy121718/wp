@@ -731,7 +731,59 @@ func (s *Service) applyStockChangesTx(ctx context.Context, tx *gorm.DB, projectI
 		if err := s.writeStockCostsTx(ctx, tx, items, keys, locked, costs, weighted, now); err != nil {
 			return err
 		}
-		return s.m.CreateMovementsTx(ctx, tx, out.movements)
+		if err := s.m.CreateMovementsTx(ctx, tx, out.movements); err != nil {
+			return err
+		}
+		// 手工入库/盘盈自动建批，手工出库/盘亏自动按 FIFO 扣批；采购/调拨/出库单/退货入库由对应业务显式维护批次，避免重复。
+		for _, mv := range out.movements {
+			if mv == nil || mv.Delta == 0 || isExternallyBatchManagedSource(mv.SourceType) {
+				continue
+			}
+			if mv.Delta > 0 {
+				var unitCost float64
+				if mv.UnitCost != nil {
+					unitCost = *mv.UnitCost
+				}
+				if _, berr := s.CreateInboundBatchTx(ctx, tx, &inventorydto.CreateInboundBatchReq{
+					ProjectID:    mv.ProjectID,
+					WarehouseID:  mv.WarehouseID,
+					StockID:      inventorymodel.PtrString(mv.StockID),
+					SKUCode:      mv.SKUCode,
+					SourceType:   batchSourceManual,
+					SourceRef:    orString(mv.SourceRef, mv.BatchID),
+					ReceivedAt:   now,
+					Quantity:     mv.Delta,
+					Currency:     defaultCostCurrency,
+					UnitCost:     unitCost,
+					BaseUnitCost: unitCost,
+					Remark:       mv.Remark,
+					OperatorID:   mv.OperatorID,
+					OperatorName: mv.OperatorName,
+				}); berr != nil {
+					return berr
+				}
+			} else {
+				action := batchActionAdjustOut
+				if mv.SourceType == inventoryenums.MovementSourceOrderShipment {
+					action = batchActionOutbound
+				}
+				if _, berr := s.DeductBatchTx(ctx, tx, &inventorydto.DeductBatchReq{
+					ProjectID:    mv.ProjectID,
+					WarehouseID:  mv.WarehouseID,
+					SKUCode:      mv.SKUCode,
+					ActionType:   action,
+					RefType:      orString(mv.SourceType, "stock_change"),
+					RefID:        orString(mv.SourceRef, mv.BatchID),
+					Quantity:     -mv.Delta,
+					Remark:       mv.Remark,
+					OperatorID:   mv.OperatorID,
+					OperatorName: mv.OperatorName,
+				}); berr != nil {
+					return berr
+				}
+			}
+		}
+		return nil
 	}()
 	if err != nil {
 		return nil, err

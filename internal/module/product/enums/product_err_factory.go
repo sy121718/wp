@@ -26,6 +26,7 @@ func ErrIDsTooMany(err *bulkids.IDsError) error {
 
 const (
 	ErrInvalidParam              = "pBadParam"
+	ErrDraftChanged              = "pDraftChanged"
 	ErrBulkRejected              = "pBulkReject"
 	ErrInvalidType               = "pBadType"
 	ErrInvalidField              = "pBadField"

@@ -95,6 +95,23 @@ func (m *Model) ListActivePaths(ctx context.Context, projectID, siteID string) (
 	return paths, err
 }
 
+// AuditRoute 是本站已启用内容页及重定向的只读投影。
+type AuditRoute struct {
+	Path           string `gorm:"column:path"`
+	RouteKind      string `gorm:"column:route_kind"`
+	RedirectTarget string `gorm:"column:redirect_target"`
+	RedirectStatus int    `gorm:"column:redirect_status"`
+}
+
+func (m *Model) ListAuditRoutes(ctx context.Context, projectID, siteID string) (routes []AuditRoute, err error) {
+	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.Model(&RouteEntity{}).Select("path", "route_kind", "redirect_target", "redirect_status").
+			Where("project_id = ? AND site_id = ? AND enabled AND route_kind IN ?", projectID, siteID, []string{RouteActive, RouteRedirect}).
+			Order("path ASC").Find(&routes).Error
+	})
+	return routes, err
+}
+
 func (m *Model) ListRedirectPaths(ctx context.Context, projectID string) (paths []string, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
 		return tx.Model(&RouteEntity{}).

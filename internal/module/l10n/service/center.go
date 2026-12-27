@@ -37,6 +37,7 @@ type SlotView struct {
 
 // EntityDetail 是单个实体在目标语种下的全部槽位事实。
 type EntityDetail struct {
+	siteID     string
 	EntityType string
 	EntityID   string
 	EntityKind string
@@ -85,28 +86,51 @@ func (s *Service) ListEntities(ctx context.Context, in l10ndto.ListReq) (paginat
 
 // EntityDetailOf 读取实体在目标语种下的槽位对照。
 func (s *Service) EntityDetailOf(ctx context.Context, projectID, entityType, entityID, lang string) (EntityDetail, error) {
+	return s.entityDetail(ctx, projectID, entityType, entityID, lang, nil)
+}
+
+// 编辑页需要整篇预译范围，其他调用只读取当前语种。
+func (s *Service) entityDetail(ctx context.Context, projectID, entityType, entityID, lang string, editor *l10ndto.EditorFacts) (EntityDetail, error) {
 	detail := EntityDetail{EntityType: entityType, EntityID: entityID, Lang: lang}
 	provider, err := s.providerOf(entityType)
 	if err != nil {
 		return detail, err
 	}
 	_, err = rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (EntityDetail, error) {
-		if verr := provider.VerifyOwner(ctx, tx, projectID, entityID); verr != nil {
-			return detail, facingL10nErr(verr)
-		}
-		slots, serr := provider.Slots(ctx, tx, projectID, entityID)
+		slots, siteID, serr := ownedSlots(ctx, tx, provider, projectID, entityID)
+		detail.siteID = siteID
 		if serr != nil {
 			return detail, facingL10nErr(serr)
 		}
-		rows, rerr := s.model.Rows(ctx, tx, projectID, l10n.Query{
-			EntityType: entityType, EntityIDs: []string{entityID}, Lang: lang,
-		})
+		query := l10n.Query{EntityType: entityType, EntityIDs: []string{entityID}, Lang: lang}
+		preview := editor != nil && len(editor.AITargetLangs) > 0 && s.translator != nil
+		if preview {
+			query.Lang = ""
+		}
+		rows, rerr := s.model.Rows(ctx, tx, projectID, query)
 		if rerr != nil {
 			return detail, rerr
 		}
+		if preview {
+			setting, err := s.settings.GetTx(ctx, tx, projectID)
+			if err != nil {
+				return detail, err
+			}
+			plan, err := s.planAIDrafts(ctx, tx, projectID, entityType, entityID, slots, rows, EnqueueOptions{Langs: editor.AITargetLangs}, "", "")
+			if err != nil {
+				return detail, err
+			}
+			editor.AIReady = true
+			prepareRoleChoices(editor, slots)
+			editor.AIBatchLimit = setting.BatchLimit
+			editor.AIEligible = plan.byLang[lang]
+			editor.AIEligibleAll = plan.total
+		}
 		byPath := make(map[string]l10n.Row, len(rows))
 		for _, row := range rows {
-			byPath[row.SlotPath] = row
+			if row.Lang == lang {
+				byPath[row.SlotPath] = row
+			}
 		}
 		views := make([]SlotView, 0, len(slots))
 		for _, slot := range slots {

@@ -2,6 +2,7 @@ package purchasemodel
 
 import (
 	"context"
+	"strings"
 	"time"
 
 	json "go_wp/pkg/jsonx"
@@ -48,6 +49,7 @@ type ReceiptItemEntity struct {
 	FXRate       *float64  `gorm:"column:fx_rate"`
 	FXRateID     *int64    `gorm:"column:fx_rate_id"`
 	BaseUnitCost *float64  `gorm:"column:base_unit_cost"`
+	BatchID      *string   `gorm:"column:batch_id"`
 	CreatedAt    time.Time `gorm:"column:create_time;not null"`
 }
 
@@ -82,6 +84,21 @@ type PurchaseHistoryRow struct {
 	ReceivedAt      time.Time `gorm:"column:received_at"`
 }
 
+// OrderReceiptItemRow 是采购单详情页展示的收货明细行（含关联入库批次）。
+type OrderReceiptItemRow struct {
+	ID           string    `gorm:"column:id"`
+	ReceiptID    string    `gorm:"column:receipt_id"`
+	ReceiptCode  string    `gorm:"column:receipt_code"`
+	WarehouseID  string    `gorm:"column:warehouse_id"`
+	SKUCode      string    `gorm:"column:sku_code"`
+	Quantity     int       `gorm:"column:quantity"`
+	UnitPrice    float64   `gorm:"column:unit_price"`
+	AllocatedFee float64   `gorm:"column:allocated_fee"`
+	BaseUnitCost *float64  `gorm:"column:base_unit_cost"`
+	BatchID      *string   `gorm:"column:batch_id"`
+	ReceivedAt   time.Time `gorm:"column:received_at"`
+}
+
 func (m *Model) CountOrderReceiptsTx(ctx context.Context, tx *gorm.DB, orderID, projectID string) (n int64, err error) {
 	if serr := rls.ScopeTx(tx, projectID); serr != nil {
 		return 0, serr
@@ -102,6 +119,56 @@ func (m *Model) CreateReceiptTx(ctx context.Context, tx *gorm.DB, e *ReceiptEnti
 		return nil
 	}
 	return tx.WithContext(ctx).CreateInBatches(&items, 100).Error
+}
+
+func (m *Model) SetReceiptItemBatchTx(ctx context.Context, tx *gorm.DB, itemID, batchID, projectID string) error {
+	if serr := rls.ScopeTx(tx, projectID); serr != nil {
+		return serr
+	}
+	return tx.WithContext(ctx).Model(&ReceiptItemEntity{}).
+		Where("id = ? AND project_id = ?", itemID, projectID).
+		Update("batch_id", batchID).Error
+}
+
+func (m *Model) ListReceiptItemsByIDsTx(ctx context.Context, tx *gorm.DB, projectID string, ids []string) ([]*ReceiptItemEntity, error) {
+	clean := make([]string, 0, len(ids))
+	seen := make(map[string]struct{}, len(ids))
+	for _, raw := range ids {
+		id := strings.TrimSpace(raw)
+		if id == "" {
+			continue
+		}
+		if _, ok := seen[id]; ok {
+			continue
+		}
+		seen[id] = struct{}{}
+		clean = append(clean, id)
+	}
+	if len(clean) == 0 {
+		return nil, nil
+	}
+	if serr := rls.ScopeTx(tx, projectID); serr != nil {
+		return nil, serr
+	}
+	var list []*ReceiptItemEntity
+	err := tx.WithContext(ctx).Model(&ReceiptItemEntity{}).
+		Where("project_id = ? AND id IN ?", projectID, clean).
+		Find(&list).Error
+	return list, err
+}
+
+func (m *Model) ListOrderReceiptItems(ctx context.Context, projectID, orderID string) ([]*OrderReceiptItemRow, error) {
+	var rows []*OrderReceiptItemRow
+	err := rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
+		return tx.WithContext(ctx).Table("inventory_purchase_receipt_items AS i").
+			Select("i.id, i.receipt_id, r.code AS receipt_code, r.warehouse_id, i.sku_code, " +
+				"i.quantity, i.unit_price, i.allocated_fee, i.base_unit_cost, i.batch_id, r.received_at").
+			Joins("JOIN inventory_purchase_receipts AS r ON r.id = i.receipt_id AND r.project_id = i.project_id").
+			Where("r.project_id = ? AND r.order_id = ?", projectID, orderID).
+			Order("r.received_at DESC, i.create_time ASC, i.id ASC").
+			Scan(&rows).Error
+	})
+	return rows, err
 }
 
 func (m *Model) SetReceiptMovementTx(ctx context.Context, tx *gorm.DB, receiptID, batchID, status, projectID string) (err error) {

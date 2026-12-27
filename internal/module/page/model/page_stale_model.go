@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 
 	"go_wp/pkg/rls"
 )
@@ -183,5 +184,39 @@ func (m *Model) ClearRebuildFailure(ctx context.Context, projectID, pageID strin
 				"rebuild_failed_at":    nil,
 				"rebuild_failed_stage": nil,
 			}).Error
+	})
+}
+
+// FinishRebuild 只解除本批开始时已观察到的失败。未发布的重建不提供发布语言，
+// 即使已有旧的发布记录也只能移除失败痕迹，不改变页面的待发布状态。
+func (m *Model) FinishRebuild(ctx context.Context, page *PageEntity, requiredLangs []string) error {
+	if page == nil || strings.TrimSpace(page.ProjectID) == "" {
+		return ErrProjectRequired
+	}
+	if page.RebuildFailedAt == nil {
+		return nil
+	}
+	return rls.InProjectScope(ctx, m.db, page.ProjectID, func(tx *gorm.DB) error {
+		var current PageEntity
+		locked := tx.WithContext(ctx).Model(&PageEntity{}).Select("id", "active_artifact_id").
+			Clauses(clause.Locking{Strength: "UPDATE"}).
+			Where("id = ? AND project_id = ? AND deleted_at IS NULL", page.ID, page.ProjectID).
+			Where("input_version = ? AND rebuild_failed_at = ?", page.InputVersion, *page.RebuildFailedAt).
+			Limit(1).Find(&current)
+		if locked.Error != nil || locked.RowsAffected == 0 {
+			return locked.Error
+		}
+		updates := map[string]any{"rebuild_failed_at": nil, "rebuild_failed_stage": nil}
+		if current.ActiveArtifactID != nil && len(requiredLangs) > 0 {
+			aligned, err := publicationsAlignedTx(ctx, tx, page.ID, page.InputVersion, requiredLangs)
+			if err != nil {
+				return err
+			}
+			if aligned {
+				updates["stale"] = false
+			}
+		}
+		return tx.WithContext(ctx).Model(&PageEntity{}).
+			Where("id = ? AND project_id = ?", page.ID, page.ProjectID).Updates(updates).Error
 	})
 }

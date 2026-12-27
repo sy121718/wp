@@ -25,6 +25,7 @@ type Service struct {
 	am *mediamodel.AttachmentModel
 	cm *mediamodel.FileCategoryModel
 	vm *mediamodel.MediaVariantModel
+	om *mediamodel.OptimizationModel
 
 	staleMarkers map[string]mediacontract.StaleMarker
 
@@ -47,6 +48,7 @@ func NewService(db *gorm.DB, readme ReadmeRenderer) *Service {
 		am:     mediamodel.NewAttachmentModel(db),
 		cm:     mediamodel.NewFileCategoryModel(db),
 		vm:     mediamodel.NewMediaVariantModel(db),
+		om:     mediamodel.NewOptimizationModel(db),
 		readme: readme,
 	}
 }

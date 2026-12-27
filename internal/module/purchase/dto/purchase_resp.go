@@ -49,10 +49,12 @@ type PurchaseOrderResp struct {
 }
 
 type ReceiptItemResp struct {
+	ID        string  `json:"id,omitempty"`
 	LineID    string  `json:"lineId"`
 	SKUCode   string  `json:"skuCode"`
 	Quantity  int     `json:"quantity"`
 	UnitPrice float64 `json:"unitPrice"`
+	BatchID   string  `json:"batchId,omitempty"`
 }
 
 type ReceiptResp struct {

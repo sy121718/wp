@@ -74,7 +74,7 @@ func (m *Model) BrandSlugExists(ctx context.Context, projectID, slug, excludeID 
 
 func (m *Model) ListBrands(ctx context.Context, projectID, keyword string, limit, offset int) (list []*ProductBrandEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&ProductBrandEntity{})
+		q := tx.WithContext(ctx).Model(&ProductBrandEntity{}).Where("project_id = ?", projectID)
 		if keyword != "" {
 			q = q.Where(`name ILIKE ? ESCAPE '\'`, literalKeywordPattern(keyword))
 		}

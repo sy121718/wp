@@ -228,10 +228,10 @@ func TestCustomerDetailEmptyTimesRenderPlaceholder(t *testing.T) {
 		customerDetailPageData(customerListPath, item, nil, "", nil, false, false, facing.Msg{})))
 
 	for _, want := range []string{
-		"<dt>注册时间</dt><dd>—</dd>",
-		"<dt>最近登录</dt><dd>—</dd>",
+		`<dt[^>]*>注册时间</dt>\s*<dd[^>]*>—</dd>`,
+		`<dt[^>]*>最近登录</dt>\s*<dd[^>]*>—</dd>`,
 	} {
-		if !strings.Contains(body, want) {
+		if !regexp.MustCompile(want).MatchString(body) {
 			t.Errorf("缺少 %q（时刻为空要显式占位，不能渲染成空白）", want)
 		}
 	}

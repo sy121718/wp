@@ -9,6 +9,7 @@ import (
 )
 
 type InventoryService interface {
+	ActiveSKUCodes(context.Context, string, []string) (map[string]bool, error)
 	outboundServicePort
 	OutboundOperator
 	TransferService
@@ -68,7 +69,11 @@ type InventoryService interface {
 
 	ListStockSKURows(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (rows []inventorydto.StockSKURowResp, err error)
 
+	ListStockSKURowsByIDs(ctx context.Context, projectID string, rawIDs []string) (rows []inventorydto.StockSKURowResp, err error)
+
 	ListStockSKURowsPage(ctx context.Context, req *inventorydto.ListWarehouseSKUReq) (res *inventorydto.StockSKUPageResult, err error)
+
+	ExportWarehouseSKUs(ctx context.Context, projectID string, req *inventorydto.StockSKUExportQuery) (rows []inventorydto.StockSKUExportRow, err error)
 
 	BindExternalSKU(ctx context.Context, req *inventorydto.BindExternalSKUReq) (res *inventorydto.StockResp, err error)
 
@@ -82,6 +87,8 @@ type InventoryService interface {
 	StockAlert(ctx context.Context, projectID string) (res *inventorydto.StockAlertResp, err error)
 
 	ChangeStock(ctx context.Context, req *inventorydto.ChangeStockReq) (res *inventorydto.StockChangeResp, err error)
+
+	BatchChangeStock(ctx context.Context, req *inventorydto.BatchChangeStockReq) (res *inventorydto.StockChangeResp, err error)
 
 	DeductStock(ctx context.Context, req *inventorydto.DeductStockReq) (res *inventorydto.StockChangeResp, err error)
 

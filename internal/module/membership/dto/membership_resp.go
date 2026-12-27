@@ -23,7 +23,13 @@ type TierResp struct {
 
 	SortOrder int `json:"sortOrder"`
 
-	ThresholdAmount int64 `json:"thresholdAmount"`
+	ThresholdAmount int64  `json:"thresholdAmount"`
+	ThresholdOrders int64  `json:"thresholdOrders"`
+	WindowDays      int    `json:"windowDays"`
+	RuleMode        string `json:"ruleMode"`
+	AutoUpgrade     bool   `json:"autoUpgrade"`
+	ValidityDays    int    `json:"validityDays"`
+	DowngradePolicy string `json:"downgradePolicy"`
 
 	IsDefault bool   `json:"isDefault"`
 	Remark    string `json:"remark"`
@@ -43,8 +49,9 @@ type AssignmentResp struct {
 
 	Source string `json:"source"`
 
-	AssignedAt utils.JSONTime `json:"assignedAt"`
-	UpdateTime utils.JSONTime `json:"updateTime"`
+	AssignedAt utils.JSONTime  `json:"assignedAt"`
+	ExpiresAt  *utils.JSONTime `json:"expiresAt"`
+	UpdateTime utils.JSONTime  `json:"updateTime"`
 }
 
 // AssignmentPageResp 是会员归属分页结果：Total 与本页行出自同一事务，Page 已夹到有效范围。

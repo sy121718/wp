@@ -16,7 +16,6 @@ func TestMembershipTemplatesDeclareWriteAPIs(t *testing.T) {
 		"IsEdit": true,
 		"Tier":   &membershipdto.TierResp{ID: 2, Name: "Silver", ThresholdAmount: 100005, SortOrder: -1},
 	}))
-	assign := renderMembershipPage(t, "admin/membership/membership_assignments.html", assignmentsPageFixture(nil))
 	if !strings.Contains(tier, `data-drawer-src="/admin/membership/tiers/new?drawer=1&amp;project=p-1"`) {
 		t.Error("等级列表缺少新建抽屉入口")
 	}
@@ -30,7 +29,6 @@ func TestMembershipTemplatesDeclareWriteAPIs(t *testing.T) {
 	}{
 		{"tier-new", tierNew, []string{"/api/membership/tier/create"}, 1},
 		{"tier-edit", tierEdit, []string{"/api/membership/tier/update"}, 1},
-		{"assignments", assign, []string{"/api/membership/assign/set", "/api/membership/assign/unlock"}, 2},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			for _, api := range tc.apis {

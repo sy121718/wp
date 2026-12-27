@@ -3,10 +3,31 @@ package productcontract
 import (
 	"context"
 	productdto "go_wp/internal/module/product/dto"
+	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/pagination"
 )
 
+// ProductSites 区分尚未投放与无法确认投放。读取失败不交出可编辑的站点，
+// 避免表单用空选择覆盖现有投放。
+type ProductSites struct {
+	Sites     []projectcontract.SiteResp
+	TargetIDs []string
+	Targets   map[string]bool
+	Known     bool
+}
+
+type LaunchPublication struct {
+	OnSale bool
+	Scope  string
+	Rows   []LaunchPublicationRow
+}
+
+type LaunchPublicationRow struct {
+	SiteName, SiteCode, Lang, State, Path string
+}
+
 type ProductPageReader interface {
+	QueryLaunchPublication(ctx context.Context, projectID, productID string, sites ProductSites) (*LaunchPublication, error)
 	QueryDetailTemplates(context.Context, string) ([]DetailTemplateCandidateView, error)
 	QueryDefaultDetailTemplate(context.Context, string) (string, error)
 	QueryBoundDetailTemplate(context.Context, string, string) (BoundTemplateView, error)

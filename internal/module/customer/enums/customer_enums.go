@@ -13,7 +13,6 @@ const (
 	KeyCustomerFilterRfmUnavailable     = "custFiltRfmNA"
 	KeyCustomerFilterSegmentUnavailable = "custFiltSegNA"
 	KeyCustomerFilterActUnavailable     = "custFiltActNA"
-	KeyCustomerFilterTierTruncated      = "custFiltTierCut"
 	KeyCustomerFilterTierUnavailable    = "custFiltTierNA"
 	KeyCustomerRfmUnavailable           = "custRfmUnavail"
 	KeyCustomerProjectInvalid           = "custProjBad"
@@ -26,8 +25,6 @@ func Err(key string) error {
 		KeyCustomerFilterActUnavailable, KeyCustomerFilterSegmentUnavailable,
 		KeyCustomerFilterRfmUnavailable, KeyCustomerFilterTierUnavailable:
 		status = http.StatusServiceUnavailable
-	case KeyCustomerFilterTierTruncated:
-		status = http.StatusUnprocessableEntity
 	case KeyCustomerProjectInvalid:
 		status = http.StatusForbidden
 	}

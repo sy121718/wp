@@ -5,7 +5,9 @@ import (
 	"errors"
 	"fmt"
 	json "go_wp/pkg/jsonx"
+	"math"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -14,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	"go_wp/internal/builder/commerceport"
 	presentationcontract "go_wp/internal/module/presentation/contract"
 	productcontract "go_wp/internal/module/product/contract"
 	productdto "go_wp/internal/module/product/dto"
@@ -32,16 +35,25 @@ const collectionItemLimit = 100
 
 var _ core.CollectionPager = (*Service)(nil)
 
-func (s *Service) resolveCollection(ctx context.Context, source string, filter map[string]string, offset, limit int) (items []map[string]any, total int, err error) {
+func (s *Service) resolveCollection(ctx context.Context, source string, q core.CollectionQuery) (items []map[string]any, total int, err error) {
 	if source != productcontract.CollectionSourceProduct {
 		return nil, 0, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionSourceInvalid), source)
 	}
+	filter, offset, limit := q.Filter, q.Offset, q.Limit
 	f, err := parseCollectionFilter(filter)
 	if err != nil {
 		return nil, 0, err
 	}
 
+	f.Order = strings.TrimSpace(q.OrderBy)
+	if !publicCatalogSort(f.Order) {
+		return nil, 0, fmt.Errorf("%w: orderBy", productenums.Err(productenums.ErrCollectionFilterInvalid))
+	}
 	f.ProjectID = core.BuildProjectID(ctx)
+	siteID, published := commerceport.CatalogSite(ctx)
+	if f.ProjectID == "" || (published && siteID == "") || (f.IDs != nil && len(f.IDs) == 0) {
+		return []map[string]any{}, 0, nil
+	}
 	if relatedID := strings.TrimSpace(filter[productcontract.CollectionFilterRelatedTo]); relatedID != "" {
 		if !isUUID(relatedID) {
 			return nil, 0, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), productcontract.CollectionFilterRelatedTo)
@@ -57,22 +69,48 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 		if len(relIDs) == 0 {
 			return []map[string]any{}, 0, nil
 		}
-		f.IDs = relIDs
+		if f.IDs == nil {
+			f.IDs = relIDs
+		} else {
+			// 指定商品与关联商品同时出现时取交集，不能用关联列表覆盖作者的选择。
+			related := make(map[string]bool, len(relIDs))
+			for _, id := range relIDs {
+				related[id] = true
+			}
+			f.IDs = slices.DeleteFunc(f.IDs, func(id string) bool { return !related[id] })
+			if len(f.IDs) == 0 {
+				return []map[string]any{}, 0, nil
+			}
+		}
 	}
-	rows, err := s.m.ListForCollection(ctx, f, limit, offset)
+	lang := core.BuildLang(ctx)
+	var rows []*productmodel.ProductEntity
+	var publishedPaths map[string]string
+	var count int64
+	if published {
+		f.SiteID, f.Status = siteID, productenums.StatusPublished
+		lang = s.publicCatalogLang(ctx, f.ProjectID, lang)
+		rows, publishedPaths, count, err = s.m.ListPublicCatalogPage(ctx, f, lang, limit, offset, true)
+		if err == nil && len(rows) == 0 && offset > 0 {
+			count, err = s.m.CountPublicCatalog(ctx, f, lang)
+		}
+	} else {
+		rows, err = s.m.ListForCollection(ctx, f, limit, offset)
+		if err == nil {
+			if len(rows) > 0 && len(rows) < limit {
+				count = int64(offset + len(rows))
+			} else if len(rows) > 0 || offset > 0 {
+				count, err = s.m.CountForCollection(ctx, f)
+			}
+		}
+	}
 	if err != nil {
 		return nil, 0, err
 	}
 	items = make([]map[string]any, 0, len(rows))
 	if len(rows) == 0 {
-
-		n, cerr := s.m.CountForCollection(ctx, f)
-		if cerr != nil {
-			return nil, 0, cerr
-		}
-		return items, int(n), nil
+		return items, int(count), nil
 	}
-	lang := core.BuildLang(ctx)
 	ids := make([]string, 0, len(rows))
 	attrIDs := make([]string, 0, len(rows))
 	seenAttr := map[string]bool{}
@@ -112,8 +150,7 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 		valueBatches = append(valueBatches, productFieldValues(r, byProduct[r.ID], attrs, loc))
 	}
 	s.translateFieldsBatch(ctx, lang, productcontract.EntityTypeProduct, valueBatches)
-	var publishedPaths map[string]string
-	if locator, ok := s.presentations.(presentationcontract.PublishedEntityLocator); ok && locator != nil && f.ProjectID != "" && len(ids) > 0 {
+	if locator, ok := s.presentations.(presentationcontract.PublishedEntityLocator); !published && ok && locator != nil {
 		publishedPaths, err = locator.PublishedEntityPaths(ctx, f.ProjectID, productcontract.EntityTypeProduct, lang, ids)
 		if err != nil {
 			return nil, 0, err
@@ -157,27 +194,19 @@ func (s *Service) resolveCollection(ctx context.Context, source string, filter m
 		items = append(items, item)
 	}
 
-	if limit > 0 && len(rows) < limit {
-		return items, offset + len(items), nil
-	}
-	n, cerr := s.m.CountForCollection(ctx, f)
-	if cerr != nil {
-		return nil, 0, cerr
-	}
-	return items, int(n), nil
+	return items, int(count), nil
 }
 
 func (s *Service) ResolveCollection(ctx context.Context, source string, filter map[string]string) (items []map[string]any, err error) {
-	items, _, err = s.resolveCollection(ctx, source, filter, 0, collectionItemLimit)
+	items, _, err = s.resolveCollection(ctx, source, core.CollectionQuery{Filter: filter, Limit: collectionItemLimit})
 	return items, err
 }
 
 func (s *Service) ResolveCollectionPage(ctx context.Context, source string, q core.CollectionQuery) (core.CollectionPage, error) {
-	limit := q.Limit
-	if limit <= 0 {
-		limit = collectionItemLimit
+	if q.Limit <= 0 {
+		q.Limit = collectionItemLimit
 	}
-	items, total, err := s.resolveCollection(ctx, source, q.Filter, q.Offset, limit)
+	items, total, err := s.resolveCollection(ctx, source, q)
 	if err != nil {
 		return core.CollectionPage{}, err
 	}
@@ -269,7 +298,7 @@ func parseCollectionFilter(filter map[string]string) (f productmodel.CollectionF
 			return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 		}
 		v := strings.TrimSpace(filter[k])
-		if v == "" {
+		if v == "" && k != productcontract.CollectionFilterIDs {
 			continue
 		}
 
@@ -297,6 +326,9 @@ func parseCollectionFilter(filter map[string]string) (f productmodel.CollectionF
 			ids, err := parseIDList(k, v)
 			if err != nil {
 				return f, err
+			}
+			if len(ids) > productcontract.MaxPickedProducts {
+				return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 			}
 			f.IDs = ids
 		case productcontract.CollectionFilterCategoryID:
@@ -353,20 +385,20 @@ func parseCollectionFilter(filter map[string]string) (f productmodel.CollectionF
 		case productcontract.CollectionFilterMinRating:
 
 			rating, rerr := strconv.ParseFloat(strings.TrimSpace(v), 64)
-			if rerr != nil || rating < 0 || rating > 5 {
+			if rerr != nil || math.IsNaN(rating) || rating < 0 || rating > 5 {
 				return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 			}
 			f.MinRating = &rating
 		case productcontract.CollectionFilterMinPrice, productcontract.CollectionFilterMaxPrice:
 
-			amount, perr := strconv.ParseFloat(strings.TrimSpace(v), 64)
-			if perr != nil || amount < 0 {
+			amount, ok := money.ParseYuanToCents(v)
+			if !ok {
 				return f, fmt.Errorf("%w: %q", productenums.Err(productenums.ErrCollectionFilterInvalid), k)
 			}
 			if k == productcontract.CollectionFilterMinPrice {
-				f.MinPrice = &amount
+				f.MinPriceCents = &amount
 			} else {
-				f.MaxPrice = &amount
+				f.MaxPriceCents = &amount
 			}
 		case productcontract.CollectionFilterOnSale:
 			switch v {
@@ -380,6 +412,9 @@ func parseCollectionFilter(filter map[string]string) (f productmodel.CollectionF
 		}
 	}
 
+	if f.IDs != nil {
+		f.Status = productenums.StatusPublished
+	}
 	if len(f.CategoryIDs) > 0 {
 		f.CategoryID = ""
 	}
@@ -415,7 +450,7 @@ func parseMultiMode(key, raw string) (all bool, err error) {
 }
 
 func validatePriceRange(f productmodel.CollectionFilter) error {
-	if f.MinPrice != nil && f.MaxPrice != nil && *f.MinPrice > *f.MaxPrice {
+	if f.MinPriceCents != nil && f.MaxPriceCents != nil && *f.MinPriceCents > *f.MaxPriceCents {
 		return fmt.Errorf("%w: minPrice 大于 maxPrice", productenums.Err(productenums.ErrCollectionFilterInvalid))
 	}
 	return nil
@@ -479,24 +514,57 @@ func (s *Service) CollectionFilterOptions(ctx context.Context, source, projectID
 	if projectID == "" {
 		return out, fmt.Errorf("缺少工程 ID，无法给出筛选选项")
 	}
+	ctx = core.WithBuildProjectID(ctx, projectID)
 	lang := core.BuildLang(ctx)
-
+	siteID, published := commerceport.CatalogSite(ctx)
+	var facets map[string]map[string]int
+	var catCounts map[string]int
+	if published {
+		if siteID == "" {
+			return out, nil
+		}
+		lang = s.publicCatalogLang(ctx, projectID, lang)
+		facets, err = s.m.CatalogFacetCounts(ctx, productmodel.CollectionFilter{ProjectID: projectID, SiteID: siteID, Status: productenums.StatusPublished}, lang)
+		catCounts = facets["category"]
+	} else {
+		catCounts, err = s.m.CountPublishedByCategory(ctx, projectID)
+	}
+	if err != nil {
+		return out, err
+	}
+	if published && len(facets) == 0 {
+		return out, nil
+	}
 	categories, cerr := s.m.ListCategories(ctx, projectID, "")
 	if cerr != nil {
 		return out, cerr
 	}
-	catCounts, err := s.m.CountPublishedByCategory(ctx, projectID)
-	if err != nil {
-		return out, err
+	// 保留可选分类的整条父链，否则树形列表会丢失只出现在子分类的商品。
+	keep := map[string]bool{}
+	if published {
+		parents := map[string]string{}
+		for _, row := range categories {
+			if row.ParentID != nil {
+				parents[row.ID] = *row.ParentID
+			}
+		}
+		for id := range catCounts {
+			for current := id; current != "" && !keep[current]; current = parents[current] {
+				keep[current] = true
+			}
+		}
 	}
 	for _, row := range categories {
+		if published && !keep[row.ID] {
+			continue
+		}
 		parent := ""
 		if row.ParentID != nil {
 			parent = *row.ParentID
 		}
 		out.Categories = append(out.Categories, core.CollectionFilterChoice{
 			ID:          row.ID,
-			Name:        filterOptionName(s.categoryValues(ctx, lang, row), row.Name),
+			Name:        row.Name,
 			ParentID:    parent,
 			Slug:        strings.TrimSpace(row.Slug),
 			Image:       strings.TrimSpace(row.Image),
@@ -510,9 +578,12 @@ func (s *Service) CollectionFilterOptions(ctx context.Context, source, projectID
 		return out, berr
 	}
 	for _, row := range brands {
+		if published && facets["brand"][row.ID] == 0 {
+			continue
+		}
 		out.Brands = append(out.Brands, core.CollectionFilterChoice{
 			ID:          row.ID,
-			Name:        filterOptionName(s.brandValues(ctx, lang, row), row.Name),
+			Name:        row.Name,
 			Slug:        strings.TrimSpace(row.Slug),
 			Image:       strings.TrimSpace(row.Logo),
 			Description: strings.TrimSpace(row.Description),
@@ -524,8 +595,11 @@ func (s *Service) CollectionFilterOptions(ctx context.Context, source, projectID
 		return out, terr
 	}
 	for _, row := range tags {
+		if published && facets["tag"][row.ID] == 0 {
+			continue
+		}
 		out.Tags = append(out.Tags, core.CollectionFilterChoice{
-			ID: row.ID, Name: filterOptionName(s.tagValues(ctx, lang, row), row.Name),
+			ID: row.ID, Name: row.Name,
 		})
 	}
 
@@ -538,23 +612,41 @@ func (s *Service) CollectionFilterOptions(ctx context.Context, source, projectID
 		if !row.IsVariation {
 			continue
 		}
-		labels := s.attributeValueTranslations(ctx, lang, row)
 		attr := core.CollectionFilterAttributeGroup{
-			Key: row.Key, Name: filterOptionName(s.attributeValues(ctx, lang, row), row.Name),
+			Key: row.Key, Name: row.Name,
 		}
 		for _, value := range decodeAttributeValueOptions(row.Values) {
-			name := strings.TrimSpace(labels[value.Key])
-			if name == "" {
-				name = value.Label
+			if published && facets[productcontract.CollectionFilterOptionPrefix+row.Key][value.Key] == 0 {
+				continue
 			}
 			attr.Values = append(attr.Values, core.CollectionFilterChoice{
-				Key: value.Key, Name: name,
+				Key: value.Key, Name: value.Label,
 			})
 		}
 		if len(attr.Values) > 0 {
 			out.Attributes = append(out.Attributes, attr)
 		}
 	}
+	// 按字段批量取译文，选项变多时不逐条查询。
+	var names, labels []*string
+	for i := range out.Categories {
+		names = append(names, &out.Categories[i].Name)
+	}
+	for i := range out.Brands {
+		names = append(names, &out.Brands[i].Name)
+	}
+	for i := range out.Tags {
+		names = append(names, &out.Tags[i].Name)
+	}
+	for i := range out.Attributes {
+		attr := &out.Attributes[i]
+		names = append(names, &attr.Name)
+		for j := range attr.Values {
+			labels = append(labels, &attr.Values[j].Name)
+		}
+	}
+	s.translateFilterLabels(ctx, lang, "name", names)
+	s.translateFilterLabels(ctx, lang, "values", labels)
 	return out, nil
 }
 
@@ -581,11 +673,17 @@ func decodeAttributeValueOptions(raw json.RawMessage) []attributeValueOption {
 	return out
 }
 
-func filterOptionName(values map[string]string, fallback string) string {
-	if name := strings.TrimSpace(values["name"]); name != "" {
-		return name
+func (s *Service) translateFilterLabels(ctx context.Context, lang, field string, labels []*string) {
+	sources := make([]string, len(labels))
+	for i, label := range labels {
+		sources[i] = *label
 	}
-	return fallback
+	translated := s.translateTexts(ctx, lang, field, sources)
+	for _, label := range labels {
+		if value := strings.TrimSpace(translated[*label]); value != "" {
+			*label = value
+		}
+	}
 }
 
 func productFieldValues(p *productmodel.ProductEntity, variants []*productmodel.VariantEntity, attrs []*productmodel.ProductAttributeEntity, loc *relatedTexts) map[string]string {

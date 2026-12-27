@@ -6,6 +6,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/builder/source"
+	"go_wp/pkg/openapi"
 )
 
 type CatalogScope struct {
@@ -22,6 +23,10 @@ type (
 type ListReq = productdto.ListReq
 
 type ProductService interface {
+	SavePurchaseRule(context.Context, *productdto.PurchaseRuleSaveReq) error
+	SaveBundleItemRule(context.Context, *productdto.BundleItemRuleReq) error
+	PurchaseRuleEditor(context.Context, *productdto.PurchaseOptionsReq) (*productdto.PurchaseOptionsResp, error)
+	AdminPurchaseOptions(context.Context, *productdto.PurchaseOptionsReq) (*productdto.PurchaseOptionsResp, error)
 	BasicProductReader
 	PublicVariantReader
 	PublicCatalogReader
@@ -37,6 +42,7 @@ type ProductService interface {
 	CheckoutSnapshotPort
 
 	Create(ctx context.Context, req *productdto.CreateReq) (res *productdto.ProductResp, err error)
+	DraftCopy(context.Context, *productdto.DraftCopyReq, string, bool) (*openapi.Mutation, error)
 	Update(ctx context.Context, req *productdto.UpdateReq) (res *productdto.ProductResp, err error)
 	Get(ctx context.Context, req *productdto.GetReq) (res *productdto.ProductResp, err error)
 	List(ctx context.Context, req *productdto.ListReq) (list []*productdto.ProductResp, err error)
@@ -152,6 +158,6 @@ type ProductService interface {
 	SampleProductID(ctx context.Context, projectID string) (string, error)
 	SynthesizeVariantsFromSKUs(ctx context.Context, req *productdto.SynthesizeVariantsReq) (*productdto.SaveVariantListResp, error)
 	BundleCandidates(ctx context.Context, projectID, excludeProductID string) ([]*productdto.BundleCandidateResp, error)
-	ProductEditPageResp(ctx context.Context, projectID, productID string) (*productdto.EditPageResp, error)
+	ProductEditPageResp(ctx context.Context, projectID, productID string, checkStock bool) (*productdto.EditPageResp, error)
 	BulkUpdateVariantPrices(ctx context.Context, req *productdto.BulkVariantPriceReq) error
 }

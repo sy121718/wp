@@ -91,7 +91,7 @@ func (m *Model) CategorySlugExistsTx(ctx context.Context, tx *gorm.DB, projectID
 
 func (m *Model) ListCategories(ctx context.Context, projectID, keyword string) (list []*ProductCategoryEntity, err error) {
 	err = rls.InProjectScope(ctx, m.db, projectID, func(tx *gorm.DB) error {
-		q := tx.WithContext(ctx).Model(&ProductCategoryEntity{})
+		q := tx.WithContext(ctx).Model(&ProductCategoryEntity{}).Where("project_id = ?", projectID)
 		if keyword != "" {
 			q = q.Where(`name ILIKE ? ESCAPE '\'`, literalKeywordPattern(keyword))
 		}

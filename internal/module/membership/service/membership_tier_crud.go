@@ -3,7 +3,6 @@ package membershipservice
 import (
 	"context"
 	"fmt"
-	"strconv"
 
 	"gorm.io/gorm"
 
@@ -14,9 +13,8 @@ import (
 )
 
 const (
-	indexTierName      = "uq_membership_tiers_name"
-	indexTierThreshold = "uq_membership_tiers_threshold"
-	indexTierDefault   = "uq_membership_tiers_default"
+	indexTierName    = "uq_membership_tiers_name"
+	indexTierDefault = "uq_membership_tiers_default"
 )
 
 func (s *Service) ListTiers(ctx context.Context, req *membershipdto.ListTiersReq) (list []*membershipdto.TierResp, err error) {
@@ -103,30 +101,20 @@ func (s *Service) CreateTier(ctx context.Context, req *membershipdto.CreateTierR
 
 			isDefault = true
 		}
-		thresholdAmount := req.ThresholdAmount
+		row := &membershipmodel.TierEntity{
+			ProjectID: req.ProjectID, Name: name, SortOrder: req.SortOrder, ThresholdAmount: req.ThresholdAmount, ThresholdOrders: req.ThresholdOrders, WindowDays: req.WindowDays, RuleMode: req.RuleMode, AutoUpgrade: req.AutoUpgrade, ValidityDays: req.ValidityDays, DowngradePolicy: req.DowngradePolicy, IsDefault: isDefault, Remark: remark,
+		}
+		if err := normalizeRules(row); err != nil {
+			return err
+		}
 		if isDefault {
-			// 默认等级门槛恒为 0。
-			thresholdAmount = 0
-			if n, cerr := s.model.CountDefaultTx(ctx, tx, req.ProjectID, 0); cerr != nil {
-				return cerr
+			if n, e := s.model.CountDefaultTx(ctx, tx, req.ProjectID, 0); e != nil {
+				return e
 			} else if n > 0 {
 				return membershipenums.Err(membershipenums.ErrDefaultTierExists)
 			}
-		} else if n, cerr := s.model.CountByThresholdTx(ctx, tx, req.ProjectID, thresholdAmount, 0); cerr != nil {
-			return cerr
-		} else if n > 0 {
-			return membershipenums.ErrDetail(
-				membershipenums.ErrThresholdTaken, formatAmount(thresholdAmount))
 		}
 
-		row := &membershipmodel.TierEntity{
-			ProjectID:       req.ProjectID,
-			Name:            name,
-			SortOrder:       req.SortOrder,
-			ThresholdAmount: thresholdAmount,
-			IsDefault:       isDefault,
-			Remark:          remark,
-		}
 		if cerr := s.model.CreateTierTx(ctx, tx, row); cerr != nil {
 			return s.mapTierConflict(cerr)
 		}
@@ -142,7 +130,6 @@ func (s *Service) CreateTier(ctx context.Context, req *membershipdto.CreateTierR
 	if err != nil {
 		return nil, err
 	}
-	s.invalidateTierCache(req.ProjectID)
 	logger.Scene(errScene).
 		With("projectId", req.ProjectID).With("tierId", res.ID).With("name", name).
 		Info("会员等级已创建")
@@ -156,105 +143,79 @@ func (s *Service) UpdateTier(ctx context.Context, req *membershipdto.UpdateTierR
 	if err = requireTier(req.TierID); err != nil {
 		return nil, err
 	}
-	fields := map[string]any{}
-	if req.Name != nil {
-		name, nerr := normalizeTierName(*req.Name)
-		if nerr != nil {
-			return nil, nerr
-		}
-		fields["name"] = name
-	}
-	if req.Remark != nil {
-		remark, rerr := normalizeRemark(*req.Remark)
-		if rerr != nil {
-			return nil, rerr
-		}
-		fields["remark"] = remark
-	}
-	if req.SortOrder != nil {
-		if verr := validateSortOrder(*req.SortOrder); verr != nil {
-			return nil, verr
-		}
-		fields["sort_order"] = *req.SortOrder
-	}
-	if req.ThresholdAmount != nil {
-		if verr := validateThreshold(*req.ThresholdAmount); verr != nil {
-			return nil, verr
-		}
-		fields["threshold_amount"] = *req.ThresholdAmount
-	}
-
 	err = s.model.TransactionScoped(ctx, req.ProjectID, func(tx *gorm.DB) error {
+		if _, e := s.model.LockTiersTx(ctx, tx, req.ProjectID); e != nil {
+			return e
+		}
 		current, gerr := s.model.GetTierForUpdateTx(ctx, tx, req.ProjectID, req.TierID)
 		if gerr != nil {
 			return gerr
 		}
 		if req.Name != nil {
-			name := fields["name"].(string)
-			if n, cerr := s.model.CountByNameTx(ctx, tx, req.ProjectID, name, req.TierID); cerr != nil {
-				return cerr
-			} else if n > 0 {
-				return membershipenums.ErrDetail(membershipenums.ErrTierNameTaken, name)
+			name, e := normalizeTierName(*req.Name)
+			if e != nil {
+				return e
 			}
+			current.Name = name
+		}
+		if req.Remark != nil {
+			remark, e := normalizeRemark(*req.Remark)
+			if e != nil {
+				return e
+			}
+			current.Remark = remark
+		}
+		if req.SortOrder != nil {
+			if e := validateSortOrder(*req.SortOrder); e != nil {
+				return e
+			}
+			current.SortOrder = *req.SortOrder
 		}
 		if req.ThresholdAmount != nil {
-			if current.IsDefault && *req.ThresholdAmount != 0 {
-				return membershipenums.Err(membershipenums.ErrThresholdInvalid)
-			}
-			if !current.IsDefault && (req.IsDefault == nil || !*req.IsDefault) {
-				if n, cerr := s.model.CountByThresholdTx(ctx, tx, req.ProjectID, *req.ThresholdAmount, req.TierID); cerr != nil {
-					return cerr
-				} else if n > 0 {
-					return membershipenums.ErrDetail(
-						membershipenums.ErrThresholdTaken, formatAmount(*req.ThresholdAmount))
-				}
-			}
+			current.ThresholdAmount = *req.ThresholdAmount
+		}
+		if req.ThresholdOrders != nil {
+			current.ThresholdOrders = *req.ThresholdOrders
+		}
+		if req.WindowDays != nil {
+			current.WindowDays = *req.WindowDays
+		}
+		if req.RuleMode != nil {
+			current.RuleMode = *req.RuleMode
+		}
+		if req.AutoUpgrade != nil {
+			current.AutoUpgrade = *req.AutoUpgrade
+		}
+		if req.ValidityDays != nil {
+			current.ValidityDays = *req.ValidityDays
+		}
+		if req.DowngradePolicy != nil {
+			current.DowngradePolicy = *req.DowngradePolicy
 		}
 		if req.IsDefault != nil {
-			switch {
-			case *req.IsDefault && !current.IsDefault:
-				oldDef, oerr := s.model.GetDefaultTierForUpdateTx(ctx, tx, req.ProjectID)
-				if oerr != nil && !isNotFound(oerr) {
-					return oerr
-				}
-				if oldDef != nil && oldDef.ID != current.ID {
-					// 原子腾挪门槛避免触发 uq_membership_tiers_threshold，同时保持「新默认等级门槛恒为 0」不变量。
-					tempThreshold, terr := s.model.NextTempThresholdTx(ctx, tx, req.ProjectID)
-					if terr != nil {
-						return terr
-					}
-					if _, uerr := s.model.UpdateTierFieldsTx(ctx, tx, req.ProjectID, current.ID, map[string]any{
-						"threshold_amount": tempThreshold,
-					}); uerr != nil {
-						return s.mapTierConflict(uerr)
-					}
-					oldTargetThreshold := oldDef.ThresholdAmount
-					if current.ThresholdAmount > 0 {
-						oldTargetThreshold = current.ThresholdAmount
-					}
-					if _, uerr := s.model.UpdateTierFieldsTx(ctx, tx, req.ProjectID, oldDef.ID, map[string]any{
-						"is_default":       false,
-						"threshold_amount": oldTargetThreshold,
-					}); uerr != nil {
-						return s.mapTierConflict(uerr)
-					}
-				}
-				fields["is_default"] = true
-				fields["threshold_amount"] = int64(0)
-			case !*req.IsDefault && current.IsDefault:
-
+			if !*req.IsDefault && current.IsDefault {
 				return membershipenums.Err(membershipenums.ErrDefaultTierRequired)
 			}
-		}
-		if len(fields) > 0 {
-			n, uerr := s.model.UpdateTierFieldsTx(ctx, tx, req.ProjectID, req.TierID, fields)
-			if uerr != nil {
-				return s.mapTierConflict(uerr)
-			}
-			if n == 0 {
-				return tierNotFound(req.TierID)
+			if *req.IsDefault && !current.IsDefault {
+				// 原默认等级保留原有权益，降为仅手工档，避免生成无门槛自动等级。
+				if _, e := s.model.DemoteDefaultTx(ctx, tx, req.ProjectID, current.ID); e != nil {
+					return e
+				}
+				current.IsDefault = true
 			}
 		}
+		if e := normalizeRules(current); e != nil {
+			return e
+		}
+		if n, e := s.model.CountByNameTx(ctx, tx, req.ProjectID, current.Name, current.ID); e != nil {
+			return e
+		} else if n > 0 {
+			return membershipenums.Err(membershipenums.ErrTierNameTaken)
+		}
+		if _, e := s.model.ReplaceTierTx(ctx, tx, current); e != nil {
+			return s.mapTierConflict(e)
+		}
+
 		if req.Entitlements != nil {
 			ents, eerr := normalizeEntitlements(req.Entitlements)
 			if eerr != nil {
@@ -274,7 +235,6 @@ func (s *Service) UpdateTier(ctx context.Context, req *membershipdto.UpdateTierR
 	if err != nil {
 		return nil, err
 	}
-	s.invalidateTierCache(req.ProjectID)
 	return res, nil
 }
 
@@ -313,7 +273,6 @@ func (s *Service) DeleteTier(ctx context.Context, req *membershipdto.DeleteTierR
 	if err != nil {
 		return err
 	}
-	s.invalidateTierCache(req.ProjectID)
 	logger.Scene(errScene).With("projectId", req.ProjectID).With("tierId", req.TierID).
 		Info("会员等级已删除")
 	return nil
@@ -347,7 +306,6 @@ func (s *Service) SaveEntitlements(ctx context.Context, req *membershipdto.SaveE
 	if err != nil {
 		return nil, err
 	}
-	s.invalidateTierCache(req.ProjectID)
 	return res, nil
 }
 
@@ -370,8 +328,6 @@ func (s *Service) mapTierConflict(err error) error {
 	switch {
 	case uniqueViolationOn(err, indexTierName):
 		return membershipenums.Err(membershipenums.ErrTierNameTaken)
-	case uniqueViolationOn(err, indexTierThreshold):
-		return membershipenums.Err(membershipenums.ErrThresholdTaken)
 	case uniqueViolationOn(err, indexTierDefault):
 		return membershipenums.Err(membershipenums.ErrDefaultTierExists)
 	}
@@ -390,8 +346,4 @@ func tierIDsOf(tiers []*membershipmodel.TierEntity) []int64 {
 		}
 	}
 	return ids
-}
-
-func formatAmount(fen int64) string {
-	return strconv.FormatInt(fen, 10)
 }

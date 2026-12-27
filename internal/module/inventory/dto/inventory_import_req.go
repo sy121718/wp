@@ -19,12 +19,15 @@ type StockImportPreviewRow struct {
 
 // StockImportPreviewResp 是解析完成后返回给核对表的渲染数据。
 type StockImportPreviewResp struct {
-	ProjectID     string
-	WarehouseID   string
-	WarehouseCode string
-	WarehouseName string
-	FileName      string
-	Rows          []StockImportPreviewRow
+	ProjectID      string
+	WarehouseID    string
+	WarehouseCode  string
+	WarehouseName  string
+	FileName       string
+	TotalCount     int
+	MatchedCount   int
+	UnmatchedCount int
+	Rows           []StockImportPreviewRow
 }
 
 // StockImportCommitRow 是提交时的一行：用户确认后的目标值（不是原表值）。

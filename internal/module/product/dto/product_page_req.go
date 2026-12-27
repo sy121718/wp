@@ -41,6 +41,11 @@ type ProductDetailPageReq struct {
 	ProductID string `form:"product"`
 }
 
+type LaunchPublicationReq struct {
+	ProjectID string `form:"project" binding:"required,uuid"`
+	ProductID string `form:"product" binding:"required,uuid"`
+}
+
 type ProductEditPageReq struct {
 	ProjectID string `form:"project"`
 

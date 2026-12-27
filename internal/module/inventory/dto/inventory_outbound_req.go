@@ -92,10 +92,13 @@ type ShipOutboundReq struct {
 	Remark        string  `form:"remark"`
 	AttachmentIDs []int64 `form:"attachmentIds"`
 	// VouchersText 是抽屉里的逗号分隔凭证 ID（与 attachmentIds 平行；控制器归并）。
-	VouchersText  string   `form:"vouchers"`
-	ItemID        []string `form:"itemId"`
-	ItemWarehouse []string `form:"itemWarehouse"`
-	ItemShipQty   []string `form:"itemShipQty"`
+	VouchersText   string   `form:"vouchers"`
+	ItemID         []string `form:"itemId"`
+	ItemWarehouse  []string `form:"itemWarehouse"`
+	ItemShipQty    []string `form:"itemShipQty"`
+	ItemBatchPicks []string `form:"itemBatchPicks"`
+	OperatorID     string   `form:"-" json:"-"`
+	OperatorName   string   `form:"-" json:"-"`
 }
 
 // ReturnInboundLineReq 是退货入库提交时的一行处置。
@@ -117,6 +120,8 @@ type ReceiveReturnInboundReq struct {
 	LineQuantity    []string `form:"lineQuantity"`
 	LineDisposition []string `form:"lineDisposition"`
 	LineWarehouse   []string `form:"lineWarehouse"`
+	OperatorID      string   `form:"-" json:"-"`
+	OperatorName    string   `form:"-" json:"-"`
 }
 
 // CreateOutboundReq 是订单侧创建出库单的请求。
@@ -167,11 +172,15 @@ type ReturnInboundCreateLine struct {
 	UnitCostSnapshot *float64 `json:"unitCostSnapshot"`
 }
 
-// OutboundFormResp 是发包抽屉的渲染数据。
+// OutboundFormResp 是发包抽屉与只读详情抽屉的渲染数据。
 type OutboundFormResp struct {
-	SelectedProject string
-	Outbound        *OutboundOrderResp
-	Warehouses      []*WarehouseResp
+	SelectedProject  string
+	Outbound         *OutboundOrderResp
+	Warehouses       []*WarehouseResp
+	BatchAllocations []BatchAllocationItemResp
+	CostAdjustments  []CostAdjustmentItemResp
+	IsReversed       bool
+	CanReverse       bool
 }
 
 // ReturnInboundFormResp 是退货验货抽屉的渲染数据。

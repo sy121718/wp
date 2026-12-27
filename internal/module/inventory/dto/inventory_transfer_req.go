@@ -20,12 +20,14 @@ type CreateTransferReq struct {
 }
 
 type TransferShipReq struct {
-	ProjectID     string  `form:"projectId" json:"projectId"`
-	ID            string  `form:"id" json:"id" binding:"required"`
-	Remark        string  `form:"remark" json:"remark"`
-	OperatorID    int64   `form:"-" json:"-"`
-	OperatorName  string  `form:"-" json:"-"`
-	AttachmentIDs []int64 `form:"attachmentIds" json:"attachmentIds"`
+	ProjectID        string  `form:"projectId" json:"projectId"`
+	ID               string  `form:"id" json:"id" binding:"required"`
+	ShippingCurrency string  `form:"shippingCurrency" json:"shippingCurrency"`
+	ShippingCost     string  `form:"shippingCost" json:"shippingCost"`
+	Remark           string  `form:"remark" json:"remark"`
+	OperatorID       int64   `form:"-" json:"-"`
+	OperatorName     string  `form:"-" json:"-"`
+	AttachmentIDs    []int64 `form:"attachmentIds" json:"attachmentIds"`
 }
 
 type TransferReceiveReq struct {
@@ -37,6 +39,19 @@ type TransferReceiveReq struct {
 	OperatorID    int64   `form:"-" json:"-"`
 	OperatorName  string  `form:"-" json:"-"`
 	AttachmentIDs []int64 `form:"attachmentIds" json:"attachmentIds"`
+
+	// 逐行实收数量与差异原因（与 itemIds 并行；留空时默认全部按应发数量全额签收）。
+	ItemIDs            []int64  `form:"itemIds" json:"itemIds"`
+	ReceivedQuantities []string `form:"receivedQuantities" json:"receivedQuantities"`
+	DiscrepancyReasons []string `form:"discrepancyReasons" json:"discrepancyReasons"`
+}
+
+type TransferReturnReq struct {
+	ProjectID    string `form:"projectId" json:"projectId"`
+	ID           string `form:"id" json:"id" binding:"required"`
+	Reason       string `form:"reason" json:"reason" binding:"required"`
+	OperatorID   int64  `form:"-" json:"-"`
+	OperatorName string `form:"-" json:"-"`
 }
 
 type TransferApproveReq struct {

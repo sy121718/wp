@@ -14,6 +14,7 @@ import (
 	productenums "go_wp/internal/module/product/enums"
 	productmodel "go_wp/internal/module/product/model"
 	projectcontract "go_wp/internal/module/project/contract"
+	"go_wp/pkg/database"
 	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/utils"
@@ -172,7 +173,8 @@ func (s *Service) EntityKind() string {
 }
 
 func (s *Service) SearchPublishedEntities(ctx context.Context, projectID, keyword string, limit int) ([]*contentcontract.EntitySearchHit, error) {
-	hits, err := s.SearchPublishedProducts(ctx, projectID, keyword, limit)
+	// 公开站内搜索仅匹配名称与副标题，避免暴露内部 SKU 组成。
+	hits, err := s.m.SearchPublished(ctx, projectID, keyword, limit, false)
 	if err != nil {
 		return nil, err
 	}
@@ -196,7 +198,7 @@ func (s *Service) SearchPublishedProducts(ctx context.Context, projectID, keywor
 	if projectID == "" || keyword == "" {
 		return nil, nil
 	}
-	rows, err := s.m.SearchPublished(ctx, projectID, keyword, limit)
+	rows, err := s.m.SearchPublished(ctx, projectID, keyword, limit, true)
 	if err != nil {
 		return nil, err
 	}
@@ -207,7 +209,7 @@ func (s *Service) SearchPublishedProducts(ctx context.Context, projectID, keywor
 		}
 		hits = append(hits, &productcontract.ProductSearchHit{
 			ID: row.ID, Name: row.Name, Subtitle: row.Subtitle,
-			Slug: row.Slug, DefaultImage: row.DefaultImage,
+			Slug: row.Slug, DefaultImage: mediaURL(row.DefaultImage), SKU: strings.TrimSpace(row.SKUCode),
 		})
 	}
 	return hits, nil
@@ -394,40 +396,64 @@ func (s *Service) SaveBundleSelection(ctx context.Context, f *productdto.SaveBun
 			continue
 		}
 		item := productdto.BundleItemReq{ItemProductID: pid, Sort: i, MinQty: 1, DefaultQty: 1}
-		if i < len(f.ItemMinQty) {
-			item.MinQty = bundleQuantity(f.ItemMinQty[i])
-		}
-		if i < len(f.ItemDefaultQty) {
-			item.DefaultQty = bundleQuantity(f.ItemDefaultQty[i])
-		}
-		if item.DefaultQty < item.MinQty {
-			item.DefaultQty = item.MinQty
-		}
-		if i < len(f.ItemMaxQty) {
-			if v := strings.TrimSpace(f.ItemMaxQty[i]); v != "" {
-				n := bundleQuantity(v)
-				item.MaxQty = &n
+		parse := func(values []string, fallback int) (int, error) {
+			if i >= len(values) || strings.TrimSpace(values[i]) == "" {
+				return fallback, nil
 			}
+			n, err := strconv.Atoi(strings.TrimSpace(values[i]))
+			if err != nil || n < 0 || n > 100000 {
+				return 0, productenums.Err(productenums.ErrBundleQtyBad)
+			}
+			return n, nil
 		}
+		var err error
+		item.MinQty, err = parse(f.ItemMinQty, 1)
+		if err != nil {
+			return err
+		}
+		item.DefaultQty, err = parse(f.ItemDefaultQty, 1)
+		if err != nil {
+			return err
+		}
+		if i < len(f.ItemMaxQty) && strings.TrimSpace(f.ItemMaxQty[i]) != "" {
+			n, err := parse(f.ItemMaxQty, 0)
+			if err != nil {
+				return err
+			}
+			item.MaxQty = &n
+		}
+
 		item.Optional = item.MinQty == 0
 		items = append(items, item)
 	}
-	return s.SaveBundleItems(ctx, &productdto.SaveBundleReq{ProjectID: f.ProjectID, ProductID: f.ProductID, Items: items})
-}
-
-func bundleQuantity(raw string) int {
-	v, err := strconv.ParseUint(strings.TrimSpace(raw), 10, strconv.IntSize-1)
-	if err != nil {
-		return 0
-	}
-	return int(v)
+	return s.SaveBundleItems(ctx, &productdto.SaveBundleReq{ProjectID: f.ProjectID, ProductID: f.ProductID, Items: items, PreserveVariantRules: true})
 }
 
 // SaveBundleConfig 将整体定价和展示配置写入商品。
 func (s *Service) SaveBundleConfig(ctx context.Context, f *productdto.BundleConfigFormReq) error {
+	if f == nil {
+		return productenums.Err(productenums.ErrInvalidParam)
+	}
+	values := make([]int, 3)
+	for i, raw := range []string{f.DiscountPct, f.MinTotalQty, f.MaxTotalQty} {
+		if strings.TrimSpace(raw) == "" {
+			continue
+		}
+		n, err := strconv.Atoi(strings.TrimSpace(raw))
+		if err != nil || n < 0 || n > 100000 {
+			return productenums.Err(productenums.ErrBundleQtyBad)
+		}
+		values[i] = n
+	}
+	if values[0] > 100 || (values[2] > 0 && values[2] < values[1]) {
+		return productenums.Err(productenums.ErrBundleQtyBad)
+	}
 	pricing := strings.TrimSpace(f.PricingMode)
 	if pricing == "" {
 		pricing = "fixed"
+	}
+	if pricing != "fixed" && pricing != "discount" {
+		return productenums.Err(productenums.ErrInvalidParam)
 	}
 	layout := strings.TrimSpace(f.Layout)
 	switch layout {
@@ -437,9 +463,9 @@ func (s *Service) SaveBundleConfig(ctx context.Context, f *productdto.BundleConf
 	}
 	cfg := map[string]any{
 		"pricing":       pricing,
-		"discount_pct":  bundleQuantity(f.DiscountPct),
-		"min_total_qty": bundleQuantity(f.MinTotalQty),
-		"max_total_qty": bundleQuantity(f.MaxTotalQty),
+		"discount_pct":  values[0],
+		"min_total_qty": values[1],
+		"max_total_qty": values[2],
 		"layout":        layout,
 		"show_thumb":    f.ShowThumb,
 		"show_qty":      f.ShowQty,
@@ -470,15 +496,20 @@ func (s *Service) SaveBundleItems(ctx context.Context, req *productdto.SaveBundl
 	}
 	now := time.Now().UTC()
 	items := make([]*productmodel.BundleItemEntity, 0, len(req.Items))
+	seenProducts := map[string]bool{}
 	for i, it := range req.Items {
 		itemID := strings.TrimSpace(it.ItemProductID)
 		if itemID == "" {
 			return productenums.Err(productenums.ErrBundleItemBad)
 		}
+		if seenProducts[itemID] {
+			return productenums.Err(productenums.ErrBundleItemBad)
+		}
+		seenProducts[itemID] = true
 		if itemID == bundle.ID {
 			return productenums.Err(productenums.ErrBundleSelf)
 		}
-		if it.MinQty < 0 || it.DefaultQty < it.MinQty || (it.MaxQty != nil && (*it.MaxQty < it.MinQty || it.DefaultQty > *it.MaxQty)) {
+		if it.ExtraPriceCents < 0 || it.MinQty > 100000 || it.DefaultQty > 100000 || it.MinQty < 0 || it.DefaultQty < it.MinQty || (it.MaxQty != nil && (*it.MaxQty < it.MinQty || it.DefaultQty > *it.MaxQty)) {
 			return productenums.Err(productenums.ErrBundleQtyBad)
 		}
 		allowed := make([]string, 0, len(it.AllowedVariantIDs))
@@ -494,7 +525,7 @@ func (s *Service) SaveBundleItems(ctx context.Context, req *productdto.SaveBundl
 		items = append(items, &productmodel.BundleItemEntity{
 			ID: uuid.NewString(), ProjectID: pid, BundleProductID: bundle.ID, ItemProductID: itemID,
 			Sort: it.Sort, MinQty: it.MinQty, MaxQty: it.MaxQty, DefaultQty: it.DefaultQty,
-			Optional:          it.Optional || it.MinQty == 0,
+			Optional: it.Optional || it.MinQty == 0, ExtraPriceCents: it.ExtraPriceCents,
 			AllowedVariantIDs: productmodel.EncodeSKULines(nil), DefaultVariantID: defVar,
 			CreatedAt: now, UpdatedAt: now,
 		})
@@ -529,6 +560,28 @@ func (s *Service) SaveBundleItems(ctx context.Context, req *productdto.SaveBundl
 	return s.m.Transaction(ctx, func(tx *gorm.DB) error {
 		if serr := s.productWriteScopeTx(ctx, tx, pid); serr != nil {
 			return serr
+		}
+		if _, err := s.m.GetForUpdateTx(ctx, tx, bundle.ID, pid); err != nil {
+			return mapNotFound(err)
+		}
+		old, err := s.m.ListBundleItems(database.WithTxCtx(ctx, tx, pid), pid, bundle.ID)
+		if err != nil {
+			return err
+		}
+		byProduct := map[string]*productmodel.BundleItemEntity{}
+		for _, it := range old {
+			byProduct[it.ItemProductID] = it
+		}
+		for _, it := range items {
+			if previous := byProduct[it.ItemProductID]; previous != nil {
+				it.ID = previous.ID
+				it.CreatedAt = previous.CreatedAt
+				if req.PreserveVariantRules {
+					it.ExtraPriceCents = previous.ExtraPriceCents
+					it.AllowedVariantIDs = previous.AllowedVariantIDs
+					it.DefaultVariantID = previous.DefaultVariantID
+				}
+			}
 		}
 		if rerr := s.m.ReplaceBundleItemsTx(ctx, tx, pid, bundle.ID, items); rerr != nil {
 			return rerr

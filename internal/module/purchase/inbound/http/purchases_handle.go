@@ -438,6 +438,19 @@ func (h *Handle) PurchaseReturnForm(c *web.Ctx) (any, error) {
 	return h.svc.PurchaseReturnPage(c.Context(), q, q.ProjectID)
 }
 
+// PurchaseReturnDetail 渲染采购退货只读详情抽屉（单头、汇率快照、凭证与行明细）。
+func (h *Handle) PurchaseReturnDetail(c *web.Ctx) (any, error) {
+	q, err := binding.Query[purchasedto.PurchaseReturnDetailQuery](c)
+	if err != nil {
+		return nil, err
+	}
+	_, selected, err := h.selectProject(c, q.ProjectID)
+	if err != nil {
+		return nil, err
+	}
+	return h.svc.PurchaseReturnDetail(c.Context(), selected, q.ID)
+}
+
 // PurchaseReturn 提交采购退货（质量退回走这里，录错走更正）。
 func (h *Handle) PurchaseReturn(c *web.Ctx) error {
 	form, err := binding.Form[purchasedto.PurchaseReturnForm](c)

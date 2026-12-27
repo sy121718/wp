@@ -4,6 +4,8 @@ import (
 	"context"
 	"io"
 	"net/http"
+	"net/http/httptest"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -81,3 +83,68 @@ type roundTripFunc func(*http.Request) (*http.Response, error)
 func (f roundTripFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 var _ seodto.ConnTestResp
+
+func TestDataForSEOProbeDiagnosis(t *testing.T) {
+	for _, tc := range []struct {
+		name   string
+		status int
+		body   string
+		reason string
+		known  bool
+	}{
+		{"零余额", 200, `{"status_code":20000,"tasks":[{"status_code":20000,"result":[{"money":{"balance":0}}]}]}`, "", true},
+		{"余额缺失", 200, `{"status_code":20000,"tasks":[{"result":[{}]}]}`, "", false},
+		{"业务鉴权", 200, `{"status_code":40100,"status_message":"sensitive"}`, "auth", false},
+		{"任务失败", 200, `{"status_code":20000,"tasks_error":1,"tasks":[{"status_code":40200}]}`, "balance", false},
+		{"任务异常", 200, `{"status_code":20000,"tasks_error":1}`, "provider", false},
+		{"乱码", 200, "<bad>", "invalid", false},
+		{"无任务", 200, `{"status_code":20000}`, "invalid", false},
+		{"限流", 429, "", "rate", false},
+		{"网络超时", 0, "", "timeout", false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			svc := connTestService(&http.Client{Transport: roundTripFunc(func(*http.Request) (*http.Response, error) {
+				if tc.status == 0 {
+					return nil, context.DeadlineExceeded
+				}
+				return &http.Response{StatusCode: tc.status, Body: io.NopCloser(strings.NewReader(tc.body)), Header: http.Header{}}, nil
+			})}, "https://dfs.example", "", "")
+			res, err := svc.TestDataForSEO(context.Background(), "u", "p")
+			if res == nil || res.Reason != tc.reason || res.BalanceKnown != tc.known || res.OK != (tc.reason == "") || (err == nil) != res.OK {
+				t.Fatalf("诊断不符：%+v err=%v", res, err)
+			}
+		})
+	}
+}
+
+func TestDataForSEOProbeBlockedBySafeDial(t *testing.T) {
+	// 使用生产传输。保留地址字面量在解析阶段被拒绝，无需解析外部域名或建立连接。
+	svc := NewServiceWithOptions(nil, "", nil, ServiceOptions{DataForSEOBaseURL: "https://198.18.1.77"})
+	result, err := svc.TestDataForSEO(context.Background(), "probe", "not-a-credential")
+	if err == nil || result == nil || result.OK || result.Reason != "blocked" || strings.Contains(err.Error(), "198.18.1.77") {
+		t.Fatalf("安全策略未单独分类或泄露地址：%+v err=%v", result, err)
+	}
+}
+
+func TestDataForSEOProbeHTTPStatus(t *testing.T) {
+	for _, tc := range []struct {
+		code   int
+		reason string
+	}{
+		{401, "auth"}, {403, "auth"}, {402, "balance"}, {429, "rate"}, {408, "timeout"}, {504, "timeout"}, {503, "provider"},
+	} {
+		t.Run(strconv.Itoa(tc.code), func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				w.WriteHeader(tc.code)
+				// 上游非成功 HTTP 响应不能因为正文看似成功就误判。
+				_, _ = io.WriteString(w, `{"status_code":20000,"tasks":[{"result":[{"money":{"balance":17}}]}]}`)
+			}))
+			defer server.Close()
+			svc := connTestService(server.Client(), server.URL, "", "")
+			result, err := svc.TestDataForSEO(context.Background(), "probe", "test")
+			if result == nil || err == nil || result.OK || result.Reason != tc.reason || result.BalanceKnown {
+				t.Fatalf("HTTP %d 诊断不符：%+v %v", tc.code, result, err)
+			}
+		})
+	}
+}

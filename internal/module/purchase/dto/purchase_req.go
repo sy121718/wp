@@ -213,14 +213,26 @@ type FinanceDrawerQuery struct {
 	BillID string `form:"billId"`
 }
 
-// PurchaseReturnForm 是采购退货抽屉的表单（平行数组成对提交 SKU × 数量）。
+// PurchaseReturnItemReq 是采购退货单行请求（支持可选关联原收货行与原批次追溯扣减）。
+type PurchaseReturnItemReq struct {
+	SKUCode       string   `json:"skuCode" form:"skuCode"`
+	Quantity      int      `json:"quantity" form:"quantity"`
+	UnitCost      *float64 `json:"unitCost,omitempty" form:"unitCost"`
+	ReceiptItemID string   `json:"receiptItemId,omitempty" form:"receiptItemId"`
+	SourceBatchID string   `json:"sourceBatchId,omitempty" form:"sourceBatchId"`
+}
+
+// PurchaseReturnForm 是采购退货抽屉的表单（平行数组成对提交 SKU × 数量，可选携带原收货行与原批次）。
 type PurchaseReturnForm struct {
 	ProjectID     string   `form:"projectId"`
 	OrderID       string   `form:"orderId"`
 	WarehouseID   string   `form:"warehouseId"`
+	ReasonCode    string   `form:"reasonCode"`
 	Reason        string   `form:"reason"`
 	SKUCode       []string `form:"skuCode"`
 	Quantity      []string `form:"quantity"`
+	ReceiptItemID []string `form:"receiptItemId"`
+	SourceBatchID []string `form:"sourceBatchId"`
 	AttachmentIDs []int64  `form:"attachmentIds"`
 }
 
@@ -229,4 +241,10 @@ type PurchaseReturnQuery struct {
 	WarehouseID string `form:"warehouseId"`
 	ProjectID   string `form:"projectId"`
 	OrderID     string `form:"orderId" binding:"required"`
+}
+
+// PurchaseReturnDetailQuery 是采购退货详情抽屉的查询参数。
+type PurchaseReturnDetailQuery struct {
+	ID        string `form:"id" binding:"required"`
+	ProjectID string `form:"project"`
 }

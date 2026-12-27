@@ -26,6 +26,8 @@ const (
 	ErrEntityMissing = "ErrEntityMiss"
 	ErrBuildFailed   = "ErrBuildFailed"
 
+	ErrFormNoticeChanged     = "formNoteChanged"
+	ErrFormNoticeReview      = "formNoteReview"
 	ErrSiteFormRateLimited   = "ErrFormRate"
 	ErrSiteFormStale         = "siteFormStale"
 	ErrSiteFormFieldRequired = "ErrFormNeedVal"

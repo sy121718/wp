@@ -230,3 +230,14 @@ func (h *productOpenAPIHandle) ImportDrafts(c *web.Ctx) (any, error) {
 	}
 	return res, nil
 }
+
+func (h *productOpenAPIHandle) DraftCopy(c *web.Ctx) (any, error) {
+	req, err := binding.JSON[productdto.DraftCopyReq](c)
+	if err != nil {
+		return nil, err
+	}
+	if err = mw.RequireDelegateScope(c, req.ProjectID); err != nil {
+		return nil, err
+	}
+	return h.svc.DraftCopy(c.Context(), req, builtin.OperatorName(c), mw.IsDryRun(c))
+}

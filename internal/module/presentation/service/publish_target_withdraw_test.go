@@ -12,6 +12,7 @@ import (
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	l10nservice "go_wp/internal/module/l10n/service"
 	masterdataservice "go_wp/internal/module/masterdata/service"
+	presentationcontract "go_wp/internal/module/presentation/contract"
 	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationmodel "go_wp/internal/module/presentation/model"
 	presentationservice "go_wp/internal/module/presentation/service"
@@ -221,6 +222,28 @@ func TestPublishTargetWithdraw(t *testing.T) {
 		t.Fatalf("expected shared product visible in both A and B catalogs before withdraw")
 	}
 
+	// 同一路径在两个站点独立激活。中文产物不能充当其他语言或其他工程的证据。
+	checkPublications := func(projectID string, stateA, stateB string) {
+		t.Helper()
+		targets := []presentationcontract.PublicationTarget{{SiteID: siteB.ID, Lang: "zh-CN"}, {SiteID: siteA.ID, Lang: "fr-FR"}, {SiteID: siteA.ID, Lang: "zh-CN"}}
+		got, err := presSvc.CheckEntityPublications(ctx, projectID, "product", prod.ID, targets)
+		if err != nil || len(got) != len(targets) {
+			t.Fatalf("核验发布记录失败 %v，结果 %+v", err, got)
+		}
+		for i, state := range []string{stateB, presentationcontract.PublicationMissing, stateA} {
+			path := ""
+			if state == presentationcontract.PublicationActive {
+				path = urlPath
+			}
+			want := presentationcontract.PublicationCheck{SiteID: targets[i].SiteID, Lang: targets[i].Lang, State: state, Path: path}
+			if got[i] != want {
+				t.Fatalf("核验结果 %+v，预期 %+v", got[i], want)
+			}
+		}
+	}
+	checkPublications(proj.ID, presentationcontract.PublicationActive, presentationcontract.PublicationActive)
+	checkPublications(uuid.NewString(), presentationcontract.PublicationMissing, presentationcontract.PublicationMissing)
+
 	// 动作：取消站点 A 投放
 	spyPub.refreshedDirs = nil
 	resA, err := targetSvc.SetTarget(ctx, proj.ID, siteA.ID, "product", prod.ID, false, json.RawMessage(`{"noindex":true}`))
@@ -290,6 +313,7 @@ func TestPublishTargetWithdraw(t *testing.T) {
 	if checkCatalog(siteA.ID) {
 		t.Fatalf("expected product NOT visible in site A PublicCatalog after withdraw")
 	}
+	checkPublications(proj.ID, presentationcontract.PublicationMissing, presentationcontract.PublicationActive)
 
 	// 断言 5：仅刷新了站点 A 的 SpaceRoot
 	if len(spyPub.refreshedDirs) != 1 || spyPub.refreshedDirs[0] != spaceA {

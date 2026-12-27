@@ -16,6 +16,7 @@ func Tasks(svc *presentationservice.Service) []lifecycle.BackgroundTask {
 		return nil
 	}
 	return []lifecycle.BackgroundTask{
+		{Name: "presentation.form-notifications", Start: svc.StartFormNotificationDispatcher},
 		{Name: "presentation.receipt_convergence", Start: func(ctx context.Context) func() {
 			return presentationservice.StartPendingReceiptConvergenceScheduler(ctx, svc)
 		}},

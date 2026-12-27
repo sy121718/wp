@@ -156,6 +156,7 @@ type ListStockReq struct {
 type ListWarehouseSKUReq struct {
 	ProjectID    string   `form:"projectId"`
 	ID           string   `form:"id"`
+	IDs          []string `form:"ids"`
 	WarehouseID  string   `form:"-"`
 	WarehouseIDs []string `form:"warehouseId"`
 	Keyword      string   `form:"keyword"`
@@ -423,4 +424,66 @@ type ProjectPageQuery struct {
 	ListQuery string `form:"-" json:"-" listquery:"project"`
 	Project   string `form:"project"`
 	ID        string `form:"id"`
+}
+
+// BatchChangeStockItemReq 是批量库存变动中的单条库存行操作。
+type BatchChangeStockItemReq struct {
+	StockID  string `json:"stockId" binding:"required"`
+	Quantity int    `json:"quantity"`
+}
+
+// BatchChangeStockReq 是仓库 SKU 批量库存变动请求：共用方向、原因、来源引用、备注与凭证，整批单事务执行。
+type BatchChangeStockReq struct {
+	ProjectID     string                    `json:"projectId"`
+	Direction     string                    `json:"direction" binding:"required"`
+	ReasonCode    string                    `json:"reasonCode" binding:"required"`
+	SourceRef     string                    `json:"sourceRef"`
+	Remark        string                    `json:"remark"`
+	AttachmentIDs []int64                   `json:"attachmentIds"`
+	Items         []BatchChangeStockItemReq `json:"items" binding:"required,min=1"`
+	OperatorID    string                    `json:"-"`
+	OperatorName  string                    `json:"-"`
+}
+
+// StockBatchAdjustPageReq 是打开批量库存变动抽屉时的查询参数。
+type StockBatchAdjustPageReq struct {
+	ListQuery string   `form:"-" json:"-" listquery:"project,warehouseId,keyword,status,page,limit"`
+	ProjectID string   `form:"project"`
+	Direction string   `form:"direction"`
+	IDs       []string `form:"ids"`
+}
+
+// StockSKUExportQuery 是仓库 SKU 多仓导出查询参数。
+type StockSKUExportQuery struct {
+	Project      string   `form:"project"`
+	ProjectID    string   `form:"projectId"`
+	WarehouseIDs []string `form:"warehouseId"`
+	Keyword      string   `form:"keyword"`
+	Status       string   `form:"status"`
+	ProductID    string   `form:"productId"`
+	IDs          []string `form:"ids"`
+	Format       string   `form:"format"`
+	Fields       []string `form:"fields"`
+}
+
+// StockSKUExportRow 是仓库 SKU 导出的单行投影。
+type StockSKUExportRow struct {
+	ID                string
+	WarehouseID       string
+	WarehouseCode     string
+	WarehouseName     string
+	SKUCode           string
+	Name              string
+	ExternalSKU       string
+	Barcode           string
+	TrackQuantity     bool
+	Quantity          int
+	ReservedQuantity  int
+	AvailableQuantity int
+	AlertThreshold    int
+	CostPrice         *float64
+	FreightPrice      *float64
+	Status            string
+	Remark            string
+	UpdatedAt         string
 }

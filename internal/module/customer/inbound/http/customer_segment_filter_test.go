@@ -468,10 +468,30 @@ func TestCustomersPageRfmWithoutPortShowsNotice(t *testing.T) {
 }
 
 type fakeAssignments struct {
-	rows  []*membershipdto.AssignmentResp
-	err   error
-	got   *membershipdto.ListAssignmentsReq
-	calls int
+	rows   []*membershipdto.AssignmentResp
+	err    error
+	got    *membershipdto.ListAssignmentsReq
+	calls  int
+	filter *membershipcontract.TierUserFilter
+}
+
+func (f *fakeAssignments) FilterUserIDs(_ context.Context, projectID string, tierIDs []int64) (membershipcontract.TierUserFilter, error) {
+	f.calls++
+	f.got = &membershipdto.ListAssignmentsReq{ProjectID: projectID, TierIDs: tierIDs}
+	if len(tierIDs) == 1 {
+		f.got.TierID = tierIDs[0]
+	}
+	if f.err != nil {
+		return membershipcontract.TierUserFilter{}, f.err
+	}
+	if f.filter != nil {
+		return *f.filter, nil
+	}
+	ids := make([]int64, 0, len(f.rows))
+	for _, row := range f.rows {
+		ids = append(ids, int64(row.UserID))
+	}
+	return membershipcontract.TierUserFilter{IncludeUserIDs: ids}, nil
 }
 
 func (f *fakeAssignments) ListAssignments(_ context.Context, req *membershipdto.ListAssignmentsReq) ([]*membershipdto.AssignmentResp, error) {
@@ -526,53 +546,39 @@ func TestCustomersPageTierFiltersByIDList(t *testing.T) {
 	}
 }
 
-func TestCustomersPageTierPageSizeReachesModuleLimit(t *testing.T) {
-	assignments := &fakeAssignments{}
-	h := NewCustomerHandle(CustomerDeps{
-		Users:           &fakeCustomerAdmin{list: customerListSample()},
-		Projects:        fakeProjects{items: detailProjects()},
-		MembershipAdmin: assignments,
-	})
-	engine := newCustomerTestEngine(h)
-
-	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers?tier=3", nil))
-	if rec.Code != http.StatusOK {
-		t.Fatalf("响应 %d", rec.Code)
-	}
-	if assignments.got == nil || assignments.got.Size != 200 {
-		t.Errorf("每页必须是会员模块的上限 200，实得 %+v", assignments.got)
-	}
-}
-
-func TestCustomersPageTierOverflowIsNotSilentlyPartial(t *testing.T) {
-	useCustomerFailureMessages(t)
-	rows := make([]*membershipdto.AssignmentResp, 200)
+func TestCustomersPageTierFilterIncludesMoreThanOneThousandCustomers(t *testing.T) {
+	rows := make([]*membershipdto.AssignmentResp, 1201)
 	for i := range rows {
 		rows[i] = &membershipdto.AssignmentResp{UserID: uint64(1000 + i)}
 	}
 	assignments := &fakeAssignments{rows: rows}
 	admin := &fakeCustomerAdmin{list: customerListSample()}
-	h := NewCustomerHandle(CustomerDeps{
-		Users:           admin,
-		Projects:        fakeProjects{items: detailProjects()},
-		MembershipAdmin: assignments,
-	})
-	engine := newCustomerTestEngine(h)
-
+	h := NewCustomerHandle(CustomerDeps{Users: admin, Projects: fakeProjects{items: detailProjects()}, MembershipAdmin: assignments})
 	rec := httptest.NewRecorder()
-	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers?tier=9", nil))
-	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "data-ui-error") {
-		t.Fatalf("响应 %d", rec.Code)
+	newCustomerTestEngine(h).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers?tier=3", nil))
+	if rec.Code != http.StatusOK || assignments.calls != 1 {
+		t.Fatalf("HTTP=%d，批量调用=%d", rec.Code, assignments.calls)
 	}
-	if assignments.calls != 5 {
-		t.Errorf("应翻满 5 页才放弃，实得 %d 页", assignments.calls)
+	if admin.lastListRe == nil || len(admin.lastListRe.UserIDs) != 1201 {
+		t.Fatalf("会员筛选被截断：%+v", admin.lastListRe)
 	}
-	if !strings.Contains(rec.Body.String(), "超过筛选上限") {
-		t.Error("达到上限时应明说筛不了，而不是静默给一半结果")
+}
+
+func TestCustomersPageDefaultTierUsesExclusionsWithOtherFilters(t *testing.T) {
+	assignments := &fakeAssignments{filter: &membershipcontract.TierUserFilter{ExcludeUserIDs: []int64{301, 303}}}
+	segment := &fakeSegmentReader{ids: []int64{301, 302}}
+	admin := &fakeCustomerAdmin{list: customerListSample()}
+	h := NewCustomerHandle(CustomerDeps{Users: admin, Projects: fakeProjects{items: detailProjects()}, MembershipAdmin: assignments, Orders: customerTestOrders{CustomerSegmentReader: segment}})
+	rec := httptest.NewRecorder()
+	newCustomerTestEngine(h).ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/admin/customers?tier=1&segment=new", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("HTTP=%d: %s", rec.Code, rec.Body.String())
 	}
-	if admin.lastListRe != nil {
-		t.Error("整维失败时不该照常列出全部客户")
+	if admin.lastListRe == nil || len(admin.lastListRe.UserIDs) != 2 || len(admin.lastListRe.ExcludeUserIDs) != 2 {
+		t.Fatalf("未保留交集与默认等级补集：%+v", admin.lastListRe)
+	}
+	if admin.lastListRe.ExcludeUserIDs[0] != 301 || admin.lastListRe.ExcludeUserIDs[1] != 303 {
+		t.Fatalf("排除名单丢失：%+v", admin.lastListRe)
 	}
 }
 

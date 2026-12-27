@@ -178,12 +178,15 @@ func (s *Service) QueryDetailTemplatePanel(ctx context.Context, projectID, produ
 }
 
 // ProductEditPageResp 一次取齐编辑页全部事实（含套装明细与候选、SKU 候选）。
-func (s *Service) ProductEditPageResp(ctx context.Context, projectID, productID string) (*productdto.EditPageResp, error) {
+func (s *Service) ProductEditPageResp(ctx context.Context, projectID, productID string, checkStock bool) (*productdto.EditPageResp, error) {
 	product, err := s.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: productID})
 	if err != nil {
 		return nil, err
 	}
 	facts := &productdto.EditPageResp{Product: product}
+	if checkStock {
+		facts.ActiveSKUCodes = s.activeVariantSKUs(ctx, product)
+	}
 	if facts.Categories, err = s.CategoryNodes(ctx, projectID); err != nil {
 		return nil, err
 	}
@@ -224,6 +227,19 @@ func (s *Service) ProductEditPageResp(ctx context.Context, projectID, productID 
 		}
 		facts.BundleRows = mergeBundleRows(facts.BundleCandidates, facts.BundleItems)
 		facts.BundleLayout = s.bundleLayoutOf(ctx, projectID, product)
+		var cfg struct {
+			Pricing      string `json:"pricing"`
+			Discount     int    `json:"discount_pct"`
+			Minimum      int    `json:"min_total_qty"`
+			Maximum      int    `json:"max_total_qty"`
+			ShowThumb    bool   `json:"show_thumb"`
+			ShowQuantity bool   `json:"show_qty"`
+		}
+		if len(product.BundleConfig) > 0 && json.Unmarshal(product.BundleConfig, &cfg) != nil {
+			return nil, productenums.Err(productenums.ErrInvalidParam)
+		}
+		facts.BundlePricing, facts.BundleDiscount, facts.BundleMinimum, facts.BundleMaximum = cfg.Pricing, cfg.Discount, cfg.Minimum, cfg.Maximum
+		facts.BundleShowThumb, facts.BundleShowQuantity = cfg.ShowThumb, cfg.ShowQuantity
 	}
 	return facts, nil
 }

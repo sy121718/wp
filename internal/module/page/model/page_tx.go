@@ -2,7 +2,6 @@ package pagemodel
 
 import (
 	"context"
-	"database/sql"
 	"errors"
 	json "go_wp/pkg/jsonx"
 	"strings"
@@ -146,6 +145,28 @@ func (m *Model) pageActivationUpdatesTx(ctx context.Context, tx *gorm.DB, projec
 		updates["stale"] = false
 		return updates, nil
 	}
+	var page PageEntity
+	if err := tx.WithContext(ctx).Model(&PageEntity{}).
+		Select("input_version", "rebuild_failed_at").
+		Where("id = ? AND project_id = ? AND deleted_at IS NULL", rec.PageID, projectID).
+		Take(&page).Error; err != nil {
+		return nil, err
+	}
+	if page.RebuildFailedAt != nil || rec.InputVersion != page.InputVersion {
+		return updates, nil
+	}
+	aligned, err := publicationsAlignedTx(ctx, tx, rec.PageID, page.InputVersion, requiredLangs)
+	if err != nil {
+		return nil, err
+	}
+	if aligned {
+		updates["stale"] = false
+		updates["rebuild_failed_stage"] = nil
+	}
+	return updates, nil
+}
+
+func publicationsAlignedTx(ctx context.Context, tx *gorm.DB, pageID string, target int64, requiredLangs []string) (bool, error) {
 	uniq := make([]string, 0, len(requiredLangs))
 	seen := map[string]bool{}
 	for _, lang := range requiredLangs {
@@ -156,42 +177,15 @@ func (m *Model) pageActivationUpdatesTx(ctx context.Context, tx *gorm.DB, projec
 		seen[lang] = true
 		uniq = append(uniq, lang)
 	}
-	target := rec.InputVersion
-	if target <= 0 {
-		var page struct {
-			InputVersion int64 `gorm:"column:input_version"`
-		}
-		if err := tx.WithContext(ctx).Model(&PageEntity{}).
-			Select("input_version").
-			Where("id = ? AND project_id = ? AND deleted_at IS NULL", rec.PageID, projectID).
-			Scan(&page).Error; err != nil {
-			return nil, err
-		}
-		target = page.InputVersion
-	}
 	var aligned int64
 	if len(uniq) > 0 {
 		if err := tx.WithContext(ctx).Model(&PublicationEntity{}).
-			Where("page_id = ? AND lang IN ? AND input_version >= ?", rec.PageID, uniq, target).
+			Where("page_id = ? AND lang IN ? AND input_version = ? AND artifact_id IS NOT NULL AND active_path <> ''", pageID, uniq, target).
 			Count(&aligned).Error; err != nil {
-			return nil, err
+			return false, err
 		}
 	}
-	var failed struct {
-		RebuildFailedAt sql.NullTime `gorm:"column:rebuild_failed_at"`
-	}
-	if err := tx.WithContext(ctx).Model(&PageEntity{}).
-		Select("rebuild_failed_at").
-		Where("id = ? AND project_id = ?", rec.PageID, projectID).
-		Scan(&failed).Error; err != nil {
-		return nil, err
-	}
-	if len(uniq) > 0 && int(aligned) == len(uniq) && !failed.RebuildFailedAt.Valid {
-		updates["stale"] = false
-		updates["rebuild_failed_at"] = nil
-		updates["rebuild_failed_stage"] = nil
-	}
-	return updates, nil
+	return len(uniq) > 0 && int(aligned) == len(uniq), nil
 }
 
 func (m *Model) MarkStagedLangTx(ctx context.Context, tx *gorm.DB, projectID, pageID, lang, artifactID, artifactHash string, draftVersion int64, at time.Time) error {

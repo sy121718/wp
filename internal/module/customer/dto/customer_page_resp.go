@@ -5,6 +5,7 @@ import (
 	usercontract "go_wp/internal/module/user/contract"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/pagination"
+	"go_wp/pkg/utils"
 )
 
 // CustomerOverviewRangeResp 是概览 / 群组 / RFM 页的统计区间。
@@ -18,7 +19,11 @@ type CustomerOverviewRangeResp struct {
 type CustomerMembershipViewResp struct {
 	HasMembership bool
 
-	TierName string
+	TierName   string
+	TierID     int64
+	Source     string
+	AssignedAt *utils.JSONTime
+	ExpiresAt  *utils.JSONTime
 
 	IsDefaultTier bool
 
@@ -201,6 +206,10 @@ type CustomerDetailPageResp struct {
 
 	HasMembership             bool
 	MembershipTierName        string
+	MembershipTierID          int64
+	MembershipSource          string
+	MembershipAssignedAt      *utils.JSONTime
+	MembershipExpiresAt       *utils.JSONTime
 	MembershipIsDefault       bool
 	MembershipFreeShipping    bool
 	MembershipDiscountPercent any
@@ -208,6 +217,11 @@ type CustomerDetailPageResp struct {
 	MembershipNoticeKey       string
 	MembershipNoticeDetail    string
 	MembershipNoticeFallback  string
+
+	FailedOrdersAvailable   bool
+	FailedOrders            []CustomerFailedOrderRow
+	AbandonedCartsAvailable bool
+	AbandonedCarts          []CustomerAbandonedCartRow
 }
 
 // CustomerChange 是客户概览 KPI 的环比（与等长紧邻的上一周期比较）。

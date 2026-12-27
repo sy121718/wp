@@ -13,6 +13,12 @@ type PublicCatalogReq struct {
 	PageSize  int    `form:"pageSize" binding:"min=0,max=60"`
 }
 
+// PreviewCatalogReq 仅供已授权的工作台使用。访客目录的归属仍只从 Host 取得。
+type PreviewCatalogReq struct {
+	ScopeID string `form:"projectId" binding:"required,uuid"`
+	PublicCatalogReq
+}
+
 type PublicCatalogItemResp struct {
 	ID           string   `json:"id"`
 	Name         string   `json:"name"`

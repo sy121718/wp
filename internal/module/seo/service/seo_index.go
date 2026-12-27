@@ -352,7 +352,7 @@ func (s *Service) OpenAPIAudit(ctx context.Context, projectID string, runID int6
 	if err != nil {
 		return nil, err
 	}
-	crawl, err := s.CrawlPanel(ctx, projectID, runID)
+	crawl, err := s.crawlPanel(ctx, projectID, runID, false)
 	if err != nil {
 		return nil, err
 	}

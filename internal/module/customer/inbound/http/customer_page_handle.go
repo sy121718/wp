@@ -8,6 +8,7 @@ import (
 
 	customerdto "go_wp/internal/module/customer/dto"
 	customerenums "go_wp/internal/module/customer/enums"
+	customerservice "go_wp/internal/module/customer/service"
 	ordercontract "go_wp/internal/module/order/contract"
 	projectcontract "go_wp/internal/module/project/contract"
 	usercontract "go_wp/internal/module/user/contract"
@@ -108,7 +109,10 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (any, error) {
 			projects = list
 		}
 	}
-	selected := projectcontract.PickSelected(query.Project, projects)
+	selected, selectionErr := customerservice.SelectAuthorizedProject(projects, query.Project)
+	if selectionErr != nil {
+		return nil, selectionErr
+	}
 
 	var summary *ordercontract.CustomerOrderSummaryResp
 	var summaryErr facing.Msg
@@ -135,6 +139,11 @@ func (h *CustomerHandle) CustomerDetailPage(c *web.Ctx) (any, error) {
 		detail, projects, selected, summary, !projectsErr.Empty(), !summaryErr.Empty(),
 		customerMsgFirst(projectsErr, summaryErr))
 	applyCustomerMembership(memberData, h.membershipView(ctx, c, selected, id))
+	risk := h.churn.LoadCustomerRiskSections(ctx, selected, id, detail.Email)
+	memberData.FailedOrdersAvailable = risk.FailedOrdersAvailable
+	memberData.FailedOrders = risk.FailedOrders
+	memberData.AbandonedCartsAvailable = risk.AbandonedCartsAvailable
+	memberData.AbandonedCarts = risk.AbandonedCarts
 	return memberData, nil
 }
 
@@ -489,6 +498,10 @@ func (h *CustomerHandle) membershipView(ctx context.Context, c *web.Ctx, project
 	return customerdto.CustomerMembershipViewResp{
 		HasMembership:   true,
 		TierName:        member.TierName,
+		TierID:          member.TierID,
+		Source:          member.Source,
+		AssignedAt:      member.AssignedAt,
+		ExpiresAt:       member.ExpiresAt,
 		IsDefaultTier:   member.IsDefaultTier,
 		FreeShipping:    member.FreeShipping,
 		DiscountPercent: member.DiscountPercent,
@@ -502,6 +515,10 @@ func applyCustomerMembership(dst *customerdto.CustomerDetailPageResp, view custo
 	dst.HasMembershipNotice = !view.Notice.Empty()
 	dst.HasMembership = view.HasMembership
 	dst.MembershipTierName = view.TierName
+	dst.MembershipTierID = view.TierID
+	dst.MembershipSource = view.Source
+	dst.MembershipAssignedAt = view.AssignedAt
+	dst.MembershipExpiresAt = view.ExpiresAt
 	dst.MembershipIsDefault = view.IsDefaultTier
 	dst.MembershipFreeShipping = view.FreeShipping
 	dst.MembershipDiscountPercent = view.DiscountPercent
@@ -598,3 +615,16 @@ func (h *CustomerHandle) BulkCustomerUnlock(c *web.Ctx) error {
 }
 
 // customerPageFilterOf 把列表查询参数归一成筛选条件（含多选等级的主等级）。
+
+// CustomerMembershipEditDrawer 只绑定输入、确认工程授权并转交完整编辑事实。
+func (h *CustomerHandle) CustomerMembershipEditDrawer(c *web.Ctx) (any, error) {
+	query, err := binding.Query[customerdto.CustomerMembershipEditQuery](c)
+	if err != nil {
+		return nil, err
+	}
+	projectID, err := h.search.AuthorizedProject(c.Context(), query.Project)
+	if err != nil {
+		return nil, err
+	}
+	return h.memberEditor.Load(c.Context(), projectID, query.ID)
+}

@@ -36,14 +36,24 @@ func (p *L10nProvider) VerifyOwner(ctx context.Context, tx *gorm.DB, projectID, 
 }
 
 func (p *L10nProvider) Slots(ctx context.Context, tx *gorm.DB, projectID, entityID string) ([]l10n.SourceSlot, error) {
+	slots, _, err := p.OwnedSiteSlots(ctx, tx, projectID, entityID)
+	return slots, err
+}
+
+// OwnedSiteSlots 在同一次加锁读取中确认工程归属、页面站点和已保存的原文。
+func (p *L10nProvider) OwnedSiteSlots(ctx context.Context, tx *gorm.DB, projectID, entityID string) ([]l10n.SourceSlot, string, error) {
 	row, err := p.model.LockDraftTx(ctx, tx, projectID, entityID)
-	if err != nil {
-		if errors.Is(err, gorm.ErrRecordNotFound) {
-			return nil, l10n.ErrNotFound
-		}
-		return nil, err
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, "", l10n.ErrNotFound
 	}
-	return extractPageSlots(row)
+	if err != nil {
+		return nil, "", err
+	}
+	if row.SiteID == "" {
+		return nil, "", l10n.ErrNotFound
+	}
+	slots, err := extractPageSlots(row)
+	return slots, row.SiteID, err
 }
 
 // SlotsBatch 一次批量读取多页面的本地化源槽位。

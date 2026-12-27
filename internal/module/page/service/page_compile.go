@@ -143,6 +143,9 @@ func (s *Service) compileDocument(ctx context.Context, page *builder.Page, proje
 			scopedPub = pub
 		}
 	}
+	if mode == builder.CompileModePublish {
+		opts = append(opts, builder.WithContext(commerceport.WithCatalogSite(ctx, siteID)))
+	}
 	siteOpts, serr := pipeline.SiteCompileOptions(pipeline.SiteCompilePorts{
 		Project: s.project, Navigation: s.navigation, MediaProbe: mediaProbe, Translator: s.translator,
 
@@ -405,6 +408,31 @@ func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID,
 			docJSON = merged
 		}
 	}
+	return s.renderPreview(ctx, docJSON, projectID, siteID, currentPath, previewPageID, lang, canvasFrames)
+}
+
+// CompileDraftPreview 在所选站点上编译未建页的草稿，只返回内存中的预览文档。
+// 先校验保存契约，再合入该站点的外观，不创建页面、不发布、不请求页面中的外链。
+func (s *Service) CompileDraftPreview(ctx context.Context, docJSON []byte, projectID, siteID, currentPath, lang string) ([]byte, error) {
+	if err := s.requireProject(ctx, projectID); err != nil {
+		return nil, err
+	}
+	path, doc, err := validateDraft(currentPath, docJSON)
+	if err != nil {
+		return nil, err
+	}
+	site, err := s.draftSite(ctx, projectID, siteID)
+	if err != nil {
+		return nil, err
+	}
+	merged, err := pipeline.MergeAppearanceIntoDocument(doc, site.Appearance)
+	if err != nil {
+		return nil, err
+	}
+	return s.renderPreview(ctx, merged, projectID, site.ID, path, "", lang, false)
+}
+
+func (s *Service) renderPreview(ctx context.Context, docJSON []byte, projectID, siteID, currentPath, previewPageID, lang string, canvasFrames bool) (html []byte, err error) {
 	var page *builder.Page
 	if err = json.Unmarshal(docJSON, &page); err != nil || page == nil {
 		if err == nil {
@@ -417,6 +445,9 @@ func (s *Service) CompilePreview(ctx context.Context, docJSON []byte, projectID,
 	var extra []builder.CompileOption
 	if canvasFrames {
 		extra = append(extra, builder.WithCanvasSlotFrames())
+	} else {
+		// 独立预览页放开触发器工作流交互，仍保持 readonly 禁止真实写请求。
+		extra = append(extra, builder.WithInteractivePreview())
 	}
 	// 画布要按节点维护 <style data-node-style>：预览产物多带一份节点级样式，
 	// 局部替换与节点删除时才能只动属于自己的那一段。

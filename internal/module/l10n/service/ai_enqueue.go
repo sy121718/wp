@@ -2,6 +2,7 @@ package l10nservice
 
 import (
 	"context"
+	"slices"
 	"strings"
 	"time"
 
@@ -25,8 +26,63 @@ type EnqueueOptions struct {
 	SlotPath string
 	// Limit 为本次最多入队数，0 取工程设置。
 	Limit int
-	// Force 忽略「已有最新草稿」判断，仍受媒体与人工草稿保护。
-	Force bool
+}
+
+type aiDraftKey struct{ lang, path, hash string }
+type aiDraftPlan struct {
+	jobs   []l10nmodel.Job
+	byLang map[string]int
+	total  int
+}
+
+// planAIDrafts 在已保存的原文、译文和活动作业上计算。编辑页只计数，提交时按上限生成写入批次。
+func (s *Service) planAIDrafts(ctx context.Context, tx *gorm.DB, projectID, entityType, entityID string, slots []l10n.SourceSlot, rows []l10n.Row, opt EnqueueOptions, syncState, draftState string) (aiDraftPlan, error) {
+	plan := aiDraftPlan{byLang: make(map[string]int)}
+	active, err := s.jobs.ActiveJobsTx(ctx, tx, projectID, entityType, entityID)
+	if err != nil {
+		return plan, err
+	}
+	seen := make(map[aiDraftKey]bool, len(active))
+	for _, job := range active {
+		seen[aiDraftKey{job.Lang, job.SlotPath, job.SourceHash}] = true
+	}
+	index := make(map[string]l10n.Row, len(rows))
+	for _, row := range rows {
+		index[row.Lang+l10n.PathSeparator+row.SlotPath] = row
+	}
+	for _, lang := range opt.Langs {
+		for _, slot := range slots {
+			if opt.SlotPath != "" && slot.Path != opt.SlotPath || slot.Kind == l10n.KindMedia || strings.TrimSpace(slot.Text) == "" {
+				continue
+			}
+			hash, herr := l10n.SourceHash(slot.Text, slot.Kind)
+			key := aiDraftKey{lang, slot.Path, hash}
+			if herr != nil || seen[key] {
+				continue
+			}
+			row, ok := index[lang+l10n.PathSeparator+slot.Path]
+			if !needsAIDraft(row, ok, hash) {
+				continue
+			}
+			if (syncState != "" || draftState != "") && len(filterSlotsForAI([]SlotView{slotView(slot, row)}, syncState, draftState)) == 0 {
+				continue
+			}
+			seen[key] = true
+			plan.byLang[lang]++
+			plan.total++
+			if opt.Limit > 0 {
+				plan.jobs = append(plan.jobs, l10nmodel.Job{
+					ProjectID: projectID, EntityType: entityType, EntityID: entityID,
+					SlotPath: slot.Path, Lang: lang, FieldKind: string(slot.Kind),
+					SourceHash: hash, Mode: opt.Mode, Status: l10nmodel.JobPending,
+				})
+				if len(plan.jobs) == opt.Limit {
+					return plan, nil
+				}
+			}
+		}
+	}
+	return plan, nil
 }
 
 // EnqueueEntity 把实体缺失/失配的槽位派发成 AI 作业。
@@ -37,36 +93,44 @@ func (s *Service) EnqueueEntity(ctx context.Context, projectID, entityType, enti
 	if s == nil || s.db == nil {
 		return 0, nil
 	}
-	mode := opt.Mode
-	if mode == "" {
-		mode = l10nmodel.JobModeManual
+	if strings.TrimSpace(entityID) == "" || strings.TrimSpace(projectID) == "" {
+		return 0, l10nenums.Err(l10nenums.ErrInvalidParam)
+	}
+	if opt.Mode == "" {
+		opt.Mode = l10nmodel.JobModeManual
 	}
 	setting, err := s.settings.Get(ctx, projectID)
 	if err != nil {
 		return 0, err
 	}
-	if mode == l10nmodel.JobModeAuto && !setting.AutoTranslate {
+	if opt.Mode == l10nmodel.JobModeAuto && !setting.AutoTranslate {
 		return 0, nil
 	}
-	if s.translator == nil && mode == l10nmodel.JobModeManual {
+	if s.translator == nil {
 		return 0, l10nenums.Err(l10nenums.ErrNoAI)
 	}
-	langs := opt.Langs
-	if len(langs) == 0 {
-		var lerr error
-		langs, lerr = s.translationLangs(ctx, projectID)
-		if lerr != nil {
-			return 0, lerr
+	allowed, err := s.translationLangs(ctx, projectID)
+	if err != nil {
+		return 0, err
+	}
+	if len(opt.Langs) == 0 {
+		opt.Langs = allowed
+	}
+	for _, lang := range opt.Langs {
+		if !slices.Contains(allowed, lang) {
+			return 0, l10nenums.Err(l10nenums.ErrInvalidParam)
 		}
 	}
-	if len(langs) == 0 {
+	if len(opt.Langs) == 0 {
 		return 0, nil
 	}
-	limit := opt.Limit
-	if limit <= 0 || limit > setting.BatchLimit {
-		limit = setting.BatchLimit
+	if opt.Limit <= 0 || opt.Limit > setting.BatchLimit {
+		opt.Limit = setting.BatchLimit
 	}
+	return s.enqueueEntity(ctx, projectID, entityType, entityID, opt, "", "")
+}
 
+func (s *Service) enqueueEntity(ctx context.Context, projectID, entityType, entityID string, opt EnqueueOptions, syncState, draftState string) (int, error) {
 	queued, err := rls.InProjectScopeTx(ctx, s.db, projectID, func(tx *gorm.DB) (int, error) {
 		provider, ok := s.registry.ProviderOf(entityType)
 		if !ok {
@@ -85,44 +149,11 @@ func (s *Service) EnqueueEntity(ctx context.Context, projectID, entityType, enti
 		if err != nil {
 			return 0, err
 		}
-		index := make(map[string]l10n.Row, len(rows))
-		for _, row := range rows {
-			index[row.Lang+l10n.PathSeparator+row.SlotPath] = row
+		plan, err := s.planAIDrafts(ctx, tx, projectID, entityType, entityID, slots, rows, opt, syncState, draftState)
+		if err != nil {
+			return 0, err
 		}
-		count := 0
-		for _, lang := range langs {
-			for _, slot := range slots {
-				if count >= limit {
-					return count, nil
-				}
-				if opt.SlotPath != "" && slot.Path != opt.SlotPath {
-					continue
-				}
-				if slot.Kind == l10n.KindMedia || strings.TrimSpace(slot.Text) == "" {
-					continue
-				}
-				hash, herr := l10n.SourceHash(slot.Text, slot.Kind)
-				if herr != nil {
-					continue
-				}
-				row, hasRow := index[lang+l10n.PathSeparator+slot.Path]
-				if !opt.Force && !needsAIDraft(row, hasRow, hash) {
-					continue
-				}
-				inserted, ierr := s.jobs.InsertIgnoreTx(ctx, tx, l10nmodel.Job{
-					ProjectID: projectID, EntityType: entityType, EntityID: entityID,
-					SlotPath: slot.Path, Lang: lang, FieldKind: string(slot.Kind),
-					SourceHash: hash, Mode: mode, Status: l10nmodel.JobPending,
-				})
-				if ierr != nil {
-					return count, ierr
-				}
-				if inserted {
-					count++
-				}
-			}
-		}
-		return count, nil
+		return s.jobs.CreateBatchTx(ctx, tx, plan.jobs)
 	})
 	if err == nil && queued > 0 {
 		s.wakeWorkers(projectID)
@@ -165,7 +196,7 @@ func needsAIDraft(row l10n.Row, hasRow bool, sourceHash string) bool {
 	if row.ApprovedText != nil && row.ApprovedSourceHash != nil && *row.ApprovedSourceHash == sourceHash {
 		return false
 	}
-	if row.DraftText != nil && row.DraftSourceHash != nil && *row.DraftSourceHash == sourceHash {
+	if row.DraftText != nil && (row.DraftEngine == nil || *row.DraftEngine != l10n.EngineAI || row.DraftSourceHash != nil && *row.DraftSourceHash == sourceHash) {
 		return false
 	}
 	return true
@@ -177,9 +208,13 @@ func (s *Service) translationLangs(ctx context.Context, projectID string) ([]str
 	if err != nil {
 		return nil, err
 	}
+	if strings.TrimSpace(defaultLang) == "" {
+		return nil, nil
+	}
 	out := make([]string, 0, len(langs))
 	for _, lang := range langs {
-		if strings.EqualFold(strings.TrimSpace(lang), strings.TrimSpace(defaultLang)) {
+		lang = strings.TrimSpace(lang)
+		if lang == "" || strings.EqualFold(lang, strings.TrimSpace(defaultLang)) || slices.Contains(out, lang) {
 			continue
 		}
 		out = append(out, lang)
@@ -192,8 +227,11 @@ func (s *Service) EnqueueBatch(ctx context.Context, projectID, entityType, lang,
 	if s.translator == nil {
 		return 0, l10nenums.Err(l10nenums.ErrNoAI)
 	}
-	lang = strings.TrimSpace(lang)
-	if lang == "" {
+	allowed, err := s.translationLangs(ctx, projectID)
+	if err != nil {
+		return 0, err
+	}
+	if !slices.Contains(allowed, lang) {
 		return 0, l10nenums.Err(l10nenums.ErrInvalidParam)
 	}
 	setting, err := s.settings.Get(ctx, projectID)
@@ -219,23 +257,13 @@ func (s *Service) EnqueueBatch(ctx context.Context, projectID, entityType, lang,
 			if total >= limit {
 				break
 			}
-			detail, derr := s.EntityDetailOf(ctx, projectID, entityType, item.ID, lang)
-			if derr != nil {
-				return total, derr
+			n, eerr := s.enqueueEntity(ctx, projectID, entityType, item.ID, EnqueueOptions{
+				Mode: l10nmodel.JobModeBatch, Langs: []string{lang}, Limit: limit - total,
+			}, syncState, draftState)
+			if eerr != nil {
+				return total, eerr
 			}
-			targets := filterSlotsForAI(detail.Slots, syncState, draftState)
-			for _, slot := range targets {
-				if total >= limit {
-					break
-				}
-				n, eerr := s.EnqueueEntity(ctx, projectID, entityType, item.ID, EnqueueOptions{
-					Mode: l10nmodel.JobModeBatch, Langs: []string{lang}, SlotPath: slot.Path, Limit: 1,
-				})
-				if eerr != nil {
-					return total, eerr
-				}
-				total += n
-			}
+			total += n
 		}
 		if int64(page*pageSize) >= entities.Total {
 			break

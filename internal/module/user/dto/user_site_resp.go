@@ -3,7 +3,8 @@ package userdto
 import "go_wp/pkg/utils"
 
 type SiteSessionResp struct {
-	Authenticated bool `json:"authenticated"`
+	Authenticated bool   `json:"authenticated"`
+	Subject       string `json:"subject"`
 }
 
 type SiteDevice struct {

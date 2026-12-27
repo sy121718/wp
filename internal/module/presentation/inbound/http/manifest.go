@@ -14,6 +14,8 @@ func Manifest() modulekit.Manifest {
 			"presentation_instances",
 			"presentation_publications",
 			"presentation_publish_attempts",
+			"site_form_notification_attempts",
+			"site_form_notifications",
 			"site_form_submissions",
 			"site_publish_targets",
 		},

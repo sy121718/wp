@@ -4,14 +4,11 @@ import (
 	"context"
 	membershipservice "go_wp/internal/module/membership/service"
 
-	"strings"
-
 	membershipcontract "go_wp/internal/module/membership/contract"
 	membershipdto "go_wp/internal/module/membership/dto"
 	membershipenums "go_wp/internal/module/membership/enums"
 	projectcontract "go_wp/internal/module/project/contract"
 	"go_wp/pkg/binding"
-	"go_wp/pkg/pagination"
 	"go_wp/pkg/web"
 )
 
@@ -25,21 +22,6 @@ func (h *Handle) listProjects(ctx context.Context) ([]projectcontract.ProjectRes
 // pickProject 在未指定工程时回落到第一个工程。
 func (h *Handle) pickProject(raw string, projects []projectcontract.ProjectResp) string {
 	return projectcontract.PickSelected(raw, projects)
-}
-
-func (h *Handle) recalcAvailable() bool {
-	if h.svc == nil {
-		return false
-	}
-
-	if probe, ok := h.svc.(recalcProbe); ok {
-		return probe.RecalcReady()
-	}
-	return false
-}
-
-type recalcProbe interface {
-	RecalcReady() bool
 }
 
 // MembershipPage 渲染会员等级与权益页。
@@ -66,13 +48,10 @@ func (h *Handle) MembershipPage(c *web.Ctx) (any, error) {
 	}
 
 	return &membershipdto.MembershipTiersPageResp{
-		Title:                 membershipenums.PageTiersTitle,
-		Projects:              projects,
-		SelectedProject:       selected,
-		Tiers:                 rows,
-		HasTiers:              len(rows) > 0,
-		KindFreeShippingValue: membershipenums.KindFreeShipping,
-		KindDiscountValue:     membershipenums.KindDiscount,
+		Projects:        projects,
+		SelectedProject: selected,
+		Tiers:           rows,
+		HasTiers:        len(rows) > 0,
 	}, nil
 }
 
@@ -113,152 +92,16 @@ func (h *Handle) tierDrawerData(ctx context.Context, project string, tierID int6
 	return data, nil
 }
 
-// MembershipAssignmentsPage 渲染会员归属页。
-func (h *Handle) MembershipAssignmentsPage(c *web.Ctx) (any, error) {
-	query, err := binding.Query[membershipdto.AssignmentsPageQuery](c)
-	if err != nil {
-		return nil, err
-	}
-
-	ctx := c.Context()
-	projects, err := h.listProjects(ctx)
-	if err != nil {
-		return nil, err
-	}
-	selected := h.pickProject(query.Project, projects)
-
-	filter, hasFilter := membershipservice.AssignmentFilter(selected, query)
-	rows := []membershipdto.MembershipAssignRow{}
-	tierOptions := []membershipdto.TierOption{}
-	var total int64
-	var pg pagination.Page
-
-	if selected != "" {
-		tiers, err := h.svc.ListTiers(ctx, &membershipdto.ListTiersReq{ProjectID: selected})
-		if err != nil {
-			return nil, err
-		}
-		tierOptions = membershipTierOptions(tiers)
-		res, err := h.svc.ListAssignmentsPage(ctx, filter)
-		if err != nil {
-			return nil, err
-		}
-		rows, err = h.assignRows(ctx, res.Items)
-		if err != nil {
-			return nil, err
-		}
-		total, pg = res.Total, res.Pagination
-	}
-
-	resp := &membershipdto.MembershipAssignmentsPageResp{
-		Title:           membershipenums.PageAssignmentsTitle,
-		Projects:        projects,
-		SelectedProject: selected,
-		TierOptions:     tierOptions,
-		FilterTier:      filter.TierID,
-		FilterTiers:     filter.TierIDs,
-		FilterSource:    filter.Source,
-		SourceAuto:      membershipenums.SourceAuto,
-		SourceManual:    membershipenums.SourceManual,
-		FilterUser:      filter.UserID,
-		Rows:            rows,
-		Total:           total,
-		RecalcAvailable: h.recalcAvailable(),
-		Pagination:      pg,
-	}
-	resp.HasFilter = hasFilter
-	return resp, nil
-}
-
-// CustomerLabel 是会员归属页展示客户所需的最小姓名与邮箱信息。
-type CustomerLabel struct {
-	Name  string
-	Email string
-}
-
-// assignRows 把 service 的归属行投影成页面行，并把 userId 批量换成可读客户名。
-func (h *Handle) assignRows(ctx context.Context, items []*membershipdto.AssignmentResp) ([]membershipdto.MembershipAssignRow, error) {
-	rows := make([]membershipdto.MembershipAssignRow, 0, len(items))
-	for _, item := range items {
-		rows = append(rows, membershipAssignRowOf(item))
-	}
-	names, err := h.customerNames(ctx, rows)
-	if err != nil {
-		return nil, err
-	}
-	for i := range rows {
-		label, ok := names[rows[i].UserID]
-		if !ok {
-			continue
-		}
-		rows[i].CustomerName = strings.TrimSpace(label.Name)
-		rows[i].CustomerEmail = label.Email
-	}
-	return rows, nil
-}
-
-func membershipAssignRowOf(item *membershipdto.AssignmentResp) membershipdto.MembershipAssignRow {
-	return membershipdto.MembershipAssignRow{
-		ID:         item.ID,
-		UserID:     item.UserID,
-		TierID:     item.TierID,
-		TierName:   item.TierName,
-		Source:     item.Source,
-		AssignedAt: item.AssignedAt,
-	}
-}
-
-func membershipTierOptions(tiers []*membershipdto.TierResp) []membershipdto.TierOption {
-	out := make([]membershipdto.TierOption, 0, len(tiers))
-	for _, tier := range tiers {
-		out = append(out, membershipdto.TierOption{Value: tier.ID, Label: tier.Name})
-	}
-	return out
-}
-
 const membershipErrScene = "membership"
 
 type Handle struct {
 	svc      membershipcontract.MembershipService
 	projects projectcontract.ProjectLister
-
-	// customers 只读客户展示信息回调，用来把归属行上的 userId 显示成可读的客户；
-	// 会员模块不 import user 模块。
-	customers func(ctx context.Context, ids []uint64) (map[uint64]CustomerLabel, error)
 }
 
 // NewHandle 构造会员控制器：projects 只服务后台页面的工程筛选。
 func NewHandle(svc membershipcontract.MembershipService, projects projectcontract.ProjectLister) *Handle {
 	return &Handle{svc: svc, projects: projects}
-}
-
-// WithCustomers 回接客户展示信息回调（可选）：没接时归属行只显示 userId。
-func (h *Handle) WithCustomers(customers func(ctx context.Context, ids []uint64) (map[uint64]CustomerLabel, error)) *Handle {
-	h.customers = customers
-	return h
-}
-
-// customerNames 一次性取回本页归属行涉及的客户名与邮箱。
-func (h *Handle) customerNames(ctx context.Context, rows []membershipdto.MembershipAssignRow) (map[uint64]CustomerLabel, error) {
-	if h.customers == nil || len(rows) == 0 {
-		return nil, nil
-	}
-	ids := make([]uint64, 0, len(rows))
-	seen := make(map[uint64]struct{}, len(rows))
-	for _, row := range rows {
-		if row.UserID == 0 {
-			continue
-		}
-		if _, ok := seen[row.UserID]; ok {
-			continue
-		}
-		seen[row.UserID] = struct{}{}
-		ids = append(ids, row.UserID)
-	}
-	if len(ids) == 0 {
-		return nil, nil
-	}
-	return h.customers(ctx, ids)
 }
 
 func (h *Handle) ListTiers(c *web.Ctx) (any, error) {
@@ -284,7 +127,7 @@ func (h *Handle) CreateTier(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	req, err := form.CreateReq()
+	req, err := membershipservice.CreateReq(form)
 	if err != nil {
 		return err
 	}
@@ -297,7 +140,7 @@ func (h *Handle) UpdateTier(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	req, err := form.UpdateReq()
+	req, err := membershipservice.UpdateReq(form)
 	if err != nil {
 		return err
 	}
@@ -310,7 +153,7 @@ func (h *Handle) DeleteTier(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	req, err := form.DeleteReq()
+	req, err := membershipservice.DeleteReq(form)
 	if err != nil {
 		return err
 	}
@@ -322,7 +165,7 @@ func (h *Handle) SaveEntitlements(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	req, err := form.SaveReq()
+	req, err := membershipservice.SaveReq(form)
 	if err != nil {
 		return err
 	}
@@ -349,7 +192,7 @@ func (h *Handle) AssignSet(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	req, err := form.AssignReq()
+	req, err := membershipservice.AssignReq(form)
 	if err != nil {
 		return err
 	}
@@ -362,7 +205,7 @@ func (h *Handle) AssignUnlock(c *web.Ctx) error {
 	if err != nil {
 		return err
 	}
-	req, err := form.UnlockReq()
+	req, err := membershipservice.UnlockReq(form)
 	if err != nil {
 		return err
 	}

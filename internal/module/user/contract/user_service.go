@@ -11,6 +11,9 @@ import (
 
 const VisitorCSRFContextKey = "gowp_visitor_csrf_token"
 
+// VisitorAcquisitionContextKey 来自已签名访客会话的独立绑定，登录轮换CSRF不会改变它。
+const VisitorAcquisitionContextKey = "gowp_visitor_acquisition_key"
+
 type UserService interface {
 	ResolveVisitorID(ctx context.Context, token string) (userID uint64, ok bool)
 

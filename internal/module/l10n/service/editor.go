@@ -2,6 +2,7 @@ package l10nservice
 
 import (
 	"context"
+	"slices"
 	"strings"
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
@@ -28,13 +29,21 @@ func (s *Service) EditorSlots(ctx context.Context, projectID, entityType, entity
 }
 
 // Editor 为翻译中心和保存后的局部刷新返回同一组事实。
-func (s *Service) Editor(ctx context.Context, req l10ndto.ListReq, defaultLang string, langs []string) (l10ndto.EditorFacts, error) {
+func (s *Service) Editor(ctx context.Context, req l10ndto.ListReq, defaultLang string, langs []string, mayAI bool) (l10ndto.EditorFacts, error) {
 	out := editorLanguages(defaultLang, langs, req.Lang)
 	out.ProjectID, out.EntityType = req.ProjectID, req.EntityType
 	if req.EntityType == "" {
 		return out, nil
 	}
-	detail, err := s.EntityDetailOf(ctx, req.ProjectID, req.EntityType, req.EntityID, out.Lang)
+	if mayAI {
+		targets, err := s.translationLangs(ctx, req.ProjectID)
+		if err != nil {
+			return out, err
+		}
+		out.AITargetLangs = targets
+		out.AILangEnabled = slices.Contains(targets, out.Lang)
+	}
+	detail, err := s.entityDetail(ctx, req.ProjectID, req.EntityType, req.EntityID, out.Lang, &out)
 	if err != nil {
 		return out, err
 	}
@@ -45,6 +54,15 @@ func (s *Service) Editor(ctx context.Context, req l10ndto.ListReq, defaultLang s
 	}
 	memByPath := s.editorSuggestions(ctx, req.ProjectID, out.Lang, detail.Slots, 5)
 	out.Slots = editorSlots(detail.Slots, memByPath)
+	// 角色选择是可选增强。局部刷新时，读取失败不应将已经完成的人工保存误报为失败。
+	if s.experts != nil && len(out.AIRoleFields) > 0 {
+		options, err := s.experts.TranslationExperts(ctx, req.ProjectID, detail.siteID, out.Lang)
+		if err != nil {
+			logger.Scene("l10n").With("project_id", req.ProjectID).With("err", err).Warn("读取个人市场角色失败")
+		} else {
+			out.AIExperts = options
+		}
+	}
 	return out, nil
 }
 

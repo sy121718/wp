@@ -190,7 +190,7 @@ func (s *Service) buildArtifact(ctx context.Context, inst *presentationmodel.Ins
 	effectiveTpl := *tpl
 	effectiveTpl.Document = docBytes
 
-	references, err := s.freezeReferences(ctx, projectID, docBytes)
+	references, err := s.freezeReferences(ctx, projectID, entityType, entityID, docBytes)
 	if err != nil {
 		return built, err
 	}
@@ -374,9 +374,10 @@ func (s *Service) renderHTMLForSite(ctx context.Context, siteID, entityType, ent
 	var structurePort pipeline.StructureTemplatePort = s
 	var frozenBlocks map[string]publish.FrozenBlock
 	if mode == builder.CompileModePublish {
+		buildCtx = commerceport.WithCatalogSite(buildCtx, siteID)
 		frozen := pipeline.ReferenceSnapshotFromContext(ctx, projectID)
 		if frozen == nil {
-			frozen, err = s.freezeReferences(ctx, projectID, docBytes)
+			frozen, err = s.freezeReferences(ctx, projectID, entityType, entityID, docBytes)
 			if err != nil {
 				return nil, err
 			}

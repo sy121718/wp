@@ -28,6 +28,7 @@ type MailRenderer interface {
 	TemplateBlock(view maildto.TemplateBlockView) (string, error)
 	TemplateNodeInner(view maildto.TemplateNodeInnerView) (string, error)
 	TestMessage(lang, part string) (string, error)
+	FormNotice(lang string, view maildto.FormNoticeView) (string, error)
 }
 
 type Service struct {

@@ -213,8 +213,9 @@ func (s *Service) ListCustomers(ctx context.Context, req *userdto.CustomerListRe
 		RegisteredTo:   req.RegisteredTo.TimePtr(),
 		LockedOnly:     req.LockedOnly,
 
-		UserIDs: req.UserIDs,
-		Now:     now,
+		UserIDs:        req.UserIDs,
+		ExcludeUserIDs: req.ExcludeUserIDs,
+		Now:            now,
 	}
 	list, total, lerr := s.m.List(ctx, filter, resolve)
 	if lerr != nil {

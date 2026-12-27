@@ -24,8 +24,6 @@ const (
 
 	ErrTierNameTaken = "ErrMbrTierDup"
 
-	ErrThresholdTaken = "ErrLimitTaken"
-
 	ErrDefaultTierExists = "ErrMbrDefDup"
 
 	ErrDefaultTierRequired = "ErrDefTierNeed"
@@ -61,11 +59,6 @@ const (
 	SourceManual = "manual"
 )
 
-const (
-	PageTiersTitle       = "mbrTtl"
-	PageAssignmentsTitle = "mbrAsnTitle"
-)
-
 var EntitlementKinds = []string{KindFreeShipping, KindDiscount}
 
 func Err(key string) error {
@@ -74,8 +67,8 @@ func Err(key string) error {
 	case ErrNotFound:
 		return facing.WithStatus(err, http.StatusNotFound)
 	case ErrRecalcUnavailable:
-		return facing.WithStatus(err, http.StatusServiceUnavailable)
-	case ErrTierNameTaken, ErrThresholdTaken, ErrDefaultTierExists, ErrDefaultTierRequired, ErrTierInUse, ErrManualNotLocked:
+		return facing.WithStatus(err, http.StatusInternalServerError)
+	case ErrTierNameTaken, ErrDefaultTierExists, ErrDefaultTierRequired, ErrTierInUse, ErrManualNotLocked:
 		return facing.WithStatus(err, http.StatusConflict)
 	case ErrInvalidParam, ErrDefaultTierMissing, ErrEntitlementKind, ErrEntitlementValue, ErrThresholdInvalid, ErrUserRequired, ErrProjectRequired:
 		return facing.WithStatus(err, http.StatusBadRequest)

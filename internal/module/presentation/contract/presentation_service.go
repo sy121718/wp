@@ -35,6 +35,9 @@ type InstancePreviewer interface {
 type PresentationService interface {
 	DetailBatchPort
 
+	// CheckEntityPublications 按目标核对详情发布账与本地激活产物，不代表站点已启用或外网可访问。
+	CheckEntityPublications(ctx context.Context, projectID, entityType, entityID string, targets []PublicationTarget) ([]PublicationCheck, error)
+
 	CreateInstance(ctx context.Context, req *presentationdto.CreateInstanceReq) (res *presentationdto.InstanceResp, err error)
 
 	Rebuild(ctx context.Context, req *presentationdto.RebuildReq) (res *presentationdto.InstanceResp, err error)
@@ -83,6 +86,7 @@ type PresentationService interface {
 	BulkUpdateFormSubmissionStatus(ctx context.Context, req *presentationdto.SiteFormInboxBulkStatusFormReq) error
 
 	BulkDeleteFormSubmissions(ctx context.Context, req *presentationdto.SiteFormInboxBulkDeleteFormReq) error
+	RetryFormNotification(ctx context.Context, req *presentationdto.FormNotificationRetryReq) error
 }
 
 // SiteFormProjectOption 是表单收件箱工程筛选可选项。
@@ -94,6 +98,8 @@ type SiteFormProjectOption struct {
 // SiteFormInbox 是已核对来源的表单清单及收件列表，不含访客 IP 哈希。
 type SiteFormInbox struct {
 	PageID, ProjectID, ProjectName, Path, Locale, Instance, Status string
+	SiteID                                                         string
+	Sites                                                          []SiteFormProjectOption
 	Projects                                                       []SiteFormProjectOption
 	Forms                                                          []string
 	Rows                                                           []SiteFormReceipt
@@ -103,6 +109,7 @@ type SiteFormInbox struct {
 // SiteFormReceipt 保存一次提交时的真实字段、值与处理状态。
 type SiteFormReceipt struct {
 	StatusTargets []string `json:"-"`
+	Notification  *FormNotificationStatus
 	ID            int64
 	PagePath      string
 	Instance      string
@@ -162,4 +169,12 @@ type StaleRebuildPort interface {
 type BuildQueueEnqueuer interface {
 	EnqueuePresentationBuild(ctx context.Context, presentationID, projectID string) error
 	EnqueuePresentationBuilds(ctx context.Context, items [][2]string) (int, error)
+}
+
+// FormNotificationStatus 交付通知事实与允许动作，不包含SMTP内部错误。
+type FormNotificationStatus struct {
+	ID, SiteID, State, Recipient, FailureKind, ProviderMessageID string
+	Round, Attempts                                              int
+	CanRetry, NeedsReview                                        bool
+	UpdatedAt                                                    time.Time
 }

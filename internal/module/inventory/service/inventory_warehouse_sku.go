@@ -252,6 +252,30 @@ func (s *Service) ListStockSKURows(ctx context.Context, req *inventorydto.ListWa
 	return s.stockSKURows(ctx, filter, paging.Size, paging.Offset)
 }
 
+// ListStockSKURowsByIDs 归一并校验批量库存行 ID 后按工程查询对应的仓库 SKU 展示行。
+func (s *Service) ListStockSKURowsByIDs(ctx context.Context, projectID string, rawIDs []string) ([]inventorydto.StockSKURowResp, error) {
+	ids, err := normalizeUUIDList(rawIDs)
+	if err != nil {
+		return nil, err
+	}
+	if len(ids) == 0 {
+		return nil, inventoryenums.Err(inventoryenums.ErrInvalidParam)
+	}
+	rows, err := s.ListStockSKURows(ctx, &inventorydto.ListWarehouseSKUReq{
+		ProjectID: projectID,
+		IDs:       ids,
+		Page:      1,
+		Size:      len(ids),
+	})
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) == 0 {
+		return nil, inventoryenums.Err(inventoryenums.ErrStockNotFound)
+	}
+	return rows, nil
+}
+
 func (s *Service) stockSKURows(ctx context.Context, filter inventorymodel.WarehouseSKUFilter, limit, offset int) ([]inventorydto.StockSKURowResp, error) {
 	list, err := s.warehouseSKUList(ctx, filter, limit, offset)
 	if err != nil {

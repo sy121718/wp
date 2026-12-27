@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	seodto "go_wp/internal/module/seo/dto"
+	"go_wp/pkg/casbin"
 	mw "go_wp/pkg/middleware"
 	"go_wp/pkg/response"
 	pageview "go_wp/pkg/view"
@@ -178,4 +179,59 @@ func TestSeoOpenAPI_SyncSitemapMultiSite(t *testing.T) {
 			t.Fatalf("call[%d].siteIDs = %v, want [%s]", i, call.siteIDs, tc.siteID)
 		}
 	}
+}
+
+func (s *stubSEOOpenAPIService) OpenAPIResearch(_ context.Context, q *seodto.OpenAPIResearchQuery) (*seodto.OpenAPIResearchResp, error) {
+	res := &seodto.OpenAPIResearchResp{ProjectID: q.ProjectID}
+	if q.ID != nil {
+		res.ID = *q.ID
+	}
+	return res, nil
+}
+
+func TestResearchOpenAPIDelegateRead(t *testing.T) {
+	const project = "11111111-1111-4111-8111-111111111123"
+	const other = "22222222-2222-4222-8222-222222222224"
+	enforcer, err := casbin.NewMemoryEnforcerForTest()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(casbin.InstallEnforcerForTest(enforcer))
+	change := func(ok bool, err error) {
+		t.Helper()
+		if err != nil || !ok {
+			t.Fatalf("策略修改失败：%v", err)
+		}
+	}
+	const role = "reader"
+	change(enforcer.AddRoleForUser("51", role))
+	change(enforcer.AddNamedGroupingPolicy("g2", role, "active"))
+	change(enforcer.AddPolicy(role, "/admin/assist", "POST", "assist"))
+	identity := &mw.OpenAPIIdentity{UserID: 51, ProjectID: project, Kind: "acting_as", Scopes: []string{"*"}, Delegate: mw.AuthzTarget{Obj: "/admin/assist", Act: "POST"}}
+	r := web.New(nil)
+	pageview.InstallOnRouter(r)
+	api := r.Group("/api/v1", mw.OpenAPIAuthMiddleware(seoOpenAPIVerifier{id: identity})).JSON().Group("", mw.CasbinMiddleware())
+	setupSeoOpenAPI(api, &stubSEOOpenAPIService{})
+	request := func(query string, code int) string {
+		t.Helper()
+		req := httptest.NewRequest(http.MethodGet, "/api/v1/seo/research?projectId="+query, nil)
+		req.Header.Set("Authorization", "Bearer tok")
+		rec := httptest.NewRecorder()
+		r.ServeHTTP(rec, req)
+		if rec.Code != code {
+			t.Fatalf("query %s 状态=%d，期望 %d %s", query, rec.Code, code, rec.Body.String())
+		}
+		return rec.Body.String()
+	}
+	request(project, 403)
+	change(enforcer.AddPolicy(role, "/admin/traffic/keywords", "GET", "read"))
+	request(project, 200)
+	if body := request(project+"&id=42", 200); !strings.Contains(body, `"id":42`) {
+		t.Fatalf("未按指定批次读取：%s", body)
+	}
+	request(other, 403)
+	request(project+"&id=0", 400)
+	request(project+"&id=-1", 400)
+	identity.Kind = "pat"
+	request(project, 403)
 }

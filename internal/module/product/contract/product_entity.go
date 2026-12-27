@@ -127,6 +127,9 @@ func FieldContext(entityType, field string) string {
 
 const CollectionSourceProduct = "content:product"
 
+// MaxPickedProducts 是工作台一次选品与指定商品集合的共同上限。
+const MaxPickedProducts = 50
+
 const CollectionLabel = "商品列表"
 
 const CollectionLabelKey = "admCollProduct"
@@ -190,7 +193,7 @@ var collectionFilters = []source.CollectionFilter{
 	{Key: CollectionFilterOption, Prefix: true},
 }
 
-var collectionOrderKeys = []string{"sort", "createdAt", "priceAsc", "priceDesc", "ratingDesc"}
+var collectionOrderKeys = []string{"default", "newest", "oldest", "priceAsc", "priceDesc", "ratingDesc"}
 
 func CollectionFilters() []source.CollectionFilter {
 	out := make([]source.CollectionFilter, 0, len(collectionFilters))

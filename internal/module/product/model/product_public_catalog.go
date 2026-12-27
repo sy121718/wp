@@ -49,7 +49,7 @@ func (m *Model) ListPublicCatalogPage(ctx context.Context, f CollectionFilter, l
 	rows := make([]publicCatalogRow, 0)
 	paths = map[string]string{}
 	err = rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
-		q := orderCollectionQuery(m.publicCatalogQuery(tx, ctx, f, lang), f.Order)
+		q := orderCollectionQuery(m.publicCatalogQuery(tx, ctx, f, lang), f)
 		if limit > 0 {
 			q = q.Limit(limit).Offset(offset)
 		}
@@ -108,6 +108,40 @@ func (m *Model) FilterSitePublicProductIDs(ctx context.Context, projectID, siteI
 	}
 	for _, id := range allowed {
 		out[id] = true
+	}
+	return out, nil
+}
+
+// CatalogFacetCounts 只统计本站当前语言可见商品的候选，和分页共用发布资格。
+// 一个商品多条规格、主分类同时列在附属分类时均只计一次。
+func (m *Model) CatalogFacetCounts(ctx context.Context, f CollectionFilter, lang string) (map[string]map[string]int, error) {
+	var rows []struct {
+		Facet string
+		Value string
+		N     int
+	}
+	err := rls.InProjectScope(ctx, m.db, f.ProjectID, func(tx *gorm.DB) error {
+		products := m.publicCatalogQuery(tx, ctx, f, lang).
+			Select("products.id, primary_category_id, category_ids, brand_id, tag_ids")
+		primary := tx.Table("(VALUES (1)) AS one(n)").Select("? AS facet,p.primary_category_id::text AS value", "category")
+		categories := tx.Table("(VALUES (1)) AS one(n)").Select("? AS facet,jsonb_array_elements_text(p.category_ids) AS value", "category")
+		brand := tx.Table("(VALUES (1)) AS one(n)").Select("? AS facet,p.brand_id::text AS value", "brand")
+		tags := tx.Table("(VALUES (1)) AS one(n)").Select("? AS facet,jsonb_array_elements_text(p.tag_ids) AS value", "tag")
+		options := tx.Table("product_variants AS v").Select("'option.' || opt.key AS facet,opt.value").
+			Joins("CROSS JOIN LATERAL jsonb_each_text(v.option_values) AS opt").Where("v.product_id=p.id AND v.enabled")
+		return tx.Table("(?) AS p", products).Select("choices.facet,choices.value,COUNT(DISTINCT p.id) AS n").
+			Joins("CROSS JOIN LATERAL (? UNION ALL ? UNION ALL ? UNION ALL ? UNION ALL ?) AS choices", primary, categories, brand, tags, options).
+			Where("choices.value IS NOT NULL").Group("choices.facet,choices.value").Scan(&rows).Error
+	})
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]map[string]int)
+	for _, row := range rows {
+		if out[row.Facet] == nil {
+			out[row.Facet] = make(map[string]int)
+		}
+		out[row.Facet][row.Value] = row.N
 	}
 	return out, nil
 }

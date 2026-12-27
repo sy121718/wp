@@ -8,7 +8,6 @@ import (
 
 	l10ncontract "go_wp/internal/module/l10n/contract"
 	l10nenums "go_wp/internal/module/l10n/enums"
-	l10nmodel "go_wp/internal/module/l10n/model"
 	"go_wp/pkg/rls"
 )
 
@@ -93,16 +92,4 @@ func (s *Service) ApproveBatch(ctx context.Context, projectID, entityType, lang,
 		}
 	}
 	return approved, nil
-}
-
-// JobModeOf 把端点动作映射成作业来源（auto 只由事件驱动使用）。
-func JobModeOf(mode string) string {
-	switch strings.TrimSpace(mode) {
-	case l10nmodel.JobModeAuto:
-		return l10nmodel.JobModeAuto
-	case l10nmodel.JobModeBatch:
-		return l10nmodel.JobModeBatch
-	default:
-		return l10nmodel.JobModeManual
-	}
 }

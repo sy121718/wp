@@ -24,6 +24,7 @@ import (
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/lifecycle"
 	mw "go_wp/pkg/middleware"
+	"go_wp/pkg/openapi"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/web"
 )
@@ -173,6 +174,7 @@ func registerProductPublicRoutes(router *web.Router, svc productcontract.Product
 	g.GET("/api/site/product/variants", mw.RequestRateLimitMiddleware(90, time.Minute), public.Variants)
 	g.GET("/api/site/product/catalog", mw.RequestRateLimitMiddleware(90, time.Minute), public.List)
 	g.GET("/api/site/product/options", mw.RequestRateLimitMiddleware(90, time.Minute), public.Get)
+	router.Group("", publicMW...).GET("/api/site/product/purchase-options", web.NoStore, mw.RequestRateLimitMiddleware(90, time.Minute), public.PurchaseOptions).Fragment("site/product_purchase_options.html")
 }
 
 // registerProductPages 挂商品后台页面与页面读入口。
@@ -204,6 +206,10 @@ func registerProductListPages(pages *web.Router, h *ProductHandle) {
 	pages.GET("/products/detail", mw.PageAuthz("/api/product/list"), h.ProductDetailPage).Name("admin.product.detail")
 	pages.GET("/my/products", mw.PageAuthz("/admin/my/products"), h.MyProductsPage).Name("admin.product.mine")
 	pages.GET("/products/edit", mw.PageAuthzAs("/api/product/update", http.MethodPost), h.ProductEditPage).Name("admin.product.edit")
+	pages.GET("/products/launch-publication", web.NoStore,
+		mw.PageAuthzAs("/api/product/update", http.MethodPost), mw.PageAuthz("/api/product/list"),
+		mw.PageAuthzAs("/api/ai/chat", http.MethodPost), h.ProductLaunchPublication).
+		Fragment("admin/product/components/product_launch_publication.html").Name("admin.product.launchPublication")
 	pages.GET("/products/assign-form",
 		mw.CasbinMiddlewareForPathAs("/admin/products/assign", http.MethodPost),
 		h.ProductAssignForm).Fragment().Name("admin.product.assignForm")
@@ -275,6 +281,10 @@ func registerProductSettingsPages(pages *web.Router, h *ProductHandle) {
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.BulkVariantPrice).Name("admin.product.variantsBulkPrice")
 	pages.POST("/products/variants/update",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.QuickUpdateVariant).Name("admin.product.variantUpdate")
+	pages.GET("/products/purchase-options", mw.CasbinMiddlewareForPathAs("/api/product/get", http.MethodGet), h.PurchaseOptions).Fragment("admin/product/components/purchase_options.html")
+	pages.GET("/products/purchase-rules", mw.CasbinMiddlewareForPathAs("/api/product/get", http.MethodGet), h.PurchaseRules).Fragment("admin/product/components/purchase_rules.html")
+	pages.POST("/products/purchase-rules/save", mw.CasbinMiddlewareForPath("/api/product/update"), h.SavePurchaseRule)
+	pages.POST("/products/bundle/item-rule", mw.CasbinMiddlewareForPath("/api/product/update"), h.SaveBundleItemRule)
 	pages.POST("/products/bundle/config",
 		mw.CasbinMiddlewareForPath("/api/product/update"), h.SaveBundleConfig).Name("admin.product.bundleConfig")
 	pages.POST("/products/bundle/save",
@@ -475,6 +485,7 @@ func setupProductOpenAPI(api *web.Router, svc productcontract.ProductService) {
 	pg.GET("", h.ListProducts).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/list", Method: "GET"}}, Summary: "按工程与筛选条件列出商品", Query: productdto.ListReq{}, Resp: []productdto.ProductResp{}})
 	pg.GET("/{id}", h.GetProduct).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/get", Method: "GET"}}, Summary: "读取商品详情（含变体 SKU）", Query: productdto.OpenAPIProjectQueryReq{}, Resp: productdto.ProductResp{}})
 	pg.POST("", h.CreateProduct).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/create", Method: "POST"}}, Summary: "创建商品（支持 ?dryRun=true）", Req: productdto.CreateReq{}, Resp: productdto.ProductResp{}, SupportsDryRun: true, RequiresIdem: true})
+	pg.POST("/draft-copy", h.DraftCopy).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/get", Method: "GET"}, {Path: "/api/product/update", Method: "POST"}}, Summary: "按商品详情的 draftRevision 修改草稿副标题或 SEO 标题和描述，不发布", Req: productdto.DraftCopyReq{}, Resp: openapi.Mutation{}, SupportsDryRun: true, RequiresIdem: true})
 	pg.POST("/import-drafts", h.ImportDrafts).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/create", Method: "POST"}}, Summary: "批量创建商品草稿", Req: productdto.ImportDraftsReq{}, Resp: productdto.ImportDraftsResp{}, SupportsDryRun: true, RequiresIdem: true})
 	h.updateRoute = pg.PATCH("/{id}", h.UpdateProduct).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/update", Method: "POST"}}, Summary: "局部更新商品字段（支持 ?dryRun=true）", Req: productdto.OpenAPIProductPatchReq{}, Resp: productdto.ProductResp{}, SupportsDryRun: true, RequiresIdem: true}).APIEntry()
 	pg.DELETE("/{id}", h.DeleteProduct).OpenAPI(web.APIMeta{Domain: "products", ActingAs: []web.APITarget{{Path: "/api/product/delete", Method: "POST"}}, Summary: "删除商品（支持 ?dryRun=true）", Query: productdto.OpenAPIProjectQueryReq{}, SupportsDryRun: true, RequiresIdem: true})
