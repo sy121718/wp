@@ -50,13 +50,13 @@ func TestSharedThemeSelectValues(t *testing.T) {
 				}
 				el := fields[0]
 				if page.workbench {
-					if !peClass(el.Parent, "wb-field") || peAttr(el, "data-wb-theme-path") != field.path {
+					if !peClass(el.Parent, "wb-field") || peAttr(el, "data-wb-theme-path") != field.path || !peClass(el, "form-select--compact") {
 						t.Errorf("%s 工作台主题路径或容器错误", field.name)
 					}
 				} else {
 					id := "tsf-" + field.name
 					labels := peAll(el.Parent, func(n *html.Node) bool { return peEl(n, "label") && peAttr(n, "for") == id })
-					if !peClass(el, "form-select") || peAttr(el, "id") != id || len(labels) != 1 || peHasAttr(el, "data-wb-theme-path") {
+					if !peClass(el, "form-select") || peClass(el, "form-select--compact") || peAttr(el, "id") != id || len(labels) != 1 || peHasAttr(el, "data-wb-theme-path") {
 						t.Errorf("%s 后台字段或标签关联错误", field.name)
 					}
 				}
@@ -103,6 +103,9 @@ func TestThemeSettingsFieldsMatchSharedJetPartial(t *testing.T) {
 				continue
 			}
 			name := peAttr(n, "name")
+			if peEl(n, "input") && !peClass(n, "form-input") || peEl(n, "select") && !peClass(n, "form-select") {
+				t.Errorf("%s 主题字段 %s 未加载公共控件", page.name, name)
+			}
 			if peHasAttr(n, "data-wb-theme-color") {
 				name = peAttr(n, "data-wb-theme-color")
 			}

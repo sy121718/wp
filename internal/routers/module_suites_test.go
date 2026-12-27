@@ -54,6 +54,9 @@ func TestModulePlanCoreAndSuites(t *testing.T) {
 	if !coreNames["user"] {
 		t.Fatal("核心计划缺少访客账户模块")
 	}
+	if !coreNames["security"] {
+		t.Fatal("核心计划缺少平台安全模块")
+	}
 	for _, module := range []string{"product", "inventory", "mail", "seo", "customer"} {
 		if coreNames[module] {
 			t.Fatalf("核心计划不应包含套件模块 %s", module)

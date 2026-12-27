@@ -45,6 +45,25 @@ func TestAdminPagesExposePublicUIClasses(t *testing.T) {
 	}
 }
 
+// 图表等非列表区域也能独立使用筛选壳。有表格、列表卡或分页时，仍校验完整列表骨架。
+func filterWithoutList(src string) bool {
+	return strings.Contains(src, "x-list-filter") && !listContent.MatchString(src)
+}
+
+var listContent = regexp.MustCompile(`(?i)<table\b|\bx-list-card\b|\blist-card\b|\bx-pagination\b|\bdata-list-|\byield\s+(?:listCard|pagination)`)
+
+func TestFilterWithoutList(t *testing.T) {
+	const filter = "<section x-list-filter></section>"
+	if !filterWithoutList(filter + "<canvas></canvas>") {
+		t.Fatal("单独的图表筛选被误判为列表")
+	}
+	for _, list := range []string{"<table>", "<table x-table>", "<section x-list-card>", "<nav x-pagination>", "<div data-list-custom-view>"} {
+		if filterWithoutList(filter + list) {
+			t.Errorf("列表结构 %s 漏检", list)
+		}
+	}
+}
+
 // TestListShellPagesUseShellBlocks 钉住列表页的外壳来源：接入 list_shell 后
 // 不再手写 .list-card 头部或筛选卡，否则页面会同时受骨架与手写结构支配。
 func TestListShellPagesUseShellBlocks(t *testing.T) {
@@ -69,6 +88,16 @@ func TestListShellPagesUseShellBlocks(t *testing.T) {
 		expanded, err := viewjet.ExpandAdminSugar(path, html)
 		if err != nil {
 			return err
+		}
+		if strings.Contains(html, "x-list-filter") {
+			for _, block := range []string{"yield listFilterOpen(", "yield listFilterClose()"} {
+				if !strings.Contains(expanded, block) {
+					t.Errorf("%s 缺少 %s，筛选区没有走共享骨架", path, block)
+				}
+			}
+			if filterWithoutList(html) {
+				return nil
+			}
 		}
 		for _, block := range []string{"yield listCardOpen(", "yield listCardClose()"} {
 			if !strings.Contains(expanded, block) {

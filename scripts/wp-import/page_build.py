@@ -116,14 +116,14 @@ def section(nid, children, padding="56px 24px", bg="", gap="24px", max_width="12
     if max_width:
         box["maxWidth"] = max_width
         box["center"] = True
-    visual = {}
+    advanced = {}
     if bg:
-        visual["bgColor"] = bg
+        advanced["backgroundColor"] = {"desktop": bg}
     props = {
         "tag": "section",
         "layout": {"engine": "flex", "flex": {"direction": "column", "gap": gap, "align": "stretch"}},
         "box": box,
-        "visual": visual,
+        "advanced": advanced,
     }
     return node(nid, "core.container", props, children)
 
@@ -132,13 +132,9 @@ def heading(nid, text, tag="h2", size="30px", color="#111827", align="left", wei
     return node(nid, "core.heading", {
         "tag": tag,
         "text": text,
-        "color": color,
-        "weight": weight,
-        "typography": {
-            "desktop": {"fontSize": size, "textAlign": align},
-            "tablet": {"fontSize": size, "textAlign": align},
-            "mobile": {"fontSize": size, "textAlign": align},
-        },
+        "align": {"desktop": align},
+        "advanced": {"fontSize": {"desktop": size}, "fontWeight": {"desktop": weight},
+                     "color": {"desktop": color}},
     })
 
 
@@ -146,12 +142,9 @@ def paragraph(nid, text, size="16px", color="#374151", align="left"):
     return node(nid, "core.text", {
         "mode": "plaintext",
         "text": text,
-        "color": color,
-        "typography": {
-            "desktop": {"fontSize": size, "textAlign": align, "lineHeight": "1.8"},
-            "tablet": {"fontSize": size, "textAlign": align, "lineHeight": "1.8"},
-            "mobile": {"fontSize": size, "textAlign": align, "lineHeight": "1.8"},
-        },
+        "align": {"desktop": align},
+        "advanced": {"fontSize": {"desktop": size}, "lineHeight": {"desktop": "1.8"},
+                     "color": {"desktop": color}},
     })
 
 

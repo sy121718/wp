@@ -204,7 +204,7 @@ class ShortKeyGateTest(unittest.TestCase):
             (root / 'internal/templates').mkdir(parents=True)
             (root / 'pkg/builder/components/x').mkdir(parents=True)
             (root / 'public').mkdir(parents=True)
-            (root / 'pkg/builder/components/x/x.jet').write_text('{{t("pkgMissing", "缺词")}}', encoding='utf-8')
+            (root / 'pkg/builder/components/x/x.html').write_text('{{t("pkgMissing", "缺词")}}', encoding='utf-8')
             result = subprocess.run(['bash', str(SCRIPT)], env={
                 **os.environ, 'GOWP_ROOT': str(root),
                 'I18N_KEYS_LIST': str(root / 'missing'),

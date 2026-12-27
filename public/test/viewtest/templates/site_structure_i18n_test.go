@@ -288,3 +288,59 @@ func TestSiteStructureTemplatesRender(t *testing.T) {
 		})
 	}
 }
+
+func TestPageDraftPreviewAndPublishedLinks(t *testing.T) {
+	set := jet.NewSet(testTemplateLoader(), jet.WithTemplateNameExtensions([]string{"", ".html"}), viewjet.WithAdminSugar())
+	injectGlobals(set)
+	for _, test := range []struct {
+		name, template, lang, active, preview, live string
+		canPreview                                  bool
+	}{
+		{"已发布可看两种版本", "pages", "", "/shop", "/workbench/preview?id=pg1", "/shop", true},
+		{"筛选语言预览与线上地址一致", "pages", "en-US", "/shop", "/workbench/preview?id=pg1&amp;lang=en-US", "/en/shop", true},
+		{"该语种未发布只显示预览", "pages", "fr-FR", "/shop", "/workbench/preview?id=pg1&amp;lang=fr-FR", "", true},
+		{"只读列表没有草稿入口", "pages", "", "/shop", "", "/shop", false},
+		{"已发布详情可看两种版本", "page_detail", "", "/shop", "/workbench/preview?id=pg1", "/shop", true},
+		{"只读详情不展示草稿", "page_detail", "", "", "", "", false},
+		{"未发布详情只显示预览", "page_detail", "", "", "/workbench/preview?id=pg1", "", true},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			data := siteStructureData()
+			row := map[string]any{
+				"ID": "pg1", "ProjectID": "p1", "ProjectName": "测试项目", "DraftPath": "/draft-shop", "Kind": "page",
+				"Stale": false, "Staged": false, "Publications": []map[string]any{}, "LangStates": []map[string]any{},
+				"Active": test.active != "", "ActivePath": test.active, "Version": 2,
+				"UpdatedAt": utils.NewJSONTime(time.Now()),
+			}
+			if test.active != "" {
+				row["Publications"] = []map[string]any{{"Lang": "en-US", "ActivePath": "/en/shop"}}
+			}
+			if test.template == "pages" {
+				data["Pages"] = []map[string]any{row}
+				data["SelectedLang"] = test.lang
+			} else {
+				for key, value := range row {
+					data[key] = value
+				}
+			}
+			data["canAccess"] = func(path string, method ...string) bool {
+				return path == "/admin/pages/form-inbox" || (test.canPreview && path == "/api/page/draft/save" && len(method) == 1 && method[0] == "POST")
+			}
+			out, err := render(t, set, "admin/page/"+test.template, data, groupDRenderScope())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if test.preview != "" {
+				if !strings.Contains(out, `href="`+test.preview+`"`) || !strings.Contains(out, ">预览</a>") {
+					t.Errorf("缺少草稿预览 %q", test.preview)
+				}
+			}
+			if strings.Contains(out, "/workbench/preview?") != test.canPreview || strings.Contains(out, "editor=1") {
+				t.Error("独立预览权限或编辑模式错误")
+			}
+			if strings.Contains(out, ">打开页面</a>") != (test.live != "") || (test.live != "" && !strings.Contains(out, `href="`+test.live+`"`)) {
+				t.Errorf("正式页面入口不符，应为 %q", test.live)
+			}
+		})
+	}
+}

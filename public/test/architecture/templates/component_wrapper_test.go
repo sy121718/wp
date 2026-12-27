@@ -17,7 +17,7 @@ func TestComponentRecursiveIncludesUseWrapper(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if info.IsDir() || !strings.HasSuffix(path, ".jet") {
+			if info.IsDir() || !strings.HasSuffix(path, ".html") {
 				return nil
 			}
 			body, err := os.ReadFile(path)

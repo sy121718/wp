@@ -18,7 +18,7 @@ for root in internal/templates internal/builder/extensions pkg/view/ui/templates
     checked=$((checked + 1))
     python3 scripts/write-combinations-scan.py "$file"
     [[ $? -ne 0 ]] && violations=$((violations + 1))
-  done < <(find "$root" -type f \( -name '*.html' -o -name '*.jet' \) | sort)
+  done < <(find "$root" -type f -name '*.html' | sort)
 done
 if [[ $checked -eq 0 ]]; then
   printf '写请求组合未检查：没有模板；检查扫描范围。\n' >&2

@@ -212,9 +212,14 @@ func (f *outboxFixture) publishCollectionInstance(t *testing.T, productID, urlPa
 	return inst
 }
 
-func (f *outboxFixture) publishDetailInstance(t *testing.T, productID, urlPath string) *presentationdto.InstanceResp {
+// 公开商品集合按站点投放和对应语言的实际详情产物筛选，单独上架无法入选。
+func (f *outboxFixture) publishCatalogProduct(t *testing.T, productID, urlPath string) *presentationdto.InstanceResp {
 	t.Helper()
-	inst, err := f.pres.CreateInstance(context.Background(), &presentationdto.CreateInstanceReq{
+	targets := presentationservice.NewPublishTargetService(f.db)
+	if _, err := targets.SetTarget(t.Context(), f.projectID, f.siteID, productcontract.EntityTypeProduct, productID, true, nil); err != nil {
+		t.Fatalf("启用商品投放失败: %v", err)
+	}
+	inst, err := f.pres.CreateInstance(t.Context(), &presentationdto.CreateInstanceReq{
 		ProjectID: f.projectID, SiteID: f.siteID, EntityType: productcontract.EntityTypeProduct, EntityID: productID, URLPath: urlPath,
 	})
 	if err != nil {
@@ -369,7 +374,8 @@ func TestProductChangeRebuildsDetailListAndCollectionPages(t *testing.T) {
 
 	cID := f.createProduct(t, "商品丙原名", "item-c")
 
-	detailA := f.publishDetailInstance(t, aID, "/products/item-a")
+	detailA := f.publishCatalogProduct(t, aID, "/products/item-a")
+	f.publishCatalogProduct(t, bID, "/products/item-b")
 	pageID := f.publishListPage(t, "/shop")
 	collectionPage := f.publishCollectionInstance(t, cID, "/collections/item-c")
 
@@ -532,6 +538,9 @@ func TestCategoryArchivePageListsCategoryProducts(t *testing.T) {
 	}); err != nil {
 		t.Fatalf("把商品乙挂到分类失败: %v", err)
 	}
+	// 两件商品均符合公开目录资格，归档缺少乙才能证明分类筛选生效。
+	f.publishCatalogProduct(t, itemA, "/products/archive-item-a")
+	f.publishCatalogProduct(t, itemB, "/products/archive-item-b")
 
 	if n := f.dispatch(t); n == 0 {
 		t.Fatalf("商品变更后 outbox 应有待消费事件，实际 0 条（归档页不会更新）")

@@ -67,7 +67,7 @@ STATIC_FIELD_SOURCES = {
 
 
 SITE_FORM_ENDPOINT = 'POST /api/site/form/submit'
-SITE_FORM_TEMPLATE = 'pkg/builder/components/form/form.jet'
+SITE_FORM_TEMPLATE = 'pkg/builder/components/form/form.html'
 # 只在公共部件定义处识别对应的入口参数。业务调用处必须展开并核对真实地址。
 GENERIC_FORM_SHELL_PARAMS = {
     'pkg/view/ui/templates/admin/partials/drawer_shell.html': 'action',
@@ -194,12 +194,12 @@ def resolve_static_endpoint_tags(src):
 
 
 SITE_FORM_TEST = 'TestPublishedFormFieldNames'
-USER_FORMS_TEMPLATE = 'pkg/builder/components/userforms/user_forms_widget.jet'
+USER_FORMS_TEMPLATE = 'pkg/builder/components/userforms/user_forms_widget.html'
 USER_UI_PREFIX = 'POST /api/site/user/ui/'
 # 这两张表单的最终字段必须取自真实发布物：结算按作者配置展开，退货要等就绪并克隆所选行。
 COMMERCE_FORMS = {
-    'internal/builder/extensions/checkoutform/checkoutform.jet': ('checkout', 'POST /api/site/cart/ui/checkout'),
-    'pkg/builder/components/orderlist/orders_widget.jet': ('returns', 'POST /api/site/orders/ui/returns'),
+    'internal/builder/extensions/checkoutform/checkoutform.html': ('checkout', 'POST /api/site/cart/ui/checkout'),
+    'pkg/builder/components/orderlist/orders_widget.html': ('returns', 'POST /api/site/orders/ui/returns'),
 }
 
 
@@ -1222,7 +1222,7 @@ for scan_root in roots:
     root = scan_root
     for dirpath, _, files in os.walk(root):
         for name in sorted(files):
-            if not name.endswith(('.html', '.jet')):
+            if not name.endswith('.html'):
                 continue
             path = os.path.join(dirpath, name)
             rel = os.path.relpath(path)

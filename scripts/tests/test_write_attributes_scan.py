@@ -275,7 +275,7 @@ class FullScriptTest(unittest.TestCase):
     def test_app_component_scope_cannot_pass_empty_or_with_retired_attributes(self):
         scope = 'internal/builder/extensions/userforms'
         def add_component(root):
-            path = root / scope / 'widget.jet'
+            path = root / scope / 'widget.html'
             path.parent.mkdir()
             path.write_text('<form data-write-url="/old">', encoding='utf-8')
         for mutate, message in [(None, '没有模板'), (add_component, 'data-write-url')]:

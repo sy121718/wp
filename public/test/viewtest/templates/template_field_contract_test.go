@@ -42,7 +42,7 @@ func CheckReleaseTemplateFieldsForKnownViews(t *testing.T, releaseViews []Releas
 	if err != nil {
 		t.Fatal(err)
 	}
-	checker := jettest.New(jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".html"}))
+	checker := jettest.New(jetpkg.NewJetSetFromLoader(loader))
 	jetpkg.InstallRenderScope()
 	c := webtest.Context(nil, httptest.NewRecorder())
 	c.SetRequest(httptest.NewRequest("GET", "/admin/pages", nil))
@@ -112,12 +112,12 @@ func CheckReleaseTemplateFieldsForKnownViews(t *testing.T, releaseViews []Releas
 		name string
 		data any
 	}{
-		{"navigation.jet", navigationdto.NavigationFragmentView{}},
-		{"mail_template_document.jet", maildto.TemplateDocumentView{}},
-		{"mail_template_block.jet", maildto.TemplateBlockView{}},
-		{"mail_template_node_inner.jet", maildto.TemplateNodeInnerView{}},
-		{"mail_template_unsubscribe.jet", maildto.TemplateUnsubscribeView{}},
-		{"mail_template_product_card.jet", maildto.TemplateProductCardView{}},
+		{"navigation.html", navigationdto.NavigationFragmentView{}},
+		{"mail_template_document.html", maildto.TemplateDocumentView{}},
+		{"mail_template_block.html", maildto.TemplateBlockView{}},
+		{"mail_template_node_inner.html", maildto.TemplateNodeInnerView{}},
+		{"mail_template_unsubscribe.html", maildto.TemplateUnsubscribeView{}},
+		{"mail_template_product_card.html", maildto.TemplateProductCardView{}},
 	} {
 		t.Run("fragments/"+tc.name, func(t *testing.T) {
 			if err := fragments.Check(tc.name, jettest.GoValue(tc.data)); err != nil {
@@ -125,7 +125,7 @@ func CheckReleaseTemplateFieldsForKnownViews(t *testing.T, releaseViews []Releas
 			}
 		})
 	}
-	if fragments.Checked["/navigation_item.jet"] == 0 {
+	if fragments.Checked["/navigation_item.html"] == 0 {
 		t.Error("独立导航的递归子片段没有收到实际节点类型")
 	}
 	for key, count := range fragments.Checked {
@@ -151,7 +151,7 @@ func TestReturnWarehouseFieldRenameIsCaughtWithEmptyWarehouses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	checker := jettest.New(jetpkg.NewJetSetFromLoader(loader, false, []string{"", ".html"}))
+	checker := jettest.New(jetpkg.NewJetSetFromLoader(loader))
 	c := webtest.Context(nil, httptest.NewRecorder())
 	c.SetRequest(httptest.NewRequest("GET", "/admin/returns/action", nil))
 	jetpkg.InstallRenderScope()

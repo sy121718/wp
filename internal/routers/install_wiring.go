@@ -2,6 +2,10 @@ package routers
 
 import (
 	"context"
+	affiliatehttp "go_wp/internal/module/affiliate/inbound/http"
+	funnelhttp "go_wp/internal/module/funnel/inbound/http"
+	loyaltyhttp "go_wp/internal/module/loyalty/inbound/http"
+	subscriptionhttp "go_wp/internal/module/subscription/inbound/http"
 	"strings"
 	"time"
 
@@ -34,7 +38,6 @@ import (
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
 	l10ntasks "go_wp/internal/module/l10n/inbound/tasks"
 	l10nservice "go_wp/internal/module/l10n/service"
-	projectservice "go_wp/internal/module/project/service"
 	livechathttp "go_wp/internal/module/livechat/inbound/http"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
@@ -56,8 +59,10 @@ import (
 	productcontract "go_wp/internal/module/product/contract"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	projecthttp "go_wp/internal/module/project/inbound/http"
+	projectservice "go_wp/internal/module/project/service"
 	publicationhttp "go_wp/internal/module/publication/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
+	securityhttp "go_wp/internal/module/security/inbound/http"
 	seohttp "go_wp/internal/module/seo/inbound/http"
 	seoservice "go_wp/internal/module/seo/service"
 	skillhttp "go_wp/internal/module/skill/inbound/http"
@@ -77,10 +82,14 @@ import (
 
 // moduleWiring 仅在 installModules 期间临时持有各模块句柄与共享适配器，装配完成后即丢弃。
 type moduleWiring struct {
-	platform *platform.Platform
-	debug    bool
-	secret   string
-	appName  string
+	loyalty      *loyaltyhttp.LoyaltyModule
+	affiliate    *affiliatehttp.AffiliateModule
+	subscription *subscriptionhttp.SubscriptionModule
+	funnel       *funnelhttp.FunnelModule
+	platform     *platform.Platform
+	debug        bool
+	secret       string
+	appName      string
 
 	assignables assignment.Directory
 
@@ -97,6 +106,7 @@ type moduleWiring struct {
 	webhooks     *webhookhttp.WebhookModule
 	users        *userhttp.UserModule
 	sysconfig    *sysconfighttp.SysConfigModule
+	security     *securityhttp.Module
 
 	masterdata    *masterdatahttp.MasterDataModule
 	content       *contenthttp.ContentModule
@@ -279,50 +289,50 @@ func (a *assembly) linkModules(w *moduleWiring) error {
 	if w.projects != nil && w.projects.Sites != nil {
 		w.projects.Sites.Link(projectservice.SiteLinkDeps{
 			OnAppearanceChanged: func(ctx context.Context, projectID, siteID string) error {
-			pageIDs, err := pageSvc.MarkStaleForSite(ctx, projectID, siteID)
-			if err != nil {
-				return err
-			}
-			instIDs, err := instances.MarkStaleForSite(ctx, projectID, siteID)
-			if err != nil {
-				return err
-			}
-			if len(pageIDs) > 0 {
-				batch := append([]string(nil), pageIDs...)
-				go func() {
-					defer func() {
-						if r := recover(); r != nil {
-							logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("panic", r).
-								Error(nil, "站点外观变更后页面重建协程 panic")
+				pageIDs, err := pageSvc.MarkStaleForSite(ctx, projectID, siteID)
+				if err != nil {
+					return err
+				}
+				instIDs, err := instances.MarkStaleForSite(ctx, projectID, siteID)
+				if err != nil {
+					return err
+				}
+				if len(pageIDs) > 0 {
+					batch := append([]string(nil), pageIDs...)
+					go func() {
+						defer func() {
+							if r := recover(); r != nil {
+								logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("panic", r).
+									Error(nil, "站点外观变更后页面重建协程 panic")
+							}
+						}()
+						rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+						defer cancel()
+						if rerr := pageSvc.RebuildStale(rctx, batch); rerr != nil {
+							logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("count", len(batch)).
+								Error(rerr, "站点外观变更后页面重建失败")
 						}
 					}()
-					rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-					defer cancel()
-					if rerr := pageSvc.RebuildStale(rctx, batch); rerr != nil {
-						logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("count", len(batch)).
-							Error(rerr, "站点外观变更后页面重建失败")
-					}
-				}()
-			}
-			if len(instIDs) > 0 {
-				batch := append([]string(nil), instIDs...)
-				go func() {
-					defer func() {
-						if r := recover(); r != nil {
-							logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("panic", r).
-								Error(nil, "站点外观变更后实例重建协程 panic")
+				}
+				if len(instIDs) > 0 {
+					batch := append([]string(nil), instIDs...)
+					go func() {
+						defer func() {
+							if r := recover(); r != nil {
+								logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("panic", r).
+									Error(nil, "站点外观变更后实例重建协程 panic")
+							}
+						}()
+						rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
+						defer cancel()
+						if rerr := instances.RebuildStale(rctx, batch); rerr != nil {
+							logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("count", len(batch)).
+								Error(rerr, "站点外观变更后实例重建失败")
 						}
 					}()
-					rctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-					defer cancel()
-					if rerr := instances.RebuildStale(rctx, batch); rerr != nil {
-						logger.Scene("site").With("project_id", projectID).With("site_id", siteID).With("count", len(batch)).
-							Error(rerr, "站点外观变更后实例重建失败")
-					}
-				}()
-			}
-			return nil
-		},
+				}
+				return nil
+			},
 		})
 	}
 	w.projects.Link(projecthttp.ProjectDeps{
@@ -369,6 +379,7 @@ func (a *assembly) setupModules(w *moduleWiring) error {
 	w.livechat.Setup()
 	w.admin.Setup()
 	w.sysconfig.Setup()
+	w.security.Setup()
 	w.fx.Setup()
 	w.overviews.Setup()
 	w.corrections.Setup()
@@ -381,6 +392,10 @@ func (a *assembly) setupModules(w *moduleWiring) error {
 	w.orders.Setup()
 	w.payments.Setup()
 	w.carts.Setup()
+	w.loyalty.Setup()
+	w.affiliate.Setup()
+	w.subscription.Setup()
+	w.funnel.Setup()
 	w.content.Setup()
 	w.comments.Setup()
 	w.analytics.Setup()
@@ -437,6 +452,7 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	a.tasks = append(a.tasks, w.seo.Tasks()...)
 	a.tasks = append(a.tasks, w.membership.Tasks()...)
 	a.tasks = append(a.tasks, w.admin.Tasks()...)
+	a.tasks = append(a.tasks, w.security.Tasks()...)
 	a.tasks = append(a.tasks, w.builds.Tasks()...)
 	a.tasks = append(a.tasks, w.mail.Tasks()...)
 	a.tasks = append(a.tasks, w.webhooks.Tasks()...)
@@ -445,6 +461,10 @@ func (a *assembly) registerTasks(w *moduleWiring) {
 	a.tasks = append(a.tasks, w.presentations.Tasks()...)
 	a.tasks = append(a.tasks, w.orders.Tasks()...)
 	a.tasks = append(a.tasks, w.carts.Tasks()...)
+	a.tasks = append(a.tasks, w.loyalty.Tasks()...)
+	a.tasks = append(a.tasks, w.affiliate.Tasks()...)
+	a.tasks = append(a.tasks, w.subscription.Tasks()...)
+	a.tasks = append(a.tasks, w.funnel.Tasks()...)
 	a.tasks = append(a.tasks, w.fx.Tasks()...)
 	// product.outbox 消费依赖失效事件，排在其它任务之后启动。
 	a.tasks = append(a.tasks, w.products.Tasks()...)

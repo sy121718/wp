@@ -3,11 +3,13 @@ package feature
 import (
 	"context"
 	"crypto/tls"
+	"errors"
 	pageview "go_wp/pkg/view"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -302,5 +304,52 @@ func TestAISessionSendPageRedirectsErrOnEmptyInput(t *testing.T) {
 	assertAIFail(t, rec, http.StatusBadRequest, "请输入消息内容")
 	if events, _, err := sess.ListEvents(context.Background(), head.ID, 1, 100, 0); err != nil || len(events) != 0 {
 		t.Fatalf("空输入不该落事件：n=%d err=%v", len(events), err)
+	}
+}
+
+// 只连本地 TLS 服务，实际返回 HTTP 402。覆盖普通、流式和移除不兼容参数后的重试。
+func TestAIProviderBalance(t *testing.T) {
+	sess, svc, db := newSessionSendServices(t)
+	newSessionSendProvider(t, svc)
+	ctx := context.Background()
+	for _, stream := range []bool{false, true} {
+		for _, retry := range []bool{false, true} {
+			var count atomic.Int32
+			server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				n := count.Add(1)
+				if retry && n == 1 {
+					w.WriteHeader(400)
+					_, _ = w.Write([]byte(`{"error":{"message":"unsupported reasoning_effort"}}`))
+					return
+				}
+				w.WriteHeader(http.StatusPaymentRequired)
+				_, _ = w.Write([]byte(`{"error":{"message":"Insufficient Balance private upstream"}}`))
+			}))
+			t.Cleanup(server.Close)
+			client := server.Client()
+			transport := client.Transport.(*http.Transport)
+			transport.TLSClientConfig.ServerName = "example.com"
+			transport.DialContext = func(ctx context.Context, network, _ string) (net.Conn, error) {
+				return (&net.Dialer{}).DialContext(ctx, network, server.Listener.Addr().String())
+			}
+			svc.Link(aiservice.AILinkDeps{HTTPClient: client})
+			id := strconv.FormatBool(stream) + strconv.FormatBool(retry)
+			head, err := sess.EnsureSession(ctx, id, "sess-page", "muse", "余额测试", sessionSendUserID)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req := &aidto.ChatReq{SessionID: head.ID, UserID: sessionSendUserID, ProviderKey: "sess-page", Model: "muse", Input: "测试", ReasoningEffort: "high"}
+			if stream {
+				_, err = svc.ChatStream(ctx, req, func(aiservice.StreamDelta) { t.Error("失败正文被当作回复") })
+			} else {
+				_, err = svc.Chat(ctx, req)
+			}
+			if !errors.Is(err, aiservice.ErrNoBalance) || strings.Contains(err.Error(), "private") || retry && count.Load() != 2 || !retry && count.Load() != 1 {
+				t.Fatalf("供应商余额错误未安全识别 %s 次数 %d err=%v", id, count.Load(), err)
+			}
+			if row := awaitCallLog(t, db, head.ID); row.ErrorKey != aienums.ErrNoBalance || row.Status != string(aienums.CallStatusError) {
+				t.Fatal("流水未分类", row.ErrorKey)
+			}
+		}
 	}
 }

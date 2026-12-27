@@ -26,7 +26,7 @@ func adminTemplateRefProblems(path string, src string) []string {
 	dir := filepath.Dir(filepath.FromSlash(path))
 	for _, m := range tplRefRe.FindAllStringSubmatch(stripJetComments(src), -1) {
 		rel := m[1]
-		// 共享控件片段是 .jet，其余模板引用通常省略扩展名（按 .html 解析）。
+		// 省略扩展名的引用按 .html 解析。
 		if filepath.Ext(rel) == "" {
 			rel += ".html"
 		}
@@ -73,7 +73,7 @@ func TestAdminTemplateReferenceCheckIsNotVacuous(t *testing.T) {
 
 	good := `{{extends "../layout.html"}}` + "\n" +
 		`{{include "../partials/seo_score.html"}}` + "\n" +
-		`{{import "../partials/rich_editor.html"}}` + "\n" + `{{import "/ui/upload_queue.jet"}}`
+		`{{import "../partials/rich_editor.html"}}` + "\n" + `{{import "/ui/upload_queue.html"}}`
 	if got := adminTemplateRefProblems("admin/content/article_edit.html", good); len(got) != 0 {
 		t.Fatalf("正确样本不该报问题：%v", got)
 	}

@@ -76,7 +76,7 @@ func TestInventoryAndComparison(t *testing.T) {
 		t.Fatal("缺失扫描根目录应失败")
 	}
 	for _, r := range roots {
-		put(r+"/demo.jet", "中文")
+		put(r+"/demo.html", "中文")
 		for _, skip := range []string{"testdata", "static", "vendor", "fixtures", "golden"} {
 			put(r+"/"+skip+"/demo.html", "忽略")
 		}
@@ -105,9 +105,9 @@ func TestInventoryAndComparison(t *testing.T) {
 		t.Fatal("旧口径应拒绝")
 	}
 	delete(b.Files, sample)
-	b.Files["added.jet"] = fileInfo{}
-	b.Files["internal/templates/demo.jet"] = fileInfo{SHA256: "changed"}
-	if got := changes(a, b); !slices.Equal(got, []string{"- " + sample, "~ internal/templates/demo.jet map[] -> map[]", "+ added.jet"}) {
+	b.Files["added.html"] = fileInfo{}
+	b.Files["internal/templates/demo.html"] = fileInfo{SHA256: "changed"}
+	if got := changes(a, b); !slices.Equal(got, []string{"- " + sample, "~ internal/templates/demo.html map[] -> map[]", "+ added.html"}) {
 		t.Fatal(got)
 	}
 }

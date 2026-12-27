@@ -40,13 +40,13 @@ for directory in ('pkg/view/ui/assets', 'internal/templates/static'):
 count = 0
 for root in roots:
     for path in sorted(Path(root).rglob('*')):
-        if path.suffix not in ('.html', '.jet', '.ts', '.js') or not path.is_file():
+        if path.suffix not in ('.html', '.ts', '.js') or not path.is_file():
             continue
         if path.suffix == '.js' and ('assets' in path.parts or 'static' in path.parts or 'testdata' in path.parts):
             continue
         count += 1
         text = path.read_text(encoding='utf-8')
-        if path.suffix in ('.html', '.jet'):
+        if path.suffix == '.html':
             text = comments.sub(blank, text)
         else:
             text = js_comments.sub(blank, text)

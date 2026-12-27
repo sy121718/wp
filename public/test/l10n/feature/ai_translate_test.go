@@ -8,6 +8,7 @@ import (
 	"github.com/google/uuid"
 	"gorm.io/gorm"
 
+	l10ndto "go_wp/internal/module/l10n/dto"
 	l10nservice "go_wp/internal/module/l10n/service"
 	"go_wp/pkg/l10n"
 	"go_wp/pkg/publish"
@@ -630,5 +631,80 @@ func TestAIRetentionPurgesOnlyFinishedJobs(t *testing.T) {
 	})
 	if len(rows) != 1 || rows[0].Status != "pending" {
 		t.Fatalf("应只留 pending，实际 %+v", rows)
+	}
+}
+
+func TestAIEditorLanguageScope(t *testing.T) {
+	db := support.NewMigratedPGTestDB(t)
+	projectID := seedL10nProject(t, db, "editor-lang")
+	other := seedL10nProject(t, db, "editor-lang-other")
+	pageID := uuid.NewString()
+	seedPageRow(t, db, projectID, pageID, pageChainDoc)
+	reg := l10n.NewRegistry()
+	if err := reg.RegisterProvider(pageL10nProviderForTest(db)); err != nil {
+		t.Fatal(err)
+	}
+	tr := &stubTranslator{}
+	langs := []string{"zh-CN", "en-US", "fr", "fr"}
+	svc := l10nservice.New(l10nservice.Deps{
+		DB: db, Registry: reg, Translator: tr,
+		Locales:    func(context.Context, string) ([]string, string, error) { return langs, "zh-CN", nil },
+		ProjectIDs: func(context.Context) ([]string, error) { return []string{projectID}, nil },
+	})
+	ctx := context.Background()
+	editor := func(lang string, mayAI bool) l10ndto.EditorFacts {
+		f, err := svc.Editor(ctx, l10ndto.ListReq{ProjectID: projectID, EntityType: l10n.EntityPage, EntityID: pageID, Lang: lang}, "zh-CN", langs, mayAI)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f
+	}
+	queue := func(pid string, targets ...string) (int, error) {
+		return svc.EnqueueEntity(ctx, pid, l10n.EntityPage, pageID, l10nservice.EnqueueOptions{Langs: targets})
+	}
+	for _, targets := range [][]string{{"zh-CN"}, {"it"}, {"en-US", "it"}, {""}} {
+		if n, err := queue(projectID, targets...); err == nil || n != 0 {
+			t.Fatalf("不应排队 %q：%d %v", targets, n, err)
+		}
+	}
+	if n, err := queue(other, "en-US"); err == nil || n != 0 {
+		t.Fatalf("跨工程不应排队：%d %v", n, err)
+	}
+	if n, err := svc.EnqueueBatch(ctx, projectID, l10n.EntityPage, "zh-CN", "", "", "", 1); err == nil || n != 0 {
+		t.Fatalf("主语言不应批量派发：%d %v", n, err)
+	}
+	if len(l10nJobRows(t, db, projectID)) != 0 || len(l10nJobRows(t, db, other)) != 0 {
+		t.Fatal("被拒绝的请求产生作业")
+	}
+	f := editor("en-US", true)
+	want := f.AIEligible
+	if !f.AIReady || !f.AILangEnabled || want < 1 || f.AIEligibleAll != 2*want || len(f.AITargetLangs) != 2 || f.AIBatchLimit < want {
+		t.Fatalf("预计排队数量错误：%+v", f)
+	}
+	if v := editor("it", true); v.AILangEnabled || v.AIEligible != 0 {
+		t.Fatal("未启用语种不应可选")
+	}
+	if v := editor("en-US", false); v.AIReady || v.AIEligibleAll != 0 {
+		t.Fatal("无操作权限不应给出排队建议")
+	}
+	if n, err := queue(projectID, "en-US"); err != nil || n != want {
+		t.Fatalf("当前语种 %d/%d %v", n, want, err)
+	}
+	if v := editor("en-US", true); v.AIEligible != 0 || v.AIEligibleAll != want {
+		t.Fatalf("未剔除活动作业：%+v", v)
+	}
+	if n, err := queue(projectID); err != nil || n != want {
+		t.Fatalf("全部语种应仅补未排队的 %d 项，实际 %d %v", want, n, err)
+	}
+	if n, err := queue(projectID); err != nil || n != 0 {
+		t.Fatalf("重复派发 %d %v", n, err)
+	}
+	langs = []string{"zh-CN"}
+	if v := editor("en-US", true); v.AILangEnabled || v.AIReady || v.AIEligibleAll != 0 {
+		t.Fatal("已无目标语种")
+	}
+	stats, err := svc.RunOnce(ctx)
+	if err != nil || stats.Skipped == 0 || tr.callCount() != 0 {
+		t.Fatalf("停用语种仍调用模型：%+v %v", stats, err)
 	}
 }

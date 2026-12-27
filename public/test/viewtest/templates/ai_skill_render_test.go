@@ -39,7 +39,7 @@ func TestNativeSkillAccessAndEvidenceFields(t *testing.T) {
 		if !strings.Contains(out, "品牌官网") || !strings.Contains(out, "关键词研究") || strings.Contains(out, `data-skill-pick="seo_keyword_research"`) {
 			t.Fatalf("角色 %s 工程或未启用状态异常", grant)
 		}
-		if strings.Contains(out, `action="/admin/ai/skills/toggle"`) != canToggle || strings.Contains(out, "data-skill-chat") != (grant == "all") {
+		if strings.Contains(out, `data-repo-import`) != canToggle || strings.Contains(out, `action="/admin/ai/skills/toggle"`) != canToggle || strings.Contains(out, "data-skill-chat") != (grant == "all") {
 			t.Errorf("角色 %s 管理或模型入口权限异常", grant)
 		}
 	}
@@ -66,6 +66,60 @@ func TestNativeSkillReportAndSearchResults(t *testing.T) {
 		}
 		if strings.Contains(out, "已发布手册") == hasReport || strings.Contains(out, "table-wrap") == hasReport || strings.Contains(out, "<script>alert(3)</script>") {
 			t.Fatal("引用或不可信内容转义异常")
+		}
+	}
+}
+
+func TestRepositoryPreviewEscapeAndHistory(t *testing.T) {
+	for _, lang := range []string{"zh-CN", "en-US"} {
+		data := reviewBaseData(lang)
+		data["canAccess"] = func(string, ...string) bool { return true }
+		data["Selected"] = "p1"
+		data["Projects"] = []skilldto.ProjectOption{{ID: "p1", Name: "实验工程"}}
+		data["Runs"] = []skilldto.SkillRunRow{}
+		data["Skills"] = []skilldto.SkillRow{{Key: "repo_111111111111111111111111", Name: "界面设计", Repository: "org/design", Entry: "skills/ui/SKILL.md", Offline: true, Generation: "latest", History: []skilldto.RepositoryHistory{{Version: "old", Hash: "past"}}}}
+		out, err := render(t, reviewSet(t), "admin/ai/skills.html", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{"data-repo-import", "data-repo-update", `action="/admin/ai/skills/restore" data-write-target="result" data-write-swap="innerHTML" data-write-reload`, `name="generation" value="latest"`, `name="version" value="old"`} {
+			if !strings.Contains(out, want) {
+				t.Error(lang, want)
+			}
+		}
+		data["Project"] = "p1"
+		data["Skill"] = "repo_111111111111111111111111"
+		data["Name"] = "UI"
+		data["Description"] = "Preview"
+		data["Offline"] = true
+		data["Entry"] = "skills/ui/SKILL.md"
+		data["Repository"] = "org/design"
+		data["Version"] = "check"
+		data["Hash"] = "abc"
+		data["Revision"] = "version"
+		data["Files"] = 1
+		data["Records"] = 1
+		data["Omitted"] = 1
+		data["Unsupported"] = []string{"scripts/example.py"}
+		data["Samples"] = []skilldto.SkillFinding{{Detail: "<script>unsafe</script>", Evidence: []string{"sample.csv#4"}}}
+		out, err = render(t, reviewSet(t), "admin/ai/components/skill_preview.html", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, want := range []string{"scripts/example.py", "sample.csv#4", "&lt;script&gt;", `action="/admin/ai/skills/install" data-write-target="result" data-write-swap="innerHTML" data-write-reload`, `name="version" value="check"`} {
+			if !strings.Contains(out, want) {
+				t.Error(lang, want)
+			}
+		}
+		for _, denied := range []string{"/admin/ai/skills/toggle", "/admin/ai/skills", "/api/project/list"} {
+			data["canAccess"] = func(path string, _ ...string) bool { return path != denied }
+			locked, err := render(t, reviewSet(t), "admin/ai/components/skill_preview.html", data)
+			if err != nil || strings.Contains(locked, `action="/admin/ai/skills/install"`) {
+				t.Error("撤权后仍有确认入口", denied, err)
+			}
+		}
+		if strings.Contains(out, "<script>unsafe") {
+			t.Fatal("预览包含原始脚本")
 		}
 	}
 }

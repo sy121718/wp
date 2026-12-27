@@ -149,6 +149,41 @@ class RequiredAndRowContentTest(ProviderFixture):
         self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
         self.assertIn('行 lines[0] 缺字段 stockId', result.stderr)
 
+    def test_standard_order_adjust_requires_real_selections(self):
+        # 改编译后真实 provider 的嵌套键，不能由 DOM 桩或顶层 items 非空替它证明通过。
+        def mutate(source):
+            changed, count = re.subn(r'\.selections\s*=', '.discardedSelections=', source)
+            self.assertEqual(count, 1)
+            return changed
+
+        result = self.run_on(load_contracts(), mutate_provider=(
+            'internal/templates/static/js/ui/order_items_adjust.js', mutate))
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('标准改单保留原行快照并提交新套餐选择', result.stderr)
+        self.assertIn('items 期望', result.stderr)
+
+    def test_custom_order_adjust_requires_real_sku_lines(self):
+        def mutate(source):
+            changed, count = re.subn(r'\.skuLines\s*=', '.discardedSKULines=', source)
+            self.assertEqual(count, 1)
+            return changed
+
+        result = self.run_on(load_contracts(), mutate_provider=(
+            'internal/templates/static/js/ui/order_items_adjust.js', mutate))
+        self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+        self.assertIn('手工改单提交可编辑组件且不携带标准选择', result.stderr)
+        self.assertIn('手工改单读取已有组件快照', result.stderr)
+
+    def test_order_adjust_endpoints_cannot_borrow_contract(self):
+        for endpoint in ('POST /admin/orders/items-adjust', 'POST /admin/orders/items/adjust/custom'):
+            with self.subTest(endpoint=endpoint):
+                contracts = load_contracts()
+                contracts[endpoint]['fields'] = [f for f in contracts[endpoint]['fields'] if f['name'] != 'items']
+                result = self.run_on(contracts)
+                self.assertNotEqual(result.returncode, 0, result.stdout + result.stderr)
+                self.assertIn(endpoint, result.stderr)
+                self.assertIn('DTO 没有的键：items', result.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -10,6 +10,7 @@ import (
 	"github.com/google/uuid"
 	orderdto "go_wp/internal/module/order/dto"
 	paymenthttp "go_wp/internal/module/payment/inbound/http"
+	projectservice "go_wp/internal/module/project/service"
 	"go_wp/pkg/facing"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/view"
@@ -223,7 +224,7 @@ func TestOriginalRefundWaitsForConfirmationAndSettlesOnce(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	const project = "1359eba1-6d27-4edc-8911-65172f611ab2"
 	support.SeedProjectRow(t, db, project, "退款测试")
-	orders := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: fixedProjectIDs{project}})
+	orders := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: projectservice.NewService(db)})
 	port := &refundGateway{Gateway: drivers.All()["mock"]}
 	gateways := map[string]outbound.Gateway{"mock": port}
 	pay := paymentservice.NewService(db, orders, gateways, "refund-fixture")
@@ -405,16 +406,12 @@ func TestOriginalRefundWaitsForConfirmationAndSettlesOnce(t *testing.T) {
 
 }
 
-type fixedProjectIDs []string
-
-func (ids fixedProjectIDs) ListProjectIDs(context.Context) ([]string, error) { return ids, nil }
-
 func TestPaymentMockCashierInstantAndRefundFlow(t *testing.T) {
 	db := support.NewMigratedPGTestDB(t)
 	const project = "29bb3118-3f8d-490b-93a2-1eb93409741f"
 	support.SeedProjectRow(t, db, project, "模拟支付全链路")
 
-	ledger := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: fixedProjectIDs{project}})
+	ledger := orderservice.NewService(orderservice.ServiceDeps{DB: db, Projects: projectservice.NewService(db)})
 	s := paymentservice.NewService(db, ledger, drivers.All(), "cipher-test-key")
 	ledger.LinkRefund(s)
 
@@ -463,7 +460,7 @@ func TestPaymentMockCashierInstantAndRefundFlow(t *testing.T) {
 		jet.NewOSFileSystemLoader("../../../../pkg/view/ui/templates"),
 		jet.NewOSFileSystemLoader("../../../../internal/templates"),
 	)
-	set := viewjet.NewJetSetFromLoader(loader, false, []string{"", ".html", ".jet"})
+	set := viewjet.NewJetSetFromLoader(loader)
 	engine := web.New(nil)
 	engine.SetRenderer(viewjet.NewJetHTMLRenderWithSet(set))
 	view.InstallOnRouter(engine)

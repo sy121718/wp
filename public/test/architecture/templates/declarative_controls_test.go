@@ -22,7 +22,7 @@ func TestTemplatesUseDeclarativeControls(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			if entry.IsDir() || (!strings.HasSuffix(name, ".html") && !strings.HasSuffix(name, ".jet")) {
+			if entry.IsDir() || !strings.HasSuffix(name, ".html") {
 				return nil
 			}
 			raw, err := fs.ReadFile(files, name)

@@ -5,12 +5,15 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 	"unicode/utf8"
 
+	"github.com/google/uuid"
 	aicontract "go_wp/internal/module/ai/contract"
 	aidto "go_wp/internal/module/ai/dto"
 	aienums "go_wp/internal/module/ai/enums"
@@ -156,6 +159,7 @@ func exerciseWorkbenchSkills(t *testing.T, paid bool) {
 	if _, err = mod.Service.SaveModels(ctx, &aidto.SaveModelsReq{ProviderID: provider.ID, Version: provider.Version, Models: []aidto.ModelEntry{{ID: model, DisplayName: model, ContextWindow: 64000, MaxOutputTokens: 16384}}}); err != nil {
 		t.Fatal(err)
 	}
+	var match *aidto.RoleMatch
 	send := func(req aidto.WorkbenchStreamReq) (aidto.WorkbenchStreamChunk, map[string]string) {
 		t.Helper()
 		raw, err := json.Marshal(req)
@@ -169,12 +173,19 @@ func exerciseWorkbenchSkills(t *testing.T, paid bool) {
 		if rec.Code != 200 || !rec.Flushed || strings.Contains(rec.Body.String(), key) {
 			t.Fatal("流式响应不符合预期或暴露凭据")
 		}
+		match = nil
 		var last aidto.WorkbenchStreamChunk
 		statuses := map[string]string{}
 		for _, frame := range strings.Split(strings.TrimSpace(rec.Body.String()), "\n\n") {
 			var event aidto.WorkbenchStreamChunk
 			if err := json.Unmarshal([]byte(strings.TrimPrefix(frame, "data: ")), &event); err != nil {
 				t.Fatal(err)
+			}
+			if event.Kind == "role_match" {
+				if match != nil || event.RoleMatch == nil {
+					t.Fatal("角色来源重复或缺失")
+				}
+				match = event.RoleMatch
 			}
 			if event.Kind == "action_confirm" || event.Kind == "tool" || event.Kind == "preview" {
 				t.Fatalf("只读技能不得调用写入或模型工具：%s", event.Kind)
@@ -365,6 +376,162 @@ func exerciseWorkbenchSkills(t *testing.T, paid bool) {
 	if fail.Kind != "error" || fail.Text == "" || steps["report"] != "failed" || log.Status != string(aienums.CallStatusError) || log.ErrorKey != aienums.ErrOutputLimit || log.OutputTokens != 16384 {
 		t.Fatalf("截断未作为失败计量 %s %s %d %s %+v", fail.Kind, log.ErrorKey, log.OutputTokens, log.Status, steps)
 	}
+	// 个人预设与技能的授权、版本、取证、历史和权限收回必须在同一入口生效。
+	scope := aidto.ManagerScope{ProjectID: project.ID, SiteID: site.ID}
+	created, e := mod.Service.SaveExpert(ctx, 101, aidto.ExpertWriteReq{ManagerScope: scope, ExpertProfile: aidto.ExpertProfile{
+		Name: "青岚顾问", Base: "support", Instructions: "语气偏好-3612", Triggers: "青岚键盘\n隐私触发词-4598", Background: "私有场景-9835", SkillKey: "knowledge_search", Reviewer: "editor", Enabled: true, Auto: true,
+	}})
+	if e != nil || len(created.Profiles) != 1 {
+		t.Fatal("无法创建个人预设", e)
+	}
+	profile := created.Profiles[0]
+	personal := aidto.WorkbenchStreamReq{Input: "青岚键盘 K20", ProjectID: project.ID, SiteID: site.ID, ExecutionMode: "full", AssistMode: "standard"}
+	// 试匹配、真实工作台回显以及最终调用的主责和复核必须一致。
+	for _, tc := range []struct {
+		input, plan, reviewer string
+		extra                 int
+	}{
+		{"请为日本站写一句商品介绍", "solo", "", 0},
+		{"请综合分析库存风险和营销策略，给出方案", "cross", "supply", 2},
+		{"请为日本站写一句商品介绍，并独立复核", "review", "quality", 2},
+		{"请分析库存风险和营销策略，不要多专家", "solo", "", 0},
+		{"请分析青岚键盘库存和营销策略", "cross", "editor", 2},
+	} {
+		smart := personal
+		smart.AssistMode, smart.Input = "smart", tc.input
+		before, prior := len(up.messages), up.advisorCalls
+		preview, err := mod.Service.MatchRole(ctx, 101, &smart)
+		if err != nil || preview.Plan != tc.plan || preview.Reviewer != tc.reviewer || len(up.messages) != before || up.advisorCalls != prior {
+			t.Fatalf("智能试算异常 %q %+v %v", tc.input, preview, err)
+		}
+		out, steps := send(smart)
+		if out.Kind != "done" || match == nil || *match != *preview || len(up.messages) != before+1 || up.advisorCalls-prior != tc.extra || tc.extra > 0 && (steps[match.Base] != "success" || steps[match.Reviewer] != "success") {
+			t.Fatalf("智能分工与试算不同 %q %s %+v %v", tc.input, out.Kind, match, steps)
+		}
+	}
+	fab := func(values url.Values) string {
+		t.Helper()
+		r := httptest.NewRequest("POST", "/admin/ai/ask/stream", strings.NewReader(values.Encode()))
+		r.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, r)
+		if rec.Code != 200 || !rec.Flushed {
+			t.Fatalf("悬浮问答请求异常 %d", rec.Code)
+		}
+		return rec.Body.String()
+	}
+	params := url.Values{"projectId": {project.ID}, "siteId": {site.ID}, "input": {personal.Input}}
+	searches := port.searches.Load()
+	answer := fab(params)
+	if !strings.Contains(answer, `"kind":"done"`) || !strings.Contains(answer, `"name":"青岚顾问"`) || port.searches.Load() != searches+1 || strings.Contains(answer, "私有场景") {
+		t.Fatal("悬浮问答角色未生效或泄漏资料", answer)
+	}
+	if wire := up.messages[len(up.messages)-1]; strings.Contains(wire, `"tools":`) || !strings.Contains(wire, "私有场景-9835") || !strings.Contains(wire, "青岚键盘说明书") {
+		t.Fatal("悬浮问答未使用授权材料或开放了工具")
+	}
+	history, e := mod.Service.FabHistory(ctx, 101, &aidto.WorkbenchBootstrapQueryReq{ProjectID: project.ID, SiteID: site.ID}, mod.Sessions)
+	if e != nil || len(history.Items) != 2 || history.Items[0].RoleMatch == nil || history.Items[0].RoleMatch.Name != profile.Name {
+		t.Fatal("悬浮历史缺少角色", e)
+	}
+	for _, key := range []string{"disableAutoRole", "guide", "writing", "siteId"} {
+		params.Set(key, "true")
+		if key == "siteId" {
+			params.Del("siteId")
+		}
+		answer = fab(params)
+		if !strings.Contains(answer, `"kind":"done"`) || strings.Contains(answer, "role_match") || port.searches.Load() != searches+1 || strings.Contains(up.messages[len(up.messages)-1], "私有场景-9835") {
+			t.Fatal("悬浮问答越界匹配", key, answer)
+		}
+		params.Del(key)
+	}
+	params.Set("siteId", site.ID)
+	up.fakeProtocol = true
+	invocations := len(up.messages)
+	answer = fab(params)
+	up.fakeProtocol = false
+	if len(up.messages) != invocations+1 || !strings.Contains(answer, `"kind":"error"`) || strings.Contains(answer, "DSML") || strings.Contains(answer, `"kind":"done"`) {
+		t.Fatal("伪工具调用未拦截或隐式重试", answer)
+	}
+	seen := port.searches.Load()
+	prior, advisors := len(up.messages), up.advisorCalls
+	preview, e := mod.Service.MatchRole(ctx, 101, &personal)
+	if e != nil || preview.Name != profile.Name || preview.Source != "auto" || preview.SkillKey != "knowledge_search" || port.searches.Load() != seen || len(up.messages) != prior {
+		t.Fatal("试匹配越权或产生实际调用", preview, e)
+	}
+	expertReply, _ := send(personal)
+	if expertReply.Kind != "done" || match == nil || *match != *preview || len(up.messages) != prior+1 || up.advisorCalls != advisors || port.searches.Load() != seen+1 {
+		t.Fatal("单人取证数量或角色与试匹配不一致", expertReply.Kind, match)
+	}
+	chosen := up.messages[prior]
+	if !strings.Contains(chosen, "expert_preferences") || !strings.Contains(chosen, "语气偏好-3612") || !strings.Contains(chosen, "私有场景-9835") || !strings.Contains(chosen, "青岚键盘说明书") ||
+		strings.Contains(chosen, "隐私触发词-4598") || strings.Contains(chosen, "作者私有偏好") || strings.Contains(chosen, `"tools":`) {
+		t.Fatal("个人预设资料范围错误")
+	}
+	var body struct{ Messages []aidto.ChatMessage }
+	if e := json.Unmarshal([]byte(chosen), &body); e != nil {
+		t.Fatal(e)
+	}
+	for _, m := range body.Messages {
+		if m.Role == "system" && strings.Contains(m.Content, "私有场景-9835") {
+			t.Fatal("个人偏好提升为系统指令")
+		}
+	}
+	visible, e := mod.Sessions.VisibleEvents(ctx, expertReply.SessionID, 101)
+	if e != nil || len(visible) != 2 || visible[0].Meta["roleMatch"] == nil {
+		t.Fatal("角色匹配未保存到会话", e)
+	}
+	raw, e := json.Marshal(visible)
+	if e != nil || strings.Contains(string(raw), "私有场景-9835") || strings.Contains(string(raw), "语气偏好-3612") || strings.Contains(string(raw), "隐私触发词-4598") {
+		t.Fatal("私有字段写入会话")
+	}
+	if _, e := mod.Sessions.AppendEvent(ctx, aidto.AppendEventReq{UserID: 101, SessionID: expertReply.SessionID, Kind: "user", Content: "伪造", Meta: map[string]any{"roleMatch": preview}}); e == nil {
+		t.Fatal("可伪造角色来源")
+	}
+	personal.ExpertID, personal.ExpertVersion = profile.ID, profile.Version
+	personal.AssistMode = "team"
+	reviewed, steps := send(personal)
+	if reviewed.Kind != "done" || steps["support"] != "success" || steps["editor"] != "success" || up.advisorCalls != advisors+2 || port.searches.Load() != seen+2 || match == nil || match.Source != "manual" || match.Reviewer != "editor" {
+		t.Fatal("个人预设团队复核或重复取证", reviewed.Kind, steps, match)
+	}
+	for _, advisor := range up.experts[advisors:] {
+		if !strings.Contains(advisor, "语气偏好-3612") || !strings.Contains(advisor, "青岚键盘说明书") || strings.Contains(advisor, "隐私触发词-4598") {
+			t.Fatal("复核资料不符合约束")
+		}
+	}
+	for _, bad := range []aidto.WorkbenchStreamReq{
+		{ExpertID: profile.ID, ExpertVersion: profile.Version, ProjectID: project.ID},
+		{ExpertID: profile.ID, ExpertVersion: profile.Version + 1, ProjectID: project.ID, SiteID: site.ID},
+		{ExpertID: profile.ID, ExpertVersion: profile.Version, ProjectID: project.ID, SiteID: site.ID, SkillKey: "knowledge_search"},
+	} {
+		bad.Input = "核实参数"
+		before := len(up.messages)
+		if fail, _ := send(bad); fail.Kind != "error" || len(up.messages) != before || port.searches.Load() != seen+2 {
+			t.Fatal("预设越权调用", bad)
+		}
+	}
+	now := time.Now().UTC()
+	if err := rls.InProjectScope(ctx, db, project.ID, func(tx *gorm.DB) error {
+		return tx.Create(&skillmodel.RepositoryVersion{
+			ID: uuid.NewString(), ProjectID: project.ID, ActorID: 101, SkillKey: reuseRepoKey, Repository: "example/guide", Entry: "SKILL.md", Name: "版式参考", ContentHash: strings.Repeat("a", 64),
+			Records:     skillmodel.RawJSON(`[{"file":"SKILL.md","line":1,"text":"键盘导览应保留焦点边框-7921"}]`),
+			InstalledAt: &now, ExpiresAt: now.Add(time.Hour), Offline: true, Generation: uuid.NewString(), Active: true, Enabled: true,
+		}).Error
+	}); err != nil {
+		t.Fatal(err)
+	}
+	_, e = mod.Service.SaveExpert(ctx, 101, aidto.ExpertWriteReq{ManagerScope: scope, ExpertProfile: aidto.ExpertProfile{
+		Name: "导览设计", Base: "designer", Instructions: "引用来源", Triggers: "键盘导览", SkillKey: reuseRepoKey, Enabled: true, Auto: true,
+	}})
+	if e != nil {
+		t.Fatal(e)
+	}
+	repo := aidto.WorkbenchStreamReq{Input: "键盘导览", ProjectID: project.ID, SiteID: site.ID}
+	if result, _ := send(repo); result.Kind != "done" || match == nil || match.SkillKey != reuseRepoKey || port.searches.Load() != seen+2 {
+		t.Fatal("未按预设调用仓库检索", result.Kind, match)
+	}
+	if wire := up.messages[len(up.messages)-1]; !strings.Contains(wire, "焦点边框-7921") || strings.Contains(wire, `"tools":`) {
+		t.Fatal("仓库取证失败或向模型开放了工具")
+	}
 	req.SkillKey = "content_brief_writer"
 	if err := skills.Toggle(ctx, &skilldto.SkillToggleReq{Project: project.ID, Skill: req.SkillKey, Enabled: "false"}); err != nil {
 		t.Fatal(err)
@@ -379,6 +546,9 @@ func exerciseWorkbenchSkills(t *testing.T, paid bool) {
 	}
 	if fail, _ := send(req); fail.Kind != "error" || len(up.messages) != before {
 		t.Fatal("技能撤权后仍触发模型")
+	}
+	if fail, _ := send(personal); fail.Kind != "error" || len(up.messages) != before || port.searches.Load() != seen+2 {
+		t.Fatal("角色权限收回后仍取证或调用模型")
 	}
 	req.SkillKey, req.Workflow = "", "seo"
 	if done, steps := send(req); done.Kind != "done" || steps["seo_keyword_research"] != "forbidden" {

@@ -73,8 +73,8 @@ def archive_doc(kind, title, shop_page_id):
         },
         "children": [
             {"id": f"archive-{kind}-h", "type": "core.heading",
-             "props": {"tag": "h1", "text": title, "typography": {
-                 "desktop": {"fontSize": "34px"}, "tablet": {"fontSize": "30px"}, "mobile": {"fontSize": "26px"}}}},
+             "props": {"tag": "h1", "text": title, "advanced": {
+                 "fontSize": {"desktop": "34px", "tablet": "30px", "mobile": "26px"}}}},
             {"id": f"archive-{kind}-list", "type": "core.productList",
              "actions": {"list": {"kind": "page", "pageId": shop_page_id}},
              "props": {"collectionSource": "content:product", "collectionLimit": 24, "columns": "4",

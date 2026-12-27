@@ -203,7 +203,7 @@ func TestPresentationFormFollowsPublishedLanguageAndRollback(t *testing.T) {
 	submit(en, newer, "email", true)
 	submit(en, old, "note", false)
 	src := presentationmodel.FormSubmissionSource{ProjectID: f.projectID, SourceType: publish.SourceTypePresentation, SourceID: f.instance, Locale: "en-US"}
-	rows, receiptCount, err := presentationmodel.NewModel(f.db).ListFormSubmissions(ctx, src, "contact", "", pagination.ByPage(1, 10))
+	rows, receiptCount, err := presentationmodel.NewModel(f.db).ListFormSubmissions(ctx, src, "", "contact", "", pagination.ByPage(1, 10))
 	if err != nil || receiptCount != 4 {
 		t.Fatalf("收件数错误：%d %v", receiptCount, err)
 	}

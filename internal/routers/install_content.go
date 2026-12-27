@@ -220,7 +220,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 			Navigation:           w.navigation.Service,
 			L10n:                 w.l10n,
 			SourceTranslator:     w.l10n,
-			FormSubmitNotifier:   w.mail.Service.SendSystemNotice,
+			FormNoticeSender:     w.mail.Service,
 		},
 		SiteMiddleware: []web.Middleware{
 			a.hostScopeMiddleware(),
@@ -230,6 +230,7 @@ func (a *assembly) installPublishing(w *moduleWiring) {
 		SiteFormPepper: w.secret,
 		Projects:       w.projects.Service,
 	})
+	w.presentations.Service.RegisterFormNoticeHandler()
 	if err := registry.RegisterProvider(w.presentations.Service.L10nProvider()); err != nil {
 		panic(err)
 	}

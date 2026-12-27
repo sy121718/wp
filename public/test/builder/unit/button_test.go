@@ -13,7 +13,7 @@ func buttonDoc(t *testing.T, props string) *builder.Page {
 }
 
 func TestButtonExternal(t *testing.T) {
-	props := `{"text":"立即抢购","action":"external","value":"https://example.com/checkout","target":"blank","rel":"nofollow","size":"lg","variant":"solid","radius":"9999","normal":{"background":"#2563eb","color":"#fff","shadow":"sm"},"hover":{"background":"#1d4ed8","color":"#fff","shadow":"md"},"hoverLift":"-2px","icon":{"source":"builtin","name":"arrow-right","position":"suffix","spacing":"8px","hoverShift":"4px"}}`
+	props := `{"text":"立即抢购","action":"external","value":"https://example.com/checkout","target":"blank","rel":"nofollow","size":"lg","variant":"solid","advanced":{"backgroundColor":{"desktop":"#2563eb"},"color":{"desktop":"#fff"},"shadow":"sm"},"hoverBg":"#1d4ed8","hoverColor":"#fff","hoverShadow":"md","hoverLift":"-2px","icon":{"source":"builtin","name":"arrow-right","position":"suffix","spacing":"8px","hoverShift":"4px"}}`
 	c, err := compile(t, buttonDoc(t, props))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
@@ -32,7 +32,7 @@ func TestButtonExternal(t *testing.T) {
 	for _, want := range []string{
 
 		"border-radius: var(--sky-btn-radius",
-		"background: #2563eb", "color: #fff", "box-shadow: 0 1px 3px rgba(0,0,0,0.12)",
+		"background-color: #2563eb", "color: #fff", "box-shadow: var(--sky-shadow-sm, 0 1px 3px rgba(0,0,0,0.12))",
 		".sky-c-b1:hover, .sky-c-b1:focus", "transform: translate(0, -2px)",
 		"translateX(4px)",
 	} {

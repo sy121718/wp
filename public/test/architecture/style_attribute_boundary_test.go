@@ -140,7 +140,7 @@ func scanStyleBoundary(root string, allowlist map[string]styleAllowance) (offend
 			if d.IsDir() {
 				return nil
 			}
-			if !strings.HasSuffix(path, ".html") && !strings.HasSuffix(path, ".jet") {
+			if !strings.HasSuffix(path, ".html") {
 				return nil
 			}
 			rel := relSlash(root, path)

@@ -54,7 +54,7 @@ func Loader() (*jet.FSLoader, error) {
 	loader := jet.NewFSLoader(source, source.Keys())
 	for _, name := range core.OwnedTemplateNames() {
 		text, _ := core.OwnedTemplate(name)
-		if err := loader.AddInline(name+".jet", []byte(text)); err != nil {
+		if err := loader.AddInline(name+".html", []byte(text)); err != nil {
 			return nil, err
 		}
 	}
@@ -70,9 +70,9 @@ func FragmentSet() (*engine.Set, error) {
 	}
 	var names []string
 	for _, e := range entries {
-		if !e.IsDir() && strings.HasSuffix(e.Name(), ".jet") {
+		if !e.IsDir() && strings.HasSuffix(e.Name(), ".html") {
 			names = append(names, e.Name())
 		}
 	}
-	return jet.NewJetSetFromLoader(jet.NewFSLoader(source, names), false, []string{"", ".jet"}), nil
+	return jet.NewJetSetFromLoader(jet.NewFSLoader(source, names)), nil
 }

@@ -56,7 +56,7 @@ func embeddedTemplateKeys(t *testing.T) []string {
 	}
 	var keys []string
 	for _, key := range source.Keys() {
-		if strings.HasSuffix(key, ".html") || strings.HasSuffix(key, ".jet") {
+		if strings.HasSuffix(key, ".html") {
 			keys = append(keys, key)
 		}
 	}

@@ -236,7 +236,7 @@ func TestMigrationReviewRenderFixtures(t *testing.T) {
 			"RecoveryEnabled": true, "RecoveryCouponEnabled": true,
 			"RecoveryEmailEnabled": true, "RecoveryCouponType": "fixed",
 			"RecoveryCouponAmount": 1000, "RecoveryCouponExpireDays": 7,
-			"RecoveryEmailTemplateKey": "cart_recover",
+			"RecoverySteps": []map[string]any{{"Key": "reminder", "Minutes": 0, "TemplateKey": "cart_recover", "Enabled": true}, {"Key": "followup", "Minutes": 1440, "TemplateKey": "cart_recover", "Enabled": true}, {"Key": "final", "Minutes": 4320, "TemplateKey": "cart_recover", "Enabled": true}},
 		}
 		d["TemplateOptions"] = []map[string]any{{"Key": "cart_recover", "Label": "挽回模板"}}
 		d["Pagination"] = nil

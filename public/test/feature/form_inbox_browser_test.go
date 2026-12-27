@@ -44,15 +44,18 @@ func TestPublishedFormInboxBrowser(t *testing.T) {
 	t.Chdir(t.TempDir())
 	var assembly *routers.Assembly
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(e *web.Router) {
-		ctx, cancel := context.WithCancel(t.Context())
-		cancel()
-		assembly = routers.StartAssembly(ctx, e, nil)
-		assembly.Stop()
+		var buildErr error
+		assembly, buildErr = routers.BuildAssembly(t.Context(), e, nil)
+		if buildErr != nil {
+			assembly.Stop()
+			t.Fatal(buildErr)
+		}
 	}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		assembly.Stop()
 		if err := cleanup(); err != nil {
 			t.Error(err)
 		}

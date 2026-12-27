@@ -100,29 +100,16 @@ func TestSliderValue(t *testing.T) {
 	}
 }
 
-func TestTextStyleGroup(t *testing.T) {
-	ts := core.TextStyle{
-		Desktop: core.TextStyleValue{FontSize: "2rem", LineHeight: "1.2", TextAlign: "center"},
-		Mobile:  core.TextStyleValue{FontSize: "clamp(1rem, 4vw, 1.5rem)"},
-	}
-	if err := core.ValidateTextStyle("node", &ts); err != nil {
+func TestAdvancedTypographyGroup(t *testing.T) {
+	a := core.AdvancedProps{FontSize: core.ResponsiveString{Desktop: "2rem", Mobile: "clamp(1rem, 4vw, 1.5rem)"}, LineHeight: core.ResponsiveString{Desktop: "1.2"}}
+	if err := core.ValidateAdvanced(&a, "node", map[string]bool{}); err != nil {
 		t.Fatalf("合法排版被拒: %v", err)
 	}
-
-	bad := core.TextStyle{Desktop: core.TextStyleValue{FontSize: "2url"}}
-	if err := core.ValidateTextStyle("node", &bad); err == nil || !strings.Contains(err.Error(), "字号") {
-		t.Errorf("非法字号未拦截: %v", err)
-	}
-
-	d := ts.BreakpointDecls(core.BreakpointDesktop)
-	if len(d) != 3 || d[0] != "font-size: 2rem" {
-		t.Errorf("桌面断点声明异常: %v", d)
-	}
-	m := ts.BreakpointDecls(core.BreakpointMobile)
-	if len(m) != 1 || !strings.HasPrefix(m[0], "font-size: clamp(") {
-		t.Errorf("手机断点声明异常: %v", m)
-	}
-	if ts.BreakpointDecls("unknown") != nil {
-		t.Error("未知断点应返回 nil")
+	var b core.CSSBuckets
+	core.CompileAdvanced("node", &a, &b)
+	for _, want := range []string{"font-size: 2rem", "line-height: 1.2", "@media (max-width: 767px)", "font-size: clamp(1rem, 4vw, 1.5rem)"} {
+		if !strings.Contains(b.String(), want) {
+			t.Errorf("排版缺少 %s", want)
+		}
 	}
 }

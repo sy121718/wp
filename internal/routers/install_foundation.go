@@ -26,10 +26,13 @@ import (
 	"go_wp/pkg/web"
 )
 
-func (a *assembly) installFoundation(w *moduleWiring) {
+func (a *assembly) installFoundation(w *moduleWiring) error {
 	w.admin = adminhttp.NewAdminModule(adminhttp.AdminDeps{Platform: w.platform, DevMode: w.debug})
 	a.attachAdminGroups(w)
 	w.assignables = w.admin.Service
+	if err := a.installSecurityModule(w); err != nil {
+		return err
+	}
 
 	w.projects = projecthttp.NewProjectModule(projecthttp.ProjectDeps{Platform: w.platform})
 	a.hostRegistry = w.projects.HostRegistry
@@ -42,7 +45,7 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 		Platform: w.platform, Knowledge: w.knowledge.Service, Projects: w.projects.Service,
 	})
 	w.artifacts = artifacthttp.NewArtifactModule(artifacthttp.ArtifactDeps{Platform: w.platform})
-	w.publications = publicationhttp.NewPublicationModule(publicationhttp.PublicationDeps{Platform: w.platform, Sites: w.projects.Sites})
+	w.publications = publicationhttp.NewPublicationModule(publicationhttp.PublicationDeps{Platform: w.platform, Sites: w.projects.Sites, Projects: w.projects.Service})
 	w.media = mediahttp.NewMediaModule(mediahttp.MediaDeps{Platform: w.platform})
 	w.blueprints = blueprinthttp.NewBlueprintModule(blueprinthttp.BlueprintDeps{Platform: w.platform})
 	w.builds = buildhttp.NewBuildModule(buildhttp.BuildDeps{Platform: w.platform})
@@ -99,6 +102,7 @@ func (a *assembly) installFoundation(w *moduleWiring) {
 			BrandDomain:   a.BrandDomain,
 		}
 	})
+	return nil
 }
 
 // templateRenderStats 把页面渲染器的只读渲染统计交给诊断页。

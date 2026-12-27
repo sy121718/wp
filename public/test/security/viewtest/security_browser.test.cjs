@@ -1,0 +1,105 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const os = require('node:os');
+const { execFileSync } = require('node:child_process');
+const puppeteer = require(process.env.GOWP_PUPPETEER_MODULE || path.join(os.homedir(), '.dsh/profiles/desktop/node_modules/puppeteer-core'));
+const root = path.resolve(__dirname, '../../../..');
+const preview = fs.mkdtempSync(path.join(os.tmpdir(), 'gowp-waf-browser-'));
+execFileSync('go', ['test', './public/test/security/viewtest', '-count=1'], { cwd: root, env: { ...process.env, GOWP_WAF_PREVIEW_DIR: preview }, stdio: 'pipe' });
+const roots = ['internal/templates/static', 'pkg/view/ui/assets', 'pkg/builder/editor/assets'];
+
+async function open(t, holdMap = false) {
+    const browser = await puppeteer.launch({ executablePath: process.env.GOWP_CHROME || '/opt/google/chrome/chrome', headless: true });
+    t.after(() => browser.close());
+    const page = await browser.newPage();
+    page.setDefaultTimeout(6000);
+    const requests = [], errors = [];
+    let resolveMap; const pendingMap = new Promise(resolve => { resolveMap = resolve; });
+    page.on('pageerror', error => errors.push(error.message));
+    await page.setRequestInterception(true);
+    page.on('request', request => {
+        const url = new URL(request.url()); requests.push(url.pathname);
+        if (request.isNavigationRequest()) {
+            const route = url.pathname.replace('/admin/security', '').replaceAll('/', '') || 'overview';
+            return request.respond({ contentType: 'text/html', body: fs.readFileSync(path.join(preview, route + '.html')) });
+        }
+        if (holdMap && url.pathname === '/static/data/security-world.svg') { resolveMap(request); return; }
+        if (url.pathname.startsWith('/static/')) {
+            const relative = url.pathname.slice('/static/'.length);
+            const source = roots.map(base => path.join(root, base, relative)).find(file => fs.existsSync(file));
+            if (source) return request.respond({ contentType: relative.endsWith('.js') ? 'application/javascript' : relative.endsWith('.css') ? 'text/css' : relative.endsWith('.svg') ? 'image/svg+xml' : 'application/octet-stream', body: fs.readFileSync(source) });
+        }
+        return request.respond({ status: 204 });
+    });
+    return { page, requests, errors, pendingMap };
+}
+
+test('真实Jet页面按需加载世界地图与趋势，重复扫描不重复请求，移除后不复写', async t => {
+    const { page, requests, errors } = await open(t);
+    await page.goto('http://app.test/admin/security/settings', { waitUntil: 'networkidle0' });
+    assert.equal(requests.filter(value => value.endsWith('security-waf.js')).length, 0);
+    assert.equal(requests.filter(value => value.endsWith('security-world.svg')).length, 0);
+    await page.goto('http://app.test/admin/security', { waitUntil: 'networkidle0' });
+    await page.waitForSelector('[data-waf-map] svg path[data-country="CN"][data-waf-level]');
+    assert.equal(await page.$$eval('[data-waf-chart] svg polyline', values => values.length), 3);
+    const overviewLayout = await page.evaluate(() => {
+        const world = document.querySelector('[data-waf-world]').getBoundingClientRect();
+        const trend = document.querySelector('[data-waf-trend]').getBoundingClientRect();
+        const metrics = document.querySelector('.waf-metrics').getBoundingClientRect();
+        return { fullWidth: Math.abs(world.width - metrics.width) < 2, trendBelowMap: trend.top >= world.bottom, backdrop: getComputedStyle(document.querySelector('[data-waf-world]')).backgroundColor };
+    });
+    assert.equal(overviewLayout.fullWidth, true);
+    assert.equal(overviewLayout.trendBelowMap, true);
+    assert.equal(overviewLayout.backdrop, 'rgb(18, 34, 47)');
+
+    assert.equal(await page.$$eval('[data-waf-map] svg path[data-waf-level]', values => values.length), 5);
+    for (const code of ['HK', 'SG']) assert.equal(await page.$eval(`[data-waf-map] svg path[data-country="${code}"]`, element => element.hasAttribute('data-waf-level')), true);
+    const before = requests.filter(value => value.endsWith('security-world.svg')).length;
+    await page.evaluate(() => { WBUI.scan(document); WBUI.scan(document); });
+    await page.waitForNetworkIdle();
+    assert.equal(requests.filter(value => value.endsWith('security-world.svg')).length, before);
+    assert.equal(requests.some(value => value.includes('editor-app') || value.includes('home-workbench')), false);
+    await page.evaluate(async () => {
+        window.oldWafHost = document.querySelector('[data-waf-world]');
+        oldWafHost.remove();
+        await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    await page.setViewport({ width: 390, height: 844 });
+    await page.waitForNetworkIdle();
+    assert.deepEqual(errors, []);
+});
+
+test('未定位数据只显示灰底地图，窄屏导航可达且无脚本仍有真实数据表', async t => {
+    const { page, errors } = await open(t);
+    await page.setViewport({ width: 390, height: 844 });
+    await page.goto('http://app.test/admin/security/overview-unlocated', { waitUntil: 'networkidle0' });
+    await page.waitForSelector('[data-waf-map] svg path[data-country="SG"]');
+    assert.equal(await page.$$eval('[data-waf-map] svg path[data-waf-level]', values => values.length), 0);
+    assert.equal(await page.$$eval('.waf-tabs a', values => values.length), 11);
+    await page.$eval('.waf-tabs a:last-child', element => element.scrollIntoView({ block: 'nearest', inline: 'end' }));
+    assert.equal(await page.$eval('.waf-tabs a:last-child', element => element.getBoundingClientRect().right <= window.innerWidth), true);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
+    await page.setJavaScriptEnabled(false);
+    await page.goto('http://app.test/admin/security', { waitUntil: 'networkidle0' });
+    assert.equal(await page.$$eval('[data-waf-country-data] tbody tr[data-country]', rows => rows.length), 5);
+    assert.equal(await page.$$eval('[data-waf-trend-data] tbody tr', rows => rows.length), 7);
+    assert.deepEqual(errors, []);
+});
+
+
+test('切走后迟到地图响应不再覆盖已卸载区域', async t => {
+    const { page, errors, pendingMap } = await open(t, true);
+    await page.goto('http://app.test/admin/security', { waitUntil: 'domcontentloaded' });
+    const request = await pendingMap;
+    await page.evaluate(async () => {
+        window.detachedWafMap = document.querySelector('[data-waf-world]');
+        detachedWafMap.remove();
+        await new Promise(resolve => setTimeout(resolve, 0));
+    });
+    await request.respond({ contentType: 'image/svg+xml', body: fs.readFileSync(path.join(root, 'internal/templates/static/data/security-world.svg')) }).catch(() => {});
+    await page.waitForNetworkIdle();
+    assert.equal(await page.evaluate(() => detachedWafMap.querySelector('[data-waf-map] svg') === null), true);
+    assert.deepEqual(errors, []);
+});

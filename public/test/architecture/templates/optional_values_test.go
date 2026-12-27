@@ -64,7 +64,7 @@ func TestTemplatesAvoidRedundantOptionalValues(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, name := range source.Keys() {
-		if !strings.HasSuffix(name, ".html") && !strings.HasSuffix(name, ".jet") {
+		if !strings.HasSuffix(name, ".html") {
 			continue
 		}
 		data, err := fs.ReadFile(source, name)

@@ -1,7 +1,6 @@
 package feature
 
 import (
-	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -22,18 +21,23 @@ func TestAssembledRouteProtocols(t *testing.T) {
 	// 此配置只指向从测试模板克隆的临时库；路由验收不启动后台任务。
 	cfg := support.NewComponentTestConfig(t)
 	t.Chdir(t.TempDir())
+	var assembly *routers.Assembly
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath: cfg, InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
-			ctx, cancel := context.WithCancel(t.Context())
-			cancel()
-			routers.StartAssembly(ctx, e, nil).Stop()
+			var buildErr error
+			assembly, buildErr = routers.BuildAssembly(t.Context(), e, nil)
+			if buildErr != nil {
+				assembly.Stop()
+				t.Fatal(buildErr)
+			}
 		},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		assembly.Stop()
 		if err := cleanup(); err != nil {
 			t.Error(err)
 		}

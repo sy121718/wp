@@ -62,8 +62,8 @@ func (f *controllableEmbeddingAI) ListProviders(context.Context) ([]aicontract.P
 
 type noopMailRenderer struct{}
 
-func (noopMailRenderer) TrackingPixel(string) (string, error)              { return "", nil }
-func (noopMailRenderer) BodyEndIndex(string) int                           { return -1 }
+func (noopMailRenderer) TrackingPixel(string) (string, error) { return "", nil }
+func (noopMailRenderer) BodyEndIndex(string) int              { return -1 }
 func (noopMailRenderer) Unsubscribe(string, maildto.TemplateUnsubscribeView) (string, error) {
 	return "", nil
 }
@@ -161,7 +161,7 @@ func TestOPS002DurableQueueBuildLifecycle(t *testing.T) {
 
 	// 0. 队列前置条件：未启用或默认 asynq（非事务队列）必须给出明确 503 拒绝
 	for _, tc := range []struct {
-		name string
+		name  string
 		setup func() func()
 	}{
 		{
@@ -516,4 +516,8 @@ func TestOPS003UnifiedSMTPOutboundPolicy(t *testing.T) {
 		t.Fatalf("取消 ctx 应失败且不得泄漏密码：%v", cerr)
 	}
 	fmt.Println("OPS-003_FAKE_SMTP_VERIFIED", conns.Load(), msgs.Load())
+}
+
+func (noopMailRenderer) FormNotice(_ string, _ maildto.FormNoticeView) (string, error) {
+	return "", nil
 }

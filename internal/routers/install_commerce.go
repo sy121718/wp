@@ -2,7 +2,10 @@ package routers
 
 import (
 	"context"
-	"strings"
+	affiliatehttp "go_wp/internal/module/affiliate/inbound/http"
+	funnelhttp "go_wp/internal/module/funnel/inbound/http"
+	loyaltyhttp "go_wp/internal/module/loyalty/inbound/http"
+	subscriptionhttp "go_wp/internal/module/subscription/inbound/http"
 
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	correctionhttp "go_wp/internal/module/correction/inbound/http"
@@ -44,28 +47,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 	// overview 只读模块：只消费各域 contract，在有了 inventories 后构造。
 	w.membership = membershiphttp.NewMembershipModule(membershiphttp.MembershipDeps{
 		Platform: w.platform, Projects: w.projects.Service,
-		// 会员归属页把 userId 显示成可读客户：通过组合根回调避免 membership 反向依赖 user 模块。
-		Customers: func(ctx context.Context, ids []uint64) (map[uint64]membershiphttp.CustomerLabel, error) {
-			got, err := w.users.Service.ByIDs(ctx, ids)
-			if err != nil {
-				return nil, err
-			}
-			out := make(map[uint64]membershiphttp.CustomerLabel, len(got))
-			for id, basic := range got {
-				if basic == nil {
-					continue
-				}
-				name := strings.TrimSpace(basic.DisplayName)
-				if name == "" {
-					name = strings.TrimSpace(basic.Nickname)
-				}
-				if name == "" {
-					name = strings.TrimSpace(basic.Username)
-				}
-				out[id] = membershiphttp.CustomerLabel{Name: name, Email: basic.Email}
-			}
-			return out, nil
-		},
+		Users: w.users.Service,
 	})
 	members := w.membership.Service
 
@@ -97,6 +79,7 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Webhooks:       w.webhooks.Service,
 		FX:             w.fx.Service,
 		Mail:           w.mail.Service,
+		Media:          w.media.Service,
 		Corrections:    w.corrections.Service,
 		Membership:     members,
 		LinkMembership: w.membership.LinkPurchaseSource(),
@@ -167,8 +150,6 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 		Orders:         w.orders.Service,
 		Payments:       w.payments.Service,
 		Product:        products,
-		Membership:     members,
-		ShippingPolicy: projects,
 		ModuleSettings: projects,
 		Projects:       projects,
 		Sites:          w.projects.Sites,
@@ -186,4 +167,14 @@ func (a *assembly) installCommerce(w *moduleWiring) {
 			userhttp.VisitorCSRFMiddleware(),
 		},
 	})
+	w.customers.Link(customerhttp.CustomerLinkDeps{
+		AbandonedCarts: w.carts.Service,
+		ChurnMonitor:   w.orders.Service,
+	})
+	publicMW := []web.Middleware{a.hostScopeMiddleware(), userhttp.VisitorIdentityMiddleware(users), userhttp.VisitorCSRFMiddleware()}
+	w.loyalty = loyaltyhttp.NewLoyaltyModule(loyaltyhttp.LoyaltyDeps{Platform: w.platform, Orders: w.orders.Service, Projects: projects, Sites: w.projects.Sites, PublicMiddleware: publicMW})
+	w.affiliate = affiliatehttp.NewAffiliateModule(affiliatehttp.AffiliateDeps{Platform: w.platform, Orders: w.orders.Service, Projects: projects, Sites: w.projects.Sites, PublicMiddleware: publicMW})
+	w.subscription = subscriptionhttp.NewSubscriptionModule(subscriptionhttp.SubscriptionDeps{Platform: w.platform, Orders: w.orders.Service, Products: products, Payments: w.payments.Service, Projects: projects, Sites: w.projects.Sites, PublicMiddleware: publicMW})
+	w.funnel = funnelhttp.NewFunnelModule(funnelhttp.FunnelDeps{Platform: w.platform, Orders: w.orders.Service, Payments: w.payments.Service, Products: products, Projects: projects, Sites: w.projects.Sites, PublicMiddleware: publicMW})
+
 }

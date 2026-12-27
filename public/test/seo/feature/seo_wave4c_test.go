@@ -261,7 +261,7 @@ func TestWave4C_ResearchCancelPersistsTerminalAndReportCapNoOrphan(t *testing.T)
 	if err := svc.SaveDataForSEO(context.Background(), &seodto.DataForSEOReq{Login: "u", Password: "p"}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := svc.RunResearch(reqCtx, &seodto.ResearchRunReq{
+	if _, err := svc.RunResearch(reqCtx, &seodto.ResearchRunReq{ConfirmPaid: "1",
 		Project: projectID, Action: "keyword_metrics", Keywords: "go", Limit: 10,
 	}); err == nil {
 		t.Fatal("取消的 RunResearch 应返回错误")

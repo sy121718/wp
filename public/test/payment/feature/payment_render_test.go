@@ -21,7 +21,7 @@ import (
 
 func TestPaymentPagesRender(t *testing.T) {
 	loader := multi.NewLoader(jet.NewOSFileSystemLoader("../../../../pkg/view/ui/templates"), jet.NewOSFileSystemLoader("../../../../internal/templates"))
-	set := viewjet.NewJetSetFromLoader(loader, false, []string{"", ".html", ".jet"})
+	set := viewjet.NewJetSetFromLoader(loader)
 	data := &paymentservice.AdminData{
 		Query: &paymentdto.AdminQuery{ProjectID: "project-1"},
 		Projects: []projectcontract.ProjectResp{

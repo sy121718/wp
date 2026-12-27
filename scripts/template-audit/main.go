@@ -155,7 +155,7 @@ func scan() (snapshot, error) {
 				}
 				return nil
 			}
-			if ext := filepath.Ext(path); ext != ".html" && ext != ".jet" {
+			if ext := filepath.Ext(path); ext != ".html" {
 				return nil
 			}
 			if !d.Type().IsRegular() {

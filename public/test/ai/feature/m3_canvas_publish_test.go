@@ -28,6 +28,7 @@ func TestM3_CanvasRevertAndPublishGuards(t *testing.T) {
 	var siteID string
 	db.Table("sites").Select("id").Where("project_id = ?", proj.ID).Limit(1).Scan(&siteID)
 	pageSvc := pageservice.NewService(db, nil, nil, projSvc, nil, nil, nil, nil)
+	pageSvc.Link(pageservice.PageLinkDeps{Sites: projectservice.NewSiteService(db, nil)})
 
 	docV1 := json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":{"text":"初始版本"}}]}`)
 	docV2 := json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"h1","type":"core.heading","props":{"text":"AI 保存版本"}}]}`)

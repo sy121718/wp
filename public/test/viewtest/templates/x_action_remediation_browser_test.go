@@ -53,7 +53,7 @@ func TestXActionDangerConfirmSafetyBrowser(t *testing.T) {
 </body>
 </html>`
 
-	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("danger_safety.html", tplSrc)
 	if err != nil {
 		t.Fatal(err)
@@ -268,7 +268,7 @@ func TestXActionSharedHostFeedbackRaceBrowser(t *testing.T) {
 </body>
 </html>`
 
-	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("shared_race.html", tplSrc)
 	if err != nil {
 		t.Fatal(err)
@@ -620,7 +620,7 @@ func TestXActionSixSampleParityBrowser(t *testing.T) {
 </body>
 </html>`
 
-	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("parity.html", parityTpl)
 	if err != nil {
 		t.Fatal(err)
@@ -770,7 +770,7 @@ func TestXActionNestedHostFeedbackOwnershipBrowser(t *testing.T) {
 </body>
 </html>`
 
-	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("nested_owner.html", pageTpl)
 	if err != nil {
 		t.Fatal(err)

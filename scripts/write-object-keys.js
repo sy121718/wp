@@ -116,6 +116,238 @@ function rowStub(cells) {
 }
 
 const DRIVERS = {
+    // 真实预览卡片与行层级，核对所有订单头、嵌套明细及十进制文本，避免平行数组串单。
+    'order-import': {
+        file: 'internal/templates/static/js/ui/order_import.js',
+        cases: [
+            {
+                "name": "自建多订单保留各自明细、零元覆盖与安全整数之外的十进制金额",
+                "endpoint": "POST /admin/orders/import/commit",
+                "formControls": {
+                    "[name=\"projectId\"]": " 11111111-1111-4111-8111-111111111111 ",
+                    "[name=\"orderMode\"]": " self "
+                },
+                "rowSets": {
+                    "[data-import-order]": [
+                        rowStub({
+                            "[name=\"sheetName\"]": " 一月订单 ",
+                            "[name=\"customerName\"]": " 买家甲 ",
+                            "[name=\"customerEmail\"]": "first@example.invalid",
+                            "[name=\"customerPhone\"]": "13800138000",
+                            "[name=\"shipCountry\"]": "CN",
+                            "[name=\"shipProvince\"]": "广东",
+                            "[name=\"shipCity\"]": "深圳",
+                            "[name=\"shipDistrict\"]": "南山",
+                            "[name=\"shipAddress\"]": " 科苑路1号 ",
+                            "[name=\"shipZip\"]": "518000",
+                            "[name=\"currency\"]": "CNY",
+                            "[name=\"shippingFee\"]": "1.01",
+                            "[name=\"remark\"]": " 请分箱 ",
+                            "[data-import-item-row]": [
+                                rowStub({
+                                    "[name=\"variantId\"]": "11111111-1111-4111-8111-111111111112",
+                                    "[name=\"quantity\"]": "2",
+                                    "[name=\"unitPrice\"]": " 12.50 "
+                                }),
+                                rowStub({
+                                    "[name=\"variantId\"]": "11111111-1111-4111-8111-111111111113",
+                                    "[name=\"quantity\"]": "1",
+                                    "[name=\"unitPrice\"]": "0.00"
+                                })
+                            ]
+                        }),
+                        rowStub({
+                            "[name=\"sheetName\"]": "二月订单",
+                            "[name=\"customerName\"]": "买家乙",
+                            "[name=\"customerEmail\"]": "second@example.invalid",
+                            "[name=\"customerPhone\"]": "13900139000",
+                            "[name=\"shipCountry\"]": "US",
+                            "[name=\"shipProvince\"]": "CA",
+                            "[name=\"shipCity\"]": "Los Angeles",
+                            "[name=\"shipDistrict\"]": "",
+                            "[name=\"shipAddress\"]": "Main St 2",
+                            "[name=\"shipZip\"]": "90001",
+                            "[name=\"currency\"]": "USD",
+                            "[name=\"shippingFee\"]": "0",
+                            "[name=\"remark\"]": "",
+                            "[data-import-item-row]": [
+                                rowStub({
+                                    "[name=\"variantId\"]": "11111111-1111-4111-8111-111111111114",
+                                    "[name=\"quantity\"]": "1",
+                                    "[name=\"unitPrice\"]": "90071992547409.93"
+                                })
+                            ]
+                        })
+                    ]
+                },
+                "expect": {
+                    "projectId": "11111111-1111-4111-8111-111111111111",
+                    "orderMode": "self",
+                    "orders": 2
+                },
+                "exactRows": {
+                    "orders": [
+                        {
+                            "sheetName": "一月订单",
+                            "customerName": "买家甲",
+                            "customerEmail": "first@example.invalid",
+                            "customerPhone": "13800138000",
+                            "shipCountry": "CN",
+                            "shipProvince": "广东",
+                            "shipCity": "深圳",
+                            "shipDistrict": "南山",
+                            "shipAddress": "科苑路1号",
+                            "shipZip": "518000",
+                            "currency": "CNY",
+                            "shippingFee": "1.01",
+                            "remark": "请分箱",
+                            "items": [
+                                {
+                                    "variantId": "11111111-1111-4111-8111-111111111112",
+                                    "quantity": 2,
+                                    "unitPrice": "12.50"
+                                },
+                                {
+                                    "variantId": "11111111-1111-4111-8111-111111111113",
+                                    "quantity": 1,
+                                    "unitPrice": "0.00"
+                                }
+                            ]
+                        },
+                        {
+                            "sheetName": "二月订单",
+                            "customerName": "买家乙",
+                            "customerEmail": "second@example.invalid",
+                            "customerPhone": "13900139000",
+                            "shipCountry": "US",
+                            "shipProvince": "CA",
+                            "shipCity": "Los Angeles",
+                            "shipDistrict": "",
+                            "shipAddress": "Main St 2",
+                            "shipZip": "90001",
+                            "currency": "USD",
+                            "shippingFee": "0",
+                            "remark": "",
+                            "items": [
+                                {
+                                    "variantId": "11111111-1111-4111-8111-111111111114",
+                                    "quantity": 1,
+                                    "unitPrice": "90071992547409.93"
+                                }
+                            ]
+                        }
+                    ]
+                }
+            },
+            {
+                "name": "代发手机号客户保留空单价回退与完整收货地址",
+                "endpoint": "POST /admin/orders/import/commit",
+                "formControls": {
+                    "[name=\"projectId\"]": " 11111111-1111-4111-8111-111111111111 ",
+                    "[name=\"orderMode\"]": " dropship "
+                },
+                "rowSets": {
+                    "[data-import-order]": [
+                        rowStub({
+                            "[name=\"sheetName\"]": "代发单",
+                            "[name=\"customerName\"]": "代发客户",
+                            "[name=\"customerEmail\"]": "",
+                            "[name=\"customerPhone\"]": " +86 13900139000 ",
+                            "[name=\"shipCountry\"]": "CN",
+                            "[name=\"shipProvince\"]": "上海",
+                            "[name=\"shipCity\"]": "上海",
+                            "[name=\"shipDistrict\"]": "浦东",
+                            "[name=\"shipAddress\"]": "世纪大道3号",
+                            "[name=\"shipZip\"]": "200000",
+                            "[name=\"currency\"]": "CNY",
+                            "[name=\"shippingFee\"]": "",
+                            "[name=\"remark\"]": "不放发票",
+                            "[data-import-item-row]": [
+                                rowStub({
+                                    "[name=\"variantId\"]": "11111111-1111-4111-8111-111111111115",
+                                    "[name=\"quantity\"]": "3",
+                                    "[name=\"unitPrice\"]": "   "
+                                })
+                            ]
+                        })
+                    ]
+                },
+                "expect": {
+                    "projectId": "11111111-1111-4111-8111-111111111111",
+                    "orderMode": "dropship",
+                    "orders": 1
+                },
+                "exactRows": {
+                    "orders": [
+                        {
+                            "sheetName": "代发单",
+                            "customerName": "代发客户",
+                            "customerEmail": "",
+                            "customerPhone": "+86 13900139000",
+                            "shipCountry": "CN",
+                            "shipProvince": "上海",
+                            "shipCity": "上海",
+                            "shipDistrict": "浦东",
+                            "shipAddress": "世纪大道3号",
+                            "shipZip": "200000",
+                            "currency": "CNY",
+                            "shippingFee": "",
+                            "remark": "不放发票",
+                            "items": [
+                                {
+                                    "variantId": "11111111-1111-4111-8111-111111111115",
+                                    "quantity": 3,
+                                    "unitPrice": ""
+                                }
+                            ]
+                        }
+                    ]
+                }
+            }
+        ]
+    },
+    'order-items-adjust': {
+        file: 'internal/templates/static/js/ui/order_items_adjust.js',
+        cases: [
+            { name: '标准改单保留原行快照并提交新套餐选择', endpoint: 'POST /admin/orders/items-adjust',
+              formControls: { 'input[name="projectId"]': 'p1', 'input[name="orderId"]': '7', 'textarea[name="reason"]': '标准换购' },
+              rowSets: { 'tr[data-oia-row]': [
+                  rowStub({ '@data-item-id': '11', '@data-product-id': 'prod-old', '@data-variant-id': 'v-old', '@data-sku': 'OLD', '@data-sku-lines': '[{"skuCode":" old-part ","qty":2}]', '[data-oia-qty]': '3', '[data-oia-price]': '12.50' }),
+                  rowStub({ '@data-item-id': '0', '@data-product-id': 'prod-new', '@data-variant-id': 'v-new', '@data-sku': 'NEW', '@data-sku-lines': '[{"skuCode":"MUST-NOT-SUBMIT","qty":99}]', '[data-oia-qty]': '2', '[data-oia-price]': '0.00',
+                      '[data-purchase-selection]': [
+                          rowStub({ '[name="selectionItemId"]': 'item-a', '[name="selectionVariantId"]': 'choice-a', '[name="selectionQuantity"]': '2' }),
+                          rowStub({ '[name="selectionItemId"]': 'item-b', '[name="selectionVariantId"]': 'choice-b', '[name="selectionQuantity"]': '0' }),
+                      ] }),
+              ] },
+              expect: { projectId: 'p1', orderId: 7, reason: '标准换购', items: 2 },
+              exactRows: { items: [
+                  { orderItemId: 11, productId: 'prod-old', variantId: 'v-old', skuCode: 'OLD', quantity: 3, unitPrice: '12.50', skuLines: [{ skuCode: 'OLD-PART', qty: 2 }] },
+                  { orderItemId: 0, productId: 'prod-new', variantId: 'v-new', skuCode: 'NEW', quantity: 2, unitPrice: '0.00', selections: [{ itemId: 'item-a', variantId: 'choice-a', quantity: 2 }] },
+              ] } },
+            { name: '手工改单提交可编辑组件且不携带标准选择', endpoint: 'POST /admin/orders/items/adjust/custom',
+              dataset: { customComposition: 'true' },
+              formControls: { 'input[name="projectId"]': 'p1', 'input[name="orderId"]': '7', 'textarea[name="reason"]': '授权手工构成' },
+              rowSets: { 'tr[data-oia-row]': [
+                  rowStub({ '@data-item-id': '0', '@data-product-id': 'prod-new', '@data-variant-id': 'v-new', '@data-sku': 'NEW', '[data-oia-qty]': '2', '[data-oia-price]': '19.99',
+                      '@data-sku-lines': '[{"skuCode":"STALE-SNAPSHOT","qty":99}]',
+                      '[data-oia-sku-row]': [
+                          rowStub({ '[data-oia-sku-code]': ' part-a ', '[data-oia-sku-qty]': '2' }),
+                          rowStub({ '[data-oia-sku-code]': 'part-b', '[data-oia-sku-qty]': '1' }),
+                          rowStub({ '[data-oia-sku-code]': '', '[data-oia-sku-qty]': '0' }),
+                      ],
+                      '[data-purchase-selection]': [rowStub({ '[name="selectionItemId"]': 'MUST-NOT-SUBMIT', '[name="selectionVariantId"]': 'choice', '[name="selectionQuantity"]': '1' })],
+                  }),
+              ] },
+              expect: { projectId: 'p1', orderId: 7, reason: '授权手工构成', items: 1 },
+              exactRows: { items: [{ orderItemId: 0, productId: 'prod-new', variantId: 'v-new', skuCode: 'NEW', quantity: 2, unitPrice: '19.99', skuLines: [{ skuCode: 'PART-A', qty: 2 }, { skuCode: 'PART-B', qty: 1 }] }] } },
+            { name: '手工改单读取已有组件快照', endpoint: 'POST /admin/orders/items/adjust/custom',
+              dataset: { customComposition: 'true' },
+              formControls: { 'input[name="projectId"]': 'p1', 'input[name="orderId"]': '7', 'textarea[name="reason"]': '保留原组件' },
+              rowSets: { 'tr[data-oia-row]': [rowStub({ '@data-item-id': '11', '@data-product-id': 'prod-old', '@data-variant-id': 'v-old', '@data-sku': 'OLD', '@data-sku-lines': '[{"skuCode":" old-part ","qty":2}]', '[data-oia-qty]': '3', '[data-oia-price]': '12.50' })] },
+              expect: { items: 1 },
+              exactRows: { items: [{ orderItemId: 11, productId: 'prod-old', variantId: 'v-old', skuCode: 'OLD', quantity: 3, unitPrice: '12.50', skuLines: [{ skuCode: 'OLD-PART', qty: 2 }] }] } },
+        ],
+    },
     'product-edit': {
         file: 'internal/templates/static/js/ui/product-edit.js',
         cases: [
@@ -330,10 +562,12 @@ function makeForm(scenario, DOM = {}) {
         : null;
 
     const form = Object.assign(Object.create(HTMLFormElementStub.prototype), {
+        dataset: scenario.dataset || {},
         elements: { namedItem: control },
         querySelectorAll(selector) { return rowsFor(selector); },
         querySelector(selector) {
             if (selector === '[data-models-rows]') return rowsHost;
+            if (Object.hasOwn(scenario.formControls || {}, selector)) return { value: String(scenario.formControls[selector]) };
             return null;
         },
         matches() { return false; },

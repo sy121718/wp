@@ -111,7 +111,7 @@ for root in roots:
     if not root.is_dir():
         sys.exit(f'端点存在性未检查：扫描根不存在 {root}')
 for path in sorted(path for root in roots for path in root.rglob('*')):
-    if path.suffix not in ('.html', '.jet'):
+    if path.suffix != '.html':
         continue
     current = str(path)
     if not (current.startswith(sys.argv[2]) or current.removeprefix('internal/templates/').startswith(sys.argv[2])):

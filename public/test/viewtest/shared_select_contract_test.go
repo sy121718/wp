@@ -111,7 +111,7 @@ func TestNavigationAndCoreFormUseSharedSelect(t *testing.T) {
 		const dir = "../../../internal/templates"
 		loader := multi.NewLoader(overlay, controls, jet.NewOSFileSystemLoader("../../../pkg/builder/components/form"),
 			jet.NewOSFileSystemLoader(dir), jet.NewOSFileSystemLoader(dir+"/components"))
-		set := viewjet.NewJetSetFromLoader(loader, false, []string{"", ".html", ".jet"})
+		set := viewjet.NewJetSetFromLoader(loader)
 		check(t, templates.NewJetHTMLRenderWithSet(set), set, true)
 	})
 }

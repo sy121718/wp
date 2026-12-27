@@ -287,9 +287,8 @@ func TestReviewXActionAndHiddenFormsDOM(t *testing.T) {
 		}
 
 		memOut := renderWithRoutes(t, "/admin/membership", "admin/membership/membership.html", map[string]string{
-			"admin.membership.assignments": "/admin/membership/assignments",
-			"admin.membership.tiersNew":    "/admin/membership/tiers/new",
-			"admin.membership.tiersEdit":   "/admin/membership/tiers/edit",
+			"admin.membership.tiersNew":  "/admin/membership/tiers/new",
+			"admin.membership.tiersEdit": "/admin/membership/tiers/edit",
 		}, map[string]any{
 			"SelectedProject": "p1",
 			"Projects":        []map[string]any{{"ID": "p1", "Name": "官网"}},

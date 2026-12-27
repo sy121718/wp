@@ -121,16 +121,27 @@ def published(page, requests):
     account = section(entry, 'account')
     expect(account.locator('[data-user-value=displayName]')).to_have_text(fixture['nickname'])
     expect(account).to_be_visible()
+    expect(section(neighbor,'account')).to_be_visible()
+    expect(section(neighbor,'account').locator('[data-user-value=displayName]')).to_have_text(fixture['nickname'])
+    expect(section(neighbor,'login')).to_be_hidden()
     api = page.context.request
     info = facts(api.get(origin + user_api + 'account'))
     assert info['username'] == fixture['username'] and info['nickname'] == fixture['nickname'], '登录后的界面与本人资料不符'
     print('访客会话 200，登录校验 HTML 401 不导航且保留输入，真实原生表单登录 HTML 200 并显示本人账号', flush=True)
+    for domain in ('loyalty','affiliate','subscription','funnel'):
+        with page.expect_response(origin+'/api/site/'+domain+'/card') as card:
+            account.locator('[data-user-business-load][data-read-src="/api/site/'+domain+'/card"]').click()
+        assert card.value.status == 200, (domain,card.value.status,card.value.text())
+        expect(account.locator('[data-'+domain+'-card]')).to_be_visible()
+    print('账号内四个业务入口均按需读取真实固定片段 HTTP 200',flush=True)
+
 
     pref = section(entry, 'preference').locator('form')
     names = ('emailNotify', 'smsNotify', 'showOnline')
     mismatches = []
     for flags in ((False, True, False), (True, False, True)):
         account.locator('[data-user-mode=preference]').click()
+        assert account.locator('[data-user-business-result]').evaluate_all('(hosts)=>hosts.every(host=>!host.childElementCount)'), '切走账号未清理私有卡片'
         expect(pref.locator('[name=pageSize]')).to_be_enabled()
         for key, checked in zip(names, flags):
             pref.locator(f'input[type=checkbox][name={key}]').set_checked(checked)
@@ -149,15 +160,42 @@ def published(page, requests):
         section(entry, 'preference').locator('[data-user-mode=account]').click()
     if not mismatches:
         print('两次偏好保存均由原生表单提交并返回 HTML 200，三项复选框的勾选与取消均与账号 API、整页刷新回显一致', flush=True)
-    submit(page, account.locator('form'), 'logout')
+    # 同为已登录的真实换号必须换主体，并拒绝旧用户的真实迟到卡片。
+    original_subject=facts(api.get(origin+user_api+'session'))['subject']
+    assert isinstance(original_subject,str) and original_subject
+    assert api.post(origin+'/__test/benefits/arm').status==204
+    account.locator('[data-user-business-load][data-read-src="/api/site/loyalty/card"]').click()
+    for _ in range(100):
+        if api.get(origin+'/__test/benefits/entered').status==204:break
+        page.wait_for_timeout(20)
+    else:raise AssertionError('未捕获真实在途卡片')
+    page.evaluate('(root)=>window._oldBenefitTarget=root.querySelector("[data-user-business-result]")',entry.element_handle())
+    token=api.get(origin+user_api+'session').headers['x-csrf-token']
+    changed=api.post(origin+user_api+'login',form={'account':fixture['secondUsername'],'password':fixture['password']},headers={'X-CSRF-Token':token})
+    assert facts(changed)['authenticated'] is True
+    switched_session=api.get(origin+user_api+'session')
+    new_subject=facts(switched_session)['subject']
+    assert new_subject and new_subject!=original_subject
+    page.evaluate('(root)=>window.WPSiteData.refresh(root)',entry.element_handle())
+    expect(account.locator('[data-user-value=displayName]')).to_have_text(fixture['secondNickname'])
+    assert page.evaluate('!window._oldBenefitTarget.isConnected'),'换号未断开旧卡片宿主'
+    assert api.post(origin+'/__test/benefits/release').status==204
+    page.wait_for_timeout(200)
+    expect(account.locator('[data-loyalty-card]')).to_have_count(0)
+    assert account.locator('[data-user-business-result]').evaluate_all('(hosts)=>hosts.every(host=>!host.childElementCount)'), '迟到响应回填了前一会员卡片'
+    print('真实JSON换号后主体字符串改变，旧卡片真实响应迟到释放仍未回填',flush=True)
+    submit(page, account.locator('form[action="/api/site/user/ui/logout"]'), 'logout')
     expect(login.locator('button[type=submit]')).to_be_visible()
     expect(login.locator('button[type=submit]')).to_be_enabled()
     expect(account.locator('[data-user-value=displayName]')).to_have_text('')
+    expect(section(neighbor,'login')).to_be_visible()
+    expect(neighbor.locator('[data-user-value=displayName]')).to_have_text('')
+    assert neighbor.locator('[data-user-business-result]').evaluate_all('(hosts)=>hosts.every(host=>!host.childElementCount)'), '退出后邻近实例还保留私有业务卡片'
     assert facts(api.get(origin + user_api + 'session'))['authenticated'] is False, '退出后会话不是匿名'
     facts(api.get(origin + user_api + 'account'), 401)
     posts = [p for method, p in requests if method == 'POST' and p.startswith(user_api)]
     assert posts == [user_api + 'ui/' + op for op in ('login', 'login', 'account/preference', 'account/preference', 'logout')], '发布页有遗漏或重复的账号写请求'
-    print('退出 HTML 200，访客重新匿名、资料 API 401；主链共 5 次原生表单提交', flush=True)
+    print('退出 HTML 200，访客重新匿名、资料 API 401；主链5次原生表单提交与1次真实JSON换号', flush=True)
     assert not mismatches, f'偏好 {names}：' + '；'.join(mismatches)
 
 

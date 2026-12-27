@@ -49,6 +49,7 @@ func TestURLRedirectChainFlattensBreaksLoopsAndStalesCollection(t *testing.T) {
 		ActionInvalidator: fanout,
 	})
 	pageSvc.Link(pageservice.PageLinkDeps{
+		Sites:             projectservice.NewSiteService(db, nil),
 		ActionInvalidator: fanout,
 	})
 	fanout.Register(publish.SourceTypePresentation, presSvc)

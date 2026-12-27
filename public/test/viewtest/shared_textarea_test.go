@@ -25,7 +25,7 @@ import (
 )
 
 func TestFormAndSiteSettingsRenderSharedTextarea(t *testing.T) {
-	const source, app = "ui/textarea.jet", "../../../internal/templates"
+	const source, app = "ui/textarea.html", "../../../internal/templates"
 	const value = "\n第一行 \"甲\" &amp;\n  {{未执行}} </textarea>\n"
 	const hint = `请输入 "留言" & 备注`
 	src, err := fs.ReadFile(ui.TemplatesFS(), source)
@@ -37,7 +37,7 @@ func TestFormAndSiteSettingsRenderSharedTextarea(t *testing.T) {
 	overlay.Set(source, strings.Replace(string(src), "<textarea ", "<textarea data-origin-probe ", 1))
 	loader := multi.NewLoader(overlay, jet.NewOSFileSystemLoader("../../../pkg/view/ui/templates"), jet.NewOSFileSystemLoader(app),
 		jet.NewOSFileSystemLoader(app+"/components"), jet.NewOSFileSystemLoader("../../../pkg/builder/components/form"))
-	set := viewjet.NewJetSetFromLoader(loader, false, []string{"", ".html", ".jet"})
+	set := viewjet.NewJetSetFromLoader(loader)
 
 	check := func(t *testing.T, markup string, want map[string]string) {
 		t.Helper()

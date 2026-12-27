@@ -6,6 +6,7 @@ import (
 	pageview "go_wp/pkg/view"
 	"golang.org/x/net/html"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 )
@@ -276,6 +277,139 @@ func TestDashboardWorkflowAndKnowledgeAccess(t *testing.T) {
 					t.Errorf("知识库读=%v 写=%v，报告保存入口异常 %q", read, write, marker)
 				}
 			}
+		}
+	}
+}
+
+func TestDashboardReplicaPermissions(t *testing.T) {
+	for _, denied := range []string{"", "/api/ai/chat", "/api/page/create"} {
+		data := adminShellData()
+		data["ActiveHomeTab"] = "ai"
+		data["CanUseAI"] = true
+		data["Overview"] = workbenchdto.OverviewSnapshot{}
+		data["canAccess"] = func(path string, method ...string) bool { return path != denied }
+		out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if strings.Contains(out, "data-wb-browser-diagnose") != (denied != "/api/ai/chat") {
+			t.Errorf("拒绝 %q 浏览器诊断权限不符", denied)
+		}
+		if strings.Contains(out, "data-wb-guide-open") != (denied != "/api/ai/chat") || strings.Contains(out, "data-wb-guide-model") != (denied != "/api/ai/chat") {
+			t.Errorf("拒绝 %q 工作台引导权限不符", denied)
+		}
+		if file := os.Getenv("GOWP_AI_BROWSER_FIXTURE"); file != "" && denied == "" {
+			matchStart := strings.Index(out, `<template data-wb-match>`)
+			matchEnd := strings.Index(out, `<template data-wb-step>`)
+			if matchStart < 0 || matchEnd <= matchStart {
+				t.Fatal("未找到角色匹配结果")
+			}
+			if err := os.WriteFile(file+".roleMatch", []byte(out[matchStart:matchEnd]), 0600); err != nil {
+				t.Fatal(err)
+			}
+			startRoles := strings.Index(out, `<div class="ai-wb-compose-head"`)
+			endRoles := strings.Index(out, `<div class="ai-wb-skill-edit"`)
+			if startRoles < 0 || endRoles <= startRoles {
+				t.Fatal("未找到工作台角色和报告选择器")
+			}
+			if err := os.WriteFile(file+".roles", []byte(out[startRoles:endRoles]), 0600); err != nil {
+				t.Fatal(err)
+			}
+			startGuide := strings.Index(out, `<dialog class="ai-wb-reader ai-wb-guide"`)
+			if startGuide < 0 {
+				t.Fatal("未找到工作台引导弹窗")
+			}
+			guide, _, ok := strings.Cut(out[startGuide:], "</dialog>")
+			if !ok {
+				t.Fatal("工作台引导弹窗未闭合")
+			}
+			if err := os.WriteFile(file+".guide", []byte(guide+"</dialog>"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			start := strings.Index(out, "<details data-wb-browser")
+			if start < 0 {
+				t.Fatal("未找到本机浏览器")
+			}
+			panel, _, ok := strings.Cut(out[start:], "</details>")
+			if !ok {
+				t.Fatal("浏览器面板未闭合")
+			}
+			_, card, ok := strings.Cut(out, "<template data-wb-draft>")
+			if !ok {
+				t.Fatal("草稿确认模板未渲染")
+			}
+			card, _, ok = strings.Cut(card, "</template>")
+			if !ok {
+				t.Fatal("草稿确认模板未闭合")
+			}
+			_, seo, ok := strings.Cut(out, "<template data-wb-seo-template>")
+			if !ok {
+				t.Fatal("商品 SEO 建议模板未渲染")
+			}
+			seo, _, ok = strings.Cut(seo, "</template>")
+			if !ok {
+				t.Fatal("商品 SEO 建议模板未闭合")
+			}
+			if err := os.WriteFile(file+".seo", []byte("<template data-wb-seo-template>"+seo+"</template>"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(file+".draft", []byte("<template data-wb-draft>"+card+"</template>"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(file, []byte(panel+"</details>"), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
+		for _, marker := range []string{"data-wb-snapshot-apply", "data-wb-snapshot-remove", "data-wb-replica-open", "data-wb-replica-result", `action="/admin/ai/workbench/replica"`} {
+			if strings.Contains(out, marker) != (denied == "") {
+				t.Errorf("拒绝 %q 入口不符 %s", denied, marker)
+			}
+		}
+	}
+}
+
+func TestDashboardOperationOpener(t *testing.T) {
+	for _, permitted := range []bool{false, true} {
+		data := adminShellData()
+		data["ActiveHomeTab"] = "ai"
+		data["CanUseAI"] = true
+		data["ActiveProjectID"] = "p"
+		data["ActiveSiteID"] = "s"
+		data["Overview"] = workbenchdto.OverviewSnapshot{}
+		data["canAccess"] = func(path string, method ...string) bool { return path != "/api/ai/chat" || permitted }
+		out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, marker := range []string{`data-wb-manage="operations"`, `data-op-inbox`, `id="wb-operation-count"`, `data-drawer-src="/admin/ai/workbench/manage/operations?projectId=p&amp;siteId=s"`} {
+			if strings.Contains(out, marker) != permitted {
+				t.Errorf("授权 %v, 经营入口 %s", permitted, marker)
+			}
+		}
+	}
+}
+
+func TestDashboardExpertResearchAccess(t *testing.T) {
+	for _, permitted := range []bool{false, true} {
+		data := adminShellData()
+		data["ActiveHomeTab"] = "ai"
+		data["CanUseAI"] = true
+		data["ActiveProjectID"] = "p"
+		data["Overview"] = workbenchdto.OverviewSnapshot{}
+		data["canAccess"] = func(path string, method ...string) bool {
+			return path == "/api/ai/chat" || permitted && path == "/admin/traffic/keywords"
+		}
+		out, err := render(t, newAdminTestSet(), "admin/dashboard", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, marker := range []string{"data-wb-specialist", "data-seo_research=", "data-handoff=", "data-inventory="} {
+			if !strings.Contains(out, marker) {
+				t.Errorf("工作台缺失 %s", marker)
+			}
+		}
+		if strings.Contains(out, "data-wb-research-id") != permitted || strings.Contains(out, "data-wb-seo-template") != permitted {
+			t.Errorf("报告选择器授权不符，期望授权 %v", permitted)
 		}
 	}
 }

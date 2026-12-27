@@ -77,7 +77,7 @@ func TestWorkbenchOptionalTitleFacts(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if !strings.Contains(out, "<title>"+tc.want+" — go_wp ") {
+			if !strings.Contains(out, "<title>"+tc.want+" — 工作台</title>") {
 				t.Errorf("标题应为 %q", tc.want)
 			}
 		})

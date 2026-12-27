@@ -217,7 +217,7 @@ func templateFilesUnder(t *testing.T, root string) []string {
 				}
 				return err
 			}
-			if d.IsDir() || (!strings.HasSuffix(p, ".html") && !strings.HasSuffix(p, ".jet")) || seen[p] {
+			if d.IsDir() || !strings.HasSuffix(p, ".html") || seen[p] {
 				return nil
 			}
 			seen[p] = true

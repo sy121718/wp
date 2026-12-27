@@ -50,7 +50,7 @@ func workbenchEngine(t *testing.T, f *orderFixture, user *int64, middleware ...w
 	p := &platform.Platform{DB: f.db, Router: e, API: e.Group("/api", mw.CasbinMiddleware()), AdminPages: e.Group("/admin").Page()}
 	m := &orderhttp.OrderModule{Service: f.orders, Deps: orderhttp.OrderDeps{Platform: p, Projects: f.projects}}
 	m.Setup()
-	for _, prefix := range []string{"/admin/orders", "/admin/returns", "/admin/discounts", "/admin/order-carriers", "/admin/coupons", "/admin/my", "/admin/products"} {
+	for _, prefix := range []string{"/admin/order-taxes", "/admin/orders", "/admin/returns", "/admin/discounts", "/admin/order-carriers", "/admin/coupons", "/admin/my", "/admin/products"} {
 		if err := e.Group(prefix).BindViews(); err != nil {
 			t.Fatal(err)
 		}

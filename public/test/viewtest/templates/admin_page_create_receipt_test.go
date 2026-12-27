@@ -74,11 +74,36 @@ func TestPageNewDrawerFormReplacesWithReceipt(t *testing.T) {
 			{"ID": "pr-other", "Name": "活动站"},
 		},
 		"SelectedProject": "pr-new",
+		"Sites":           []map[string]any{{"ID": "site-1", "Name": "主站"}},
+		"SelectedSiteID":  "site-1",
 		"Blueprints":      []map[string]any{{"ID": "bp-1", "Name": "首页蓝图"}},
 	})
 	assertPageCreateFormReplacesWithReceipt(t, out, `<form data-drawer-fragment data-write id="page-new-drawer-form"`)
 	if !strings.HasPrefix(strings.TrimSpace(out), "<form data-drawer-fragment") {
 		t.Fatalf("抽屉片段根仍须是 data-drawer-fragment 表单：\n%s", out)
+	}
+}
+
+func TestPageNewDrawerEmptyStates(t *testing.T) {
+	for _, tc := range []struct {
+		name, project, action string
+	}{
+		{"无工程", "", "创建工程"},
+		{"无站点", "pr-new", `href="/admin/sites?projectId=pr-new"`},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var projects []map[string]any
+			if tc.project != "" {
+				projects = append(projects, map[string]any{"ID": tc.project, "Name": "官网"})
+			}
+			out := renderAdminEmptyProbe(t, "admin/page/drawers/page_new.html", map[string]any{
+				"Projects": projects, "SelectedProject": tc.project, "Sites": []map[string]any{},
+			})
+			if !strings.HasPrefix(strings.TrimSpace(out), "<div data-drawer-fragment data-drawer-readonly") ||
+				strings.Count(out, "data-drawer-fragment") != 1 || strings.Contains(out, "<form") || !strings.Contains(out, tc.action) {
+				t.Fatalf("只读空态应保留下一步入口：%s", out)
+			}
+		})
 	}
 }
 

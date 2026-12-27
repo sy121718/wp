@@ -94,9 +94,6 @@ func TestCSSClassesDefinedButUnused(t *testing.T) {
 		t.Errorf("cssUnusedAllowed 里的 %q 已经不再命中未使用集合（类已被定义处删除，或已经有人用了）：清单必须同步收缩", cls)
 	}
 
-	if len(facts.goClasses) < 5 {
-		t.Fatalf("Go 侧只扫到 %d 个 class 字面量：扫描口径或路径可能已失效", len(facts.goClasses))
-	}
 	var goUndefined []string
 	for cls := range facts.goClasses {
 		if len(facts.defined[cls]) == 0 {
@@ -358,7 +355,7 @@ func TestDynamicClassToneValuesInVocabulary(t *testing.T) {
 
 	checked := 0
 	for _, p := range walkFiles(t, ".", func(p string) bool {
-		return strings.HasSuffix(p, ".html") || strings.HasSuffix(p, ".jet")
+		return strings.HasSuffix(p, ".html")
 	}) {
 		r := rel(t, p)
 		lines := strings.Split(readFile(t, p), "\n")
@@ -482,16 +479,16 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 	}
 
 	tplFiles := walkFiles(t, ".", func(p string) bool {
-		return strings.HasSuffix(p, ".html") || strings.HasSuffix(p, ".jet")
+		return strings.HasSuffix(p, ".html")
 	})
 	// 公共 UI 模板属主在 pkg/view/ui，同样计入使用侧语料。
 	pkgTplFiles := walkFiles(t, "../../pkg/view/ui", func(p string) bool {
-		return strings.HasSuffix(p, ".html") || strings.HasSuffix(p, ".jet")
+		return strings.HasSuffix(p, ".html")
 	})
 	tplFiles = append(tplFiles, pkgTplFiles...)
 	// 编辑器工具区域模板与公共 UI 同属框架资产，同样计入使用侧语料。
 	editorTplFiles := walkFiles(t, "../../pkg/builder/editor", func(p string) bool {
-		return strings.HasSuffix(p, ".html") || strings.HasSuffix(p, ".jet")
+		return strings.HasSuffix(p, ".html")
 	})
 	tplFiles = append(tplFiles, editorTplFiles...)
 	// JS 使用侧语料取**作者代码**：产物由 esbuild 重新排版并丢弃注释，
@@ -555,11 +552,15 @@ func collectCSSAuditFacts(t *testing.T) cssAuditFacts {
 	goRoots := []string{filepath.Join("..", "..", "internal"), filepath.Join("..", "..", "pkg", "builder", "editor"), filepath.Join("..", "..", "pkg", "builder", "components")}
 	var goFiles []string
 	for _, root := range goRoots {
-		goFiles = append(goFiles, walkFiles(t, root, func(p string) bool {
+		files := walkFiles(t, root, func(p string) bool {
 			slashed := filepath.ToSlash(p)
 			return strings.HasSuffix(slashed, ".go") && !strings.HasSuffix(slashed, "_test.go") &&
 				!strings.HasPrefix(slashed, "../../internal/templates/")
-		})...)
+		})
+		if len(files) == 0 {
+			t.Fatalf("CSS 审计未扫描到 %s 的生产 Go 源码", root)
+		}
+		goFiles = append(goFiles, files...)
 	}
 	for _, p := range goFiles {
 		for _, cls := range auditGoClassLiterals(readFile(t, p)) {
@@ -610,6 +611,14 @@ var (
 	reGoClassRaw = regexp.MustCompile(`class="([^"]*)"`)
 	reGoClassEsc = regexp.MustCompile(`class=\\"([^\\"]*)\\"`)
 )
+
+// 生产 Go 不应负责输出界面。用已知输入校验扫描能力，避免把残留的标签数量当成门槛。
+func TestAuditGoClassLiterals(t *testing.T) {
+	const src = `<p class="one two three"></p><a class=\"four five\"></a><p class="one"></p><span class="dynamic-{{name}}"></span>`
+	if got := strings.Join(auditGoClassLiterals(src), " "); got != "one two three four five" {
+		t.Fatalf("原始和转义 class 字面量扫描结果错误 %q", got)
+	}
+}
 
 func auditGoClassLiterals(src string) []string {
 	var out []string
@@ -845,7 +854,6 @@ var cssUndefinedAllowed = map[string]string{
 	"wb-field-hideon":                "纯结构钩子：检查器「按设备隐藏」字段容器，外观在内部 .wb-hideon-row / .wb-hideon-btn（editor.css），容器本身不需要样式；JS 靠它定位只读态要置灰的按钮，**勿删**",
 	"trix-button-group--align-tools": "纯结构钩子：富文本工具栏的「左/中/右」对齐分组（controls/text.ts 的 ensureTrixAlign 注入），外观继承 .trix-button-group（rich-editor.css 的胶囊样式），分组自身不需要额外样式，**勿删**",
 	"trix-button-group--file-tools":  "Trix 原生类（vendor trix.js 的默认工具栏）：controls/text.ts 只是用它作为插入点定位（把对齐分组插到它前面），外观由 vendor 的 .trix-button-group 提供，本身不需要本仓样式",
-	"wb-field-cond":                  "纯结构钩子：检查器「条件显示」包裹层（inspector_panel.html 的 data-wb-showif），显隐由 hidden 属性控制，本身不需要样式，**勿删**",
 	"wb-confirm-ok":                  "功能钩子（**不能只看类名有没有样式**）：static/js/ui/confirm.js:45 用 `dlg.querySelector('.wb-confirm-ok')` 查询它来接管确认按钮的提交；同元素另有 btn / btn-primary 基座类给外观，但真正让确认框能用的是这个查询 —— 属「无样式但有人在查」的类，**勿删**",
 	"wb-empty-container":             "画布编辑期辅助类：外观由画布桥脚本（js/workbench/editor_bridge.js 的 stateStyle 动态 <style>）就地注入：`html:not([data-wb-preview]) .wb-empty-container::after{...}`；类本身由桥脚本按节点类型 toggle，静态 CSS 不含它，**勿删**",
 	"wb-empty-placeholder":           "画布编辑期辅助类：外观由画布桥脚本的 stateStyle 动态 <style> 注入（`:where(... .wb-empty-placeholder){min-height:96px}`），类由桥脚本按空容器 + 高度 auto 判定 toggle，静态 CSS 不含它，**勿删**",
@@ -853,8 +861,8 @@ var cssUndefinedAllowed = map[string]string{
 
 var cssUnusedAllowed = map[string]string{
 	"mt-lg":                 "构建器基座的工具类对照：pkg/builder 的基座清单测试要求它存在且不触发 ui.css 注入；不在后台模板里使用是设计如此",
-	"sky-image-missing":     "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的（同族实例见 internal/builder/components/socialbuttons/socialbuttons.jet 渲染的 .sky-social-fallback），**不是死样式，勿删**",
-	"sky-social-fallback":   "站点产物侧：由构建期组件 internal/builder/components/socialbuttons/socialbuttons.jet:1 渲染（`<span class=\"sky-social-fallback\">`），消费者在前台产物里，本仓模板/JS 零命中是正常的，**不是死样式，勿删**",
+	"sky-image-missing":     "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的（同族实例见 internal/builder/components/socialbuttons/socialbuttons.html 渲染的 .sky-social-fallback），**不是死样式，勿删**",
+	"sky-social-fallback":   "站点产物侧：由构建期组件 internal/builder/components/socialbuttons/socialbuttons.html:1 渲染（`<span class=\"sky-social-fallback\">`），消费者在前台产物里，本仓模板/JS 零命中是正常的，**不是死样式，勿删**",
 	"sky-video-missing":     "站点产物侧：workbench.css:536 注释「媒体缺失占位（媒体库已删除时渲染，不阻塞编译）」—— 消费者是构建期产出的占位片段，本仓模板/JS 静态扫不到是正常的，**不是死样式，勿删**",
 	"ui-skeleton-block--sm": "公共骨架部件：由 pkg/view/ui/templates/admin/partials/skeleton.html:14 `ui-skeleton-block--{{height}}` 动态拼接，消费者模板位于 pkg/view/ui/ 公共库内",
 	"ui-skeleton-block--md": "公共骨架部件：由 pkg/view/ui/templates/admin/partials/skeleton.html:14 `ui-skeleton-block--{{height}}` 动态拼接，消费者模板位于 pkg/view/ui/ 公共库内",
@@ -875,7 +883,6 @@ var cssUnusedAllowed = map[string]string{
 	"repeat-row-index":      "第四期 A 组公共 UI 新增：已在 cmd/ui-showcase 与浏览器夹具中使用，业务模板按 docs/ui-design-system-iv/迁移候选.tsv 分批替换",
 	"repeat-rows":           "第四期 A 组公共 UI 新增：已在 cmd/ui-showcase 与浏览器夹具中使用，业务模板按 docs/ui-design-system-iv/迁移候选.tsv 分批替换",
 	"ui-entity-actions":     "第四期 D 组公共 UI 新增：已在 cmd/ui-showcase 实体摘要场景中使用，业务模板按 docs/ui-design-system-iv/迁移候选.tsv 分批替换",
-	"ui-inline-error":       "第四期 D 组公共 UI 新增：已在 cmd/ui-showcase 列表局部失败场景中使用，业务模板按 docs/ui-design-system-iv/迁移候选.tsv 分批替换",
 	"ui-refresh-bar":        "第四期 D 组公共 UI 新增：已在 cmd/ui-showcase 保旧刷新场景中使用，业务模板按 docs/ui-design-system-iv/迁移候选.tsv 分批替换",
 	"ui-refresh-body":       "第四期 D 组公共 UI 新增：已在 cmd/ui-showcase 保旧刷新场景中使用，业务模板按 docs/ui-design-system-iv/迁移候选.tsv 分批替换",
 	"ui-refresh-region":     "第四期 D 组公共 UI 新增：已在 cmd/ui-showcase 保旧刷新场景中使用，业务模板按 docs/ui-design-system-iv/迁移候选.tsv 分批替换",

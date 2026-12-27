@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"go_wp/public/lang"
 )
 
 // 浏览器夹具使用真实取词和权限分支，避免脚本另行解释 Jet 指令。
@@ -61,5 +63,44 @@ func TestMCPPanelCSRFUsesRequestScope(t *testing.T) {
 	}
 	if strings.Count(out, `name="csrf_token" value="request-token"`) != 2 {
 		t.Fatalf("清理与撤销各自应提交当前请求令牌 %s", out)
+	}
+}
+
+func TestAIReplicaFixture(t *testing.T) {
+	seed, err := lang.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, code := range []string{"zh-CN", "en-US"} {
+		data := reviewBaseData(code)
+		data["t"] = func(key, fallback string) string {
+			entry, ok := seed.Lookup(code, key)
+			if !ok {
+				t.Errorf("%s 缺少词条 %s", code, key)
+				return fallback
+			}
+			return entry.Value
+		}
+		out, err := render(t, reviewSet(t), "admin/ai/components/replica.html", data)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, marker := range []string{"data-wb-replica-result", "data-replica-browser", "go-wp-browser.zip", `action="/admin/ai/workbench/replica"`, `enctype="multipart/form-data"`, `name="mobileSnapshot"`, "12 MiB"} {
+			if !strings.Contains(out, marker) {
+				t.Fatal("缺少复刻预演字段", marker)
+			}
+		}
+		if code == "en-US" {
+			for _, marker := range []string{"Recreate as draft", "No model is required", "Changed pixels", "Some carousels", "Confirm draft creation", "unrecognized limitation"} {
+				if !strings.Contains(out, marker) {
+					t.Errorf("英文复刻表单缺少 %s", marker)
+				}
+			}
+		}
+		if file := os.Getenv("GOWP_AI_REPLICA_FIXTURE"); file != "" && code == "zh-CN" {
+			if err := os.WriteFile(file, []byte(out), 0600); err != nil {
+				t.Fatal(err)
+			}
+		}
 	}
 }

@@ -21,7 +21,7 @@ const mediaGateSource = "public/test/architecture/media_single_source_gate_test.
 // mediaScanExts 是参与扫描的源码与模板扩展名。
 var mediaScanExts = map[string]bool{
 	".go": true, ".ts": true, ".js": true, ".cjs": true, ".mjs": true,
-	".html": true, ".jet": true, ".py": true, ".sql": true, ".json": true,
+	".html": true, ".py": true, ".sql": true, ".json": true,
 }
 
 // mediaSkipDirs 是不扫描的目录：按目录名（任意层级）或相对路径命中。
@@ -132,7 +132,7 @@ func stripMediaComments(src, ext string) string {
 	case ".ts", ".js", ".cjs", ".mjs", ".go", ".json":
 		src = regexp.MustCompile(`(?s)/\*.*?\*/`).ReplaceAllString(src, "")
 		return regexp.MustCompile(`(?m)^\s*//.*$`).ReplaceAllString(src, "")
-	case ".html", ".jet":
+	case ".html":
 		src = regexp.MustCompile(`(?s)\{\*.*?\*\}`).ReplaceAllString(src, "")
 		return regexp.MustCompile(`(?s)<!--.*?-->`).ReplaceAllString(src, "")
 	case ".py":
@@ -204,10 +204,10 @@ func evaluateMediaSource(relPath, ext, raw string, whitelist []mediaWhitelistEnt
 
 	var violations []mediaViolation
 	// 公共队列拥有原生选择器。使用者仍按入口检查，防止间接绕过文件输入限制。
-	if (ext == ".html" || ext == ".jet") && strings.Contains(src, "uploadQueue") {
+	if ext == ".html" && strings.Contains(src, "uploadQueue") {
 		for _, hit := range mediaRegexHits(src, mediaQueueCallRe) {
 			if relPath == "internal/templates/admin/media/media_upload.html" ||
-				(relPath == "cmd/ui-showcase/templates/demos/scenario_iv_upload_queue.jet" && mediaDemoCallRe.MatchString(hit.Text)) {
+				(relPath == "cmd/ui-showcase/templates/demos/scenario_iv_upload_queue.html" && mediaDemoCallRe.MatchString(hit.Text)) {
 				continue
 			}
 			hit.Path = relPath
@@ -222,8 +222,8 @@ func evaluateMediaSource(relPath, ext, raw string, whitelist []mediaWhitelistEnt
 		}
 		var checks []check
 		switch ext {
-		case ".html", ".jet", ".js", ".ts", ".cjs", ".mjs":
-			if relPath == "pkg/view/ui/templates/ui/upload_queue.jet" {
+		case ".html", ".js", ".ts", ".cjs", ".mjs":
+			if relPath == "pkg/view/ui/templates/ui/upload_queue.html" {
 				// 只认队列绑定的单个原生输入，额外输入和真实上传地址仍报错。
 				if len(mediaQueueInputRe.FindAllStringIndex(src, 2)) == 1 && len(mediaFileInputRe.FindAllStringIndex(src, 2)) == 1 {
 					break
@@ -363,7 +363,7 @@ func TestMediaSingleSourceGate(t *testing.T) {
 }
 
 func TestMediaSingleSourceDetectsFileInput(t *testing.T) {
-	for _, ext := range []string{".html", ".jet", ".js", ".ts", ".cjs", ".mjs"} {
+	for _, ext := range []string{".html", ".js", ".ts", ".cjs", ".mjs"} {
 		raw := `<input type = "file" name="x">`
 		violations, _ := evaluateMediaSource("web/page"+ext, ext, raw, nil, nil)
 		if len(violations) != 1 || violations[0].Line != 1 {
@@ -386,7 +386,7 @@ func TestMediaSingleSourceDetectsFileInput(t *testing.T) {
 }
 
 func TestMediaSingleSourceDetectsUploadEndpointLiteral(t *testing.T) {
-	for _, ext := range []string{".go", ".ts", ".js", ".html", ".jet", ".py", ".sql", ".json"} {
+	for _, ext := range []string{".go", ".ts", ".js", ".html", ".py", ".sql", ".json"} {
 		raw := "a\nfetch('/api/media/upload')"
 		violations, _ := evaluateMediaSource("web/page"+ext, ext, raw, nil, nil)
 		if len(violations) != 1 || violations[0].Line != 2 || violations[0].Text != "/api/media/upload" {
@@ -459,7 +459,7 @@ func TestMediaSingleSourceStripsCommentsBeforeMatching(t *testing.T) {
 		{".go", "// .FormFile(\n/* multipart.FileHeader /api/media/upload */\npackage x", true},
 		{".json", "// /api/media/upload\n{\"a\":1}", true},
 		{".html", "{* <input type=\"file\"> *}\n<!-- /api/media/upload -->\n<div></div>", true},
-		{".jet", "{* type=\"file\" *}\n<!-- /api/media/upload -->\n<div></div>", true},
+		{".html", "{* type=\"file\" *}\n<!-- /api/media/upload -->\n<div></div>", true},
 		{".py", "# /api/media/upload\nprint(1)", true},
 		{".sql", "-- /api/media/upload\nSELECT 1;", true},
 		// 注释剥离后真实代码仍须命中，不能漏代码。
@@ -605,8 +605,8 @@ func TestMediaSingleSourceScanSkipsGeneratedDirsAndTestFiles(t *testing.T) {
 }
 
 func TestMediaUploadQueueOwnership(t *testing.T) {
-	const demo = "cmd/ui-showcase/templates/demos/scenario_iv_upload_queue.jet"
-	const queue = "pkg/view/ui/templates/ui/upload_queue.jet"
+	const demo = "cmd/ui-showcase/templates/demos/scenario_iv_upload_queue.html"
+	const queue = "pkg/view/ui/templates/ui/upload_queue.html"
 	for _, tc := range []struct {
 		file, src string
 		deny      bool

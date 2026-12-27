@@ -42,7 +42,7 @@ func pageTemplateFiles(t *testing.T) []string {
 					}
 					return walkErr
 				}
-				if d.IsDir() || (!strings.HasSuffix(p, ".html") && !strings.HasSuffix(p, ".jet")) {
+				if d.IsDir() || !strings.HasSuffix(p, ".html") {
 					return nil
 				}
 				if seen[p] {

@@ -126,7 +126,9 @@ func TestPublishRouteConflictDoesNotSwitchFirstLang(t *testing.T) {
 	}
 
 	// 模拟第二语种路径被其它页面接管：改归属为外来 page，保留同一条路由行。
-	other, err := pageservice.NewService(f.db, nil, nil, projectservice.NewService(f.db), nil, nil, nil, nil).Create(ctx, &pagedto.CreateReq{ProjectID: f.projectID, SiteID: f.siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/conflict", DraftDocument: []byte(baseDoc)})
+	pages := pageservice.NewService(f.db, nil, nil, projectservice.NewService(f.db), nil, nil, nil, nil)
+	pages.Link(pageservice.PageLinkDeps{Sites: projectservice.NewSiteService(f.db, nil)})
+	other, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: f.projectID, SiteID: f.siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/conflict", DraftDocument: []byte(baseDoc)})
 	if err != nil {
 		t.Fatal(err)
 	}

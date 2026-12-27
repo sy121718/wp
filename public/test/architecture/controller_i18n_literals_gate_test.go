@@ -37,6 +37,7 @@ var controllerI18nNamespaces = []string{
 	"webhook", "membership", "product", "comment", "page", "inventory", "navigation",
 	"project", "content", "block", "plugin", "media", "masterdata", "analytics",
 	"contenttemplate", "publication", "presentation", "sysconfig", "datarule", "i18n",
+	"security",
 }
 
 var (

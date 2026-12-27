@@ -70,11 +70,13 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 	if err != nil {
 		t.Fatalf("创建测试工程失败：%v", err)
 	}
-	site, err := projectservice.NewSiteService(db, nil).GetDefaultSite(ctx, project.ID)
+	sites := projectservice.NewSiteService(db, nil)
+	site, err := sites.GetDefaultSite(ctx, project.ID)
 	if err != nil {
 		t.Fatalf("读取测试工程默认站点失败：%v", err)
 	}
 	pages := pageservice.NewService(db, nil, nil, projects, nil, nil, nil, nil)
+	pages.Link(pageservice.PageLinkDeps{Sites: sites})
 	page, err := pages.Create(ctx, &pagedto.CreateReq{
 		ProjectID: project.ID, SiteID: site.ID, Kind: "home", ContentTargetType: "none",
 		DraftPath: "/layout-render", DraftDocument: json.RawMessage(layoutPageDoc),
@@ -109,9 +111,8 @@ func newLayoutRenderEnv(t *testing.T) *layoutRenderEnv {
 	if err != nil {
 		t.Fatalf("创建测试模板失败：%v", err)
 	}
-	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil), pages, projects, nil, nil, nil)
 	instanceID := "11111111-2222-3333-4444-555555555555"
-	h.SetInstanceOverrideDeps(stubPresentationInstances{inst: &presentationcontract.InstanceResp{
+	h := workbenchhttp.New(workbenchservice.New(pages, projects, blocks, templatesSvc, nil), pages, projects, nil, nil, nil, stubPresentationInstances{inst: &presentationcontract.InstanceResp{
 		ID: instanceID, ProjectID: project.ID, EntityType: "product", EntityID: "p-1",
 		RenderMode: presentationcontract.RenderModeDocument, Document: json.RawMessage(layoutPageDoc),
 	}})

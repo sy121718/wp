@@ -42,6 +42,7 @@ import (
 	productdto "go_wp/internal/module/product/dto"
 	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
+	projectservice "go_wp/internal/module/project/service"
 	pubservice "go_wp/internal/module/publication/service"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	"go_wp/internal/routers"
@@ -65,9 +66,9 @@ func shopCheck(t *testing.T, err error) {
 
 type storefront struct {
 	*cartFixture
-	url, script   string
-	first, second browserProduct
-	payment       *shopPayment
+	url, script, siteID string
+	first, second       browserProduct
+	payment             *shopPayment
 }
 
 // 临时库、临时产物与本机 Redis，装配正式访客和后台路由，不启动后台外发任务。
@@ -92,10 +93,11 @@ func newEmptyStorefront(t *testing.T) *storefront {
 	shopCheck(t, os.Mkdir(filepath.Join(dir, "internal"), 0700))
 	shopCheck(t, os.Symlink(root, filepath.Join(dir, "internal/templates")))
 	t.Chdir(dir)
+	var assembly *routers.Assembly
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(r *web.Router) {
-		a, err := routers.BuildAssembly(t.Context(), r, nil)
+		assembly, err = routers.BuildAssembly(t.Context(), r, nil)
 		shopCheck(t, err)
-		a.Stop()
+		assembly.Stop()
 	}})
 	shopCheck(t, err)
 	t.Cleanup(func() { shopCheck(t, cleanup()) })
@@ -107,12 +109,16 @@ func newEmptyStorefront(t *testing.T) *storefront {
 	pool.SetMaxOpenConns(16)
 	pool.SetMaxIdleConns(8)
 	f := cartFixtureOnDB(t, db, nil)
+	const domain = "shop.example.test"
+	siteID := support.ActivateBrowserSite(t, db, f.projectID, domain)
+	_, err = assembly.ReloadHosts(t.Context(), false)
+	shopCheck(t, err)
 	payment := newShopPayment(t, f, engine)
 	// 只为购物车注入本地支付和邮件端口。会话、商品、支付通知、发布和后台仍由完整应用处理。
 	cart := web.New(nil)
 	cart.SetRenderer(templates.NewJetHTMLRender("", false))
 	cart.Use(view.FailureMiddleware(view.RenderFailure), func(c *web.Ctx) { view.AttachScope(c); c.Next() })
-	mod := carthttp.NewCartModule(carthttp.CartDeps{Platform: &platform.Platform{Router: cart}, Orders: f.orders, Payments: payment, Product: f.products, ShippingPolicy: f.projects, PublicMiddleware: []web.Middleware{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}})
+	mod := carthttp.NewCartModule(carthttp.CartDeps{Platform: &platform.Platform{Router: cart}, Orders: f.orders, Payments: payment, Product: f.products, ModuleSettings: f.projects, PublicMiddleware: []web.Middleware{userhttp.VisitorIdentityMiddleware(f.users), userhttp.VisitorCSRFMiddleware()}})
 	mod.Setup()
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
@@ -139,11 +145,12 @@ func newEmptyStorefront(t *testing.T) *storefront {
 			cart.ServeHTTP(w, r)
 			return
 		}
+		r.Host = domain
 		engine.ServeHTTP(w, r)
 	}))
 	t.Cleanup(server.Close)
 	t.Setenv("WP_SITE_BASE_URL", server.URL)
-	return &storefront{cartFixture: f, url: server.URL, script: script, payment: payment}
+	return &storefront{cartFixture: f, siteID: siteID, url: server.URL, script: script, payment: payment}
 }
 
 func newStorefront(t *testing.T) *storefront {
@@ -190,16 +197,17 @@ func (f *storefront) publish(t *testing.T, catalog json.RawMessage, ids ...strin
 	shopCheck(t, err)
 	_, err = tpl.Activate(ctx, &templatedto.ActivateReq{ID: tmpl.ID})
 	shopCheck(t, err)
+	sites := projectservice.NewSiteService(f.db, nil)
 	for i, id := range ids {
-		_, err = pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, TemplateID: tmpl.ID, EntityType: "product", EntityID: id, URLPath: fmt.Sprintf("/products/item-%d", i+1)})
+		_, err = pres.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: f.projectID, SiteID: f.siteID, TemplateID: tmpl.ID, EntityType: "product", EntityID: id, URLPath: fmt.Sprintf("/products/item-%d", i+1)})
 		shopCheck(t, err)
 	}
 	pages := pageservice.NewService(f.db, artifactservice.NewService(f.db), routes, f.projects, blocks, collections, nil, nil)
-	pages.Link(pageservice.PageLinkDeps{Products: f.products, Entities: registry, CheckoutCountries: countries, Presentation: pres})
+	pages.Link(pageservice.PageLinkDeps{Sites: sites, Products: f.products, Entities: registry, CheckoutCountries: countries, Presentation: pres})
 	if catalog == nil {
 		catalog = preset("product-center")
 	}
-	page, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: f.projectID, Kind: "home", ContentTargetType: "none", DraftPath: "/shop", DraftDocument: catalog})
+	page, err := pages.Create(ctx, &pagedto.CreateReq{ProjectID: f.projectID, SiteID: f.siteID, Kind: "home", ContentTargetType: "none", DraftPath: "/shop", DraftDocument: catalog})
 	shopCheck(t, err)
 	_, err = pages.Build(ctx, &pagedto.BuildReq{ID: page.ID})
 	shopCheck(t, err)

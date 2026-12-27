@@ -86,31 +86,20 @@ def box(pad: str | None = None, pad_x: str | None = None, max_width: str | None 
     return b
 
 
-def visual(bg: str | None = None, gradient: str | None = None, bg_image: str | None = None,
-           radius: str | None = None, border: tuple | None = None, shadow: str | None = None,
-           overflow: str | None = None) -> dict:
-    v: dict = {}
+def surface(bg=None, gradient=None, bg_image=None, radius=None, border=None):
+    advanced, visual = {}, {}
     if bg:
-        v["bgColor"] = bg
-    if gradient:
-        v["bgGradient"] = gradient
-    if bg_image:
-        v["bgImage"] = bg_image
-        v["bgSize"] = "cover"
-        v["bgPosition"] = "center"
-        v["bgRepeat"] = "no-repeat"
+        advanced["backgroundColor"] = {"desktop": bg}
     if radius:
-        v["radius"] = radius
+        advanced["radius"] = {"desktop": dict.fromkeys(("topLeft", "topRight", "bottomLeft", "bottomRight"), radius)}
     if border:
-        w, c = border
-        v["borderWidth"] = w
-        v["borderStyle"] = "solid"
-        v["borderColor"] = c
-    if shadow:
-        v["shadow"] = shadow
-    if overflow:
-        v["overflow"] = overflow
-    return v
+        width, color = border
+        advanced["border"] = {"width": width, "style": "solid", "color": color}
+    if gradient:
+        visual["bgGradient"] = {"desktop": gradient}
+    if bg_image:
+        visual.update(bgImage={"desktop": bg_image}, bgSize="cover", bgPosition="center", bgRepeat="no-repeat")
+    return {"advanced": advanced, "visual": visual}
 
 
 def section(children: list, *, tag: str = "section", bg: str | None = None,
@@ -136,7 +125,7 @@ def section(children: list, *, tag: str = "section", bg: str | None = None,
                                                  "align": align, "justify": justify,
                                                  "wrap": wrap}},
             "box": box(pad=pad, min_h=min_h),
-            "visual": visual(bg=bg, gradient=gradient, bg_image=bg_image, radius=radius,
+            **surface(bg=bg, gradient=gradient, bg_image=bg_image, radius=radius,
                              border=border),
         }, children)
     outer_props: dict = {
@@ -145,11 +134,11 @@ def section(children: list, *, tag: str = "section", bg: str | None = None,
                                              "align": "stretch"}},
         # 内层已经吃了 pad：外层再补一次就是双倍留白（暗底上直接看出色带）。
         "box": box(min_h=min_h),
-        "visual": visual(bg=bg, gradient=gradient, bg_image=bg_image, radius=radius,
+        **surface(bg=bg, gradient=gradient, bg_image=bg_image, radius=radius,
                          border=border),
     }
     if custom_id:
-        outer_props["advanced"] = {"customId": custom_id}
+        outer_props["advanced"]["customId"] = custom_id
     return node("core.container", outer_props, [inner])
 
 
@@ -167,7 +156,7 @@ def row(children: list, *, gap: str = "24px", align: str = "center",
     }
     inter = interaction(hover=hover_effect, entrance=entrance, delay=delay)
     if inter:
-        props["advanced"] = {"interaction": inter}
+        props.setdefault("advanced", {})["interaction"] = inter
     return node("core.container", props, children)
 
 
@@ -185,7 +174,7 @@ def col(children: list, *, gap: str = "16px", align: str = "flex-start",
         "layout": {"engine": "flex", "flex": {"direction": "column", "gap": gap,
                                              "align": align, "justify": justify}},
         "box": box(pad=pad, max_width=None),
-        "visual": visual(bg=bg, radius=radius, border=border),
+        **surface(bg=bg, radius=radius, border=border),
     }
     if width:
         props["box"]["maxWidth"] = width
@@ -206,7 +195,7 @@ def col(children: list, *, gap: str = "16px", align: str = "flex-start",
     inter = interaction(hover=hover_effect, loop=loop, entrance=entrance,
                         delay=delay, scroll_story=scroll_story)
     if inter:
-        props["advanced"] = {"interaction": inter}
+        props.setdefault("advanced", {})["interaction"] = inter
     return node("core.container", props, children)
 
 
@@ -221,28 +210,22 @@ def heading(text: str, *, level: int = 2, size: str = "40px", size_mobile: str |
     p: dict = {
         "text": text,
         "tag": f"h{level}",
-        "weight": weight,
-        # heading.css 自带 margin-bottom: 0.4em；排版间距由外层 gap 统一给，
-        # 保留它会让「四行 H1」被撑成四段 26px 的空档。
-        "advanced": {"margin": {"desktop": {"top": "0", "bottom": "0"},
-                                "tablet": {"top": "0", "bottom": "0"},
-                                "mobile": {"top": "0", "bottom": "0"}}},
-        "typography": {
-            "desktop": {"fontSize": size, "lineHeight": lh,
-                        **({"textAlign": align} if align else {})},
-            "mobile": {"fontSize": size_mobile or "28px"},
+        "advanced": {
+            "margin": {"desktop": {"top": "0", "bottom": "0"}},
+            "fontSize": {"desktop": size, "mobile": size_mobile or "28px"},
+            "fontWeight": {"desktop": weight}, "lineHeight": {"desktop": lh},
         },
     }
     if color:
-        p["color"] = color
+        p["advanced"]["color"] = {"desktop": color}
     if spacing:
-        p["letterSpacing"] = spacing
+        p["advanced"]["letterSpacing"] = spacing
     if transform:
         p["transform"] = transform
     if align:
         p["align"] = {"desktop": align, "tablet": align, "mobile": align}
     if width:
-        p["width"] = {"desktop": width, "tablet": width, "mobile": "100%"}
+        p["advanced"]["width"] = {"desktop": width, "mobile": "100%"}
     if gradient:
         p["advanced"]["textGradient"] = gradient
     if subtitle:
@@ -261,22 +244,22 @@ def text(body: str, *, size: str = "16px", color: str | None = None,
     p: dict = {
         "mode": "richtext" if rich else "plaintext",
         "text": body,
-        "advanced": {"margin": {"desktop": {"top": "0", "bottom": "0"},
-                                "tablet": {"top": "0", "bottom": "0"},
-                                "mobile": {"top": "0", "bottom": "0"}}},
-        "typography": {
-            "desktop": {"fontSize": size, "lineHeight": lh,
-                        **({"textAlign": align} if align else {})},
-            "mobile": {"fontSize": size},
+        "advanced": {
+            "margin": {"desktop": {"top": "0", "bottom": "0"}},
+            "fontSize": {"desktop": size}, "lineHeight": {"desktop": lh},
         },
     }
     if color:
-        p["color"] = color
+        p["advanced"]["color"] = {"desktop": color}
+    if weight:
+        p["advanced"]["fontWeight"] = {"desktop": weight}
+    if align:
+        p["align"] = {"desktop": align}
     # 富文本里的 <a> 不吃主题链接色（渲染成浏览器默认蓝）：正文链接色必须显式给。
     if link_color:
         p["linkColor"] = link_color
     if width:
-        p["advanced"] = {"widthMode": "fixed", "widthValue": width}
+        p["advanced"]["width"] = {"desktop": width}
     return node("core.text", p)
 
 
@@ -288,27 +271,21 @@ def button(label: str, href: str = "", *, variant: str = "solid",
         action, value = "internal", href
     else:
         action, value = "external", href or "/"
-    if variant == "solid":
-        props = {
-            "text": label, "action": action,
-            "value": value, "size": size, "fontSize": "13px",
-            "fontWeight": "700", "transform": "uppercase", "letterSpacing": "1px",
-            "bg": "var(--sky-c-primary)", "textColor": "#FFFFFF",
-            "radiusTL": "999px", "radiusTR": "999px",
-            "radiusBR": "999px", "radiusBL": "999px",
-        }
-    else:
-        props = {
-            "text": label, "action": action,
-            "value": value, "size": size, "fontSize": "13px",
-            "fontWeight": "700", "transform": "uppercase", "letterSpacing": "1px",
-            "bg": "rgba(0,0,0,0)", "textColor": "var(--sky-c-text)",
-            "borderWidth": "1px", "borderStyle": "solid",
-            "borderColor": "rgba(255,255,255,0.22)",
-            "radiusTL": "999px", "radiusTR": "999px",
-            "radiusBR": "999px", "radiusBL": "999px",
-        }
-    props["advanced"] = {"interaction": interaction(hover="glow", active="press")}
+    solid = variant == "solid"
+    advanced = {
+        "fontSize": {"desktop": "13px"}, "fontWeight": {"desktop": "700"},
+        "letterSpacing": "1px",
+        "backgroundColor": {"desktop": "var(--sky-c-primary)" if solid else "rgba(0,0,0,0)"},
+        "color": {"desktop": "#FFFFFF" if solid else "var(--sky-c-text)"},
+        "radius": {"desktop": {key: "999px" for key in ("topLeft", "topRight", "bottomLeft", "bottomRight")}},
+        "interaction": interaction(hover="glow", active="press"),
+    }
+    if not solid:
+        advanced["border"] = {"width": "1px", "style": "solid", "color": "rgba(255,255,255,0.22)"}
+    props = {
+        "text": label, "action": action, "value": value, "size": size,
+        "transform": "uppercase", "advanced": advanced,
+    }
     return node("core.button", props)
 
 
@@ -345,9 +322,9 @@ def marquee(items: list[str], *, bg: str = "#7C3AED", color: str = "#FFFFFF",
         "speed": speed, "direction": "left", "background": bg, "padding": "18px 0",
         "advanced": {},
     }, [node("core.heading", {
-        "text": body, "tag": "div", "weight": "800", "color": color,
-        "typography": {"desktop": {"fontSize": size}, "mobile": {"fontSize": "20px"}},
-        "transform": "uppercase", "letterSpacing": "1px",
+        "text": body, "tag": "div", "transform": "uppercase",
+        "advanced": {"fontSize": {"desktop": size, "mobile": "20px"},
+                     "color": {"desktop": color}, "fontWeight": {"desktop": "800"}, "letterSpacing": "1px"},
     })])
 
 

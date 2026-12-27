@@ -17,13 +17,21 @@ func seedProductFieldTranslation(t *testing.T, db *gorm.DB, projectID, productID
 	seedFieldTranslation(t, db, projectID, l10n.EntityProduct, productID, field, lang, source, text)
 }
 
-// seedFieldTranslation 给任意实体类型写一条已审译文：译文按源文哈希命中，实体类型只影响归属展示。
+// seedFieldTranslation 按实体、槽位与原文哈希写入已审译文。
 func seedFieldTranslation(t *testing.T, db *gorm.DB, projectID, entityType, entityID, field, lang, source, text string) {
 	t.Helper()
 	store := l10n.NewStore(db)
 	slot := l10n.Slot{
 		EntityType: entityType, EntityID: entityID,
 		SlotPath: field, Lang: lang, FieldKind: l10n.KindPlain,
+	}
+	if entityType == l10n.EntityProduct {
+		switch field {
+		case "seo/description", "subtitle":
+			slot.FieldKind = l10n.KindText
+		case "description":
+			slot.FieldKind = l10n.KindHTML
+		}
 	}
 	err := rls.InProjectScope(context.Background(), db, projectID, func(tx *gorm.DB) error {
 		_, e := store.InsertApprovedTx(context.Background(), tx, projectID, slot, l10n.Approved{

@@ -99,7 +99,9 @@ func (a *assembly) installModules() error {
 		appName:  snap.App.Name,
 	}
 
-	a.installFoundation(w)
+	if err := a.installFoundation(w); err != nil {
+		return err
+	}
 	a.installContentCore(w)
 	a.installCommerce(w)
 	a.installPublishing(w)

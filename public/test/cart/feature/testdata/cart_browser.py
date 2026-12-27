@@ -27,15 +27,15 @@ with sync_playwright() as pw:
     page.goto(origin+'/shop')
     add = page.locator('[data-component-instance="buy"]')
     header = page.locator('[data-component-instance="header-cart"]')
-    badge = header.locator('[data-site-view="cartCount"]')
-    cart = header.locator('[data-site-view="cart"]')
+    badge = header.locator('[data-cart-read][id^=cart-count-]')
+    cart = header.locator('[data-cart-read][id=cart-header-cart]')
     pay = page.locator('[data-component-instance="pay"]')
     other = page.locator('[data-component-instance="neighbor"]')
-    expect(add.locator('button[type=submit]')).to_be_enabled()
+    expect(add.locator('[data-cart-add]')).to_be_enabled()
     expect(badge).to_have_text('0')
     expect(pay.locator('[name=requestId]')).not_to_have_value('')
     assert reads[:1] == ['/api/site/user/session'] and reads.count('/api/site/user/session') == 1, reads
-    assert reads.count('/api/site/cart') == 1, reads
+    assert '/api/site/cart/ui/state' in reads and '/api/site/product/purchase-options' in reads, reads
     assert '/api/site/product/variants' in reads
     spec = page.locator('.sky-c-spec')
     expect(page.locator('.sky-c-detail')).to_contain_text('浏览器购物车商品')
@@ -45,6 +45,7 @@ with sync_playwright() as pw:
 
     def submit(button, op, status=200):
         path = '/api/site/cart/ui/' + op
+        original_path = urlsplit(page.url).path
         with page.expect_response(lambda r: urlsplit(r.url).path == path and r.request.method == 'POST') as response:
             button.click()
         r = response.value
@@ -53,7 +54,7 @@ with sync_playwright() as pw:
         assert r.headers.get('cache-control') == 'no-store'
         assert r.request.headers.get('x-csrf-token')
         assert r.request.headers.get('content-type', '').startswith('application/x-www-form-urlencoded')
-        assert urlsplit(page.url).path == '/shop'
+        assert urlsplit(page.url).path == original_path
         return r
 
     def panel():
@@ -75,7 +76,7 @@ with sync_playwright() as pw:
             expect(header.locator('details')).not_to_have_attribute('open', '')
         choose_variant()
         add.locator('[name=quantity]').fill(str(qty))
-        submit(add.locator('button[type=submit]'), 'add')
+        submit(add.locator('[data-cart-add]'), 'add')
         expect(add.locator('[data-cart-result] > [data-cart-receipt=add]')).to_be_visible()
         expect(badge).to_have_text(str(qty))
 
@@ -94,7 +95,7 @@ with sync_playwright() as pw:
         expect(selected).to_have_value('')
         pick(spec, 'red', 'm')
         expect(selected).to_have_value(red_sku)
-        submit(add.locator('button[type=submit]'), 'add')
+        submit(add.locator('[data-cart-add]'), 'add')
         expect(badge).to_have_text('1')
         panel()
         expect(cart.locator('[data-cart-items] > li')).to_have_attribute('data-variant-id',red_sku)
@@ -106,7 +107,7 @@ with sync_playwright() as pw:
         expect(spec.locator('[data-variant-row]:visible')).to_have_count(0)
         expect(selected).to_have_value('')
         count = len(writes)
-        add.locator('button[type=submit]').click()
+        add.locator('[data-cart-add]').click()
         assert selected.evaluate('x => x.validity.valueMissing') and len(writes) == count
         selected.select_option(variant)
         expect(spec.get_by_role('radio',name='蓝',exact=True)).to_be_checked()
@@ -115,7 +116,7 @@ with sync_playwright() as pw:
         # 正常库存校验只更新发起表单，不清空输入、角标或相邻结算组件。
         choose_variant()
         add.locator('[name=quantity]').fill('11')
-        submit(add.locator('button[type=submit]'), 'add', 400)
+        submit(add.locator('[data-cart-add]'), 'add', 400)
         expect(add.locator('[data-write-status] > [role=alert]')).to_be_visible()
         expect(add.locator('[name=quantity]')).to_have_value('11')
         expect(other.locator('[data-write-status]')).to_be_hidden()
@@ -145,7 +146,7 @@ with sync_playwright() as pw:
         row.locator('.sky-cart-qty-input').fill('')
         submit(row.locator('button[data-cart-remove]'), 'quantity')
         expect(badge).to_have_text('0')
-        expect(cart.locator('[data-cart-empty]')).to_be_visible()
+        expect(cart.locator('[data-cart-state]')).to_have_attribute('data-cart-empty','true')
         expect(row).to_have_count(0)
         buy(1)
         panel()
@@ -155,38 +156,194 @@ with sync_playwright() as pw:
         page.keyboard.press('Escape')
         fill_checkout()
         retry_id = pay.locator('[name=requestId]').input_value()
-        submit(pay.locator('button[type=submit]'), 'checkout', 400)
-        expect(pay.locator('[data-write-status] > [role=alert]')).to_be_visible()
+        expect(pay.locator('[data-cart-order]')).to_be_disabled()
         expect(pay.locator('[name=address]')).to_have_value('测试收货地址')
         expect(other.locator('[data-write-status]')).to_be_hidden()
+    if outcome == 'bank-transfer':
+        buy(1)
+        assert ctx.request.post(origin+'/__test/product-state/minimum').status == 204
+        page.reload()
+        panel()
+        row = cart.locator('[data-cart-items] > li')
+        expect(row).to_have_attribute('data-cart-line-state','needs_adjustment')
+        expect(pay.locator('[data-cart-order]')).to_be_disabled()
+        expect(row.locator('.sky-cart-qty-input')).to_have_attribute('min','3')
+        row.locator('.sky-cart-qty-input').fill('3')
+        submit(row.locator('[data-cart-update] button'),'quantity')
+        expect(row).to_have_attribute('data-cart-line-state','purchasable')
+        project = add.locator('[name=projectId]').input_value()
+        token = ctx.request.get(origin+'/api/site/user/session').headers['x-csrf-token']
+        added = ctx.request.post(origin+'/api/site/cart/add',form={'projectId':project,'variantId':other_blue,'quantity':'1'},headers={'X-CSRF-Token':token})
+        assert added.ok, added.text()
+        assert ctx.request.post(origin+'/__test/product-state/draft').status == 204
+        page.reload()
+        panel()
+        rows = cart.locator('[data-cart-items] > li')
+        expect(rows).to_have_count(2)
+        invalid = rows.filter(has=page.locator('[data-cart-remove]')).filter(has_text='此商品已不可购买')
+        expect(invalid).to_have_attribute('data-cart-line-state','unavailable')
+        assert '浏览器购物车商品' not in invalid.inner_text()
+        expect(invalid.locator('[data-cart-update]')).to_have_count(0)
+        expect(pay.locator('[data-cart-order]')).to_be_disabled()
+        submit(invalid.locator('[data-cart-remove]'),'quantity')
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_contain_text('对照商品')
+        expect(pay.locator('button[data-cart-checkout-quote]')).to_be_enabled()
+        submit(cart.locator('[data-cart-clear]'),'clear')
+        assert ctx.request.post(origin+'/__test/product-state/restore').status == 204
+        page.reload()
+        expect(add.locator('[data-cart-add]')).to_be_enabled()
+    if outcome == 'bank-transfer':
+        # 同一套餐规格的两种真实选择保持不同稳定行；核价不写车，改单只作用于指定 LineID。
+        page.goto(origin+'/bundle')
+        expect(add.locator('[data-purchase-facts]')).to_be_visible()
+        choices = add.locator('[data-purchase-options] label').filter(has=page.locator('[name=selectionQuantity]'))
+        expect(choices).to_have_count(2)
+        add.locator('[name=quantity]').fill('1')
+        submit(add.locator('[data-cart-quote]'),'quote')
+        expect(badge).to_have_text('0')
+        submit(add.locator('[data-cart-add]'),'add')
+        expect(badge).to_have_text('1')
+        for choice in choices.all():
+            child_id = choice.locator('[name=selectionVariantId]').input_value()
+            choice.locator('[name=selectionQuantity]').fill('1' if child_id == red_sku else '0')
+        submit(add.locator('[data-cart-add]'),'add')
+        expect(badge).to_have_text('2')
+        panel()
+        rows = cart.locator('[data-cart-items] > li')
+        expect(rows).to_have_count(2)
+        ids = rows.evaluate_all('(rows)=>rows.map(row=>row.dataset.cartLineId)')
+        assert ids[0] and ids[1] and ids[0] != ids[1], ids
+        assert '<nil>' not in ' '.join(rows.all_text_contents())
+        expect(rows.nth(1)).to_contain_text('库存未知')
+        if os.environ.get('GOWP_CART_SCREENSHOT_DIR'): header.locator('.sky-cart-icon-panel').screenshot(path=os.path.join(os.environ['GOWP_CART_SCREENSHOT_DIR'],'bundle-configurations.png'))
+        rows.first.locator('.sky-cart-qty-input').fill('2')
+        submit(rows.first.locator('[data-cart-update] button'),'quantity')
+        expect(badge).to_have_text('3')
+        expect(rows.nth(1).locator('.sky-cart-qty-input')).to_have_value('1')
+        submit(rows.first.locator('[data-cart-remove]'),'quantity')
+        expect(rows).to_have_count(1)
+        expect(rows.first).to_have_attribute('data-cart-line-id',ids[1])
+        submit(cart.locator('[data-cart-clear]'),'clear')
+        expect(badge).to_have_text('0')
+        page.goto(origin+'/shop')
+        expect(add.locator('[data-cart-add]')).to_be_enabled()
+    choose_variant()
+    add.locator('[name=quantity]').fill('2')
+    submit(add.locator('[data-cart-quote]'), 'quote')
+    expect(add.locator('[data-purchase-quote]')).to_be_visible()
+    expect(badge).to_have_text('0')
+    shots = os.environ.get('GOWP_CART_SCREENSHOT_DIR')
+    if shots and outcome == 'bank-transfer':
+        os.makedirs(shots,exist_ok=True)
+        add.screenshot(path=os.path.join(shots,'purchase.png'))
     buy(2)
     panel()
-    cart.locator('[data-cart-checkout]').click()
+    if shots and outcome == 'bank-transfer':
+        header.locator('.sky-cart-icon-panel').screenshot(path=os.path.join(shots,'cart.png'))
+    header.locator('[data-cart-checkout]').click()
     expect(pay.locator('[data-component-part=checkout]')).to_be_focused()
     expect(header.locator('details')).not_to_have_attribute('open', '')
     request_id = pay.locator('[name=requestId]').input_value()
     assert request_id and request_id != other.locator('[name=requestId]').input_value()
-    assert not retry_id or retry_id == request_id
     fill_checkout()
-    button = pay.locator('button[type=submit]')
-    expect(pay.locator('[name=paymentMethod]')).to_have_value('bacs')
+    button = pay.locator('[data-cart-order]')
+    expect(pay.locator('[data-cart-order]')).to_be_disabled()
+    assert reads.count('/api/site/checkout/payment-methods')==0
+    # 报价走独立HTML、访客CSRF；不建单/预占/发起支付，也不重新加载支付通道。
+    def checkout_facts():
+        response=ctx.request.get(origin+'/__test/checkout-facts')
+        assert response.ok
+        return response.json()['data']
+    before_quote=checkout_facts()
+    assert before_quote == {'orders':0,'reserved':0,'payments':0},before_quote
+    payment_reads=reads.count('/api/site/checkout/payment-methods')
+    submit(pay.locator('button[data-cart-checkout-quote]'),'checkout/quote')
+    quote=pay.locator('[data-checkout-quote-result] [data-checkout-quote]')
+    expect(quote).to_have_attribute('data-quote-total','1851' if outcome=='bank-transfer' else ('0' if outcome=='free' else '2468'))
+    if outcome=='bank-transfer':
+        expect(quote).to_contain_text('访客核价优惠')
+        assert 'VISITOR-QUOTE25' not in quote.inner_text()
+    expect(pay.locator('[name=quoteToken]')).not_to_have_value('')
+    assert checkout_facts()==before_quote
+    assert reads.count('/api/site/checkout/payment-methods')==payment_reads
+    assert completed.count('/api/site/cart/ui/checkout')==0
+    expect(badge).to_have_text('2')
+    if shots and outcome=='bank-transfer': pay.screenshot(path=os.path.join(shots,'checkout-quote.png'))
+    if outcome=='bank-transfer':
+        # 只延后真实服务器响应；改输入后旧HTML不可再覆盖当前报价宿主。
+        held=[]
+        def hold(route): held.append(route)
+        page.route('**/api/site/cart/ui/checkout/quote',hold)
+        pay.locator('button[data-cart-checkout-quote]').click()
+        for _ in range(100):
+            if held: break
+            page.wait_for_timeout(20)
+        assert held
+        pay.locator('[name=email]').fill('changed@example.invalid')
+        expect(pay.locator('[name=quoteToken]')).to_have_value('')
+        response=held[0].fetch();held[0].fulfill(response=response)
+        page.unroute('**/api/site/cart/ui/checkout/quote',hold)
+        page.wait_for_load_state('networkidle')
+        expect(pay.locator('[data-checkout-quote-result] [data-checkout-quote]')).to_have_count(0)
+        expect(pay.locator('[name=quoteToken]')).to_have_value('')
+        pay.locator('[name=email]').fill('qa@example.invalid')
+        submit(pay.locator('button[data-cart-checkout-quote]'),'checkout/quote')
+        expect(pay.locator('[name=quoteToken]')).not_to_have_value('')
+        assert checkout_facts()==before_quote
+    if outcome=='free':
+        expect(pay.locator('[data-cart-payment-start]')).to_be_hidden()
+        assert reads.count('/api/site/checkout/payment-methods')==0
+    else:
+        def prepare_payment():
+            amount=pay.locator('[data-checkout-quote]').get_attribute('data-quote-total')
+            currency=pay.locator('[data-checkout-quote]').get_attribute('data-quote-currency')
+            with page.expect_response(lambda response: urlsplit(response.url).path=='/api/site/checkout/payment-methods') as channels:
+                pay.locator('[data-cart-payment-start]').click()
+            query=dict(parse_qsl(urlsplit(channels.value.url).query))
+            assert query['amount']==amount,(query['amount'],amount)
+            assert query['currency']==currency
+            return channels.value
+        prepared=prepare_payment()
+        if outcome=='no-channel':
+            expect(pay.locator('[data-cart-order]')).to_be_disabled()
+            expect(pay.locator('[data-write-status]')).to_contain_text('暂无可用支付方式')
+            prepare_payment()
+            assert checkout_facts()==before_quote
+            assert completed.count('/api/site/cart/ui/checkout')==0
+            print(json.dumps({'blocked':True}))
+            browser.close();sys.exit(0)
+        expect(pay.locator('[name=paymentMethod]')).to_have_value('bacs')
+        if outcome=='bank-transfer':
+            # 支付方式命中立减后须按新应付重备令牌，保持同渠道，避免核价/选择循环。
+            expect(pay.locator('[data-checkout-quote]')).to_have_attribute('data-quote-total','1751')
+            expect(pay.locator('[data-cart-order]')).to_be_disabled()
+            expect(pay.locator('[data-payment-reprepare]')).to_be_visible()
+            assert pay.locator('[data-checkout-quote-result]').evaluate('(quote) => !!(quote.compareDocumentPosition(quote.parentElement.querySelector("[data-cart-payment-start]")) & Node.DOCUMENT_POSITION_FOLLOWING)')
+            prepare_payment()
+            expect(pay.locator('[data-payment-reprepare]')).to_be_hidden()
+        expect(pay.locator('[data-cart-order]')).to_be_enabled()
+        assert reads.count('/api/site/checkout/payment-methods')==(2 if outcome=='bank-transfer' else 1)
+    if shots and outcome=='bank-transfer': pay.screenshot(path=os.path.join(shots,'checkout-quote.png'))
     r = submit(button, 'checkout')
     receipt = pay.locator('[data-cart-result] > [data-cart-receipt=checkout]')
     expect(receipt).to_be_visible()
+    if shots and outcome == 'bank-transfer': pay.screenshot(path=os.path.join(shots,'checkout.png'))
     if outcome == 'bank-transfer':
         expect(pay.locator('[data-cart-result]')).to_be_focused()
     expect(other.locator('[data-cart-result]')).to_be_empty()
-    expect(other.locator('button[type=submit]')).to_be_enabled()
-    if outcome == 'bank-transfer':
+    expect(other.locator('[data-cart-order]')).to_be_disabled()
+    expect(other.locator('button[data-cart-checkout-quote]')).to_be_disabled() if outcome in ('bank-transfer','free') else expect(other.locator('button[data-cart-checkout-quote]')).to_be_enabled()
+    if outcome in ('bank-transfer','free'):
         expect(button).to_be_disabled()
         expect(button).to_be_hidden()
     else:
         expect(button).to_be_enabled()
         expect(button).to_be_visible()
     expect(pay.locator('[name=requestId]')).to_have_value(request_id)
-    expect(badge).to_have_text('0' if outcome == 'bank-transfer' else '2')
+    expect(badge).to_have_text('0' if outcome in ('bank-transfer','free') else '2')
     paid = receipt.locator('[data-checkout-title]').inner_text() == '已付款'
-    assert paid == (outcome == 'paid')
+    assert paid == (outcome in ('paid','free'))
     if not paid:
         expect(receipt).to_contain_text('订单已创建，支付未完成')
     body = r.text()
@@ -197,7 +354,7 @@ with sync_playwright() as pw:
         # 独立数据消费者沿用正常访客会话、表单编码及 JSON；重试同一请求只返回原订单。
         original = dict(parse_qsl(r.request.post_data, keep_blank_values=True))
         project = original['projectId']
-        token = ctx.request.get(origin+badge.get_attribute('data-site-read')).headers['x-csrf-token']
+        token = ctx.request.get(origin+'/api/site/user/session').headers['x-csrf-token']
 
         def data_post(op, fields):
             response = ctx.request.post(origin+'/api/site/cart/'+op, form=fields, headers={'X-CSRF-Token':token})
@@ -205,8 +362,9 @@ with sync_playwright() as pw:
             return response.json()['data']
 
         line = {'projectId':project, 'variantId':variant}
-        assert data_post('add', dict(line, quantity='1'))['itemCount'] == 3
-        assert data_post('quantity', dict(line, quantity='2'))['itemCount'] == 2
+        added = data_post('add', dict(line, quantity='1'))
+        assert added['itemCount'] == 3
+        assert data_post('quantity', {'projectId':project,'lineId':added['items'][0]['lineId'],'quantity':'2'})['itemCount'] == 2
         assert data_post('clear', {'projectId':project})['empty']
         assert data_post('add', dict(line, quantity='2'))['itemCount'] == 2
         replay = data_post('checkout', original)
@@ -214,24 +372,13 @@ with sync_playwright() as pw:
     before = len(reads) + len(writes)
     page.goto(origin+'/preview')
     expect(page.locator('[data-site-simulated]').first).to_be_attached()
-    choose_variant()
-    expect(spec.locator('[data-variant-row]:visible [data-site-view=variantStock]')).to_contain_text('3')
-    expect(spec.locator('[data-variant-row]:visible [data-site-view=variantPrice]')).to_contain_text('129.5')
-    expect(add.locator('button[type=submit]')).to_be_enabled()
-    add.locator('button[type=submit]').click()
+    expect(add.locator('[data-cart-add]')).to_be_disabled()
+    expect(pay.locator('button[data-cart-checkout-quote]')).to_be_disabled()
     panel()
-    row = cart.locator('[data-cart-items] > li')
-    expect(row).to_have_count(1)
-    row.locator('button[data-cart-remove]').click()
-    pay.locator('[name=email]').fill('qa@example.invalid')
-    for name in ['name','phone','address']:
-        pay.locator('[name='+name+']').fill('12345')
-    pay.locator('button[type=submit]').click()
+    expect(cart.locator('[data-cart-preview]')).to_be_visible()
     expect(pay.locator('[name=requestId]')).to_have_value('')
     page.goto(origin+'/preview-empty-stock')
-    pick(spec,'blue','l')
-    expect(spec.locator('[data-variant-row]:visible [data-site-view=variantStock]')).to_contain_text('缺货')
-    expect(selected).to_have_value('')
+    expect(add.locator('[data-cart-add]')).to_be_disabled()
     page.wait_for_load_state('networkidle')
     result['previewRequests'] = len(reads) + len(writes) - before
     assert result['previewRequests'] == 0 and not errors, (result, errors)

@@ -491,7 +491,7 @@ def main():
             bad += 1
             continue
         files.extend(p for p in base.rglob('*')
-                     if p.suffix in ('.html', '.jet') and (not MODE or MODE in str(p)))
+                     if p.suffix == '.html' and (not MODE or MODE in str(p)))
     if not files:
         print(f'写请求属性未检查：范围 {MODE or "全部"} 没有模板', file=sys.stderr)
         bad += 1

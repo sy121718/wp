@@ -92,7 +92,7 @@ func TestXActionA0CandidateBrowser(t *testing.T) {
 </body>
 </html>`
 
-	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}), false, []string{"", ".html"})
+	set := viewjet.NewJetSetFromLoader(viewjet.NewFSLoader(ui.TemplatesFS(), []string{"admin/partials/resource.html", "admin/partials/csrf_field.html"}))
 	tpl, err := set.Parse("candidate_a0.html", candidateTpl)
 	if err != nil {
 		t.Fatalf("编译候选模板失败: %v", err)

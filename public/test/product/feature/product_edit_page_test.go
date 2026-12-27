@@ -224,7 +224,7 @@ func (s *failedAttributeListService) CatalogAttributes(_ context.Context, projec
 }
 
 // ProductEditPageResp 走真实取数路径，从而真正触发 CatalogAttributes 的故障注入。
-func (s *failedAttributeListService) ProductEditPageResp(ctx context.Context, projectID, productID string) (*productdto.EditPageResp, error) {
+func (s *failedAttributeListService) ProductEditPageResp(ctx context.Context, projectID, productID string, checkStock bool) (*productdto.EditPageResp, error) {
 	product, err := s.Get(ctx, &productdto.GetReq{ProjectID: projectID, ID: productID})
 	if err != nil {
 		return nil, err

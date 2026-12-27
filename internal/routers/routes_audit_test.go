@@ -54,7 +54,7 @@ func assembleRouteDump() ([]string, []string, error) {
 	}
 	router := web.New(nil)
 	ctx, cancel := context.WithCancel(context.Background())
-	cancel()
+	defer cancel()
 	asm := newAssembly(ctx, router)
 	if err := runAssembly(asm, func() error { return nil }, false); err != nil {
 		return nil, nil, err

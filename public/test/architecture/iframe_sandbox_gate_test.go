@@ -137,7 +137,7 @@ func scanIframeSandboxSites(t *testing.T, root string) []iframeSite {
 				return nil
 			}
 			ext := strings.ToLower(filepath.Ext(path))
-			if ext != ".html" && ext != ".jet" {
+			if ext != ".html" {
 				return nil
 			}
 			raw, rerr := os.ReadFile(path)

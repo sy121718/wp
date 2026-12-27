@@ -345,11 +345,9 @@ func TestMultiStorefrontCatalogAndCommerce(t *testing.T) {
 		prodSvc,
 		nil,
 		"test-cart-cookie-secret-32-bytes!",
-		nil,
 		projSvc,
 		db,
-		nil,
-	)
+		nil)
 
 	// 创建共享商品 P 与规格 V 并上架
 	price := 199.0

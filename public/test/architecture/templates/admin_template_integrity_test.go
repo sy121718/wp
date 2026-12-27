@@ -164,9 +164,8 @@ func TestTemplatesAreStructurallyIntact(t *testing.T) {
 	files := adminTemplateFiles(t)
 	for _, pattern := range []string{
 		filepath.Join("workbench", "*.html"),
-		filepath.Join("fragments", "*.jet"),
+		filepath.Join("fragments", "*.html"),
 		filepath.Join("site", "*.html"),
-		filepath.Join("site", "*.jet"),
 	} {
 		matches, err := filepath.Glob(pattern)
 		if err != nil {

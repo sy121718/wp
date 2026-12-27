@@ -12,9 +12,9 @@ import (
 
 	artifactdto "go_wp/internal/module/artifact/dto"
 	artifactservice "go_wp/internal/module/artifact/service"
-	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
-	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
 	contentservice "go_wp/internal/module/content/service"
+	contenttemplatecontract "go_wp/internal/module/contenttemplate/contract"
+	contenttemplatemodel "go_wp/internal/module/contenttemplate/model"
 	inventorycontract "go_wp/internal/module/inventory/contract"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryenums "go_wp/internal/module/inventory/enums"
@@ -304,18 +304,18 @@ func TestBUS005CancelOrderCancelsPendingOutboundsAndBlocksRace(t *testing.T) {
 			}
 			ord := &ordermodel.OrderEntity{
 				ProjectID: projID, OrderNo: orderNo, Status: ordermodel.OrderStatusPaid,
-				Currency: "USD", Total: 2000, Subtotal: 2000,
+				Currency: "USD", Total: 2000, Subtotal: 2000, NetSubtotal: 2000,
 				ShipName: "Alice", ShipPhone: "123", ShipCountry: "US", ShipAddress: "1 St",
 				Attribution: []byte("{}"), DiscountDetails: []byte("[]"),
 				CreateTime: time.Now(), UpdateTime: time.Now(),
 			}
-			if err := tx.Create(ord).Error; err != nil {
+			if err := ordermodel.NewOrderModel(db).CreateTx(ctx, tx, ord); err != nil {
 				return err
 			}
 			item := &ordermodel.OrderItemEntity{
 				OrderID: ord.ID, ProductID: prodID, VariantID: varID, ProductName: "Test Item",
 				SKU: sku, Quantity: 2, UnitPrice: 1000, LineSubtotal: 2000, LineTotal: 2000,
-				SKULines: ordermodel.EncodeSKULines([]ordermodel.SKULine{{SKUCode: sku, Qty: 1}}),
+				SKULines:   ordermodel.EncodeSKULines([]ordermodel.SKULine{{SKUCode: sku, Qty: 1}}),
 				CreateTime: time.Now(),
 			}
 			if err := tx.Create(item).Error; err != nil {

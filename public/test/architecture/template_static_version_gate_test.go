@@ -72,7 +72,7 @@ func TestTemplateStaticAssetsCarryVersion(t *testing.T) {
 			if d.IsDir() {
 				return nil
 			}
-			if !strings.HasSuffix(path, ".html") && !strings.HasSuffix(path, ".jet") {
+			if !strings.HasSuffix(path, ".html") {
 				return nil
 			}
 			rel, rerr := filepath.Rel(root, path)

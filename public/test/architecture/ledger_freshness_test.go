@@ -74,9 +74,9 @@ func TestScanRootsAreNotEmpty(t *testing.T) {
 		{root: "pkg", ext: ".go", min: 10},
 		{root: filepath.Join("internal", "module"), ext: ".go", min: 100},
 		{root: filepath.Join("internal", "templates"), ext: ".html", min: 50},
-		{root: filepath.Join("internal", "builder", "extensions"), ext: ".jet", min: 1},
+		{root: filepath.Join("internal", "builder", "extensions"), ext: ".html", min: 1},
 		{root: filepath.Join("pkg", "view", "ui", "templates"), ext: ".html", min: 5},
-		{root: filepath.Join("pkg", "builder"), ext: ".jet", min: 5},
+		{root: filepath.Join("pkg", "builder"), ext: ".html", min: 5},
 	}
 	for _, c := range cases {
 		count := 0

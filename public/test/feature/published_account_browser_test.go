@@ -10,6 +10,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -50,16 +51,19 @@ func TestPublishedAccountBrowser(t *testing.T) {
 		ConfigPath: cfg, InitComponents: true,
 		RouteRegistrar: func(e *web.Router) {
 			// 保留真实装配的路由、守卫、服务与模板，不启动投递和巡检等后台循环。
-			ctx, cancel := context.WithCancel(t.Context())
-			cancel()
-			assembly = routers.StartAssembly(ctx, e, nil)
-			assembly.Stop()
+			var buildErr error
+			assembly, buildErr = routers.BuildAssembly(t.Context(), e, nil)
+			if buildErr != nil {
+				assembly.Stop()
+				t.Fatal(buildErr)
+			}
 		},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		assembly.Stop()
 		if err := cleanup(); err != nil {
 			t.Error(err)
 		}
@@ -86,6 +90,11 @@ func TestPublishedAccountBrowser(t *testing.T) {
 	if err := db.Create(&member).Error; err != nil {
 		t.Fatal(err)
 	}
+	secondNickname := "第二测试会员"
+	second := usermodel.UserEntity{Username: "secondmember", Email: "second-member@example.invalid", Password: string(hash), Nickname: &secondNickname, Status: usermodel.UserStatusActive}
+	if err := db.Create(&second).Error; err != nil {
+		t.Fatal(err)
+	}
 	// 事务邮件拦截硬退信与投诉。真实硬退信名单可验证未入队回执，无需配置发信账号。
 	const suppressed = "suppressed@example.invalid"
 	if err := db.Create(&mailmodel.MailSuppressionEntity{Email: suppressed, Reason: mailmodel.SuppressionReasonHardBounce}).Error; err != nil {
@@ -98,10 +107,51 @@ func TestPublishedAccountBrowser(t *testing.T) {
 	}
 	pageID, accountPath := publishAccountTestPage(t, engine, admin, projectID, siteID, "/member", "home", `[{"id":"entry","type":"core.userForms","props":{"mode":"login"}},{"id":"neighbor","type":"core.userForms","props":{"mode":"preference"}}]`)
 	_, plainPath := publishAccountTestPage(t, engine, admin, projectID, siteID, "/plain", "archive", `[{"id":"title","type":"core.heading","props":{"text":"普通页面正文"}}]`)
-	server := support.NewBrowserSiteServer(t, engine, host)
+	var hold atomic.Bool
+	entered, release := make(chan struct{}, 1), make(chan struct{}, 1)
+	// 缓冲正式路由产生的真实响应，仅延后网络交付，覆盖换号后的迟到顺序。
+	delayed := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		switch r.URL.Path {
+		case "/__test/benefits/arm":
+			hold.Store(true)
+			w.WriteHeader(http.StatusNoContent)
+			return
+		case "/__test/benefits/entered":
+			if len(entered) > 0 {
+				w.WriteHeader(http.StatusNoContent)
+			} else {
+				w.WriteHeader(http.StatusAccepted)
+			}
+			return
+		case "/__test/benefits/release":
+			release <- struct{}{}
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		if r.URL.Path == "/api/site/loyalty/card" && hold.Swap(false) {
+			rec := httptest.NewRecorder()
+			engine.ServeHTTP(rec, r)
+			entered <- struct{}{}
+			select {
+			case <-release:
+			case <-t.Context().Done():
+				return
+			}
+			for key, values := range rec.Header() {
+				w.Header()[key] = append([]string(nil), values...)
+			}
+			w.WriteHeader(rec.Code)
+			if _, err := w.Write(rec.Body.Bytes()); err != nil {
+				t.Logf("迟到卡片连接已关闭: %v", err)
+			}
+			return
+		}
+		engine.ServeHTTP(w, r)
+	})
+	server := support.NewBrowserSiteServer(t, delayed, host)
 	input, err := json.Marshal(map[string]string{
 		"origin": server.URL, "account": accountPath, "plain": plainPath, "preview": "/workbench/preview?id=" + pageID,
-		"adminCookie": admin.Cookie, "username": member.Username, "password": password, "nickname": nickname, "suppressed": suppressed,
+		"adminCookie": admin.Cookie, "username": member.Username, "secondUsername": second.Username, "secondNickname": secondNickname, "password": password, "nickname": nickname, "suppressed": suppressed,
 	})
 	if err != nil {
 		t.Fatal(err)

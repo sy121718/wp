@@ -141,7 +141,7 @@ func TestProductCollectionSourceMetadata(t *testing.T) {
 		}
 	}
 
-	if strings.Join(found.OrderBy, ",") != "sort,createdAt,priceAsc,priceDesc,ratingDesc" {
+	if strings.Join(found.OrderBy, ",") != "default,newest,oldest,priceAsc,priceDesc,ratingDesc" {
 		t.Fatalf("排序键白名单不符：%v", found.OrderBy)
 	}
 

@@ -13,7 +13,7 @@ func textDoc(t *testing.T, props string) *builder.Page {
 }
 
 func TestTextPlainMode(t *testing.T) {
-	props := `{"mode":"plaintext","plainTag":"p","text":"这是一款兼顾便携与降噪的日常通勤耳机。","typography":{"desktop":{"fontSize":"0.875rem","textAlign":"center"}}}`
+	props := `{"mode":"plaintext","plainTag":"p","text":"这是一款兼顾便携与降噪的日常通勤耳机。","advanced":{"fontSize":{"desktop":"0.875rem"}},"align":{"desktop":"center"}}`
 	c, err := compile(t, textDoc(t, props))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
@@ -137,7 +137,7 @@ func TestTextExcerpt(t *testing.T) {
 }
 
 func TestTextLineClampSpacing(t *testing.T) {
-	props := `{"mode":"richtext","text":"<p>长文</p>","lineClamp":3,"paragraphSpacing":"0.75rem","color":"#444"}`
+	props := `{"mode":"richtext","text":"<p>长文</p>","lineClamp":3,"paragraphSpacing":"0.75rem","advanced":{"color":{"desktop":"#444"}}}`
 	c, err := compile(t, textDoc(t, props))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
@@ -160,9 +160,9 @@ func TestTextValidateErrors(t *testing.T) {
 		{"非法纯文本标签", `{"mode":"plaintext","plainTag":"div","text":"x"}`, "不在选项内"},
 		{"纯文本过长", `{"mode":"plaintext","text":"` + strings.Repeat("很", 2001) + `"}`, "纯文本过长"},
 		{"非法绑定路径", `{"mode":"plaintext","binding":{"field":"Post.x"}}`, "无效的绑定字段路径"},
-		{"非法字号", `{"mode":"plaintext","text":"x","typography":{"desktop":{"fontSize":"2url"}}}`, "无效的"},
-		{"非法对齐", `{"mode":"plaintext","text":"x","typography":{"desktop":{"textAlign":"middle"}}}`, "无效的"},
-		{"非法颜色", `{"mode":"plaintext","text":"x","color":"red}body{y:1}"}`, "值非法"},
+		{"非法字号", `{"mode":"plaintext","text":"x","advanced":{"fontSize":{"desktop":"2url"}}}`, "无效的"},
+		{"非法对齐", `{"mode":"plaintext","text":"x","align":{"desktop":"middle"}}`, "无效的"},
+		{"非法颜色", `{"mode":"plaintext","text":"x","advanced":{"color":{"desktop":"red}body{y:1}"}}}`, "无效"},
 		{"截断越界", `{"mode":"plaintext","text":"x","lineClamp":12}`, "超出上限 10"},
 		{"摘要越界", `{"mode":"richtext","text":"<p>x</p>","excerpt":500}`, "超出上限 400"},
 		{"摘要限富文本", `{"mode":"plaintext","text":"x","excerpt":10}`, "仅限富文本"},

@@ -6,9 +6,13 @@ import (
 	"sync/atomic"
 
 	projectservice "go_wp/internal/module/project/service"
+	securityhttp "go_wp/internal/module/security/inbound/http"
+	securityservice "go_wp/internal/module/security/service"
 	"go_wp/pkg/feature"
+	"go_wp/pkg/geoip"
 	"go_wp/pkg/lifecycle"
 	"go_wp/pkg/publish"
+	"go_wp/pkg/waf"
 	"go_wp/pkg/web"
 	"go_wp/pkg/web/readyz"
 	"gorm.io/gorm"
@@ -16,29 +20,41 @@ import (
 
 // assembly 只持有平台实例与本次启动的生命周期，不承载服务查找。
 type assembly struct {
-	router         *web.Router
-	db             *gorm.DB
-	dbReady        bool
-	features       *feature.Manager
-	api            *web.Router
-	authorizedAPI  *web.Router
-	bgCtx          context.Context
-	bgCancel       context.CancelFunc
-	backgroundStop func()
-	backlog        *readyz.Registry
-	fanout         *publish.Fanout
-	tasks          []lifecycle.BackgroundTask
-	runtimeOpts    RuntimeOptions
+	router                *web.Router
+	db                    *gorm.DB
+	dbReady               bool
+	features              *feature.Manager
+	api                   *web.Router
+	authorizedAPI         *web.Router
+	bgCtx                 context.Context
+	bgCancel              context.CancelFunc
+	backgroundStop        func()
+	backlog               *readyz.Registry
+	fanout                *publish.Fanout
+	tasks                 []lifecycle.BackgroundTask
+	runtimeOpts           RuntimeOptions
 	hostRegistry          *projectservice.HostRegistry
 	siteSvc               *projectservice.SiteService
 	cdnEdgeMaxAge         atomic.Int64
 	cdnPurger             *publish.CloudflarePurger
 	unregisterCDNObserver func()
+	securityEngine        *waf.Engine
+	securityObserver      *securityhttp.Observer
+	securityService       *securityservice.Service
+	securityGeoIP         *geoip.Reader
 }
 
-func runAssembly(a *assembly, ready func() error, startTasks bool) error {
+func runAssembly(a *assembly, ready func() error, startTasks bool) (err error) {
 	if a == nil {
 		return errors.New("routers: assembly 不能为空")
+	}
+	defer func() {
+		if err != nil && a.securityGeoIP != nil {
+			err = errors.Join(err, a.securityGeoIP.Close())
+		}
+	}()
+	if err := a.installSecurityObserver(); err != nil {
+		return err
 	}
 	wireViewPorts(a.router, appDebugMode())
 	if !a.buildPlatform(ready) {

@@ -48,11 +48,11 @@ class HtmxAPITest(unittest.TestCase):
 
     def test_template_roots_and_dynamic_attributes(self):
         for path, attr in [('internal/templates/page.html', 'hx-post'),
-                           ('internal/builder/extensions/buy.jet', 'HX-GET'),
+                           ('internal/builder/extensions/buy.html', 'HX-GET'),
                            ('pkg/view/ui/templates/part.html', ':hx-ext'),
-                           ('pkg/builder/components/form.jet', 'data-hx-trigger'),
+                           ('pkg/builder/components/form.html', 'data-hx-trigger'),
                            ('internal/templates/page.html', 'data-hx-progress'),
-                           ('pkg/builder/components/widget.jet', 'hx-imaginary-extension')]:
+                           ('pkg/builder/components/widget.html', 'hx-imaginary-extension')]:
             with self.subTest(attr=attr):
                 self.reject(path, '<form{{if active}}' + attr + '="x"{{end}}></form>')
 

@@ -129,7 +129,7 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 		request("POST", "/api/site/user/login", "application/x-www-form-urlencoded", form.Encode(), csrf, 200)
 	}
 	login("order-json-owner@example.com")
-	listRec := request("GET", base+"&userId=999999", "", "", "", 200)
+	listRec := request("GET", base+"&userId=999999&page=9&limit=1", "", "", "", 200)
 	if listRec.Header().Get("Cache-Control") != "no-store" || cookies["gowp_user_session"] == nil {
 		t.Fatal("订单事实须走独立访客会话且不可缓存")
 	}
@@ -138,6 +138,9 @@ func TestOrderPublicDataProtocol(t *testing.T) {
 	}
 	if err := json.Unmarshal(listRec.Body.Bytes(), &list); err != nil || list.Data.Total != 1 || len(list.Data.List) != 1 || list.Data.List[0].ID != orderID {
 		t.Fatalf("访客列表归属错误: %+v err=%v", list.Data, err)
+	}
+	if pg := list.Data.Pagination; pg.Page != 1 || pg.Pages != 1 || pg.Total != 1 || pg.Limit != 1 || pg.HasPrev || pg.HasNext || pg.HasPagination {
+		t.Fatalf("越界页应回到本人最后一页，实际 %+v", pg)
 	}
 	path := func(name string, id uint64, project string) string {
 		return fmt.Sprintf("/api/site/orders/%s?projectId=%s&orderId=%d", name, project, id)

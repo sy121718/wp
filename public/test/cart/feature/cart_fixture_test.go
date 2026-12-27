@@ -123,15 +123,15 @@ func cartFixtureOnDB(t *testing.T, db *gorm.DB, gateway paymentcontract.Checkout
 	users := userservice.NewService(db,
 		mail, "测试站",
 	)
-	orders := orderservice.NewService(orderservice.ServiceDeps{
+	orders := orderservice.NewService(orderservice.ServiceDeps{Sites: projectservice.NewSiteService(db, nil),
 		DB:         db,
 		Product:    products,
 		Inventory:  inv,
 		Guest:      users,
-		Membership: membershipservice.NewService(db, projects),
+		Membership: membershipservice.NewService(db, projects, users),
 		Projects:   projects,
 	})
-	cart := cartservice.NewService(orders, products, gateway, cartTestSecret, nil, projects, db, nil)
+	cart := cartservice.NewService(orders, products, gateway, cartTestSecret, projects, db, nil)
 
 	return &cartFixture{
 		cart: cart, orders: orders, products: products, inventory: inv, users: users,

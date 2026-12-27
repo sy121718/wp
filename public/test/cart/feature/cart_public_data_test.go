@@ -243,9 +243,11 @@ func TestCartPublicSetupProtocolsAndScopeRejection(t *testing.T) {
 	if err := userMod.Setup(); err != nil {
 		t.Fatal(err)
 	}
+	productID, variant := f.addProduct(t, "协议测试商品", 15.00, 10)
+	siteID := f.publishCartProducts(t, "cart-protocol.example.test", productID)
 	scopeMW := func(c *web.Ctx) {
 		c.Set(builtin.SiteProjectIDKey, f.projectID)
-		c.Set(builtin.SiteIDKey, "site-1")
+		c.Set(builtin.SiteIDKey, siteID)
 		c.Set(builtin.SiteSalesModeKey, c.GetHeader("X-Test-Sales-Mode"))
 		c.Next()
 	}
@@ -261,7 +263,6 @@ func TestCartPublicSetupProtocolsAndScopeRejection(t *testing.T) {
 		},
 	}
 	cartMod.Setup()
-	_, variant := f.addProduct(t, "协议测试商品", 15.00, 10)
 
 	// 1. 错误参数 GET 必须回 400 JSON（即便带 Accept: application/json 也不能退回 text/html）。
 	badReq := httptest.NewRequest(http.MethodGet, "/api/site/cart?projectId=bad", nil)

@@ -40,7 +40,7 @@ func TestAdvancedWidthAlignShadowOpacity(t *testing.T) {
 	for _, want := range []string{
 		"width: min(100%, 320px)", // 像素宽度按多端硬规则封顶（core.widthCap）
 		"align-self: center",
-		"box-shadow: 0 10px 28px rgba(0,0,0,0.16)",
+		"box-shadow: var(--sky-shadow-lg, 0 10px 28px rgba(0,0,0,0.16))",
 		"opacity: 0.60",
 		"z-index: 10",
 	} {

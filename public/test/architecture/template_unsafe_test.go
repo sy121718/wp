@@ -24,17 +24,17 @@ func TestTemplateNoUnapprovedUnsafe(t *testing.T) {
 	// 已审计通过的 | unsafe 最大允许次数（均为邮件 HTML/纯文本模板、受控 CSS Keyframes、工作台预览桥或纯文本说明）：
 	// 新增模板或新增 | unsafe 一律禁止。
 	allowedCounts := map[string]int{
-		"internal/templates/fragments/mail_template_block.jet":      4,  // 受控邮件块组装 HTML
-		"internal/templates/fragments/mail_template_document.jet":   1,  // 受控邮件外框 HTML
-		"internal/templates/fragments/mail_template_node_inner.jet": 4,  // 受控邮件节点 HTML
-		"internal/templates/fragments/mail_test_message.jet":        3,  // 邮件配置测试纯文本/HTML
-		"internal/templates/fragments/media_export_readme.jet":      10, // ZIP 内纯文本 README
-		"internal/templates/fragments/workbench_editor_bridge.jet":  1,  // 服务端转义后 JS 编辑器桥片段
+		"internal/templates/fragments/mail_template_block.html":      4,  // 受控邮件块组装 HTML
+		"internal/templates/fragments/mail_template_document.html":   1,  // 受控邮件外框 HTML
+		"internal/templates/fragments/mail_template_node_inner.html": 4,  // 受控邮件节点 HTML
+		"internal/templates/fragments/mail_test_message.html":        3,  // 邮件配置测试纯文本/HTML
+		"internal/templates/fragments/media_export_readme.html":      10, // ZIP 内纯文本 README
+		"internal/templates/fragments/workbench_editor_bridge.html":  1,  // 服务端转义后 JS 编辑器桥片段
 	}
 
 	// 允许在 <script> 中出现 | unsafe 的极少数非 JSON 桥接模板（严格限此 1 处）。
 	allowedScriptUnsafe := map[string]bool{
-		"internal/templates/fragments/workbench_editor_bridge.jet": true,
+		"internal/templates/fragments/workbench_editor_bridge.html": true,
 	}
 
 	seen := map[string]int{}
@@ -49,7 +49,7 @@ func TestTemplateNoUnapprovedUnsafe(t *testing.T) {
 			if d.IsDir() {
 				return nil
 			}
-			if !strings.HasSuffix(path, ".html") && !strings.HasSuffix(path, ".jet") {
+			if !strings.HasSuffix(path, ".html") {
 				return nil
 			}
 			rel, rerr := filepath.Rel(root, path)

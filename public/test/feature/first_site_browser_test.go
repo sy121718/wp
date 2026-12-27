@@ -42,16 +42,21 @@ func TestFirstSiteBrowser(t *testing.T) {
 			t.Setenv("GOWP_AUTH_SESSION_SECRET", rand.Text()+rand.Text())
 			t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 			t.Chdir(t.TempDir())
+			var assembly *routers.Assembly
 			r, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(e *web.Router) {
 				// 验收真实路由和守卫，不启动投递等后台循环。
-				ctx, cancel := context.WithCancel(t.Context())
-				cancel()
-				routers.StartAssembly(ctx, e, nil).Stop()
+				var buildErr error
+				assembly, buildErr = routers.BuildAssembly(t.Context(), e, nil)
+				if buildErr != nil {
+					assembly.Stop()
+					t.Fatal(buildErr)
+				}
 			}})
 			if err != nil {
 				t.Fatal(err)
 			}
 			t.Cleanup(func() {
+				assembly.Stop()
 				if err := cleanup(); err != nil {
 					t.Error(err)
 				}

@@ -233,9 +233,9 @@ func TestBackendExclusiveClassesStayInControlPlane(t *testing.T) {
 	}
 
 	patterns := []string{
-		"../../pkg/builder/components/*/*.jet", "../extensions/*/*.jet", "../extensions/*/*.html", "components/*.jet", "components/*/*.jet", "components/*.html", "components/*/*.html",
-		"fragments/*.jet",
-		"partials/*.html", "*.html", "*.jet",
+		"../../pkg/builder/components/*/*.html", "../builder/extensions/*/*.html", "components/*.html", "components/*/*.html",
+		"fragments/*.html",
+		"partials/*.html", "*.html",
 	}
 	var files []string
 	for _, pat := range patterns {

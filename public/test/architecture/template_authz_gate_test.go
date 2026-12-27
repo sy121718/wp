@@ -49,7 +49,6 @@ var allowedTrueWriteGatedTemplates = map[string]bool{
 	"internal/templates/admin/order/drawers/order_adjust_form.html":                          true,
 	"internal/templates/admin/order/drawers/order_dispatch_form.html":                        true,
 	"internal/templates/admin/order/drawers/order_finish_form.html":                          true,
-	"internal/templates/admin/order/drawers/order_replace_form.html":                         true,
 	"internal/templates/admin/page/drawers/page_new.html":                                    true,
 	"internal/templates/admin/page/drawers/page_redirect_form.html":                          true,
 	"internal/templates/admin/page/page_new.html":                                            true,

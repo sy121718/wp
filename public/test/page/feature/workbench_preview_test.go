@@ -68,6 +68,18 @@ func TestWorkbenchPreviewDraft(t *testing.T) {
 		t.Fatalf("临时预览缺少编译内容或编辑器桥接: %s", recorder.Body.String())
 	}
 
+	// 顶栏独立预览与画布共用草稿 POST，只有画布会带编辑器覆盖层。
+	standalone := httptest.NewRecorder()
+	request = httptest.NewRequest(http.MethodPost, "/workbench/preview", strings.NewReader(body+"&editor=0"))
+	request.Header.Set("Content-Type", "application/x-www-form-urlencoded")
+	router.ServeHTTP(standalone, request)
+	preview := standalone.Body.String()
+	if standalone.Code != http.StatusOK || !strings.Contains(preview, "未保存即时预览") ||
+		!strings.Contains(preview, `name="site-preview-mode" content="readonly"`) ||
+		strings.Contains(preview, "editor_bridge.js") || strings.Contains(preview, "初始标题") {
+		t.Fatalf("独立预览应使用当前草稿、保留只读模式且去掉编辑桥: status=%d body=%s", standalone.Code, preview)
+	}
+
 	page, err := svc.Detail(ctx, &pagedto.DetailReq{ProjectID: projectID, ID: created.ID})
 	if err != nil {
 		t.Fatalf("查询测试页面失败: %v", err)

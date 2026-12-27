@@ -21,6 +21,7 @@ var (
 		"l10n":      true, // 内容本地化基础设施：词条槽位、快照与写入，不 import 任何业务模块
 		"media":     true,
 		"sysconfig": true,
+		"security":  true,
 		"admin":     true,
 	}
 	engineLowLayerMods = map[string]bool{

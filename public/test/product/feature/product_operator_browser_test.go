@@ -39,16 +39,21 @@ func TestProductOperatorCreatesAndReopensDrafts(t *testing.T) {
 	t.Setenv("GOWP_SERVER_MODE", "test")
 	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
 	t.Chdir(t.TempDir())
+	var assembly *routers.Assembly
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{ConfigPath: cfg, InitComponents: true, RouteRegistrar: func(e *web.Router) {
 		// 实际路由、服务、策略和嵌入资产；不运行投递等无关后台任务。
-		ctx, cancel := context.WithCancel(t.Context())
-		cancel()
-		routers.StartAssembly(ctx, e, nil).Stop()
+		var buildErr error
+		assembly, buildErr = routers.BuildAssembly(t.Context(), e, nil)
+		if buildErr != nil {
+			assembly.Stop()
+			t.Fatal(buildErr)
+		}
 	}})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		assembly.Stop()
 		if err := cleanup(); err != nil {
 			t.Error(err)
 		}
@@ -71,7 +76,7 @@ func TestProductOperatorCreatesAndReopensDrafts(t *testing.T) {
 	}
 	server := httptest.NewServer(engine)
 	t.Cleanup(server.Close)
-	input, err := json.Marshal(map[string]string{"origin": server.URL, "cookie": admin.Cookie})
+	input, err := json.Marshal(map[string]string{"origin": server.URL, "cookie": admin.Cookie, "projectId": project.ID, "projectName": project.Name})
 	if err != nil {
 		t.Fatal(err)
 	}

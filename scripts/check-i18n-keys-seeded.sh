@@ -93,7 +93,7 @@ used, unresolved, invalid = {}, [], []
 scan_roots = [internal, pkg_builder, ui_templates]
 repo_root = os.path.dirname(internal)
 for scan_root in scan_roots:
-    for path in walk(scan_root, ('.go', '.html', '.jet', '.js')):
+    for path in walk(scan_root, ('.go', '.html', '.js')):
         if path.endswith('_test.go') or os.sep + 'test' + os.sep in path:
             continue
         # testdata/ 下是浏览器/组件测试的夹具页面（fxTtl 之类），不是产品界面文案：
@@ -109,7 +109,7 @@ for scan_root in scan_roots:
         src = source_without_comments(raw)
         relative = os.path.relpath(path, repo_root)
         calls = CALL
-        if path.endswith(('.html', '.jet')):
+        if path.endswith('.html'):
             aliases = {'t', 'tr', 'tf', 'tn'}
             assignments = re.findall(r'''\{\{\s*([A-Za-z_]\w*)\s*:?=\s*(?:\.\[\s*["'](t|tr|tf|tn)["']\s*\]|([A-Za-z_]\w*))\s*\}\}''', src)
             # 每轮至少增加一个别名才继续，链式赋值也能覆盖且必定终止。
@@ -121,7 +121,7 @@ for scan_root in scan_roots:
             calls = re.compile(CALL.pattern + r'|(?<![\w])(?:' + '|'.join(re.escape(name) for name in sorted(aliases)) + r')\s*\(')
         # 只解析直接遍历纯字符串列表且随即取词的循环。表达式、重赋值和嵌套作用域继续报告。
         finite_calls = set()
-        if path.endswith(('.html', '.jet')):
+        if path.endswith('.html'):
             for entry in re.finditer(r'\{\{\s*range\s+_,\s*key\s*:=\s*slice\(([^()]*)\)\s*}}\s*\{\{\s*(?:\w+\s*:=\s*)?(t\(key\s*,)', src):
                 if re.fullmatch(r'\s*"[^"]+"(?:\s*,\s*"[^"]+")*\s*,?\s*', entry[1]):
                     for key in re.findall(r'"([^"]+)"', entry[1]):
@@ -143,7 +143,7 @@ for scan_root in scan_roots:
             used.setdefault(key, relative)
             if not FLAT.fullmatch(key):
                 invalid.append(relative + ': 非法扁平 key ' + repr(key))
-        if path.endswith(('.html', '.jet')):
+        if path.endswith('.html'):
             for m in re.finditer(r'(?:^|\s)t="([^"\n]+)"|(?:^|\s)t=\'([^\'\n]+)\'', src):
                 key = (m.group(1) or m.group(2) or '').strip()
                 if key:

@@ -22,21 +22,19 @@ func TestHeadingStaticCompile(t *testing.T) {
 	props := `{
 		"text": "核心产品特性介绍",
 		"tag": "h2",
-		"typography": {
-			"desktop": {"fontSize": "2rem", "lineHeight": "1.2", "textAlign": "center"},
-			"tablet": {"fontSize": "1.75rem"},
-			"mobile": {"fontSize": "clamp(1.25rem, 4vw, 1.5rem)", "textAlign": "left"}
-		},
-		"weight": "semibold",
-		"letterSpacing": "0.05em",
+		"align": {"desktop":"center","mobile":"left"},
 		"transform": "uppercase",
 		"decor": {"decoration": "underline", "decorationColor": "#f00"},
-		"color": "var(--color-primary)",
 		"lineClamp": 2,
 		"textShadowY": "1px",
 		"textShadowBlur": "2px",
 		"textShadowColor": "rgba(0,0,0,0.45)",
-		"advanced": {"margin": {"desktop": {"bottom": "24px"}}}
+		"advanced": {
+			"margin": {"desktop": {"bottom": "24px"}},
+			"fontSize": {"desktop":"2rem","tablet":"1.75rem","mobile":"clamp(1.25rem, 4vw, 1.5rem)"},
+			"lineHeight": {"desktop":"1.2"}, "fontWeight":{"desktop":"600"},
+			"letterSpacing":"0.05em", "color":{"desktop":"var(--color-primary)"}
+		}
 	}`
 	c, err := compile(t, headingDoc(t, props))
 	if err != nil {
@@ -119,12 +117,12 @@ func TestHeadingValidateErrors(t *testing.T) {
 	cases := []struct{ name, props, want string }{
 		{"无内容", `{"tag":"h2"}`, "必须提供静态文本或 CMS 绑定"},
 		{"非法标签", `{"text":"x","tag":"p"}`, "不在选项内"},
-		{"非法字号", `{"text":"x","typography":{"desktop":{"fontSize":"2url"}}}`, "无效的"},
-		{"非法对齐", `{"text":"x","typography":{"desktop":{"textAlign":"middle"}}}`, "无效的"},
-		{"非法字重", `{"text":"x","weight":"bolder"}`, "不在选项内"},
+		{"非法字号", `{"text":"x","advanced":{"fontSize":{"desktop":"2url"}}}`, "无效的"},
+		{"非法对齐", `{"text":"x","align":{"desktop":"middle"}}`, "无效的"},
+		{"非法字重", `{"text":"x","advanced":{"fontWeight":{"desktop":"bolder"}}}`, "字重"},
 		{"非法转换", `{"text":"x","transform":"titlecase"}`, "不在选项内"},
 		{"非法装饰", `{"text":"x","decor":{"decoration":"blink"}}`, "不在选项内"},
-		{"非法颜色", `{"text":"x","color":"red}body{y:1}"}`, "值非法"},
+		{"非法颜色", `{"text":"x","advanced":{"color":{"desktop":"red}body{y:1}"}}}`, "无效"},
 		{"截断越界", `{"text":"x","lineClamp":9}`, "超出上限 6"},
 		{"非法文字阴影", `{"text":"x","textShadowX":"1px;color:red"}`, "值非法"},
 		{"非法绑定路径", `{"binding":{"field":"Post.Title"}}`, "无效的绑定字段路径"},
@@ -148,7 +146,7 @@ func TestHeadingValidateErrors(t *testing.T) {
 }
 
 func TestHeadingWeightNumeric(t *testing.T) {
-	c, err := compile(t, headingDoc(t, `{"text":"x","weight":"800"}`))
+	c, err := compile(t, headingDoc(t, `{"text":"x","advanced":{"fontWeight":{"desktop":"800"}}}`))
 	if err != nil {
 		t.Fatalf("编译失败: %v", err)
 	}

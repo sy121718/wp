@@ -53,7 +53,7 @@ func walkTemplates(t *testing.T, dir string, fn func(rel, body string)) {
 		if err != nil {
 			return err
 		}
-		if d.IsDir() || (!strings.HasSuffix(path, ".html") && !strings.HasSuffix(path, ".jet")) {
+		if d.IsDir() || !strings.HasSuffix(path, ".html") {
 			return nil
 		}
 		raw, rerr := os.ReadFile(path)

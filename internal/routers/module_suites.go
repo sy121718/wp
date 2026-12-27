@@ -2,6 +2,7 @@ package routers
 
 import (
 	adminhttp "go_wp/internal/module/admin/inbound/http"
+	affiliatehttp "go_wp/internal/module/affiliate/inbound/http"
 	aihttp "go_wp/internal/module/ai/inbound/http"
 	analyticshttp "go_wp/internal/module/analytics/inbound/http"
 	artifacthttp "go_wp/internal/module/artifact/inbound/http"
@@ -14,6 +15,7 @@ import (
 	contenttemplatehttp "go_wp/internal/module/contenttemplate/inbound/http"
 	correctionhttp "go_wp/internal/module/correction/inbound/http"
 	customerhttp "go_wp/internal/module/customer/inbound/http"
+	funnelhttp "go_wp/internal/module/funnel/inbound/http"
 	fxhttp "go_wp/internal/module/fx/inbound/http"
 	i18nhttp "go_wp/internal/module/i18n/inbound/http"
 	imbothttp "go_wp/internal/module/imbot/inbound/http"
@@ -21,6 +23,7 @@ import (
 	knowledgehttp "go_wp/internal/module/knowledge/inbound/http"
 	l10nhttp "go_wp/internal/module/l10n/inbound/http"
 	livechathttp "go_wp/internal/module/livechat/inbound/http"
+	loyaltyhttp "go_wp/internal/module/loyalty/inbound/http"
 	mailhttp "go_wp/internal/module/mail/inbound/http"
 	masterdatahttp "go_wp/internal/module/masterdata/inbound/http"
 	mediahttp "go_wp/internal/module/media/inbound/http"
@@ -35,8 +38,10 @@ import (
 	projecthttp "go_wp/internal/module/project/inbound/http"
 	pubhttp "go_wp/internal/module/publication/inbound/http"
 	purchasehttp "go_wp/internal/module/purchase/inbound/http"
+	securityhttp "go_wp/internal/module/security/inbound/http"
 	seohttp "go_wp/internal/module/seo/inbound/http"
 	skillhttp "go_wp/internal/module/skill/inbound/http"
+	subscriptionhttp "go_wp/internal/module/subscription/inbound/http"
 	sysconfighttp "go_wp/internal/module/sysconfig/inbound/http"
 	userhttp "go_wp/internal/module/user/inbound/http"
 	webhookhttp "go_wp/internal/module/webhook/inbound/http"
@@ -50,6 +55,7 @@ import (
 // public/test/architecture 的模块门禁核对归属。
 func ModuleManifests() []modulekit.Manifest {
 	return []modulekit.Manifest{
+		loyaltyhttp.Manifest(), affiliatehttp.Manifest(), subscriptionhttp.Manifest(), funnelhttp.Manifest(),
 		adminhttp.Manifest(),
 		aihttp.Manifest(),
 		analyticshttp.Manifest(),
@@ -85,6 +91,7 @@ func ModuleManifests() []modulekit.Manifest {
 		pubhttp.Manifest(),
 		purchasehttp.Manifest(),
 		seohttp.Manifest(),
+		securityhttp.Manifest(),
 		skillhttp.Manifest(),
 		sysconfighttp.Manifest(),
 		userhttp.Manifest(),
@@ -99,7 +106,7 @@ func ModuleManifests() []modulekit.Manifest {
 // 需要独立二进制时按 ModulePlan 的结果裁剪组合根。
 func ModuleSuites() []modulekit.Suite {
 	return []modulekit.Suite{
-		{Name: "commerce", Modules: []string{"product", "inventory", "order", "payment", "cart", "membership", "purchase", "customer"}},
+		{Name: "commerce", Modules: []string{"product", "inventory", "order", "payment", "cart", "membership", "purchase", "customer", "loyalty", "affiliate", "subscription", "funnel"}},
 		{Name: "mail", Modules: []string{"mail"}},
 		{Name: "insight", Modules: []string{"analytics", "seo", "knowledge", "skill", "ai", "imbot", "livechat"}},
 	}

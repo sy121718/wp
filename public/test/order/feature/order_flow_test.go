@@ -120,6 +120,7 @@ func newOrderFixtureWithStock(t *testing.T, stock inventorycontract.InventorySer
 	returnModel := ordermodel.NewReturnModel(db)
 	fxSvc := fxservice.NewService(fxservice.Deps{DB: db, Projects: projects})
 	orders := orderservice.NewService(orderservice.ServiceDeps{
+		Sites:     projectservice.NewSiteService(db, nil),
 		DB:        db,
 		Product:   products,
 		Inventory: stock,
@@ -657,8 +658,8 @@ type afterDraftRead struct {
 	change func() error
 }
 
-func (p afterDraftRead) VariantSnapshots(ctx context.Context, ids []string, project string) ([]*productcontract.VariantSnapshot, error) {
-	rows, err := p.CheckoutSnapshotPort.VariantSnapshots(ctx, ids, project)
+func (p afterDraftRead) QuotePurchaseLines(ctx context.Context, scope productcontract.PurchaseScope, lines []productcontract.PurchaseLineReq) (*productcontract.PurchaseQuote, error) {
+	rows, err := p.CheckoutSnapshotPort.QuotePurchaseLines(ctx, scope, lines)
 	if err != nil {
 		return nil, err
 	}
@@ -669,9 +670,9 @@ func (p afterDraftRead) VariantSnapshots(ctx context.Context, ids []string, proj
 func TestOrderCheckoutRechecksSaleFacts(t *testing.T) {
 	f := newOrderFixture(t)
 	ctx := t.Context()
-	id, vid := f.addProduct(t, "限量短袖", 12.34, 10)
 	for _, op := range []string{"改价", "更换构成", "下架"} {
 		t.Run(op, func(t *testing.T) {
+			id, vid := f.addProduct(t, "限量短袖"+op, 12.34, 10)
 			port := afterDraftRead{f.products, func() error {
 				if op == "下架" {
 					return f.products.UpdateStatus(ctx, &productdto.ProductStatusReq{ProjectID: f.projectID, ID: id, Status: "draft"})
@@ -681,14 +682,14 @@ func TestOrderCheckoutRechecksSaleFacts(t *testing.T) {
 					price := 18.52
 					req.Price = &price
 				} else {
-					req.SKULines = []productdto.SKULineReq{{SKUCode: "SKU-限量短袖", Qty: 2}}
+					req.SKULines = []productdto.SKULineReq{{SKUCode: "SKU-限量短袖" + op, Qty: 2}}
 				}
 				_, err := f.products.UpdateVariant(ctx, req)
 				return err
 			}}
 			svc := orderservice.NewService(orderservice.ServiceDeps{DB: f.db, Product: port, Inventory: f.inventory, Projects: f.projects, Guest: f.users})
 			_, err := svc.CreateOrder(ctx, f.createBaseReq(vid, 1))
-			if err == nil || err.Error() != orderenums.ErrVariantNotFound || f.tableCount(t, "orders") != 0 || f.reservedOf(t, vid) != 0 {
+			if err == nil || err.Error() != orderenums.ErrPurchaseChanged || f.tableCount(t, "orders") != 0 || f.reservedOf(t, vid) != 0 {
 				t.Fatalf("旧快照成交或遗留预占：%v", err)
 			}
 		})

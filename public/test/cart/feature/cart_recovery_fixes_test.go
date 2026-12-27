@@ -14,8 +14,6 @@ import (
 	cartdto "go_wp/internal/module/cart/dto"
 	cartmodel "go_wp/internal/module/cart/model"
 	cartservice "go_wp/internal/module/cart/service"
-	mailcontract "go_wp/internal/module/mail/contract"
-	maildto "go_wp/internal/module/mail/dto"
 	ordercontract "go_wp/internal/module/order/contract"
 	orderservice "go_wp/internal/module/order/service"
 	projectdto "go_wp/internal/module/project/dto"
@@ -24,23 +22,6 @@ import (
 	"go_wp/public/schema"
 	"go_wp/public/test/support"
 )
-
-type recoveryFakeMail struct {
-	mailcontract.MailService
-	mu       sync.Mutex
-	sentTo   []string
-	failAddr map[string]bool
-}
-
-func (f *recoveryFakeMail) SendTemplate(_ context.Context, req *mailcontract.SendTemplateReq) (*maildto.SendResult, error) {
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.failAddr[req.To] {
-		return nil, errors.New("smtp rejected")
-	}
-	f.sentTo = append(f.sentTo, req.To)
-	return &maildto.SendResult{Queued: true}, nil
-}
 
 type recoveryOrders struct {
 	ordercontract.OrderService
@@ -117,103 +98,18 @@ func TestCartUpsertSnapshotResetsRecoveryFields(t *testing.T) {
 	}
 }
 
-func TestCartRecoveryEmailClaimReleaseAndHeadOfLine(t *testing.T) {
-	db, m, projects, pid, sid := newCartRecoveryFixture(t)
-	ctx := context.Background()
-	mail := &recoveryFakeMail{failAddr: map[string]bool{"bad@example.com": true}}
-	svc := cartservice.NewService(nil, nil, nil, "secret", nil, nil, db, mail)
-	svc.LinkModuleSettings(projects)
-
-	if err := svc.SaveCartSettings(ctx, pid, &cartdto.CartSettingsResp{
-		TrackingEnabled: true, AbandonAfterMinutes: 60,
-		RecoveryEnabled: true, RecoveryEmailEnabled: true,
-		RecoveryCouponType: "fixed", RecoveryCouponExpireDays: 7,
-		RecoveryEmailTemplateKey: "cart_abandoned",
-	}, "1", "admin"); err != nil {
-		t.Fatalf("SaveCartSettings: %v", err)
-	}
-
-	old := time.Now().UTC().Add(-2 * time.Hour)
-	badID, goodID := uuid.NewString(), uuid.NewString()
-	for _, row := range []struct {
-		id, vis, email string
-		at             time.Time
-	}{
-		{badID, "vis-bad", "bad@example.com", old.Add(-10 * time.Minute)},
-		{goodID, "vis-good", "good@example.com", old},
-	} {
-		if err := m.UpsertSnapshot(ctx, &cartmodel.SnapshotEntity{
-			ID: row.id, ProjectID: pid, SiteID: sid, VisitorKey: row.vis,
-			Items: []byte(`[]`), LineCount: 1, ItemCount: 1, Total: 100, Currency: "CNY",
-			Status: "active", Email: row.email, LastActiveAt: row.at, CreateTime: row.at, UpdateTime: row.at,
-		}); err != nil {
-			t.Fatalf("seed %s: %v", row.vis, err)
-		}
-	}
-
-	// 第 1 轮：bad 失败并累加 attempts（回滚 sent_at），good 成功发信。
-	projList, _ := projects.List(ctx)
-	sent := svc.RunAbandonedRecovery(ctx, projList)
-	if sent != 1 {
-		t.Fatalf("首轮应成功发送 1 封邮件，实际 %d", sent)
-	}
-	badAfter, _ := m.GetSnapshot(ctx, pid, badID)
-	if badAfter.RecoveryEmailSentAt != nil || badAfter.RecoveryAttempts != 1 {
-		t.Fatalf("发信失败应回滚发送时间并保留 attempts=1，实际 sentAt=%v attempts=%d", badAfter.RecoveryEmailSentAt, badAfter.RecoveryAttempts)
-	}
-
-	// 并发发送同一快照：原子占位保证仅 1 封真正发出。
-	okID := uuid.NewString()
-	if err := m.UpsertSnapshot(ctx, &cartmodel.SnapshotEntity{
-		ID: okID, ProjectID: pid, SiteID: sid, VisitorKey: "vis-race",
-		Items: []byte(`[]`), LineCount: 1, ItemCount: 1, Total: 100, Currency: "CNY",
-		Status: "active", Email: "race@example.com", LastActiveAt: old, CreateTime: old, UpdateTime: old,
-	}); err != nil {
-		t.Fatalf("seed race: %v", err)
-	}
-	var wg sync.WaitGroup
-	var wins atomic.Int64
-	for i := 0; i < 4; i++ {
-		wg.Add(1)
-		go func() {
-			defer wg.Done()
-			if err := svc.SendRecoveryEmail(ctx, pid, okID, 1, "主站"); err == nil {
-				wins.Add(1)
-			}
-		}()
-	}
-	wg.Wait()
-	if wins.Load() != 1 {
-		t.Fatalf("并发发信只应成功 1 次，实际 %d", wins.Load())
-	}
-
-	// bad 累计达 5 次后应自动退出挽回队列（无队头阻塞）。
-	for i := 0; i < 5; i++ {
-		_ = svc.SendRecoveryEmail(ctx, pid, badID, 1, "主站")
-	}
-	pending, err := m.ListPendingRecovery(ctx, pid, time.Now().UTC(), 5, 10)
-	if err != nil {
-		t.Fatalf("ListPendingRecovery: %v", err)
-	}
-	for _, r := range pending {
-		if r.ID == badID {
-			t.Fatalf("达到最大尝试次数的失败快照不应继续留在队列造成队头阻塞")
-		}
-	}
-}
-
 func TestCartRecoveryCouponConditionalAndConcurrency(t *testing.T) {
 	db, m, projects, pid, sid := newCartRecoveryFixture(t)
 	ctx := context.Background()
 	orders := &recoveryOrders{OrderService: orderservice.NewService(orderservice.ServiceDeps{DB: db})}
-	svc := cartservice.NewService(orders, nil, nil, "secret", nil, nil, db, nil)
+	svc := cartservice.NewService(orders, nil, nil, "secret", nil, db, nil)
 	svc.LinkModuleSettings(projects)
 
 	if err := svc.SaveCartSettings(ctx, pid, &cartdto.CartSettingsResp{
 		TrackingEnabled: true, AbandonAfterMinutes: 60,
 		RecoveryEnabled: true, RecoveryCouponEnabled: true,
 		RecoveryCouponType: "fixed", RecoveryCouponAmount: 100, RecoveryCouponExpireDays: 7,
-		RecoveryEmailTemplateKey: "cart_abandoned",
+		RecoverySteps: testRecoverySteps(),
 	}, "1", "admin"); err != nil {
 		t.Fatalf("SaveCartSettings: %v", err)
 	}
@@ -279,14 +175,14 @@ func TestCartRecoveryCouponConditionalAndConcurrency(t *testing.T) {
 func TestCartSettingsSaveAtomicWithAudit(t *testing.T) {
 	db, _, projects, pid, _ := newCartRecoveryFixture(t)
 	ctx := context.Background()
-	svc := cartservice.NewService(nil, nil, nil, "secret", nil, nil, db, nil)
+	svc := cartservice.NewService(nil, nil, nil, "secret", nil, db, nil)
 	svc.LinkModuleSettings(projects)
 
 	if err := svc.SaveCartSettings(ctx, pid, &cartdto.CartSettingsResp{
 		TrackingEnabled: true, AbandonAfterMinutes: 120,
 		RecoveryEnabled: true, RecoveryCouponEnabled: true,
 		RecoveryCouponType: "percent", RecoveryCouponAmount: 15, RecoveryCouponExpireDays: 7,
-		RecoveryEmailTemplateKey: "cart_abandoned",
+		RecoverySteps: testRecoverySteps(),
 	}, "1", "测试管理员"); err != nil {
 		t.Fatalf("SaveCartSettings: %v", err)
 	}

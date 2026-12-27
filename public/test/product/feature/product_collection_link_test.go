@@ -7,6 +7,7 @@ import (
 
 	contenttemplatedto "go_wp/internal/module/contenttemplate/dto"
 	presentationdto "go_wp/internal/module/presentation/dto"
+	presentationservice "go_wp/internal/module/presentation/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
 	projectdto "go_wp/internal/module/project/dto"
@@ -82,6 +83,14 @@ func TestCollectionLoopProductLinksFollowPublishedPaths(t *testing.T) {
 	second := createCollectionProduct(t, f, "集合乙", "second-item", "COLL-B", 30)
 	f.publish(t, first, "/p/中文商品")
 	f.publish(t, second, "/p/second-item")
+	hidden := createCollectionProduct(t, f, "未投放丙", "hidden-item", "COLL-C", 40)
+	f.publish(t, hidden, "/p/hidden-item")
+	targets := presentationservice.NewPublishTargetService(f.db)
+	for _, id := range []string{first, second} {
+		if _, err := targets.SetTarget(ctx, f.projectID, f.siteID, "product", id, true, nil); err != nil {
+			t.Fatalf("启用站点投放失败：%v", err)
+		}
+	}
 
 	tpl, err := f.templates.Create(ctx, &contenttemplatedto.CreateReq{
 		ProjectID: f.projectID, EntityType: "product", TemplateRole: "detail",
@@ -105,10 +114,10 @@ func TestCollectionLoopProductLinksFollowPublishedPaths(t *testing.T) {
 		t.Fatalf("按集合模板重新发布失败：%v", err)
 	}
 
-	// 集合源本身在带工程作用域的构建上下文里能取到这两条商品。
+	// 工程预览仍能取到三件商品，本站的正式产物只允许出现已投放的两件。
 	items, ierr := f.products.ResolveCollection(core.WithBuildProjectID(ctx, f.projectID), "content:product", nil)
-	if ierr != nil || len(items) != 2 {
-		t.Fatalf("集合源应返回 2 条已发布商品：items=%d err=%v", len(items), ierr)
+	if ierr != nil || len(items) != 3 {
+		t.Fatalf("工程集合应返回 3 条已发布商品：items=%d err=%v", len(items), ierr)
 	}
 
 	html := activeHTML(t, "/p/中文商品")
@@ -121,6 +130,9 @@ func TestCollectionLoopProductLinksFollowPublishedPaths(t *testing.T) {
 		if !strings.Contains(html, want) {
 			t.Fatalf("集合循环产物缺 %q：%s", want, clipHTML(html))
 		}
+	}
+	if strings.Contains(html, "未投放丙") || strings.Contains(html, "/p/hidden-item") {
+		t.Fatalf("产物包含未投放的商品：%s", clipHTML(html))
 	}
 	if strings.Contains(html, "/products/second-item") {
 		t.Fatalf("不得回退到默认 /products/ 模式（工程已配 /p/{slug}）：%s", clipHTML(html))

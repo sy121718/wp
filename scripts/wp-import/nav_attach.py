@@ -50,7 +50,7 @@ def header_node():
         "props": {"tag": "header",
                   "layout": {"engine": "flex", "flex": {"direction": "row", "justify": "space-between", "align": "center", "gap": "24px"}},
                   "box": {"padding": {"desktop": "16px 24px", "tablet": "14px 20px", "mobile": "12px 16px"}},
-                  "visual": {"bgColor": "#ffffff"}},
+                  "advanced": {"backgroundColor": {"desktop": "#ffffff"}}},
         "children": [
             # 站点 logo 直接用**源站的线上地址**（矢量 SVG，743px 宽）。
             # 不再用文字标题代替：源站的品牌标识是图形，用文字顶替会让页眉
@@ -73,17 +73,31 @@ def footer_node():
         "props": {"tag": "footer",
                   "layout": {"engine": "flex", "flex": {"direction": "column", "gap": "14px", "align": "center"}},
                   "box": {"padding": {"desktop": "32px 24px", "tablet": "28px 20px", "mobile": "24px 16px"}},
-                  "visual": {"bgColor": "#111827"}},
+                  "advanced": {"backgroundColor": {"desktop": "#111827"}}},
         "children": [
             {"id": "site-footer-nav", "type": "core.nav",
              "props": {"menu": "footer", "orientation": "horizontal", "gap": "18px", "align": "center",
                        "color": "#e5e7eb", "hoverColor": "#ffffff", "fontSize": "14px", "mobileCollapse": True}},
             {"id": "site-footer-copy", "type": "core.text",
-             "props": {"mode": "plaintext", "text": "© 2026 VapeStoreOZ · 18+ only · Australia",
-                       "color": "#9ca3af", "typography": {
-                           "desktop": {"fontSize": "13px", "textAlign": "center"},
-                           "tablet": {"fontSize": "13px", "textAlign": "center"},
-                           "mobile": {"fontSize": "12px", "textAlign": "center"}}}},
+             "props": {
+               "mode": "plaintext",
+               "text": "© 2026 VapeStoreOZ · 18+ only · Australia",
+               "align": {
+                 "desktop": "center",
+                 "tablet": "center",
+                 "mobile": "center"
+               },
+               "advanced": {
+                 "color": {
+                   "desktop": "#9ca3af"
+                 },
+                 "fontSize": {
+                   "desktop": "13px",
+                   "tablet": "13px",
+                   "mobile": "12px"
+                 }
+               }
+             }},
         ],
     }
 

@@ -45,7 +45,7 @@ func TestTemplateTranslateKeysStayInUIDomain(t *testing.T) {
 		if strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		if ext := filepath.Ext(path); ext != ".html" && ext != ".jet" {
+		if ext := filepath.Ext(path); ext != ".html" {
 			return nil
 		}
 		body, readErr := os.ReadFile(path)

@@ -15,6 +15,7 @@ import (
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 
+	blockservice "go_wp/internal/module/block/service"
 	blueprintdto "go_wp/internal/module/blueprint/dto"
 	blueprintmodel "go_wp/internal/module/blueprint/model"
 	blueprintservice "go_wp/internal/module/blueprint/service"
@@ -22,6 +23,7 @@ import (
 	cartenums "go_wp/internal/module/cart/enums"
 	carthttp "go_wp/internal/module/cart/inbound/http"
 	cartservice "go_wp/internal/module/cart/service"
+	templatedto "go_wp/internal/module/contenttemplate/dto"
 	contenttemplateservice "go_wp/internal/module/contenttemplate/service"
 	inventorydto "go_wp/internal/module/inventory/dto"
 	inventoryservice "go_wp/internal/module/inventory/service"
@@ -40,15 +42,19 @@ import (
 	paymentmodel "go_wp/internal/module/payment/model"
 	"go_wp/internal/module/payment/outbound"
 	paymentservice "go_wp/internal/module/payment/service"
+	presentationdto "go_wp/internal/module/presentation/dto"
 	presentationservice "go_wp/internal/module/presentation/service"
 	productdto "go_wp/internal/module/product/dto"
 	productenums "go_wp/internal/module/product/enums"
+	producthttp "go_wp/internal/module/product/inbound/http"
 	productservice "go_wp/internal/module/product/service"
 	projectdto "go_wp/internal/module/project/dto"
 	projectservice "go_wp/internal/module/project/service"
 	pubcontract "go_wp/internal/module/publication/contract"
 	pubservice "go_wp/internal/module/publication/service"
+	"go_wp/pkg/builder/core"
 	"go_wp/pkg/facing"
+	json "go_wp/pkg/jsonx"
 	"go_wp/pkg/platform"
 	"go_wp/pkg/publish"
 	"go_wp/pkg/rls"
@@ -488,40 +494,62 @@ func TestBUS003CheckoutPortFailFastAndModes(t *testing.T) {
 		carthttp.NewCartModule(carthttp.CartDeps{Platform: &platform.Platform{DB: db}, Orders: ordSvc, Product: prodSvc})
 	})
 
-	// 准备付费商品与零元商品
-	paidPrice := 100.0
-	freePrice := 0.0
+	// 正式销售事实：真实SKU与默认规格，上架并投放到已激活站点；不靠裸库存或状态字段绕过资格。
+	t.Setenv("GO_WP_ARTIFACT_ROOT", t.TempDir())
+	domain := "bus3.example.test"
+	siteID := support.ActivateBrowserSite(t, db, proj.ID, domain)
+	entities, collections := core.NewEntitySourceRegistry(), core.NewCollectionRegistry()
+	producthttp.RegisterProductSources(entities, collections, prodSvc)
+	templateSvc := contenttemplateservice.NewService(db, projSvc, entities)
+	presSvc := presentationservice.NewService(db, templateSvc, entities, projSvc, blockservice.NewService(db, projSvc, nil), pubservice.NewService(db))
+	presSvc.Link(presentationservice.PresentationLinkDeps{Collections: collections, Products: prodSvc, Sites: projectservice.NewSiteService(db, nil)})
+	tpl, err := templateSvc.Create(ctx, &templatedto.CreateReq{ProjectID: proj.ID, Name: "BUS003 商品详情", EntityType: "product", DraftDocument: json.RawMessage(`{"settings":{"layout":{"mode":"full"}},"root":[{"id":"heading","type":"core.heading","props":{"text":"商品"},"bindings":{"text":{"field":"product.name"}}}]}`)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := templateSvc.Activate(ctx, &templatedto.ActivateReq{ID: tpl.ID}); err != nil {
+		t.Fatal(err)
+	}
+	targets := presentationservice.NewPublishTargetService(db)
+	paidPrice, freePrice := 100.0, 0.0
 	makeVariant := func(slug string, price float64) string {
 		t.Helper()
-		p, err := prodSvc.Create(ctx, &productdto.CreateReq{ProjectID: proj.ID, Name: slug, Slug: slug, DefaultPrice: &price})
-		if err != nil {
-			t.Fatalf("create product %s: %v", slug, err)
+		code := strings.ToUpper(slug + "-SKU")
+		if _, err := invSvc.CreateSKU(ctx, &inventorydto.CreateSKUReq{ProjectID: proj.ID, SKUCode: code, Name: slug}); err != nil {
+			t.Fatal(err)
 		}
-		v, err := prodSvc.CreateVariant(ctx, &productdto.CreateVariantReq{ProjectID: proj.ID, ProductID: p.ID, SKUCode: slug + "-SKU", Price: &price, Enabled: &sellable})
+		p, err := prodSvc.Create(ctx, &productdto.CreateReq{ProjectID: proj.ID, Name: slug, Slug: slug, ProductType: "simple", DefaultPrice: &price, SimpleSKULines: []productdto.SKULineReq{{SKUCode: code, Qty: 1}}})
 		if err != nil {
-			t.Fatalf("create variant %s: %v", slug, err)
+			t.Fatal(err)
 		}
-		if err := db.Transaction(func(tx *gorm.DB) error {
-			if err := rls.ScopeTx(tx, proj.ID); err != nil {
-				return err
-			}
-			if err := tx.Exec(`INSERT INTO inventory_stocks
-				(id, project_id, warehouse_id, product_id, variant_id, sku_code, quantity, reserved_quantity, track_quantity, cost_price, status, create_time, update_time)
-				VALUES (?, ?, ?, ?, ?, ?, 10, 0, true, 5.00, 'active', now(), now())`,
-				uuid.NewString(), proj.ID, wh.ID, p.ID, v.ID, strings.ToUpper(slug+"-SKU")).Error; err != nil {
-				return err
-			}
-			return tx.Exec(`UPDATE products SET status = ? WHERE id = ?`, productenums.StatusPublished, p.ID).Error
-		}); err != nil {
-			t.Fatalf("seed stock %s: %v", slug, err)
+		detail, err := prodSvc.Get(ctx, &productdto.GetReq{ProjectID: proj.ID, ID: p.ID})
+		if err != nil || len(detail.Variants) != 1 {
+			t.Fatalf("默认规格: %+v %v", detail, err)
+		}
+		v, err := prodSvc.UpdateVariant(ctx, &productdto.UpdateVariantReq{ProjectID: proj.ID, ID: detail.Variants[0].ID, SKUCode: &code})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := invSvc.ChangeStock(ctx, &inventorydto.ChangeStockReq{ProjectID: proj.ID, Direction: "in", ReasonCode: "purchase_in", SourceType: "manual", Lines: []inventorydto.StockChangeLineReq{{SKUCode: code, WarehouseID: wh.ID, Quantity: 10}}}); err != nil {
+			t.Fatal(err)
+		}
+		if err := prodSvc.UpdateStatus(ctx, &productdto.ProductStatusReq{ProjectID: proj.ID, ID: p.ID, Status: productenums.StatusPublished}); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := targets.SetTarget(ctx, proj.ID, siteID, "product", p.ID, true, nil); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := presSvc.CreateInstance(ctx, &presentationdto.CreateInstanceReq{ProjectID: proj.ID, SiteID: siteID, TemplateID: tpl.ID, EntityType: "product", EntityID: p.ID, URLPath: "/products/" + slug}); err != nil {
+			t.Fatal(err)
 		}
 		return v.ID
 	}
 	paidVarID := makeVariant("bus3-paid", paidPrice)
 	freeVarID := makeVariant("bus3-free", freePrice)
 
+	ctx = cartservice.WithSiteScope(ctx, siteID, domain)
 	gw := &failingCheckoutGateway{}
-	cartSvc := cartservice.NewService(ordSvc, prodSvc, gw, "bus003-secret-32-bytes-key-12345", nil, projSvc, db, nil)
+	cartSvc := cartservice.NewService(ordSvc, prodSvc, gw, "bus003-secret-32-bytes-key-12345", projSvc, db, nil)
 
 	ship := ordercontract.OrderAddress{Name: "测试买家", Phone: "13800000000", Country: "CN", City: "上海", Address: "南京路 1 号"}
 
@@ -692,11 +720,11 @@ func TestBUS004RefundConvergenceAndIdempotency(t *testing.T) {
 			now := time.Now().UTC()
 			ord := &ordermodel.OrderEntity{
 				ProjectID: proj.ID, OrderNo: orderNo, Status: ordermodel.OrderStatusPaid,
-				Currency: "USD", Total: amount, Subtotal: amount, CustomerEmail: "buyer@example.com",
+				Currency: "USD", Total: amount, Subtotal: amount, NetSubtotal: amount, CustomerEmail: "buyer@example.com",
 				TransactionID: tradeNo, PaymentMethod: "fake_card", PaidAt: &now, CreateTime: now, UpdateTime: now,
 				Attribution: []byte("{}"), DiscountDetails: []byte("[]"),
 			}
-			if err := tx.Create(ord).Error; err != nil {
+			if err := ordermodel.NewOrderModel(db).CreateTx(ctx, tx, ord); err != nil {
 				return err
 			}
 			orderID = ord.ID

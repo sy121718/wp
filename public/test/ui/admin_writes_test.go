@@ -47,18 +47,23 @@ func adminBrowser(t *testing.T) (*browser.Session, *gorm.DB, string, *atomic.Int
 	checkUI(t, os.Mkdir(filepath.Join(runDir, "internal"), 0o700))
 	checkUI(t, os.Symlink(viewRoot, filepath.Join(runDir, "internal", "templates")))
 	t.Chdir(runDir)
+	var assembly *routers.Assembly
 	engine, cleanup, err := support.SetupTestBootstrap(support.BootstrapOptions{
 		ConfigPath: cfg, InitComponents: true,
 		RouteRegistrar: func(r *web.Router) {
-			ctx, cancel := context.WithCancel(t.Context())
-			cancel()
-			routers.StartAssembly(ctx, r, nil).Stop()
+			var buildErr error
+			assembly, buildErr = routers.BuildAssembly(t.Context(), r, nil)
+			if buildErr != nil {
+				assembly.Stop()
+				t.Fatal(buildErr)
+			}
 		},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
+		assembly.Stop()
 		if err := cleanup(); err != nil {
 			t.Error(err)
 		}
@@ -196,7 +201,22 @@ func TestAdminWrites(t *testing.T) {
 		before, err := s.DocID()
 		checkUI(t, err)
 		confirmPurchase()
-		checkUI(t, s.WaitFor(`!!document.querySelector(`+jsString(form+` [data-write-status]:not([hidden]) [data-ui-error]`)+`)`, uiWait))
+		const failure = form + ` [data-write-status][role="alert"][data-tone="error"]:not([hidden])`
+		checkUI(t, s.WaitFor(`(function(){const box=document.querySelector(`+jsString(failure)+`);return !!box && box.getClientRects().length>0 && !!box.querySelector('[data-error-summary] li');})()`, uiWait))
+		details, err := browser.Eval[[]string](s, `Array.from(document.querySelectorAll(`+jsString(failure+` [data-error-summary] li`)+`),el=>el.textContent.trim())`)
+		checkUI(t, err)
+		if len(details) != 1 || !strings.Contains(details[0], "UI-PO-3") || !strings.Contains(details[0], "冻结") {
+			t.Fatalf("采购拒绝必须显示被冻结单据及原因：%q", details)
+		}
+		conflicts := 0
+		for _, issue := range s.Issues() {
+			if issue.Kind == "HTTP 409" && strings.HasSuffix(issue.URL, "/admin/inventory/purchases/bulk-cancel") {
+				conflicts++
+			}
+		}
+		if conflicts != 1 {
+			t.Fatalf("混合批次应只有一次真实409响应，实际%d", conflicts)
+		}
 		after, err := s.DocID()
 		checkUI(t, err)
 		if after != before {

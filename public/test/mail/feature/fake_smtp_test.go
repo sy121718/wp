@@ -12,11 +12,12 @@ import (
 // fakeSMTPServer 是一个最小 SMTP 服务，用于真实走通 net/smtp 的发信路径。
 // 只实现发信用到的命令：EHLO/HELO、AUTH（不校验）、MAIL、RCPT、DATA、QUIT。
 type fakeSMTPServer struct {
-	ln   net.Listener
-	mu   sync.Mutex
-	msgs []string
-	rcpt []string
-	wg   sync.WaitGroup
+	ln            net.Listener
+	mu            sync.Mutex
+	msgs          []string
+	rcpt          []string
+	wg            sync.WaitGroup
+	dropAfterData bool
 }
 
 func startFakeSMTP(t *testing.T) *fakeSMTPServer {
@@ -123,6 +124,12 @@ func (s *fakeSMTPServer) handle(conn net.Conn) {
 			s.mu.Lock()
 			s.msgs = append(s.msgs, body.String())
 			s.mu.Unlock()
+			s.mu.Lock()
+			drop := s.dropAfterData
+			s.mu.Unlock()
+			if drop {
+				return
+			}
 			write("250 queued")
 		case cmd == "QUIT":
 			write("221 bye")

@@ -54,7 +54,7 @@ func TestLegacyShellPackagesStayRetired(t *testing.T) {
 				if importRe.MatchString(text) {
 					t.Errorf("%s 重新 import 了已删除的旧包", path)
 				}
-			case ".html", ".jet":
+			case ".html":
 				if refreshRe.MatchString(text) {
 					t.Errorf("%s 出现 meta refresh 整页跳转", path)
 				}
