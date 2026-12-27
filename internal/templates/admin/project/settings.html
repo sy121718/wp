@@ -58,7 +58,7 @@
             <input x-field t:label="cfgSiteName|默认前台站名" class="form-input" type="text" id="set-site-name" name="siteName" :value='.SiteName' maxlength="200" t:placeholder="cfgPhSiteName|前台站名">
             <div class="form-field form-field--wide">
                 <div class="field-label-row"><label for="set-site-desc" t="cfgSiteDesc">工程简介</label></div>
-                <textarea name="siteDesc" id="set-site-desc" class="form-textarea" rows="2" t:placeholder="cfgPhSiteDesc|一句话描述站点">{{.SiteDesc}}</textarea>
+                <textarea name="siteDesc" id="set-site-desc" class="form-textarea" rows="2" t:placeholder="cfgPhSiteDesc|一句话描述站点">{{if hasPrefix(.SiteDesc, "\n") || hasPrefix(.SiteDesc, "\r")}}{{"\n"}}{{end}}{{.SiteDesc}}</textarea>
             </div>
             <div class="form-field">
                 <div class="field-label-row"><span t="cfgDomain">绑定域名</span></div>
