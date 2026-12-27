@@ -24,6 +24,7 @@ type SitemapEntry struct {
 	Priority   string
 
 	Alternates []SitemapAlternate
+	Images     []string
 }
 
 type urlSet struct {
@@ -31,15 +32,21 @@ type urlSet struct {
 	Xmlns   string   `xml:"xmlns,attr"`
 
 	XmlnsXhtml string    `xml:"xmlns:xhtml,attr,omitempty"`
+	XmlnsImage string    `xml:"xmlns:image,attr,omitempty"`
 	URLs       []urlNode `xml:"url"`
 }
 
 type urlNode struct {
-	Loc        string     `xml:"loc"`
-	LastMod    string     `xml:"lastmod,omitempty"`
-	ChangeFreq string     `xml:"changefreq,omitempty"`
-	Priority   string     `xml:"priority,omitempty"`
-	Links      []linkNode `xml:"xhtml:link,omitempty"`
+	Loc        string      `xml:"loc"`
+	LastMod    string      `xml:"lastmod,omitempty"`
+	ChangeFreq string      `xml:"changefreq,omitempty"`
+	Priority   string      `xml:"priority,omitempty"`
+	Links      []linkNode  `xml:"xhtml:link,omitempty"`
+	Images     []imageNode `xml:"image:image,omitempty"`
+}
+
+type imageNode struct {
+	Loc string `xml:"image:loc"`
 }
 
 type linkNode struct {
@@ -49,6 +56,11 @@ type linkNode struct {
 }
 
 const xhtmlNamespace = "http://www.w3.org/1999/xhtml"
+
+const imageNamespace = "http://www.google.com/schemas/sitemap-image/1.1"
+
+// SitemapImageLimit 是单个页面允许登记的图片上限。
+const SitemapImageLimit = 1000
 
 const sitemapNamespace = "http://www.sitemaps.org/schemas/sitemap/0.9"
 
@@ -95,6 +107,12 @@ func BuildSitemap(entries []SitemapEntry) (string, error) {
 		if len(node.Links) > 0 {
 			set.XmlnsXhtml = xhtmlNamespace
 		}
+		for _, image := range normalizeSitemapImages(e.Images) {
+			node.Images = append(node.Images, imageNode{Loc: image})
+		}
+		if len(node.Images) > 0 {
+			set.XmlnsImage = imageNamespace
+		}
 		set.URLs = append(set.URLs, node)
 	}
 	body, err := xml.MarshalIndent(set, "", "  ")
@@ -102,6 +120,23 @@ func BuildSitemap(entries []SitemapEntry) (string, error) {
 		return "", err
 	}
 	return xml.Header + string(body) + "\n", nil
+}
+
+func normalizeSitemapImages(images []string) []string {
+	seen := make(map[string]bool, len(images))
+	out := make([]string, 0, len(images))
+	for _, image := range images {
+		image = strings.TrimSpace(image)
+		if image != "" && !seen[image] {
+			seen[image] = true
+			out = append(out, image)
+		}
+	}
+	slices.Sort(out)
+	if len(out) > SitemapImageLimit {
+		out = out[:SitemapImageLimit]
+	}
+	return out
 }
 
 func BuildRobots(baseURL, sitemapPath string) string {

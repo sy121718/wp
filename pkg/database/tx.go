@@ -2,6 +2,7 @@ package database
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 
 	"go_wp/pkg/task"
@@ -10,8 +11,9 @@ import (
 )
 
 var (
-	ErrTxDBNil   = errors.New("database: 事务必须给出数据库句柄")
-	ErrTxFuncNil = errors.New("database: 事务必须给出回调")
+	ErrTxDBNil         = errors.New("database: 事务必须给出数据库句柄")
+	ErrTxFuncNil       = errors.New("database: 事务必须给出回调")
+	ErrTxNestedOptions = errors.New("database: 已有事务内不能重新指定隔离等级或只读选项")
 )
 
 // WithTx 在单个事务里执行回调，并把事务内产生的结果带回给调用方。
@@ -28,7 +30,8 @@ var (
 //
 // 嵌套调用（外层已处于事务作用域）时 isOuter 为 false：只有最外层 COMMIT 才触发回调，
 // 内层回滚不会提前丢弃外层登记的回调。
-func WithTx[R any](ctx context.Context, db *gorm.DB, fn func(tx *gorm.DB) (R, error)) (R, error) {
+// opts 原样传给 GORM 和驱动；已有事务无法重新声明这些选项，因此显式带选项的嵌套调用拒绝。
+func WithTx[R any](ctx context.Context, db *gorm.DB, fn func(tx *gorm.DB) (R, error), opts ...*sql.TxOptions) (R, error) {
 	var zero R
 	if db == nil {
 		return zero, ErrTxDBNil
@@ -37,7 +40,16 @@ func WithTx[R any](ctx context.Context, db *gorm.DB, fn func(tx *gorm.DB) (R, er
 		return zero, ErrTxFuncNil
 	}
 	if activeTx, _, inTx := ActiveTx(ctx); inTx && activeTx != nil {
+		if len(opts) > 0 {
+			return zero, ErrTxNestedOptions
+		}
 		return fn(activeTx.WithContext(ctx))
+	}
+	// 对齐 GORM.Transaction 对事务句柄的判断：普通 ctx 不代表传入的是非事务连接。
+	if len(opts) > 0 && db.Statement != nil {
+		if committer, ok := db.Statement.ConnPool.(gorm.TxCommitter); ok && committer != nil {
+			return zero, ErrTxNestedOptions
+		}
 	}
 
 	txCtx, hook, isOuter := task.EnterTxScope(ctx)
@@ -51,7 +63,7 @@ func WithTx[R any](ctx context.Context, db *gorm.DB, fn func(tx *gorm.DB) (R, er
 		}
 		out = value
 		return nil
-	})
+	}, opts...)
 	if err != nil {
 		if isOuter {
 			hook.Discard()

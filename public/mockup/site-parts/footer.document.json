@@ -20,10 +20,10 @@
             "gap": "0"
           }
         },
-        "visual": {
-          "bgColor": "#1c1f2e"
-        },
         "advanced": {
+          "backgroundColor": {
+            "desktop": "#1c1f2e"
+          },
           "padding": {
             "desktop": {
               "top": "64px",
@@ -130,12 +130,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "Australian's trusted disposable vapes store. IGET, Alibarbar & Amigo with fast nationwide delivery.",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.7",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.7"
                       }
                     }
                   }
@@ -164,15 +170,21 @@
                   "props": {
                     "text": "SHOP",
                     "tag": "h3",
-                    "color": "#ffffff",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "16px",
-                        "lineHeight": "1.4",
-                        "textAlign": "left"
-                      }
+                    "transform": "uppercase",
+                    "align": {
+                      "desktop": "left"
                     },
-                    "transform": "uppercase"
+                    "advanced": {
+                      "color": {
+                        "desktop": "#ffffff"
+                      },
+                      "fontSize": {
+                        "desktop": "16px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.4"
+                      }
+                    }
                   }
                 },
                 {
@@ -183,12 +195,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "Shop",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -201,12 +219,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "Alibarbar",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -219,12 +243,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "Amigo",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -237,12 +267,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "Iget",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -271,15 +307,21 @@
                   "props": {
                     "text": "COMPANY",
                     "tag": "h3",
-                    "color": "#ffffff",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "16px",
-                        "lineHeight": "1.4",
-                        "textAlign": "left"
-                      }
+                    "transform": "uppercase",
+                    "align": {
+                      "desktop": "left"
                     },
-                    "transform": "uppercase"
+                    "advanced": {
+                      "color": {
+                        "desktop": "#ffffff"
+                      },
+                      "fontSize": {
+                        "desktop": "16px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.4"
+                      }
+                    }
                   }
                 },
                 {
@@ -290,12 +332,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "About Us",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -308,12 +356,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "Contact Us",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -326,12 +380,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "Blog",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -344,12 +404,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "FAQ",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -362,12 +428,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "Privacy Policy",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -396,15 +468,21 @@
                   "props": {
                     "text": "MY ACCOUNT",
                     "tag": "h3",
-                    "color": "#ffffff",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "16px",
-                        "lineHeight": "1.4",
-                        "textAlign": "left"
-                      }
+                    "transform": "uppercase",
+                    "align": {
+                      "desktop": "left"
                     },
-                    "transform": "uppercase"
+                    "advanced": {
+                      "color": {
+                        "desktop": "#ffffff"
+                      },
+                      "fontSize": {
+                        "desktop": "16px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.4"
+                      }
+                    }
                   }
                 },
                 {
@@ -415,12 +493,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "My Orders",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -433,12 +517,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "Wishlist",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -467,15 +557,21 @@
                   "props": {
                     "text": "CONTACT US",
                     "tag": "h3",
-                    "color": "#ffffff",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "16px",
-                        "lineHeight": "1.4",
-                        "textAlign": "left"
-                      }
+                    "transform": "uppercase",
+                    "align": {
+                      "desktop": "left"
                     },
-                    "transform": "uppercase"
+                    "advanced": {
+                      "color": {
+                        "desktop": "#ffffff"
+                      },
+                      "fontSize": {
+                        "desktop": "16px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.4"
+                      }
+                    }
                   }
                 },
                 {
@@ -486,12 +582,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "cs@vapehubnow.com",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "14px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "14px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -504,12 +606,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "Facebook | Instagram | TikTok | YouTube",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "13px",
-                        "lineHeight": "1.8",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "13px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.8"
                       }
                     }
                   }
@@ -621,12 +729,18 @@
                   "props": {
                     "text": "Free shipping for all orders over $150 AUD",
                     "tag": "h4",
-                    "color": "#ffffff",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "15px",
-                        "lineHeight": "1.4",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#ffffff"
+                      },
+                      "fontSize": {
+                        "desktop": "15px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.4"
                       }
                     }
                   }
@@ -639,12 +753,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "Only in this week",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "13px",
-                        "lineHeight": "1.5",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "13px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.5"
                       }
                     }
                   }
@@ -674,12 +794,18 @@
                   "props": {
                     "text": "Expert Customer Service",
                     "tag": "h4",
-                    "color": "#ffffff",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "15px",
-                        "lineHeight": "1.4",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#ffffff"
+                      },
+                      "fontSize": {
+                        "desktop": "15px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.4"
                       }
                     }
                   }
@@ -692,12 +818,18 @@
                     "mode": "plaintext",
                     "plainTag": "p",
                     "text": "8:00 - 20:00, 7 days/week",
-                    "color": "#a2a6b3",
-                    "typography": {
-                      "desktop": {
-                        "fontSize": "13px",
-                        "lineHeight": "1.5",
-                        "textAlign": "left"
+                    "align": {
+                      "desktop": "left"
+                    },
+                    "advanced": {
+                      "color": {
+                        "desktop": "#a2a6b3"
+                      },
+                      "fontSize": {
+                        "desktop": "13px"
+                      },
+                      "lineHeight": {
+                        "desktop": "1.5"
                       }
                     }
                   }
@@ -784,18 +916,20 @@
                 "mode": "plaintext",
                 "plainTag": "p",
                 "text": "© 2026 Vape Store OZ — Disposable Vapes Australia. All rights reserved.",
-                "color": "#7a7f92",
-                "typography": {
-                  "desktop": {
-                    "fontSize": "13px",
-                    "lineHeight": "1.5",
-                    "textAlign": "center"
+                "align": {
+                  "desktop": "center",
+                  "tablet": "center",
+                  "mobile": "center"
+                },
+                "advanced": {
+                  "color": {
+                    "desktop": "#7a7f92"
                   },
-                  "tablet": {
-                    "textAlign": "center"
+                  "fontSize": {
+                    "desktop": "13px"
                   },
-                  "mobile": {
-                    "textAlign": "center"
+                  "lineHeight": {
+                    "desktop": "1.5"
                   }
                 }
               }

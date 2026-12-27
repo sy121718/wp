@@ -22,6 +22,12 @@ type Provider interface {
 	Slots(ctx context.Context, tx *gorm.DB, projectID, entityID string) ([]SourceSlot, error)
 }
 
+// SiteSlotProvider 用于可从已保存原文确定唯一站点的实体。
+// 实现须在给定事务中同时核验工程归属和未删除状态，不能从请求参数推断站点。
+type SiteSlotProvider interface {
+	OwnedSiteSlots(ctx context.Context, tx *gorm.DB, projectID, entityID string) ([]SourceSlot, string, error)
+}
+
 // BatchSlotProvider 是可选的批量槽位读口：一次查齐一批实体的源语言槽位（entityID -> []SourceSlot），
 // 用于消除列表与批量翻译中心逐实体循环 N+1。未实现时上层回退到逐条 Slots。
 type BatchSlotProvider interface {

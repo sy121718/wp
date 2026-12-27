@@ -83,7 +83,7 @@ func scaffold(root string, opts options) error {
 	files := map[string]string{
 		opts.name + ".go":      renderGo(opts),
 		"jet.go":               renderJetGo(opts),
-		opts.name + ".jet":     renderJet(opts),
+		opts.name + ".html":     renderJet(opts),
 		opts.name + ".css":     renderCSS(opts),
 		opts.name + "_test.go": renderTestGo(opts),
 	}
@@ -183,7 +183,7 @@ func compileCSS(id string, p *Props, b *core.CSSBuckets) {
 	}
 }
 
-//go:embed %s.jet
+//go:embed %s.html
 var componentTemplate string
 %s`, o.name, o.display, o.name, o.name, o.name, enhanceInit, o.display, o.hint, o.display, o.name, o.name, o.name, enhanceEmbed)
 }

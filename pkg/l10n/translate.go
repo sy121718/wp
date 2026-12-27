@@ -18,6 +18,10 @@ type TranslateInput struct {
 	EntityID   string
 	SlotPath   string
 	Lang       string
+	// Role 仅用于主动请求的市场文案预览。普通队列不指定角色。
+	Role string
+	// RolePreferences 为服务端核验的个人市场角色偏好，只在单次试写时作为参考资料。
+	RolePreferences string
 
 	FieldKind FieldKind
 	MaxBytes  int

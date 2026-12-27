@@ -35,6 +35,7 @@ const (
 
 // 事务型入队与运维口的确定错误。
 var (
+	ErrTaskAlreadyExists    = queueprovider.ErrTaskAlreadyExists
 	ErrTxRequired           = queueprovider.ErrTxRequired
 	ErrTxEnqueueUnsupported = queueprovider.ErrTxEnqueueUnsupported
 	ErrLeaseLost            = queueprovider.ErrLeaseLost

@@ -39,6 +39,7 @@ func run(check bool) error {
 		typeSource{typ: reflect.TypeFor[workbenchdto.CanvasMeta]()},
 		typeSource{typ: reflect.TypeFor[builder.Page](), name: "PageJSON"},
 		typeSource{typ: reflect.TypeFor[core.Node](), name: "NodeJSON"},
+		typeSource{typ: reflect.TypeFor[core.WorkflowRule]()},
 		typeSource{typ: reflect.TypeFor[core.ControlSchema]()},
 		typeSource{typ: reflect.TypeFor[builder.PaletteSpec]()},
 		typeSource{typ: reflect.TypeFor[core.AlignedRepeaterSpec]()},

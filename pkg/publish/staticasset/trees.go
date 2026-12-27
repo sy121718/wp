@@ -91,6 +91,7 @@ var Trees = []Tree{
 	// Key 只用于编辑器打包的覆盖层，这三组不参与打包，取值不会与 /static 撞键。
 	{Src: "pkg/builder/components", Out: "pkg/builder/components", Key: "inline/components", ProductSubdir: "assets"},
 	{Src: "pkg/builder/workflow", Out: "pkg/builder/workflow", Key: "inline/workflow", ProductSubdir: "assets"},
+	{Src: "pkg/builder/sync", Out: "pkg/builder/sync", Key: "inline/sync", ProductSubdir: "assets"},
 	{Src: "internal/builder/extensions", Out: "internal/builder/extensions", Key: "inline/extensions", ProductSubdir: "assets"},
 	// 编辑器画布桥脚本是预览 iframe（sandbox 不透明源）里的外链脚本：
 	// 它必须是 /static 下的同源公开静态资产，不能靠父页内联注入。

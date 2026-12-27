@@ -243,3 +243,31 @@ func TestServeClearsHeadersBeforeWriteAndHandlesSuccess(t *testing.T) {
 		t.Fatalf("写前失败应保留保护头：%v", rec.Header())
 	}
 }
+
+func TestServeXLSXSheetsMultiSheetAndDedupe(t *testing.T) {
+	cols := sampleCols()
+	sheets := []Sheet[sampleRow]{
+		{Name: "主仓", Rows: []sampleRow{{ID: "p1", Title: "红茶", Price: 10, Stock: 2}}},
+		{Name: "分仓/A:B", Rows: []sampleRow{{ID: "p2", Title: "绿茶", Price: 20, Stock: 5}}},
+		{Name: "分仓/A:B", Rows: []sampleRow{{ID: "p3", Title: "白茶", Price: 30, Stock: 8}}},
+	}
+	r := web.New(nil)
+	view.InstallOnRouter(r)
+	r.Stream().GET("/export", web.NoStore, func(c *web.Ctx) (web.Result, error) {
+		return ServeXLSXSheets(c, "test", "multi", cols, sheets)
+	})
+	rec := httptest.NewRecorder()
+	r.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/export", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("期望 200，实际 %d", rec.Code)
+	}
+	f, err := excelize.OpenReader(bytes.NewReader(rec.Body.Bytes()))
+	if err != nil {
+		t.Fatalf("OpenReader failed: %v", err)
+	}
+	defer func() { _ = f.Close() }()
+	names := f.GetSheetList()
+	if len(names) != 3 || names[0] != "主仓" || names[1] == names[2] {
+		t.Fatalf("多工作表名或去重异常: %v", names)
+	}
+}

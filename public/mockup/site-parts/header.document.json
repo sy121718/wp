@@ -21,13 +21,15 @@
             "gap": "32px"
           }
         },
-        "visual": {
-          "bgColor": "#ffffff",
-          "borderWidth": "1px",
-          "borderStyle": "solid",
-          "borderColor": "#e8e8e8"
-        },
         "advanced": {
+          "backgroundColor": {
+            "desktop": "#ffffff"
+          },
+          "border": {
+            "width": "1px",
+            "style": "solid",
+            "color": "#e8e8e8"
+          },
           "interaction": {
             "sticky": true,
             "stickyTop": "0"
@@ -187,12 +189,18 @@
                 "mode": "plaintext",
                 "plainTag": "span",
                 "text": "Sign in/Sign up",
-                "color": "#3B3C40",
-                "typography": {
-                  "desktop": {
-                    "fontSize": "14px",
-                    "lineHeight": "1.5",
-                    "textAlign": "left"
+                "align": {
+                  "desktop": "left"
+                },
+                "advanced": {
+                  "color": {
+                    "desktop": "#3B3C40"
+                  },
+                  "fontSize": {
+                    "desktop": "14px"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.5"
                   }
                 }
               }
@@ -205,12 +213,18 @@
                 "mode": "plaintext",
                 "plainTag": "span",
                 "text": "Wishlist",
-                "color": "#3B3C40",
-                "typography": {
-                  "desktop": {
-                    "fontSize": "14px",
-                    "lineHeight": "1.5",
-                    "textAlign": "left"
+                "align": {
+                  "desktop": "left"
+                },
+                "advanced": {
+                  "color": {
+                    "desktop": "#3B3C40"
+                  },
+                  "fontSize": {
+                    "desktop": "14px"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.5"
                   }
                 }
               }
@@ -223,12 +237,18 @@
                 "mode": "plaintext",
                 "plainTag": "span",
                 "text": "Cart (0)",
-                "color": "#3B3C40",
-                "typography": {
-                  "desktop": {
-                    "fontSize": "14px",
-                    "lineHeight": "1.5",
-                    "textAlign": "left"
+                "align": {
+                  "desktop": "left"
+                },
+                "advanced": {
+                  "color": {
+                    "desktop": "#3B3C40"
+                  },
+                  "fontSize": {
+                    "desktop": "14px"
+                  },
+                  "lineHeight": {
+                    "desktop": "1.5"
                   }
                 }
               }

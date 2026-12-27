@@ -80,6 +80,7 @@ type generated struct {
 const markerTS = "// 由 go run ./cmd/assetbuild 从同名 .ts 源转译生成；请修改 .ts，不要手改本文件。\n"
 
 func main() {
+	browserDir := flag.Bool("browser-dir", false, "仅导出未打包的本机浏览器扩展到 tmp/browser-extension")
 	check := flag.Bool("check", false, "只校验产物是否与源文件一致，不写文件")
 	sourcemap := flag.Bool("sourcemap", false, "同时生成本地调试用 sourcemap（不入库，-check 不校验）")
 	flag.Parse()
@@ -87,6 +88,15 @@ func main() {
 	root, err := repoRoot()
 	if err != nil {
 		fail(err)
+	}
+	if *browserDir {
+		if *check || *sourcemap {
+			fail(fmt.Errorf("-browser-dir 不能与其他模式一起使用"))
+		}
+		if err := writeBrowserDir(root); err != nil {
+			fail(err)
+		}
+		return
 	}
 	files, err := buildAll(root)
 	if err != nil {
@@ -255,6 +265,11 @@ func writeGitignoreBlock(root string, files []generated) error {
 
 func buildAll(root string) ([]generated, error) {
 	out := make([]generated, 0, 16)
+	extension, err := buildBrowserArchive(root)
+	if err != nil {
+		return nil, err
+	}
+	out = append(out, extension)
 
 	transpiled, overlay, err := buildTranspiledTS(root)
 	if err != nil {

@@ -1,3 +1,9 @@
+# 可选离线 IP 国家定位；默认未启用，不联网查询或自动下载数据库。
+# 指定用户自行获取并符合许可的 GeoLite/GeoIP2/DB-IP 国家或城市 MMDB 文件。
+# 路径相对进程工作目录；也可通过 GOWP_GEOIP_DATABASE_PATH 设置。
+geoip:
+  database_path: ""
+
 # 服务配置
 server:
   port: 8080

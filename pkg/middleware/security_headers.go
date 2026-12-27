@@ -102,7 +102,7 @@ func SecurityHeadersMiddleware(opts ...SecurityHeaderOption) web.Middleware {
 		cleanedPath := path.Clean("/" + strings.TrimPrefix(req.URL.Path, "/"))
 		switch {
 		case IsPreviewDocumentPath(cleanedPath):
-			// 编辑器/后台预览文档与发布产物共用 document.jet 与组件模板（内联 style 属性、
+			// 编辑器/后台预览文档与发布产物共用 document.html 与组件模板（内联 style 属性、
 			// <style> 与增强脚本内联），改动会破坏确定性产物字节，沿用访客策略。
 			c.SetHeader("Content-Security-Policy", csp.VisitorPolicy)
 		case cleanedPath == "/admin/mail/templates/editor":

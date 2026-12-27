@@ -65,3 +65,69 @@ func TestWithTxReturnsZeroOnBeginFailure(t *testing.T) {
 		t.Fatal("事务未开启时不应执行回调")
 	}
 }
+
+type optionTxPool struct {
+	failingTxPool
+	options *sql.TxOptions
+}
+
+func (p *optionTxPool) BeginTx(_ context.Context, opts *sql.TxOptions) (*sql.Tx, error) {
+	if opts != nil {
+		copied := *opts
+		p.options = &copied
+	}
+	return nil, p.err
+}
+
+func TestWithTxPassesIsolationAndReadOnlyOptions(t *testing.T) {
+	beginErr := errors.New("controlled begin failure")
+	pool := &optionTxPool{failingTxPool: failingTxPool{err: beginErr}}
+	db, err := gorm.Open(stubDialector{name: "mysql"}, &gorm.Config{ConnPool: pool})
+	if err != nil {
+		t.Fatal(err)
+	}
+	opts := &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true}
+	if _, err := WithTx(context.Background(), db, func(*gorm.DB) (int, error) { t.Fatal("Begin失败不应执行回调"); return 1, nil }, opts); !errors.Is(err, beginErr) {
+		t.Fatalf("错误未原样传回: %v", err)
+	}
+	if pool.options == nil || *pool.options != *opts {
+		t.Fatalf("事务选项未传给驱动: %+v", pool.options)
+	}
+}
+
+func TestWithTxRejectsOptionsInsideUnknownOuterTransaction(t *testing.T) {
+	db, err := gorm.Open(stubDialector{name: "mysql"}, &gorm.Config{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := WithTxCtx(context.Background(), db, "")
+	if _, err := WithTx(ctx, db, func(*gorm.DB) (int, error) {
+		t.Fatal("不能在未知外层隔离级别内伪造新快照")
+		return 1, nil
+	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true}); !errors.Is(err, ErrTxNestedOptions) {
+		t.Fatalf("未拒绝重设事务选项: %v", err)
+	}
+}
+
+type transactionHandlePool struct{ failingTxPool }
+
+func (transactionHandlePool) Commit() error   { return nil }
+func (transactionHandlePool) Rollback() error { return nil }
+
+func TestWithTxRejectsOptionsOnTransactionHandleWithPlainContext(t *testing.T) {
+	db, err := gorm.Open(stubDialector{name: "mysql"}, &gorm.Config{ConnPool: transactionHandlePool{}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if _, _, active := ActiveTx(ctx); active {
+		t.Fatal("夹具必须使用没有 WithTxCtx 的普通上下文")
+	}
+	got, err := WithTx(ctx, db, func(*gorm.DB) (int, error) {
+		t.Fatal("事务句柄不能通过 savepoint 忽略新隔离选项")
+		return 1, nil
+	}, &sql.TxOptions{Isolation: sql.LevelRepeatableRead, ReadOnly: true})
+	if !errors.Is(err, ErrTxNestedOptions) || got != 0 {
+		t.Fatalf("未拒绝事务句柄重设选项：value=%d err=%v", got, err)
+	}
+}

@@ -17,6 +17,7 @@ import (
 	"go_wp/pkg/auth"
 	"go_wp/pkg/cache"
 	"go_wp/pkg/database"
+	"go_wp/pkg/geoip"
 	"go_wp/pkg/i18n"
 	"go_wp/pkg/logger"
 	"go_wp/pkg/publish"
@@ -44,6 +45,7 @@ type Config struct {
 	Analytics   AnalyticsConfig
 	CDN         CDNConfig
 	Diagnostics DiagnosticsConfig
+	GeoIP       geoip.Config
 }
 
 // CDNConfig 描述访客静态 HTML 的边缘缓存与 CDN 主动刷新配置（默认关闭，未配置不影响运行）。
@@ -151,6 +153,7 @@ type rawConfigFile struct {
 	Queue    queue.Config    `yaml:"queue"`
 	Log      logger.Config   `yaml:"log"`
 	Upload   upload.Config   `yaml:"upload"`
+	GeoIP    geoip.Config    `yaml:"geoip"`
 
 	Captcha struct {
 		Length     int    `yaml:"length"`
@@ -316,6 +319,7 @@ func LoadBytes(data []byte) (*Config, error) {
 		},
 		CDN:         cdnCfg,
 		Diagnostics: diagCfg,
+		GeoIP:       geoip.Config{DatabasePath: strings.TrimSpace(raw.GeoIP.DatabasePath)},
 	}, nil
 }
 

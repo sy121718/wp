@@ -15,7 +15,7 @@ func TestScaffoldCreatesComponentAndRejectsDuplicate(t *testing.T) {
 	wantFiles := []string{
 		"pkg/builder/components/demowidget/demowidget.go",
 		"pkg/builder/components/demowidget/jet.go",
-		"pkg/builder/components/demowidget/demowidget.jet",
+		"pkg/builder/components/demowidget/demowidget.html",
 		"pkg/builder/components/demowidget/demowidget.css",
 		"pkg/builder/components/demowidget/demowidget_test.go",
 		"pkg/builder/components/demowidget/enhance.ts",

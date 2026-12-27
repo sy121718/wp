@@ -2,6 +2,7 @@ package queueprovider
 
 import (
 	"context"
+	"errors"
 	"time"
 
 	"github.com/hibiken/asynq"
@@ -34,6 +35,9 @@ type Config struct {
 	Redis            RedisConfig        `yaml:"redis"`
 	Postgres         PostgresTuneConfig `yaml:"postgres"`
 }
+
+// ErrTaskAlreadyExists 表示提供方明确确认同一任务ID已有记录；不代表该任务已经执行。
+var ErrTaskAlreadyExists = errors.New("queue: task ID already exists")
 
 type Handler func(context.Context, []byte) error
 

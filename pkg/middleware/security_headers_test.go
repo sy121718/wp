@@ -119,7 +119,7 @@ func TestControlPlanePolicyDropsUnsafeInline(t *testing.T) {
 		t.Fatalf("邮件模板编辑器父页需要放行 srcdoc 邮件内联样式: %s", mailParent)
 	}
 
-	// 编辑器预览文档与发布产物共用 document.jet 与组件模板，策略沿用访客面，
+	// 编辑器预览文档与发布产物共用 document.html 与组件模板，策略沿用访客面，
 	// 避免改动破坏确定性产物字节。
 	rec = httptest.NewRecorder()
 	engine.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/workbench/preview", nil))

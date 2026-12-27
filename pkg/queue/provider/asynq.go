@@ -230,7 +230,7 @@ func (p *asynqProvider) Enqueue(taskType string, payload any, opts ...Option) er
 
 	task := asynq.NewTask(taskType, data)
 	_, err = c.Enqueue(task, asynqOpts...)
-	return err
+	return normalizeAsynqEnqueueError(err)
 }
 
 func (p *asynqProvider) EnqueueIn(taskType string, delay time.Duration, payload any, opts ...Option) error {
@@ -361,4 +361,12 @@ func WithRetention(retention time.Duration) Option {
 
 func NewAsynqProvider() Provider {
 	return &asynqProvider{}
+}
+
+// normalizeAsynqEnqueueError 只归一Asynq明确的TaskID冲突，并保留原始错误链。
+func normalizeAsynqEnqueueError(err error) error {
+	if errors.Is(err, asynq.ErrTaskIDConflict) {
+		return errors.Join(ErrTaskAlreadyExists, err)
+	}
+	return err
 }
